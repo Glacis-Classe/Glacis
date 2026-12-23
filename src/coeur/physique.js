@@ -5,7 +5,7 @@
    Tableau de numération, Droite graduée, Tableau des nombres) s'en serviront.
    Règle pédagogique : un mouvement dit quelque chose de mathématique (le fléau penche = plus lourd ; la boîte se secoue
    = c'est refusé ; l'objet se cale = il est à sa place). Pas d'effet décoratif.
-   · Physique.oscillateur({k, zeta, x, v}) : un ressort amorti qui cherche sa cible (o.cible) ; k = raideur (rad/s),
+   · Physique.oscillateur({k, zeta, x, vitesse}) : un ressort amorti qui cherche sa cible (o.cible) ; k = raideur (rad/s),
      zeta = amortissement (0 : oscille sans fin ; 1 : revient sans dépasser). o.pas(d, f) avance de d secondes avec une
      force f en plus et renvoie l'accélération (pour pousser un autre oscillateur : les poids qui se balancent sous le
      fléau) ; o.repos(tx, tv) : presque immobile ; o.figer() : posé sur sa cible.
@@ -14,7 +14,7 @@
      pas(d), dessiner(), repos() → vrai si immobile, figer(), vivant() → faux si sa fenêtre est fermée}.
      En mode léger ou avec « réduire les animations » (Mouv.reduit) : rien ne bouge, l'état final est dessiné tout de suite.
      Physique.arreter(sim) ; Physique.anime(sim) → vrai tant qu'elle bouge.
-   · Physique.courbe({k, zeta, x, v, duree}) : les positions successives d'un oscillateur, pour écrire les images d'une
+   · Physique.courbe({k, zeta, x, vitesse, duree}) : les positions successives d'un oscillateur, pour écrire les images d'une
      animation (Web Animations) qui obéit au même ressort.
    · Gestes prêts à l'emploi (sans effet en mode léger ; renvoient l'animation ou null) :
      tomber(el, x, y, {vol}) : l'objet arrive du point (x, y) de l'écran, monte un peu au-dessus de sa place, y tombe,
@@ -43,6 +43,15 @@
    Accroches : aucune. */
 import { Mouv } from "./animations.js";
 import { JournalErreurs } from "./journal-erreurs.js";
+import { html } from "./page.js";
+
+/** Une simulation que la boucle commune fait avancer : avant (une fois par image), pas (un petit pas de temps), dessiner,
+ *  repos (vrai si immobile), figer, vivant (faux si sa fenêtre est fermée). Seul pas est obligatoire.
+ *  @typedef {{avant?: () => void, pas: (duree: number) => unknown, dessiner?: () => void, repos?: () => boolean,
+ *    figer?: () => void, vivant?: () => boolean}} Simulation */
+
+/** La copie d'un groupe d'un dessin, posée au-dessus de la page, et la place du groupe d'origine à l'écran.
+ *  @typedef {{element: HTMLElement, rectangle: DOMRect}} CopieVolante */
 
 /** Les mouvements des objets à glisser-déposer (élan, rebond, chute, aimantation). */
 const Physique = {
@@ -52,32 +61,35 @@ const Physique = {
     return typeof Mouv !== "undefined" && Mouv.reduit();
   },
   /* ---------- ressort amorti ---------- */
-  oscillateur({ k = 5, zeta = 0.3, x = 0, v: vitesse = 0 } = {}) {
+  /** @param {{k?: number, zeta?: number, x?: number, vitesse?: number}} [reglages] */
+  oscillateur({ k = 5, zeta = 0.3, x = 0, vitesse = 0 } = {}) {
     return {
       k,
       zeta,
       x,
-      v: vitesse,
+      vitesse,
       cible: 0,
-      /** Avance la simulation d'un petit pas de temps. */
+      /** Avance la simulation d'un petit pas de temps. @param {number} duree @param {number} [force] */
       pas(duree, force = 0) {
-        const acceleration = -this.k * this.k * (this.x - this.cible) - 2 * this.zeta * this.k * this.v + force;
-        this.v += acceleration * duree;
-        this.x += this.v * duree;
+        const acceleration = -this.k * this.k * (this.x - this.cible) - 2 * this.zeta * this.k * this.vitesse + force;
+        this.vitesse += acceleration * duree;
+        this.x += this.vitesse * duree;
         return acceleration;
       },
+      /** Vrai quand le ressort est presque immobile. @param {number} seuilPosition @param {number} seuilVitesse */
       repos(seuilPosition, seuilVitesse) {
-        return Math.abs(this.x - this.cible) < seuilPosition && Math.abs(this.v) < seuilVitesse;
+        return Math.abs(this.x - this.cible) < seuilPosition && Math.abs(this.vitesse) < seuilVitesse;
       },
       figer() {
         this.x = this.cible;
-        this.v = 0;
+        this.vitesse = 0;
       },
     };
   },
-  /** Calcule d'avance les positions d'un ressort (pour une animation). */
-  courbe({ k, zeta, x = 0, v: vitesse = 0, duree, n = Math.max(8, Math.round(duree / 16)) }) {
-    const ressort = this.oscillateur({ k, zeta, x, v: vitesse }),
+  /** Calcule d'avance les positions d'un ressort (pour une animation).
+   *  @param {{k: number, zeta: number, x?: number, vitesse?: number, duree: number, n?: number}} reglages */
+  courbe({ k, zeta, x = 0, vitesse = 0, duree, n = Math.max(8, Math.round(duree / 16)) }) {
+    const ressort = this.oscillateur({ k, zeta, x, vitesse }),
       pasTemps = duree / 1000 / n,
       pts = [ressort.x];
     for (let i = 1; i <= n; i++) {
@@ -96,10 +108,11 @@ const Physique = {
   _sims: new Set(),
   _raf: 0,
   _t0: 0,
+  /** Vrai tant que la simulation bouge. @param {Simulation} sim */
   anime(sim) {
     return this._sims.has(sim);
   },
-  /** Ajoute une simulation à celles qui tournent. */
+  /** Ajoute une simulation à celles qui tournent. @param {?Simulation} sim */
   animer(sim) {
     if (!sim) return false;
     if (this.reduit()) {
@@ -117,7 +130,7 @@ const Physique = {
     }
     return true;
   },
-  /** Arrête une simulation. */
+  /** Arrête une simulation. @param {Simulation} sim */
   arreter(sim) {
     this._sims.delete(sim);
     if (!this._sims.size && this._raf) {
@@ -125,7 +138,7 @@ const Physique = {
       this._raf = 0;
     }
   },
-  /** Fait avancer toutes les simulations à chaque image. */
+  /** Fait avancer toutes les simulations à chaque image. @param {number} instant */
   _image(instant) {
     this._raf = 0;
     const pasTemps = Math.min(this.DT_MAX, Math.max(0, (instant - this._t0) / 1000));
@@ -154,9 +167,11 @@ const Physique = {
         JournalErreurs.rattrapee(e, "Physique.animer");
       }
     }
-    if (this._sims.size) this._raf = requestAnimationFrame(x => this._image(x));
+    if (this._sims.size) this._raf = requestAnimationFrame((/** @type {number} */ x) => this._image(x));
   },
   /* ---------- gestes ---------- */
+  /** L'objet arrive du point (x, y) de l'écran, monte un peu, tombe et se pose.
+   *  @param {Element} element @param {number} x @param {number} y @param {{vol?: boolean}} [options] @returns {Animation | null} */
   tomber(element, x, y, { vol = false } = {}) {
     if (!element || this.reduit()) return null;
     const rect = element.getBoundingClientRect(),
@@ -178,7 +193,7 @@ const Physique = {
       { duration: vol ? 560 : 420 }
     );
   },
-  /** Fait rebondir un élément qui vient d'arriver. */
+  /** Fait rebondir un élément qui vient d'arriver (rien si l'élément manque). @param {?Element} element @returns {Animation | null} */
   accueillir(element) {
     if (!element || this.reduit()) return null;
     return element.animate(
@@ -191,10 +206,11 @@ const Physique = {
       { duration: 620 }
     );
   },
-  /* secousse : un ressort raide (≈ 7 allers-retours par seconde) lancé depuis sa place, amorti en moins d'une demi-seconde */
+  /** Une secousse : un ressort raide (≈ 7 allers-retours par seconde) lancé depuis sa place, amorti en moins d'une demi-seconde.
+   *  @param {?Element} element @param {{amplitude?: number, duree?: number, axe?: string}} [options] @returns {Animation | null} */
   secouer(element, { amplitude = 9, duree = 420, axe = "x" } = {}) {
     if (!element || this.reduit()) return null;
-    const pts = this.courbe({ k: 44, zeta: 0.2, v: 1, duree }),
+    const pts = this.courbe({ k: 44, zeta: 0.2, vitesse: 1, duree }),
       maximum = Math.max(...pts.map(Math.abs)) || 1,
       fonctionCss = axe === "y" ? "translateY" : "translateX";
     return element.animate(
@@ -202,7 +218,8 @@ const Physique = {
       { duration: duree, composite: "add" }
     );
   },
-  /* aimantation : ressort plus souple, dépasse sa place d'environ 15 % puis s'y pose */
+  /** L'aimantation : un ressort plus souple, dépasse sa place d'environ 15 % puis s'y pose.
+   *  @param {?Element} element @param {number} dx @param {number} dy @param {{duree?: number}} [options] @returns {Animation | null} */
   aimanter(element, dx, dy, { duree = 480 } = {}) {
     if (!element || this.reduit() || (!dx && !dy)) return null;
     return element.animate(
@@ -254,7 +271,7 @@ const Physique = {
   /** Un nombre qui va de 0 à 1 comme un ressort amorti, à la même boucle d'images que les autres outils : pour un dessin tracé
    *  image par image (le triangle qui roule). Il dépasse à peine 1 puis se cale. En mode léger, tout est dessiné d'un coup.
    *  @param {{k?: number, zeta?: number, dessiner: (avancee: number) => void, fin?: () => void}} reglages dessiner(avancee) à chaque image ; fin() une fois posé
-   *  @returns {object} la simulation (pour Physique.arreter) */
+   *  @returns {Simulation} la simulation (pour Physique.arreter) */
   mener({ k = 14, zeta = 0.8, dessiner, fin }) {
     const ressort = this.oscillateur({ k, zeta });
     ressort.cible = 1;
@@ -266,7 +283,7 @@ const Physique = {
       fin?.();
     };
     const simulation = {
-      pas: duree => ressort.pas(duree),
+      pas: (/** @type {number} */ duree) => ressort.pas(duree),
       /** Dessine l'image, puis annonce la fin dès que le ressort est posé sur sa cible. */
       dessiner: () => {
         try {
@@ -283,21 +300,25 @@ const Physique = {
     this.animer(simulation);
     return simulation;
   },
-  /** Les coordonnées d'un dessin SVG pour un point de l'écran ([0, 0] si le dessin n'est pas affiché). */
+  /** Les coordonnées d'un dessin SVG pour un point de l'écran ([0, 0] si le dessin n'est pas affiché).
+   *  @param {?Element | undefined} svg le dessin SVG @param {number} x @param {number} y @returns {[number, number]} */
   versSvg(svg, x, y) {
-    const matrice = svg?.getScreenCTM?.();
+    const matrice = /** @type {?SVGGraphicsElement | undefined} */ (svg)?.getScreenCTM?.();
     if (!matrice) return [0, 0];
     const pointSvg = new DOMPoint(x, y).matrixTransform(matrice.inverse());
     return [pointSvg.x, pointSvg.y];
   },
   /** Déplacement le long d'un arc (courbe de Bézier à trois points : le sommet est 2 × `hauteur` au-dessus du milieu), en 24 images,
    *  départ et arrivée en douceur ; l'élément est un groupe d'un dessin SVG (pixels = unités du dessin). Rien en mode léger.
+   *  @param {Element} element @param {number} x1 @param {number} y1 @param {number} x2 @param {number} y2
+   *  @param {{hauteur?: number, duree?: number}} [options]
    *  @returns {Animation | null} */
   arc(element, x1, y1, x2, y2, { hauteur = 28, duree = 420 } = {}) {
     if (!element || this.reduit()) return null;
     const nombrePas = 24,
       milieuX = (x1 + x2) / 2,
       sommetY = (y1 + y2) / 2 - 2 * hauteur,
+      /** @type {Keyframe[]} */
       images = [];
     for (let k = 0; k <= nombrePas; k++) {
       const avancee = k / nombrePas,
@@ -313,8 +334,8 @@ const Physique = {
   /** Copie d'un groupe d'un dessin SVG, posée au-dessus de la page exactement à sa place (un `div` fixe qui reprend son contenu).
    *  @param {SVGGraphicsElement} groupe
    *  @param {{classe?: string}} [o] classes du `div` de la copie
-   *  @returns {{g: HTMLElement, r: DOMRect} | null} la copie et la boîte d'origine, ou null si le groupe n'est pas dessiné */
-  copieSvg(groupe, { classe = "nmVol" } = {}) {
+   *  @returns {?CopieVolante} la copie et la boîte d'origine, ou null si le groupe n'est pas dessiné */
+  copieSvg(groupe, { classe = "numerationCopieVolante" } = {}) {
     const rect = groupe.getBoundingClientRect(),
       boite = groupe.getBBox();
     if (!rect.width || !boite.width) return null;
@@ -323,7 +344,8 @@ const Physique = {
       copie = document.createElement("div");
     copie.className = classe;
     copie.setAttribute("aria-hidden", "true");
-    copie.innerHTML = `<svg viewBox="${boite.x - marge} ${boite.y - marge} ${boite.width + 2 * marge} ${boite.height + 2 * marge}">${groupe.innerHTML}</svg>`;
+    const dessinHtml = groupe.innerHTML; // le dessin du groupe, déjà dans la page
+    copie.innerHTML = html`<svg viewBox="${boite.x - marge} ${boite.y - marge} ${boite.width + 2 * marge} ${boite.height + 2 * marge}">${html.brut(dessinHtml)}</svg>`;
     Object.assign(copie.style, {
       left: rect.left - marge * k + "px",
       top: rect.top - marge * k + "px",
@@ -331,15 +353,16 @@ const Physique = {
       height: rect.height + 2 * marge * k + "px",
     });
     document.body.append(copie);
-    return { g: copie, r: rect };
+    return { element: copie, rectangle: rect };
   },
   /** Le vrai objet `g` est caché pendant que sa copie joue un geste ; à la fin (ou après 1,2 s au plus) la copie disparaît et l'objet revient.
-   *  @param {(copie: {g: HTMLElement, r: DOMRect}) => Animation | null} lancer le geste (tomber, aimanter, arc…), qui renvoie son animation */
+   *  @param {HTMLElement | SVGElement} groupe le vrai objet @param {CopieVolante} copies la copie de copieSvg
+   *  @param {(copie: CopieVolante) => Animation | null} lancer le geste (tomber, aimanter, arc…), qui renvoie son animation */
   doubler(groupe, copies, lancer) {
     groupe.style.opacity = "0";
     const fin = () => {
         groupe.style.opacity = "";
-        copies.g.remove();
+        copies.element.remove();
       },
       animation = lancer(copies);
     if (!animation) return fin();

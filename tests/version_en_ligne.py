@@ -37,24 +37,26 @@ async def fonctions_grisees(page):
     await page.locator('#side [data-act="atelier"]').click()
     await apercu_puis_fermer(page, "Atelier")
     verifier(
-        await page.evaluate("document.querySelector('#vAtelier')?.classList.contains('hidden') ?? true"),
+        await page.evaluate("document.querySelector('#vueAtelier')?.classList.contains('hidden') ?? true"),
         "Atelier ouvert",
     )
     await page.locator('#side [data-act="resultats"]').click()
     await apercu_puis_fermer(page, "Résultats")
-    verifier(not await page.locator(".pinPad").count(), "le code des Résultats est demandé")
+    verifier(not await page.locator(".codeSecretPave").count(), "le code des Résultats est demandé")
     await page.locator("#chipDocs").click()
     await apercu_puis_fermer(page, "Documents de la classe")
-    verifier(not await page.locator("#p-documents").count(), "panneau Documents ouvert")
+    verifier(not await page.locator("#panneau-documents").count(), "panneau Documents ouvert")
 
 
 async def reglages(page):
     """Réglages : l'apparence s'ouvre, la rubrique du dossier montre son aperçu sans changer de rubrique."""
     await page.locator('#side [data-act="reglages"]').click()
-    await page.wait_for_selector("#rgRub-dossier")
-    await page.locator("#rgRub-dossier").click()
+    await page.wait_for_selector("#reglagesRubrique-dossier")
+    await page.locator("#reglagesRubrique-dossier").click()
     await apercu_puis_fermer(page, "Réglages de la classe")
-    verifier(await page.locator("#rgRub-apparence.on").count() == 1, "la rubrique Apparence n'est plus affichée")
+    verifier(
+        await page.locator("#reglagesRubrique-apparence.on").count() == 1, "la rubrique Apparence n'est plus affichée"
+    )
     return page
 
 
@@ -62,7 +64,9 @@ async def fichiers_dehors(page):
     """Aucun sélecteur de fichier ne s'ouvre, et un fichier lâché sur la page n'entre pas."""
     selecteurs = []
     page.on("filechooser", lambda choix: selecteurs.append(choix))
-    await page.locator("#rgImpT").click()  # « Importer des thèmes… » : son champ de fichier est dans la page
+    await page.locator(
+        "#boutonImporterThemes"
+    ).click()  # « Importer des thèmes… » : son champ de fichier est dans la page
     await apercu_puis_fermer(page, "Ouvrir un fichier")
     await page.evaluate("""() => {
       const transfert = new DataTransfer();
@@ -81,7 +85,9 @@ async def page_ordinaire(navigateur):
     await page.wait_for_selector("#demoRuban")
     verifier(not await page.evaluate("document.documentElement.classList.contains('enLigne')"), "page ordinaire grisée")
     verifier(await page.locator("#demoQuitter").count() == 1, "« Quitter » absent de la démonstration ordinaire")
-    verifier(not await page.locator("#p-priseEnMain").count(), "prise en main ouverte dans la démonstration ordinaire")
+    verifier(
+        not await page.locator("#panneau-priseEnMain").count(), "prise en main ouverte dans la démonstration ordinaire"
+    )
     await page.locator('#side [data-act="atelier"]').click()
     await page.wait_for_timeout(800)
     verifier(not await page.locator(".enLigneApercu").count(), "aperçu dans la page ordinaire")
@@ -103,9 +109,9 @@ async def main():
         )
         verifier("Glacis en ligne" in await page.locator("#demoRuban").inner_text(), "ruban de la version en ligne")
         verifier(await page.locator("#demoQuitter").count() == 0, "« Quitter » dans la version en ligne")
-        await page.wait_for_selector("#p-priseEnMain", timeout=8000)  # ouverte d'office dans la version en ligne
-        await page.locator('#p-priseEnMain button[aria-label="Fermer"]').first.click()
-        await page.wait_for_function("!document.querySelector('#p-priseEnMain')")
+        await page.wait_for_selector("#panneau-priseEnMain", timeout=8000)  # ouverte d'office dans la version en ligne
+        await page.locator('#panneau-priseEnMain button[aria-label="Fermer"]').first.click()
+        await page.wait_for_function("!document.querySelector('#panneau-priseEnMain')")
         await fonctions_grisees(page)
         await reglages(page)
         await fichiers_dehors(page)

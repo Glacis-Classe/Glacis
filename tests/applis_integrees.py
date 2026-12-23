@@ -30,17 +30,18 @@ async def explorer_applis_integrees(page):
     verifier(await evaluer("typeof StoreApplis") == "undefined", "le Store n'existe plus")
     await page.click('#side [data-act="applis"]')
     await page.wait_for_timeout(700)
-    await page.click('#appliOnglets [data-o="applis"]')
+    await page.click('#appliOnglets [data-onglet-applis="applis"]')
     await page.wait_for_timeout(500)
     verifier(
         await noms(page) == ["Échecs", "La dizaine cachée", "Labo des signes", "Les sons"],
         f"Explorer › Applis, sans dossier : {await noms(page)}",
     )
     verifier(
-        await evaluer("!!document.querySelector('#apCorps .appliTuile .apImg img')"), "l'icône de l'appli intégrée"
+        await evaluer("!!document.querySelector('#explorerContenu .appliTuile .explorerImage img')"),
+        "l'icône de l'appli intégrée",
     )
     await page.click(
-        "#apCorps .apGrille .appliTuile"
+        "#explorerContenu .explorerGrille .appliTuile"
     )  # le premier de la grille : Échecs (les Essentiels sont au-dessus)
     await page.wait_for_timeout(2200)
     resultat = await evaluer(
@@ -64,10 +65,10 @@ async def controler_barre_de_l_appli(page, evaluer):
     # canevas commun des applis (20 novembre 2026, piste A) : la barre de menus est la barre de l'appli (icône et nom avec son
     # menu, modes en onglets déclarés par l'appli, réglages, bord à bord, croix rouge) ; l'appli n'a plus d'en-tête à elle
     resultat = await evaluer(
-        """[getComputedStyle(document.querySelector('#appliBar')).display, document.querySelector('#apbAppli')?.textContent.trim(),
-      [...document.querySelectorAll('#top .apRang .ppOut')].map(b => b.textContent.trim()), document.querySelector('#top .apRang .ppOut.on')?.dataset.mode,
-      ['apbReg', 'apbBord', 'appliBarreQuitter'].every(i => document.querySelector('#top .apRang #' + i)), !!document.querySelector('#apbAide'), !document.querySelector('#apbApplis, #apbRel'),
-      getComputedStyle(document.querySelector('#appliBarreQuitter')).backgroundColor, document.querySelector('#vApplis iframe').getBoundingClientRect().top - document.querySelector('#vApplis').getBoundingClientRect().top]"""
+        """[getComputedStyle(document.querySelector('#appliBar')).display, document.querySelector('#appliBarreMenuAppli')?.textContent.trim(),
+      [...document.querySelectorAll('#top .appliBarreRang .ongletSegmente')].map(b => b.textContent.trim()), document.querySelector('#top .appliBarreRang .ongletSegmente.on')?.dataset.mode,
+      ['appliBarreReglages', 'appliBarreBordABord', 'appliBarreQuitter'].every(i => document.querySelector('#top .appliBarreRang #' + i)), !!document.querySelector('#appliBarreAide'), !document.querySelector('#apbApplis, #apbRel'),
+      getComputedStyle(document.querySelector('#appliBarreQuitter')).backgroundColor, document.querySelector('#vueApplis iframe').getBoundingClientRect().top - document.querySelector('#vueApplis').getBoundingClientRect().top]"""
     )
     verifier(
         resultat[:8] == ["none", "Échecs", ["Jouer", "Composer"], "jouer", True, True, True, "rgb(236, 106, 92)"]
@@ -109,17 +110,17 @@ async def controler_barre_de_l_appli(page, evaluer):
         "le fichier est gardé dans le navigateur (glacis-appli:echecs:…)",
     )
     resultat = await cadre_appli.evaluate(
-        "[getComputedStyle(document.querySelector('.cvTete')).display, document.documentElement.classList.contains('cv-glacis'), !!document.querySelector('.cvLigne #echSit')]"
+        "[getComputedStyle(document.querySelector('.canevasEntete')).display, document.documentElement.classList.contains('canevas-dans-glacis'), !!document.querySelector('.canevasLigneOptions #choixSituation')]"
     )
     verifier(
         resultat == ["none", True, True],
         f"dans Glacis, l'appli n'a pas d'en-tête à elle ; sa ligne d'options est en haut de sa page : {resultat}",
     )
-    await page.click('#top .apRang .ppOut[data-mode="placer"]')
+    await page.click('#top .appliBarreRang .ongletSegmente[data-mode="placer"]')
     await page.wait_for_timeout(500)
     verifier(
         await cadre_appli.evaluate("Echecs.prefs().mode") == "placer"
-        and await evaluer("document.querySelector('#top .ppOut.on').dataset.mode") == "placer",
+        and await evaluer("document.querySelector('#top .ongletSegmente.on').dataset.mode") == "placer",
         "l'onglet « Composer » de la barre change le mode de l'appli",
     )
     return cadre_appli
@@ -130,10 +131,10 @@ async def controler_pont_et_modes(page, evaluer, cadre_appli):
     await cadre_appli.evaluate("Echecs.choisirMode('jouer')")
     await page.wait_for_timeout(500)
     verifier(
-        await evaluer("document.querySelector('#top .ppOut.on').dataset.mode") == "jouer",
+        await evaluer("document.querySelector('#top .ongletSegmente.on').dataset.mode") == "jouer",
         "l'appli revient à « Jouer » d'elle-même : l'onglet de la barre suit",
     )
-    await page.click("#apbReg")
+    await page.click("#appliBarreReglages")
     await page.wait_for_timeout(500)
     verifier(
         await cadre_appli.evaluate(
@@ -142,22 +143,22 @@ async def controler_pont_et_modes(page, evaluer, cadre_appli):
         == "Règles du jeu",
         "l'écrou de la barre ouvre les règles du jeu dans l'appli",
     )
-    await cadre_appli.evaluate("document.querySelector('dialog[open] [data-x]').click()")
+    await cadre_appli.evaluate("document.querySelector('dialog[open] [data-annuler]').click()")
     await page.wait_for_timeout(300)
-    await page.click("#apbAppli")
+    await page.click("#appliBarreMenuAppli")
     await page.wait_for_timeout(300)
     resultat = await evaluer(
-        "[...document.querySelectorAll('.apMenu button')].map(b => b.textContent.trim()).concat(document.querySelector('.apMenu .apPropos')?.textContent.trim())"
+        "[...document.querySelectorAll('.appliMenu button')].map(b => b.textContent.trim()).concat(document.querySelector('.appliMenu .appliMenuPropos')?.textContent.trim())"
     )
     verifier(
         resultat[:4] == ["Règles du jeu…", "Aide", "Recharger l'appli", "Quitter Échecs"]
         and "Conçu par Franck VARAULT" in resultat[4]
-        and "version 1.3.2" in resultat[4],
+        and "version 1.3.4" in resultat[4],
         f"menu de l'appli : à propos et crédit, règles, aide, recharger, quitter : {resultat}",
     )
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(200)
-    verifier(await evaluer("!document.querySelector('.apMenu')"), "Échap ferme le menu de l'appli")
+    verifier(await evaluer("!document.querySelector('.appliMenu')"), "Échap ferme le menu de l'appli")
 
 
 async def controler_labo_des_signes(page, evaluer):
@@ -167,30 +168,31 @@ async def controler_labo_des_signes(page, evaluer):
     await page.wait_for_timeout(2400)
     lab = [x for x in page.frames if x != page.main_frame][-1]
     resultat = await evaluer(
-        "[document.querySelector('#apbAppli').textContent.trim(), [...document.querySelectorAll('#top .apRang .ppOut')].map(b => b.textContent.trim()), !!document.querySelector('#apbReg'), !!document.querySelector('#apbAide')]"
+        "[document.querySelector('#appliBarreMenuAppli').textContent.trim(), [...document.querySelectorAll('#top .appliBarreRang .ongletSegmente')].map(b => b.textContent.trim()), !!document.querySelector('#appliBarreReglages'), !!document.querySelector('#appliBarreAide')]"
     )
     verifier(
         resultat == ["Labo des signes", ["Prédis", "Signe mystère", "La balance"], True, True],
         f"Labo des signes : nom, trois activités, réglages et aide dans la barre : {resultat}",
     )
-    await page.click('#top .apRang .ppOut[data-mode="balance"]')
+    await page.click('#top .appliBarreRang .ongletSegmente[data-mode="balance"]')
     await page.wait_for_timeout(700)
     verifier(
-        await lab.evaluate("[window.__signes.act, !!document.querySelector('#scene .bal')]") == ["balance", True],
+        await lab.evaluate("[window.__signes.act, !!document.querySelector('#zoneScene .balanceDecor')]")
+        == ["balance", True],
         "l'onglet « La balance » montre la balance",
     )
-    await page.click("#apbReg")
+    await page.click("#appliBarreReglages")
     await page.wait_for_timeout(500)
     verifier(
-        await lab.evaluate("!!document.querySelector('.cvPanneau #segNiveau')"),
+        await lab.evaluate("!!document.querySelector('.canevasPanneau #selecteurNiveau')"),
         "l'écrou ouvre le panneau des réglages du Labo",
     )
-    await page.click("#apbAide")
+    await page.click("#appliBarreAide")
     await page.wait_for_timeout(300)
-    await page.click("#apbAide")
+    await page.click("#appliBarreAide")
     await page.wait_for_timeout(500)
     verifier(
-        await lab.evaluate("document.querySelector('.cvPanneau')?.textContent.includes('Signe mystère')"),
+        await lab.evaluate("document.querySelector('.canevasPanneau')?.textContent.includes('Signe mystère')"),
         "« ? » ouvre l'aide du Labo",
     )
     verifier(
@@ -198,14 +200,16 @@ async def controler_labo_des_signes(page, evaluer):
         "aucune voix de synthèse",
     )
     await page.screenshot(path="applis-canevas-labo.png")
-    await page.click("#apbAppli")
+    await page.click("#appliBarreMenuAppli")
     await page.wait_for_timeout(300)
     verifier(
-        await evaluer("[...document.querySelectorAll('.apMenu [data-m=\"ap\"]')].map(b => b.textContent.trim())")
+        await evaluer(
+            "[...document.querySelectorAll('.appliMenu [data-action-du-menu=\"ap\"]')].map(b => b.textContent.trim())"
+        )
         == ["Échecs", "Labo des signes"],
         "menu de l'appli : les deux applis ouvertes",
     )
-    await page.click('.apMenu [data-appli-ouverte="echecs"]')
+    await page.click('.appliMenu [data-appli-ouverte="echecs"]')
     await page.wait_for_timeout(600)
 
 
@@ -213,7 +217,7 @@ async def controler_appli_qui_reste_vivante(page, evaluer, cadre_appli):
     """L'appli reste vivante quand on va aux Tableaux et qu'on revient par la tuile du dock ; « Quitter » la ferme."""
     verifier(
         await evaluer(
-            "[Applis.scene.appli.id, [...document.querySelectorAll('#top .apRang .ppOut')].map(b => b.textContent.trim())]"
+            "[Applis.scene.appli.id, [...document.querySelectorAll('#top .appliBarreRang .ongletSegmente')].map(b => b.textContent.trim())]"
         )
         == ["echecs", ["Jouer", "Composer"]],
         "retour à Échecs par le menu : ses modes reviennent dans la barre",
@@ -225,12 +229,12 @@ async def controler_appli_qui_reste_vivante(page, evaluer, cadre_appli):
     await evaluer("afficherVue('tab')")
     await page.wait_for_timeout(500)
     resultat = await evaluer(
-        "[vue, Applis.scenes.length, [...document.querySelectorAll('#sideDyn .boutonLateral')].map(b => b.dataset.act)[0], document.querySelector('#sideDyn .boutonLateral').classList.contains('navVivante')]"
+        "[vue, Applis.scenes.length, [...document.querySelectorAll('#zoneDesLanceursLateraux .boutonLateral')].map(b => b.dataset.act)[0], document.querySelector('#zoneDesLanceursLateraux .boutonLateral').classList.contains('navVivante')]"
     )
     verifier(
         resultat == ["tab", 1, "appli:echecs", True], f"aux Tableaux, l'appli garde sa tuile sous Explorer : {resultat}"
     )
-    await evaluer("document.querySelector('#sideDyn [data-act=\"appli:echecs\"]').click()")
+    await evaluer("document.querySelector('#zoneDesLanceursLateraux [data-act=\"appli:echecs\"]').click()")
     await page.wait_for_timeout(700)
     verifier(
         await evaluer("vue") == "appli" and await cadre_appli.evaluate("window.__vivante") == 42,
@@ -239,7 +243,7 @@ async def controler_appli_qui_reste_vivante(page, evaluer, cadre_appli):
     await page.click("#appliBarreQuitter")
     await page.wait_for_timeout(600)
     resultat = await evaluer(
-        "[vue, Applis.scenes.length, document.querySelectorAll('#appliCadre iframe').length, document.querySelectorAll('#sideDyn [data-act^=\"appli:\"]').length]"
+        "[vue, Applis.scenes.length, document.querySelectorAll('#appliCadre iframe').length, document.querySelectorAll('#zoneDesLanceursLateraux [data-act^=\"appli:\"]').length]"
     )
     verifier(resultat == ["journee", 0, 0, 0], f"« Quitter » ferme l'appli, qui quitte le dock : {resultat}")
     # rechargement : ce que l'appli a écrit est relu
@@ -261,27 +265,27 @@ async def controler_choisir_dans_explorer(page, evaluer):
     # ---------- « Choisir » dans Explorer ----------
     await evaluer("Applis.ouvrir(), 0")
     await page.wait_for_timeout(700)
-    await page.click('#appliOnglets [data-o="outils"]')
+    await page.click('#appliOnglets [data-onglet-applis="outils"]')
     await page.wait_for_timeout(400)
     nombre_outils = len(await noms(page))
     verifier("Nouvel outil" in await noms(page), "« Nouvel outil » dans l'onglet Outils d'Explorer")
-    await page.click("#apCorps [data-choix]")
+    await page.click("#explorerContenu [data-choix]")
     await page.wait_for_timeout(300)
     verifier(
         await evaluer(
-            "[!!document.querySelector('.apGrille.choix'), document.querySelectorAll('.apGrille .appliMarquePageCoche').length]"
+            "[!!document.querySelector('.explorerGrille.choix'), document.querySelectorAll('.explorerGrille .appliMarquePageCoche').length]"
         )
         == [True, nombre_outils - 1],
         "« Choisir » : une pastille par outil",
     )
-    await page.locator('#apCorps .appliTuile:has(.apNom:text-is("Chronomètre"))').click()
+    await page.locator('#explorerContenu .appliTuile:has(.explorerNom:text-is("Chronomètre"))').click()
     await page.wait_for_timeout(300)
     verifier(
         await evaluer("Store.get('prefs').outilsMasques") == ["chrono"]
         and await evaluer("!!document.querySelector('.appliTuile.apMasque')"),
         "un clic décoche le Chronomètre (il pâlit, la liste reste ouverte)",
     )
-    await page.click("#apCorps [data-choix]")
+    await page.click("#explorerContenu [data-choix]")
     await page.wait_for_timeout(300)
     resultat = await noms(page)
     verifier(
@@ -289,24 +293,24 @@ async def controler_choisir_dans_explorer(page, evaluer):
         f"« Terminé » : le Chronomètre est masqué : {len(resultat)} sur {nombre_outils}",
     )
     verifier(
-        await evaluer("document.querySelector('.apChoix .small')?.textContent") == "1 masqué",
+        await evaluer("document.querySelector('.explorerChoix .small')?.textContent") == "1 masqué",
         "le nombre d'outils masqués est rappelé",
     )
-    await page.locator('#apCorps .appliTuile:has(.apNom:text-is("Horloge"))').click(button="right")
+    await page.locator('#explorerContenu .appliTuile:has(.explorerNom:text-is("Horloge"))').click(button="right")
     await page.wait_for_timeout(200)
     verifier(
         await evaluer("[...document.querySelectorAll('.navMenu button')].map(b => b.textContent.trim())")
         == ["Garder dans le dock", "Ajouter aux marque-pages", "Masquer dans Explorer"],
         "clic droit : garder, marque-page, masquer",
     )
-    await page.click('.navMenu [data-m="masquer"]')
+    await page.click('.navMenu [data-action-du-menu="masquer"]')
     await page.wait_for_timeout(300)
     verifier(
         sorted(await evaluer("Store.get('prefs').outilsMasques")) == ["chrono", "horloge"]
         and "Horloge" not in await noms(page),
         "« Masquer dans Explorer » masque l'Horloge",
     )
-    await page.click("#apCorps [data-choix]")
+    await page.click("#explorerContenu [data-choix]")
     await page.wait_for_timeout(300)
     return nombre_outils
 
@@ -314,21 +318,21 @@ async def controler_choisir_dans_explorer(page, evaluer):
 async def controler_outils_recoches(page, evaluer, nombre_outils):
     """Les outils recochés reviennent dans Explorer."""
     for n in ["Chronomètre", "Horloge"]:
-        await page.locator(f'#apCorps .appliTuile:has(.apNom:text-is("{n}"))').click()
+        await page.locator(f'#explorerContenu .appliTuile:has(.explorerNom:text-is("{n}"))').click()
         await page.wait_for_timeout(200)
-    await page.click("#apCorps [data-choix]")
+    await page.click("#explorerContenu [data-choix]")
     await page.wait_for_timeout(300)
     verifier(
         await evaluer("Store.get('prefs').outilsMasques") == [] and len(await noms(page)) == nombre_outils,
         "recochés : les deux outils reviennent",
     )
-    await page.click('#appliOnglets [data-o="applis"]')
+    await page.click('#appliOnglets [data-onglet-applis="applis"]')
     await page.wait_for_timeout(400)
-    await page.click("#apCorps [data-choix]")
+    await page.click("#explorerContenu [data-choix]")
     await page.wait_for_timeout(300)
-    await page.click("#apCorps .appliTuile")
+    await page.click("#explorerContenu .appliTuile")
     await page.wait_for_timeout(300)
-    await page.click("#apCorps [data-choix]")
+    await page.click("#explorerContenu [data-choix]")
     await page.wait_for_timeout(300)
     verifier(
         await evaluer("Store.get('prefs').applis.masquees") == ["echecs"]
@@ -336,7 +340,7 @@ async def controler_outils_recoches(page, evaluer, nombre_outils):
         "une appli se masque de la même façon",
     )
     verifier(
-        "Choisir" in await evaluer("document.querySelector('#apCorps [data-choix]').textContent"),
+        "Choisir" in await evaluer("document.querySelector('#explorerContenu [data-choix]').textContent"),
         "« Choisir » reste proposé quand tout est masqué",
     )
     await evaluer("Applis.masquer('a:echecs', false); Applis.fermer(), 0")
@@ -347,7 +351,7 @@ async def controler_poignee_des_outils(page, evaluer):
     """La poignée « Outils » de la boîte à outils, visible depuis l'onglet Tableaux."""
     # ---------- boîte à outils ----------
     resultat = await evaluer(
-        "(() => { const b = document.querySelector('#boPoignee').getBoundingClientRect(), a = document.querySelector('#asPoignee').getBoundingClientRect(); return [!!document.querySelector('#chipOutils'), b.left <= 0 && b.width >= 32 && b.height >= 44, b.top >= a.bottom, getComputedStyle(document.querySelector('#boPoignee')).visibility] })()"
+        "(() => { const b = document.querySelector('#boiteOutilsPoignee').getBoundingClientRect(), a = document.querySelector('#assistantPoignee').getBoundingClientRect(); return [!!document.querySelector('#chipOutils'), b.left <= 0 && b.width >= 32 && b.height >= 44, b.top >= a.bottom, getComputedStyle(document.querySelector('#boiteOutilsPoignee')).visibility] })()"
     )
     verifier(
         resultat == [False, True, True, "visible"],
@@ -356,18 +360,20 @@ async def controler_poignee_des_outils(page, evaluer):
     await evaluer("afficherVue('tab'), 0")
     await page.wait_for_timeout(500)
     verifier(
-        await evaluer("getComputedStyle(document.querySelector('#boPoignee')).visibility") == "visible"
+        await evaluer("getComputedStyle(document.querySelector('#boiteOutilsPoignee')).visibility") == "visible"
         and await evaluer(
-            "(() => { const b = document.querySelector('#boPoignee').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('#boPoignee') !== null })()"
+            "(() => { const b = document.querySelector('#boiteOutilsPoignee').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('#boiteOutilsPoignee') !== null })()"
         ),
         "la languette est là, et cliquable, sur les Tableaux",
     )
     await evaluer("afficherVue('journee'), 0")
     await page.wait_for_timeout(400)
-    await page.click("#boPoignee")
+    await page.click("#boiteOutilsPoignee")
     await page.wait_for_timeout(600)
     verifier(
-        await evaluer("document.querySelector('#p-outils .phead')?.textContent.includes('Boîte à outils')"),
+        await evaluer(
+            "document.querySelector('#panneau-outils .panneauEntete')?.textContent.includes('Boîte à outils')"
+        ),
         "le bouton ouvre la boîte à outils",
     )
 
@@ -375,7 +381,7 @@ async def controler_poignee_des_outils(page, evaluer):
 async def controler_tiroir_des_outils(page, evaluer):
     """Le tiroir des outils : il sort du bord gauche, la poignée collée à son bord, et se replie quand on touche ailleurs."""
     # le tiroir (20 novembre 2026) : il sort du bord gauche, la poignée « Outils » collée à son bord ; toucher ailleurs le replie
-    script_tiroir = "(() => { const p = document.querySelector('#p-outils'), h = document.querySelector('#boPoignee').getBoundingClientRect(); return p ? [p.classList.contains('tiroir'), Math.round(p.getBoundingClientRect().left), Math.abs(h.left - (p.getBoundingClientRect().right - 6)) < 3] : [false] })()"
+    script_tiroir = "(() => { const p = document.querySelector('#panneau-outils'), h = document.querySelector('#boiteOutilsPoignee').getBoundingClientRect(); return p ? [p.classList.contains('tiroir'), Math.round(p.getBoundingClientRect().left), Math.abs(h.left - (p.getBoundingClientRect().right - 6)) < 3] : [false] })()"
     verifier(
         await evaluer(script_tiroir) == [True, 0, True],
         f"tiroir sorti du bord gauche, la poignée collée à son bord : {await evaluer(script_tiroir)}",
@@ -383,7 +389,7 @@ async def controler_tiroir_des_outils(page, evaluer):
     await page.mouse.click(1500, 600)
     await page.wait_for_timeout(500)
     verifier(await evaluer(script_tiroir) == [False], "toucher ailleurs replie le tiroir")
-    h = await page.locator("#boPoignee").bounding_box()
+    h = await page.locator("#boiteOutilsPoignee").bounding_box()
     await page.mouse.move(h["x"] + 8, h["y"] + 30)
     await page.mouse.down()
     await page.mouse.move(h["x"] + 60, h["y"] + 30, steps=5)
@@ -397,28 +403,28 @@ async def controler_tiroir_des_outils(page, evaluer):
     await page.mouse.up()
     await page.wait_for_timeout(500)
     verifier(await evaluer(script_tiroir) == [True, 0, True], "tiré d'un tiers : il finit de sortir")
-    h = await page.locator("#boPoignee").bounding_box()
+    h = await page.locator("#boiteOutilsPoignee").bounding_box()
     await page.mouse.move(h["x"] + 8, h["y"] + 30)
     await page.mouse.down()
     await page.mouse.move(h["x"] - 160, h["y"] + 30, steps=6)
     await page.mouse.up()
     await page.wait_for_timeout(500)
     verifier(await evaluer(script_tiroir) == [False], "repoussé vers le bord : il rentre")
-    await page.click("#boPoignee")
+    await page.click("#boiteOutilsPoignee")
     await page.wait_for_timeout(600)
-    await page.locator('#p-outils .carteOutil:has(b:text-is("Horloge"))').click()
+    await page.locator('#panneau-outils .carteOutil:has(b:text-is("Horloge"))').click()
     await page.wait_for_timeout(500)
     verifier(
-        await evaluer("[!!document.querySelector('#p-horloge'), !!document.querySelector('#p-outils')]")
+        await evaluer("[!!document.querySelector('#panneau-horloge'), !!document.querySelector('#panneau-outils')]")
         == [True, False],
         "un outil pris : la boîte se referme",
     )
     await evaluer("Panneaux.fermer('horloge')")
     await page.keyboard.press("o")
     await page.wait_for_timeout(600)
-    await page.click("#p-outils .outGarde")
+    await page.click("#panneau-outils .outilsGarde")
     await page.wait_for_timeout(200)
-    await page.locator('#p-outils .carteOutil:has(b:text-is("Horloge"))').click()
+    await page.locator('#panneau-outils .carteOutil:has(b:text-is("Horloge"))').click()
 
 
 async def controler_garde_et_capture(navigateur, ctx, page, errs, evaluer):
@@ -426,7 +432,7 @@ async def controler_garde_et_capture(navigateur, ctx, page, errs, evaluer):
     await page.wait_for_timeout(500)
     verifier(
         await evaluer(
-            "[!!document.querySelector('#p-horloge'), !!document.querySelector('#p-outils'), !!Store.get('prefs').boiteOutils?.gardee]"
+            "[!!document.querySelector('#panneau-horloge'), !!document.querySelector('#panneau-outils'), !!Store.get('prefs').boiteOutils?.gardee]"
         )
         == [True, True, True],
         "« garder la boîte ouverte » : elle reste quand on y prend un outil",
@@ -510,7 +516,7 @@ async def controler_appli_deposee_dans_le_dossier(navigateur, page, errs, evalue
     await evaluer("Applis.lancer(Applis.liste.find(a => a.id === 'jeu')), 0")
     await page.wait_for_timeout(900)
     resultat = await evaluer(
-        "[Applis.scenes.map(s => s.appli.id), Applis.scene.appli.id, [...document.querySelectorAll('#appliCadre iframe')].map(c => c.classList.contains('hidden')), [...document.querySelectorAll('#sideDyn [data-act^=\"appli:\"]')].map(b => b.dataset.act)]"
+        "[Applis.scenes.map(s => s.appli.id), Applis.scene.appli.id, [...document.querySelectorAll('#appliCadre iframe')].map(c => c.classList.contains('hidden')), [...document.querySelectorAll('#zoneDesLanceursLateraux [data-act^=\"appli:\"]')].map(b => b.dataset.act)]"
     )
     verifier(
         resultat == [["echecs", "jeu"], "jeu", [True, False], ["appli:echecs", "appli:jeu"]],

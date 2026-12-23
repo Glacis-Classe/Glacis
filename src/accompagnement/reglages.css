@@ -1,36 +1,35 @@
 /* Réglages : rubriques, touches, thèmes, applis, état du dossier.
-   Contient aussi, faute d'avoir un meilleur endroit : les cartes de thème (.thermometreCarte, .thCol,
+   Contient aussi, faute d'avoir un meilleur endroit : les cartes de thème (.thermometreCarte, .collectionDeThemes,
    .carteTheme), qui iraient dans themes/, et les cartes d'applis (.applis, .appli).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
 :root {
-  --rg-blanc: #fff; /* blanc */
   --rg-r-045: 0.45rem;
   --rg-r-08: 0.8rem;
   --rg-r-04: 0.4rem;
   --rg-r-09: 0.9rem;
 }
 /* Réglages, applis */
-.rg h3 {
+.contenuDeReglages h3 {
   margin: 0.2rem 0 0.6rem;
   font-size: 1.25rem;
 }
-.rg section {
+.contenuDeReglages section {
   padding: 0.6rem 0 1rem;
   border-bottom: 1px solid var(--line);
 }
-.rg section:last-child {
+.contenuDeReglages section:last-child {
   border: 0;
 }
 /* rubriques : sommaire à gauche (reste en place au défilement), une rubrique à la fois à droite */
-.rg.rgRubriques {
+.contenuDeReglages.reglagesRubriques {
   display: grid;
   grid-template-columns: minmax(11.5rem, 13rem) minmax(0, 1fr);
   gap: 1.4rem;
   align-items: start;
 }
-.rgNav {
+.reglagesNavigation {
   position: sticky;
   top: 0;
   display: flex;
@@ -38,7 +37,7 @@
   gap: 0.2rem;
   padding: 0.3rem 0;
 }
-.rgRub {
+.reglagesRubrique {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -54,34 +53,34 @@
   text-align: left;
   cursor: pointer;
 }
-.rgRub svg.iconeSvg {
+.reglagesRubrique svg.iconeSvg {
   width: 1.3rem;
   height: 1.3rem;
   flex: none;
   color: var(--rf-texte2);
 }
-.rgRub:hover {
-  background: rgba(32, 43, 55, 0.06);
+.reglagesRubrique:hover {
+  background: color-mix(in srgb, var(--rf-texte) 6%, transparent);
 }
-.rgRub.on {
+.reglagesRubrique.on {
   background: var(--rf-sel);
-  color: var(--rg-blanc);
+  color: var(--rf-blanc);
 }
-.rgRub.on svg.iconeSvg {
-  color: var(--rg-blanc);
+.reglagesRubrique.on svg.iconeSvg {
+  color: var(--rf-blanc);
 }
-.rgRub:focus-visible {
+.reglagesRubrique:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
 /* Réglages › Aide et raccourcis : touche, action, deux paires par ligne (Raccourcis.aide, demarrage/demarrage.js) */
-.rgTouches {
+.reglagesTouches {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 0.5rem 0.8rem;
   align-items: center;
 }
-.rgTouches kbd {
+.reglagesTouches kbd {
   font: inherit;
   font-weight: 700;
   justify-self: start;
@@ -97,7 +96,7 @@
     0 0 0 1px color-mix(in srgb, var(--rf-texte) 18%, transparent);
 }
 /* touches modifiables : la touche est un bouton (un clic, puis la nouvelle lettre) ; changée : soulignée ; en attente : « … » */
-.rgTouche {
+.reglagesTouche {
   justify-self: start;
   display: inline-flex;
   padding: 0;
@@ -107,29 +106,29 @@
   cursor: pointer;
   border-radius: var(--rf-r-s);
 }
-.rgTouche:hover kbd,
-.rgTouche:focus-visible kbd {
+.reglagesTouche:hover kbd,
+.reglagesTouche:focus-visible kbd {
   box-shadow:
     inset 0 -2px 0 var(--rf-trait),
     0 0 0 2px var(--rf-sel);
 }
-.rgTouche:focus-visible {
+.reglagesTouche:focus-visible {
   outline: none;
 }
-.rgTouche.perso kbd {
+.reglagesTouche.perso kbd {
   box-shadow:
     inset 0 -2px 0 var(--rf-sel),
     0 0 0 1px var(--rf-sel);
 }
-.rgTouche.ecoute kbd {
+.reglagesTouche.ecoute kbd {
   box-shadow: 0 0 0 3px var(--rf-sel);
   background: var(--rf-sel-doux);
   animation: rgEcoute 1.1s ease-in-out infinite;
 }
-.rgTouches kbd.vide {
+.reglagesTouches kbd.vide {
   color: var(--rf-texte2);
 }
-.rgTFixes {
+.reglagesTouchesFixes {
   grid-column: 1/-1;
   margin: 0.5rem 0 0;
   font-weight: 700;
@@ -140,23 +139,23 @@
     opacity: 0.55;
   }
 }
-.rgCorps {
+.reglagesCorps {
   min-width: 0;
 }
-.rgCorps:focus {
+.reglagesCorps:focus {
   outline: none;
 }
-.rgCorps > section:not([hidden]) ~ section:not([hidden]) {
+.reglagesCorps > section:not([hidden]) ~ section:not([hidden]) {
   border-top: 1px solid var(--line);
 }
-.rgCorps > section {
+.reglagesCorps > section {
   border-bottom: 0;
 }
 @media (max-width: 900px) {
-  .rg.rgRubriques {
+  .contenuDeReglages.reglagesRubriques {
     grid-template-columns: 1fr;
   }
-  .rgNav {
+  .reglagesNavigation {
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
@@ -187,7 +186,7 @@
   font-weight: 700;
 }
 /* thèmes importés (Réglages) */
-.thCol {
+.collectionDeThemes {
   display: flex;
   gap: 0.6rem;
   align-items: center;
@@ -216,13 +215,13 @@
   width: 1.3rem;
   height: 1.3rem;
 }
-.rg .ligne {
+.contenuDeReglages .ligne {
   display: flex;
   gap: 0.6rem;
   align-items: center;
   flex-wrap: wrap;
 }
-.rg input[type="text"] {
+.contenuDeReglages input[type="text"] {
   min-width: 14rem;
 }
 .etatDossier {
@@ -236,7 +235,7 @@
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 50%;
-  background: #c0392b;
+  background: var(--rf-manque);
 }
 .etatDossier.ok::before {
   background: var(--ok);

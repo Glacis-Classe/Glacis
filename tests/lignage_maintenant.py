@@ -10,8 +10,8 @@ MESURE = """(() => {
   const p = document.createElement('div'); p.style.cssText = 'position:absolute;visibility:hidden;height:calc(var(--sey) / 4)'; c.append(p);
   const u = parseFloat(getComputedStyle(p).height); p.remove();
   const k = c.getBoundingClientRect().height / c.offsetHeight, haut = c.getBoundingClientRect().top + c.clientTop * k;   // pixels de mise en page (carte qui s'anime)
-  return {u, deborde:c.scrollHeight > c.clientHeight + 1, blocs:[...c.querySelectorAll('.lgCale')].map(b => {
-    const s = document.createElement('span'); s.className = 'lgSonde'; b.prepend(s); const base = (s.getBoundingClientRect().bottom - haut) / k; s.remove();
+  return {u, deborde:c.scrollHeight > c.clientHeight + 1, blocs:[...c.querySelectorAll('.blocCale')].map(b => {
+    const s = document.createElement('span'); s.className = 'sondeLigneDeBase'; b.prepend(s); const base = (s.getBoundingClientRect().bottom - haut) / k; s.remove();
     const r = ((base + 1) % u + u) % u;
     return {t:b.textContent.trim().slice(0, 30), ecart:Math.min(r, u - r), lh:parseFloat(getComputedStyle(b).lineHeight) / u};
   })};
@@ -50,7 +50,9 @@ async def main():
             await page.wait_for_timeout(1500)
             await page.evaluate("afficherVue('journee')")
             await page.wait_for_timeout(600)
-            titres = await page.evaluate("[...document.querySelectorAll('#now .lgCale')].map(b => b.id || b.className)")
+            titres = await page.evaluate(
+                "[...document.querySelectorAll('#now .blocCale')].map(b => b.id || b.className)"
+            )
             verifier(
                 "nowTitre" in " ".join(titres) and "nowHeure" in " ".join(titres),
                 f"{w} : titre et horaire calés ({titres})",
@@ -61,7 +63,7 @@ async def main():
             # les trois tailles du widget « En ce moment »
             for taille in ["moyen", "petit", "grand"]:
                 widget_present = await page.evaluate(
-                    f"(() => {{ const w = document.querySelector('.wg-maintenant'); if (!w) return false; w.dataset.taille = '{taille}'; return true; }})()"
+                    f"(() => {{ const w = document.querySelector('[data-type-widget=maintenant]'); if (!w) return false; w.dataset.taille = '{taille}'; return true; }})()"
                 )
                 if not widget_present:
                     continue

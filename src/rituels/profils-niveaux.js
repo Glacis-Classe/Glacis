@@ -17,7 +17,13 @@ import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { pbPrefs, ritPrefs, ritRegler } from "./rituels.js";
 import { ecrireNumeration, reglagesNumeration, Tableau } from "../tableaux/tableaux.js";
 
-/** Les réglages de départ de chaque niveau : numération, Flash Maths, problèmes, vérification. */
+/** Les réglages gardés pour un niveau : numération, plage du Flash Maths, problèmes, vérification.
+ *  @typedef {import("../tableaux/tableaux.js").ReglagesNumeration} ReglagesNumeration
+ *  @typedef {{numeration: ReglagesNumeration, flash: {min: number, max: number}, problemes: Partial<import("./rituels.js").ReglagesDesProblemes>,
+ *    verifier: boolean}} ProfilDeNiveau */
+
+/** Les réglages de départ de chaque niveau : numération, Flash Maths, problèmes, vérification.
+ *  @type {Record<string, ProfilDeNiveau>} */
 const PROFIL_DEFAUT = {
   GS: {
     numeration: { rang: "d", chiffres: "u", flechesHautBas: "u", flechesGaucheDroite: "u" },
@@ -48,11 +54,14 @@ PROFIL_DEFAUT.CM1 = PROFIL_DEFAUT.CM2 = PROFIL_DEFAUT.CE2;
 /** Les profils de niveau du cours double : le niveau dont les réglages sont en place (actif), le sélecteur de niveau
  *  (html, brancher) et la bascule d'un niveau à l'autre (basculer : les réglages du niveau quitté sont gardés). */
 const Profils = {
+  /** Le niveau dont les réglages sont en place : celui des préférences s'il est dans la classe, sinon le premier.
+   *  @returns {string} */
   actif() {
     const actif = Prefs.lire().profils?.actif;
     return niveauxClasse().includes(actif) ? actif : niveauxClasse()[0];
   },
-  /** Relève le profil actuel (niveau et réglages) pour le retrouver plus tard. */
+  /** Relève le profil actuel (niveau et réglages) pour le retrouver plus tard.
+   *  @returns {ProfilDeNiveau} */
   capturer() {
     const prefs = ritPrefs();
     return {
@@ -62,13 +71,13 @@ const Profils = {
       verifier: prefs.verifier,
     };
   },
-  /** Applique un profil de réglages enregistré. */
-  appliquer(x) {
-    ecrireNumeration({ ...x.numeration });
+  /** Applique un profil de réglages enregistré. @param {ProfilDeNiveau} profil */
+  appliquer(profil) {
+    ecrireNumeration({ ...profil.numeration });
     ritRegler(prefs => {
-      prefs.flash = { ...prefs.flash, ...x.flash };
-      prefs.problemes = { ...pbPrefs(), ...x.problemes };
-      prefs.verifier = x.verifier;
+      prefs.flash = { ...prefs.flash, ...profil.flash };
+      prefs.problemes = { ...pbPrefs(), ...profil.problemes };
+      prefs.verifier = profil.verifier;
     });
   },
   /* la section « profils » des préférences n'est écrite qu'ici */
@@ -81,7 +90,7 @@ const Profils = {
   choisirActif(n) {
     Prefs.ecrire({ profils: { ...(Prefs.lire().profils || {}), actif: n } });
   },
-  /** Passe à un autre profil : garde les réglages de l'actuel, applique ceux du nouveau. */
+  /** Passe à un autre profil : garde les réglages de l'actuel, applique ceux du nouveau. @param {string} profil */
   basculer(profil) {
     const courant = this.actif();
     if (profil === courant) return;
@@ -106,11 +115,12 @@ const Profils = {
         )}</span>`
       : "";
   },
-  /** Branche les boutons de choix du profil : un clic change de profil. */
+  /** Branche les boutons de choix du profil : un clic change de profil.
+   *  @param {?{querySelectorAll: (selecteur: string) => NodeListOf<HTMLElement>}} conteneur */
   brancher(conteneur) {
     conteneur
       ?.querySelectorAll("[data-prof]")
-      .forEach(bouton => (bouton.onclick = () => this.basculer(bouton.dataset.prof)));
+      .forEach(bouton => (bouton.onclick = () => this.basculer(/** @type {string} */ (bouton.dataset.prof))));
   },
 };
 

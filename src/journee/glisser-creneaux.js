@@ -18,98 +18,78 @@
    Données : aucune ; travaille sur la liste qu'on lui donne (lire, ecrire).
    Accroches : aucune.
    Pourquoi ainsi : enMemeTemps (le plan d'un jour) est dans edt-modele.js ; ce module ne connaît pas
-     le plan d'un jour, que le modèle construit avec lui. */
+     le plan d'un jour, que le modèle construit avec lui. La reprise des identifiants (Creneaux.ids) emploie
+     identifiants-creneaux.js (décembre 2026). */
 import { toast } from "../coeur/messages.js";
 import { esc, html } from "../coeur/page.js";
-import { heureTexte, heureVers, minutesDepuisMinuit, plage, texteDeRecherche } from "../coeur/temps.js";
+import { heureTexte, heureVers, minutesDepuisMinuit, plage } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { estUnCreneau, reprendreLesIdentifiants, retirerLesDoublons } from "./identifiants-creneaux.js";
 
-/* un vrai créneau (un objet), pas un trou de la liste */
-const estUnCreneau = creneau => creneau && typeof creneau === "object";
-/* même activité : même titre (sans accents ni majuscules) et même niveau */
-const memeActivite = (ancien, creneau) =>
-  texteDeRecherche(ancien.titre) === texteDeRecherche(creneau.titre) &&
-  (ancien.niveau || "") === (creneau.niveau || "");
-/* règles de reprise d'un identifiant, de la plus sûre à la moins sûre (toujours même niveau) : titre et horaires,
-   titre et début, titre seul, horaires et type */
-const REGLES_DE_REPRISE = [
-  (ancien, creneau) => memeActivite(ancien, creneau) && ancien.debut === creneau.debut && ancien.fin === creneau.fin,
-  (ancien, creneau) => memeActivite(ancien, creneau) && ancien.debut === creneau.debut,
-  memeActivite,
-  (ancien, creneau) =>
-    ancien.debut === creneau.debut &&
-    ancien.fin === creneau.fin &&
-    ancien.type === creneau.type &&
-    (ancien.niveau || "") === (creneau.niveau || ""),
-];
+/** @typedef {import("./edt-modele.js").CreneauDuPlan} CreneauDuPlan */
+/** Une rangée de la liste (activités qui ont lieu au même moment) : les rangs de ses activités (k), son début et sa fin
+ *  en minutes (debutEnMinutes, finEnMinutes) puis en « HH:MM » ; libre : un créneau libre de 5 minutes ou plus ; pause : une récréation.
+ *  @typedef {{k: number[], debutEnMinutes: number, finEnMinutes: number, libre?: boolean, pause?: boolean, debut: string, fin: string}} RangeeDeCreneaux */
+/** La case visée pendant le glisser : entre deux rangées (ins), créneau libre (lib), bord d'une rangée (cote), autre
+ *  activité (ech) ; son élément et son numéro (rangée ou rang de l'activité).
+ *  @typedef {{type: string, element: Element, numero: number}} CaseVisee */
+/** La liste que le geste fait changer : la lire, puis écrire la nouvelle (avec le message à montrer).
+ *  @typedef {{lire(): CreneauDuPlan[], ecrire(liste: CreneauDuPlan[], message: string): unknown, poignee?: boolean}}
+ *  ListeGlissee */
 
-/* le message d'une activité posée à côté d'une autre : son niveau, ou « en parallèle » */
+/** le message d'une activité posée à côté d'une autre : son niveau, ou « en parallèle »
+ *  @param {CreneauDuPlan} creneau @param {CreneauDuPlan[]} liste @param {RangeeDeCreneaux} rangee @param {number} i
+ *  @param {CreneauDuPlan[]} copie @returns {string} */
 function messageDeMemeLigne(creneau, liste, rangee, i, copie) {
   return (
     `« ${esc(creneau.titre)} » a lieu en même temps que ` +
-    `« ${esc(liste[rangee.k.find(rangCreneau => rangCreneau !== i)]?.titre || "")} ` +
+    `« ${esc(liste[/** @type {number} */ (rangee.k.find(rangCreneau => rangCreneau !== i))]?.titre || "")} ` +
     `»${copie[i].niveau ? ` (${copie[i].niveau})` : " (en parallèle)"}.`
   );
 }
 
-/* un identifiant en double est retiré : seul le premier créneau le garde ; rend les identifiants gardés */
-function retirerLesDoublons(liste) {
-  const pris = new Set();
-  for (const creneau of liste) {
-    if (!estUnCreneau(creneau)) continue;
-    if (creneau.id && !pris.has(creneau.id)) pris.add(creneau.id);
-    else delete creneau.id;
-  }
-  return pris;
-}
-
-/* chaque règle, dans l'ordre, rend à un créneau sans identifiant celui de l'ancien qui lui ressemble */
-function reprendreLesIdentifiants(liste, libres, pris) {
-  for (const regle of REGLES_DE_REPRISE)
-    for (const creneau of liste) {
-      if (!estUnCreneau(creneau) || creneau.id) continue;
-      const k = libres.findIndex(ancien => regle(ancien, creneau));
-      if (k < 0) continue;
-      creneau.id = libres[k].id;
-      pris.add(creneau.id);
-      libres.splice(k, 1);
-    }
-}
-
 /** Les listes de créneaux : rangées (activités au même moment), échanger, à côté, vers un créneau libre, déplacer, pauses, identifiants (ids, nouvelId), html d'une liste. */
 const Creneaux = {
-  m(h) {
+  /** @param {string} h une heure « HH:MM » @returns {number} les minutes depuis minuit (24 h si l'heure manque) */
+  minutes(h) {
     const minutes = minutesDepuisMinuit(h);
     return Number.isFinite(minutes) ? minutes : 24 * 60;
   },
-  /* rangées dans l'ordre des heures ; un trou de 5 minutes ou plus devient un « créneau libre » */
+  /** rangées dans l'ordre des heures ; un trou de 5 minutes ou plus devient un « créneau libre »
+   *  @param {CreneauDuPlan[]} liste @returns {RangeeDeCreneaux[]} */
   rangees(liste) {
     const ordre = liste
         .map((creneau, i) => i)
         .sort(
           (premier, second) =>
-            this.m(liste[premier].debut) - this.m(liste[second].debut) ||
+            this.minutes(liste[premier].debut) - this.minutes(liste[second].debut) ||
             (liste[premier].parallele ? 1 : 0) - (liste[second].parallele ? 1 : 0) ||
             premier - second
         ),
+      /** @type {Array<Omit<RangeeDeCreneaux, "debut" | "fin">>} */
       rangees = [];
     for (const i of ordre) {
       const creneau = liste[i],
         rangee = rangees.at(-1),
-        debut = this.m(creneau.debut),
-        fin = Math.max(debut, this.m(creneau.fin));
-      if (rangee && !rangee.pause && creneau.type !== "pause" && debut < rangee.f) {
+        debut = this.minutes(creneau.debut),
+        fin = Math.max(debut, this.minutes(creneau.fin));
+      if (rangee && !rangee.pause && creneau.type !== "pause" && debut < rangee.finEnMinutes) {
         rangee.k.push(i);
-        rangee.f = Math.max(rangee.f, fin);
+        rangee.finEnMinutes = Math.max(rangee.finEnMinutes, fin);
         continue;
       }
-      if (rangee && debut - rangee.f >= 5 && debut < 24 * 60)
-        rangees.push({ libre: true, k: [], d: rangee.f, f: debut });
-      rangees.push({ k: [i], d: debut, f: fin, pause: creneau.type === "pause" });
+      if (rangee && debut - rangee.finEnMinutes >= 5 && debut < 24 * 60)
+        rangees.push({ libre: true, k: [], debutEnMinutes: rangee.finEnMinutes, finEnMinutes: debut });
+      rangees.push({ k: [i], debutEnMinutes: debut, finEnMinutes: fin, pause: creneau.type === "pause" });
     }
-    return rangees.map(rangee => ({ ...rangee, debut: heureVers(rangee.d), fin: heureVers(rangee.f) }));
+    return rangees.map(rangee => ({
+      ...rangee,
+      debut: heureVers(rangee.debutEnMinutes),
+      fin: heureVers(rangee.finEnMinutes),
+    }));
   },
-  /* après chaque changement : dans une rangée, une seule activité « toute la classe » ; les autres sont en parallèle */
+  /** après chaque changement : dans une rangée, une seule activité « toute la classe » ; les autres sont en parallèle
+   *  @param {CreneauDuPlan[]} liste @returns {CreneauDuPlan[]} */
   normaliser(liste) {
     for (const rangee of this.rangees(liste)) {
       if (rangee.libre) continue;
@@ -122,7 +102,7 @@ const Creneaux = {
     }
     return liste;
   },
-  /** Échange la place de deux créneaux. */
+  /** Échange la place de deux créneaux. @param {CreneauDuPlan[]} liste @param {number} i @param {number} j */
   echanger(liste, i, j) {
     const creneauI = liste[i],
       creneauJ = liste[j];
@@ -137,7 +117,8 @@ const Creneaux = {
     }
     return this.normaliser(liste);
   },
-  /* à côté : même horaire que la rangée ; en cours double, un niveau chacun */
+  /** à côté : même horaire que la rangée ; en cours double, un niveau chacun
+   *  @param {CreneauDuPlan[]} liste @param {number} i @param {RangeeDeCreneaux} rangee */
   aCote(liste, i, rangee) {
     const reference = liste[rangee.k[0]],
       creneau = liste[i];
@@ -150,7 +131,9 @@ const Creneaux = {
       const pris = new Set(autres.map(rangCreneau => liste[rangCreneau].niveau).filter(Boolean)),
         tous = autres.some(rangCreneau => !liste[rangCreneau].niveau);
       const cand = niveaux.filter(niveau => !pris.has(niveau) && (niveau !== niveaux[0] || !tous)),
-        mien = cand.includes(creneau.niveau) ? creneau.niveau : cand.find(niveau => niveau !== niveaux[0]) || cand[0];
+        mien = cand.includes(/** @type {string} */ (creneau.niveau))
+          ? creneau.niveau
+          : cand.find(niveau => niveau !== niveaux[0]) || cand[0];
       if (mien) {
         creneau.niveau = mien;
         delete creneau.parallele;
@@ -164,7 +147,7 @@ const Creneaux = {
     }
     return this.normaliser(liste);
   },
-  /** Passe un créneau en ligne libre (sans rangée). */
+  /** Passe un créneau en ligne libre (sans rangée). @param {CreneauDuPlan[]} liste @param {number} i @param {RangeeDeCreneaux} rangee */
   versLibre(liste, i, rangee) {
     const creneau = liste[i];
     creneau.debut = rangee.debut;
@@ -172,7 +155,8 @@ const Creneaux = {
     delete creneau.parallele;
     return this.normaliser(liste);
   },
-  /* entre deux rangées : les rangées (hors pauses) tournent d'un cran sur les créneaux, qui restent en place */
+  /** entre deux rangées : les rangées (hors pauses) tournent d'un cran sur les créneaux, qui restent en place
+   *  @param {CreneauDuPlan[]} liste @param {number} i @param {number} rangVise @returns {?CreneauDuPlan[]} */
   deplacer(liste, i, rangVise) {
     const rangees = this.rangees(liste),
       rangeesLibres = rangees
@@ -195,16 +179,17 @@ const Creneaux = {
         copie[rangee.k[0]].debut = slot.debut;
         copie[rangee.k[0]].fin = slot.fin;
       } else {
-        const ecart = slot.d - rangee.d;
+        const ecart = slot.debutEnMinutes - rangee.debutEnMinutes;
         rangee.k.forEach(rangCreneau => {
-          copie[rangCreneau].debut = heureVers(this.m(liste[rangCreneau].debut) + ecart);
-          copie[rangCreneau].fin = heureVers(this.m(liste[rangCreneau].fin) + ecart);
+          copie[rangCreneau].debut = heureVers(this.minutes(liste[rangCreneau].debut) + ecart);
+          copie[rangCreneau].fin = heureVers(this.minutes(liste[rangCreneau].fin) + ecart);
         });
       }
     });
     return this.normaliser(copie);
   },
-  /* ↑ ↓ : un cran plus tôt ou plus tard */
+  /** ↑ ↓ : un cran plus tôt ou plus tard @param {CreneauDuPlan[]} liste @param {number} i @param {number} sens -1 ou +1
+   *  @returns {?CreneauDuPlan[]} */
   cran(liste, i, sens) {
     const rangees = this.rangees(liste),
       rangeesLibres = rangees
@@ -218,34 +203,36 @@ const Creneaux = {
   /* RÉCRÉATIONS ET PAUSE MÉRIDIENNE : bornesPause(l, i) dit jusqu'où la pause l[i] peut aller ; les activités qui la
      touchent (finissent quand elle commence, commencent quand elle finit) la suivent en gardant 5 minutes au moins, les
      autres ne sont jamais recouvertes. bougerPause(l, i, debut, fin) la place (minutes) ou rend null. */
+  /** @param {CreneauDuPlan[]} liste @param {number} i @returns {{basse: number, haute: number}} */
   bornesPause(liste, i) {
     const pause = liste[i],
-      debutPause = this.m(pause.debut),
-      finPause = this.m(pause.fin);
+      debutPause = this.minutes(pause.debut),
+      finPause = this.minutes(pause.fin);
     let basse = 6 * 60,
       haute = 21 * 60;
     liste.forEach((voisin, rangCreneau) => {
       if (rangCreneau === i || !voisin?.debut || !voisin.fin) return;
-      const debut = this.m(voisin.debut),
-        fin = this.m(voisin.fin);
+      const debut = this.minutes(voisin.debut),
+        fin = this.minutes(voisin.fin);
       if (fin === debutPause && debut < debutPause) basse = Math.max(basse, debut + 5);
       else if (debut === finPause && fin > finPause) haute = Math.min(haute, fin - 5);
       else if (fin <= debutPause) basse = Math.max(basse, fin);
       else if (debut >= finPause) haute = Math.min(haute, debut);
     });
-    return { lo: basse, hi: haute };
+    return { basse, haute };
   },
-  /** Déplace une pause entre deux heures. */
+  /** Déplace une pause entre deux heures. @param {CreneauDuPlan[]} liste @param {number} i @param {number} nouveauDebut
+   *  @param {number} nouvelleFin (minutes) @returns {?CreneauDuPlan[]} */
   bougerPause(liste, i, nouveauDebut, nouvelleFin) {
     const pause = liste[i],
-      debutPause = this.m(pause.debut),
-      finPause = this.m(pause.fin),
-      { lo: basse, hi: haute } = this.bornesPause(liste, i);
+      debutPause = this.minutes(pause.debut),
+      finPause = this.minutes(pause.fin),
+      { basse, haute } = this.bornesPause(liste, i);
     if (nouvelleFin - nouveauDebut < 5 || nouveauDebut < basse || nouvelleFin > haute) return null;
     liste.forEach((voisin, rangCreneau) => {
       if (rangCreneau === i || !voisin?.debut || !voisin.fin) return;
-      const debut = this.m(voisin.debut),
-        fin = this.m(voisin.fin);
+      const debut = this.minutes(voisin.debut),
+        fin = this.minutes(voisin.fin);
       if (fin === debutPause && debut < debutPause) voisin.fin = heureVers(nouveauDebut);
       else if (debut === finPause && fin > finPause) voisin.debut = heureVers(nouvelleFin);
     });
@@ -253,26 +240,27 @@ const Creneaux = {
     pause.fin = heureVers(nouvelleFin);
     return this.normaliser(liste);
   },
-  /* dans une liste (Le jour) : la pause lâchée entre deux rangées ; null si elle ne bouge pas ou sauterait une autre pause */
+  /** dans une liste (Le jour) : la pause lâchée entre deux rangées ; null si elle ne bouge pas ou sauterait une autre pause
+   *  @param {CreneauDuPlan[]} liste @param {number} i @param {number} rangVise @returns {?CreneauDuPlan[]} */
   deplacerPause(liste, i, rangVise) {
     const rangees = this.rangees(liste),
       from = rangees.findIndex(rangee => rangee.k.includes(i));
     if (from < 0 || rangVise === from || rangVise === from + 1) return null;
-    const dur = this.m(liste[i].fin) - this.m(liste[i].debut),
+    const dur = this.minutes(liste[i].fin) - this.minutes(liste[i].debut),
       entre = rangVise < from ? rangees.slice(rangVise, from) : rangees.slice(from + 1, rangVise);
     if (entre.some(rangee => rangee.pause)) return null;
     const copie = liste.map(creneau => ({ ...creneau })),
-      dec = (k, ecart) => {
-        copie[k].debut = heureVers(this.m(liste[k].debut) + ecart);
-        copie[k].fin = heureVers(this.m(liste[k].fin) + ecart);
+      dec = (/** @type {number} */ k, /** @type {number} */ ecart) => {
+        copie[k].debut = heureVers(this.minutes(liste[k].debut) + ecart);
+        copie[k].fin = heureVers(this.minutes(liste[k].fin) + ecart);
       };
     if (rangVise < from) {
-      const debutRangee = rangees[rangVise].d;
+      const debutRangee = rangees[rangVise].debutEnMinutes;
       entre.forEach(rangee => rangee.k.forEach(rangCreneau => dec(rangCreneau, dur)));
       copie[i].debut = heureVers(debutRangee);
       copie[i].fin = heureVers(debutRangee + dur);
     } else {
-      const finRangee = rangees[rangVise - 1].f;
+      const finRangee = rangees[rangVise - 1].finEnMinutes;
       entre.forEach(rangee => rangee.k.forEach(rangCreneau => dec(rangCreneau, -dur)));
       copie[i].debut = heureVers(finRangee - dur);
       copie[i].fin = heureVers(finRangee);
@@ -287,13 +275,15 @@ const Creneaux = {
   nouvelId() {
     return "c" + Math.random().toString(36).slice(2, 10).padEnd(8, "0");
   },
-  /** Garde les identifiants des créneaux déjà connus. */
+  /** Garde les identifiants des créneaux déjà connus.
+   *  @template {Array<?import("./identifiants-creneaux.js").CreneauDeListe>} Liste @param {Liste} liste
+   *  @param {Array<?import("./identifiants-creneaux.js").CreneauDeListe>} [ref] @returns {Liste} */
   ids(liste, ref = []) {
     if (!Array.isArray(liste)) return liste;
     const pris = retirerLesDoublons(liste);
     // identifiants de la liste d'avant que plus aucun créneau ne porte
-    const libres = (Array.isArray(ref) ? ref : []).filter(
-      ancien => estUnCreneau(ancien) && ancien.id && !pris.has(ancien.id)
+    const libres = /** @type {import("./identifiants-creneaux.js").CreneauDeListe[]} */ (
+      (Array.isArray(ref) ? ref : []).filter(ancien => estUnCreneau(ancien) && ancien.id && !pris.has(ancien.id))
     );
     reprendreLesIdentifiants(liste, libres, pris);
     // les créneaux restants reçoivent un identifiant neuf, jamais déjà pris
@@ -307,7 +297,8 @@ const Creneaux = {
     }
     return liste;
   },
-  /* chevauchements interdits : deux activités du même fil (même niveau, ni l'une ni l'autre en parallèle) */
+  /** chevauchements interdits : deux activités du même fil (même niveau, ni l'une ni l'autre en parallèle)
+   *  @param {CreneauDuPlan[]} liste @returns {?CreneauDuPlan} */
   conflit(liste) {
     for (let i = 0; i < liste.length; i++)
       for (let j = i + 1; j < liste.length; j++) {
@@ -324,73 +315,78 @@ const Creneaux = {
       }
     return null;
   },
-  poignee: html`<span class="cgPoi" data-poi title="Clic maintenu pour déplacer : sur une autre activité (échange), \
+  poignee: html`<span class="poigneeCreneau" data-poi title="Clic maintenu pour déplacer : sur une autre activité (échange), \
 entre deux lignes, sur un créneau libre, ou sur le bord droit d'une ligne (en même temps)">⠿</span>`,
-  /* le HTML des rangées ; carte(i, s) rend une activité (un morceau html) et porte data-ci="i" */
+  /** le HTML des rangées ; carte(i, s) rend une activité (un morceau html) et porte data-rang-creneau="i"
+   *  @param {CreneauDuPlan[]} liste
+   *  @param {(rang: number, creneau: CreneauDuPlan) => MorceauHtml | string | false | null | undefined} carte
+   *  @param {{libres?: boolean}} [options] @returns {string} */
   html(liste, carte, { libres = true } = {}) {
     const rangees = this.rangees(liste);
     const morceaux = rangees.map((rangee, numeroRangee) => {
-      const avant = html`<div class="cgIns" data-ins="${numeroRangee}"></div>`;
+      const avant = html`<div class="insertionCreneau" data-ins="${numeroRangee}"></div>`;
       if (rangee.libre)
         return libres
-          ? html`${avant}<div class="cgLib" data-lib="${numeroRangee}"><span>${heureTexte(rangee.d)}</span> Créneau libre jusqu'à ${heureTexte(rangee.f)}</div>`
+          ? html`${avant}<div class="creneauLibre" data-lib="${numeroRangee}"><span>${heureTexte(rangee.debutEnMinutes)}</span> Créneau libre jusqu'à ${heureTexte(rangee.finEnMinutes)}</div>`
           : avant;
       const cartes = rangee.k.map(i => carte(i, liste[i])).filter(Boolean);
       if (!cartes.length) return avant;
       const cote =
         !rangee.pause &&
-        html`<div class="cgCote" data-cote="${numeroRangee}" title="Lâcher ici : en même temps">∥</div>`;
+        html`<div class="coteEnMemeTemps" data-cote="${numeroRangee}" title="Lâcher ici : en même temps">∥</div>`;
       return [
         avant,
-        html`<div class="rangeeCartesCreneaux${cartes.length > 1 ? " multi" : ""}${rangee.pause ? " pz" : ""}" \
+        html`<div class="rangeeCartesCreneaux${cartes.length > 1 ? " multi" : ""}${rangee.pause ? " creneauPause" : ""}" \
 data-numero-rangee-creneaux="${numeroRangee}" style="--n:${cartes.length}">${cartes}${cote}</div>`,
       ];
     });
-    return html`${morceaux}<div class="cgIns" data-ins="${rangees.length}"></div>`;
+    return html`${morceaux}<div class="insertionCreneau" data-ins="${rangees.length}"></div>`;
   },
 };
 
 /** le geste : clic maintenu sur une poignée [data-poi] (ou la carte entière si poignee = false) */
 const GlisserC = {
-  /** Branche les gestes de déplacement sur les cartes. */
+  /** Branche les gestes de déplacement sur les cartes. @param {Element} zone @param {ListeGlissee} liste */
   brancher(zone, { lire, ecrire, poignee = true }) {
-    zone.querySelectorAll("[data-ci]").forEach(cartePose => {
+    zone.querySelectorAll("[data-rang-creneau]").forEach((/** @type {HTMLElement} */ cartePose) => {
       if (poignee && !cartePose.querySelector("[data-poi]")) return;
       cartePose.addEventListener("pointerdown", evenement => {
         if (
           evenement.button !== 0 ||
           (poignee
-            ? !evenement.target.closest("[data-poi]")
-            : evenement.target.closest("input,textarea,select,button,a"))
+            ? !(/** @type {Element} */ (evenement.target).closest("[data-poi]"))
+            : /** @type {Element} */ (evenement.target).closest("input,textarea,select,button,a"))
         )
           return;
         evenement.preventDefault();
         const departX = evenement.clientX,
           departY = evenement.clientY;
+        /** @type {?(HTMLElement & {_dx: number, _dy: number})} la copie de la carte qui suit la souris */
         let fant = null,
+          /** @type {?CaseVisee} */
           cible = null;
-        /** Suit la souris pendant le glisser. */
+        /** Suit la souris pendant le glisser. @param {PointerEvent} e */
         const bouger = e => {
           if (!fant) {
             if (Math.hypot(e.clientX - departX, e.clientY - departY) < 6) return;
             const rect = cartePose.getBoundingClientRect();
-            fant = cartePose.cloneNode(true);
-            fant.classList.add("cgFant");
+            fant = /** @type {HTMLElement & {_dx: number, _dy: number}} */ (cartePose.cloneNode(true));
+            fant.classList.add("fantomeCreneau");
             Object.assign(fant.style, { width: rect.width + "px", left: rect.left + "px", top: rect.top + "px" });
             fant._dx = departX - rect.left;
             fant._dy = departY - rect.top;
             document.body.append(fant);
-            cartePose.classList.add("cgSrc");
+            cartePose.classList.add("creneauSource");
             zone.classList.add("glissementEnCours");
-            document.body.classList.add("cgGlisse");
+            document.body.classList.add("corpsEnGlissement");
           }
           e.preventDefault();
           fant.style.left = e.clientX - fant._dx + "px";
           fant.style.top = e.clientY - fant._dy + "px";
           const zoneCible = this.cibleZone(zone, cartePose, e.clientX, e.clientY);
           if (cible?.element !== zoneCible?.element || cible?.type !== zoneCible?.type) {
-            cible?.element.classList.remove("cgSur", "cgSurCote");
-            zoneCible?.element.classList.add(zoneCible.type === "cote" ? "cgSurCote" : "cgSur");
+            cible?.element.classList.remove("survolCreneau", "survolCote");
+            zoneCible?.element.classList.add(zoneCible.type === "cote" ? "survolCote" : "survolCreneau");
           }
           cible = zoneCible;
         };
@@ -400,13 +396,13 @@ const GlisserC = {
           removeEventListener("pointerup", fin);
           removeEventListener("pointercancel", fin);
           if (!fant) return;
-          this.fin = Date.now();
+          /** @type {{fin?: number}} */ (this).fin = Date.now(); // un clic juste après le glisser ne compte pas
           fant.remove();
-          cartePose.classList.remove("cgSrc");
+          cartePose.classList.remove("creneauSource");
           zone.classList.remove("glissementEnCours");
-          document.body.classList.remove("cgGlisse");
-          cible?.element.classList.remove("cgSur", "cgSurCote");
-          if (cible) this.lacher(+cartePose.dataset.ci, cible, lire, ecrire);
+          document.body.classList.remove("corpsEnGlissement");
+          cible?.element.classList.remove("survolCreneau", "survolCote");
+          if (cible) this.lacher(+(/** @type {string} */ (cartePose.dataset.rangCreneau)), cible, lire, ecrire);
         };
         addEventListener("pointermove", bouger, { passive: false });
         addEventListener("pointerup", fin);
@@ -414,27 +410,34 @@ const GlisserC = {
       });
     });
   },
-  /* la case visée dans la zone */
+  /** la case visée dans la zone @param {Element} zone @param {HTMLElement} cartePose @param {number} x @param {number} y
+   *  @returns {?CaseVisee} */
   cibleZone(zone, cartePose, x, y) {
     const e = document.elementFromPoint(x, y);
     if (!e || !zone.contains(e)) return null;
-    if (cartePose.closest(".pz")) {
+    if (cartePose.closest(".creneauPause")) {
       const ins = e.closest("[data-ins]");
-      return ins ? { type: "ins", element: ins, numero: +ins.dataset.ins } : null;
+      return ins ? { type: "ins", element: ins, numero: +(/** @type {string} */ (ins.dataset.ins)) } : null;
     } // une pause : entre deux rangées seulement
     const ins = e.closest("[data-ins]"),
       lib = e.closest("[data-lib]"),
       cote = e.closest("[data-cote]"),
-      carte = e.closest("[data-ci]");
-    if (ins) return { type: "ins", element: ins, numero: +ins.dataset.ins };
-    if (lib) return { type: "lib", element: lib, numero: +lib.dataset.lib };
+      carte = e.closest("[data-rang-creneau]");
+    if (ins) return { type: "ins", element: ins, numero: +(/** @type {string} */ (ins.dataset.ins)) };
+    if (lib) return { type: "lib", element: lib, numero: +(/** @type {string} */ (lib.dataset.lib)) };
     if (cote)
-      return { type: "cote", element: cote.closest("[data-numero-rangee-creneaux]"), numero: +cote.dataset.cote };
-    if (carte && carte !== cartePose && !carte.closest(".pz"))
-      return { type: "ech", element: carte, numero: +carte.dataset.ci };
+      return {
+        type: "cote",
+        element: /** @type {Element} */ (cote.closest("[data-numero-rangee-creneaux]")),
+        numero: +(/** @type {string} */ (cote.dataset.cote)),
+      };
+    if (carte && carte !== cartePose && !carte.closest(".creneauPause"))
+      return { type: "ech", element: carte, numero: +(/** @type {string} */ (carte.dataset.rangCreneau)) };
     return null;
   },
-  /* une pause se pose seulement entre deux rangées ; elle ne passe pas par-dessus une autre pause */
+  /** une pause se pose seulement entre deux rangées ; elle ne passe pas par-dessus une autre pause
+   *  @param {number} i @param {CaseVisee} zoneCible @param {CreneauDuPlan[]} liste @param {RangeeDeCreneaux[]} rangees
+   *  @param {ListeGlissee["ecrire"]} ecrire */
   lacherPause(i, zoneCible, liste, rangees, ecrire) {
     const creneau = liste[i];
     if (zoneCible.type !== "ins") return;
@@ -450,12 +453,14 @@ const GlisserC = {
     }
     return ecrire(copie, `« ${esc(creneau.titre)} » : ${plage(copie[i])}.`);
   },
-  /** Pose le créneau à l'endroit visé. */
+  /** Pose le créneau à l'endroit visé. @param {number} i @param {CaseVisee} zoneCible @param {ListeGlissee["lire"]} lire
+   *  @param {ListeGlissee["ecrire"]} ecrire */
   lacher(i, zoneCible, lire, ecrire) {
     // on travaille sur une copie : la liste d'origine ne change que par ecrire
     const liste = structuredClone(lire()),
       rangees = Creneaux.rangees(liste),
       creneau = liste[i];
+    /** @type {?CreneauDuPlan[]} */
     let copie = null,
       message = "";
     if (creneau.type === "pause") return this.lacherPause(i, zoneCible, liste, rangees, ecrire);
@@ -475,7 +480,7 @@ const GlisserC = {
     } else if (zoneCible.type === "ins") {
       copie = Creneaux.deplacer(liste, i, zoneCible.numero);
       if (!copie) {
-        if (rangees.find(rangee => rangee.k.includes(i))?.k.length > 1)
+        if (/** @type {number} */ (rangees.find(rangee => rangee.k.includes(i))?.k.length) > 1)
           toast(
             "Cette activité partage sa ligne : lâchez-la sur une autre activité (échange) ou sur un créneau libre.",
             "warn"

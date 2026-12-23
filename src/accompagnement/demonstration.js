@@ -27,15 +27,18 @@
 import { typeMime } from "../coeur/appli-bureau.js";
 import { EDT_DEFAUT } from "../coeur/donnees-par-defaut.js";
 import { DEMO, EN_LIGNE } from "../coeur/edition.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { PREFS_DEFAUT } from "../coeur/stockage.js";
 import { maintenant } from "../coeur/temps.js";
 
 class EntreeMemoire {
+  /** @param {string} nom @param {DossierMemoire} [parent] */
   constructor(nom, parent) {
     this.name = nom;
+    /** @type {DossierMemoire | null} */
     this.parent = parent || null;
   }
+  /** @param {EntreeMemoire} autre */
   async isSameEntry(autre) {
     return autre === this;
   }
@@ -47,7 +50,7 @@ class EntreeMemoire {
   }
 }
 class FichierMemoire extends EntreeMemoire {
-  /** Crée une entrée (fichier ou dossier) en mémoire, rattachée à son dossier parent. */
+  /** Crée une entrée (fichier ou dossier) en mémoire, rattachée à son dossier parent. @param {string} nom @param {DossierMemoire} [parent] */
   constructor(nom, parent) {
     super(nom, parent);
     this.blob = new Blob([]);
@@ -62,11 +65,14 @@ class FichierMemoire extends EntreeMemoire {
   /** Ouvre l'écriture du fichier : les morceaux écrits sont gardés, puis réunis à la fermeture. */
   async createWritable() {
     const fichier = this,
+      /** @type {BlobPart[]} */
       parts = [];
     return {
+      /** @param {BlobPart | {type: "write", data: BlobPart}} donnees */
       async write(donnees) {
-        if (donnees && typeof donnees === "object" && donnees.type === "write") donnees = donnees.data;
-        if (donnees != null) parts.push(donnees);
+        if (donnees && typeof donnees === "object" && /** @type {{type?: string}} */ (donnees).type === "write")
+          donnees = /** @type {{data: BlobPart}} */ (donnees).data;
+        if (donnees != null) parts.push(/** @type {BlobPart} */ (donnees));
       },
       async close() {
         fichier.blob = new Blob(parts);
@@ -80,81 +86,94 @@ class FichierMemoire extends EntreeMemoire {
 }
 /** Un dossier en mémoire (classe de démonstration), avec les mêmes méthodes qu'un dossier du navigateur. */
 class DossierMemoire extends EntreeMemoire {
+  /** @param {string} nom @param {DossierMemoire} [parent] */
   constructor(nom, parent) {
     super(nom, parent);
+    /** @type {Map<string, FichierMemoire | DossierMemoire>} */
     this.contenu = new Map();
   }
   get kind() {
     return "directory";
   }
-  /** Rend un sous-dossier, le crée si demandé (options.create), sinon échoue comme un vrai dossier. */
+  /** Rend un sous-dossier, le crée si demandé (options.create), sinon échoue comme un vrai dossier. @param {string} nom @param {{create?: boolean}} [options] */
   async getDirectoryHandle(nom, options = {}) {
-    let e = this.contenu.get(nom);
-    if (!e) {
+    let entree = this.contenu.get(nom);
+    if (!entree) {
       if (!options.create) throw new DOMException(`Dossier introuvable : ${nom}`, "NotFoundError");
-      e = new DossierMemoire(nom, this);
-      this.contenu.set(nom, e);
-    } else if (e.kind !== "directory") throw new DOMException(`${nom} n'est pas un dossier`, "TypeMismatchError");
-    return e;
+      entree = new DossierMemoire(nom, this);
+      this.contenu.set(nom, entree);
+    } else if (entree.kind !== "directory") throw new DOMException(`${nom} n'est pas un dossier`, "TypeMismatchError");
+    return entree;
   }
-  /** Rend un fichier du dossier, le crée si demandé (options.create), sinon échoue comme un vrai dossier. */
+  /** Rend un fichier du dossier, le crée si demandé (options.create), sinon échoue comme un vrai dossier. @param {string} nom @param {{create?: boolean}} [options] */
   async getFileHandle(nom, options = {}) {
-    let e = this.contenu.get(nom);
-    if (!e) {
+    let entree = this.contenu.get(nom);
+    if (!entree) {
       if (!options.create) throw new DOMException(`Fichier introuvable : ${nom}`, "NotFoundError");
-      e = new FichierMemoire(nom, this);
-      this.contenu.set(nom, e);
-    } else if (e.kind !== "file") throw new DOMException(`${nom} est un dossier`, "TypeMismatchError");
-    return e;
+      entree = new FichierMemoire(nom, this);
+      this.contenu.set(nom, entree);
+    } else if (entree.kind !== "file") throw new DOMException(`${nom} est un dossier`, "TypeMismatchError");
+    return entree;
   }
+  /** @param {string} nom */
   async removeEntry(nom) {
     if (!this.contenu.delete(nom)) throw new DOMException(`Introuvable : ${nom}`, "NotFoundError");
   }
-  /** Rend le chemin (liste de noms) d'une entrée dans ce dossier, ou null si elle n'y est pas. */
+  /** Rend le chemin (liste de noms) d'une entrée dans ce dossier, ou null si elle n'y est pas. @param {EntreeMemoire} h */
   async resolve(h) {
+    /** @type {string[]} */
     const chemin = [];
-    for (let x = h; x; x = x.parent) {
-      if (x === this) return chemin;
-      chemin.unshift(x.name);
+    for (let entree = /** @type {EntreeMemoire | null} */ (h); entree; entree = entree.parent) {
+      if (entree === this) return chemin;
+      chemin.unshift(entree.name);
     }
     return null;
   }
   async *entries() {
-    for (const e of [...this.contenu]) yield e;
+    for (const entree of [...this.contenu]) yield entree;
   }
   async *values() {
-    for (const e of [...this.contenu.values()]) yield e;
+    for (const entree of [...this.contenu.values()]) yield entree;
   }
   async *keys() {
-    for (const n of [...this.contenu.keys()]) yield n;
+    for (const nom of [...this.contenu.keys()]) yield nom;
   }
   [Symbol.asyncIterator]() {
     return this.entries();
   }
   /* écriture directe d'un texte (préparation des données fictives) */
+  /** @param {string} chemin @param {string} texte */
   poser(chemin, texte) {
     const morceaux = chemin.split("/"),
       nom = morceaux.pop();
+    /** @type {DossierMemoire} */
     let courant = this;
-    for (const x of morceaux) {
-      let e = courant.contenu.get(x);
-      if (!e) {
-        e = new DossierMemoire(x, courant);
-        courant.contenu.set(x, e);
+    for (const morceau of morceaux) {
+      let entree = courant.contenu.get(morceau);
+      if (!entree) {
+        entree = new DossierMemoire(morceau, courant);
+        courant.contenu.set(morceau, entree);
       }
-      courant = e;
+      courant = /** @type {DossierMemoire} */ (entree);
     }
-    const fichier = new FichierMemoire(nom, courant);
+    const fichier = new FichierMemoire(/** @type {string} */ (nom), courant);
     fichier.blob = new Blob([texte]);
-    courant.contenu.set(nom, fichier);
+    courant.contenu.set(/** @type {string} */ (nom), fichier);
   }
 }
 
 /** La classe de démonstration : ouvrir (dans la vraie page), dossier et installer (dans la page de démonstration), quitter. */
+/** Les membres de la classe de démonstration. @typedef {{tutoriels: import("./assistant-tutoriels.js").MembresDeAideAssistant | null,
+ *  declarerTutoriels: (moteur: import("./assistant-tutoriels.js").MembresDeAideAssistant) => void, ELEVES: string[], MESSAGE: string,
+ *  soir: () => boolean, dossier: () => DossierMemoire, poserJournees: (dossier: DossierMemoire, prenoms: string[],
+ *  ecrireJson: (objet: object) => string) => void, installer: () => void, quitter: () => void, ouvrir: (tuto?: string) => void,
+ *  fermer: () => void, _focus?: Element | null, _ecoute?: ((evenement: MessageEvent) => void) | null}} MembresDeLaDemonstration */
+
+/** @type {MembresDeLaDemonstration & ThisType<MembresDeLaDemonstration>} */
 const Demonstration = {
   /* le moteur des tutoriels (assistant-tutoriels.js), inscrit à son chargement : « ?tuto= » lance un tutoriel */
   tutoriels: null,
-  /** Le moteur des tutoriels s'inscrit (accompagnement/assistant-tutoriels.js). @param {object} moteur AideAssistant */
+  /** Le moteur des tutoriels s'inscrit (accompagnement/assistant-tutoriels.js). @param {import("./assistant-tutoriels.js").MembresDeAideAssistant} moteur AideAssistant */
   declarerTutoriels(moteur) {
     this.tutoriels = moteur;
   },
@@ -168,7 +187,7 @@ const Demonstration = {
   dossier() {
     const dossier = new DossierMemoire("Classe de démonstration"),
       prenoms = this.ELEVES,
-      ecrireJson = objet => JSON.stringify(objet, null, 2);
+      ecrireJson = (/** @type {object} */ objet) => JSON.stringify(objet, null, 2);
     /* le thème de la vraie page (réglage de l'appareil), pour que la démonstration lui ressemble */
     let theme = {};
     try {
@@ -205,22 +224,26 @@ const Demonstration = {
   },
   /* dossier, suite : les journées suivies (le vendredi 6 au bilan complet, le lundi 9 au matin ou au soir selon l'heure de
      la démonstration) ; dossier : le dossier en mémoire, prenoms : les prénoms, ecrireJson : l'écriture d'un fichier JSON */
+  /** @param {DossierMemoire} dossier @param {string[]} prenoms @param {(objet: object) => string} ecrireJson */
   poserJournees(dossier, prenoms, ecrireJson) {
     /** Les activités d'une journée avec leur statut (fait, en partie…) calculé pour chacune. */
-    const journal = (jour, statut) =>
-      (EDT_DEFAUT.jours[jour] || [])
+    const journal = (
+      /** @type {string} */ jour,
+      /** @type {(indice: number, activite: {type: string, titre: string, debut: string, fin: string}) => string | null} */ statut
+    ) =>
+      (EDT_DEFAUT.jours[/** @type {keyof typeof EDT_DEFAUT.jours} */ (jour)] || [])
         .map((activite, i) => ({ x: activite, i }))
         .filter(entree => entree.x.type !== "pause")
         .map(({ x, i }, indice) => ({ i, titre: x.titre, statut: statut(indice, x) }))
         .filter(entree => entree.statut);
     /* le pointeur de la journée (journee/deroule.js) : l'activité en cours, posée par la dernière validation */
-    const pointeur = (jour, debut) => {
-      const liste = EDT_DEFAUT.jours[jour] || [],
+    const pointeur = (/** @type {string} */ jour, /** @type {string} */ debut) => {
+      const liste = EDT_DEFAUT.jours[/** @type {keyof typeof EDT_DEFAUT.jours} */ (jour)] || [],
         i = liste.findIndex(activite => activite.type !== "pause" && activite.debut >= debut),
-        [h, minutes] = debut.split(":").map(Number);
+        [heures, minutes] = debut.split(":").map(Number);
       return i < 0
         ? {}
-        : { enCours: { i, titre: liste[i].titre, depuis: new Date(2026, 10, 9, h, minutes).toISOString() } };
+        : { enCours: { i, titre: liste[i].titre, depuis: new Date(2026, 10, 9, heures, minutes).toISOString() } };
     };
     /* le dernier jour de classe (vendredi 6) : bilan complet */
     dossier.poser(
@@ -288,7 +311,7 @@ const Demonstration = {
     document.body.append(ruban);
     $("#demoQuitter", ruban)?.addEventListener("click", () => this.quitter());
     /* l'autre moment de la même journée : la page de démonstration se recharge, sa classe fictive repart de zéro */
-    $("#demoMoment", ruban).onclick = () => {
+    elementExige("#demoMoment", ruban).onclick = () => {
       const adresse = new URL(location.href);
       adresse.search = "";
       adresse.searchParams.set("classe-demo", "1");
@@ -317,6 +340,7 @@ const Demonstration = {
     location.replace(adresse.href); // ouverte seule dans un onglet : retour à la page ordinaire
   },
   /* ---------- dans la vraie page : le cadre ---------- */
+  /** @param {string} [tuto] */
   ouvrir(tuto) {
     if (DEMO || $("#demoFond")) return;
     const adresse = new URL(location.href);
@@ -340,21 +364,21 @@ const Demonstration = {
     const cadre = /** @type {HTMLIFrameElement} */ (/** @type {unknown} */ ($("#demoCadre", fond)));
     cadre.addEventListener("load", () => {
       try {
-        cadre.contentWindow.focus();
+        /** @type {Window} */ (cadre.contentWindow).focus();
       } catch {
         // le cadre refuse le focus : sans conséquence
       }
     });
     window.addEventListener(
       "message",
-      (this._ecoute = evenement => {
+      (this._ecoute = (/** @type {MessageEvent} */ evenement) => {
         if (evenement.source === cadre.contentWindow && evenement.data === this.MESSAGE) this.fermer();
       })
     );
   },
   /** Ferme le cadre de la démonstration et efface ce qu'elle a gardé sur ce poste. */
   fermer() {
-    window.removeEventListener("message", this._ecoute);
+    window.removeEventListener("message", /** @type {EventListener} */ (this._ecoute));
     this._ecoute = null;
     $("#demoFond")?.remove();
     /* rien ne reste de la classe fictive sur ce poste (elle est aussi vidée à chaque ouverture, coeur/edition.js) */
@@ -369,9 +393,9 @@ const Demonstration = {
     const cibleFocus =
       this._focus?.isConnected && this._focus !== document.body && this._focus.getClientRects().length
         ? this._focus
-        : $("#asPoignee");
+        : $("#assistantPoignee");
     this._focus = null;
-    cibleFocus?.focus({ preventScroll: true });
+    /** @type {HTMLElement | null} */ (cibleFocus)?.focus({ preventScroll: true });
   },
 };
 

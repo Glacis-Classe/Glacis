@@ -14,7 +14,7 @@
    Données : aucune.
    Accroches : aucune. */
 import { ApresGeste } from "./apres-geste.js";
-import { $, el, esc } from "./page.js";
+import { $, el, html } from "./page.js";
 
 const Barres = {
   NIV: /^(TPS|PS|MS|GS|CP|CE1|CE2|CM1|CM2)\b/,
@@ -23,7 +23,7 @@ const Barres = {
     if (!bar) return;
     /* « Libellé <contrôle> » : le libellé devient une étiquette */
     bar.querySelectorAll("label").forEach(etiquette => {
-      if (etiquette.dataset.h || etiquette.querySelector("input[type=checkbox],input[type=radio]")) return;
+      if (etiquette.dataset.harmonise || etiquette.querySelector("input[type=checkbox],input[type=radio]")) return;
       const controle = etiquette.querySelector("select,input,textarea");
       if (!controle) return;
       const noeudTexte = [...etiquette.childNodes].find(noeud => noeud.nodeType === 3 && noeud.textContent?.trim());
@@ -32,13 +32,13 @@ const Barres = {
         libelle.textContent = String(noeudTexte.textContent).trim();
         noeudTexte.replaceWith(libelle);
       }
-      etiquette.dataset.h = "1";
+      etiquette.dataset.harmonise = "1";
       etiquette.classList.add("etiquetteGroupee");
     });
     /* liste déroulante de niveaux → sélecteur segmenté */
     bar.querySelectorAll("select").forEach(selecteur => {
-      if (selecteur.dataset.h) return;
-      selecteur.dataset.h = "1";
+      if (selecteur.dataset.harmonise) return;
+      selecteur.dataset.harmonise = "1";
       const choixListe = [...selecteur.options];
       if (
         choixListe.length < 2 ||
@@ -50,31 +50,29 @@ const Barres = {
       const seg = el(
         "span",
         { class: "boutonsSegmentes segmentsNiveau" },
-        choixListe
-          .map(
-            option =>
-              `<button type="button" class="btn${option.selected ? " on" : ""}" data-v="${esc(option.value)}" title="${esc(option.textContent.trim())}">${esc(court(option))}</button>`
-          )
-          .join("")
+        html`${choixListe.map(
+          option =>
+            html`<button type="button" class="btn${option.selected ? " on" : ""}" data-valeur-option="${option.value}" title="${option.textContent.trim()}">${court(option)}</button>`
+        )}`
       );
       seg.addEventListener("click", evenement => {
         const bouton = /** @type {Element} */ (evenement.target).closest("button");
         if (!bouton || bouton.classList.contains("on")) return;
         evenement.preventDefault();
-        selecteur.value = /** @type {string} */ (bouton.dataset.v); // chaque bouton porte data-v
+        selecteur.value = /** @type {string} */ (bouton.dataset.valeurOption); // chaque bouton porte data-valeur-option
         seg
           .querySelectorAll(".btn")
           .forEach(boutonDuGroupe => boutonDuGroupe.classList.toggle("on", boutonDuGroupe === bouton));
         selecteur.dispatchEvent(new Event("input", { bubbles: true }));
         selecteur.dispatchEvent(new Event("change", { bubbles: true }));
       });
-      selecteur.classList.add("hCache");
+      selecteur.classList.add("selecteurCache");
       selecteur.after(seg);
     });
     /* palier des rituels : son étiquette, comme « Niveau » */
-    bar.querySelectorAll(".ritPal").forEach(palette => {
+    bar.querySelectorAll(".rituelPalier").forEach(palette => {
       if (!palette.previousElementSibling?.classList.contains("etiquettePalier"))
-        palette.before(el("span", { class: "libelleReglage etiquettePalier" }, "Palier"));
+        palette.before(el("span", { class: "libelleReglage etiquettePalier" }, html`Palier`));
     });
   },
   /** Lance l'harmonisation des barres. */
@@ -83,7 +81,9 @@ const Barres = {
       ["#vueDesTableaux", "#vueRituels"].map(selecteur => $(selecteur)).filter(Boolean)
     );
     const tout = () =>
-      vues.forEach(ecran => this.harmoniser(ecran.querySelector(".tbBar2") || ecran.querySelector(".tbBar")));
+      vues.forEach(ecran =>
+        this.harmoniser(ecran.querySelector(".barreDOptions") || ecran.querySelector(".barreDesTableaux"))
+      );
     ApresGeste.sur(tout);
     tout();
   },

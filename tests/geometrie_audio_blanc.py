@@ -12,9 +12,9 @@ async def controler_figure_de_geometrie(dossier, largeur, page):
     await page.evaluate(
         "document.getElementById('start')?.classList.add('hidden');Tableau.regler(t=>t.type='geometrie');Store.get('prefs').dockEpingle=true;localStorage.setItem(Navigation.CLE,'1');afficherVue('tab')"
     )
-    await page.locator("[data-tt=geometrie]").click()
+    await page.locator("[data-onglet-tableau=geometrie]").click()
     await page.locator("#geoFigure").click()
-    await page.locator("#geoFigureType").select_option("rectangle")
+    await page.locator("#geometrieFigureType").select_option("rectangle")
     await page.locator("#geoMesure1").fill("4")
     await page.locator("#geoMesure2").fill("3")
     await page.locator("[data-ok]").click()
@@ -22,33 +22,33 @@ async def controler_figure_de_geometrie(dossier, largeur, page):
     # Figure créée : coordonnées du SVG, puis sélection et déplacement.
     async def pos(x, y):
         return await page.evaluate(
-            '([x,y])=>{const s=document.querySelector(".geoSurface"),p=new DOMPoint(x,y).matrixTransform(s.getScreenCTM());return [p.x,p.y]}',
+            '([x,y])=>{const s=document.querySelector(".geometrieSurface"),p=new DOMPoint(x,y).matrixTransform(s.getScreenCTM());return [p.x,p.y]}',
             [x, y],
         )
 
-    assert await page.evaluate("Geometrie.p().figures.length") == 1
+    assert await page.evaluate("Geometrie.reglages().figures.length") == 1
     debut = await pos(400, 300)
     fin = await pos(500, 350)
     await page.mouse.move(*debut)
     await page.mouse.down()
     await page.mouse.move(*fin, steps=5)
     await page.mouse.up()
-    assert await page.evaluate("Geometrie.p().figures[0].x") == 500
-    await page.locator("#geoTourner").click()
-    assert await page.evaluate("Geometrie.p().figures[0].angle") == 15
+    assert await page.evaluate("Geometrie.reglages().figures[0].x") == 500
+    await page.locator("#geometrieTourner").click()
+    assert await page.evaluate("Geometrie.reglages().figures[0].angle") == 15
     await page.locator("#tbAnnuler").click()
-    assert await page.evaluate("Geometrie.p().figures[0].angle") == 0
+    assert await page.evaluate("Geometrie.reglages().figures[0].angle") == 0
     await page.locator("#tbRetablir").click()
-    assert await page.evaluate("Geometrie.p().figures[0].angle") == 15
+    assert await page.evaluate("Geometrie.reglages().figures[0].angle") == 15
     data = await page.evaluate("PagesTab.donnees()")
     await page.evaluate("d=>Tableau.restaurer(d)", data)
     assert await page.locator("[data-figure]").count() == 1
     await page.locator("#geo-regle").click()
-    await page.locator('.geoPalette [data-taille="10"]').click()
-    assert await page.evaluate("Geometrie.outil==='selection' && Geometrie.p().figures.at(-1).longueur===500")
-    assert await page.evaluate("Geometrie.p().figures.length") == 2
+    await page.locator('.paletteDeGeometrie [data-taille="10"]').click()
+    assert await page.evaluate("Geometrie.outil==='selection' && Geometrie.reglages().figures.at(-1).longueur===500")
+    assert await page.evaluate("Geometrie.reglages().figures.length") == 2
     await page.screenshot(path=str(SORTIES / f"geometrie-{largeur}-{dossier or 'classe'}.png"))
-    await page.locator("[data-tt=blanc]").click()
+    await page.locator("[data-onglet-tableau=blanc]").click()
     assert await page.locator("#acCur").count() == 0
 
 
@@ -65,19 +65,19 @@ async def controler_banque_de_dessins(dossier, largeur, page):
     assert await page.locator("[data-mot=voir]").count() == 1
     await page.keyboard.press("Escape")
     await page.locator("#acEti").click()
-    await page.locator("#etiTexte").fill("Le, chat")
-    await page.locator("#etiPolice").select_option("cursive")
+    await page.locator("#etiquetteTexte").fill("Le, chat")
+    await page.locator("#etiquettePolice").select_option("cursive")
     await page.locator("[data-ok]").click()
     assert await page.locator(".tableauBlancElement.etiquette.elementAvecCurseur").count() == 2
     # Bulle d'écriture : ouverte sans fenêtre de réglage, déjà en saisie ; Entrée passe à la ligne suivante.
     await page.locator("#acBulle").click()
-    assert await page.locator(".dlgFond").count() == 0
-    await page.locator(".tbBulleIn").fill("Le chat")
+    assert await page.locator(".fondDeDialogue").count() == 0
+    await page.locator(".tableauBulleSaisie").fill("Le chat")
     await page.keyboard.press("Enter")
-    await page.locator(".tbBulleIn").fill("regarde.")
+    await page.locator(".tableauBulleSaisie").fill("regarde.")
     await page.keyboard.press("Tab")
     assert await page.evaluate("Tableau.prefs().blanc.elements.find(e=>e.kind==='bulle').texte") == "Le chat\nregarde."
-    boite = await page.locator(".tbBulleTete").bounding_box()
+    boite = await page.locator(".tableauBulleTete").bounding_box()
     await page.mouse.move(boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2)
     await page.mouse.down()
     await page.mouse.move(boite["x"] + boite["width"] / 2 + 220, boite["y"] + 60, steps=5)

@@ -236,7 +236,7 @@ def ecrire_telechargement(page, chiffres):
         page, "TELECHARGER", f'<a class="bouton" href="{lien}">Télécharger Glacis {version} pour Windows</a>{pastille}'
     )
     empreinte = (
-        f'Glacis {version} · {chiffres["poids"]}&nbsp;Mo · empreinte SHA-256&nbsp;: <code>{chiffres["sha256"]}</code>'
+        f"Glacis {version} · {chiffres['poids']}&nbsp;Mo · empreinte SHA-256&nbsp;: <code>{chiffres['sha256']}</code>"
     )
     return remplacer_bloc(page, "EMPREINTE", empreinte)
 

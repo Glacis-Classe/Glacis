@@ -36,45 +36,50 @@ async def verifier_le_demarrage_sans_plein_ecran(page):
     await page.click('.boutonLateral[data-act="tableau"]')
     await page.wait_for_timeout(500)
     await page.screenshot(path="tab1.png")
-    await page.click('.ppOut[data-tt="maths"]')
+    await page.click('.ongletSegmente[data-onglet-tableau="maths"]')
     await page.wait_for_timeout(500)
     await page.screenshot(path="tab2.png")
     print(
         "onglet actif:",
-        await page.evaluate("$('#top .ppOut.on')?.textContent"),
+        await page.evaluate("$('#top .ongletSegmente.on')?.textContent"),
         "| enregistrer:",
-        await page.evaluate("!!$('#vueDesTableaux #tbPgDroite #tbPgSauver')?.offsetParent"),
+        await page.evaluate("!!$('#vueDesTableaux #tableauPageDroite #sauverLaPageDuTableau')?.offsetParent"),
     )
-    await page.click('.ppOut[data-tt="ops"]')
+    await page.click('.ongletSegmente[data-onglet-tableau="ops"]')
     await page.wait_for_timeout(400)
-    await page.hover("#tbLevre")
+    await page.hover("#languetteDuDock")
     await page.wait_for_timeout(450)
     await page.click("#tbDes")
     await page.wait_for_timeout(300)
-    print("palette:", await page.evaluate("!$('#tbOutils').classList.contains('hidden')"))
+    print("palette:", await page.evaluate("!$('#dockDesOutils').classList.contains('hidden')"))
     await page.evaluate("Navigation.ouvrir()")
     await page.click('.boutonLateral[data-act="rituels"]')
     await page.wait_for_timeout(500)
     await page.screenshot(path="rit1.png")
-    await page.click('.ppOut[data-o="calcul"]')
+    await page.click('.ongletSegmente[data-onglet-rituel="calcul"]')
     await page.select_option("#rcFormat", "fluence")
     await page.wait_for_timeout(500)
     await page.screenshot(path="rit2.png")
-    print("rituel:", await page.evaluate("ritPrefs().onglet"), "| niveau:", await page.evaluate("!!$('#ritNivS')"))
-    await page.click("#ritGear")
+    print(
+        "rituel:",
+        await page.evaluate("ritPrefs().onglet"),
+        "| niveau:",
+        await page.evaluate("!!$('#niveauDesRituels')"),
+    )
+    await page.click("#engrenageRituels")
     await page.wait_for_timeout(300)
-    print("réglage rituels ouvert:", await page.evaluate("document.querySelectorAll('.dlgFond, .panel').length"))
+    print("réglage rituels ouvert:", await page.evaluate("document.querySelectorAll('.fondDeDialogue, .panel').length"))
     print("barre:", await page.evaluate("$('.boutonLateral[data-act=tableau]').textContent"))
 
 
 async def verifier_la_pastille_qui_glisse(page):
     """Vérifie que la pastille qui glisse dans la barre de droite ne décale pas les icônes, puis le sélecteur de niveau des Rituels."""
     # la pastille qui glisse dans la barre de droite ne doit pas décaler les icônes
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(d=>d.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d=>d.remove())")
     mesure = await page.evaluate(
         """() => new Promise(ok => { const b = $('.boutonLateral[data-act=journee]'), t0 = b.getBoundingClientRect().top, l = []; let g = false;
       $('.boutonLateral[data-act=preparer]').click(); const f0 = performance.now();
-      (function boucle(){ l.push(b.getBoundingClientRect().top - t0); g = g || !!document.querySelector('#side .glisG'); performance.now() - f0 < 450 ? requestAnimationFrame(boucle) : ok({ecart:Math.max(...l.map(Math.abs)), g}); })(); })"""
+      (function boucle(){ l.push(b.getBoundingClientRect().top - t0); g = g || !!document.querySelector('#side .fondGlissant'); performance.now() - f0 < 450 ? requestAnimationFrame(boucle) : ok({ecart:Math.max(...l.map(Math.abs)), g}); })(); })"""
     )
     ecart, glisse = mesure["ecart"], mesure["g"]
     print(
@@ -85,7 +90,7 @@ async def verifier_la_pastille_qui_glisse(page):
     )
     # bandeaux harmonisés : le niveau des rituels se choisit avec un sélecteur segmenté, relié au vrai menu
     await page.evaluate(
-        "document.querySelectorAll('.panel').forEach(x => Panneaux.fermer(x.id.slice(2))); document.querySelectorAll('.dlgFond').forEach(d=>d.remove())"
+        "document.querySelectorAll('.panel').forEach(x => Panneaux.fermer(cleDuPanneau(x))); document.querySelectorAll('.fondDeDialogue').forEach(d=>d.remove())"
     )
     await page.evaluate("Navigation.ouvrir()")
     await page.click('.boutonLateral[data-act="rituels"]')
@@ -115,7 +120,7 @@ async def verifier_la_levre_du_dock(page, errs, navigateur):
     await page.wait_for_timeout(500)
     hauts = await page.evaluate(
         """() => new Promise(ok => { const l = [], t0 = performance.now(); document.querySelector('.boutonLateral[data-act=tableau]').click();
-      (function f(){ const e = document.querySelector('#tbLevre'), r = e?.getBoundingClientRect(); if (r?.height) l.push(r.top); performance.now() - t0 < 1000 ? requestAnimationFrame(f) : ok(l); })(); })"""
+      (function f(){ const e = document.querySelector('#languetteDuDock'), r = e?.getBoundingClientRect(); if (r?.height) l.push(r.top); performance.now() - t0 < 1000 ? requestAnimationFrame(f) : ok(l); })(); })"""
     )
     hauteur_fenetre = await page.evaluate("innerHeight")
     print(

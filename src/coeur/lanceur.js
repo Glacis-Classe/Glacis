@@ -22,27 +22,61 @@ import { Crochets } from "./crochets.js";
 import { EDITION } from "./edition.js";
 import { ICONES_ILLUSTREES, tuileIllustree } from "./icones-illustrees.js";
 import { svg } from "./icones.js";
-import { $, el, esc, html } from "./page.js";
+import { $, el, elementExige, html } from "./page.js";
+import { panneauOuvert } from "./panneaux-identifiants.js";
 import { Prefs } from "./preferences.js";
 import { vue } from "./vues.js";
 
-/* une tuile sans fonction de la barre : allumée si sa source dit l'élément affiché ; un document, jamais ; sinon, si
-   son panneau est ouvert */
+/** Une tuile sans fonction de la barre : allumée si sa source dit l'élément affiché ; un document, jamais ; sinon, si
+ *  son panneau est ouvert. @param {?SourceDuDock} source @param {string|undefined} id @param {string|undefined} action */
 function allumeeSansFonction(source, id, action) {
-  if (source?.affiche) return !!source.affiche(id);
-  if (action.startsWith("doc:")) return false;
-  return !!document.getElementById("p-" + action);
+  if (source?.affiche) return !!source.affiche(/** @type {string} */ (id));
+  if (/** @type {string} */ (action).startsWith("doc:")) return false;
+  return !!panneauOuvert(/** @type {string} */ (action));
 }
-/* le menu d'une tuile : ajouter aux marque-pages, ou les retirer */
+/** Le menu d'une tuile : ajouter aux marque-pages, ou les retirer. @param {boolean} actif */
 function marquePageDuMenuHtml(actif) {
   const action = actif ? "Retirer des marque-pages" : "Ajouter aux marque-pages";
-  return `<button type="button" role="menuitem" data-m="marque">${svg("marquePage")}${action}</button>`;
+  return html`<button type="button" role="menuitem" data-action-du-menu="marque">${svg("marquePage")}${action}</button>`;
 }
+/** Une fonction de Glacis au dock : sa clé, son action, son nom, son pictogramme, sa description, ce qu'elle ouvre, sa
+ *  place parmi les fonctions (rang), la vue qu'elle affiche (vueId : sa tuile est allumée sur cette vue) et la fenêtre
+ *  qu'elle ouvre (panneauId). @typedef {{cle: string, act: string, nom: string, icone: string, desc: string,
+ *    ouvrir: () => unknown, rang: number, vueId?: string, panneauId?: string}} FonctionDuDock */
+/** Ce que le dock montre pour une clé (une fonction, un outil, une appli, un document, un site) : la tuile à dessiner et
+ *  ce que le clic ouvre. @typedef {{cle: string, act: string, nom: string, tuile: MorceauHtml, vue?: boolean,
+ *    ouvrir: () => unknown, image?: () => Promise<?string>}} ElementDuDock */
+/** Une appli dont le dock montre l'image : intégrée à Glacis (son icône est prête) ou lue dans son dossier (h, iconeFichier).
+ *  @typedef {{id: string, integree?: ?{icone?: string}, iconeFichier?: ?string, dossier?: unknown,
+ *    h?: DossierDeLaClasse}} AppliDuDock */
+/** Une source de clés du dock : element(id, cle) rend ce qui s'ouvre (ou null) ; ouvertes() les clés ouvertes à montrer ;
+ *  affiche(id) vrai si c'est l'écran affiché ; vivante(id) ouvert mais pas affiché ; quitter(id) ; clePanneau(id) la clé
+ *  d'une fenêtre ; relire() à attendre, une fois le dossier lu, avant de dessiner le dock si une clé épinglée en dépend.
+ *  @typedef {{element: (id: string, cle: string) => ?ElementDuDock, ouvertes?: () => string[],
+ *    affiche?: (id: string) => boolean, vivante?: (id: string) => boolean, quitter?: (id: string) => void,
+ *    clePanneau?: (id: string) => ?string, relire?: () => unknown}} SourceDuDock */
+/** Ce que le dock offre aux autres modules (décrit un par un plus bas ; element rend null si la clé est inconnue, mais
+ *  les appelants passent une clé qu'ils viennent de lire).
+ *  @typedef {{_retour?: ?HTMLElement, retenirRetour: (bouton: HTMLElement) => void, DEFAUT: string[], _sig: ?string,
+ *    _img: Record<string, string>, FONCTIONS: FonctionDuDock[], SOURCES: Record<string, SourceDuDock>,
+ *    declarerFonction: (fonction: FonctionDuDock) => void, declarerSource: (prefixe: string, source: SourceDuDock) => void,
+ *    _touche: ?((act: string) => ?string), declarerTouches: (fonction: (act: string) => ?string) => void,
+ *    _pastille: ?{act: string, enMarche: () => unknown}, declarerPastille: (act: string, enMarche: () => unknown) => void,
+ *    fonctions: () => FonctionDuDock[], element: (cle: string) => ?ElementDuDock,
+ *    epinglable: (cle: unknown) => boolean, image: (appli: AppliDuDock) => Promise<?string>,
+ *    epingles: () => string[], epingle: (cle: string) => boolean, basculerEpingle: (cle: string) => void,
+ *    ouvertes: () => string[], clePanneau: (id: string) => ?string, parAct: (act: string) => ?ElementDuDock,
+ *    tuilePanneau: (id: string) => MorceauHtml | "", cles: () => string[], rendre: () => void, etat: () => void,
+ *    pastille: () => void, menu: (cible: HTMLElement, cle: string, options?: {masquer?: () => unknown,
+ *      marquePage?: {actif: boolean, basculer: () => unknown}}) => void,
+ *    fermerMenu: () => boolean, init: () => void}} MembresDuDock */
+
 /** Inscriptions : le dock est dans le socle ; il ne connaît aucun écran par son nom.
    · chaque fonction (Élèves, Atelier, Préparer, Résultats) s'y déclare : Lanceur.declarerFonction ;
    · chaque sorte de clé (« o: » outil, « p: » outil de l'enseignant, « a: » appli, « e: » document, « s: » site) a sa
      source, déclarée par le module qui la connaît : Lanceur.declarerSource(prefixe, {element(id, cle), …}) ;
-   · le minuteur déclare sa pastille, le démarrage les touches des raccourcis. */
+   · le minuteur déclare sa pastille, le démarrage les touches des raccourcis.
+ *  @type {MembresDuDock & ThisType<MembresDuDock>} */
 const Lanceur = {
   /** Le bouton où rendre le focus quand le petit menu se ferme. @param {HTMLElement} bouton */
   retenirRetour(bouton) {
@@ -54,8 +88,7 @@ const Lanceur = {
   FONCTIONS: [],
   SOURCES: {},
   /** Une fonction de Glacis se déclare au dock.
-   *  @param {{cle: string, act: string, nom: string, icone: string, desc: string, ouvrir: Function, rang: number,
-   *    vueId?: string, panneauId?: string}} fonction rang : sa place parmi les fonctions ; vueId : la vue qu'elle affiche (sa
+   *  @param {FonctionDuDock} fonction rang : sa place parmi les fonctions ; vueId : la vue qu'elle affiche (sa
    *    tuile est allumée sur cette vue) ; panneauId : la fenêtre qu'elle ouvre */
   declarerFonction(fonction) {
     this.FONCTIONS.push(fonction);
@@ -63,8 +96,7 @@ const Lanceur = {
   },
   /** Une source de clés se déclare au dock.
    *  @param {string} prefixe « o: », « p: », « a: », « e: » ou « s: »
-   *  @param {{element: Function, ouvertes?: Function, affiche?: Function, vivante?: Function, quitter?: Function,
-   *    clePanneau?: Function, relire?: Function}} source element(id, cle) : ce qui s'ouvre (ou null) ; ouvertes() :
+   *  @param {SourceDuDock} source element(id, cle) : ce qui s'ouvre (ou null) ; ouvertes() :
    *    clés ouvertes à montrer ; affiche(id) : vrai si c'est l'écran affiché ; vivante(id) : ouvert mais pas affiché ;
    *    quitter(id) ; clePanneau(id) : la clé d'une fenêtre ; relire() : à attendre, une fois le dossier lu, avant de
    *    dessiner le dock si une clé épinglée en dépend */
@@ -72,9 +104,12 @@ const Lanceur = {
     /* dans l'ordre des préfixes (outils, Préparer, sites, applis, élèves) : c'est l'ordre des fenêtres ouvertes dans le
        dock ; il ne dépend pas de l'ordre où les modules se chargent */
     const ordre = ["o:", "p:", "s:", "a:", "e:"],
-      rang = prefixeSource => (ordre.includes(prefixeSource) ? ordre.indexOf(prefixeSource) : ordre.length);
+      rang = (/** @type {string} */ prefixeSource) =>
+        ordre.includes(prefixeSource) ? ordre.indexOf(prefixeSource) : ordre.length;
     this.SOURCES = Object.fromEntries(
-      [...Object.entries(this.SOURCES), [prefixe, source]].sort((premier, second) => rang(premier[0]) - rang(second[0]))
+      /** @type {[string, SourceDuDock][]} */ ([...Object.entries(this.SOURCES), [prefixe, source]]).sort(
+        (premier, second) => rang(premier[0]) - rang(second[0])
+      )
     );
   },
   _touche: null,
@@ -84,7 +119,7 @@ const Lanceur = {
   },
   _pastille: null,
   /** Un outil en marche (le minuteur) montre une pastille sur sa tuile, sinon sur Explorer.
-   *  @param {string} act @param {Function} enMarche */
+   *  @param {string} act @param {() => unknown} enMarche */
   declarerPastille(act, enMarche) {
     this._pastille = { act, enMarche };
   },
@@ -107,13 +142,16 @@ const Lanceur = {
   epinglable(cle) {
     return /^[fopase]:/.test(String(cle || ""));
   },
-  /* l'image d'une appli, gardée tant que la page vit (celles d'Explorer sont libérées à sa fermeture) */
+  /* l'image d'une appli, gardée tant que la page vit : sans revokeObjectURL, une seule adresse par appli (gardée dans _img),
+     que le dock et Explorer réaffichent à chaque dessin */
   async image(appli) {
     if (appli.integree) return appli.integree.icone || null;
     if (!appli.iconeFichier || !appli.dossier) return null;
     if (!this._img[appli.id])
       try {
-        this._img[appli.id] = URL.createObjectURL(await (await appli.h.getFileHandle(appli.iconeFichier)).getFile());
+        this._img[appli.id] = URL.createObjectURL(
+          await (await /** @type {DossierDeLaClasse} */ (appli.h).getFileHandle(appli.iconeFichier)).getFile()
+        );
       } catch (e) {
         return null;
       }
@@ -126,7 +164,7 @@ const Lanceur = {
       e = dock?.epingles;
     if (!Array.isArray(e)) return this.DEFAUT;
     const cles = e.filter(cle => typeof cle === "string");
-    if (dock.atelier || cles.includes("f:atelier")) return cles;
+    if (/** @type {NonNullable<typeof dock>} */ (dock).atelier || cles.includes("f:atelier")) return cles;
     const i = cles.indexOf("f:preparer");
     cles.splice(i < 0 ? cles.length : i, 0, "f:atelier");
     return cles;
@@ -166,7 +204,7 @@ const Lanceur = {
   tuilePanneau(id) {
     const cle = this.clePanneau(id),
       e = cle && !cle.startsWith("p:") ? this.element(cle) : null;
-    return e && e.tuile.includes("outIllu") ? e.tuile : "";
+    return e && String(e.tuile).includes("outIllu") ? e.tuile : "";
   },
 
   /* ---------- le dock ---------- */
@@ -176,22 +214,28 @@ const Lanceur = {
   },
   /** Dessine les boutons des éléments ouverts et épinglés. */
   rendre() {
-    const zone = $("#sideDyn");
+    const zone = $("#zoneDesLanceursLateraux");
     if (!zone) return;
     const ouvertes = this.ouvertes(),
       cles = this.cles(),
-      sig = cles.join("|") + "#" + ouvertes.length + "#" + cles.map(cle => this.element(cle).nom).join("|");
+      sig =
+        cles.join("|") +
+        "#" +
+        ouvertes.length +
+        "#" +
+        cles.map(cle => /** @type {ElementDuDock} */ (this.element(cle)).nom).join("|");
     if (sig === this._sig) return this.etat();
-    const avant = new Set([...zone.children].map((/** @type {HTMLElement} */ bouton) => bouton.dataset.cle)),
+    const avant = new Set([...zone.children].map(bouton => /** @type {HTMLElement} */ (bouton).dataset.cle)),
       premier = this._sig === null;
     this._sig = sig;
     /* un filet avant les épinglés : Élèves, Préparer, Résultats forment un groupe,
        comme Accueil, Rituels, Tableaux ; Explorer et les applis ouvertes restent ensemble au-dessus */
     const nombreOuvertes = cles.filter(cle => ouvertes.includes(cle)).length,
-      trait = nombreOuvertes < cles.length ? el("hr", { class: "sideTrait sideTraitEp", "aria-hidden": "true" }) : null;
+      trait =
+        nombreOuvertes < cles.length ? el("hr", { class: "sideTrait sideTraitEpingles", "aria-hidden": "true" }) : null;
     zone.replaceChildren(
       ...cles.flatMap((cle, indice) => {
-        const e = this.element(cle);
+        const e = /** @type {ElementDuDock} */ (this.element(cle));
         const bouton = el(
           "button",
           {
@@ -202,7 +246,7 @@ const Lanceur = {
             "data-nom": e.nom,
             "aria-label": e.nom,
           },
-          `<span class="tuileBoutonLateral">${e.tuile}</span><span class="nomBoutonLateral">${esc(e.nom)}</span>`
+          html`<span class="tuileBoutonLateral">${e.tuile}</span><span class="nomBoutonLateral">${e.nom}</span>`
         );
         const touche = this._touche?.(e.act);
         if (touche) {
@@ -212,8 +256,8 @@ const Lanceur = {
         bouton.onclick = () => e.ouvrir();
         e.image?.().then(adresse => {
           if (adresse && bouton.isConnected)
-            $(".tuileBoutonLateral", bouton).innerHTML =
-              html`<span class="navImg"><img src="${adresse}" alt=""></span>`;
+            elementExige(".tuileBoutonLateral", bouton).innerHTML =
+              html`<span class="navigationImage"><img src="${adresse}" alt=""></span>`;
         });
         if (!premier && !avant.has(cle) && !Mouv.reduit())
           bouton.animate(
@@ -231,14 +275,15 @@ const Lanceur = {
   },
   /* le point d'une fenêtre ouverte, la plaque de l'écran affiché */
   etat() {
-    const actionDe = bouton => bouton.dataset.act || "";
-    document.querySelectorAll("#sideDyn .boutonLateral").forEach(bouton => {
+    const actionDe = (/** @type {HTMLElement} */ bouton) => bouton.dataset.act || "";
+    document.querySelectorAll("#zoneDesLanceursLateraux .boutonLateral").forEach(bouton => {
       const action = bouton.dataset.act,
-        source = this.SOURCES[bouton.dataset.cle?.slice(0, 2)],
+        source = this.SOURCES[/** @type {string} */ (bouton.dataset.cle?.slice(0, 2))],
         id = bouton.dataset.cle?.slice(2),
         fonction = this.FONCTIONS.find(entree => entree.act === action && entree.vueId);
       /* une appli ouverte mais pas affichée garde un point (navVivante) : elle attend derrière */
-      if (actionDe(bouton).startsWith("appli:")) bouton.classList.toggle("navVivante", !!source?.vivante?.(id));
+      if (actionDe(bouton).startsWith("appli:"))
+        bouton.classList.toggle("navVivante", !!source?.vivante?.(/** @type {string} */ (id)));
       const allume = fonction ? vue === fonction.vueId : allumeeSansFonction(source, id, action);
       bouton.classList.toggle("on", allume);
     });
@@ -249,8 +294,9 @@ const Lanceur = {
     const pastille = this._pastille,
       marche = !!pastille?.enMarche(),
       cible = marche
-        ? document.querySelector(`#sideDyn [data-act="${pastille.act}"]`) ||
-          document.querySelector('#side [data-act="applis"]')
+        ? document.querySelector(
+            `#zoneDesLanceursLateraux [data-act="${/** @type {{act: string}} */ (pastille).act}"]`
+          ) || document.querySelector('#side [data-act="applis"]')
         : null;
     document.querySelectorAll("#side .boutonLateral > .badge.navMinut").forEach(badge => {
       if (badge.parentElement !== cible) badge.remove();
@@ -269,14 +315,15 @@ const Lanceur = {
       menu = el(
         "div",
         { class: "navMenu", role: "menu" },
-        `<button type="button" role="menuitem" data-m="epingle">${svg("epingle")}${epinglee ? "Retirer du dock" : "Garder dans le dock"}</button>` +
-          (vivante
-            ? `<button type="button" role="menuitem" data-m="quitter">${svg("fermer")}Quitter l'appli</button>`
-            : "") +
-          (options.marquePage ? marquePageDuMenuHtml(options.marquePage.actif) : "") +
-          (options.masquer
-            ? `<button type="button" role="menuitem" data-m="masquer">${svg("oeilBarre")}Masquer dans Explorer</button>`
-            : "")
+        html`<button type="button" role="menuitem" data-action-du-menu="epingle">${svg("epingle")}${epinglee ? "Retirer du dock" : "Garder dans le dock"}</button>${
+          vivante
+            ? html`<button type="button" role="menuitem" data-action-du-menu="quitter">${svg("fermer")}Quitter l'appli</button>`
+            : ""
+        }${options.marquePage ? marquePageDuMenuHtml(options.marquePage.actif) : ""}${
+          options.masquer
+            ? html`<button type="button" role="menuitem" data-action-du-menu="masquer">${svg("oeilBarre")}Masquer dans Explorer</button>`
+            : ""
+        }`
       );
     document.body.append(menu);
     const rect = cible.getBoundingClientRect(),
@@ -288,22 +335,22 @@ const Lanceur = {
           : Math.min(rect.right + 8, innerWidth - largeurMenu - 4);
     menu.style.left = Math.max(4, x) + "px";
     menu.style.top = Math.max(4, Math.min(rect.top + rect.height / 2 - h / 2, innerHeight - h - 4)) + "px";
-    menu.querySelector('[data-m="epingle"]').onclick = () => {
+    /** @type {HTMLElement} */ (menu.querySelector('[data-action-du-menu="epingle"]')).onclick = () => {
       this.fermerMenu();
       this.basculerEpingle(cle);
       Crochets.annoncer("dock:epingle", cle); // Explorer ouvert marque ses tuiles (applis/applis.js)
     };
-    menu.querySelector('[data-m="quitter"]')?.addEventListener("click", () => {
+    menu.querySelector('[data-action-du-menu="quitter"]')?.addEventListener("click", () => {
       this.fermerMenu();
-      this.SOURCES[String(cle).slice(0, 2)].quitter(String(cle).slice(2));
+      /** @type {Required<SourceDuDock>} */ (this.SOURCES[String(cle).slice(0, 2)]).quitter(String(cle).slice(2));
     });
-    menu.querySelector('[data-m="marque"]')?.addEventListener("click", () => {
+    menu.querySelector('[data-action-du-menu="marque"]')?.addEventListener("click", () => {
       this.fermerMenu();
-      options.marquePage.basculer(); // Explorer garde ou retire le marque-page (applis/applis-marque-pages.js)
+      /** @type {{basculer: () => unknown}} */ (options.marquePage).basculer(); // Explorer garde ou retire le marque-page (applis/applis-marque-pages.js)
     });
-    menu.querySelector('[data-m="masquer"]')?.addEventListener("click", () => {
+    menu.querySelector('[data-action-du-menu="masquer"]')?.addEventListener("click", () => {
       this.fermerMenu();
-      options.masquer(); // Explorer masque la tuile et se redessine (applis/applis.js)
+      /** @type {{masquer: () => unknown}} */ (options).masquer(); // Explorer masque la tuile et se redessine (applis/applis.js)
     });
     /** @type {HTMLElement} */ (menu.firstElementChild).focus({ preventScroll: true });
     this._retour = cible;
@@ -328,19 +375,19 @@ const Lanceur = {
 
   /** Installe la zone des éléments ouverts et épinglés. */
   init() {
-    const zone = $("#sideDyn");
+    const zone = $("#zoneDesLanceursLateraux");
     if (!zone) return;
     zone.addEventListener("contextmenu", evenement => {
-      const bouton = evenement.target.closest(".boutonLateral[data-cle]");
+      const bouton = /** @type {HTMLElement} */ (evenement.target).closest(".boutonLateral[data-cle]");
       if (bouton) {
         evenement.preventDefault();
-        this.menu(bouton, bouton.dataset.cle);
+        this.menu(bouton, /** @type {string} */ (bouton.dataset.cle));
       }
     });
     document.addEventListener(
       "pointerdown",
       evenement => {
-        if (!evenement.target.closest(".navMenu")) this.fermerMenu();
+        if (!(/** @type {HTMLElement} */ (evenement.target).closest(".navMenu"))) this.fermerMenu();
       },
       true
     );
@@ -380,8 +427,8 @@ Crochets.sur(
   (panneau, id, deja) => {
     if (deja) return;
     const tuile = Lanceur.tuilePanneau(id),
-      icone = panneau.querySelector(".phead .pt svg.iconeSvg");
-    if (tuile && icone) icone.outerHTML = tuile;
+      icone = panneau.querySelector(".panneauEntete .titreDuPanneau svg.iconeSvg");
+    if (tuile && icone) icone.outerHTML = html`${tuile}`;
   },
   { ordre: -1 }
 );

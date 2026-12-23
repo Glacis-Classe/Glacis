@@ -47,12 +47,16 @@ const conseilsDesFeuilles = {
   "plan-en-nombre": "un des plans communs --rf-z-* de src/styles/charte.css",
 };
 
-/** Les écarts de chaque feuille de src/ : { « src/dossier/feuille.css »: { mesure: nombre } }, sans les feuilles à zéro.
- *  @param {string} racine le dossier du dépôt */
-async function mesurerFeuilles(racine) {
+/** Les écarts de chaque feuille de src/ (et de l'atelier des applis, s'il est mesuré) : { « src/dossier/feuille.css »:
+ *  { mesure: nombre } }, sans les feuilles à zéro.
+ *  @param {string} racine le dossier du dépôt
+ *  @param {boolean} avecAtelier vrai quand atelier-applis/ est au même régime que src/ */
+async function mesurerFeuilles(racine, avecAtelier) {
   const rapport = await stylelint.lint({
     cwd: racine,
-    files: "src/**/*.css",
+    files: avecAtelier ? ["src/**/*.css", "atelier-applis/**/*.css"] : "src/**/*.css",
+    ignorePattern: ["**/node_modules/**", "**/polices/**", "**/images/**"],
+    allowEmptyInput: true,
     config: { rules: reglesDesFeuilles },
     ignoreDisables: true,
   });

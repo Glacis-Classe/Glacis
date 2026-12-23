@@ -13,7 +13,7 @@
 import { AjouterTutoriel } from "./assistant-tutoriels.js";
 import { ajouterJours, memeJour } from "../calendrier/calendrier.js";
 import { Fenetres } from "../coeur/fenetres.js";
-import { $ } from "../coeur/page.js";
+import { panneauOuvert } from "../coeur/panneaux-identifiants.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
@@ -33,10 +33,11 @@ import { Tableau } from "../tableaux/tableaux.js";
 
 /* le jour dont une ligne du bilan est reportée : celui de Préparer s'il est passé (ou commencé), sinon aujourd'hui une
    fois la classe commencée, sinon le dernier jour de classe */
+/** @param {Date} auj @param {boolean} parti @returns {Date} */
 function jourAReporter(auj, parti) {
   if (texteDeLaDate(Preparer.date) < texteDeLaDate(auj) || (memeJour(Preparer.date, auj) && parti))
     return Preparer.date;
-  return parti ? auj : Apres.dernierJourClasse(ajouterJours(auj, -1));
+  return parti ? auj : /** @type {Date} */ (Apres.dernierJourClasse(ajouterJours(auj, -1)));
 }
 
 /** Le geste d'un tutoriel qui amène un tableau. @param {string} type @returns {function(): void} */
@@ -50,7 +51,7 @@ const tutoRituel = type => () => {
 /** Le geste d'un tutoriel qui amène une fenêtre (la restaure, la ramène devant ou l'ouvre).
  *  @param {string} id @param {function(): void} ouvrir @returns {function(): void} */
 const tutoPanneau = (id, ouvrir) => () => {
-  const panneau = $("#p-" + id);
+  const panneau = panneauOuvert(id);
   if (panneau) {
     if (panneau.classList.contains("reduit")) Fenetres.restaurer(id);
     else Panneaux.devant(panneau);
@@ -58,7 +59,7 @@ const tutoPanneau = (id, ouvrir) => () => {
 };
 /** Le geste d'un tutoriel qui amène un outil de la boîte à outils. @param {string} id @returns {function(): void} */
 const tutoOutil = id => () => {
-  const panneau = $("#p-" + id);
+  const panneau = panneauOuvert(id);
   if (panneau) {
     if (panneau.classList.contains("reduit")) Fenetres.restaurer(id);
     else Panneaux.devant(panneau);
@@ -76,26 +77,26 @@ AjouterTutoriel.accueil(
   tutoJournee,
   [
     [
-      "#now|#vJournee",
+      "#now|#vueJournee",
       "L’activité du moment",
       "La grande carte montre l’activité en cours jusqu’à ce que vous la validiez : titre de l’activité, horaire" +
         " prévu, contenu et matériel préparés. Les récréations et la pause de midi y apparaissent aussi. Un jour sans" +
         " classe ou après la classe, elle laisse place au prochain jour de classe.",
     ],
     [
-      "#nowProg|#vJournee",
+      "#nowProg|#vueJournee",
       "Anticiper la transition",
       "La progression représente le temps prévu, pas une évaluation du travail de la classe. Regardez l’horaire et l’activité suivante avant de ranger le matériel.",
     ],
     [
-      "#carteSuivante|#vJournee",
+      "#carteSuivante|#vueJournee",
       "Préparer ce qui vient ensuite",
       "La carte « Ensuite » annonce l’activité suivante et son horaire, pour préparer la transition. On y passe en" +
         " validant l’activité en cours (bouton Valider de la grande carte) : la journée n’avance qu’à la validation," +
         " les récréations passent seules. Le tutoriel ne change pas d’activité.",
     ],
     [
-      "#rows|#vJournee",
+      "#rows|#vueJournee",
       "Retrouver la journée entière",
       "Le widget Journée, cahier journal du jour, garde tous les créneaux dans l’ordre. Les cases de bilan indiquent" +
         " fait, en partie ou non fait ; une case vide signifie seulement que rien n’a été renseigné.",
@@ -113,7 +114,7 @@ AjouterTutoriel.accueil(
   [
     // « Autre jour » absent en remplacement
     [
-      "#btnApx|#friseJournee",
+      "#boutonApercuJournee|#friseJournee",
       "Choisir un autre jour",
       "« Autre jour » ouvre l’aperçu du prochain jour de classe, tel qu’il sera projeté, pour vérifier l’enchaînement" +
         " et les ressources. Rien n’y est enregistré. L’étape suivante ouvre cet aperçu en exemple.",
@@ -159,7 +160,7 @@ AjouterTutoriel.accueil(
   tutoJournee,
   [
     [
-      "#wgModifier",
+      "#boutonModifierAccueil",
       "Passer en modification",
       "Le petit bouton en bas à droite de l’Accueil, « Modifier l’accueil », couvre chaque widget d’un voile en" +
         " pointillés : on peut alors l’organiser. En dehors de ce mode, rien ne bouge par accident.",
@@ -169,7 +170,7 @@ AjouterTutoriel.accueil(
       },
     ],
     [
-      '#wgGrille [data-type-widget="maintenant"]|#wgGrille',
+      '#grilleDesWidgetsAccueil [data-type-widget="maintenant"]|#grilleDesWidgetsAccueil',
       "Déplacer et changer la taille",
       "Glissez un widget : il se cale sur la grille et pousse les autres s’il le faut (en rouge : pas de place). «" +
         " Petit », « Moyen » et « Grand » changent sa taille ; le bouton rouge le retire de" +
@@ -178,7 +179,7 @@ AjouterTutoriel.accueil(
       tutoAccueil,
     ],
     [
-      "#wgBarre",
+      "#barreDEditionDesWidgets",
       "Ajouter, revenir au départ, terminer",
       "« Ajouter un widget » propose les widgets de la journée (Horloge, Date…) et les outils de la classe" +
         " (Raccourcis, Notes, Minuteur, Tirage au sort, Métiers, Rappels). « Disposition de départ » remet l’Accueil" +
@@ -203,18 +204,18 @@ AjouterTutoriel.accueil(
   tutoPrep("jour"),
   [
     [
-      "#ppTabs",
+      "#preparerOnglets",
       "Choisir la bonne échelle",
       "« Le jour » prépare une date précise, « La semaine » organise plusieurs dates et « Emploi du temps » règle le" +
         " cadre qui se répète chaque semaine. Modifier une date ne change donc pas ce cadre.",
     ],
     [
-      "@prep.date|#ppZone",
+      "@prep.date|#preparerZoneDeTravail",
       "Vérifier la date",
       "Les flèches du titre changent de jour de classe. Vérifiez cette date avant d’écrire, particulièrement lorsqu’on prépare le lendemain pendant une journée en cours.",
     ],
     [
-      "@prep.contenu|#apPrep",
+      "@prep.contenu|#apresClassePreparation",
       "Écrire la séance du jour",
       "Sous chaque activité, la description de l’emploi du temps rappelle ce qui se fait d’habitude ; écrivez la" +
         " séance ou l’objectif dans « Séance du jour » et ce qu’il faut préparer dans « Matériel ». Chaque saisie est" +
@@ -222,14 +223,14 @@ AjouterTutoriel.accueil(
         " matière, horaires…), le même que dans l’emploi du temps.",
     ],
     [
-      "@prep.ressources|#apPrep",
+      "@prep.ressources|#apresClassePreparation",
       "Joindre ce qui sera projeté",
       "Dans « Documents joints », « Consignes » joint un texte à afficher en grand, « Document » un PDF, un Word ou" +
         " une image (dossier de la classe relié), « Site » un lien. Pendant la classe, ils s’ouvrent depuis la grande" +
         " carte de l’activité. Le tutoriel ne joint rien.",
     ],
     [
-      "#apVoir|#apPrep",
+      "#apresClasseVoir|#apresClassePreparation",
       "Contrôler avant la classe",
       "« Voir en classe » ouvre cette date en aperçu sur l’Accueil, comme elle sera projetée, pour relire les" +
         " consignes et ouvrir les documents joints. Rien n’y est enregistré ; corrigez ensuite ici, dans « Préparer ».",
@@ -246,14 +247,14 @@ AjouterTutoriel.accueil(
   tutoPrep("semaine"),
   [
     [
-      "#egSem|#ppZone",
+      "#egSem|#preparerZoneDeTravail",
       "Lire les colonnes",
       "Chaque colonne est un jour de classe, en grille horaire ; les flèches ‹ › changent de semaine. Son étiquette" +
         " suit la légende en haut à droite : « emploi du temps », « préparé dans Glacis » ou « lu dans un cahier" +
         " journal Word ». ✎ prépare ce jour, 👁 le montre comme en classe, ⧉ le copie.",
     ],
     [
-      "@semaine.activites|#ppZone",
+      "@semaine.activites|#preparerZoneDeTravail",
       "Déplacer une activité",
       "Dans la grille, maintenez le clic sur une activité et glissez-la : elle avance par pas de 5 minutes, ou change" +
         " de jour ; lâchée sur une autre activité, les deux échangent leur place (sur le tiers droit d’une activité :" +
@@ -263,14 +264,14 @@ AjouterTutoriel.accueil(
       [110, 35],
     ],
     [
-      "#ppWord|#ppZone",
+      "#preparerWord|#preparerZoneDeTravail",
       "Créer le cahier journal",
       "« Cahier journal Word » crée le fichier de la semaine affichée, déjà rempli. Si le dossier de la classe est" +
         " relié, Glacis le relit dès qu’il est modifié et enregistré ; sinon, il est" +
         " téléchargé. Le tutoriel ne crée aucun fichier.",
     ],
     [
-      "#journeeImportBouton|#ppZone",
+      "#journeeImportBouton|#preparerZoneDeTravail",
       "Relire un fichier Word",
       "« Importer un .docx » ouvre le choix d’un cahier journal Word écrit ailleurs (non ouvert pendant le tutoriel)." +
         " Les journées reconnues remplacent la préparation de ces dates ; les documents joints des activités de même" +
@@ -295,14 +296,14 @@ AjouterTutoriel.accueil(
   },
   [
     [
-      "#ppBilanToggle|#apBilan|#ppZone",
+      "#preparerBilanBascule|#apresClasseBilan|#preparerZoneDeTravail",
       "Afficher le bilan disponible",
       "Le bilan concerne une journée commencée ou passée ; avant la classe, c’est celui du dernier jour de classe. Le" +
         " tutoriel l’affiche à gauche de la préparation ; « Masquer le bilan »" +
         " le replie, puis le même bouton le rouvre.",
     ],
     [
-      "#apBilan|#ppZone",
+      "#apresClasseBilan|#preparerZoneDeTravail",
       "Qualifier ce qui a été fait",
       "✓, ½ et ✕ notent une activité « Faite », « Faite en partie » ou « Pas faite » ; sans choix, elle reste" +
         " seulement non renseignée. « Tout le reste est fait » coche d’un coup toutes les activités restantes. Le champ" +
@@ -317,16 +318,16 @@ AjouterTutoriel.accueil(
       null,
       async () => {
         if (document.querySelector("#jourReport")) return;
-        for (let k = 0; k < 60 && !document.querySelector("#apBilan .ligneJour[data-rang-ligne]"); k++)
+        for (let k = 0; k < 60 && !document.querySelector("#apresClasseBilan .ligneJour[data-rang-ligne]"); k++)
           await new Promise(resoudre => setTimeout(resoudre, 25));
-        const ligne = document.querySelector("#apBilan .ligneJour[data-rang-ligne]");
+        const ligne = document.querySelector("#apresClasseBilan .ligneJour[data-rang-ligne]");
         if (!ligne) return;
         const auj = maintenant(),
           e = etatJournee(),
-          parti = e.type === "apres" || (e.type === "cours" && !e.avant);
+          parti = e.type === "apres" || (e.type === "cours" && !(/** @type {{avant?: boolean}} */ (e).avant));
         const jourReporte = jourAReporter(auj, parti);
-        Apres.reporter(jourReporte, +ligne.dataset.rangLigne);
-        const fondDialogue = document.querySelector(".dlgFond");
+        Apres.reporter(jourReporte, +(/** @type {string} */ (ligne.dataset.rangLigne)));
+        const fondDialogue = document.querySelector(".fondDeDialogue");
         if (fondDialogue) Object.assign(fondDialogue.style, { placeItems: "start center", paddingTop: "4vh" });
       },
     ],
@@ -342,14 +343,14 @@ AjouterTutoriel.accueil(
   tutoPrep("type"),
   [
     [
-      "#egType|#ppZone",
+      "#egType|#preparerZoneDeTravail",
       "Le cadre hebdomadaire",
       "La grille montre les jours récurrents sur un même axe des heures : les récréations et la pause méridienne" +
         " traversent la semaine, le jour courant est en couleur. Les journées déjà préparées gardent leur propre" +
         " contenu ; une journée commencée et son bilan ne sont pas remplacés silencieusement.",
     ],
     [
-      "@type.activites|#ppZone",
+      "@type.activites|#preparerZoneDeTravail",
       "Régler les créneaux",
       "Un clic sur une activité ouvre son panneau : titre, matière (ou une nouvelle matière), horaires, description," +
         " lieu et intervenant, documents, rituel rattaché, Scinder, Fusionner, Retirer. Glisser une activité la" +
@@ -359,7 +360,7 @@ AjouterTutoriel.accueil(
         " l’enregistrement ; le tutoriel ne modifie rien.",
     ],
     [
-      "@type.periodes|#ppZone",
+      "@type.periodes|#preparerZoneDeTravail",
       "Les périodes particulières",
       "Un cycle piscine, une sortie, une semaine banalisée : « Période particulière » ouvre une fenêtre (nom, dates," +
         " jour, quelques activités ou toute la journée). La période s’affiche alors seule : les activités de l’année" +
@@ -369,7 +370,7 @@ AjouterTutoriel.accueil(
         " habituel. Le tutoriel ne crée aucune période.",
     ],
     [
-      "#ehBande|#ppZone",
+      "#horairesBandeZone|#preparerZoneDeTravail",
       "Volume horaire et horaires officiels",
       "Sous la grille, chaque matière avec son temps de la semaine. « Horaires officiels » compare, seulement quand" +
         " on le demande, au temps prévu pour chaque niveau, récréations comprises ; « Total » ouvre le détail, où les" +

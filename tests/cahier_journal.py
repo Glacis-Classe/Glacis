@@ -56,9 +56,9 @@ async def main():
             "document.querySelectorAll('.toast').forEach(t=>t.remove()); Preparer.ouvrir('jour', new Date(2026,10,2))"
         )
         await page.wait_for_timeout(400)
-        print("export unique:", await page.evaluate("!!$('#ppWord') && !$('#apWord')"))
+        print("export unique:", await page.evaluate("!!$('#preparerWord') && !$('#apresClasseCahierWord')"))
         async with page.expect_download() as attente_telechargement:
-            await page.click("#ppWord")
+            await page.click("#preparerWord")
         telechargement = await attente_telechargement.value
         print("téléchargé:", telechargement.suggested_filename)
         await page.screenshot(path="prep.png")

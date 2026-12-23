@@ -3,11 +3,11 @@
    elle. La déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --multiplication-blanc: #ffffff;
-  --multiplication-bleu-fonce: #1d2733;
+  --multiplication-blanc: var(--rf-blanc);
+  --multiplication-bleu-fonce: var(--rf-encre);
 }
 /* ---------- Table de multiplication ---------- */
-#p-multiplication > .pbody {
+#panneau-multiplication > .panneauCorps {
   padding: 0.7rem 0.9rem;
 }
 .multiplicationEnsemble {
@@ -17,16 +17,16 @@
   gap: 0.5rem;
   padding-bottom: 4.6rem;
 }
-.tmBar {
+.multiplicationBarre {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
-.tmBar select {
+.multiplicationBarre select {
   background: var(--multiplication-blanc);
 }
-.tmChip {
+.tablePastille {
   width: 2.3rem;
   height: 2.1rem;
   border: 2px solid var(--line);
@@ -35,19 +35,19 @@
   font-weight: 700;
   font-size: 1rem;
 }
-.tmChip.on {
+.tablePastille.on {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--multiplication-blanc);
 }
-.tmMain {
+.multiplicationPrincipal {
   flex: 1;
   min-height: 0;
   display: flex;
   gap: 0.8rem;
   align-items: stretch;
 }
-.tmGrille {
+.multiplicationGrilleZone {
   flex: 1;
   min-width: 0;
   display: grid;
@@ -78,7 +78,7 @@
   background: #ffe97a;
 }
 .enTeteTable.on {
-  background: #e0761e;
+  background: var(--rf-repere);
   color: var(--multiplication-blanc);
 }
 .produitTable.carre {
@@ -95,7 +95,7 @@
   outline-offset: -4px;
   background: #e8f0fd;
 }
-.tmFlash {
+.multiplicationFlashZone {
   width: 15rem;
   flex: none;
   position: relative;
@@ -121,11 +121,11 @@
   line-height: 1.2;
 }
 .multiplicationQuestion b {
-  color: #1d7a43;
+  color: var(--rf-juste-texte);
 }
 .multiplicationQuestion b.cache {
-  color: #b9bfc6;
+  color: var(--rf-texte-cache);
 }
-.tmAide {
+.multiplicationAide {
   margin: 0;
 }

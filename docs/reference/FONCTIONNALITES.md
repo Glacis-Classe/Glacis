@@ -14,7 +14,7 @@ code correspondant. Pour le détail d'un module :
   de débloquer le son. Paramètre `?demo` : démarre sans clic.
 - Code : `coeur/accueil.js`, `demarrage/demarrage.js` (`init`, `demarrer`, `dossierInaccessible`), `styles/accueil.css`.
 
-## Accueil (ancienne Journée) — `#vJournee`, grille de widgets (5.2.9)
+## Accueil (ancienne Journée) — `#vueJournee`, grille de widgets (5.2.9)
 
 - L'écran d'accueil est une **grille magnétique de 4 × 4 cases** où se posent des **widgets** à tailles fixes, façon
   iPad. Disposition de départ = l'ancienne Journée : **En ce moment** (grand), **Ensuite** (moyen), **Journée** (grand).

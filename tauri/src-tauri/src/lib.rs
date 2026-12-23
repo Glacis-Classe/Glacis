@@ -1,5 +1,6 @@
-//! Glacis — application de bureau (Tauri 2) pour Windows et Linux (même code ; sous Linux, depuis le 29 novembre 2026,
-//! paquets .deb et AppImage, affichés par WebKitGTK au lieu de WebView2).
+//! Glacis — application de bureau (Tauri 2) pour Windows et Linux (même code ; sous Linux, affichée par WebKitGTK au
+//! lieu de WebView2). Sous Linux, seul le paquet .deb est publié ; une installation en AppImage reste reconnue et mise
+//! à jour sur place (src/installation.rs), volontairement : retirer ce format changerait la coquille sans rien gagner.
 //! La page (tauri/www/index.html, construite par build/construire-appli.py) est la même que dans le
 //! navigateur. Ce fichier ne fait que ce qu'une page ne peut pas faire seule :
 //!  · lire et écrire dans le dossier « Glacis » choisi une fois (son chemin est retenu par la page,
@@ -37,10 +38,11 @@ use minisign_verify::{PublicKey, Signature};
 use percent_encoding::percent_decode_str;
 use serde::Serialize;
 use std::{
+    collections::BTreeMap,
     fs,
     io::ErrorKind,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Mutex, RwLock},
     time::UNIX_EPOCH,
 };
 use tauri::{
@@ -92,10 +94,30 @@ fn permis(app: &AppHandle, chemin: &str) -> Result<PathBuf, String> {
     chemins::dans_racine(&racine(app)?, Path::new(&c))
 }
 
+/// Les lectures se font ensemble, une écriture ou une suppression se fait seule : deux écritures du même fichier se
+/// partageraient sinon le même temporaire, et une lecture pourrait tomber sur le secours à moitié écrit de `ecrire`.
+static FICHIERS: RwLock<()> = RwLock::new(());
+
+/// Fait un travail sur les fichiers hors du fil de la fenêtre : sur une clé USB lente ou dans un dossier que Nuage
+/// synchronise, la fenêtre resterait sinon figée jusqu'à la fin.
+async fn en_arriere_plan<T: Send + 'static>(
+    travail: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(travail).await.map_err(texte)?
+}
+
 /// Contenu d'un dossier (noms et nature).
 #[tauri::command]
-fn lister(app: AppHandle, chemin: String) -> Result<Vec<Entree>, String> {
-    let p = permis(&app, &chemin)?;
+async fn lister(app: AppHandle, chemin: String) -> Result<Vec<Entree>, String> {
+    en_arriere_plan(move || {
+        let _lecture = FICHIERS.read().map_err(texte)?;
+        lister_le_dossier(&app, &chemin)
+    })
+    .await
+}
+
+fn lister_le_dossier(app: &AppHandle, chemin: &str) -> Result<Vec<Entree>, String> {
+    let p = permis(app, chemin)?;
     let mut v = Vec::new();
     for e in fs::read_dir(&p).map_err(texte)? {
         let e = e.map_err(texte)?;
@@ -128,16 +150,22 @@ fn infos(app: AppHandle, chemin: String) -> Option<Infos> {
 
 /// Octets d'un fichier (rendus tels quels à la page, sans conversion).
 #[tauri::command]
-fn lire(app: AppHandle, chemin: String) -> Result<Response, String> {
-    fs::read(permis(&app, &chemin)?).map(Response::new).map_err(texte)
+async fn lire(app: AppHandle, chemin: String) -> Result<Response, String> {
+    en_arriere_plan(move || {
+        let _lecture = FICHIERS.read().map_err(texte)?;
+        fs::read(permis(&app, &chemin)?).map(Response::new).map_err(texte)
+    })
+    .await
 }
 
 /// Écrit un fichier : le chemin est dans l'en-tête « chemin », les octets dans le corps.
-/// Écriture dans un fichier temporaire à côté, puis remplacement : un fichier n'est jamais à moitié écrit.
+/// Écriture dans un fichier temporaire à côté, puis remplacement : un fichier n'est jamais à moitié écrit. Le nom
+/// du temporaire est décidé par chemins.rs, et il est toujours créé tout neuf (src/ecriture.rs) : un lien posé à sa
+/// place ne fait jamais écrire hors du dossier retenu.
 /// Un remplacement refusé (fichier tenu un instant par un antivirus ou par Nuage) est réessayé trois fois
 /// (src/ecriture.rs) avant le secours : l'écriture directe dans le fichier.
 #[tauri::command]
-fn ecrire(app: AppHandle, request: Request<'_>) -> Result<(), String> {
+async fn ecrire(app: AppHandle, request: Request<'_>) -> Result<(), String> {
     let brut = request
         .headers()
         .get("chemin")
@@ -147,19 +175,24 @@ fn ecrire(app: AppHandle, request: Request<'_>) -> Result<(), String> {
     let InvokeBody::Raw(octets) = request.body() else {
         return Err("contenu attendu en octets".into());
     };
-    let p = permis(&app, &chemin)?;
-    if chemins::est_racine(&racine(&app)?, &p) {
+    let octets = octets.clone();
+    en_arriere_plan(move || {
+        let _ecriture = FICHIERS.write().map_err(texte)?;
+        ecrire_le_fichier(&app, &chemin, &octets)
+    })
+    .await
+}
+
+fn ecrire_le_fichier(app: &AppHandle, chemin: &str, octets: &[u8]) -> Result<(), String> {
+    let p = permis(app, chemin)?;
+    if chemins::est_racine(&racine(app)?, &p) {
         return Err("le dossier « Glacis » n'est pas un fichier".into());
     }
-    let nom = p
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let tmp = p.with_file_name(format!(".{nom}.ecriture"));
-    fs::write(&tmp, octets).map_err(texte)?;
-    if let Err(e) = ecriture::remplacer(&tmp, &p) {
-        let _ = fs::remove_file(&tmp);
-        fs::write(&p, octets).map_err(|e2| format!("{e} / {e2}"))?;
+    let temporaire = chemins::chemin_temporaire(&p).ok_or("nom de fichier manquant")?;
+    ecriture::ecrire_temporaire(&temporaire, octets).map_err(texte)?;
+    if let Err(refus) = ecriture::remplacer(&temporaire, &p) {
+        let _ = fs::remove_file(&temporaire);
+        fs::write(&p, octets).map_err(|echec| format!("{refus} / {echec}"))?;
     }
     Ok(())
 }
@@ -175,9 +208,17 @@ fn creer_dossier(app: AppHandle, chemin: String) -> Result<(), String> {
 
 /// Supprime un fichier ou un dossier du dossier retenu ; jamais le dossier « Glacis » lui-même.
 #[tauri::command]
-fn supprimer(app: AppHandle, chemin: String, recursif: bool) -> Result<(), String> {
-    let p = permis(&app, &chemin)?;
-    if chemins::est_racine(&racine(&app)?, &p) {
+async fn supprimer(app: AppHandle, chemin: String, recursif: bool) -> Result<(), String> {
+    en_arriere_plan(move || {
+        let _ecriture = FICHIERS.write().map_err(texte)?;
+        supprimer_du_dossier(&app, &chemin, recursif)
+    })
+    .await
+}
+
+fn supprimer_du_dossier(app: &AppHandle, chemin: &str, recursif: bool) -> Result<(), String> {
+    let p = permis(app, chemin)?;
+    if chemins::est_racine(&racine(app)?, &p) {
         return Err("le dossier « Glacis » lui-même ne se supprime pas".into());
     }
     let r = if p.is_dir() {
@@ -271,19 +312,35 @@ fn ouvrir_url(app: AppHandle, url: String) -> Result<(), String> {
     app.opener().open_url(u.as_str(), None::<&str>).map_err(texte)
 }
 
-/// Un site dans une fenêtre de l'application (une par site ; rouverte si elle existe déjà).
+/// La dernière adresse demandée pour chaque fenêtre de site (par son nom), pour savoir si une fenêtre déjà ouverte
+/// doit changer de page (appli.rs, faut_naviguer).
+static ADRESSES_DEMANDEES: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
+/// Retient l'adresse demandée pour une fenêtre de site ; rend celle d'avant.
+fn retenir_adresse(etiquette: &str, adresse: &Url) -> Result<Option<String>, String> {
+    let mut adresses = ADRESSES_DEMANDEES.lock().map_err(texte)?;
+    Ok(adresses.insert(etiquette.to_string(), adresse.as_str().to_string()))
+}
+
+/// Un site dans une fenêtre de l'application (une par site ; rouverte si elle existe déjà). Une autre adresse du
+/// même site s'ouvre dans cette fenêtre, qui y est conduite avant de revenir au premier plan ; la même adresse
+/// ramène la fenêtre telle quelle.
 #[tauri::command]
 async fn ouvrir_site(app: AppHandle, url: String, titre: String) -> Result<(), String> {
-    let u = adresse_web(&url)?;
-    if !appli::site_web_permis(u.scheme(), u.host_str()) {
+    let adresse = adresse_web(&url)?;
+    if !appli::site_web_permis(adresse.scheme(), adresse.host_str()) {
         return Err("adresse refusée : une fenêtre de site n'ouvre que des sites du web".into());
     }
-    let label = appli::etiquette_fenetre_site(u.host_str());
-    if let Some(w) = app.get_webview_window(&label) {
-        let _ = w.unminimize();
-        return w.set_focus().map_err(texte);
+    let etiquette = appli::etiquette_fenetre_site(adresse.host_str());
+    let derniere = retenir_adresse(&etiquette, &adresse)?;
+    if let Some(fenetre) = app.get_webview_window(&etiquette) {
+        if appli::faut_naviguer(derniere.as_deref(), adresse.as_str()) {
+            fenetre.navigate(adresse).map_err(texte)?;
+        }
+        let _ = fenetre.unminimize();
+        return fenetre.set_focus().map_err(texte);
     }
-    WebviewWindowBuilder::new(&app, label, WebviewUrl::External(u))
+    WebviewWindowBuilder::new(&app, etiquette, WebviewUrl::External(adresse))
         .title(format!("{titre} — Glacis"))
         .inner_size(1280.0, 800.0)
         .maximized(true)
@@ -328,10 +385,11 @@ fn servir_appli(app: &AppHandle, uri_chemin: &str) -> tauri::http::Response<Vec<
     if chemin == "/_ma-classe/pont.js" {
         return reponse_appli(200, "text/javascript; charset=utf-8", PONT_APPLIS.as_bytes().to_vec());
     }
-    let Some(dossier) = dossier_retenu(app.clone()) else {
+    // le dossier retenu, gardé en mémoire (RACINE) : pas de relecture du fichier du profil à chaque fichier servi
+    let Ok(dossier) = racine(app) else {
         return reponse_appli(404, TEXTE, "Dossier « Glacis » introuvable".into());
     };
-    let racine = PathBuf::from(dossier).join("Applis");
+    let racine = dossier.join("Applis");
     let parts = appli::parties_du_chemin(&chemin);
     if parts.is_empty() {
         return reponse_appli(404, TEXTE, "Appli introuvable".into());

@@ -38,10 +38,14 @@ commiter `_sources/echecs` et `echecs/` ensemble.
 | Fichier | Rôle |
 |---|---|
 | `page.html` | gabarit de la page : barre du haut, zone de jeu, marqueurs `@@…@@` |
-| `echecs.css` | charte (pilules, segments, pastilles à allumer, dialogues en verre) et échiquier |
+| `echecs.css` | charte (pilules, segments, pastilles à allumer) et échiquier ; les dialogues et les messages brefs sont ceux du canevas |
 | `regles.js` | moteur des règles : coups légaux, échec, mat, pat, roque, prise en passant, nulles |
 | `robot.js` | robot adversaire : alpha-bêta, cinq niveaux ; tourne dans un Worker |
-| `echecs.js` | l'appli : situations, jouer, composer, règles, robot, annotations, enregistrement |
+| `echecs.js` | l'appli : en-tête, icônes, données, situations, enregistrement (l'objet `Echecs`) |
+| `echecs-plateau.js` | dessin de l'échiquier, des flèches, du panneau de côté et de la liste des coups |
+| `echecs-souris.js` | clic, glisser-déposer, clic droit (annotations), exécution d'un coup, fins de partie |
+| `echecs-composer.js` | composer une situation, la garder ou la supprimer, fenêtre des règles, clavier |
+| `echecs-adversaire.js` | le robot (Worker), ses réglages, l'aide et le démarrage de l'appli |
 | `polices/` | Glacis Lecture 400 et 700 (WOFF2), sa licence OFL et son journal des modifications |
 | `licences/GPL-3.0.txt` | texte de la licence de l'appli, copié dans `echecs/licences/` |
 | `tests/essai.py` | contrôles Chromium (voir ci-dessous) |

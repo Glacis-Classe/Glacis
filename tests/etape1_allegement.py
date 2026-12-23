@@ -38,15 +38,15 @@ async def controler_nom_de_la_classe(page, errs):
     errs.clear()  # les deux erreurs volontaires ci-dessus
     await page.click('.boutonLateral[data-act="reglages"]')
     await page.wait_for_timeout(500)
-    h = await page.evaluate("[...document.querySelectorAll('#p-reglages h3')].map(h => h.textContent)")
+    h = await page.evaluate("[...document.querySelectorAll('#panneau-reglages h3')].map(h => h.textContent)")
     verifier("Journal des erreurs" in h, f"section absente : {h}")
     await page.evaluate("RubriquesReglages.montrer(null, 'systeme')")
-    verifier(await page.locator("#rgErr li").count() == 5, "5 dernières erreurs attendues")
-    await page.click("#jeVider")
+    verifier(await page.locator("#reglagesErreurs li").count() == 5, "5 dernières erreurs attendues")
+    await page.click("#journalVider")
     await page.wait_for_timeout(150)
     verifier(
         await page.evaluate("JournalErreurs.liste().length") == 0
-        and "Aucune erreur" in await page.inner_text("#rgErr"),
+        and "Aucune erreur" in await page.inner_text("#reglagesErreurs"),
         "effacement du journal",
     )
     # erreurs rattrapées qui cachent un problème de données : notées, sauf un fichier absent ; tout le script en mode strict
@@ -75,12 +75,12 @@ async def controler_micro_des_sites(page):
     await page.wait_for_timeout(200)
     micros = await page.evaluate("Store.get('prefs').liens.map(l => Sites.micro(l))")
     verifier(micros == [False, False], f"micro par défaut : {micros}")
-    await page.click('#rgLiens [data-micro="1"]')
+    await page.click('#reglagesSitesInternet [data-micro="1"]')
     await page.wait_for_timeout(150)
     verifier(await page.evaluate("Sites.micro(Store.get('prefs').liens[1])") is True, "bouton 🎤 sans effet")
-    await page.click('#rgLiens [data-micro="1"]')
+    await page.click('#reglagesSitesInternet [data-micro="1"]')
     await page.wait_for_timeout(150)
-    await page.click('#rgLiens [data-micro="0"]')
+    await page.click('#reglagesSitesInternet [data-micro="0"]')
     await page.wait_for_timeout(150)  # micro permis à l'ancien site seulement
     verifier(
         await page.evaluate("Store.get('prefs').liens.map(l => Sites.micro(l))") == [True, False],
@@ -95,13 +95,13 @@ async def controler_presse_papiers_des_sites(page):
         await page.evaluate("Store.get('prefs').liens.map(l => Sites.papier(l))") == [False, False],
         "presse-papiers lu par défaut",
     )
-    await page.click('#rgLiens [data-papier="0"]')
+    await page.click('#reglagesSitesInternet [data-papier="0"]')
     await page.wait_for_timeout(150)
     verifier(
         await page.evaluate("Sites.papier(Store.get('prefs').liens[0])") is True,
         "bouton du presse-papiers sans effet",
     )
-    await page.click('#rgLiens [data-papier="0"]')
+    await page.click('#reglagesSitesInternet [data-papier="0"]')
     await page.wait_for_timeout(150)
     await page.evaluate("Panneaux.fermer('reglages')")
     await page.evaluate("const L = Store.get('prefs').liens; Sites.afficher(L[0]); Sites.afficher(L[1])")

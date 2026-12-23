@@ -48,13 +48,13 @@ async def page(navigateur, largeur, hauteur, remp=False):
     await onglet.wait_for_function("typeof demarre !== 'undefined' && demarre")
     await onglet.wait_for_timeout(700)
     await onglet.evaluate(
-        "document.querySelectorAll('.dlgFond,.rmpBulle,.toast').forEach(e => e.remove()); Panneaux.fermer('remp'); try { localStorage.removeItem(Navigation.CLE); } catch {} Navigation.appliquer(); afficherVue('journee'); document.activeElement?.blur()"
+        "document.querySelectorAll('.fondDeDialogue,.remplacantBulle,.toast').forEach(e => e.remove()); Panneaux.fermer('remp'); try { localStorage.removeItem(Navigation.CLE); } catch {} Navigation.appliquer(); afficherVue('journee'); document.activeElement?.blur()"
     )
     await onglet.wait_for_timeout(300)
     return onglet, errs
 
 
-FERMER = "[...document.querySelectorAll('.panel[id^=p-]')].forEach(p => { try { Panneaux.fermer(p.id.slice(2)); } catch {} }), 0"
+FERMER = "[...document.querySelectorAll('.panel[id^=panneau-]')].forEach(p => { try { Panneaux.fermer(cleDuPanneau(p)); } catch {} }), 0"
 ALPHA = "(s => { const m = getComputedStyle(document.querySelector(s)).backgroundColor.match(/[\\d.]+/g); return m.length > 3 ? +m[3] : 1; })"
 
 
@@ -64,7 +64,7 @@ async def verifier_les_fenetres_en_verre_dense(evaluer, onglet, etiquette):
     await evaluer("document.querySelector('#side [data-act=reglages]').click()")
     await onglet.wait_for_timeout(600)
     resultat = await evaluer(
-        f"[{ALPHA}('#p-reglages'), getComputedStyle(document.querySelector('#p-reglages')).backdropFilter, getComputedStyle(document.body).getPropertyValue('--vr-flou').trim(), getComputedStyle(document.querySelector('#p-reglages .small')).color]"
+        f"[{ALPHA}('#panneau-reglages'), getComputedStyle(document.querySelector('#panneau-reglages')).backdropFilter, getComputedStyle(document.body).getPropertyValue('--vr-flou').trim(), getComputedStyle(document.querySelector('#panneau-reglages .small')).color]"
     )
     verifier(
         resultat[0] >= 0.8 and resultat[1] == resultat[2] and resultat[3] == "rgb(89, 101, 117)",
@@ -72,19 +72,19 @@ async def verifier_les_fenetres_en_verre_dense(evaluer, onglet, etiquette):
     )
     await evaluer("Assistant.ouvrir()")
     await onglet.wait_for_timeout(500)
-    alpha_volet = await evaluer(f"{ALPHA}('.asVolet')")
+    alpha_volet = await evaluer(f"{ALPHA}('.assistantVolet')")
     verifier(
         abs(alpha_volet - resultat[0]) < 0.01,
         f"{etiquette} l'assistant et les fenêtres ont la même densité : {alpha_volet} / {resultat[0]}",
     )
     await evaluer("Assistant.fermer?.(); document.body.classList.add('leger')")
     resultat = await evaluer(
-        f"[{ALPHA}('#p-reglages'), getComputedStyle(document.querySelector('#p-reglages')).backdropFilter]"
+        f"[{ALPHA}('#panneau-reglages'), getComputedStyle(document.querySelector('#panneau-reglages')).backdropFilter]"
     )
     verifier(resultat == [1, "none"], f"{etiquette} mode léger : fenêtre opaque, sans flou : {resultat}")
     await evaluer("document.body.classList.remove('leger'); document.body.classList.add('projectionContrastee')")
     resultat = await evaluer(
-        f"[{ALPHA}('#p-reglages'), getComputedStyle(document.querySelector('#p-reglages')).backdropFilter]"
+        f"[{ALPHA}('#panneau-reglages'), getComputedStyle(document.querySelector('#panneau-reglages')).backdropFilter]"
     )
     verifier(resultat == [1, "none"], f"{etiquette} projection contrastée : fenêtre opaque, sans flou : {resultat}")
     await evaluer("document.body.classList.remove('projectionContrastee')")
@@ -93,8 +93,8 @@ async def verifier_les_fenetres_en_verre_dense(evaluer, onglet, etiquette):
 async def verifier_les_boutons_de_fenetre(evaluer, onglet, etiquette):
     """Vérifie les deux gabarits de boutons de fenêtre et l'action propre à gauche du titre."""
     # ---------- boutons de fenêtre : deux gabarits, action propre à gauche du titre ----------
-    BOUTONS = """id => { const p = document.querySelector('#p-' + id); if (!p) return null; const h = p.querySelector('.phead'), pt = h.querySelector('.pt');
-      const k = x => x.matches('[title="Fermer"]') ? 'fermer' : x.matches('[title^="Agrandir"]') ? 'agrandir' : x.classList.contains('boutonReduirePanneau') ? 'reduire' : x.classList.contains('boutonEnTetePanneau') ? 'action' : x.classList.contains('pAide') ? 'aide' : x.classList.contains('boutonReglagesPanneau') ? 'reglages' : '?';
+    BOUTONS = """id => { const p = document.querySelector('#panneau-' + id); if (!p) return null; const h = p.querySelector('.panneauEntete'), pt = h.querySelector('.titreDuPanneau');
+      const k = x => x.matches('[title="Fermer"]') ? 'fermer' : x.matches('[title^="Agrandir"]') ? 'agrandir' : x.classList.contains('boutonReduirePanneau') ? 'reduire' : x.classList.contains('boutonEnTetePanneau') ? 'action' : x.classList.contains('panneauAide') ? 'aide' : x.classList.contains('boutonReglagesPanneau') ? 'reglages' : '?';
       const bs = [...h.children].filter(x => x.tagName === 'BUTTON'); return [bs.filter(x => x.getBoundingClientRect().left > pt.getBoundingClientRect().left).map(k), bs.filter(x => x.getBoundingClientRect().right <= pt.getBoundingClientRect().left + 1).map(k)]; }"""
     for id, ouvrir in [
         ("reglages", None),
@@ -144,17 +144,17 @@ async def verifier_l_horloge_dans_le_gabarit(resultat, etiquette, evaluer, ongle
     await evaluer(FERMER)
     await evaluer("document.querySelector('#chipRappel').click()")
     await onglet.wait_for_timeout(500)
-    await onglet.click('#p-rappels .phead button[title^="Agrandir"]')
+    await onglet.click('#panneau-rappels .panneauEntete button[title^="Agrandir"]')
     await onglet.wait_for_timeout(300)
     resultat = await evaluer(
-        "(() => { const p = document.querySelector('#p-rappels'), r = p.getBoundingClientRect(); return [p.classList.contains('grand'), r.width > innerWidth * .7, r.right <= innerWidth]; })()"
+        "(() => { const p = document.querySelector('#panneau-rappels'), r = p.getBoundingClientRect(); return [p.classList.contains('grand'), r.width > innerWidth * .7, r.right <= innerWidth]; })()"
     )
     verifier(resultat == [True, True, True], f"{etiquette} Rappels s'agrandit : {resultat}")
     await evaluer(FERMER)
 
     # ---------- barre de menus : nom de l'écran en texte principal ; activités passées moins estompées ; icône du lecteur audio ----------
     resultat = await evaluer(
-        "[getComputedStyle(document.querySelector('#bmTitre span')).color, document.body.classList.contains('bmClair'), document.body.classList.contains('bmVoile'), getComputedStyle(document.querySelector('.row.passe')).opacity]"
+        "[getComputedStyle(document.querySelector('#barreTitre span')).color, document.body.classList.contains('barreTexteClair'), document.body.classList.contains('barreVoile'), getComputedStyle(document.querySelector('.row.passe')).opacity]"
     )
     verifier(
         resultat == ["rgb(32, 43, 55)", False, False, "0.8"],
@@ -176,7 +176,7 @@ async def verifier_le_dock(evaluer, etiquette, onglet, largeur, hauteur):
     await evaluer("Navigation.basculerEpingle()")
     await onglet.wait_for_timeout(400)
     resultat = await evaluer(
-        """(() => { const s = document.querySelector('#side').getBoundingClientRect(), v = document.querySelector('#vJournee').getBoundingClientRect(), b = document.querySelector('#side .boutonLateral[data-act=preparer]');
+        """(() => { const s = document.querySelector('#side').getBoundingClientRect(), v = document.querySelector('#vueJournee').getBoundingClientRect(), b = document.querySelector('#side .boutonLateral[data-act=preparer]');
       return [document.body.classList.contains('navNoms'), parseFloat(getComputedStyle(b).fontSize) >= 12, b.innerText.trim(), s.top >= document.querySelector('#top').offsetHeight - 1 && s.bottom <= innerHeight, s.right <= innerWidth, v.right <= s.left + 1,
         getComputedStyle(b, '::before').content]; })()"""
     )
@@ -247,7 +247,7 @@ async def verifier_l_anneau_de_focus(evaluer, onglet, etiquette, largeur, hauteu
         resultat == [False, "Nouveau nom"], f"{etiquette} à la sortie, plus d'étiquette et le title rendu : {resultat}"
     )
     await evaluer("t => { document.querySelector('#chipDocs').title = t; }", etiquette_documents)
-    await onglet.hover(".friseB .btn")
+    await onglet.hover(".friseBas .btn")
     await onglet.wait_for_timeout(600)
     verifier(
         not await evaluer("!!document.querySelector('.bulleEtiquette')"),
@@ -255,10 +255,10 @@ async def verifier_l_anneau_de_focus(evaluer, onglet, etiquette, largeur, hauteu
     )
     await evaluer("Tirage.ouvrir()")
     await onglet.wait_for_timeout(500)
-    await onglet.hover('#p-tirage .phead button[title="Fermer"]')
+    await onglet.hover('#panneau-tirage .panneauEntete button[title="Fermer"]')
     await onglet.wait_for_timeout(600)
     resultat = await evaluer(
-        "[!!document.querySelector('.bulleEtiquette'), document.querySelector('#p-tirage .phead button[title=\"Fermer\"]') !== null]"
+        "[!!document.querySelector('.bulleEtiquette'), document.querySelector('#panneau-tirage .panneauEntete button[title=\"Fermer\"]') !== null]"
     )
     verifier(resultat == [False, True], f"{etiquette} les pastilles de fenêtre gardent leur title : {resultat}")
     await evaluer(FERMER)
@@ -293,14 +293,14 @@ async def verifier_le_theme_importe(largeur, evaluer, onglet):
             await evaluer(f"Themes.choisir('essai-lot-b/{theme}')")
             await onglet.wait_for_timeout(300)
             resultat = await evaluer(
-                "[document.body.classList.contains('bmClair'), document.body.classList.contains('bmVoile'), getComputedStyle(document.querySelector('#bmTitre span')).color]"
+                "[document.body.classList.contains('barreTexteClair'), document.body.classList.contains('barreVoile'), getComputedStyle(document.querySelector('#barreTitre span')).color]"
             )
             verifier(lisible and resultat == att, f"thème {theme} : texte de la barre et voile : {resultat}")
         await evaluer("afficherVue('tab')")
         await onglet.wait_for_timeout(400)
         await evaluer("Themes.choisir('essai-lot-b/nuit')")
         resultat = await evaluer(
-            "[getComputedStyle(document.querySelector('#top .ppOut:not(.on)')).color, getComputedStyle(document.querySelector('#top .rsMenuB')).color]"
+            "[getComputedStyle(document.querySelector('#top .ongletSegmente:not(.on)')).color, getComputedStyle(document.querySelector('#top .boutonMenuDeBarre')).color]"
         )
         verifier(
             resultat == ["rgb(255, 255, 255)", "rgb(255, 255, 255)"],
@@ -310,7 +310,7 @@ async def verifier_le_theme_importe(largeur, evaluer, onglet):
         await onglet.wait_for_timeout(200)
         verifier(
             await evaluer(
-                "!document.body.classList.contains('bmClair') && !document.body.classList.contains('bmVoile')"
+                "!document.body.classList.contains('barreTexteClair') && !document.body.classList.contains('barreVoile')"
             ),
             "retour au thème d'origine : ni clair ni voile",
         )

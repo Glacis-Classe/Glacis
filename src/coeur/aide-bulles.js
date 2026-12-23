@@ -11,7 +11,7 @@
    Couche : socle (coeur/). Emploie temps.js ; employé par les panneaux (Panneaux.aide) et par Explorer.
    Données : aucune.
    Accroches : aucune (Échap écouté en capture, avant les panneaux : ils lisent AideBulles.actif()). */
-import { el, esc } from "./page.js";
+import { el, html } from "./page.js";
 
 const ECART = 8; // espace entre une commande et sa bulle, en pixels
 
@@ -65,7 +65,7 @@ const AideBulles = {
       const bulle = el(
         "div",
         { class: "bulleAide", role: "note" },
-        `<span class="num">${n}</span><span>${esc(uneBulle.texte)}</span>`
+        html`<span class="numeroDeBulle">${n}</span><span>${uneBulle.texte}</span>`
       );
       voile.append(bulle);
       const w = bulle.offsetWidth,

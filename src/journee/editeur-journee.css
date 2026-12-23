@@ -3,10 +3,10 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
 :root {
-  --editeur-blanc: #fff;
+  --editeur-blanc: var(--rf-blanc);
 }
 /* éditeur de journée, rapport */
-.ep,
+.editeurDeJournee,
 .panneauEnColonne {
   display: flex;
   flex-direction: column;
@@ -36,7 +36,7 @@
   gap: 0.35rem;
   align-items: center;
 }
-.ligneCreneauEditeur.pz {
+.ligneCreneauEditeur.creneauPause {
   opacity: 0.7;
 }
 .ligneCreneauEditeur input,
@@ -61,7 +61,7 @@
   gap: 0.35rem;
   align-items: center;
 }
-.rpTxt {
+.texteRapport {
   flex: 1;
   overflow: auto;
   min-height: 0;
@@ -71,31 +71,31 @@
   padding: 0.6rem 1rem;
   font-size: 0.95rem;
 }
-.rpTxt h2 {
+.texteRapport h2 {
   font-size: 1.25rem;
   margin: 0.3rem 0;
 }
-.rpTxt h3 {
+.texteRapport h3 {
   font-size: 1.1rem;
   margin: 0.9rem 0 0.3rem;
   color: var(--accent);
 }
-.rpTxt p {
+.texteRapport p {
   margin: 0.2rem 0;
 }
-.rpTxt table {
+.texteRapport table {
   border-collapse: collapse;
   width: 100%;
   font-size: max(0.85rem, 13px);
 }
-.rpTxt th,
-.rpTxt td {
+.texteRapport th,
+.texteRapport td {
   border: 1px solid #cfd4da;
   padding: 0.2rem 0.4rem;
   text-align: left;
   vertical-align: top;
 }
-.rpTxt th {
+.texteRapport th {
   background: var(--soft);
 }
 .panneauEnColonne textarea {

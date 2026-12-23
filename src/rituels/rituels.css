@@ -5,18 +5,18 @@
 #vueRituels {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--rf-blanc);
 }
-.ritZone {
+.rituelZone {
   position: relative;
   flex: 1;
   min-height: 0;
 }
 /* rituels multi-niveaux */
-#vueRituels .tbTabs {
+#vueRituels .ongletsDeLaBarre {
   flex-wrap: wrap;
 }
-.ritNiv {
+.rituelNiveau {
   margin-left: auto;
   display: flex;
   gap: 0.6rem;
@@ -53,14 +53,14 @@
   gap: 1rem;
   flex: none;
 }
-.rcBar {
+.rituelCartesChronoBarre {
   flex: 1;
   height: 1.1rem;
   border-radius: var(--rf-r-m);
   background: var(--soft);
   overflow: hidden;
 }
-.rcBar i {
+.rituelCartesChronoBarre i {
   display: block;
   height: 100%;
   width: 100%;
@@ -74,7 +74,7 @@
   font-variant-numeric: tabular-nums;
 }
 .rituelCartesChrono.fini b {
-  color: #d23b3b;
+  color: var(--rf-alerte);
 }
 .rituelCartesChrono .btn {
   font-size: 1.2rem;
@@ -127,16 +127,16 @@
 .rituelCartesCarte.vu .rituelCartesReponse {
   display: block;
 }
-.rituelCartes.rempl .rituelCartesQuestion {
+.rituelCartes.cartesRemplacant .rituelCartesQuestion {
   font-size: 1em;
   color: var(--ink);
   font-weight: 700;
 }
-.rituelCartes.rempl .rituelCartesCarte.vu .rituelCartesQuestion {
+.rituelCartes.cartesRemplacant .rituelCartesCarte.vu .rituelCartesQuestion {
   display: none;
 }
-.rituelCartes.rempl .rituelCartesReponse b {
-  color: #1d8a4b;
+.rituelCartes.cartesRemplacant .rituelCartesReponse b {
+  color: var(--rf-juste);
 }
 .rituelCartesQuestion .rituelEquationTrou,
 .rituelCartesReponse .rituelEquationTrou {
@@ -170,7 +170,7 @@
   text-align: left;
 }
 .rituelCalculExemple {
-  background: #fff;
+  background: var(--rf-blanc);
   border: 2px dashed var(--accent);
 }
 .rituelCalculExemple small {
@@ -184,26 +184,26 @@
   color: var(--accent);
   font-weight: 700;
 }
-.rnDes {
+.rituelNombreDessin {
   display: inline-flex;
   align-items: flex-end;
   gap: 0.15em;
   flex-wrap: wrap;
   justify-content: center;
 }
-.rnDes .b {
+.rituelNombreDessin .barreDizaine {
   display: inline-block;
   width: 0.35em;
   height: 2.2em;
-  background: repeating-linear-gradient(var(--rf-sel) 0 0.2em, #fff 0 0.22em);
+  background: repeating-linear-gradient(var(--rf-sel) 0 0.2em, var(--rf-blanc) 0 0.22em);
   border: 1px solid var(--rf-sel);
   border-radius: 0.05em;
 }
-.rnDes .u {
+.rituelNombreDessin .cubeUnite {
   display: inline-block;
   width: 0.32em;
   height: 0.32em;
-  background: #e0761e;
+  background: var(--rf-repere);
   border-radius: 0.05em;
 }
 .lectureFlashMot {

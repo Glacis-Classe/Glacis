@@ -18,24 +18,25 @@ async def controler_ancienne_note(page):
     await page.evaluate("AccesRapides.ouvrir()")
     await page.click("#chipRappel")
     await page.wait_for_timeout(400)
-    verifier(await page.locator("#p-rappels [data-onglet-rappels]").count() == 2, "deux onglets")
+    verifier(await page.locator("#panneau-rappels [data-onglet-rappels]").count() == 2, "deux onglets")
     verifier(await page.evaluate("Rappels.onglet") == "notes", "le « ! » jaune ouvre l'onglet Notes")
     verifier(
-        await page.locator("#p-rappels .ntAuj .ligneRappel").count() == 1
-        and await page.locator('#p-rappels .carteNote[data-note-identifiant="v1"] .pastilleRappelNote').count() == 1,
+        await page.locator("#panneau-rappels .noteAujourdhui .ligneRappel").count() == 1
+        and await page.locator('#panneau-rappels .carteNote[data-note-identifiant="v1"] .pastilleRappelNote').count()
+        == 1,
         "ancienne note : à ne pas oublier aujourd'hui, avec son rappel",
     )
     # onglet Alarmes : pas de note
-    await page.click('#p-rappels [data-onglet-rappels="alarmes"]')
+    await page.click('#panneau-rappels [data-onglet-rappels="alarmes"]')
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#p-rappels .ligneRappel.alarme').length, document.querySelectorAll('#p-rappels .ligneRappel.note').length, !!document.querySelector('#p-rappels [data-nouvelle-note-ou-alarme=note]'), !!document.querySelector('#p-rappels [data-nouvelle-note-ou-alarme=alarme]')]"
+        "[document.querySelectorAll('#panneau-rappels .ligneRappel.alarme').length, document.querySelectorAll('#panneau-rappels .ligneRappel.note').length, !!document.querySelector('#panneau-rappels [data-nouvelle-note-ou-alarme=note]'), !!document.querySelector('#panneau-rappels [data-nouvelle-note-ou-alarme=alarme]')]"
     )
     verifier(resultat == [1, 0, False, True], f"onglet Alarmes : alarmes seulement {resultat}")
-    await page.click('#p-rappels [data-nouvelle-note-ou-alarme="alarme"]')
+    await page.click('#panneau-rappels [data-nouvelle-note-ou-alarme="alarme"]')
     await page.wait_for_timeout(200)
     verifier(
-        await page.locator("#p-rappels .formulaireRappel [data-type-rappel]").count() == 0,
+        await page.locator("#panneau-rappels .formulaireRappel [data-type-rappel]").count() == 0,
         "le formulaire d'alarme ne propose plus « note »",
     )
     await page.click("#boutonAnnulerRappel")
@@ -45,13 +46,13 @@ async def controler_ancienne_note(page):
 async def controler_note_sans_rappel(page):
     """Une nouvelle note sans rappel ne change pas le « ! »."""
     # nouvelle note sans rappel : ne change pas le « ! »
-    await page.click('#p-rappels [data-onglet-rappels="notes"]')
+    await page.click('#panneau-rappels [data-onglet-rappels="notes"]')
     await page.wait_for_timeout(200)
-    await page.click("#p-rappels [data-ntnv]:not([data-ntnv=liste])")
+    await page.click("#panneau-rappels [data-ntnv]:not([data-ntnv=liste])")
     await page.wait_for_timeout(200)
     await page.fill("#champTitreNote", "Idées sortie")
     await page.fill("#champTexteNote", "Musée de la Cour d'Or\nPlan d'eau")
-    await page.click('#p-rappels [data-coul="#d6f2d0"]')
+    await page.click('#panneau-rappels [data-coul="#d6f2d0"]')
     await page.wait_for_timeout(100)
     verifier(
         await page.input_value("#champTexteNote") == "Musée de la Cour d'Or\nPlan d'eau",
@@ -72,7 +73,7 @@ async def controler_note_sans_rappel(page):
 async def controler_liste_a_cocher(page):
     """Liste à cocher, avec rappel visuel chaque jeudi."""
     # liste à cocher, avec rappel visuel chaque jeudi
-    await page.click('#p-rappels [data-ntnv="liste"]')
+    await page.click('#panneau-rappels [data-ntnv="liste"]')
     await page.wait_for_timeout(200)
     await page.fill("#champTitreNote", "Matériel arts")
     await page.fill('[data-element-liste="0"]', "Peinture")
@@ -83,7 +84,7 @@ async def controler_liste_a_cocher(page):
     await page.keyboard.type("Chiffons")
     await page.check("#caseRappelNote")
     await page.wait_for_timeout(100)
-    await page.click('#p-rappels .ntRpO [data-quand="semaine"]')
+    await page.click('#panneau-rappels .noteRappelOptions [data-quand="semaine"]')
     await page.wait_for_timeout(100)
     verifier(
         await page.input_value('[data-element-liste="2"]') == "Chiffons",
@@ -107,20 +108,28 @@ async def controler_liste_a_cocher(page):
     )
     # cocher un élément depuis la carte
     await (
-        page.locator("#p-rappels .carteNote").filter(has_text="Matériel arts").locator(".ntItems input").nth(1).check()
+        page.locator("#panneau-rappels .carteNote")
+        .filter(has_text="Matériel arts")
+        .locator(".noteElements input")
+        .nth(1)
+        .check()
     )
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate("Rappels.liste().find(x => x.titre === 'Matériel arts').items[1].ok"),
         "élément coché depuis la carte",
     )
-    verifier(await page.locator("#p-rappels .editionNote").count() == 0, "cocher un élément n'ouvre pas l'éditeur")
+    verifier(
+        await page.locator("#panneau-rappels .editionNote").count() == 0, "cocher un élément n'ouvre pas l'éditeur"
+    )
 
 
 async def controler_note_faite_aujourd_hui(largeur, page):
     """Une note « faite » aujourd'hui : le « ! » redevient gris, la note reste."""
     # « fait » aujourd'hui : le « ! » redevient gris, la note reste
-    await page.locator("#p-rappels .ntAuj label").filter(has_text="Matériel arts").locator("input").check()
+    await (
+        page.locator("#panneau-rappels .noteAujourdhui label").filter(has_text="Matériel arts").locator("input").check()
+    )
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate("$('#chipRappel').className") == ""
@@ -129,40 +138,42 @@ async def controler_note_faite_aujourd_hui(largeur, page):
     )
     # épingler, archiver, rechercher
     nid = await page.evaluate("Rappels.liste().find(x => x.titre === 'Idées sortie').id")
-    await page.click(f'#p-rappels [data-epingler="{nid}"]')
+    await page.click(f'#panneau-rappels [data-epingler="{nid}"]')
     await page.wait_for_timeout(200)
     verifier(
-        await page.evaluate("document.querySelector('#p-rappels .ntGrille .carteNote').dataset.noteIdentifiant") == nid,
+        await page.evaluate("document.querySelector('#panneau-rappels .noteGrille .carteNote').dataset.noteIdentifiant")
+        == nid,
         "note épinglée en premier",
     )
     await page.fill("#champRechercheNotes", "pinceaux")
     await page.wait_for_timeout(200)
     verifier(
-        await page.locator("#p-rappels .carteNote").count() == 1
+        await page.locator("#panneau-rappels .carteNote").count() == 1
         and await page.evaluate("document.activeElement.id") == "champRechercheNotes",
         "recherche (dans les listes aussi), le curseur reste",
     )
     await page.fill("#champRechercheNotes", "")
     await page.wait_for_timeout(200)
-    await page.click(f'#p-rappels [data-archiver="{nid}"]')
+    await page.click(f'#panneau-rappels [data-archiver="{nid}"]')
     await page.wait_for_timeout(200)
     verifier(
-        await page.locator(f'#p-rappels .carteNote[data-note-identifiant="{nid}"]').count() == 0,
+        await page.locator(f'#panneau-rappels .carteNote[data-note-identifiant="{nid}"]').count() == 0,
         "note archivée cachée",
     )
-    await page.click("#ntArch")
+    await page.click("#noteBoutonArchives")
     await page.wait_for_timeout(200)
     verifier(
-        await page.locator(f'#p-rappels .carteNote[data-note-identifiant="{nid}"]').count() == 1,
+        await page.locator(f'#panneau-rappels .carteNote[data-note-identifiant="{nid}"]').count() == 1,
         "visible dans les archives",
     )
     verifier(
-        await page.locator("#p-rappels .ntArchZ").count() == 1
-        and await page.evaluate("getComputedStyle($('#p-rappels .ntArchZ')).backgroundColor") != "rgba(0, 0, 0, 0)",
+        await page.locator("#panneau-rappels .noteArchivesZone").count() == 1
+        and await page.evaluate("getComputedStyle($('#panneau-rappels .noteArchivesZone')).backgroundColor")
+        != "rgba(0, 0, 0, 0)",
         "archives : zone de couleur à part",
     )
     await page.screenshot(path=f"notes-archives-{largeur}.png")
-    await page.click("#p-rappels [data-ntretour]")
+    await page.click("#panneau-rappels [data-ntretour]")
     await page.wait_for_timeout(200)
     return nid
 
@@ -170,16 +181,16 @@ async def controler_note_faite_aujourd_hui(largeur, page):
 async def controler_modifier_une_ancienne_note(largeur, page, nid):
     """Modifier une ancienne note : elle devient une note du bloc-notes, rappel gardé."""
     verifier(
-        await page.locator("#p-rappels .ntArchZ").count() == 0
-        and await page.locator(f'#p-rappels .carteNote[data-note-identifiant="{nid}"]').count() == 0,
+        await page.locator("#panneau-rappels .noteArchivesZone").count() == 0
+        and await page.locator(f'#panneau-rappels .carteNote[data-note-identifiant="{nid}"]').count() == 0,
         "Revenir aux notes",
     )
-    await page.click("#ntArch")
+    await page.click("#noteBoutonArchives")
     await page.wait_for_timeout(100)
-    await page.click("#ntArch")
+    await page.click("#noteBoutonArchives")
     await page.wait_for_timeout(100)
     # modifier une ancienne note : elle devient une note du bloc-notes, rappel gardé
-    await page.click('#p-rappels .carteNote[data-note-identifiant="v1"]')
+    await page.click('#panneau-rappels .carteNote[data-note-identifiant="v1"]')
     await page.wait_for_timeout(200)
     verifier(
         await page.is_checked("#caseRappelNote")
@@ -202,7 +213,7 @@ async def controler_modifier_une_ancienne_note(largeur, page, nid):
     )
     verifier(resultat == [True, False], f"nettoyage : note gardée, ancien rappel fini retiré {resultat}")
     # la boucle de chaque minute ne coupe pas la saisie
-    await page.click('#p-rappels [data-ntnv="liste"]')
+    await page.click('#panneau-rappels [data-ntnv="liste"]')
     await page.wait_for_timeout(200)
     await page.fill('[data-element-liste="0"]', "Gom")
     await page.evaluate("Rappels.rendre()")
@@ -219,8 +230,8 @@ async def controler_mode_remplacant(page):
     await page.evaluate("document.body.classList.add('modeRemp'); Rappels.rendre(true)")
     await page.wait_for_timeout(100)
     verifier(
-        await page.locator("#p-rappels [data-onglet-rappels]").count() == 0
-        and await page.locator("#p-rappels .carteNote").count() == 0,
+        await page.locator("#panneau-rappels [data-onglet-rappels]").count() == 0
+        and await page.locator("#panneau-rappels .carteNote").count() == 0,
         "mode remplaçant : notes cachées",
     )
     await page.evaluate("document.body.classList.remove('modeRemp')")

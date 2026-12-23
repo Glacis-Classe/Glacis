@@ -21,7 +21,7 @@ import { EdtXlsx } from "../../src/journee/edt-excel.js";
 import "../../src/journee/edt-excel-grille.js";
 
 const NIVEAUX = ["CP", "CE1", "CE2", "CM1", "CM2"];
-Store.mem.eleves = { liste: [], niveaux: ["CP", "CE1"] }; // une classe à deux niveaux (eleves/eleves-et-appel.js)
+Store.memoire.eleves = { liste: [], niveaux: ["CP", "CE1"] }; // une classe à deux niveaux (eleves/eleves-et-appel.js)
 const lecteur = EdtXlsx;
 const SEMAINE_ENTETE = [
   "Jour",
@@ -268,10 +268,10 @@ bloc("texte raccourci de l'aperçu et valeur d'un champ", () => {
 });
 bloc("grille : la ligne des jours est cherchée, la colonne des horaires aussi", () => {
   const entete = lecteur.grilleEntete([["Titre du fichier"], ["", "Lundi", "Mardi"]]);
-  egal([entete.hi, entete.cols], [1, { 1: "lundi", 2: "mardi" }]);
+  egal([entete.ligneEntete, entete.colonnes], [1, { 1: "lundi", 2: "mardi" }]);
   egal(lecteur.grilleEntete([["", "Lundi"]]), null, "un seul jour : pas une grille");
   egal(lecteur.grilleEntete([["", "Lundi", "Lundi"]]), null, "deux fois le même jour : un seul compte");
-  egal(lecteur.grilleEntete([["", "Lundi matin", "jeudi"]]).cols, { 1: "lundi", 2: "jeudi" });
+  egal(lecteur.grilleEntete([["", "Lundi matin", "jeudi"]]).colonnes, { 1: "lundi", 2: "jeudi" });
   egal(lecteur.grilleEntete([["", 1, 2]]), null);
   const lignes = [
     ["x", "", "Lundi", "Mardi"],
@@ -279,7 +279,7 @@ bloc("grille : la ligne des jours est cherchée, la colonne des horaires aussi",
     ["", "9h - 10h", "c", "d"],
   ];
   const colonne = lecteur.grilleColonneHeures(lignes, 0, 2);
-  egal([colonne.ch, colonne.max], [1, 2]);
+  egal([colonne.colonneHeures, colonne.max], [1, 2]);
   const sansHeures = lecteur.grilleColonneHeures(
     [
       ["", "Lundi", "Mardi"],
@@ -288,7 +288,7 @@ bloc("grille : la ligne des jours est cherchée, la colonne des horaires aussi",
     0,
     1
   );
-  egal([sansHeures.ch, sansHeures.max], [-1, 0], "aucune colonne d'horaires");
+  egal([sansHeures.colonneHeures, sansHeures.max], [-1, 0], "aucune colonne d'horaires");
 });
 bloc("rapprocher : un classeur identique ne change rien", () => {
   const analyse = analyser(

@@ -1,7 +1,7 @@
 /* Journée : cartes, bloc « maintenant », liste des créneaux, activité suivante.
    L'écran Bilan + Préparer et la frise sont dans journee.css.
    Contient aussi, faute d'avoir un meilleur endroit : la ligne du bas de la barre latérale (#sideLiens, .epingle)
-   et, à la fin, les fenêtres des outils personnels (.pianoP, .pnTabs, .pz, .repereOutil), qui iraient dans
+   et, à la fin, les fenêtres des outils personnels (.fenetreOutilPersonnel, .outilPersonnelOnglets, .outilPersonnelImage, .repereOutil), qui iraient dans
    outils/.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
@@ -10,8 +10,8 @@
   --jour-rouge-42: rgba(214, 69, 80, 0.42);
   --jour-bleu-30: rgba(70, 110, 200, 0.3);
   --jour-bleu-11: rgba(70, 110, 200, 0.11);
-  --jour-blanc: #fff;
-  --jour-noir-40: rgba(0, 0, 0, 0.4);
+  --jour-blanc: var(--rf-blanc);
+  --jour-noir-40: color-mix(in srgb, var(--rf-noir) 40%, transparent);
 }
 /* ---------- Vues ---------- */
 .view {
@@ -47,11 +47,6 @@
       var(--jour-bleu-11) calc(var(--sey) / 4)
     );
 }
-.colG {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
 #now {
   flex: 1;
   padding: 1.6rem 2rem 1.6rem 4.4rem;
@@ -65,7 +60,7 @@
   font-weight: 700;
   color: var(--accent);
 }
-.bigic {
+.grandeIcone {
   width: 7rem;
   height: 7rem;
   display: grid;
@@ -120,7 +115,7 @@
   align-items: center;
   gap: 1.2rem;
 }
-#carteSuivante .bigic {
+#carteSuivante .grandeIcone {
   width: 4rem;
   height: 4rem;
   font-size: 2.5rem;
@@ -161,7 +156,7 @@
   gap: 0.8rem;
   padding: 0 0.8rem;
 }
-.row .h {
+.row .heureDeLigne {
   font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
@@ -179,14 +174,14 @@
   min-width: 0;
   line-height: 1.15;
 }
-.row .t {
+.row .titreDeLigne {
   font-size: 1.32rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.row .d {
+.row .detailDeLigne {
   font-size: max(0.85rem, 13px);
   color: var(--muted);
   white-space: nowrap;
@@ -202,7 +197,7 @@
   font-size: 1.2rem;
   margin-left: 0.3rem;
 }
-.row.pause .t {
+.row.pause .titreDeLigne {
   font-size: 1.1rem;
   font-weight: 400;
 }
@@ -210,7 +205,7 @@
 .row.cours {
   border-left-color: var(--accent);
 }
-.row.cours .h {
+.row.cours .heureDeLigne {
   color: var(--ink);
   font-weight: 700;
 }
@@ -229,21 +224,21 @@
   color: #d9891f;
 }
 .row.st-nonfait .iconeStatutActivite {
-  color: #c0392b;
+  color: var(--rf-manque);
 }
 .row.st-passe .iconeStatutActivite {
   color: #7a838e;
 }
-.row.st-nonfait .t,
-.row.st-passe .t {
+.row.st-nonfait .titreDeLigne,
+.row.st-passe .titreDeLigne {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
-.row .noteI {
+.row .marqueNote {
   font-size: max(0.9rem, 13px);
   color: var(--accent);
 }
-.menuAct {
+.menuActivite {
   position: fixed;
   z-index: var(--rf-z-incrustation);
   background: var(--paper);
@@ -253,7 +248,7 @@
   gap: 0.35rem;
   min-width: 17rem;
 }
-.menuAct .mh {
+.menuActivite .menuActiviteEntete {
   display: flex;
   flex-direction: column;
   padding: 0.1rem 0.3rem 0.4rem;
@@ -261,11 +256,11 @@
   margin-bottom: 0.15rem;
   font-size: 1.1rem;
 }
-.menuAct .btn {
+.menuActivite .btn {
   text-align: left;
 }
 .row.visiteClicEnCours:not(.cours):hover {
-  background: rgba(0, 0, 0, 0.045);
+  background: color-mix(in srgb, var(--rf-noir) 4.5%, transparent);
 }
 .nowBtns {
   display: flex;
@@ -287,10 +282,10 @@
   font-style: italic;
 }
 .progressionActivite.depasse .barre i {
-  background: #d23b3b;
+  background: var(--rf-alerte);
 }
 .progressionActivite.depasse .texteProgression {
-  color: #b02a2a;
+  color: var(--rf-danger-fort);
 }
 .epingle {
   filter: grayscale(1);
@@ -311,7 +306,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pianoP .pbody {
+.fenetreOutilPersonnel .panneauCorps {
   padding: 0.6rem 0.8rem;
   display: flex;
   flex-direction: column;
@@ -324,38 +319,38 @@
   height: 100%;
   min-height: 0;
 }
-.pnTabs {
+.outilPersonnelOnglets {
   display: flex;
   gap: 0.5rem;
   align-items: center;
   flex-wrap: wrap;
 }
-.pnTabs .btn {
+.outilPersonnelOnglets .btn {
   font-size: 1.05rem;
   padding: 0.35rem 0.9rem;
 }
-.pnTabs .btn.verrou {
+.outilPersonnelOnglets .btn.verrou {
   opacity: 0.55;
 }
-.pnAide {
+.outilPersonnelAide {
   margin-left: auto;
 }
-.pnTabs .pnImp {
+.outilPersonnelOnglets .outilPersonnelModifier {
   font-size: max(0.85rem, 13px);
   padding: 0.25rem 0.6rem;
 }
-.pnZone {
+.outilPersonnelZone {
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.pz {
+.outilPersonnelImage {
   position: relative;
   cursor: crosshair;
 }
-.pz img {
+.outilPersonnelImage img {
   width: 100%;
   height: 100%;
   display: block;
@@ -368,7 +363,7 @@
   height: 4.4rem;
   margin: -2.2rem 0 0 -2.2rem;
   border-radius: 50%;
-  border: 0.45rem solid #ffd34d;
+  border: 0.45rem solid var(--rf-surligne);
   pointer-events: none;
   box-shadow:
     0 0 0 0.22rem var(--jour-noir-40),
@@ -381,7 +376,7 @@
     0 0 0 0.22rem var(--jour-noir-40),
     0 0 1.4rem rgba(77, 212, 255, 0.95);
 }
-.pnVide {
+.outilPersonnelVide {
   text-align: center;
   font-size: 1.1rem;
 }

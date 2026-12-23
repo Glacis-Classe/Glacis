@@ -18,46 +18,50 @@ async def verifier(navigateur, nom, dossier):
         """async b64 => {
       await FenDoc.ouvrir({type:'doc', nom:'long.pdf', fichier:new Blob([
         Uint8Array.from(atob(b64), c=>c.charCodeAt(0))], {type:'application/pdf'})});
-      window._long = Object.values(FenDoc.fenetres).find(f => f.d.nom === 'long.pdf');
+      window._long = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === 'long.pdf');
     }""",
         base64.b64encode(pdf_pages(90)).decode(),
     )
-    assert await page.locator(".fdPdf canvas").count() == 90
+    assert await page.locator(".fenetreDocumentPdf canvas").count() == 90
 
     async def page_peinte(n):
         """Attend que la page demandée soit peinte et vérifie que peu de pages le sont en même temps."""
         await page.wait_for_function(
-            "n => { const c = _long.p.querySelector('canvas[data-p=\"' + n + '\"]'); return _long.page === n && c?.width > 1 && c.getContext('2d').getImageData(20,20,1,1).data[1] > 100; }",
+            "n => { const c = _long.panneau.querySelector('canvas[data-page-document=\"' + n + '\"]'); return _long.page === n && c?.width > 1 && c.getContext('2d').getImageData(20,20,1,1).data[1] > 100; }",
             arg=n,
         )
-        resultat = await page.evaluate("[..._long.p.querySelectorAll('canvas')].filter(c=>c.width>1).length")
+        resultat = await page.evaluate("[..._long.panneau.querySelectorAll('canvas')].filter(c=>c.width>1).length")
         assert 1 <= resultat < 20, resultat
 
     await page_peinte(1)
     await page.evaluate(
-        "() => { const c = _long.p.querySelector('canvas[data-p=\"80\"]'); _long.p.querySelector('.fdPdf').scrollTop = c.offsetTop - 16; }"
+        "() => { const c = _long.panneau.querySelector('canvas[data-page-document=\"80\"]'); _long.panneau.querySelector('.fenetreDocumentPdf').scrollTop = c.offsetTop - 16; }"
     )
     await page_peinte(80)
-    await page.evaluate("_long.p.querySelector('[data-fd=ps]').click()")
+    await page.evaluate("_long.panneau.querySelector('[data-commande-document=ps]').click()")
     await page_peinte(81)
-    await page.evaluate("() => { const b = _long.p.querySelector('.fdPdf'); b.scrollTop = b.scrollHeight; }")
-    await page_peinte(90)
-    largeur = await page.evaluate("_long.p.querySelector('canvas[data-p=\"90\"]').width")
-    await page.evaluate("window._avantPdf = _long.p.querySelector('.fdPdf'); FenDoc.zoomer(_long, 1)")
-    await page.wait_for_function("_long.p.querySelector('.fdPdf') !== window._avantPdf")
-    await page_peinte(90)
-    assert await page.evaluate("_long.p.querySelector('canvas[data-p=\"90\"]').width") > largeur
     await page.evaluate(
-        "window._avantPdf = _long.p.querySelector('.fdPdf'); FenDoc.zoomer(_long, 1); FenDoc.zoomer(_long, -1)"
+        "() => { const b = _long.panneau.querySelector('.fenetreDocumentPdf'); b.scrollTop = b.scrollHeight; }"
     )
-    await page.wait_for_function("_long.p.querySelector('.fdPdf') !== window._avantPdf")
     await page_peinte(90)
-    await page.evaluate("_long.p.querySelector('[data-fd=pp]').click()")
+    largeur = await page.evaluate("_long.panneau.querySelector('canvas[data-page-document=\"90\"]').width")
+    await page.evaluate(
+        "window._avantPdf = _long.panneau.querySelector('.fenetreDocumentPdf'); FenDoc.zoomer(_long, 1)"
+    )
+    await page.wait_for_function("_long.panneau.querySelector('.fenetreDocumentPdf') !== window._avantPdf")
+    await page_peinte(90)
+    assert await page.evaluate("_long.panneau.querySelector('canvas[data-page-document=\"90\"]').width") > largeur
+    await page.evaluate(
+        "window._avantPdf = _long.panneau.querySelector('.fenetreDocumentPdf'); FenDoc.zoomer(_long, 1); FenDoc.zoomer(_long, -1)"
+    )
+    await page.wait_for_function("_long.panneau.querySelector('.fenetreDocumentPdf') !== window._avantPdf")
+    await page_peinte(90)
+    await page.evaluate("_long.panneau.querySelector('[data-commande-document=pp]').click()")
     await page_peinte(89)
     # Fermer pendant un changement de zoom annule le rendu en cours.
     await page.evaluate("FenDoc.zoomer(_long, 1); Panneaux.fermer(_long.id)")
     await page.wait_for_timeout(300)
-    assert await page.locator(".fdPdf").count() == 0
+    assert await page.locator(".fenetreDocumentPdf").count() == 0
     assert not erreurs, erreurs
     print(f"{nom} : pages 80, 81, 90, zoom, mémoire bornée et fermeture vérifiés")
     await contexte.close()

@@ -1,12 +1,12 @@
 /* Bâton des nombres (outils/multiplication-baton.js) : la ligne d'options, le bâton aux dix parts, les cartes qui se
    retournent, le pion et l'égalité. Aucune couleur écrite ici : les parts du bâton reçoivent les leurs du module. */
-.mbOptions .mbDroite {
+.multiplicationBatonOptions .multiplicationBatonDroite {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 0.4rem;
 }
-.mbScene {
+.multiplicationBatonScene {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -15,12 +15,12 @@
   justify-content: center;
   padding: 0 1.5rem;
 }
-.mbBaton {
+.multiplicationBatonRegle {
   position: relative;
   width: 100%;
   height: 11rem;
 }
-.mbBarre {
+.multiplicationBatonBarre {
   position: absolute;
   left: 2rem;
   right: 2rem;
@@ -32,18 +32,18 @@
   grid-template-columns: repeat(10, 1fr);
   box-shadow: 0 3px 8px color-mix(in srgb, var(--rf-texte) 20%, transparent);
 }
-.mbPart:nth-child(odd) {
+.multiplicationBatonPart:nth-child(odd) {
   background: var(--mbPartA);
 }
-.mbPart:nth-child(even) {
+.multiplicationBatonPart:nth-child(even) {
   background: var(--mbPartB);
 }
-.mbRepere {
+.multiplicationBatonRepere {
   position: absolute;
   top: 0;
   width: 0;
 }
-.mbRepere::after {
+.multiplicationBatonRepere::after {
   content: "";
   position: absolute;
   left: -1px;
@@ -52,7 +52,7 @@
   height: 2.8rem;
   background: var(--rf-texte);
 }
-.mbCarte {
+.multiplicationBatonCarte {
   position: absolute;
   left: -1.7rem;
   top: 0.4rem;
@@ -65,16 +65,16 @@
   perspective: 30rem;
   font: inherit;
 }
-.mbFaces {
+.multiplicationBatonFaces {
   position: absolute;
   inset: 0;
   transition: rotate 380ms cubic-bezier(0.3, 1.3, 0.5, 1);
   transform-style: preserve-3d;
 }
-.mbCarte.montree .mbFaces {
+.multiplicationBatonCarte.montree .multiplicationBatonFaces {
   rotate: y 180deg;
 }
-.mbFace {
+.multiplicationBatonFace {
   position: absolute;
   inset: 0;
   display: grid;
@@ -85,24 +85,24 @@
   font-weight: 700;
   box-shadow: 0 2px 6px color-mix(in srgb, var(--rf-texte) 20%, transparent);
 }
-.mbDos {
+.multiplicationBatonVerso {
   background: color-mix(in srgb, var(--accent) 16%, var(--rf-papier));
   color: var(--accent);
 }
-.mbAvant {
+.multiplicationBatonAvant {
   background: var(--rf-papier);
   rotate: y 180deg;
 }
-.mbCarte.designee .mbFace {
+.multiplicationBatonCarte.designee .multiplicationBatonFace {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.mbCarte:focus-visible {
+.multiplicationBatonCarte:focus-visible {
   outline: 2px solid var(--rf-sel);
   outline-offset: 3px;
   border-radius: var(--rf-r-s);
 }
-.mbFois {
+.multiplicationBatonFois {
   position: absolute;
   left: -1.5rem;
   width: 3rem;
@@ -111,7 +111,7 @@
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
 }
-.mbPion {
+.multiplicationBatonPion {
   position: absolute;
   top: 4.05rem;
   width: 1.3rem;
@@ -123,19 +123,19 @@
     0 0 0 3px var(--rf-papier),
     0 3px 6px color-mix(in srgb, var(--rf-texte) 35%, transparent);
 }
-.mbEgalite {
+.multiplicationBatonEgalite {
   margin: 1.4rem 0 0;
   min-height: 3rem;
   font-size: var(--rf-t-6);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.mbResultat {
+.multiplicationBatonResultat {
   display: inline-block;
   min-width: 2.4ch;
   text-align: center;
 }
-.mbResultat.cache {
+.multiplicationBatonResultat.cache {
   color: transparent;
   background: color-mix(in srgb, var(--accent) 14%, var(--rf-papier));
   border-radius: var(--rf-r-s);

@@ -33,14 +33,14 @@ async def main():
         await page.click('[data-cle-reglage="cols"][data-valeur-reglage="2"]')
         await page.click("#modeleRecopierPremiereLigne")
         await page.wait_for_timeout(400)
-        print(await page.evaluate("$('#meInfo').textContent"))
+        print(await page.evaluate("$('#modeleInformation').textContent"))
         await page.screenshot(path="me2.png")
         await page.evaluate("window.__sansImpression = true; ModelesEcriture.imprimer()")
         await page.wait_for_timeout(800)
         html = await page.evaluate("ModelesEcriture.dernier.documentElement.outerHTML.length")
         print("print html:", html)
         # rendu impression en PNG
-        svg = await page.evaluate("ModelesEcriture.svgPageHtml(ModelesEcriture.reglages(), true)")
+        svg = await page.evaluate("String(ModelesEcriture.svgPageHtml(ModelesEcriture.reglages(), true))")
         pg2 = await (
             await navigateur.new_context(viewport={"width": 794, "height": 1123}, device_scale_factor=2)
         ).new_page()
@@ -50,8 +50,8 @@ async def main():
         for pol in ["capitales", "script", "cursive"]:
             await page.select_option('select[data-liste-reglage="police"]', pol)
             await page.wait_for_timeout(300)
-            await page.locator(".meZone").screenshot(path=f"pol_{pol}.png")
-            texte_dessine = await page.evaluate("document.querySelector('#meZone svg').outerHTML")
+            await page.locator(".modeleZoneDeTravail").screenshot(path=f"pol_{pol}.png")
+            texte_dessine = await page.evaluate("document.querySelector('#modelesEcritureZone svg').outerHTML")
             verifier(
                 "undefined" not in texte_dessine and "NaN" not in texte_dessine, f"police {pol} : aucun morceau vide"
             )
@@ -60,7 +60,7 @@ async def main():
             await page.click('[data-option-reglage="marge"]')
             await page.wait_for_timeout(500)
         resultat = await page.evaluate(
-            """(() => { const s = document.querySelector('#meZone svg'), L = [...s.querySelectorAll('line')], rouge = L.find(l => +l.getAttribute('stroke-width') > .25 * ModelesEcriture.U && l.getAttribute('x1') === l.getAttribute('x2') && /e06a6a|9a9da1/.test(l.getAttribute('stroke')));
+            """(() => { const s = document.querySelector('#modelesEcritureZone svg'), L = [...s.querySelectorAll('line')], rouge = L.find(l => +l.getAttribute('stroke-width') > .25 * ModelesEcriture.U && l.getAttribute('x1') === l.getAttribute('x2') && /e06a6a|9a9da1/.test(l.getAttribute('stroke')));
       if (!rouge) return null; const x = +rouge.getAttribute('x1'); return L.some(l => l !== rouge && l.getAttribute('x1') === l.getAttribute('x2') && Math.abs(+l.getAttribute('x1') - x) < .01); })()"""
         )
         verifier(resultat is True, f"marge du générateur sur un trait vertical : {resultat}")

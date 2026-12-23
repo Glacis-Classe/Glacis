@@ -10,12 +10,15 @@
      seul et l'enseignant déroule les étapes (je fais) ; en « S'entraîner », il reste derrière le bouton (nous faisons) ;
      en « Réviser », la classe choisit dans le répertoire. Décision du 14 décembre 2026 (maquette V2). */
 
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Rituels } from "./onglet-rituels.js";
 import { procedureDe } from "./procedures-calcul.js";
 import { RIT_ANNEE, RIT_CALCULS } from "./progression-banque.js";
 import { RitProgression } from "./progression.js";
 import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+
+/** @typedef {import("./procedures-calcul.js").Procedure} Procedure */
+/** @typedef {import("./procedures-calcul.js").DessinDeProcedure} DessinDeProcedure */
 
 /** Les trois choix du réglage « Procédure », dans l'ordre de la liste. */
 const REGLAGES_PROCEDURE = [
@@ -24,10 +27,11 @@ const REGLAGES_PROCEDURE = [
   ["cachee", "Cachée"],
 ];
 
-/* la phrase à dire : les mots entre astérisques sont mis en valeur */
+/** La phrase à dire : les mots entre astérisques sont mis en valeur. @param {string} texte */
 const phraseHtml = texte => texte.split("*").map((morceau, rang) => (rang % 2 ? html`<b>${morceau}</b>` : morceau));
 
-/* une boîte de 10 : les jetons du départ, puis ceux qu'on ajoute (en bleu) ; les derniers du départ barrés quand on les retire */
+/** Une boîte de 10 : les jetons du départ, puis ceux qu'on ajoute (en bleu) ; les derniers du départ barrés quand on les retire.
+ *  @param {number} debut le rang du premier jeton de la boîte @param {{rouges: number, bleus?: number, retires?: number}} jetons */
 const boiteHtml = (debut, { rouges, bleus = 0, retires = 0 }) => {
   const cases = Array.from({ length: 10 }, (_, rang) => {
     const n = debut + rang;
@@ -37,7 +41,8 @@ const boiteHtml = (debut, { rouges, bleus = 0, retires = 0 }) => {
   return html`<div class="procedureBoite">${cases.map(classe => html`<i class="${classe}"></i>`)}</div>`;
 };
 
-/* les barres de dizaines et les cubes des unités : en bleu ce qu'on ajoute, barré ce qu'on retire */
+/** Les barres de dizaines et les cubes des unités : en bleu ce qu'on ajoute, barré ce qu'on retire.
+ *  @param {{dizaines: number, unites: number, ajoutees?: number, retirees?: number, unitesRetirees?: number}} nombres */
 const dizainesHtml = ({ dizaines, unites, ajoutees = 0, retirees = 0, unitesRetirees = 0 }) => {
   const barres = Array.from({ length: dizaines + ajoutees }, (_, rang) => {
     if (rang >= dizaines) return "barreDizaine ajoute";
@@ -52,17 +57,18 @@ const dizainesHtml = ({ dizaines, unites, ajoutees = 0, retirees = 0, unitesReti
   </div>`;
 };
 
-/* le dessin d'une procédure, ou rien */
+/** Le dessin d'une procédure, ou rien. @param {DessinDeProcedure|undefined} dessin */
 const dessinHtml = dessin => {
   if (dessin?.boites) {
     const total = (dessin.boites.rouges || 0) + (dessin.boites.bleus || 0),
       debuts = Array.from({ length: Math.max(1, Math.ceil(total / 10)) }, (_, rang) => rang * 10);
-    return html`<div class="procedureDessin">${debuts.map(debut => boiteHtml(debut, dessin.boites))}</div>`;
+    return html`<div class="procedureDessin">${debuts.map(debut => boiteHtml(debut, /** @type {NonNullable<DessinDeProcedure["boites"]>} */ (dessin.boites)))}</div>`;
   }
   return dessin?.dizaines ? html`<div class="procedureDessin">${dizainesHtml(dessin.dizaines)}</div>` : "";
 };
 
-/* les étapes de l'exemple : celles qui ne sont pas encore montrées restent masquées ; la dernière est le résultat */
+/** Les étapes de l'exemple : celles qui ne sont pas encore montrées restent masquées ; la dernière est le résultat.
+ *  @param {string[][]} etapes les [calcul, mot] @param {number} visibles */
 const etapesHtml = (etapes, visibles) =>
   html`<ol class="procedureEtapes">
     ${etapes.map(
@@ -73,34 +79,34 @@ const etapesHtml = (etapes, visibles) =>
     )}
   </ol>`;
 
-/* au palier Approfondir : une autre façon de faire le même calcul, à comparer */
+/** Au palier Approfondir : une autre façon de faire le même calcul, à comparer. @param {{nom: string, etapes: string[]}|undefined} autre */
 const autreHtml = autre =>
   autre && ritPalier() === "expert"
     ? html`<div class="procedureAutre"><b>Une autre façon : ${autre.nom}</b> ${autre.etapes.join(" → ")}</div>`
     : "";
 
-/* un texte posé après « : », en français sans majuscule (« Attention : je ne recompte pas… ») */
+/** Un texte posé après « : », en français sans majuscule (« Attention : je ne recompte pas… »). @param {string} texte */
 const apresDeuxPoints = texte => texte.charAt(0).toLowerCase() + texte.slice(1);
 
-/* le nom affiché d'une procédure : celui de l'objectif du rituel */
+/** Le nom affiché d'une procédure : celui de l'objectif du rituel. @param {string} id @param {Procedure} procedure */
 const nomDe = (id, procedure) => RIT_CALCULS[id]?.nom || procedure.nom || id;
 
 /** Le panneau « Comment je fais ? » du rituel de calcul mental : bouton, panneau, répertoire et réglage. */
 const ProcedurePanneau = {
-  /* les objectifs dont le panneau s'est déjà ouvert seul pendant cette séance (niveau|objectif) */
+  /** Les objectifs dont le panneau s'est déjà ouvert seul pendant cette séance (niveau|objectif). @type {Set<string>} */
   ouvertsSeuls: new Set(),
   /** Le réglage du niveau : « pratique » (selon la pratique, par défaut), « demande » ou « cachee ». */
   reglage() {
     const valeur = RitProgression.config().procedure;
     return REGLAGES_PROCEDURE.some(([cle]) => cle === valeur) ? valeur : "pratique";
   },
-  /* vrai quand le bouton ouvre le répertoire plutôt qu'une procédure */
+  /** Vrai quand le bouton ouvre le répertoire plutôt qu'une procédure. @param {string} id */
   estRepertoire(id) {
     return RitProgression.config().mode === "revoir" || id === "strategie";
   },
   /** Ajoute la liste « Procédure » aux réglages du rituel (#ritOpts). */
   options() {
-    const zone = $("#ritOpts");
+    const zone = $("#optionsDuRituel");
     if (!zone) return;
     const actuel = this.reglage();
     zone.insertAdjacentHTML(
@@ -114,8 +120,10 @@ const ProcedurePanneau = {
         </select></label
       >`
     );
-    $("#procedureReglage", zone).addEventListener("change", evenement => {
-      RitProgression.modifier(reglages => (reglages.procedure = evenement.target.value));
+    elementExige("#procedureReglage", zone).addEventListener("change", evenement => {
+      RitProgression.modifier(
+        reglages => (reglages.procedure = /** @type {HTMLSelectElement} */ (evenement.target).value)
+      );
       Rituels.rendre();
     });
   },
@@ -142,10 +150,10 @@ const ProcedurePanneau = {
     this.ouvertsSeuls.add(cle);
     this.ouvrir(id);
   },
-  /* pose le voile et son panneau par-dessus les cartes ; Échap ou « Fermer » le retirent */
+  /** Pose le voile et son panneau par-dessus les cartes ; Échap ou « Fermer » le retirent. @param {string} contenu @returns {?HTMLElement} */
   poser(contenu) {
     this.fermer();
-    const zone = $("#ritZone");
+    const zone = $("#zoneDuRituel");
     if (!zone) return null;
     zone.insertAdjacentHTML(
       "beforeend",
@@ -153,17 +161,17 @@ const ProcedurePanneau = {
         <div class="procedurePanneau" role="dialog" aria-label="Comment je fais ?" tabindex="-1">${contenu}</div>
       </div>`
     );
-    const voile = $("#procedureVoile", zone);
+    const voile = /** @type {HTMLElement} */ ($("#procedureVoile", zone));
     voile.addEventListener("keydown", evenement => evenement.key === "Escape" && this.fermer());
     voile.addEventListener("click", evenement => evenement.target === voile && this.fermer());
-    $(".procedurePanneau", voile).focus();
+    elementExige(".procedurePanneau", voile).focus();
     return voile;
   },
   /** Retire le panneau s'il est ouvert. */
   fermer() {
     $("#procedureVoile")?.remove();
   },
-  /* le contenu du panneau d'une procédure, avec les étapes montrées jusqu'à « visibles » */
+  /** Le contenu du panneau d'une procédure, avec les étapes montrées jusqu'à « visibles ». @param {string} id @param {Procedure} procedure @param {number} visibles */
   contenu(id, procedure, visibles) {
     const toutes = visibles >= procedure.etapes.length;
     return html`<div class="procedureTitre">Comment je fais ?</div>
@@ -180,13 +188,13 @@ const ProcedurePanneau = {
       </div>`;
   },
   /** Ouvre le panneau d'une procédure, la première étape seule montrée.
-   *  @param {string} id l'objectif (clé de RIT_CALCULS) */
+   *  @param {string} id l'objectif (clé de RIT_CALCULS) @param {number} [visibles] le nombre d'étapes montrées */
   ouvrir(id, visibles = 1) {
     const procedure = procedureDe(id, ritNiveau());
     if (!procedure) return;
     const voile = this.poser(this.contenu(id, procedure, visibles));
     if (!voile) return;
-    voile.querySelectorAll("[data-procedure]").forEach(bouton =>
+    /** @type {NodeListOf<HTMLElement>} */ (voile.querySelectorAll("[data-procedure]")).forEach(bouton =>
       bouton.addEventListener("click", () => {
         const geste = bouton.dataset.procedure;
         if (geste === "fermer") this.fermer();
@@ -208,8 +216,8 @@ const ProcedurePanneau = {
     const niveau = ritNiveau(),
       ids = this.idsDuRepertoire(),
       // une ligne du répertoire : le nom, la phrase à dire et l'exemple en raccourci
-      ligne = id => {
-        const procedure = procedureDe(id, niveau);
+      ligne = (/** @type {string} */ id) => {
+        const procedure = /** @type {Procedure} */ (procedureDe(id, niveau));
         return html`<li>
           <button type="button" class="procedureLigne" data-objectif="${id}">
             <b>${nomDe(id, procedure)}</b><span>${phraseHtml(procedure.dire)}</span>
@@ -226,10 +234,10 @@ const ProcedurePanneau = {
         <div class="procedurePied"><button type="button" class="btn" data-procedure="fermer">Fermer</button></div>`
     );
     if (!voile) return;
-    voile
-      .querySelectorAll("[data-objectif]")
-      .forEach(bouton => bouton.addEventListener("click", () => this.ouvrir(bouton.dataset.objectif)));
-    $('[data-procedure="fermer"]', voile).addEventListener("click", () => this.fermer());
+    /** @type {NodeListOf<HTMLElement>} */ (voile.querySelectorAll("[data-objectif]")).forEach(bouton =>
+      bouton.addEventListener("click", () => this.ouvrir(/** @type {string} */ (bouton.dataset.objectif)))
+    );
+    elementExige('[data-procedure="fermer"]', voile).addEventListener("click", () => this.fermer());
   },
 };
 

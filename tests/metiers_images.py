@@ -42,9 +42,9 @@ async def les_dix_huit_images(page):
 async def correspondances(page):
     """Les six pictogrammes du départ ont leur image ; un autre pictogramme reste un pictogramme."""
     reponse = await page.evaluate(
-        """(() => ({ gomme: iconeDuMetier('gomme').includes('outIllu'), calendrier: iconeDuMetier('calendrier').includes('outIllu'),
-          meteo: iconeDuMetier('metier-meteo').includes('outIllu'), etoile: iconeDuMetier('etoile').includes('outIllu'),
-          inconnue: iconeDuMetier('metier-inexistante').includes('outIllu') }))()"""
+        """(() => ({ gomme: String(iconeDuMetier('gomme')).includes('outIllu'), calendrier: String(iconeDuMetier('calendrier')).includes('outIllu'),
+          meteo: String(iconeDuMetier('metier-meteo')).includes('outIllu'), etoile: String(iconeDuMetier('etoile')).includes('outIllu'),
+          inconnue: String(iconeDuMetier('metier-inexistante')).includes('outIllu') }))()"""
     )
     verifier(
         reponse == {"gomme": True, "calendrier": True, "meteo": True, "etoile": False, "inconnue": False},
@@ -54,34 +54,46 @@ async def correspondances(page):
 
 async def widget(page):
     """Taille moyenne : images et prénoms, nom au survol ; grande : le nom du métier s'affiche aussi."""
-    verifier(await page.locator(".wg-metiers .wgMetC").count() == 4, "widget : quatre métiers")
+    # taille moyenne : quatre cartes, trois images et un pictogramme, les prénoms sans le nom du métier
+    verifier(await page.locator("[data-type-widget=metiers] .carteMetier").count() == 4, "widget : quatre métiers")
     verifier(
-        await page.locator(".wg-metiers .wgMetImg .outIllu").count() == 3,
+        await page.locator("[data-type-widget=metiers] .imageMetier .outIllu").count() == 3,
         "widget : trois images (le 4e garde son pictogramme)",
     )
     verifier(
-        await page.locator(".wg-metiers .wgMetI:not(.wgMetImg) svg.iconeSvg").count() == 1,
+        await page.locator("[data-type-widget=metiers] .iconeMetier:not(.imageMetier) svg.iconeSvg").count() == 1,
         "widget : le pictogramme de l'étoile",
     )
-    titres = await page.evaluate("[...document.querySelectorAll('.wg-metiers .wgMetC')].map(c => c.title)")
+    titres = await page.evaluate(
+        "[...document.querySelectorAll('[data-type-widget=metiers] .carteMetier')].map(c => c.title)"
+    )
     verifier(
         titres == ["Distributeurs", "Effaceur du tableau", "Météo", "Étoile du jour"],
         f"widget moyen : nom au survol ({titres})",
     )
-    nom_visible = await page.evaluate("document.querySelector('.wg-metiers .wgMetTx b').getBoundingClientRect().width")
+    nom_visible = await page.evaluate(
+        "document.querySelector('[data-type-widget=metiers] .texteMetier b').getBoundingClientRect().width"
+    )
     verifier(nom_visible <= 1, f"widget moyen : le nom n'est pas affiché ({nom_visible})")
-    prenoms = await page.evaluate("document.querySelector('.wg-metiers .wgMetTx span').textContent.trim().length")
+    prenoms = await page.evaluate(
+        "document.querySelector('[data-type-widget=metiers] .texteMetier span').textContent.trim().length"
+    )
     verifier(prenoms > 0, "widget moyen : les prénoms sont affichés")
+    # grande taille : le nom du métier et une grande image, sans rien faire défiler
     await page.evaluate(
         "(() => { const p = Store.get('prefs'); p.accueil.widgets[0].taille = 'grand'; Store.set('prefs', p); Widgets.dessiner(); })(), 0"
     )
     await page.wait_for_timeout(300)
-    nom_visible = await page.evaluate("document.querySelector('.wg-metiers .wgMetTx b').getBoundingClientRect().width")
+    nom_visible = await page.evaluate(
+        "document.querySelector('[data-type-widget=metiers] .texteMetier b').getBoundingClientRect().width"
+    )
     verifier(nom_visible > 20, f"widget grand : le nom du métier est affiché ({nom_visible})")
-    grande = await page.evaluate("document.querySelector('.wg-metiers .wgMetImg').getBoundingClientRect().width")
+    grande = await page.evaluate(
+        "document.querySelector('[data-type-widget=metiers] .imageMetier').getBoundingClientRect().width"
+    )
     verifier(grande > 60, f"widget grand : grande image ({grande})")
     depasse = await page.evaluate(
-        "(() => { const g = document.querySelector('.wg-metiers .wgMetG'); return g.scrollHeight > g.clientHeight + 2; })()"
+        "(() => { const g = document.querySelector('[data-type-widget=metiers] .grilleMetiers'); return g.scrollHeight > g.clientHeight + 2; })()"
     )
     verifier(not depasse, "widget grand : rien ne défile")
 
@@ -91,25 +103,25 @@ async def panneau_et_editeur(page):
     await page.evaluate("Tirage.ouvrir('metiers'), 0")
     await page.wait_for_selector(".metiersGrille .metierCarte")
     reponse = await page.evaluate(
-        "[...document.querySelectorAll('.metiersGrille .metierCarte')].map(c => c.querySelector('.metierIcone').classList.contains('mtImg'))"
+        "[...document.querySelectorAll('.metiersGrille .metierCarte')].map(c => c.querySelector('.metierIcone').classList.contains('metiersImage'))"
     )
     verifier(reponse == [True, True, True, False], f"panneau : trois images et un pictogramme ({reponse})")
     await page.evaluate("Metiers.editer(), 0")
-    await page.wait_for_selector("#metiersEditionListe .mtEdR")
-    await page.locator("#metiersEditionListe .mtEdR").nth(3).locator("[data-ic]").click()
+    await page.wait_for_selector("#metiersEditionListe .metiersEditionLigne")
+    await page.locator("#metiersEditionListe .metiersEditionLigne").nth(3).locator("[data-changer-icone]").click()
     choix = await page.evaluate(
-        "[document.querySelectorAll('.mtEdP .mtEdC.mtImg').length, document.querySelectorAll('.mtEdP .mtEdC:not(.mtImg)').length, "
-        "[...document.querySelectorAll('.mtEdP [data-pic]')].some(b => ['distrib','panier','rang','gomme','lettre','calendrier'].includes(b.dataset.pictoActivite))]"
+        "[document.querySelectorAll('.metiersEditionPictogrammes .metiersEditionChoixIcone.metiersImage').length, document.querySelectorAll('.metiersEditionPictogrammes .metiersEditionChoixIcone:not(.metiersImage)').length, "
+        "[...document.querySelectorAll('.metiersEditionPictogrammes [data-icone-metier]')].some(b => ['distrib','panier','rang','gomme','lettre','calendrier'].includes(b.dataset.iconeMetier))]"
     )
     verifier(
         choix[0] == 18 and choix[1] > 10 and choix[2] is False,
         f"palette : dix-huit images, pictogrammes restants sans les six remplacés ({choix})",
     )
-    await page.locator(".mtEdP [data-pic='metier-plantes']").click()
+    await page.locator(".metiersEditionPictogrammes [data-icone-metier='metier-plantes']").click()
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate(
-            "document.querySelectorAll('#metiersEditionListe .mtEdR')[3].querySelector('.mtEdI').classList.contains('mtImg')"
+            "document.querySelectorAll('#metiersEditionListe .metiersEditionLigne')[3].querySelector('.metiersEditionIconeActuelle').classList.contains('metiersImage')"
         ),
         "éditeur : l'image choisie remplace le pictogramme",
     )
@@ -133,7 +145,7 @@ async def main():
         await page.goto(url() + "?t=2026-11-05T10:20")
         await page.click("#btnStart")
         await page.wait_for_timeout(800)
-        await page.evaluate("document.querySelectorAll('.toast,.dlgFond').forEach(t => t.remove()), 0")
+        await page.evaluate("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()), 0")
         await page.evaluate(PREPARER)
         await page.wait_for_timeout(400)
         await les_dix_huit_images(page)

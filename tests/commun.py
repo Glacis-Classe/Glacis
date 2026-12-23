@@ -137,8 +137,8 @@ def decompte(texte, depart, retard=20):
 
 async def jusqua(page, expression, delai=20000, arg=None):
     """Attend que l'expression JavaScript devienne vraie, delai ms au plus ; rend True, ou False si elle ne l'est pas
-    devenue. À préférer à une pause quand on sait ce qu'on attend (une simulation au repos, une fenêtre ouverte) :
-        verifier(await jusqua(pg, "!Physique.anime(Balance)"), "la balance se pose")"""
+    devenue. À préférer à une pause quand on sait ce qu'on attend (une fenêtre ouverte, une valeur enregistrée) :
+        verifier(await jusqua(pg, "vue === 'journee'"), "retour à l'Accueil")"""
     try:
         await page.wait_for_function(expression, arg=arg, timeout=delai, polling=50)
         return True
@@ -252,6 +252,33 @@ def centre(boite):
 async def ctr(page, sel):
     """Le centre (x, y) du premier élément qui correspond au sélecteur."""
     return centre(await page.locator(sel).first.bounding_box())
+
+
+async def ecrire_dans_le_dialogue(page, texte):
+    """Remplace le texte du champ de la petite fenêtre de saisie (Dialogue.saisir). Le champ reçoit le focus, curseur à la
+    fin, un instant après l'ouverture : on attend ce focus, sinon ce curseur peut se poser entre la sélection et la
+    frappe de `fill`, et le texte s'ajoute à l'ancien au lieu de le remplacer."""
+    await jusqua(page, "document.activeElement?.id === 'champTexteDialogue'")
+    await page.fill("#champTexteDialogue", texte)
+
+
+async def passer_le_temps(page, simulations="[...Physique._sims]", secondes=60):
+    """Fait vivre aux simulations (une expression JavaScript qui rend leur liste) le temps qui les mène au repos, `secondes`
+    au plus, sans attendre l'écran ; rend True si toutes se sont posées. Une image compte pour 50 ms au plus
+    (Physique.DT_MAX) : sur une machine chargée, quelques secondes de simulation dureraient des minutes à l'horloge."""
+    return await page.evaluate(
+        """([lister, images]) => {
+          const simulations = (0, eval)(lister), bougent = () => simulations.some(simulation => Physique.anime(simulation));
+          for (; images > 0 && bougent(); images--) {
+            const instant = performance.now();
+            cancelAnimationFrame(Physique._raf);
+            Physique._t0 = instant - 1000 / 60;
+            Physique._image(instant);
+          }
+          return !bougent();
+        }""",
+        [simulations, secondes * 60],
+    )
 
 
 async def glisser_points(page, depart, arrivee, pas, avant_lacher=None):

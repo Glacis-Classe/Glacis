@@ -1,20 +1,20 @@
 /* Mode remplaçant : bulle, schéma, barre, notice pour le remplaçant.
-   Contient aussi, faute d'avoir un meilleur endroit : les règles de la notice pour le remplaçant (.ntDoc,
-   .sectionNotice, .ntConf) et un onglet (.elTabs .btn.msgT).
+   Contient aussi, faute d'avoir un meilleur endroit : les règles de la notice pour le remplaçant (.noticeDocument,
+   .sectionNotice, .noticeConfidentiel) et un onglet (.ongletsEnPiste .btn.msgT).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs du mode remplaçant employées à plusieurs endroits : écrites une seule fois, ici */
 :root {
-  --rmp-blanc: #fff; /* blanc : texte sur fond foncé et fond de feuille */
-  --rmp-encre: #1d2733; /* fond foncé de la bulle d'aide */
-  --rmp-jaune: #e9c45a; /* jaune des encarts à lire */
-  --rmp-rouge: #a8323a; /* texte rouge d'un avertissement */
-  --rmp-rouge-fond: #fdecec; /* fond rose d'un avertissement */
+  --rmp-blanc: var(--rf-blanc); /* blanc : texte sur fond foncé et fond de feuille */
+  --rmp-encre: var(--rf-encre); /* fond foncé de la bulle d'aide */
+  --rmp-jaune: var(--rf-avis-trait); /* jaune des encarts à lire */
+  --rmp-rouge: var(--rf-alerte-texte); /* texte rouge d'un avertissement */
+  --rmp-rouge-fond: var(--rf-alerte-fond); /* fond rose d'un avertissement */
 }
-.rmpRes {
+.remplacantResume {
   margin-top: 1rem;
 }
-.rmpRes summary {
+.remplacantResume summary {
   cursor: pointer;
   color: var(--accent);
   font-weight: 700;
@@ -36,7 +36,7 @@
     transform: scale(1.06);
   }
 }
-.rmpBulle {
+.remplacantBulle {
   position: fixed;
   z-index: calc(var(--rf-z-incrustation) + 50);
   width: 340px;
@@ -45,9 +45,9 @@
   border-radius: var(--rf-r-m);
   padding: 0.7rem 1rem;
   font-size: 1.05rem;
-  box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0.4rem 1.2rem color-mix(in srgb, var(--rf-noir) 30%, transparent);
 }
-.rmpBulle::before {
+.remplacantBulle::before {
   content: "";
   position: absolute;
   top: -10px;
@@ -77,14 +77,14 @@
   width: 100%;
   font-family: inherit;
 }
-.elTabs .btn.msgT {
+.ongletsEnPiste .btn.msgT {
   border-color: var(--rmp-jaune);
   font-weight: 700;
 }
-.elTabs .btn.msgT.on {
+.ongletsEnPiste .btn.msgT.on {
   background: #ffe9a8;
 }
-.rmpSchema {
+.remplacantSchema {
   display: grid;
   justify-items: center;
   gap: 0.3rem;
@@ -94,20 +94,20 @@
   padding: 1rem;
   text-align: center;
 }
-.rmpBarre {
+.remplacantBarre {
   display: flex;
   gap: 0.8rem;
   align-items: center;
   background: var(--rmp-blanc);
   border-radius: var(--rf-r-m);
   padding: 0.4rem 0.8rem;
-  box-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0.1rem 0.4rem color-mix(in srgb, var(--rf-noir) 12%, transparent);
   font-size: 0.95rem;
 }
-.rmpBarre .infoBarreSchema {
+.remplacantBarre .infoBarreSchema {
   color: var(--muted);
 }
-.rmpChipX {
+.remplacantEtiquette {
   display: inline-flex;
   gap: 0.35rem;
   align-items: center;
@@ -118,10 +118,10 @@
   font-weight: 700;
   animation: rmpPulse 1.6s ease-in-out infinite;
 }
-.rmpChipX svg.iconeSvg {
+.remplacantEtiquette svg.iconeSvg {
   font-size: 1.2rem;
 }
-.rmpFleche {
+.remplacantFleche {
   width: 2.8rem;
   height: 3.2rem;
   animation: rmpHaut 1.2s ease-in-out infinite;
@@ -131,28 +131,28 @@
     transform: translateY(-0.5rem);
   }
 }
-.rmpSchema p {
+.remplacantSchema p {
   margin: 0.2rem 0 0;
   max-width: 46rem;
 }
-.rmpGo {
+.remplacantAller {
   display: flex;
   gap: 0.6rem;
   justify-content: center;
   margin-top: 1.2rem;
   flex-wrap: wrap;
 }
-.rmpGo .btn {
+.remplacantAller .btn {
   display: inline-flex;
   gap: 0.4rem;
   align-items: center;
 }
-.rmpMode {
+.remplacantModeEmploi {
   line-height: 1.55;
   padding-left: 1.3rem;
   margin: 0.2rem 0 1rem;
 }
-.rmpFin {
+.remplacantFinDeJournee {
   background: #e7f6ec;
   border: 2px solid var(--ok);
   border-radius: var(--rf-r-m);
@@ -161,11 +161,11 @@
   font-size: 1.15rem;
   margin-bottom: 0.6rem;
 }
-.ntDoc {
+.noticeDocument {
   font-size: 1rem;
   line-height: 1.45;
 }
-.ntAlerte {
+.noteAlerte {
   background: var(--rmp-rouge-fond);
   border: 2px solid #e3a1a1;
   color: #8a2323;
@@ -174,26 +174,26 @@
   margin-bottom: 0.6rem;
   font-size: 0.95rem;
 }
-.ntDoc p {
+.noticeDocument p {
   margin: 0.25rem 0;
 }
-.ntDoc ul {
+.noticeDocument ul {
   margin: 0.25rem 0;
   padding-left: 1.3rem;
 }
-.ntDoc h4 {
+.noticeDocument h4 {
   margin: 0.8rem 0 0.3rem;
   font-size: 1.05rem;
   color: var(--accent);
 }
-.ntBox {
-  background: #fff8e1;
+.noticeEncadre {
+  background: var(--rf-avis);
   border: 2px solid var(--rmp-jaune);
   border-radius: var(--rf-r-m);
   padding: 0.5rem 0.9rem;
   margin: 0.5rem 0;
 }
-.ntIntro {
+.noticeIntroduction {
   margin-bottom: 0.6rem;
 }
 .sectionNotice {
@@ -219,7 +219,7 @@
 .sectionNotice.conf > summary {
   color: var(--rmp-rouge);
 }
-.ntConf {
+.noticeConfidentiel {
   font-size: max(0.85rem, 13px);
   font-weight: 400;
   color: var(--rmp-rouge);
@@ -228,19 +228,19 @@
   padding: 0.1rem 0.5rem;
   margin-left: 0.5rem;
 }
-.ntT {
+.noteTitre {
   border-collapse: collapse;
   width: calc(100% - 1.8rem);
   margin: 0.4rem 0;
 }
-.ntT td {
+.noteTitre td {
   border: 1px solid #cfd4da;
   padding: 0.3rem 0.45rem;
   vertical-align: top;
 }
-.ntT td p {
+.noteTitre td p {
   margin: 0.1rem 0;
 }
-.ntT tr:first-child td {
+.noteTitre tr:first-child td {
   background: var(--soft);
 }

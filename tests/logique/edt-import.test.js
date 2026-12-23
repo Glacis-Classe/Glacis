@@ -6,7 +6,7 @@ import { Store } from "../../src/coeur/stockage.js";
 import { EdtXlsx } from "../../src/journee/edt-excel.js";
 import "../../src/journee/edt-excel-grille.js";
 
-Store.mem.eleves = { liste: [], niveaux: ["CP"] }; // une classe d'un seul niveau (eleves/eleves-et-appel.js)
+Store.memoire.eleves = { liste: [], niveaux: ["CP"] }; // une classe d'un seul niveau (eleves/eleves-et-appel.js)
 bloc("heure Excel (fraction de journée) → « HH:MM »", () => {
   egal(EdtXlsx.heure(0.354166666), "08:30");
   egal(EdtXlsx.heure(0.6875), "16:30");
@@ -27,7 +27,11 @@ bloc("casse : un titre tout en majuscules, sigles gardés", () => {
 });
 bloc("case de grille : deux activités dans la même case", () => {
   egal(
-    EdtXlsx.caseGrille("Rituels\n9h00 - 9h30 Lecture", "08:30", "09:30").map(x => [x.debut, x.fin, x.titre]),
+    EdtXlsx.caseGrille("Rituels\n9h00 - 9h30 Lecture", "08:30", "09:30").map(creneau => [
+      creneau.debut,
+      creneau.fin,
+      creneau.titre,
+    ]),
     [
       ["08:30", "09:00", "Rituels"],
       ["09:00", "09:30", "Lecture"],
@@ -35,7 +39,7 @@ bloc("case de grille : deux activités dans la même case", () => {
   );
 });
 bloc("grille : jours en colonnes, plages dans la première colonne", () => {
-  const g = EdtXlsx.grille(
+  const grille = EdtXlsx.grille(
     [
       ["", "Lundi", "Mardi", "Jeudi", "Vendredi"],
       ["8h30 - 9h00", "Rituels", "Rituels", "Rituels", "Rituels"],
@@ -44,17 +48,17 @@ bloc("grille : jours en colonnes, plages dans la première colonne", () => {
     ],
     "Feuil1"
   );
-  vrai(g, "grille reconnue");
-  egal(Object.keys(g.jours), ["lundi", "mardi", "jeudi", "vendredi"]);
+  vrai(grille, "grille reconnue");
+  egal(Object.keys(grille.jours), ["lundi", "mardi", "jeudi", "vendredi"]);
   egal(
-    g.jours.lundi.map(x => [x.debut, x.fin, x.titre]),
+    grille.jours.lundi.map(creneau => [creneau.debut, creneau.fin, creneau.titre]),
     [
       ["08:30", "09:00", "Rituels"],
       ["09:00", "10:00", "Lecture"],
       ["10:00", "10:15", "Récréation"],
     ]
   );
-  egal(g.jours.vendredi[1].titre, "EPS");
+  egal(grille.jours.vendredi[1].titre, "EPS");
 });
 bloc("une feuille sans jours n'est pas une grille", () =>
   egal(

@@ -8,7 +8,8 @@
      tous les modules partagent une seule portée une fois la page construite. */
 /** Les lettres qui sont des voyelles (accentuées et « œ », « æ » comprises). */
 const SYL_VOYL = "aàâäeéèêëiîïoôöuùûüyœæ";
-const listeDeMots = s => new Set(s.split(" "));
+/** Une liste de mots écrite d'une traite, séparés par des espaces. @param {string} texte */
+const listeDeMots = texte => new Set(texte.split(" "));
 /* ----- listes d'exceptions (mots fréquents à l'école) ----- */
 /** Pronoms qui annoncent un verbe en « -ent » (ils, elles, qu'ils, qu'elles). */
 const SYL_PRON_ILS = listeDeMots("ils elles qu'ils qu'elles");

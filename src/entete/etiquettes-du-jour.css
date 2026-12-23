@@ -13,7 +13,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: #fff;
+  color: var(--rf-blanc);
   border-radius: var(--rf-r-s);
   padding: 0.12rem 0.45rem;
   font-size: max(0.85rem, 13px);

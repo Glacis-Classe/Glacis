@@ -6,19 +6,21 @@
    Données : aucune.
    Accroches : annonce « vue:changee » et « vue:affichee » ; demande « vue:quitter » (Crochets.permis). */
 import { Crochets } from "./crochets.js";
-import { $ } from "./page.js";
+import { $, elementExige } from "./page.js";
 
 /** La vue affichée (« journee », « tab », « rit », « prep »…). */
 let vue = "journee";
 /** Ce qu'un écran déclare de sa vue (le détail est sous declarerVue).
- *  @typedef {{rendre?: Function, quitter?: Function, titre?: Function, suitLaLargeur?: boolean, reglages?: *,
- *    protegee?: boolean, encre?: Function, ouvrir?: Function, url?: Function}} Vue */
+ *  @typedef {{rendre?: () => void, quitter?: () => void, titre?: () => string | undefined, suitLaLargeur?: boolean,
+ *    reglages?: ReglagesDeVue, protegee?: boolean, encre?: () => string | null | undefined,
+ *    ouvrir?: (...sujet: any[]) => unknown, url?: () => string | undefined}} Vue */
+/** La ligne des réglages repliable d'une vue (Rituels) : repliée ? la replier ou la déplier ; le niveau, écrit à côté.
+ *  @typedef {{replies: () => boolean, basculer: () => void, niveau: () => string}} ReglagesDeVue */
 /** Les vues déclarées, par identifiant. @type {Record<string, Vue>} */
 const VUES = {};
 /** Un écran déclare sa vue.
  *  @param {string} id l'identifiant de la vue (« journee », « tab », « rit », « prep »…)
- *  @param {{rendre?: Function, quitter?: Function, titre?: Function, suitLaLargeur?: boolean, reglages?: object,
- *    protegee?: boolean, encre?: Function, ouvrir?: Function, url?: Function}} defaut
+ *  @param {Vue} defaut
  *    rendre : la dessiner (à chaque affichage) ; quitter : ce qu'il faut arrêter en la quittant ; titre : son nom dans
  *    la barre de menus quand il change (une appli) ; suitLaLargeur : à redessiner quand la page change de largeur ;
  *    reglages : ses réglages repliables (Rituels : replies(), basculer(), niveau()) ; protegee : protégée par le code ;
@@ -36,9 +38,10 @@ function titreDeVue(nomVue) {
 function encreDeVue(nomVue) {
   return VUES[nomVue]?.encre?.();
 }
-/** Les réglages repliables d'une vue (coeur/onglets.js). @param {string} nomVue */
+/** Les réglages repliables d'une vue qui en a déclaré (Rituels ; coeur/onglets.js). @param {string} nomVue
+ *  @returns {ReglagesDeVue} */
 function reglagesDeVue(nomVue) {
-  return VUES[nomVue]?.reglages;
+  return /** @type {ReglagesDeVue} */ (VUES[nomVue]?.reglages);
 }
 /** Vrai si la vue affichée est protégée par le code (Résultats) : elle se redessine au verrouillage. */
 function vueProtegee() {
@@ -69,20 +72,19 @@ function afficherVue(nomVue, options = {}) {
   /* on quitte une vue (« avant ») : comparer à l'ancienne vue, pas à la nouvelle déjà posée */
   if ((avant === "site" || avant === "tab") && nomVue !== avant) document.body.classList.remove("focus");
   const ids = {
-    journee: "#vJournee",
+    journee: "#vueJournee",
     doc: "#vueDocument",
     site: "#vueSite",
-    appli: "#vApplis",
+    appli: "#vueApplis",
     tab: "#vueDesTableaux",
     rit: "#vueRituels",
     auto: "#vueAutonomie",
     prep: "#vuePreparer",
     res: "#vueResultats",
     visu: "#vueVisualisation",
-    atelier: "#vAtelier",
+    atelier: "#vueAtelier",
   };
-  for (const [k, id] of Object.entries(ids))
-    /** @type {HTMLElement} */ ($(id)).classList.toggle("hidden", k !== nomVue);
+  for (const [k, id] of Object.entries(ids)) elementExige(id).classList.toggle("hidden", k !== nomVue);
   allumerLesBoutons(nomVue);
   VUES[nomVue]?.rendre?.();
   Crochets.annoncer("vue:affichee", nomVue, avant); // dock des Tableaux, animation d'arrivée…
@@ -98,8 +100,8 @@ function allumerLesBoutons(nomVue) {
     preparer: nomVue === "prep",
     atelier: nomVue === "atelier",
     resultats: nomVue === "res",
-    documents: nomVue === "doc" || !!$("#p-documents"),
-    outils: nomVue === "cal" || !!$("#p-outils"),
+    documents: nomVue === "doc" || !!$("#panneau-documents"),
+    outils: nomVue === "cal" || !!$("#panneau-outils"),
     applis: nomVue === "appli" || !!$("#applis.ouvert"),
   };
   for (const [act, allumee] of Object.entries(allume))

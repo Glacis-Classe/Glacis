@@ -5,7 +5,7 @@ peut tout essayer sans crainte. Durée : 30 minutes.
 
 ## Ce qu'il faut comprendre d'abord
 
-Glacis n'est pas écrit dans `Glacis.html`. Il est écrit dans environ 250 petits fichiers, les **modules** ↗, rangés dans
+Glacis n'est pas écrit dans `Glacis.html`. Il est écrit dans plus de 500 petits fichiers, les **modules** ↗, rangés dans
 `src/` par écran (`src/outils/chronometre.js` est le chronomètre). La page qu'on ouvre en classe est **fabriquée** à
 partir d'eux :
 

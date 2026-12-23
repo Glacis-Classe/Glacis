@@ -57,17 +57,17 @@ async def controler_hors_du_mode_tbi(page):
     await page.evaluate("Tableau.ouvrir('ops')")
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[!!document.querySelector('#tbEncreEcrire'), !!document.querySelector('#tbDes'), getComputedStyle(document.querySelector('#scPastille')).display, document.querySelector('#chipEncre').classList.contains('hidden')]"
+        "[!!document.querySelector('#tbEncreEcrire'), !!document.querySelector('#tbDes'), getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display, document.querySelector('#chipEncre').classList.contains('hidden')]"
     )
     verifier(resultat == [False, True, "none", True], f"sans le mode TBI : {resultat}")
 
     # 2. Réglages › Affichage : la case du poste
     await page.evaluate("ouvrirReglages()")
     await page.wait_for_timeout(500)
-    await page.check("#reglagesModeTbi")
+    await page.check("#reglagesModeTableauInteractif")
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[document.body.classList.contains('pageModeTbi'), localStorage.getItem(MC + '-tbi'), getComputedStyle(document.querySelector('#scPastille')).display, document.querySelector('#chipEncre').classList.contains('hidden')]"
+        "[document.body.classList.contains('pageModeTableauInteractif'), localStorage.getItem(PREFIXE_DES_CLES + '-tbi'), getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display, document.querySelector('#chipEncre').classList.contains('hidden')]"
     )
     verifier(
         resultat == [True, "1", "none", False],
@@ -89,7 +89,7 @@ async def controler_ecrire_sur_le_tableau_blanc(page):
     await outil(page, "Ecrire")
     verifier(
         await page.evaluate(
-            "document.querySelector('#tbZone .enVif').classList.contains('prend') && !!document.querySelector('#tbOutils .enPal [data-emine]')"
+            "document.querySelector('#tableauZone .enVivant').classList.contains('prend') && !!document.querySelector('#dockDesOutils .encrePalette [data-emine]')"
         ),
         "Écrire pris, palette au-dessus",
     )
@@ -107,7 +107,7 @@ async def controler_ecrire_sur_le_tableau_blanc(page):
         f"format d'un trait : {couleur}",
     )
     verifier(
-        await page.evaluate("document.querySelector('#tbOutils').classList.contains('ouvert')"),
+        await page.evaluate("document.querySelector('#dockDesOutils').classList.contains('ouvert')"),
         "le dock reste sorti pendant qu'on écrit",
     )
     await page.click("#tbAnnuler")
@@ -126,7 +126,7 @@ async def controler_ecrire_sur_le_tableau_blanc(page):
     await page.click("#tbAnnuler")
     await page.wait_for_timeout(500)
     verifier(await encre(page, "blanc") == 3, "↶ remet l'encre retirée par la corbeille")
-    pixels = "(() => { const c = document.querySelector('#tbZone .enToile:not(.enVif)'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()"
+    pixels = "(() => { const c = document.querySelector('#tableauZone .enToile:not(.enVivant)'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()"
     return pixels
 
 
@@ -136,10 +136,10 @@ async def controler_palette_de_l_encre(page, pixels):
 
     # 4. palette : surligneur, couleur, épaisseur
     await outil(page, "Ecrire")
-    await page.click("#tbOutils .enPal [data-emine=surligneur]")
+    await page.click("#dockDesOutils .encrePalette [data-emine=surligneur]")
     await page.wait_for_timeout(200)
-    await page.click('#tbOutils .enPal [data-couleur-encre="#7ee07e"]')
-    await page.click('#tbOutils .enPal [data-epaisseur-encre="2"]')
+    await page.click('#dockDesOutils .encrePalette [data-couleur-encre="#7ee07e"]')
+    await page.click('#dockDesOutils .encrePalette [data-epaisseur-encre="2"]')
     await page.wait_for_timeout(200)
     await trait(page, [(400, 300), (900, 300)])
     await page.wait_for_timeout(500)
@@ -148,7 +148,7 @@ async def controler_palette_de_l_encre(page, pixels):
         couleur["outil"] == "h" and couleur["couleur"] == "#7ee07e" and couleur["epaisseur"] > 30,
         f"trait de surligneur : {couleur}",
     )
-    await page.click("#tbOutils .enPal [data-emine=stylo]")
+    await page.click("#dockDesOutils .encrePalette [data-emine=stylo]")
     await page.wait_for_timeout(200)
 
     # 5. deux doigts en même temps : deux traits ; un stylet : sa pression est gardée
@@ -233,7 +233,7 @@ async def controler_encre_des_autres_tableaux(page, cdp):
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate(
-            "EncreTab.outil === null && !document.querySelector('#tbZone .enVif').classList.contains('prend')"
+            "EncreTab.outil === null && !document.querySelector('#tableauZone .enVivant').classList.contains('prend')"
         ),
         "Échap repose l'outil",
     )
@@ -252,9 +252,9 @@ async def controler_seance_enregistree_avec_encre(page):
     await page.wait_for_timeout(600)
     await page.evaluate("Tableau.regler(t => { t.blanc.encre = []; }); Tableau.rendre()")
     await page.wait_for_timeout(300)
-    await page.click("#tbPgMenu")
+    await page.click("#tableauPageMenu")
     await page.wait_for_timeout(300)
-    await page.click("#tbPgPop [data-pg]")
+    await page.click("#tbPgPop [data-ouvrir-page]")
     await page.wait_for_timeout(800)
     verifier(
         await encre(page, "blanc") == nombre_traits,
@@ -280,7 +280,7 @@ async def controler_encre_apres_rechargement(page, pixels, nombre_traits):
     """Dossier relu après rechargement : l'encre est toujours là, aussi hors du mode TBI."""
     # 8. dossier relu après rechargement : l'encre est toujours là ; hors du mode TBI, elle reste visible, sans outils
     await page.wait_for_timeout(1500)
-    await page.evaluate("localStorage.setItem(MC + '-tbi', '0')")
+    await page.evaluate("localStorage.setItem(PREFIXE_DES_CLES + '-tbi', '0')")
     await page.reload()
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.click("#btnStart")
@@ -303,14 +303,14 @@ async def controler_encre_apres_rechargement(page, pixels, nombre_traits):
     await page.evaluate("afficherVue('journee')")
     await page.wait_for_timeout(500)
     verifier(
-        await page.evaluate("getComputedStyle(document.querySelector('#scPastille')).display") == "grid",
+        await page.evaluate("getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display") == "grid",
         "pastille sur l'Accueil",
     )
-    await page.click("#scPastille")
+    await page.click("#pastilleDeSurcouche")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate(
-            "Surcouche.ouverte && !!document.querySelector('#scCouche .enVif.prend') && getComputedStyle(document.querySelector('#scPastille')).display === 'none'"
+            "Surcouche.ouverte && !!document.querySelector('#coucheDeSurcouche .enVivant.prend') && getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display === 'none'"
         ),
         "surcouche ouverte, Écrire pris",
     )
@@ -320,11 +320,11 @@ async def controler_encre_apres_rechargement(page, pixels, nombre_traits):
         await page.evaluate("Surcouche.traits().length") == 1 and await page.evaluate("Surcouche.cle") == "journee",
         "encre de l'Accueil",
     )
-    await page.click("#scBarre [data-surcouche-outil=toucher]")
+    await page.click("#barreDeSurcouche [data-surcouche-outil=toucher]")
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate(
-            "!document.querySelector('#scCouche .enVif').classList.contains('prend') && document.elementFromPoint(960, 600)?.closest('#scCouche') === null"
+            "!document.querySelector('#coucheDeSurcouche .enVivant').classList.contains('prend') && document.elementFromPoint(960, 600)?.closest('#coucheDeSurcouche') === null"
         ),
         "Toucher : le doigt atteint l'écran dessous",
     )
@@ -332,23 +332,25 @@ async def controler_encre_apres_rechargement(page, pixels, nombre_traits):
 
 async def controler_surcouche_d_ecriture(page):
     """La surcouche d'écriture : outils, Ctrl+Z, place de la barre."""
-    await page.click("#scBarre [data-surcouche-outil=ecrire]")
+    await page.click("#barreDeSurcouche [data-surcouche-outil=ecrire]")
     await page.wait_for_timeout(150)
     await trait(page, [(600, 700), (900, 700)])
     await page.keyboard.press("Control+z")
     await page.wait_for_timeout(150)
     verifier(await page.evaluate("Surcouche.traits().length") == 1, "Ctrl+Z dans la surcouche")
-    place = await page.evaluate("document.querySelector('#scBarre').dataset.place")
-    await page.click("#scBarre [data-surcouche-outil=place]")
+    place = await page.evaluate("document.querySelector('#barreDeSurcouche').dataset.place")
+    await page.click("#barreDeSurcouche [data-surcouche-outil=place]")
     await page.wait_for_timeout(150)
     verifier(
-        place == "gauche" and await page.evaluate("document.querySelector('#scBarre').dataset.place") == "centre",
+        place == "gauche"
+        and await page.evaluate("document.querySelector('#barreDeSurcouche').dataset.place") == "centre",
         f"place de la barre : {place}",
     )
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(200)
     verifier(
-        await page.evaluate("!Surcouche.ouverte && !document.querySelector('#scCouche')"), "Échap ferme la surcouche"
+        await page.evaluate("!Surcouche.ouverte && !document.querySelector('#coucheDeSurcouche')"),
+        "Échap ferme la surcouche",
     )
     await page.evaluate("afficherVue('rit')")
     await page.wait_for_timeout(600)
@@ -358,11 +360,11 @@ async def controler_surcouche_d_ecriture(page):
         await page.evaluate("Surcouche.ouverte && Surcouche.cle.startsWith('rit|') && Surcouche.traits().length === 0"),
         "les Rituels ont leur propre encre",
     )
-    await page.click("#scBarre [data-surcouche-outil=fermer]")
+    await page.click("#barreDeSurcouche [data-surcouche-outil=fermer]")
     await page.wait_for_timeout(200)
     await page.evaluate("afficherVue('journee')")
     await page.wait_for_timeout(500)
-    await page.click("#scPastille")
+    await page.click("#pastilleDeSurcouche")
     await page.wait_for_timeout(300)
     verifier(await page.evaluate("Surcouche.traits().length") == 1, "l'encre de l'Accueil est retrouvée")
     await page.keyboard.press("Escape")
@@ -375,22 +377,25 @@ async def controler_presentation_d_un_pdf(page):
     await page.evaluate(
         """async b64 => {
       await FenDoc.ouvrir({type:'doc', nom:'diaporama.pdf', fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type:'application/pdf'})});
-      window._f = Object.values(FenDoc.fenetres).find(f => f.d.nom === 'diaporama.pdf'); }""",
+      window._f = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === 'diaporama.pdf'); }""",
         base64.b64encode(pdf_pages(3)).decode(),
     )
     await page.wait_for_function(
-        "_f.pdf && _f.pdf.numPages === 3 && document.querySelector('[data-fd=\"pres\"]')", timeout=10000
+        "_f.pdf && _f.pdf.numPages === 3 && document.querySelector('[data-commande-document=\"pres\"]')", timeout=10000
     )
-    await page.click('[data-fd="pres"]')
+    await page.click('[data-commande-document="pres"]')
     await page.wait_for_function("Presentation.actif && Presentation._dessine === 1", timeout=8000)
     await page.wait_for_timeout(300)
-    verifier(await page.evaluate("!!document.querySelector('#prsMode #scPastille')"), "pastille dans la présentation")
-    await page.click("#scPastille")
+    verifier(
+        await page.evaluate("!!document.querySelector('#prsMode #pastilleDeSurcouche')"),
+        "pastille dans la présentation",
+    )
+    await page.click("#pastilleDeSurcouche")
     await page.wait_for_timeout(300)
     await trait(page, [(500, 300), (700, 340)])
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[Presentation.n, Surcouche.cle, Surcouche.traits().length, !!document.querySelector('#prsMode #scCouche')]"
+        "[Presentation.n, Surcouche.cle, Surcouche.traits().length, !!document.querySelector('#prsMode #coucheDeSurcouche')]"
     )
     verifier(
         resultat[0] == 1
@@ -400,7 +405,7 @@ async def controler_presentation_d_un_pdf(page):
         and resultat[3],
         f"écrire sur la page 1 : {resultat}",
     )
-    await page.click("#scBarre [data-surcouche-outil=toucher]")
+    await page.click("#barreDeSurcouche [data-surcouche-outil=toucher]")
     await page.wait_for_timeout(150)
     await page.keyboard.press("ArrowRight")
     await page.wait_for_function("Presentation._dessine === 2", timeout=5000)
@@ -426,16 +431,18 @@ async def controler_fin_de_la_presentation(contexte, page, errs):
     """Fin de la présentation : la pastille revient ; aller aux Tableaux ferme la surcouche."""
     verifier(
         await page.evaluate(
-            "!Presentation.actif && document.querySelector('#scPastille')?.parentNode === document.body"
+            "!Presentation.actif && document.querySelector('#pastilleDeSurcouche')?.parentNode === document.body"
         ),
         "fin de la présentation : la pastille revient",
     )
-    await page.evaluate("document.querySelectorAll('.panel[id^=p-doc-]').forEach(p => Panneaux.fermer(p.id.slice(2)))")
+    await page.evaluate(
+        "document.querySelectorAll('.panel[id^=panneau-doc-]').forEach(p => Panneaux.fermer(cleDuPanneau(p)))"
+    )
     await page.evaluate("afficherVue('tab')")
     await page.wait_for_timeout(600)
     verifier(not await page.evaluate("Surcouche.ouverte"), "aller aux Tableaux ferme la surcouche")
     verifier(
-        await page.evaluate("getComputedStyle(document.querySelector('#scPastille')).display") == "none",
+        await page.evaluate("getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display") == "none",
         "pas de pastille sur les Tableaux",
     )
     await page.evaluate("EncreTab.relacher(); Tableau.outils()")
@@ -443,7 +450,7 @@ async def controler_fin_de_la_presentation(contexte, page, errs):
     await page.wait_for_timeout(400)
     verifier(
         await page.evaluate(
-            "EncreTab.outil === 'ecrire' && document.querySelector('#tbOutils').classList.contains('ouvert')"
+            "EncreTab.outil === 'ecrire' && document.querySelector('#dockDesOutils').classList.contains('ouvert')"
         ),
         "sur les Tableaux, le stylo de la barre prend « Écrire »",
     )

@@ -152,7 +152,7 @@ def scripts_de_glacis(nom):
     page = (ICI / nom).read_text(encoding="utf-8")
     pont = re.search(r'<script type="text/plain" id="pontApplis">(.*?)</script>', page, re.S)
     # tous les scripts non vides, comme l'application (Tauri) : Glacis recrée pdf.js en ligne à partir du texte de
-    # #pdfLib, qui doit donc être autorisé lui aussi
+    # #bibliothequePdf, qui doit donc être autorisé lui aussi
     scripts = [texte for texte in SCRIPT_QUELCONQUE.findall(page) if texte]
     applis = PAQUET_D_APPLI.findall(page)
     annoncees = set(re.findall(r'\bpaquet"?:\s*"(paquet-appli-[^"]+)"', page))

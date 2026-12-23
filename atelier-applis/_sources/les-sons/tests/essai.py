@@ -62,11 +62,11 @@ def ouvrir(navigateur, largeur, hauteur, pont=False):
     return contexte, page
 
 
-DEBORDE = """() => { const s = document.querySelector('#scene'), t = s.parentElement;
+DEBORDE = """() => { const s = document.querySelector('#zoneScene'), t = s.parentElement;
   const dehors = [...s.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(), b = t.getBoundingClientRect();
     return r.width && (r.right > b.right + 2 || r.bottom > b.bottom + 2 || r.left < b.left - 2 || r.top < b.top - 2); });
   return dehors.length + (document.documentElement.scrollWidth > innerWidth ? 1 : 0)
-    + (document.querySelector('.cvLigne').scrollWidth > document.querySelector('.cvLigne').clientWidth + 2 ? 1 : 0); }"""
+    + (document.querySelector('.canevasLigneOptions').scrollWidth > document.querySelector('.canevasLigneOptions').clientWidth + 2 ? 1 : 0); }"""
 
 
 def tout_parcourir(page, largeur):
@@ -79,14 +79,14 @@ def tout_parcourir(page, largeur):
         page.wait_for_timeout(60)
         identifiant = page.evaluate(f"DONNEES_SONS.etapes[{rang}].id")
         periode = page.evaluate(f"DONNEES_SONS.etapes[{rang}].per")
-        page.click(f'#segPeriode button[data-v="{periode}"]')
-        page.click(f'.tuile[data-son="{identifiant}"]')
+        page.click(f'#selecteurPeriode button[data-valeur="{periode}"]')
+        page.click(f'.tuilePhoneme[data-son="{identifiant}"]')
         page.wait_for_timeout(80)
-        total = page.evaluate("document.querySelectorAll('#serie i').length")
+        total = page.evaluate("document.querySelectorAll('#zoneSerie i').length")
         for k in range(total):
-            page.click(f'#serie i[data-rang="{k}"]')
+            page.click(f'#zoneSerie i[data-rang="{k}"]')
             page.wait_for_timeout(60)
-            activite = page.evaluate("document.querySelector('#scene').className.split(' ')[1].replace('act-', '')")
+            activite = page.evaluate("document.querySelector('#zoneScene').dataset.activite")
             if page.is_visible("#btnVoir"):
                 page.click("#btnVoir")
             page.wait_for_timeout(330)
@@ -104,9 +104,9 @@ def tout_parcourir(page, largeur):
 def controles_page_seule(navigateur, largeur, hauteur):
     """En-tête, accueil (Commencer, maison, Échap), puis la séance et le suivi, puis toutes les activités des étapes."""
     contexte, page = ouvrir(navigateur, largeur, hauteur)
-    verifier(page.inner_text(".cvTete .cvMarque") == "Les sons", f"{largeur} : nom dans l'en-tête")
-    verifier(page.locator(".cvTete [data-cv-mode]").count() == 4, f"{largeur} : quatre modes")
-    verifier("Franck VARAULT" in page.inner_text(".cvTete .cvCredit"), f"{largeur} : crédit")
+    verifier(page.inner_text(".canevasEntete .canevasMarque") == "Les sons", f"{largeur} : nom dans l'en-tête")
+    verifier(page.locator(".canevasEntete [data-canevas-mode]").count() == 4, f"{largeur} : quatre modes")
+    verifier("Franck VARAULT" in page.inner_text(".canevasEntete .canevasCredit"), f"{largeur} : crédit")
     verifier("speechSynthesis" not in page.content(), f"{largeur} : aucune voix de synthèse")
     verifier(page.evaluate("window.__sons.vue") == "sons", f"{largeur} : l'appli s'ouvre sur l'accueil (choix du son)")
     verifier(
@@ -129,30 +129,32 @@ def controles_page_seule(navigateur, largeur, hauteur):
 
 def seance_et_suivi(page, largeur):
     """Réponses (Voir, clic), pas à pas, séance en cours puis faite, reprise, recommencer, marquer comme faits, aide."""
-    page.click('.cvTete [data-cv-mode="ecouter"]')
+    page.click('.canevasEntete [data-canevas-mode="ecouter"]')
     page.wait_for_timeout(300)
     verifier(
-        page.evaluate("document.querySelector('#scene').classList.contains('act-ecoute')"),
+        page.evaluate("document.querySelector('#zoneScene').dataset.activite === 'ecoute'"),
         f"{largeur} : le mode Écouter ouvre « J'entends ? »",
     )
-    page.click("#scene .carte >> nth=2")
-    verifier(page.locator("#scene .carte.vu").count() == 1, f"{largeur} : un clic montre une seule réponse")
+    page.click("#zoneScene .carteImage >> nth=2")
+    verifier(page.locator("#zoneScene .carteImage.vu").count() == 1, f"{largeur} : un clic montre une seule réponse")
     page.click("#btnVoir")
     verifier(
-        page.locator("#scene .carte.vu").count() == page.locator("#scene .carte").count(),
+        page.locator("#zoneScene .carteImage.vu").count() == page.locator("#zoneScene .carteImage").count(),
         f"{largeur} : Voir montre toutes les réponses",
     )
     encours = page.evaluate("JSON.parse(localStorage.getItem('applis-classe.les-sons.seances')).encours")
     verifier("a" in encours, f"{largeur} : la séance est notée en cours ({encours})")
     page.click("#pastille button")
-    page.click('.tuile[data-son="f"]')
-    page.click('.cvTete [data-cv-mode="lire"]')
+    page.click('.tuilePhoneme[data-son="f"]')
+    page.click('.canevasEntete [data-canevas-mode="lire"]')
     page.wait_for_timeout(200)
-    page.click('#segActivite button:has-text("Syllabes")')
+    page.click('#selecteurActivite button:has-text("Syllabes")')
     page.click("#pasAPas")
     page.keyboard.press("Space")
     verifier(
-        page.evaluate("[...document.querySelectorAll('#scene .jeton')].findIndex(j => j.classList.contains('courant'))")
+        page.evaluate(
+            "[...document.querySelectorAll('#zoneScene .jeton')].findIndex(j => j.classList.contains('courant'))"
+        )
         == 1,
         f"{largeur} : pas à pas avance d'une syllabe",
     )
@@ -181,23 +183,25 @@ def seance_et_suivi(page, largeur):
     page.click("#btnAccueil")
     page.wait_for_timeout(200)
     verifier(
-        page.locator('.tuile[data-son="f"] .etat.fait').count() == 1, f"{largeur} : tuile du son fait avec ✓ et date"
+        page.locator('.tuilePhoneme[data-son="f"] .badgeEtat.fait').count() == 1,
+        f"{largeur} : tuile du son fait avec ✓ et date",
     )
     verifier(
-        page.locator('.tuile[data-son="a"] .etat.encours').count() == 1, f"{largeur} : tuile du son en cours en orange"
+        page.locator('.tuilePhoneme[data-son="a"] .badgeEtat.encours').count() == 1,
+        f"{largeur} : tuile du son en cours en orange",
     )
     capture(page, f"{largeur}-choisir-un-son.png")
-    page.click('.tuile[data-son="a"] [data-recommencer]')
+    page.click('.tuilePhoneme[data-son="a"] [data-recommencer]')
     verifier(page.evaluate("window.__sons.rang") == 0, f"{largeur} : « Recommencer » repart du début")
-    page.click('.cvTete [data-cv="reglages"]')
-    page.select_option("#regJusqua", "rev_ou_e_eu")
-    page.click("#regMarquer")
+    page.click('.canevasEntete [data-canevas="reglages"]')
+    page.select_option("#reglageLimiteSeances", "rev_ou_e_eu")
+    page.click("#reglageMarquer")
     page.wait_for_timeout(200)
     verifier(
-        page.locator(".tuile .etat.fait").count() == 15,
+        page.locator(".tuilePhoneme .badgeEtat.fait").count() == 15,
         f"{largeur} : « Marquer comme faits » jusqu’à la révision ou e eu (15 tuiles de la période 1)",
     )
-    page.click('.cvTete [data-cv="aide"]')
+    page.click('.canevasEntete [data-canevas="aide"]')
     capture(page, f"{largeur}-aide.png")
     page.keyboard.press("Escape")
 
@@ -211,7 +215,7 @@ def controles_pont(navigateur):
     ecrit = page.evaluate("window.__ecrit")
     verifier("seances.json" in ecrit and '"encours"' in ecrit["seances.json"], "pont : seances.json écrit")
     page.click("#btnAccueil")
-    page.click('.tuile[data-son="j"]')
+    page.click('.tuilePhoneme[data-son="j"]')
     verifier("reglages.json" in page.evaluate("window.__ecrit"), "pont : reglages.json écrit (son affiché)")
     verifier(
         page.evaluate("localStorage.getItem('applis-classe.les-sons.seances')") is None,

@@ -23,10 +23,10 @@ async def controler_verrou_au_demarrage(page):
         """Ouvre les Résultats et attend le pavé du code."""
         # L'édition Remplaçant masque le bouton, mais partage le code de protection.
         await page.evaluate("Resultats.ouvrir(), 0")
-        await page.locator(".pinPad").wait_for()
+        await page.locator(".codeSecretPave").wait_for()
         for chiffre in "1234":
-            await page.locator(f'.pinPad [data-k="{chiffre}"]').click()
-        await page.locator("#vueResultats .rsVerrou").wait_for(state="detached")
+            await page.locator(f'.codeSecretPave [data-touche="{chiffre}"]').click()
+        await page.locator("#vueResultats .resultatsVerrou").wait_for(state="detached")
         await page.wait_for_function("Code.ouvert && vue === 'res'")
         assert "Alice" in await page.locator("#vueResultats").inner_text()
 
@@ -34,12 +34,12 @@ async def controler_verrou_au_demarrage(page):
         """Lit l'état du verrou des résultats : code ouvert, bouton, contenu masqué."""
         resultat = await page.evaluate("""() => ({
           ouvert:Code.ouvert,
-          masque:!!document.querySelector('#vueResultats .rsVerrou'),
+          masque:!!document.querySelector('#vueResultats .resultatsVerrou'),
           donnees:document.querySelector('#vueResultats').textContent.includes('Alice'),
-          dialogue:!!document.querySelector('.dlgFond'),
+          dialogue:!!document.querySelector('.fondDeDialogue'),
         })""")
         assert resultat == {"ouvert": False, "masque": True, "donnees": False, "dialogue": False}, resultat
-        assert await page.evaluate("Resultats.val('test', 'Alice')") == "A"
+        assert await page.evaluate("Resultats.codeDe('test', 'Alice')") == "A"
 
     await ouvrir()
     await page.evaluate("AccesRapides.ouvrir()")
@@ -47,11 +47,11 @@ async def controler_verrou_au_demarrage(page):
     await est_verrouille()
 
     # Un code incorrect puis l'annulation ne réaffichent pas les résultats.
-    await page.click("#rsOuvrir")
+    await page.click("#resultatsEntrerCode")
     for chiffre in "0000":
-        await page.locator(f'.pinPad [data-k="{chiffre}"]').click()
+        await page.locator(f'.codeSecretPave [data-touche="{chiffre}"]').click()
     await page.locator(".fenetreDialogue", has_text="Code incorrect").wait_for()
-    assert await page.locator("#vueResultats .rsVerrou").count() == 1
+    assert await page.locator("#vueResultats .resultatsVerrou").count() == 1
     await page.click(".fenetreDialogue [data-annuler]")
     await est_verrouille()
     return ouvrir, est_verrouille
@@ -64,7 +64,7 @@ async def controler_expiration_du_minuteur(ouvrir, est_verrouille, nom, contexte
     await page.click('[data-vue-resultats="appr"]')
     avant = await page.evaluate("Resultats.lsu().uai || ''")
     await page.click("#resultatsInfosLivret")
-    await page.fill("#livretUai", "0571234A")
+    await page.fill("#livretCodeEtablissement", "0571234A")
     await page.clock.fast_forward(31 * 60000)
     await est_verrouille()
     assert await page.evaluate("Resultats.lsu().uai || ''") == avant
@@ -77,7 +77,7 @@ async def controler_expiration_du_minuteur(ouvrir, est_verrouille, nom, contexte
     await page.click('[data-vue-resultats="saisie"]')
     await page.clock.fast_forward(2 * 60000)
     assert await page.evaluate("Code.ouvert")
-    assert await page.locator("#vueResultats .rsVerrou").count() == 0
+    assert await page.locator("#vueResultats .resultatsVerrou").count() == 0
     await page.evaluate("Code.derniere = Date.now() - 31 * 60000; Code.actif()")
     await est_verrouille()
 
@@ -91,7 +91,7 @@ async def controler_expiration_du_minuteur(ouvrir, est_verrouille, nom, contexte
     # Sans code défini, l'accès libre aux résultats reste inchangé.
     await page.evaluate("Code.supprimer(); Resultats.ouvrir(), 0")
     await page.clock.fast_forward(31 * 60000)
-    assert await page.evaluate("vue === 'res' && !document.querySelector('#vueResultats .rsVerrou')")
+    assert await page.evaluate("vue === 'res' && !document.querySelector('#vueResultats .resultatsVerrou')")
     assert not erreurs, erreurs
     print(f"{nom} : activité, expiration hors minuteur et accès sans code vérifiés", flush=True)
     await contexte.close()

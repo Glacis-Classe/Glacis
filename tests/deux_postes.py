@@ -60,7 +60,7 @@ async def ouvrir_le_poste_sans_verrou(playwright):
     await page.evaluate("Tirage.ouvrir('metiers')")
     await page.wait_for_timeout(500)
     verifier(
-        await page.locator("#metiersAttribuerIci").count() == 1,
+        await page.locator("#metiersAttribuerMaintenant").count() == 1,
         "panneau des métiers : pas de bouton « Attribuer ici »",
     )
     verifier(
@@ -73,7 +73,7 @@ async def ouvrir_le_poste_sans_verrou(playwright):
 async def verifier_attribuer_les_metiers_ici(navigateur, page, auto):
     """Vérifie qu'un clic sur « Attribuer les métiers ici » attribue les métiers à ce poste."""
     # un clic les attribue ici
-    await page.click("#metiersAttribuerIci")
+    await page.click("#metiersAttribuerMaintenant")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate("!!Metiers.data().semaines[Metiers.semaine()]"),

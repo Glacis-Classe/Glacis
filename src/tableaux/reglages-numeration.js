@@ -7,21 +7,26 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de dizaines.js, sans rien changer : il montre les formes de sélection
      de la manipulation, et les boîtes de dix n'ont plus à connaître la manipulation (boucle défaite). */
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { vue } from "../coeur/vues.js";
 import { AspectBoites } from "./dizaines.js";
 import { Manip } from "./manipulation.js";
 import { COULEURS_NUM, ecrireNumeration, ORDRE_R, RANGS, reglagesNumeration, Tableau } from "./tableaux.js";
 
+/** Un champ de la fenêtre des réglages (liste, case à cocher). @typedef {HTMLInputElement} Champ */
 /* les choix du pas de la bande numérique, parmi ceux qui conviennent (le choisi marqué) */
+/** @param {number[]} pasPossibles @param {number} pas @returns {string} */
 const optionsDuPasHtml = (pasPossibles, pas) =>
   html`${pasPossibles.map(
     candidat =>
       html`<option value="${candidat}" ${pas === candidat ? html`selected` : ""}>${candidat.toLocaleString("fr-FR")}</option>`
   )}`;
 /* réglages du tableau Numération : jusqu'où aller, et quelles touches pour quel rang */
-/** Le panneau des réglages de la numération (bande, couleurs des colonnes, touches du clavier). */
+/** Les membres du panneau des réglages de la numération. @typedef {{panneauHtml: () => string,
+ *  brancher: (conteneur: ElementDePage, apres?: () => void) => void, ouvrir: () => void}} MembresDesReglagesNum */
+/** Le panneau des réglages de la numération (bande, couleurs des colonnes, touches du clavier).
+ *  @type {MembresDesReglagesNum & ThisType<MembresDesReglagesNum>} */
 const ReglagesNum = {
   /** Le HTML du panneau : niveau, bande, couleurs, touches du clavier. */
   panneauHtml() {
@@ -30,9 +35,9 @@ const ReglagesNum = {
       maths = Tableau.prefs().maths,
       pas = maths.pas || 1,
       couleurs = Tableau.prefs().couleursNum,
-      lim = 10 * RANGS[n.rang].v;
+      lim = 10 * RANGS[n.rang].valeur;
     // liste des rangs (unités, dizaines…) jusqu'au rang du niveau, pour les touches et les flèches
-    const optionHtml = (selection, lim) =>
+    const optionHtml = (/** @type {string} */ selection, /** @type {string} */ lim) =>
       html`${ORDRE_R.slice(0, ORDRE_R.indexOf(lim) + 1).map(
         rang => html`<option value="${rang}" ${selection === rang ? html`selected` : ""}>${RANGS[rang].nom}</option>`
       )}`;
@@ -67,7 +72,7 @@ au plus ; la bande suit le nombre</span></div>
       <p class="small">Cochée : 8 unités orange et 2 rouges font une dizaine de 8 cases orange et 2 rouges, dans le même ordre ; « Casser » rend à chacune sa couleur. Décochée : le paquet prend \
 la couleur de son rang. Les éléments se colorient avec l'outil « Colorier » du dock.</p>
       <h4>Sélection et outils du dock</h4>
-      <div class="ligne"><span class="reglagesNumerationEtiquette">Sélection de zone</span><span class="rnFormes" role="group" aria-label="Forme de la sélection de \
+      <div class="ligne"><span class="reglagesNumerationEtiquette">Sélection de zone</span><span class="formesDeTrace" role="group" aria-label="Forme de la sélection de \
 zone">${Manip.formesHtml(Manip.formeSel(), "Sélection de zone")}</span></div>
       <p class="small">Sans outil : un clic sélectionne un élément ; un clic maintenu dans le vide trace la zone de sélection ; un clic maintenu sur la sélection la déplace ; Suppr la retire du \
 tableau.</p>
@@ -86,7 +91,7 @@ déplacement</label>
       <p class="small">1 puis 0 rapidement : 10 · Suppr : retire les éléments sélectionnés (sans sélection : zéro). Les échanges sont automatiques : 10 unités forment une dizaine, 10 dizaines une \
 centaine… et inversement (50 − 1 = 49).</p>`;
   },
-  /** Branche les réglages du panneau ; apres redessine le panneau. */
+  /** Branche les réglages du panneau ; apres redessine le panneau. @param {ElementDePage} conteneur @param {() => void} [apres] */
   brancher(conteneur, apres) {
     // après un réglage : on prévient l'appelant, et si le tableau est affiché on le redessine
     const suite = () => {
@@ -97,22 +102,26 @@ centaine… et inversement (50 − 1 = 49).</p>`;
     conteneur.querySelectorAll("[data-reglage-numeration-touches]").forEach(
       element =>
         (element.onchange = () => {
-          ecrireNumeration({ ...reglagesNumeration(), [element.dataset.reglageNumerationTouches]: element.value });
+          ecrireNumeration({
+            ...reglagesNumeration(),
+            [/** @type {string} */ (element.dataset.reglageNumerationTouches)]: /** @type {Champ} */ (element).value,
+          });
           Tableau.poserNombre(Tableau.nombre());
           suite();
         })
     );
     // changer de niveau règle tout d'un coup (colonnes, bande, touches, nombre mystère) : Tableau.choisirNiveau s'en charge
-    $("[data-niv]", conteneur).onchange = evenement => {
-      Tableau.choisirNiveau(evenement.target.value);
+    elementExige("[data-niv]", conteneur).onchange = evenement => {
+      Tableau.choisirNiveau(/** @type {HTMLInputElement} */ (evenement.target).value);
       apres?.();
     };
     // bande numérique : début et fin alignés sur le pas ; de 10 à 40 pas (20 après un changement de pas), sans dépasser le niveau
     conteneur.querySelectorAll("[data-reglage-numeration-borne]").forEach(
       element =>
         (element.onchange = () => {
-          const lim = 10 * RANGS[reglagesNumeration().rang].v,
-            valeurDe = k => +$(`[data-reglage-numeration-borne="${k}"]`, conteneur).value;
+          const lim = 10 * RANGS[reglagesNumeration().rang].valeur,
+            valeurDe = (/** @type {string} */ k) =>
+              +(/** @type {HTMLInputElement} */ ($(`[data-reglage-numeration-borne="${k}"]`, conteneur)).value);
           const pas = Math.max(1, valeurDe("pas") || 1);
           let debut = Math.max(0, Math.floor((valeurDe("debut") || 0) / pas) * pas),
             fin = Math.ceil((valeurDe("fin") || 0) / pas) * pas;
@@ -127,12 +136,12 @@ centaine… et inversement (50 − 1 = 49).</p>`;
           suite();
         })
     );
-    $("[data-asp]", conteneur).onclick = () => AspectBoites.ouvrir(() => Tableau.majNombre());
-    conteneur.querySelectorAll(".rnFormes [data-forme-paquet]").forEach(
+    elementExige("[data-asp]", conteneur).onclick = () => AspectBoites.ouvrir(() => Tableau.majNombre());
+    conteneur.querySelectorAll(".formesDeTrace [data-forme-paquet]").forEach(
       element =>
         (element.onclick = () => {
           Tableau.regler(etat => {
-            etat.maths.selForme = element.dataset.formePaquet;
+            etat.maths.selForme = /** @type {import("./manipulation.js").FormeDeTrace} */ (element.dataset.formePaquet);
           });
           apres?.();
         })
@@ -143,20 +152,22 @@ centaine… et inversement (50 − 1 = 49).</p>`;
           Tableau.regler(etat => {
             etat.maths.retourOutils = {
               ...(etat.maths.retourOutils || {}),
-              [element.dataset.retourOutils]: element.checked,
+              [/** @type {string} */ (element.dataset.retourOutils)]: /** @type {Champ} */ (element).checked,
             };
           }))
     );
     conteneur.querySelectorAll("[data-reglage-numeration-couleurs]").forEach(
       element =>
         (element.onclick = () => {
-          Tableau.regler(etat => (etat.couleursNum = element.dataset.reglageNumerationCouleurs));
+          Tableau.regler(
+            etat => (etat.couleursNum = /** @type {string} */ (element.dataset.reglageNumerationCouleurs))
+          );
           suite();
         })
     );
     $("[data-garder]", conteneur)?.addEventListener("change", evenement =>
       Tableau.regler(etat => {
-        etat.maths.garderCouleurs = evenement.target.checked;
+        etat.maths.garderCouleurs = /** @type {HTMLInputElement} */ (evenement.target).checked;
       })
     );
   },
@@ -164,7 +175,7 @@ centaine… et inversement (50 − 1 = 49).</p>`;
   ouvrir() {
     Panneaux.basculer("numR", { titre: "Réglages · Numération", icone: "nombres", largeur: 46, h: 44 }, corps => {
       const redessiner = () => {
-        corps.innerHTML = html`<div class="rg rgNum">${this.panneauHtml()}</div>`;
+        corps.innerHTML = html`<div class="contenuDeReglages reglagesNumeration">${this.panneauHtml()}</div>`;
         this.brancher(corps, redessiner);
       };
       redessiner();

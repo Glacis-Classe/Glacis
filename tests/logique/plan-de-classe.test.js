@@ -9,7 +9,8 @@ import { bloc, egal, vrai } from "./verifications.mjs";
 import { Store } from "../../src/coeur/stockage.js";
 import { Crochets } from "../../src/coeur/crochets.js";
 import { A4 } from "../../src/documents/fiche-a4.js";
-import { PL_MEUBLES, PL_REGLES, PL_ZONES, Plan } from "../../src/preparer/plan-de-classe.js";
+import { PL_MEUBLES, PL_REGLES, PL_ZONES } from "../../src/preparer/plan-de-classe-donnees.js";
+import { Plan } from "../../src/preparer/plan-de-classe.js";
 import "../../src/preparer/plan-de-classe-formulaire.js";
 import "../../src/preparer/plan-de-classe-placement.js";
 import "../../src/preparer/plan-de-classe-sorties.js";
@@ -24,8 +25,8 @@ const CLASSE = ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaëlle",
 /** Repart d'une classe de ces prénoms et d'un fichier de plans vide, et note les messages annoncés par toast.
  *  @param {string[]} [prenoms] @returns {string[]} la liste où s'ajoutent les messages */
 function nouvelleClasse(prenoms = CLASSE) {
-  Store.mem.eleves = { liste: [...prenoms] };
-  Store.mem.plans = { plans: [], courant: null, voisins: {} };
+  Store.memoire.eleves = { liste: [...prenoms] };
+  Store.memoire.plans = { plans: [], courant: null, voisins: {} };
   Plan.mode = "eleves";
   Plan.meubleChoisi = null;
   Plan.zone = null;
@@ -360,7 +361,7 @@ bloc("placement automatique : chacun une place, règles tenues, place fixe gard�
     { type: "zone", eleve: "Emma", zone: "devant", force: "obligatoire" },
   ];
   nouvelleClasse(["Alice", "Bruno", "David", "Emma"]);
-  Store.mem.plans = { plans: [petitPlan({ regles })], courant: "p1", voisins: {} };
+  Store.memoire.plans = { plans: [petitPlan({ regles })], courant: "p1", voisins: {} };
   avecTirageFixe(() => Plan.auto());
   const sieges = Plan.places(Plan.courant()),
     siegeDe = prenom => sieges.find(place => place.nom === prenom);
@@ -376,14 +377,14 @@ bloc("placement automatique : chacun une place, règles tenues, place fixe gard�
 });
 bloc("placement automatique : moins de places que d'élèves, le manque est annoncé", () => {
   nouvelleClasse(["Alice", "Bruno", "Chloé", "David", "Emma"]);
-  Store.mem.plans = { plans: [petitPlan()], courant: "p1", voisins: {} };
+  Store.memoire.plans = { plans: [petitPlan()], courant: "p1", voisins: {} };
   avecTirageFixe(() => Plan.auto());
   egal(prenomsPlaces(Plan.courant()).length, 4, "quatre places, quatre élèves placés");
   vrai(
     messages.some(message => message.texte === "Il manque 1 place : ajoutez des tables." && message.type === "warn")
   );
   nouvelleClasse(["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaëlle"]);
-  Store.mem.plans = { plans: [petitPlan()], courant: "p1", voisins: {} };
+  Store.memoire.plans = { plans: [petitPlan()], courant: "p1", voisins: {} };
   avecTirageFixe(() => Plan.auto());
   vrai(
     messages.some(message => message.texte === "Il manque 3 places : ajoutez des tables."),
@@ -394,7 +395,7 @@ bloc("placement automatique : un tirage donne le même résultat à tirage égal
   /** Un placement automatique de quatre élèves sur le petit plan, au tirage fixe ; rend l'élève de chaque place. */
   const faire = () => {
     nouvelleClasse(["Alice", "Bruno", "Chloé", "David"]);
-    Store.mem.plans = { plans: [petitPlan({ regles: [] })], courant: "p1", voisins: { "Alice|Bruno": 5 } };
+    Store.memoire.plans = { plans: [petitPlan({ regles: [] })], courant: "p1", voisins: { "Alice|Bruno": 5 } };
     avecTirageFixe(() => Plan.auto());
     return Plan.places(Plan.courant()).map(place => place.nom);
   };
@@ -405,7 +406,7 @@ bloc("placement automatique : un tirage donne le même résultat à tirage égal
 });
 bloc("placement automatique : règles impossibles annoncées, sans plan ou sans élève rien ne casse", () => {
   nouvelleClasse(["Alice", "Bruno"]);
-  Store.mem.plans = {
+  Store.memoire.plans = {
     plans: [
       petitPlan({
         meubles: [{ id: "dbl", type: "double", x: 200, y: 150, rotation: 0, places: [null, null] }],
@@ -424,7 +425,7 @@ bloc("placement automatique : règles impossibles annoncées, sans plan ou sans 
   Plan.auto();
   egal(messages, [], "aucun plan : rien n'est fait ni dit");
   nouvelleClasse([]);
-  Store.mem.plans = { plans: [petitPlan()], courant: "p1", voisins: {} };
+  Store.memoire.plans = { plans: [petitPlan()], courant: "p1", voisins: {} };
   avecTirageFixe(() => Plan.auto());
   vrai(
     messages.some(message => message.texte.startsWith("Plan fait")),
@@ -474,7 +475,7 @@ bloc("dessin du plan : écran et impression, noms échappés, tapis dessinés d'
   const ecran = Plan.svgHtml(plan, { ecran: true }),
     papier = Plan.svgHtml(plan);
   vrai(ecran.startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 640 540"'), ecran.slice(0, 120));
-  vrai(ecran.includes('font-family="Marelle"') && ecran.includes('class="plSvg"'));
+  vrai(ecran.includes('font-family="Marelle"') && ecran.includes('class="planDessin"'));
   vrai(ecran.includes("elementChoisi"), "le meuble choisi est marqué à l'écran");
   vrai(!papier.includes("elementChoisi"), "pas à l'impression");
   egal(
@@ -535,12 +536,16 @@ bloc("formulaire : morceaux de page du plan, de la salle, des élèves, des règ
   vrai(salle.includes("Rangées de tables doubles") && salle.includes("Ateliers"));
   const eleves = String(Plan.htmlEleves(plan, ["Chloé", "Bruno"], CLASSE));
   vrai(eleves.includes('data-eleve-plan="Chloé"'), "élève sans place proposé");
-  vrai(eleves.includes('class="plChip g" data-eleve-plan="Bruno"'), "gaucher marqué");
-  vrai(eleves.includes('id="plAutoB"') && eleves.includes('id="plVide"'));
+  vrai(eleves.includes('class="planPastilleEleve g" data-eleve-plan="Bruno"'), "gaucher marqué");
+  vrai(eleves.includes('id="planPlacementAutomatique"') && eleves.includes('id="planViderLesPlaces"'));
   vrai(String(Plan.htmlEleves(plan, [], CLASSE)).includes("Tout le monde est placé."));
   vrai(String(Plan.htmlEleves(plan, [], [])).includes("Aucun élève : ajoutez-les dans Réglages"));
   const regles = String(Plan.htmlRegles(plan, CLASSE));
-  vrai(regles.includes('class="plR ob"') && regles.includes("obligatoire") && regles.includes("souhaitée"));
+  vrai(
+    regles.includes('class="reglePlanDeClasse regleObligatoire"') &&
+      regles.includes("obligatoire") &&
+      regles.includes("souhaitée")
+  );
   vrai(regles.includes('data-supprimer-regle="1"'), "chaque règle a son bouton");
   vrai(regles.includes('<option value="separer">Séparer</option>') && regles.includes("Près de la porte"));
   vrai(String(Plan.htmlRegles({ ...plan, regles: [] }, CLASSE)).includes("Aucune règle."));
@@ -550,7 +555,7 @@ bloc("formulaire : morceaux de page du plan, de la salle, des élèves, des règ
     "gauchers listés"
   );
   vrai(gauchers.includes('class="pastilleChoix on"'), "gaucher coché");
-  vrai(gauchers.includes('data-k="police" data-v="cursive"'), "écriture proposée");
+  vrai(gauchers.includes('data-cle-reglage="police" data-valeur-reglage="cursive"'), "écriture proposée");
   const tout = String(Plan.htmlFormulaire(donnees, plan, [], CLASSE));
   for (const titre of ["La salle", "Les élèves", "Les règles", "Gauchers"]) vrai(tout.includes(titre), titre);
 });
@@ -563,12 +568,12 @@ bloc("sorties : impression du plan, étiquettes de prénoms (8 par page, police 
   try {
     Plan.imprimer();
     egal(imprimes, [], "sans plan : rien n'est imprimé");
-    Store.mem.eleves = { liste: [] };
+    Store.memoire.eleves = { liste: [] };
     Plan.etiquettes();
     egal(imprimes, [], "sans élève : rien n'est imprimé");
     vrai(messages.some(message => message.texte === "Aucun élève dans la classe." && message.type === "warn"));
-    Store.mem.eleves = { liste: [...CLASSE] };
-    Store.mem.plans = { plans: [petitPlan({ nom: "Plan <1>" })], courant: "p1", voisins: {} };
+    Store.memoire.eleves = { liste: [...CLASSE] };
+    Store.memoire.plans = { plans: [petitPlan({ nom: "Plan <1>" })], courant: "p1", voisins: {} };
     Plan.imprimer();
     egal(imprimes.length, 1);
     egal(imprimes[0].titre, "Plan de classe - Plan <1>");
@@ -586,8 +591,8 @@ bloc("sorties : impression du plan, étiquettes de prénoms (8 par page, police 
     egal(imprimes[1].pages.length, 1, "huit élèves : une page");
     egal((imprimes[1].pages[0].match(/class="planEtiquette"/g) || []).length, 8);
     vrai(imprimes[1].options.css.includes("Glacis Lecture") && imprimes[1].options.css.includes("30pt"));
-    Store.mem.eleves = { liste: [...CLASSE, "Inès", "<b>Jade</b>"] };
-    Store.mem.plans.plans[0].police = "cursive";
+    Store.memoire.eleves = { liste: [...CLASSE, "Inès", "<b>Jade</b>"] };
+    Store.memoire.plans.plans[0].police = "cursive";
     Plan.etiquettes();
     egal(imprimes[2].pages.length, 2, "dix élèves : deux pages");
     egal((imprimes[2].pages[1].match(/class="planEtiquette"/g) || []).length, 2);
@@ -600,7 +605,7 @@ bloc("sorties : impression du plan, étiquettes de prénoms (8 par page, police 
 bloc("sorties : image PNG du plan (taille, polices recopiées, téléchargement, échec)", () => {
   // le navigateur est simulé (feuilles de style, image, canvas, lien) : on relit ce que le plan lui demande
   nouvelleClasse();
-  Store.mem.plans = { plans: [petitPlan({ nom: "Mon plan" })], courant: "p1", voisins: {} };
+  Store.memoire.plans = { plans: [petitPlan({ nom: "Mon plan" })], courant: "p1", voisins: {} };
   const avant = {
     Image: globalThis.Image,
     CSSRule: globalThis.CSSRule,
@@ -659,7 +664,7 @@ bloc("sorties : image PNG du plan (taille, polices recopiées, téléchargement,
     image.onerror();
     vrai(messages.some(message => message.texte === "Image impossible à créer." && message.type === "warn"));
     const sansPlan = releves.images.length;
-    Store.mem.plans = { plans: [], courant: null, voisins: {} };
+    Store.memoire.plans = { plans: [], courant: null, voisins: {} };
     Plan.png();
     egal(releves.images.length, sansPlan, "sans plan : rien n'est fait");
   } finally {

@@ -23,11 +23,12 @@ const PREFIXE_SAUVEGARDE = "avant-conversion-des-noms_";
  *  anciens noms (autrefois : nouveau → ancien), une condition facultative (quand) et la date où elle a été appliquée
  *  (applique, vide : seulement proposée).
  *  @typedef {{description?: string, sources: Object<string, string[]>, autrefois: Object<string, string>,
- *    quand?: Object<string, *>, applique: string}} FormeDesNoms */
+ *    quand?: Object<string, unknown>, applique: string}} FormeDesNoms */
 /** La table des noms : nom de la forme → forme. @typedef {Object<string, FormeDesNoms>} TableDesNoms */
-/** Un objet lu dans un fichier, dont on renomme les propriétés. @typedef {Object<string, *>} ObjetLu */
+/** Un objet lu dans un fichier, dont on renomme les propriétés : ce module ne connaît que leurs noms, jamais ce qu'elles
+ *  contiennent (« * » ici et plus bas : une donnée quelconque de la classe). @typedef {Object<string, *>} ObjetLu */
 
-/** Vrai pour un objet ordinaire (ni liste, ni null). @param {*} valeur @returns {valeur is ObjetLu} */
+/** Vrai pour un objet ordinaire (ni liste, ni null). @param {unknown} valeur @returns {valeur is ObjetLu} */
 function estObjet(valeur) {
   return !!valeur && typeof valeur === "object" && !Array.isArray(valeur);
 }
@@ -56,7 +57,7 @@ function nomsAnciens(forme) {
 }
 
 /** Les valeurs qu'un morceau de chemin désigne dans une valeur (« nom », « nom[] », « * », « *[] », « [] »).
- *  @param {*} valeur @param {string} morceau @returns {*[]} */
+ *  @param {unknown} valeur @param {string} morceau @returns {unknown[]} */
 function suivre(valeur, morceau) {
   const liste = morceau.endsWith("[]"),
     nom = liste ? morceau.slice(0, -2) : morceau;
@@ -69,7 +70,7 @@ function suivre(valeur, morceau) {
 }
 
 /** Les objets qu'un chemin désigne dans une donnée (une liste vide si le chemin ne mène à rien).
- *  @param {*} racine @param {string} chemin @returns {ObjetLu[]} */
+ *  @param {unknown} racine @param {string} chemin @returns {ObjetLu[]} */
 function cibles(racine, chemin) {
   let valeurs = [racine];
   for (const morceau of chemin ? chemin.split(".") : []) valeurs = valeurs.flatMap(valeur => suivre(valeur, morceau));
@@ -77,7 +78,7 @@ function cibles(racine, chemin) {
 }
 
 /** Vrai si l'objet a les valeurs que la forme demande (« quand ») ; sans condition, toujours vrai.
- *  @param {ObjetLu} objet @param {Object<string, *>} [quand] @returns {boolean} */
+ *  @param {ObjetLu} objet @param {Object<string, unknown>} [quand] @returns {boolean} */
 function convient(objet, quand) {
   return !quand || Object.entries(quand).every(([cle, valeur]) => objet[cle] === valeur);
 }
@@ -117,7 +118,7 @@ function sourceDeCle(cle) {
 
 /** Convertit une donnée lue (jamais modifiée : on travaille sur une copie).
  *  @param {string} source la source de la table (« dossier:prefs », « dossier:jour », « navigateur:encre »…)
- *  @param {*} valeur la donnée lue
+ *  @param {unknown} valeur la donnée lue
  *  @param {TableDesNoms} [table] la table des noms (une autre seulement dans les tests)
  *  @returns {{valeur: *, change: boolean}} la donnée aux nouveaux noms, et vrai si un nom a changé */
 function convertirNoms(source, valeur, table = NOMS_DES_FORMATS) {

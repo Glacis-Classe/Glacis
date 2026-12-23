@@ -21,84 +21,57 @@ import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { JOURS, maintenant, majuscule, minutesDepuisMinuit, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { assurerIdsCreneaux, EdtDonnees } from "../journee/edt-modele.js";
 import { Creneaux } from "../journee/glisser-creneaux.js";
 import { Annuler } from "./annuler.js";
 import { EdtGrille } from "./edt-grille.js";
+import {
+  boutonDuJourDePeriodeHtml,
+  journeeDeDepart,
+  moisAbrege,
+  nouvellePeriode,
+  outilsDeLaPeriodeHtml,
+} from "./edt-periodes-fenetre.js";
 import { Preparer } from "./preparer.js";
 
-/* un mois abrégé : « sept. », « juil. » ; les mois de quatre lettres au plus restent entiers */
-function moisAbrege(mois) {
-  if (mois.length <= 4) return mois;
-  return mois.slice(0, mois.startsWith("juil") ? 4 : 3) + ".";
-}
-
-/* une nouvelle période : quatre semaines à partir d'aujourd'hui, ce jour-là s'il y a classe */
-function nouvellePeriode(aujourdhui, joursType, jourCourant) {
-  return {
-    nom: "",
-    du: texteDeLaDate(aujourdhui),
-    au: texteDeLaDate(ajouterJours(aujourdhui, 28)),
-    jour: joursType.includes(jourCourant) ? jourCourant : joursType[0],
-    portee: "creneaux",
-  };
-}
-
-/* le bouton d'un jour dans la fenêtre d'une période */
-function boutonDuJourDePeriodeHtml(j, jourChoisi) {
-  return html`<button class="btn${jourChoisi === j ? " on" : ""}" data-jour-periode="${j}">${j === "tous" ? "Tous les jours" : majuscule(j)}</button>`;
-}
-
-/* la période sélectionnée : une aide pour la remplir, Modifier et Retirer (rien pour « Toute l'année ») */
-function outilsDeLaPeriodeHtml(variante) {
-  if (!variante) return "";
-  const aRemplir = variante.portee !== "journee" && !variante.creneaux.length;
-  const aide = aRemplir
-    ? html`<span class="small egPersI">Cliquez sur une activité de l'année (pâle) pour la remplacer, ou dans un moment libre.</span>`
-    : "";
-  return html`<span style="flex:1"></span>${aide}
-        <span class="egPersB"><button class="btn mini" data-per-mod>${html.brut(svg("crayonEdit"))} Modifier</button>\
-<button class="btn mini" data-per-x>${html.brut(svg("corbeille"))} Retirer</button></span>`;
-}
-
-/* toute la journée : la période part de la journée de l'année (sans identifiants ni contenus), à modifier */
-function journeeDeDepart(e, reponse) {
-  if (reponse.portee !== "journee") return [];
-  return structuredClone(e.jours?.[reponse.jour === "tous" ? Preparer.joursType()[0] : reponse.jour] || []).map(
-    creneau => {
-      delete creneau.id;
-      delete creneau.contenu;
-      return creneau;
-    }
-  );
-}
+/** @typedef {import("./edt-grille.js").Creneau} Creneau */
+/** @typedef {import("./edt-grille.js").ColonneDeGrille} ColonneDeGrille */
+/** @typedef {import("../journee/edt-modele.js").PeriodeParticuliere} PeriodeParticuliere */
+/** Une période particulière telle que Préparer la modifie : identifiée, nommée, avec sa portée (la fenêtre les saisit).
+ *  @typedef {PeriodeParticuliere & {id: string, nom: string, portee: string}} Periode */
+/** Ce que la fenêtre d'une période saisit (« retirer » : l'utilisateur a demandé à la retirer).
+ *  @typedef {{nom: string, du: string, au: string, jour: string, portee: string, retirer?: boolean}} PeriodeSaisie */
+/** @typedef {{ajd?: boolean}|undefined} Figeage ce que rend EdtDonnees.figer */
 
 /** Les périodes particulières de l'emploi du temps (piscine, sortie…) : barre, grille d'une période, fenêtre. */
 const EdtPeriodes = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {{periodeAffichee?: string|null, finies?: boolean}} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },
+  /** @type {string|null} */
   periodeAffichee: null, // identifiant de la période affichée dans Préparer › Emploi du temps (null : toute l'année)
   finies: false, // les périodes terminées sont montrées dans la barre
+  /** @param {string} k une date « AAAA-MM-JJ » @returns {string} */
   court(k) {
     const date = dateDuTexte(k);
     return `${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}`;
   },
-  /** Écrit la date abrégée (jour et mois). */
+  /** Écrit la date abrégée (jour et mois). @param {string} k @returns {string} */
   abr(k) {
     const date = dateDuTexte(k),
       mois = MOIS[date.getMonth()];
     return `${date.getDate() === 1 ? "1er" : date.getDate()} ${moisAbrege(mois)}`;
   },
+  /** @param {PeriodeParticuliere} variante @returns {string} */
   jourTexte(variante) {
     return variante.jour === "tous" ? "tous les jours" : variante.jour;
   },
-  /** Le résumé d'une période : jour et dates. @param {object} variante @returns {string} */
+  /** Le résumé d'une période : jour et dates. @param {PeriodeParticuliere} variante @returns {string} */
   resume(variante) {
     if (variante.au === variante.du)
       return (
@@ -113,21 +86,24 @@ const EdtPeriodes = {
       `au ${this.court(variante.au)}${autreAnnee ? " " + variante.au.slice(0, 4) : ""}`
     );
   },
-  /* toutes les périodes, dans l'ordre des dates ; en cours ou à venir (enCours) ; terminées */
+  /** toutes les périodes, dans l'ordre des dates ; en cours ou à venir (enCours) ; terminées @returns {Periode[]} */
   toutes() {
     return (Store.get("edt").variantes || [])
-      .filter(variante => variante?.du && variante.au)
+      .filter((/** @type {Periode} */ variante) => variante?.du && variante.au)
       .sort(
-        (premier, second) =>
+        (/** @type {Periode} */ premier, /** @type {Periode} */ second) =>
           premier.du.localeCompare(second.du) || String(premier.nom).localeCompare(String(second.nom))
       );
   },
+  /** @param {Periode} variante @returns {boolean} */
   finie(variante) {
     return variante.au < texteDeLaDate(maintenant());
   },
-  /* les jours déjà passés d'une période (ou de plusieurs) : leur plan est gardé s'ils ont un bilan (EdtDonnees.figer) */
+  /** les jours déjà passés d'une période (ou de plusieurs) : leur plan est gardé s'ils ont un bilan (EdtDonnees.figer)
+   *  @param {...(Periode|PeriodeSaisie|null|undefined)} variantes @returns {Date[]} */
   passes(...variantes) {
     const aujourdhui = texteDeLaDate(maintenant()),
+      /** @type {Date[]} */
       liste = [];
     for (const variante of variantes)
       if (variante?.du)
@@ -139,23 +115,23 @@ const EdtPeriodes = {
           if (variante.jour === "tous" || JOURS[date.getDay()] === variante.jour) liste.push(date);
     return liste;
   },
-  /** Les périodes particulières de l'emploi du temps. @returns {object[]} */
+  /** Les périodes particulières de l'emploi du temps. @returns {Periode[]} */
   liste() {
     return this.toutes().filter(variante => !this.finie(variante));
   },
-  /** La période choisie dans la barre, ou null (« Toute l'année »). @returns {?object} */
+  /** La période choisie dans la barre, ou null (« Toute l'année »). @returns {Periode|null} */
   courante() {
     const variante = this.periodeAffichee && this.toutes().find(toute => toute.id === this.periodeAffichee);
     if (!variante) this.periodeAffichee = null;
     return variante || null;
   },
-  /** étiquette (calendrier, La semaine) */
+  /** étiquette (calendrier, La semaine) @param {PeriodeParticuliere} variante @returns {string} */
   tag(variante) {
-    return html`<span class="calendrierEtiquette tgPer" title="Période particulière « ${variante.nom} » \
-: ${this.resume(variante)}${variante.portee === "journee" ? " (toute la journée)" : ""}">${html.brut(svg("calendrier"))}${variante.nom}</span>`;
+    return html`<span class="calendrierEtiquette etiquettePeriode" title="Période particulière « ${variante.nom} » \
+: ${this.resume(variante)}${variante.portee === "journee" ? " (toute la journée)" : ""}">${svg("calendrier")}${variante.nom}</span>`;
   },
 
-  /* barre, 1 : le bouton d'une période (nom, jour, dates, terminée) */
+  /** barre, 1 : le bouton d'une période (nom, jour, dates, terminée) @param {Periode} x @param {Periode|null} variante @returns {string} */
   boutonDePeriodeHtml(x, variante) {
     return html`<button class="btn${variante === x ? " on" : ""}${this.finie(x) ? " fini" : ""}" data-per="${x.id}" \
 title="${majuscule(this.resume(x))}${x.portee === "journee" ? " · toute la journée" : ""}\
@@ -163,24 +139,24 @@ ${this.finie(x) ? " · terminée (ne s'applique plus aux journées de classe)" :
 <small>${x.jour === "tous" ? "tous les jours" : x.jour.slice(0, 3) + "."} ${this.abr(x.du)}\
 ${x.au !== x.du ? html` au ${this.abr(x.au)}` : ""}${this.finie(x) ? " · terminée" : ""}</small></button>`;
   },
-  /* barre, 2 : « Terminées (N) », qui montre ou masque les périodes finies (rien s'il n'y en a pas) */
+  /** barre, 2 : « Terminées (N) », qui montre ou masque les périodes finies (rien s'il n'y en a pas) @param {number} nombreFinies @returns {string} */
   boutonDesTermineesHtml(nombreFinies) {
     if (!nombreFinies) return "";
     return html`<button class="btn mini${this.finies ? " on" : ""}" data-per-finies aria-pressed="${this.finies}" \
 title="${this.finies ? "Masquer" : "Montrer"} les périodes terminées : elles ne s'appliquent plus aux journées de classe, \
 mais restent modifiables">Terminées (${nombreFinies})</button>`;
   },
-  /** ---------- la barre de l'emploi du temps ---------- */
+  /** ---------- la barre de l'emploi du temps ---------- @returns {string} */
   barre() {
     const variante = this.courante(),
       nombreFinies = this.toutes().filter(toute => this.finie(toute)).length;
     const liste = this.toutes().filter(toute => !this.finie(toute) || this.finies || toute === variante);
-    const bouton = x => this.boutonDePeriodeHtml(x, variante);
-    return html`<div class="egPers" data-tour="type.periodes"><span class="small egPersT">Périodes particulières</span>
-      <span class="boutonsSegmentes egPersSeg"><button class="btn${variante ? "" : " on"}" data-per="">Toute l'année</button>${liste.map(bouton)}</span>
+    const bouton = (/** @type {Periode} */ x) => this.boutonDePeriodeHtml(x, variante);
+    return html`<div class="grillePeriodeParticuliere" data-tour="type.periodes"><span class="small grillePeriodeTitre">Périodes particulières</span>
+      <span class="boutonsSegmentes grillePeriodeSegments"><button class="btn${variante ? "" : " on"}" data-per="">Toute l'année</button>${liste.map(bouton)}</span>
       ${this.boutonDesTermineesHtml(nombreFinies)}
       <button class="btn mini" data-per-nv title="Un cycle piscine, une sortie, une semaine particulière… : \
-ses activités remplacent celles de l'année, du… au…">${html.brut(svg("ajouter"))} Période particulière</button>
+ses activités remplacent celles de l'année, du… au…">${svg("ajouter")} Période particulière</button>
       ${outilsDeLaPeriodeHtml(variante)}</div>`;
   },
   /** Branche la barre des périodes dans la zone. @param {HTMLElement} zone */
@@ -202,27 +178,32 @@ ses activités remplacent celles de l'année, du… au…">${html.brut(svg("ajou
     $("[data-per-x]", zone)?.addEventListener("click", () => this.retirer(this.courante()));
   },
 
-  /** ---------- la grille d'une période : une colonne (son jour, ou « tous les jours ») ---------- */
+  /** ---------- la grille d'une période : une colonne (son jour, ou « tous les jours ») ----------
+   *  @param {Periode} variante @returns {ColonneDeGrille[]} */
   colonnes(variante) {
     const e = Store.get("edt"),
       joursType = Preparer.joursType(),
       id = variante.id;
-    const memes = (premier, bouton) =>
+    const memes = (/** @type {Creneau} */ premier, /** @type {Creneau} */ bouton) =>
       premier.debut === bouton.debut && premier.fin === bouton.fin && premier.titre === bouton.titre;
     const base =
       variante.jour === "tous"
-        ? (e.jours?.[joursType[0]] || []).filter(creneau =>
-            joursType.every(j => (e.jours?.[j] || []).some(autreCreneau => memes(autreCreneau, creneau)))
+        ? (e.jours?.[joursType[0]] || []).filter((/** @type {Creneau} */ creneau) =>
+            joursType.every(j =>
+              (e.jours?.[j] || []).some((/** @type {Creneau} */ autreCreneau) => memes(autreCreneau, creneau))
+            )
           )
         : e.jours?.[variante.jour] || [];
-    const chev = (x, y) =>
+    const chev = (/** @type {Creneau} */ x, /** @type {Creneau} */ y) =>
       minutesDepuisMinuit(y.debut) < minutesDepuisMinuit(x.fin) &&
       minutesDepuisMinuit(x.debut) < minutesDepuisMinuit(y.fin) &&
       (!y.niveau || y.niveau === x.niveau);
     const fond =
       variante.portee === "journee"
         ? []
-        : base.filter(creneau => !variante.creneaux.some(autreCreneau => chev(creneau, autreCreneau)));
+        : base.filter(
+            (/** @type {Creneau} */ creneau) => !variante.creneaux.some(autreCreneau => chev(creneau, autreCreneau))
+          );
     // la colonne : son titre, ses activités, le fond (l'emploi du temps ordinaire) et ses deux gestes lire et écrire
     const titre = variante.jour === "tous" ? "Tous les jours" : majuscule(variante.jour);
     return [
@@ -235,30 +216,33 @@ ses activités remplacent celles de l'année, du… au…">${html.brut(svg("ajou
         un: true,
         plan: variante.creneaux.map(creneau => ({ ...creneau, variante: variante.nom })),
         fond,
-        outils: html`<span class="egOut"><button class="btn mini" data-ajout="0" title="Ajouter une activité après la dernière" \
-aria-label="Ajouter une activité">${html.brut(svg("ajouter"))}</button></span>`,
-        lire: () => (Store.get("edt").variantes || []).find(variante => variante.id === id)?.creneaux || [],
+        outils: html`<span class="grilleOutilsDuJour"><button class="btn mini" data-ajout="0" title="Ajouter une activité après la dernière" \
+aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`,
+        lire: () =>
+          (Store.get("edt").variantes || []).find((/** @type {Periode} */ variante) => variante.id === id)?.creneaux ||
+          [],
         ecrire: Annuler.envelopper(
-          (nouveauPlan, message) => this.enregistrer(id, nouveauPlan, message),
+          (/** @type {Creneau[]} */ nouveauPlan, /** @type {string} */ message) =>
+            this.enregistrer(id, nouveauPlan, message),
           `de « ${variante.nom} »`
         ),
       },
     ];
   },
-  /** Enregistre le plan d'une période et garde une trace de l'ancien. */
+  /** Enregistre le plan d'une période et garde une trace de l'ancien. @param {string} id @param {Creneau[]} nouveauPlan @param {string} message */
   async enregistrer(id, nouveauPlan, message) {
     if (!(await Code.exiger("Emploi du temps"))) return Preparer.rendre();
     const e = structuredClone(Store.get("edt")),
-      variante = (e.variantes || []).find(x => x.id === id);
+      variante = (e.variantes || []).find((/** @type {Periode} */ periode) => periode.id === id);
     if (!variante) return Preparer.rendre();
     const avant = EdtDonnees.avantChangement(this.passes(variante));
     const liste = nouveauPlan
       .filter(creneau => creneau.debut && creneau.fin)
       .map(creneau => {
-        const x = { ...creneau, titre: String(creneau.titre || "").trim() || "Activité" };
-        delete x.variante;
-        if (!x.detail) delete x.detail;
-        return x;
+        const copie = { ...creneau, titre: String(creneau.titre || "").trim() || "Activité" };
+        delete copie.variante;
+        if (!copie.detail) delete copie.detail;
+        return copie;
       })
       .sort((premier, bouton) => minutesDepuisMinuit(premier.debut) - minutesDepuisMinuit(bouton.debut));
     Creneaux.ids(liste, variante.creneaux);
@@ -276,15 +260,20 @@ aria-label="Ajouter une activité">${html.brut(svg("ajouter"))}</button></span>`
     Preparer.rendre();
   },
 
-  /* ---------- créer, modifier, retirer une période ---------- */
+  /** ---------- créer, modifier, retirer une période ---------- @param {Periode|null} variante @returns {Promise<void>} */
   async editer(variante) {
     const joursType = Preparer.joursType(),
       aujourdhui = maintenant(),
       jourCourant = JOURS[aujourdhui.getDay()],
       estNouvelle = !variante;
+    /** @type {PeriodeSaisie} */
     const x = variante ? { ...variante } : nouvellePeriode(aujourdhui, joursType, jourCourant);
-    const reponse = await Dialogue.ouvrir(this.htmlEditeur(variante, x, joursType, estNouvelle), (dialogue, fermer) =>
-      this.brancherEditeur(dialogue, fermer, x, joursType)
+    const reponse = await Dialogue.ouvrir(
+      this.htmlEditeur(variante, x, joursType, estNouvelle),
+      (
+        /** @type {ElementDePage} */ dialogue,
+        /** @type {import("../coeur/dialogues.js").FermetureDeDialogue<PeriodeSaisie>} */ fermer
+      ) => this.brancherEditeur(dialogue, fermer, x, joursType)
     );
     if (!reponse) return;
     if (reponse.retirer) return this.retirer(variante);
@@ -304,61 +293,67 @@ aria-label="Ajouter une activité">${html.brut(svg("ajouter"))}</button></span>`
     EdtGrille.fermer();
     Preparer.rendre();
   },
-  /* la fenêtre d'une période particulière : nom, dates, jour, ce qui change */
+  /** la fenêtre d'une période particulière : nom, dates, jour, ce qui change
+   *  @param {Periode|null} variante @param {PeriodeSaisie} x @param {string[]} joursType @param {boolean} estNouvelle @returns {string} */
   htmlEditeur(variante, x, joursType, estNouvelle) {
-    return html`<h3>${estNouvelle ? "Nouvelle période particulière" : html`Période particulière « ${variante.nom} »`}</h3>
+    return html`<h3>${estNouvelle ? "Nouvelle période particulière" : html`Période particulière « ${/** @type {Periode} */ (variante).nom} »`}</h3>
       <p class="small">Pendant ces dates, ce jour-là, les activités de la période remplacent celles de \
 l'emploi du temps de l'année. Après sa date de fin, elle ne s'applique plus aux journées de classe et reste \
 modifiable (« Terminées » dans la barre).</p>
-      <label class="grilleChamp">Nom<input id="edtPeriodeNom" value="${x.nom}" placeholder="Ex. : Piscine, Sortie au musée, Semaine du goût" maxlength="40"></label>
-      <div class="grilleChamp">Dates<div class="egHeures">du <input type="date" id="edtPeriodeDebut" value="${x.du}"> au <input type="date" id="edtPeriodeFin" value="${x.au}"></div></div>
-      <div class="grilleChamp">Jour<span class="boutonsSegmentes" id="edtPeriodeJour">${[...joursType, "tous"].map(j => boutonDuJourDePeriodeHtml(j, x.jour))}</span></div>
-      <div class="grilleChamp">Ce qui change<span class="boutonsSegmentes" id="edtPeriodePortee">\
+      <label class="grilleChamp">Nom<input id="periodeNomChamp" value="${x.nom}" placeholder="Ex. : Piscine, Sortie au musée, Semaine du goût" maxlength="40"></label>
+      <div class="grilleChamp">Dates<div class="grilleChampHeures">du <input type="date" id="periodeDateDebut" value="${x.du}"> au <input type="date" id="periodeDateFin" value="${x.au}"></div></div>
+      <div class="grilleChamp">Jour<span class="boutonsSegmentes" id="choixJourDePeriode">${[...joursType, "tous"].map(j => boutonDuJourDePeriodeHtml(j, x.jour))}</span></div>
+      <div class="grilleChamp">Ce qui change<span class="boutonsSegmentes" id="choixPorteeDePeriode">\
 <button class="btn${x.portee !== "journee" ? " on" : ""}" data-portee-periode="creneaux" title="Les activités \
 de la période remplacent celles qu'elles chevauchent ; les autres restent">Quelques activités</button>\
 <button class="btn${x.portee === "journee" ? " on" : ""}" data-portee-periode="journee" title="La journée \
 suit seulement la période (sortie, journée banalisée)">Toute la journée</button></span></div>
-      <div class="boutonsDialogue">${estNouvelle ? "" : html`<button class="btn egSuppr" data-sup>${html.brut(svg("corbeille"))} Retirer</button>`}<span style="flex:1">\
+      <div class="boutonsDialogue">${estNouvelle ? "" : html`<button class="btn grilleBoutonRetirer" data-sup>${svg("corbeille")} Retirer</button>`}<span style="flex:1">\
 </span><button class="btn" data-annuler>Annuler</button>\
 <button class="btn actionPrincipale" data-ok>${estNouvelle ? "Créer" : "Enregistrer"}</button></div>`;
   },
-  /* les gestes de la fenêtre ; x reçoit le jour et la portée choisis, fermer(x) les valide */
+  /** les gestes de la fenêtre ; x reçoit le jour et la portée choisis, fermer(x) les valide
+   *  @param {ElementDePage} dialogue @param {import("../coeur/dialogues.js").FermetureDeDialogue<PeriodeSaisie>} fermer
+   *  @param {PeriodeSaisie} x @param {string[]} joursType */
   brancherEditeur(dialogue, fermer, x, joursType) {
-    dialogue.classList.add("epDlg");
+    dialogue.classList.add("periodesDialogue");
     /** Branche les boutons d'un groupe de choix. */
-    const seg = (id, attribut, champ) =>
+    const seg = (/** @type {string} */ id, /** @type {string} */ attribut, /** @type {string} */ champ) =>
       dialogue.querySelectorAll(`#${id} [data-${attribut}]`).forEach(
         bouton =>
           (bouton.onclick = () => {
             dialogue
               .querySelectorAll(`#${id} [data-${attribut}]`)
               .forEach(element => element.classList.toggle("on", element === bouton));
-            x[champ] = bouton.getAttribute(`data-${attribut}`);
+            /** @type {Record<string, unknown>} */ (x)[champ] = bouton.getAttribute(`data-${attribut}`);
           })
       );
-    seg("edtPeriodeJour", "jour-periode", "jour");
-    seg("edtPeriodePortee", "portee-periode", "portee");
+    seg("choixJourDePeriode", "jour-periode", "jour");
+    seg("choixPorteeDePeriode", "portee-periode", "portee");
     /* une seule date : le jour suit la date */
     const dates = () => {
-      const debutPeriode = $("#edtPeriodeDebut", dialogue).value,
-        finPeriode = $("#edtPeriodeFin", dialogue).value,
+      const debutPeriode = /** @type {HTMLInputElement} */ ($("#periodeDateDebut", dialogue)).value,
+        finPeriode = /** @type {HTMLInputElement} */ ($("#periodeDateFin", dialogue)).value,
         j = debutPeriode && JOURS[dateDuTexte(debutPeriode).getDay()];
       if (debutPeriode && finPeriode === debutPeriode && joursType.includes(j))
-        dialogue.querySelector(`#edtPeriodeJour [data-jour-periode="${j}"]`)?.click();
+        dialogue.querySelector(`#choixJourDePeriode [data-jour-periode="${j}"]`)?.click();
     };
-    $("#edtPeriodeDebut", dialogue).addEventListener("change", evenement => {
-      const k = evenement.target.value;
-      if (k && $("#edtPeriodeFin", dialogue).value < k) $("#edtPeriodeFin", dialogue).value = k;
+    elementExige("#periodeDateDebut", dialogue).addEventListener("change", evenement => {
+      const k = /** @type {HTMLInputElement} */ (evenement.target).value;
+      if (k && /** @type {HTMLInputElement} */ ($("#periodeDateFin", dialogue)).value < k)
+        /** @type {HTMLInputElement} */ ($("#periodeDateFin", dialogue)).value = k;
       dates();
     });
-    $("#edtPeriodeFin", dialogue).addEventListener("change", dates);
-    $("[data-annuler]", dialogue).onclick = () => fermer(null);
-    $("[data-sup]", dialogue)?.addEventListener("click", () => fermer({ retirer: true }));
+    elementExige("#periodeDateFin", dialogue).addEventListener("change", dates);
+    elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
+    $("[data-sup]", dialogue)?.addEventListener("click", () =>
+      fermer(/** @type {PeriodeSaisie} */ ({ retirer: true }))
+    );
     /** Valide la période saisie. */
     const valider = () => {
-      x.nom = $("#edtPeriodeNom", dialogue).value.trim();
-      x.du = $("#edtPeriodeDebut", dialogue).value;
-      x.au = $("#edtPeriodeFin", dialogue).value;
+      x.nom = /** @type {HTMLInputElement} */ ($("#periodeNomChamp", dialogue)).value.trim();
+      x.du = /** @type {HTMLInputElement} */ ($("#periodeDateDebut", dialogue)).value;
+      x.au = /** @type {HTMLInputElement} */ ($("#periodeDateFin", dialogue)).value;
       if (!x.nom) return toast("Écrivez le nom de la période.", "warn");
       if (!x.du || !x.au) return toast("Indiquez les dates de début et de fin.", "warn");
       if (x.au < x.du) return toast("La date de fin est avant la date de début.", "warn");
@@ -376,13 +371,14 @@ suit seulement la période (sortie, journée banalisée)">Toute la journée</but
         );
       fermer(x);
     };
-    $("[data-ok]", dialogue).onclick = valider;
-    $("#edtPeriodeNom", dialogue).addEventListener("keydown", evenement => {
+    elementExige("[data-ok]", dialogue).onclick = valider;
+    elementExige("#periodeNomChamp", dialogue).addEventListener("keydown", evenement => {
       if (evenement.key === "Enter") valider();
     });
-    setTimeout(() => $("#edtPeriodeNom", dialogue).focus(), 30);
+    setTimeout(() => elementExige("#periodeNomChamp", dialogue).focus(), 30);
   },
-  /* écrit la période créée (r, nv) ou modifiée (v) dans l'emploi du temps ; rend ce que rend EdtDonnees.figer */
+  /** écrit la période créée (r, nv) ou modifiée (v) dans l'emploi du temps ; rend ce que rend EdtDonnees.figer
+   *  @param {Periode|null} variante @param {PeriodeSaisie} reponse @param {boolean} estNouvelle @returns {Promise<Figeage>|undefined} */
   ecrirePeriode(variante, reponse, estNouvelle) {
     assurerIdsCreneaux();
     const avant = EdtDonnees.avantChangement(this.passes(variante, reponse)),
@@ -403,7 +399,9 @@ suit seulement la période (sortie, journée banalisée)">Toute la journée</but
       e.variantes.push(periode);
       this.periodeAffichee = periode.id;
     } else {
-      const k = e.variantes.findIndex(autreVariante => autreVariante.id === variante.id);
+      const k = e.variantes.findIndex(
+        (/** @type {Periode} */ autreVariante) => autreVariante.id === /** @type {Periode} */ (variante).id
+      );
       if (k < 0) return;
       e.variantes[k] = {
         ...e.variantes[k],
@@ -413,12 +411,12 @@ suit seulement la période (sortie, journée banalisée)">Toute la journée</but
         jour: reponse.jour,
         portee: reponse.portee,
       };
-      this.periodeAffichee = variante.id;
+      this.periodeAffichee = /** @type {Periode} */ (variante).id;
     }
     EdtDonnees.ecrireEdt(e);
     return EdtDonnees.figer(avant, "emploi du temps suivi ce jour-là (avant sa modification)");
   },
-  /** Retire une période (après confirmation). */
+  /** Retire une période (après confirmation). @param {Periode|null} variante @returns {Promise<void>} */
   async retirer(variante) {
     if (!variante || !(await Code.exiger("Emploi du temps"))) return;
     const message = html`Période particulière « ${variante.nom} » retirée`;
@@ -427,7 +425,7 @@ suit seulement la période (sortie, journée banalisée)">Toute la journée</but
       async () => {
         const avant = EdtDonnees.avantChangement(this.passes(variante)),
           e = structuredClone(Store.get("edt"));
-        e.variantes = (e.variantes || []).filter(autre => autre.id !== variante.id);
+        e.variantes = (e.variantes || []).filter((/** @type {Periode} */ autre) => autre.id !== variante.id);
         EdtDonnees.ecrireEdt(e);
         return EdtDonnees.figer(avant, "emploi du temps suivi ce jour-là (avant sa modification)");
       },
@@ -445,7 +443,7 @@ suit seulement la période (sortie, journée banalisée)">Toute la journée</but
 
 /* quitter Préparer : l'emploi du temps se rouvrira sur « Toute l'année » (abonné juste après celui de la grille, qui
    ferme le panneau ; la grille ne remet pas elle-même la période à zéro) */
-Crochets.sur("vue:quitter", (ancienneVue, variante) => {
+Crochets.sur("vue:quitter", (/** @type {string} */ ancienneVue, /** @type {string} */ variante) => {
   if (ancienneVue === "prep" && variante !== "prep") EdtPeriodes.retablir({ periodeAffichee: null });
   return true;
 });

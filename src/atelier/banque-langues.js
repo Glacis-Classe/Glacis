@@ -7,7 +7,7 @@
 import { AtelierBanque } from "./banque.js";
 
 {
-  const { txt: blocTexte, tab, rep: blocReponse, img: blocImage, rel, graph, sons, dessins } = AtelierBanque.O;
+  const { texte: blocTexte, tab, reponse: blocReponse, image: blocImage, rel, graph, sons, dessins } = AtelierBanque.O;
   AtelierBanque.ajouter("lv", [
     {
       id: "lv-cp-colours",

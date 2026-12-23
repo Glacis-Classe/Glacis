@@ -17,20 +17,28 @@
 import { Mouv } from "./animations.js";
 import { Crochets } from "./crochets.js";
 import { svg } from "./icones.js";
-import { $, el, esc } from "./page.js";
+import { $, el, html } from "./page.js";
+import { panneauOuvert } from "./panneaux-identifiants.js";
 import { Panneaux } from "./panneaux.js";
 
-/* Le nom d'une fenêtre : le texte de son titre sans celui de son icône. Plusieurs icônes d'outils écrivent des
+/** Le nom d'une fenêtre : le texte de son titre sans celui de son icône. Plusieurs icônes d'outils écrivent des
    chiffres ou des signes dans leur dessin (« 0 1 2 » du tableau des nombres, « kg », « € ») : lus avec le titre, ils
-   se collaient devant le nom (« 012101112202122Tableau des nombres »). */
+   se collaient devant le nom (« 012101112202122Tableau des nombres »). @param {?HTMLElement} titre */
 function nomDuTitre(titre) {
   if (!titre) return "";
-  const copie = titre.cloneNode(true);
+  const copie = /** @type {HTMLElement} */ (titre.cloneNode(true));
   copie.querySelectorAll("svg").forEach(icone => icone.remove());
-  return copie.textContent.trim();
+  return /** @type {string} */ (copie.textContent).trim();
 }
 
-/** Les fenêtres réductibles : réduire, restaurer, la rangée des fenêtres réduites, declarerMini. */
+/** Ce que les fenêtres réductibles offrent aux autres modules (décrit un par un plus bas).
+ *  @typedef {{declarerMini: (id: string) => void, ids: Set<string>, estMini: (id: string) => boolean,
+ *    panneau: (id: string) => ?HTMLElement, preparer: (panneau: ?HTMLElement, id: string) => void,
+ *    barre: () => HTMLElement, pastille: (id: string) => ?HTMLElement, reduire: (id: string) => void,
+ *    restaurer: (id: string) => void}} MembresDesFenetres */
+
+/** Les fenêtres réductibles : réduire, restaurer, la rangée des fenêtres réduites, declarerMini.
+ *  @type {MembresDesFenetres & ThisType<MembresDesFenetres>} */
 const Fenetres = {
   /** Un outil s'ouvre en fenêtre minimale (avant, il écrivait dans Fenetres.ids). @param {string} id */
   declarerMini(id) {
@@ -50,19 +58,21 @@ const Fenetres = {
     "multiplication",
     "numeration",
   ]),
+  /** Vrai si la fenêtre se réduit. @param {string} id */
   estMini(id) {
     return this.ids.has(id) || /^o-/.test(id) || /^doc-/.test(id);
   },
+  /** Le panneau d'une fenêtre. @param {string} id */
   panneau(id) {
-    return document.getElementById("p-" + id);
+    return panneauOuvert(id);
   },
-  /** Ajoute le bouton « Réduire » à un panneau. */
+  /** Ajoute le bouton « Réduire » à un panneau. @param {?HTMLElement} panneau @param {string} id */
   preparer(panneau, id) {
     if (!panneau || panneau.classList.contains("mini")) return;
     panneau.classList.add("mini");
     if (this.ids.has(id) || /^o-/.test(id)) panneau.classList.add("outil"); // fenêtre d'outil (charte des outils, composants.css)
-    const h = $(".phead", panneau),
-      titre = $(".pt", h),
+    const h = /** @type {ElementDePage} */ ($(".panneauEntete", panneau)),
+      titre = $(".titreDuPanneau", h),
       nom = nomDuTitre(titre);
     panneau.setAttribute("aria-label", nom);
     panneau.dataset.nom = nom;
@@ -78,36 +88,38 @@ const Fenetres = {
         "aria-label": "Réduire",
         onclick: () => this.reduire(id),
       },
-      svg("fenReduire")
+      svg("fenetreReduire")
     );
     boutonFermer ? boutonFermer.before(boutonReduire) : h.append(boutonReduire);
   },
-  /* la barre des fenêtres réduites, en bas à droite (à côté de la barre de droite) */
+  /** La barre des fenêtres réduites, en bas à droite (à côté de la barre de droite). */
   barre() {
-    let barre = $("#fenRed");
+    let barre = $("#fenetresReduites");
     if (!barre) {
-      barre = el("div", { id: "fenRed", role: "toolbar", "aria-label": "Fenêtres réduites" });
+      barre = el("div", { id: "fenetresReduites", role: "toolbar", "aria-label": "Fenêtres réduites" });
       document.body.append(barre);
     }
     return barre;
   },
+  /** La pastille d'une fenêtre réduite. @param {string} id */
   pastille(id) {
-    return $(`#fenRed [data-fen="${CSS.escape(id)}"]`);
+    return $(`#fenetresReduites [data-fen="${CSS.escape(id)}"]`);
   },
-  /** Réduit un panneau en pastille dans la barre. */
+  /** Réduit un panneau en pastille dans la barre. @param {string} id */
   reduire(id) {
     const panneau = this.panneau(id);
     if (!panneau || panneau.classList.contains("reduit")) return;
     // la pastille reprend l'icône et le nom de la fenêtre : un clic la rouvre, la croix la ferme
-    const icone = $(".phead .pt svg", panneau)?.outerHTML || svg("fichier");
+    const iconeHtml = $(".panneauEntete .titreDuPanneau svg", panneau)?.outerHTML || svg("fichier");
     const pastille = el(
       "button",
       { class: "pastilleFenetre", title: `Rouvrir : ${panneau.dataset.nom || ""}` },
-      `<span class="fenPI">${icone}</span><span class="fenPN">${esc(panneau.dataset.nom || "Fenêtre")}</span><i class="fenPX" title="Fermer">${svg("fermer")}</i>`
+      html`<span class="pastilleIcone">${html.brut(iconeHtml)}</span><span class="pastilleTitre">${panneau.dataset.nom || "Fenêtre"}</span>\
+<i class="pastilleFermer" title="Fermer">${svg("fermer")}</i>`
     );
     pastille.dataset.fen = id;
     pastille.onclick = evenement => {
-      if (evenement.target.closest(".fenPX")) return Panneaux.fermer(id);
+      if (/** @type {HTMLElement} */ (evenement.target).closest(".pastilleFermer")) return Panneaux.fermer(id);
       this.restaurer(id);
     };
     this.barre().append(pastille);
@@ -139,7 +151,7 @@ const Fenetres = {
     // le bouton qui ouvre cette fenêtre s'éteint
     document.querySelector(`[data-act="${id}"]`)?.classList.remove("on");
   },
-  /** Rouvre un panneau réduit. */
+  /** Rouvre un panneau réduit. @param {string} id */
   restaurer(id) {
     const panneau = this.panneau(id),
       pastille = this.pastille(id);
@@ -169,7 +181,7 @@ const Fenetres = {
 };
 /* raccords avec les panneaux : ouvrir (ou basculer) une fenêtre réduite la rouvre ; la fermer retire sa pastille */
 Crochets.sur("panneau:demande", id => {
-  const panneau = document.getElementById("p-" + id);
+  const panneau = panneauOuvert(id);
   if (panneau?.classList.contains("reduit") || panneau?.classList.contains("enReduction")) {
     Fenetres.restaurer(id);
     return true;

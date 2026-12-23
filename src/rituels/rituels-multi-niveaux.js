@@ -15,6 +15,7 @@
 import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
 import { coursDouble, NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Profils } from "./profils-niveaux.js";
+import { COULEURS_DES_FICHES } from "./rituels-couleurs.js";
 import { declarerRepresentations, ritPrefs } from "./rituels.js";
 
 /** Les trois paliers de différenciation (identifiant, nom, consigne) : étayé, attendu, expert. */
@@ -29,7 +30,9 @@ const PALIERS = [
 const ritNiveau = () => {
   if (coursDouble()) return Profils.actif();
   const niveauChoisi = ritPrefs().niveau;
-  return NIVEAUX.includes(niveauChoisi) ? niveauChoisi : niveauxClasse()[0] || "CP";
+  return NIVEAUX.includes(/** @type {string} */ (niveauChoisi))
+    ? /** @type {string} */ (niveauChoisi)
+    : niveauxClasse()[0] || "CP";
 };
 /** Le palier de différenciation choisi (« etaye », « attendu » ou « expert »).
  * @returns {string}
@@ -38,8 +41,8 @@ const ritPalier = () => ritPrefs().palier || "attendu";
 /** Le rang du niveau des rituels dans la liste GS → CM2. */
 const rIdx = () => Math.max(0, NIVEAUX.indexOf(ritNiveau()));
 /** Un nombre écrit à la française (séparateur de milliers au-delà de 9 999, virgule décimale, trois décimales au plus) ; autre chose qu'un nombre : rendu tel quel.
- * @param {*} x
- * @returns {string|*}
+ * @param {number|string} x
+ * @returns {string}
  */
 const nombreALaFrancaise = x => {
   if (typeof x !== "number") return x;
@@ -48,9 +51,10 @@ const nombreALaFrancaise = x => {
 };
 /* Les aides et l'approfondissement ne changent pas de classe. */
 /** La liste d'un niveau selon le palier : « avec aide », seulement les premiers éléments (au moins un) ; sinon la liste entière.
- * @param {Record<string, any[]>} parNiveau listes par niveau (GS → CM2)
+ * @template T
+ * @param {Record<string, T[]>} parNiveau listes par niveau (GS → CM2)
  * @param {number} [nEtaye=3] nombre d'éléments gardés avec aide
- * @returns {any[]}
+ * @returns {T[]}
  */
 function selonPalier(parNiveau, nEtaye = 3) {
   const i = rIdx(),
@@ -85,7 +89,7 @@ const egTrou = (premier, operateur, second, resultat, position) => {
       };
 };
 /** Les six couleurs claires des lignes et des questions des cartes. */
-const RIT_LIGNES = ["#dcebff", "#fff0c4", "#dbf3e0", "#ffe0e9", "#ebe2fb", "#d6f1ef"];
+const RIT_LIGNES = Object.freeze(["#dcebff", "#fff0c4", "#dbf3e0", "#ffe0e9", "#ebe2fb", "#d6f1ef"]);
 /* la grille du tableau et du plan : 2 colonnes jusqu'à 4 cartes, 3 jusqu'à 6 et pour 9, 4 jusqu'à 16, 5 jusqu'à 20, puis 6 */
 /** Le nombre de colonnes de la grille de n cartes (2 jusqu'à 4, 3 jusqu'à 6 et pour 9, 4 jusqu'à 16, 5 jusqu'à 20, sinon 6).
  * @param {number} n
@@ -110,7 +114,9 @@ const ritCouleurLigne = (i, colonnes) => RIT_LIGNES[Math.floor(i / Math.max(1, c
  */
 const ritCouleurQuestion = k => RIT_LIGNES[(k - 1) % RIT_LIGNES.length];
 /** Les trois couleurs de la réglure Seyès (ciel, herbe, terre). */
-const RIT_SEYES = { ciel: "#dcebff", herbe: "#dbf3e0", terre: "#f3e4d2" };
+const RIT_SEYES = Object.freeze({ ciel: "#dcebff", herbe: "#dbf3e0", terre: "#f3e4d2" });
+/** La couleur du repère qui montre le nombre sur la droite graduée de la Lecture flash. */
+const COULEURS_DE_LA_DROITE = Object.freeze({ repere: "#d23b3b" });
 
 /* ---------- Flash Maths : nouvelles représentations (les réglages conseillés par niveau sont dans rituel-flash.js) ---------- */
 declarerRepresentations({
@@ -141,13 +147,13 @@ function droiteFlash(n) {
     debut = Math.floor(n / (pas * 10)) * pas * 10,
     fin = debut + pas * 10,
     position = (/** @type {number} */ valeur) => 40 + ((valeur - debut) / (fin - debut)) * 520;
-  let dessin = `<line x1="30" x2="570" y1="90" y2="90" stroke="#1d2733" stroke-width="3"/>`;
+  let dessin = `<line x1="30" x2="570" y1="90" y2="90" stroke="${COULEURS_DES_FICHES.encre}" stroke-width="3"/>`;
   for (let k = 0; k <= 10; k++) {
     const x = position(debut + k * pas);
-    dessin += `<line x1="${x}" x2="${x}" y1="${k % 5 ? 80 : 72}" y2="${k % 5 ? 100 : 108}" stroke="#1d2733" stroke-width="${k % 5 ? 2 : 3}"/>`;
+    dessin += `<line x1="${x}" x2="${x}" y1="${k % 5 ? 80 : 72}" y2="${k % 5 ? 100 : 108}" stroke="${COULEURS_DES_FICHES.encre}" stroke-width="${k % 5 ? 2 : 3}"/>`;
   }
   dessin += `<text x="${position(debut)}" y="140" text-anchor="middle" font-size="30" font-weight="700">${debut}</text><text x="${position(fin)}" y="140" text-anchor="middle" font-size="30" font-weight="700">${fin}</text>`;
-  dessin += `<path d="M${position(n)} 70l-12-26h24z" fill="#d23b3b"/>`;
+  dessin += `<path d="M${position(n)} 70l-12-26h24z" fill="${COULEURS_DE_LA_DROITE.repere}"/>`;
   return `<svg viewBox="0 0 600 160" class="rituelDroiteGraduee">${dessin}</svg>`;
 }
 /* une représentation n'est proposée que si elle sait montrer ce nombre */

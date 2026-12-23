@@ -18,11 +18,21 @@ import { $, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { maintenant } from "../coeur/temps.js";
-import { EDT_XLSX, EdtXlsx } from "./edt-excel.js";
+import { EDT_XLSX } from "./edt-excel-lecture.js";
+import { EdtXlsx } from "./edt-excel.js";
 import { EdtDonnees, semaineAB } from "./edt-modele.js";
-import { delaiValidation, oublierDessinJournee, TRANSITION_DEFAUT } from "./rendu.js";
+import { delaiValidation, TRANSITION_DEFAUT } from "./progression-activite.js";
+import { oublierDessinJournee } from "./rendu.js";
 
-/* d'où vient l'emploi du temps : le dernier import, ou le fichier Excel autrefois relu tout seul */
+/** La fin d'activité annoncée (préférences « transition ») : allumée, combien de minutes avant, avec un son doux, et le
+ *  délai avant de proposer la validation (minutes).
+ *  @typedef {{actif: boolean, minutes: number, son: boolean, delai: number}} ReglageDeTransition */
+/** @typedef {import("./edt-modele.js").AlternanceAB} AlternanceAB */
+/** @typedef {import("./edt-modele.js").EmploiDuTemps} EmploiDuTemps */
+
+/** d'où vient l'emploi du temps : le dernier import, ou le fichier Excel autrefois relu tout seul
+ * @param {EmploiDuTemps["importe"]} imp le dernier import @param {EmploiDuTemps} e
+ *  l'emploi du temps */
 function origineHtml(imp, e) {
   if (imp)
     return html`<p class="small">Dernier import : ${EdtXlsx.quand(imp.quand)}, « ${imp.fichier || EDT_XLSX} » (${imp.format === "grille" ? "grille" : "modèle de Glacis"}).</p>`;
@@ -32,7 +42,8 @@ function origineHtml(imp, e) {
 importez-le pour prendre ses changements.</p>`;
 }
 
-/* les lignes à vérifier du dernier fichier importé (12 au plus) */
+/** les lignes à vérifier du dernier fichier importé (12 au plus)
+ * @param {import("./edt-excel.js").AlerteDeLecture[]} alertes */
 function alertesHtml(alertes) {
   if (!alertes.length) return "";
   const lignes = alertes
@@ -40,42 +51,45 @@ function alertesHtml(alertes) {
     .map(
       anomalie => html`<li>${anomalie.feuille}${anomalie.n ? `, ligne ${anomalie.n}` : ""} : ${anomalie.message}</li>`
     );
-  return html`<div class="rgAlerte"><b>${alertes.length} ligne${alertes.length > 1 ? "s" : ""} à vérifier dans le dernier fichier importé :</b><ul>${lignes}</ul></div>`;
+  return html`<div class="reglagesAlerte"><b>${alertes.length} ligne${alertes.length > 1 ? "s" : ""} à vérifier dans le dernier fichier importé :</b><ul>${lignes}</ul></div>`;
 }
 
-/* où va l'export : le fichier du dossier (avec sa date), ou un téléchargement sans dossier relié */
+/** où va l'export : le fichier du dossier (avec sa date), ou un téléchargement sans dossier relié
+ * @param {?File} fichier */
 function exportHtml(fichier) {
   if (!Store.dir) return "Sans dossier relié, l'export est téléchargé.";
   const modifie = fichier?.size ? ` (modifié ${EdtXlsx.quand(fichier.lastModified)})` : "";
   return `Export : Glacis/reglages/${EDT_XLSX}${modifie}.`;
 }
 
-/* semaines A et B allumées : la date de la première semaine A et la semaine en cours */
+/** semaines A et B allumées : la date de la première semaine A et la semaine en cours
+ * @param {AlternanceAB} alternance @param {?string} auj la semaine en cours (A ou B), rien sans alternance */
 function semainesABHtml(alternance, auj) {
   if (!alternance.actif) return "";
   const cetteSemaine = auj && html` ; cette semaine : <b>semaine ${auj}</b>`;
-  return html` Première semaine A : <input type="date" id="edtABd" value="${alternance.debut || Calendrier.data().debut || ""}"> ; \
+  return html` Première semaine A : <input type="date" id="debutAlternanceSemaines" value="${alternance.debut || Calendrier.data().debut || ""}"> ; \
 on compte les semaines de classe, les vacances ne comptent pas${cetteSemaine}. Dans Préparer › Emploi du temps, \
 le panneau d'une activité propose « Une autre activité en semaine B ».`;
 }
 
-/* les choix d'une liste de minutes, la valeur choisie cochée */
+/** les choix d'une liste de minutes, la valeur choisie cochée @param {number[]} liste @param {number} choisie */
 function optionsDeMinutes(liste, choisie) {
   return liste.map(
     minutes => html`<option value="${minutes}"${choisie === minutes ? html` selected` : ""}>${minutes} min</option>`
   );
 }
 
-/* fin d'activité annoncée : combien de minutes avant, et le son doux */
+/** fin d'activité annoncée : combien de minutes avant, et le son doux @param {ReglageDeTransition} transition */
 function annonceDeFinHtml(transition) {
   if (!transition.actif) return " avant la fin prévue d'une activité.";
-  return html` <select id="edtTrM" aria-label="Minutes avant la fin">${optionsDeMinutes([1, 2, 3, 5, 10], transition.minutes)}</select> avant la fin prévue.
-        <label class="edtSon"><input type="checkbox" id="edtTrS"${transition.son ? html` checked` : ""}> Avec un son doux</label>`;
+  return html` <select id="minutesAvantFinTransition" aria-label="Minutes avant la fin">${optionsDeMinutes([1, 2, 3, 5, 10], transition.minutes)}</select> avant la fin prévue.
+        <label class="reglageSignalSonore"><input type="checkbox" id="signalSonoreTransition"${transition.son ? html` checked` : ""}> Avec un son doux</label>`;
 }
 
 /** La section « Fichier Excel » des Réglages (section, brancher) et ses options (semaines A et B, fin d'activité annoncée, délai de validation). */
 const EdtReglages = {
-  /** Dessine la section de l'emploi du temps dans les réglages. */
+  /** Dessine la section de l'emploi du temps dans les réglages.
+   *  @param {?HTMLElement} contexte la section @param {function(): void} [relancer] redessine les Réglages */
   async section(contexte, relancer) {
     const e = Store.get("edt"),
       h = await EdtXlsx.handle();
@@ -88,40 +102,45 @@ const EdtReglages = {
       ${origineHtml(imp, e)}
       ${dernierExport}
       ${alertesHtml(e.alertes || [])}
-      <div class="ligne edtXlB">${this.boutons()}<button class="btn" id="edtTel" title="Télécharger le classeur de l'emploi du temps de Glacis">\
-${html.brut(svg("enregistrer"))}<span>Télécharger une copie</span></button></div>
+      <div class="ligne ligneBoutonsClasseurExcel">${this.boutons()}<button class="btn" id="boutonTelechargerClasseurExcel" title="Télécharger le classeur de l'emploi du temps de Glacis">\
+${svg("enregistrer")}<span>Télécharger une copie</span></button></div>
       <p class="small">${exportHtml(fichier)}</p>
       ${this.options()}`;
     this.brancher(contexte, relancer);
     this.brancherOptions(contexte, relancer);
-    $("#edtTel", contexte)?.addEventListener("click", () => EdtXlsx.telecharger());
+    $("#boutonTelechargerClasseurExcel", contexte)?.addEventListener("click", () => EdtXlsx.telecharger());
   },
   /* ---------- options : semaines A et B ; fin d'activité annoncée ---------- */
   options() {
     const alternance = Store.get("edt").alternance || {},
       transition = { ...TRANSITION_DEFAUT, ...(Prefs.lire().transition || {}) },
       auj = semaineAB(maintenant());
-    return html`<div class="edtOpt"><label class="caseACocher"><input type="checkbox" id="caseSemainesAetB"${alternance.actif ? html` checked` : ""}> Semaines A et B</label>
-      <p class="small edtSous">Une activité peut changer une semaine sur deux (histoire en semaine A, géographie en semaine B…).${semainesABHtml(alternance, auj)}</p>
+    return html`<div class="optionsEmploiDuTemps"><label class="caseACocher"><input type="checkbox" id="caseAlternanceSemaines"${alternance.actif ? html` checked` : ""}> Semaines A et B</label>
+      <p class="small emploiDuTempsExplication">Une activité peut changer une semaine sur deux (histoire en semaine A, géographie en semaine B…).${semainesABHtml(alternance, auj)}</p>
       <label class="caseACocher"><input type="checkbox" id="caseAnnonceTransition"${transition.actif ? html` checked` : ""}> Annoncer la fin d'une activité</label>
-      <p class="small edtSous">Sur l'Accueil, la barre de temps et la carte « En ce moment » s'allument doucement${annonceDeFinHtml(transition)}</p>
-      <label class="edtVal">Proposer de valider une activité <select id="edtTrD" aria-label="Délai avant de proposer la validation">\
+      <p class="small emploiDuTempsExplication">Sur l'Accueil, la barre de temps et la carte « En ce moment » s'allument doucement${annonceDeFinHtml(transition)}</p>
+      <label class="reglageValidationTransition">Proposer de valider une activité <select id="delaiValidationTransition" aria-label="Délai avant de proposer la validation">\
 ${optionsDeMinutes([2, 5, 10, 15], delaiValidation())}</select> après son temps prévu</label>
-      <p class="small edtSous">La journée n'avance que quand vous validez l'activité en cours : « Valider » \
+      <p class="small emploiDuTempsExplication">La journée n'avance que quand vous validez l'activité en cours : « Valider » \
 sur la carte « En ce moment », sa case cochée dans la journée ou la touche Page suivante. Passé ce délai, « \
 Valider » est mis en avant et l'assistant le propose (Ce que l'assistant peut faire › Valider l'activité en cours).</p></div>`;
   },
-  /** Branche les choix de la section (alternance, transition). */
+  /** Branche les choix de la section (alternance, transition).
+   *  @param {HTMLElement} contexte @param {function(): void} [relancer] */
   brancherOptions(contexte, relancer) {
     /** Applique une modification à l'alternance. */
-    const alt = async action => {
+    const alt = async (/** @type {function(AlternanceAB): void} */ action) => {
       const avant = EdtDonnees.avantChangement(),
         e = structuredClone(Store.get("edt"));
       e.alternance = { ...(e.alternance || {}), debut: e.alternance?.debut || Calendrier.data().debut };
       action(e.alternance);
       if (
         !e.alternance.actif &&
-        !Object.keys(e.jours || {}).some(j => (e.jours[j] || []).some(creneau => creneau?.enSemaineB))
+        !Object.keys(e.jours || {}).some(j =>
+          (e.jours[j] || []).some(
+            (/** @type {?import("./edt-modele.js").CreneauDuPlan} */ creneau) => creneau?.enSemaineB
+          )
+        )
       )
         delete e.alternance;
       EdtDonnees.ecrireEdt(e);
@@ -129,19 +148,19 @@ Valider » est mis en avant et l'assistant le propose (Ce que l'assistant peut f
       if (gel.ajd) toast("La journée d'aujourd'hui, déjà commencée, garde son déroulé.", "warn");
       this.section(contexte, relancer);
     };
-    $("#caseSemainesAetB", contexte)?.addEventListener("change", evenement =>
+    $("#caseAlternanceSemaines", contexte)?.addEventListener("change", evenement =>
       alt(alternance => {
-        alternance.actif = evenement.target.checked;
+        alternance.actif = /** @type {HTMLInputElement} */ (evenement.target).checked;
       })
     );
-    $("#edtABd", contexte)?.addEventListener("change", evenement => {
-      if (evenement.target.value)
+    $("#debutAlternanceSemaines", contexte)?.addEventListener("change", evenement => {
+      if (/** @type {HTMLInputElement} */ (evenement.target).value)
         alt(alternance => {
-          alternance.debut = evenement.target.value;
+          alternance.debut = /** @type {HTMLInputElement} */ (evenement.target).value;
         });
     });
     /** Applique une modification à la transition. */
-    const reglerTransition = action => {
+    const reglerTransition = (/** @type {function(ReglageDeTransition): void} */ action) => {
       const transition = { ...TRANSITION_DEFAUT, ...(Prefs.lire().transition || {}) };
       action(transition);
       Prefs.ecrire({ transition });
@@ -149,22 +168,22 @@ Valider » est mis en avant et l'assistant le propose (Ce que l'assistant peut f
     };
     $("#caseAnnonceTransition", contexte)?.addEventListener("change", evenement =>
       reglerTransition(transition => {
-        transition.actif = evenement.target.checked;
+        transition.actif = /** @type {HTMLInputElement} */ (evenement.target).checked;
       })
     );
-    $("#edtTrM", contexte)?.addEventListener("change", evenement =>
+    $("#minutesAvantFinTransition", contexte)?.addEventListener("change", evenement =>
       reglerTransition(transition => {
-        transition.minutes = +evenement.target.value;
+        transition.minutes = +(/** @type {HTMLInputElement} */ (evenement.target).value);
       })
     );
-    $("#edtTrS", contexte)?.addEventListener("change", evenement =>
+    $("#signalSonoreTransition", contexte)?.addEventListener("change", evenement =>
       reglerTransition(transition => {
-        transition.son = evenement.target.checked;
+        transition.son = /** @type {HTMLInputElement} */ (evenement.target).checked;
       })
     );
-    $("#edtTrD", contexte)?.addEventListener("change", evenement => {
+    $("#delaiValidationTransition", contexte)?.addEventListener("change", evenement => {
       reglerTransition(transition => {
-        transition.delai = +evenement.target.value;
+        transition.delai = +(/** @type {HTMLInputElement} */ (evenement.target).value);
       });
       oublierDessinJournee();
     });
@@ -172,18 +191,18 @@ Valider » est mis en avant et l'assistant le propose (Ce que l'assistant peut f
   /* les deux boutons, aussi en haut de Préparer › Emploi du temps */
   boutons() {
     return html`<button class="btn actionPrincipale" data-edt-imp title="Lire un classeur Excel : aperçu des changements avant de les appliquer">\
-${html.brut(svg("importer"))}<span>Importer depuis Excel…</span></button>\
-<button class="btn" data-edt-exp title="Écrire l'emploi du temps de Glacis dans un classeur Excel">${html.brut(svg("exporter"))}<span>Exporter vers Excel</span></button>`;
+${svg("importer")}<span>Importer depuis Excel…</span></button>\
+<button class="btn" data-edt-exp title="Écrire l'emploi du temps de Glacis dans un classeur Excel">${svg("exporter")}<span>Exporter vers Excel</span></button>`;
   },
-  /** Branche la section sur ses boutons. */
+  /** Branche la section sur ses boutons. @param {ParentNode} zone @param {function(): void} [relancer] */
   brancher(zone, relancer) {
-    zone.querySelectorAll("[data-edt-imp]").forEach(
+    zone.querySelectorAll(/** @type {"button"} */ ("[data-edt-imp]")).forEach(
       bouton =>
         (bouton.onclick = async () => {
           if (await EdtXlsx.choisirEtImporter()) relancer?.();
         })
     );
-    zone.querySelectorAll("[data-edt-exp]").forEach(
+    zone.querySelectorAll(/** @type {"button"} */ ("[data-edt-exp]")).forEach(
       bouton =>
         (bouton.onclick = async () => {
           if (await EdtXlsx.exporter()) relancer?.();
@@ -192,7 +211,7 @@ ${html.brut(svg("importer"))}<span>Importer depuis Excel…</span></button>\
   },
 };
 Crochets.sur("edt:change", donnees => {
-  if (donnees.edt) $("#p-reglages .pbody")?._rendre?.();
+  if (donnees.edt) $("#panneau-reglages .panneauCorps")?._rendre?.();
 });
 
 export { EdtReglages };

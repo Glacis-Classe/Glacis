@@ -19,6 +19,7 @@ l'affichage : **Chiffres** ou **Matériel**.
   ajoute une ligne (pour comparer, ranger…).
 - Sous le tableau, la rangée **Révéler** propose des aides à montrer une à une : **Lecture**, **Unités de numération**,
   **Décomposition**, **Combien de… ?**, **Matériel**, **Monnaie**, **Droite graduée**, **Doigts et dés**.
+- On peut aussi écrire chiffre par chiffre dans les cases ; **Entrée**, ou un clic ailleurs, en sort.
 - Un clic sur une colonne la surligne.
 
 > **Astuce** : on ne révèle que l'aide utile, pour ne pas surcharger l'écran projeté.

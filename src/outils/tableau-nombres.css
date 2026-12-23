@@ -3,9 +3,9 @@
    ===================================================================== */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --tableau-nombres-blanc: #ffffff;
+  --tableau-nombres-blanc: var(--rf-blanc);
 }
-#p-tabnombres > .pbody.tableauNombresCorps {
+#panneau-tabnombres > .panneauCorps.tableauNombresCorps {
   container-type: size;
   padding: 0.6rem 0.8rem 4.6rem;
   display: flex;
@@ -19,7 +19,7 @@
   flex-direction: column;
   gap: 0.5rem;
 }
-.tnCoul {
+.tableauNombresCouleurs {
   display: flex;
   gap: 0.3rem;
 }
@@ -29,7 +29,7 @@
   border-radius: 50%;
   border: 0;
   background: var(--c);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rf-noir) 18%, transparent);
   cursor: pointer;
 }
 .tableauNombresCouleur.on {
@@ -37,17 +37,17 @@
     0 0 0 2px var(--tableau-nombres-blanc),
     0 0 0 4px var(--accent);
 }
-.tnZone {
+.tableauNombresZone {
   flex: 1;
   min-height: 0;
   position: relative;
   display: flex;
 }
-.tnZone > .tnGrille {
+.tableauNombresZone > .tableauNombresCasesGrille {
   flex: 1;
   min-width: 0;
 }
-.tnGrille {
+.tableauNombresCasesGrille {
   flex: 1;
   min-height: 0;
   display: grid;
@@ -73,7 +73,7 @@
 }
 .tableauNombresCase {
   background: var(--fc, var(--tableau-nombres-blanc));
-  color: #1d2733;
+  color: var(--rf-encre);
   box-shadow: inset 0 0 0 1.5px rgba(29, 39, 51, 0.22);
   transition:
     background 0.15s,
@@ -90,7 +90,7 @@
 .tableauNombresCase.myst {
   background: #fff3c4;
   color: #b36b00;
-  box-shadow: inset 0 0 0 3px #f2b705;
+  box-shadow: inset 0 0 0 3px var(--rf-case-designee);
 }
 .tableauNombresCase.vide {
   background: transparent;
@@ -105,18 +105,18 @@
 .tableauNombresEntete:hover {
   background: color-mix(in srgb, var(--accent) 26%, var(--tableau-nombres-blanc));
 }
-.tnCoin {
+.tableauNombresCoin {
   font-size: 0.5em;
 }
 /* ---------- outil « vivant » (17 novembre 2026) : puzzle d'étiquettes et fenêtre en croix ---------- */
-.tableauNombresCase.vise {
+.tableauNombresCase.cibleDuGlisser {
   box-shadow: inset 0 0 0 3px var(--rf-sel);
   background: var(--rf-sel-doux);
 }
 .tableauNombresCase.voile {
   color: transparent;
 }
-.tnRes {
+.tableauNombresReserveEtiquettes {
   flex: none;
   display: flex;
   flex-wrap: wrap;
@@ -128,10 +128,10 @@
   border-radius: var(--rf-r-m);
   background: var(--rf-sel-doux);
 }
-.tnRes[hidden] {
+.tableauNombresReserveEtiquettes[hidden] {
   display: none;
 }
-.tnResN {
+.tableauNombresReserveNom {
   font-size: var(--rf-t-2);
   font-weight: 700;
   color: var(--rf-texte2);
@@ -156,10 +156,10 @@
   touch-action: none;
   user-select: none;
 }
-.tableauNombresEtiquette.pris {
+.tableauNombresEtiquette.tenuEnMain {
   opacity: 0.25;
 }
-.mpVol .tableauNombresEtiquette {
+.manipulerCopieFlottante .tableauNombresEtiquette {
   width: 100%;
   height: 100%;
   box-shadow: var(--rf-ombre);
@@ -170,13 +170,13 @@
   pointer-events: none;
   font-size: clamp(0.8rem, 2.4cqh, 1.5rem);
 }
-.tnCxP {
+.tableauNombresCroixPlan {
   position: absolute;
   inset: 0;
   pointer-events: none;
   touch-action: none;
 }
-.tnCxB {
+.tableauNombresCroixBras {
   position: absolute;
   box-sizing: border-box;
   border: 3px solid var(--rf-sel);
@@ -186,7 +186,7 @@
   touch-action: none;
   box-shadow: var(--rf-ombre-l);
 }
-.tnCxP.pris .tnCxB {
+.tableauNombresCroixPlan.tenuEnMain .tableauNombresCroixBras {
   cursor: grabbing;
   background: repeating-linear-gradient(
     45deg,
@@ -194,13 +194,13 @@
     var(--rf-papier) 6px 12px
   );
 }
-.tnCxP.levee .tnCxB {
+.tableauNombresCroixPlan.levee .tableauNombresCroixBras {
   box-shadow: var(--rf-ombre);
 }
-.tnCxB.centre {
+.tableauNombresCroixBras.centre {
   border-width: 4px;
 }
-.tnCxB i {
+.tableauNombresCroixBras i {
   position: absolute;
   right: 0.2em;
   top: 0.05em;
@@ -210,7 +210,7 @@
   color: var(--rf-sel);
   line-height: 1;
 }
-.tnInfo {
+.tableauNombresInformation {
   flex: none;
   min-height: 1.3em;
   font-size: var(--rf-t-2);

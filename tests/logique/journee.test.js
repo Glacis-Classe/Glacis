@@ -1,5 +1,5 @@
 // couvre: journee/edt-modele.js journee/deroule.js journee/cahier-journal-word.js documents/consignes.js
-/* Journée (lot 11) : la logique sans écran. Les utilitaires descendus au socle et au calendrier (norm, heureVers,
+/* Journée : la logique sans écran. Les utilitaires descendus au socle et au calendrier (norm, heureVers,
    lundiDe), les consignes d'une activité (étapes, pictogramme), la matière comptée d'un rituel, le prochain jour de
    classe (aussi offert au calendrier, inscrit), les activités en même temps, l'entrée du bilan d'une activité, le
    temps d'une activité, l'écran de la journée inscrit auprès du déroulé, les horaires complétés d'un cahier journal
@@ -22,11 +22,12 @@ import {
 import { cjCompleterHoraires, cjCompleterSemaineType } from "../../src/journee/cahier-journal-word.js";
 
 const act = (debut, fin, x = {}) => ({ debut, fin, titre: "A", type: "francais", icone: "livre", ...x });
+/** Une classe de deux élèves dont les quatre jours suivent le même emploi du temps. */
 const semaine = plan => {
-  Store.mem.cal = structuredClone(CAL_DEFAUT);
-  Store.mem.eleves = { liste: ["Alice", "Bruno"] };
-  Store.mem.cj = { jours: {}, imports: {}, bilans: {} };
-  Store.mem.edt = { jours: { lundi: plan, mardi: plan, jeudi: plan, vendredi: plan } };
+  Store.memoire.cal = structuredClone(CAL_DEFAUT);
+  Store.memoire.eleves = { liste: ["Alice", "Bruno"] };
+  Store.memoire.cj = { jours: {}, imports: {}, bilans: {} };
+  Store.memoire.edt = { jours: { lundi: plan, mardi: plan, jeudi: plan, vendredi: plan } };
 };
 
 bloc("utilitaires : norm, heureVers (socle), lundiDe (calendrier)", () => {
@@ -60,12 +61,12 @@ bloc("matière comptée : un rituel compté en maths, sinon son type", () => {
   egal(matiereDe({ type: "eps" }), "eps");
 });
 bloc("prochain jour de classe (offert au calendrier) ; activités en même temps", () => {
-  const p = [
+  const activites = [
     act("08:30", "10:00"),
     act("09:00", "09:45", { titre: "Atelier", parallele: true }),
     act("10:15", "11:00"),
   ];
-  semaine(p);
+  semaine(activites);
   const jeudi = new Date(2026, 10, 5);
   egal(texteDeLaDate(prochainJourDeClasse(jeudi)), "2026-11-06");
   egal(texteDeLaDate(prochainJourDeClasse(new Date(2026, 10, 6))), "2026-11-09", "après le vendredi : le lundi");
@@ -83,41 +84,50 @@ bloc("prochain jour de classe (offert au calendrier) ; activités en même temps
   vrai(refus && /existe déjà/.test(refus), "une partie déjà inscrite n'est pas remplacée");
   const plan = planComplet(jeudi);
   egal(
-    enMemeTemps(jeudi, plan[0]).map(x => x.titre),
+    enMemeTemps(jeudi, plan[0]).map(activite => activite.titre),
     ["Atelier"]
   );
   egal(enMemeTemps(jeudi, plan[2]), [], "rien en même temps après la récréation");
   egal(
-    creneaux(jeudi).map(x => x.titre),
+    creneaux(jeudi).map(activite => activite.titre),
     ["A", "A"],
     "le fil principal laisse l'activité en parallèle"
   );
 });
 bloc("bilan : l'entrée d'une activité, par identifiant puis par rang ; noter la crée", () => {
-  const jr = [
+  const entrees = [
     { i: 0, titre: "Lecture", statut: "fait" },
     { i: 1, id: "b", titre: "Maths", statut: "partiel" },
   ];
-  egal(entreeBilan(jr, { id: "b", titre: "Maths" }, 3)?.statut, "partiel", "par identifiant, même si le rang a changé");
-  egal(entreeBilan(jr, { titre: "Lecture" }, 0)?.statut, "fait", "sans identifiant : rang et titre");
   egal(
-    entreeBilan(jr, { id: "z", titre: "Lecture" }, 0)?.statut,
+    entreeBilan(entrees, { id: "b", titre: "Maths" }, 3)?.statut,
+    "partiel",
+    "par identifiant, même si le rang a changé"
+  );
+  egal(entreeBilan(entrees, { titre: "Lecture" }, 0)?.statut, "fait", "sans identifiant : rang et titre");
+  egal(
+    entreeBilan(entrees, { id: "z", titre: "Lecture" }, 0)?.statut,
     "fait",
     "une activité à identifiant retrouve une entrée ancienne"
   );
   egal(entreeBilan([], { titre: "x" }, 0), null);
-  const l = [];
-  const x = noterBilan(l, { id: "c", titre: "EPS", debut: "14:00", fin: "15:00" }, 4, y => (y.statut = "nonfait"));
-  egal(l.length, 1);
+  const nouvelles = [];
+  const x = noterBilan(
+    nouvelles,
+    { id: "c", titre: "EPS", debut: "14:00", fin: "15:00" },
+    4,
+    y => (y.statut = "nonfait")
+  );
+  egal(nouvelles.length, 1);
   egal([x.id, x.i, x.titre, x.statut], ["c", 4, "EPS", "nonfait"]);
-  noterBilan(l, { id: "c", titre: "EPS", debut: "14:00", fin: "15:00" }, 5);
-  egal([l.length, l[0].i], [1, 5], "la même entrée prend le nouveau rang");
+  noterBilan(nouvelles, { id: "c", titre: "EPS", debut: "14:00", fin: "15:00" }, 5);
+  egal([nouvelles.length, nouvelles[0].i], [1, 5], "la même entrée prend le nouveau rang");
 });
 bloc("temps d'une activité ; l'activité de l'horaire", () => {
-  const s = act("10:00", "11:00");
-  egal(tempsActivite(s, null), { prevu: 60, ecoule: 0, reste: 60 });
-  const t = tempsActivite(s, new Date(2026, 10, 5, 10, 0));
-  egal([t.prevu, Math.round(t.ecoule), Math.round(t.reste)], [60, 20, 40], "il est 10 h 20");
+  const activite = act("10:00", "11:00");
+  egal(tempsActivite(activite, null), { prevu: 60, ecoule: 0, reste: 60 });
+  const temps = tempsActivite(activite, new Date(2026, 10, 5, 10, 0));
+  egal([temps.prevu, Math.round(temps.ecoule), Math.round(temps.reste)], [60, 20, 40], "il est 10 h 20");
   egal(indexHoraire([act("08:30", "10:00"), act("10:00", "11:00")]), 1);
   egal(couleur("maths"), "var(--c-maths)");
   egal(couleur(), "var(--c-rituel)");
@@ -125,7 +135,7 @@ bloc("temps d'une activité ; l'activité de l'horaire", () => {
 bloc("l'écran de la journée s'inscrit auprès du déroulé ; la fin de journée garde l'ordre des inscriptions", () => {
   const vus = [];
   const avant = { rendre: EcranJournee.rendre, oublier: EcranJournee.oublier, oublierBilan: EcranJournee.oublierBilan };
-  EcranJournee.declarer({ rendre: f => vus.push("rendre " + f), oublierBilan: () => vus.push("bilan") });
+  EcranJournee.declarer({ rendre: force => vus.push("rendre " + force), oublierBilan: () => vus.push("bilan") });
   EcranJournee.rendre(true);
   EcranJournee.oublierBilan();
   egal(vus, ["rendre true", "bilan"]);
@@ -133,7 +143,7 @@ bloc("l'écran de la journée s'inscrit auprès du déroulé ; la fin de journé
   const n = EcranJournee.apresFin.length;
   EcranJournee.declarerFin(() => vus.push("un"));
   EcranJournee.declarerFin(() => vus.push("deux"));
-  EcranJournee.apresFin.slice(n).forEach(f => f());
+  EcranJournee.apresFin.slice(n).forEach(inscrite => inscrite());
   egal(vus.slice(2), ["un", "deux"]);
   EcranJournee.apresFin.splice(n);
   EcranJournee.declarer(avant);
@@ -149,7 +159,7 @@ bloc("cahier journal Word : horaires complétés niveau par niveau, semaine type
   };
   cjCompleterHoraires(jours);
   egal(
-    jours["2026-11-05"].map(s => [s.titre, s.debut, s.fin]),
+    jours["2026-11-05"].map(seance => [seance.titre, seance.debut, seance.fin]),
     [
       ["Accueil", "08:30", "09:00"],
       ["Lecture", "09:00", "10:00"],
@@ -158,10 +168,10 @@ bloc("cahier journal Word : horaires complétés niveau par niveau, semaine type
     "un début manquant : la fin d'avant ; une fin manquante : le début suivant, sinon 30 min"
   );
   vrai(!("contenu" in jours["2026-11-05"][2]), "un champ vide est retiré");
-  const j2 = { "2026-11-05": [{ titre: "Maths", contenu: "Les doubles", materiel: "", diff: "" }] };
-  cjCompleterSemaineType(j2, new Set());
+  const autresJours = { "2026-11-05": [{ titre: "Maths", contenu: "Les doubles", materiel: "", diff: "" }] };
+  cjCompleterSemaineType(autresJours, new Set());
   egal(
-    j2["2026-11-05"].map(s => [s.titre, s.contenu || ""]),
+    autresJours["2026-11-05"].map(seance => [seance.titre, seance.contenu || ""]),
     [
       ["Lecture", ""],
       ["Maths", "Les doubles"],

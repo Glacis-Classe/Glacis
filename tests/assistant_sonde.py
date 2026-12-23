@@ -30,12 +30,12 @@ async def heure(page, annee, mois, j, h, minute):
 
 async def conseils(page):
     """Ouvre l'onglet Conseils de l'assistant (s'il ne l'est pas) et l'actualise."""
-    if not await page.locator("#p-assistant").count():
+    if not await page.locator("#panneau-assistant").count():
         await page.evaluate("Assistant.onglet='conseils'; Assistant.ouvrir()")
     if await page.evaluate("Assistant.onglet") != "conseils":
         await page.locator("[data-as-onglet=conseils]").click()
-    await page.locator("#asActualiser").click()
-    await page.wait_for_function("document.querySelector('#asConseils')?.getAttribute('aria-busy') === 'false'")
+    await page.locator("#assistantActualiser").click()
+    await page.wait_for_function("document.querySelector('#assistantConseils')?.getAttribute('aria-busy') === 'false'")
 
 
 async def controler_pastille_sans_dossier(page):
@@ -43,12 +43,12 @@ async def controler_pastille_sans_dossier(page):
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.locator("#btnStart").click()
     await page.wait_for_timeout(900)
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(x=>x.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(x=>x.remove())")
     # Sans dossier : la pastille signale le dossier à relier ; le robot reste sans texte.
     await page.evaluate("Assistant.signaler()")
-    await page.wait_for_function("document.querySelector('#asPoignee').dataset.signal === '1'")
-    assert await page.locator("#asPoignee").text_content() == ""
-    assert "1 conseil" in await page.locator("#asPoignee").get_attribute("aria-label")
+    await page.wait_for_function("document.querySelector('#assistantPoignee').dataset.signal === '1'")
+    assert await page.locator("#assistantPoignee").text_content() == ""
+    assert "1 conseil" in await page.locator("#assistantPoignee").get_attribute("aria-label")
     await page.evaluate("async () => Dossier.brancher(await navigator.storage.getDirectory())")
     await page.evaluate(
         """plan => {
@@ -80,7 +80,7 @@ async def controler_point_du_jour_et_conseils(largeur, page):
     # Point du jour en tête des conseils ; quatre conseils (dont une nouvelle version) : trois visibles, puis tous.
     await page.evaluate("MiseAJour.info={version:'99.0.0'}")
     await conseils(page)
-    point = await page.locator("#asPoint").inner_text()
+    point = await page.locator("#assistantPointSection").inner_text()
     for attendu in [
         "Le point du jour",
         "En ce moment : Lecture",
@@ -90,24 +90,24 @@ async def controler_point_du_jour_et_conseils(largeur, page):
         "Cantine : pas encore faite",
     ]:
         assert attendu in point, (attendu, point)
-    assert "Alice" not in await page.locator("#p-assistant").inner_text()
+    assert "Alice" not in await page.locator("#panneau-assistant").inner_text()
     regles = await page.evaluate("Assistant.liste.map(x=>x.regle)")
     assert set(regles) >= {"appel", "version", "edt-excel", "preparation"}, regles
-    assert await page.locator(".asCarte").count() == 3
-    await page.locator("#asTout").click()
-    assert await page.locator(".asCarte").count() == len(regles)
+    assert await page.locator(".assistantCarte").count() == 3
+    await page.locator("#assistantTout").click()
+    assert await page.locator(".assistantCarte").count() == len(regles)
     # Pastille : appel (90) et nouvelle version (55) ; ni l'Excel ni la préparation.
-    assert await page.evaluate("document.querySelector('#asPoignee').dataset.signal") == "2"
+    assert await page.evaluate("document.querySelector('#assistantPoignee').dataset.signal") == "2"
 
     # « Masquer ce conseil » tient aussi pour la version et l'emploi du temps Excel.
     for regle in ["version", "edt-excel"]:
-        await page.locator(f"[data-as={regle}] [data-as-masque]").click()
-        await page.locator("#asActualiser").click()
-        await page.wait_for_function("document.querySelector('#asConseils').getAttribute('aria-busy')==='false'")
-        assert await page.locator(f"[data-as={regle}]").count() == 0, regle
-    assert await page.evaluate("document.querySelector('#asPoignee').dataset.signal") == "1"
+        await page.locator(f"[data-regle-conseil={regle}] [data-as-masque]").click()
+        await page.locator("#assistantActualiser").click()
+        await page.wait_for_function("document.querySelector('#assistantConseils').getAttribute('aria-busy')==='false'")
+        assert await page.locator(f"[data-regle-conseil={regle}]").count() == 0, regle
+    assert await page.evaluate("document.querySelector('#assistantPoignee').dataset.signal") == "1"
     await page.screenshot(path=str(SORTIES / f"assistant-sonde-{largeur}.png"))
-    assert await page.locator("#p-assistant").evaluate(
+    assert await page.locator("#panneau-assistant").evaluate(
         "p=>p.getBoundingClientRect().bottom <= innerHeight && p.getBoundingClientRect().right <= innerWidth"
     )
 
@@ -118,13 +118,13 @@ async def controler_point_du_jour_et_conseils(largeur, page):
     )
     await page.evaluate("Assistant.signaler()")
     # L'appel validé, c'est la cantine (liste habituelle du lundi) qui reste à valider.
-    await page.wait_for_function("document.querySelector('#asPoignee').dataset.signal === '1'")
+    await page.wait_for_function("document.querySelector('#assistantPoignee').dataset.signal === '1'")
     assert await page.evaluate(
         "async () => Assistant.disponibles(Assistant.conseils(await Assistant.contexte(false))).filter(x=>x.priorite>=55).map(x=>x.regle)"
     ) == ["cantine"]
     await page.evaluate("Cantine.ecrire(Cantine.liste(), true); Assistant.signaler()")
-    await page.wait_for_function("!('signal' in document.querySelector('#asPoignee').dataset)")
-    assert await page.locator("#asPoignee").get_attribute("aria-label") == "Ouvrir l’assistant"
+    await page.wait_for_function("!('signal' in document.querySelector('#assistantPoignee').dataset)")
+    assert await page.locator("#assistantPoignee").get_attribute("aria-label") == "Ouvrir l’assistant"
 
 
 async def controler_pastille_allumee(page):
@@ -134,9 +134,9 @@ async def controler_pastille_allumee(page):
     await page.evaluate(
         "const j=structuredClone(jour()), a=appelDe(j); a.matin.valide=null; ecrireAppel(maintenant(), a); Assistant.signaler()"
     )
-    await page.wait_for_function("document.querySelector('#asPoignee').dataset.signal === '1'")
+    await page.wait_for_function("document.querySelector('#assistantPoignee').dataset.signal === '1'")
     await page.evaluate("Assistant.onglet='apprendre'")
-    await page.locator("#asPoignee").hover()
+    await page.locator("#assistantPoignee").hover()
     await page.wait_for_timeout(500)
     assert await page.evaluate("Assistant.onglet") == "apprendre"
     assert await page.locator("[data-as-onglet=conseils]").inner_text() == "Conseils1"
@@ -159,7 +159,7 @@ async def controler_pastille_allumee(page):
     await page.evaluate("Assistant.onglet='apprendre'; Assistant.filtre='contexte'; Assistant.ouvrir()")
     # depuis le 14 novembre 2026, un site affiché propose le tutoriel des sites
     assert await page.evaluate("AideAssistant.pourEcran().map(g=>g.id)") == ["sites"]
-    assert "Créer un site" in await page.locator("#asGuides").inner_text()
+    assert "Créer un site" in await page.locator("#assistantGuides").inner_text()
     await page.evaluate("Panneaux.fermer('assistant'); Sites.courant=null; afficherVue('journee')")
 
     # Après la classe, puis un jour sans classe : le point du jour suit le moment.
@@ -169,7 +169,7 @@ async def controler_pastille_allumee(page):
     sonde = await page.evaluate("Assistant.sonde()")
     assert sonde["moment"] == "sansClasse" and sonde["jour"]["date"] == "2026-11-12" and "etat" not in sonde, sonde
     await conseils(page)
-    assert "Prochain jour de classe : jeudi 12 novembre" in await page.locator("#asPoint").inner_text()
+    assert "Prochain jour de classe : jeudi 12 novembre" in await page.locator("#assistantPointSection").inner_text()
     await page.evaluate("Panneaux.fermer('assistant')")
 
 
@@ -180,7 +180,7 @@ async def controler_remplacement_sans_appel(ctx, page, erreurs):
     await page.evaluate("Remplacant.actif=true;document.body.classList.add('modeRemp')")
     assert "etat" not in await page.evaluate("Assistant.sonde()")
     await conseils(page)
-    point = await page.locator("#asPoint").inner_text()
+    point = await page.locator("#assistantPointSection").inner_text()
     # depuis le 14 novembre 2026, la journée n'avance qu'à la validation : la lecture, vue à 9 h, est encore en cours
     assert (
         "En ce moment : Lecture" in point
@@ -189,11 +189,11 @@ async def controler_remplacement_sans_appel(ctx, page, erreurs):
         and "Cantine" not in point
     ), point
     assert (
-        "Valider « Lecture » ?" not in await page.locator("#asConseils").inner_text()
+        "Valider « Lecture » ?" not in await page.locator("#assistantConseils").inner_text()
     )  # en remplacement : pas de carte du registre
     await page.evaluate("Deroule.valider()")
     await conseils(page)
-    assert "En ce moment : Nombres" in await page.locator("#asPoint").inner_text()
+    assert "En ce moment : Nombres" in await page.locator("#assistantPointSection").inner_text()
     assert not erreurs, erreurs
     await ctx.close()
 

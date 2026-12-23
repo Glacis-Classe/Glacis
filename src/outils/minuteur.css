@@ -3,7 +3,7 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --minuteur-blanc: #ffffff;
+  --minuteur-blanc: var(--rf-blanc);
 }
 /* Minuteur : le disque prend toute la place laissée par les commandes (zone mesurée .mnZ) ; réglages repliables,
    repliés pendant le décompte. Disque plein (la durée choisie) ou cadran de 60 minutes, minutes dans le sens des
@@ -15,7 +15,7 @@
   gap: 0.55rem;
   height: 100%;
 }
-.minuteurEnsemble input.lab {
+.minuteurEnsemble input.champActiviteMinuteur {
   width: 100%;
   border: 0;
   border-bottom: 2px dashed var(--line);
@@ -28,12 +28,12 @@
   outline: none;
   flex: none;
 }
-.minuteurEnsemble input.lab.minuteurEnsuite {
+.minuteurEnsemble input.champActiviteMinuteur.minuteurEnsuite {
   font-size: 1.1rem;
   font-weight: 400;
   color: var(--muted);
 }
-.minuteurEnsemble input.lab:focus {
+.minuteurEnsemble input.champActiviteMinuteur:focus {
   border-bottom-color: var(--accent);
 }
 .minuteurZone {
@@ -55,7 +55,7 @@
   border: 0.35rem solid var(--minuteur-blanc);
   box-shadow:
     0 0 0 2px var(--line),
-    inset 0 0 0 2px rgba(0, 0, 0, 0.05);
+    inset 0 0 0 2px color-mix(in srgb, var(--rf-noir) 5%, transparent);
   flex: none;
   --dfs: calc(min(100cqw, 100cqh) * 0.17);
 }
@@ -105,7 +105,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  box-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0.1rem 0.4rem color-mix(in srgb, var(--rf-noir) 12%, transparent);
 }
 .minuteurDisque.cadran .minuteurDuree {
   inset: 31%;
@@ -124,7 +124,7 @@
 .minuteurDisque .minuteurDureeNombre:hover {
   background: var(--rf-sel-doux);
 }
-.minuteurDisque .dgSur {
+.minuteurDisque .minuteurDisqueSur {
   margin-top: 0.25em;
   font-size: max(0.28em, var(--rf-t-1));
   font-weight: 600;
@@ -166,26 +166,26 @@
   }
 }
 /* les durées, l'ajustement fin et l'affichage : dans le tiroir ⚙ (même rangée de boutons mini dans la fenêtre et dans la fenêtre flottante) */
-.tiroirReg :is(.mnPre, .minuteurAjuster) {
+.tiroirReglages :is(.minuteurPreregles, .minuteurAjuster) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
 }
-.tiroirReg :is(.mnPre, .minuteurAjuster) .btn {
+.tiroirReglages :is(.minuteurPreregles, .minuteurAjuster) .btn {
   min-height: var(--rf-h-s);
   padding: 0.1rem 0.55rem;
   font-size: var(--rf-t-2);
 }
-.tiroirReg .mnPre .btn:not(#minuteurFinActivite) {
+.tiroirReglages .minuteurPreregles .btn:not(#minuteurFinActivite) {
   min-width: 3rem;
 }
-.tiroirReg .minuteurOptions {
+.tiroirReglages .minuteurOptions {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.6rem;
 }
-.mnCoul {
+.minuteurCouleurs {
   display: inline-flex;
   gap: 0.3rem;
 }
@@ -208,14 +208,14 @@ body.minuteurFlottant {
   box-sizing: border-box;
   overflow: hidden;
 }
-body.minuteurFlottant .pbody {
+body.minuteurFlottant .panneauCorps {
   padding: 0 0 4.6rem;
   height: 100%;
   container-type: size;
 }
-#p-minuteur .minuteurEnsemble input.lab {
+#panneau-minuteur .minuteurEnsemble input.champActiviteMinuteur {
   font-size: clamp(1.5rem, 7cqw, 3rem);
 }
-#p-minuteur .minuteurEnsemble input.lab.minuteurEnsuite {
+#panneau-minuteur .minuteurEnsemble input.champActiviteMinuteur.minuteurEnsuite {
   font-size: clamp(1rem, 4cqw, 1.8rem);
 }

@@ -1,5 +1,5 @@
 /* Le menu à gauche, l'icône seule et le rouage réunis à droite. */
-.rsBarre {
+.seancesBarre {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -8,13 +8,13 @@
   margin-bottom: 0.45rem;
   flex: 1;
 }
-.rsActions {
+.seancesActions {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 0.55rem;
 }
-#rsSauver {
+#seancesSauver {
   display: grid;
   place-items: center;
   flex: none;
@@ -26,18 +26,18 @@
   border-radius: var(--rf-r-s);
   cursor: pointer;
 }
-#rsSauver .outTuile {
+#seancesSauver .tuileDOutil {
   width: 2.35rem;
   height: 2.35rem;
 }
-#rsSauver .outTuile svg {
+#seancesSauver .tuileDOutil svg {
   width: 1.8rem;
   height: 1.8rem;
 }
-#rsSauver:hover {
+#seancesSauver:hover {
   background: var(--soft);
 }
-#rsActions .ppGear {
+#seancesActionsDuRituel .rouageDeVue {
   margin: 0;
   align-self: center;
   display: grid;
@@ -51,20 +51,20 @@
   color: var(--muted);
   cursor: pointer;
 }
-.rsActions .ppGear svg {
+.seancesActions .rouageDeVue svg {
   width: 1.55rem;
   height: 1.55rem;
 }
-.rsActions .ppGear:hover {
+.seancesActions .rouageDeVue:hover {
   background: var(--soft);
   color: var(--ink);
 }
-#rsSauver:focus-visible,
-.rsActions .ppGear:focus-visible {
+#seancesSauver:focus-visible,
+.seancesActions .rouageDeVue:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-#rsMenuB {
+#boutonMenuSeances {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -72,7 +72,7 @@
   font-size: 0.95rem;
   color: var(--ink);
 }
-.rsCompte {
+.seancesCompte {
   display: grid;
   place-items: center;
   min-width: 1.4rem;
@@ -83,7 +83,7 @@
   font-size: max(0.8rem, 13px);
   color: var(--muted);
 }
-.rsChevron {
+.seancesChevron {
   width: 1rem;
   height: 1rem;
   fill: none;
@@ -91,10 +91,10 @@
   stroke-width: 2;
   transition: transform 0.25s ease;
 }
-#rsMenuB[aria-expanded="true"] .rsChevron {
+#boutonMenuSeances[aria-expanded="true"] .seancesChevron {
   transform: rotate(180deg);
 }
-.rsPop {
+.seancesFenetre {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -108,31 +108,31 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.rsPop:popover-open {
+.seancesFenetre:popover-open {
   animation: rsApparaitre 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.rsPopTitre {
+.seancesFenetreTitre {
   padding: 0.25rem 0.5rem 0.6rem;
   font-size: max(0.85rem, 13px);
   font-weight: 700;
   color: var(--muted);
 }
-.rsListe {
+.seancesListe {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
-.rsItem {
+.seanceElement {
   display: flex;
   align-items: center;
   gap: 0.15rem;
   padding: 0.2rem;
   border-radius: var(--rf-r-s);
 }
-.rsItem:hover {
+.seanceElement:hover {
   background: var(--soft);
 }
-.rsOuvrir {
+.seanceOuvrir {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -149,10 +149,10 @@
 }
 /* séances rangées par groupes, comme « Lier une séance » de Préparer (journee/seances-liees.css) : titre du groupe,
    tuile de la couleur de la séance (14 novembre 2026) */
-.rsGroupe + .rsGroupe {
+.seancesGroupe + .seancesGroupe {
   margin-top: 0.55rem;
 }
-.rsGroupe h4 {
+.seancesGroupe h4 {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -162,12 +162,12 @@
   font-weight: 700;
   color: var(--rf-texte2);
 }
-.rsGroupe h4 svg {
+.seancesGroupe h4 svg {
   width: 1rem;
   height: 1rem;
   flex: none;
 }
-.rsGroupe h4 em {
+.seancesGroupe h4 em {
   margin-left: auto;
   padding: 0 0.5rem;
   border-radius: var(--rf-r-rond);
@@ -177,14 +177,14 @@
   font-size: var(--rf-t-1);
   font-weight: 700;
 }
-.rsOuvrir > i {
+.seanceOuvrir > i {
   width: 0.55rem;
   height: 0.55rem;
   flex: none;
   border-radius: 50%;
   background: var(--pc);
 }
-.rsOuvrir > i.rsTuile {
+.seanceOuvrir > i.seanceTuile {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -192,26 +192,26 @@
   border-radius: var(--rf-r-s);
   color: var(--rf-papier);
 }
-.rsOuvrir > i.rsTuile svg {
+.seanceOuvrir > i.seanceTuile svg {
   width: 1.15rem;
   height: 1.15rem;
 }
-.rsOuvrir > span {
+.seanceOuvrir > span {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
 }
-.rsOuvrir b {
+.seanceOuvrir b {
   font-size: 1rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.rsOuvrir small {
+.seanceOuvrir small {
   font-size: max(0.8rem, 13px);
   color: var(--muted);
 }
-.rsGerer {
+.seanceGerer {
   flex: none;
   display: grid;
   place-items: center;
@@ -224,19 +224,19 @@
   color: var(--muted);
   cursor: pointer;
 }
-.rsGerer:hover {
+.seanceGerer:hover {
   color: var(--accent);
   background: var(--paper);
 }
-.rsGerer.rsSup:hover {
-  color: #b3261e;
-  background: color-mix(in srgb, #b3261e 8%, var(--paper));
+.seanceGerer.seanceSupprimer:hover {
+  color: var(--rf-retirer);
+  background: color-mix(in srgb, var(--rf-retirer) 8%, var(--paper));
 }
-.rsPop button:focus-visible {
+.seancesFenetre button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.rsVide {
+.seancesVide {
   font-size: 0.95rem;
   line-height: 1.6;
   color: var(--muted);
@@ -252,15 +252,15 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rsPop:popover-open {
+  .seancesFenetre:popover-open {
     animation: none;
   }
-  .rsChevron {
+  .seancesChevron {
     transition: none;
   }
 }
 /* Une languette manuelle, solidaire du bandeau, sans fermeture automatique. */
-.ritRegCadre {
+.rituelReglagesCadre {
   position: relative;
   flex: none;
   padding-bottom: 1.3rem;
@@ -268,7 +268,7 @@
   border-radius: var(--rf-r-m);
   background: color-mix(in srgb, var(--soft) 26%, var(--paper));
 }
-#vueRituels .ritRegCadre .tbBar2 {
+#vueRituels .rituelReglagesCadre .barreDOptions {
   border: 0;
   background: transparent;
   padding: 0.45rem 0.6rem 0.6rem;
@@ -277,13 +277,13 @@
   box-shadow: none;
   backdrop-filter: none;
 }
-.ritRegCorps {
+.rituelReglagesCorps {
   min-height: 0;
 }
-.ritRegCadre.replie {
+.rituelReglagesCadre.replie {
   background: transparent;
 }
-.ritRegCadre .ritReplier {
+.rituelReglagesCadre .rituelReglagesReplier {
   position: absolute;
   bottom: 0;
   left: 50%;
@@ -303,7 +303,7 @@
   cursor: pointer;
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 15%, transparent);
 }
-.ritReplier svg {
+.rituelReglagesReplier svg {
   width: 1rem;
   height: 1rem;
   fill: none;
@@ -312,52 +312,52 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.ritRegCadre.replie .ritReplier svg {
+.rituelReglagesCadre.replie .rituelReglagesReplier svg {
   transform: rotate(180deg);
 }
-.ritReplier:hover {
+.rituelReglagesReplier:hover {
   color: var(--accent);
 }
-.ritReplier:focus-visible {
+.rituelReglagesReplier:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 /* La même taille et le même dessin pour les commandes des différentes vues. */
-#vueRituels :is(.rituelCartesBarre, .pbBas, .flBtns) {
+#vueRituels :is(.rituelCartesBarre, .problemesBas, .flashBoutons) {
   flex-wrap: wrap;
   row-gap: 0.4rem;
   column-gap: 0.5rem;
 }
 /* Niveau/palier puis choix du rituel : deux lignes lisibles sur petit écran. */
-#vueRituels .ritRegCadre .tbBar2:has(.ritPal) {
+#vueRituels .rituelReglagesCadre .barreDOptions:has(.rituelPalier) {
   flex-wrap: wrap;
 }
-#vueRituels .ritRegCadre .tbBar2:has(.ritPal) .tbOpts {
+#vueRituels .rituelReglagesCadre .barreDOptions:has(.rituelPalier) .optionsDuTableau {
   flex: 1 1 100%;
 }
 
-.ritRegCadre {
+.rituelReglagesCadre {
   transition: background-color 0.42s ease;
 }
-.ritReplier svg {
+.rituelReglagesReplier svg {
   transition: transform 0.3s ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ritRegCadre,
-  .ritReplier svg {
+  .rituelReglagesCadre,
+  .rituelReglagesReplier svg {
     transition: none;
   }
 }
-.rsGerer .iconeSvg {
+.seanceGerer .iconeSvg {
   width: 1.2rem;
   height: 1.2rem;
 }
 
 /* Le « ? » des rituels : au bout de la ligne du niveau (charte § 14, article 7) */
-#vueRituels .tbBar2 {
+#vueRituels .barreDOptions {
   position: relative;
 }
-#vueRituels .ritAide {
+#vueRituels .rituelAide {
   position: absolute;
   top: 0.4rem;
   right: 0.6rem;

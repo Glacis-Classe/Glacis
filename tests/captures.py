@@ -76,7 +76,7 @@ PRINCIPAUX = {"accueil", "tableau-blanc", "atelier", "preparer", "explorer-appli
 
 # hasard rejouable (mulberry32, graine fixe) : problèmes, cartes de calcul, verbes, horloges… identiques d'une prise à l'autre
 HASARD_FIXE = "(() => { let g = 20261105; Math.random = () => { g |= 0; g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })()"
-NETTOYER = "try { Assistant.fermer(false); } catch {} try { Projecteur.eteindre(); } catch {} document.querySelectorAll('.toast,.dlgFond,.rmpBulle,#tourBulle').forEach(e => e.remove()); [...document.querySelectorAll('.panel[id^=p-]')].forEach(p => { try { Panneaux.fermer(p.id.slice(2)); } catch {} }); try { if (Applis.ouvert) Applis.fermer(); } catch {} 0"
+NETTOYER = "try { Assistant.fermer(false); } catch {} try { Projecteur.eteindre(); } catch {} document.querySelectorAll('.toast,.fondDeDialogue,.remplacantBulle,#tourBulle').forEach(e => e.remove()); [...document.querySelectorAll('.panel[id^=panneau-]')].forEach(p => { try { Panneaux.fermer(cleDuPanneau(p)); } catch {} }); try { if (Applis.ouvert) Applis.fermer(); } catch {} 0"
 
 
 async def ecrans(page):

@@ -4,7 +4,7 @@
     python build/verifier-theme.py "Thème - Noël.json"            contrôle d'un fichier
     python build/verifier-theme.py "Thème - Noël.json" --rendu    + rendu du fond d'écran (rsvg-convert et Pillow)
     python build/verifier-theme.py --glacis                       le thème d'origine Glacis (doit passer sans erreur)
-    python build/verifier-theme.py --essai                        essai du contrôle lui-même (cas bons et mauvais)
+L'essai du contrôle lui-même (un thème bon et ses variantes abîmées) : python3 tests/garde_fou_themes.py.
 
 Deux niveaux :
   ERREUR    le thème ne doit pas être diffusé tel quel (code de sortie 1) ;
@@ -20,8 +20,8 @@ Ce que le contrôle vérifie (détails et raisons dans docs/THEMES.md) :
   P  poids et lenteur : taille du fichier, nombre de formes, filtres, animations ;
   T  textes : mention de l'IA, symboles religieux, personnages protégés ;
   R  rendu du fond (option --rendu) : bande de la barre de menus, bord du dock et centre de l'écran assez calmes.
-Les listes de zones, de clés de style, de balises et d'attributs sont relues dans src/themes/ quand le dépôt est là,
-pour suivre l'application ; à défaut, les listes ci-dessous (état du 20 novembre 2026) servent.
+Les listes de zones, de clés de style, de formes, de balises et d'attributs sont relues dans src/themes/, pour suivre
+l'application : le contrôle se lance dans le dépôt, et s'arrête s'il ne les y trouve plus.
 
 Bibliothèque standard seulement ; --rendu a besoin de rsvg-convert et de Pillow.
 """
@@ -36,81 +36,45 @@ SRC = RACINE / "src"
 
 # ------------------------------------------------------------------ règles relues dans l'application
 def _src(chemin):
+    """Le texte d'un fichier de src/ (vide s'il manque)."""
     fichier = SRC / chemin
     return fichier.read_text(encoding="utf-8") if fichier.exists() else ""
 
 
-def _ensemble(texte_js, nom, defaut):
-    """Lit l'ensemble « nom: new Set([...]) » du code JavaScript de Glacis ; « defaut » si on ne le trouve pas."""
-    trouvaille = re.search(
-        r"\b" + nom + r"\s*:\s*new Set\(\s*\[([^\]]*)\]\s*\)", texte_js
-    )  # lu mise en page comprise (Prettier : « ATTR: new Set([ » sur plusieurs lignes)
-    return set(re.findall(r'"([^"]+)"', trouvaille.group(1))) if trouvaille else set(defaut)
+def _lu(motif, texte, quoi, element=r'"([^"]+)"'):
+    """Les éléments (par défaut : les chaînes entre guillemets) du premier groupe que trouve le motif dans le moteur des
+    thèmes. S'il ne trouve rien, le contrôle s'arrête : une règle de l'application qu'on ne relit plus ne doit pas le
+    laisser passer à vide (docs/REGLES_DU_CODE.md § 3, « un contrôle qui lit le code »)."""
+    trouvaille = re.search(motif, texte)
+    if not trouvaille or not re.findall(element, trouvaille.group(1)):
+        sys.exit(f"Contrôle des thèmes : {quoi} introuvable dans src/ (le moteur a-t-il changé ?)")
+    return re.findall(element, trouvaille.group(1))
 
 
-_JS = _src("themes/themes-importes.js")
-_trouvaille = re.search(r"const TH_ZONES = \{([^}]*)\}", _JS)
-ZONES_APPLI = (
-    set(re.findall(r"(\w+):", _trouvaille.group(1)))
-    if _trouvaille
-    else {"top", "date", "nowIc", "nextIc", "side", "sep", "now", "next", "frise", "journee", "start", "bas"}
-)
-_trouvaille = re.search(r"const TH_STYLE_COUL = \[([^\]]*)\]", _JS)
-STYLE_COUL = (
-    re.findall(r'"([^"]+)"', _trouvaille.group(1))
-    if _trouvaille
-    else [
-        "papier",
-        "carte",
-        "puce",
-        "puceBord",
-        "barre",
-        "cadre",
-        "texteBarre",
-        "entete",
-        "texteEntete",
-        "textePuce",
-        "titre",
-        "texteAccueil",
-        "boutonAccueil",
-        "texteBouton",
-    ]
-)
-_trouvaille = re.search(r"for \(const b of \[([^\]]*)\]\) if \(t\.style\[b\] === true\)", _JS)
-STYLE_BOOL = re.findall(r'"([^"]+)"', _trouvaille.group(1)) if _trouvaille else ["aquarelle", "sansFormes"]
-ATTR = _ensemble(
-    _JS,
-    "ATTR",
-    "d cx cy r rx ry x y width height points x1 x2 y1 y2 transform fill stroke stroke-width stroke-linecap stroke-linejoin opacity fill-opacity stroke-opacity fill-rule stroke-dasharray".split(),
-)
-ATTR2 = _ensemble(
-    _JS,
-    "ATTR2",
-    "id offset stop-color stop-opacity gradientUnits gradientTransform fx fy stdDeviation filter clip-path in mask maskUnits maskContentUnits href preserveAspectRatio".split(),
-)
-BALISES = _ensemble(
-    _JS,
-    "BALISES",
-    "g path circle ellipse rect polygon polyline line defs linearGradient radialGradient stop filter feGaussianBlur clipPath mask image".split(),
-)
-CONTENANTS = _ensemble(_JS, "CONTENANTS", "g defs linearGradient radialGradient filter clipPath mask".split())
+def _ensemble(texte_js, nom):
+    """L'ensemble « nom = new Set([...]) » du moteur, lu mise en page comprise (Prettier le coupe en lignes)."""
+    return set(_lu(r"\b" + nom + r"\s*[:=]\s*new Set\(\s*\[([^\]]*)\]\s*\)", texte_js, nom))
+
+
+_JS = "\n".join(_src("themes/" + fichier.name) for fichier in sorted((SRC / "themes").glob("*.js")))
+ZONES_APPLI = set(_lu(r"const ZONES_DES_ORNEMENTS = \{([^}]*)\}", _JS, "ZONES_DES_ORNEMENTS", r"(\w+):"))
+STYLE_COUL = _lu(r"const COULEURS_DU_STYLE = \[([^\]]*)\]", _JS, "COULEURS_DU_STYLE")
+STYLE_BOOL = _lu(r"for \(const option of \[([^\]]*)\]\)\s*if \(styleBrut\[option\] === true\)", _JS, "options du style")
+ATTR = _ensemble(_JS, "ATTRIBUTS_DE_FORME")
+ATTR2 = _ensemble(_JS, "ATTRIBUTS_DE_DEGRADE")
+BALISES = _ensemble(_JS, "BALISES")
+CONTENANTS = _ensemble(_JS, "CONTENANTS")
 # dessin « à cuire » (aquarelle, docs/THEMES.md § 2 bis) : filtres complets, calculés une seule fois par le moteur
-BALISES_CUITES = _ensemble(_JS, "BALISES_CUITES", [])
-ATTR_CUITES = _ensemble(_JS, "ATTR_CUITES", [])
-MOTEUR_CUIT = bool(BALISES_CUITES) and "cuire(ill)" in _JS
+BALISES_CUITES = _ensemble(_JS, "BALISES_CUITES")
+ATTR_CUITES = _ensemble(_JS, "ATTRIBUTS_CUITS")
+MOTEUR_CUIT = bool(BALISES_CUITES) and "cuireLeDessin(" in _JS
 # Corrections du moteur (20 novembre 2026, docs/THEMES.md § 9) : détectées dans le code pour régler la sévérité
-MOTEUR_ISOLE = "isoler(svg)" in _JS  # identifiants propres à chaque copie posée
-MOTEUR_REPOSE = "TH_ZONES_REDESSINEES" in _JS  # ornements de la date et des icônes reposés après un rendu
-MOTEUR_DIAPO_SOBRE = "if (Mouv.reduit()) return;" in _JS  # diaporama arrêté en mode léger et en mouvement réduit
-FORMES_ORIGINE = set(re.findall(r"^ {2}(\w+)\s*:\s*['\"]", _src("themes/themes-de-base.js"), re.M)) or {
-    "point",
-    "etoile",
-    "feuille",
-    "goutte",
-    "flocon",
-    "fleur",
-    "soleil",
-}
+MOTEUR_ISOLE = "isolerLesIdentifiants(" in _JS  # identifiants propres à chaque copie posée
+MOTEUR_REPOSE = "ZONES_REDESSINEES" in _JS  # ornements de la date et des icônes reposés après un rendu
+MOTEUR_DIAPO_SOBRE = "Mouv.reduit()" in _JS  # diaporama arrêté en mode léger et en mouvement réduit
+FORMES_ORIGINE = set(
+    _lu(r"([\s\S]*)", _src("themes/themes-de-base.js"), "formes d'origine", r"(?m)^ {2}(\w+)\s*:\s*['\"]")
+)
 
 # État des zones, relevé le 20 novembre 2026 dans Chromium (1920 × 1080 et 1366 × 768) : docs/THEMES.md § 2
 ZONES_INVISIBLES = {
@@ -124,8 +88,6 @@ ZONES_EFFACEES = {
     "nextIc": "l'icône « Ensuite » est redessinée à chaque activité : l'ornement disparaît",
 }
 ZONES_TEXTE = {"now", "next", "frise"}  # cartes de l'Accueil : du texte partout, seuls les coins sont libres
-ZONES_LIBRES = {"start", "journee"}  # écran d'accueil, fond derrière les widgets
-STYLE_IGNORE_IMPORT = {"doux": "fond « doux » du thème Glacis", "seyes": "lignes de cahier du thème Glacis"}
 
 # Couleurs réservées de l'interface (docs/CHARTE_GRAPHIQUE.md) : l'accent d'un thème ne doit pas s'y confondre
 RESERVEES = {
@@ -927,12 +889,6 @@ class _ControleDuTheme:
                     )
             elif reglage in STYLE_BOOL or reglage in ("texture", "textureTaille"):
                 pass
-            elif reglage in STYLE_IGNORE_IMPORT:
-                rap.attention(
-                    "F10",
-                    f"thème « {cle} » : style « {reglage} » ({STYLE_IGNORE_IMPORT[reglage]}) ignoré à l'import aujourd'hui "
-                    "(défaut du moteur, docs/THEMES.md § 9) : le thème s'affichera sans",
-                )
             else:
                 rap.attention("F10", f"thème « {cle} » : style « {reglage} » inconnu, ignoré par Glacis")
         if style.get("aquarelle") or style.get("cadre"):
@@ -1152,7 +1108,7 @@ def controler_rendu(collection, rap, dossier):
                 )
 
 
-# ------------------------------------------------------------------ thème Glacis et essai du contrôle
+# ------------------------------------------------------------------ thème Glacis
 def theme_glacis():
     texte = _src("themes/themes-de-base.js")
     trouvaille = re.search(
@@ -1171,282 +1127,6 @@ def theme_glacis():
     }
 
 
-SVG_BON = "<g><circle cx='5' cy='5' r='4' fill='#2f8f4e'/><path d='M1 9h8' stroke='#7a4a2a' stroke-width='1'/></g>"
-
-
-def _collection_bonne():
-    """La collection « bon » : elle passe tous les contrôles ; chaque cas d'essai en est une variante abîmée."""
-    # des couleurs qui passent tous les contrôles : socle du thème « bon »
-    base = {"bg": "#f7f4ec", "accent": "#2f4fa8", "soft": "#e6edfb", "motif": "#cfe3ff"}
-    return {
-        "format": "ma-classe-themes",
-        "nom": "Essai bon",
-        "auteur": "Franck VARAULT",
-        "description": "Sapins et neige.",
-        "illustrations": {
-            "sapin": {"viewBox": "0 0 10 10", "svg": SVG_BON},
-            "fond": {
-                "viewBox": "0 0 160 90",
-                "svg": "<rect width='160' height='90' fill='#f4f1ea'/><path d='M0 80h160v10H0z' fill='#ffffff'/>",
-            },
-            "degr": {
-                "viewBox": "0 0 10 10",
-                "svg": "<defs><linearGradient id='essai-bon-ciel'><stop offset='0' stop-color='#ffffff'/></linearGradient></defs><rect width='10' height='10' fill='url(#essai-bon-ciel)'/>",
-            },
-        },
-        "themes": {
-            "hiver": {
-                **base,
-                "nom": "Hiver",
-                "fond": "fond",
-                "scene": "sapin",
-                "ornements": [
-                    {"ill": "sapin", "zone": "start", "x": 12, "y": 80, "w": 8},
-                    {"ill": "sapin", "zone": "now", "x": 94, "y": 90, "w": 6},
-                    {"ill": "degr", "zone": "start", "x": 88, "y": 20, "w": 6},
-                ],
-            }
-        },
-    }
-
-
-class _CasDEssai:
-    """Les cas d'essai : la collection « bon » et ses variantes abîmées, avec les codes attendus pour chacune."""
-
-    def __init__(self, bon):
-        self.bon = bon
-        # un cas = un nom, un fichier, les erreurs et les attentions attendues
-        self.liste = [("bon", bon, set(), set())]
-
-    def variante(self, nom, modif, erreurs, attentions=frozenset()):
-        """Ajoute une copie de « bon » modifiée par « modif », avec les erreurs et attentions attendues."""
-        collection = json.loads(json.dumps(self.bon))
-        modif(collection)
-        self.liste.append((nom, collection, set(erreurs), set(attentions)))
-
-
-def _variantes_de_format_et_de_zones(cas):
-    """Variantes sur le format (F), les couleurs (C) et les zones des ornements (Z)."""
-    # le format du fichier (F1) et les couleurs de base (F7, C1, C2, C6)
-    cas.variante("format", lambda collection: collection.update(format="autre"), {"F1"})
-    cas.variante("couleur invalide", lambda collection: collection["themes"]["hiver"].update(accent="bleu"), {"F7"})
-    cas.variante(
-        "accent trop clair", lambda collection: collection["themes"]["hiver"].update(accent="#9db7e8"), {"C1", "C2"}
-    )
-    cas.variante(
-        "accent = sélection", lambda collection: collection["themes"]["hiver"].update(accent="#2f6fd5"), set(), {"C6"}
-    )
-    cas.variante(
-        "zone invisible",
-        lambda collection: collection["themes"]["hiver"]["ornements"].append(
-            {"ill": "sapin", "zone": "top", "x": 5, "y": 5, "w": 5}
-        ),
-        {"Z1"},
-    )
-    cas.variante(
-        "zone réécrite",
-        lambda collection: collection["themes"]["hiver"]["ornements"].append(
-            {"ill": "sapin", "zone": "date", "x": 5, "y": 5, "w": 5}
-        ),
-        set() if MOTEUR_REPOSE else {"Z2"},
-        {"Z2"} if MOTEUR_REPOSE else set(),
-    )
-    cas.variante(
-        "sous le texte",
-        lambda collection: collection["themes"]["hiver"]["ornements"].append(
-            {"ill": "sapin", "zone": "now", "x": 50, "y": 50, "w": 10}
-        ),
-        set(),
-        {"Z4"},
-    )
-    cas.variante(
-        "dessus",
-        lambda collection: collection["themes"]["hiver"]["ornements"].append(
-            {"ill": "sapin", "zone": "next", "x": 95, "y": 5, "w": 5, "dessus": True}
-        ),
-        {"Z4"},
-    )
-    cas.variante(
-        "id de la page",
-        lambda collection: collection["illustrations"]["degr"].update(
-            svg=collection["illustrations"]["degr"]["svg"].replace("essai-bon-ciel", "date")
-        ),
-        {"I1"} if ids_de_la_page() and not MOTEUR_ISOLE else set(),
-    )
-
-
-def _variantes_d_identifiants_et_de_dessins(cas):
-    """Variantes sur les identifiants (I), les images et balises (N) et le flou (P4)."""
-    # les identifiants : collision avec la page (I1), préfixe (I2), doublon (I3), zone masquée (I4), référence absente (I6)
-    cas.variante(
-        "id sans préfixe",
-        lambda collection: collection["illustrations"]["degr"].update(
-            svg=collection["illustrations"]["degr"]["svg"].replace("essai-bon-ciel", "ciel")
-        ),
-        set(),
-        set() if MOTEUR_ISOLE else {"I2"},
-    )
-    cas.variante(
-        "id en double",
-        lambda collection: collection["illustrations"].update(degr2=dict(collection["illustrations"]["degr"])),
-        set() if MOTEUR_ISOLE else {"I3"},
-    )
-    cas.variante(
-        "id dans zone masquée",
-        lambda collection: collection["themes"]["hiver"]["ornements"].append(
-            {"ill": "degr", "zone": "top", "x": 5, "y": 5, "w": 5}
-        ),
-        {"Z1"} if MOTEUR_ISOLE else {"I4", "Z1"},
-    )
-    cas.variante(
-        "référence à un autre dessin",
-        lambda collection: collection["illustrations"]["sapin"].update(
-            svg="<rect width='10' height='10' fill='url(#essai-bon-ciel)'/>"
-        ),
-        {"I6"},
-    )
-    cas.variante(
-        "image matricielle",
-        lambda collection: collection["illustrations"]["sapin"].update(
-            svg="<image href='data:image/png;base64,iVBORw0KGgo=' width='10' height='10'/>"
-        ),
-        {"N6"},
-    )
-    cas.variante(
-        "lien externe",
-        lambda collection: collection["illustrations"]["sapin"].update(
-            svg="<image href='https://exemple.fr/a.png' width='10' height='10'/>"
-        ),
-        {"N3", "N6"},
-    )
-    cas.variante(
-        "balise retirée",
-        lambda collection: collection["illustrations"]["sapin"].update(svg=SVG_BON + "<text x='1' y='5'>Noël</text>"),
-        set(),
-        {"N4"},
-    )
-    cas.variante(
-        "flou",
-        lambda collection: collection["illustrations"]["sapin"].update(
-            svg="<defs><filter id='essai-bon-f'><feGaussianBlur stdDeviation='2'/></filter></defs><circle cx='5' cy='5' r='4' filter='url(#essai-bon-f)'/>"
-        ),
-        {"P4"},
-    )
-
-
-def _variantes_de_textes_et_de_styles(cas):
-    """Variantes sur les textes (T), le diaporama (Z5) et les styles (F10, P4)."""
-    cas.variante("IA", lambda collection: collection.update(description="Images générées par IA."), {"T1"})
-    cas.variante(
-        "laïcité",
-        lambda collection: collection["illustrations"].update(creche={"viewBox": "0 0 10 10", "svg": SVG_BON}),
-        {"T2"},
-    )
-    cas.variante("personnage", lambda collection: collection["themes"]["hiver"].update(nom="Olaf et la neige"), {"T3"})
-    cas.variante(
-        "diaporama", lambda collection: collection["themes"]["hiver"].update(scene=["sapin", "fond"]), set(), {"Z5"}
-    )
-    cas.variante(
-        "style doux",
-        lambda collection: collection["themes"]["hiver"].update(style={"doux": True, "seyes": True}),
-        set(),
-        set() if "doux" in STYLE_BOOL else {"F10"},
-    )
-    cas.variante(
-        "style inconnu",
-        lambda collection: collection["themes"]["hiver"].update(style={"brillant": True}),
-        set(),
-        {"F10"},
-    )
-    cas.variante(
-        "aquarelle", lambda collection: collection["themes"]["hiver"].update(style={"aquarelle": True}), {"P4"}
-    )
-
-
-def _variantes_de_dessins_cuits(cas):
-    """Variantes sur les dessins « cuits » (P4, P5) puis sur le bandeau, les références, le motif et le style."""
-    # les dessins « cuits » (l'aquarelle) : un filtre n'est permis que dans un dessin cuit (P4), posé en fond (P5)
-    cuit_svg = (
-        "<defs><filter id='essai-bon-a'><feTurbulence type='fractalNoise' baseFrequency='.03' result='o'/>"
-        "<feDisplacementMap in='SourceGraphic' in2='o' scale='4'/></filter></defs>"
-        "<rect width='160' height='90' fill='#f4f1ea'/><g filter='url(#essai-bon-a)'><path d='M0 80h160v10H0z' fill='#dfe6f0'/></g>"
-    )
-    if MOTEUR_CUIT:
-        cas.variante(
-            "aquarelle cuite",
-            lambda collection: collection["illustrations"]["fond"].update(cuire=True, svg=cuit_svg),
-            set(),
-        )
-        cas.variante(
-            "cuite hors du fond",
-            lambda collection: (
-                collection["illustrations"]["fond"].update(cuire=True, svg=cuit_svg),
-                collection["themes"]["hiver"]["ornements"].append(
-                    {"ill": "fond", "zone": "start", "x": 50, "y": 90, "w": 20}
-                ),
-            ),
-            set(),
-            {"P5"},
-        )
-    cas.variante(
-        "filtre sans cuisson", lambda collection: collection["illustrations"]["fond"].update(svg=cuit_svg), {"P4"}
-    )
-    cas.variante("bandeau", lambda collection: collection["themes"]["hiver"].update(bandeau="sapin"), {"Z1"})
-    cas.variante(
-        "illustration inconnue",
-        lambda collection: collection["themes"]["hiver"]["ornements"].append(
-            {"ill": "lutin", "zone": "start", "x": 5, "y": 5, "w": 5}
-        ),
-        {"F8"},
-    )
-    cas.variante(
-        "motif foncé", lambda collection: collection["themes"]["hiver"].update(motif="#d8a45a"), set(), {"C11"}
-    )
-    cas.variante(
-        "contraste de style",
-        lambda collection: collection["themes"]["hiver"].update(style={"entete": "#16344a", "texteEntete": "#2a3f55"}),
-        {"C8"},
-    )
-
-
-def essai():
-    """Le contrôle sur des cas connus : chaque cas doit produire exactement les codes attendus (ou au moins)."""
-    cas = _CasDEssai(_collection_bonne())
-    # d'abord le format (F) et les couleurs (C), puis les zones (Z), les identifiants (I), les images et balises (N), le flou (P4)
-    _variantes_de_format_et_de_zones(cas)
-    _variantes_d_identifiants_et_de_dessins(cas)
-    # les textes (T) : mention de l'IA, symbole religieux, personnage protégé ; puis le diaporama (Z5) et les styles (F10, P4)
-    _variantes_de_textes_et_de_styles(cas)
-    # les dessins « cuits » (l'aquarelle) : un filtre n'est permis que dans un dessin cuit (P4), posé en fond (P5)
-    _variantes_de_dessins_cuits(cas)
-    # le thème d'origine de Glacis doit passer sans erreur ni attention
-    cas.liste.append(("Glacis d'origine", theme_glacis(), set(), set()))
-    tout_va_bien = True
-    # « bon » et Glacis d'origine : aucune erreur ni attention ; les autres : au moins les erreurs et attentions attendues
-    for nom, collection, erreurs_attendues, attentions_attendues in cas.liste:
-        rapport = verifier(collection, taille=len(json.dumps(collection)))
-        erreurs = {ligne[1] for ligne in rapport.erreurs}
-        attentions = {ligne[1] for ligne in rapport.attentions}
-        bien = (erreurs == erreurs_attendues) if nom in ("bon", "Glacis d'origine") else erreurs_attendues <= erreurs
-        bien = (
-            bien and (attentions_attendues <= attentions) and (nom not in ("bon", "Glacis d'origine") or not attentions)
-        )
-        print(
-            ("  ok   " if bien else "  ÉCHEC ")
-            + f"{nom} : erreurs {sorted(erreurs) or '—'}, attentions {sorted(attentions) or '—'}"
-        )
-        if not bien:
-            tout_va_bien = False
-            for ligne in rapport.lignes:
-                print("        ", *ligne)
-    print(
-        "Contrôle des thèmes : tout est bon."
-        if tout_va_bien
-        else "Contrôle des thèmes : des cas ne donnent pas le résultat attendu."
-    )
-    return tout_va_bien
-
-
 # ------------------------------------------------------------------ ligne de commande
 def afficher(rap, titre):
     print(f"== {titre}")
@@ -1460,7 +1140,7 @@ def afficher(rap, titre):
 
 
 def main():
-    """Ligne de commande : contrôle les fichiers de thèmes, le thème d'origine ou l'essai du contrôle lui-même."""
+    """Ligne de commande : contrôle les fichiers de thèmes ou le thème d'origine."""
     analyseur = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     analyseur.add_argument("fichiers", nargs="*")
     analyseur.add_argument(
@@ -1469,10 +1149,7 @@ def main():
     analyseur.add_argument("--apercus", help="dossier où ranger les rendus du fond (avec --rendu)")
     analyseur.add_argument("--strict", action="store_true", help="échouer aussi sur les points d'attention")
     analyseur.add_argument("--glacis", action="store_true", help="contrôler le thème d'origine Glacis")
-    analyseur.add_argument("--essai", action="store_true", help="essai du contrôle lui-même")
     options = analyseur.parse_args()
-    if options.essai:
-        return 0 if essai() else 1
     code = 0
     lots = [("Glacis (thème d'origine)", theme_glacis(), None)] if options.glacis else []
     for nom_de_fichier in options.fichiers:

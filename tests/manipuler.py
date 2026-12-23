@@ -4,12 +4,11 @@ triangle des opérations, chacun dans sa fenêtre, tous à glisser-déposer à l
 
 import asyncio
 from playwright.async_api import async_playwright
-from commun import url, lancer, jusqua, verifier, ctr, glisser_points
+from commun import url, lancer, jusqua, verifier, ctr, glisser_points, passer_le_temps
 
 ADRESSE = url()
-# Durcissement du 21 novembre 2026 (voir tests/balance_monnaie_vivantes.py) : une secousse se constate par le témoin
-# (une animation ajoutée à la transformation a été LANCÉE depuis le repère), plus en regardant si elle est « encore en
-# cours » ; le repos d'une simulation s'attend lui-même (elle ralentit exprès sous 20 images par seconde).
+# Une secousse se constate par le témoin (une animation ajoutée à la transformation a été LANCÉE depuis le repère), pas
+# en regardant si elle est « encore en cours » ; une simulation vit jusqu'à son repos par passer_le_temps (commun.py).
 REPERE = "__temoin.repere()"
 SEC = "((s, n) => __temoin.vu(s, n, a => a.composite === 'add'))"
 
@@ -38,17 +37,19 @@ async def ouvrir_les_manipulations(reduit, navigateur):
     )
     await page.evaluate("Outils.ouvrir(), 0")
     await page.wait_for_timeout(500)
-    resultat = await page.evaluate("[...document.querySelectorAll('#p-outils [data-o]')].map(b => b.dataset.o)")
+    resultat = await page.evaluate(
+        "[...document.querySelectorAll('#panneau-outils [data-outil-classe]')].map(b => b.dataset.outilClasse)"
+    )
     verifier(
         resultat[resultat.index("numeration") + 1 : resultat.index("numeration") + 4]
         == ["boitesDix", "balanceNb", "triangleOps"],
         f"menu Outils : après le Tableau de numération {resultat}",
     )
     verifier(
-        await page.evaluate("!!document.querySelector('#p-outils [data-o=boitesDix] .outIllu')"),
+        await page.evaluate("!!document.querySelector('#panneau-outils [data-outil-classe=boitesDix] .outIllu')"),
         "tuile illustrée dans le menu",
     )
-    await page.click('#p-outils [data-o="boitesDix"]')
+    await page.click('#panneau-outils [data-outil-classe="boitesDix"]')
     await page.wait_for_timeout(500)
     attente = 80 if reduit else 650
     return contexte, page, errs, resultat, attente
@@ -59,14 +60,18 @@ async def verifier_boites_de_10(page, resultat, attente):
     # ---------- Boîtes de 10 ----------
     verifier(
         await page.evaluate(
-            "!!document.querySelector('#p-boitesDix #mpF-boites') && document.querySelectorAll('.mpBoite').length === 2 && document.querySelectorAll('.mpBoite')[0].querySelectorAll('.mpCase').length === 10"
+            "!!document.querySelector('#panneau-boitesDix #mpF-boites') && document.querySelectorAll('.manipulerBoite').length === 2 && document.querySelectorAll('.manipulerBoite')[0].querySelectorAll('.manipulerCase').length === 10"
         ),
         "deux boîtes de 10 cases",
     )
-    pile = await ctr(page, ".mpPile[data-pile-couleur='0']")
-    await glisser(page, pile, await ctr(page, ".mpBoite[data-boite-numero='0'] .mpCase[data-k='4']"))
+    pile = await ctr(page, ".manipulerPile[data-pile-couleur='0']")
+    await glisser(
+        page, pile, await ctr(page, ".manipulerBoite[data-boite-numero='0'] .manipulerCase[data-case-numero='4']")
+    )
     await page.wait_for_timeout(attente)
-    await glisser(page, pile, await ctr(page, ".mpBoite[data-boite-numero='0'] .mpCase[data-k='4']"))
+    await glisser(
+        page, pile, await ctr(page, ".manipulerBoite[data-boite-numero='0'] .manipulerCase[data-case-numero='4']")
+    )
     await page.wait_for_timeout(attente)
     resultat = await page.evaluate("Manipuler.lireReglages().boites.cases[0].map(v => v ?? '.').join('')")
     verifier(
@@ -74,7 +79,7 @@ async def verifier_boites_de_10(page, resultat, attente):
         f"jeton tombé dans la case visée, le 2e dans la case libre la plus proche : {resultat}",
     )
     for _ in range(3):
-        await page.click(".mpPile[data-pile-couleur='1']")
+        await page.click(".manipulerPile[data-pile-couleur='1']")
         await page.wait_for_timeout(120)
     await page.wait_for_timeout(attente)
     resultat = await page.evaluate("Manipuler.lireReglages().boites.cases[0].map(v => v ?? '.').join('')")
@@ -88,7 +93,7 @@ async def verifier_boites_de_10(page, resultat, attente):
 async def verifier_jeton_hors_des_boites(page, resultat, attente, pile):
     """Vérifie qu'un jeton lâché hors des boîtes reste sur le tableau et qu'il disparaît remis dans la réserve."""
     # un jeton lâché hors des boîtes reste sur le tableau ; remis dans la réserve, il disparaît
-    scene = await page.locator(".mpScene").bounding_box()
+    scene = await page.locator(".manipulerScene").bounding_box()
     await glisser(page, pile, (scene["x"] + scene["width"] * 0.5, scene["y"] + scene["height"] - 30))
     await page.wait_for_timeout(attente)
     verifier(
@@ -99,8 +104,8 @@ async def verifier_jeton_hors_des_boites(page, resultat, attente, pile):
     )
     await glisser(
         page,
-        await ctr(page, ".mpBoite[data-boite-numero='0'] .mpCase .manipulerJeton"),
-        await ctr(page, ".mpRes .mpResN"),
+        await ctr(page, ".manipulerBoite[data-boite-numero='0'] .manipulerCase .manipulerJeton"),
+        await ctr(page, ".manipulerReserve .manipulerReserveNom"),
     )
     await page.wait_for_timeout(attente)
     verifier(
@@ -108,20 +113,20 @@ async def verifier_jeton_hors_des_boites(page, resultat, attente, pile):
     )
     await page.click("#mpVoir")
     await page.wait_for_timeout(200)
-    texte = await page.evaluate("document.querySelector('.mpTotal').textContent")
+    texte = await page.evaluate("document.querySelector('.manipulerTotal').textContent")
     verifier(
         "5jetons" in texte.replace(" ", "") and "hors des boîtes" in texte and "rouge" in texte and "bleu" in texte,
         f"Montrer le nombre : {texte}",
     )
-    await page.click("#p-boitesDix .boutonReglagesPanneau")
+    await page.click("#panneau-boitesDix .boutonReglagesPanneau")
     await page.wait_for_timeout(250)
     await page.click("[data-mpf=colonnes]")
     await page.click("#manipulerBoitePlus")
     await page.click("[data-mpc='2']")
-    await page.click("#p-boitesDix .boutonReglagesPanneau")
+    await page.click("#panneau-boitesDix .boutonReglagesPanneau")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('.mpBoites.colonnes .mpBoite').length, getComputedStyle(document.querySelector('.mpBoite')).gridTemplateRows.split(' ').length, document.querySelectorAll('.mpPile').length, Boites10.compte().reduce((s, v) => s + v, 0)]"
+        "[document.querySelectorAll('.manipulerRangeeDeBoites.colonnes .manipulerBoite').length, getComputedStyle(document.querySelector('.manipulerBoite')).gridTemplateRows.split(' ').length, document.querySelectorAll('.manipulerPile').length, Boites10.compte().reduce((s, v) => s + v, 0)]"
     )
     verifier(resultat == [3, 5, 3, 5], f"double colonne de 5, 3 boîtes, 3 couleurs, jetons gardés {resultat}")
     return resultat
@@ -132,18 +137,20 @@ async def verifier_jetons_dans_leurs_cases(reduit, page, resultat, attente, pile
     # les cases restent dans la zone, les jetons sont dans leurs cases
     resultat = await page.evaluate(
         """(() => { const z = document.querySelector('#mpF-boites').getBoundingClientRect();
-      return [...document.querySelectorAll('.mpCase')].every(c => { const b = c.getBoundingClientRect(); return b.left >= z.left && b.right <= z.right && b.top >= z.top && b.bottom <= z.bottom; }); })()"""
+      return [...document.querySelectorAll('.manipulerCase')].every(c => { const b = c.getBoundingClientRect(); return b.left >= z.left && b.right <= z.right && b.top >= z.top && b.bottom <= z.bottom; }); })()"""
     )
     verifier(resultat, "toutes les cases dans la fenêtre")
-    await page.click("#p-boitesDix .mpVid")
+    await page.click("#panneau-boitesDix .manipulerVider")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate("Boites10.compte().reduce((s, v) => s + v, 0)") == 0, "« Tout enlever » : boîtes vidées"
     )
-    await page.click("#p-boitesDix .mpAnn")
+    await page.click("#panneau-boitesDix .manipulerAnnuler")
     await page.wait_for_timeout(300)
     verifier(await page.evaluate("Boites10.compte().reduce((s, v) => s + v, 0)") == 5, "↶ : les jetons reviennent")
-    await glisser(page, pile, await ctr(page, ".mpBoite[data-boite-numero='1'] .mpCase[data-k='0']"))
+    await glisser(
+        page, pile, await ctr(page, ".manipulerBoite[data-boite-numero='1'] .manipulerCase[data-case-numero='0']")
+    )
     await page.wait_for_timeout(attente)
     await page.keyboard.press("Control+z")
     await page.wait_for_timeout(200)
@@ -156,19 +163,21 @@ async def verifier_jetons_dans_leurs_cases(reduit, page, resultat, attente, pile
     avant = await page.evaluate("JSON.stringify(Manipuler.lireReglages().boites)")
     n = await page.evaluate(REPERE)
     pile = await ctr(
-        page, ".mpPile[data-pile-couleur='0']"
+        page, ".manipulerPile[data-pile-couleur='0']"
     )  # la réserve a changé (trois couleurs) : repère relevé de nouveau
-    await glisser(page, pile, await ctr(page, ".mpBoite[data-boite-numero='0'] .mpCase[data-k='3']"))
+    await glisser(
+        page, pile, await ctr(page, ".manipulerBoite[data-boite-numero='0'] .manipulerCase[data-case-numero='3']")
+    )
     await page.wait_for_timeout(60)
-    resultat = await page.evaluate(f"{SEC}('.mpBoite[data-boite-numero=\"0\"]', {n})")
+    resultat = await page.evaluate(f"{SEC}('.manipulerBoite[data-boite-numero=\"0\"]', {n})")
     verifier(
         await page.evaluate("JSON.stringify(Manipuler.lireReglages().boites)") == avant and resultat == (not reduit),
         f"boîte pleine : jeton refusé, la boîte se secoue (animé seulement) {resultat}",
     )
     n = await page.evaluate(REPERE)
-    await page.click(".mpPile[data-pile-couleur='0']")
+    await page.click(".manipulerPile[data-pile-couleur='0']")
     await page.wait_for_timeout(60)
-    resultat = await page.evaluate(f"{SEC}('.mpBoites', {n})")
+    resultat = await page.evaluate(f"{SEC}('.manipulerRangeeDeBoites', {n})")
     verifier(
         await page.evaluate("JSON.stringify(Manipuler.lireReglages().boites)") == avant and resultat == (not reduit),
         f"toutes pleines : clic refusé, les boîtes se secouent {resultat}",
@@ -187,7 +196,7 @@ async def verifier_balance(reduit, page):
     # ---------- Balance ----------
     await page.evaluate("OUTILS.find(o => o.id === 'balanceNb').ouvrir()")
     await page.wait_for_timeout(500)
-    res = await ctr(page, ".blRes")
+    res = await ctr(page, ".balancePoidsReserve")
 
     async def crochet(k):
         """Donne la position à l'écran du crochet de la balance dont le numéro est donné."""
@@ -219,7 +228,7 @@ async def verifier_balance(reduit, page):
         await page.evaluate("document.querySelector('.balanceEgalite').textContent.replace(/\\s/g, '')") == "3+5=8",
         "égalité écrite : 3 + 5 = 8",
     )
-    verifier(await jusqua(page, "!Physique.anime(BalanceNb)", 60000), "la balance des nombres se pose (60 s au plus)")
+    verifier(await passer_le_temps(page, "[BalanceNb]"), "la balance des nombres se pose (60 s de simulation au plus)")
     return res, crochet
 
 
@@ -236,7 +245,7 @@ async def verifier_balance_calee(reduit, page, resultat, n, res, crochet):
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate(
-            "Math.abs(BalanceNb.angleFleau) < .01 && document.querySelector('.blSvg').classList.contains('balanceCale')"
+            "Math.abs(BalanceNb.angleFleau) < .01 && document.querySelector('.balancePoidsDessin').classList.contains('balanceCale')"
         ),
         "calé : le fléau reste horizontal malgré le poids en plus",
     )
@@ -245,10 +254,10 @@ async def verifier_balance_calee(reduit, page, resultat, n, res, crochet):
         "égalité : 3 + 5 < 8 + 2",
     )
     await page.click("#blCale")
-    verifier(await jusqua(page, "!Physique.anime(BalanceNb)", 60000), "la balance des nombres se pose (60 s au plus)")
+    verifier(await passer_le_temps(page, "[BalanceNb]"), "la balance des nombres se pose (60 s de simulation au plus)")
     verifier(await page.evaluate("BalanceNb.angleFleau > .05"), "lâché : le fléau penche à droite")
     # décrocher un poids en le faisant glisser hors de la balance
-    w = await ctr(page, ".blPoids[data-valeur-poids='2']")
+    w = await ctr(page, ".balancePoidsMasse[data-valeur-poids='2']")
     await glisser(page, w, (w[0], w[1] - 250))
     await page.wait_for_timeout(200)
     verifier(await page.evaluate("JSON.stringify(Manipuler.lireReglages().balance.droite)") == "[8]", "poids décroché")
@@ -259,7 +268,7 @@ async def verifier_balance_calee(reduit, page, resultat, n, res, crochet):
         await page.evaluate("Manipuler.lireReglages().balance.droite.filter(n => n === 1).length") == 6,
         "6 poids au plus par crochet",
     )
-    resultat = await page.evaluate(f"{SEC}('.blPile[data-valeur-poids=\"1\"]', {n})")
+    resultat = await page.evaluate(f"{SEC}('.balancePoidsPile[data-valeur-poids=\"1\"]', {n})")
     verifier(resultat == (not reduit), f"crochet plein : la pile se secoue (animé seulement) {resultat}")
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
     await page.evaluate("Panneaux.fermer('balanceNb')")
@@ -274,7 +283,7 @@ async def verifier_triangle_des_operations(page):
     # attendre les tuiles dessinées et posées
     await jusqua(
         page,
-        "document.querySelectorAll('.trTuile').length >= 9 && ![...document.querySelectorAll('.trTuile')].some(e => e.getAnimations().some(a => a.playState === 'running'))",
+        "document.querySelectorAll('.triangleTuile').length >= 9 && ![...document.querySelectorAll('.triangleTuile')].some(e => e.getAnimations().some(a => a.playState === 'running'))",
         30000,
     )
     await page.wait_for_timeout(200)
@@ -282,8 +291,8 @@ async def verifier_triangle_des_operations(page):
     for valeur, sommet in (("3", 1), ("5", 2), ("8", 0)):
         await glisser(
             page,
-            await ctr(page, f".trTuile[data-v='{valeur}']"),
-            await ctr(page, f".trSom[data-sommet-numero='{sommet}'] .trRond"),
+            await ctr(page, f".triangleTuile[data-valeur-tuile='{valeur}']"),
+            await ctr(page, f".triangleSommet[data-sommet-numero='{sommet}'] .triangleRond"),
         )
         await page.wait_for_timeout(150)
     verifier(
@@ -291,24 +300,27 @@ async def verifier_triangle_des_operations(page):
         f"triangle : 3 + 5 = 8 ({await page.evaluate(EGALITE_TRIANGLE)})",
     )
     verifier(
-        await page.evaluate("[...document.querySelectorAll('.trSig text')].map(t => t.textContent).join('')") == "+=",
+        await page.evaluate(
+            "[...document.querySelectorAll('.triangleSigneOperation text')].map(t => t.textContent).join('')"
+        )
+        == "+=",
         "symboles sur les côtés : + puis =",
     )
     # le triangle roule et se retourne au ressort commun : on attend qu'il soit posé (un geste en cours refuse le suivant)
     lectures = []
     for _ in range(3):
         await page.click("#trD")
-        await jusqua(page, "!TriangleOps.anim")
+        await passer_le_temps(page)
         lectures.append(await page.evaluate(EGALITE_TRIANGLE))
     verifier(lectures == ["5=8−3", "8−3=5", "3+5=8"], f"rouler à droite : le signe = change de place {lectures}")
     await page.keyboard.press("ArrowLeft")
-    await jusqua(page, "!TriangleOps.anim")
+    await passer_le_temps(page)
     verifier(
         await page.evaluate(EGALITE_TRIANGLE) == "8−3=5",
         f"flèche ← : rouler à gauche ({await page.evaluate(EGALITE_TRIANGLE)})",
     )
     await page.click("#trF")
-    await jusqua(page, "!TriangleOps.anim")
+    await passer_le_temps(page)
     verifier(
         await page.evaluate(EGALITE_TRIANGLE) == "3=8−5",
         f"retourner (miroir de 8 − 3 = 5) : les deux parties échangent ({await page.evaluate(EGALITE_TRIANGLE)})",
@@ -321,8 +333,8 @@ async def verifier_echange_de_sommets(page, resultat, EGALITE_TRIANGLE):
     # nombre déplacé d'un sommet à l'autre (échange), puis faux : ≠
     await glisser(
         page,
-        await ctr(page, ".trSom[data-sommet-numero='1'] .trRond"),
-        await ctr(page, ".trSom[data-sommet-numero='2'] .trRond"),
+        await ctr(page, ".triangleSommet[data-sommet-numero='1'] .triangleRond"),
+        await ctr(page, ".triangleSommet[data-sommet-numero='2'] .triangleRond"),
     )
     await page.wait_for_timeout(200)
     verifier(
@@ -330,11 +342,14 @@ async def verifier_echange_de_sommets(page, resultat, EGALITE_TRIANGLE):
         "nombre glissé sur un autre sommet : échange",
     )
     await glisser(
-        page, await ctr(page, ".trTuile[data-v='9']"), await ctr(page, ".trSom[data-sommet-numero='0'] .trRond")
+        page,
+        await ctr(page, ".triangleTuile[data-valeur-tuile='9']"),
+        await ctr(page, ".triangleSommet[data-sommet-numero='0'] .triangleRond"),
     )
     await page.wait_for_timeout(200)
     verifier(
-        "≠" in await page.evaluate(EGALITE_TRIANGLE) and await page.evaluate("!!document.querySelector('.trSig.faux')"),
+        "≠" in await page.evaluate(EGALITE_TRIANGLE)
+        and await page.evaluate("!!document.querySelector('.triangleSigneOperation.faux')"),
         f"9 au lieu de 8 : ≠ ({await page.evaluate(EGALITE_TRIANGLE)})",
     )
     # clavier : un sommet choisi s'écrit au clavier
@@ -347,17 +362,21 @@ async def verifier_echange_de_sommets(page, resultat, EGALITE_TRIANGLE):
         and "≠" not in await page.evaluate(EGALITE_TRIANGLE),
         "sommet choisi : 8 tapé au clavier",
     )
-    await page.click("#p-triangleOps .boutonReglagesPanneau")
+    await page.click("#panneau-triangleOps .boutonReglagesPanneau")
     await page.wait_for_timeout(250)
     await page.click("[data-tro=mul]")
-    await page.click("#p-triangleOps .boutonReglagesPanneau")
+    await page.click("#panneau-triangleOps .boutonReglagesPanneau")
     await page.click("#trH")
     await page.wait_for_timeout(200)
     resultat = await page.evaluate("Manipuler.lireReglages().triangle.valeurs")
     verifier(
         resultat[1] * resultat[2] == resultat[0]
         and "×"
-        in "".join(await page.evaluate("[...document.querySelectorAll('.trSig text')].map(t => t.textContent)"))
+        in "".join(
+            await page.evaluate(
+                "[...document.querySelectorAll('.triangleSigneOperation text')].map(t => t.textContent)"
+            )
+        )
         + await page.evaluate(EGALITE_TRIANGLE)
         or "÷" in await page.evaluate(EGALITE_TRIANGLE),
         f"× et ÷ au hasard : {resultat} {await page.evaluate(EGALITE_TRIANGLE)}",
@@ -374,10 +393,14 @@ async def verifier_echange_de_sommets(page, resultat, EGALITE_TRIANGLE):
 async def verifier_nombre_retire_du_triangle(page, valeur):
     """Vérifie qu'un nombre lâché hors du triangle est retiré."""
     # nombre retiré en le lâchant hors du triangle
-    await glisser(page, await ctr(page, ".trSom[data-sommet-numero='1'] .trRond"), await ctr(page, ".trRes"))
+    await glisser(
+        page,
+        await ctr(page, ".triangleSommet[data-sommet-numero='1'] .triangleRond"),
+        await ctr(page, ".triangleReserve"),
+    )
     await page.wait_for_timeout(200)
     verifier(await page.evaluate("Manipuler.lireReglages().triangle.valeurs[1]") is None, "nombre retiré du triangle")
-    await page.click("#p-triangleOps .mpAnn")
+    await page.click("#panneau-triangleOps .manipulerAnnuler")
     await page.wait_for_timeout(300)
     verifier(await page.evaluate("Manipuler.lireReglages().triangle.valeurs[1]") is not None, "↶ : le nombre revient")
     # fermée puis rouverte, la fenêtre garde ses nombres et ses réglages
@@ -389,7 +412,7 @@ async def verifier_nombre_retire_du_triangle(page, valeur):
     verifier(
         await page.evaluate("JSON.stringify(Manipuler.lireReglages().triangle.valeurs)") == valeur
         and await page.evaluate(
-            "!!document.querySelector('#p-triangleOps .trSvg') && Manipuler.lireReglages().triangle.ops === 'mul'"
+            "!!document.querySelector('#panneau-triangleOps .triangleDessin') && Manipuler.lireReglages().triangle.ops === 'mul'"
         ),
         "triangle rouvert : nombres et × ÷ gardés",
     )
@@ -409,7 +432,7 @@ async def verifier_nombre_retire_du_triangle(page, valeur):
 async def verifier_module_physique(reduit, contexte, page, resultat):
     """Vérifie le module commun coeur/physique.js : secousse, oscillation et place finale."""
     # ---------- module commun coeur/physique.js ----------
-    resultat = await page.evaluate("""(() => { const c = Physique.courbe({k:44, zeta:.2, v:1, duree:420}); let n = 0;
+    resultat = await page.evaluate("""(() => { const c = Physique.courbe({k:44, zeta:.2, vitesse:1, duree:420}); let n = 0;
       for (let i = 1; i < c.length; i++) if (Math.sign(c[i]) !== Math.sign(c[i - 1]) && c[i] && c[i - 1]) n++;
       return [c.at(-1), n, Math.max(...c.map(Math.abs)) < 1]; })()""")
     verifier(
@@ -445,16 +468,13 @@ async def verifier_module_physique(reduit, contexte, page, resultat):
             resultat[:5] == [True] * 5 and await page.evaluate("Physique._raf !== 0"),
             f"plusieurs simulations dans la même boucle {resultat}",
         )
-        try:
-            await page.wait_for_function(
-                "!Physique._sims.size", timeout=30000
-            )  # aussi la balance rouverte, si elle bouge encore
-        except Exception:
-            pass
+        await passer_le_temps(page)  # aussi la balance rouverte, si elle bouge encore
         verifier(
-            await page.evaluate("[__a.o.x, __a.o.v, __b.o.x, Physique.anime(__c), Physique.anime(__m), Physique._raf]")
+            await page.evaluate(
+                "[__a.o.x, __a.o.vitesse, __b.o.x, Physique.anime(__c), Physique.anime(__m), Physique._raf]"
+            )
             == [0, 0, 0, False, False, 0],
-            f"ressorts posés sur leur cible, simulation en erreur et fenêtre fermée retirées, boucle arrêtée {await page.evaluate("[__a.o.x, __a.o.v, __b.o.x, Physique.anime(__c), Physique.anime(__m), Physique._raf, [...Physique._sims].map(s => s === BalanceNb ? 'balance' : Object.keys(s).join())]")}",
+            f"ressorts posés sur leur cible, simulation en erreur et fenêtre fermée retirées, boucle arrêtée {await page.evaluate("[__a.o.x, __a.o.vitesse, __b.o.x, Physique.anime(__c), Physique.anime(__m), Physique._raf, [...Physique._sims].map(s => s === BalanceNb ? 'balance' : Object.keys(s).join())]")}",
         )
     print(f"parcours {'mouvements réduits' if reduit else 'animé'} : fait")
     await contexte.close()

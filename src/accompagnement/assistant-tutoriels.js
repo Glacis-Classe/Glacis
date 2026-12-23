@@ -20,7 +20,8 @@ import { Code } from "../coeur/code-protection.js";
 import { DEMO } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { Sites } from "../coeur/liens-barre.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
+import { cleDuPanneau } from "../coeur/panneaux-identifiants.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
@@ -43,18 +44,40 @@ const CATEGORIES_TUTORIELS = {
   assistant: "L’assistant",
 };
 /* les six parties du catalogue (un module tutoriels-*.js chacune), dans l'ordre de la liste « Apprendre » */
-const PARTIES_DU_CATALOGUE = ["accueil", "tableaux", "atelier", "rituelsOutils", "classe", "reglages"];
-/** @type {Array<{rang: number, id: string, etapes: Array<{titre: string, essai?: object}>} & Object<string, *>>} */
+const PARTIES_DU_CATALOGUE = [
+  "accueil",
+  "tableaux",
+  "tableauxSuite",
+  "tableauxFin",
+  "atelier",
+  "rituelsOutils",
+  "classe",
+  "classeOutils",
+  "reglages",
+  "reglagesSuite",
+];
+/** @typedef {import("./recherche.js").ElementDeRecherche} ElementDeRecherche */
+/** Une étape de tutoriel : l'écran à amener, ce qu'elle désigne, ce qu'elle dit, le geste à faire et, si elle se fait pour de vrai, l'essai.
+ *  @typedef {{avant: () => unknown, cible: string, titre: string, texte: string, geste?: ?[number, number],
+ *    essai?: GesteAEssayer<unknown>}} EtapeDeTutoriel */
+/** @template [Depart=unknown] @typedef {import("./visites-guidees.js").GesteAEssayer<Depart>} GesteAEssayer */
+/** Une étape écrite en une ligne : cible, titre, texte, geste du pointeur, préparation de l'écran.
+ *  @typedef {[cible: string, titre: string, texte: string, geste?: ?[number, number], preparation?: ?(() => unknown)]} LigneDeTutoriel */
+/** Un tutoriel du catalogue. @typedef {{rang: number, id: string, nom: string, description: string, categorie: string,
+ *  icone: string, contextes: string[], protege: boolean, classe: boolean, etapes: EtapeDeTutoriel[]}} TutorielDeAssistant */
+/** Un écran que l'assistant reconnaît (clé de filtre et nom montré). @typedef {{cle: string, nom: string}} EcranDeAssistant */
+/** @type {TutorielDeAssistant[]} */
 const TUTORIELS = [];
 /* l'assistant (accompagnement/assistant.js), inscrit à son chargement (AideAssistant.declarerAssistant) : le moteur lit
    son onglet, sa recherche, son filtre et sa catégorie, et le rouvre à la fin d'un tutoriel */
-let assistant = null;
+/** @type {import("./assistant.js").MembresDeLAssistant} */
+let assistant = /** @type {import("./assistant.js").MembresDeLAssistant} */ (/** @type {unknown} */ (null));
 /** Ajoute un tutoriel au catalogue, à la place de sa partie (après les tutoriels déjà ajoutés de la même partie) : chaque
  *  ligne de `lignes` est une étape [cible, titre, texte, geste?, préparation?] ; `ouvrir` amène l'écran avant chaque étape.
  *  @param {number} rang la place de la partie (PARTIES_DU_CATALOGUE)
  *  @param {string} id @param {string} nom @param {string} description @param {string} categorie (clé de CATEGORIES)
  *  @param {string} icone @param {string[]} contextes les écrans concernés (« journee », « tab:blanc », « classe-privee »…)
- *  @param {function(): *} ouvrir @param {Array[]} lignes @param {boolean} [protege] accès protégé par le code */
+ *  @param {() => unknown} ouvrir @param {LigneDeTutoriel[]} lignes @param {boolean} [protege] accès protégé par le code */
 const ajouterAuCatalogue = (
   rang,
   id,
@@ -68,6 +91,7 @@ const ajouterAuCatalogue = (
   protege = false
 ) => {
   const place = TUTORIELS.findLastIndex(tutoriel => tutoriel.rang <= rang) + 1;
+  /** @type {TutorielDeAssistant} */
   const tutoriel = {
     rang,
     id,
@@ -94,9 +118,11 @@ const ajouterAuCatalogue = (
   TUTORIELS.splice(place, 0, tutoriel);
   poserLesEssaisDe(tutoriel);
 };
+/** Ajouter un tutoriel dans sa partie. @typedef {(id: string, nom: string, description: string, categorie: string,
+ *  icone: string, contextes: string[], ouvrir: () => unknown, lignes: LigneDeTutoriel[], protege?: boolean) => void} AjouterUnTutoriel */
 /** La façon d'ajouter un tutoriel dans une partie du catalogue : il se range à la place de la partie.
  *  @param {string} partie une partie de PARTIES_DU_CATALOGUE
- *  @returns {function(string, string, string, string, string, string[], function(): *, Array[], boolean=): void} */
+ *  @returns {AjouterUnTutoriel} */
 const partieDuCatalogue = partie => {
   const rang = PARTIES_DU_CATALOGUE.indexOf(partie);
   if (rang < 0) throw new Error("Partie du catalogue inconnue : " + partie);
@@ -109,10 +135,10 @@ const partieDuCatalogue = partie => {
  *  se chargent. */
 const AjouterTutoriel = Object.fromEntries(PARTIES_DU_CATALOGUE.map(partie => [partie, partieDuCatalogue(partie)]));
 /** Les gestes à essayer posés avant leur tutoriel (essaiTutoriel), par tutoriel : posés quand il est ajouté.
- *  @type {Map<string, Array<[string, object]>>} */
+ *  @type {Map<string, Array<[string, GesteAEssayer<unknown>]>>} */
 const ESSAIS_EN_ATTENTE = new Map();
 /** Pose les gestes à essayer qui attendaient ce tutoriel (ajouterAuCatalogue).
- *  @param {{id: string, etapes: Array<{titre: string, essai?: object}>}} tutoriel */
+ *  @param {TutorielDeAssistant} tutoriel */
 function poserLesEssaisDe(tutoriel) {
   for (const [titre, e] of ESSAIS_EN_ATTENTE.get(tutoriel.id) ?? []) {
     const etape = tutoriel.etapes.find(etapeDuTutoriel => etapeDuTutoriel.titre === titre);
@@ -123,18 +149,18 @@ function poserLesEssaisDe(tutoriel) {
 }
 /** Fait d'une étape d'un tutoriel un geste à essayer pour de vrai dans la classe de démonstration. Le tutoriel peut
  *  venir d'un autre module, chargé avant ou après : le geste attend qu'il soit ajouté.
- *  @param {string} id le tutoriel @param {string} titre l'étape
- *  @param {{consigne: string, zone?: string, debut?: function(): *, fait: function(*): boolean, faire: function(): void}} e */
+ *  @template Depart
+ *  @param {string} id le tutoriel @param {string} titre l'étape @param {GesteAEssayer<Depart>} e */
 const essaiTutoriel = (id, titre, e) => {
   if (!ESSAIS_EN_ATTENTE.has(id)) ESSAIS_EN_ATTENTE.set(id, []);
-  ESSAIS_EN_ATTENTE.get(id).push([titre, e]);
+  /** @type {Array<[string, GesteAEssayer<unknown>]>} */ (ESSAIS_EN_ATTENTE.get(id)).push([titre, e]);
   const dejaAjoute = TUTORIELS.find(tutoriel => tutoriel.id === id);
   if (dejaAjoute) poserLesEssaisDe(dejaAjoute);
 };
 /* les fenêtres que l'assistant reconnaît, par leur identifiant */
 const NOMS_DES_PANNEAUX = new Map([
   ["appel", "Appel"],
-  ["apHist", "Registre d’appel"],
+  ["historiqueAppel", "Registre d’appel"],
   ["cantine", "Cantine"],
   ["tirage", "Élèves"],
   ["documents", "Documents"],
@@ -144,31 +170,41 @@ const NOMS_DES_PANNEAUX = new Map([
 ]);
 
 /* la fenêtre au premier plan, si c'est un outil ou une fenêtre que l'assistant connaît (null sinon) */
+/** @returns {EcranDeAssistant | null} */
 function contexteDuPanneau() {
   const panneau = [...document.querySelectorAll(".panel[id]:not(.reduit)")]
     .filter(element => element.getClientRects().length)
     .sort((premier, second) => +second.style.zIndex - +premier.style.zIndex)[0];
   if (!panneau) return null;
-  const id = panneau.id.slice(2),
+  const id = cleDuPanneau(panneau),
     outil = OUTILS.find(outil => outil.id === id);
   if (outil) return { cle: "outil:" + id, nom: outil.nom };
   if (NOMS_DES_PANNEAUX.get(id))
-    return { cle: id === "outils" ? "outils" : "panneau:" + id, nom: NOMS_DES_PANNEAUX.get(id) };
+    return {
+      cle: id === "outils" ? "outils" : "panneau:" + id,
+      nom: /** @type {string} */ (NOMS_DES_PANNEAUX.get(id)),
+    };
   return null;
 }
 
 /* un site intégré, l'écran d'autonomie et les outils de Préparer autres que « Ma journée » sont des écrans à part : ils
    n'empruntent pas les tutoriels de l'Accueil ou de la journée (null pour les autres écrans) */
+/** @returns {EcranDeAssistant | null} */
 function contexteDUnEcranAPart() {
-  if (vue === "site") return { cle: "site", nom: Sites.courant?.nom || "Site internet" };
+  if (vue === "site")
+    return { cle: "site", nom: /** @type {{nom?: string} | null} */ (Sites.courant)?.nom || "Site internet" };
   if (vue === "auto") return { cle: "auto", nom: "Écran d’autonomie" };
   if (vue === "atelier") return { cle: "atelier", nom: "Atelier" };
   if (vue === "prep" && Preparer.outil !== "journee")
-    return { cle: "preparer:" + Preparer.outil, nom: Preparer.OUTILS[Preparer.outil]?.nom || "Préparer" };
+    return {
+      cle: "preparer:" + Preparer.outil,
+      nom: /** @type {Object<string, {nom: string}>} */ (Preparer.OUTILS)[Preparer.outil]?.nom || "Préparer",
+    };
   return null;
 }
 
 /* chaque mot cherché se trouve dans le nom, la description, les écrans, la catégorie ou le texte des étapes */
+/** @param {TutorielDeAssistant} tutoriel @param {string} recherche @returns {boolean} */
 function correspondALaRecherche(tutoriel, recherche) {
   if (!recherche) return true;
   const texte = texteDeRecherche(
@@ -178,7 +214,7 @@ function correspondALaRecherche(tutoriel, recherche) {
       " " +
       tutoriel.contextes.join(" ") +
       " " +
-      CATEGORIES_TUTORIELS[tutoriel.categorie] +
+      /** @type {Object<string, string>} */ (CATEGORIES_TUTORIELS)[tutoriel.categorie] +
       " " +
       tutoriel.etapes.map(etape => etape.texte).join(" ")
   );
@@ -186,6 +222,7 @@ function correspondALaRecherche(tutoriel, recherche) {
 }
 
 /* « 2 accès directs · 5 tutoriels trouvés », « 12 tutoriels à explorer », « 3 tutoriels pour cet écran » */
+/** @param {ElementDeRecherche[]} acces @param {TutorielDeAssistant[]} liste @param {string} recherche @param {boolean} tout @returns {string} */
 function nombreDeResultats(acces, liste, recherche, tout) {
   let accesDirects = "";
   if (acces.length) accesDirects = `${acces.length} accès direct${acces.length > 1 ? "s" : ""} · `;
@@ -196,35 +233,40 @@ function nombreDeResultats(acces, liste, recherche, tout) {
 }
 
 /* une description d'accès direct de plus de 70 caractères est coupée (« … ») */
+/** @param {string} texte @returns {string} */
 function descriptionCourte(texte) {
   return texte.length > 70 ? texte.slice(0, 68).trimEnd() + "…" : texte;
 }
 
 /* les accès directs trouvés par la recherche commune, puis le titre « Tutoriels » s'il y en a (rien sans accès) */
+/** @param {ElementDeRecherche[]} acces @param {TutorielDeAssistant[]} liste @returns {string} */
 function accesDirectsHtml(acces, liste) {
   if (!acces.length) return "";
-  return html`<div class="asAcces" role="group" aria-label="Aller à"><h3>Aller \
+  return html`<div class="assistantAcces" role="group" aria-label="Aller à"><h3>Aller \
 à</h3>${acces.map(
     (acces, i) =>
-      html`<button class="asAller" data-as-acces="${i}">${html.brut(svg(acces.icone || "loupe"))}<span><strong>${acces.nom}</strong>\
+      html`<button class="assistantAller" data-as-acces="${i}">${svg(acces.icone || "loupe")}<span><strong>${acces.nom}</strong>\
 <small>${acces.source}${acces.desc ? " · " + descriptionCourte(acces.desc) : ""}</small></span></button>`
-  )}</div>${liste.length ? html`<h3 class="asTitreListe">Tutoriels</h3>` : ""}`;
+  )}</div>${liste.length ? html`<h3 class="assistantTitreListe">Tutoriels</h3>` : ""}`;
 }
 
 /* « à essayer » : un tutoriel dont une étape se fait pour de vrai (ici, ou dans la classe de démonstration) */
+/** @param {TutorielDeAssistant} tutoriel @returns {string} */
 function aEssayerTexte(tutoriel) {
   if (!tutoriel.etapes.some(etape => etape.essai)) return "";
   return DEMO ? " · à essayer ici" : " · à essayer en démonstration";
 }
 
 /* le bouton d'un tutoriel : nom, description, nombre d'étapes, accès protégé, à essayer */
+/** @param {TutorielDeAssistant} tutoriel @returns {string} */
 function boutonDuTutorielHtml(tutoriel) {
-  return html`<button class="asGuide" data-as-guide="${tutoriel.id}">${html.brut(svg(tutoriel.icone))}<span>\
+  return html`<button class="assistantGuide" data-as-guide="${tutoriel.id}">${svg(tutoriel.icone)}<span>\
 <strong>${tutoriel.nom}</strong><small>${tutoriel.description}</small><em>${tutoriel.etapes.length} \
 étapes${tutoriel.protege ? " · accès protégé" : ""}${aEssayerTexte(tutoriel)}</em></span></button>`;
 }
 
 /* la liste des tutoriels, ou une phrase quand rien ne correspond (rien si seuls des accès directs sont trouvés) */
+/** @param {ElementDeRecherche[]} acces @param {TutorielDeAssistant[]} liste @param {string} recherche @param {boolean} tout @returns {string} */
 function tutorielsTrouvesHtml(acces, liste, recherche, tout) {
   if (acces.length && !liste.length) return "";
   if (liste.length) return html`${liste.map(boutonDuTutorielHtml)}`;
@@ -232,13 +274,22 @@ function tutorielsTrouvesHtml(acces, liste, recherche, tout) {
   return html`<p>Pas encore de tutoriel pour cet écran. « Tout explorer » montre tous les autres.</p>`;
 }
 
+/** Les membres des tutoriels de l'assistant ; la prise en main s'y inscrit (prise-en-main.js).
+ *  @typedef {{CATEGORIES: Object<string, string>, guides: TutorielDeAssistant[], acces: ElementDeRecherche[],
+ *  priseEnMain?: {ouvrir: () => void, reste: () => number}, declarerAssistant: (assistantObjet: import("./assistant.js").MembresDeLAssistant) => void,
+ *  aller: (i: number) => void, disponibles: () => TutorielDeAssistant[], contexte: () => EcranDeAssistant,
+ *  correspond: (tutoriel: TutorielDeAssistant, contexte: EcranDeAssistant) => boolean, pourEcran: () => TutorielDeAssistant[],
+ *  rendre: () => void, priseEnMainHtml: (recherche: string) => string,
+ *  declarerPriseEnMain: (priseEnMain: {ouvrir: () => void, reste: () => number}) => void,
+ *  lancer: (id: string) => Promise<void>}} MembresDeAideAssistant */
 /** Les tutoriels de l'assistant : le catalogue (guides, CATEGORIES), l'écran affiché (contexte, pourEcran), la liste
  *  de l'onglet « Apprendre » (rendre), aller à un accès direct, lancer un tutoriel. */
+/** @type {MembresDeAideAssistant & ThisType<MembresDeAideAssistant>} */
 const AideAssistant = {
   CATEGORIES: CATEGORIES_TUTORIELS,
   guides: TUTORIELS,
   acces: [],
-  /** L'assistant s'inscrit (accompagnement/assistant.js, au chargement). @param {object} assistantObjet l'objet Assistant */
+  /** L'assistant s'inscrit (accompagnement/assistant.js, au chargement). @param {import("./assistant.js").MembresDeLAssistant} assistantObjet l'objet Assistant */
   declarerAssistant(assistantObjet) {
     assistant = assistantObjet;
   },
@@ -286,18 +337,18 @@ const AideAssistant = {
   },
   /** Dessine la liste des tutoriels et des accès directs, selon l'écran, la recherche et la catégorie. */
   rendre() {
-    const zone = $("#asGuides");
+    const zone = $("#assistantGuides");
     if (!zone || assistant.onglet !== "apprendre") return;
     const contexte = this.contexte(),
       recherche = texteDeRecherche(assistant.recherche),
       tout = assistant.filtre === "tout" || !!recherche;
-    $("#asSituation").textContent = "Vous êtes dans « " + contexte.nom + " ».";
+    elementExige("#assistantSituation").textContent = "Vous êtes dans « " + contexte.nom + " ».";
     document.querySelectorAll("[data-as-filtre]").forEach(bouton => {
       const actif = bouton.dataset.asFiltre === (tout ? "tout" : "contexte");
       bouton.classList.toggle("on", actif);
       bouton.setAttribute("aria-pressed", String(actif));
     });
-    $("#asCategorieLabel").hidden = !tout;
+    elementExige("#assistantCategorieLabel").hidden = !tout;
     const liste = this.disponibles().filter(
       tutoriel =>
         correspondALaRecherche(tutoriel, recherche) &&
@@ -307,7 +358,7 @@ const AideAssistant = {
     );
     /* recherche commune (accompagnement/recherche.js) : écrans, outils, sites, réglages et actions s'ouvrent directement */
     const acces = (this.acces = recherche ? Recherche.chercher(assistant.recherche, { max: 6 }) : []);
-    $("#asNombre").textContent = nombreDeResultats(acces, liste, recherche, tout);
+    elementExige("#assistantNombreTexte").textContent = nombreDeResultats(acces, liste, recherche, tout);
     const signature = JSON.stringify([
       contexte.cle,
       recherche,
@@ -326,21 +377,22 @@ const AideAssistant = {
     )}`;
     zone
       .querySelectorAll("[data-as-acces]")
-      .forEach(bouton => (bouton.onclick = () => this.aller(+bouton.dataset.asAcces)));
+      .forEach(bouton => (bouton.onclick = () => this.aller(+(/** @type {string} */ (bouton.dataset.asAcces)))));
     zone
       .querySelectorAll("[data-as-guide]")
-      .forEach(bouton => (bouton.onclick = () => this.lancer(bouton.dataset.asGuide)));
+      .forEach(bouton => (bouton.onclick = () => this.lancer(/** @type {string} */ (bouton.dataset.asGuide))));
     const boutonPriseEnMain = zone.querySelector("[data-as-pem]");
-    if (boutonPriseEnMain) boutonPriseEnMain.onclick = () => this.priseEnMain.ouvrir();
+    if (boutonPriseEnMain)
+      boutonPriseEnMain.onclick = () => /** @type {{ouvrir: () => void}} */ (this.priseEnMain).ouvrir();
   },
   /* la prise en main (accompagnement/prise-en-main.js, inscrite par declarerPriseEnMain), en tête de la liste sans recherche */
   priseEnMainHtml(recherche) {
     if (recherche || !this.priseEnMain) return "";
-    return html`<button class="asGuide asPem" data-as-pem>${html.brut(svg("ampoule"))}<span><strong>Prise en main</strong>\
+    return html`<button class="assistantGuide assistantPriseEnMain" data-as-pem>${svg("ampoule")}<span><strong>Prise en main</strong>\
 <small>Les premières étapes : dossier, élèves, emploi du temps, apparence, mode TBI, code.</small>\
 <em>${this.priseEnMain.reste()} à faire</em></span></button>`;
   },
-  /** La prise en main s'inscrit (accompagnement/prise-en-main.js) : ouvrir(), reste(). @param {object} priseEnMain */
+  /** La prise en main s'inscrit (accompagnement/prise-en-main.js) : ouvrir(), reste(). @param {{ouvrir: () => void, reste: () => number}} priseEnMain */
   declarerPriseEnMain(priseEnMain) {
     this.priseEnMain = priseEnMain;
   },
@@ -348,20 +400,23 @@ const AideAssistant = {
   async lancer(id) {
     const tutoriel = this.disponibles().find(disponible => disponible.id === id);
     if (!tutoriel) return;
-    if (document.querySelector(".dlgFond") || Presentation.actif) {
-      if ($("#asMessage"))
-        $("#asMessage").textContent = "Fermez la boîte de dialogue ou la présentation avant de lancer le tutoriel.";
+    if (document.querySelector(".fondDeDialogue") || Presentation.actif) {
+      if ($("#assistantMessageTexte"))
+        elementExige("#assistantMessageTexte").textContent =
+          "Fermez la boîte de dialogue ou la présentation avant de lancer le tutoriel.";
       return;
     }
     if (Fluence.actif && Fluence.etat === "run") {
-      if ($("#asMessage")) $("#asMessage").textContent = "Terminez la mesure de fluence avant de lancer un tutoriel.";
+      if ($("#assistantMessageTexte"))
+        elementExige("#assistantMessageTexte").textContent =
+          "Terminez la mesure de fluence avant de lancer un tutoriel.";
       return;
     }
     if (tutoriel.protege && !(await Code.exiger("Tutoriel : " + tutoriel.nom))) return;
     assistant.retablir({ retour: false });
     Panneaux.fermer("assistant");
     Tour.lancer({ titre: tutoriel.nom, etapes: tutoriel.etapes, id: tutoriel.id }, () => {
-      if ($("#p-assistant")) Panneaux.fermer("assistant"); // ouvert par le tutoriel de l'assistant
+      if ($("#panneau-assistant")) Panneaux.fermer("assistant"); // ouvert par le tutoriel de l'assistant
       assistant.retablir({ onglet: "apprendre" });
       assistant.ouvrir();
       document.querySelector(`[data-as-guide="${tutoriel.id}"]`)?.focus({ preventScroll: true });

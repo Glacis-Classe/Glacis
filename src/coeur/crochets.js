@@ -34,9 +34,12 @@
    Accroches : le registre lui-même (liste dans docs/ARCHITECTURE.md). */
 /** Les accroches : sur(nom, f), annoncer(nom, …), permis(nom, …), signaler(nom, erreur) ; liste dans docs/ARCHITECTURE.md. */
 const Crochets = {
-  /** les abonnés de chaque accroche, dans l'ordre où ils passent @type {Record<string, Function[]>} */
+  /** les abonnés de chaque accroche, dans l'ordre où ils passent ; ce que chacun reçoit est vérifié à l'entrée (sur,
+   *  annoncer : AccrochesDeGlacis) @type {Record<string, ((...valeurs: any[]) => unknown)[]>} */
   liste: {},
-  /** S'abonne à une accroche. @param {string} nom @param {Function} fonction
+  /** S'abonne à une accroche (la liste, avec ce que chacune donne : AccrochesDeGlacis, coeur/types-communs.d.ts).
+   *  @template {keyof AccrochesDeGlacis} Nom
+   *  @param {Nom} nom @param {(...valeurs: AccrochesDeGlacis[Nom]) => unknown} fonction
    *  @param {{ordre?: number}} [o] ordre : les abonnés de plus petit ordre passent d'abord (0 par défaut ; à égalité,
    *  dans l'ordre où ils se sont abonnés, c'est-à-dire l'ordre de chargement). Un abonné qui dépend d'un autre le dit ainsi
    *  (esbuild exécute les modules dans l'ordre de leurs import, qui n'est écrit nulle part et peut changer). */
@@ -50,7 +53,7 @@ const Crochets = {
   },
   /** l'ordre de chaque abonné, rang pour rang avec liste @type {Record<string, number[]>} */
   _ordres: {},
-  /** Note une erreur survenue dans un abonné. @param {string} nom @param {*} e */
+  /** Note une erreur survenue dans un abonné. @param {string} nom @param {unknown} e */
   signaler(nom, e) {
     try {
       reportError(e);
@@ -58,7 +61,8 @@ const Crochets = {
       console.error(nom, e);
     }
   },
-  /** Tous les abonnés, sans attendre. @param {string} nom @param {...*} valeurs */
+  /** Tous les abonnés, sans attendre.
+   *  @template {keyof AccrochesDeGlacis} Nom @param {Nom} nom @param {AccrochesDeGlacis[Nom]} valeurs */
   annoncer(nom, ...valeurs) {
     for (const fonction of this.liste[nom] || []) {
       try {
@@ -68,7 +72,8 @@ const Crochets = {
       }
     }
   },
-  /** Tous les abonnés, l'un après l'autre, en attendant chacun. @param {string} nom @param {...*} valeurs */
+  /** Tous les abonnés, l'un après l'autre, en attendant chacun.
+   *  @template {keyof AccrochesDeGlacis} Nom @param {Nom} nom @param {AccrochesDeGlacis[Nom]} valeurs */
   async attendre(nom, ...valeurs) {
     for (const fonction of this.liste[nom] || []) {
       try {
@@ -78,7 +83,8 @@ const Crochets = {
       }
     }
   },
-  /** Vrai si un abonné renvoie true (il a pris la demande en charge). @param {string} nom @param {...*} valeurs */
+  /** Vrai si un abonné renvoie true (il a pris la demande en charge).
+   *  @template {keyof AccrochesDeGlacis} Nom @param {Nom} nom @param {AccrochesDeGlacis[Nom]} valeurs */
   traite(nom, ...valeurs) {
     for (const fonction of this.liste[nom] || []) {
       try {
@@ -89,7 +95,8 @@ const Crochets = {
     }
     return false;
   },
-  /** Faux si un abonné renvoie false (il retient l'action). @param {string} nom @param {...*} valeurs */
+  /** Faux si un abonné renvoie false (il retient l'action).
+   *  @template {keyof AccrochesDeGlacis} Nom @param {Nom} nom @param {AccrochesDeGlacis[Nom]} valeurs */
   permis(nom, ...valeurs) {
     for (const fonction of this.liste[nom] || []) {
       try {

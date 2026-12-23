@@ -40,7 +40,8 @@ const rangAvecArticle = nom => (/^mill/.test(nom) ? "un " : "une ") + rangAuSing
  * @param {string} nom le nom du rang, au pluriel
  * @returns {string} */
 const rangAuSingulier = nom => nom.replace(/^(\S+)s(?=\s|$)/, "$1"); // « dizaines de milliers » → « dizaine de milliers »
-/** Colonnes proposées par niveau de classe : `ent` chiffres de la partie entière, `dec` décimales (modifiables avec − et +). */
+/** Colonnes proposées par niveau de classe : `ent` chiffres de la partie entière, `dec` décimales (modifiables avec − et +).
+ *  @type {Record<string, {ent: number, dec: number}>} */
 const NUM_NIV = {
   GS: { ent: 2, dec: 0 },
   CP: { ent: 2, dec: 0 },

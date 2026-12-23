@@ -1,5 +1,5 @@
 /* ---------- widgets Mot du jour et Phrase du jour (journee/widgets-francais.js) ----------
-   Les classes communes (.wgNbTete, .wgNiv, .wgPetitB, .wgVide) viennent de widgets.css. Aucune couleur ni rayon en dur : variables de la charte et accent. */
+   Les classes communes (.enteteDeCarteNiveau, .niveauDeWidget, .petitBoutonWidget, .widgetVide) viennent de widgets.css. Aucune couleur ni rayon en dur : variables de la charte et accent. */
 .widgetRituelFrancais {
   display: flex;
   flex-direction: column;
@@ -7,35 +7,35 @@
   padding: 0.75rem 1rem;
   overflow: hidden;
 }
-.widgetRituelFrancais .wgNbTete > svg.iconeSvg {
+.widgetRituelFrancais .enteteDeCarteNiveau > svg.iconeSvg {
   width: 1.2rem;
   height: 1.2rem;
   color: var(--accent);
   flex: none;
 }
-.widgetRituelFrancais .wgNbTete .wgPetitB:first-of-type {
+.widgetRituelFrancais .enteteDeCarteNiveau .petitBoutonWidget:first-of-type {
   margin-left: auto;
 }
-.widgetRituelFrancais .wgNbTete .wgNiv + .wgPetitB {
+.widgetRituelFrancais .enteteDeCarteNiveau .niveauDeWidget + .petitBoutonWidget {
   margin-left: auto;
 }
-.widgetRituelFrancais .wgNbTete .wgPetitB + .wgPetitB {
+.widgetRituelFrancais .enteteDeCarteNiveau .petitBoutonWidget + .petitBoutonWidget {
   margin-left: 0;
 }
-.widgetRituelFrancais .wgPetitB.on {
+.widgetRituelFrancais .petitBoutonWidget.on {
   background: color-mix(in srgb, var(--accent) 20%, var(--rf-papier));
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent);
 }
-.widgetRituelFrancais .wgPetitB:disabled {
+.widgetRituelFrancais .petitBoutonWidget:disabled {
   opacity: 0.45;
   cursor: default;
 }
-.widgetRituelFrancais .wgPetitB:focus-visible,
-.wgPhM:focus-visible {
+.widgetRituelFrancais .petitBoutonWidget:focus-visible,
+.motDePhrase:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.wgRiCorps {
+.corpsRituel {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -43,12 +43,12 @@
   justify-content: center;
   gap: 0.4rem;
 }
-.wgRiDefi {
+.defiRituel {
   color: var(--rf-texte2);
   font-size: clamp(0.88rem, 7cqh, 1.15rem);
   line-height: 1.3;
 }
-.wgRiTx {
+.texteRituelFrancais {
   width: 100%;
   box-sizing: border-box;
   padding: 0.55rem 0.8rem;
@@ -62,7 +62,7 @@
 }
 
 /* Mot du jour */
-.wgMotT {
+.texteDuMot {
   font-size: clamp(1.8rem, min(30cqh, calc(150cqw / (var(--n) + 2))), 5.2rem);
   font-weight: 800;
   line-height: 1.1;
@@ -70,7 +70,7 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.wgMotC {
+.cursiveDuMot {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -78,52 +78,52 @@
   align-items: center;
   overflow: hidden;
 }
-.wgMotC .cadreSeyesCursive {
+.cursiveDuMot .cadreSeyesCursive {
   border-radius: var(--rf-r-s);
   overflow: hidden;
   line-height: 0;
 }
-.wg-mot[data-taille="petit"] .wgNiv,
-.wg-mot[data-taille="petit"] .wgRiDefi,
-.wg-mot[data-taille="petit"] .wgPetitB span {
+[data-type-widget="mot"][data-taille="petit"] .niveauDeWidget,
+[data-type-widget="mot"][data-taille="petit"] .defiRituel,
+[data-type-widget="mot"][data-taille="petit"] .petitBoutonWidget span {
   display: none;
 }
-.wg-mot[data-taille="petit"] .widgetRituelFrancais {
+[data-type-widget="mot"][data-taille="petit"] .widgetRituelFrancais {
   padding: 0.55rem 0.7rem;
 }
-.wg-mot[data-taille="petit"] .wgNbTete > b {
+[data-type-widget="mot"][data-taille="petit"] .enteteDeCarteNiveau > b {
   font-size: 0.92rem;
 }
-.wg-mot[data-taille="petit"] .wgMotT {
+[data-type-widget="mot"][data-taille="petit"] .texteDuMot {
   font-size: clamp(1.4rem, min(34cqh, calc(90cqw / (var(--n) + 2))), 3.2rem);
 }
-.wg-mot[data-taille="petit"] .wgPetitB {
+[data-type-widget="mot"][data-taille="petit"] .petitBoutonWidget {
   padding: 0.15rem 0.5rem;
 }
-.wg-mot[data-taille="moyen"] .wgRiCorps {
+[data-type-widget="mot"][data-taille="moyen"] .corpsRituel {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
-.wg-mot[data-taille="moyen"] .wgMotT {
+[data-type-widget="mot"][data-taille="moyen"] .texteDuMot {
   flex: 1;
   min-width: 0;
   text-align: left;
 }
-.wg-mot[data-taille="moyen"] .wgRiDefi {
+[data-type-widget="mot"][data-taille="moyen"] .defiRituel {
   flex: 0 1 36%;
 }
-.wg-mot[data-taille="grand"] .wgMotT {
+[data-type-widget="mot"][data-taille="grand"] .texteDuMot {
   font-size: clamp(2rem, min(14cqh, calc(150cqw / (var(--n) + 2))), 4.2rem);
 }
 
 /* Phrase du jour : mots-boutons et marques (non enregistrées) */
-.widgetPhrase .wgRiCorps {
+.widgetPhrase .corpsRituel {
   justify-content: flex-start;
   gap: 0.5rem;
 }
-.wgPhMots {
+.motsDePhrase {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
@@ -135,11 +135,11 @@
   font-size: clamp(1.1rem, calc(230cqw / (var(--n) + 10)), 2.4rem);
   line-height: 1.25;
 }
-.wg-phrase[data-taille="grand"] .wgPhMots {
+[data-type-widget="phrase"][data-taille="grand"] .motsDePhrase {
   font-size: clamp(1.3rem, calc(480cqw / (var(--n) + 10)), 3.3rem);
   flex: 1;
 }
-.wgPhM {
+.motDePhrase {
   position: relative;
   display: inline-flex;
   flex-direction: column;
@@ -153,31 +153,31 @@
   font: inherit;
   box-shadow: inset 0 -0.14em 0 color-mix(in srgb, var(--accent) 10%, transparent);
 }
-.wgPhM:hover {
+.motDePhrase:hover {
   background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
-.wgPhM small {
+.motDePhrase small {
   font-size: 0.42em;
   font-weight: 800;
   line-height: 1.1;
   color: var(--mq);
 }
-.wgPhM[data-marque="verbe"] {
+.motDePhrase[data-marque="verbe"] {
   --mq: var(--accent);
 }
-.wgPhM[data-marque="sujet"] {
+.motDePhrase[data-marque="sujet"] {
   --mq: oklch(from var(--accent) 0.5 c calc(h + 130));
 }
-.wgPhM[data-marque="complément"] {
+.motDePhrase[data-marque="complément"] {
   --mq: oklch(from var(--accent) 0.5 c calc(h + 250));
 }
-.wgPhM[data-marque="verbe"],
-.wgPhM[data-marque="sujet"],
-.wgPhM[data-marque="complément"] {
+.motDePhrase[data-marque="verbe"],
+.motDePhrase[data-marque="sujet"],
+.motDePhrase[data-marque="complément"] {
   background: color-mix(in srgb, var(--mq) 16%, var(--rf-papier));
   box-shadow: inset 0 -0.14em 0 var(--mq);
 }
-.wgPhN {
+.numeroDeMot {
   position: absolute;
   top: -0.55em;
   left: -0.2em;
@@ -195,11 +195,11 @@
   font-weight: 800;
   line-height: 1;
 }
-.wgPhM.on:not([data-marque]) {
+.motDePhrase.on:not([data-marque]) {
   background: color-mix(in srgb, var(--accent) 16%, var(--rf-papier));
   box-shadow: inset 0 -0.14em 0 var(--accent);
 }
-.wgPhLeg {
+.legendePhrase {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -207,56 +207,56 @@
   color: var(--rf-texte2);
   font-size: 0.9rem;
 }
-.wgPhLeg b {
+.legendePhrase b {
   color: var(--accent);
   font-size: 1.15em;
 }
-.wgPhLeg small {
+.legendePhrase small {
   font-size: 0.82rem;
   opacity: 0.85;
 }
-.wgPhPuce {
+.pucePhrase {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   font-weight: 700;
   color: var(--rf-texte);
 }
-.wgPhPuce i {
+.pucePhrase i {
   width: 0.85rem;
   height: 0.85rem;
   border-radius: var(--rf-r-rond);
   background: var(--mq);
 }
-.wgPhPuce[data-marque="verbe"] {
+.pucePhrase[data-marque="verbe"] {
   --mq: var(--accent);
 }
-.wgPhPuce[data-marque="sujet"] {
+.pucePhrase[data-marque="sujet"] {
   --mq: oklch(from var(--accent) 0.5 c calc(h + 130));
 }
-.wgPhPuce[data-marque="complément"] {
+.pucePhrase[data-marque="complément"] {
   --mq: oklch(from var(--accent) 0.5 c calc(h + 250));
 }
-.wg-phrase[data-taille="moyen"] .wgPhMots {
+[data-type-widget="phrase"][data-taille="moyen"] .motsDePhrase {
   font-size: clamp(1rem, min(calc(230cqw / (var(--n) + 10)), 14cqh), 2.4rem);
 }
-.wg-phrase[data-taille="moyen"] .wgRiDefi {
+[data-type-widget="phrase"][data-taille="moyen"] .defiRituel {
   display: none;
 }
-.wg-phrase[data-taille="moyen"] .wgPhLeg small {
+[data-type-widget="phrase"][data-taille="moyen"] .legendePhrase small {
   display: none;
 }
-.wgPhAn {
+.analysePhrase {
   overflow-y: auto;
   scrollbar-width: thin;
   font-size: clamp(1.1rem, calc(200cqw / (var(--n, 40) + 10)), 2rem);
   line-height: 1.5;
 }
-.wgPhAn .anTxt {
+.analysePhrase .analyseTexte {
   display: block;
   margin-bottom: 0.4rem;
 }
-.wgPhAn .anRes {
+.analysePhrase .analyseResultat {
   display: block;
   font-size: 0.85rem;
 }

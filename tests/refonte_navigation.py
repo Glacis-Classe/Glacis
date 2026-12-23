@@ -30,7 +30,7 @@ async def ouvrir_la_navigation(dossier, nom, hauteur, navigateur, largeur):
         await page.locator("#start").wait_for(state="hidden")
     await page.wait_for_timeout(700)  # édition remplaçant : la fenêtre d'accueil s'ouvre après le démarrage
     await page.evaluate(
-        "document.querySelectorAll('.dlgFond, .rmpBulle').forEach(d => d.remove()); Panneaux.fermer('remp'); localStorage.removeItem('glacis-nav-epinglee'); afficherVue('journee'); document.activeElement?.blur()"
+        "document.querySelectorAll('.fondDeDialogue, .remplacantBulle').forEach(d => d.remove()); Panneaux.fermer('remp'); localStorage.removeItem('glacis-nav-epinglee'); afficherVue('journee'); document.activeElement?.blur()"
     )
     # un site enregistré, comme sur un vrai poste (aucun n'est plus ajouté d'office depuis le 18 novembre 2026) : sans lui,
     # l'édition remplaçant masque le bouton « Sites » de la barre
@@ -65,7 +65,7 @@ async def verifier_ecran_date_heure(nom, largeur, page, evaluer, resultat):
     """Vérifie le nom de l'écran à gauche, la date courte et l'heure à droite."""
     # à gauche le nom de l'écran ; à droite la date courte (la date entière dans l'infobulle) et l'heure, dans la barre
     resultat = await evaluer(
-        """[bmEcran.textContent, getComputedStyle(bmTitre).display !== 'none', document.querySelector('#date').textContent, document.querySelector('#date').title.startsWith('Jeudi 5 novembre 2026'),
+        """[bmEcran.textContent, getComputedStyle(barreTitre).display !== 'none', document.querySelector('#date').textContent, document.querySelector('#date').title.startsWith('Jeudi 5 novembre 2026'),
       horlogeBandeau.textContent, horlogeBandeau.parentElement.id, Math.round(innerWidth - horlogeBandeau.getBoundingClientRect().right) < 24, horlogeBandeau.getBoundingClientRect().left > document.querySelector('#date').getBoundingClientRect().right - 1]"""
     )
     assert resultat == [
@@ -89,7 +89,7 @@ async def verifier_ecran_date_heure(nom, largeur, page, evaluer, resultat):
     resultat = await evaluer(
         """(() => { const t = document.querySelector('#top').getBoundingClientRect(), z = [...document.querySelectorAll('#top > :is(#date, #horlogeBandeau, button:not(.hidden))')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect());
       return [z.length >= 4, z.every(x => x.left >= 0 && x.right <= innerWidth + 1 && x.top >= t.top - 1 && x.bottom <= t.bottom + 1), z.filter((x, i) => i < z.length - 2).every(x => x.height >= 26 && x.width >= 26),
-        z.every((x, i) => !i || x.left >= z[i - 1].right - 1), bmGauche.scrollWidth <= bmGauche.clientWidth + 1]; })()"""
+        z.every((x, i) => !i || x.left >= z[i - 1].right - 1), barreGauche.scrollWidth <= barreGauche.clientWidth + 1]; })()"""
     )
     assert resultat == [True, True, True, True, True], f"{nom} {largeur} boutons de la barre : {resultat}"
     # cibles (audit d'ergonomie) : la barre reste fine, mais chaque accès rapide se vise sur 2.2rem de large (44 px en
@@ -98,7 +98,7 @@ async def verifier_ecran_date_heure(nom, largeur, page, evaluer, resultat):
         """(() => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), L = 2.2 * rem, t = document.querySelector('#top').getBoundingClientRect();
       const vise = (x, y) => { const r = x.getBoundingClientRect(); return x.contains(document.elementFromPoint(r.left + r.width / 2, y)); };
       const acces = [...document.querySelectorAll('#top > button:not(.hidden):not(#pastilleJour)')].filter(e => e.getClientRects().length);
-      const gauche = [...document.querySelectorAll('#top .tbRang .ppOut, #top .rsBarre :is(.rsMenuB, #rsSauver, #tbPgSauver, .ppGear)')].filter(e => e.getClientRects().length);
+      const gauche = [...document.querySelectorAll('#top .rangeeDeBarre .ongletSegmente, #top .seancesBarre :is(.boutonMenuDeBarre, #seancesSauver, #sauverLaPageDuTableau, .rouageDeVue)')].filter(e => e.getClientRects().length);
       return [acces.length >= 3, acces.filter(x => !(vise(x, 1) && vise(x, L - 2))).map(x => x.id), acces.filter(x => x.getBoundingClientRect().width + (x.id === 'chipRappel' ? .56 * rem : 0) < L - 1).map(x => x.id),
         gauche.filter(x => !(vise(x, 1) && vise(x, t.bottom - 2))).map(x => x.id || x.textContent.trim().slice(0, 12))]; })()"""
     )
@@ -108,7 +108,7 @@ async def verifier_ecran_date_heure(nom, largeur, page, evaluer, resultat):
     assert await evaluer("document.activeElement.id") == "chipRappel", f"{nom} {largeur} : focus dans la barre"
     await page.click("#chipDocs")
     await page.wait_for_timeout(400)
-    assert await evaluer("!!document.querySelector('#p-documents')") is True, (
+    assert await evaluer("!!document.querySelector('#panneau-documents')") is True, (
         f"{nom} {largeur} : le dossier de la barre ouvre les documents"
     )
     await evaluer("Panneaux.fermer('documents'); document.activeElement?.blur()")
@@ -123,11 +123,11 @@ async def verifier_onglets_des_tableaux(nom, largeur, page, evaluer, resultat):
     await evaluer("afficherVue('tab'); Tableau.regler(x => x.type = 'blanc'); Tableau.rendre()")
     await page.wait_for_timeout(500)
     resultat = await evaluer(
-        """(() => { const o = [...document.querySelectorAll('#top #bmGauche .tbRang .ppOut[data-tt]')], d = document.querySelector('#vueDesTableaux > .tbBar2 #tbPgDroite'), v = document.querySelector('#vueDesTableaux').getBoundingClientRect(), dr = d?.getBoundingClientRect();
-      return [o.map(b => b.textContent.trim()).slice(0, 2), o[1]?.getAttribute('aria-label'), o.filter(b => b.classList.contains('on')).map(b => b.dataset.tt), getComputedStyle(bmTitre).display,
-        !!document.querySelector('#top .tbRang #tbPgMenu'), !document.querySelector('#vueDesTableaux .tbRang'),
-        d ? [...d.querySelectorAll('button')].map(b => b.id) : null, !!dr && v.right - dr.right < 60 && dr.top - v.top < 60, bmGauche.scrollWidth <= bmGauche.clientWidth + 1,
-        [...document.querySelectorAll('#top .tbRang #tbPgBarre > *')].map(e => e.id), [...document.querySelectorAll('#top #tbPgActions > button')].map(e => e.id)]; })()"""
+        """(() => { const o = [...document.querySelectorAll('#top #barreGauche .rangeeDeBarre .ongletSegmente[data-onglet-tableau]')], d = document.querySelector('#vueDesTableaux > .barreDOptions #tableauPageDroite'), v = document.querySelector('#vueDesTableaux').getBoundingClientRect(), dr = d?.getBoundingClientRect();
+      return [o.map(b => b.textContent.trim()).slice(0, 2), o[1]?.getAttribute('aria-label'), o.filter(b => b.classList.contains('on')).map(b => b.dataset.ongletTableau), getComputedStyle(barreTitre).display,
+        !!document.querySelector('#top .rangeeDeBarre #tableauPageMenu'), !document.querySelector('#vueDesTableaux .rangeeDeBarre'),
+        d ? [...d.querySelectorAll('button')].map(b => b.id) : null, !!dr && v.right - dr.right < 60 && dr.top - v.top < 60, barreGauche.scrollWidth <= barreGauche.clientWidth + 1,
+        [...document.querySelectorAll('#top .rangeeDeBarre #tbPgBarre > *')].map(e => e.id), [...document.querySelectorAll('#top #tableauPageActions > button')].map(e => e.id)]; })()"""
     )
     assert resultat[:6] == [
         ["Blanc", "Lignages"],
@@ -140,23 +140,23 @@ async def verifier_onglets_des_tableaux(nom, largeur, page, evaluer, resultat):
     assert resultat[6] == ["tbAnnuler", "tbRetablir", "tbVider"] and resultat[7] and resultat[8], (
         f"{nom} {largeur} seuls ↶ ↷ et la corbeille en haut à droite du tableau : {resultat}"
     )
-    assert resultat[9][:2] == ["tbPgMenu", "tbPgActions"] and resultat[10] == [
-        "tbPgSauver",
-        "tbImprimer",
-        "tbGear",
-        "tbAide",
+    assert resultat[9][:2] == ["tableauPageMenu", "tableauPageActions"] and resultat[10] == [
+        "sauverLaPageDuTableau",
+        "imprimerLeTableau",
+        "boutonChoixDesTableaux",
+        "boutonAideDuTableau",
     ], f"{nom} {largeur} enregistrement, impression, écrou et « ? » à côté de « Séances », dans la barre : {resultat}"
-    await page.click('#top .ppOut[data-tt="maths"]')
+    await page.click('#top .ongletSegmente[data-onglet-tableau="maths"]')
     await page.wait_for_timeout(400)
     assert await evaluer(
-        "[Tableau.prefs().type, document.querySelector('#top .ppOut.on')?.dataset.tt, !!document.querySelector('#vueDesTableaux #tbAnnuler')]"
+        "[Tableau.prefs().type, document.querySelector('#top .ongletSegmente.on')?.dataset.ongletTableau, !!document.querySelector('#vueDesTableaux #tbAnnuler')]"
     ) == ["maths", "maths", True], f"{nom} {largeur} : un onglet de la barre change de tableau"
     # Rituels : mêmes onglets dans la barre, avec « Séances », l'enregistrement et le choix des rituels
     await evaluer("afficherVue('rit')")
     await page.wait_for_timeout(500)
     resultat = await evaluer(
-        """[document.querySelectorAll('#top .tbRang .ppOut[data-o]').length >= 3, !!document.querySelector('#top .tbRang #rsMenuB'), !!document.querySelector('#top .tbRang #rsSauver'),
-      !!document.querySelector('#top .tbRang #ritGear'), !document.querySelector('#top [data-tt]'), bmGauche.scrollWidth <= bmGauche.clientWidth + 1]"""
+        """[document.querySelectorAll('#top .rangeeDeBarre .ongletSegmente[data-onglet-rituel]').length >= 3, !!document.querySelector('#top .rangeeDeBarre #boutonMenuSeances'), !!document.querySelector('#top .rangeeDeBarre #seancesSauver'),
+      !!document.querySelector('#top .rangeeDeBarre #engrenageRituels'), !document.querySelector('#top [data-onglet-tableau]'), barreGauche.scrollWidth <= barreGauche.clientWidth + 1]"""
     )
     assert resultat == [
         True,
@@ -173,14 +173,14 @@ async def verifier_place_qui_manque(nom, largeur, page, evaluer, resultat):
     """Vérifie la barre quand la place manque : seul l'onglet affiché garde son nom."""
     # la place manque (beaucoup d'onglets, longue activité en cours… ici, une partie gauche rétrécie) : seul l'onglet affiché garde son nom,
     # rien ne déborde ; la place revient : les noms aussi
-    await evaluer("bmGauche.style.maxWidth = '22rem'; AccesRapides.ajuster()")
+    await evaluer("barreGauche.style.maxWidth = '22rem'; AccesRapides.ajuster()")
     await page.wait_for_timeout(200)
     resultat = await evaluer(
-        """(() => { const t = document.querySelector('#top'), o = [...t.querySelectorAll('.tbRang .ppOut')], vu = b => [...b.querySelectorAll('span')].some(x => x.getClientRects().length);
-      return [t.classList.contains('barreResserree') && t.classList.contains('barreTresResserree'), o.filter(vu).length, vu(t.querySelector('.ppOut.on')), o.every(b => b.title || b.getAttribute('aria-label')), document.documentElement.scrollWidth <= innerWidth]; })()"""
+        """(() => { const t = document.querySelector('#top'), o = [...t.querySelectorAll('.rangeeDeBarre .ongletSegmente')], vu = b => [...b.querySelectorAll('span')].some(x => x.getClientRects().length);
+      return [t.classList.contains('barreResserree') && t.classList.contains('barreTresResserree'), o.filter(vu).length, vu(t.querySelector('.ongletSegmente.on')), o.every(b => b.title || b.getAttribute('aria-label')), document.documentElement.scrollWidth <= innerWidth]; })()"""
     )
     assert resultat == [True, 1, True, True, True], f"{nom} {largeur} barre resserrée : {resultat}"
-    await evaluer("bmGauche.style.maxWidth = ''; AccesRapides.ajuster()")
+    await evaluer("barreGauche.style.maxWidth = ''; AccesRapides.ajuster()")
     await page.wait_for_timeout(200)
     assert await evaluer("document.querySelector('#top').classList.contains('barreTresResserree')") is False, (
         f"{nom} {largeur} : la barre reprend ses noms"
@@ -189,7 +189,7 @@ async def verifier_place_qui_manque(nom, largeur, page, evaluer, resultat):
     await evaluer("afficherVue('journee')")
     await page.wait_for_timeout(400)
     assert await evaluer(
-        "[bmEcran.textContent, !!document.querySelector('#top .tbRang'), getComputedStyle(bmTitre).display !== 'none']"
+        "[bmEcran.textContent, !!document.querySelector('#top .rangeeDeBarre'), getComputedStyle(barreTitre).display !== 'none']"
     ) == ["Accueil", False, True], f"{nom} {largeur} : retour à l'Accueil"
     # plein écran de travail : la barre disparaît, il ne reste que l'heure
     resultat = await evaluer(
@@ -209,7 +209,7 @@ async def verifier_place_qui_manque(nom, largeur, page, evaluer, resultat):
     assert resultat == [
         False,
         False,
-        "rgba(255, 255, 255, 0.72)",
+        "color(srgb 1 1 1 / 0.72)",
         "none",
         '""',
         True,
@@ -298,10 +298,10 @@ async def verifier_epingle(nom, largeur, page, evaluer, resultat):
     ]
 
     # ----- dock : languette du bas, outils mats sans grossissement, aria-pressed suivi
-    await evaluer("document.querySelector('#tbLevre').click()")
+    await evaluer("document.querySelector('#languetteDuDock').click()")
     await page.wait_for_timeout(400)
     resultat = await evaluer(
-        """(() => { const d = document.querySelector('#tbOutils.tbDock'), i = [...d.querySelectorAll('.dockOutil')];
+        """(() => { const d = document.querySelector('#dockDesOutils.dockDesTableaux'), i = [...d.querySelectorAll('.dockOutil')];
       return [d.classList.contains('ouvert'), i.length >= 3, i.every(x => x.hasAttribute('aria-pressed')), i.every(x => getComputedStyle(x.querySelector('.dessinOutil')).boxShadow === 'none'),
         getComputedStyle(i[0]).scale]; })()"""
     )
@@ -309,9 +309,9 @@ async def verifier_epingle(nom, largeur, page, evaluer, resultat):
         "none",
         "1",
     ), f"{nom} {largeur} dock : {resultat}"
-    await page.hover("#tbOutils .dockOutil", force=True)
+    await page.hover("#dockDesOutils .dockOutil", force=True)
     await page.wait_for_timeout(250)
-    assert await evaluer("getComputedStyle(document.querySelector('#tbOutils .dockOutil')).scale") in (
+    assert await evaluer("getComputedStyle(document.querySelector('#dockDesOutils .dockOutil')).scale") in (
         "none",
         "1",
     ), f"{nom} {largeur} : grossissement au survol"
@@ -325,16 +325,16 @@ async def verifier_reglages_en_rubriques(nom, largeur, page, evaluer, resultat):
         await evaluer("Panneaux.fermer('outils'); afficherVue('journee'); ouvrirReglages()")
         await page.wait_for_timeout(600)
         resultat = await evaluer(
-            """(() => { const b = document.querySelector('#p-reglages'), v = [...b.querySelectorAll('.rgCorps > section:not([hidden]) h3')].map(h => h.textContent);
-          return [b.querySelectorAll('.rgNav [role=tab]').length, b.querySelector('.rgRub.on')?.dataset.rub, v, b.querySelectorAll('.rgCorps > section[hidden]').length > 10]; })()"""
+            """(() => { const b = document.querySelector('#panneau-reglages'), v = [...b.querySelectorAll('.reglagesCorps > section:not([hidden]) h3')].map(h => h.textContent);
+          return [b.querySelectorAll('.reglagesNavigation [role=tab]').length, b.querySelector('.reglagesRubrique.on')?.dataset.rub, v, b.querySelectorAll('.reglagesCorps > section[hidden]').length > 10]; })()"""
         )
         assert (
             resultat[0] >= 8 and resultat[1] == "apparence" and resultat[2] == ["Thème", "Affichage"] and resultat[3]
         ), f"{nom} {largeur} Réglages : {resultat}"
-        await page.click("#rgRub-classe")
+        await page.click("#reglagesRubrique-classe")
         await page.wait_for_timeout(150)
         resultat = await evaluer(
-            "[...document.querySelectorAll('#p-reglages .rgCorps > section:not([hidden]) h3')].map(h => h.textContent)"
+            "[...document.querySelectorAll('#panneau-reglages .reglagesCorps > section:not([hidden]) h3')].map(h => h.textContent)"
         )
         assert resultat[0] == "Configuration de la classe" and "Élèves de la classe" in resultat, (
             f"{nom} {largeur} rubrique La classe : {resultat}"
@@ -342,25 +342,25 @@ async def verifier_reglages_en_rubriques(nom, largeur, page, evaluer, resultat):
         await page.keyboard.press("ArrowDown")
         await page.wait_for_timeout(150)
         resultat = await evaluer(
-            "[document.activeElement.id, document.querySelector('#rgRub-dossier').getAttribute('aria-selected'), [...document.querySelectorAll('#p-reglages .rgCorps > section:not([hidden]) h3')].map(h => h.textContent)]"
+            "[document.activeElement.id, document.querySelector('#reglagesRubrique-dossier').getAttribute('aria-selected'), [...document.querySelectorAll('#panneau-reglages .reglagesCorps > section:not([hidden]) h3')].map(h => h.textContent)]"
         )
-        assert resultat[0] == "rgRub-dossier" and resultat[1] == "true" and "Ce poste" in resultat[2], (
+        assert resultat[0] == "reglagesRubrique-dossier" and resultat[1] == "true" and "Ce poste" in resultat[2], (
             f"{nom} {largeur} clavier : {resultat}"
         )
         await evaluer("Panneaux.fermer('reglages')")
         await page.wait_for_timeout(300)
         await evaluer("ouvrirReglages()")
         await page.wait_for_timeout(500)
-        assert await evaluer("document.querySelector('#p-reglages .rgRub.on')?.dataset.rub") == "dossier", (
-            f"{nom} {largeur} : rubrique gardée"
-        )
+        assert (
+            await evaluer("document.querySelector('#panneau-reglages .reglagesRubrique.on')?.dataset.rub") == "dossier"
+        ), f"{nom} {largeur} : rubrique gardée"
         await evaluer("RubriquesReglages.montrer(null, 'apparence'); Panneaux.fermer('reglages')")
         # projection contrastée + mode léger : fenêtres opaques
         await evaluer(
             "const p = Store.get('prefs'); p.projectionContrastee = true; Store.set('prefs', p); appliquerTheme(); ModeLeger.regler(true); Outils.ouvrir()"
         )
         await page.wait_for_timeout(400)
-        resultat = await evaluer("getComputedStyle(document.querySelector('#p-outils')).backgroundColor")
+        resultat = await evaluer("getComputedStyle(document.querySelector('#panneau-outils')).backgroundColor")
         assert not resultat.startswith("rgba") or resultat.endswith(", 1)"), (
             f"{nom} {largeur} fenêtre transparente en mode léger : {resultat}"
         )
@@ -368,7 +368,7 @@ async def verifier_reglages_en_rubriques(nom, largeur, page, evaluer, resultat):
             "const p = Store.get('prefs'); p.projectionContrastee = false; Store.set('prefs', p); appliquerTheme(); ModeLeger.regler(false); Panneaux.fermer('outils')"
         )
     resultat = await evaluer(
-        "afficherVue('tab'), document.querySelector('#tbEpingle') && [document.querySelector('#tbEpingle').textContent.trim(), document.querySelector('#tbEpingle').getAttribute('aria-label')]"
+        "afficherVue('tab'), document.querySelector('#tableauEpingle') && [document.querySelector('#tableauEpingle').textContent.trim(), document.querySelector('#tableauEpingle').getAttribute('aria-label')]"
     )
     assert resultat is None or (resultat[0] == "" and resultat[1]), f"{nom} {largeur} épingle du dock : {resultat}"
 

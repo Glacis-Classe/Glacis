@@ -20,21 +20,21 @@
   align-items: center;
   padding: 0.15rem 0.5rem;
   border-radius: var(--rf-r-s);
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.06);
+  background: color-mix(in srgb, var(--rf-blanc) 55%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rf-noir) 6%, transparent);
 }
 .carteActiviteLigne .pictoActivite {
   width: 2.4rem;
   height: 2.4rem;
 }
-.row.multi .t {
+.row.multi .titreDeLigne {
   font-size: 1.18rem;
 }
-.row .t .pastilleNiveau {
+.row .titreDeLigne .pastilleNiveau {
   font-size: max(0.68rem, 13px);
   margin: 0 0.15rem 0 0;
   vertical-align: 0.15em;
 }
-.row .d.horairePropreActivite {
+.row .detailDeLigne.horairePropreActivite {
   color: #5a3ba8;
 }

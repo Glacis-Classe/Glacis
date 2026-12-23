@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <defs>
-    <linearGradient id="lsFond" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="fondIconeSons" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#eef4fd"/>
       <stop offset="1" stop-color="#c3d7f6"/>
     </linearGradient>
   </defs>
-  <rect width="100" height="100" rx="23" fill="url(#lsFond)"/>
+  <rect width="100" height="100" rx="23" fill="url(#fondIconeSons)"/>
   <!-- une bouche qui chante : le son sort en ondes -->
   <circle cx="27" cy="38" r="13" fill="#2f4fa8"/>
   <ellipse cx="27" cy="40" rx="5.5" ry="4.2" fill="#f7f4ec"/>

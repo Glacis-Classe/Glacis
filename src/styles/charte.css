@@ -11,26 +11,37 @@
   --rf-texte2: #596575;
   --rf-papier: #fffdf8;
   --rf-blanc: #fff; /* blanc pur : texte sur une couleur pleine, carte claire, reflet du verre */
-  --rf-verre: color-mix(in srgb, #fffaf1 84%, transparent);
-  --rf-verre-fort: color-mix(in srgb, #fffaf1 94%, transparent);
+  --rf-noir: #000; /* noir pur : ombre portée neutre, assombrissement d'une couleur (color-mix) */
+  --rf-ombre-brune: #1e1914; /* brun très sombre des ombres du verre (posé à faible opacité) */
+  --rf-ombre-chaude: #3c2814; /* brun chaud des ombres du papier (posé à faible opacité) */
+  --rf-en-ligne: #28c840; /* vert vif du voyant « connecté » (pastille agrandir des fenêtres macOS) */
+  --rf-ivoire: #fffaf1; /* ivoire du verre : posé translucide sur la navigation, plein en mode léger */
+  --rf-verre: color-mix(in srgb, var(--rf-ivoire) 84%, transparent);
+  --rf-verre-fort: color-mix(in srgb, var(--rf-ivoire) 94%, transparent);
   --rf-sel: #2f6fd6;
   --rf-sel-doux: color-mix(in srgb, var(--rf-sel) 12%, var(--rf-blanc));
-  --rf-trait: rgba(32, 43, 55, 0.08);
-  --rf-ombre: 0 10px 28px -14px rgba(60, 40, 20, 0.35), 0 2px 6px rgba(60, 40, 20, 0.06);
-  --rf-ombre-l: 0 6px 16px -8px rgba(60, 40, 20, 0.38);
+  --rf-trait: color-mix(in srgb, var(--rf-texte) 8%, transparent);
+  --rf-ombre:
+    0 10px 28px -14px color-mix(in srgb, var(--rf-ombre-chaude) 35%, transparent),
+    0 2px 6px color-mix(in srgb, var(--rf-ombre-chaude) 6%, transparent);
+  --rf-ombre-l: 0 6px 16px -8px color-mix(in srgb, var(--rf-ombre-chaude) 38%, transparent);
   --rf-r-xl: 28px;
   --rf-r-l: 20px;
   --rf-r-m: 14px;
   --rf-r-s: 10px;
   --rf-r-rond: 99rem; /* quatre rayons, et la pilule */
   --rf-r-tuile: 23%; /* coin d'une tuile d'icône (dock, accueil, outils, applis) : il suit la taille de la tuile */
-  --rf-trait-fort: rgba(32, 43, 55, 0.18); /* contour d'un champ, d'une pastille */
+  --rf-trait-fort: color-mix(in srgb, var(--rf-texte) 18%, transparent); /* contour d'un champ, d'une pastille */
   /* noms de la charte pour les couleurs que le thème choisi change (réglées sur la page par themes/themes-de-base.js) :
      une feuille nouvelle écrit --rf-fond, --rf-surface-douce ou --rf-accent, jamais --bg, --soft ou --accent */
   --rf-fond: var(--bg); /* fond de la page */
   --rf-surface-douce: var(--soft); /* surface teintée (ligne survolée, pastille, bandeau calme) */
   --rf-accent: var(--accent); /* couleur d'ambiance du thème */
-  --rf-surface-fine: rgba(32, 43, 55, 0.045); /* voile gris très léger posé sur le papier (étiquette d'heure) */
+  --rf-surface-fine: color-mix(
+    in srgb,
+    var(--rf-texte) 4.5%,
+    transparent
+  ); /* voile gris très léger posé sur le papier (étiquette d'heure) */
   /* COULEURS-SIGNAUX (harmonisation, lot H0) : pastilles des fenêtres (fermer, réduire, agrandir), bulles d'aide, corbeille ;
      mêmes valeurs que les pastilles du 17 novembre 2026 et la corbeille rouge des tableaux */
   --rf-fermer: #ec6a5c;
@@ -38,6 +49,45 @@
   --rf-agrandir: #5fae76;
   --rf-aide: var(--rf-reduire);
   --rf-danger: #c62828;
+  /* teintes de survol des pastilles et du rouage « Choisir les outils » ; ombre des gouttes de verre (styles/composants.css § 0) */
+  --rf-fermer-survol: #dd5546;
+  --rf-agrandir-survol: #4d9a63;
+  --rf-reduire-survol: #e5a232;
+  --rf-reduire-symbole: #6b4500; /* symbole brun sur la pastille miel « réduire » */
+  --rf-rouage-survol: #f4f1ea;
+  --rf-ombre-goutte: rgba(10, 20, 40, 0.35);
+  --rf-ombre-goutte-legere: rgba(10, 20, 40, 0.18);
+  /* COULEURS D'INTERFACE (23 décembre 2026) : les couleurs que plusieurs feuilles écrivaient chacune de leur côté, nommées
+     par leur sens. Prendre celle dont le sens convient, pas la plus proche à l'œil ; la même valeur dans un dessin (une
+     centaine verte, un jeton) n'est pas de l'interface et garde sa couleur chez lui. Elles ne changent pas avec le thème. */
+  /* encre et textes */
+  --rf-encre: #1d2733; /* encre foncée d'un texte ou d'un trait posé sur du papier blanc, la même dans tous les thèmes */
+  --rf-texte-aide: #5b6570; /* texte gris d'une aide, d'une astuce ou d'une légende */
+  --rf-texte-cache: #b9bfc6; /* nombre ou heure encore caché, chronomètre fini */
+  /* rouges, du signal au bouton */
+  --rf-alerte: #d23b3b; /* signal rouge : pastille, trait ou contour d'une absence, d'un retard, d'une erreur */
+  --rf-alerte-texte: #a8323a; /* texte rouge d'une erreur, d'une absence, d'un retrait */
+  --rf-alerte-fond: #fdecec; /* fond rose très pâle d'une alerte */
+  --rf-faux-fond: #fde3e3; /* fond rose d'une réponse fausse ou d'une case en erreur */
+  --rf-manque: #c0392b; /* état « non » : dossier débranché, activité non faite, élèves absents */
+  --rf-retirer: #b3261e; /* commande qui retire ou efface, écrite en rouge */
+  --rf-danger-fort: #b02a2a; /* fond plein et contour du bouton qui supprime */
+  /* verts et oranges */
+  --rf-juste: #1d8a4b; /* réponse juste, départ : trait ou contour vert */
+  --rf-juste-texte: #1d7a43; /* texte vert d'une réponse juste ou d'une réussite */
+  --rf-repere: #e0761e; /* orange qui attire l'œil : à faire, élément choisi d'un plan, mode aperçu, remplaçant */
+  --rf-repere-fond: #fff4e0; /* fond orange très pâle d'un résultat ou d'un message mis en avant */
+  /* jaunes */
+  --rf-surligne: #ffd34d; /* jaune vif de l'élément choisi ou de la cible où déposer */
+  --rf-case-designee: #f2b705; /* contour jaune d'or de la case désignée (nombre mystère, colonne allumée) */
+  --rf-avis: #fff8e1; /* fond crème d'un encadré d'explication ou du mot de l'enseignant */
+  --rf-avis-trait: #e9c45a; /* contour doré de cet encadré */
+  --rf-note: #fff8d6; /* papier jaune d'un rappel */
+  /* gris des tableaux et des emplacements */
+  --rf-contour-case: #9aa3ad; /* contour gris d'une case ou d'un tableau */
+  --rf-hachure: #e6e9ed; /* case barrée, cache, zone hors du travail */
+  --rf-fond-calme: #f3f5f8; /* en-tête d'un tableau, rappel déjà fait */
+  --rf-fond-vide: #eef0f2; /* emplacement vide : image absente, jour sans classe, plan */
   /* SIX TAILLES DE TEXTE (lot C de l'audit, 12 novembre 2026) : les deux petites ne descendent jamais sous 13 px,
      même sur un écran de 1366 × 768 où 1 rem ne vaut plus que 14 px */
   --rf-t-1: max(0.72rem, 13px);
@@ -103,11 +153,11 @@ body.navRepliee #app {
   box-shadow: var(--rf-ombre);
   border: 0;
 }
-#vJournee {
+#vueJournee {
   gap: 1.1rem;
 }
 
-#friseJournee .friseH {
+#friseJournee .friseHaut {
   align-items: flex-start;
   gap: 1rem;
 }
@@ -130,36 +180,36 @@ body.navRepliee #app {
   font-weight: 500;
   color: var(--rf-texte2);
 }
-.friseB {
+.friseBas {
   gap: 0.5rem;
 }
-.friseB.friseB .btn {
+.friseBas.friseBas .btn {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   min-height: 44px;
   padding: 0.4rem 0.95rem;
   border-radius: var(--rf-r-m);
-  background: #fff;
+  background: var(--rf-blanc);
   color: var(--rf-texte);
   box-shadow:
     0 0 0 1px var(--rf-trait),
-    0 2px 6px -3px rgba(60, 40, 20, 0.2);
+    0 2px 6px -3px color-mix(in srgb, var(--rf-ombre-chaude) 20%, transparent);
   font-size: 1rem;
   font-weight: 600;
 }
-.friseB.friseB .btn:hover {
-  background: #fff;
+.friseBas.friseBas .btn:hover {
+  background: var(--rf-blanc);
   box-shadow:
-    0 0 0 1px rgba(32, 43, 55, 0.16),
-    0 4px 10px -4px rgba(60, 40, 20, 0.25);
+    0 0 0 1px color-mix(in srgb, var(--rf-texte) 16%, transparent),
+    0 4px 10px -4px color-mix(in srgb, var(--rf-ombre-chaude) 25%, transparent);
 }
-.friseB .btn svg.iconeSvg {
+.friseBas .btn svg.iconeSvg {
   width: 1.15rem;
   height: 1.15rem;
   color: var(--rf-texte2);
 }
-.row .h {
+.row .heureDeLigne {
   display: inline-block;
   min-width: 4.6rem;
   padding: 0.12rem 0.55rem;
@@ -178,36 +228,36 @@ body.navRepliee #app {
   flex: none;
 }
 .nowBtns .btn.actionPrincipale svg.iconeSvg {
-  color: #fff;
+  color: var(--rf-blanc);
 }
 
 /* ---------- onglets : trait seul, une seule sélection douce ---------- */
-.tbTabs .ppOut svg.iconeSvg,
-.ppOuts .ppOut svg.iconeSvg {
+.ongletsDeLaBarre .ongletSegmente svg.iconeSvg,
+.ongletsSegmentes .ongletSegmente svg.iconeSvg {
   stroke-width: 1.8;
 }
 
 /* ---------- actions des tableaux : pictogramme + nom ---------- */
-.tbActs .btn {
+.actionsDuTableau .btn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
-.tbActs .btn svg.iconeSvg {
+.actionsDuTableau .btn svg.iconeSvg {
   width: 1.1rem;
   height: 1.1rem;
   flex: none;
 }
 
 /* ---------- accueil : carte douce ---------- */
-#start .accCarte {
+#start .accueilCarte {
   border-radius: var(--rf-r-xl);
   box-shadow: var(--rf-ombre);
 }
 
 /* ---------- mode léger : pas de flou, surfaces pleines ---------- */
 body.leger {
-  --rf-verre: #fffaf1;
-  --rf-verre-fort: #fffaf1;
+  --rf-verre: var(--rf-ivoire);
+  --rf-verre-fort: var(--rf-ivoire);
   --rf-flou: none;
 }

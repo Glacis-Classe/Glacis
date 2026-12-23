@@ -1,6 +1,6 @@
 /* Historique des métiers : registre des semaines.
    Contient aussi, faute d'avoir un meilleur endroit : au début, quelques règles de l'écran Classe (.profils,
-   .classeEcran) et de l'historique (.mh).
+   .classeEcran) et de l'historique (.historiqueDesMetiers).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 .profils {
@@ -10,13 +10,13 @@
 }
 .classeEcran input[type="date"] {
   font: inherit;
-  background: #fff;
+  background: var(--rf-blanc);
 }
 .classeEcran .ligne input[type="text"] {
   font: inherit;
   min-width: 14rem;
 }
-.mh .elTabs {
+.historiqueDesMetiers .ongletsEnPiste {
   display: flex;
   align-items: center;
 }
@@ -91,7 +91,7 @@
 .tableauRegistreSemaines tr.elementChoisi td {
   background: #fff6dc;
 }
-.mhPlus {
+.metiersHistoriqueAjoutEleve {
   border: 2px dashed var(--line);
   background: none;
   border-radius: var(--rf-r-s);
@@ -100,14 +100,14 @@
   color: var(--muted);
   font-size: 1.1rem;
 }
-.mhPlus:hover {
+.metiersHistoriqueAjoutEleve:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
 .etiquetteEnCours {
   font-size: max(0.75rem, 13px);
   background: var(--accent);
-  color: #fff;
+  color: var(--rf-blanc);
   border-radius: var(--rf-r-s);
   padding: 0.05rem 0.35rem;
 }
@@ -115,7 +115,7 @@
   font-size: 0.75em;
   color: var(--muted);
 }
-.mh input[type="date"] {
+.historiqueDesMetiers input[type="date"] {
   font: inherit;
-  background: #fff;
+  background: var(--rf-blanc);
 }

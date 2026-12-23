@@ -3,13 +3,10 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --conversion-blanc: #ffffff;
-  --conversion-bleu-fonce: #1d2733;
-  --conversion-bleu-pale: #f3f5f8;
   --conversion-rouge: #d23b3b;
 }
 /* ---------- Tableau de conversion ---------- */
-#p-conversion > .pbody {
+#panneau-conversion > .panneauCorps {
   padding: 0.8rem 1rem;
 }
 .conversionEnsemble {
@@ -18,7 +15,7 @@
   gap: 0.7rem;
   padding-bottom: 4.6rem;
 }
-.cvTab {
+.conversionCadreTableau {
   overflow-x: auto;
 }
 .conversionTableau {
@@ -29,8 +26,8 @@
 .conversionTableau th {
   font-size: clamp(1rem, 1.8vw, 1.6rem);
   padding: 0.25rem 0;
-  border: 2px solid var(--conversion-bleu-fonce);
-  background: var(--conversion-bleu-pale);
+  border: 2px solid var(--rf-encre);
+  background: var(--rf-fond-calme);
 }
 .conversionTableau th.u {
   background: #ffe97a;
@@ -42,21 +39,21 @@
   background: #e9f7ee;
 }
 .conversionTableau th.vide {
-  background: repeating-linear-gradient(45deg, var(--conversion-bleu-pale) 0 6px, #e6e9ed 6px 12px);
+  background: repeating-linear-gradient(45deg, var(--rf-fond-calme) 0 6px, var(--rf-hachure) 6px 12px);
 }
-.conversionTableau .cvPre th {
+.conversionTableau .conversionPrefixes th {
   font-size: 0.95rem;
   font-weight: 400;
   color: var(--muted);
-  background: var(--conversion-blanc);
+  background: var(--rf-blanc);
 }
 .conversionTableau td {
-  border: 2px solid var(--conversion-bleu-fonce);
+  border: 2px solid var(--rf-encre);
   border-top-width: 1px;
   position: relative;
   padding: 0;
   height: 3.7rem;
-  background: var(--conversion-blanc);
+  background: var(--rf-blanc);
 }
 .conversionTableau td.u {
   background: #fffbe0;
@@ -79,7 +76,7 @@
   outline-offset: -3px;
 }
 .conversionCase.aj {
-  color: #e0761e;
+  color: var(--rf-repere);
 }
 .conversionCase.ns {
   color: #b9bfc6;
@@ -125,15 +122,15 @@
   font-size: 1.5rem;
   color: var(--muted);
 }
-.cvRes {
+.conversionZoneResultat {
   font-size: 1.8rem;
   min-height: 2.4rem;
   text-align: center;
 }
 .conversionValeurTrouvee {
-  color: #1d7a43;
+  color: var(--rf-juste-texte);
 }
-.cvErr {
-  color: #a8323a;
+.conversionErreur {
+  color: var(--rf-alerte-texte);
   font-size: 1.2rem;
 }

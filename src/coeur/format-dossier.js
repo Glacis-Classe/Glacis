@@ -24,7 +24,6 @@ const CHEMIN_DU_FORMAT = "reglages/format.json";
  *  @typedef {{depuis: number, vers: number, nom: string, aChaqueLecture: boolean,
  *    migrer: (textes: Object<string, string|null>, acces: AccesAuDossier) =>
  *      Promise<{convertis: string[], sauvegarde: string|null, erreur: Error|null}>}} Migration */
-/** Une entrée d'un dossier : un sous-dossier ou un fichier. @typedef {FileSystemDirectoryHandle | FileSystemFileHandle} Entree */
 
 /* Les migrations, rangées par numéro. Chacune reçoit les textes des fichiers lus (clé de Store → texte, null : absent),
    les remplace sur place par leur nouvelle forme, copie d'abord les originaux dans « sauvegardes/ » (copie restaurable
@@ -95,17 +94,17 @@ function refus(nom) {
 }
 
 /** Une fonction d'un objet du navigateur, appelée sur l'objet lui-même (sinon le navigateur la refuse).
- *  @param {object} cible @param {string | symbol} nom @returns {*} */
+ *  @param {object} cible @param {string | symbol} nom @returns {unknown} */
 function surLaCible(cible, nom) {
   const valeur = Reflect.get(cible, nom);
   return typeof valeur === "function" ? valeur.bind(cible) : valeur;
 }
 
-/** Un fichier du dossier qu'on peut lire, mais plus écrire, déplacer ni effacer. @param {FileSystemFileHandle} fichier */
+/** Un fichier du dossier qu'on peut lire, mais plus écrire, déplacer ni effacer. @param {FichierDeLaClasse} fichier */
 function fichierEnLectureSeule(fichier) {
   return new Proxy(fichier, {
     /** Rend la fonction ou la valeur demandée du fichier ; une écriture est remplacée par un refus.
-     *  @param {FileSystemFileHandle} cible @param {string | symbol} nom */
+     *  @param {FichierDeLaClasse} cible @param {string | symbol} nom */
     get(cible, nom) {
       if (
         /** @type {(string | symbol)[]} */ (["createWritable", "createSyncAccessHandle", "move", "remove"]).includes(
@@ -121,7 +120,7 @@ function fichierEnLectureSeule(fichier) {
 }
 
 /** Ouvre un fichier ou un sous-dossier existant ; s'il manque et qu'on demandait de le créer, c'est une écriture : refusée.
- *  @param {Function} ouvrir @param {string} nom @param {{create?: boolean}} [options] */
+ *  @template Ouvert @param {() => Promise<Ouvert>} ouvrir @param {string} nom @param {{create?: boolean}} [options] */
 async function sansCreer(ouvrir, nom, options) {
   try {
     return await ouvrir();
@@ -133,7 +132,7 @@ async function sansCreer(ouvrir, nom, options) {
 
 /** Un sous-dossier qui manque et qu'un module demandait de créer (pour le lire ou y écrire ensuite) : un dossier vide,
  *  qu'on peut parcourir mais où l'on ne peut rien écrire. Lire un dossier absent, c'est ne rien y trouver.
- *  @param {string} nom @returns {object} */
+ *  @param {string} nom @returns {DossierDeLaClasse} */
 function dossierVide(nom) {
   const rien = async function* () {};
   return {
@@ -163,7 +162,7 @@ function dossierVide(nom) {
   };
 }
 
-/** Les entrées d'un dossier, chacune en lecture seule. @param {AsyncIterable<[string, Entree]>} entrees */
+/** Les entrées d'un dossier, chacune en lecture seule. @param {AsyncIterable<[string, EntreeDeLaClasse]>} entrees */
 async function* entreesEnLectureSeule(entrees) {
   for await (const [nom, entree] of entrees) yield [nom, enLectureSeule(entree)];
 }
@@ -171,12 +170,15 @@ async function* entreesEnLectureSeule(entrees) {
 /** Un dossier (ou un fichier) qu'on peut lire mais plus modifier : aucun fichier écrit, créé, déplacé ou effacé, aucun
  *  sous-dossier créé. Tous les modules qui écrivent dans le dossier de la classe passent par Store.dir : le stockage
  *  y met ce dossier en lecture seule, et toute écriture est refusée au même endroit.
- *  @param {Entree} entree un dossier ou un fichier (du navigateur ou de l'application) @returns {*} */
+ *  @overload @param {DossierDeLaClasse} entree @returns {DossierDeLaClasse} */
+/** @overload @param {EntreeDeLaClasse} entree @returns {EntreeDeLaClasse} */
+/** @param {EntreeDeLaClasse} entree un dossier ou un fichier (du navigateur ou de l'application)
+ *  @returns {EntreeDeLaClasse} */
 function enLectureSeule(entree) {
   if (entree.kind !== "directory") return fichierEnLectureSeule(entree);
   return new Proxy(entree, {
     /** Rend la fonction ou la valeur demandée du dossier : ce qu'il contient, en lecture seule ; une écriture, un refus.
-     *  @param {FileSystemDirectoryHandle} cible @param {string | symbol} nom */
+     *  @param {DossierDeLaClasse} cible @param {string | symbol} nom */
     get(cible, nom) {
       if (nom === "getDirectoryHandle")
         return async (/** @type {string} */ sousDossier, /** @type {{create?: boolean}} */ options) => {

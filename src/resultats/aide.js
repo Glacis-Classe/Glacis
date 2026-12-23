@@ -8,13 +8,16 @@
 const BULLES = {
   saisie: [
     {
-      sur: ".rsMode",
+      sur: ".resultatsMode",
       texte:
         "Évaluer : une grille élèves × compétences. Organiser : la liste des compétences, discipline par discipline.",
     },
     { sur: "[data-per]", texte: "La période : toute l'année, ou P1 à P5." },
-    { sur: "#rsBanque", texte: "Ajoute des compétences depuis les programmes officiels, de la petite section au CM2." },
-    { sur: "#rsLibre", texte: "Ajoute une compétence avec tes propres mots." },
+    {
+      sur: "#resultatsDepuisProgramme",
+      texte: "Ajoute des compétences depuis les programmes officiels, de la petite section au CM2.",
+    },
+    { sur: "#resultatsCompetenceLibre", texte: "Ajoute une compétence avec tes propres mots." },
   ],
   appr: [
     { sur: "[data-periode-appreciation]", texte: "La période du livret dont tu écris les appréciations." },
@@ -26,7 +29,7 @@ const BULLES = {
   ],
   bilan: [
     { sur: "[data-sous-vue-resultats]", texte: "La classe entière, un seul élève, ou une compétence à la fois." },
-    { sur: "#rsSous [data-per]", texte: "La période : toute l'année, ou P1 à P5." },
+    { sur: "#resultatsSousOnglets [data-per]", texte: "La période : toute l'année, ou P1 à P5." },
     { sur: "[data-note]", texte: "Une note facultative, sur 10 ou sur 20, calculée d'après les réussites." },
     { sur: "#resultatsImprimer", texte: "Imprime le bilan affiché." },
   ],

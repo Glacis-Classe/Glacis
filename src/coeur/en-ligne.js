@@ -92,7 +92,7 @@ const EnLigne = {
    *  @param {string} cle une clé de APERCUS (« fichier » si elle est inconnue) */
   montrer(cle) {
     const apercu = APERCUS[cle] || APERCUS.fichier;
-    Dialogue.ouvrir(htmlApercu(apercu), (/** @type {HTMLElement} */ dialogue, /** @type {Function} */ fermer) => {
+    Dialogue.ouvrir(htmlApercu(apercu), (dialogue, fermer) => {
       const boutonFermer = /** @type {HTMLElement} */ ($("[data-fermer]", dialogue)); // écrit par htmlApercu
       boutonFermer.onclick = () => fermer(null);
       brancherCaptures(dialogue);

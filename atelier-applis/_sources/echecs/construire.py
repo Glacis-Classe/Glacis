@@ -22,6 +22,15 @@ def lire(nom):
     return (ICI / nom).read_text(encoding="utf-8")
 
 
+# les fichiers de l'appli (hors le moteur et le robot, posés avant), dans l'ordre où ils sont posés dans la page
+PARTIES = ["echecs.js", "echecs-plateau.js", "echecs-souris.js", "echecs-composer.js", "echecs-adversaire.js"]
+
+
+def script_de_appli():
+    """Le script de l'appli : ses fichiers, mis bout à bout (un nom écrit dans l'un est connu des autres)."""
+    return "\n".join(lire(nom).strip() for nom in PARTIES)
+
+
 def construire():
     fiche = json.loads((APPLI / "appli.json").read_text(encoding="utf-8"))
     css = lire("echecs.css")
@@ -39,7 +48,7 @@ def construire():
         "ICONE": icone,
         "REGLES": lire("regles.js").strip(),
         "ROBOT": lire("robot.js").strip(),
-        "APPLI": lire("echecs.js").strip(),
+        "APPLI": script_de_appli(),
     }
     for cle in ("CANEVASJS", "REGLES", "ROBOT", "APPLI"):
         if re.search(r"</script", morceaux[cle], re.I):

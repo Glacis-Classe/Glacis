@@ -13,12 +13,12 @@ html.enLigne
     [data-act="resultats"],
     [data-cle="f:atelier"],
     [data-cle="f:resultats"],
-    #rgRub-classe,
-    #rgRub-dossier,
-    #rgRub-sites,
-    #rgRub-remplacant,
-    #rgRub-code,
-    #rgRub-systeme
+    #reglagesRubrique-classe,
+    #reglagesRubrique-dossier,
+    #reglagesRubrique-sites,
+    #reglagesRubrique-remplacant,
+    #reglagesRubrique-code,
+    #reglagesRubrique-systeme
   ) {
   filter: grayscale(1);
   opacity: 0.5;

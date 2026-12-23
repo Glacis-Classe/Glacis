@@ -17,12 +17,25 @@ feuilles sont comptés à part, par Stylelint : build/plafonds-css.mjs) :
     lignes, d'un JournalErreurs.rattrapee : un échec vu seulement dans la console ne se retrouve pas sur le poste de
     la classe (Réglages › Journal des erreurs). Un avertissement sans conséquence (icône inconnue, ancienne coquille,
     repli prévu) peut rester dans la console, mais pas au-delà du nombre d'aujourd'hui ;
+  - couleur-en-dur-js (modules .js, garde-fou G3, 19 décembre 2026) : une couleur écrite en dur dans le JavaScript (« #fff »,
+    « #1b3a57 », « rgba(0, 0, 0, .4) », « hsl(…) ») : style posé par le code, dessin, canvas, SVG écrit en chaîne. Stylelint ne lit
+    que les feuilles .css ; une couleur posée par le JavaScript compte comme dans une feuille. Une couleur de thème ou de
+    dessin se range dans une variable --rf-* ou --vr-* (charte), ou dans le module de données de ce dessin. Les modules
+    de PICTOS_PERMIS (les pictogrammes dessinés) ne sont pas comptés : leurs couleurs sont leur dessin ;
+  - url-objet-sans-retour (modules .js, garde-fou G12) : un « URL.createObjectURL » qui n'a pas son « URL.revokeObjectURL » dans
+    le même module (nombre de créations moins nombre de révocations, jamais moins de 0). Une adresse d'objet garde son contenu
+    en mémoire jusqu'à la fermeture de la page : une adresse créée à chaque export ou chaque aperçu s'accumule. Une adresse qui
+    doit vivre aussi longtemps que la page (l'aperçu d'une fenêtre ouverte, une feuille de style) le dit dans un commentaire
+    contenant « sans revokeObjectURL » (et pourquoi) : elle n'est pas comptée ;
   - bouton (feuilles .css ; charte § 14, article 8) : une règle qui donne sa forme à un bouton (sélecteur avec
     « button » ou « btn », et hauteur, marge intérieure, arrondi ou fond) hors de styles/composants.css. Un bouton
     nouveau emploie un composant commun (.btn, .btnIc, .valeur, .pasApas, .capsule) ; une feuille d'écran ne refait pas
     un bouton.
 Les nombres permis sont dans build/cliquets-autorises.txt (« module mesure nombre »). Ils ne peuvent que DIMINUER ; un
-module absent de la liste n'a droit à rien. La construction échoue au-delà.
+module absent de la liste n'a droit à rien. La construction échoue au-delà. Les mesures de A_SEMER (couleur-en-dur-js,
+url-objet-sans-retour) sont comptées dès maintenant mais ne bloquent rien tant que la liste ne les a pas semées :
+« python build/construire.py --abaisser-valeurs » leur donne les nombres d'aujourd'hui et écrit la ligne « # actives : … »
+qui les met en vigueur.
 
     python build/construire.py --abaisser-valeurs   -> réécrit cette liste avec les nombres d'aujourd'hui, jamais plus hauts
 
@@ -34,12 +47,14 @@ import re
 # une mesure apparue après la première écriture de la liste (emoji, pictogramme, bouton) part de l'état du jour où
 # elle apparaît : abaisser() l'inscrit avec les nombres d'aujourd'hui, puis elle ne peut que diminuer comme les autres
 NOUVELLES = ("emoji", "pictogramme", "bouton", "console-sans-journal")
+# mesures posées par les garde-fous G3 et G12 : comptées tout de suite, mais sans plafond avant le premier abaissement (qui
+# inscrit « # actives : … » dans la liste) ; ensuite, un module absent de la liste n'a droit à aucune couleur ni adresse
+A_SEMER = ("couleur-en-dur-js", "url-objet-sans-retour")
 # l'emplacement unique des pictogrammes et des boutons
 PICTOS_PERMIS = (
     "coeur/icones.js",
     "coeur/icones-illustrees.js",
-    "outils/icones-illustrees.js",
-    "outils/icones-outils.js",
+    "coeur/icones-outils.js",
     "outils/balance-objets.js",  # objets de la Balance dessinés (illustrations, pas des commandes)
 )
 BOUTONS_PERMIS = ("styles/composants.css",)
@@ -52,6 +67,19 @@ REGLE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 FORME = re.compile(r"(?:^|;)\s*(?:min-)?(?:height|padding(?:-[a-z]+)?|border-radius|background(?:-color)?)\s*:")
 
 OBSERVATEUR = re.compile(r"\bnew\s+MutationObserver\b")
+# une couleur écrite en dur : #rgb, #rgba, #rrggbb, #rrggbbaa ou une fonction de couleur (rgb, rgba, hsl, hsla, hwb)
+COULEUR_EN_DUR = re.compile(
+    r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])|\b(?:rgba?|hsla?|hwb)\("
+)
+# un commentaire, une chaîne, un gabarit, ou une expression régulière (un « / » qui suit un signe : « (/a\/b/) »)
+JETON_JS = re.compile(
+    r"//[^\n]*|/\*.*?\*/|\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`"
+    r"|(?<=[(,=:\[!&|?{};])\s*/(?![*/])(?:[^/\\\n\[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*",
+    re.S,
+)
+CREATION_URL_OBJET = re.compile(r"\bcreateObjectURL\s*\(")
+REVOCATION_URL_OBJET = re.compile(r"\brevokeObjectURL\s*\(")
+URL_OBJET_GARDEE = re.compile(r"sans\s+revokeObjectURL")
 
 
 def sans_commentaires_css(css):
@@ -60,9 +88,9 @@ def sans_commentaires_css(css):
 
 
 def sans_commentaires_js(texte):
-    """les commentaires /* … */ et // … (sauf « :// » d'une adresse) retirés, approximativement"""
-    texte_nu = re.sub(r"/\*.*?\*/", "", texte, flags=re.S)
-    return re.sub(r"(^|[\s;{}(,])//[^\n]*", r"\1", texte_nu)
+    """Le texte sans ses commentaires /* … */ et // … Les chaînes, les gabarits et les expressions régulières sont lus
+    d'abord, en entier : un « image/* » ou une adresse « https:// » écrits dans un texte ne cachent pas le code qui suit."""
+    return JETON_JS.sub(lambda trouve: "" if trouve.group(0)[:2] in ("//", "/*") else trouve.group(0), texte)
 
 
 def emojis(texte):
@@ -92,14 +120,26 @@ def avertissements_sans_journal(texte):
     )
 
 
+def urls_objet_sans_retour(texte):
+    """Le nombre de « createObjectURL » du module sans « revokeObjectURL » pour la défaire (jamais moins de 0). Un
+    commentaire « sans revokeObjectURL : raison » excuse une création."""
+    code = sans_commentaires_js(texte)
+    creations = len(CREATION_URL_OBJET.findall(code))
+    revocations = len(REVOCATION_URL_OBJET.findall(code))
+    return max(0, creations - revocations - len(URL_OBJET_GARDEE.findall(texte)))
+
+
 def compter(module, texte):
     """{mesure: nombre} pour un module."""
     if module.endswith(".js"):
+        code = sans_commentaires_js(texte)
         return {
             "observateur": len(OBSERVATEUR.findall(texte)),
             "emoji": emojis(texte),
-            "pictogramme": 0 if module in PICTOS_PERMIS else len(PICTO.findall(sans_commentaires_js(texte))),
+            "pictogramme": 0 if module in PICTOS_PERMIS else len(PICTO.findall(code)),
             "console-sans-journal": avertissements_sans_journal(texte),
+            "couleur-en-dur-js": 0 if module in PICTOS_PERMIS else len(COULEUR_EN_DUR.findall(code)),
+            "url-objet-sans-retour": urls_objet_sans_retour(texte),
         }
     css_nu = sans_commentaires_css(texte)
     return {
@@ -118,11 +158,26 @@ def lire(chemin):
     return plafonds
 
 
-def verifier(textes, chemin):
-    """textes : {module: contenu}. Renvoie (dépassements, nombre de modules allégés)."""
+def lire_actives(chemin):
+    """Les mesures de A_SEMER que la liste a déjà semées (ligne « # actives : mesure mesure ») ; vide si la liste manque."""
+    if not chemin.exists():
+        return set()
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        if ligne.startswith("# actives :"):
+            return set(ligne.removeprefix("# actives :").split())
+    return set()
+
+
+def verifier(textes, chemin, toutes_les_mesures=False):
+    """textes : {module: contenu}. Renvoie (dépassements, nombre de modules allégés). Une mesure de A_SEMER ne compte
+    qu'une fois semée dans la liste ; « toutes_les_mesures » (les fautes glissées de tests/garde_fou_noms.py) la compte
+    d'office."""
     autorise, trop, moins = lire(chemin), [], set()
+    actives = lire_actives(chemin)
     for module, texte in textes.items():
         for mesure, n in compter(module, texte).items():
+            if mesure in A_SEMER and mesure not in actives and not toutes_les_mesures:
+                continue
             permis = autorise.get((module, mesure), 0)
             if n > permis:
                 trop.append(f"{module} : {n} {mesure}, {permis} permis")
@@ -135,6 +190,8 @@ ENTETE = """# Cliquets de propreté (voir build/cliquets.py) : « module mesure 
 # observateur : « new MutationObserver » ;
 # emoji : symboles dans les commandes (.js) ; pictogramme : dessin d'icône hors de coeur/icones.js (.js) ; bouton : forme de bouton hors de styles/composants.css (.css) (lot H0).
 # console-sans-journal : « console.warn » sans JournalErreurs.rattrapee dans les trois lignes qui suivent (.js).
+# couleur-en-dur-js : couleur écrite en dur dans le JavaScript (« #fff », « rgba(…) »), hors dessins des pictogrammes (.js) ;
+# url-objet-sans-retour : « createObjectURL » sans « revokeObjectURL » dans le même module (.js).
 # Après un nettoyage : « python build/construire.py --abaisser-valeurs ». Un module absent n'a droit à rien.
 # N'augmenter un nombre qu'exceptionnellement, en expliquant pourquoi dans le message du commit.
 """
@@ -145,14 +202,15 @@ def abaisser(textes, chemin, creer=False):
     de NOUVELLES encore absente de la liste y entre avec les nombres d'aujourd'hui."""
     autorise, lignes, n = lire(chemin), [], 0
     connues = {mesure for _, mesure in autorise}
+    a_semer = set(A_SEMER) - lire_actives(chemin)
     for module, texte in sorted(textes.items()):
         for mesure, actuel in sorted(compter(module, texte).items()):
-            permis = autorise.get(
-                (module, mesure), actuel if creer or (mesure in NOUVELLES and mesure not in connues) else 0
-            )
+            nouvelle = mesure in a_semer or (mesure in NOUVELLES and mesure not in connues)
+            permis = autorise.get((module, mesure), actuel if creer or nouvelle else 0)
             if min(actuel, permis) != permis:
                 n += 1
             if min(actuel, permis):
                 lignes.append(f"{module} {mesure} {min(actuel, permis)}")
-    chemin.write_text(ENTETE + "\n".join(lignes) + "\n", encoding="utf-8")
+    actives = f"# actives : {' '.join(A_SEMER)}\n"
+    chemin.write_text(ENTETE + actives + "\n".join(lignes) + "\n", encoding="utf-8")
     return n

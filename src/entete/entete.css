@@ -1,5 +1,5 @@
 /* En-tête : date, pastille des présents, étiquettes « mange » et « retard », début de l'écran de la cantine, dessins de fond.
-   Contient aussi, faute d'avoir un meilleur endroit : les règles de la cantine (.tag.mange, .cn-head), qui
+   Contient aussi, faute d'avoir un meilleur endroit : les règles de la cantine (.tag.mange, .cantineEntete), qui
    iraient avec eleves/cantine.css.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
@@ -63,7 +63,7 @@
 #chipCantine.todo {
   border-color: var(--entete-orange);
 }
-#chipCantine .pt {
+#chipCantine .pointAValider {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
@@ -79,50 +79,50 @@
   color: var(--entete-orange-2);
   font-weight: 700;
 }
-.cn-head {
+.cantineEntete {
   display: flex;
   align-items: baseline;
   gap: 1rem;
   flex-wrap: wrap;
   font-size: 1.25rem;
 }
-.cn-statut {
+.cantineStatut {
   font-size: 1rem;
   padding: 0.25rem 0.7rem;
   border-radius: var(--rf-r-s);
-  background: #eef0f2;
+  background: var(--rf-fond-vide);
 }
-.cn-statut.ok {
+.cantineStatut.ok {
   background: #e7f6ec;
   color: #1d6b3c;
   font-weight: 700;
 }
-.cn-statut.cantineStatutAttention {
+.cantineStatut.cantineStatutAttention {
   background: var(--entete-orange-pale);
   color: #8a5a00;
 }
-.cn-res {
+.cantineResultat {
   font-size: 1.15rem;
   text-align: center;
   line-height: 1.5;
 }
-.cn-res b.n {
+.cantineResultat b.compteDeLaCantine {
   font-size: 2rem;
   color: var(--entete-orange-2);
 }
-.cn-act {
+.cantineActions {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
   justify-content: center;
 }
-#chipPresents .abs {
+#chipPresents .absentsDuJour {
   color: var(--muted);
 }
 #chipPresents.todo {
   border-color: var(--entete-orange);
 }
-#chipPresents .pt {
+#chipPresents .pointAValider {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;

@@ -95,9 +95,13 @@ async def verifier_deux_activites_maths(page):
     await page.evaluate(f"Preparer.ouvrir('jour', {AUJOURDHUI})")
     await page.wait_for_timeout(500)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())")
-    await page.evaluate("$('#apPrep [data-ci=\"3\"]').scrollIntoView({block:'start'})")
+    await page.evaluate("$('#apresClassePreparation [data-rang-creneau=\"3\"]').scrollIntoView({block:'start'})")
     await page.wait_for_timeout(100)
-    await glisser(page, '#apPrep [data-ci="3"] .h', '#apPrep [data-ci="5"] .creneauTitre')
+    await glisser(
+        page,
+        '#apresClassePreparation [data-rang-creneau="3"] .heureDeLigne',
+        '#apresClassePreparation [data-rang-creneau="5"] .creneauTitre',
+    )
     planning = await page.evaluate(f"creneaux({AUJOURDHUI}).map(s => s.debut + ' ' + (s.contenu || s.titre))")
     verifier(
         planning[3] == "10:15 Séance 2 : problèmes" and planning[5] == "13:30 Séance 1 : dizaines",
@@ -127,11 +131,13 @@ async def verifier_l_activite_choisie_a_la_main(page):
     # ---------- l'activité choisie à la main reste choisie quand une activité d'avant est retirée ----------
     await page.evaluate("Deroule.aller(4)")
     await page.wait_for_timeout(200)
-    verifier(await page.evaluate("etatJournee().sl[etatJournee().i].titre") == "Anglais", "Anglais choisi à la main")
+    verifier(await page.evaluate("etatJournee().plan[etatJournee().i].titre") == "Anglais", "Anglais choisi à la main")
     await page.evaluate("Preparer.ouvrir('jour', new Date(2026,10,5))")
     await page.wait_for_timeout(400)
-    await retirer(page, '#apPrep [data-ci="0"]')
-    resultat = await page.evaluate("[creneaux(new Date(2026,10,5))[0].titre, etatJournee().sl[etatJournee().i].titre]")
+    await retirer(page, '#apresClassePreparation [data-rang-creneau="0"]')
+    resultat = await page.evaluate(
+        "[creneaux(new Date(2026,10,5))[0].titre, etatJournee().plan[etatJournee().i].titre]"
+    )
     verifier(resultat == ["Lecture", "Anglais"], f"Rituels retiré, Anglais reste l'activité en cours : {resultat}")
 
     # ---------- Annuler : bouton en haut de Préparer ----------
@@ -142,7 +148,7 @@ async def verifier_l_activite_choisie_a_la_main(page):
     await page.click("#ppAnnuler")
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "[creneaux(new Date(2026,10,5)).map(s => s.titre).join(','), etatJournee().sl[etatJournee().i].titre]"
+        "[creneaux(new Date(2026,10,5)).map(s => s.titre).join(','), etatJournee().plan[etatJournee().i].titre]"
     )
     verifier(
         resultat == ["Rituels,Lecture,Récréation,Maths,Anglais,Maths,EPS", "Anglais"],
@@ -162,7 +168,7 @@ async def verifier_l_activite_choisie_a_la_main(page):
 async def verifier_le_retrait_d_une_seance(page):
     """Vérifie qu'en retirant « Séance 1 » sa coche ne passe pas à l'autre « Maths », et qu'Annuler la lui rend."""
     # retirer « Séance 1 » : sa coche ne passe pas à l'autre « Maths » ; Annuler la lui rend
-    await retirer(page, '#apPrep [data-ci="3"]')
+    await retirer(page, '#apresClassePreparation [data-rang-creneau="3"]')
     resultat = await page.evaluate(
         f"(() => {{ const sl = creneaux({AUJOURDHUI}), k = sl.findIndex(s => s.contenu === 'Séance 2 : problèmes'); return [sl.some(s => s.contenu === 'Séance 1 : dizaines'), entreeBilan(jour().deroule.journal, sl[k], k)?.statut || null]; }})()"
     )
@@ -185,7 +191,7 @@ async def verifier_le_retrait_d_une_seance(page):
     await page.evaluate("Preparer.ouvrir('type')")
     await page.wait_for_timeout(500)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())")
-    await retirer(page, '#egType .grilleJour[data-j="mardi"] .grilleCarte[data-carte-rang="1"]')
+    await retirer(page, '#egType .grilleJour[data-jour-semaine="mardi"] .grilleCarte[data-carte-rang="1"]')
     verifier(
         "Lecture" not in await page.evaluate("Store.get('edt').jours.mardi.map(s => s.titre).join()"),
         "Lecture retirée du mardi",
@@ -200,7 +206,7 @@ async def verifier_le_retrait_d_une_seance(page):
         resultat == ["Lecture", "Code, jour 2", 1, id_lecture],
         f"« Annuler » du haut : Lecture revient avec sa description et sa consigne : {resultat}",
     )
-    await retirer(page, '#egType .grilleJour[data-j="mardi"] .grilleCarte[data-carte-rang="1"]')
+    await retirer(page, '#egType .grilleJour[data-jour-semaine="mardi"] .grilleCarte[data-carte-rang="1"]')
     await page.click("body", position={"x": 5, "y": 1070})
     await page.keyboard.press("Control+z")
     await page.wait_for_timeout(400)
@@ -214,7 +220,7 @@ async def verifier_le_retrait_d_une_seance(page):
 async def verifier_le_fichier_excel_sans_remplacement(page, errs, navigateur):
     """Vérifie que le fichier Excel ne remplace plus rien tout seul."""
     # ---------- le fichier Excel ne remplace plus rien tout seul ----------
-    await page.click('#egType .grilleJour[data-j="mardi"] .grilleCarte[data-carte-rang="0"]')
+    await page.click('#egType .grilleJour[data-jour-semaine="mardi"] .grilleCarte[data-carte-rang="0"]')
     await page.wait_for_timeout(250)
     await page.fill("#panneauEdit #grilleTitre", "Rituels du matin")
     await page.press("#panneauEdit #grilleTitre", "Enter")

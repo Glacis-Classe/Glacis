@@ -42,7 +42,7 @@ async def verifier_accueil_ordinaire(playwright):
     onglet, errs = await page(playwright, navigateur)
     await onglet.wait_for_timeout(1500)
     note = await onglet.evaluate(
-        "[document.querySelector('#startNote').textContent.slice(0, 22), document.querySelector('#startNote').classList.contains('depPb'), __depart.pret, __depart.erreurs.length]"
+        "[document.querySelector('#startNote').textContent.slice(0, 22), document.querySelector('#startNote').classList.contains('demarrageProbleme'), __depart.pret, __depart.erreurs.length]"
     )
     verifier(
         note == ["Ce navigateur ne peut ", False, True, 0] or note[1:] == [False, True, 0],
@@ -131,7 +131,7 @@ async def verifier_erreur_de_preparation(playwright, navigateur, onglet):
     await onglet.wait_for_timeout(1200)
     await onglet.evaluate("Depart.etape('essai', () => { throw new Error('panne simulée'); }), 0")
     resultat = await onglet.evaluate(
-        "[document.querySelector('#startNote').textContent, document.querySelector('#startNote').classList.contains('depPb')]"
+        "[document.querySelector('#startNote').textContent, document.querySelector('#startNote').classList.contains('demarrageProbleme')]"
     )
     verifier(
         "panne simulée" in resultat[0] and "(essai)" in resultat[0] and resultat[1],
@@ -204,7 +204,7 @@ async def verifier_sans_javascript(navigateur, onglet, errs, resultat, ctx):
     await ctx.close()
     # ---------- programme lent à arriver : « Chargement de Glacis… », puis les secondes ----------
     brut2 = (RACINE / "dist" / "Glacis.html").read_bytes()
-    k = brut2.index(b'<script type="application/json" id="geoDonnees">')  # avant le programme
+    k = brut2.index(b'<script type="application/json" id="donneesGeographiques">')  # avant le programme
 
     class Lent(http.server.BaseHTTPRequestHandler):
         def log_message(self, *arguments):
@@ -255,7 +255,7 @@ async def verifier_chargement_lent(onglet, errs, ctx, srv2):
     )
     await onglet.wait_for_timeout(500)
     etat_depart = await onglet.evaluate(
-        "[__depart.pret, document.querySelector('#startNote').classList.contains('depPb'), !!document.querySelector('#finPage')]"
+        "[__depart.pret, document.querySelector('#startNote').classList.contains('demarrageProbleme'), !!document.querySelector('#finPage')]"
     )
     verifier(
         etat_depart == [True, False, True],

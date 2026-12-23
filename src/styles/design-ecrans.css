@@ -7,7 +7,7 @@
   border: 0;
   height: 1.5px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.3);
+  background: color-mix(in srgb, var(--rf-blanc) 30%, transparent);
   margin: 0.3rem 0.8rem;
   flex: none;
 }
@@ -59,7 +59,7 @@ body.editionRemp .sideTrait.t3 {
   color: var(--rf-blanc);
 }
 /* fenêtre des sites */
-.sitesPop {
+.sitesInternetFenetre {
   position: fixed;
   z-index: calc(var(--rf-z-incrustation) + 120);
   width: 23rem;
@@ -69,7 +69,7 @@ body.editionRemp .sideTrait.t3 {
   border-radius: var(--r-l);
   display: block;
 }
-.sitesPop.hidden {
+.sitesInternetFenetre.hidden {
   display: none;
 }
 .titreSites {
@@ -83,7 +83,7 @@ body.editionRemp .sideTrait.t3 {
   grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
 }
-.sitesPop .boutonLateral {
+.sitesInternetFenetre .boutonLateral {
   color: var(--ink);
   font-size: 0.92rem;
   padding: 0.7rem 0.3rem 0.55rem;
@@ -91,44 +91,44 @@ body.editionRemp .sideTrait.t3 {
   border-radius: var(--r-m);
   box-shadow: none;
 }
-.sitesPop .boutonLateral svg.iconeSvg {
+.sitesInternetFenetre .boutonLateral svg.iconeSvg {
   font-size: 2.6rem;
 }
-.sitesPop .boutonLateral svg.iconeLienSite {
+.sitesInternetFenetre .boutonLateral svg.iconeLienSite {
   border-radius: 22%;
 }
 
-.sitesPop .boutonLateral.on {
+.sitesInternetFenetre .boutonLateral.on {
   color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-.sitesPop .boutonLateral span {
+.sitesInternetFenetre .boutonLateral span {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* « Nouveau site » (coeur/liens-barre.js, 14 novembre 2026) */
-.sitesPop .boutonLateral.spNouveau {
+.sitesInternetFenetre .boutonLateral.sitesInternetNouveau {
   color: var(--accent);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.sitesPop .boutonLateral.spNouveau svg.iconeSvg {
+.sitesInternetFenetre .boutonLateral.sitesInternetNouveau svg.iconeSvg {
   font-size: 2rem;
   margin: 0.3rem 0;
 }
-.fenetreDialogue .nsOuv {
+.fenetreDialogue .ouvertureDuLien {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin: 0.5rem 0;
 }
-.fenetreDialogue .nsOuv .boutonsSegmentes .btn {
+.fenetreDialogue .ouvertureDuLien .boutonsSegmentes .btn {
   min-height: var(--rf-h-s);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sitesPop:not(.hidden) {
+  .sitesInternetFenetre:not(.hidden) {
     animation: mvPop2 0.32s cubic-bezier(0.22, 1.18, 0.36, 1);
     transform-origin: var(--fx, 50%) top;
   }
@@ -141,7 +141,7 @@ body.editionRemp .sideTrait.t3 {
 }
 
 /* ---------- écrans arrondis (Tableaux, Rituels, Préparer, Résultats, sites, documents…) ---------- */
-#main > .view:not(#vJournee) {
+#main > .view:not(#vueJournee) {
   border-radius: var(--r-l);
   overflow: hidden;
 }
@@ -149,22 +149,22 @@ body.editionRemp .sideTrait.t3 {
 #vueResultats {
   background: color-mix(in srgb, var(--soft) 38%, var(--rf-blanc));
 }
-body.focus #main > .view:not(#vJournee) {
+body.focus #main > .view:not(#vueJournee) {
   inset: 0;
   border-radius: 0;
 }
 /* .6rem : les neuf outils tiennent sur une ligne à côté du robot (audit du 11 novembre 2026, lot A) */
-#vuePreparer .ppOuts {
+#vuePreparer .ongletsSegmentes {
   gap: 0;
 }
 /* dans un écran arrondi, les bandeaux se rapprochent du bord */
-.view .tbBar.tbBar2 {
+.view .barreDesTableaux.barreDOptions {
   margin: 0 0.6rem 0.5rem;
 }
-.view .ppBar {
+.view .barreDeVue {
   padding-left: 0.7rem;
   padding-right: 0.7rem;
 }
-.rgNum input[type="number"] {
+.reglagesNumeration input[type="number"] {
   font: inherit;
 }

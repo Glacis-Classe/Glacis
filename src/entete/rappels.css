@@ -1,9 +1,9 @@
 /* ---------- Rappels ---------- */
 /* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
 :root {
-  --rappels-blanc: #fff;
-  --rappels-rouge: #d23b3b;
-  --rappels-rouge-2: #a8323a;
+  --rappels-blanc: var(--rf-blanc);
+  --rappels-rouge: var(--rf-alerte);
+  --rappels-rouge-2: var(--rf-alerte-texte);
 }
 #chipRappel {
   position: relative;
@@ -45,14 +45,14 @@
     box-shadow: none;
   }
 }
-#chipRappel .nb {
+#chipRappel .nombreDeRappels {
   position: absolute;
   top: -0.4rem;
   right: -0.45rem;
   min-width: 1.15rem;
   height: 1.15rem;
   border-radius: var(--rf-r-m);
-  background: #1d2733;
+  background: var(--rf-encre);
   color: var(--rappels-blanc);
   font-size: max(0.72rem, 13px);
   font-style: normal;
@@ -62,7 +62,7 @@
   justify-content: center;
   padding: 0 0.25rem;
 }
-#rpAlerte {
+#rappelAlerte {
   position: fixed;
   top: 6.4rem;
   left: 50%;
@@ -71,7 +71,7 @@
   background: var(--rappels-blanc);
   border: 3px solid var(--rappels-rouge);
   border-radius: var(--rf-r-m);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--rf-noir) 28%, transparent);
   padding: 0.7rem 1rem;
   display: flex;
   flex-direction: column;
@@ -127,7 +127,7 @@
   align-items: baseline;
   gap: 0.6rem;
 }
-.rpListe {
+.rappelListe {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -147,7 +147,7 @@
   min-width: 0;
 }
 .ligneRappel.note {
-  background: #fff8d6;
+  background: var(--rf-note);
   border-color: #f0d270;
   cursor: pointer;
 }
@@ -156,7 +156,7 @@
   height: 1.3rem;
 }
 .ligneRappel.note.fait {
-  background: #f3f5f8;
+  background: var(--rf-fond-calme);
   border-color: var(--line);
   color: var(--muted);
 }
@@ -169,16 +169,16 @@
 }
 .ligneRappel.alarme.sonne {
   border-color: var(--rappels-rouge);
-  background: #fdecec;
+  background: var(--rf-alerte-fond);
 }
 .ligneRappel.alarme.vu {
   color: var(--muted);
 }
-.rappelVu {
+.rappelNoteConfirmee {
   color: var(--ok);
   font-weight: 700;
 }
-.rpCal {
+.rappelCalendrier {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -189,7 +189,7 @@
   gap: 0.5rem;
   flex-wrap: wrap;
 }
-.rpTous {
+.rappelTousListe {
   background: none;
   border: 0;
   padding: 0.2rem 0;
@@ -220,7 +220,7 @@
   background: var(--rappels-blanc);
 }
 .joursSemaineRappel,
-.rpHeure {
+.rappelHeure {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem 1.1rem;
@@ -229,17 +229,17 @@
 body.modeRemp .ligneRappel.note {
   display: none;
 }
-.rpJour {
+.rappelJour {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.5rem 0.8rem;
 }
-.rpSons {
+.rappelSonsListe {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
-.rpSons input[type="range"] {
+.rappelSonsListe input[type="range"] {
   width: 14rem;
 }

@@ -31,9 +31,9 @@ def ecran(titre, outil, zones, ouvrir_suite=()):
         ],
         "zones": zones,
         "hors": [
-            ".ppOut",
-            "#ppGear",
-            "#tbGear",
+            ".ongletSegmente",
+            "#preparerReglageOutils",
+            "#boutonChoixDesTableaux",
             "#pastilleJour",
             "#chipRappel",
             "#chipPresents",
@@ -102,6 +102,8 @@ ANCIENS_NOMS_GRAPHISME = {
     "pageA4": "a4p",
     "ficheA4EnTete": "a4T",
     "ficheA4PrenomDate": "a4Ch",
+    "coinDeFicheA4": "a4Cor",
+    "feuilleImpressionFiche": "a4PrintF",
 }
 ECRAN_GRAPHISME = ecran("Préparer › Graphisme (sortie)", "graphisme", ["#vuePreparer .editeurApercuEntete"])
 F_GRAPHISME = [
@@ -110,7 +112,7 @@ F_GRAPHISME = [
         "Frises au hasard",
         [{"clic": "#grHas"}],
         ["#grHas"],
-        "(() => { let html = document.querySelector('#grZone').innerHTML; for (const [nouveau, ancien] of "
+        "(() => { let html = document.querySelector('#graphismeZone').innerHTML; for (const [nouveau, ancien] of "
         + json.dumps(list(ANCIENS_NOMS_GRAPHISME.items()))
         + ") html = html.replace(new RegExp('(?<![\\\\w-])' + nouveau + '(?![\\\\w-])', 'g'), ancien);"
         + " return [...html].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); })()",
@@ -128,7 +130,7 @@ F_CONJUGAISON = [
         "Nouveau tirage",
         [{"clic": "#cgTir"}],
         ["#cgTir"],
-        "[...(document.querySelector('#cgZone')?.innerText || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)",
+        "[...(document.querySelector('#conjugaisonZone')?.innerText || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)",
     ),
     imprimer("Imprimer la fiche", "cgImp"),
     ("imprimer-corrige", "Imprimer le corrigé", [{"clic": "#cgImpC", "attendre": 800}], ["#cgImpC"]),
@@ -171,7 +173,7 @@ F_COMPTEURS = [
 ECRAN_PLAN_CLASSE = ecran(
     "Préparer › Plan de classe (plans et sorties)",
     "plan",
-    ["#vuePreparer .editeurLigne:has(> #planChoisir)", "#vuePreparer .plBas"],
+    ["#vuePreparer .editeurLigne:has(> #planChoisir)", "#vuePreparer .planBas"],
 )
 F_PLAN_CLASSE = [
     ("nouveau", "Nouveau plan", [{"clic": "#planNouveau", "attendre": 400}], ["#planNouveau"]),
@@ -198,9 +200,9 @@ F_PLAN_CLASSE = [
                 "js": "document.getElementById('planImporter').addEventListener('click', e => { window.__choix = (window.__choix || 0) + 1; e.preventDefault(); }, true)",
                 "prep": True,
             },
-            {"clic": "#plImpF"},
+            {"clic": "#planOuvrirFichier"},
         ],
-        ["#plImpF"],
+        ["#planOuvrirFichier"],
         "window.__choix || 0",
     ),
     (
@@ -237,8 +239,8 @@ F_STRUCTURE = [
     (
         "ajouter-classe",
         "Ajouter une classe",
-        [{"clic": "#seAddC", "attendre": 300}],
-        ["#seAddC"],
+        [{"clic": "#structureAjouterClasse", "attendre": 300}],
+        ["#structureAjouterClasse"],
         "document.querySelectorAll('#vuePreparer .structureClasses > *').length",
     ),
     imprimer("Imprimer la structure", "seImp"),
@@ -248,29 +250,39 @@ F_STRUCTURE = [
 # ============================================================ Fiches de préparation (Ma journée)
 ETAT_FICHES = """(() => { const q = x => document.querySelector(x), s = x => [...document.querySelectorAll(x)];
  return { outil: Preparer.outil, onglet: Preparer.onglet, editeur: !!q('#fpImp'), titre: q('.editeurApercuEntete b')?.textContent.trim() ?? null,
-  fiches: s('#vuePreparer .fpCarte, #vuePreparer [data-fiche]').length }; })()"""
+  fiches: s('#vuePreparer .ficheCartePreparation, #vuePreparer [data-fiche]').length }; })()"""
 ECRAN_FICHES = ecran(
     "Préparer › Fiches de préparation (sorties)",
     "fiches",
     ["#journeeFichesPreparation", "#vuePreparer .editeurApercuEntete"],
 )
 ECRAN_FICHES["etat"] = ETAT_FICHES
-EDITEUR = {"clic": "#fpNouv", "attendre": 700, "prep": True}
+EDITEUR = {"clic": "#nouvelleFichePreparation", "attendre": 700, "prep": True}
 F_FICHES = [
-    ("nouvelle", "Nouvelle fiche", [{"clic": "#fpNouv", "attendre": 700}], ["#fpNouv", "#fpNouv2"]),
+    (
+        "nouvelle",
+        "Nouvelle fiche",
+        [{"clic": "#nouvelleFichePreparation", "attendre": 700}],
+        ["#nouvelleFichePreparation", "#ficheEcrireLaPremiere"],
+    ),
     (
         "dupliquer",
         "Dupliquer la fiche",
         [
             EDITEUR,
-            {"saisir": {"sel": "#fpTitre", "texte": "Séance d'essai"}, "prep": True},
+            {"saisir": {"sel": "#ficheTitreChamp", "texte": "Séance d'essai"}, "prep": True},
             {"clic": "#ficheDupliquer", "attendre": 500},
         ],
         ["#ficheDupliquer"],
         "FichesPrep.liste().length",
     ),
     ("supprimer", "Supprimer la fiche", [EDITEUR, {"clic": "#ficheSupprimer", "attendre": 500}], ["#ficheSupprimer"]),
-    ("retour", "Revenir à la liste des fiches", [EDITEUR, {"clic": "#fpRetour", "attendre": 500}], ["#fpRetour"]),
+    (
+        "retour",
+        "Revenir à la liste des fiches",
+        [EDITEUR, {"clic": "#ficheRetourListe", "attendre": 500}],
+        ["#ficheRetourListe"],
+    ),
     ("imprimer", "Imprimer la fiche", [EDITEUR, {"clic": "#fpImp", "attendre": 800}], ["#fpImp"]),
     (
         "pdf",
@@ -285,7 +297,7 @@ F_FICHES = [
 # ============================================================ Résultats : la ligne d'options de chaque vue
 ETAT_RES = """(() => { const s = x => [...document.querySelectorAll(x)];
  return { vue: Resultats.vue, mode: Resultats.mode ?? null, periode: Resultats.per ?? null,
-  actifs: s('#rsSous .on').map(b => b.textContent.trim()).join('|'), fenetres: s('.dlgFond').length }; })()"""
+  actifs: s('#resultatsSousOnglets .on').map(b => b.textContent.trim()).join('|'), fenetres: s('.fondDeDialogue').length }; })()"""
 
 
 def ecran_res(titre, vue):
@@ -295,10 +307,10 @@ def ecran_res(titre, vue):
         "ouvrir": [
             {"js": f"(async () => {{ Resultats.vue = '{vue}'; await Resultats.ouvrir(); }})()", "attendre": 900}
         ],
-        "zones": ["#rsSous"],
+        "zones": ["#resultatsSousOnglets"],
         "hors": [
-            ".ppOut",
-            "#tbGear",
+            ".ongletSegmente",
+            "#boutonChoixDesTableaux",
             "#pastilleJour",
             "#chipRappel",
             "#chipPresents",
@@ -318,10 +330,15 @@ F_RES_SAISIE = [
     (
         "depuis-programme",
         "Ajouter des compétences depuis le programme",
-        [{"clic": "#rsBanque", "attendre": 500}],
-        ["#rsBanque"],
+        [{"clic": "#resultatsDepuisProgramme", "attendre": 500}],
+        ["#resultatsDepuisProgramme"],
     ),
-    ("competence-libre", "Ajouter une compétence libre", [{"clic": "#rsLibre", "attendre": 500}], ["#rsLibre"]),
+    (
+        "competence-libre",
+        "Ajouter une compétence libre",
+        [{"clic": "#resultatsCompetenceLibre", "attendre": 500}],
+        ["#resultatsCompetenceLibre"],
+    ),
 ]
 ECRAN_RES_APPR = ecran_res("Résultats › Appréciations (ligne d'options)", "appr")
 F_RES_APPR = [
@@ -383,8 +400,20 @@ ECRANS_PREPARER = {
     "prep-structure": ECRAN_STRUCTURE,
 }
 BULLES = "document.querySelectorAll('.bulleAide').length"
-AIDE_PREPARER = ("bulles", "Aide : une bulle par commande (« ? »)", [{"clic": "#ppAide"}], ["#ppAide"], BULLES)
-AIDE_RESULTATS = ("bulles", "Aide : une bulle par commande (« ? »)", [{"clic": "#rsAide"}], ["#rsAide"], BULLES)
+AIDE_PREPARER = (
+    "bulles",
+    "Aide : une bulle par commande (« ? »)",
+    [{"clic": "#preparerAide"}],
+    ["#preparerAide"],
+    BULLES,
+)
+AIDE_RESULTATS = (
+    "bulles",
+    "Aide : une bulle par commande (« ? »)",
+    [{"clic": "#resultatsBoutonAide"}],
+    ["#resultatsBoutonAide"],
+    BULLES,
+)
 FONCTIONS_PREPARER = {
     "res-saisie": F_RES_SAISIE,
     "res-appr": F_RES_APPR,

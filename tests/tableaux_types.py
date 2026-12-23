@@ -29,11 +29,11 @@ async def verifier(navigateur, nom, dossier):
         await page.evaluate(f"Tableau.regler(x => x.type = '{type_tableau}'); Tableau.rendre()")
         await page.wait_for_timeout(350)
         resultat = await page.evaluate(
-            f"""() => {{ const f = document.getElementById('tbFond'), z = document.getElementById('tbZone');
+            f"""() => {{ const f = document.getElementById('surfaceDuTableau'), z = document.getElementById('tableauZone');
           const ev = new KeyboardEvent('keydown', {{key:'ArrowRight', code:'ArrowRight'}});
           let touche; try {{ touche = typeof Tableau.toucheDizaines(ev); }} catch (e) {{ touche = 'erreur : ' + e.message; }}
-          return [f.classList.contains('f-{type_tableau}'), document.querySelector('#tbOpts')?.children.length ?? -1,
-                  !!document.getElementById('tbPgMenu'), !!z?.querySelector('.lcNav'), touche, Array.isArray(Tableau.etatCases())]; }}"""
+          return [f.dataset.typeTableau === '{type_tableau}', document.querySelector('#zoneOptionsDuTableau')?.children.length ?? -1,
+                  !!document.getElementById('tableauPageMenu'), !!z?.querySelector('.lectureNavigation'), touche, Array.isArray(Tableau.etatCases())]; }}"""
         )
         assert resultat[0], f"{type_tableau} : fond non dessiné"
         assert resultat[2], f"{type_tableau} : menu « Séances » absent après le rendu"
@@ -47,7 +47,7 @@ async def verifier(navigateur, nom, dossier):
     await page.evaluate("Tableau.restaurer({type:'maths', prefs:{}, cases:['7'], bande:[]})")
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[Tableau.prefs().type, vue, document.querySelector('#tbFond input.celluleNombre')?.value ?? null]"
+        "[Tableau.prefs().type, vue, document.querySelector('#surfaceDuTableau input.celluleNombre')?.value ?? null]"
     )
     assert resultat[0] == "maths" and resultat[1] == "tab", f"restauration : {resultat}"
     assert not erreurs, erreurs

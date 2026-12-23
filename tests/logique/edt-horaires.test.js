@@ -9,16 +9,16 @@ import { EdtSemaine } from "../../src/preparer/edt-semaine.js";
 import { activiteDuNiveau, EdtHoraires } from "../../src/preparer/edt-horaires.js";
 
 /* les niveaux de la classe, comme les Réglages les écrivent (lus par niveauxClasse de eleves/eleves-et-appel.js) */
-const classe = (...niveaux) => (Store.mem.eleves = { liste: [], niveaux });
+const classe = (...niveaux) => (Store.memoire.eleves = { liste: [], niveaux });
 classe("CP");
-Store.mem.cal = structuredClone(CAL_DEFAUT);
+Store.memoire.cal = structuredClone(CAL_DEFAUT);
 /* les codes des domaines, écrits en toutes lettres pour les clés des tableaux */
 const FRANCAIS = "fr",
   MATHS = "ma",
   LANGUES = "lv";
 const horaires = EdtHoraires;
 const creneau = (debut, fin, type, plus = {}) => ({ debut, fin, titre: type, type, ...plus });
-const edt = (extra = {}) => (Store.mem.edt = { jours: {}, types: {}, ...extra });
+const edt = (extra = {}) => (Store.memoire.edt = { jours: {}, types: {}, ...extra });
 /* 24 h comme dans une semaine de 4 jours : on ne vérifie ici que les proportions */
 const jourType = () => [
   creneau("08:30", "09:30", "francais"),
@@ -41,11 +41,11 @@ bloc("grille officielle selon le niveau et l'année de la rentrée", () => {
 bloc("année de la rentrée : depuis le début de l'année scolaire du calendrier", () => {
   edt();
   egal(horaires.annee(), 2026);
-  Store.mem.cal.debut = "2027-01-04"; // une année commencée après le 1er janvier compte pour la précédente
+  Store.memoire.cal.debut = "2027-01-04"; // une année commencée après le 1er janvier compte pour la précédente
   egal(horaires.annee(), 2026);
-  Store.mem.cal.debut = "2027-09-01";
+  Store.memoire.cal.debut = "2027-09-01";
   egal(horaires.annee(), 2027);
-  Store.mem.cal = structuredClone(CAL_DEFAUT);
+  Store.memoire.cal = structuredClone(CAL_DEFAUT);
 });
 bloc("heures visées : la grille officielle, puis les cibles modifiées de la classe", () => {
   edt();
@@ -138,7 +138,7 @@ bloc("volume horaire d'une journée : récréations réparties, pause méridienn
   edt();
   classe("CP");
   const calcul = horaires.calcul("CP", [jourType()]);
-  egal(calcul.g, "c2_2026");
+  egal(calcul.grille, "c2_2026");
   egal([calcul.par.fr, calcul.par.ma, calcul.par.eps], [60, 45, 30]);
   egal(calcul.total, 135);
   egal(calcul.recre, 15, "la pause méridienne (120 min) n'est pas une récréation");
@@ -205,7 +205,7 @@ bloc("volume horaire en cours double : chaque niveau compte ses propres activit�
     ce1 = horaires.calcul("CE1", [jour]);
   egal([calculCp.par.fr, calculCp.par.ma, calculCp.par.eps, calculCp.par.art], [60, undefined, 60, undefined]);
   egal([ce1.par.fr, ce1.par.ma, ce1.par.eps], [undefined, 60, 60]);
-  egal([calculCp.g, ce1.g], ["c2_2026", "c2_2015"]);
+  egal([calculCp.grille, ce1.grille], ["c2_2026", "c2_2015"]);
   classe("CP");
 });
 bloc("volume horaire : semaines A et B, une activité qui change compte pour moitié", () => {

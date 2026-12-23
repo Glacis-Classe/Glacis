@@ -37,9 +37,9 @@ async def controler_import_d_une_collection(page):
     # ----- import d'une collection : validée, rangée, premier thème choisi, ornements et style
     resultat = await page.evaluate(
         """async p => { const f = new File([JSON.stringify(p)], 'essai.json', {type:'application/json'});
-      const ok = await Themes.importer([f]); const t = themeCourant(), d = Themes.def(t);
+      const ok = await Themes.importer([f]); const t = themeCourant(), d = Themes.definition(t);
       return [ok, t, Store.get('themes').packs['essai-couches']._fichier, d.ornements.length, typeof d.ornements[0].ill, d.style.papier,
-              !!document.querySelector('#top .thOrn .ornementTheme'), document.body.classList.contains('thStyle'), document.body.classList.contains('thPapier')]; }""",
+              !!document.querySelector('#top .ornementDeTheme .ornementTheme'), document.body.classList.contains('themeAvecStyle'), document.body.classList.contains('themeAvecPapier')]; }""",
         PACK,
     )
     assert resultat == [
@@ -65,11 +65,11 @@ async def controler_import_d_une_collection(page):
       const p = Store.get('prefs'); p.themesMasques = ['glacis']; Store.set('prefs', p);
       const l = Themes.liste('base').map(x => x[0]);
       const q = Store.get('prefs'); q.themeAuto = true; Store.set('prefs', q); const t = themeCourant();
-      return [a, l.includes('glacis'), Themes.masque('glacis'), Store.get('prefs').themeAuto, t === Store.get('prefs').theme, !document.querySelector('#top .thOrn')]; })()"""
+      return [a, l.includes('glacis'), Themes.masque('glacis'), Store.get('prefs').themeAuto, t === Store.get('prefs').theme, !document.querySelector('#top .ornementDeTheme')]; })()"""
     )
     assert resultat == ["essai-couches/bleu", False, True, False, True, True], f"choix et masques : {resultat}"
     resultat = await page.evaluate(
-        "(() => { const p = Store.get('prefs'); p.themeCollection = 'base'; Store.set('prefs', p); const h = Themes.html({}); return [h.includes('thDos'), h.includes('Réafficher'), h.trim().endsWith('</section>')]; })()"
+        "(() => { const p = Store.get('prefs'); p.themeCollection = 'base'; Store.set('prefs', p); const h = String(Themes.html({})); return [h.includes('dossierDesThemes'), h.includes('Réafficher'), h.trim().endsWith('</section>')]; })()"
     )
     assert resultat == [True, True, True], f"Réglages › thème : {resultat}"
     await page.evaluate(
@@ -83,7 +83,7 @@ async def controler_outils_et_grille(nom, remp, contexte, page, erreurs):
     await page.evaluate("Outils.ouvrir()")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[!!document.querySelector('.outGear'), document.querySelectorAll('.grilleOutils [data-o]').length > 3, Outils.reglage]"
+        "[!!document.querySelector('.rouageDesOutils'), document.querySelectorAll('.grilleOutils [data-outil-classe]').length > 3, Outils.reglage]"
     )
     assert resultat == [True, True, False], f"Outils : {resultat}"
     await page.evaluate("Outils.reglage = true; Outils.rendre()")
@@ -95,7 +95,7 @@ async def controler_outils_et_grille(nom, remp, contexte, page, erreurs):
     resultat = await page.evaluate("""(() => { Monnaie.regler(x => { x.grands = false; x.centimes = true; });
       const a = Monnaie.dispo().some(x => x.valeur > 10000), b = Monnaie.toutesPieces().some(x => x.valeur > 10000);
       Monnaie.regler(x => x.grands = true); const c = Monnaie.dispo().some(x => x.valeur > 10000); Monnaie.regler(x => x.grands = false);
-      return [a, b, c, Monnaie.dessin(PIECES.find(x => x.valeur === 200)).startsWith('<img')]; })()""")
+      return [a, b, c, String(Monnaie.dessin(PIECES.find(x => x.valeur === 200))).startsWith('<img')]; })()""")
     assert resultat == [False, True, True, True], f"Monnaie : {resultat}"
 
     # ----- tableau : le dock (actions.js) ; l'ancienne barre de tableaux.js est retirée
@@ -104,7 +104,7 @@ async def controler_outils_et_grille(nom, remp, contexte, page, erreurs):
     )
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[!!document.querySelector('#tbOutils .dockGroupeOutils #tbPtr'), (Tableau.dessin = true, Tableau.outils(), [...document.querySelectorAll('#tbOutils [data-o]')].map(x => x.dataset.o).includes('stylo')), (Tableau.dessin = false, Tableau.outils(), 0)]"
+        "[!!document.querySelector('#dockDesOutils .dockGroupeOutils #tableauPointeur'), (Tableau.dessin = true, Tableau.outils(), [...document.querySelectorAll('#dockDesOutils [data-outil-dessin]')].map(x => x.dataset.outilDessin).includes('stylo')), (Tableau.dessin = false, Tableau.outils(), 0)]"
     )
     assert resultat == [True, True, 0], f"dock du tableau : {resultat}"
 

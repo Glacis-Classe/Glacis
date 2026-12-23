@@ -10,17 +10,26 @@
 @font-face{font-family:"Glacis Lecture";font-weight:400;font-style:normal;src:url(data:font/woff2;base64,@@LECTURE400@@) format("woff2")}
 @font-face{font-family:"Glacis Lecture";font-weight:700;font-style:normal;src:url(data:font/woff2;base64,@@LECTURE700@@) format("woff2")}
 :root{
-  --bg:#f7f4ec; --paper:#fffdf7; --ink:#1d2733; --muted:#5c6876;
-  --accent:#2f4fa8; --soft:#e6edfb;
+  --bg:var(--cv-fond); --paper:var(--cv-papier); --ink:var(--cv-texte); --muted:var(--cv-texte2);
+  --accent:var(--cv-accent); --soft:var(--cv-bleu-doux);
   /* échiquier : cases claires papier, cases foncées bleu de réglure ; dernier coup en miel ; échec en corail */
   --ech-clair:#f6f1e3; --ech-fonce:#8ea6dd; --ech-coup-clair:#fbe6a2; --ech-coup-fonce:#e9c35c; --ech-alerte:#e2553f;
-  --teinte:color-mix(in srgb, var(--accent) 9%, #fff);
-  --teinte2:color-mix(in srgb, var(--accent) 16%, #fff);
+  --teinte:color-mix(in srgb, var(--accent) 9%, var(--cv-blanc));
+  --teinte2:color-mix(in srgb, var(--accent) 16%, var(--cv-blanc));
   --trait:color-mix(in srgb, var(--accent) 14%, rgba(29,39,51,.10));
   --line:var(--trait);
-  --piste:rgba(118,118,128,.13);
+  --piste:var(--cv-piste);
   --ombre:0 .08rem .15rem color-mix(in srgb, var(--accent) 12%, transparent), 0 .7rem 1.8rem -.6rem color-mix(in srgb, var(--accent) 28%, transparent);
-  --ombre-haute:0 .2rem .4rem color-mix(in srgb, var(--accent) 14%, transparent), 0 1.4rem 3.2rem -.8rem color-mix(in srgb, var(--accent) 38%, rgba(10,20,40,.2));
+  --ombre-haute:0 .2rem .4rem color-mix(in srgb, var(--accent) 14%, transparent), 0 1.4rem 3.2rem -.8rem color-mix(in srgb, var(--accent) 38%, var(--cv-voile-ombre));
+  --pion-blanc:#fafafa;
+  --pion-trait:#262421;
+  --pion-noir:#2b2a28;
+  --pion-noir-trait:#111111;
+  --pion-noir-detail:#bdbab5;
+  --marque-coup:rgba(0,0,0,.16);
+  --etoile:#f2b705;
+  --ombre-portee:rgba(0,0,0,.35);
+  --fleche:rgba(255,170,0,.82);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -34,116 +43,97 @@ button,select,input{font:inherit;color:inherit}
   transition:background .15s, box-shadow .15s, transform .08s}
 .btn:hover{background:var(--teinte2)}
 .btn:active{transform:translateY(1px)}
-.btn:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb, var(--accent) 55%, #fff);outline-offset:2px}
+.btn:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb, var(--accent) 55%, var(--cv-blanc));outline-offset:2px}
 .btn:disabled{opacity:.45;cursor:default;transform:none}
-.btn.prim{background:var(--accent);color:#fff;font-weight:700;box-shadow:0 .35rem .9rem -.3rem color-mix(in srgb, var(--accent) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.22)}
-.btn.prim:hover{background:color-mix(in srgb, var(--accent) 86%, #000)}
-.btn.danger{background:#b02a2a;color:#fff;box-shadow:none}
-.seg{display:inline-flex;gap:0;background:var(--piste);border-radius:99rem;padding:.2rem;width:max-content}
-.seg .btn{background:transparent;box-shadow:none;font-weight:600}
-.seg .btn.on{background:#fff;color:var(--ink);box-shadow:0 .12rem .45rem rgba(0,0,0,.13), 0 0 0 .5px rgba(0,0,0,.04)}
-select{border:0;border-radius:99rem;background:#fff;padding:.45rem 2.1rem .45rem .95rem;box-shadow:inset 0 0 0 1px var(--trait);cursor:pointer;max-width:100%;
+.btn.principal{background:var(--accent);color:var(--cv-blanc);font-weight:700;box-shadow:0 .35rem .9rem -.3rem color-mix(in srgb, var(--accent) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.22)}
+.btn.principal:hover{background:color-mix(in srgb, var(--accent) 86%, #000)}
+.btn.danger{background:var(--cv-danger);color:var(--cv-blanc);box-shadow:none}
+.selecteurSegmente{display:inline-flex;gap:0;background:var(--piste);border-radius:99rem;padding:.2rem;width:max-content}
+.selecteurSegmente .btn{background:transparent;box-shadow:none;font-weight:600}
+.selecteurSegmente .btn.on{background:var(--cv-blanc);color:var(--ink);box-shadow:0 .12rem .45rem rgba(0,0,0,.13), 0 0 0 .5px rgba(0,0,0,.04)}
+select{border:0;border-radius:99rem;background:var(--cv-blanc);padding:.45rem 2.1rem .45rem .95rem;box-shadow:inset 0 0 0 1px var(--trait);cursor:pointer;max-width:100%;
   -webkit-appearance:none;appearance:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6876' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right .7rem center;background-size:1rem}
 
 /* ---------- en-tête et ligne d'options : canevas commun des applis de Glacis (_canevas/canevas.css) ---------- */
-.cvLigne{flex:none}
+.canevasLigneOptions{flex:none}
 
 /* ---------- zone de jeu ---------- */
 #zone{flex:1;min-height:0;position:relative}
-.ech{height:100%;display:flex;gap:1.4rem;align-items:center;justify-content:center;padding:.6rem 1rem}
-.ech.col{height:auto;flex-direction:column;align-items:center;padding-bottom:1.2rem}
-body.etroit{overflow:auto}
-body.etroit #zone{flex:none}
-.echPlat{display:flex;flex-direction:column;gap:.25rem}
-.echB{position:relative;width:var(--plat,560px);height:var(--plat,560px);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:.35rem;overflow:hidden;
+.echiquier{height:100%;display:flex;gap:1.4rem;align-items:center;justify-content:center;padding:.6rem 1rem}
+.echiquier.enColonne{height:auto;flex-direction:column;align-items:center;padding-bottom:1.2rem}
+body.ecranEtroit{overflow:auto}
+body.ecranEtroit #zone{flex:none}
+.colonneEchiquier{display:flex;flex-direction:column;gap:.25rem}
+.casesEchiquier{position:relative;width:var(--plat,560px);height:var(--plat,560px);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:.35rem;overflow:hidden;
   box-shadow:0 .4rem 1.4rem rgba(0,0,0,.25);user-select:none;-webkit-user-select:none;touch-action:none}
-.echB .sq{position:relative;display:grid;place-items:center}
-.sq.l{background:var(--ech-clair)}.sq.d{background:var(--ech-fonce)}
-.sq.der.l,.sq.sel.l{background:var(--ech-coup-clair)}.sq.der.d,.sq.sel.d{background:var(--ech-coup-fonce)}
-.sq::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
-.sq.echec::after{background:color-mix(in srgb, var(--ech-alerte) 34%, transparent);box-shadow:inset 0 0 0 calc(var(--plat,560px) / 75) var(--ech-alerte)}
-.sq.ctrl::after{background:rgba(220,40,40,.28)}
-.sq.an-r::after{background:rgba(235,97,80,.82)}.sq.an-b::after{background:rgba(82,176,220,.82)}.sq.an-j::after{background:rgba(255,200,0,.7)}.sq.an-v::after{background:rgba(120,190,80,.85)}
-.echB .pc{width:90%;height:90%;position:relative;z-index:2;cursor:grab}
-.pc.w *{fill:#fafafa;stroke:#262421;stroke-width:3.2;stroke-linejoin:round}.pc.w .tr{fill:none}.pc.w .oe{fill:#262421;stroke:none}
-.pc.b *{fill:#2b2a28;stroke:#111;stroke-width:3.2;stroke-linejoin:round}.pc.b .tr{fill:none;stroke:#bdbab5;stroke-width:2.2}.pc.b .oe{fill:#e8e6e2;stroke:none}
-.echB .pt{position:absolute;width:31%;height:31%;border-radius:50%;background:rgba(0,0,0,.16);z-index:3;pointer-events:none}
-.echB .pr{position:absolute;inset:3%;border-radius:50%;box-shadow:inset 0 0 0 calc(var(--plat,560px) / 90) rgba(0,0,0,.16);z-index:3;pointer-events:none}
-.crd{position:absolute;font-style:normal;font-weight:700;font-size:calc(var(--plat,560px) / 40);z-index:2;pointer-events:none}
-.sq.l .crd{color:color-mix(in srgb, var(--ech-fonce) 78%, var(--accent))}.sq.d .crd{color:var(--ech-clair)}
-.crd.r{top:2%;left:4%}.crd.f{bottom:1%;right:5%}
-.echB .etl{position:absolute;z-index:2;color:#f2b705;font-size:calc(var(--plat,560px) / 10);line-height:1;text-shadow:0 .15rem .3rem rgba(0,0,0,.35);animation:etl 2s ease-in-out infinite}
+.casesEchiquier .caseEchiquier{position:relative;display:grid;place-items:center}
+.caseEchiquier.l{background:var(--ech-clair)}.caseEchiquier.d{background:var(--ech-fonce)}
+.caseEchiquier.der.l,.caseEchiquier.sel.l{background:var(--ech-coup-clair)}.caseEchiquier.der.d,.caseEchiquier.sel.d{background:var(--ech-coup-fonce)}
+.caseEchiquier::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
+.caseEchiquier.echec::after{background:color-mix(in srgb, var(--ech-alerte) 34%, transparent);box-shadow:inset 0 0 0 calc(var(--plat,560px) / 75) var(--ech-alerte)}
+.caseEchiquier.ctrl::after{background:rgba(220,40,40,.28)}
+.caseEchiquier.an-r::after{background:rgba(235,97,80,.82)}.caseEchiquier.an-b::after{background:rgba(82,176,220,.82)}.caseEchiquier.an-j::after{background:rgba(255,200,0,.7)}.caseEchiquier.an-v::after{background:rgba(120,190,80,.85)}
+.casesEchiquier .pieceEchecs{width:90%;height:90%;position:relative;z-index:2;cursor:grab}
+.pieceEchecs[data-couleur="w"] *{fill:var(--pion-blanc);stroke:var(--pion-trait);stroke-width:3.2;stroke-linejoin:round}.pieceEchecs[data-couleur="w"] .traitInterne{fill:none}.pieceEchecs[data-couleur="w"] .oeilPiece{fill:var(--pion-trait);stroke:none}
+.pieceEchecs[data-couleur="b"] *{fill:var(--pion-noir);stroke:var(--pion-noir-trait);stroke-width:3.2;stroke-linejoin:round}.pieceEchecs[data-couleur="b"] .traitInterne{fill:none;stroke:var(--pion-noir-detail);stroke-width:2.2}.pieceEchecs[data-couleur="b"] .oeilPiece{fill:#e8e6e2;stroke:none}
+.casesEchiquier .coupPossible{position:absolute;width:31%;height:31%;border-radius:50%;background:var(--marque-coup);z-index:3;pointer-events:none}
+.casesEchiquier .marquePrise{position:absolute;inset:3%;border-radius:50%;box-shadow:inset 0 0 0 calc(var(--plat,560px) / 90) var(--marque-coup);z-index:3;pointer-events:none}
+.coordonnee{position:absolute;font-style:normal;font-weight:700;font-size:calc(var(--plat,560px) / 40);z-index:2;pointer-events:none}
+.caseEchiquier.l .coordonnee{color:color-mix(in srgb, var(--ech-fonce) 78%, var(--accent))}.caseEchiquier.d .coordonnee{color:var(--ech-clair)}
+.coordonnee.chiffreRangee{top:2%;left:4%}.coordonnee.lettreColonne{bottom:1%;right:5%}
+.casesEchiquier .etoileObjectif{position:absolute;z-index:2;color:var(--etoile);font-size:calc(var(--plat,560px) / 10);line-height:1;text-shadow:0 .15rem .3rem var(--ombre-portee);animation:etl 2s ease-in-out infinite}
 @keyframes etl{50%{transform:scale(1.12) rotate(8deg)}}
-.echFl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
-.flL{stroke:rgba(255,170,0,.82);stroke-width:17}.flT{fill:rgba(255,170,0,.82)}
-.echPromo{position:absolute;width:12.5%;z-index:6;display:flex;flex-direction:column;background:#fff;box-shadow:0 .3rem 1rem rgba(0,0,0,.45);border-radius:.3rem;overflow:hidden}
-.echPromo button{aspect-ratio:1;border:0;background:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
-.echPromo button:hover{background:#f0e6c8}.echPromo .pc{width:88%;height:88%}
-.echGl{position:fixed;z-index:999;pointer-events:none;filter:drop-shadow(0 .4rem .5rem rgba(0,0,0,.35))}
-.echGl.w *{fill:#fafafa;stroke:#262421;stroke-width:3.2;stroke-linejoin:round}.echGl.w .tr{fill:none}.echGl.b *{fill:#2b2a28;stroke:#111;stroke-width:3.2}.echGl.b .tr{fill:none;stroke:#bdbab5}
-.echCap{height:2.1rem;display:flex;align-items:center;padding-left:.3rem}
-.echCap .cp svg{width:1.8rem;height:1.8rem;margin-right:-.55rem}
-.cpN{margin-left:1rem;color:#5b6570;font-size:1.1rem}
+.flechesEchiquier{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.traitFleche{stroke:var(--fleche);stroke-width:17}.pointeFleche{fill:var(--fleche)}
+.choixPromotion{position:absolute;width:12.5%;z-index:6;display:flex;flex-direction:column;background:var(--cv-blanc);box-shadow:0 .3rem 1rem rgba(0,0,0,.45);border-radius:.3rem;overflow:hidden}
+.choixPromotion button{aspect-ratio:1;border:0;background:var(--cv-blanc);display:grid;place-items:center;padding:0;cursor:pointer}
+.choixPromotion button:hover{background:#f0e6c8}.choixPromotion .pieceEchecs{width:88%;height:88%}
+.pieceGlissee{position:fixed;z-index:999;pointer-events:none;filter:drop-shadow(0 .4rem .5rem var(--ombre-portee))}
+.pieceGlissee[data-couleur="w"] *{fill:var(--pion-blanc);stroke:var(--pion-trait);stroke-width:3.2;stroke-linejoin:round}.pieceGlissee[data-couleur="w"] .traitInterne{fill:none}.pieceGlissee[data-couleur="b"] *{fill:var(--pion-noir);stroke:var(--pion-noir-trait);stroke-width:3.2}.pieceGlissee[data-couleur="b"] .traitInterne{fill:none;stroke:var(--pion-noir-detail)}
+.piecesCapturees{height:2.1rem;display:flex;align-items:center;padding-left:.3rem}
+.piecesCapturees .pieceCapturee svg{width:1.8rem;height:1.8rem;margin-right:-.55rem}
+.avantageMateriel{margin-left:1rem;color:#5b6570;font-size:1.1rem}
 
 /* ---------- panneau de côté ---------- */
-.echSide{width:24rem;align-self:stretch;display:flex;flex-direction:column;gap:.6rem;background:var(--paper);border-radius:1.5rem;box-shadow:var(--ombre);padding:1rem 1.1rem;overflow:auto}
-.ech.col .echSide{align-self:center;width:min(100%,var(--plat,560px));min-height:22rem}
-.echT{font-size:1.35rem;font-weight:700}
-.echTrait{display:flex;align-items:center;gap:.6rem;font-size:1.25rem;background:#fff;border-radius:1rem;padding:.5rem .7rem;box-shadow:inset 0 0 0 1.5px var(--trait)}
-.echTrait i{width:1.3rem;height:1.3rem;border-radius:50%;border:2px solid #262421;flex:none}.echTrait i.w{background:#fff}.echTrait i.b{background:#262421}.echTrait i.libre{background:linear-gradient(90deg,#fff 50%,#262421 50%)}
-.echTrait .rouge{color:#c62828}
-.echFin{font-size:1.3rem;background:#fff4c4;border:2px solid #e9c45a;border-radius:1rem;padding:.6rem .8rem;line-height:1.35}
-.echEt{font-size:1.2rem;color:#9a6b00;font-weight:700}
-.echAide{margin:0;font-size:1.05rem;color:var(--muted);line-height:1.35}
-.echCoups{flex:1;min-height:6rem;overflow:auto;display:grid;grid-template-columns:2.4rem 1fr 1fr;align-content:start;gap:.15rem .4rem;font-size:1.15rem;background:#fff;border-radius:1rem;box-shadow:inset 0 0 0 1.5px var(--trait);padding:.5rem .6rem}
-.echCoups .mn{color:var(--muted);text-align:right}.echCoups .l2{grid-column:span 2}.echCoups > .small{grid-column:1/-1}
-.ico{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}
-.echPal .ico{width:62%;height:62%;vertical-align:baseline}
-.echBt{display:flex;gap:.4rem}.echBt .echIc{flex:0 0 3.4rem}.echBt .btn{flex:1;font-size:1.05rem}
-.echGo{font-size:1.2rem;padding:.6rem}
-.echPal{display:grid;grid-template-columns:repeat(6,1fr);gap:.3rem;max-width:19rem}
-.echSide .small{margin:0}
-.echPal button{aspect-ratio:1;border:2px solid var(--line);border-radius:.6rem;background:var(--ech-clair);display:grid;place-items:center;padding:0;font-size:1.5rem;cursor:pointer}
-.echPal button:nth-child(n+7){background:color-mix(in srgb, var(--ech-fonce) 45%, var(--ech-clair))}
-.echPal button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-.echPal .pc{width:88%;height:88%}.echPal .etl{color:#f2b705}
-.echL{display:flex;align-items:center;gap:.6rem;font-size:1.1rem}
-.echBot{display:flex;flex-direction:column;gap:.45rem;background:#fff;border-radius:1rem;box-shadow:inset 0 0 0 1.5px var(--trait);padding:.5rem .6rem}
-.echBot .echL{flex-wrap:wrap;gap:.4rem}.echBot .seg .btn{font-size:1rem;padding:.3rem .65rem}
-.echBot select{font-size:1rem;padding:.3rem 2rem .3rem .7rem}
-.echBotOff{margin:0}
-.echRefl{font-size:1.1rem;color:var(--accent);font-weight:700}
-.echRefl .pts i{font-style:normal;animation:pts 1.2s infinite}.echRefl .pts i:nth-child(2){animation-delay:.2s}.echRefl .pts i:nth-child(3){animation-delay:.4s}
+.panneauLateral{width:24rem;align-self:stretch;display:flex;flex-direction:column;gap:.6rem;background:var(--paper);border-radius:1.5rem;box-shadow:var(--ombre);padding:1rem 1.1rem;overflow:auto}
+.echiquier.enColonne .panneauLateral{align-self:center;width:min(100%,var(--plat,560px));min-height:22rem}
+.titreSituation{font-size:1.35rem;font-weight:700}
+.traitDuJoueur{display:flex;align-items:center;gap:.6rem;font-size:1.25rem;background:var(--cv-blanc);border-radius:1rem;padding:.5rem .7rem;box-shadow:inset 0 0 0 1.5px var(--trait)}
+.traitDuJoueur i{width:1.3rem;height:1.3rem;border-radius:50%;border:2px solid var(--pion-trait);flex:none}.traitDuJoueur i[data-couleur="w"]{background:var(--cv-blanc)}.traitDuJoueur i[data-couleur="b"]{background:var(--pion-trait)}.traitDuJoueur i.libre{background:linear-gradient(90deg,var(--cv-blanc) 50%,var(--pion-trait) 50%)}
+.traitDuJoueur .rouge{color:#c62828}
+.finDePartie{font-size:1.3rem;background:var(--cv-alerte-fond);border:2px solid var(--cv-alerte-trait);border-radius:1rem;padding:.6rem .8rem;line-height:1.35}
+.compteEtoiles{font-size:1.2rem;color:#9a6b00;font-weight:700}
+.aideSituation{margin:0;font-size:1.05rem;color:var(--muted);line-height:1.35}
+.listeCoups{flex:1;min-height:6rem;overflow:auto;display:grid;grid-template-columns:2.4rem 1fr 1fr;align-content:start;gap:.15rem .4rem;font-size:1.15rem;background:var(--cv-blanc);border-radius:1rem;box-shadow:inset 0 0 0 1.5px var(--trait);padding:.5rem .6rem}
+.listeCoups .numeroCoup{color:var(--muted);text-align:right}.listeCoups .coupEcrit{grid-column:span 2}.listeCoups > .small{grid-column:1/-1}
+.iconeBouton{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}
+.paletteOutils .iconeBouton{width:62%;height:62%;vertical-align:baseline}
+.rangeeBoutons{display:flex;gap:.4rem}.rangeeBoutons .boutonIcone{flex:0 0 3.4rem}.rangeeBoutons .btn{flex:1;font-size:1.05rem}
+.boutonJouer{font-size:1.2rem;padding:.6rem}
+.paletteOutils{display:grid;grid-template-columns:repeat(6,1fr);gap:.3rem;max-width:19rem}
+.panneauLateral .small{margin:0}
+.paletteOutils button{aspect-ratio:1;border:2px solid var(--line);border-radius:.6rem;background:var(--ech-clair);display:grid;place-items:center;padding:0;font-size:1.5rem;cursor:pointer}
+.paletteOutils button:nth-child(n+7){background:color-mix(in srgb, var(--ech-fonce) 45%, var(--ech-clair))}
+.paletteOutils button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.paletteOutils .pieceEchecs{width:88%;height:88%}.paletteOutils .etoileObjectif{color:var(--etoile)}
+.ligneReglage{display:flex;align-items:center;gap:.6rem;font-size:1.1rem}
+.blocRobot{display:flex;flex-direction:column;gap:.45rem;background:var(--cv-blanc);border-radius:1rem;box-shadow:inset 0 0 0 1.5px var(--trait);padding:.5rem .6rem}
+.blocRobot .ligneReglage{flex-wrap:wrap;gap:.4rem}.blocRobot .selecteurSegmente .btn{font-size:1rem;padding:.3rem .65rem}
+.blocRobot select{font-size:1rem;padding:.3rem 2rem .3rem .7rem}
+.robotInactif{margin:0}
+.robotReflechit{font-size:1.1rem;color:var(--accent);font-weight:700}
+.robotReflechit .pointsAttente i{font-style:normal;animation:pts 1.2s infinite}.robotReflechit .pointsAttente i:nth-child(2){animation-delay:.2s}.robotReflechit .pointsAttente i:nth-child(3){animation-delay:.4s}
 @keyframes pts{0%,60%,100%{opacity:.2}30%{opacity:1}}
 
-/* ---------- dialogues : verre, titre centré, petit élan ---------- */
-dialog.dlg{border:0;padding:0;border-radius:1.5rem;color:var(--ink);width:min(92vw,36rem);max-height:90vh;
-  background:color-mix(in srgb, var(--paper) 90%, transparent);-webkit-backdrop-filter:blur(18px) saturate(2) brightness(1.08);backdrop-filter:blur(18px) saturate(2) brightness(1.08);
-  box-shadow:var(--ombre-haute), inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 1px rgba(20,30,45,.08)}
-dialog.dlg[open]{animation:elan .32s cubic-bezier(.2,1.25,.4,1)}
-dialog.dlg::backdrop{background:rgba(20,30,45,.3)}
-.dlgIn{padding:1.2rem 1.4rem 1.1rem}
-.dlgIn h3{margin:0 0 .5rem;text-align:center;font-size:1.3rem}
-.dlgIn p{margin:.3rem 0 .6rem;line-height:1.35}
-.dlgIn input[type=text]{width:100%;border:0;border-radius:.7rem;background:#fff;padding:.6rem .8rem;box-shadow:inset 0 0 0 1.5px var(--trait);font-size:1.1rem}
-.dlgIn input[type=text]:focus{outline:3px solid color-mix(in srgb, var(--accent) 45%, #fff)}
-.dlgB{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
-.echRg{display:flex;flex-direction:column;gap:.7rem;font-size:1.08rem;margin:.6rem 0 .4rem}
-.echRg label{display:flex;align-items:flex-start;gap:.55rem;line-height:1.3;cursor:pointer}
-.echRg input[type=checkbox]{width:1.2rem;height:1.2rem;margin:.1rem 0 0;flex:none;accent-color:var(--accent)}
-.echRg .ligne{flex-wrap:wrap;align-items:center}
-.echRg select{font-size:1rem}
-.astuce{margin:.9rem 0 0;padding:.6rem .8rem;border-radius:1rem;background:var(--teinte);font-size:.95rem;line-height:1.35;color:var(--muted)}
-@keyframes elan{from{opacity:0;transform:scale(.92) translateY(.6rem)}}
-
-/* ---------- message ---------- */
-.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:1000;max-width:min(92vw,40rem);padding:.65rem 1.2rem;border-radius:99rem;font-size:1.05rem;
-  background:color-mix(in srgb, var(--paper) 88%, transparent);-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);
-  box-shadow:var(--ombre-haute), 0 0 0 1px rgba(20,30,45,.08);animation:elanBas .3s cubic-bezier(.2,1.25,.4,1)}
-.toast.warn{background:#fff4c4;box-shadow:var(--ombre-haute), inset 0 0 0 2px #e9c45a}
-@keyframes elanBas{from{opacity:0;transform:translate(-50%,.8rem)}}
+/* ---------- fenêtre des règles du jeu (le cadre du dialogue est dans le canevas : .fenetreDialogue) ---------- */
+.listeRegles{display:flex;flex-direction:column;gap:.7rem;font-size:1.08rem;margin:.6rem 0 .4rem}
+.listeRegles label{display:flex;align-items:flex-start;gap:.55rem;line-height:1.3;cursor:pointer}
+.listeRegles input[type=checkbox]{width:1.2rem;height:1.2rem;margin:.1rem 0 0;flex:none;accent-color:var(--accent)}
+.listeRegles .ligne{flex-wrap:wrap;align-items:center}
+.listeRegles select{font-size:1rem}
+.conseilClicDroit{margin:.9rem 0 0;padding:.6rem .8rem;border-radius:1rem;background:var(--teinte);font-size:.95rem;line-height:1.35;color:var(--muted)}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

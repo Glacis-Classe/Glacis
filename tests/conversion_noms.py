@@ -2,7 +2,7 @@
 plus ancien, avec les anciens noms courts de ses propriétés, est relue avec les noms entiers, puis réécrite avec eux.
 
 Formes vérifiées (une section par forme appliquée de src/coeur/noms-des-formats.js) :
-- outilEncre (clé du navigateur MC + « -encre ») : le réglage du stylo et du surligneur écrit avec « c » et « e » est
+- outilEncre (clé du navigateur PREFIXE_DES_CLES + « -encre ») : le réglage du stylo et du surligneur écrit avec « c » et « e » est
   relu (couleur et épaisseur retrouvées, boutons allumés dans la palette), puis réécrit avec « couleur » et « epaisseur »
   au réglage suivant, sans aucun ancien nom.
 Fichiers du dossier (en attendant l'appel du stockage, posé à la vague 2) : ConversionNoms.convertirDossier, appelé

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="Glacis — @@NOM@@ @@VERSION@@">
+<meta name="author" content="Franck VARAULT">
+<!-- @@NOM@@ — © 2026 Franck VARAULT. Logiciel libre, licence GNU GPL version 3 ou ultérieure
+     (SPDX : GPL-3.0-or-later) : texte dans licences/GPL-3.0.txt. -->
+<title>@@NOM@@</title>
+<!-- Pont vers Glacis : présent seulement quand l'appli est ouverte dans Glacis. -->
+<script src="/_ma-classe/pont.js"></script>
+<style>
+@@CANEVASCSS@@
+@@CSS@@
+</style>
+<body>
+<!-- canevas commun des applis de Glacis : l'en-tête n'est montré que si l'appli est ouverte seule (dans Glacis, il est
+     dans la barre de menus) -->
+<header class="canevasEntete"></header>
+<main id="zonePrincipale"></main>
+<script>
+@@CANEVASJS@@
+@@APPLI@@
+</script>
+</body>
+</html>

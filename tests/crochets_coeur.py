@@ -57,17 +57,17 @@ async def verifier(navigateur, nom, dossier):
     # 5. Panneaux : ouverture, réduction puis réouverture qui restaure, fermeture
     await page.evaluate("OUTILS.find(o => o.id === 'horloge').ouvrir()")
     await page.wait_for_timeout(300)
-    await page.evaluate("document.querySelector('#p-horloge .boutonReduirePanneau').click()")
+    await page.evaluate("document.querySelector('#panneau-horloge .boutonReduirePanneau').click()")
     await page.wait_for_timeout(400)
     await page.evaluate("Panneaux.ouvrir('horloge', {titre:'', icone:'horloge', largeur:20, h:20}, () => {})")
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#fenRed .pastilleFenetre').length, getComputedStyle(document.getElementById('p-horloge')).display]"
+        "[document.querySelectorAll('#fenetresReduites .pastilleFenetre').length, getComputedStyle(document.getElementById('panneau-horloge')).display]"
     )
     assert resultat == [0, "flex"], f"réouverture d'une fenêtre réduite : {resultat}"
     await page.evaluate("Panneaux.fermer('horloge')")
     await page.wait_for_timeout(200)
-    assert await page.locator("#p-horloge").count() == 0, "fermeture"
+    assert await page.locator("#panneau-horloge").count() == 0, "fermeture"
 
     # 6. Données : gel des écritures, clé « themes » gérée à part, lecture d'une clé absente
     resultat = await page.evaluate("""async () => { await Dossier.brancher(await navigator.storage.getDirectory());

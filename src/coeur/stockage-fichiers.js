@@ -1,0 +1,277 @@
+/* Fichiers du stockage : lire et écrire un fichier du dossier de la classe, lire une donnée qui n'est pas en mémoire, et
+   tout lire au branchement en prenant garde au dossier synchronisé (fichier absent un instant ou à moitié écrit).
+   Couche : socle (coeur/). Partie de Store (coeur/stockage.js), ajoutée par Store.declarerPartie : « this » est Store.
+     Emploie aussi les écritures (stockage-ecritures.js : ecrireSur, confirmerEcriture…), les deux postes
+     (stockage-postes.js : retenir, connus) et le format du dossier (stockage-format.js : migrer, aVerserDansLeDossier).
+   Données : lit et écrit les fichiers du dossier de la classe (chacun pour son propriétaire, docs/reference/DONNEES.md) ;
+     copie à côté un fichier illisible (« ….illisible-AAAA-MM-JJ-HHMM ») ; clés du navigateur PREFIXE_DES_CLES + « -fichiers-vus »
+     (fichiers déjà vus dans ce dossier) et PREFIXE_DES_CLES + « : » + clé (copie de secours, effacée une fois le dossier lu).
+   Accroches : aucune.
+   Pourquoi ainsi : charger reste lisible en trois étapes nommées (verserHorsLigne, lireCles, garderIllisible) ; Store
+     est écrit en plusieurs fichiers (declarerPartie), un par sujet ; coeur/stockage.js n'importe pas celui-ci. */
+import { ConversionNoms } from "./conversion-noms.js";
+import { PREFIXE_DES_CLES } from "./edition.js";
+import { JournalErreurs } from "./journal-erreurs.js";
+import { toast } from "./messages.js";
+import { DossierRetenu, estClasse, HorsLigne, siLeNavigateurLePermet, Store } from "./stockage.js";
+
+/** Vrai si le texte lu est du JSON complet. @param {string|null|undefined} texteDuFichier */
+function lisible(texteDuFichier) {
+  if (texteDuFichier == null) return false;
+  try {
+    JSON.parse(texteDuFichier);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Les membres que ce module ajoute à Store (décrits un par un plus bas).
+ *  @typedef {{lireCle: (cle: string) => Promise<*>, sousDossier: (chemin: string[], creer: boolean) => Promise<DossierDeLaClasse>,
+ *    ecrire: (chemin: string, texte: string | Uint8Array<ArrayBuffer>) => Promise<void>,
+ *    lire: (chemin: string, strict?: boolean) => Promise<string|null>,
+ *    verserHorsLigne: (aVerser: string[]) => Promise<string[]>,
+ *    lireCles: (cles: string[], aVerser: string[]) => Promise<Record<string, string|null>>,
+ *    garderIllisible: (cle: string, texte: string, e: unknown) => Promise<void>, charger: (cles: string[]) => Promise<void>,
+ *    relireSiIllisible: (cle: string, texte: string|null|undefined, vus: Set<string>) => Promise<string|null|undefined>,
+ *    purgerNavigateur: () => void}} MembresDesFichiers */
+
+/** Les fichiers du dossier de la classe : lire, écrire, tout charger (membres de Store).
+ *  @type {MembresDesFichiers & ThisType<typeof Store>} */
+const FichiersDuStockage = {
+  /** Lecture d'une clé qui n'est pas encore en mémoire (jours passés, pour le rapport). @param {string} cle */
+  async lireCle(cle) {
+    if (cle in this.memoire) return this.memoire[cle];
+    if (this.dir) {
+      const texte = await this.lire(this.chemin(cle));
+      if (texte != null) {
+        try {
+          this.memoire[cle] = this.convertir(cle, JSON.parse(texte));
+          this.connus[cle] = texte;
+          return this.memoire[cle];
+        } catch (e) {
+          JournalErreurs.rattrapee(e, "fichier illisible : " + this.chemin(cle));
+        }
+      }
+    }
+    try {
+      const texte = localStorage.getItem(PREFIXE_DES_CLES + ":" + cle);
+      if (texte) return (this.memoire[cle] = this.convertir(cle, JSON.parse(texte)));
+    } catch {
+      // copie du navigateur absente ou illisible : rien à reprendre
+    }
+    return null;
+  },
+  /** Le sous-dossier au bout du chemin (liste de noms), créé si demandé. @param {string[]} chemin @param {boolean} creer */
+  async sousDossier(chemin, creer) {
+    let dossier = /** @type {DossierDeLaClasse} */ (this.dir); // l'appelant a vérifié qu'un dossier est relié
+    for (const nomSousDossier of chemin) dossier = await dossier.getDirectoryHandle(nomSousDossier, { create: creer });
+    return dossier;
+  },
+  /** Écrit un texte dans un fichier du dossier de la classe (les sous-dossiers sont créés au besoin).
+   *  @param {string} chemin @param {string | Uint8Array<ArrayBuffer>} texte */
+  async ecrire(chemin, texte) {
+    const parts = chemin.split("/"),
+      nom = /** @type {string} */ (parts.pop());
+    const dossier = await this.sousDossier(parts, true);
+    const fichier = await dossier.getFileHandle(nom, { create: true });
+    const ecriture = await fichier.createWritable();
+    await ecriture.write(texte);
+    await ecriture.close();
+  },
+  /** Le texte d'un fichier du dossier (null s'il manque ; strict : une autre erreur est relancée).
+   *  @param {string} chemin @param {boolean} [strict] @returns {Promise<string|null>} */
+  async lire(chemin, strict = false) {
+    try {
+      const parts = chemin.split("/"),
+        nom = /** @type {string} */ (parts.pop());
+      const dossier = await this.sousDossier(parts, false);
+      const fichier = await dossier.getFileHandle(nom);
+      return await (await fichier.getFile()).text();
+    } catch (e) {
+      if (strict && /** @type {Error} */ (e).name !== "NotFoundError") throw e;
+      return null;
+    }
+  },
+  /** Charger, 1 : ce qui a été fait sans le dossier (clés de HorsLigne) passe d'abord dans le dossier. Rend les clés
+   *  dont le fichier ne doit pas être relu. Une clé dont aucune copie ne reste (navigateur plein) sort de la liste et
+   *  son fichier est lu : sinon il ne le serait plus jamais, et la valeur par défaut finirait par le remplacer.
+   *  @param {string[]} aVerser */
+  async verserHorsLigne(aVerser) {
+    const gardees = [];
+    for (const cle of aVerser) {
+      const valeur =
+        cle in this.memoire
+          ? this.memoire[cle]
+          : (() => {
+              try {
+                return this.convertir(
+                  cle,
+                  JSON.parse(/** @type {string} */ (localStorage.getItem(PREFIXE_DES_CLES + ":" + cle)))
+                );
+              } catch {
+                return null;
+              }
+            })();
+      // base du navigateur muette : la copie d'une grosse donnée y est peut-être, on ne conclut pas
+      if (valeur == null && !(this.GROS.has(cle) && DossierRetenu.muette)) {
+        HorsLigne.retirer(cle);
+        continue;
+      }
+      gardees.push(cle);
+      if (valeur != null) {
+        this.memoire[cle] = valeur;
+        const texte = JSON.stringify(valeur, null, 2);
+        try {
+          await this.ecrireSur(this.chemin(cle), texte);
+          this.connus[cle] = texte;
+          this.confirmerEcriture(cle, texte);
+          this.ecritureReussie(cle);
+        } catch (e) {
+          this.echecEcriture(cle, e);
+        }
+      }
+    }
+    return gardees;
+  },
+  /** Charger, 2 : le texte de chaque fichier (null : absent) ; une erreur de lecture déconnecte le dossier.
+   *  @param {string[]} cles @param {string[]} aVerser @returns {Promise<Record<string, string|null>>} */
+  async lireCles(cles, aVerser) {
+    /** @type {Record<string, string|null>} */
+    const textes = {};
+    for (const cle of cles) {
+      if (aVerser.includes(cle)) continue; // même en échec : ne pas remplacer la copie récente par l'ancien fichier
+      try {
+        textes[cle] = await this.lire(this.chemin(cle), true);
+      } catch (e) {
+        this.dir = null;
+        toast(
+          "Dossier déconnecté : impossible de lire " + this.chemin(cle) + ". Vérifiez son accès puis reconnectez-le.",
+          "warn",
+          9000
+        );
+        throw e;
+      }
+    }
+    return textes;
+  },
+  /** Charger, 3 : un fichier qui reste illisible est copié à côté (« ….illisible-AAAA-MM-JJ-HHMM ») avant d'être remplacé.
+   *  @param {string} cle @param {string} texte @param {unknown} e */
+  async garderIllisible(cle, texte, e) {
+    const date = new Date(),
+      deuxChiffres = (/** @type {number} */ nombre) => String(nombre).padStart(2, "0"),
+      copie =
+        this.chemin(cle) +
+        ".illisible-" +
+        date.getFullYear() +
+        "-" +
+        deuxChiffres(date.getMonth() + 1) +
+        "-" +
+        deuxChiffres(date.getDate()) +
+        "-" +
+        deuxChiffres(date.getHours()) +
+        deuxChiffres(date.getMinutes());
+    JournalErreurs.rattrapee(e, "dossier : " + this.chemin(cle) + " illisible (copie : " + copie + ")");
+    try {
+      await this.ecrire(copie, texte);
+    } catch (erreurCopie) {
+      JournalErreurs.rattrapee(erreurCopie, "dossier : copie de " + this.chemin(cle) + " illisible");
+    }
+    toast(
+      "Fichier illisible : " +
+        this.chemin(cle) +
+        ". Une copie a été gardée dans le dossier (" +
+        copie.split("/").pop() +
+        ").",
+      "warn",
+      9000
+    );
+  },
+  /** Lit toutes les données du dossier, en prenant garde au dossier synchronisé (étapes ci-dessous). @param {string[]} cles */
+  async charger(cles) {
+    /* ce qui a été fait sans le dossier passe d'abord dans le dossier (c'est la version la plus récente) */
+    const aVerser = await this.verserHorsLigne(this.aVerserDansLeDossier(HorsLigne.liste()));
+    /* Dossier synchronisé (Nuage, Insync, OneDrive). Pendant que le client de synchronisation remplace un
+       fichier, celui-ci peut être un instant absent ou à moitié écrit. Le recréer aussitôt avec les valeurs par défaut
+       pourrait remplacer une vraie liste d'élèves par une liste vide. Avant de conclure, on relit donc (mêmes
+       attentes que les écritures) un fichier illisible, et un fichier absent que ce poste a déjà vu dans ce dossier
+       (« vus », gardé dans le navigateur : un fichier qui n'a jamais existé, dans un dossier neuf ou la classe de
+       démonstration, est créé sans attendre). Un fichier qui reste illisible est d'abord copié à côté
+       (« ….illisible-AAAA-MM-JJ-HHMM ») pour que rien ne soit perdu. */
+    const textes = await this.lireCles(cles, aVerser);
+    const cleVus = PREFIXE_DES_CLES + "-fichiers-vus",
+      nomDossier = /** @type {DossierDeLaClasse} */ (this.dir).name || "";
+    /** @type {Record<string, string[]>} */
+    let tousVus = {};
+    try {
+      tousVus = JSON.parse(/** @type {string} */ (localStorage.getItem(cleVus))) || {};
+    } catch (e) {
+      JournalErreurs.rattrapee(e, "navigateur : fichiers vus du dossier");
+    }
+    const vus = new Set(tousVus[nomDossier] || []);
+    const clesLues = cles.filter(cle => !aVerser.includes(cle));
+    for (const cle of clesLues) textes[cle] = (await this.relireSiIllisible(cle, textes[cle], vus)) ?? null; // null : absent
+    /* Les fichiers d'un format plus ancien sont copiés dans « sauvegardes/ » puis réécrits (coeur/format-dossier.js).
+       Après les relectures : un fichier que la synchronisation remplaçait à la première lecture serait sinon oublié. */
+    await this.migrer(textes);
+    for (const cle of clesLues) {
+      const texte = textes[cle];
+      if (texte != null) {
+        let donnee;
+        try {
+          donnee = JSON.parse(texte);
+        } catch (e) {
+          await this.garderIllisible(cle, texte, e);
+          continue;
+        }
+        const converti = ConversionNoms.convertir(ConversionNoms.sourceDeCle(cle), donnee); // dossier en lecture seule : converti en mémoire seulement
+        this.memoire[cle] = converti.valeur;
+        this.cache(cle, converti.valeur, converti.change ? undefined : texte);
+        this.retenir(cle, converti.change ? null : texte); // un fichier converti sera comparé après sa réécriture
+        vus.add(this.chemin(cle));
+      } else if (this.lectureSeule)
+        delete this.memoire[cle]; // la valeur par défaut, sans créer le fichier
+      else {
+        const texteCree = JSON.stringify(this.get(cle), null, 2);
+        await this.ecrire(this.chemin(cle), texteCree);
+        this.connus[cle] = texteCree;
+        vus.add(this.chemin(cle));
+      } // première fois : on crée le fichier
+    }
+    try {
+      tousVus[nomDossier] = [...vus];
+      localStorage.setItem(cleVus, JSON.stringify(tousVus));
+    } catch (e) {
+      JournalErreurs.rattrapee(e, "navigateur : fichiers vus du dossier");
+    }
+  },
+  /** Relit un fichier illisible, ou absent alors que ce poste l'a déjà vu dans ce dossier (dossier synchronisé : voir
+   *  charger), après chaque attente de REPRISES ; rend le dernier texte lu.
+   *  @param {string} cle @param {string|null|undefined} texte le texte de la première lecture @param {Set<string>} vus */
+  async relireSiIllisible(cle, texte, vus) {
+    for (let i = 0; !lisible(texte) && (texte != null || vus.has(this.chemin(cle))) && i < this.REPRISES.length; i++) {
+      await new Promise(fin => setTimeout(fin, this.REPRISES[i]));
+      try {
+        texte = await this.lire(this.chemin(cle), true);
+      } catch (e) {
+        JournalErreurs.rattrapee(e, "dossier : relecture de " + this.chemin(cle));
+      }
+    }
+    return texte;
+  },
+  /* le navigateur oublie les données de la classe, sauf celles qui restent à verser */
+  purgerNavigateur() {
+    const attente = new Set(HorsLigne.liste()),
+      prefixe = PREFIXE_DES_CLES + ":";
+    siLeNavigateurLePermet(() => {
+      for (const cleNavigateur of Object.keys(localStorage))
+        if (
+          cleNavigateur.startsWith(prefixe) &&
+          estClasse(cleNavigateur.slice(prefixe.length)) &&
+          !attente.has(cleNavigateur.slice(prefixe.length))
+        )
+          localStorage.removeItem(cleNavigateur);
+    });
+  },
+};
+Store.declarerPartie(FichiersDuStockage);

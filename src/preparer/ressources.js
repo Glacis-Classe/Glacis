@@ -13,7 +13,7 @@ import { DOSSIER_NOM } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { dateTexte } from "../coeur/temps.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
@@ -24,11 +24,17 @@ import { iconeDeRessourceHtml, RESS_IC, Visu } from "../journee/visualisation.js
 import { Annuler } from "./annuler.js";
 import { FichesPrep } from "./fiches-preparation.js";
 
-/* une pièce jointe : « Voir » (icône et nom) et « Retirer » */
+/** @typedef {import("./edt-grille.js").Creneau} Creneau */
+/** @typedef {import("./edt-grille.js").Ressource} Ressource */
+/** @typedef {() => Creneau[]} LireLesCreneaux */
+/** @typedef {import("./edition-creneaux.js").EcrireLesCreneaux} EcrireLesCreneaux */
+/** @typedef {{rendre: function(object, boolean): void}} EcranDuJour l'écran « Le jour » (preparer/apres-classe.js) */
+
+/** une pièce jointe : « Voir » (icône et nom) et « Retirer » @param {Ressource} ressource @param {number} indice */
 function pieceJointeHtml(ressource, indice) {
-  return html`<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">\
-${html.brut(iconeDeRessourceHtml(ressource))} ${Visu.libelle(ressource)}</button><button class="ressourceEnlever" \
-data-ressource-enlever="${indice}" title="Retirer">${html.brut(svg("fermer"))}</button></span>`;
+  return html`<span class="ressourcePastille" data-type-ressource="${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">\
+${iconeDeRessourceHtml(ressource)} ${Visu.libelle(ressource)}</button><button class="ressourceEnlever" \
+data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`;
 }
 
 /** Les pièces jointes d'une activité (consignes, document, site, séance, fiche) : les joindre, les retirer, les montrer
@@ -36,25 +42,28 @@ data-ressource-enlever="${indice}" title="Retirer">${html.brut(svg("fermer"))}</
 const Ressources = {
   /* l'écran « Le jour » (preparer/apres-classe.js : Apres) s'inscrit ici : il se redessine après un ajout ou un retrait
      (ce module n'importe pas Apres, qui l'importe) */
+  /** @type {EcranDuJour|null} */
   jour: null,
-  /** L'écran « Le jour » s'inscrit. @param {{rendre: function(object, boolean): void}} j */
+  /** L'écran « Le jour » s'inscrit. @param {EcranDuJour} j */
   declarerJour(j) {
     this.jour = j;
   },
-  /** Ajoute une ressource (fichier, lien, site) à une activité. */
+  /** Ajoute une ressource (fichier, lien, site) à une activité. @param {Date} date @param {number} i @param {string} type */
   ajouter(date, i, type) {
     return this.ajouterA(
-      () => planComplet(date) || [],
+      () => /** @type {Creneau[]} */ (planComplet(date) || []),
       nouveauPlan => this.enregistrer(date, nouveauPlan),
       i,
       type
     );
   },
-  /* lire() : la liste des créneaux ; ecrire(nv) : l'enregistre (un jour préparé ou l'emploi du temps) */
+  /** lire() : la liste des créneaux ; ecrire(nv) : l'enregistre (un jour préparé ou l'emploi du temps)
+   *  @param {LireLesCreneaux} lire @param {EcrireLesCreneaux} ecrire @param {number} i @param {string} type */
   async ajouterA(lire, ecrire, i, type) {
     const plan = structuredClone(lire()),
       creneau = plan[i];
     if (!creneau) return;
+    /** @type {Ressource|null} */
     let ressource = null;
     if (type === "consignes") {
       const titre = await Dialogue.saisir({
@@ -86,7 +95,7 @@ const Ressources = {
     creneau.ressources = [...(creneau.ressources || []), ressource];
     ecrire(plan, "");
   },
-  /* un site joint : son adresse et le nom de son bouton (null : abandon) */
+  /** un site joint : son adresse et le nom de son bouton (null : abandon) @param {Creneau} creneau */
   async demanderSite(creneau) {
     const resultat = await Dialogue.ouvrir(
       html`<h3>Site web : ${creneau.titre}</h3>\
@@ -94,14 +103,16 @@ const Ressources = {
 <label>Nom du bouton (facultatif) <input type="text" id="ressourceNom" style="width:100%"></label>
       <p class="small">Le site s'ouvrira dans sa propre fenêtre du navigateur (la plupart des sites refusent d'être affichés à l'intérieur d'une autre page).</p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Joindre</button></div>`,
+      /** @param {ElementDePage} dialogue
+       *  @param {import("../coeur/dialogues.js").FermetureDeDialogue<{adresse: string, nom: string}>} fermer */
       (dialogue, fermer) => {
         dialogue.addEventListener("keydown", evenement => evenement.stopPropagation());
-        $("[data-annuler]", dialogue).onclick = () => fermer(null);
-        $("[data-ok]", dialogue).onclick = () => {
-          let adresse = $("#ressourceAdresse", dialogue).value.trim();
+        elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
+        elementExige("[data-ok]", dialogue).onclick = () => {
+          let adresse = /** @type {HTMLInputElement} */ ($("#ressourceAdresse", dialogue)).value.trim();
           if (!adresse) return toast("Écrivez l'adresse du site.", "warn");
           if (!/^https?:\/\//i.test(adresse)) adresse = "https://" + adresse;
-          let nom = $("#ressourceNom", dialogue).value.trim();
+          let nom = /** @type {HTMLInputElement} */ ($("#ressourceNom", dialogue)).value.trim();
           if (!nom) {
             try {
               nom = new URL(adresse).hostname.replace(/^www\./, "");
@@ -111,7 +122,7 @@ const Ressources = {
           }
           fermer({ adresse: adresse, nom });
         };
-        setTimeout(() => $("#ressourceAdresse", dialogue).focus(), 30);
+        setTimeout(() => elementExige("#ressourceAdresse", dialogue).focus(), 30);
       }
     );
     if (!resultat) return null;
@@ -132,7 +143,7 @@ const Ressources = {
     if (EnLigne.reservee("fichier")) return null; // ce champ, hors de la page, échappe au garde-fou commun
     const reponse = await new Promise(accepter => {
       const champ = el("input", { type: "file", accept: ".pdf,.docx,image/*" });
-      champ.onchange = () => accepter(champ.files[0] || null);
+      champ.onchange = () => accepter(/** @type {FileList} */ (champ.files)[0] || null);
       champ.click();
     });
     if (!reponse) return null;
@@ -148,21 +159,21 @@ const Ressources = {
       await w.write(reponse);
       await w.close();
     } catch (e) {
-      toast(html`Impossible de ranger le document : ${e.message}`, "warn");
+      toast(html`Impossible de ranger le document : ${/** @type {Error} */ (e).message}`, "warn");
       return null;
     }
     return { type: "doc", nom: reponse.name, chemin: "documents/journee/" + reponse.name };
   },
-  /** Retire une ressource d'une activité du jour. */
+  /** Retire une ressource d'une activité du jour. @param {Date} date @param {number} i @param {number} k */
   retirer(date, i, k) {
     this.retirerA(
-      () => planComplet(date) || [],
+      () => /** @type {Creneau[]} */ (planComplet(date) || []),
       nouveauPlan => this.enregistrer(date, nouveauPlan),
       i,
       k
     );
   },
-  /** Retire une ressource d'une activité (liste donnée). */
+  /** Retire une ressource d'une activité (liste donnée). @param {LireLesCreneaux} lire @param {EcrireLesCreneaux} ecrire @param {number} i @param {number} k */
   retirerA(lire, ecrire, i, k) {
     const plan = structuredClone(lire());
     if (!plan[i]?.ressources) return;
@@ -170,77 +181,112 @@ const Ressources = {
     if (!plan[i].ressources.length) delete plan[i].ressources;
     ecrire(plan, "");
   },
-  /* pastilles compactes (colonnes de la semaine, emploi du temps) */
+  /** pastilles compactes (colonnes de la semaine, emploi du temps) @param {Creneau} creneau */
   puces(creneau) {
     return creneau.ressources?.length
-      ? html`<span class="rsPuces">${creneau.ressources.map(
+      ? html`<span class="ressourcesPuces">${creneau.ressources.map(
           (ressource, indice) =>
-            html`<span class="rsChip t-${ressource.type}">\
-<button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${html.brut(iconeDeRessourceHtml(ressource))} ${Visu.libelle(ressource)}</button>\
-<button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${html.brut(svg("fermer"))}</button></span>`
+            html`<span class="ressourcePastille" data-type-ressource="${ressource.type}">\
+<button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessourceHtml(ressource)} ${Visu.libelle(ressource)}</button>\
+<button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`
         )}</span>`
       : "";
   },
-  /** Branche les puces de ressources d'une activité. */
+  /** Branche les puces de ressources d'une activité. @param {ElementDePage} zone @param {LireLesCreneaux} lire @param {EcrireLesCreneaux} ecrire */
   brancherPuces(zone, lire, ecrire) {
-    zone.querySelectorAll("[data-ci] [data-ressource-voir]").forEach(
+    zone.querySelectorAll("[data-rang-creneau] [data-ressource-voir]").forEach(
       element =>
         (element.onclick = evenement => {
           evenement.stopPropagation();
-          const creneau = lire()[+element.closest("[data-ci]").dataset.ci];
-          Visu.ouvrir(creneau.ressources[+element.dataset.ressourceVoir], creneau);
+          const creneau =
+            lire()[
+              +(
+                /** @type {string} */ (
+                  /** @type {ElementDePage} */ (element.closest("[data-rang-creneau]")).dataset.rangCreneau
+                )
+              )
+            ];
+          Visu.ouvrir(
+            /** @type {Ressource[]} */ (creneau.ressources)[+(/** @type {string} */ (element.dataset.ressourceVoir))],
+            creneau
+          );
         })
     );
-    zone.querySelectorAll("[data-ci] [data-ressource-enlever]").forEach(
+    zone.querySelectorAll("[data-rang-creneau] [data-ressource-enlever]").forEach(
       element =>
         (element.onclick = evenement => {
           evenement.stopPropagation();
-          this.retirerA(lire, ecrire, +element.closest("[data-ci]").dataset.ci, +element.dataset.ressourceEnlever);
+          this.retirerA(
+            lire,
+            ecrire,
+            +(
+              /** @type {string} */ (
+                /** @type {ElementDePage} */ (element.closest("[data-rang-creneau]")).dataset.rangCreneau
+              )
+            ),
+            +(/** @type {string} */ (element.dataset.ressourceEnlever))
+          );
         })
     );
   },
+  /** @param {Date} date @param {Creneau[]} plan */
   enregistrer(date, plan) {
     Annuler.lot(`Documents joints du ${dateTexte(date)}`, () => CahierJournal.enregistrerPlan(date, plan, true));
-    this.jour.rendre(etatJournee(), true);
+    /** @type {EcranDuJour} */ (this.jour).rendre(etatJournee(), true);
   },
-  /* les ressources jointes sous chaque activité de l'écran de préparation */
-  brancherPrep(date, racine = $("#apPrep")) {
-    const planJour = planComplet(date) || [];
+  /** les ressources jointes sous chaque activité de l'écran de préparation @param {Date} date @param {?ElementDePage} [racine] */
+  brancherPrep(date, racine = $("#apresClassePreparation")) {
+    const planJour = /** @type {Creneau[]} */ (planComplet(date) || []);
     if (!racine) return;
-    racine.querySelectorAll(".ligneJour.jxPrep[data-rang-ligne]").forEach(row => {
-      const i = +row.dataset.rangLigne,
+    racine.querySelectorAll(".ligneJour.ligneDePreparation[data-rang-ligne]").forEach(row => {
+      const i = +(/** @type {string} */ (row.dataset.rangLigne)),
         creneau = planJour[i],
         titre = $(".journeeTexte", row);
       if (!creneau || !titre) return;
-      titre.insertAdjacentHTML("beforeend", Ressources.html(creneau));
-      const zone = titre.lastElementChild;
+      titre.insertAdjacentHTML("beforeend", html`${Ressources.html(creneau)}`);
+      const zone = /** @type {ElementDePage} */ (titre.lastElementChild);
       zone
         .querySelectorAll("[data-ressource-joindre]")
-        .forEach(element => (element.onclick = () => Ressources.ajouter(date, i, element.dataset.ressourceJoindre)));
+        .forEach(
+          element =>
+            (element.onclick = () =>
+              Ressources.ajouter(date, i, /** @type {string} */ (element.dataset.ressourceJoindre)))
+        );
       zone
         .querySelectorAll("[data-ressource-enlever]")
-        .forEach(element => (element.onclick = () => Ressources.retirer(date, i, +element.dataset.ressourceEnlever)));
+        .forEach(
+          element =>
+            (element.onclick = () =>
+              Ressources.retirer(date, i, +(/** @type {string} */ (element.dataset.ressourceEnlever))))
+        );
       zone
         .querySelectorAll("[data-ressource-voir]")
         .forEach(
-          element => (element.onclick = () => Visu.ouvrir(creneau.ressources[+element.dataset.ressourceVoir], creneau))
+          element =>
+            (element.onclick = () =>
+              Visu.ouvrir(
+                /** @type {Ressource[]} */ (creneau.ressources)[
+                  +(/** @type {string} */ (element.dataset.ressourceVoir))
+                ],
+                creneau
+              ))
         );
     });
-    racine.querySelector(".jxRess")?.setAttribute("data-tour", "prep.ressources"); // repère des tutoriels : la première activité
+    racine.querySelector(".journeeRessources")?.setAttribute("data-tour", "prep.ressources"); // repère des tutoriels : la première activité
   },
-  /* les pastilles des documents joints d'une activité et le bouton pour en joindre */
+  /** les pastilles des documents joints d'une activité et le bouton pour en joindre @param {Creneau} creneau */
   html(creneau) {
-    return html`<span class="jxRess">${(creneau.ressources || []).map(pieceJointeHtml)}
-    <span class="rsAdd"><span class="small">Documents joints :</span>\
+    return html`<span class="journeeRessources">${(creneau.ressources || []).map(pieceJointeHtml)}
+    <span class="ressourceAjouter"><span class="small">Documents joints :</span>\
 <button class="btn mini" data-ressource-joindre="consignes" title="Des consignes, affichées en grand sur \
-l'Accueil">${html.brut(RESS_IC["consignes"])} Consignes</button>\
+l'Accueil">${RESS_IC["consignes"]} Consignes</button>\
 <button class="btn mini" data-ressource-joindre="doc" title="Un PDF, un document Word ou une \
-image">${html.brut(RESS_IC["doc"])} Document</button><button class="btn mini" data-ressource-joindre="site" title="Un site \
-web (il s'ouvrira dans sa propre fenêtre)">${html.brut(RESS_IC["site"])} Site</button>\
+image">${RESS_IC["doc"]} Document</button><button class="btn mini" data-ressource-joindre="site" title="Un site \
+web (il s'ouvrira dans sa propre fenêtre)">${RESS_IC["site"]} Site</button>\
 <button class="btn mini" data-ressource-joindre="seance" title="Une séance enregistrée d'un tableau ou des \
-rituels : elle s'ouvrira d'un clic depuis l'Accueil">${html.brut(svg("tableau"))} Séance</button>\
+rituels : elle s'ouvrira d'un clic depuis l'Accueil">${svg("tableau")} Séance</button>\
 <button class="btn mini" data-ressource-joindre="fiche" title="Une fiche de préparation : « En ce moment » et \
-« Consignes » la liront pendant l'activité">${html.brut(svg("fichePrep"))} Fiche</button></span></span>`;
+« Consignes » la liront pendant l'activité">${svg("fichePrep")} Fiche</button></span></span>`;
   },
 };
 

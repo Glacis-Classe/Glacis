@@ -54,43 +54,98 @@
    Pourquoi ainsi : « Faire un paquet » et « Casser » (manipulation-paquets.js), la sélection de zone et « Colorier »
      (manipulation-gestes.js) en sont sortis ; le geste sur un élément (brancherItem, 90 lignes)
      est coupé en prendre, bouger, lâcher. */
-import { ICONES } from "../coeur/icones.js";
+import { dessinDePictogramme } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
-import {
-  couleurDuRang,
-  COULEURS_BOITES,
-  dessinCentaine,
-  dessinDiz,
-  dessinMillier,
-  jeton,
-  styleBoites,
-} from "./dizaines.js";
+import { COULEURS_BOITES, styleBoites } from "./dizaines.js";
 import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
 
-/** Rangs voisins de la manipulation : le rang supérieur (MANIP_SUP) et inférieur (MANIP_INF) de chaque rang. */
-const MANIP_SUP = { u: "d", d: "c", c: "m" },
-  MANIP_INF = { d: "u", c: "d", m: "c" };
+/** Un rang de la numération : « u » unités, « d » dizaines, « c » centaines, « m » milliers.
+ *  @typedef {"u" | "d" | "c" | "m"} Rang */
+/** Les couleurs gardées d'un élément : une couleur pour tout l'élément, ou la description de chacun des 10 éléments qui
+ *  le composent (une unité : son rang dans le groupe de dix ou sa couleur ; une dizaine ou une centaine : encore 10
+ *  descriptions) ; null : l'élément ordinaire, à la couleur de son rang.
+ *  @typedef {string | number | null | ListeDeDescriptions} DescriptionDeCouleurs */
+/** Les 10 descriptions des éléments d'un paquet. @typedef {DescriptionDeCouleurs[]} ListeDeDescriptions */
+/** Un élément posé sur le tapis : place en fraction de la zone, rang d'une unité dans son groupe de dix (numero), couleur
+ *  choisie d'une unité (couleur), couleurs gardées d'une dizaine ou plus (couleurs), sens propre d'un paquet formé.
+ *  @typedef {{id: string, rang: Rang, x: number, y: number, numero?: number, couleur?: string,
+ *    couleurs?: DescriptionDeCouleurs, sens?: "h" | "v"}} ElementManip */
+/** L'état enregistré de la manipulation (prefs.tableau.maths.manip).
+ *  @typedef {{on: boolean, items: ElementManip[]}} EtatManip */
+/** Le style des éléments (dizaines.js, styleBoites). @typedef {import("./dizaines.js").StyleBoites} StyleDeBoites */
+/** Le dessin d'un élément : sa taille en cases et son SVG.
+ *  @typedef {{w: number, h: number, svg: string}} DessinDeBloc */
+/** La forme d'un tracé : à main levée, rectangle ou ovale.
+ *  @typedef {"libre" | "rect" | "ovale"} FormeDeTrace */
+/** L'outil pris dans le dock : null pour sélectionner et déplacer.
+ *  @typedef {"paquet" | "casser" | "colorier" | null} ModeManip */
+/** Un point en pixels : [x, y]. @typedef {[number, number]} Point */
+/** Les réglages de la Numération que la manipulation lit ou écrit (prefs.tableau.maths).
+ *  @typedef {import("./tableaux.js").ReglagesDesMaths} ReglagesDeLaManipulation */
+/** Les réglages du tableau, tels que Tableau.regler les donne à celui qui les modifie, vus par la manipulation.
+ *  @typedef {import("./tableaux.js").ReglagesDuTableau & {maths: ReglagesDeLaManipulation}} ReglagesDuTableau */
+/** Le geste en cours sur un élément (appui, déplacement) : null hors geste.
+ *  @typedef {{x: number, y: number, bouge: boolean, etaitSel: boolean, ajout: boolean,
+ *    els: {x: HTMLElement, gauche: number, haut: number}[]}} DeplacementEnCours */
+
+/** Les membres que « Faire un paquet », « Casser » et leur animation ajoutent à Manip : leur description est écrite
+ *  dans manipulation-paquets.js, manipulation-paquets-casse.js et manipulation-paquets-animation.js.
+ *  @typedef {import("./manipulation-paquets.js").MembresDesPaquets} MembresDesPaquets */
+/** @typedef {import("./manipulation-paquets-casse.js").MembresDeLaCasse} MembresDeLaCasse */
+/** @typedef {import("./manipulation-paquets-animation.js").MembresDeLAnimation} MembresDeLAnimation */
+/** Les membres du dessin et des couleurs des éléments (manipulation-dessin.js) et du geste sur un élément
+ *  (manipulation-items.js). @typedef {import("./manipulation-dessin.js").MembresDuDessin} MembresDuDessin */
+/** @typedef {import("./manipulation-items.js").MembresDesItems} MembresDesItems */
+
+/** Tout Manip : ses membres et ceux de ses parties (paquets, casse, animation, dessin, items, sélection de zone).
+ *  @typedef {MembresDeManip & MembresDesPaquets & MembresDeLaCasse & MembresDeLAnimation & MembresDuDessin &
+ *    MembresDesItems & import("./manipulation-gestes.js").MembresDesGestes} ManipComplet */
+
+/** Les membres de Manip écrits dans ce fichier. « this » y est Manip entier (ses parties comprises).
+ *  @typedef {{
+ *    declarerPartie: (partie: object) => void, viderSelection: () => void, mode: ModeManip, choisis: Set<string>,
+ *    lasso: boolean, retour: (outil: string) => boolean, apresOutil: (outil: string) => void, etat: () => EtatManip,
+ *    actif: () => boolean, choisir: (mode: ModeManip, silence?: boolean) => void, annoncerOutil: () => void,
+ *    formeSel: () => FormeDeTrace, forme: (outil: string) => FormeDeTrace,
+ *    contour: (forme: string, ...extremites: number[]) => Point[],
+ *    zoom: () => number, zoomer: (sens: number) => void, zoomDockHtml: () => string,
+ *    formesHtml: (forme: FormeDeTrace, titre: string) => MorceauHtml, brancherDock: (dock: HTMLElement) => void,
+ *    ecrire: (modifier: (etat: EtatManip) => unknown) => void, total: (items?: ElementManip[]) => number,
+ *    id: () => string, garder: () => boolean, caseZ: (zone: HTMLElement) => number,
+ *    ranger: (n: number, zone: HTMLElement) => ElementManip[], pas: (rang: Rang, sens: number) => unknown,
+ *    majTotal: () => void, rendre: (zone: HTMLElement) => void, viderSel: () => void, supprimerSel: () => boolean,
+ *    COULEURS: string[]}} MembresDeManip */
+
+/** Rangs voisins de la manipulation : le rang supérieur (MANIP_SUP) et inférieur (MANIP_INF) de chaque rang.
+ *  @type {Partial<Record<Rang, Rang>>} */
+const MANIP_SUP = { u: "d", d: "c", c: "m" };
+/** @type {Partial<Record<Rang, Rang>>} */
+const MANIP_INF = { d: "u", c: "d", m: "c" };
+/** @type {Record<FormeDeTrace, {nom: string, pictogramme: string}>} */
 const FORMES_SEL = {
-  libre: { nom: "Forme libre", ic: "selLibre" },
-  rect: { nom: "Rectangle", ic: "selRect" },
-  ovale: { nom: "Ovale", ic: "selOvale" },
+  libre: { nom: "Forme libre", pictogramme: "selectionLibre" },
+  rect: { nom: "Rectangle", pictogramme: "selectionRectangle" },
+  ovale: { nom: "Ovale", pictogramme: "selectionOvale" },
 };
-/* le détail du total, en mots : « = 2 dizaines et 3 unités » (rien s'il n'y a aucun élément) */
+/** Le détail du total, en mots : « = 2 dizaines et 3 unités » (rien s'il n'y a aucun élément).
+ *  @param {string[]} parts les rangs présents, chacun avec son nombre : « 2 dizaines » @returns {MorceauHtml | ""} */
 function detailDuTotalHtml(parts) {
   if (!parts.length) return "";
   const enMots = parts.length > 1 ? parts.slice(0, -1).join(", ") + " et " + parts.at(-1) : parts[0];
-  return ` <small>= ${enMots}</small>`;
+  return html` <small>= ${enMots}</small>`;
 }
 
-/** La manipulation du tableau Numération : éléments posés, déplacés, sélectionnés, mis en paquets, cassés, coloriés. */
-const Manip = {
+/** La manipulation du tableau Numération : éléments posés, déplacés, sélectionnés, mis en paquets, cassés, coloriés.
+ */
+const Manip = /** @type {ManipComplet & ThisType<ManipComplet>} */ ({
   /** « Faire un paquet » et « Casser » (manipulation-paquets.js), la sélection et « Colorier » (manipulation-gestes.js)
    *  ajoutent leurs membres ici, sans en remplacer un. @param {object} partie */
   declarerPartie(partie) {
     for (const k of Object.keys(partie)) {
       if (Object.hasOwn(this, k)) throw new Error(`Manip.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
-      this[k] = partie[k];
+      /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this))[k] =
+        /** @type {Record<string, unknown>} */ (partie)[k];
     }
   },
   /** Vide la sélection des objets manipulés (tableaux/historique.js : annuler, rétablir). */
@@ -167,7 +222,7 @@ const Manip = {
   /** Lit la forme gardée pour cet outil dans les réglages. */
   forme(outil) {
     const k = outil === "paquet" ? "paquetForme" : "selForme",
-      forme = Tableau.prefs().maths[k];
+      forme = /** @type {FormeDeTrace} */ (Tableau.prefs().maths[k]);
     if (FORMES_SEL[forme]) return forme;
     return outil === "paquet" ? "libre" : "rect";
   },
@@ -195,7 +250,7 @@ const Manip = {
   },
   /* zoom des éléments : un degré de ZOOMS_TAB (tableaux/actions.js) ; sens +1 / −1, ou 0 pour revenir à 100 % */
   zoom() {
-    const valeur = +Tableau.prefs().maths.zoom;
+    const valeur = +(/** @type {number|string} */ (Tableau.prefs().maths.zoom));
     return ZOOMS_TAB.includes(valeur) ? valeur : 1;
   },
   /** Change le zoom des blocs (sens -1 ou 1). */
@@ -203,11 +258,13 @@ const Manip = {
     const i = ZOOMS_TAB.indexOf(this.zoom()),
       valeur = sens ? ZOOMS_TAB[Math.max(0, Math.min(ZOOMS_TAB.length - 1, i + sens))] : 1;
     if (valeur === this.zoom()) return;
-    Tableau.regler(x => {
-      x.maths.zoom = valeur;
-    });
+    Tableau.regler(
+      /** @param {ReglagesDuTableau} x */ x => {
+        x.maths.zoom = valeur;
+      }
+    );
     /* les éléments se rangent de nouveau à leur nouvelle taille (comme quand le niveau change) */
-    const zone = $("#tbFond .tableauNumerationZone");
+    const zone = $("#surfaceDuTableau .tableauNumerationZone");
     if (zone) {
       const elements = this.ranger(Tableau.nombre(), zone);
       this.choisis.clear();
@@ -229,21 +286,22 @@ const Manip = {
   /* boutons de forme (forme libre, rectangle, ovale) : palette du paquet, Réglages de la Numération */
   formesHtml(forme, titre) {
     return html`${Object.entries(FORMES_SEL).map(
-      ([cle, x]) =>
-        html`<button type="button" class="${cle === forme ? "on" : ""}" data-forme-paquet="${cle}" aria-pressed="${cle === forme}" title="${titre} : ${x.nom.toLowerCase()}"><svg viewBox="0 0 24 \
-24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.6">${html.brut(ICONES[x.ic])}</svg>${x.nom}</button>`
+      ([cle, choix]) =>
+        html`<button type="button" class="${cle === forme ? "on" : ""}" data-forme-paquet="${cle}" aria-pressed="${cle === forme}" title="${titre} : ${choix.nom.toLowerCase()}"><svg viewBox="0 0 24 \
+24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" \
+stroke-dasharray="3 2.6">${dessinDePictogramme(choix.pictogramme)}</svg>${choix.nom}</button>`
     )}`;
   },
   /** Branche les boutons du dock de manipulation. */
   brancherDock(dock) {
     Tableau.brancherZoom(dock, "mnp", sens => this.zoomer(sens));
-    dock.querySelector(".mnpPal")?.remove();
+    dock.querySelector(".paletteDeManipulation")?.remove();
     if (this.mode === "colorier") return this.brancherPinceau(dock);
     const tuile = this.mode === "paquet" && $("#acPaquet", dock);
     if (!tuile) return;
     const zone = el(
       "span",
-      { class: "dkMenu mnpPal", role: "group", "aria-label": "Forme du tracé du paquet" },
+      { class: "menuDuDock paletteDeManipulation", role: "group", "aria-label": "Forme du tracé du paquet" },
       this.formesHtml(this.forme("paquet"), "Entourer les éléments")
     );
     dock.append(zone);
@@ -251,9 +309,11 @@ const Manip = {
     zone.querySelectorAll("[data-forme-paquet]").forEach(
       bouton =>
         (bouton.onclick = () => {
-          Tableau.regler(x => {
-            x.maths.paquetForme = bouton.dataset.formePaquet;
-          });
+          Tableau.regler(
+            /** @param {ReglagesDuTableau} x */ x => {
+              x.maths.paquetForme = bouton.dataset.formePaquet;
+            }
+          );
           zone.querySelectorAll("[data-forme-paquet]").forEach(element => {
             element.classList.toggle("on", element === bouton);
             element.setAttribute("aria-pressed", String(element === bouton));
@@ -263,113 +323,20 @@ const Manip = {
   },
   /** Modifie l'état de la manipulation (fonction donnée) et redessine. */
   ecrire(modifier) {
-    Tableau.regler(x => {
-      x.maths.manip = { on: true, items: [], ...(x.maths.manip || {}) };
-      modifier(x.maths.manip);
-    });
-  },
-  total(items = this.etat().items) {
-    return items.reduce((sens, bloc) => sens + RANGS[bloc.rang].v, 0);
-  },
-  id: () => "i" + Math.random().toString(36).slice(2, 8),
-  /* taille d'une case (px) et dessin d'un élément, en cases */
-  /* couleur d'une unité : celle des unités, ou la 2ᵉ couleur pour les 5 suivantes d'un groupe de dix (« Deux couleurs : 5 + 5 ») */
-  coulUnite(style, k = 0) {
-    return style.cinq && k % 10 >= 5 ? style.couleur2 : couleurDuRang(style, "u");
-  },
-  /* rang (0 à 9) à donner à une nouvelle unité : le moins utilisé, pour compter « 5 d'une couleur, 5 de l'autre » */
-  rangLibre(items) {
-    const n = Array(10).fill(0);
-    items.forEach(i => {
-      if (i.rang === "u" && i.numero != null) n[i.numero % 10]++;
-    });
-    return n.indexOf(Math.min(...n));
-  },
-  /* ----- couleurs gardées (cs) et choisies (c) ----- */
-  coulSure(teinte) {
-    return typeof teinte === "string" && /^#[0-9a-f]{3,8}$/i.test(teinte) ? teinte : null;
-  },
-  /* une unité décrite par u : son rang k (couleur des unités, 5 + 5) ou sa couleur */
-  coulU(style, unite) {
-    return this.coulSure(unite) || this.coulUnite(style, Number.isInteger(unite) ? unite : 0);
-  },
-  /* les 10 couleurs des unités d'une dizaine décrite par cs (absent : la dizaine ordinaire, à la couleur des dizaines) */
-  coulsD(style, couleurs) {
-    if (Array.isArray(couleurs)) return Array.from({ length: 10 }, (_, i) => this.coulU(style, couleurs[i]));
-    const teinte = this.coulSure(couleurs);
-    if (teinte) return Array(10).fill(teinte);
-    const couleurDiz = couleurDuRang(style, "d");
-    return Array.from({ length: 10 }, (_, i) =>
-      style.cinq && i >= 5 && style.repr !== "buchettes" ? style.couleur2 : couleurDiz
+    Tableau.regler(
+      /** @param {ReglagesDuTableau} x */ x => {
+        x.maths.manip = { on: true, items: [], ...(x.maths.manip || {}) };
+        modifier(x.maths.manip);
+      }
     );
   },
-  /* 10 × 10 couleurs d'une centaine ; 10 × 10 × 10 d'un millier */
-  coulsC(style, couleurs) {
-    if (Array.isArray(couleurs)) return Array.from({ length: 10 }, (_, i) => this.coulsD(style, couleurs[i] ?? null));
-    const teinte = this.coulSure(couleurs) || couleurDuRang(style, "c");
-    return Array.from({ length: 10 }, () => Array(10).fill(teinte));
+  /** La valeur de tous les éléments (par défaut : ceux de l'état). @param {ElementManip[]} [items] */
+  total(items = Manip.etat().items) {
+    return items.reduce((sens, bloc) => sens + RANGS[bloc.rang].valeur, 0);
   },
-  /** Les couleurs des cases d'un millier. */
-  coulsM(style, couleurs) {
-    if (Array.isArray(couleurs)) return Array.from({ length: 10 }, (_, i) => this.coulsC(style, couleurs[i] ?? null));
-    const teinte = this.coulSure(couleurs) || couleurDuRang(style, "m");
-    return Array.from({ length: 10 }, () => Array.from({ length: 10 }, () => Array(10).fill(teinte)));
-  },
-  /* description d'un élément, gardée par le paquet qu'il rejoint */
-  desc(bloc) {
-    if (bloc.rang === "u") return this.coulSure(bloc.couleur) || (Number.isInteger(bloc.numero) ? bloc.numero : 0);
-    return bloc.couleurs ?? null;
-  },
-  /* 10 descriptions de la même couleur : la couleur seule */
-  normaliser(liste) {
-    return liste.every(couleurElement => this.coulSure(couleurElement) && couleurElement === liste[0])
-      ? liste[0]
-      : liste;
-  },
+  id: () => "i" + Math.random().toString(36).slice(2, 8),
   garder() {
     return Tableau.prefs().maths.garderCouleurs !== false;
-  },
-  /** Le style d'un élément : celui des réglages, avec le sens propre (« h » couché, « v » debout) d'une dizaine ou d'une
-   *  centaine formée par un paquet, qui suit l'alignement de ses éléments (manipulation-paquets.js, sensDuPaquet).
-   *  @param {object} bloc @param {object} style @returns {object} */
-  styleDe(bloc, style = styleBoites()) {
-    const sensPropre = (bloc.sens === "h" || bloc.sens === "v") && style.repr !== "monnaie";
-    return sensPropre && bloc.sens !== style.sens ? { ...style, sens: bloc.sens } : style;
-  },
-  /* dessin d'un élément du tableau, avec ses couleurs et son sens */
-  dessinItem(bloc, styleDesReglages = styleBoites()) {
-    const style = this.styleDe(bloc, styleDesReglages);
-    if (bloc.rang === "u") return this.dessin("u", style, bloc.numero, this.coulSure(bloc.couleur));
-    if (bloc.couleurs == null || style.repr === "monnaie") return this.dessin(bloc.rang, style);
-    if (bloc.rang === "d") return dessinDiz({ ...style, coulsI: this.coulsD(style, bloc.couleurs) }, 10, false);
-    if (bloc.rang === "c") return dessinCentaine(style, this.coulsC(style, bloc.couleurs));
-    return dessinMillier(style, this.coulsM(style, bloc.couleurs));
-  },
-  /** Le dessin d'un bloc de ce rang (couleur et taille). */
-  dessin(rang, style = styleBoites(), k = 0, teinte = null) {
-    if (rang === "u" && style.repr === "buchettes")
-      return dessinDiz(teinte ? { ...style, coulsI: [teinte] } : style, 1, true);
-    if (rang === "u" && style.repr === "monnaie") return dessinDiz(style, 1, true);
-    if (rang === "u") {
-      const couleurUnite = teinte || this.coulUnite(style, k);
-      return style.repr === "barre"
-        ? {
-            w: 1.2,
-            h: 1.2,
-            svg:
-              `<svg viewBox="0 0 12 12"><rect x="1" y="3" width="8" height="8" fill="${couleurUnite}" stroke="#1d2733" stroke-width=".6"/>` +
-              `<path d="M1 3l2-2h8l-2 2z" fill="${couleurUnite}" opacity=".65" stroke="#1d2733" stroke-width=".4"/>` +
-              `<path d="M9 3l2-2v8l-2 2z" fill="${couleurUnite}" opacity=".8" stroke="#1d2733" stroke-width=".4"/></svg>`,
-          }
-        : {
-            w: 1,
-            h: 1,
-            svg: `<svg viewBox="0 0 10 10">${jeton({ ...style, couleur: couleurUnite, cinq: false }, 0, 0, 0)}</svg>`,
-          };
-    }
-    if (rang === "d") return dessinDiz(style, 10, false); // dans le sens choisi (debout / couché)
-    if (rang === "c") return dessinCentaine(style);
-    return dessinMillier(style);
   },
   /* taille d'une case selon le niveau : la place la plus grande possible (10 éléments du rang le plus haut sur deux rangées,
      puis une rangée par rang inférieur) doit tenir dans la zone ; les dizaines, centaines, milliers restent lisibles */
@@ -386,7 +353,7 @@ const Manip = {
     let x = 8,
       y = 8,
       hauteurLigne = 0;
-    for (const rang of ["m", "c", "d", "u"]) {
+    for (const rang of /** @type {Rang[]} */ (["m", "c", "d", "u"])) {
       if (!chiffres[rang]) continue;
       if (x > 8) {
         x = 8;
@@ -417,11 +384,11 @@ const Manip = {
   },
   /* + / − d'un rang : on ajoute ou on retire un élément, sans échange (plus de 9 unités possibles) */
   pas(rang, sens) {
-    const zone = $("#tbFond .tableauNumerationZone");
+    const zone = $("#surfaceDuTableau .tableauNumerationZone");
     if (!zone) return;
     const elements = this.etat().items;
     if (sens > 0) {
-      if (this.total() + RANGS[rang].v > Tableau.maxNombre())
+      if (this.total() + RANGS[rang].valeur > Tableau.maxNombre())
         return toast("C'est le plus grand nombre de ce niveau.", "warn");
       const teinte = this.caseZ(zone),
         tailleBloc = this.dessin(rang),
@@ -446,7 +413,7 @@ const Manip = {
       const k = elements.map(bloc => bloc.rang).lastIndexOf(rang);
       if (k < 0)
         return toast(
-          `Plus de ${RANGS[rang].nom} à enlever${MANIP_SUP[rang] ? ` : cassez une ${RANGS[MANIP_SUP[rang]].sg} (outil « Casser » du dock)` : ""}.`,
+          `Plus de ${RANGS[rang].nom} à enlever${MANIP_SUP[rang] ? ` : cassez une ${RANGS[MANIP_SUP[rang]].singulier} (outil « Casser » du dock)` : ""}.`,
           "warn"
         );
       this.ecrire(etat => etat.items.splice(k, 1));
@@ -468,9 +435,11 @@ const Manip = {
     let elements = this.etat().items;
     if (this.total(elements) !== Tableau.nombre() && !Tableau._manipInterne) {
       elements = this.ranger(Tableau.nombre(), zone);
-      Tableau.regler(x => {
-        x.maths.manip = { on: true, items: elements };
-      });
+      Tableau.regler(
+        /** @param {ReglagesDuTableau} x */ x => {
+          x.maths.manip = { on: true, items: elements };
+        }
+      );
     }
     /* unités posées avant le 16 novembre 2026 : sans rang, elles en reçoivent un (une fois), dans l'ordre */
     if (elements.some(bloc => bloc.rang === "u" && bloc.numero == null)) {
@@ -485,9 +454,9 @@ const Manip = {
       });
       elements = this.etat().items;
     }
-    zone.classList.add("manip");
-    zone.innerHTML = html`<div class="manipulationTapis${this.mode ? " m-" + this.mode : ""}${this.lasso ? " lasso" : ""}"></div>`;
-    const plateau = $(".manipulationTapis", zone),
+    zone.classList.add("avecManipulation");
+    zone.innerHTML = html`<div class="manipulationTapis${this.lasso ? " lasso" : ""}" data-outil-manipulation="${this.mode || ""}"></div>`;
+    const plateau = /** @type {HTMLElement} */ ($(".manipulationTapis", zone)),
       teinte = this.caseZ(zone),
       ids = new Set(elements.map(bloc => bloc.id));
     [...this.choisis].forEach(id => {
@@ -495,32 +464,36 @@ const Manip = {
     });
     for (const bloc of elements) {
       const tailleBloc = this.dessinItem(bloc, style),
-        e = el(
+        dessinHtml = tailleBloc.svg, // un dessin fabriqué par le code (dizaines-dessins.js)
+        piece = el(
           "div",
-          { class: `pieceManipulable r-${bloc.rang}${this.choisis.has(bloc.id) ? " elementChoisi" : ""}` },
-          tailleBloc.svg
+          {
+            class: `pieceManipulable${this.choisis.has(bloc.id) ? " elementChoisi" : ""}`,
+            "data-rang-piece": bloc.rang,
+          },
+          html.brut(dessinHtml)
         );
-      Object.assign(e.style, {
+      Object.assign(piece.style, {
         left: bloc.x * 100 + "%",
         top: bloc.y * 100 + "%",
         width: tailleBloc.w * teinte + "px",
         height: tailleBloc.h * teinte + "px",
       });
-      e.dataset.id = bloc.id;
-      plateau.append(e);
-      this.brancherItem(e, bloc, zone);
+      piece.dataset.id = bloc.id;
+      plateau.append(piece);
+      this.brancherItem(piece, bloc, zone);
     }
     const chiffres = { u: 0, d: 0, c: 0, m: 0 };
     elements.forEach(bloc => chiffres[bloc.rang]++);
-    const parts = ["m", "c", "d", "u"]
+    const parts = /** @type {Rang[]} */ (["m", "c", "d", "u"])
       .filter(rang => chiffres[rang])
-      .map(rang => `${chiffres[rang]} ${chiffres[rang] > 1 ? RANGS[rang].nom : RANGS[rang].sg}`);
+      .map(rang => `${chiffres[rang]} ${chiffres[rang] > 1 ? RANGS[rang].nom : RANGS[rang].singulier}`);
     if (style.total)
       zone.append(
         el(
           "div",
           { class: "dizainesTotal manipulationTotal" },
-          `${this.total(elements).toLocaleString("fr-FR")}${detailDuTotalHtml(parts)}`
+          html`${this.total(elements).toLocaleString("fr-FR")}${detailDuTotalHtml(parts)}`
         )
       );
     this.brancherLasso(plateau, zone);
@@ -530,7 +503,7 @@ const Manip = {
   viderSel() {
     this.choisis.clear();
     document
-      .querySelectorAll("#tbFond .pieceManipulable.elementChoisi")
+      .querySelectorAll("#surfaceDuTableau .pieceManipulable.elementChoisi")
       .forEach(element => element.classList.remove("elementChoisi"));
   },
   /** Supprime les blocs sélectionnés. */
@@ -544,119 +517,23 @@ const Manip = {
     this.majTotal();
     return true;
   },
-  /** Branche la prise, le déplacement et le double-clic d'un bloc. */
-  brancherItem(e, bloc, zone) {
-    /* le geste en cours sur cet élément */
-    const geste = { dep: null };
-    const lacher = () => this.lacherItem(e, bloc, zone, geste);
-    e.addEventListener("pointerdown", evenement => this.prendreItem(evenement, e, bloc, zone, geste));
-    e.addEventListener("pointermove", evenement => this.bougerItem(evenement, geste, lacher));
-    e.addEventListener("pointerup", lacher);
-    e.addEventListener("pointercancel", lacher);
-    /* casser une dizaine (centaine…) : double-clic, ou un clic avec l'outil « Casser » */
-    e.addEventListener("dblclick", evenement => {
-      evenement.stopPropagation();
-      if (!this.mode) this.casser(bloc, zone);
-    });
-  },
-  /* appui sur un élément : il rejoint la sélection (ou la remplace) ; toute la sélection est prise */
-  prendreItem(evenement, e, bloc, zone, geste) {
-    if (this.lasso || evenement.button > 0) return;
-    evenement.preventDefault();
-    evenement.stopPropagation();
-    if (this.mode === "colorier") return this.peindreGlisse(evenement, zone);
-    e.setPointerCapture(evenement.pointerId);
-    /* un élément pris hors de la sélection devient la sélection (Maj ou Ctrl : s'y ajoute) ; toute la sélection se déplace avec lui */
-    const etaitSel = this.choisis.has(bloc.id),
-      ajout = evenement.shiftKey || evenement.ctrlKey || evenement.metaKey;
-    if (this.mode !== "casser" && !etaitSel) {
-      if (!ajout) this.viderSel();
-      this.choisis.add(bloc.id);
-      e.classList.add("elementChoisi");
-    }
-    const groupe = this.mode === "casser" ? [e] : [...zone.querySelectorAll(".pieceManipulable.elementChoisi")];
-    geste.dep = {
-      x: evenement.clientX,
-      y: evenement.clientY,
-      bouge: false,
-      etaitSel,
-      ajout,
-      els: groupe.map(piece => ({ x: piece, gauche: piece.offsetLeft, haut: piece.offsetTop })),
-    };
-    groupe.forEach(piece => piece.classList.add("prise"));
-  },
-  /** Déplace les blocs pris pendant que la souris bouge. */
-  bougerItem(evenement, geste, lacher) {
-    if (!geste.dep) return;
-    if (evenement.buttons === 0) return lacher();
-    const dx = evenement.clientX - geste.dep.x,
-      dy = evenement.clientY - geste.dep.y;
-    if (Math.hypot(dx, dy) > 4) geste.dep.bouge = true;
-    if (this.mode === "casser" || !geste.dep.bouge) return;
-    geste.dep.els.forEach(element => {
-      element.x.style.left = element.gauche + dx + "px";
-      element.x.style.top = element.haut + dy + "px";
-    });
-  },
-  /* relâcher : clic court (sélection, « Casser »), ou les éléments déplacés gardent leur nouvelle place */
-  lacherItem(e, bloc, zone, geste) {
-    if (!geste.dep) return;
-    const suivi = geste.dep;
-    geste.dep = null;
-    suivi.els.forEach(element => element.x.classList.remove("prise"));
-    if (this.mode === "casser") {
-      if (!suivi.bouge) this.casser(bloc, zone);
-      return;
-    }
-    /* clic court : Maj ou Ctrl retire un élément déjà sélectionné ; sinon, cet élément seul reste sélectionné */
-    if (!suivi.bouge) {
-      if (suivi.etaitSel && suivi.ajout) {
-        this.choisis.delete(bloc.id);
-        e.classList.remove("elementChoisi");
-      } else if (suivi.etaitSel) {
-        this.viderSel();
-        this.choisis.add(bloc.id);
-        e.classList.add("elementChoisi");
-      }
-      return;
-    }
-    const largeurTotale = zone.clientWidth,
-      hauteurTotale = zone.clientHeight,
-      positionsParId = Object.fromEntries(
-        suivi.els.map(element => [
-          element.x.dataset.id,
-          {
-            x: Math.max(-0.02, Math.min(0.98, element.x.offsetLeft / largeurTotale)),
-            y: Math.max(-0.02, Math.min(0.95, element.x.offsetTop / hauteurTotale)),
-          },
-        ])
-      );
-    this.ecrire(etat => {
-      for (const [id, position] of Object.entries(positionsParId)) {
-        const k = etat.items.findIndex(i => i.id === id);
-        if (k >= 0) {
-          etat.items[k].x = position.x;
-          etat.items[k].y = position.y;
-          etat.items.push(etat.items.splice(k, 1)[0]);
-        }
-      }
-    });
-  },
   /* ----- outil « Colorier » : couleur du pinceau, palette au-dessus de l'outil, éléments coloriés ----- */
   COULEURS: COULEURS_BOITES,
-};
+});
 /** taille de case (px) adaptée au niveau (CP : dizaines, CE1 : centaines, CE2 : milliers), commune à la manipulation
-   et à la représentation rangée : en passant de l'une à l'autre, les éléments gardent la même taille */
+   et à la représentation rangée : en passant de l'une à l'autre, les éléments gardent la même taille
+   @param {HTMLElement} zone @returns {number} */
 function tailleCaseNiveau(zone) {
   const style = styleBoites(),
-    rangs = rangsActifs(),
-    top = rangs.at(-1),
-    tailleBloc = rang => Manip.dessin(rang, style);
+    rangs = /** @type {Rang[]} */ (rangsActifs()),
+    top = /** @type {Rang} */ (rangs.at(-1)),
+    tailleBloc = /** @param {Rang} rang */ rang => Manip.dessin(rang, style);
   const largeur = Math.max(60, zone.clientWidth - 16),
     hauteur = Math.max(60, zone.clientHeight - 70);
   /* 10 éléments du rang le plus haut sur deux rangées de 5, ou sur une seule rangée quand ils sont debout (barres, tiges,
      fagots) : la disposition qui donne la plus grande case ; puis une rangée par rang inférieur */
   const autres = rangs.slice(0, -1).reduce((total, rang) => total + tailleBloc(rang).h + 0.8, 0) + 0.5;
+  /** @param {number} par */
   const taille = par =>
     Math.min(largeur / (par * (tailleBloc(top).w + 0.5)), hauteur / ((10 / par) * (tailleBloc(top).h + 0.5) + autres));
   /* le zoom (dock) agrandit ou rapetisse à partir de la taille qui tient dans la zone, quel que soit le niveau */

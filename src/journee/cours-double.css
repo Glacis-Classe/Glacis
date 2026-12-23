@@ -3,7 +3,7 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
 :root {
-  --cours-blanc: #fff;
+  --cours-blanc: var(--rf-blanc);
 }
 .couloirs {
   display: flex;
@@ -55,7 +55,7 @@
   white-space: nowrap;
 }
 /* plusieurs niveaux en même temps (journee/cours-double.js, 20 novembre 2026) : une colonne par niveau, côte à côte */
-.cl2Ic {
+.iconeCouloirDouble {
   display: none;
 }
 #now .couloirs.couloirsEnColonnes {
@@ -73,7 +73,7 @@
 #now .couloirs.couloirsEnColonnes .couloirNiveau:not(.avec) {
   border-left: 0.35rem solid var(--c);
 }
-#now .cl2Tete {
+#now .enteteCouloirDouble {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -84,7 +84,7 @@
   font-size: 1.25rem;
   padding: 0.1rem 0.55rem;
 }
-#now .couloirs.couloirsEnColonnes .cl2Ic {
+#now .couloirs.couloirsEnColonnes .iconeCouloirDouble {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -94,7 +94,7 @@
   color: var(--rf-papier);
   margin-right: 0.5rem;
 }
-#now .couloirs.couloirsEnColonnes .cl2Ic svg {
+#now .couloirs.couloirsEnColonnes .iconeCouloirDouble svg {
   width: 1.35rem;
   height: 1.35rem;
 }
@@ -121,13 +121,6 @@
 #now .couloirs.couloirsEnColonnes .couloirTitre .couloirSuite {
   color: var(--ink);
   font-weight: 600;
-}
-.row .d2 {
-  color: #5a3ba8;
-}
-.row .d2 .pastilleNiveau {
-  font-size: max(0.7rem, 13px);
-  margin: 0;
 }
 #vueAutonomie {
   background: var(--paper);
@@ -159,8 +152,8 @@
   font-variant-numeric: tabular-nums;
 }
 .tempsAutonomie.dep {
-  background: #fde3e3;
-  color: #a8323a;
+  background: var(--rf-faux-fond);
+  color: var(--rf-alerte-texte);
 }
 .auTitre {
   display: flex;

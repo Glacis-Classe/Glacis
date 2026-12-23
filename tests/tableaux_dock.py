@@ -22,35 +22,35 @@ async def controler_dock_de_chaque_tableau(page):
     )
     await page.click('.boutonLateral[data-act="tableau"]')
     await page.wait_for_timeout(400)
-    DOCK = "[...document.querySelectorAll('#tbOutils .dockOutil')].map(b => b.id)"
+    DOCK = "[...document.querySelectorAll('#dockDesOutils .dockOutil')].map(b => b.id)"
     for type_tableau, attendus in (
         ("blanc", ["acBulle", "acBanque", "acFleche"]),
-        ("ops", ["tbPtr", "tbRid", "tbDes"]),
+        ("ops", ["tableauPointeur", "tbRid", "tbDes"]),
         ("lignes", ["lgSurl", "lgRegle", "lgRemp", "lgGomme"]),
         ("maths", ["acPaquet", "acCasser", "acColorier"]),
     ):
-        await page.click(f'.ppOut[data-tt="{type_tableau}"]')
+        await page.click(f'.ongletSegmente[data-onglet-tableau="{type_tableau}"]')
         await page.wait_for_timeout(500)
         resultat = await page.evaluate(DOCK)
         verifier(resultat == attendus, f"dock de « {type_tableau} » : {resultat}")
         verifier(
-            await page.evaluate("!document.querySelector('#tbOutils .dkA') && !document.querySelector('#tbSave')"),
+            await page.evaluate("!document.querySelector('#dockDesOutils .dkA') && !document.querySelector('#tbSave')"),
             f"« {type_tableau} » : ni action ni Enregistrer dans le dock",
         )
     resultat = await page.evaluate(
-        "[!!document.querySelector('#tbOpts #acCache'), !!document.querySelector('#tbOpts #acMyst')]"
+        "[!!document.querySelector('#zoneOptionsDuTableau #acCache'), !!document.querySelector('#zoneOptionsDuTableau #acMyst')]"
     )
     verifier(resultat == [True, True], f"Numération : Masquer et Mystère en haut {resultat}")
 
     # ---------- seuls ↶ ↷ et la corbeille rouge en haut à droite de chaque tableau (au bout de la ligne d'options) ; l'enregistrement est dans la barre de menus ; plus aucun bouton « tout supprimer » ----------
     ANCIENS = "#toTout, #toZero, #acVider, #acPoR, #acEFl, #tbAnn, #tbEff, #lgAnn, #lgCorb, #geoAnnuler, #geoRetablir, #geoVider"
     for type_tableau in ("blanc", "lignes", "maths", "ops", "geometrie", "lecture"):
-        await page.click(f'.ppOut[data-tt="{type_tableau}"]')
+        await page.click(f'.ongletSegmente[data-onglet-tableau="{type_tableau}"]')
         await page.wait_for_timeout(400)
         resultat = await page.evaluate(
-            f"""(() => {{ const d = document.querySelector('#vueDesTableaux > .tbBar2 #tbPgDroite'), g = d?.querySelector('.tbHisto'), v = document.querySelector('#tbVider'), z = document.querySelector('#vueDesTableaux').getBoundingClientRect(), a = g?.getBoundingClientRect(),
-          m = document.querySelector('#top .tbRang #tbPgMenu')?.getBoundingClientRect(), s = document.querySelector('#top .tbRang #tbPgSauver')?.getBoundingClientRect(), e = document.querySelector('#top .tbRang #tbGear')?.getBoundingClientRect();
-        return [d ? [...d.querySelectorAll('button')].map(b => b.id) : null, !!document.querySelector('{ANCIENS}'), v ? getComputedStyle(v).color : null, !!(a && z.right - a.right < 60 && a.top - z.top < 60), !document.querySelector('#tbOpts .tbHisto'),
+            f"""(() => {{ const d = document.querySelector('#vueDesTableaux > .barreDOptions #tableauPageDroite'), g = d?.querySelector('.historiqueDuTableau'), v = document.querySelector('#tbVider'), z = document.querySelector('#vueDesTableaux').getBoundingClientRect(), a = g?.getBoundingClientRect(),
+          m = document.querySelector('#top .rangeeDeBarre #tableauPageMenu')?.getBoundingClientRect(), s = document.querySelector('#top .rangeeDeBarre #sauverLaPageDuTableau')?.getBoundingClientRect(), e = document.querySelector('#top .rangeeDeBarre #boutonChoixDesTableaux')?.getBoundingClientRect();
+        return [d ? [...d.querySelectorAll('button')].map(b => b.id) : null, !!document.querySelector('{ANCIENS}'), v ? getComputedStyle(v).color : null, !!(a && z.right - a.right < 60 && a.top - z.top < 60), !document.querySelector('#zoneOptionsDuTableau .historiqueDuTableau'),
           !!(m && s && e && m.right <= s.left + 1 && s.right <= e.left + 1 && s.left - m.right < 30)]; }})()"""
         )
         verifier(
@@ -67,7 +67,7 @@ async def controler_dock_de_chaque_tableau(page):
 async def controler_corbeille_du_tableau_blanc(page):
     """Tableau blanc : la corbeille retire tout sans confirmation ; Ctrl+Z remet."""
     # Tableau blanc : la corbeille retire tout sans confirmation ; Ctrl+Z remet, Ctrl+Y revide
-    await page.click('.ppOut[data-tt="blanc"]')
+    await page.click('.ongletSegmente[data-onglet-tableau="blanc"]')
     await page.wait_for_timeout(400)
     script_nombre = "(Tableau.prefs().blanc?.elements || []).length"
     await page.click("#acBulle")
@@ -82,7 +82,7 @@ async def controler_corbeille_du_tableau_blanc(page):
     await page.click("#tbVider")
     await page.wait_for_timeout(200)
     verifier(
-        await page.evaluate(script_nombre) == 0 and await page.evaluate("!document.querySelector('.dlgFond')"),
+        await page.evaluate(script_nombre) == 0 and await page.evaluate("!document.querySelector('.fondDeDialogue')"),
         "Tableau blanc : la corbeille vide tout, sans confirmation",
     )
     await page.mouse.click(960, 700)
@@ -99,30 +99,30 @@ async def controler_corbeille_du_tableau_blanc(page):
 async def controler_corbeille_de_la_geometrie(page):
     """Géométrie : la corbeille retire les instruments et les tracés ; annuler les remet."""
     # Géométrie : la corbeille retire les instruments et les tracés ; ↶ les remet (pile de la Géométrie)
-    await page.click('.ppOut[data-tt="geometrie"]')
+    await page.click('.ongletSegmente[data-onglet-tableau="geometrie"]')
     await page.wait_for_timeout(400)
     await page.click("#geoCrayon")
-    boite_geometrie = await page.locator(".geoSurface").bounding_box()
+    boite_geometrie = await page.locator(".geometrieSurface").bounding_box()
     await page.mouse.move(boite_geometrie["x"] + 300, boite_geometrie["y"] + 300)
     await page.mouse.down()
     await page.mouse.move(boite_geometrie["x"] + 500, boite_geometrie["y"] + 360, steps=6)
     await page.mouse.up()
     await page.wait_for_timeout(200)
-    nombre_figures = await page.evaluate("Geometrie.p().figures.length")
+    nombre_figures = await page.evaluate("Geometrie.reglages().figures.length")
     await page.click("#tbVider")
     await page.wait_for_timeout(200)
     verifier(
         nombre_figures > 0
-        and await page.evaluate("Geometrie.p().figures.length") == 0
-        and await page.evaluate("!document.querySelector('.dlgFond')"),
+        and await page.evaluate("Geometrie.reglages().figures.length") == 0
+        and await page.evaluate("!document.querySelector('.fondDeDialogue')"),
         f"Géométrie : la corbeille retire tout ({nombre_figures} → 0)",
     )
     await page.click("#tbAnnuler")
     await page.wait_for_timeout(200)
-    verifier(await page.evaluate("Geometrie.p().figures.length") == nombre_figures, "Géométrie : ↶ remet tout")
+    verifier(await page.evaluate("Geometrie.reglages().figures.length") == nombre_figures, "Géométrie : ↶ remet tout")
     await page.click("#geoCrayon")
     # Numération : la corbeille remet à zéro ; ↶ remet le nombre
-    await page.click('.ppOut[data-tt="maths"]')
+    await page.click('.ongletSegmente[data-onglet-tableau="maths"]')
     await page.wait_for_timeout(400)
     nombre_avant = await page.evaluate("Tableau.nombre()")
     await page.click("#tbVider")
@@ -136,24 +136,25 @@ async def controler_corbeille_de_la_geometrie(page):
 async def controler_outils_du_lignage(page):
     """Tableau avec lignages : les quatre outils, leur palette, annuler et la corbeille."""
     # ---------- Tableau avec lignages : les quatre outils, leur palette, ↶ et la corbeille ----------
-    await page.click('.ppOut[data-tt="lignes"]')
+    await page.click('.ongletSegmente[data-onglet-tableau="lignes"]')
     await page.wait_for_timeout(600)
     verifier(
         await page.evaluate(
-            "!!document.querySelector('#tbOpts #acImg') && !document.querySelector('#acColL') && !document.querySelector('#toTout') && !document.querySelector('#tbOpts [data-ligne-couleur]')"
+            "!!document.querySelector('#zoneOptionsDuTableau #acImg') && !document.querySelector('#acColL') && !document.querySelector('#toTout') && !document.querySelector('#zoneOptionsDuTableau [data-ligne-couleur]')"
         ),
         "lignages : actions en haut, plus de « Tout effacer », couleurs dans le dock",
     )
     verifier(
         await page.evaluate(
-            "!!document.querySelector('.tbHisto #tbAnnuler:disabled') && !!document.querySelector('.tbHisto #tbRetablir:disabled') && !!document.querySelector('.tbHisto #tbVider') && !document.querySelector('#lgAnn, #lgCorb')"
+            "!!document.querySelector('.historiqueDuTableau #tbAnnuler:disabled') && !!document.querySelector('.historiqueDuTableau #tbRetablir:disabled') && !!document.querySelector('.historiqueDuTableau #tbVider') && !document.querySelector('#lgAnn, #lgCorb')"
         ),
         "↶ ↷ (sans rien à annuler) et corbeille rouge en haut à droite, plus dans le dock",
     )
     verifier(
-        await page.evaluate("document.querySelector('#tbOutils .lgPal') === null"), "pas de palette sans outil pris"
+        await page.evaluate("document.querySelector('#dockDesOutils .paletteOutilLignes') === null"),
+        "pas de palette sans outil pris",
     )
-    boite_fond = await page.locator("#tbFond").bounding_box()
+    boite_fond = await page.locator("#surfaceDuTableau").bounding_box()
 
     async def trait(x_depart, y_depart, x1, y1):
         """Trace un trait dans le fond du tableau, d'un point à un autre (positions en proportion du fond)."""
@@ -167,15 +168,15 @@ async def controler_outils_du_lignage(page):
         await page.mouse.up()
         await page.wait_for_timeout(300)
 
-    CUR = "getComputedStyle(document.querySelector('#tbFond .lgOut')).cursor"
-    PAL = "(() => { const p = document.querySelector('#tbOutils .lgPal'), t = document.querySelector('#tbOutils .dockOutil.on'); if (!p || !t) return null; const a = p.getBoundingClientRect(), b = t.getBoundingClientRect(); return [p.querySelectorAll('[data-ligne-couleur]').length, a.bottom <= b.top, Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 3]; })()"
+    CUR = "getComputedStyle(document.querySelector('#surfaceDuTableau .calqueDesMarques')).cursor"
+    PAL = "(() => { const p = document.querySelector('#dockDesOutils .paletteOutilLignes'), t = document.querySelector('#dockDesOutils .dockOutil.on'); if (!p || !t) return null; const a = p.getBoundingClientRect(), b = t.getBoundingClientRect(); return [p.querySelectorAll('[data-ligne-couleur]').length, a.bottom <= b.top, Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 3]; })()"
     await page.click("#lgSurl")
     await page.wait_for_timeout(300)
     verifier("url(" in await page.evaluate(CUR), "surligneur : la souris prend la forme de l'outil")
     verifier(
         await page.evaluate(PAL) == [5, True, True], f"palette au-dessus du surligneur : {await page.evaluate(PAL)}"
     )
-    await page.click('#tbOutils .lgPal [data-ligne-couleur="rgba(255,140,190,.5)"]')
+    await page.click('#dockDesOutils .paletteOutilLignes [data-ligne-couleur="rgba(255,140,190,.5)"]')
     await page.wait_for_timeout(100)
     await trait(0.3, 0.3, 0.6, 0.31)
     await page.click("#lgRegle")
@@ -184,7 +185,7 @@ async def controler_outils_du_lignage(page):
         "url(" in await page.evaluate(CUR) and await page.evaluate(PAL) == [5, True, True],
         "règle : forme du feutre et palette",
     )
-    await page.click('#tbOutils .lgPal [data-ligne-couleur="#d23b3b"]')
+    await page.click('#dockDesOutils .paletteOutilLignes [data-ligne-couleur="#d23b3b"]')
     await page.wait_for_timeout(100)
     await trait(0.3, 0.5, 0.7, 0.51)
     script_marques = "(Tableau.prefs().lignes.marques || []).map(m => m.outil + ':' + m.couleur + ':' + (m.outil === 'regle' ? (m.points[0][1] === m.points[1][1]) : ''))"
@@ -203,13 +204,14 @@ async def controler_outil_remplir(page, resultat, boite_fond, CUR):
     await page.wait_for_timeout(300)
     verifier(
         "url(" in await page.evaluate(CUR)
-        and await page.evaluate("document.querySelectorAll('#tbOutils .lgPal [data-par]').length") == 2,
+        and await page.evaluate("document.querySelectorAll('#dockDesOutils .paletteOutilLignes [data-par]').length")
+        == 2,
         "remplir : forme du pinceau, palette avec interligne / carreau",
     )
-    await page.click('#tbOutils .lgPal [data-ligne-couleur="rgba(110,170,240,.4)"]')
+    await page.click('#dockDesOutils .paletteOutilLignes [data-ligne-couleur="rgba(110,170,240,.4)"]')
     await page.mouse.click(boite_fond["x"] + boite_fond["width"] * 0.6, boite_fond["y"] + boite_fond["height"] * 0.7)
     await page.wait_for_timeout(200)
-    await page.click('#tbOutils .lgPal [data-ligne-couleur="rgba(120,200,110,.4)"]')
+    await page.click('#dockDesOutils .paletteOutilLignes [data-ligne-couleur="rgba(120,200,110,.4)"]')
     await page.mouse.click(boite_fond["x"] + 15, boite_fond["y"] + boite_fond["height"] * 0.7)
     await page.wait_for_timeout(200)
     script_remplis = "Tableau.prefs().lignes.remplis || {}"
@@ -225,14 +227,14 @@ async def controler_outil_remplir(page, resultat, boite_fond, CUR):
         f"un interligne de la page en bleu, le même dans la marge en vert : {resultat}",
     )
     bandes = await page.evaluate(
-        "[...document.querySelectorAll('#tbFond .tbBandes .lgR')].map(i => { const a = i.getBoundingClientRect(); return Math.round(a.height); })"
+        "[...document.querySelectorAll('#surfaceDuTableau .tableauBandes .ligneRemplie')].map(i => { const a = i.getBoundingClientRect(); return Math.round(a.height); })"
     )
-    interligne = await page.evaluate("Tableau.geoLignes(Tableau.prefs(), $('#tbFond')).I")
+    interligne = await page.evaluate("Tableau.geoLignes(Tableau.prefs(), $('#surfaceDuTableau')).I")
     verifier(
         len(bandes) == 2 and all(abs(h - interligne) < 2 for h in bandes),
         f"bandes de la hauteur d'un interligne ({interligne:.1f} px) : {bandes}",
     )
-    await page.click('#tbOutils .lgPal [data-par="carreau"]')
+    await page.click('#dockDesOutils .paletteOutilLignes [data-par="carreau"]')
     await page.wait_for_timeout(100)
     await page.mouse.click(boite_fond["x"] + boite_fond["width"] * 0.6, boite_fond["y"] + boite_fond["height"] * 0.45)
     await page.wait_for_timeout(200)
@@ -245,7 +247,7 @@ async def controler_outil_remplir(page, resultat, boite_fond, CUR):
     verifier(
         len(await page.evaluate(script_remplis)) == 2, "2e clic au même endroit, même couleur : le carreau se vide"
     )
-    await page.click('#tbOutils .lgPal [data-par="interligne"]')
+    await page.click('#dockDesOutils .paletteOutilLignes [data-par="interligne"]')
     return script_remplis
 
 
@@ -274,7 +276,7 @@ async def controler_annuler_un_outil(trait, page, boite_fond, CUR, script_rempli
     await page.wait_for_timeout(300)
     verifier(
         "url(" in await page.evaluate(CUR)
-        and await page.evaluate("document.querySelector('#tbOutils .lgPal') === null"),
+        and await page.evaluate("document.querySelector('#dockDesOutils .paletteOutilLignes') === null"),
         "gomme : forme de la gomme, pas de couleurs",
     )
     await trait(0.45, 0.2, 0.45, 0.8)
@@ -297,7 +299,7 @@ async def controler_corbeille_du_lignage(trait, page):
     await page.click("#lgGomme")
     await page.wait_for_timeout(200)
     await page.evaluate(
-        "Tableau.regler(x => x.lignes.modele = {lignes:{0:'le chat'}}); Tableau.rendreModele(Tableau.prefs(), $('#tbFond'))"
+        "Tableau.regler(x => x.lignes.modele = {lignes:{0:'le chat'}}); Tableau.rendreModele(Tableau.prefs(), $('#surfaceDuTableau'))"
     )
     await page.click("#lgSurl")
     await trait(0.3, 0.3, 0.6, 0.3)
@@ -309,7 +311,7 @@ async def controler_corbeille_du_lignage(trait, page):
     resultat = await page.evaluate(script_etat)
     verifier(
         resultat == [0, 0, 0]
-        and await page.evaluate("!document.querySelector('.dlgFond') && !document.querySelector('.toast')"),
+        and await page.evaluate("!document.querySelector('.fondDeDialogue') && !document.querySelector('.toast')"),
         f"corbeille : tout retiré, modèle compris, sans confirmation ni bandeau {resultat}",
     )
     await page.click("#tbAnnuler")
@@ -327,7 +329,7 @@ async def controler_corbeille_du_lignage(trait, page):
     # plus d'onglet Échecs (11 novembre 2026 : appli du Store)
     verifier(
         await page.evaluate(
-            "!document.querySelector('.ppOut[data-tt=\"echecs\"]') && document.querySelectorAll('#top .ppOut[data-tt]').length === 6"
+            "!document.querySelector('.ongletSegmente[data-onglet-tableau=\"echecs\"]') && document.querySelectorAll('#top .ongletSegmente[data-onglet-tableau]').length === 6"
         ),
         "six onglets de tableaux dans la barre de menus, sans les Échecs",
     )
@@ -336,7 +338,7 @@ async def controler_corbeille_du_lignage(trait, page):
 async def controler_casser_en_numeration(page):
     """Numération : Casser revient au déplacement, sélection par cadre."""
     # ---------- Numération : Casser revient au déplacement (réglable), sélection par cadre ----------
-    await page.click('.ppOut[data-tt="maths"]')
+    await page.click('.ongletSegmente[data-onglet-tableau="maths"]')
     await page.wait_for_timeout(500)
     await page.evaluate("document.querySelector('#vueDesTableaux .boutonsSegmentes [data-niv=d]').click()")
     await page.wait_for_timeout(400)
@@ -344,10 +346,10 @@ async def controler_casser_en_numeration(page):
         "Tableau.regler(x => { x.maths.cacheNombre = false; x.maths.retourOutils = {}; }); Tableau.majCache(); Tableau.poserNombre(32)"
     )
     await page.wait_for_timeout(500)
-    script_nombre = "[document.querySelectorAll('#tbFond .pieceManipulable.r-d').length, document.querySelectorAll('#tbFond .pieceManipulable.r-u').length]"
+    script_nombre = "[document.querySelectorAll('#surfaceDuTableau .pieceManipulable[data-rang-piece=d]').length, document.querySelectorAll('#surfaceDuTableau .pieceManipulable[data-rang-piece=u]').length]"
     await page.click("#acCasser")
     await page.wait_for_timeout(200)
-    await page.locator("#tbFond .pieceManipulable.r-d").first.click()
+    await page.locator("#surfaceDuTableau .pieceManipulable[data-rang-piece=d]").first.click()
     await page.wait_for_timeout(400)
     verifier(
         await page.evaluate(script_nombre) == [2, 12]
@@ -355,18 +357,18 @@ async def controler_casser_en_numeration(page):
         f"Casser puis retour au déplacement : {await page.evaluate(script_nombre)}",
     )
     # réglage : l'outil reste pris
-    await page.click("#toNumR")
+    await page.click("#boutonReglagesNumeration")
     await page.wait_for_timeout(400)
-    await page.uncheck('#p-numR [data-retour-outils="casser"]')
+    await page.uncheck('#panneau-numR [data-retour-outils="casser"]')
     await page.wait_for_timeout(200)
     verifier(await page.evaluate("Tableau.prefs().maths.retourOutils.casser === false"), "réglage enregistré")
     await page.evaluate("Panneaux.fermer('numR')")
     await page.wait_for_timeout(300)
     await page.click("#acCasser")
     await page.wait_for_timeout(200)
-    await page.locator("#tbFond .pieceManipulable.r-d").first.click()
+    await page.locator("#surfaceDuTableau .pieceManipulable[data-rang-piece=d]").first.click()
     await page.wait_for_timeout(400)
-    await page.locator("#tbFond .pieceManipulable.r-d").first.click()
+    await page.locator("#surfaceDuTableau .pieceManipulable[data-rang-piece=d]").first.click()
     await page.wait_for_timeout(400)
     verifier(
         await page.evaluate(script_nombre) == [0, 32] and await page.evaluate("Manip.mode === 'casser'"),
@@ -383,9 +385,9 @@ async def controler_selection_de_zone(page):
         "Manip.ecrire(m => { let k = 0; m.items.forEach(i => { i.x = k < 4 ? .05 + k * .05 : .6 + (k % 7) * .04; i.y = k < 4 ? .55 : .1 + Math.floor(k / 7) * .1; k++; }); }); Tableau.majNombre()"
     )
     await page.wait_for_timeout(300)
-    boite_zone = (await page.locator("#tbFond .tableauNumerationZone").bounding_box(),)
+    boite_zone = (await page.locator("#surfaceDuTableau .tableauNumerationZone").bounding_box(),)
     boite_zone = boite_zone[0]
-    boite_zone_tableau = await page.locator("#tbZone").bounding_box()
+    boite_zone_tableau = await page.locator("#tableauZone").bounding_box()
     verifier(
         boite_zone_tableau["x"] + 4 < boite_zone["x"],
         "la zone des éléments ne couvre pas tout le tableau (essai du cadre commencé à côté)",
@@ -396,7 +398,7 @@ async def controler_selection_de_zone(page):
     await page.mouse.up()
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#tbFond .pieceManipulable.elementChoisi').length, document.querySelectorAll('.mnpCadre').length]"
+        "[document.querySelectorAll('#surfaceDuTableau .pieceManipulable.elementChoisi').length, document.querySelectorAll('.manipulationCadre').length]"
     )
     verifier(resultat == [4, 0], f"cadre lâché hors du tableau : sélection faite, cadre disparu {resultat}")
     # un nouveau cadre remplace la sélection
@@ -408,7 +410,7 @@ async def controler_selection_de_zone(page):
     await page.mouse.up()
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#tbFond .pieceManipulable.elementChoisi').length, document.querySelectorAll('.mnpCadre').length]"
+        "[document.querySelectorAll('#surfaceDuTableau .pieceManipulable.elementChoisi').length, document.querySelectorAll('.manipulationCadre').length]"
     )
     verifier(
         resultat[0] > 0 and resultat[0] != 4 and resultat[1] == 0, f"nouveau cadre : nouvelle sélection {resultat}"
@@ -421,21 +423,21 @@ async def controler_selection_de_zone(page):
 async def controler_menu_seances(navigateur, page, errs):
     """Le menu Séances de la Numération."""
     # ---------- menu Séances ----------
-    await page.click("#tbPgSauver")
+    await page.click("#sauverLaPageDuTableau")
     await page.wait_for_timeout(300)
     await page.fill("#nomSeanceEnregistree", "Nombre 32")
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(500)
-    await page.click("#tbPgMenu")
+    await page.click("#tableauPageMenu")
     await page.wait_for_timeout(300)
     verifier(
-        "Séances" in await page.evaluate("$('#tbPgMenu').textContent")
-        and await page.evaluate("[...document.querySelectorAll('#tbPgPop .rsItem b')].map(x => x.textContent)")
+        "Séances" in await page.evaluate("$('#tableauPageMenu').textContent")
+        and await page.evaluate("[...document.querySelectorAll('#tbPgPop .seanceElement b')].map(x => x.textContent)")
         == ["Nombre 32"],
         "séance dans le menu « Séances » de la Numération",
     )
     await page.evaluate("Dialogue.confirmer = async () => true; 0")
-    await page.click("#tbPgPop [data-ps]")
+    await page.click("#tbPgPop [data-supprimer-page]")
     await page.wait_for_timeout(500)
     verifier(await page.evaluate("PagesTab.liste().length") == 0, "séance supprimée depuis le menu")
 
@@ -445,22 +447,22 @@ async def controler_menu_seances(navigateur, page, errs):
     for valeur in [10000, 5000, 200, 100, 50]:
         await page.evaluate(f"Monnaie.ajouter({valeur})")
     await page.wait_for_timeout(300)
-    script_largeur = "$('#mnTapis .mnImg.billet').getBoundingClientRect().width"
+    script_largeur = "$('#tapisDeMonnaie .monnaieImage.billet').getBoundingClientRect().width"
     grand = await page.evaluate(script_largeur)
     await page.evaluate(
-        "(() => { const p = document.getElementById('p-monnaie'); p.style.width = '640px'; p.style.height = '420px'; })()"
+        "(() => { const p = document.getElementById('panneau-monnaie'); p.style.width = '640px'; p.style.height = '420px'; })()"
     )
     await page.wait_for_timeout(600)
     petit = await page.evaluate(script_largeur)
     dedans = await page.evaluate(
-        "[...document.querySelectorAll('#mnTapis .monnaiePiece')].every(e => { const a = e.getBoundingClientRect(), z = $('#mnTapis').getBoundingClientRect(); return a.left >= z.left - 1 && a.top >= z.top - 1 && a.right <= z.right + 1 && a.bottom <= z.bottom + 1; })"
+        "[...document.querySelectorAll('#tapisDeMonnaie .monnaiePiece')].every(e => { const a = e.getBoundingClientRect(), z = $('#tapisDeMonnaie').getBoundingClientRect(); return a.left >= z.left - 1 && a.top >= z.top - 1 && a.right <= z.right + 1 && a.bottom <= z.bottom + 1; })"
     )
     verifier(
         petit < grand * 0.7 and dedans,
         f"billets plus petits dans une petite fenêtre ({grand:.0f} → {petit:.0f} px), tout dans le tapis : {dedans}",
     )
     await page.evaluate(
-        "(() => { const p = document.getElementById('p-monnaie'); p.style.width = '1500px'; p.style.height = '700px'; })()"
+        "(() => { const p = document.getElementById('panneau-monnaie'); p.style.width = '1500px'; p.style.height = '700px'; })()"
     )
     await page.wait_for_timeout(600)
     verifier(

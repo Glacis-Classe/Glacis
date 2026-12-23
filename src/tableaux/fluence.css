@@ -3,8 +3,8 @@
    cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --fluence-blanc: #ffffff;
-  --fluence-vert: #1d7a43;
+  --fluence-blanc: var(--rf-blanc);
+  --fluence-vert: var(--rf-juste-texte);
   --fluence-rayon-s: var(--rf-r-s);
 }
 /* ---------- Fluence ---------- */
@@ -17,7 +17,7 @@
   background: var(--paper);
   border: 2px solid var(--accent);
   border-radius: var(--rf-r-m);
-  box-shadow: 0 0.6rem 1.8rem rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0.6rem 1.8rem color-mix(in srgb, var(--rf-noir) 25%, transparent);
   padding: 0.7rem 0.9rem;
   display: flex;
   flex-direction: column;
@@ -61,52 +61,52 @@
 .fluenceZone p {
   margin: 0;
 }
-.fluGo {
+.fluenceBoutonDepart {
   font-size: 1.3rem;
   padding: 0.6rem;
 }
-.fluChr {
+.fluenceChrono {
   font-size: 4.6rem;
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
-.fluChr.bientot {
+.fluenceChrono.bientot {
   color: var(--rf-danger);
 }
-.fluChr.fini {
-  color: #b9bfc6;
+.fluenceChrono.fini {
+  color: var(--rf-texte-cache);
 }
-.fluNb {
+.fluenceNombre {
   font-size: 1.2rem;
   text-align: center;
 }
 .fluenceMessage {
   font-size: 1.25rem;
   text-align: center;
-  background: #fff4e0;
+  background: var(--rf-repere-fond);
   border-radius: var(--fluence-rayon-s);
   padding: 0.4rem;
 }
-.fluSt {
+.fluenceStatistiques {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.4rem;
   text-align: center;
 }
-.fluSt div {
+.fluenceStatistiques div {
   background: var(--fluence-blanc);
   border: 2px solid var(--line);
   border-radius: var(--fluence-rayon-s);
   padding: 0.3rem;
 }
-.fluSt span {
+.fluenceStatistiques span {
   display: block;
   font-size: max(0.85rem, 13px);
   color: var(--muted);
 }
-.fluSt b {
+.fluenceStatistiques b {
   font-size: 1.4rem;
 }
 .fluenceBilan {
@@ -119,39 +119,39 @@
   line-height: 1.05;
   color: var(--fluence-vert);
 }
-.fluRep {
+.fluenceRepere {
   background: #eef4fd;
   border-radius: var(--rf-r-s);
   padding: 0.35rem 0.5rem;
 }
-.fluB2 {
+.fluenceBoutons {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
-.fluB2 .btn {
+.fluenceBoutons .btn {
   flex: 1;
 }
-.tbZone.fluOn .lcPage {
+.tableauZone.fluenceActive .lectureFeuille {
   margin: 0 24.5rem 0 1rem;
   max-width: none;
 }
-.zoneTexteLecture .lectureMot.fluDeb {
-  box-shadow: inset 0.14em 0 0 #1d8a4b;
+.zoneTexteLecture .lectureMot.fluenceMotDebut {
+  box-shadow: inset 0.14em 0 0 var(--rf-juste);
 }
-.zoneTexteLecture .lectureMot.fluErr {
+.zoneTexteLecture .lectureMot.fluenceMotErreur {
   background: #ffd6d6;
   text-decoration: line-through wavy var(--rf-danger);
   text-decoration-thickness: 0.06em;
 }
-.zoneTexteLecture .lectureMot.fluFin {
-  box-shadow: inset -0.14em 0 0 #1d2733;
+.zoneTexteLecture .lectureMot.fluenceMotFin {
+  box-shadow: inset -0.14em 0 0 var(--rf-encre);
   background: #e8f5ec;
 }
-.zoneTexteLecture .lectureMot.fluHors {
+.zoneTexteLecture .lectureMot.fluenceHors {
   opacity: 0.28;
 }
-.fluTab {
+.fluenceTableauDesMesures {
   max-height: 60vh;
   overflow: auto;
 }
@@ -190,22 +190,22 @@
 .fluenceSupprimerMesure:hover {
   border-color: var(--rf-danger);
 }
-.fluSpk {
+.fluenceMiniCourbe {
   width: 5.6rem;
   height: 1.6rem;
   vertical-align: middle;
   margin-right: 0.4rem;
 }
-.fluSpk polyline {
+.fluenceMiniCourbe polyline {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2;
 }
-.fluUp {
+.fluenceEcartPositif {
   color: var(--fluence-vert);
   font-weight: 700;
 }
-.fluDn {
+.fluenceEcartNegatif {
   color: var(--rf-danger);
   font-weight: 700;
 }

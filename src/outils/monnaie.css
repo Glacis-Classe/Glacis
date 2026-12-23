@@ -3,52 +3,52 @@
    cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --monnaie-blanc: #ffffff;
+  --monnaie-blanc: var(--rf-blanc);
   --monnaie-noir-35: rgba(0, 0, 0, 0.35);
   --monnaie-rayon-s: var(--rf-r-s);
 }
 /* ---------- Monnaie : images et glisser ---------- */
-.mnImg {
+.monnaieImage {
   display: block;
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
 }
-.monnaiePiece .mnImg.billet {
+.monnaiePiece .monnaieImage.billet {
   border-radius: 3px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rf-noir) 18%, transparent);
 }
 .monnaieBoutonPiece {
   cursor: grab;
   touch-action: none;
 }
-.monnaieBoutonPiece .mnImg {
+.monnaieBoutonPiece .monnaieImage {
   max-height: 4.4rem;
   width: auto;
 }
-.monnaieBoutonPiece .mnImg.billet {
+.monnaieBoutonPiece .monnaieImage.billet {
   max-height: 3.4rem;
 }
-.mnFant {
+.monnaieFantome {
   position: fixed;
   z-index: var(--rf-z-incrustation);
   pointer-events: none;
-  filter: drop-shadow(0 0.4rem 0.6rem rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 0.4rem 0.6rem color-mix(in srgb, var(--rf-noir) 45%, transparent));
   transform: rotate(-4deg);
 }
-.mnTapis.cible {
+.monnaieTapisZone.cible {
   box-shadow:
-    inset 0 0 0 0.3rem #ffd34d,
+    inset 0 0 0 0.3rem var(--rf-surligne),
     inset 0 0 1.4rem var(--monnaie-noir-35);
 }
-.mnRes.cible {
-  outline: 3px dashed #d23b3b;
+.monnaieReserve.cible {
+  outline: 3px dashed var(--rf-alerte);
   outline-offset: 0.3rem;
   border-radius: var(--rf-r-s);
 }
 
 /* ---------- Monnaie ---------- */
-#p-monnaie > .pbody {
+#panneau-monnaie > .panneauCorps {
   padding: 0.7rem 0.9rem;
 }
 .monnaieEnsemble {
@@ -58,36 +58,36 @@
   gap: 0.5rem;
   padding-bottom: 4.6rem;
 }
-.mnHaut {
+.monnaieHaut {
   display: flex;
   align-items: center;
   gap: 1.4rem;
   flex-wrap: wrap;
   min-height: 2.6rem;
 }
-.mnPrix {
+.monnaieAPayer {
   font-size: 1.6rem;
-  background: #fff4e0;
+  background: var(--rf-repere-fond);
   border-radius: var(--monnaie-rayon-s);
   padding: 0.2rem 0.9rem;
 }
-.mnPrix b {
+.monnaieAPayer b {
   color: #b25c00;
 }
-.mnTot {
+.monnaieTotalBloc {
   font-size: 1.5rem;
 }
-.mnTot b.cache {
-  color: #b9bfc6;
+.monnaieTotalBloc b.cache {
+  color: var(--rf-texte-cache);
 }
-.mnVer {
+.monnaieVerdictBloc {
   font-size: 1.3rem;
 }
-.mnVer .ok {
-  color: #1d7a43;
+.monnaieVerdictBloc .ok {
+  color: var(--rf-juste-texte);
   font-weight: 700;
 }
-.mnVer .verdictFaux,
+.monnaieVerdictBloc .verdictFaux,
 .monnaieMessage .verdictFaux {
   color: var(--rf-danger);
   font-weight: 700;
@@ -96,7 +96,7 @@
   font-size: var(--rf-t-4);
   flex: 1 1 20rem;
 }
-.mnTapis {
+.monnaieTapisZone {
   flex: 1;
   min-height: 7rem;
   position: relative;
@@ -109,12 +109,12 @@
   position: absolute;
   cursor: grab;
   touch-action: none;
-  filter: drop-shadow(0 0.15rem 0.25rem rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 0.15rem 0.25rem color-mix(in srgb, var(--rf-noir) 40%, transparent));
 }
 .monnaiePiece:active {
   cursor: grabbing;
 }
-.monnaiePiece.pieceEnVol {
+.monnaiePiece.monnaiePieceEnMouvement {
   pointer-events: none;
   z-index: 2;
 }
@@ -123,16 +123,16 @@
   outline-offset: 0.2rem;
   border-radius: var(--rf-r-s);
 }
-.mnTapis.outil .monnaiePiece {
+.monnaieTapisZone.outil .monnaiePiece {
   cursor: pointer;
 }
-.capsule .btnIc.piecePrete {
+.capsule .boutonPictogramme.piecePrete {
   box-shadow: 0 0 0 0.2rem var(--rf-sel-doux);
 }
 .monnaiePiece svg {
   display: block;
 }
-.mnRes {
+.monnaieReserve {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -150,27 +150,4 @@
 }
 .monnaieBoutonPiece:hover {
   border-color: var(--accent);
-}
-.mnPt,
-.mnPu {
-  text-anchor: middle;
-  font-weight: 700;
-  fill: rgba(0, 0, 0, 0.72);
-  dominant-baseline: central;
-}
-.mnBt {
-  text-anchor: middle;
-  dominant-baseline: central;
-  font-size: 34px;
-  font-weight: 700;
-  fill: var(--monnaie-blanc);
-  stroke: rgba(0, 0, 0, 0.25);
-  stroke-width: 1;
-}
-.mnBe {
-  text-anchor: middle;
-  dominant-baseline: central;
-  font-size: 28px;
-  font-weight: 700;
-  fill: var(--monnaie-blanc);
 }

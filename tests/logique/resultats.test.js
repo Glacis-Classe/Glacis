@@ -1,4 +1,4 @@
-// couvre: coeur/page.js coeur/temps.js calendrier/calendrier.js resultats/programme-cp.js resultats/programmes-niveaux.js resultats/resultats.js resultats/resultats-saisie.js resultats/propositions.js resultats/appreciations.js resultats/reglages-resultats.js
+// couvre: coeur/page.js coeur/temps.js calendrier/calendrier.js resultats/programme-cp.js resultats/programmes-niveaux.js resultats/resultats.js resultats/resultats-saisie.js resultats/propositions.js resultats/appreciations.js resultats/reglages-resultats.js resultats/resultats-banque.js resultats/resultats-bilan.js resultats/resultats-competence.js resultats/resultats-notation.js resultats/resultats-organiser.js resultats/appreciations-ecran.js resultats/appreciations-livret.js resultats/appreciations-redaction.js resultats/propositions-analyse.js
 /* Résultats (resultats/) : positionnement, bilan d'un élève, périodes du livret, propositions d'appréciations.
    Élèves fictifs ; une grille fabriquée ici, jamais de données de classe. */
 import "./page-vide.mjs";
@@ -10,130 +10,160 @@ import { LSU_LIM, Resultats } from "../../src/resultats/resultats.js";
 import "../../src/resultats/resultats-saisie.js";
 import { Propositions, tranche } from "../../src/resultats/propositions.js";
 import "../../src/resultats/reglages-resultats.js";
+import "../../src/resultats/resultats-banque.js";
+import "../../src/resultats/resultats-bilan.js";
+import "../../src/resultats/resultats-competence.js";
+import "../../src/resultats/resultats-notation.js";
+import "../../src/resultats/resultats-organiser.js";
+import "../../src/resultats/appreciations-ecran.js";
+import "../../src/resultats/appreciations-livret.js";
+import "../../src/resultats/appreciations-redaction.js";
+import "../../src/resultats/propositions-analyse.js";
 
 const ELEVES = ["Alice", "Bruno", "Chloé"];
-Store.mem.eleves = { liste: [...ELEVES] }; // la classe de trois élèves (lue par eleves() de eleves/eleves-et-appel.js)
-Store.mem.cal = structuredClone(CAL_DEFAUT);
-const R = Resultats,
-  P = Propositions;
+Store.memoire.eleves = { liste: [...ELEVES] }; // la classe de trois élèves (lue par eleves() de eleves/eleves-et-appel.js)
+Store.memoire.cal = structuredClone(CAL_DEFAUT);
+/** Remplace la grille en mémoire : compétences, codes par compétence et par élève, réglages. */
 const grille = (comps, evals, reg = {}) => {
-  R.donneesEnMemoire = { competences: comps, evals: {}, note: 0, niveaux: null, appr: {}, lsu: {}, reglages: reg };
+  Resultats.donneesEnMemoire = {
+    competences: comps,
+    evals: {},
+    note: 0,
+    niveaux: null,
+    appr: {},
+    lsu: {},
+    reglages: reg,
+  };
   for (const [cid, parEleve] of Object.entries(evals))
-    for (const [e, v] of Object.entries(parEleve))
-      R.donneesEnMemoire.evals[cid] = { ...R.donneesEnMemoire.evals[cid], [e]: { code: v, date: "2026-11-05" } };
+    for (const [eleve, code] of Object.entries(parEleve))
+      Resultats.donneesEnMemoire.evals[cid] = {
+        ...Resultats.donneesEnMemoire.evals[cid],
+        [eleve]: { code, date: "2026-11-05" },
+      };
 };
-const C = (id, disc, lib, dom = "", per = []) => ({ id, disc, lib, dom, per });
+const competence = (id, disc, lib, dom = "", per = []) => ({ id, disc, lib, dom, per });
 
 bloc("positionnement selon le taux de réussite (seuils 30, 65, 90 %)", () => {
   grille([], {});
   egal(
-    [0, 0.29, 0.3, 0.6499, 0.65, 0.8999, 0.9, 1].map(p => R.niveau(p)),
+    [0, 0.29, 0.3, 0.6499, 0.65, 0.8999, 0.9, 1].map(taux => Resultats.niveau(taux)),
     ["NA", "NA", "PA", "PA", "A", "A", "D", "D"]
   );
   egal(
-    R.niveau((80 + 80 + 40) / 3 / 100 + (65 - (80 + 80 + 40) / 3) / 100),
+    Resultats.niveau((80 + 80 + 40) / 3 / 100 + (65 - (80 + 80 + 40) / 3) / 100),
     "A",
     "65 % obtenu par un calcul (arrondi flottant)"
   );
   grille([], {}, { avecD: false });
-  egal(R.niveau(1), "A", "sans « dépassé »");
-  egal(R.cycle(), ["A", "PA", "NA", "Abs"]);
+  egal(Resultats.niveau(1), "A", "sans « dépassé »");
+  egal(Resultats.cycle(), ["A", "PA", "NA", "Abs"]);
 });
 bloc("bilan d'un élève : absences et cases vides ne comptent pas", () => {
-  grille([C("c1", "maths", "a"), C("c2", "maths", "b"), C("c3", "maths", "c"), C("c4", "maths", "d")], {
-    c1: { Alice: "A" },
-    c2: { Alice: "PA" },
-    c3: { Alice: "Abs" },
-  });
-  const b = R.bilanDe("Alice", R.donnees().competences);
-  egal(b.n, 2);
-  egal(Math.round(b.pct * 100), 60);
-  egal(b.pos, "PA");
-  egal(R.bilanDe("Bruno", R.donnees().competences), null, "rien d'évalué : pas de bilan");
+  grille(
+    [
+      competence("attendu1", "maths", "a"),
+      competence("attendu2", "maths", "b"),
+      competence("attendu3", "maths", "c"),
+      competence("attendu4", "maths", "d"),
+    ],
+    {
+      attendu1: { Alice: "A" },
+      attendu2: { Alice: "PA" },
+      attendu3: { Alice: "Abs" },
+    }
+  );
+  const bilan = Resultats.bilanDe("Alice", Resultats.donnees().competences);
+  egal(bilan.n, 2);
+  egal(Math.round(bilan.pourcentage * 100), 60);
+  egal(bilan.positionnement, "PA");
+  egal(Resultats.bilanDe("Bruno", Resultats.donnees().competences), null, "rien d'évalué : pas de bilan");
 });
 bloc("coefficients, quand ils sont activés", () => {
-  grille([{ ...C("c1", "maths", "a"), coef: 3 }, C("c2", "maths", "b")], { c1: { Alice: "D" }, c2: { Alice: "NA" } });
-  egal(R.bilanDe("Alice", R.donnees().competences).pct, 0.5, "sans coefficients");
-  R.donnees().reglages.coef = true;
-  egal(R.bilanDe("Alice", R.donnees().competences).pct, 0.75, "avec coefficients");
+  grille([{ ...competence("attendu1", "maths", "a"), coef: 3 }, competence("attendu2", "maths", "b")], {
+    attendu1: { Alice: "D" },
+    attendu2: { Alice: "NA" },
+  });
+  egal(Resultats.bilanDe("Alice", Resultats.donnees().competences).pourcentage, 0.5, "sans coefficients");
+  Resultats.donnees().reglages.coef = true;
+  egal(Resultats.bilanDe("Alice", Resultats.donnees().competences).pourcentage, 0.75, "avec coefficients");
 });
 bloc("note sur 10, arrondie au demi-point", () => {
   grille([], {});
-  R.donnees().note = 10;
-  egal(R.noteTxt({ note: 0.62 }), "6/10");
-  egal(R.noteTxt({ note: 0.66 }), "6,5/10");
+  Resultats.donnees().note = 10;
+  egal(Resultats.noteTxt({ note: 0.62 }), "6/10");
+  egal(Resultats.noteTxt({ note: 0.66 }), "6,5/10");
 });
 bloc("réussite d'une compétence dans la classe", () => {
-  grille([C("c1", "maths", "a")], { c1: { Alice: "A", Bruno: "NA", Chloé: "Abs" } });
-  egal(R.tauxComp(R.donnees().competences[0]), { n: 2, pct: 0.4 });
+  grille([competence("attendu1", "maths", "a")], { attendu1: { Alice: "A", Bruno: "NA", Chloé: "Abs" } });
+  egal(Resultats.tauxComp(Resultats.donnees().competences[0]), { n: 2, pourcentage: 0.4 });
 });
 bloc("période en cours d'après les vacances du calendrier (5 novembre 2026 : période 2)", () => {
   grille([], {});
-  egal(R.periodeActuelle(), 2);
+  egal(Resultats.periodeActuelle(), 2);
 });
 bloc("périodes du livret : 5 périodes, 3 trimestres, 2 semestres", () => {
   grille(
     [
-      C("c1", "francais", "a", "", [1]),
-      C("c2", "francais", "b", "", [2]),
-      C("c3", "francais", "c", "", [3]),
-      C("c4", "francais", "d"),
+      competence("attendu1", "francais", "a", "", [1]),
+      competence("attendu2", "francais", "b", "", [2]),
+      competence("attendu3", "francais", "c", "", [3]),
+      competence("attendu4", "francais", "d"),
     ],
     {}
   );
   egal(
-    R.compsLsu("francais", 2).map(c => c.id),
-    ["c2", "c4"],
+    Resultats.compsLsu("francais", 2).map(une => une.id),
+    ["attendu2", "attendu4"],
     "P2 : les siennes et celles de toute l'année"
   );
-  R.donnees().lsu.nombrePeriodes = 3;
+  Resultats.donnees().lsu.nombrePeriodes = 3;
   egal(
-    [1, 2, 3, 4, 5].map(p => R.perLsuDe(p)),
+    [1, 2, 3, 4, 5].map(periode => Resultats.perLsuDe(periode)),
     [1, 1, 2, 3, 3]
   );
-  egal(R.perNom(2), "T2");
+  egal(Resultats.perNom(2), "T2");
   egal(
-    R.compsLsu("francais", 1).map(c => c.id),
-    ["c1", "c2", "c4"],
+    Resultats.compsLsu("francais", 1).map(une => une.id),
+    ["attendu1", "attendu2", "attendu4"],
     "T1 = P1 + P2"
   );
-  R.donnees().lsu.nombrePeriodes = 2;
+  Resultats.donnees().lsu.nombrePeriodes = 2;
   egal(
-    [1, 2, 3, 4, 5].map(p => R.perLsuDe(p)),
+    [1, 2, 3, 4, 5].map(periode => Resultats.perLsuDe(periode)),
     [1, 1, 1, 2, 2]
   );
-  R.donnees().lsu.nombrePeriodes = 4;
-  egal(R.decoupe().n, "5 périodes", "découpage inconnu : 5 périodes");
+  Resultats.donnees().lsu.nombrePeriodes = 4;
+  egal(Resultats.decoupe().n, "5 périodes", "découpage inconnu : 5 périodes");
 });
 bloc("disciplines du livret : celles qui ont des compétences", () => {
-  grille([C("c1", "maths", "a"), C("c2", "eps", "b")], {});
+  grille([competence("attendu1", "maths", "a"), competence("attendu2", "eps", "b")], {});
   egal(
-    R.discsLsu(1).map(x => x.k),
+    Resultats.discsLsu(1).map(discipline => discipline.k),
     ["maths", "eps"]
   );
 });
 
 bloc("propositions : mise en forme des listes et des noms", () => {
-  egal(P.liste(["a"]), "a");
-  egal(P.liste(["a", "b", "c"]), "a, b et c");
-  egal(P.liste([]), "");
-  egal(P.minus("Lecture"), "lecture");
-  egal(P.minus("EPS et jeux"), "EPS et jeux");
-  egal(P.nomDom("Lecture — Identifier les mots."), "lecture (identifier les mots)");
-  egal(P.nomComp("Lire à voix haute (fluence)."), "« lire à voix haute »");
-  const long = P.nomComp(
+  egal(Propositions.liste(["a"]), "a");
+  egal(Propositions.liste(["a", "b", "c"]), "a, b et c");
+  egal(Propositions.liste([]), "");
+  egal(Propositions.minus("Lecture"), "lecture");
+  egal(Propositions.minus("EPS et jeux"), "EPS et jeux");
+  egal(Propositions.nomDom("Lecture — Identifier les mots."), "lecture (identifier les mots)");
+  egal(Propositions.nomComp("Lire à voix haute (fluence)."), "« lire à voix haute »");
+  const long = Propositions.nomComp(
     "Résoudre des problèmes additifs et soustractifs en une étape, avec des nombres inférieurs à 100, en s'aidant de schémas"
   );
   vrai(long.length <= 76 && !long.includes("schémas"), long);
 });
 bloc("propositions : « en », « dans » ou « pour » devant un domaine", () => {
-  egal(P.enPhrase({ dom: true, nom: "lecture" }), "en lecture");
-  egal(P.enPhrase({ dom: true, nom: "les nombres" }), "dans les nombres");
-  egal(P.enPhrase({ dom: true, nom: "lire à voix haute" }), "pour lire à voix haute");
-  egal(P.enPhrase({ dom: true, nom: "coopérer et s'opposer" }), "pour coopérer et s'opposer");
-  egal(P.enPhrase({ dom: true, nom: "hiver et saisons" }), "en hiver et saisons");
+  egal(Propositions.enPhrase({ dom: true, nom: "lecture" }), "en lecture");
+  egal(Propositions.enPhrase({ dom: true, nom: "les nombres" }), "dans les nombres");
+  egal(Propositions.enPhrase({ dom: true, nom: "lire à voix haute" }), "pour lire à voix haute");
+  egal(Propositions.enPhrase({ dom: true, nom: "coopérer et s'opposer" }), "pour coopérer et s'opposer");
+  egal(Propositions.enPhrase({ dom: true, nom: "hiver et saisons" }), "en hiver et saisons");
   egal(
-    P.listeEn([
+    Propositions.listeEn([
       { dom: true, nom: "lecture (identifier les mots)" },
       { dom: true, nom: "lecture (comprendre)" },
       { dom: true, nom: "écriture" },
@@ -142,9 +172,9 @@ bloc("propositions : « en », « dans » ou « pour » devant un domaine", () =
   );
 });
 bloc("propositions : évolution et tranches de réussite", () => {
-  egal(P.evolTxt(0.02), "stable");
-  egal(P.evolTxt(0.15), "+15 points");
-  egal(P.evolTxt(-0.2), "-20 points");
+  egal(Propositions.evolTxt(0.02), "stable");
+  egal(Propositions.evolTxt(0.15), "+15 points");
+  egal(Propositions.evolTxt(-0.2), "-20 points");
   egal([0, 0.19, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 1].map(tranche), [0, 0, 1, 2, 3, 4, 5, 6, 6]);
 });
 
@@ -152,56 +182,75 @@ bloc("propositions : évolution et tranches de réussite", () => {
 let x = 12345;
 const hasard = () => (x = (x * 1103515245 + 12345) >>> 0) / 2 ** 32;
 const COMPS = [
-  ...["Identifier les mots", "Comprendre un texte lu par l'adulte", "Lire à voix haute"].flatMap((d, j) =>
-    [0, 1, 2].map(k =>
-      C(
-        `f${j}${k}`,
+  ...["Identifier les mots", "Comprendre un texte lu par l'adulte", "Lire à voix haute"].flatMap((domaine, j) =>
+    [0, 1, 2].map(rang =>
+      competence(
+        `f${j}${rang}`,
         "francais",
-        `Compétence ${j}-${k} de lecture, assez longue pour être raccourcie dans une proposition`,
-        `Lecture — ${d}`
+        `Compétence ${j}-${rang} de lecture, assez longue pour être raccourcie dans une proposition`,
+        `Lecture — ${domaine}`
       )
     )
   ),
-  ...[0, 1, 2].map(k => C(`e${k}`, "francais", `Copier et écrire ${k}`, "Écriture")),
-  ...["Nombres et calcul", "Grandeurs et mesures", "Espace et géométrie"].flatMap((d, j) =>
-    [0, 1, 2].map(k => C(`m${j}${k}`, "maths", `Compétence ${j}-${k} de mathématiques`, d))
+  ...[0, 1, 2].map(rang => competence(`e${rang}`, "francais", `Copier et écrire ${rang}`, "Écriture")),
+  ...["Nombres et calcul", "Grandeurs et mesures", "Espace et géométrie"].flatMap((domaine, j) =>
+    [0, 1, 2].map(rang => competence(`m${j}${rang}`, "maths", `Compétence ${j}-${rang} de mathématiques`, domaine))
   ),
-  ...[0, 1].map(k => C(`q${k}`, "qlm", `Questionner le monde ${k}`)),
-  C("s0", "eps", "Courir longtemps"),
-  C("a0", "anglais", "Comprendre des consignes simples"),
+  ...[0, 1].map(rang => competence(`q${rang}`, "qlm", `Questionner le monde ${rang}`)),
+  competence("s0", "eps", "Courir longtemps"),
+  competence("a0", "anglais", "Comprendre des consignes simples"),
 ];
-const VALS = ["NA", "PA", "A", "D", "Abs", ""];
+const VALS = ["NA", "PA", "A", "D"];
+/** Un code tiré au hasard : 8 % d'absences et de cases vides, sinon d'autant plus haut que `biais` est grand. */
+const codeAuHasard = biais => {
+  const sort = hasard();
+  if (sort < 0.04) return "Abs";
+  if (sort < 0.08) return "";
+  return VALS[Math.min(3, Math.floor((hasard() + biais) * 2))];
+};
+/** Les résultats d'un élève tiré au hasard, dans toutes les compétences de la grille. */
+const evaluationsAuHasard = () => {
+  const biais = hasard(),
+    evaluations = {};
+  for (const { id } of COMPS) {
+    const code = codeAuHasard(biais);
+    if (code) evaluations[id] = { Alice: code };
+  }
+  return evaluations;
+};
+/** Ce qui ne va pas dans le texte d'une proposition (liste vide : rien), pour une longueur permise. */
+const ennuisDuTexte = (texte, longueurPermise) => {
+  const ennuis = [];
+  if (texte.length > longueurPermise) ennuis.push(`${texte.length} caractères`);
+  if (/[{}]/.test(texte)) ennuis.push(`gabarit oublié : ${texte}`);
+  if ((texte.match(/Alice/g) || []).length > 1) ennuis.push(`prénom répété : ${texte}`);
+  if (!/[.!]$/.test(texte)) ennuis.push(`phrase coupée : …${texte.slice(-40)}`);
+  if (/ {2}| [,.]/.test(texte)) ennuis.push(`espaces : ${texte}`);
+  return ennuis;
+};
 bloc(
   "propositions : longueur du livret respectée, aucun gabarit oublié, prénom une fois au plus (300 élèves tirés au hasard)",
   () => {
     const ennuis = [];
     let faites = 0,
       longues = 0;
-    for (let t = 0; t < 300; t++) {
-      const biais = hasard(),
-        ev = {};
-      for (const c of COMPS) {
-        const r = hasard();
-        const v = r < 0.08 ? VALS[4 + (r < 0.04 ? 0 : 1)] : VALS[Math.min(3, Math.floor((hasard() + biais) * 2))];
-        if (v) ev[c.id] = { Alice: v };
-      }
-      grille(COMPS, ev, t % 3 === 0 ? { avecD: false } : {});
-      if (t % 4 === 1) R.donnees().lsu.eleves = { Alice: { acc: ["PPRE", "PAP"] } };
-      for (const k of ["g", "francais", "maths", "qlm", "eps"])
-        for (const essai of [0, 1]) {
-          const p = P.proposer("Alice", k, 1, essai);
-          if (!p) continue;
-          faites++;
-          if (p.texte.length > (k === "g" ? 400 : 250)) longues++;
-          const lim = k === "g" ? LSU_LIM.generale : LSU_LIM.discipline,
-            q = P.proposer("Alice", k, 1, essai);
-          if (p.texte !== q.texte) ennuis.push(`${t}/${k} : deux propositions différentes pour la même grille`);
-          if (p.texte.length > lim) ennuis.push(`${t}/${k} : ${p.texte.length} caractères`);
-          if (/[{}]/.test(p.texte)) ennuis.push(`${t}/${k} : gabarit oublié : ${p.texte}`);
-          if ((p.texte.match(/Alice/g) || []).length > 1) ennuis.push(`${t}/${k} : prénom répété : ${p.texte}`);
-          if (!/[.!]$/.test(p.texte)) ennuis.push(`${t}/${k} : phrase coupée : …${p.texte.slice(-40)}`);
-          if (/ {2}| [,.]/.test(p.texte)) ennuis.push(`${t}/${k} : espaces : ${p.texte}`);
-        }
+    /** Demande deux fois la même proposition : même texte, sans défaut. */
+    const essayer = (tirage, rubrique, essai) => {
+      const texte = Propositions.proposer("Alice", rubrique, 1, essai)?.texte,
+        generale = rubrique === "g";
+      if (texte === undefined) return;
+      faites++;
+      if (texte.length > (generale ? 400 : 250)) longues++;
+      const defauts = ennuisDuTexte(texte, generale ? LSU_LIM.generale : LSU_LIM.discipline);
+      if (Propositions.proposer("Alice", rubrique, 1, essai).texte !== texte)
+        defauts.push("deux propositions différentes pour la même grille");
+      ennuis.push(...defauts.map(defaut => `${tirage}/${rubrique} : ${defaut}`));
+    };
+    for (let tirage = 0; tirage < 300; tirage++) {
+      grille(COMPS, evaluationsAuHasard(), tirage % 3 === 0 ? { avecD: false } : {});
+      if (tirage % 4 === 1) Resultats.donnees().lsu.eleves = { Alice: { acc: ["PPRE", "PAP"] } };
+      for (const rubrique of ["g", "francais", "maths", "qlm", "eps"])
+        for (const essai of [0, 1]) essayer(tirage, rubrique, essai);
     }
     egal(ennuis.slice(0, 5), [], `${ennuis.length} ennui(s)`);
     vrai(faites >= 2500, `${faites} propositions seulement`);
@@ -209,59 +258,67 @@ bloc(
   }
 );
 
-/* --- lot 7 : la saisie (resultats-saisie.js) et les réglages (reglages-resultats.js), découpés en petites méthodes --- */
+/* --- la saisie (resultats-saisie.js) et les réglages (reglages-resultats.js) --- */
 bloc("saisie : échanger une compétence avec sa voisine de la même discipline", () => {
-  grille([C("a", "maths", "a"), C("b", "francais", "b"), C("c", "maths", "c"), C("d", "maths", "d")], {});
+  grille(
+    [
+      competence("a", "maths", "a"),
+      competence("b", "francais", "b"),
+      competence("c", "maths", "c"),
+      competence("d", "maths", "d"),
+    ],
+    {}
+  );
   const ids = () =>
-    R.donnees()
-      .competences.map(c => c.id)
+    Resultats.donnees()
+      .competences.map(une => une.id)
       .join("");
-  egal(R.echangerComp(R.donnees().competences[0], 1), true);
+  egal(Resultats.echangerComp(Resultats.donnees().competences[0], 1), true);
   egal(ids(), "cbad", "a et c échangées ; b (français) ne bouge pas");
-  egal(R.echangerComp(R.donnees().competences[3], 1), false, "d est la dernière de sa discipline");
+  egal(Resultats.echangerComp(Resultats.donnees().competences[3], 1), false, "d est la dernière de sa discipline");
   egal(ids(), "cbad");
-  egal(R.echangerComp(R.donnees().competences[0], -1), false, "c est la première de sa discipline");
+  egal(Resultats.echangerComp(Resultats.donnees().competences[0], -1), false, "c est la première de sa discipline");
   egal(ids(), "cbad");
 });
 bloc("saisie : lier une compétence au programme, puis retirer le lien", () => {
   grille([], {});
-  const c = { id: "c1", disc: "autre", dom: "", lib: "", prog: "", per: [] },
-    Q = PROG_PAR_ID["fr-id1"];
-  R.lierProg(c, Q);
-  egal([c.prog, c.disc, c.niv, c.dom], ["fr-id1", "francais", "CP", Q.dom]);
-  c.dom = "Mon domaine";
-  R.lierProg(c, PROG_PAR_ID["fr-id2"]);
-  egal(c.dom, "Mon domaine", "un domaine déjà écrit est gardé");
-  R.retirerLien(c);
-  egal([c.prog, "niv" in c], ["", false]);
+  const liee = { id: "attendu1", disc: "autre", dom: "", lib: "", prog: "", per: [] },
+    attendu = PROG_PAR_ID["fr-id1"];
+  Resultats.lierProg(liee, attendu);
+  egal([liee.prog, liee.disc, liee.niv, liee.dom], ["fr-id1", "francais", "CP", attendu.dom]);
+  liee.dom = "Mon domaine";
+  Resultats.lierProg(liee, PROG_PAR_ID["fr-id2"]);
+  egal(liee.dom, "Mon domaine", "un domaine déjà écrit est gardé");
+  Resultats.retirerLien(liee);
+  egal([liee.prog, "niv" in liee], ["", false]);
 });
 bloc("saisie : remplir les cases vides d'une colonne, ou l'effacer", () => {
-  grille([C("c1", "maths", "a")], { c1: { Alice: "A" } });
-  R.remplirComp(R.donnees().competences[0], { action: "remplir", code: "PA" });
+  grille([competence("attendu1", "maths", "a")], { attendu1: { Alice: "A" } });
+  Resultats.remplirComp(Resultats.donnees().competences[0], { action: "remplir", code: "PA" });
   egal(
-    ELEVES.map(e => R.val("c1", e)),
+    ELEVES.map(eleve => Resultats.codeDe("attendu1", eleve)),
     ["A", "PA", "PA"],
     "la case déjà remplie ne change pas"
   );
-  R.remplirComp(R.donnees().competences[0], { action: "vider" });
+  Resultats.remplirComp(Resultats.donnees().competences[0], { action: "vider" });
   egal(
-    ELEVES.map(e => R.val("c1", e)),
+    ELEVES.map(eleve => Resultats.codeDe("attendu1", eleve)),
     ["", "", ""]
   );
 });
 bloc("saisie : libellé court d'un attendu (sans la parenthèse finale ni le point)", () => {
-  egal(R.court("Décoder des mots (CGP)."), "Décoder des mots");
-  egal(R.court("Lire une phrase."), "Lire une phrase");
+  egal(Resultats.court("Décoder des mots (CGP)."), "Décoder des mots");
+  egal(Resultats.court("Lire une phrase."), "Lire une phrase");
 });
 bloc("réglages : proposer des dates pour un découpage ne change pas celui qui est enregistré", () => {
   grille([], {});
-  const L = R.lsu();
-  L.nombrePeriodes = 5;
-  const d3 = R.datesPour(L, 3),
-    d2 = R.datesPour(L, 2);
-  egal([d3.length, d2.length, L.nombrePeriodes], [3, 2, 5]);
+  const livret = Resultats.lsu();
+  livret.nombrePeriodes = 5;
+  const trimestres = Resultats.datesPour(livret, 3),
+    semestres = Resultats.datesPour(livret, 2);
+  egal([trimestres.length, semestres.length, livret.nombrePeriodes], [3, 2, 5]);
   egal(
-    (String(R.periodesHtml(3, d3)).match(/data-decoupage-debut=/g) || []).length,
+    (String(Resultats.periodesHtml(3, trimestres)).match(/data-decoupage-debut=/g) || []).length,
     3,
     "une ligne de dates par période"
   );

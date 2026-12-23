@@ -67,7 +67,7 @@ async def main():
         async def reset():
             """Ferme les fenêtres, dialogues et menus ouverts pour repartir d'un écran propre."""
             await page_evaluer(
-                """(() => { document.querySelectorAll('.dlgFond').forEach(d => d.remove()); try { [...document.querySelectorAll('.panneau,[id^=p-]')].forEach(p => { const k = p.id?.replace(/^p-/, ''); if (k) try { Panneaux.fermer(k); } catch {} }); } catch {}
+                """(() => { document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove()); try { [...document.querySelectorAll('.panneau,[id^=panneau-]')].forEach(p => { const k = p.id?.replace(/^p-/, ''); if (k) try { Panneaux.fermer(k); } catch {} }); } catch {}
               try { Assistant.fermer?.(); } catch {} try { Applis.ouvert && Applis.fermer(); } catch {} try { Widgets.edition && Widgets.modifier(false); } catch {} document.querySelectorAll('[popover]').forEach(p => { try { p.hidePopover(); } catch {} }); document.activeElement?.blur(); })()"""
             )
             await page.wait_for_timeout(250)
@@ -106,10 +106,10 @@ async def main():
         await etat(
             "12-tab-seances",
             "afficherVue('tab'); Tableau.regler(x => x.type = 'lignes'); Tableau.rendre()",
-            clic="#tbPgMenu",
+            clic="#tableauPageMenu",
         )
         for rituel in ["calcul", "flash", "nombre", "lecture", "mot", "pb"]:
-            await etat(f"20-rit-{rituel}", "afficherVue('rit')", clic=f'#top [data-o="{rituel}"]')
+            await etat(f"20-rit-{rituel}", "afficherVue('rit')", clic=f'#top[data-onglet-rituel="{rituel}"]')
         await etat("30-prep-jour", "Preparer.ouvrir('jour')")
         await etat("31-prep-semaine", "Preparer.ouvrir('semaine')")
         await etat("32-prep-edt", "Preparer.ouvrir('type')")

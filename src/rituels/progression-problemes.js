@@ -9,9 +9,27 @@ import { RitProgression } from "./progression.js";
 import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
 import { alea, choix } from "./rituels.js";
 
-/** Le tirage d'un problème pour un objectif de la période : situations du cours moyen, aides, nombres respectant la limite. */
+/** @typedef {import("./calculs-cp-bo.js").ContexteDeCalcul} ContexteDeCalcul */
+/** Un problème posé : l'énoncé, le résultat et sa réponse écrite, les calculs de la solution, l'aide et la représentation.
+ *  @typedef {{texte: string, resultat: number, reponse: string, calcSol: string[], schemas: object[], aide: string,
+ *    representation: string, unite: string}} ProblemePose */
+/** La fonction qui assemble un problème posé : énoncé, résultat, unité, calculs, aide, représentation.
+ *  @typedef {(texte: string, resultat: number, unite: string, calculs: string[], aide: string,
+ *    representation: string) => ProblemePose} FonctionPoser */
+/** Les membres du tirage des problèmes. @typedef {{tirer: (id: string) => ProblemeTire|undefined, tirerUn: (id: string) => ProblemeTire,
+ *    multiplicatif: (id: string, contexte: ContexteDeCalcul, limite: number, poser: FonctionPoser) => ?ProblemePose,
+ *    prixDecimal: (id: string, poser: FonctionPoser) => ProblemePose,
+ *    fraction: (id: string, contexte: ContexteDeCalcul, limite: number, poser: FonctionPoser) => ProblemePose,
+ *    proportion: (id: string, limite: number, poser: FonctionPoser) => ProblemePose,
+ *    recherche: (id: string, poser: FonctionPoser) => ProblemePose,
+ *    optimiser: (id: string, poser: FonctionPoser) => ProblemePose}} MembresDuTirage */
+/** Un problème tiré : un problème posé (ou fabriqué par Probleme.fabriquer), son type et son objectif.
+ *  @typedef {import("./problemes.js").ProblemeAffiche & {typeProbleme: string, objectif: string}} ProblemeTire */
+
+/** Le tirage d'un problème pour un objectif de la période : situations du cours moyen, aides, nombres respectant la limite.
+ *  @type {MembresDuTirage & ThisType<MembresDuTirage>} */
 const RitProblemes = {
-  /** Tire un problème qui respecte les limites de la période (jusqu'à 40 essais). */
+  /** Tire un problème qui respecte les limites de la période (jusqu'à 40 essais). @param {string} id l'objectif */
   tirer(id) {
     return RitProgression.sousLimite(() => {
       let probleme;
@@ -22,14 +40,21 @@ const RitProblemes = {
       return probleme;
     });
   },
-  /** Tire un problème pour l'objectif demandé, avec des nombres adaptés au niveau et à l'aide. */
+  /** Tire un problème pour l'objectif demandé, avec des nombres adaptés au niveau et à l'aide. @param {string} id */
   tirerUn(id) {
     const contexte = RitProgression.contexte(),
       complexeCP = contexte.niveau === "CP" && ["groupes", "partage", "groupement", "deuxAR"].includes(id),
       limite = contexte.aide || complexeCP ? Math.min(contexte.pbMax, 30) : contexte.pbMax;
     let probleme = null;
     /** Assemble un problème : énoncé, résultat, calculs de la solution, aide et représentation. */
-    const poser = (texte, resultat, unite, calculs, aide, representation) => ({
+    const poser = (
+      /** @type {string} */ texte,
+      /** @type {number} */ resultat,
+      /** @type {string} */ unite,
+      /** @type {string[]} */ calculs,
+      /** @type {string} */ aide,
+      /** @type {string} */ representation
+    ) => ({
       texte: texte,
       resultat: resultat,
       reponse: `${nombreALaFrancaise(resultat)} ${unite}`,
@@ -50,9 +75,10 @@ const RitProblemes = {
       Probleme.fabriquer(id, limite);
       probleme = Probleme.problemeCourant;
     }
-    return { ...probleme, typeProbleme: id, objectif: id };
+    return { .../** @type {import("./problemes.js").ProblemeAffiche} */ (probleme), typeProbleme: id, objectif: id };
   },
-  /* groupes, partage, groupement, situations mixtes et à trois étapes, comparaison multiplicative, produit cartésien */
+  /** Groupes, partage, groupement, situations mixtes et à trois étapes, comparaison multiplicative, produit cartésien.
+   *  @param {string} id @param {ContexteDeCalcul} contexte @param {number} limite @param {FonctionPoser} poser */
   multiplicatif(id, contexte, limite, poser) {
     let probleme = null;
     const n = alea(2, Math.min(8, Math.max(2, Math.floor(limite / 2)))),
@@ -133,7 +159,7 @@ const RitProblemes = {
       );
     return probleme;
   },
-  /* prix en euros et centimes */
+  /** Prix en euros et centimes. @param {string} id @param {FonctionPoser} poser */
   prixDecimal(id, poser) {
     let probleme = null;
     const prixCahier = alea(125, 895),
@@ -153,7 +179,7 @@ const RitProblemes = {
     );
     return probleme;
   },
-  /* fractions d'une quantité ou d'un tout */
+  /** Fractions d'une quantité ou d'un tout. @param {string} id @param {ContexteDeCalcul} contexte @param {number} limite @param {FonctionPoser} poser */
   fraction(id, contexte, limite, poser) {
     let probleme = null;
     const denominateur = choix(contexte.niveau === "CE1" ? [2, 4] : [2, 3, 4, 5]),
@@ -171,7 +197,7 @@ const RitProblemes = {
     );
     return probleme;
   },
-  /* proportionnalité (simple ou mixte) */
+  /** Proportionnalité (simple ou mixte). @param {string} id @param {number} limite @param {FonctionPoser} poser */
   proportion(id, limite, poser) {
     let probleme = null;
     const quantite = alea(2, 5),
@@ -198,7 +224,7 @@ const RitProblemes = {
     );
     return probleme;
   },
-  /* recherche d'un nombre ou d'une valeur */
+  /** Recherche d'un nombre ou d'une valeur. @param {string} id @param {FonctionPoser} poser */
   recherche(id, poser) {
     let probleme = null;
     const total = choix([12, 18, 24, 30]),
@@ -215,7 +241,7 @@ const RitProblemes = {
     );
     return probleme;
   },
-  /* optimisation (le moins cher, le plus de…) */
+  /** Optimisation (le moins cher, le plus de…). @param {string} id @param {FonctionPoser} poser */
   optimiser(id, poser) {
     let probleme = null;
     const capacite = choix([4, 6, 8]),

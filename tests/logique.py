@@ -520,7 +520,8 @@ else:
 
 def essayer_trouver_module():
     """La page est réduite (build/fabriquer.mjs) : build/trouver-module.py retrouve par la carte des sources le module et
-    la ligne d'une position de la page (ici, un texte du chronomètre, src/outils/chronometre.js, ligne 86)."""
+    la ligne d'une position de la page (ici, un texte du chronomètre, src/outils/chronometre.js). La ligne attendue est
+    relevée dans le module : un commentaire ajouté au-dessus ne fait pas échouer l'essai."""
     page = ICI.parent / "dist" / "Glacis.html"
     if not page.exists():
         print("– trouver-module non vérifié : pas de page construite")
@@ -534,7 +535,9 @@ def essayer_trouver_module():
         capture_output=True,
         text=True,
     ).stdout
-    reussi = "vient de src/outils/chronometre.js, ligne 86" in sortie
+    module = (ICI.parent / "src" / "outils" / "chronometre.js").read_text(encoding="utf-8")
+    attendue = module.count("\n", 0, module.index("Noter le temps sans arrêter")) + 1
+    reussi = f"vient de src/outils/chronometre.js, ligne {attendue} " in sortie
     if not reussi:
         erreurs.append(f"build/trouver-module.py : {sortie.strip()[:300]}")
     print(

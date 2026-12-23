@@ -80,12 +80,15 @@ cause était dans Glacis (le panneau de Préparer).
 |---|---|---|
 | **La pause est trop courte quand la page a du retard** : « clic, pause de 500 ms, mesure » alors que la fenêtre s'ouvre encore, que le widget retiré n'a pas fini de sortir, que le top d'horloge n'est pas passé, que le curseur n'a pas encore été donné au champ (30 ms après le dessin du panneau) | `outils` (commandes mesurées pendant l'ouverture), `applis`, `applis_integrees`, `edt_grille`, `accueil_widgets`, `fenetres`, `visualisation`, `mises_a_jour`, `journee_validation` | **pauses élastiques**, pour toutes les pauses d'un coup |
 | **Le scénario regarde trop tard** : 40 ms après un geste, il vérifie qu'une animation « est encore en cours » ou compte des copies en vol | `balance_monnaie_vivantes`, `manipuler`, `droite_tableau_vivants`, `numeration_materiel_glisser`, `numeration_couleurs` | **témoin des animations** : « a-t-elle été lancée depuis le geste ? » |
-| **Une simulation ralentit exprès** sous 20 images par seconde (`Physique.DT_MAX`) ; le scénario attendait une durée fixe | `balance_monnaie_vivantes`, `manipuler`, `reglettes` | attendre le **repos lui-même** (`jusqua`) |
+| **Une simulation ralentit exprès** sous 20 images par seconde (`Physique.DT_MAX`) ; le scénario attendait une durée fixe | `balance_monnaie_vivantes`, `manipuler`, `reglettes`, `inventaire` (triangle) | **faire vivre à la simulation son temps** d'un coup (`passer_le_temps`) : une image compte pour 50 ms au plus, donc sous WebKit et sous la charge 3 s de balance duraient plus de 60 s à l'horloge, et attendre le repos ne suffisait pas |
+| **Deux gestes se croisent dans un champ** : la petite fenêtre de saisie donne le focus et place le curseur à la fin 30 ms après son ouverture ; `fill` sélectionne le texte puis l'écrit en deux temps. Entre les deux, le curseur annule la sélection et le texte s'ajoute à l'ancien (« TableauTableau blanc ») | `plan_de_classe`, `fiches_preparation`, `visualisation` | attendre le focus du champ avant d'écrire (`ecrire_dans_le_dialogue`) |
+| **La touche part au mauvais endroit** : après un clic dans le cadre d'une appli, la page et le cadre disent tous deux que le cadre a le focus, mais le navigateur peut encore envoyer la frappe à la page (1 fois sur 15 à 25 sous la charge) | `inventaire` (clavier du Labo des signes, Échecs) | frapper Maj, sans effet seule, jusqu'à ce que le cadre la **reçoive** (`Cadre.clavier`) |
+| **La fin d'une animation est supposée** : 3,5 à 6 s de pause pour une réponse animée, dans une appli dont la page ne voit pas les retards | `inventaire` (Labo des signes, La dizaine cachée) | `jusqua` dans le geste : l'appli dit elle-même qu'elle a rendu la main ; la pause est celle du cadre |
 | **Une valeur qui dépend de l'heure est comparée à la seconde** : décompte lu « 1:29 ou 1:28 », message de chargement lu à 1,2 s puis 3,8 s, « rien pendant 250 ms » vérifié après une pause | `journee_validation`, `rituels_series`, `accueil_widgets`, `depart_robuste` | tolérance (`decompte`), ou mesure **dans la page** (heure du relâchement, relevé des messages au fil de l'eau) |
 | **Le scénario dépend de sa propre durée ou d'une durée mesurée** : minuteur de 5 min lancé au début d'un parcours qui, sous la charge, dure plus de 5 min ; coût de style mesuré en millisecondes, gonflé par l'attente du processeur ; fichiers de la vraie classe comparés avant et après une démonstration qui dure plus d'une minute, alors que Glacis y signale sa présence chaque minute | `assistant_tutoriels_1920`, `outils_leger`, `assistant_demonstration` | minuteur d'une heure ; meilleur de trois mesures ; fichiers de présence comparés sans leur heure |
 | **Le scénario saute un geste de la vraie vie**, et le résultat dépend d'un minuteur de Glacis : page rouverte par programme (l'historique range les pas par gestes, 350 ms), état lu avant ou après la réécriture automatique (700 ms), double clic fait de deux clics séparés par une pause (320 ms) | `gomme_locale`, `reprise_ecriture`, `balance_monnaie_vivantes` | vérifier ce qui compte (↶ en deux pas au plus), retenir la réécriture pendant l'observation, envoyer le double clic d'un seul geste |
 | **Défaut de Glacis** : dans Préparer, le panneau d'une activité était reconstruit une seconde fois quand l'enregistrement tardait (dessin différé, puis fin de l'enregistrement) ; le titre d'une nouvelle activité perdait le curseur et les lettres tapées partaient en raccourcis clavier | `edt_grille` (« En même temps », « + ») | **corrigé dans Glacis** (`preparer/edt-grille.js`) : le panneau n'est plus reconstruit pendant qu'on y écrit ; le scénario rejoue ce second dessin au milieu de la saisie |
-| **Un état passager est lu trop tard** : le nombre d'une réglette n'est montré que 1,6 s ; lu après une pause prolongée, il avait disparu (cause d'abord attribuée à tort à la durée du clic : modification de Glacis retirée) | `reglettes` (« clic : le nombre apparaît ») | le témoin **guette** l'apparition (`__temoin.guetter`) |
+| **Un état passager est lu trop tard** : le nombre d'une réglette n'est montré que 1,6 s ; lu après une pause prolongée, il avait disparu (cause d'abord attribuée à tort à la durée du clic : modification de Glacis retirée) | `reglettes` (« clic : le nombre apparaît »), `accueil_widgets` (« Pas assez de place », 2,6 s) | le témoin **guette** l'apparition (`__temoin.guetter`) |
 
 - **Pauses élastiques** (`tests/repos.js`, branché par `tests/commun.py`) : `wait_for_timeout(N)` d'une page ou d'un cadre
   (appli intégrée, classe de démonstration) dure N ms, **puis se
@@ -105,15 +108,18 @@ cause était dans Glacis (le panneau de Préparer).
   cible (sélecteur ou élément, descendants compris) depuis le dernier appui de souris ou de touche ? Avec un repère
   pris à la main (`n = __temoin.repere()`) pour une action lancée par `pg.evaluate`. `__temoin.elements(...)` compte
   les éléments animés ; chaque note porte `composite`, `duree`, `delai`, `images`, `props`.
-- **Attendre ce qu'on attend** (`tests/commun.py`) : `await jusqua(pg, "!Physique.anime(Balance)", 60000)` (vrai ou
+- **Attendre ce qu'on attend** (`tests/commun.py`) : `await jusqua(pg, "vue === 'journee'")` (vrai ou
   faux), `r = await vaut(pg, expression, attendu)` (relit jusqu'à la valeur, rend la dernière lue pour le message),
   `await relire(lire, convient)` (lecture faite depuis Python : pixels, texte), `decompte(texte, depart)` (un décompte
-  « m:ss » parti de `depart` secondes, à 20 s près).
+  « m:ss » parti de `depart` secondes, à 20 s près), `await passer_le_temps(pg, "[Balance]")` (la simulation vit
+  jusqu'à son repos sans attendre l'écran ; sans argument : toutes celles qui tournent), `await
+  ecrire_dans_le_dialogue(pg, texte)` (petite fenêtre de saisie).
 - **Reproduire un raté** : `python3 tests/cibles.py <scénarios> --repeter 5 --jobs 4` (ou `--charge 2` : deux processus
   occupent les processeurs) ; la sortie complète de chaque échec est dans le dossier `sorties/echecs` de `tests/`. Toute la suite à
   charge doublée : `python3 tests/cibles.py --tous --jobs 4 --sans-relance`.
 - **Règle pour un nouveau scénario** : attendre un état (`jusqua`, `vaut`, `wait_for_selector`) plutôt qu'une durée ;
-  constater un mouvement par le témoin ; ne jamais supposer qu'une simulation est posée après N ms.
+  constater un mouvement par le témoin ; ne jamais supposer qu'une simulation est posée après N ms, la mener à son
+  repos (`passer_le_temps`).
 - **Essai abandonné** (étape B, même jour) : des pauses qui *raccourcissaient* dès que la page était calme. Gain nul
   sur deux processeurs et échecs nouveaux : retiré (le script de pauses adaptatives n'existe plus).
 
@@ -140,7 +146,7 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
   `document` dont `querySelector` rend `null`, `Element` et `HTMLElement` vides, `matchMedia`,
   `requestAnimationFrame`. `tests/logique/page-glacis.mjs` y ajoute un élément inerte pour les seuls identifiants
   que des modules emploient en se chargeant ou pour un avertissement (`vueRituels`, `date`, `toasts`), chacun vérifié
-  dans `src/index.html`. Les données viennent du vrai `Store` (`Store.mem.eleves = { liste: […] }`) : on ne remplace
+  dans `src/index.html`. Les données viennent du vrai `Store` (`Store.memoire.eleves = { liste: […] }`) : on ne remplace
   plus une fonction d'un autre module dans le test ; un message se lit par l'accroche `Crochets.sur("message", …)`.
 - **Mise en forme** (depuis le lot 1, 25 novembre 2026) : `tests/logique.py` lance aussi `prettier --check` sur `src/` ;
   un fichier non mis en forme fait échouer la suite (« lancer `npm run forme`, seul, dans son propre envoi »). Sans
@@ -315,7 +321,7 @@ l'inventaire des écrans qu'il touche **avant** de les toucher, et vide la liste
 
 **Lot H1 (fenêtres).** L'inventaire passe à 159 fonctions : Élèves (tirage, groupes, métiers : 23), Explorer (14) et Réglages
 (8), relevées sur l'application **avant** de la toucher. Le lecteur `fenetres` compte un tiroir ouvert
-(`.tiroirReg.ouvert[data-tour]`) sous l'ancien identifiant de la fenêtre qu'il remplace (« p-grRegles ») : la valeur
+(`.tiroirReglages.ouvert[data-tour]`) sous l'ancien identifiant de la fenêtre qu'il remplace (« panneau-grRegles ») : la valeur
 attendue des règles des groupes est restée celle de la référence. `--ajouter` n'enregistre que les fonctions nouvelles (les
 deux « Aide »), sans jamais toucher aux références existantes.
 
@@ -338,16 +344,16 @@ l'ancienne interface).
 
 **Lot H2 (Minuteur).** Fenêtre (38 fonctions) et widget de l'Accueil (9) relevés sur l'ancienne interface puis rejoués : les 37 anciennes fonctions de la fenêtre et les 9 du widget donnent le même état ; s'ajoute l'aide « ? ». `TIR_MINUTEUR` ouvre le tiroir avant un réglage ; le lecteur dit « réglages visibles » tant que l'enseignant ne les a pas refermés et que le décompte ne tourne pas (équivalent de l'ancien panneau replié au démarrage) ; le cadran de 60 minutes se règle par préférence, le tiroir recouvrant le disque. La fenêtre flottante n'a pas de scénario (autre document) : contrôle manuel ou document simulé.
 
-**Lot H3 (rituels, inventaire).** `tests/inventaire_rituels.py` décrit les cinq rituels qui n'avaient pas d'inventaire (Flash Maths 14 fonctions, Explorer un nombre en cartes 19 et en fleur 19, Lecture flash 15, Mot et phrase du jour 12, Problèmes 19), relevés sur l'ancienne interface (référence : 662 fonctions) ; le rituel Calcul mental reste dans `inventaire_donnees.py`. Les états sont lus dans le modèle (`ritPrefs()`, `Rituels.flash`, `RitLecture`, `Probleme`) et par identifiant de commande, pour que la commande puisse changer de place sans changer de valeur. Le plan de la Lecture et du Mot s'observe par le titre de la fiche préparée (`#ritPrintF`). Chaque rituel gagne la fonction `bulles` (le « ? » `#ritAide`, effet : nombre de `.bulleAide`) : 669 fonctions de référence. `tests/rituels_commandes.py` lit désormais les commandes par leur nom accessible, leur état `aria-pressed` et leur pictogramme `IC`.
+**Lot H3 (rituels, inventaire).** `tests/inventaire_rituels.py` décrit les cinq rituels qui n'avaient pas d'inventaire (Flash Maths 14 fonctions, Explorer un nombre en cartes 19 et en fleur 19, Lecture flash 15, Mot et phrase du jour 12, Problèmes 19), relevés sur l'ancienne interface (référence : 662 fonctions) ; le rituel Calcul mental reste dans `inventaire_donnees.py`. Les états sont lus dans le modèle (`ritPrefs()`, `Rituels.flash`, `RitLecture`, `Probleme`) et par identifiant de commande, pour que la commande puisse changer de place sans changer de valeur. Le plan de la Lecture et du Mot s'observe par le titre de la fiche préparée (`#ritPrintF`). Chaque rituel gagne la fonction `bulles` (le « ? » `#rituelAide`, effet : nombre de `.bulleAide`) : 669 fonctions de référence. `tests/rituels_commandes.py` lit désormais les commandes par leur nom accessible, leur état `aria-pressed` et leur pictogramme `IC`.
 
-**Lot H4 (Préparer et Résultats, inventaire).** `tests/inventaire_preparer.py` décrit les sorties des neuf outils de fiches de Préparer (Modèles d'écriture, Graphisme, Conjugaison, Cartes, Compteurs, Plan de classe, Structure de l'école, Fiches de préparation ; les Horloges restent dans `inventaire_donnees.py`) et les trois vues de Résultats (saisie, appréciations, bilan), relevés sur l'ancienne interface. Les zones sont des conteneurs (`.mePH`, `#ppAct`, `#rsSous`…), les boutons PDF se lisent par leur classe (`.pdfB`, `.pdfC` pour le corrigé), jamais par leur nom, qui dépend de l'outil. Chaque écran gagne la fonction `bulles` (« ? » `#ppAide` ou `#rsAide`, effet : nombre de `.bulleAide`) : 735 fonctions de référence. Deux mesures qui dépendaient de l'heure ou ne montraient aucun effet ont été rendues déterministes (nombre de fiches après « Dupliquer » ; empreinte du texte de l'aperçu après « Nouveau tirage »).
+**Lot H4 (Préparer et Résultats, inventaire).** `tests/inventaire_preparer.py` décrit les sorties des neuf outils de fiches de Préparer (Modèles d'écriture, Graphisme, Conjugaison, Cartes, Compteurs, Plan de classe, Structure de l'école, Fiches de préparation ; les Horloges restent dans `inventaire_donnees.py`) et les trois vues de Résultats (saisie, appréciations, bilan), relevés sur l'ancienne interface. Les zones sont des conteneurs (`.mePH`, `#ppAct`, `#resultatsSousOnglets`…), les boutons PDF se lisent par leur classe (`.pdfB`, `.pdfC` pour le corrigé), jamais par leur nom, qui dépend de l'outil. Chaque écran gagne la fonction `bulles` (« ? » `#preparerAide` ou `#resultatsBoutonAide`, effet : nombre de `.bulleAide`) : 735 fonctions de référence. Deux mesures qui dépendaient de l'heure ou ne montraient aucun effet ont été rendues déterministes (nombre de fiches après « Dupliquer » ; empreinte du texte de l'aperçu après « Nouveau tirage »).
 
 **Lot H5 (Tableaux, inventaire).** `tests/inventaire_tableaux.py` décrit les barres d'options des cinq tableaux qui n'avaient
 pas d'inventaire (Tableau blanc, Lignages, Opérations, Géométrie, Lecture : 74 fonctions, relevées sur l'application non
 modifiée) ; la Numération, ses réglages et son aspect étaient déjà dans `inventaire_donnees.py`. Un lecteur d'état commun
 (`ETAT_TAB`) lit le modèle (préférences du tableau, états des opérations, éléments posés, historique), jamais la forme d'une
 commande : Masquer/Montrer, Mystère, Au hasard, Image ou PDF et Étape précédente sont devenus des icônes sans changer une valeur.
-La fonction « bulles » (clic sur `#tbAide`, effet : nombre de `.bulleAide`) a été ajoutée à chacun des six tableaux. Le
+La fonction « bulles » (clic sur `#boutonAideDuTableau`, effet : nombre de `.bulleAide`) a été ajoutée à chacun des six tableaux. Le
 sélecteur de fichier n'étant pas observable, « Image ou PDF » compte les demandes de choix d'un fichier. Référence : 802 fonctions.
 
 **Lot H6 (Atelier, inventaire).** `tests/inventaire_atelier.py` décrit la barre, les pages, le volet « Insérer »
@@ -496,7 +502,7 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 - La sortie de Python est **bufferisée** : `python3 -u` et redirection vers un fichier.
 - `pg.evaluate("f()")` sur une fonction qui ouvre un **dialogue** attend sa promesse et bloque : écrire `"f(), 0"`.
 - Un **toast** peut recouvrir la cible d'un clic ; attendre qu'il disparaisse ou cliquer ailleurs.
-- Deux éléments qui partagent une **classe** (ex. `.ppGear`) trompent un sélecteur : viser un identifiant ou un attribut.
+- Deux éléments qui partagent une **classe** (ex. `.rouageDeVue`) trompent un sélecteur : viser un identifiant ou un attribut.
 - Ne jamais `pkill -f` un motif présent dans sa propre commande (on se tue soi-même).
 - Une animation : mesurer à la fin (`animationend`) plutôt qu'après un délai fixe (cas du test de repli des rituels).
 - Le chemin de Chromium change d'une machine à l'autre (`/opt/pw-browsers/chromium-<n>/chrome-linux64/chrome` sous Linux).
@@ -507,7 +513,8 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 
 | Script | Rôle |
 |---|---|
-| `tests/garde_fou_couches.py` | redéfinitions entre modules refusées par `build/dependances.mjs` (méthode, `Object.assign` même sur une constante en capitales, fonction ou variable d'un autre module ; rien pour un appel ou un commentaire) et prototypes du navigateur refusés par ESLint (sauf `coeur/mode-leger.js`) ; une redéfinition ajoutée au vrai code est refusée |
+| `tests/garde_fou_couches.py` | redéfinitions entre modules refusées par `build/dependances.mjs` (méthode, `Object.assign` même sur une constante en capitales, fonction ou variable d'un autre module ; rien pour un appel ou un commentaire) et prototypes du navigateur refusés par ESLint (sauf `coeur/mode-leger.js`) ; une redéfinition ajoutée au vrai code est refusée ; écritures suivies sur toute la chaîne partie d'un nom importé (`X.push()`, `X.splice()`, `X.find(…).m = …`), exceptions nommées en cliquet ; cliquet `html-brut` |
+| `tests/garde_fou_plafonds.py` | plafond collant (G1), typage d'office (G2), atelier des applis au régime de `src/` (G6), HTML tamponné (`build/typage.mjs`) et types vagues (`type-vague`, `build/types-vagues.mjs`) : fautes glissées refusées, cas voisins acceptés |
 
 ## 5. Tests sur GitHub
 

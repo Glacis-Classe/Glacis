@@ -10,7 +10,7 @@
    Au départ, les quantités données par l'énoncé (pas la quantité cherchée), chacune dans la couleur de sa barre du
    schéma ; au-delà de 20, déjà en barquettes de 10. Dessins : Probleme.element (rituels/problemes.js), communs avec
    l'illustration. Réutilisés du tableau Numération : Manip.contour, Manip.dedans, Manip.forme, Manip.retour,
-   Manip.attention (panneau « Attention ») et les styles .manipulationTapis, .pieceManipulable, .mnpCadre, .calqueLasso.
+   Manip.attention (panneau « Attention ») et les styles .manipulationTapis, .pieceManipulable, .manipulationCadre, .calqueLasso.
    État : en mémoire seulement, pour le problème affiché (un nouveau problème repart de ses quantités).
    Couche : fonctions (rituels/).
    Données : rien d'écrit : l'état (éléments posés, sélection) reste en mémoire pour le problème affiché.
@@ -18,24 +18,49 @@
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Probleme } from "./problemes.js";
-import { Manip, MANIP_INF, MANIP_SUP } from "../tableaux/manipulation.js";
+import { COULEURS_DES_PARTIES, COULEURS_DES_SCHEMAS } from "./rituels-couleurs.js";
+import { Manip } from "../tableaux/manipulation.js";
 import { RANGS } from "../tableaux/tableaux.js";
 
-const COUL = ["#2f6fd6", "#d9601f", "#2a8f51"];
+/** @typedef {import("./problemes.js").ProblemeAffiche} ProblemeAffiche */
+/** @typedef {import("./problemes-dessins.js").SchemaDeProbleme} SchemaDeProbleme */
+/** @typedef {import("./problemes-dessins.js").PartieDeSchema} PartieDeSchema */
+/** @typedef {import("./problemes-manipuler-gestes.js").EtatDuTapis} EtatDuTapis */
+/** @typedef {import("./problemes-manipuler-gestes.js").PieceDuTapis} PieceDuTapis */
+/** Un groupe d'objets du tapis : sa valeur, la couleur de sa barre du schéma et son nom.
+ *  @typedef {{valeur: number, couleur: string, nom: string}} GroupeDuTapis */
+/** Un bloc d'objets rangés : sa taille en cases et ses objets (rang, groupe, position en cases).
+ *  @typedef {{w: number, h: number, items: Array<{rang: string, numeroGroupe: number, x: number, y: number}>}} BlocDuTapis */
+/** Les membres de « Manipuler » ; ceux que les gestes et les paquets ajoutent par declarerPartie y sont
+ *  déclarés aussi.
+ *  @typedef {{declarerPartie: (partie: object) => void, etat: ?EtatDuTapis, choisis: Set<string>,
+ *    mode: ?string, zone: ?HTMLElement, essais?: number, NEUTRE: string,
+ *    nom: (rang: string, n: number, e: string) => string, cle: (probleme: ProblemeAffiche) => string,
+ *    groupes: (probleme: ?ProblemeAffiche) => GroupeDuTapis[], bloc: (valeur: number, e: string, indexGroupe: number, paquets?: boolean) => BlocDuTapis,
+ *    depart: (probleme: ProblemeAffiche, largeur: number, hauteur: number) => EtatDuTapis, id: () => string,
+ *    couleurDuGroupe: (indexGroupe: number) => string, monter: (boite: ?HTMLElement, probleme: ProblemeAffiche) => void,
+ *    choisir: (outil: string) => void, apresOutil: (outil: string) => void, rendre: () => void, compter: () => void,
+ *    marquer: (id: string, actif: boolean) => void, viderSel: () => void, retirerSel: () => boolean}
+ *    & import("./problemes-manipuler-gestes.js").MembresDesGestes} MembresDeManip */
+
 /** Un groupe d'objets du tapis : sa valeur, la couleur de sa barre du schéma et son nom. */
-const faireGroupe = (valeur, couleurPiece, nom = "") => ({ valeur: valeur, coul: couleurPiece, nom });
+const faireGroupe = (/** @type {number} */ valeur, /** @type {string} */ couleurPiece, nom = "") => ({
+  valeur: valeur,
+  couleur: couleurPiece,
+  nom,
+});
 
 /** Les quantités de départ d'un schéma de comparaison : les deux quantités connues, ou la plus petite et l'écart « de plus ».
- *  @param {object} schema @returns {object[]} */
+ *  @param {SchemaDeProbleme} schema @returns {GroupeDuTapis[]} */
 function groupesDeComparaison(schema) {
   const [premier, second] = schema.comparees,
     conn = schema.comparees
-      .map((terme, i) => (terme.inconnue ? null : faireGroupe(terme.valeur, COUL[i], terme.n)))
-      .filter(Boolean);
+      .map((terme, i) => (terme.inconnue ? null : faireGroupe(terme.valeur, COULEURS_DES_PARTIES[i], terme.n)))
+      .filter(/** @type {(groupe: ?GroupeDuTapis) => groupe is GroupeDuTapis} */ (/** @type {unknown} */ (Boolean)));
   if (schema.ecart.inconnue) return conn;
-  const plus = faireGroupe(schema.ecart.valeur, "#b07a14", "de plus");
+  const plus = faireGroupe(schema.ecart.valeur, COULEURS_DES_SCHEMAS.ecart, "de plus");
   if (!premier.inconnue && !second.inconnue) return [conn[0], plus]; // « … en a 3 de plus » : on construit la 2ᵉ quantité
   const inconnu = premier.inconnue ? premier : second,
     connu = premier.inconnue ? second : premier;
@@ -43,31 +68,44 @@ function groupesDeComparaison(schema) {
 }
 
 /** « Manipuler » : les objets de l'illustration d'un problème deviennent des éléments à déplacer, grouper en paquets et casser, sur un tapis. */
-const PbManip = {
+const PbManip = /** @type {MembresDeManip & ThisType<MembresDeManip>} */ ({
+  /** Les gestes et les paquets (problemes-manipuler-gestes.js) ajoutent leurs membres ici, sans en remplacer un.
+   *  @param {object} partie */
+  declarerPartie(partie) {
+    for (const cle of Object.keys(partie)) {
+      if (Object.hasOwn(this, cle))
+        throw new Error(`PbManip.${cle} existe déjà : une partie ajoute, elle ne remplace pas`);
+      /** @type {Record<string, unknown>} */ (this)[cle] = /** @type {Record<string, unknown>} */ (partie)[cle];
+    }
+  },
   etat: null,
   choisis: new Set(),
   mode: null,
   zone: null,
-  NEUTRE: "#56687b",
-  /* nom d'un rang (objets ou monnaie) */
+  NEUTRE: COULEURS_DES_SCHEMAS.neutre,
+  /** Le nom d'un rang (objets ou monnaie). @param {string} rang @param {number} n @param {string} e @returns {string} */
   nom(rang, n, e) {
     if (e === "€")
       return rang === "u"
         ? `${n} pièce${n > 1 ? "s" : ""} de 1 €`
         : `${n} billet${n > 1 ? "s" : ""} de ${rang === "d" ? 10 : 100} €`;
-    return `${n} ${n > 1 ? RANGS[rang].nom : RANGS[rang].sg}`;
+    return `${n} ${n > 1 ? RANGS[rang].nom : RANGS[rang].singulier}`;
   },
+  /** Ce qui reconnaît le problème affiché : son texte et ses schémas. @param {ProblemeAffiche} probleme @returns {string} */
   cle(probleme) {
     return JSON.stringify([probleme.texte, probleme.schemas]);
   },
-  /* les quantités de départ : celles que donne l'énoncé, pas celle que l'on cherche */
+  /** Les quantités de départ : celles que donne l'énoncé, pas celle que l'on cherche.
+   *  @param {?ProblemeAffiche} probleme @returns {GroupeDuTapis[]} */
   groupes(probleme) {
-    const schema = probleme?.schemas?.[0];
+    const schema = /** @type {SchemaDeProbleme|undefined} */ (probleme?.schemas?.[0]);
     if (!schema || !Probleme.illu(probleme)) return [];
     if (schema.k === "pt") {
       const parts = schema.parties
-        .map((partie, i) => (partie.inconnue ? null : faireGroupe(partie.valeur, COUL[i % 3], partie.etiquette || "")))
-        .filter(Boolean);
+        .map((partie, i) =>
+          partie.inconnue ? null : faireGroupe(partie.valeur, COULEURS_DES_PARTIES[i % 3], partie.etiquette || "")
+        )
+        .filter(/** @type {(groupe: ?GroupeDuTapis) => groupe is GroupeDuTapis} */ (/** @type {unknown} */ (Boolean)));
       /* le tout est donné (« il y a 12 billes… ») : on part de lui ; sinon (ou problème en deux étapes) : des parties */
       return !schema.tout.inconnue && !probleme.suite
         ? [faireGroupe(schema.tout.valeur, this.NEUTRE, schema.tout.etiquette || "")]
@@ -75,13 +113,16 @@ const PbManip = {
     }
     if (schema.k === "comp") return groupesDeComparaison(schema);
     if (!schema.part.inconnue && !schema.nombreInconnu)
-      return Array.from({ length: schema.n }, () => faireGroupe(schema.part.valeur, "#7048c2", ""));
-    return [faireGroupe(schema.tout.valeur, "#7048c2", "")];
+      return Array.from({ length: schema.n }, () =>
+        faireGroupe(schema.part.valeur, COULEURS_DES_SCHEMAS.groupesEgaux, "")
+      );
+    return [faireGroupe(schema.tout.valeur, COULEURS_DES_SCHEMAS.groupesEgaux, "")];
   },
-  /* un groupe rangé en bloc (en cases) : des rangées de 5 ; en paquets (dès qu'une quantité dépasse 20) : plateaux,
-     barquettes, puis objets */
+  /** Un groupe rangé en bloc (en cases) : des rangées de 5 ; en paquets (dès qu'une quantité dépasse 20) : plateaux,
+   *  barquettes, puis objets. @param {number} valeur @param {string} e @param {number} indexGroupe @param {boolean} [paquets]
+   *  @returns {BlocDuTapis} */
   bloc(valeur, e, indexGroupe, paquets = valeur > 20) {
-    const elementDe = rang => Probleme.element(rang, e),
+    const elementDe = (/** @type {string} */ rang) => Probleme.element(rang, e),
       objet = elementDe("u"),
       elements = [],
       pas = objet.w + 0.3;
@@ -119,19 +160,20 @@ const PbManip = {
     }
     return { w: larg, h: y, items: elements };
   },
-  /* disposition de départ : les blocs côte à côte, la plus grande case qui tient dans le tapis */
+  /** La disposition de départ : les blocs côte à côte, la plus grande case qui tient dans le tapis.
+   *  @param {ProblemeAffiche} probleme @param {number} largeur @param {number} hauteur @returns {EtatDuTapis} */
   depart(probleme, largeur, hauteur) {
     const e = Probleme.illu(probleme),
       groupes = this.groupes(probleme),
       enPaquets = groupes.some(groupe => groupe.valeur > 20),
       blocs = groupes.map((groupe, i) => this.bloc(groupe.valeur, e, i, enPaquets));
     /** Essaie de ranger les blocs en lignes à une taille de case donnée ; rend leurs positions et la place prise. */
-    const placer = taille => {
+    const placer = (/** @type {number} */ taille) => {
       const position = [];
       let x = 0,
         y = 0,
         hauteurLigne = 0,
-        larg = 0;
+        largeurDesBlocs = 0;
       for (const bloc of blocs) {
         const w = bloc.w * taille,
           h = bloc.h * taille;
@@ -143,56 +185,64 @@ const PbManip = {
         position.push([x, y]);
         x += w + taille * 1.6;
         hauteurLigne = Math.max(hauteurLigne, h);
-        larg = Math.max(larg, x - taille * 1.6);
+        largeurDesBlocs = Math.max(largeurDesBlocs, x - taille * 1.6);
       }
-      return { pos: position, larg, haut: y + hauteurLigne };
+      return { positions: position, largeur: largeurDesBlocs, haut: y + hauteurLigne };
     };
     let petite = 4,
       grande = 64;
     for (let k = 0; k < 18; k++) {
       const milieu = (petite + grande) / 2,
         essai = placer(milieu);
-      if (essai.haut <= hauteur - 24 && essai.larg <= largeur - 24) petite = milieu;
+      if (essai.haut <= hauteur - 24 && essai.largeur <= largeur - 24) petite = milieu;
       else grande = milieu;
     }
     const mesure = placer(petite),
-      departX = (largeur - mesure.larg) / 2,
+      departX = (largeur - mesure.largeur) / 2,
       departY = (hauteur - mesure.haut) / 2,
-      items = [];
+      items = /** @type {PieceDuTapis[]} */ ([]);
     blocs.forEach((bloc, i) =>
       bloc.items.forEach(element =>
         items.push({
           id: this.id(),
           rang: element.rang,
           numeroGroupe: element.numeroGroupe,
-          x: (departX + mesure.pos[i][0] + element.x * petite) / largeur,
-          y: (departY + mesure.pos[i][1] + element.y * petite) / hauteur,
+          x: (departX + mesure.positions[i][0] + element.x * petite) / largeur,
+          y: (departY + mesure.positions[i][1] + element.y * petite) / hauteur,
         })
       )
     );
     return { cle: this.cle(probleme), pictogramme: e, groupes, coefficientTaille: petite / largeur, items };
   },
+  /** Un identifiant d'objet du tapis, tiré au hasard. */
   id: () => "m" + Math.random().toString(36).slice(2, 8),
-  coul(indexGroupe) {
-    return indexGroupe >= 0 ? this.etat?.groupes[indexGroupe]?.coul || this.NEUTRE : this.NEUTRE;
+  /** La couleur du groupe d'un objet (neutre sans groupe). @param {number} indexGroupe @returns {string} */
+  couleurDuGroupe(indexGroupe) {
+    return indexGroupe >= 0 ? this.etat?.groupes[indexGroupe]?.couleur || this.NEUTRE : this.NEUTRE;
   },
-  /* le tapis, sous le schéma ; reprend le problème affiché (positions gardées tant que c'est le même) */
+  /** Le tapis, sous le schéma ; reprend le problème affiché (positions gardées tant que c'est le même).
+   *  @param {?HTMLElement} boite @param {ProblemeAffiche} probleme */
   monter(boite, probleme) {
     if (!boite) return;
     const e = Probleme.illu(probleme),
       groupes = this.groupes(probleme);
     const avecNom = groupes.filter(groupe => groupe.nom),
-      nomsDistincts = [...new Map(avecNom.map(groupe => [groupe.nom + groupe.coul, groupe])).values()];
-    boite.innerHTML = html`<div class="pbMpBar">
-        <button class="btn" id="pbMpPaquet"
-          title="Faire un paquet : 10 éléments identiques deviennent 1 élément du rang supérieur (sélectionnés, ou entourés)">${html.brut(svg("paquet", "iconeSvg iconeDansTexte"))}Faire un paquet</button>
-        <button class="btn" id="pbMpCasser"
-          title="Casser : une barquette de 10 (un plateau, un billet) redevient 10 éléments (double-clic aussi)">${html.brut(svg("casser", "iconeSvg iconeDansTexte"))}Casser</button>
-        <button class="btn" id="pbMpRetirer" title="Retirer les éléments sélectionnés (Suppr)">${html.brut(svg("corbeille", "iconeSvg iconeDansTexte"))}Retirer</button>
-        <button class="btn" id="pbMpRaz" title="Remettre les objets de départ">${html.brut(svg("annuler", "iconeSvg iconeDansTexte"))}Remettre</button>
-        <span class="pbMpCompte" id="pbMpCompte" aria-live="polite"></span><span class="pbMpLeg">${nomsDistincts.map(groupe => html`<span class="pbMpL"><i style="background:${groupe.coul}"></i>${groupe.nom}</span>`)}</span></div>
-      <div class="pbMpZone" id="pbMpZone" title="Clic : choisir un objet · maintenir dans le vide : choisir une zone · maintenir sur un objet : le déplacer · double-clic : casser"></div>`;
-    const tapis = $("#pbMpZone", boite);
+      nomsDistincts = [
+        ...new Map(
+          avecNom.map(groupe => /** @type {[string, GroupeDuTapis]} */ ([groupe.nom + groupe.couleur, groupe]))
+        ).values(),
+      ];
+    boite.innerHTML = html`<div class="manipulationBarre">
+        <button class="btn" id="manipulationPaquet"
+          title="Faire un paquet : 10 éléments identiques deviennent 1 élément du rang supérieur (sélectionnés, ou entourés)">${svg("paquet", "iconeSvg iconeDansTexte")}Faire un paquet</button>
+        <button class="btn" id="manipulationCasser"
+          title="Casser : une barquette de 10 (un plateau, un billet) redevient 10 éléments (double-clic aussi)">${svg("casser", "iconeSvg iconeDansTexte")}Casser</button>
+        <button class="btn" id="manipulationRetirer" title="Retirer les éléments sélectionnés (Suppr)">${svg("corbeille", "iconeSvg iconeDansTexte")}Retirer</button>
+        <button class="btn" id="manipulationRemise" title="Remettre les objets de départ">${svg("annuler", "iconeSvg iconeDansTexte")}Remettre</button>
+        <span class="manipulationCompte" id="compteurManipulation" aria-live="polite"></span><span class="manipulationLegende">${nomsDistincts.map(groupe => html`<span class="manipulationLegendeEntree"><i style="background:${groupe.couleur}"></i>${groupe.nom}</span>`)}</span></div>
+      <div class="manipulationPlateau" id="zoneDeManipulation"
+        title="Clic : choisir un objet · maintenir dans le vide : choisir une zone · maintenir sur un objet : le déplacer · double-clic : casser"></div>`;
+    const tapis = /** @type {HTMLElement} */ ($("#zoneDeManipulation", boite));
     this.zone = tapis;
     /* tapis pas encore mesurable (vue cachée) : on attend qu'il le soit */
     if (tapis.clientWidth < 40 || tapis.clientHeight < 40) {
@@ -206,13 +256,13 @@ const PbManip = {
       this.choisis.clear();
       this.mode = null;
     }
-    $("#pbMpPaquet", boite).onclick = () => this.choisir("paquet");
-    $("#pbMpCasser", boite).onclick = () => this.choisir("casser");
-    $("#pbMpRetirer", boite).onclick = () => {
+    elementExige("#manipulationPaquet", boite).onclick = () => this.choisir("paquet");
+    elementExige("#manipulationCasser", boite).onclick = () => this.choisir("casser");
+    elementExige("#manipulationRetirer", boite).onclick = () => {
       if (!this.retirerSel())
         toast("Sélectionnez d'abord des objets : un clic, ou maintenir le clic dans le vide pour entourer une zone.");
     };
-    $("#pbMpRaz", boite).onclick = () => {
+    elementExige("#manipulationRemise", boite).onclick = () => {
       this.etat = this.depart(probleme, tapis.clientWidth, tapis.clientHeight);
       this.choisis.clear();
       this.mode = null;
@@ -221,7 +271,8 @@ const PbManip = {
     this.brancherCadre(tapis);
     this.rendre();
   },
-  /* un clic sur l'outil allumé l'éteint ; avec des éléments sélectionnés, « Faire un paquet » et « Casser » agissent sur eux */
+  /** Un clic sur l'outil allumé l'éteint ; avec des éléments sélectionnés, « Faire un paquet » et « Casser » agissent sur eux.
+   *  @param {string} outil */
   choisir(outil) {
     if (this.mode !== outil && this.choisis.size && this.surSelection(outil)) return;
     this.mode = this.mode === outil ? null : outil;
@@ -230,7 +281,7 @@ const PbManip = {
     if (this.mode === "casser") toast("Cliquez sur une barquette de 10 (un plateau, un billet) pour la casser en 10.");
     if (this.mode === "paquet") toast("Entourez 10 éléments identiques.");
   },
-  /** Après un outil : le quitte si besoin, puis redessine le tapis. */
+  /** Après un outil : le quitte si besoin, puis redessine le tapis. @param {string} outil */
   apresOutil(outil) {
     if (Manip.retour(outil)) {
       this.mode = null;
@@ -250,18 +301,21 @@ const PbManip = {
       if (!ids.has(id)) this.choisis.delete(id);
     });
     tapis.innerHTML = html`<div class="manipulationTapis${this.mode ? " m-" + this.mode : ""}${this.mode === "paquet" ? " lasso" : ""}"></div>`;
-    const surface = $(".manipulationTapis", tapis);
+    const surface = /** @type {HTMLElement} */ ($(".manipulationTapis", tapis));
     // une pastille déplaçable par élément du tapis ; l'unité (hors euros) reçoit un halo de la couleur de son groupe
     for (const piece of this.etat.items) {
-      const element = Probleme.element(piece.rang, e, this.coul(piece.numeroGroupe)),
+      const element = Probleme.element(piece.rang, e, this.couleurDuGroupe(piece.numeroGroupe)),
         elementHtml = element.svg,
         haloHtml =
           e !== "€" && piece.rang === "u"
-            ? html`<circle cx="5" cy="5" r="4.7" fill="${this.coul(piece.numeroGroupe)}" fill-opacity=".16" stroke="${this.coul(piece.numeroGroupe)}" stroke-opacity=".6" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`
+            ? html`<circle cx="5" cy="5" r="4.7" fill="${this.couleurDuGroupe(piece.numeroGroupe)}" fill-opacity=".16" stroke="${this.couleurDuGroupe(piece.numeroGroupe)}" stroke-opacity=".6" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`
             : "";
       const pastille = el(
         "div",
-        { class: `pieceManipulable r-${piece.rang}${this.choisis.has(piece.id) ? " elementChoisi" : ""}` },
+        {
+          class: `pieceManipulable${this.choisis.has(piece.id) ? " elementChoisi" : ""}`,
+          "data-rang-piece": piece.rang,
+        },
         html`<svg viewBox="0 0 ${element.w * 10} ${element.h * 10}" aria-hidden="true">${html.brut(haloHtml)}${html.brut(elementHtml)}</svg>`
       );
       Object.assign(pastille.style, {
@@ -276,19 +330,21 @@ const PbManip = {
     }
     this.brancherLasso(surface);
     const barre = tapis.parentElement;
-    barre?.querySelector("#pbMpPaquet")?.classList.toggle("on", this.mode === "paquet");
-    barre?.querySelector("#pbMpCasser")?.classList.toggle("on", this.mode === "casser");
+    barre?.querySelector("#manipulationPaquet")?.classList.toggle("on", this.mode === "paquet");
+    barre?.querySelector("#manipulationCasser")?.classList.toggle("on", this.mode === "casser");
     this.compter();
   },
-  /* ce que vaut la sélection (aide au comptage) */
+  /** Ce que vaut la sélection (aide au comptage). */
   compter() {
-    const k = this.zone?.parentElement?.querySelector("#pbMpCompte");
+    const k = this.zone?.parentElement?.querySelector("#compteurManipulation");
     if (!k) return;
-    const selection = this.etat.items.filter(i => this.choisis.has(i.id)),
-      total = selection.reduce((cumul, i) => cumul + RANGS[i.rang].v, 0);
-    k.textContent = selection.length ? `Sélection : ${total}${this.etat.pictogramme === "€" ? " €" : ""}` : "";
+    const selection = /** @type {EtatDuTapis} */ (this.etat).items.filter(i => this.choisis.has(i.id)),
+      total = selection.reduce((cumul, i) => cumul + RANGS[i.rang].valeur, 0);
+    k.textContent = selection.length
+      ? `Sélection : ${total}${/** @type {EtatDuTapis} */ (this.etat).pictogramme === "€" ? " €" : ""}`
+      : "";
   },
-  /** Ajoute ou retire un objet de la sélection (sans tout redessiner). */
+  /** Ajoute ou retire un objet de la sélection (sans tout redessiner). @param {string} id @param {boolean} actif */
   marquer(id, actif) {
     if (actif) this.choisis.add(id);
     else this.choisis.delete(id);
@@ -308,329 +364,13 @@ const PbManip = {
     if (!this.choisis.size) return false;
     const ids = new Set(this.choisis);
     this.choisis.clear();
-    this.etat.items = this.etat.items.filter(i => !ids.has(i.id));
+    /** @type {EtatDuTapis} */ (this.etat).items = /** @type {EtatDuTapis} */ (this.etat).items.filter(
+      i => !ids.has(i.id)
+    );
     this.rendre();
     return true;
   },
-  /** Branche sur un objet le clic, le glisser-déposer et le double-clic (casser). */
-  brancherItem(pastille, piece) {
-    let dep = null;
-    pastille.addEventListener("pointerdown", evenement => {
-      if (this.mode === "paquet" || evenement.button > 0) return;
-      evenement.preventDefault();
-      evenement.stopPropagation();
-      pastille.setPointerCapture?.(evenement.pointerId);
-      const etaitSel = this.choisis.has(piece.id),
-        ajout = evenement.shiftKey || evenement.ctrlKey || evenement.metaKey;
-      if (this.mode !== "casser" && !etaitSel) {
-        if (!ajout) this.viderSel();
-        this.marquer(piece.id, true);
-      }
-      const groupe =
-        this.mode === "casser" ? [pastille] : [...this.zone.querySelectorAll(".pieceManipulable.elementChoisi")];
-      dep = {
-        x: evenement.clientX,
-        y: evenement.clientY,
-        bouge: false,
-        etaitSel,
-        ajout,
-        els: groupe.map(piece => ({ x: piece, gauche: piece.offsetLeft, haut: piece.offsetTop })),
-      };
-      groupe.forEach(piece => piece.classList.add("prise"));
-    });
-    pastille.addEventListener("pointermove", evenement => {
-      if (!dep) return;
-      if (evenement.buttons === 0) return lacher();
-      const dx = evenement.clientX - dep.x,
-        dy = evenement.clientY - dep.y;
-      if (Math.hypot(dx, dy) > 4) dep.bouge = true;
-      if (this.mode === "casser" || !dep.bouge) return;
-      dep.els.forEach(pris => {
-        pris.x.style.left = pris.gauche + dx + "px";
-        pris.x.style.top = pris.haut + dy + "px";
-      });
-    });
-    /** Fin du geste : un clic simple (sélection) ou un objet déposé à son nouvel endroit. */
-    const lacher = () => {
-      if (!dep) return;
-      const prise = dep;
-      dep = null;
-      prise.els.forEach(pris => pris.x.classList.remove("prise"));
-      if (this.mode === "casser") {
-        if (!prise.bouge) this.casser(piece);
-        return;
-      }
-      if (!prise.bouge) {
-        if (prise.etaitSel && prise.ajout) this.marquer(piece.id, false);
-        else if (prise.etaitSel) {
-          this.viderSel();
-          this.marquer(piece.id, true);
-        }
-        return;
-      }
-      const largeur = this.zone.clientWidth,
-        hauteur = this.zone.clientHeight;
-      for (const pris of prise.els) {
-        const k = this.etat.items.findIndex(i => i.id === pris.x.dataset.id);
-        if (k < 0) continue;
-        const i = this.etat.items[k];
-        i.x = Math.max(-0.02, Math.min(0.98, pris.x.offsetLeft / largeur));
-        i.y = Math.max(-0.02, Math.min(0.95, pris.x.offsetTop / hauteur));
-        this.etat.items.push(this.etat.items.splice(k, 1)[0]);
-      } // l'élément déplacé passe devant
-      this.rendre();
-    };
-    pastille.addEventListener("pointerup", lacher);
-    pastille.addEventListener("pointercancel", lacher);
-    pastille.addEventListener("dblclick", evenement => {
-      evenement.stopPropagation();
-      if (this.mode !== "casser") this.casser(piece);
-    });
-  },
-  /* casser : 10 éléments du rang inférieur, en éventail (deux rangées de 5) ; ils gardent la couleur de leur groupe */
-  eclater(piece) {
-    const inf = MANIP_INF[piece.rang];
-    if (!inf || inf === "m") return false;
-    const tapis = this.zone,
-      largeur = tapis.clientWidth,
-      hauteur = tapis.clientHeight,
-      taille = this.etat.coefficientTaille * largeur,
-      modele = Probleme.element(inf, this.etat.pictogramme);
-    const k = this.etat.items.findIndex(i => i.id === piece.id);
-    if (k < 0) return false;
-    this.etat.items.splice(k, 1);
-    for (let i = 0; i < 10; i++) {
-      const colonne = i % 5,
-        row = Math.floor(i / 5);
-      this.etat.items.push({
-        id: this.id(),
-        rang: inf,
-        numeroGroupe: piece.numeroGroupe,
-        x: Math.min(0.97, piece.x + (colonne * (modele.w * taille + taille * 0.3)) / largeur),
-        y: Math.min(0.93, piece.y + (row * (modele.h * taille + taille * 0.3)) / hauteur),
-      });
-    }
-    return true;
-  },
-  /** Casse un objet de rang supérieur en 10 éléments du rang inférieur. */
-  casser(piece) {
-    if (!MANIP_INF[piece.rang]) return toast(`Un objet seul ne se casse pas : c'est le plus petit élément.`, "warn");
-    this.eclater(piece);
-    this.choisis.delete(piece.id);
-    this.apresOutil("casser");
-  },
-  /** Applique l'outil choisi aux objets déjà sélectionnés ; dit si c'est fait. */
-  surSelection(outil) {
-    const selection = this.etat.items.filter(i => this.choisis.has(i.id));
-    if (!selection.length) return false;
-    if (outil === "casser") {
-      const cassables = selection.filter(i => MANIP_INF[i.rang]);
-      if (!cassables.length) return false;
-      cassables.forEach(i => this.eclater(i));
-      this.choisis.clear();
-      this.rendre();
-      return true;
-    }
-    if (selection.length < 2) return false;
-    this.paquetDe(selection, true);
-    return true;
-  },
-  /* « Faire un paquet » : exactement 10 éléments identiques ; sinon, le panneau « Attention » du tableau de numération */
-  paquetDe(selection, dejaSel) {
-    const tapis = this.zone,
-      e = this.etat.pictogramme,
-      /** @type {Record<string, number>} */
-      comptes = {};
-    selection.forEach(i => (comptes[i.rang] = (comptes[i.rang] || 0) + 1));
-    const rangs = Object.keys(comptes),
-      rang = rangs[0],
-      /** Termine l'outil « Faire un paquet » : vide la sélection ou quitte l'outil. */
-      fin = () => {
-        if (dejaSel) {
-          this.choisis.clear();
-          this.rendre();
-        } else this.apresOutil("paquet");
-      };
-    if (!selection.length) return;
-    if (rangs.length === 1 && comptes[rang] === 10 && rang !== "c") {
-      const sup = MANIP_SUP[rang],
-        centreX = selection.reduce((cumul, i) => cumul + i.x, 0) / 10,
-        centreY = selection.reduce((cumul, i) => cumul + i.y, 0) / 10,
-        ids = new Set(selection.map(i => i.id)),
-        groupesPris = new Set(selection.map(i => i.numeroGroupe));
-      tapis.querySelectorAll(".pieceManipulable").forEach(element => {
-        if (ids.has(element.dataset.id)) element.classList.add("fond");
-      });
-      setTimeout(() => {
-        this.etat.items = this.etat.items.filter(i => !ids.has(i.id));
-        this.etat.items.push({
-          id: this.id(),
-          rang: sup,
-          numeroGroupe: groupesPris.size === 1 ? [...groupesPris][0] : -1,
-          x: Math.max(0, Math.min(0.8, centreX)),
-          y: Math.max(0, Math.min(0.85, centreY)),
-        });
-        fin();
-        toast(`Bravo : ${this.nom(rang, 10, e)} font ${this.nom(sup, 1, e)} !`);
-      }, 380);
-      return;
-    }
-    fin();
-    Manip.attention(tapis, this.pourquoiPasDePaquet(comptes, e));
-  },
-  /** Ce que l'enseignant lit quand le tracé n'est pas un paquet de 10 éléments identiques : un mélange de rangs, une centaine
-   *  (pas de paquet de 100), ou un nombre d'éléments qui n'est pas 10.
-   *  @param {Record<string, number>} comptes le nombre d'éléments tracés par rang @param {string} e le pictogramme
-   *  @returns {string} un morceau html */
-  pourquoiPasDePaquet(comptes, e) {
-    const [rang, ...autresRangs] = Object.keys(comptes);
-    if (autresRangs.length) {
-      const decrit = ["c", "d", "u"].filter(cle => comptes[cle]).map(cle => this.nom(cle, comptes[cle], e));
-      return html`Un paquet se fait avec 10 éléments <b>identiques</b>. Ici, il y a ${decrit.join(" et ")}.`;
-    }
-    if (rang === "c") return html`On ne fait pas de paquet de ${e === "€" ? "billets de 100 €" : "centaines"} ici.`;
-    return html`Il faut exactement <b>${this.nom(rang, 10, e)}</b> pour faire ${this.nom(MANIP_SUP[rang], 1, e)}. Ici, il y en a ${comptes[rang]}.`;
-  },
-  /* outil « Faire un paquet » : un tracé autour des éléments (forme du tableau de numération : libre, rectangle, ovale) */
-  brancherLasso(surface) {
-    if (this.mode !== "paquet") return;
-    let pts = null,
-      trace = null,
-      forme = "libre";
-    const contour = () => (forme === "libre" ? pts : Manip.contour(forme, ...pts[0], ...pts.at(-1)));
-    // début du tracé : bouton principal seulement ; la forme (libre, rectangle, ovale) est celle du tableau de numération
-    surface.addEventListener("pointerdown", evenement => {
-      if (evenement.button > 0) return;
-      evenement.preventDefault();
-      surface.setPointerCapture?.(evenement.pointerId);
-      const limites = surface.getBoundingClientRect();
-      pts = [[evenement.clientX - limites.left, evenement.clientY - limites.top]];
-      forme = Manip.forme("paquet");
-      trace = el(
-        "div",
-        { class: "calqueLasso" },
-        html`<svg width="100%" height="100%"><path d="" fill="rgba(242,183,5,.15)" stroke="#e0761e" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-      );
-      surface.append(trace);
-    });
-    // pendant le geste, le contour est redessiné à chaque mouvement
-    surface.addEventListener("pointermove", evenement => {
-      if (!pts) return;
-      const limites = surface.getBoundingClientRect();
-      pts.push([evenement.clientX - limites.left, evenement.clientY - limites.top]);
-      $("path", trace).setAttribute(
-        "d",
-        "M" +
-          contour()
-            .map(point => point.map(coordonnee => coordonnee.toFixed(1)).join(" "))
-            .join("L") +
-          (forme === "libre" ? "" : "Z")
-      );
-    });
-    // fin du geste : un tracé trop petit est ignoré ; sinon les pièces dont le centre est dans le contour forment un paquet
-    surface.addEventListener("pointerup", () => {
-      if (!pts) return;
-      const points = contour(),
-        n = pts.length;
-      pts = null;
-      setTimeout(() => trace?.remove(), 300);
-      const abscisses = points.map(point => point[0]),
-        ordonnees = points.map(point => point[1]),
-        grand =
-          Math.max(...abscisses) - Math.min(...abscisses) > 6 && Math.max(...ordonnees) - Math.min(...ordonnees) > 6;
-      if (!(forme === "libre" ? n > 6 : grand)) return;
-      const pris = new Set(
-        [...surface.querySelectorAll(".pieceManipulable")]
-          .filter(piece =>
-            Manip.dedans([piece.offsetLeft + piece.offsetWidth / 2, piece.offsetTop + piece.offsetHeight / 2], points)
-          )
-          .map(piece => piece.dataset.id)
-      );
-      this.paquetDe(this.etat.items.filter(i => pris.has(i.id)));
-    });
-  },
-  /* sélection de zone : maintenir le clic dans le vide du tapis (rectangle, ovale ou forme libre, comme le tableau de numération) */
-  brancherCadre(tapis) {
-    tapis.addEventListener("pointerdown", evenement => {
-      if (this.mode || evenement.button > 0 || evenement.target.closest(".pieceManipulable")) return;
-      evenement.preventDefault();
-      const departX = evenement.clientX,
-        departY = evenement.clientY,
-        forme = Manip.formeSel(),
-        pts = [[departX, departY]];
-      const cadre =
-        forme === "libre"
-          ? el("div", { class: "mnpLibre" }, html`<svg width="100%" height="100%"><path d=""/></svg>`)
-          : el("div", { class: "mnpCadre" + (forme === "ovale" ? " ovale" : "") });
-      document.body.append(cadre);
-      if (!(evenement.shiftKey || evenement.ctrlKey || evenement.metaKey)) this.viderSel();
-      /** Met à jour le cadre de sélection pendant que la souris bouge. */
-      const poser = e => {
-        if (forme === "libre") {
-          pts.push([e.clientX, e.clientY]);
-          $("path", cadre).setAttribute(
-            "d",
-            "M" + pts.map(point => point.map(coordonnee => coordonnee.toFixed(1)).join(" ")).join("L") + "Z"
-          );
-        } else
-          Object.assign(cadre.style, {
-            left: Math.min(departX, e.clientX) + "px",
-            top: Math.min(departY, e.clientY) + "px",
-            width: Math.abs(e.clientX - departX) + "px",
-            height: Math.abs(e.clientY - departY) + "px",
-          });
-      };
-      const bouger = e => {
-        if (e.buttons === 0) return fin();
-        poser(e);
-      };
-      /** Fin du geste : trouve les objets entourés et les ajoute à la sélection. */
-      const fin = () => {
-        removeEventListener("pointermove", bouger, true);
-        removeEventListener("pointerup", fin, true);
-        removeEventListener("pointercancel", fin, true);
-        let dedans; // « dedans » dit si un point est dans la zone ; une zone minuscule est un simple clic
-        if (forme === "libre") {
-          cadre.remove();
-          const abscisses = pts.map(point => point[0]),
-            ordonnees = pts.map(point => point[1]);
-          if (
-            pts.length < 4 ||
-            (Math.max(...abscisses) - Math.min(...abscisses) < 3 && Math.max(...ordonnees) - Math.min(...ordonnees) < 3)
-          )
-            return;
-          dedans = (positionX, positionY) => Manip.dedans([positionX, positionY], pts);
-        } else {
-          const limites = cadre.getBoundingClientRect();
-          cadre.remove();
-          if (limites.width < 3 && limites.height < 3) return;
-          const rayonX = limites.width / 2,
-            rayonY = limites.height / 2;
-          dedans =
-            forme === "ovale"
-              ? (positionX, positionY) =>
-                  rayonX > 0 &&
-                  rayonY > 0 &&
-                  ((positionX - limites.left - rayonX) / rayonX) ** 2 +
-                    ((positionY - limites.top - rayonY) / rayonY) ** 2 <=
-                    1
-              : (positionX, positionY) =>
-                  positionX >= limites.left &&
-                  positionX <= limites.right &&
-                  positionY >= limites.top &&
-                  positionY <= limites.bottom;
-        }
-        tapis.querySelectorAll(".pieceManipulable").forEach(element => {
-          const rect = element.getBoundingClientRect();
-          if (dedans(rect.left + rect.width / 2, rect.top + rect.height / 2)) this.marquer(element.dataset.id, true);
-        });
-      };
-      addEventListener("pointermove", bouger, true);
-      addEventListener("pointerup", fin, true);
-      addEventListener("pointercancel", fin, true);
-    });
-  },
-};
+});
 /* Suppr retire la sélection, Échap la vide (le tapis est affiché et l'on n'écrit pas dans un champ) */
 addEventListener(
   "keydown",

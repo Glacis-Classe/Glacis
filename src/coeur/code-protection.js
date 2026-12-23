@@ -6,14 +6,14 @@
    Couche : socle (coeur/). Emploie les dialogues, les panneaux et les préférences ; employé par Réglages, Résultats et
      tout ce qui est protégé.
    Données : écrit la préférence « codeHash » (empreinte du code) : le seul module qui l'écrit ; garde dans le navigateur
-     le nombre de séries de codes faux et la fin de l'attente (clé MC + "-code-attente").
-   Codes faux (audit de sécurité, lot E) : après 3 codes faux de suite, il faut attendre avant de réessayer, de plus en
+     le nombre de séries de codes faux et la fin de l'attente (clé PREFIXE_DES_CLES + "-code-attente").
+   Codes faux (audit de sécurité) : après 3 codes faux de suite, il faut attendre avant de réessayer, de plus en
      plus longtemps (30 s, 1 min, 2 min… jusqu'à 15 min) ; l'attente tient même si la page est rechargée. Le message
      d'échec ne dit plus comment retirer le code : la marche à suivre est dans Réglages › Code de protection.
    Accroches : Cadence (reverrouillage après 30 minutes sans activité). */
 import { Cadence } from "./cadence.js";
 import { Dialogue } from "./dialogues.js";
-import { MC } from "./edition.js";
+import { PREFIXE_DES_CLES } from "./edition.js";
 import { Empreinte } from "./empreinte.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
@@ -24,7 +24,7 @@ import { rendreVueActuelle, vueProtegee } from "./vues.js";
 
 /** Attente après des codes faux : `series` (séries de 3 codes faux de suite) et `jusqua` (fin de l'attente, en ms). */
 const AttenteCode = {
-  cle: MC + "-code-attente",
+  cle: PREFIXE_DES_CLES + "-code-attente",
   /** L'attente gardée dans le navigateur ; aucune (0 et 0) si la clé manque ou n'a pas la bonne forme. */
   lire() {
     try {
@@ -93,13 +93,14 @@ const Code = {
   },
   /** Calcule l'empreinte d'un code (pour ne pas garder le code lui-même). @param {string} code */
   empreinte(code) {
-    return Empreinte.sha256(MC + ":" + code);
+    return Empreinte.sha256(PREFIXE_DES_CLES + ":" + code);
   },
   /** Vrai si le code tapé est celui dont l'empreinte est enregistrée. Une empreinte enregistrée ne change jamais : celle
    *  d'une page qui ne savait pas calculer SHA-256 (ancienne forme courte « f… ») se vérifie toujours avec son calcul.
    *  @param {string} code @param {string} [enregistree] l'empreinte gardée dans les préférences */
   async codeJuste(code, enregistree) {
-    if (/^f[0-9a-f]{1,8}$/.test(enregistree || "")) return empreinteAncienne(MC + ":" + code) === enregistree;
+    if (/^f[0-9a-f]{1,8}$/.test(enregistree || ""))
+      return empreinteAncienne(PREFIXE_DES_CLES + ":" + code) === enregistree;
     return (await this.empreinte(code)) === enregistree;
   },
   actif() {

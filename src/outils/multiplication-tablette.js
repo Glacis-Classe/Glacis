@@ -14,8 +14,9 @@
      des apparences sont posées par ce module (variables CSS de la tablette), la feuille de style n'en écrit aucune.
      Mouvements par coeur/physique.js. */
 import { svg } from "../coeur/icones.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
+import { COULEURS_OUTILS } from "./outils-couleurs.js";
 
 /** Le nombre maximal de rangées et de colonnes de la tablette. */
 const COTE_MAXIMUM = 10;
@@ -27,13 +28,25 @@ const APPARENCES = [
   { id: "quadrillage", nom: "Quadrillage" },
 ];
 /** Les couleurs de l'apparence « Chocolat » : la plaque, un carré, une rangée allumée. */
-const COULEURS_DU_CHOCOLAT = { plaque: "#5a3420", carre: "#8a5532", allume: "#c98a4b" };
+const COULEURS_DU_CHOCOLAT = Object.freeze({ plaque: "#5a3420", carre: "#8a5532", allume: "#c98a4b" });
 /** Les couleurs des rangées en apparence « Cubes » (palette des icônes illustrées) : une par rangée. */
-const COULEURS_DES_RANGEES = ["#ef5148", "#f6902c", "#fbc531", "#35b06a", "#2f80e8", "#8f5cd6"];
+const COULEURS_DES_RANGEES = Object.freeze([
+  COULEURS_OUTILS.rougeVif,
+  COULEURS_OUTILS.orangeVif,
+  COULEURS_OUTILS.jaune,
+  "#35b06a",
+  COULEURS_OUTILS.bleuVif,
+  "#8f5cd6",
+]);
 /** La couleur des jetons. */
-const COULEUR_DES_JETONS = "#ef5148";
+const COULEUR_DES_JETONS = COULEURS_OUTILS.rougeVif;
 /** Le temps entre deux rangées allumées par « Compter par rangées », en millisecondes. */
 const PAUSE_ENTRE_RANGEES = 650;
+
+/** Les réglages gardés de la tablette : son apparence, ses rangées et ses colonnes.
+ *  @typedef {{ apparence: string, rangees: number, colonnes: number }} PreferencesDeLaTablette */
+/** Ce que la Table de multiplication prête à la tablette pour lire et garder ses réglages.
+ *  @typedef {import("./table-multiplication.js").ReglagesDuMode<PreferencesDeLaTablette>} ReglagesDeLaTablette */
 
 /** La tablette : ses rangées, ses colonnes, son apparence, et les gestes qui les changent. */
 const Tablette = {
@@ -49,14 +62,15 @@ const Tablette = {
   /** Les carrés déjà dessinés (« rangée-colonne »), pour ne faire apparaître que les nouveaux. */
   dejaDessines: new Set(),
   /** Le corps de la fenêtre et les réglages gardés (lire, ecrire) que la Table de multiplication prête. */
-  corps: null,
-  reglages: null,
+  corps: /** @type {HTMLElement | undefined} */ (undefined),
+  reglages: /** @type {ReglagesDeLaTablette | undefined} */ (undefined),
   /** Réglages de départ de ce mode. */
   defauts: { apparence: "chocolat", rangees: 3, colonnes: 5 },
 
   /** Affiche le mode dans le corps de la fenêtre : options, tablette et poignées, égalité.
    *  @param {HTMLElement} corps @param {HTMLElement} fenetre
-   *  @param {{lire: () => object, ecrire: (partie: object) => void}} reglages */
+   *  @param {ReglagesDeLaTablette} reglages
+   */
   monter(corps, fenetre, reglages) {
     const gardes = reglages.lire();
     this.corps = corps;
@@ -67,23 +81,29 @@ const Tablette = {
     this.colonnes = Math.max(1, Math.min(COTE_MAXIMUM, gardes.colonnes));
     this.apparence = APPARENCES.some(choix => choix.id === gardes.apparence) ? gardes.apparence : "chocolat";
     this.dejaDessines = new Set();
-    corps.innerHTML = html`<div class="multiplicationEnsemble mtMode">
-      <div class="tmBar mtOptions"><span class="small">Apparence :</span>
-        <span class="boutonsSegmentes" id="mtApparence">${APPARENCES.map(
+    corps.innerHTML = html`<div class="multiplicationEnsemble multiplicationTabletteMode">
+      <div class="multiplicationBarre multiplicationTabletteOptions"><span class="small">Apparence :</span>
+        <span class="boutonsSegmentes" id="multiplicationTabletteApparence">${APPARENCES.map(
           choix =>
             html`<button type="button" class="btn${choix.id === this.apparence ? " on" : ""}" data-apparence="${choix.id}">${choix.nom}</button>`
         )}</span>
-        <span class="mtDroite">
-          <button type="button" class="btn" id="mtQuart" title="Un quart de tour : rangées et colonnes s'échangent">${html.brut(svg("quartDeTour", "iconeSvg iconeDansTexte"))}Quart de tour</button>
-          <button type="button" class="btn" id="mtRangees" title="Allumer les rangées une à une">${html.brut(svg("rangees", "iconeSvg iconeDansTexte"))}Compter par rangées</button>
-          <button type="button" class="btnIc" id="mtCacher" aria-pressed="false" title="Cacher le résultat" aria-label="Cacher le résultat">${html.brut(svg("cache"))}</button>
+        <span class="multiplicationTabletteDroite">
+          <button type="button" class="btn" id="multiplicationTabletteBoutonQuartDeTour"
+            title="Un quart de tour : rangées et colonnes s'échangent">${svg("quartDeTour", "iconeSvg iconeDansTexte")}Quart de tour</button>
+          <button type="button" class="btn" id="multiplicationTabletteBoutonRangees"
+            title="Allumer les rangées une à une">${svg("rangees", "iconeSvg iconeDansTexte")}Compter par rangées</button>
+          <button type="button" class="boutonPictogramme" id="multiplicationTabletteBoutonCacher" aria-pressed="false" title="Cacher le résultat"
+            aria-label="Cacher le résultat">${svg("cache")}</button>
         </span></div>
-      <div class="mtScene"><div class="mtCadre" id="mtCadre">
-        <div class="mtTablette" id="mtTablette"></div>
-        <button type="button" class="mtPoignee mtColonnes" id="mtPoigneeColonnes" title="Plus ou moins de colonnes" aria-label="Plus ou moins de colonnes"></button>
-        <button type="button" class="mtPoignee mtRangees" id="mtPoigneeRangees" title="Plus ou moins de rangées" aria-label="Plus ou moins de rangées"></button>
-        <button type="button" class="mtPoignee mtCoin" id="mtPoigneeCoin" title="Les deux à la fois" aria-label="Plus ou moins de rangées et de colonnes"></button>
-      </div><p class="mtEgalite" id="mtEgalite"></p></div></div>`;
+      <div class="multiplicationTabletteScene"><div class="multiplicationTabletteCadre" id="multiplicationTabletteCadreZone">
+        <div class="multiplicationTablette" id="multiplicationTabletteZone"></div>
+        <button type="button" class="multiplicationTabletteGlissiere multiplicationTabletteColonnes" id="multiplicationTabletteGlissiereColonnes" title="Plus ou moins de colonnes"
+          aria-label="Plus ou moins de colonnes"></button>
+        <button type="button" class="multiplicationTabletteGlissiere multiplicationTabletteRangees" id="multiplicationTabletteGlissiereRangees" title="Plus ou moins de rangées"
+          aria-label="Plus ou moins de rangées"></button>
+        <button type="button" class="multiplicationTabletteGlissiere multiplicationTabletteCoin" id="multiplicationTabletteGlissiereCoin" title="Les deux à la fois"
+          aria-label="Plus ou moins de rangées et de colonnes"></button>
+      </div><p class="multiplicationTabletteEgalite" id="multiplicationTabletteEgaliteTexte"></p></div></div>`;
     this.brancher();
     this.dessiner();
   },
@@ -95,42 +115,62 @@ const Tablette = {
   /** Les bulles d'aide du mode : ce que fait chaque commande. */
   bulles() {
     return [
-      { sur: "#mtApparence", texte: "L'apparence de la tablette : chocolat, cubes de couleur, jetons ou quadrillage." },
       {
-        sur: "#mtPoigneeCoin",
+        sur: "#multiplicationTabletteApparence",
+        texte: "L'apparence de la tablette : chocolat, cubes de couleur, jetons ou quadrillage.",
+      },
+      {
+        sur: "#multiplicationTabletteGlissiereCoin",
         texte: "Tirer une poignée ajoute ou enlève des colonnes (droite), des rangées (bas) ou les deux (coin).",
       },
-      { sur: "#mtQuart", texte: "Un quart de tour : 3 × 5 et 5 × 3 font le même nombre de carrés." },
-      { sur: "#mtRangees", texte: "Allume les rangées une à une : le total monte de rangée en rangée." },
-      { sur: "#mtCacher", texte: "Cache le résultat : la classe le cherche." },
+      {
+        sur: "#multiplicationTabletteBoutonQuartDeTour",
+        texte: "Un quart de tour : 3 × 5 et 5 × 3 font le même nombre de carrés.",
+      },
+      {
+        sur: "#multiplicationTabletteBoutonRangees",
+        texte: "Allume les rangées une à une : le total monte de rangée en rangée.",
+      },
+      { sur: "#multiplicationTabletteBoutonCacher", texte: "Cache le résultat : la classe le cherche." },
     ];
   },
 
   /** Branche l'apparence, les poignées et les trois boutons de la ligne d'options. */
   brancher() {
-    const corps = this.corps;
+    const corps = /** @type {HTMLElement} */ (this.corps);
     corps
       .querySelectorAll("[data-apparence]")
-      .forEach(bouton => (bouton.onclick = () => this.choisirApparence(bouton.dataset.apparence)));
-    this.brancherPoignee($("#mtPoigneeColonnes", corps), { colonnes: true });
-    this.brancherPoignee($("#mtPoigneeRangees", corps), { rangees: true });
-    this.brancherPoignee($("#mtPoigneeCoin", corps), { colonnes: true, rangees: true });
-    $("#mtQuart", corps).onclick = () => this.quartDeTour();
-    $("#mtRangees", corps).onclick = () => this.compterParRangees();
-    $("#mtCacher", corps).onclick = evenement => this.basculerResultat(evenement.currentTarget);
+      .forEach(
+        bouton => (bouton.onclick = () => this.choisirApparence(/** @type {string} */ (bouton.dataset.apparence)))
+      );
+    this.brancherPoignee(/** @type {ElementDePage} */ ($("#multiplicationTabletteGlissiereColonnes", corps)), {
+      colonnes: true,
+    });
+    this.brancherPoignee(/** @type {ElementDePage} */ ($("#multiplicationTabletteGlissiereRangees", corps)), {
+      rangees: true,
+    });
+    this.brancherPoignee(/** @type {ElementDePage} */ ($("#multiplicationTabletteGlissiereCoin", corps)), {
+      colonnes: true,
+      rangees: true,
+    });
+    elementExige("#multiplicationTabletteBoutonQuartDeTour", corps).onclick = () => this.quartDeTour();
+    elementExige("#multiplicationTabletteBoutonRangees", corps).onclick = () => this.compterParRangees();
+    elementExige("#multiplicationTabletteBoutonCacher", corps).onclick = evenement =>
+      this.basculerResultat(/** @type {HTMLElement} */ (evenement.currentTarget));
   },
-  /** Change l'apparence de la tablette et la garde. */
+  /** Change l'apparence de la tablette et la garde.
+   *  @param {string} apparence */
   choisirApparence(apparence) {
     this.apparence = apparence;
-    this.reglages.ecrire({ apparence });
-    this.corps.querySelectorAll("[data-apparence]").forEach(bouton => {
+    /** @type {ReglagesDeLaTablette} */ (this.reglages).ecrire({ apparence });
+    /** @type {HTMLElement} */ (this.corps).querySelectorAll("[data-apparence]").forEach(bouton => {
       bouton.classList.toggle("on", bouton.dataset.apparence === apparence);
     });
     this.poserApparence();
   },
   /** Pose l'apparence sur la tablette : son nom et ses couleurs (variables CSS lues par la feuille de style). */
   poserApparence() {
-    const tablette = $("#mtTablette", this.corps);
+    const tablette = /** @type {ElementDePage} */ ($("#multiplicationTabletteZone", this.corps));
     tablette.dataset.apparence = this.apparence;
     tablette.style.setProperty("--mtPlaque", COULEURS_DU_CHOCOLAT.plaque);
     tablette.style.setProperty("--mtCarre", COULEURS_DU_CHOCOLAT.carre);
@@ -140,10 +180,11 @@ const Tablette = {
 
   /** Le pas d'un carré en pixels (côté et espace), pour traduire un glissement en nombre de carrés. */
   pasDUnCarre() {
-    const premier = $(".mtCarre", this.corps);
+    const premier = $(".multiplicationTabletteCarre", this.corps);
     return premier ? premier.offsetWidth + 3 : 44;
   },
-  /** Borne un nombre de rangées ou de colonnes entre 1 et le maximum. */
+  /** Borne un nombre de rangées ou de colonnes entre 1 et le maximum.
+   *  @param {number} valeur */
   borner(valeur) {
     return Math.max(1, Math.min(COTE_MAXIMUM, valeur));
   },
@@ -171,7 +212,9 @@ const Tablette = {
       };
     };
     poignee.onkeydown = evenement => {
-      const pas = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[evenement.key];
+      /** @type {Record<string, number[]>} */
+      const deplacements = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+      const pas = deplacements[evenement.key];
       if (!pas || this.occupee) return;
       evenement.preventDefault();
       evenement.stopPropagation();
@@ -183,12 +226,12 @@ const Tablette = {
   },
   /** Garde la taille de la tablette dans les réglages. */
   garderTaille() {
-    this.reglages.ecrire({ rangees: this.rangees, colonnes: this.colonnes });
+    /** @type {ReglagesDeLaTablette} */ (this.reglages).ecrire({ rangees: this.rangees, colonnes: this.colonnes });
   },
 
   /** Dessine les carrés (les nouveaux apparaissent avec un petit élan) et l'égalité. */
   dessiner() {
-    const tablette = $("#mtTablette", this.corps),
+    const tablette = /** @type {ElementDePage} */ ($("#multiplicationTabletteZone", this.corps)),
       presents = new Set(),
       nouveaux = [];
     tablette.style.setProperty("--colonnes", String(this.colonnes));
@@ -201,12 +244,12 @@ const Tablette = {
         presents.add(cle);
         if (!this.dejaDessines.has(cle)) nouveaux.push(cle);
         carres.push(
-          html`<span class="mtCarre" data-cle="${cle}" data-rangee="${rangee}" style="--couleur:${couleur}"></span>`
+          html`<span class="multiplicationTabletteCarre" data-cle="${cle}" data-rangee="${rangee}" style="--couleur:${couleur}"></span>`
         );
       }
     tablette.innerHTML = html`${carres}`;
     for (const cle of nouveaux) {
-      const carre = $(`[data-cle="${cle}"]`, tablette);
+      const carre = /** @type {ElementDePage} */ ($(`[data-cle="${cle}"]`, tablette));
       if (this.dejaDessines.size) Physique.souder(carre, { largeur: -0.7, hauteur: -0.7, opacite: 0.3, duree: 360 });
     }
     this.dejaDessines = presents;
@@ -217,10 +260,11 @@ const Tablette = {
     const produit = totalEnCours ?? this.rangees * this.colonnes,
       cache = this.resultatCache && totalEnCours === undefined ? " cache" : "",
       phrase = `${this.rangees} rangée${this.rangees > 1 ? "s" : ""} de ${this.colonnes}`;
-    $("#mtEgalite", this.corps).innerHTML =
-      html`${this.rangees} × ${this.colonnes} = <span class="mtResultat${cache}">${produit}</span> <small class="mtPhrase">${phrase}</small>`;
+    elementExige("#multiplicationTabletteEgaliteTexte", this.corps).innerHTML =
+      html`${this.rangees} × ${this.colonnes} = <span class="multiplicationTabletteResultat${cache}">${produit}</span> <small class="multiplicationTablettePhrase">${phrase}</small>`;
   },
-  /** Cache ou montre le résultat. */
+  /** Cache ou montre le résultat.
+   *  @param {HTMLElement} bouton */
   basculerResultat(bouton) {
     this.resultatCache = !this.resultatCache;
     bouton.setAttribute("aria-pressed", String(this.resultatCache));
@@ -232,7 +276,7 @@ const Tablette = {
   quartDeTour() {
     if (this.occupee) return;
     this.occupee = true;
-    const cadre = $("#mtCadre", this.corps),
+    const cadre = /** @type {ElementDePage} */ ($("#multiplicationTabletteCadreZone", this.corps)),
       generation = this.generation;
     cadre.classList.add("tourne");
     Physique.mener({
@@ -258,12 +302,15 @@ const Tablette = {
     this.occupee = true;
     const generation = this.generation;
     for (let rangee = 0; rangee < this.rangees && generation === this.generation; rangee++) {
-      for (const carre of this.corps.querySelectorAll(`[data-rangee="${rangee}"]`)) carre.classList.add("allume");
+      const corps = /** @type {HTMLElement} */ (this.corps);
+      for (const carre of corps.querySelectorAll(`[data-rangee="${rangee}"]`)) carre.classList.add("allume");
       this.ecrireEgalite((rangee + 1) * this.colonnes);
       await new Promise(attendre => setTimeout(attendre, Physique.reduit() ? 0 : PAUSE_ENTRE_RANGEES));
     }
     if (generation === this.generation) {
-      this.corps.querySelectorAll(".allume").forEach(carre => carre.classList.remove("allume"));
+      /** @type {HTMLElement} */ (this.corps)
+        .querySelectorAll(".allume")
+        .forEach(carre => carre.classList.remove("allume"));
       this.ecrireEgalite();
       this.occupee = false;
     }

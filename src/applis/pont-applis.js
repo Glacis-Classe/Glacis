@@ -23,17 +23,24 @@
    ouverture, et la même erreur une seule fois de suite. */
 (() => {
   if (window.MaClasse) return;
-  const dansCadre = window.parent !== window,
-    attente = new Map(),
-    ecoutes = new Map();
+  const dansCadre = window.parent !== window;
+  /** Les demandes en attente de réponse, par numéro ; « valeur » est quelconque (sa forme dépend de l'opération).
+   *  @typedef {{ok: (valeur: *) => void, echec: (erreur: Error) => void, minuterie: ReturnType<typeof setTimeout>}} DemandeEnAttente */
+  /** @type {Map<number, DemandeEnAttente>} */
+  const attente = new Map();
+  /** Les écouteurs de l'appli, par nom d'évènement. @type {Map<string, Array<(donnees: DonneesDuPont) => void>>} */
+  const ecoutes = new Map();
   let n = 0,
     erreursSignalees = 0,
     derniereErreur = "";
   /** Envoie un message du pont à Glacis (numéro de la demande, 0 quand aucune réponse n'est attendue). */
-  const envoyer = (numero, operation, donnees) =>
-    window.parent.postMessage({ pont: "ma-classe", n: numero, op: operation, ...donnees }, "*");
+  const envoyer = /** @param {number} numero @param {string} operation @param {object} [donnees] */ (
+    numero,
+    operation,
+    donnees
+  ) => window.parent.postMessage({ pont: "ma-classe", n: numero, op: operation, ...donnees }, "*");
   /** Signale une erreur de l'appli à Glacis, qui la note dans son journal (rien hors de Glacis). */
-  const signalerErreur = (message, endroit = "") => {
+  const signalerErreur = /** @param {unknown} message @param {string} [endroit] */ (message, endroit = "") => {
     const texte = String(message || "erreur inconnue").slice(0, 300),
       lieu = String(endroit).slice(0, 200);
     if (!dansCadre || erreursSignalees >= 20 || texte + lieu === derniereErreur) return;
@@ -65,29 +72,36 @@
           ecouteur(message.donnees || {});
         } catch (e) {
           console.error(e);
-          signalerErreur(e?.message || String(e), "écouteur « " + message.evenement + " »");
+          signalerErreur(/** @type {Error} */ (e)?.message || String(e), "écouteur « " + message.evenement + " »");
         }
       });
       return;
     }
     if (!attente.has(message.reponse)) return;
-    const attendu = attente.get(message.reponse);
+    const attendu = /** @type {DemandeEnAttente} */ (attente.get(message.reponse));
     attente.delete(message.reponse);
-    clearTimeout(attendu.t);
-    message.ok ? attendu.ok(message.resultat) : attendu.ko(new Error(message.resultat));
+    clearTimeout(attendu.minuterie);
+    message.ok ? attendu.ok(message.resultat) : attendu.echec(new Error(message.resultat));
   });
   /** Envoie une demande à Glacis (par le cadre parent) et attend sa réponse, au plus « delai » millisecondes. */
-  const appeler = (operation, donnees = {}, delai = 60000) =>
-    new Promise((resoudre, rejeter) => {
-      if (!dansCadre) return rejeter(new Error("Cette appli n'est pas ouverte dans Glacis."));
-      const id = ++n,
-        minuterie = setTimeout(() => {
-          attente.delete(id);
-          rejeter(new Error("Glacis ne répond pas."));
-        }, delai);
-      attente.set(id, { ok: resoudre, ko: rejeter, t: minuterie });
-      envoyer(id, operation, donnees);
-    });
+  const appeler =
+    /** La réponse est quelconque : sa forme dépend de l'opération (voir PontDesApplis).
+     *  @param {string} operation @param {object} [donnees] @param {number} [delai] @returns {Promise<*>} */ (
+      operation,
+      donnees = {},
+      delai = 60000
+    ) =>
+      new Promise((resoudre, rejeter) => {
+        if (!dansCadre) return rejeter(new Error("Cette appli n'est pas ouverte dans Glacis."));
+        const id = ++n,
+          minuterie = setTimeout(() => {
+            attente.delete(id);
+            rejeter(new Error("Glacis ne répond pas."));
+          }, delai);
+        attente.set(id, { ok: resoudre, echec: rejeter, minuterie });
+        envoyer(id, operation, donnees);
+      });
+  /** @type {PontDesApplis} */
   const api = (window.MaClasse = {
     version: 2,
     appli: null, // {id, nom} une fois le pont établi
@@ -96,14 +110,15 @@
       ? appeler("bonjour", {}, 3000).then(
           reponse => {
             api.appli = reponse.appli;
-            api.maClasse = reponse.maClasse;
+            api["maClasse"] = reponse.maClasse; // posé après coup : absent de l'objet décrit plus haut
             return !!reponse.dossier;
           },
           () => false
         )
       : Promise.resolve(false),
-    lire: chemin => appeler("lire", { chemin }), // texte, ou null si absent
-    lireOctets: chemin => appeler("lireOctets", { chemin }), // ArrayBuffer, ou null
+    lire: /** @param {string} chemin */ chemin => appeler("lire", { chemin }), // texte, ou null si absent
+    lireOctets: /** @param {string} chemin */ chemin => appeler("lireOctets", { chemin }), // ArrayBuffer, ou null
+    /** @param {string} chemin @param {unknown} [defaut] */
     async lireJSON(chemin, defaut = null) {
       const texte = await appeler("lire", { chemin });
       if (texte == null) return defaut;
@@ -113,12 +128,16 @@
         return defaut;
       }
     },
-    ecrire: (chemin, contenu) => appeler("ecrire", { chemin, contenu }), // texte, Blob, ArrayBuffer ou tableau d'octets
-    ecrireJSON: (chemin, valeur) => appeler("ecrire", { chemin, contenu: JSON.stringify(valeur, null, 1) }),
+    ecrire: /** @param {string} chemin @param {string | Blob | ArrayBuffer | ArrayBufferView} contenu */ (
+      chemin,
+      contenu
+    ) => appeler("ecrire", { chemin, contenu }), // texte, Blob, ArrayBuffer ou tableau d'octets
+    ecrireJSON: /** @param {string} chemin @param {unknown} valeur */ (chemin, valeur) =>
+      appeler("ecrire", { chemin, contenu: JSON.stringify(valeur, null, 1) }),
     lister: (chemin = "") => appeler("lister", { chemin }), // [{nom, dossier}]
-    supprimer: chemin => appeler("supprimer", { chemin }), // vrai si supprimé, faux si absent
+    supprimer: /** @param {string} chemin */ chemin => appeler("supprimer", { chemin }), // vrai si supprimé, faux si absent
     fermer: () => appeler("fermer"), // revient au panneau des applis
-    barre: donneesBarre => appeler("barre", { barre: donneesBarre }), // en-tête : modes, mode, réglages, aide
+    barre: /** @param {object} donneesBarre */ donneesBarre => appeler("barre", { barre: donneesBarre }), // en-tête : modes, mode, réglages, aide
     sur(nom, ecouteur) {
       if (typeof ecouteur === "function") ecoutes.set(nom, [...(ecoutes.get(nom) || []), ecouteur]);
     }, // « mode », « reglages », « aide »

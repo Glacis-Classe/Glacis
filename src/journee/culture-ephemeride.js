@@ -10,7 +10,7 @@
    Couche : fonctions (journee/), données.
    Données : aucune du dossier de la classe ; des listes écrites ici.
    Accroches : aucune. */
-/** Les domaines des faits du widget « Ce jour-là » (lettre → nom). */
+/** Les domaines des faits du widget « Ce jour-là » (lettre → nom). @type {Object<string, string>} */
 const CULTURE_DOMAINES = {
   s: "Sciences",
   i: "Inventions",
@@ -23,7 +23,7 @@ const CULTURE_DOMAINES = {
   n: "Nature",
   h: "Histoire",
 };
-/** Les faits de chaque date (« MM-JJ ») : [année, domaine, texte]. */
+/** Les faits de chaque date (« MM-JJ ») : [année, domaine, texte]. @type {Object<string, Array<[number, string, string]>>} */
 const CULTURE_FAITS = {
   /* ----- janvier ----- */
   "01-01": [
@@ -836,7 +836,7 @@ const CULTURE_FAITS = {
     [1879, "i", "Thomas Edison montre au public ses lampes électriques."],
   ],
 };
-/** journées internationales officielles (ONU, UNESCO) */
+/** journées internationales officielles (ONU, UNESCO) @type {Object<string, string>} */
 const CULTURE_JOURNEES = {
   "01-04": "Journée mondiale du braille",
   "01-24": "Journée internationale de l'éducation",

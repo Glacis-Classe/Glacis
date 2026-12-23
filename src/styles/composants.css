@@ -6,6 +6,201 @@
    elle dit seulement, ici, quelle taille son contexte utilise (listes ci-dessous). Voir docs/CHARTE_GRAPHIQUE.md, section 13.
    ===================================================================== */
 
+/* ---------- 0. EN-TÊTE DES FENÊTRES : le bouton d'en-tête (charte § 14, article 8 : un modèle de chaque composant, ici) ----------
+   Un pictogramme posé dans une pastille tonale, dans toute fenêtre flottante. Écrit en tête de cette feuille : ces règles
+   passent avant les composants qui suivent (bouton-icône § 6, cible de 44 px § 11), comme quand elles étaient dans les
+   feuilles des fenêtres. Les teintes des pastilles (fermer, agrandir, réduire) et du rouage « Choisir les outils »,
+   survol compris, sont des variables de styles/charte.css. */
+.panneauEntete button {
+  border: 0;
+  width: 2.3rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  background: var(--teinte2);
+  color: var(--accent);
+  border-radius: var(--rf-r-rond);
+}
+.panneauEntete button:hover {
+  background: color-mix(in srgb, var(--accent) 24%, var(--rf-blanc));
+}
+/* le rouage « Choisir les outils » : un vrai pictogramme, lisible ; bleu de sélection quand le choix est ouvert */
+.panneauEntete button.rouageDesOutils {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  background: var(--rf-blanc);
+  color: var(--rf-texte);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rf-texte) 12%, transparent);
+}
+.panneauEntete button.rouageDesOutils svg {
+  width: 1.45rem;
+  height: 1.45rem;
+  stroke-width: 2;
+}
+.panneauEntete button.rouageDesOutils:hover {
+  background: var(--rf-rouage-survol);
+}
+.panneauEntete button.rouageDesOutils.on {
+  background: var(--rf-sel);
+  color: var(--rf-blanc);
+  box-shadow: none;
+}
+/* les pastilles fermer et agrandir : rondes, symbole foncé */
+.panneauEntete button:is([title="Fermer"], [title^="Agrandir"]) {
+  width: 1.7rem;
+  height: 1.7rem;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: max(0.9rem, 13px);
+  font-weight: 700;
+  color: var(--rf-texte); /* symbole foncé (charte § 14, article 10) */
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+.panneauEntete button[title="Fermer"] {
+  background: var(--rf-fermer);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rf-noir) 15%, transparent);
+}
+.panneauEntete button[title^="Agrandir"],
+#cadreFenetreBoutons [data-niveau-configuration="agrandir"] {
+  background: var(--rf-agrandir);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rf-noir) 15%, transparent);
+}
+.panneauEntete > :is([title="Fermer"], [title^="Agrandir"], .boutonReduirePanneau) > svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke-width: 2.6;
+}
+.panneauEntete button[title="Fermer"]:hover {
+  background: var(--rf-fermer-survol);
+}
+.panneauEntete button[title^="Agrandir"]:hover {
+  background: var(--rf-agrandir-survol);
+}
+/* dans une fenêtre de verre (coeur/verre-liquide.css) : une goutte de verre, avec son ombre hors des fenêtres minimales
+   (dont les pastilles ont la leur, coeur/fenetres.css) */
+.panel.verre
+  .panneauEntete
+  button:not([title="Fermer"]):not([title^="Agrandir"]):not(.boutonReduirePanneau):not(.boutonPictogramme):not(
+    .boutonEnTetePanneau
+  ) {
+  background: color-mix(in srgb, var(--rf-blanc) 45%, transparent);
+  color: var(--ink);
+}
+.panel.verre:not(.mini)
+  .panneauEntete
+  button:not([title="Fermer"]):not([title^="Agrandir"]):not(.boutonReduirePanneau):not(.boutonPictogramme) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 90%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 50%, transparent),
+    0 0.15rem 0.5rem -0.2rem color-mix(in srgb, var(--rf-noir) 25%, transparent);
+}
+.panel.verre:not(.mini) .panneauEntete button:is([title="Fermer"], [title^="Agrandir"]) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 55%, transparent),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--rf-noir) 15%, transparent),
+    0 0.15rem 0.4rem -0.15rem color-mix(in srgb, var(--rf-noir) 30%, transparent);
+}
+.panel.verre .panneauEntete button.rouageDesOutils.on {
+  background: var(--rf-sel);
+  color: var(--rf-blanc);
+}
+/* les boutons d'une fenêtre de verre (coeur/verre-liquide.css) : des gouttes de verre ; le choix d'un sélecteur segmenté
+   ou d'une rangée d'onglets y reste une pastille blanche, comme partout (§ 4) */
+.panel.verre .btn {
+  background: color-mix(in srgb, var(--paper) var(--verre-controle), transparent);
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 95%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 55%, transparent),
+    0 0.2rem 0.7rem -0.35rem var(--rf-ombre-goutte);
+}
+.panel.verre .btn:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 66%, transparent);
+}
+.panel.verre .btn.on {
+  background: color-mix(in srgb, var(--rf-blanc) 85%, transparent);
+  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0.2rem 0.7rem -0.35rem var(--rf-ombre-goutte);
+}
+.panel.verre .btn.actionPrincipale {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, var(--rf-blanc)), var(--accent));
+  color: var(--rf-blanc);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--rf-noir) 12%, transparent),
+    0 0.4rem 1rem -0.4rem color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.panel.verre :is(.boutonsSegmentes, .ongletsEnPiste) {
+  background: color-mix(in srgb, var(--rf-blanc) 28%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 45%, transparent);
+}
+.panel.verre :is(.boutonsSegmentes, .ongletsEnPiste) > .btn {
+  background: transparent;
+  box-shadow: none;
+}
+.panel.verre :is(.boutonsSegmentes, .ongletsEnPiste) > .btn.on {
+  background: color-mix(in srgb, var(--rf-blanc) 92%, transparent);
+  color: var(--rf-texte);
+  box-shadow:
+    inset 0 1px 0 var(--rf-blanc),
+    0 0.15rem 0.5rem var(--rf-ombre-goutte-legere);
+}
+/* au moins 32 px, même à 1366 × 768 */
+.panel > .panneauEntete button {
+  min-width: 32px;
+  min-height: 32px;
+}
+/* fenêtre minimale (coeur/fenetres.css) : des pastilles rondes, discrètes tant que la fenêtre n'est pas survolée */
+.panel.mini > .panneauEntete button:not(.boutonPictogramme) {
+  width: max(1.3rem, 32px);
+  height: max(1.3rem, 32px);
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: max(0.8rem, 13px);
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0.55;
+  transition:
+    opacity 0.2s,
+    transform 0.15s;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rf-noir) 18%, transparent);
+  cursor: pointer;
+}
+.panel.mini:hover > .panneauEntete button:not(.boutonPictogramme),
+.panel.mini > .panneauEntete button:not(.boutonPictogramme):focus-visible {
+  opacity: 1;
+}
+.panel.mini > .panneauEntete button:not(.boutonPictogramme):hover {
+  transform: scale(1.14);
+}
+/* pastilles de Glacis (palette propre et plus douce, distincte de celle de macOS) : réduire en miel, fermer en corail,
+   agrandir en sauge ; les mêmes pour la fenêtre de l'application (coeur/cadre-fenetre.css) */
+.panel.mini > .panneauEntete button.boutonReduirePanneau,
+#cadreFenetreBoutons [data-action-cadre="reduire"] {
+  background: var(--rf-reduire);
+  color: var(--rf-reduire-symbole);
+}
+.panel.mini > .panneauEntete button.boutonReduirePanneau:hover {
+  background: var(--rf-reduire-survol);
+}
+.panel.mini > .panneauEntete button[title="Fermer"],
+#cadreFenetreBoutons [data-action-cadre="fermer"] {
+  background: var(--rf-fermer);
+  color: var(--rf-texte); /* symbole foncé (charte § 14, article 10) */
+}
+
 /* ---------- boutons : pilules tonales ---------- */
 .btn {
   border: 0;
@@ -38,13 +233,13 @@
   color: var(--rf-blanc);
   box-shadow:
     0 0.35rem 0.9rem -0.3rem color-mix(in srgb, var(--accent) 70%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 22%, transparent);
 }
 .btn.actionPrincipale:hover {
-  background: color-mix(in srgb, var(--accent) 86%, #000);
+  background: color-mix(in srgb, var(--accent) 86%, var(--rf-noir));
 }
 .btn.danger {
-  background: #b02a2a;
+  background: var(--rf-danger-fort);
   color: var(--rf-blanc);
   box-shadow: none;
 }
@@ -84,19 +279,18 @@
 /* compacte : .btn.mini, et les boutons des lignes fines (bandeaux d'options, barres d'un outil) */
 .btn.mini,
 :is(
-    .tbOpts,
-    .tbActs,
-    .tbActG,
-    .nmEch,
+    .optionsDuTableau,
+    .actionsDuTableau,
+    .groupeActionsTableau,
+    .numerationEchange,
     .siteBar,
     .appliBar,
-    .stTete,
-    .rpJour,
-    .rpBilan,
-    .flrChips,
+    .rappelJour,
+    .progressionBilan,
+    .fleurPastilles,
     .structureGenerationLigne,
-    .rsAdd,
-    .caFonds
+    .ressourceAjouter,
+    .cartesFonds
   )
   .btn {
   min-height: var(--rf-h-s);
@@ -106,16 +300,15 @@
 /* grande : l'action que l'on touche au tableau, devant la classe (rituels, appel, cantine, minuteur, numération, droite) */
 .btn.grand,
 :is(
-    .flBtns,
+    .flashBoutons,
     .rituelCartesBarre,
-    .pbBas,
-    .pbEtapes,
+    .problemesBas,
+    .problemesEtapes,
     .lectureVueBoutons,
-    .apBar,
+    .appelBarre,
     .groupeTroisBoutons,
-    .cn-act,
-    .ctrl,
-    .nmAides
+    .cantineActions,
+    .numerationBarreDesAides
   )
   .btn {
   min-height: var(--rf-h-l);
@@ -168,24 +361,24 @@ svg.iconeDansTexte {
       .celluleNombre,
       .champOperationPosee,
       .numerationChiffre,
-      .lab,
-      .chLab,
-      .tbEditIn,
+      .champActiviteMinuteur,
+      .chronometreLibelle,
+      .champEditionTableau,
       .journeeMateriel,
       .champBrut,
       .hidden
     )
   ):where(
     :not(
-      .tbBar2 *,
-      .dkMenu *,
-      .apCherche *,
-      .asVolet *,
-      .ntBar *,
-      .rdReglages *,
-      .geoFigureDialogue *,
-      .edtDev *,
-      .seRep *,
+      .barreDOptions *,
+      .menuDuDock *,
+      .explorerRecherche *,
+      .assistantVolet *,
+      .notesBarre *,
+      .rituelDateReglages *,
+      .geometrieFigureDialogue *,
+      .devinetteImport *,
+      .structureRepartitionChoix *,
       .dizainesAspectPerso *
     )
   ) {
@@ -222,7 +415,15 @@ svg.iconeDansTexte {
     select,
     textarea
   ):where(
-    :not(.celluleNombre, .champOperationPosee, .numerationChiffre, .lab, .chLab, .tbEditIn, .champBrut)
+    :not(
+      .celluleNombre,
+      .champOperationPosee,
+      .numerationChiffre,
+      .champActiviteMinuteur,
+      .chronometreLibelle,
+      .champEditionTableau,
+      .champBrut
+    )
   ):focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 1px;
@@ -230,7 +431,14 @@ svg.iconeDansTexte {
 }
 /* liste déroulante : le même chevron que dans les bandeaux d'options */
 select:where(:not([multiple], [size], .champBrut, .hidden)):where(
-    :not(.tbBar2 *, .dkMenu *, .asVolet *, .rdReglages *, .geoFigureDialogue *, .edtDev *)
+    :not(
+      .barreDOptions *,
+      .menuDuDock *,
+      .assistantVolet *,
+      .rituelDateReglages *,
+      .geometrieFigureDialogue *,
+      .devinetteImport *
+    )
   ) {
   -webkit-appearance: none;
   appearance: none;
@@ -248,27 +456,26 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
 :is(
     .carteCouche,
     .planRegleAjout,
-    .cptPa,
+    .compteurPalier,
     .structureNiveaux,
-    .seGen,
+    .structurePropositionsGenerees,
     .resultatsCompetencesTableau,
-    .rsPos,
-    .rsRegT,
-    .rsSeuils,
-    .rsCoefF,
+    .resultatsPosition,
+    .resultatsReglagesTableau,
+    .resultatsSeuils,
+    .resultatsCoefficientChamp,
     .ligneCreneauEditeur,
     .appelLigneEleve,
     .appelEditionJour,
     .graphismeFormulaireFrise,
     .classeTableau,
-    .thPerso,
     .grilleChamp,
     td
   )
   :is(input:is([type="text"], [type="number"], [type="date"], [type="time"], :not([type])), select):where(
-    :not(.celluleNombre, .champOperationPosee, .numerationChiffre, .lab, .champBrut)
+    :not(.celluleNombre, .champOperationPosee, .numerationChiffre, .champActiviteMinuteur, .champBrut)
   ),
-.rsCoef {
+.resultatsCoefficientLigne {
   min-height: var(--rf-h-s);
   padding: 0.1rem 0.5rem;
   border-radius: var(--rf-r-s);
@@ -277,18 +484,17 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
 :is(
     .carteCouche,
     .planRegleAjout,
-    .cptPa,
+    .compteurPalier,
     .structureNiveaux,
-    .seGen,
+    .structurePropositionsGenerees,
     .resultatsCompetencesTableau,
-    .rsPos,
-    .rsRegT,
+    .resultatsPosition,
+    .resultatsReglagesTableau,
     .ligneCreneauEditeur,
     .appelLigneEleve,
     .appelEditionJour,
     .graphismeFormulaireFrise,
     .classeTableau,
-    .thPerso,
     .grilleChamp,
     td
   )
@@ -298,8 +504,8 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
 }
 
 /* ---------- 3. PASTILLE (case à cocher dans son étiquette) : la même dans les bandeaux, les fenêtres et Préparer ---------- */
-:is(label.caseACocher, .tbOpts label, .panel.verre label):has(> input[type="checkbox"]):where(
-    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):has(> input[type="checkbox"]):where(
+    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .caseDeLigneFaite, .boutonBascule, .champBrut)
   ) {
   display: inline-flex;
   align-items: center;
@@ -317,21 +523,21 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
   white-space: nowrap;
   transition: background 0.15s;
 }
-:is(label.caseACocher, .tbOpts label, .panel.verre label):has(> input[type="checkbox"]):where(
-    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):has(> input[type="checkbox"]):where(
+    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .caseDeLigneFaite, .boutonBascule, .champBrut)
   ):hover {
   background: var(--teinte);
 }
-:is(label.caseACocher, .tbOpts label, .panel.verre label):has(> input[type="checkbox"]:checked):where(
-    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):has(> input[type="checkbox"]:checked):where(
+    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .caseDeLigneFaite, .boutonBascule, .champBrut)
   ) {
   background: var(--accent);
   color: var(--rf-blanc);
   box-shadow: none;
   font-weight: 600;
 }
-:is(label.caseACocher, .tbOpts label, .panel.verre label):where(
-    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):where(
+    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .caseDeLigneFaite, .boutonBascule, .champBrut)
   )
   > input[type="checkbox"] {
   -webkit-appearance: none;
@@ -345,8 +551,8 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
   opacity: 0.75;
   cursor: pointer;
 }
-:is(label.caseACocher, .tbOpts label, .panel.verre label):where(
-    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):where(
+    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .caseDeLigneFaite, .boutonBascule, .champBrut)
   )
   > input[type="checkbox"]:checked {
   background: var(--rf-blanc);
@@ -360,8 +566,8 @@ input[type="checkbox"]:focus-visible {
   outline-offset: 2px;
 }
 /* pastille désactivée (option sans objet, ex. « nommer » quand la couche est éteinte) : jamais pleine, estompée ; cochée : point gris */
-:is(label.caseACocher, .tbOpts label, .panel.verre label):has(> input[type="checkbox"]:disabled):where(
-    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):has(> input[type="checkbox"]:disabled):where(
+    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .caseDeLigneFaite, .boutonBascule, .champBrut)
   ) {
   background: transparent;
   color: var(--rf-texte2);
@@ -370,35 +576,35 @@ input[type="checkbox"]:focus-visible {
   opacity: 0.6;
   cursor: default;
 }
-:is(label.caseACocher, .tbOpts label, .panel.verre label):where(
-    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):where(
+    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .caseDeLigneFaite, .boutonBascule, .champBrut)
   )
   > input[type="checkbox"]:disabled {
   cursor: default;
 }
-:is(label.caseACocher, .tbOpts label, .panel.verre label):where(
-    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):where(
+    :not(.ligneOutil, .elementCochableNote, .ligneRappel, .caseDeLigneFaite, .boutonBascule, .champBrut)
   )
   > input[type="checkbox"]:disabled:checked {
   background: currentColor;
   border-color: currentColor;
   box-shadow: inset 0 0 0 2px var(--rf-papier);
 }
-:is(label.caseACocher, .tbOpts label, .panel.verre label):has(> input[type="checkbox"]:focus-visible) {
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label):has(> input[type="checkbox"]:focus-visible) {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-:is(label.caseACocher, .tbOpts label, .panel.verre label) > input[type="checkbox"]:focus-visible {
+:is(label.caseACocher, .optionsDuTableau label, .panel.verre label) > input[type="checkbox"]:focus-visible {
   outline: none;
 }
 
-/* ---------- 4. SÉLECTEUR SEGMENTÉ (.boutonsSegmentes, .ppSeg, .elTabs) : une piste, le choix en blanc ; 44 px en tout, 36 px dans une ligne fine ---------- */
-:is(.boutonsSegmentes, .ppSeg) {
+/* ---------- 4. SÉLECTEUR SEGMENTÉ (.boutonsSegmentes, .segmentsDeBoutons, .ongletsEnPiste) : une piste, le choix en blanc ; 44 px en tout, 36 px dans une ligne fine ---------- */
+:is(.boutonsSegmentes, .segmentsDeBoutons) {
   display: inline-flex;
   gap: 0.1rem;
 }
-/* .elTabs garde son « display: flex » et son « gap » de styles/design.css */
-:is(.boutonsSegmentes, .ppSeg, .elTabs) {
+/* .ongletsEnPiste garde son « display: flex » et son « gap » de styles/design.css */
+:is(.boutonsSegmentes, .segmentsDeBoutons, .ongletsEnPiste) {
   align-items: center;
   width: max-content;
   max-width: 100%;
@@ -407,8 +613,8 @@ input[type="checkbox"]:focus-visible {
   border-radius: var(--rf-r-rond);
   background: var(--piste);
 }
-:is(.boutonsSegmentes, .elTabs) > .btn,
-.ppSeg > button {
+:is(.boutonsSegmentes, .ongletsEnPiste) > .btn,
+.segmentsDeBoutons > button {
   position: relative;
   min-height: calc(var(--rf-h-m) - 0.4rem);
   padding: 0.1rem 0.8rem;
@@ -424,44 +630,46 @@ input[type="checkbox"]:focus-visible {
   cursor: pointer;
 }
 /* la zone sensible d'un choix va jusqu'au bord de la piste */
-:is(.boutonsSegmentes, .elTabs) > .btn::before,
-.ppSeg > button::before {
+:is(.boutonsSegmentes, .ongletsEnPiste) > .btn::before,
+.segmentsDeBoutons > button::before {
   content: "";
   position: absolute;
   inset: -0.2rem 0;
 }
-:is(.boutonsSegmentes, .elTabs) > .btn:hover,
-.ppSeg > button:hover {
-  background: rgba(255, 255, 255, 0.5);
+:is(.boutonsSegmentes, .ongletsEnPiste) > .btn:hover,
+.segmentsDeBoutons > button:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 50%, transparent);
   color: var(--rf-texte);
 }
-:is(.boutonsSegmentes, .elTabs) > .btn.on,
-.ppSeg > button.on {
+:is(.boutonsSegmentes, .ongletsEnPiste) > .btn.on,
+.segmentsDeBoutons > button.on {
   background: var(--rf-blanc);
   color: var(--rf-texte);
   font-weight: 700;
   box-shadow:
-    0 0.12rem 0.45rem rgba(0, 0, 0, 0.13),
-    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    0 0.12rem 0.45rem color-mix(in srgb, var(--rf-noir) 13%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--rf-noir) 4%, transparent);
 }
-.panel.verre :is(.boutonsSegmentes, .ppSeg, .elTabs) {
-  background: rgba(255, 255, 255, 0.28);
+.panel.verre :is(.boutonsSegmentes, .segmentsDeBoutons, .ongletsEnPiste) {
+  background: color-mix(in srgb, var(--rf-blanc) 28%, transparent);
 }
 /* dans une ligne fine (bandeaux d'options, barres d'outil, listes serrées) : compact */
-:is(.tbOpts, .tbBar2, .structureGenerationLigne, .rpJour, .carteCouche) :is(.boutonsSegmentes, .ppSeg) {
+:is(.optionsDuTableau, .barreDOptions, .structureGenerationLigne, .rappelJour, .carteCouche)
+  :is(.boutonsSegmentes, .segmentsDeBoutons) {
   padding: 0.1rem;
 }
-:is(.tbOpts, .tbBar2, .structureGenerationLigne, .rpJour, .carteCouche) :is(.boutonsSegmentes > .btn, .ppSeg > button) {
+:is(.optionsDuTableau, .barreDOptions, .structureGenerationLigne, .rappelJour, .carteCouche)
+  :is(.boutonsSegmentes > .btn, .segmentsDeBoutons > button) {
   min-height: calc(var(--rf-h-s) - 0.2rem);
   padding: 0.05rem 0.75rem;
   font-size: var(--rf-t-2);
 }
-:is(.tbOpts, .tbBar2, .structureGenerationLigne, .rpJour, .carteCouche)
-  :is(.boutonsSegmentes > .btn, .ppSeg > button)::before {
+:is(.optionsDuTableau, .barreDOptions, .structureGenerationLigne, .rappelJour, .carteCouche)
+  :is(.boutonsSegmentes > .btn, .segmentsDeBoutons > button)::before {
   inset: -0.1rem 0;
 }
 /* une longue série de choix passe à la ligne : coins moins ronds */
-:is(.boutonsSegmentes, .ppSeg).large {
+:is(.boutonsSegmentes, .segmentsDeBoutons).large {
   flex-wrap: wrap;
   border-radius: var(--rf-r-l);
 }
@@ -476,18 +684,18 @@ input[type="checkbox"]:focus-visible {
 /* Fenêtres d'outils : cibles d'au moins 32 px, même à 1366 × 768 (lot 4 de l'audit des outils, E4 : boutons de 27 à
    31 px, pastilles de couleur de 24 px). Les cases du tableau des nombres et des grilles gardent leur taille. */
 .panel.outil
-  .pbody
+  .panneauCorps
   :is(
     .btn,
     .tableauNombresEntete,
-    .tmChip,
+    .tablePastille,
     .echantillonCouleur,
     select,
     input:is([type="text"], [type="number"], :not([type]))
   ) {
   min-height: max(2rem, 32px);
 }
-.panel.outil .pbody :is(.btn, .tableauNombresEntete, .tmChip, .echantillonCouleur) {
+.panel.outil .panneauCorps :is(.btn, .tableauNombresEntete, .tablePastille, .echantillonCouleur) {
   min-width: max(2rem, 32px);
 }
 
@@ -497,10 +705,10 @@ input[type="checkbox"]:focus-visible {
    Toutes les valeurs viennent de styles/charte.css (--rf-*) et de styles/verre.css (--vr-*).
    ===================================================================== */
 
-/* ---------- 6. BOUTON-ICÔNE (.btnIc) : une action du lexique, sans mot ; nom et touche au survol (coeur/etiquettes.js) ----------
+/* ---------- 6. BOUTON-ICÔNE (.boutonPictogramme) : une action du lexique, sans mot ; nom et touche au survol (coeur/etiquettes.js) ----------
    36 px dessinés, 44 px de zone sensible ; états : repos, survol, allumé (.on ou aria-pressed), inactif, focus. Toujours un
    aria-label. .danger : la corbeille (tout effacer), en rouge ; .fermer : fermer ou éteindre, pastille corail (charte § 7). */
-.btnIc {
+.boutonPictogramme {
   position: relative;
   flex: none;
   display: inline-grid;
@@ -521,58 +729,58 @@ input[type="checkbox"]:focus-visible {
     color var(--rf-anim),
     box-shadow var(--rf-anim);
 }
-.btnIc::before {
+.boutonPictogramme::before {
   content: "";
   position: absolute;
   inset: calc((var(--rf-h-m) - var(--rf-h-l)) / 2);
 }
-.btnIc > svg {
+.boutonPictogramme > svg {
   width: 1.25rem;
   height: 1.25rem;
 }
-.btnIc:hover {
+.boutonPictogramme:hover {
   background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
-.btnIc:is(.on, [aria-pressed="true"]) {
+.boutonPictogramme:is(.on, [aria-pressed="true"]) {
   background: var(--rf-papier);
   color: var(--rf-sel);
   box-shadow: var(--rf-ombre-l);
 }
-.btnIc[hidden] {
+.boutonPictogramme[hidden] {
   display: none;
 }
-.btnIc:disabled {
+.boutonPictogramme:disabled {
   opacity: 0.35;
   cursor: default;
   background: transparent;
 }
-.btnIc:focus-visible {
+.boutonPictogramme:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.btnIc.danger {
+.boutonPictogramme.danger {
   color: var(--rf-danger);
 }
-.btnIc.fermer,
-.btnIc.fermer:hover {
+.boutonPictogramme.fermer,
+.boutonPictogramme.fermer:hover {
   background: var(--rf-fermer);
 }
-.btnIc.fermer > svg {
+.boutonPictogramme.fermer > svg {
   stroke-width: 2.6;
 }
 /* des modes en icônes : le sélecteur segmenté (§ 4) les porte comme des choix */
-.boutonsSegmentes > .btnIc {
+.boutonsSegmentes > .boutonPictogramme {
   width: calc(var(--rf-h-m) - 0.4rem);
   height: calc(var(--rf-h-m) - 0.4rem);
 }
-.boutonsSegmentes > .btnIc:is(.on, [aria-pressed="true"]) {
+.boutonsSegmentes > .boutonPictogramme:is(.on, [aria-pressed="true"]) {
   box-shadow:
     0 0.12rem 0.45rem color-mix(in srgb, var(--rf-texte) 13%, transparent),
     0 0 0 0.5px color-mix(in srgb, var(--rf-texte) 4%, transparent);
 }
 
 /* ---------- 7. VALEUR TOUCHABLE (.valeur) et PAS-À-PAS (.pasApas) : une valeur se change là où elle s'affiche ----------
-   .valeur : « CP », « Compléter à 10 »… (un toucher ouvre ses choix) ; .pasApas : − valeur + (deux .btnIc autour d'un <b>). */
+   .valeur : « CP », « Compléter à 10 »… (un toucher ouvre ses choix) ; .pasApas : − valeur + (deux .boutonPictogramme autour d'un <b>). */
 :is(.valeur, .pasApas) {
   display: inline-flex;
   align-items: center;
@@ -598,14 +806,14 @@ input[type="checkbox"]:focus-visible {
   min-width: 2rem;
   text-align: center;
 }
-.pasApas > .btnIc {
+.pasApas > .boutonPictogramme {
   width: calc(var(--rf-h-s) - 0.3rem);
   height: calc(var(--rf-h-s) - 0.3rem);
   color: inherit;
 }
 
 /* ---------- 8. CAPSULE D'ACTION (.capsule) : en bas, au centre, en verre ; une seule action principale (.btn.actionPrincipale, icône et
-   mot), les autres en .btnIc ; celles d'un mode n'y paraissent qu'avec lui. Sur les Tableaux, le dock en tient lieu. ---------- */
+   mot), les autres en .boutonPictogramme ; celles d'un mode n'y paraissent qu'avec lui. Sur les Tableaux, le dock en tient lieu. ---------- */
 .capsule {
   position: absolute;
   left: 50%;
@@ -630,16 +838,16 @@ input[type="checkbox"]:focus-visible {
 .capsule .btn {
   white-space: nowrap;
 }
-:is(.capsule, .tiroirReg) .filet {
+:is(.capsule, .tiroirReglages) .filet {
   flex: none;
   width: 1px;
   height: 1.4rem;
   background: var(--rf-trait-fort);
 }
 
-/* ---------- 9. TIROIR DE RÉGLAGES (.tiroirReg, .ouvert) : l'écrou fait glisser les réglages rares dans la fenêtre même ;
-   un clic à côté ou Échap le referme. Groupes nommés : .grpNom au-dessus de leurs choix. Pas de fenêtre de réglages à part. */
-.tiroirReg {
+/* ---------- 9. TIROIR DE RÉGLAGES (.tiroirReglages, .ouvert) : l'écrou fait glisser les réglages rares dans la fenêtre même ;
+   un clic à côté ou Échap le referme. Groupes nommés : .titreDeGroupe au-dessus de leurs choix. Pas de fenêtre de réglages à part. */
+.tiroirReglages {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
@@ -662,7 +870,7 @@ input[type="checkbox"]:focus-visible {
     opacity var(--rf-anim),
     visibility 0s linear 0.2s;
 }
-.tiroirReg.ouvert {
+.tiroirReglages.ouvert {
   transform: none;
   opacity: 1;
   visibility: visible;
@@ -670,11 +878,11 @@ input[type="checkbox"]:focus-visible {
     transform var(--rf-anim),
     opacity var(--rf-anim);
 }
-.tiroirReg > :is(input, select) {
+.tiroirReglages > :is(input, select) {
   width: 100%;
   margin-bottom: 0.9rem;
 }
-.tiroirReg .grpNom {
+.tiroirReglages .titreDeGroupe {
   display: block;
   margin-bottom: 0.4rem;
   font-size: var(--rf-t-2);
@@ -706,7 +914,7 @@ input[type="checkbox"]:focus-visible {
   line-height: 1.3;
   box-shadow: var(--rf-ombre-l);
 }
-.bulleAide > .num {
+.bulleAide > .numeroDeBulle {
   flex: none;
   display: grid;
   place-items: center;
@@ -720,7 +928,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.btnIc, .tiroirReg, .tiroirReg.ouvert) {
+  :is(.boutonPictogramme, .tiroirReglages, .tiroirReglages.ouvert) {
     transition: none;
   }
 }
@@ -730,15 +938,27 @@ input[type="checkbox"]:focus-visible {
    est plus petite (pastilles des fenêtres, ↶ ↷ et corbeille des tableaux, fermer d'Explorer, épingle du dock, repli des
    réglages d'un rituel). L'écart entre deux voisins s'élargit juste assez, dans la feuille de chacun (fenêtres, tableaux), pour que deux zones
    ne se chevauchent pas : un clic près du bord de « Réduire » ne ferme jamais la fenêtre. */
-:is(.phead button, .tbHisto .btn.tbHistoB, .apFermer, .navEpingle, .atDuo .atelierReglageFleche):not(.btnIc) {
+:is(
+  .panneauEntete button,
+  .historiqueDuTableau .btn.boutonHistoriqueDuTableau,
+  .explorerFermer,
+  .navEpingle,
+  .atelierBoutonDouble .atelierReglageFleche
+):not(.boutonPictogramme) {
   position: relative;
 }
-:is(.phead button, .tbHisto .btn.tbHistoB, .apFermer, .navEpingle, .ritRegCadre .ritReplier)::before {
+:is(
+  .panneauEntete button,
+  .historiqueDuTableau .btn.boutonHistoriqueDuTableau,
+  .explorerFermer,
+  .navEpingle,
+  .rituelReglagesCadre .rituelReglagesReplier
+)::before {
   content: "";
   position: absolute;
   inset: min(0px, calc((100% - var(--rf-cible)) / 2));
 }
-.atDuo .atelierReglageFleche::before {
+.atelierBoutonDouble .atelierReglageFleche::before {
   /* la flèche du choix de couleur touche le bouton principal à sa gauche : la zone ne grandit qu'en hauteur */
   content: "";
   position: absolute;

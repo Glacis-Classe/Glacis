@@ -171,6 +171,29 @@ async def migration_6_0_0(navigateur):
     await contexte.close()
 
 
+async def migration_apres_relecture(navigateur):
+    """Un fichier à convertir que la synchronisation remplaçait à la première lecture : relu, puis quand même copié
+    avant sa conversion."""
+    v600 = ancien("6.0.0")
+    contexte = await nouveau_contexte(navigateur)
+    page = await ouvrir(contexte, v600)
+    await page.evaluate(
+        """() => { const lire = Store.lire; let fois = 0;
+      Store.lire = function(chemin, strict){ if (chemin === 'suivi/2026-11-09.json' && !fois++) return Promise.resolve('{"a');
+        return lire.call(this, chemin, strict); }; }"""
+    )
+    await brancher(page)
+    apres = await page.evaluate("__dossier.tout()")
+    copies = [chemin for chemin in apres if chemin.startswith("sauvegardes/avant-conversion")]
+    verifier(bool(copies), "fichier relu : copie avant la migration")
+    verifier(
+        sans_marque(fichiers(apres)["suivi/2026-11-09.json"]) == json.loads(ancien("6.0.1")["suivi/2026-11-09.json"]),
+        "fichier relu : converti et réécrit",
+    )
+    verifier(not page.erreurs, f"fichier relu : erreurs {page.erreurs}")
+    await contexte.close()
+
+
 async def migration_6_0_1(navigateur):
     """Un dossier de Glacis 6.0.1 : rien à convertir ; seul le numéro du format s'ajoute."""
     v601 = ancien("6.0.1")
@@ -291,6 +314,7 @@ async def main():
     async with async_playwright() as playwright:
         navigateur = await lancer(playwright, args=["--allow-file-access-from-files"])
         await migration_6_0_0(navigateur)
+        await migration_apres_relecture(navigateur)
         await migration_6_0_1(navigateur)
         await dossier_du_futur(navigateur)
         await deux_postes_de_versions_differentes(navigateur)

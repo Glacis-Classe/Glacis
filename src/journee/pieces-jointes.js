@@ -12,7 +12,10 @@ import { SeancesLiees } from "./seances-liees.js";
 import { RESS_IC, Visu } from "./visualisation.js";
 
 /** Une pièce jointe d'une activité : un document, des consignes, un site, une séance ou une fiche (sa nature est « type »).
- *  @typedef {{type: string, couleur?: string, outil?: string, [autre: string]: *}} Ressource */
+ *  Selon la nature : le chemin d'un document du dossier, l'adresse d'un site (url), le texte des consignes, l'identifiant
+ *  d'une fiche ou d'une séance (avec son outil, son fichier et sa couleur).
+ *  @typedef {{type: string, id?: string, nom?: string, titre?: string, chemin?: string, url?: string, texte?: string,
+ *    outil?: string, fichier?: string|Blob, couleur?: string, icone?: string, activite?: string}} Ressource */
 /** Une ligne de la liste : la pièce jointe, l'activité qui la porte, et celle d'où elle vient si ce n'est pas la même.
  *  @typedef {{ressource: Ressource, creneau: object, de?: ?{titre: string}}} PieceJointe */
 
@@ -21,10 +24,10 @@ import { RESS_IC, Visu } from "./visualisation.js";
 function iconeDeLaPieceHtml(ressource) {
   if (ressource.type === "seance") {
     const iconeDeLaSeanceHtml = SeancesLiees.iconeHtml(ressource);
-    return html`<i style="--c:${ressource.couleur || "var(--rf-sel)"}">${html.brut(iconeDeLaSeanceHtml)}</i>`;
+    return html`<i style="--c:${ressource.couleur || "var(--rf-sel)"}">${iconeDeLaSeanceHtml}</i>`;
   }
   const iconeDuTypeHtml = RESS_IC[ressource.type] || RESS_IC.doc;
-  return html`<i>${html.brut(iconeDuTypeHtml)}</i>`;
+  return html`<i>${iconeDuTypeHtml}</i>`;
 }
 
 /* les natures des documents joints, en mots */
@@ -44,12 +47,12 @@ const PiecesJointes = {
   /** Le bouton des pièces jointes, avec leur nombre. @param {PieceJointe[]} items */
   bouton(items) {
     const n = items.length;
-    return html`<button type="button" class="rowPj" title="Documents et séances joints (${n})" aria-label="Documents et séances joints : ${n}" \
-aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
+    return html`<button type="button" class="boutonPiecesJointes" title="Documents et séances joints (${n})" aria-label="Documents et séances joints : ${n}" \
+aria-haspopup="true">${svg("lien")}<b>${n}</b></button>`;
   },
   /** Branche le bouton des pièces jointes sur une ligne. @param {HTMLElement} row @param {PieceJointe[]} items */
   brancher(row, items) {
-    const bouton = $(".rowPj", row);
+    const bouton = $(".boutonPiecesJointes", row);
     if (!bouton) return;
     bouton.addEventListener("click", evenement => {
       evenement.stopPropagation();
@@ -61,7 +64,7 @@ aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
   menu(bouton, items) {
     // un deuxième clic sur le bouton qui a ouvert le menu le referme
     /** @type {?ElementDePage} */
-    let fenetre = $("#pjPop");
+    let fenetre = $("#listePiecesJointes");
     if (fenetre?.matches(":popover-open") && fenetre._depuis === bouton) {
       fenetre.hidePopover();
       return;
@@ -69,8 +72,8 @@ aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
     // le menu est créé une seule fois, puis réutilisé par tous les boutons
     if (!fenetre) {
       fenetre = el("div", {
-        id: "pjPop",
-        class: "pjPop",
+        id: "listePiecesJointes",
+        class: "fenetrePiecesJointes",
         popover: "auto",
         role: "menu",
         "aria-label": "Documents et séances joints",
@@ -86,7 +89,7 @@ aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
     // une ligne par document ou séance joint : icône, titre, nature (et activité d'origine)
     fenetre.innerHTML = html`${items.map(
       (/** @type {PieceJointe} */ { ressource: ressource, de: origine }, /** @type {number} */ indice) =>
-        html`<button type="button" role="menuitem" class="choixPieceJointe t-${ressource.type}" data-numero-ressource="${indice}">${iconeDeLaPieceHtml(ressource)}
+        html`<button type="button" role="menuitem" class="choixPieceJointe" data-type-ressource="${ressource.type}" data-numero-ressource="${indice}">${iconeDeLaPieceHtml(ressource)}
       <span><b>${Visu.libelle(ressource)}</b><small>${natureDeLaPiece(ressource)}${origine && ` · ${origine.titre}`}</small></span></button>`
     )}`;
     // choisir une ligne ferme le menu et ouvre la ressource

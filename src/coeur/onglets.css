@@ -1,62 +1,61 @@
 /* ---------- Tableaux et Rituels : les onglets sont dans la barre de menus (coeur/acces-rapides.css) ; ici, la ligne d'options de l'écran ---------- */
-.tbRang {
+.rangeeDeBarre {
   position: relative;
   z-index: 4;
 }
-.tbRang .ppOut {
+.rangeeDeBarre .ongletSegmente {
   font-size: 1.05rem;
 }
-.tbRang .ppOut svg {
+.rangeeDeBarre .ongletSegmente svg {
   width: 1.25rem;
   height: 1.25rem;
 }
-.tbBar.tbBar2 {
+.barreDesTableaux.barreDOptions {
   border-bottom: 1px solid var(--line);
   gap: 0.6rem 1rem;
   min-height: 2.6rem;
 }
-.tbBar.tbBar2.vide {
+.barreDesTableaux.barreDOptions.vide {
   display: none;
 }
-.tbBar2 .tbOpts {
+.barreDOptions .optionsDuTableau {
   order: 0;
   border-top: 0;
   padding-top: 0;
 }
-.tbBar2 .ritNiv {
+.barreDOptions .rituelNiveau {
   margin-left: 0;
 }
-.tbBar.tbBar2 {
+.barreDesTableaux.barreDOptions {
   flex-wrap: nowrap;
   align-items: center;
 }
-.tbBar2 .tbOpts {
+.barreDOptions .optionsDuTableau {
   flex: 1 1 0;
   min-width: 0;
 }
-.tbBar2 .tbActG,
-.tbBar2 #tbSave {
+.barreDOptions .groupeActionsTableau {
   flex: 0 0 auto;
 }
 /* Préparer, Résultats : leurs onglets restent dans l'écran, sous la barre de menus (plus de languette à éviter) */
-.ppBar {
+.barreDeVue {
   padding-top: 0.6rem;
 }
 /* la ligne d'options est la première chose de l'écran : un peu d'air au-dessus */
-:is(#vueDesTableaux, #vueRituels) > .tbBar.tbBar2,
-#vueRituels > .ritRegCadre {
+:is(#vueDesTableaux, #vueRituels) > .barreDesTableaux.barreDOptions,
+#vueRituels > .rituelReglagesCadre {
   margin-top: 0.4rem;
 }
 /* Tableaux : une ligne fine (les options à gauche ; ↶ ↷, corbeille et enregistrement à droite) */
-#vueDesTableaux > .tbBar.tbBar2 {
+#vueDesTableaux > .barreDesTableaux.barreDOptions {
   padding: 0.3rem 0.8rem;
   margin-bottom: 0.4rem;
   min-height: 0;
 }
-#vueRituels > .ritRegCadre .tbBar.tbBar2 {
+#vueRituels > .rituelReglagesCadre .barreDesTableaux.barreDOptions {
   margin-top: 0;
 }
-.ppBar .ppGear {
+.barreDeVue .rouageDeVue {
   margin-left: auto;
   align-self: center;
   flex: 0 0 auto;
@@ -71,15 +70,15 @@
   color: var(--muted);
   cursor: pointer;
 }
-.ppBar .ppGear svg {
+.barreDeVue .rouageDeVue svg {
   width: 1.55rem;
   height: 1.55rem;
 }
-.ppBar .ppGear:hover {
-  background: rgba(255, 255, 255, 0.65);
+.barreDeVue .rouageDeVue:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 65%, transparent);
   color: var(--ink);
 }
 /* nom court d'un onglet (« Explorer », « Mot et phrase ») : seulement quand la barre de menus manque de place (palier .barreResserree) */
-.ongCourt {
+.ongletCourt {
   display: none;
 }

@@ -15,15 +15,15 @@ GRILLE = base64.b64encode(open(FICHIERS / "emploi-du-temps-grille.xlsx", "rb").r
 
 
 CARTE = lambda jour, titre: (
-    f'#egType .grilleJour[data-j="{jour}"] .grilleCarte:has(.grilleCarteTitre:text-is("{titre}"))'
+    f'#egType .grilleJour[data-jour-semaine="{jour}"] .grilleCarte:has(.grilleCarteTitre:text-is("{titre}"))'
 )
-TROUVER_CARTE = "((j, t) => [...document.querySelectorAll(`#egType .grilleJour[data-j=\"${j}\"] .grilleCarte`)].find(c => c.querySelector('.grilleCarteTitre')?.textContent === t))"
+TROUVER_CARTE = "((j, t) => [...document.querySelectorAll(`#egType .grilleJour[data-jour-semaine=\"${j}\"] .grilleCarte`)].find(c => c.querySelector('.grilleCarteTitre')?.textContent === t))"
 LUNDI = "j => Store.get('edt').jours[j].map(s => s.titre + ' ' + s.debut + '-' + s.fin)"
 
 
 async def glisser(page, sel, dy, dx=0, poignee=False):
     """Glisse une activité (ou sa poignée du bas) de la valeur voulue, souris appuyée, et rend la zone mesurée."""
-    element = page.locator(sel + (" .egPoi" if poignee else "")).first
+    element = page.locator(sel + (" .grillePoigneeDeDuree" if poignee else "")).first
     boite = await element.bounding_box()
     x, y = (
         boite["x"] + boite["width"] / 2,
@@ -67,9 +67,9 @@ async def verifier_la_grille_seule(page):
     resultat = await page.evaluate(
         """(() => { const g = $('#egType'), top = t => document.querySelector(t)?.getBoundingClientRect().top;
       const h = t => document.querySelector(t)?.getBoundingClientRect().height;
-      return {grille:!!g, liste:!!$('#ppType'), jours:[...document.querySelectorAll('#egType .grilleJour')].map(x => x.dataset.j), bandes:[...document.querySelectorAll('#egType .grilleBande b')].map(x => x.textContent),
-        auj:$('#egType .grilleJour.auj')?.dataset.j, maint:!!$('#egType .egMaint'), debord:document.scrollingElement.scrollWidth > innerWidth || g.scrollWidth > g.clientWidth + 1,
-        bas:g.getBoundingClientRect().bottom <= innerHeight, seg:!!$('.ppSemH [data-eg-vue]')}; })()"""
+      return {grille:!!g, liste:!!$('#ppType'), jours:[...document.querySelectorAll('#egType .grilleJour')].map(x => x.dataset.jourSemaine), bandes:[...document.querySelectorAll('#egType .grilleBande b')].map(x => x.textContent),
+        auj:$('#egType .grilleJour.auj')?.dataset.jourSemaine, maint:!!$('#egType .grilleHeureActuelle'), debord:document.scrollingElement.scrollWidth > innerWidth || g.scrollWidth > g.clientWidth + 1,
+        bas:g.getBoundingClientRect().bottom <= innerHeight, seg:!!$('.preparerSemaineEntete [data-eg-vue]')}; })()"""
     )
     verifier(
         resultat["grille"] and not resultat["liste"] and not resultat["seg"],
@@ -270,7 +270,7 @@ async def verifier_le_lacher_sur_une_activite(page):
 async def verifier_le_plus_en_haut_d_un_jour(page):
     """Vérifie le « + » en haut d'un jour : une activité après la dernière, le panneau s'ouvre sur son titre."""
     # « + » en haut d'un jour : une activité après la dernière, le panneau s'ouvre sur son titre
-    await page.click('#egType .grilleJourEntete[data-j="lundi"] [data-ajout]')
+    await page.click('#egType .grilleJourEntete[data-jour-semaine="lundi"] [data-ajout]')
     await page.wait_for_timeout(500)
     verifier(
         await jusqua(page, "document.activeElement?.id === 'grilleTitre'"),
@@ -331,7 +331,7 @@ async def verifier_le_panneau_d_edition(page):
     await page.click('#panneauEdit [data-matiere="francais"]')
     await page.wait_for_timeout(500)
     await page.fill("#panneauEdit #grilleDescription", "Séance du fichier")
-    await page.click("#panneauEdit .egPanH b")
+    await page.click("#panneauEdit .grillePanneauEntete b")
     await page.wait_for_timeout(500)
     await page.fill("#panneauEdit #grilleFin", "10:55")
     await page.press("#panneauEdit #grilleFin", "Enter")
@@ -379,10 +379,10 @@ async def verifier_le_rituel_rattache(page):
     # nouvelle matière
     await page.click("#panneauEdit [data-mt-nv]")
     await page.wait_for_timeout(300)
-    await page.fill(".egNmDlg #grilleMatiereNom", "Piscine")
-    await page.click('.egNmDlg [data-teinte-matiere="#1e9bd7"]')
-    await page.click('.egNmDlg [data-icone-matiere="vague"]')
-    await page.click(".egNmDlg [data-ok]")
+    await page.fill(".grilleNouvelleMatiereDialogue #grilleMatiereNom", "Piscine")
+    await page.click('.grilleNouvelleMatiereDialogue [data-teinte-matiere="#1e9bd7"]')
+    await page.click('.grilleNouvelleMatiereDialogue [data-icone-matiere="vague"]')
+    await page.click(".grilleNouvelleMatiereDialogue [data-ok]")
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
         "[Store.get('edt').types['x-piscine'], Store.get('edt').jours.jeudi.find(x => x.titre === 'Accueil et rituels')?.type, !!$('#panneauEdit [data-matiere=\"x-piscine\"].on')]"
@@ -398,9 +398,9 @@ async def verifier_le_rituel_rattache(page):
         "(() => { const e = structuredClone(Store.get('edt')); e.jours.vendredi = e.jours.vendredi.filter(s => s.debut !== '14:25'); Store.set('edt', e); Preparer.rendre(); })()"
     )
     await page.wait_for_timeout(500)
-    col = await page.locator('#egType .grilleJour[data-j="vendredi"]').bounding_box()
+    col = await page.locator('#egType .grilleJour[data-jour-semaine="vendredi"]').bounding_box()
     y = await page.evaluate("EdtGrille.L.y(minutesDepuisMinuit('14:30'))")
-    zone = await page.locator("#egType .egCorps").bounding_box()
+    zone = await page.locator("#egType .grilleCorpsDuJour").bounding_box()
     await page.mouse.click(col["x"] + col["width"] / 2, zone["y"] + y)
     await page.wait_for_timeout(600)
     verifier(
@@ -427,9 +427,9 @@ async def verifier_le_cours_double_en_voies(page, errs, navigateur):
     )
     await page.wait_for_timeout(600)
     resultat = await page.evaluate(
-        f"""(() => {{ const j = document.querySelector('#egType .grilleJour[data-j="mardi"]').getBoundingClientRect(), x = s => document.querySelector(s).getBoundingClientRect();
+        f"""(() => {{ const j = document.querySelector('#egType .grilleJour[data-jour-semaine="mardi"]').getBoundingClientRect(), x = s => document.querySelector(s).getBoundingClientRect();
       const a = {TROUVER_CARTE}('mardi', 'Lecture CE1').getBoundingClientRect(), b = {TROUVER_CARTE}('mardi', 'Français — le code').getBoundingClientRect(), c = {TROUVER_CARTE}('mardi', 'Accueil et rituels').getBoundingClientRect();
-      return [a.left > j.left + j.width * .45, b.right < j.left + j.width * .55, c.width > j.width * .9, document.querySelectorAll('#egType .grilleJourEntete .egVoies').length]; }})()"""
+      return [a.left > j.left + j.width * .45, b.right < j.left + j.width * .55, c.width > j.width * .9, document.querySelectorAll('#egType .grilleJourEntete .grilleVoies').length]; }})()"""
     )
     verifier(
         resultat == [True, True, True, 4],

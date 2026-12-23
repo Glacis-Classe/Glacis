@@ -1,5 +1,5 @@
 // couvre: coeur/nombres-en-lettres.js outils/numeration-noms.js outils/numeration-aides.js
-/* Outils (lot 5) : la logique sans écran. Nombres en lettres (orthographe rectifiée, décision D1), noms des
+/* Outils : la logique sans écran. Nombres en lettres (orthographe rectifiée, décision D1), noms des
    rangs de la numération, format français des nombres (droite graduée), phrase de l'heure (horloge), cases significatives
    du tableau de conversion. */
 import "./page-vide.mjs";
@@ -10,7 +10,7 @@ import { rangAuSingulier, rangAvecArticle } from "../../src/outils/numeration-no
 import { Horloge } from "../../src/outils/horloge.js";
 import { Conversion } from "../../src/outils/conversion.js";
 import { aidesHtml } from "../../src/outils/numeration-aides.js";
-import { nombreEcritEnFrancais } from "../../src/outils/droite-graduee.js";
+import { nombreEcritEnFrancais } from "../../src/outils/droite-graduee-nombres.js";
 
 bloc("nombres en lettres : de 0 à 99", () => {
   const att = {
@@ -30,7 +30,7 @@ bloc("nombres en lettres : de 0 à 99", () => {
     91: "quatre-vingt-onze",
     99: "quatre-vingt-dix-neuf",
   };
-  for (const [n, m] of Object.entries(att)) egal(enLettres(+n), m, String(n));
+  for (const [n, mots] of Object.entries(att)) egal(enLettres(+n), mots, String(n));
 });
 bloc("nombres en lettres : centaines, mille, millions", () => {
   const att = {
@@ -50,7 +50,7 @@ bloc("nombres en lettres : centaines, mille, millions", () => {
     2000000: "deux millions",
     3200000: "trois millions deux-cent-mille",
   };
-  for (const [n, m] of Object.entries(att)) egal(enLettres(+n), m, String(n));
+  for (const [n, mots] of Object.entries(att)) egal(enLettres(+n), mots, String(n));
 });
 bloc("nombres en lettres : négatifs et féminin", () => {
   egal(enLettres(-1500), "moins mille-cinq-cents");
@@ -60,8 +60,8 @@ bloc("nombres en lettres : négatifs et féminin", () => {
 });
 bloc("nombres en lettres : de 0 à 999, relié par des traits d'union, sans trait ni espace en trop", () => {
   for (let n = 0; n < 1000; n++) {
-    const m = enLettres(n);
-    vrai(m && m === m.trim() && !/ |--|^-|-$/.test(m), `${n} : « ${m} »`);
+    const mots = enLettres(n);
+    vrai(mots && mots === mots.trim() && !/ |--|^-|-$/.test(mots), `${n} : « ${mots} »`);
   }
 });
 bloc("noms des rangs de la numération : « une dizaine », « un millier »", () => {
@@ -80,17 +80,17 @@ bloc("format français des nombres de la droite graduée", () => {
 bloc("phrase de l'heure : présentation CP et présentation CM", () => {
   Prefs.ecrire({ horloge: { pres: "cp" } });
   egal(Horloge.ecrit(9, 0).mots, "Il est neuf heures.");
-  egal(Horloge.ecrit(9, 0).num, "9 h");
-  egal(Horloge.ecrit(15, 0).num, "3 h");
+  egal(Horloge.ecrit(9, 0).chiffres, "9 h");
+  egal(Horloge.ecrit(15, 0).chiffres, "3 h");
   Prefs.ecrire({ horloge: { pres: "cm" } });
   const e = Horloge.ecrit(14, 5);
-  egal(e.num, "14 h 05");
+  egal(e.chiffres, "14 h 05");
   vrai(/deux heures cinq/.test(e.mots), e.mots);
   vrai(/2 h 05 de l'après-midi/.test(e.autre), e.autre);
-  egal(Horloge.ecrit(0, 0).num, "0 h 00");
+  egal(Horloge.ecrit(0, 0).chiffres, "0 h 00");
 });
 bloc("tableau de conversion : un zéro compte s'il tient une place dans le nombre écrit", () => {
-  const sig = (cells, virg) => cells.map((_, c) => Conversion.significatif({ cells, virg }, c));
+  const sig = (chiffres, virgule) => chiffres.map((_, rang) => Conversion.significatif({ chiffres, virgule }, rang));
   egal(sig(["0", "0", "3"], 2), [false, false, true], "zéros avant le premier chiffre non nul : à ignorer");
   egal(
     sig(["", "1", "0", "0", ""], 3),
@@ -103,15 +103,16 @@ bloc("tableau de conversion : un zéro compte s'il tient une place dans le nombr
     "décimales : un zéro compte s'il est suivi d'un chiffre non nul"
   );
 });
-const texte = h =>
-  h
+/** Le texte lu à l'écran : sans balises, espaces réduits. */
+const texte = html =>
+  String(html)
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 const nombre = (entS, decS = "") => ({ ent: +entS, entS, decS });
 bloc("aides de numération : 1 234 lu, en unités, décomposé", () => {
   const h = texte(aidesHtml(nombre("1234"), new Set(["lire", "unites", "decomp", "combien"]), "CE1"));
-  for (const m of [
+  for (const phrase of [
     "1 234 se lit : mille-deux-cent-trente-quatre",
     "1 234 = 1 millier, 2 centaines, 3 dizaines et 4 unités",
     "1 234 = 1 000 + 200 + 30 + 4",
@@ -120,13 +121,15 @@ bloc("aides de numération : 1 234 lu, en unités, décomposé", () => {
     "nombre de centaines : 12",
     "nombre de milliers : 1",
   ])
-    vrai(h.includes(m), `« ${m} » absent de : ${h}`);
+    vrai(h.includes(phrase), `« ${phrase} » absent de : ${h}`);
 });
 bloc("aides de numération : en GS et CP, pas de décomposition en produits ; dès le CE1, oui", () => {
-  for (const niv of ["GS", "CP"]) {
-    const h = texte(aidesHtml(nombre("34"), new Set(["decomp"]), niv));
-    egal(h, "34 = 30 + 4", niv);
+  for (const niveau of ["GS", "CP"]) {
+    const h = texte(aidesHtml(nombre("34"), new Set(["decomp"]), niveau));
+    egal(h, "34 = 30 + 4", niveau);
   }
   egal(texte(aidesHtml(nombre("34"), new Set(["decomp"]), "CE1")), "34 = 30 + 4 34 = (3 × 10) + (4 × 1)");
 });
-bloc("aides de numération : aucune aide demandée, rien", () => egal(aidesHtml(nombre("5"), new Set(), "CP"), ""));
+bloc("aides de numération : aucune aide demandée, rien", () =>
+  egal(String(aidesHtml(nombre("5"), new Set(), "CP")), "")
+);

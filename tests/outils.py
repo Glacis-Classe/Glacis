@@ -177,12 +177,12 @@ async def verifier_aiguilles_de_l_horloge(page, requete):
     await requete("Horloge.ouvrir(), 0")
     await page.wait_for_timeout(500)
     verifier(
-        await page.locator("#p-horloge [data-outil-mode]").count() == 0,
+        await page.locator("#panneau-horloge [data-outil-mode]").count() == 0,
         "CP : pas de boutons ± minutes (ils doubleraient ± 1 h)",
     )
-    await page.click("#p-horloge .boutonReglagesPanneau")  # présentation et demi-heures sont dans le tiroir ⚙
-    verifier(await page.locator("#p-horloge #horlogeDemiHeure").count() == 1, "CP : case « demi-heures »")
-    await page.click("#p-horloge .boutonReglagesPanneau")
+    await page.click("#panneau-horloge .boutonReglagesPanneau")  # présentation et demi-heures sont dans le tiroir ⚙
+    verifier(await page.locator("#panneau-horloge #horlogeDemiHeure").count() == 1, "CP : case « demi-heures »")
+    await page.click("#panneau-horloge .boutonReglagesPanneau")
     await requete("Horloge.poser(3, 0, true), 0")
     await page.wait_for_timeout(100)
     boite_horloge = await page.locator("#horlogeDessinSvg").bounding_box()
@@ -221,9 +221,9 @@ async def verifier_aiguilles_de_l_horloge(page, requete):
     await page.screenshot(path="outils-horloge-cp.png")
     await requete("Horloge.regler(x => x.pres = 'ce1'), Horloge.construire(), 0")
     await page.wait_for_timeout(200)
-    verifier(await page.locator("#p-horloge [data-outil-mode]").count() == 2, "CE1 : boutons ± 15 min")
+    verifier(await page.locator("#panneau-horloge [data-outil-mode]").count() == 2, "CE1 : boutons ± 15 min")
     verifier(
-        "15 min" in (await page.locator("#p-horloge [data-outil-mode='1']").get_attribute("title")),
+        "15 min" in (await page.locator("#panneau-horloge [data-outil-mode='1']").get_attribute("title")),
         "CE1 : bouton « + 15 min »",
     )
     await page.screenshot(path="outils-horloge-ce1.png")
@@ -235,8 +235,8 @@ async def verifier_conversions(requete):
     # --- C8 : conversions ---
     conv = await requete("""(async () => { const out = []; const essai = async (fam, nb, de, vers) => {
         const p = Store.get('prefs'); p.conversion = {fam}; Store.set('prefs', p); Conversion.lignes = null; Conversion.rangDepartChoisi = Conversion.rangArriveeChoisi = null;
-        if (!document.querySelector('#p-conversion')) Conversion.ouvrir(); else Conversion.construire(); await new Promise(r => setTimeout(r, 150));
-        const u = Conversion.unites().map(x => x.n), b = Conversion.fenetre; Conversion.vider(); Conversion.rendreTab();
+        if (!document.querySelector('#panneau-conversion')) Conversion.ouvrir(); else Conversion.construire(); await new Promise(r => setTimeout(r, 150));
+        const u = Conversion.unites().map(x => x.nom), b = Conversion.fenetre; Conversion.vider(); Conversion.rendreTab();
         b.querySelector('#conversionNombre').value = nb; b.querySelector('#conversionUniteDepart').value = u.indexOf(de); b.querySelector('#conversionUniteArrivee').value = u.indexOf(vers); Conversion.derniereRangee = null; Conversion.convertir();
         out.push(Conversion.corps.querySelector('#conversionResultat').textContent.trim()); };
       await essai('long', '3,25', 'm', 'cm'); await essai('long', '3,25', 'm', 'km'); await essai('masse', '1,5', 'kg', 'g'); await essai('masse', '2', 't', 'kg');
@@ -289,12 +289,12 @@ async def verifier_monnaie(requete):
 
     # --- C9 : balance, mode Égalités ---
     bal = await requete(
-        """(async () => { const p = Store.get('prefs'); p.balance = {mode:'nombres', totaux:true}; Store.set('prefs', p); Balance.g = []; Balance.d = []; Balance.voir = false; Balance.ouvrir(); await new Promise(r => setTimeout(r, 200));
-        const m = () => document.querySelector('#balMsg').textContent, out = [];
-        Balance.cote = 'g'; Balance.poser({type:'n', valeur:5, lab:'5'}); Balance.cote = 'd'; Balance.poser({type:'n', valeur:2, lab:'2'}); Balance.poser({type:'n', valeur:2, lab:'2'}); Balance.poser({type:'n', valeur:1, lab:'1'}); out.push(m());
-        Balance.poser({type:'n', valeur:1, lab:'1'}); out.push(m()); Balance.cote = 'g'; Balance.poser({type:'n', valeur:10, lab:'10'}); out.push(m());
-        Balance.g = []; Balance.d = []; Balance.cote = 'g'; Balance.poser({type:'n', valeur:5, lab:'5'}); Balance.cote = 'd'; Balance.poser({type:'m', valeur:5, lab:'?'}); out.push(m());
-        Balance.regler(x => x.mode = 'masses'); Balance.g = []; Balance.d = []; Balance.construire(); Balance.cote = 'g'; Balance.poser({type:'p', valeur:100, lab:'100 g'}); out.push(m()); Panneaux.fermer('balance'); Balance.g = []; return out; })()"""
+        """(async () => { const p = Store.get('prefs'); p.balance = {mode:'nombres', totaux:true}; Store.set('prefs', p); Balance.gauche = []; Balance.droite = []; Balance.voir = false; Balance.ouvrir(); await new Promise(r => setTimeout(r, 200));
+        const m = () => document.querySelector('#balanceZoneMessage').textContent, out = [];
+        Balance.cote = 'gauche'; Balance.poser({type:'nombre', valeur:5, etiquette:'5'}); Balance.cote = 'droite'; Balance.poser({type:'nombre', valeur:2, etiquette:'2'}); Balance.poser({type:'nombre', valeur:2, etiquette:'2'}); Balance.poser({type:'nombre', valeur:1, etiquette:'1'}); out.push(m());
+        Balance.poser({type:'nombre', valeur:1, etiquette:'1'}); out.push(m()); Balance.cote = 'gauche'; Balance.poser({type:'nombre', valeur:10, etiquette:'10'}); out.push(m());
+        Balance.gauche = []; Balance.droite = []; Balance.cote = 'gauche'; Balance.poser({type:'nombre', valeur:5, etiquette:'5'}); Balance.cote = 'droite'; Balance.poser({type:'inconnue', valeur:5, etiquette:'?'}); out.push(m());
+        Balance.regler(x => x.mode = 'masses'); Balance.gauche = []; Balance.droite = []; Balance.construire(); Balance.cote = 'gauche'; Balance.poser({type:'masse', valeur:100, etiquette:'100 g'}); out.push(m()); Panneaux.fermer('balance'); Balance.gauche = []; return out; })()"""
     )
     verifier(
         bal[0].startswith("Égalité : les deux côtés valent autant.") and "5 = 5" in bal[0] and "masse" not in bal[0],
@@ -335,8 +335,8 @@ async def verifier_droite_graduee(page, requete):
     droite = await requete(
         """(async () => { const att = () => new Promise(r => setTimeout(r, 150)), out = {}, p = Store.get('prefs');
         const zoom = async (pas, n) => { const p = Store.get('prefs'); p.droite = {debut:0, pas, graduations:20, nombres:'tous', mode:'zoom'}; Store.set('prefs', p); Droite.pile = [];
-          if (!document.querySelector('#p-droite')) Droite.ouvrir(); else Droite.construire(); await att(); const r = [];
-          for (let k = 0; k < n; k++){ Droite.regler(x => x.mode = 'zoom'); const av = Droite.prefs().pas; Droite.clic(2); await att(); r.push([Droite.prefs().pas, document.querySelector('.drPas b').textContent]); if (Droite.prefs().pas === av) break; }
+          if (!document.querySelector('#panneau-droite')) Droite.ouvrir(); else Droite.construire(); await att(); const r = [];
+          for (let k = 0; k < n; k++){ Droite.regler(x => x.mode = 'zoom'); const av = Droite.prefs().pas; Droite.clic(2); await att(); r.push([Droite.prefs().pas, document.querySelector('.droitePasReglage b').textContent]); if (Droite.prefs().pas === av) break; }
           return r; };
         out.z25 = await zoom(25, 5); out.z2 = await zoom(2, 5); out.z05 = await zoom(0.5, 5); out.z001 = await zoom(0.01, 3);
         const t0 = document.querySelectorAll('.toast').length; out.toast = [...document.querySelectorAll('.toast')].map(t => t.textContent.trim()).join('|');
@@ -400,7 +400,7 @@ async def verifier_touche_espace(page, requete):
     verifier(etat["chrono"] and not etat["reponse"], f"chronomètre au-dessus du flash : {etat}")
     # clic sur la fenêtre de la table : elle passe devant, Espace montre la réponse sans toucher au chronomètre
     await requete("Chrono.raz(), 0")
-    await requete("Panneaux.devant(document.getElementById('p-multiplication')), 0")
+    await requete("Panneaux.devant(document.getElementById('panneau-multiplication')), 0")
     await espace()
     etat = await requete("({chrono:Chrono.marche, reponse:TableMult.montre})")
     verifier(not etat["chrono"] and etat["reponse"], f"flash au-dessus du chronomètre : {etat}")
@@ -418,7 +418,7 @@ async def verifier_table_sans_flash(page, requete, espace, raz, etat):
     # table ouverte sans flash : Espace ne fait rien à la table, le chronomètre part
     await requete("Chrono.raz(), TableMult.ouvrir(), 0")
     await page.wait_for_timeout(300)
-    await requete("Panneaux.devant(document.getElementById('p-multiplication')), 0")
+    await requete("Panneaux.devant(document.getElementById('panneau-multiplication')), 0")
     await espace()
     verifier(await requete("Chrono.marche"), "table sans flash : Espace agit sur le chronomètre")
     # flash seul
@@ -464,9 +464,9 @@ async def verifier_charte_des_outils(page, requete, resultat, resultat_horloge, 
         await requete(f"OUTILS.find(o => o.id === '{i}').ouvrir(), 0")
         await page.wait_for_timeout(900)
         resultat = await requete(
-            """id => { const p = document.getElementById('p-' + id); if (!p) return null;
+            """id => { const p = document.getElementById('panneau-' + id); if (!p) return null;
           const vis = x => x.checkVisibility(), SYM = /[⚑↺▼▲↷◀▶↩▭◯⟷▦▤✱✎＋✕✖🔒📌🎯👁🙈🖍📍]/u;
-          const bt = [...p.querySelectorAll('.pbody .btn, .pbody .tableauNombresEntete, .pbody .tmChip, .pbody .echantillonCouleur')].filter(vis);
+          const bt = [...p.querySelectorAll('.panneauCorps .btn, .panneauCorps .tableauNombresEntete, .panneauCorps .tablePastille, .panneauCorps .echantillonCouleur')].filter(vis);
           return {outil:p.classList.contains('outil'), symboles:bt.map(x => x.textContent.trim()).filter(t => SYM.test(t)),
             petits:bt.map(x => x.getBoundingClientRect()).filter(q => q.width < 31.5 || q.height < 31.5).length}; }""",
             i,
@@ -479,13 +479,13 @@ async def verifier_charte_des_outils(page, requete, resultat, resultat_horloge, 
         verifier(not resultat["symboles"], f"{i} : symboles dans les commandes : {resultat['symboles']}")
         verifier(resultat["petits"] == 0, f"{i} : {resultat['petits']} commande(s) de moins de 32 px")
         await raz()
-        await requete("document.querySelectorAll('.panel.outil').forEach(x => Panneaux.fermer(x.id.slice(2))), 0")
+        await requete("document.querySelectorAll('.panel.outil').forEach(x => Panneaux.fermer(cleDuPanneau(x))), 0")
         await page.wait_for_timeout(300)
     await requete("Thermometre.ouvrir(), 0")
     await page.wait_for_timeout(300)
     await requete("Thermometre.regler(x => { x.min = -20; x.max = 40; x.reperes = true; }), Thermometre.dessiner(), 0")
     resultat_horloge = await requete(
-        "[...document.querySelectorAll('#thermometreDessinSvg .thRepT')].map(x => [parseFloat(getComputedStyle(x).fontSize), x.querySelectorAll('tspan').length])"
+        "[...document.querySelectorAll('#thermometreDessinSvg .thermometreRepereTexte')].map(x => [parseFloat(getComputedStyle(x).fontSize), x.querySelectorAll('tspan').length])"
     )
     verifier(
         resultat_horloge and all(taille >= 16 and n == 2 for taille, n in resultat_horloge),
@@ -516,24 +516,26 @@ async def verifier_piano_de_lecture(navigateur, errs, page, requete):
         """(() => { const p = Store.get('prefs'); p.outilsPerso = [{id:'essaiV', nom:'Essai', icone:'piano', faces:[{id:'a', nom:'Face A'}, {id:'b', nom:'Face B'}]}]; Store.set('prefs', p); OutilsPerso.ouvrir('essaiV'); })(), 0"""
     )
     await page.wait_for_timeout(400)
-    verifier(await page.locator("#p-o-essaiV [data-verrous]").count() == 1, "outil personnel : pas de cadenas visible")
-    await page.click("#p-o-essaiV [data-verrous]")
+    verifier(
+        await page.locator("#panneau-o-essaiV [data-verrous]").count() == 1, "outil personnel : pas de cadenas visible"
+    )
+    await page.click("#panneau-o-essaiV [data-verrous]")
     await page.wait_for_timeout(200)
-    await page.click('#p-o-essaiV [data-onglet-identifiant="b"]')
+    await page.click('#panneau-o-essaiV [data-onglet-identifiant="b"]')
     await page.wait_for_timeout(200)
     verifier(
         await requete("OutilsPerso.get('essaiV').faces.find(f => f.id === 'b').verrou === true"),
         "cadenas : l'onglet B n'est pas verrouillé",
     )
-    await page.click('#p-o-essaiV [data-onglet-identifiant="a"]')
+    await page.click('#panneau-o-essaiV [data-onglet-identifiant="a"]')
     await page.wait_for_timeout(200)
     verifier(
         await requete("!OutilsPerso.get('essaiV').faces.find(f => f.id === 'a').verrou"),
         "cadenas : le dernier onglet ouvert a été verrouillé",
     )
-    await page.click("#p-o-essaiV [data-verrous]")
+    await page.click("#panneau-o-essaiV [data-verrous]")
     await page.wait_for_timeout(200)
-    await page.click('#p-o-essaiV [data-onglet-identifiant="b"]')
+    await page.click('#panneau-o-essaiV [data-onglet-identifiant="b"]')
     await page.wait_for_timeout(200)
     verifier(await requete("OutilsPerso.etat.essaiV.face") == "a", "onglet verrouillé ouvert d'un clic")
     await requete("(() => { const p = Store.get('prefs'); p.outilsPerso = []; Store.set('prefs', p); })(), 0")

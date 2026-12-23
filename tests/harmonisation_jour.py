@@ -41,10 +41,10 @@ async def ouvrir_la_journee(playwright):
     await onglet.evaluate("afficherVue('journee'); rendreJournee(true)")
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        """(() => { const rows = [...document.querySelectorAll('#rows > .row')], sl = etatJournee().sl, cs = x => getComputedStyle(x);
+        """(() => { const rows = [...document.querySelectorAll('#rows > .row')], sl = etatJournee().plan, cs = x => getComputedStyle(x);
       const act = rows.filter(x => !x.classList.contains('pause')), pz = rows.filter(x => x.classList.contains('pause')), c = $('#rows .row.cours');
-      return [rows.length === sl.length, act.every(x => x.style.getPropertyValue('--c') && cs(x).borderLeftWidth !== '0px'), act.every(x => x.querySelector('.t .rg')),
-        $('#rows .row.cours .rg').textContent, pz.length > 0 && pz.every(x => cs(x).backgroundImage.includes('repeating-linear-gradient')), cs(c).boxShadow.includes('0px 0px 0px 3px')]; })()"""
+      return [rows.length === sl.length, act.every(x => x.style.getPropertyValue('--c') && cs(x).borderLeftWidth !== '0px'), act.every(x => x.querySelector('.titreDeLigne .plageDeLigne')),
+        $('#rows .row.cours .plageDeLigne').textContent, pz.length > 0 && pz.every(x => cs(x).backgroundImage.includes('repeating-linear-gradient')), cs(c).boxShadow.includes('0px 0px 0px 3px')]; })()"""
     )
     verifier(
         resultat == [True, True, True, "10 h 30 – 11 h 00", True, True],
@@ -56,10 +56,10 @@ async def ouvrir_la_journee(playwright):
     await onglet.evaluate(f"Preparer.ouvrir('jour', {DATE_JS})")
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        f"""(() => {{ const sl = planComplet({DATE_JS}), z = $('#apPrep'), cartes = [...z.querySelectorAll('.ligneJour.jxPrep')], c2 = z.querySelector('.ligneJour[data-ci="2"]');
+        f"""(() => {{ const sl = planComplet({DATE_JS}), z = $('#apresClassePreparation'), cartes = [...z.querySelectorAll('.ligneJour.ligneDePreparation')], c2 = z.querySelector('.ligneJour[data-rang-creneau="2"]');
       return [cartes.length > 10 && cartes.every(x => x.style.getPropertyValue('--c')), (c2.querySelector('.journeeDetail')?.textContent ?? '') === sl[2].detail, c2.querySelector('.creneauPlage').textContent,
-        c2.querySelector('.journeeContenu').placeholder, c2.querySelector('.journeeMateriel').placeholder, z.querySelectorAll('[data-e]').length, ({EMOJI})(z), z.querySelector('.rsAdd .small')?.textContent.trim(),
-        getComputedStyle(z.querySelector('.ligneJour.journeePause')).backgroundImage.includes('repeating-linear-gradient'), ({EMOJI})($('#ppBar') || document.querySelector('.ppBarre') || $('#ppWord').parentElement)]; }})()"""
+        c2.querySelector('.journeeContenu').placeholder, c2.querySelector('.journeeMateriel').placeholder, ({EMOJI})(z), z.querySelector('.ressourceAjouter .small')?.textContent.trim(),
+        getComputedStyle(z.querySelector('.ligneJour.journeePause')).backgroundImage.includes('repeating-linear-gradient'), ({EMOJI})($('#ppBar') || document.querySelector('.ppBarre') || $('#preparerWord').parentElement)]; }})()"""
     )
     verifier(
         resultat
@@ -69,7 +69,6 @@ async def ouvrir_la_journee(playwright):
             "9 h 00 – 9 h 40",
             "Séance du jour : ce que je fais ce jour-là",
             "Matériel à préparer",
-            0,
             False,
             "Documents joints :",
             True,
@@ -84,10 +83,10 @@ async def ouvrir_la_journee(playwright):
 async def verifier_panneau_commun(onglet, resultat):
     """Vérifie le panneau commun de la journée."""
     # ---------- le panneau commun ----------
-    await onglet.click('#apPrep .ligneJour[data-ci="2"] .journeeTitre')
+    await onglet.click('#apresClassePreparation .ligneJour[data-rang-creneau="2"] .journeeTitre')
     await onglet.wait_for_timeout(400)
     resultat = await onglet.evaluate(
-        "[$('#panneauEdit .egPanH b')?.textContent, !!$('#panneauEdit #grilleSeanceDuJour'), !!$('#panneauEdit #grilleMateriel'), !!$('#panneauEdit #grilleDescription'), $('#apPrep .ligneJour.elementChoisi')?.dataset.ci]"
+        "[$('#panneauEdit .grillePanneauEntete b')?.textContent, !!$('#panneauEdit #grilleSeanceDuJour'), !!$('#panneauEdit #grilleMateriel'), !!$('#panneauEdit #grilleDescription'), $('#apresClassePreparation .ligneJour.elementChoisi')?.dataset.rangCreneau]"
     )
     verifier(
         resultat == ["Jeudi 12 · 9 h 00 – 9 h 40", True, True, True, "2"],
@@ -97,7 +96,7 @@ async def verifier_panneau_commun(onglet, resultat):
     await onglet.press("#panneauEdit #grilleSeanceDuJour", "Tab")
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        f"[planComplet({DATE_JS})[2].contenu, $('#apPrep .ligneJour[data-ci=\"2\"] .journeeContenu').value, !!$('#panneauEdit'), $('#apPrep .ligneJour.elementChoisi')?.dataset.ci, Store.get('edt').jours.jeudi[2].contenu || null]"
+        f"[planComplet({DATE_JS})[2].contenu, $('#apresClassePreparation .ligneJour[data-rang-creneau=\"2\"] .journeeContenu').value, !!$('#panneauEdit'), $('#apresClassePreparation .ligneJour.elementChoisi')?.dataset.rangCreneau, Store.get('edt').jours.jeudi[2].contenu || null]"
     )
     verifier(
         resultat == ["Son [on] : piano, combinatoire", "Son [on] : piano, combinatoire", True, "2", None],
@@ -107,16 +106,16 @@ async def verifier_panneau_commun(onglet, resultat):
     await onglet.press("#panneauEdit #grilleTitre", "Enter")
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        f"[planComplet({DATE_JS})[2].titre, $('#apPrep .ligneJour[data-ci=\"2\"] .creneauTitre').textContent, Store.get('edt').jours.jeudi[2].titre]"
+        f"[planComplet({DATE_JS})[2].titre, $('#apresClassePreparation .ligneJour[data-rang-creneau=\"2\"] .creneauTitre').textContent, Store.get('edt').jours.jeudi[2].titre]"
     )
     verifier(
         resultat == ["Atelier Lecture", "Atelier Lecture", "Lecture"],
         f"titre changé pour ce jour seulement : {resultat}",
     )
-    await onglet.click('#apPrep .ligneJour[data-ci="3"] .journeeContenu')
+    await onglet.click('#apresClassePreparation .ligneJour[data-rang-creneau="3"] .journeeContenu')
     await onglet.wait_for_timeout(200)
     verifier(
-        await onglet.evaluate("$('#panneauEdit .egPanH b')?.textContent") == "Jeudi 12 · 9 h 00 – 9 h 40",
+        await onglet.evaluate("$('#panneauEdit .grillePanneauEntete b')?.textContent") == "Jeudi 12 · 9 h 00 – 9 h 40",
         "un clic dans un champ n'ouvre pas une autre activité",
     )
     await onglet.keyboard.press("Escape")
@@ -124,7 +123,7 @@ async def verifier_panneau_commun(onglet, resultat):
     await onglet.keyboard.press("Escape")
     await onglet.wait_for_timeout(200)
     verifier(
-        await onglet.evaluate("!$('#panneauEdit') && !$('#apPrep .ligneJour.elementChoisi')"),
+        await onglet.evaluate("!$('#panneauEdit') && !$('#apresClassePreparation .ligneJour.elementChoisi')"),
         "Échap ferme le panneau",
     )
     return resultat
@@ -134,7 +133,7 @@ async def verifier_ajouter_une_activite(onglet, resultat):
     """Vérifie qu'en ajoutant une activité le panneau s'ouvre sur son titre."""
     # ajouter une activité : le panneau s'ouvre sur son titre
     nombre_avant = await onglet.evaluate(f"planComplet({DATE_JS}).length")
-    await onglet.click("#apPrep [data-add]")
+    await onglet.click("#apresClassePreparation [data-add]")
     await onglet.wait_for_timeout(700)
     verifier(
         await onglet.evaluate("[!!$('#panneauEdit'), document.activeElement?.id]") == [True, "grilleTitre"],
@@ -160,19 +159,19 @@ async def verifier_ajouter_une_activite(onglet, resultat):
     verifier(await onglet.evaluate(f"planComplet({DATE_JS}).at(-1).titre") == "Chorale", "Annuler la remet")
 
     # le panneau change de jour avec Le jour ; il se ferme en changeant d'onglet
-    await onglet.click('#apPrep .ligneJour[data-ci="0"] .journeeTitre')
+    await onglet.click('#apresClassePreparation .ligneJour[data-rang-creneau="0"] .journeeTitre')
     await onglet.wait_for_timeout(300)
-    await onglet.click('#apPrep [data-jour-preparation="1"]')
+    await onglet.click('#apresClassePreparation [data-jour-preparation="1"]')
     await onglet.wait_for_timeout(700)
     verifier(await onglet.evaluate("!$('#panneauEdit')"), "jour suivant : le panneau du jeudi se ferme")
 
     # joindre : pictogrammes dessinés
-    await onglet.click('#apPrep .ligneJour[data-ci="2"] .journeeTitre')
+    await onglet.click('#apresClassePreparation .ligneJour[data-rang-creneau="2"] .journeeTitre')
     await onglet.wait_for_timeout(300)
     await onglet.click("#panneauEdit [data-joindre]")
     await onglet.wait_for_timeout(300)
     resultat = await onglet.evaluate(
-        f"[document.querySelectorAll('.edPop [data-j] svg').length, ({EMOJI})($('.edPop'))]"
+        f"[document.querySelectorAll('.fenetreEditionCreneau [data-ressource-a-ajouter] svg').length, ({EMOJI})($('.fenetreEditionCreneau'))]"
     )
     verifier(
         resultat == [5, False],
@@ -191,12 +190,14 @@ async def verifier_la_semaine(navigateur, onglet, errs, resultat):
     await onglet.evaluate(f"Preparer.ouvrir('semaine', {DATE_JS})")
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        f"[({EMOJI})($('.ppSemH')), document.querySelectorAll('.egOut .btn svg').length >= 12, ({EMOJI})($('.grilleSemaine .egTete'))]"
+        f"[({EMOJI})($('.preparerSemaineEntete')), document.querySelectorAll('.grilleOutilsDuJour .btn svg').length >= 12, ({EMOJI})($('.grilleSemaine .grilleEnteteDesJours'))]"
     )
     verifier(resultat == [False, True, False], f"La semaine : légende et boutons des jours dessinés : {resultat}")
-    await onglet.click('#egSem .grilleJour[data-d="2026-11-12"] .grilleCarte[data-carte-rang="2"]')
+    await onglet.click('#egSem .grilleJour[data-date-jour="2026-11-12"] .grilleCarte[data-carte-rang="2"]')
     await onglet.wait_for_timeout(400)
-    resultat = await onglet.evaluate("[$('#panneauEdit #grilleSeanceDuJour')?.value, !!$('#panneauEdit .egCont')]")
+    resultat = await onglet.evaluate(
+        "[$('#panneauEdit #grilleSeanceDuJour')?.value, !!$('#panneauEdit .grilleContenuDocument')]"
+    )
     verifier(
         resultat == ["Son [on] : piano, combinatoire", False],
         f"La semaine : « Séance du jour » à écrire dans le panneau : {resultat}",
@@ -214,7 +215,7 @@ async def verifier_la_semaine(navigateur, onglet, errs, resultat):
     # ---------- Emploi du temps : pas de séance du jour ; le rituel rattaché reste ----------
     await onglet.evaluate("Preparer.ouvrir('type')")
     await onglet.wait_for_timeout(700)
-    await onglet.click('#egType .grilleJour[data-j="jeudi"] .grilleCarte[data-carte-rang="0"]')
+    await onglet.click('#egType .grilleJour[data-jour-semaine="jeudi"] .grilleCarte[data-carte-rang="0"]')
     await onglet.wait_for_timeout(300)
     verifier(
         await onglet.evaluate("[!!$('#panneauEdit #grilleSeanceDuJour'), !!$('#panneauEdit #grilleRituelRattache')]")
@@ -230,7 +231,7 @@ async def verifier_la_semaine(navigateur, onglet, errs, resultat):
     await onglet.evaluate(f"Preparer.ouvrir('jour', {DATE_JS})")
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        "[document.documentElement.scrollWidth <= innerWidth, (c => c.scrollWidth <= c.clientWidth + 1)($('#apPrep .ligneJour.jxPrep .journeeTexte'))]"
+        "[document.documentElement.scrollWidth <= innerWidth, (c => c.scrollWidth <= c.clientWidth + 1)($('#apresClassePreparation .ligneJour.ligneDePreparation .journeeTexte'))]"
     )
     verifier(resultat == [True, True], f"1366 × 768 : rien ne déborde : {resultat}")
     await onglet.screenshot(path="harmonisation_jour_1366.png")

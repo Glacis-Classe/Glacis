@@ -26,7 +26,7 @@ async def page(navigateur, largeur, hauteur, remp=False):
     await onglet.wait_for_function("typeof demarre !== 'undefined' && demarre")
     await onglet.wait_for_timeout(700)
     await onglet.evaluate(
-        "document.querySelectorAll('.dlgFond,.rmpBulle,.toast').forEach(e => e.remove()); Panneaux.fermer('remp'); afficherVue('journee'); document.activeElement?.blur()"
+        "document.querySelectorAll('.fondDeDialogue,.remplacantBulle,.toast').forEach(e => e.remove()); Panneaux.fermer('remp'); afficherVue('journee'); document.activeElement?.blur()"
     )
     await onglet.wait_for_timeout(300)
     return onglet, errs
@@ -38,7 +38,7 @@ async def touche(onglet, k, attente=450):
     await onglet.wait_for_timeout(attente)
 
 
-FEN = "[...document.querySelectorAll('.panel[id^=p-]:not(.reduit)')].filter(p => p.getClientRects().length).map(p => p.id)"
+FEN = "[...document.querySelectorAll('.panel[id^=panneau-]:not(.reduit)')].filter(p => p.getClientRects().length).map(p => p.id)"
 
 
 async def controler_echap_ferme_la_fenetre_du_dessus(largeur, onglet):
@@ -50,28 +50,28 @@ async def controler_echap_ferme_la_fenetre_du_dessus(largeur, onglet):
     for k in ["o", "t", "m"]:
         await touche(onglet, k)
     verifier(
-        await evaluer(FEN) == ["p-outils", "p-tirage", "p-minuteur"],
+        await evaluer(FEN) == ["panneau-outils", "panneau-tirage", "panneau-minuteur"],
         f"{etiquette} trois fenêtres ouvertes au clavier : {await evaluer(FEN)}",
     )
     await touche(onglet, "Escape", 350)
     verifier(
-        await evaluer(FEN) == ["p-outils", "p-tirage"],
+        await evaluer(FEN) == ["panneau-outils", "panneau-tirage"],
         f"{etiquette} Échap ferme le minuteur seul : {await evaluer(FEN)}",
     )
-    await evaluer("Panneaux.devant(document.querySelector('#p-outils'))")
+    await evaluer("Panneaux.devant(document.querySelector('#panneau-outils'))")
     await touche(onglet, "Escape", 350)
     resultat = await evaluer(f"[{FEN}, document.activeElement?.dataset.act || document.activeElement?.id]")
     verifier(
-        resultat == [["p-tirage"], "outils"],
+        resultat == [["panneau-tirage"], "outils"],
         f"{etiquette} Échap ferme la fenêtre passée devant (boîte à outils) et rend le focus à son bouton de la barre de menus (20 novembre 2026) : {resultat}",
     )
     # une saisie garde Échap pour elle
     await evaluer(
-        "const i = document.createElement('input'); i.id = 'temoin'; document.querySelector('#p-tirage .pbody').append(i); i.focus()"
+        "const i = document.createElement('input'); i.id = 'temoin'; document.querySelector('#panneau-tirage .panneauCorps').append(i); i.focus()"
     )
     await onglet.keyboard.press("Escape")
     await onglet.wait_for_timeout(300)
-    verifier(await evaluer(FEN) == ["p-tirage"], f"{etiquette} Échap dans une saisie ne ferme pas la fenêtre")
+    verifier(await evaluer(FEN) == ["panneau-tirage"], f"{etiquette} Échap dans une saisie ne ferme pas la fenêtre")
     # un dialogue ouvert : Échap ferme le dialogue, pas la fenêtre
     await evaluer(
         "document.querySelector('#temoin').remove(); Dialogue.ouvrir('<h3>Essai</h3><div class=\"boutonsDialogue\"><button class=\"btn\" data-annuler>OK</button></div>', (d, f) => { d.querySelector('[data-annuler]').onclick = () => f(null); }), 0"
@@ -80,7 +80,7 @@ async def controler_echap_ferme_la_fenetre_du_dessus(largeur, onglet):
     await onglet.keyboard.press("Escape")
     await onglet.wait_for_timeout(400)
     verifier(
-        await evaluer(f"[!!document.querySelector('.dlgFond'), {FEN}]") == [False, ["p-tirage"]],
+        await evaluer(f"[!!document.querySelector('.fondDeDialogue'), {FEN}]") == [False, ["panneau-tirage"]],
         f"{etiquette} Échap ferme le dialogue seulement",
     )
     # l'assistant ouvert : Échap ferme l'assistant, pas la fenêtre
@@ -89,7 +89,7 @@ async def controler_echap_ferme_la_fenetre_du_dessus(largeur, onglet):
     await onglet.keyboard.press("Escape")
     await onglet.wait_for_timeout(500)
     verifier(
-        await evaluer(f"[!!document.querySelector('#p-assistant'), {FEN}]") == [False, ["p-tirage"]],
+        await evaluer(f"[!!document.querySelector('#panneau-assistant'), {FEN}]") == [False, ["panneau-tirage"]],
         f"{etiquette} Échap ferme l'assistant seulement",
     )
     await touche(onglet, "Escape", 350)
@@ -107,7 +107,7 @@ async def controler_echap_et_assistant(onglet, evaluer, etiquette):
     await touche(onglet, "j", 500)
     verifier(await evaluer("vue") == "journee", f"{etiquette} J revient à l'Accueil")
     await touche(onglet, "a", 500)
-    verifier(await evaluer("!!document.querySelector('#p-outils')"), f"{etiquette} A ouvre toujours les Outils")
+    verifier(await evaluer("!!document.querySelector('#panneau-outils')"), f"{etiquette} A ouvre toujours les Outils")
     await touche(onglet, "Escape", 300)
     resultat = await evaluer(
         """['journee','rituels','tableau','tirage','preparer','resultats','reglages'].map(a => { const b = document.querySelector(`#side .boutonLateral[data-act="${a}"]`); return b.dataset.touche + b.getAttribute('aria-keyshortcuts'); })"""
@@ -124,7 +124,7 @@ async def controler_echap_et_assistant(onglet, evaluer, etiquette):
     await evaluer("RubriquesReglages.montrer(null, 'aide')")
     await onglet.wait_for_timeout(300)
     resultat = await evaluer(
-        """(() => { const g = document.querySelector('#p-reglages .rgTouches'); if (!g) return null; const k = [...g.querySelectorAll('kbd')].map(x => x.textContent);
+        """(() => { const g = document.querySelector('#panneau-reglages .reglagesTouches'); if (!g) return null; const k = [...g.querySelectorAll('kbd')].map(x => x.textContent);
       return [k.length, k.includes('E'), k.includes('Échap'), g.textContent.includes('Accueil'), !g.textContent.includes('journée'), getComputedStyle(g).display, g.scrollWidth <= g.clientWidth + 1]; })()"""
     )
     # 19 touches : 17 + la touche P du Projecteur et la ligne « Projecteur allumé » (3 décembre 2026)
@@ -139,7 +139,7 @@ async def controler_echap_et_assistant(onglet, evaluer, etiquette):
         await evaluer(script)
         await onglet.wait_for_timeout(500)
         resultat = await evaluer(
-            f"[Math.round(document.querySelector('#{'vuePreparer' if vue == 'prep' else 'vueResultats'}').getBoundingClientRect().left), Math.round(document.querySelector('#asPoignee').getBoundingClientRect().right)]"
+            f"[Math.round(document.querySelector('#{'vuePreparer' if vue == 'prep' else 'vueResultats'}').getBoundingClientRect().left), Math.round(document.querySelector('#assistantPoignee').getBoundingClientRect().right)]"
         )
         verifier(resultat[0] >= resultat[1], f"{etiquette} {vue} : le cadre commence à droite du robot : {resultat}")
         verifier(
@@ -151,7 +151,7 @@ async def controler_echap_et_assistant(onglet, evaluer, etiquette):
     await evaluer("Preparer.ouvrir('type')")
     await onglet.wait_for_timeout(500)
     resultat = await evaluer(
-        """(() => { const m = document.querySelector('#egType .egMaint'), j = document.querySelector('#egType .egJours'); return m && [getComputedStyle(m).zIndex, getComputedStyle(j).zIndex]; })()"""
+        """(() => { const m = document.querySelector('#egType .grilleHeureActuelle'), j = document.querySelector('#egType .grilleColonnesDesJours'); return m && [getComputedStyle(m).zIndex, getComputedStyle(j).zIndex]; })()"""
     )
     verifier(resultat == ["0", "1"], f"{etiquette} trait « maintenant » sous les activités : {resultat}")
     return resultat
@@ -191,14 +191,14 @@ async def retablir(navigateur):
     await onglet.wait_for_timeout(500)
     await evaluer("Code.exiger = async () => true; Annuler.vider(); Preparer.ouvrir('type')")
     await onglet.wait_for_timeout(600)
-    script_nombre_cartes = (
-        "document.querySelectorAll('#egType .grilleJour[data-j=\"lundi\"] .grilleCarte:not(.fond)').length"
-    )
+    script_nombre_cartes = "document.querySelectorAll('#egType .grilleJour[data-jour-semaine=\"lundi\"] .grilleCarte:not(.carteDeFond)').length"
     nombre_avant = await evaluer(script_nombre_cartes)
 
     async def retirer():
         """Retire la première activité du lundi dans la grille de l'emploi du temps."""
-        await onglet.locator('#egType .grilleJour[data-j="lundi"] .grilleCarte:not(.fond)').first.click()
+        await onglet.locator(
+            '#egType .grilleJour[data-jour-semaine="lundi"] .grilleCarte:not(.carteDeFond)'
+        ).first.click()
         await onglet.wait_for_timeout(300)
         await onglet.click("#panneauEdit [data-retirer-creneau]")
         await onglet.wait_for_timeout(500)

@@ -59,7 +59,7 @@ async def verifier_le_demarrage_et_les_dossiers(page, erreurs, base):
     await page.click("#btnStart")
     await page.locator("#start").wait_for(state="hidden")
     await page.wait_for_timeout(800)
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove())")
     await page.evaluate("async () => { await Dossier.brancher(await navigator.storage.getDirectory()); }")
     await page.wait_for_timeout(600)
     assert await page.evaluate("!!Store.dir"), "dossier"
@@ -73,14 +73,14 @@ async def verifier_le_demarrage_et_les_dossiers(page, erreurs, base):
     try:
         await attendre(
             page,
-            "Object.values(FenDoc.fenetres).some(f => f.d.nom === 'deux.pdf' && f.p.querySelector('.fenetreDocumentPage')?.textContent === '1 / 2' && !!f.p.querySelector('canvas'))",
+            "Object.values(FenDoc.fenetres).some(f => f.documentOuvert.nom === 'deux.pdf' && f.panneau.querySelector('.fenetreDocumentPage')?.textContent === '1 / 2' && !!f.panneau.querySelector('canvas'))",
             15000,
         )
     except AssertionError:
         print(
             "ÉTAT",
             await page.evaluate(
-                "JSON.stringify({csp:window.__csp, lib:!!window.pdfjsLib, fen:Object.values(FenDoc.fenetres).map(f => [f.d.nom, f.nb, f.p.textContent.slice(0, 120)])})"
+                "JSON.stringify({csp:window.__csp, lib:!!window.pdfjsLib, fen:Object.values(FenDoc.fenetres).map(f => [f.documentOuvert.nom, f.nb, f.panneau.textContent.slice(0, 120)])})"
             ),
         )
         raise
@@ -96,7 +96,7 @@ async def verifier_word_avec_image(page):
     )
     await attendre(
         page,
-        "Object.values(FenDoc.fenetres).some(f => f.d.nom === 'loup.docx' && f.p.querySelector('img')?.complete && f.p.querySelector('img').naturalWidth > 0)",
+        "Object.values(FenDoc.fenetres).some(f => f.documentOuvert.nom === 'loup.docx' && f.panneau.querySelector('img')?.complete && f.panneau.querySelector('img').naturalWidth > 0)",
         10000,
     )
     await page.evaluate(
@@ -105,7 +105,7 @@ async def verifier_word_avec_image(page):
     )
     await attendre(
         page,
-        "Object.values(FenDoc.fenetres).some(f => f.d.nom === 'point.png' && f.p.querySelector('img')?.naturalWidth > 0)",
+        "Object.values(FenDoc.fenetres).some(f => f.documentOuvert.nom === 'point.png' && f.panneau.querySelector('img')?.naturalWidth > 0)",
         10000,
     )
     await page.evaluate("Object.keys(FenDoc.fenetres).forEach(id => Panneaux.fermer(id)); 0")
@@ -117,7 +117,7 @@ async def verifier_word_avec_image(page):
     )
     await page.wait_for_timeout(600)
     assert await page.evaluate(
-        "(() => { const i = document.querySelector('#tbFond .tableauBlancElement img'); return !!i && i.complete && i.naturalWidth > 0; })()"
+        "(() => { const i = document.querySelector('#surfaceDuTableau .tableauBlancElement img'); return !!i && i.complete && i.naturalWidth > 0; })()"
     ), "image de la banque"
     await page.evaluate("Tableau.regler(t => t.type = 'maths'); Tableau.rendre(); 0")
     await page.wait_for_timeout(600)
@@ -148,7 +148,7 @@ async def verifier_l_accueil_et_les_cartes(page):
               Store.set('prefs', p); afficherVue('journee'); Widgets.dessiner(); })()"""
     )
     await page.wait_for_timeout(800)
-    assert await page.evaluate("!!document.querySelector('.wg-carte svg path')"), "carte de l'Accueil"
+    assert await page.evaluate("!!document.querySelector('[data-type-widget=carte] svg path')"), "carte de l'Accueil"
 
     # le lecteur audio a été retiré le 15 novembre 2026 (à réimplanter autrement)
     assert await page.evaluate("typeof LecteurAudio === 'undefined' && !document.querySelector('.lecteurAudio')")

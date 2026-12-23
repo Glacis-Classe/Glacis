@@ -12,7 +12,7 @@ from commun import url, lancer
 from appli_bureau import FAUX_TAURI, demarrer
 
 APROPOS = """async () => { await ouvrirReglages(); await new Promise(r => setTimeout(r, 300));
-  const s = [...document.querySelectorAll('#p-reglages section')].find(x => x.querySelector('h3')?.textContent === 'À propos');
+  const s = [...document.querySelectorAll('#panneau-reglages section')].find(x => x.querySelector('h3')?.textContent === 'À propos');
   return s ? s.innerText : ''; }"""
 OUVRIR = """async () => { const d = document.querySelector('#reglagesLicences'); const avant = d.querySelector('pre').textContent.length;
   d.open = true; await new Promise(r => setTimeout(r, 400)); return [avant, d.querySelector('pre').textContent]; }"""
@@ -27,7 +27,7 @@ async def page_seule(navigateur, erreurs):
     await page.wait_for_function("document.querySelector('#btnStart')?.onclick !== null")
     await page.click("#btnStart")
     await page.locator("#start").wait_for(state="hidden")
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove())")
     # police : nom de famille, règles @font-face, chargement effectif
     resultat = await page.evaluate(
         """async () => { await document.fonts.load('16px "Glacis Lecture"'); await document.fonts.load('bold 16px "Glacis Lecture"');

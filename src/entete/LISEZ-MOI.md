@@ -9,7 +9,7 @@ et Notes.
 1. `rappels.js` : l'objet `Rappels` (liste, édition, sauvegarde, sonnerie). Toute écriture de la liste passe par lui
    (`sauver`, `nettoyer`).
 2. `notes.js` : l'onglet Notes. Il **s'inscrit** auprès de `Rappels` (`Rappels.declarerOngletNotes`) ; `Rappels` ne
-   l'emploie pas.
+   l'emploie pas. `notes-editeur.js` écrit l'éditeur d'une note (partie de `Notes`, par `declarerPartie`).
 
 Les feuilles de style sont `rappels.css` et `notes.css`.
 

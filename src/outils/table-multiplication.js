@@ -9,7 +9,7 @@
      (lu par demarrage/demarrage.js). */
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Minuteur } from "./minuteur.js";
@@ -22,29 +22,51 @@ const MODES = [
   { id: "baton", icone: "baton", nom: "Bâton des nombres" },
   { id: "tablette", icone: "tablette", nom: "Tablette" },
 ];
-/** Les modules des modes autres que la table : chacun sait se monter dans la fenêtre, se quitter et dire ses bulles d'aide. */
+/** Les réglages gardés d'un mode, que la fenêtre prête à son module : les lire, en changer quelques champs.
+ *  @template Reglages
+ *  @typedef {{ lire: () => Reglages, ecrire: (partie: Partial<Reglages>) => void }} ReglagesDuMode */
+/** Ce que la fenêtre attend d'un mode autre que la table : ses réglages de départ, se monter, se quitter, ses bulles.
+ *  @typedef {{ defauts: object, demonter(): void, bulles(): { sur: string, texte: string }[],
+ *    monter(corps: HTMLElement, fenetre: HTMLElement, reglages: ReglagesDuMode<object>): void }} ModuleDeMode */
+/** Les réglages gardés de la table de multiplication : jusqu'à quelle table, les tables choisies, le mode, et les
+ *  réglages de chaque autre mode (sous son nom).
+ *  @typedef {{ n: number, tables: number[], mode: string, [mode: string]: unknown }} PreferencesDeLaTableDeMultiplication */
+/** Les modules des modes autres que la table : chacun sait se monter dans la fenêtre, se quitter et dire ses bulles d'aide.
+ *  @type {Record<string, ModuleDeMode>} */
 const MODULES_DES_MODES = { baton: BatonDesNombres, tablette: Tablette };
 
 /** La table de multiplication : table de Pythagore, cases cachées, tables choisies, flash. `TableMult.ouvrir()` ouvre sa fenêtre. */
 const TableMult = {
-  /** Les cases cachées de la grille, écrites « ligne x colonne » (par exemple « 3x4 »). */
+  /** Les cases cachées de la grille, écrites « ligne x colonne » (par exemple « 3x4 »).
+   *  @type {Set<string>} */
   caches: new Set(),
-  /** Le nombre dont la ligne et la colonne sont surlignées (sinon null). */
+  /** Le nombre dont la ligne et la colonne sont surlignées (sinon null).
+   *  @type {?number} */
   surl: null,
-  /** La multiplication du Flash en cours : { a, b } (sinon null). */
+  /** La multiplication du Flash en cours : { premier, second } (sinon null).
+   *  @type {?{ premier: number, second: number }} */
   question: null,
   /** Vrai quand la réponse du Flash est montrée. */
   montre: false,
-  /** Fenêtre de l'outil quand elle est ouverte (sinon null). */
+  /** Fenêtre de l'outil quand elle est ouverte (sinon null).
+   *  @type {?HTMLElement} */
   fenetre: null,
+  /** Corps de la dernière fenêtre ouverte. */
+  corps: /** @type {HTMLElement | undefined} */ (undefined),
+  /** Les modes de l'en-tête de la fenêtre ouverte. */
+  modes: /** @type {?import("../coeur/panneaux.js").ModesDePanneau | undefined} */ (undefined),
+  /** L'écoute de la touche espace, posée une seule fois. */
+  _clavier: /** @type {((evenement: KeyboardEvent) => void) | undefined} */ (undefined),
+  /** @returns {PreferencesDeLaTableDeMultiplication} */
   prefs() {
     return { n: 10, tables: [2, 3, 4, 5, 6, 7, 8, 9, 10], mode: "table", ...(Prefs.lire().multiplication || {}) };
   },
-  /** Modifie les réglages (« modification » reçoit leur objet et le change) et les enregistre. */
+  /** Modifie les réglages (« modification » reçoit leur objet et le change) et les enregistre.
+   *  @param {(reglages: PreferencesDeLaTableDeMultiplication) => unknown} modification */
   regler(modification) {
-    const x = this.prefs();
-    modification(x);
-    Prefs.ecrire({ multiplication: x });
+    const reglages = this.prefs();
+    modification(reglages);
+    Prefs.ecrire({ multiplication: reglages });
   },
   /** Ouvre (ou ferme) la fenêtre de la table de multiplication. */
   ouvrir() {
@@ -58,8 +80,10 @@ const TableMult = {
       }
     );
   },
-  /* l'en-tête dans le gabarit : les modes en icônes, tiroir ⚙ (jusqu'à quelle table) et « ? » ; Flash et les commandes sont
-     dans la capsule */
+  /** l'en-tête dans le gabarit : les modes en icônes, tiroir ⚙ (jusqu'à quelle table) et « ? » ; Flash et les commandes sont
+     dans la capsule
+   * @param {HTMLElement} panneau
+   */
   monterEnTete(panneau) {
     this.fenetre = panneau;
     const gabarit = Panneaux.gabarit(panneau, {
@@ -67,32 +91,40 @@ const TableMult = {
       reglages: { nom: "Réglages de la table", construire: zone => this.dessinerTiroir(zone) },
       aide: () => MODULES_DES_MODES[this.prefs().mode]?.bulles() ?? this.bulles(),
     });
-    gabarit.tiroir.element.dataset.tour = "multiplication.reglages";
-    $(".pModes", panneau).dataset.tour = "multiplication.modes";
+    /** @type {import("../coeur/panneaux.js").TiroirDePanneau} */ (gabarit.tiroir).element.dataset.tour =
+      "multiplication.reglages";
+    elementExige(".panneauModes", panneau).dataset.tour = "multiplication.modes";
     this.modes = gabarit.modes;
     panneau.addEventListener("fermeture", () => {
       for (const module of Object.values(MODULES_DES_MODES)) module.demonter();
       this.fenetre = this.modes = null;
     });
   },
-  /** Passe à un autre mode (« table », « baton » ou « tablette ») et le garde. */
+  /** Passe à un autre mode (« table », « baton » ou « tablette ») et le garde.
+   *  @param {string} identifiant */
   choisirMode(identifiant) {
     this.regler(reglages => (reglages.mode = identifiant));
     this.construire();
   },
   /** Les réglages gardés d'un mode, que la fenêtre prête à son module : `lire()` (avec les réglages de départ du module)
-   *  et `ecrire(partie)` (change seulement ces champs). */
+   *  et `ecrire(partie)` (change seulement ces champs).
+   * @param {string} identifiant
+   * @returns {ReglagesDuMode<object>}
+   */
   reglagesDuMode(identifiant) {
     const module = MODULES_DES_MODES[identifiant];
+    /** Les réglages déjà gardés de ce mode. @param {PreferencesDeLaTableDeMultiplication} reglages */
+    const gardes = reglages => /** @type {object} */ (reglages[identifiant] || {});
     return {
-      lire: () => ({ ...module.defauts, ...(this.prefs()[identifiant] || {}) }),
-      ecrire: partie => this.regler(x => (x[identifiant] = { ...(x[identifiant] || {}), ...partie })),
+      lire: () => ({ ...module.defauts, ...gardes(this.prefs()) }),
+      ecrire: partie => this.regler(reglages => (reglages[identifiant] = { ...gardes(reglages), ...partie })),
     };
   },
-  /** Dessine le tiroir des réglages : jusqu'à quelle table aller (5, 10 ou 12). */
+  /** Dessine le tiroir des réglages : jusqu'à quelle table aller (5, 10 ou 12).
+   *  @param {HTMLElement} zone */
   dessinerTiroir(zone) {
     const n = this.prefs().n;
-    zone.innerHTML = html`<div class="grpNom">Jusqu'à</div><select id="multiplicationTableMax" aria-label="Jusqu'à quelle table">${[
+    zone.innerHTML = html`<div class="titreDeGroupe">Jusqu'à</div><select id="multiplicationChoixTableMaximale" aria-label="Jusqu'à quelle table">${[
       5, 10, 12,
     ].map(
       limite =>
@@ -103,10 +135,10 @@ selected`
             : ""
         }>${limite}</option>`
     )}</select>`;
-    $("#multiplicationTableMax", zone).onchange = evenement => {
-      this.regler(x => {
-        x.n = +evenement.target.value;
-        x.tables = x.tables.filter(table => table <= x.n);
+    elementExige("#multiplicationChoixTableMaximale", zone).onchange = evenement => {
+      this.regler(reglages => {
+        reglages.n = +(/** @type {string} */ (/** @type {EventTarget} */ (evenement.target).value));
+        reglages.tables = reglages.tables.filter(table => table <= reglages.n);
       });
       this.caches.clear();
       this.surl = null;
@@ -121,14 +153,14 @@ selected`
         texte:
           "Clic sur une case : la cacher ou la montrer. Clic sur un nombre de la première ligne ou colonne : surligner sa table.",
       },
-      { sur: ".tmTabs", texte: "Les tables choisies pour Flash et pour « Des trous »." },
+      { sur: ".multiplicationTables", texte: "Les tables choisies pour Flash et pour « Des trous »." },
       {
         sur: "#multiplicationHasard",
         texte: "Une multiplication au hasard dans les tables choisies (espace : la suivante).",
       },
-      { sur: "#tmTout", texte: "Tout montrer." },
-      { sur: "#tmRien", texte: "Tout cacher." },
-      { sur: "#tmTrous", texte: "Cacher une case sur trois, au hasard, dans les tables choisies." },
+      { sur: "#multiplicationBoutonTout", texte: "Tout montrer." },
+      { sur: "#multiplicationBoutonRien", texte: "Tout cacher." },
+      { sur: "#tableTrous", texte: "Cacher une case sur trois, au hasard, dans les tables choisies." },
       { sur: ".boutonReglagesPanneau", texte: "Réglages : jusqu'à quelle table (5, 10 ou 12)." },
     ];
   },
@@ -140,8 +172,9 @@ selected`
     this.modes?.choisir(mode);
     const module = MODULES_DES_MODES[mode];
     if (!module) return this.construireTable();
-    Panneaux.capsule(this.fenetre, ""); // la capsule du mode précédent s'en va, le nouveau mode pose la sienne
-    module.monter(this.corps, this.fenetre, this.reglagesDuMode(mode));
+    const fenetre = /** @type {HTMLElement} */ (this.fenetre);
+    Panneaux.capsule(fenetre, ""); // la capsule du mode précédent s'en va, le nouveau mode pose la sienne
+    module.monter(this.corps, fenetre, this.reglagesDuMode(mode));
   },
   /** Dessine le mode « Table » : choix des tables, grille, Flash, commandes du bas, touche espace. */
   construireTable() {
@@ -150,29 +183,33 @@ selected`
     const preferences = this.prefs(),
       n = preferences.n;
     corps.innerHTML = html`<div class="multiplicationEnsemble">
-      <div class="tmBar tmTabs"><span class="small">Tables :</span>${Array.from({ length: n }, (_, i) => i + 1).map(
+      <div class="multiplicationBarre multiplicationTables"><span class="small">Tables :</span>${Array.from(
+        { length: n },
+        (_, i) => i + 1
+      ).map(
         table =>
-          html`<button class="tmChip${preferences.tables.includes(table) ? " on" : ""}" data-multiplication-table="${table}">${table}</button>`
+          html`<button class="tablePastille${preferences.tables.includes(table) ? " on" : ""}" data-multiplication-table="${table}">${table}</button>`
       )}</div>
-      <div class="tmMain"><div class="tmGrille" id="multiplicationGrille" style="--n:${n + 1}"></div><div class="tmFlash${this.question ? "" : " hidden"}" id="multiplicationFlash"></div></div></div>`;
+      <div class="multiplicationPrincipal"><div class="multiplicationGrilleZone" id="multiplicationGrille"
+        style="--n:${n + 1}"></div><div class="multiplicationFlashZone${this.question ? "" : " hidden"}" id="multiplicationFlash"></div></div></div>`;
+    const fenetre = /** @type {HTMLElement} */ (this.fenetre);
     Panneaux.capsule(
-      this.fenetre,
-      html`<button type="button" class="btnIc" id="tmTout" title="Tout montrer" aria-label="Tout montrer">${html.brut(svg("oeil"))}</button>
-       <button type="button" class="btnIc" id="tmRien" title="Tout cacher" aria-label="Tout cacher">${html.brut(svg("cache"))}</button>
-       <button type="button" class="btnIc" id="tmTrous" title="Cacher une case sur trois, au hasard, dans les tables choisies" aria-label="Des trous">${html.brut(svg("de"))}</button>
+      fenetre,
+      html`<button type="button" class="boutonPictogramme" id="multiplicationBoutonTout" title="Tout montrer" aria-label="Tout montrer">${svg("oeil")}</button>
+       <button type="button" class="boutonPictogramme" id="multiplicationBoutonRien" title="Tout cacher" aria-label="Tout cacher">${svg("cache")}</button>
+       <button type="button" class="boutonPictogramme" id="tableTrous" title="Cacher une case sur trois, au hasard, dans les tables choisies" aria-label="Des trous">${svg("de")}</button>
        <button type="button" class="btn actionPrincipale" id="multiplicationHasard" title="Une multiplication au hasard dans les tables choisies (espace : la \
-suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
+suivante)">${svg("eclair", "iconeSvg iconeDansTexte")}Flash</button>`
     );
-    const fenetre = this.fenetre;
-    $("#tmTout", fenetre).onclick = () => {
+    elementExige("#multiplicationBoutonTout", fenetre).onclick = () => {
       this.caches.clear();
       this.grille();
     };
-    $("#tmRien", fenetre).onclick = () => {
+    elementExige("#multiplicationBoutonRien", fenetre).onclick = () => {
       for (let i = 1; i <= n; i++) for (let j = 1; j <= n; j++) this.caches.add(i + "x" + j);
       this.grille();
     };
-    $("#tmTrous", fenetre).onclick = () => {
+    elementExige("#tableTrous", fenetre).onclick = () => {
       this.caches.clear();
       const choisies = this.prefs().tables;
       for (let i = 1; i <= n; i++)
@@ -180,15 +217,15 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
           if ((choisies.includes(i) || choisies.includes(j)) && Math.random() < 0.34) this.caches.add(i + "x" + j);
       this.grille();
     };
-    $("#multiplicationHasard", fenetre).onclick = () => this.flash();
+    elementExige("#multiplicationHasard", fenetre).onclick = () => this.flash();
     corps.querySelectorAll("[data-multiplication-table]").forEach(
       element =>
         (element.onclick = () => {
-          this.regler(y => {
-            const k = +element.dataset.multiplicationTable;
-            y.tables = y.tables.includes(k)
-              ? y.tables.filter(table => table !== k)
-              : [...y.tables, k].sort((premiere, seconde) => premiere - seconde);
+          this.regler(reglages => {
+            const k = +(/** @type {string} */ (element.dataset.multiplicationTable));
+            reglages.tables = reglages.tables.includes(k)
+              ? reglages.tables.filter(table => table !== k)
+              : [...reglages.tables, k].sort((premiere, seconde) => premiere - seconde);
           });
           element.classList.toggle("on");
         })
@@ -200,11 +237,11 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
        *  au-dessus des autres). */
       this._clavier = evenement => {
         if (
-          !$("#p-multiplication") ||
+          !$("#panneau-multiplication") ||
           !this.question ||
           this.prefs().mode !== "table" ||
           evenement.key !== " " ||
-          evenement.target.matches("input,textarea,select") ||
+          /** @type {HTMLElement} */ (evenement.target).matches("input,textarea,select") ||
           espaceDessus() !== "multiplication"
         )
           return;
@@ -215,16 +252,22 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
       document.addEventListener("keydown", this._clavier, true);
     }
   },
-  /* l'en-tête d'une table (ligne ou colonne), allumé s'il est choisi */
+  /** l'en-tête d'une table (ligne ou colonne), allumé s'il est choisi
+   *  @param {number} numero @returns {MorceauHtml} */
   enTeteHtml(numero) {
     return html`<button class="multiplicationCase enTeteTable${this.surl === numero ? " on" : ""}" data-multiplication-entete="${numero}">${numero}</button>`;
   },
-  /* une case de produit ; elle est cachée si elle est dans la liste des cases cachées ; celle du Flash l'est tant que la
-     réponse n'est pas montrée */
+  /** une case de produit ; elle est cachée si elle est dans la liste des cases cachées ; celle du Flash l'est tant que la
+     réponse n'est pas montrée
+   * @param {number} i
+   * @param {number} j
+   * @param {?{ premier: number, second: number }} question
+   * @returns {MorceauHtml}
+   */
   produitHtml(i, j, question) {
-    const k = i + "x" + j,
+    const cle = i + "x" + j,
       cible = question && question.premier === i && question.second === j,
-      cache = cible ? !this.montre : this.caches.has(k);
+      cache = cible ? !this.montre : this.caches.has(cle);
     // classes de la case : surlignée sur la ligne ou la colonne choisie, « carre » sur la diagonale (i = j), « cible » pour la question du Flash
     const cls = [
       "multiplicationCase",
@@ -234,7 +277,7 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
       i === j ? "carre" : "",
       cible ? "cible" : "",
     ].join(" ");
-    return html`<button class="${cls}" data-multiplication-case="${k}">${cache ? "" : i * j}</button>`;
+    return html`<button class="${cls}" data-multiplication-case="${cle}">${cache ? "" : i * j}</button>`;
   },
   /** Dessine la grille de multiplication : cases cachées, ligne ou colonne surlignée, case du Flash. */
   grille() {
@@ -255,8 +298,8 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
     plateau.querySelectorAll("[data-multiplication-case]").forEach(
       element =>
         (element.onclick = () => {
-          const k = element.dataset.multiplicationCase;
-          this.caches.has(k) ? this.caches.delete(k) : this.caches.add(k);
+          const cle = /** @type {string} */ (element.dataset.multiplicationCase);
+          this.caches.has(cle) ? this.caches.delete(cle) : this.caches.add(cle);
           this.grille();
         })
     );
@@ -264,7 +307,7 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
     plateau.querySelectorAll("[data-multiplication-entete]").forEach(
       element =>
         (element.onclick = () => {
-          const numero = +element.dataset.multiplicationEntete;
+          const numero = +(/** @type {string} */ (element.dataset.multiplicationEntete));
           this.surl = this.surl === numero ? null : numero;
           this.grille();
         })
@@ -286,7 +329,9 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
     this.rendreFlash();
     this.grille();
   },
-  /* sous la réponse : un carré se dit, sinon on montre l'autre multiplication qui donne le même produit */
+  /** sous la réponse : un carré se dit, sinon on montre l'autre multiplication qui donne le même produit
+   *  @param {number} premier
+   *  @param {number} second */
   autreFacon(premier, second) {
     if (premier === second) return "Un carré : " + premier + " fois " + premier + ".";
     return `Aussi : ${second} × ${premier} = ${premier * second}.`;
@@ -298,18 +343,18 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
     carte.classList.toggle("hidden", !this.question);
     if (!this.question) return;
     const { premier: premier, second: second } = this.question;
-    carte.innerHTML = html`<button class="btn mini multiplicationFermerFlash" title="Fermer le flash">${html.brut(svg("fermer"))}</button><div class="multiplicationQuestion">${premier} \
+    carte.innerHTML = html`<button class="btn mini multiplicationFermerFlash" title="Fermer le flash">${svg("fermer")}</button><div class="multiplicationQuestion">${premier} \
 × ${second} = <b class="${this.montre ? "" : "cache"}">${this.montre ? premier * second : "?"}</b></div>
       ${this.montre ? html`<p class="small">${this.autreFacon(premier, second)}</p>` : ""}
       <button class="btn actionPrincipale"
-        id="multiplicationRevele">${this.montre ? html`${html.brut(svg("suivant", "iconeSvg iconeDansTexte"))}Suivante` : html`${html.brut(svg("oeil", "iconeSvg iconeDansTexte"))}Réponse`} <span
+        id="multiplicationRevele">${this.montre ? html`${svg("suivant", "iconeSvg iconeDansTexte")}Suivante` : html`${svg("oeil", "iconeSvg iconeDansTexte")}Réponse`} <span
           class="small">(espace)</span></button>`;
-    $(".multiplicationFermerFlash", carte).onclick = () => {
+    elementExige(".multiplicationFermerFlash", carte).onclick = () => {
       this.question = null;
       this.rendreFlash();
       this.grille();
     };
-    $("#multiplicationRevele", carte).onclick = () => {
+    elementExige("#multiplicationRevele", carte).onclick = () => {
       if (this.montre) this.flash();
       else {
         this.montre = true;
@@ -326,16 +371,17 @@ suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
    d'espace du démarrage aussi (demarrage/demarrage.js). Rangé ici et non dans le démarrage, que personne ne doit
    employer. */
 function espaceDessus() {
+  /** @param {string} id */
   const empilement = id => {
-    const e = document.getElementById(id);
-    return e ? +e.style.zIndex || 0 : null;
+    const fenetre = document.getElementById(id);
+    return fenetre ? +fenetre.style.zIndex || 0 : null;
   };
   const candidats = /** @type {[string, number | null][]} */ ([
-    ["minuteur", Minuteur.visible() ? (empilement("p-minuteur") ?? Infinity) : null],
-    ["chrono", empilement("p-chrono")],
+    ["minuteur", Minuteur.visible() ? (empilement("panneau-minuteur") ?? Infinity) : null],
+    ["chrono", empilement("panneau-chrono")],
     [
       "multiplication",
-      TableMult.question && TableMult.prefs().mode === "table" ? empilement("p-multiplication") : null,
+      TableMult.question && TableMult.prefs().mode === "table" ? empilement("panneau-multiplication") : null,
     ],
   ])
     .filter(/** @returns {ligne is [string, number]} */ ligne => ligne[1] != null)

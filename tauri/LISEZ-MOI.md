@@ -11,7 +11,8 @@ moteur WebKitGTK). Même code Rust pour les deux ; ce qui diffère est dit plus 
 - **plein écran de la fenêtre** (touche F) : le bouton « Plein écran » de la barre de droite disparaît ;
   la fenêtre s'ouvre agrandie ;
 - **sites** « dans une fenêtre » : une fenêtre de l'application par site (ou le navigateur, bouton
-  « Dans le navigateur » de la barre du site, pour les comptes Google) ;
+  « Dans le navigateur » de la barre du site, pour les comptes Google) ; une autre adresse du même site s'ouvre dans
+  sa fenêtre, la même adresse la ramène telle quelle ;
 - **une seule « Glacis » ouverte** : un 2e lancement ramène la fenêtre déjà ouverte.
 - **fenêtre sans barre de titre de Windows** (17 novembre 2026, `decorations: false` et `shadow: true` dans
   `tauri.conf.json`) : la page dessine ses pastilles réduire, agrandir, fermer et sa poignée (`src/coeur/cadre-fenetre.js`) ;
@@ -89,12 +90,19 @@ paquet n'en soit publié.
   plus ancien, dans `src-tauri/src/chemins.rs`, module sans dépendance testé seul :
   `cd src-tauri && rustc --edition 2021 --test src/chemins.rs -o /tmp/chemins && /tmp/chemins` ; politique de contenu
   dans `tauri.conf.json`, essayée dans Chromium par `tests/csp_serveur.py` (scénario `csp_application`).
-- **Tests de `lib.rs`** (lot 14, 26 novembre 2026) : `lib.rs` dépend de Tauri et ne se compile qu'avec lui (validation GitHub de
-  l'application) ; ce qui n'en dépend pas est dans deux modules testés seuls : `chemins.rs` (dossier retenu, lecteur « E: »,
-  versions d'installateur, formats de paquet : 9 tests) et `appli.rs` (types de fichiers servis aux applis, chemins qu'une appli ne peut pas
-  demander, nom des fenêtres de sites, adresses web permises : 7 tests). `tests/logique.py` les compile avec `rustc --test`
+- **Tests de `lib.rs`** : `lib.rs` dépend de Tauri et ne se compile qu'avec lui (validation GitHub de l'application) ; ce
+  qui n'en dépend pas est dans des modules testés seuls : `chemins.rs` (dossier retenu, lecteur « E: », versions
+  d'installateur, formats de paquet, nom du fichier temporaire d'une écriture : 11 tests), `appli.rs` (types de fichiers
+  servis aux applis, chemins qu'une appli ne peut pas demander, nom des fenêtres de sites, deux sites jamais dans la
+  même fenêtre, adresses web permises : 10 tests), `ecriture.rs` (temporaire créé tout neuf, jamais au travers d'un
+  lien, remplacement réessayé : 10 tests) et `rendu_linux.rs`. `tests/logique.py` les compile avec `rustc --test`
   et lance `rustfmt --check` ; en local : `cd src-tauri && cargo fmt && rustc --edition 2021 --test src/appli.rs -o /tmp/appli && /tmp/appli`.
   La mise en forme suit `src-tauri/rustfmt.toml` (largeur 120, comme Prettier et black).
+- **Clippy** relit le Rust de l'application ; ses remarques sont des **avertissements** (réglage `[lints.clippy]` de
+  `Cargo.toml`), qui ne bloquent rien : `cd src-tauri && cargo clippy --locked --all-targets` (Linux : paquets de
+  WebKitGTK ci-dessus, et une page dans `tauri/www/index.html`, que `build/construire-appli.py` écrit). Sans Tauri,
+  pour un module testé seul : `clippy-driver --edition 2021 --test src/chemins.rs -o /tmp/chemins`. Aucune remarque
+  au 20 décembre 2026 : en ajouter une se corrige dans le même envoi.
 - Essayer une coquille modifiée **sans rien publier** : branche `dev/fabrication-<sujet>` du dépôt public (son action
   fabrique l'installateur des deux canaux puis s'arrête : rien n'est signé ni mis en ligne).
 - Icônes : `npx tauri icon icone.png` (dans `tauri/`) régénère `src-tauri/icons/`.

@@ -21,7 +21,7 @@ async def controler_saisie_dans_le_classeur(page):
     await page.wait_for_timeout(400)
     await page.click("#resultatsLierExcel")
     await page.wait_for_timeout(300)
-    await page.click('.fenetreDialogue [data-a="creer"]')
+    await page.click('.fenetreDialogue [data-action-classeur="creer"]')
     await page.wait_for_timeout(800)
     lire = "(async () => { const d = await navigator.storage.getDirectory(); const r = await d.getDirectoryHandle('resultats'); const f = await (await r.getFileHandle('resultats.xlsx')).getFile(); return await lireXlsx(await f.arrayBuffer()); })()"
     feuilles = await page.evaluate(lire)
@@ -48,14 +48,14 @@ async def controler_relecture_et_export(page):
     await page.evaluate("ResultatsExcel.verifier()")
     await page.wait_for_timeout(500)
     valeurs = await page.evaluate(
-        "[Resultats.val('c2','Alice'), Resultats.val('c2','Chloé'), Resultats.val('c1','Bruno'), Store.get('resultats').evals.c2?.Alice?.code]"
+        "[Resultats.codeDe('c2','Alice'), Resultats.codeDe('c2','Chloé'), Resultats.codeDe('c1','Bruno'), Store.get('resultats').evals.c2?.Alice?.code]"
     )
     verifier(valeurs == ["A", "D", "", "A"], f"modifications Excel non relues : {valeurs}")
     # le fichier produit s'ouvre dans un tableur (vérifié avec openpyxl)
     async with page.expect_download() as telechargement:
         await page.click("#resultatsLierExcel")
         await page.wait_for_timeout(300)
-        await page.click('.fenetreDialogue [data-a="exporter"]')
+        await page.click('.fenetreDialogue [data-action-classeur="exporter"]')
     chemin = os.path.join(os.path.dirname(__file__), "sorties", "resultats-test.xlsx")
     await (await telechargement.value).save_as(chemin)
     try:

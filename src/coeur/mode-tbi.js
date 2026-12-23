@@ -9,15 +9,15 @@
    · Un changement est annoncé par l'accroche « tbi:change » (true ou false).
    =====================================================================
    Couche : socle (coeur/). Emploie les accroches ; employé par les Réglages, les tableaux et la surcouche d'écriture.
-   Données : clé du navigateur MC + « -tbi » (ce poste seulement).
+   Données : clé du navigateur PREFIXE_DES_CLES + « -tbi » (ce poste seulement).
    Accroches : annonce « tbi:change ». */
 import { Crochets } from "./crochets.js";
-import { MC } from "./edition.js";
+import { PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 
 /** Le mode TBI / ENI de ce poste (écriture dans les tableaux, surcouche) : actif, tactile (écran tactile détecté), regler. */
 const ModeTBI = {
-  cle: MC + "-tbi",
+  cle: PREFIXE_DES_CLES + "-tbi",
   /* écran tactile : le navigateur dit qu'il a au moins un point de contact (le TBI ou l'ENI branché en USB) */
   tactile() {
     return (navigator.maxTouchPoints || 0) > 0;
@@ -41,7 +41,7 @@ const ModeTBI = {
     Crochets.annoncer("tbi:change", this.actif());
   },
   appliquer() {
-    document.body.classList.toggle("pageModeTbi", this.actif());
+    document.body.classList.toggle("pageModeTableauInteractif", this.actif());
   },
 };
 ModeTBI.appliquer();

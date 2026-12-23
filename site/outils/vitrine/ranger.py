@@ -98,7 +98,9 @@ def ranger_captures():
 
 def tuile(outil):
     """Une tuile d'outil de la page : fond aux couleurs de Glacis, dessin SVG relevé dans le menu Outils, nom."""
-    style = f'--h:{melange(outil["g1"], "#ffffff", .85)};--g2:{outil["g2"]};--go:{melange(outil["g2"], "#202b37", .4)}'
+    style = (
+        f"--h:{melange(outil['g1'], '#ffffff', 0.85)};--g2:{outil['g2']};--go:{melange(outil['g2'], '#202b37', 0.4)}"
+    )
     return (
         f'\n        <li><span class="tuile" style="{style}">'
         f'<svg viewBox="0 0 64 64" aria-hidden="true">{outil["dessin"]}</svg></span>{html.escape(outil["nom"])}</li>'

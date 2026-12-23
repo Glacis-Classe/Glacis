@@ -39,20 +39,20 @@ async def controler_feuille_a5_puis_a4(page):
     await page.click('[data-support-format="A5"]')
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "(() => { const f = document.querySelector('#tbFond').getBoundingClientRect(); return [document.querySelector('#tbZone').classList.contains('avecFeuille'), f.height / f.width]; })()"
+        "(() => { const f = document.querySelector('#surfaceDuTableau').getBoundingClientRect(); return [document.querySelector('#tableauZone').classList.contains('avecFeuille'), f.height / f.width]; })()"
     )
     verifier(resultat[0] and abs(resultat[1] - 210 / 148) < 0.03, f"feuille A5 : {resultat}")
     await page.click('[data-support-format="A4"]')
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "(() => { const f = document.querySelector('#tbFond').getBoundingClientRect(); return f.height / f.width; })()"
+        "(() => { const f = document.querySelector('#surfaceDuTableau').getBoundingClientRect(); return f.height / f.width; })()"
     )
     verifier(abs(resultat - 297 / 210) < 0.03, f"feuille A4 : {resultat}")
     # réglure
     await page.select_option("#tableauxReglure", "carreaux")
     await page.wait_for_timeout(300)
     verifier(
-        await page.evaluate("document.querySelector('#tbFond').classList.contains('lg-carreaux')"),
+        await page.evaluate("document.querySelector('#surfaceDuTableau').classList.contains('lignageCarreaux')"),
         "réglure à carreaux",
     )
     await page.select_option("#tableauxReglure", "seyes3")
@@ -61,13 +61,13 @@ async def controler_feuille_a5_puis_a4(page):
     # aide dans la barre du haut, jamais sur la feuille
     verifier(
         await page.evaluate(
-            "!document.querySelector('#tbAideL') && !document.querySelector('#toAide') && !document.querySelector('#tbFond .tbAstuce')"
+            "!document.querySelector('#tbAideL') && !document.querySelector('#toAide') && !document.querySelector('#surfaceDuTableau .tableauAstuce')"
         ),
         "plus d'aide sur le tableau avec lignages",
     )
     verifier(
         await page.evaluate(
-            "(b => b.getAttribute('aria-label') === 'Tableau avec lignages' && b.textContent.trim() === 'Lignages')(document.querySelector('#top [data-tt=lignes]'))"
+            "(b => b.getAttribute('aria-label') === 'Tableau avec lignages' && b.textContent.trim() === 'Lignages')(document.querySelector('#top [data-onglet-tableau=lignes]'))"
         ),
         "tableau renommé (nom court dans la barre de menus)",
     )
@@ -82,13 +82,13 @@ async def controler_remplir_les_lignes(page):
     await page.wait_for_timeout(300)
     await page.click("#lgRemp")
     await page.wait_for_timeout(200)
-    boite_fond = await page.locator("#tbFond").bounding_box()
+    boite_fond = await page.locator("#surfaceDuTableau").bounding_box()
     await page.mouse.click(boite_fond["x"] + boite_fond["width"] * 0.6, boite_fond["y"] + boite_fond["height"] * 0.4)
     await page.wait_for_timeout(200)
     await page.mouse.click(boite_fond["x"] + boite_fond["width"] * 0.6, boite_fond["y"] + boite_fond["height"] * 0.55)
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[Object.keys(Tableau.prefs().lignes.remplis || {}).length, document.querySelectorAll('#tbFond .tbBandes i').length, !!document.querySelector('#tbFond .tbEdit')]"
+        "[Object.keys(Tableau.prefs().lignes.remplis || {}).length, document.querySelectorAll('#surfaceDuTableau .tableauBandes i').length, !!document.querySelector('#surfaceDuTableau .tableauEdit')]"
     )
     verifier(resultat == [2, 2, False], f"interlignes remplis : {resultat}")
     await page.mouse.click(boite_fond["x"] + boite_fond["width"] * 0.6, boite_fond["y"] + boite_fond["height"] * 0.4)
@@ -96,7 +96,10 @@ async def controler_remplir_les_lignes(page):
     await page.wait_for_timeout(300)
     await page.click("#lgRemp")
     await page.wait_for_timeout(200)
-    verifier(await page.locator("#tbFond .tbBandes i").count() == 0, "un 2e clic avec Remplir enlève la couleur")
+    verifier(
+        await page.locator("#surfaceDuTableau .tableauBandes i").count() == 0,
+        "un 2e clic avec Remplir enlève la couleur",
+    )
     return boite_fond
 
 
@@ -106,7 +109,7 @@ async def controler_ecriture_sur_les_lignes(page, boite_fond):
     await page.mouse.click(boite_fond["x"] + boite_fond["width"] * 0.55, boite_fond["y"] + boite_fond["height"] * 0.3)
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "(() => { const i = document.querySelector('#tbFond .tbEditIn'), c = getComputedStyle(i); return [i.value.length, c.borderRadius, c.borderTopWidth, c.boxShadow]; })()"
+        "(() => { const i = document.querySelector('#surfaceDuTableau .champEditionTableau'), c = getComputedStyle(i); return [i.value.length, c.borderRadius, c.borderTopWidth, c.boxShadow]; })()"
     )
     verifier(
         resultat[0] > 3 and resultat[1] == "0px" and resultat[2] == "0px" and resultat[3] == "none",
@@ -121,12 +124,12 @@ async def controler_ecriture_sur_les_lignes(page, boite_fond):
         f"espaces gardés : {lignes!r}",
     )
     boite_fond = await page.locator(
-        "#tbFond"
+        "#surfaceDuTableau"
     ).bounding_box()  # le modèle écrit ajoute ses actions en haut : la feuille a pu se recadrer
     await page.mouse.click(boite_fond["x"] + 8, boite_fond["y"] + boite_fond["height"] * 0.3)
     await page.wait_for_timeout(200)
     verifier(
-        await page.evaluate("document.querySelector('#tbFond .tbEdit')?.classList.contains('marge')"),
+        await page.evaluate("document.querySelector('#surfaceDuTableau .tableauEdit')?.classList.contains('marge')"),
         "saisie dans la marge",
     )
     await page.keyboard.type("12")
@@ -141,14 +144,17 @@ async def controler_ecriture_sur_les_lignes(page, boite_fond):
     # page de gauche / de droite
     await page.click('[data-cote="gauche"]')
     await page.wait_for_timeout(300)
-    verifier(await page.evaluate("document.querySelector('#tbFond').classList.contains('pageG')"), "page de gauche")
+    verifier(
+        await page.evaluate("document.querySelector('#surfaceDuTableau').classList.contains('pageGauche')"),
+        "page de gauche",
+    )
 
 
 async def controler_entree_et_ligne_pleine(page):
     """Écrire comme dans un traitement de texte : Entrée passe à la ligne du dessous, une ligne pleine continue sur la
     ligne du dessous (sans en sauter une), le retour arrière en début de ligne la joint à celle du dessus ; la feuille
     ne bouge pas quand on écrit ni quand la corbeille vide tout."""
-    lire_fond = "(() => { const r = document.querySelector('#tbFond').getBoundingClientRect(); return [Math.round(r.y), Math.round(r.height)]; })()"
+    lire_fond = "(() => { const r = document.querySelector('#surfaceDuTableau').getBoundingClientRect(); return [Math.round(r.y), Math.round(r.height)]; })()"
     fond_vide = await page.evaluate(lire_fond)
     await page.evaluate("Tableau.editerLigne(3)")
     await page.keyboard.type("le chat")
@@ -171,7 +177,7 @@ async def controler_entree_et_ligne_pleine(page):
     await page.keyboard.press("Backspace")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[Tableau.prefs().lignes.modele.lignes, document.querySelector('#tbFond .tbEditIn')?.selectionStart]"
+        "[Tableau.prefs().lignes.modele.lignes, document.querySelector('#surfaceDuTableau .champEditionTableau')?.selectionStart]"
     )
     verifier(
         resultat[0].get("3") == "le chat dort" and resultat[0].get("4", "").startswith("il fait") and resultat[1] == 8,
@@ -182,7 +188,7 @@ async def controler_entree_et_ligne_pleine(page):
     await page.click("#tbVider")
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "[...document.querySelectorAll('#tbOpts .tbActs .btn.ac')].map(bouton => bouton.disabled)"
+        "[...document.querySelectorAll('#zoneOptionsDuTableau .actionsDuTableau .btn.ac')].map(bouton => bouton.disabled)"
     )
     verifier(resultat == [True, True, True], f"actions du modèle grisées une fois tout vidé : {resultat}")
     verifier(await page.evaluate(lire_fond) == fond_vide, "la feuille ne bouge pas après la corbeille")
@@ -200,11 +206,11 @@ async def controler_image_et_pdf(navigateur, page, errs):
     await (await choix_fichier.value).set_files("page.pdf")
     await page.wait_for_timeout(2500)
     resultat = await page.evaluate(
-        "[(Tableau.prefs().lignesEl?.elements || []).map(e => e.kind), document.querySelectorAll('#tbFond .tableauBlancElement.image').length]"
+        "[(Tableau.prefs().lignesEl?.elements || []).map(e => e.kind), document.querySelectorAll('#surfaceDuTableau .tableauBlancElement.image').length]"
     )
     verifier(resultat == [["image", "image"], 2], f"image et PDF sur les lignes : {resultat}")
     w = await page.evaluate(
-        "(() => { const e = document.querySelector('#tbFond .tableauBlancElement.image'), f = document.querySelector('#tbFond'); return e.getBoundingClientRect().width / f.getBoundingClientRect().width; })()"
+        "(() => { const e = document.querySelector('#surfaceDuTableau .tableauBlancElement.image'), f = document.querySelector('#surfaceDuTableau'); return e.getBoundingClientRect().width / f.getBoundingClientRect().width; })()"
     )
     verifier(0.2 < w < 0.6, f"largeur de l'image sur la feuille : {w:.2f}")
     await page.screenshot(path="lignes.png")
@@ -212,7 +218,7 @@ async def controler_image_et_pdf(navigateur, page, errs):
     await page.click('[data-support-format=""]')
     await page.wait_for_timeout(300)
     verifier(
-        not await page.evaluate("document.querySelector('#tbZone').classList.contains('avecFeuille')"),
+        not await page.evaluate("document.querySelector('#tableauZone').classList.contains('avecFeuille')"),
         "retour au tableau entier",
     )
     # la marge passe sur un trait vertical du quadrillage (2 carreaux), sans couper un carreau
@@ -224,7 +230,7 @@ async def controler_image_et_pdf(navigateur, page, errs):
         )
         await page.wait_for_timeout(300)
         resultat = await page.evaluate(
-            """(() => { const f = document.querySelector('#tbFond'), cs = getComputedStyle(f, '::before'), ls = parseFloat(getComputedStyle(f).getPropertyValue('--ls')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+            """(() => { const f = document.querySelector('#surfaceDuTableau'), cs = getComputedStyle(f, '::before'), ls = parseFloat(getComputedStyle(f).getPropertyValue('--ls')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
         const centre = parseFloat(cs.left) + parseFloat(cs.width) / 2, k = centre / ls; return [k, Math.abs(k - Math.round(k)) * ls, Tableau.geoLignes(Tableau.prefs(), f).departX > 2 * ls]; })()"""
         )
         verifier(

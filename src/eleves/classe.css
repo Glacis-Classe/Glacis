@@ -1,6 +1,6 @@
 /* Classe : tableau des élèves par niveau, pastilles de niveau.
    Contient aussi, faute d'avoir un meilleur endroit : au début, quatre petites règles communes
-   (.btn.actionPrincipale, .btn.on, .small, .rgAlerte).
+   (.btn.actionPrincipale, .btn.on, .small, .reglagesAlerte).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 .btn.actionPrincipale {
@@ -14,7 +14,7 @@
 .small {
   color: var(--muted);
 }
-.rgAlerte {
+.reglagesAlerte {
   background: #fdf1e4;
   border: 1px solid #e9b77a;
   border-radius: var(--rf-r-s);
@@ -23,7 +23,7 @@
   color: #7a4410;
   margin: 0.3rem 0 0.6rem;
 }
-.rgAlerte ul {
+.reglagesAlerte ul {
   margin: 0.3rem 0 0;
   padding-left: 1.2rem;
 }
@@ -58,7 +58,7 @@
 .classeTableau input[type="text"]:hover,
 .classeTableau input[type="text"]:focus {
   border-color: var(--line);
-  background: #fff;
+  background: var(--rf-blanc);
 }
 .classeTableau input[type="checkbox"] {
   width: 1.2rem;
@@ -68,13 +68,13 @@
   white-space: nowrap;
   text-align: right;
 }
-.clNiv {
+.classeNiveaux {
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 .classeTableau select {
   font: inherit;
-  background: #fff;
+  background: var(--rf-blanc);
 }
 .pastilleNiveau {
   display: inline-block;

@@ -127,7 +127,7 @@ const VOYELLES_DOUCES = /^(e|é|è|ê|i|y)/;
 
 /** Vrai si la voyelle est faite de plusieurs lettres qui sonnent comme une seule voyelle « longue » (nasales et
  *  « ien », « oin ») : après elle, une consonne finale ne se lit plus comme on l'a apprise (« onr », « anl »). */
-function voyelleSansFinale(voyelle) {
+function voyelleSansFinale(/** @type {string} */ voyelle) {
   return ["on", "an", "en", "in", "un", "oin", "ien", "ain", "eau", "œu"].includes(voyelle);
 }
 
@@ -139,6 +139,7 @@ function raisonDIllisibilite(syllabe, coches) {
   return raisonDeLAttaque(attaque, voyelle, coches) || (finale ? raisonDeLaFinale(voyelle, coches) : "");
 }
 /* une attaque qui change de son devant la voyelle (c, g doux) ou qui ne s'écrit pas devant elle (gu, qu) */
+/** @param {string} attaque @param {string} voyelle @param {Set<string>} coches */
 function raisonDeLAttaque(attaque, voyelle, coches) {
   const derniere = attaque.slice(-1);
   const devientDoux = (derniere === "c" || derniere === "g") && attaque !== "gu" && VOYELLES_DOUCES.test(voyelle);
@@ -149,6 +150,7 @@ function raisonDeLAttaque(attaque, voyelle, coches) {
   return "";
 }
 /* une voyelle qui ne se ferme pas par une consonne finale comme on l'a appris */
+/** @param {string} voyelle @param {Set<string>} coches */
 function raisonDeLaFinale(voyelle, coches) {
   if (voyelle === "e" && !coches.has("e-ferme")) return "« e » suivi d'une consonne se lit [è]";
   if (voyelle === "é") return "« é » ne se ferme pas par une consonne (on écrit « è »)";

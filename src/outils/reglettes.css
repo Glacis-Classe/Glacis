@@ -1,7 +1,7 @@
 /* Réglettes Cuisenaire (outils/reglettes.js) : boîte en escalier, tapis d'unités, réglettes en relief, objet en vol,
    silhouette de pose, écarts, calculs, règle graduée. Couleur de chaque réglette (--rc) et de son nombre (--rt) : posées
    par le script ; unité du tapis --u, de la boîte --ru ; le reste vient de la charte. */
-.rgZone {
+.zoneDeReglettes {
   position: absolute;
   inset: 0;
   display: flex;
@@ -11,16 +11,16 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.rgPlan,
-.rgVol {
+.planDeReglettes,
+.reglettesCopieFlottante {
   --uu: var(--u, 40px);
 }
-.rgBoite {
+.boiteDeReglettes {
   --uu: var(--ru, 22px);
 }
 
 /* ---------- la boîte ---------- */
-.rgBoite {
+.boiteDeReglettes {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -36,20 +36,20 @@
     box-shadow var(--rf-anim),
     background-color var(--rf-anim);
 }
-.rgBoite.vise {
+.boiteDeReglettes.cibleDuGlisser {
   box-shadow:
     0 0 0 3px var(--rf-sel),
     var(--rf-ombre-l);
   background-color: var(--rf-sel-doux);
 }
-.rgBoiteN {
+.reglettesBoiteNom {
   align-self: center;
   margin-top: 0.3rem;
   font-size: var(--rf-t-1);
   font-weight: 700;
   color: var(--rf-texte2);
 }
-.rgPioche {
+.piocheDeReglettes {
   display: block;
   padding: 0;
   border: 0;
@@ -57,23 +57,23 @@
   cursor: grab;
   touch-action: none;
 }
-.rgPioche .rgR {
+.piocheDeReglettes .reglette {
   position: relative;
   width: calc(var(--v) * var(--ru, 22px) - 1px);
   height: calc(var(--ru, 22px) - 2px);
   transition: translate 180ms ease-out;
 }
-.rgPioche:hover .rgR {
+.piocheDeReglettes:hover .reglette {
   translate: 4px 0;
 }
-.rgPioche:focus-visible {
+.piocheDeReglettes:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
   border-radius: var(--rf-r-s);
 }
 
 /* ---------- une réglette : bois peint, arêtes douces ---------- */
-.rgR {
+.reglette {
   --rgFond: linear-gradient(
     to bottom,
     color-mix(in srgb, var(--rc) 58%, white) 0,
@@ -95,8 +95,8 @@
   font-size: calc(var(--uu) * 0.52);
   line-height: 1;
 }
-.rgZone.unites .rgR,
-.rgVol.unites .rgR {
+.zoneDeReglettes.unites .reglette,
+.reglettesCopieFlottante.unites .reglette {
   background-image:
     repeating-linear-gradient(
       to right,
@@ -105,25 +105,25 @@
     ),
     var(--rgFond);
 }
-.rgR > span {
+.reglette > span {
   pointer-events: none;
   transition:
     opacity 180ms ease-out,
     scale 180ms ease-out;
 }
-.rgZone:not(.nb) .rgR:not(.montre) > span,
-.rgVol:not(.nb) .rgR > span {
+.zoneDeReglettes:not(.avecNombres) .reglette:not(.montre) > span,
+.reglettesCopieFlottante:not(.avecNombres) .reglette > span {
   opacity: 0;
   scale: 0.6;
 }
-.rgR.pris,
-.rgPoignee.pris,
-.rgCalc.pris {
+.reglette.tenuEnMain,
+.poigneeDeTrain.tenuEnMain,
+.calculDeTrain.tenuEnMain {
   visibility: hidden;
 }
 
 /* ---------- le tapis ---------- */
-.rgPlan {
+.planDeReglettes {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
@@ -132,12 +132,12 @@
   background: var(--rf-papier);
   box-shadow: inset 0 0 0 1px var(--rf-trait);
 }
-.rgGrille {
+.grilleDeReglettes {
   position: absolute;
   border-radius: var(--rf-r-s);
   background-color: color-mix(in srgb, var(--rf-texte) 3%, transparent);
 }
-.rgPlan.regletteQuadrille .rgGrille {
+.planDeReglettes.regletteQuadrille .grilleDeReglettes {
   border-radius: 0;
   background-image:
     linear-gradient(to right, var(--rf-trait) 1px, transparent 1px),
@@ -145,19 +145,19 @@
   background-size: var(--u) var(--u);
   box-shadow: inset -1px -1px 0 var(--rf-trait);
 }
-.rgPlan .rgR,
-.rgVol .rgR {
+.planDeReglettes .reglette,
+.reglettesCopieFlottante .reglette {
   position: absolute;
   height: calc(var(--u) - 3px);
 }
-.rgPlan .rgR {
+.planDeReglettes .reglette {
   cursor: grab;
   touch-action: none;
 }
-.rgPlan .rgR.reglettePartagee {
+.planDeReglettes .reglette.reglettePartagee {
   pointer-events: none;
 }
-.rgPoignee {
+.poigneeDeTrain {
   position: absolute;
   width: calc(var(--u) * 0.32);
   border-radius: var(--rf-r-rond);
@@ -168,13 +168,13 @@
     repeat-y;
   transition: opacity var(--rf-anim);
 }
-.rgPoignee:hover,
-body.pageModeTbi .rgPoignee {
+.poigneeDeTrain:hover,
+body.pageModeTableauInteractif .poigneeDeTrain {
   opacity: 0.9;
 }
 
 /* l'objet en vol (au-dessus de tout) : son ombre s'élargit quand il est soulevé */
-.rgVol {
+.reglettesCopieFlottante {
   position: fixed;
   left: 0;
   top: 0;
@@ -182,20 +182,20 @@ body.pageModeTbi .rgPoignee {
   pointer-events: none;
   will-change: transform;
 }
-.rgVol .rgR {
+.reglettesCopieFlottante .reglette {
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--rc) 64%, black),
     var(--rf-ombre-l);
   transition: box-shadow 160ms ease-out;
 }
-.rgVol.haut .rgR {
+.reglettesCopieFlottante.haut .reglette {
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--rc) 64%, black),
     0 16px 22px -10px color-mix(in srgb, var(--rf-texte) 55%, transparent);
 }
 
 /* silhouette de la place visée */
-.rgFantome {
+.fantomeDeReglette {
   position: absolute;
   left: 0;
   top: 0;
@@ -211,12 +211,12 @@ body.pageModeTbi .rgPoignee {
     translate 120ms ease-out,
     width 120ms ease-out;
 }
-.rgFantome.on {
+.fantomeDeReglette.on {
   opacity: 1;
 }
 
 /* écarts (Comparer) et calculs */
-.rgEcart {
+.ecartDeTrain {
   position: absolute;
   display: flex;
   align-items: center;
@@ -237,12 +237,12 @@ body.pageModeTbi .rgPoignee {
   cursor: pointer;
   transition: border-color var(--rf-anim);
 }
-.rgEcart:hover,
-.rgEcart:focus-visible {
+.ecartDeTrain:hover,
+.ecartDeTrain:focus-visible {
   border-color: var(--rf-sel);
   outline: none;
 }
-.rgCalc {
+.calculDeTrain {
   position: absolute;
   display: flex;
   align-items: center;
@@ -258,41 +258,41 @@ body.pageModeTbi .rgPoignee {
 }
 
 /* règle graduée (demi-droite) et projection de la longueur d'un train parti de 0 */
-.rgRegle {
+.reglettesRegle {
   position: absolute;
   overflow: visible;
   pointer-events: none;
 }
-.rgRegle path {
+.reglettesRegle path {
   fill: none;
   stroke: var(--rf-texte2);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.rgRegle path.g,
-.rgRegle path:first-child,
-.rgRegle .regletteFleche {
+.reglettesRegle path.g,
+.reglettesRegle path:first-child,
+.reglettesRegle .regletteFleche {
   stroke: var(--rf-texte);
   stroke-width: 2.2;
 }
-.rgRegle text {
+.reglettesRegle text {
   fill: var(--rf-texte2);
   text-anchor: middle;
   font-weight: 600;
 }
-.rgRegle text.g {
+.reglettesRegle text.g {
   fill: var(--rf-texte);
   font-weight: 800;
 }
-.rgProj {
+.reglettesProjection {
   position: absolute;
   width: 0;
   border-left: 2px dotted var(--rf-sel);
   opacity: 0.55;
   pointer-events: none;
 }
-.rgProjPt {
+.reglettesProjectionPoint {
   position: absolute;
   width: 0.6rem;
   height: 0.6rem;
@@ -302,7 +302,7 @@ body.pageModeTbi .rgPoignee {
   pointer-events: none;
 }
 
-body.leger .rgR,
-body.leger .rgVol .rgR {
+body.leger .reglette,
+body.leger .reglettesCopieFlottante .reglette {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 64%, black);
 }

@@ -18,26 +18,26 @@
 <div class="app">
   <!-- canevas commun des applis de Glacis : l'en-tête n'est montré que si l'appli est ouverte seule (dans Glacis, il est
        dans la barre de menus) ; la ligne d'options porte le son choisi, les activités du mode et les actions -->
-  <header class="cvTete"></header>
-  <div class="cvLigne" id="ligne">
-    <div class="cvOpts" id="opts"></div>
-    <div class="cvDroite" id="droite">
-      <span class="serie" id="serie" aria-label="Activités de la séance"></span>
-      <button class="cvBtn" id="btnVoir" type="button" title="Montrer les réponses (Espace)">
+  <header class="canevasEntete"></header>
+  <div class="canevasLigneOptions" id="ligne">
+    <div class="canevasOptions" id="optionsDuMode"></div>
+    <div class="canevasActionsDroite" id="droite">
+      <span class="pastillesSerie" id="zoneSerie" aria-label="Activités de la séance"></span>
+      <button class="canevasBouton" id="btnVoir" type="button" title="Montrer les réponses (Espace)">
         <svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Voir
       </button>
-      <button class="cvBtn principal" id="btnSuivant" type="button" title="Activité suivante (Entrée ou →)">
+      <button class="canevasBouton principal" id="btnSuivant" type="button" title="Activité suivante (Entrée ou →)">
         <span id="texteSuivant">Suivant</span><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </button>
     </div>
   </div>
 
-  <main class="cadre">
+  <main class="cadrePrincipal">
     <div class="consigne">
-      <span class="pastilleSon" id="pastille"></span>
-      <div><div class="q" id="q"></div><div class="sq" id="sq"></div></div>
+      <span class="pastillePhoneme" id="pastille"></span>
+      <div><div class="question" id="texteQuestion"></div><div class="sousQuestion" id="texteSousQuestion"></div></div>
     </div>
-    <div class="table"><div class="scene" id="scene"></div></div>
+    <div class="tableDeTravail"><div class="scenePrincipale" id="zoneScene"></div></div>
   </main>
 </div>
 <script>

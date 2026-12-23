@@ -15,10 +15,10 @@ async def ouvrir_les_sauvegardes(nom, dossier, navigateur):
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.evaluate("""async () => {
       Store.dir = window._racine = await navigator.storage.getDirectory();
-      Store.mem.eleves = {liste:['Alice'], horsTirage:[]};
-      Store.mem.resultats = {...structuredClone(DEFAUTS.resultats), note:10};
-      Store.mem.plans = {plans:[{nom:'Plan fictif'}], courant:null, voisins:{}};
-      Store.mem.structure = {scenarios:[], courant:null};
+      Store.memoire.eleves = {liste:['Alice'], horsTirage:[]};
+      Store.memoire.resultats = {...structuredClone(DEFAUTS.resultats), note:10};
+      Store.memoire.plans = {plans:[{nom:'Plan fictif'}], courant:null, voisins:{}};
+      Store.memoire.structure = {scenarios:[], courant:null};
       window._donnees = {
         [Store.chemin('prefs')]:JSON.stringify(Store.get('prefs')),
         [Store.chemin('eleves')]:JSON.stringify(Store.get('eleves')),

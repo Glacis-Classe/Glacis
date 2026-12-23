@@ -23,17 +23,19 @@ async def ouvrir_les_resultats(playwright):
     await page.evaluate(f"Store.set('eleves', {{...Store.get('eleves'), liste:{NOMS}, horsTirage:[]}})")
     await page.click('.boutonLateral[data-act="resultats"]')
     await page.wait_for_timeout(400)
-    verifier(await page.locator("#vueResultats .rsVide").count() == 1, "écran vide attendu au départ")
+    verifier(await page.locator("#vueResultats .seancesVide").count() == 1, "écran vide attendu au départ")
     # compétences depuis le programme (français) + une libre
     await page.click('[data-mode="org"]')
-    await page.click("#rsBanque")
+    await page.click("#resultatsDepuisProgramme")
     await page.wait_for_timeout(300)
     for i in range(3):
-        await page.locator(".rsBqL input").nth(i).check()
+        await page.locator(".resultatsBanqueLignes input").nth(i).check()
     await page.fill("#resultatsBanqueChampRecherche", "dizaine")
     await page.wait_for_timeout(200)
-    verifier(await page.locator(".rsBqL input").count() >= 2, "la recherche ne trouve rien pour « dizaine »")
-    await page.locator(".rsBqL input").first.check()
+    verifier(
+        await page.locator(".resultatsBanqueLignes input").count() >= 2, "la recherche ne trouve rien pour « dizaine »"
+    )
+    await page.locator(".resultatsBanqueLignes input").first.check()
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     donnees = await page.evaluate("Store.get('resultats').competences.map(c => [c.disc, c.prog, c.per])")
@@ -41,7 +43,7 @@ async def ouvrir_les_resultats(playwright):
         len(donnees) == 4 and all(x[1] for x in donnees) and donnees[0][2] == [2],
         f"compétences ajoutées : {donnees}",
     )
-    await page.click("#rsLibre")
+    await page.click("#resultatsCompetenceLibre")
     await page.wait_for_timeout(200)
     await page.keyboard.type("Je lis les sons ou, on, an")
     await page.keyboard.press("Enter")
@@ -58,24 +60,24 @@ async def verifier_competence_libre(page):
     # lien au programme d'une compétence libre
     await page.locator("tr[data-id]").last.locator("[data-lier]").click()
     await page.wait_for_timeout(300)
-    await page.locator(".rsBqL input").nth(1).check()
+    await page.locator(".resultatsBanqueLignes input").nth(1).check()
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     verifier(await page.evaluate("!!Store.get('resultats').competences.at(-1).prog"), "lien au programme non posé")
     # saisie : clic (A) puis clavier (N → NA, et descend d'une ligne)
     await page.click('[data-mode="eval"]')
     await page.wait_for_timeout(300)
-    cellule = page.locator('.resultatsCellule[data-r="0"][data-c="0"]')
+    cellule = page.locator('.resultatsCellule[data-rang-eleve="0"][data-rang-competence="0"]')
     await cellule.click()
     await page.wait_for_timeout(100)
     verifier(await cellule.text_content() == "A", "le clic ne met pas A")
     await cellule.press("n")
     await page.wait_for_timeout(100)
     verifier(
-        await cellule.text_content() == "NA" and await page.evaluate("document.activeElement.dataset.r") == "1",
+        await cellule.text_content() == "NA" and await page.evaluate("document.activeElement.dataset.rangEleve") == "1",
         "saisie clavier",
     )
-    await page.locator('.resultatsCellule[data-r="1"][data-c="0"]').press("a")
+    await page.locator('.resultatsCellule[data-rang-eleve="1"][data-rang-competence="0"]').press("a")
     await page.wait_for_timeout(500)
     valeurs = await page.evaluate(
         "(() => { const c = Resultats.comps('francais')[0]; return [Store.get('resultats').evals[c.id]?.Alice?.code, Store.get('resultats').evals[c.id]?.Bruno?.code]; })()"
@@ -89,7 +91,7 @@ async def verifier_competence_libre(page):
     await page.click('[data-vue-resultats="bilan"]')
     await page.click('[data-note="20"]')
     await page.wait_for_timeout(300)
-    verifier("/20" in await page.text_content("#rsZone"), "note sur 20 absente")
+    verifier("/20" in await page.text_content("#resultatsZoneDeTravail"), "note sur 20 absente")
     # chaque sous-vue imprime ses propres pages, dans son orientation (relecture du 4 décembre 2026)
     await page.evaluate(
         "window.__imp = []; window.__impA4 = A4.imprimer; A4.imprimer = (titre, pages, options) => { window.__imp.push([options.orient, pages[0].includes('Réussite par compétence')]); return window.__impA4.call(A4, titre, pages, options); }, 0"
@@ -113,7 +115,7 @@ async def verifier_export_excel(page):
     await page.click("#resultatsLierExcel")
     await page.wait_for_timeout(300)
     async with page.expect_download() as telechargement:
-        await page.click('.fenetreDialogue [data-a="exporter"]')
+        await page.click('.fenetreDialogue [data-action-classeur="exporter"]')
     verifier((await telechargement.value).suggested_filename.endswith(".xlsx"), "export Excel")
     resultat = await page.evaluate("""(async () => {
       const f = await lireXlsx(await ResultatsExcel.classeur().arrayBuffer()), noms = Object.keys(f), F = f["Français"];
@@ -121,7 +123,7 @@ async def verifier_export_excel(page):
       F[2][1] = "d"; F[3][1] = ""; F[4][1] = "zz"; F[0].push("Lire une phrase"); F[1].push(""); F[5] ||= []; F[5][F[0].length - 1] = "PA";
       f["Compétences"][1][5] = "1, 3";
       const b = ResultatsExcel.appliquer(f), c = Resultats.comps("francais", 0)[0], n = Store.get("resultats");
-      return [ok, Resultats.val(c.id, "Alice"), Resultats.val(c.id, "Bruno"), b.codes.has("zz"), b.nouv, Resultats.donnees().competences.at(-1).lib, c.per];
+      return [ok, Resultats.codeDe(c.id, "Alice"), Resultats.codeDe(c.id, "Bruno"), b.codes.has("zz"), b.nouv, Resultats.donnees().competences.at(-1).lib, c.per];
     })()""")
     verifier(
         resultat[0] and resultat[1:] == ["D", "", True, 1, "Lire une phrase", [1, 3]],
@@ -135,17 +137,17 @@ async def verifier_export_excel(page):
     await page.click('[data-col="0"]')
     await page.wait_for_timeout(200)
     await page.fill("#resultatsCompetenceLibelle", "Lire des syllabes")
-    await page.click('.fenetreDialogue [data-a="dr"]')
+    await page.click('.fenetreDialogue [data-action-competence="dr"]')
     await page.wait_for_timeout(250)
-    await page.click('.fenetreDialogue [data-f="A"]')
+    await page.click('.fenetreDialogue [data-code-remplir="A"]')
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        f"(() => {{ const C = Resultats.comps('francais'), c = C.find(x => x.id === '{id0}'); return [c.lib, C.indexOf(c), Resultats.val(c.id, 'Alice'), Resultats.val(c.id, 'Chloé')]; }})()"
+        f"(() => {{ const C = Resultats.comps('francais'), c = C.find(x => x.id === '{id0}'); return [c.lib, C.indexOf(c), Resultats.codeDe(c.id, 'Alice'), Resultats.codeDe(c.id, 'Chloé')]; }})()"
     )
     verifier(resultat == ["Lire des syllabes", 1, "D", "A"], f"fenêtre de la colonne : {resultat}")
     nombre_avant = await page.evaluate("Resultats.donnees().competences.length")
-    await page.click("#rsPlusC")
-    await page.click('.fenetreDialogue [data-a="libre"]')
+    await page.click("#resultatsAjouterCompetence")
+    await page.click('.fenetreDialogue [data-action-competence="libre"]')
     await page.wait_for_timeout(200)
     await page.keyboard.type("Écrire son prénom")
     await page.keyboard.press("Enter")
@@ -164,11 +166,13 @@ async def verifier_appreciations(page):
     await page.click('[data-vue-resultats="appr"]')
     await page.wait_for_timeout(300)
     verifier(await page.locator('[data-periode-appreciation="2"].on').count() == 1, "période du livret en cours")
-    champ_general = page.locator('.rsApC[data-k="g"] textarea')
+    champ_general = page.locator('.resultatsAppreciationChamp[data-cle-appreciation="g"] textarea')
     await champ_general.fill("Une bonne période.")
-    await page.locator('.rsApC[data-k="g"] .resultatsAmorceChoix').select_option(index=2)
+    await page.locator('.resultatsAppreciationChamp[data-cle-appreciation="g"] .resultatsAmorceChoix').select_option(
+        index=2
+    )
     await page.wait_for_timeout(100)
-    await page.locator('.rsPos[data-k="francais"] select').select_option("D")
+    await page.locator('.resultatsPosition[data-cle-appreciation="francais"] select').select_option("D")
     await page.wait_for_timeout(500)
     appreciation = await page.evaluate("Store.get('resultats').appr?.[2]?.Alice")
     verifier(
@@ -179,13 +183,16 @@ async def verifier_appreciations(page):
         f"appréciation d'Alice : {appreciation}",
     )
     verifier(
-        await page.locator('.rsApC[data-k="g"] .rsCpt').text_content() == f"{len(appreciation['generale'])} / 1500",
+        await page.locator('.resultatsAppreciationChamp[data-cle-appreciation="g"] .resultatsCompteur').text_content()
+        == f"{len(appreciation['generale'])} / 1500",
         "compteur de caractères",
     )
     await page.click('[data-mode-appreciation="disc"]')
     await page.click('[data-discipline-appreciation="francais"]')
     await page.wait_for_timeout(200)
-    await page.locator('.rsApC[data-e="Bruno"][data-k="francais"] textarea').fill("Lecture fluide.")
+    await page.locator(
+        '.resultatsAppreciationChamp[data-eleve="Bruno"][data-cle-appreciation="francais"] textarea'
+    ).fill("Lecture fluide.")
     await page.wait_for_timeout(500)
     verifier(
         await page.evaluate("Store.get('resultats').appr[2].Bruno.disciplines.francais") == "Lecture fluide.",
@@ -202,7 +209,7 @@ async def verifier_amorces_et_propositions(page, resultat):
     )
     await page.wait_for_timeout(200)
     groupe_options = await page.evaluate(
-        'document.querySelector(\'.rsApC[data-e="Chloé"][data-k="francais"] .resultatsAmorceChoix optgroup\').label'
+        'document.querySelector(\'.resultatsAppreciationChamp[data-eleve="Chloé"][data-cle-appreciation="francais"] .resultatsAmorceChoix optgroup\').label'
     )
     verifier(groupe_options.startswith("D'après sa réussite"), f"amorces non rangées : {groupe_options}")
     tranches = await page.evaluate("[0, .19, .2, .49, .5, .72, .85, .9, 1].map(p => TRANCHES[tranche(p)].nom)")
@@ -221,19 +228,23 @@ async def verifier_amorces_et_propositions(page, resultat):
         ],
         f"tranches : {tranches}",
     )
-    await page.click('.rsApC[data-e="Chloé"][data-k="francais"] .rsProp')
+    await page.click(
+        '.resultatsAppreciationChamp[data-eleve="Chloé"][data-cle-appreciation="francais"] .resultatsProposer'
+    )
     await page.wait_for_timeout(200)
-    texte_proposition = (await page.text_content(".rsPropP .rsPropT") or "").strip()
+    texte_proposition = (
+        await page.text_content(".resultatsPropositionAffichee .resultatsPropositionTexte") or ""
+    ).strip()
     verifier(
         len(texte_proposition) > 40
         and "français" in texte_proposition
-        and await page.locator(".rsPropP .rsPropR li").count() >= 2,
+        and await page.locator(".resultatsPropositionAffichee .resultatsPropositionRaisons li").count() >= 2,
         f"proposition : {texte_proposition}",
     )
-    await page.click('.rsPropP [data-action-proposition="autre"]')
+    await page.click('.resultatsPropositionAffichee [data-action-proposition="autre"]')
     await page.wait_for_timeout(150)
-    texte_proposition2 = (await page.text_content(".rsPropP .rsPropT")).strip()
-    await page.click('.rsPropP [data-action-proposition="mettre"]')
+    texte_proposition2 = (await page.text_content(".resultatsPropositionAffichee .resultatsPropositionTexte")).strip()
+    await page.click('.resultatsPropositionAffichee [data-action-proposition="mettre"]')
     await page.wait_for_timeout(500)
     verifier(
         await page.evaluate("Store.get('resultats').appr[2]['Chloé'].disciplines.francais") == texte_proposition2,
@@ -254,11 +265,13 @@ async def verifier_amorces_et_propositions(page, resultat):
 async def verifier_supprimer_les_remarques(page, resultat, champ_general):
     """Vérifie la suppression d'une remarque puis de toutes celles de la page."""
     # supprimer une remarque (sans bandeau ; Ctrl+Z dans la case la remet), puis toutes celles de la page (avec confirmation)
-    await page.click('.rsApC[data-e="Bruno"][data-k="francais"] .rsSup')
+    await page.click(
+        '.resultatsAppreciationChamp[data-eleve="Bruno"][data-cle-appreciation="francais"] .seanceSupprimer'
+    )
     await page.wait_for_timeout(400)
     verifier(
         await page.evaluate(
-            "!Resultats.appr(2, 'Bruno').disciplines.francais && document.querySelector('.rsApC[data-e=\"Bruno\"][data-k=\"francais\"]').classList.contains('vide')"
+            "!Resultats.appr(2, 'Bruno').disciplines.francais && document.querySelector('.resultatsAppreciationChamp[data-eleve=\"Bruno\"][data-cle-appreciation=\"francais\"]').classList.contains('vide')"
         ),
         "remarque supprimée",
     )
@@ -279,7 +292,8 @@ async def verifier_supprimer_les_remarques(page, resultat, champ_general):
     await page.wait_for_timeout(500)
     resultat = await page.evaluate("eleves().map(e => Resultats.appr(2, e)?.disciplines?.francais || '')")
     verifier(
-        all(x == "" for x in resultat) and await page.locator(".rsApC.vide").count() == len(resultat),
+        all(x == "" for x in resultat)
+        and await page.locator(".resultatsAppreciationChamp.vide").count() == len(resultat),
         f"toutes les remarques supprimées : {resultat}",
     )
     champ_general = await page.evaluate("Propositions.proposer('Alice', 'g', 2)")
@@ -298,7 +312,7 @@ async def verifier_informations_du_livret(page, valeurs):
     await page.click("#resultatsInfosLivret")
     await page.wait_for_timeout(250)
     for k, valeurs in [
-        ("#livretUai", "0571234a"),
+        ("#livretCodeEtablissement", "0571234a"),
         ("#livretIdentifiantClasse", "12345"),
         ("#lsDn", "Martin"),
         ("#lsDp", "Claire"),
@@ -306,8 +320,8 @@ async def verifier_informations_du_livret(page, valeurs):
         ("#lsEp", "Paul"),
     ]:
         await page.fill(k, valeurs)
-    await page.locator('tr[data-k="0"] .lsIne').fill("1234567890A")
-    await page.click('tr[data-k="0"] [data-acc="PPRE"]')
+    await page.locator('tr[data-rang-eleve="0"] .livretIdentifiantNational').fill("1234567890A")
+    await page.click('tr[data-rang-eleve="0"] [data-acc="PPRE"]')
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     # ⚙ réglages : dates des périodes, notation (exemples cohérents), coefficients, périodes calquées
@@ -316,7 +330,7 @@ async def verifier_informations_du_livret(page, valeurs):
     await page.click("#livretDatesCalendrier")
     await page.wait_for_timeout(100)
     exemples = await page.evaluate(
-        "[...document.querySelectorAll('#resultatsReglagesExemples .rsExI')].map(x => x.textContent.replace(/\\s+/g, ''))"
+        "[...document.querySelectorAll('#resultatsReglagesExemples .resultatsExemple')].map(x => x.textContent.replace(/\\s+/g, ''))"
     )
     verifier("A+PA→60%→PA" in exemples and "A→80%→A" in exemples, f"exemples de notation : {exemples}")
     await page.fill("#resultatsSeuilA", "20")
@@ -342,7 +356,7 @@ async def verifier_informations_du_livret(page, valeurs):
     )
     k = await page.evaluate(
         """(() => { const C = [{id:'k1', coef:3}, {id:'k2', coef:1}], d = Resultats.donnees(); d.evals.k1 = {Alice:{code:'NA'}}; d.evals.k2 = {Alice:{code:'D'}};
-      const b = Resultats.bilanDe('Alice', C); delete d.evals.k1; delete d.evals.k2; return [Math.round(b.pct * 100), b.pos, Resultats.niveau(.6), Resultats.niveau(.65)]; })()"""
+      const b = Resultats.bilanDe('Alice', C); delete d.evals.k1; delete d.evals.k2; return [Math.round(b.pourcentage * 100), b.positionnement, Resultats.niveau(.6), Resultats.niveau(.65)]; })()"""
     )
     verifier(k == [25, "NA", "PA", "A"], f"coefficients et niveaux : {k}")
 
@@ -354,13 +368,15 @@ async def verifier_notation_personnalisee(page, resultat):
     await page.wait_for_timeout(250)
     await page.click('.fenetreDialogue [data-mod="2"]')
     await page.wait_for_timeout(100)
-    verifier("V" in await page.text_content('.fenetreDialogue tr[data-code-reglage="A"] .rgApe'), "aperçu du sigle")
+    verifier(
+        "V" in await page.text_content('.fenetreDialogue tr[data-code-reglage="A"] .reglageApercu'), "aperçu du sigle"
+    )
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
         """(async () => { const R = Resultats, c = R.comps('francais', 0)[0], f = await lireXlsx(await ResultatsExcel.classeur().arrayBuffer()), F = f["Français"];
-      const avant = R.val(c.id, 'Bruno'); F[3][1] = "r"; ResultatsExcel.appliquer(f); const apres = R.val(c.id, 'Bruno'); R.poser(c.id, 'Bruno', avant);
-      return [R.sig('A'), R.touches().v, R.touches().r, F[2][1], apres, !!document.querySelector('#rsCssCodes').textContent.includes('.v-NA')]; })()"""
+      const avant = R.codeDe(c.id, 'Bruno'); F[3][1] = "r"; ResultatsExcel.appliquer(f); const apres = R.codeDe(c.id, 'Bruno'); R.poser(c.id, 'Bruno', avant);
+      return [R.sig('A'), R.touches().v, R.touches().r, F[2][1], apres, !!document.querySelector('#rsCssCodes').textContent.includes('[data-code-resultat="NA"]')]; })()"""
     )
     verifier(
         resultat[0] == "V"
@@ -384,7 +400,9 @@ async def verifier_notation_personnalisee(page, resultat):
         "(() => { const r = Resultats.reg(); r.calquer = true; Resultats.lsu().nombrePeriodes = 3; Resultats.vue = 'saisie'; Resultats.rendre(); })()"
     )
     await page.wait_for_timeout(200)
-    periodes = await page.evaluate("[...document.querySelectorAll('#rsSous [data-per]')].map(b => b.textContent)")
+    periodes = await page.evaluate(
+        "[...document.querySelectorAll('#resultatsSousOnglets [data-per]')].map(b => b.textContent)"
+    )
     verifier(periodes == ["Toute l'année", "T1", "T2", "T3"], f"périodes calquées : {periodes}")
     await page.evaluate(
         "(() => { Resultats.reg().calquer = false; Resultats.reg().coef = false; Resultats.lsu().nombrePeriodes = 5; Resultats.vue = 'appr'; Resultats.modeAppreciations = 'eleve'; Resultats.eleve = 'Alice'; Resultats.rendre(); })()"
@@ -399,7 +417,7 @@ async def verifier_pastilles(page, resultat, texte_proposition):
     cls = lambda: page.evaluate(
         "document.querySelector('[data-eleve-appreciation=\"Alice\"] .resultatsEtatAppreciation').className"
     )
-    await page.locator('.rsApC[data-k="g"] textarea').fill("")
+    await page.locator('.resultatsAppreciationChamp[data-cle-appreciation="g"] textarea').fill("")
     await page.wait_for_timeout(200)
     verifier(await cls() == "resultatsEtatAppreciation", f"pastille sans appréciation générale : {await cls()}")
     await page.click("[data-fin]")
@@ -418,7 +436,7 @@ async def verifier_pastilles(page, resultat, texte_proposition):
         and await page.evaluate("Resultats.appr(2, 'Alice').rappel === undefined"),
         "marque « à finir » non retirée",
     )
-    await page.locator('.rsApC[data-k="g"] textarea').fill("Une bonne période.")
+    await page.locator('.resultatsAppreciationChamp[data-cle-appreciation="g"] textarea').fill("Une bonne période.")
     await page.wait_for_timeout(500)
     texte_proposition = await page.evaluate(
         "(() => { const L = Resultats.lsu(); L.nombrePeriodes = 3; const r = [Resultats.perNom(1), Resultats.perLsuDe(2), Resultats.perLsuDe(4), Resultats.datesCal()[0].fin]; L.nombrePeriodes = 5; return r; })()"
@@ -430,7 +448,8 @@ async def verifier_pastilles(page, resultat, texte_proposition):
     await page.click('[data-per="2"]')
     await page.wait_for_timeout(200)
     verifier(
-        "Une bonne période." in (await page.text_content("#rsZone .rsApG") or ""),
+        "Une bonne période."
+        in (await page.text_content("#resultatsZoneDeTravail .resultatsBilanAppreciationGenerale") or ""),
         "appréciation générale absente du bilan",
     )
     await page.click("#resultatsImprimer")
@@ -452,19 +471,22 @@ async def verifier_banque_a_plusieurs_niveaux(navigateur, page, errs):
     await page.click('[data-mode="org"]')
     await page.click('[data-per="0"]')
     await page.click('[data-disc="tout"]')
-    await page.click("#rsBanque")
+    await page.click("#resultatsDepuisProgramme")
     await page.wait_for_timeout(300)
     await page.click('.fenetreDialogue [data-niveau-filtre="CE1"]')
     await page.wait_for_timeout(200)
-    verifier(await page.locator(".rsBqL h4", has_text="CE1 · ").count() > 0, "les attendus de CE1 ne s'affichent pas")
+    verifier(
+        await page.locator(".resultatsBanqueLignes h4", has_text="CE1 · ").count() > 0,
+        "les attendus de CE1 ne s'affichent pas",
+    )
     (
-        await page.click('.fenetreDialogue [data-b="hg"]')
-        if await page.locator('.fenetreDialogue [data-b="hg"]').count()
+        await page.click('.fenetreDialogue [data-discipline="hg"]')
+        if await page.locator('.fenetreDialogue [data-discipline="hg"]').count()
         else None
     )
     await page.fill("#resultatsBanqueChampRecherche", "fractions")
     await page.wait_for_timeout(200)
-    await page.locator(".rsBqL input").first.check()
+    await page.locator(".resultatsBanqueLignes input").first.check()
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     verifier(
@@ -472,7 +494,7 @@ async def verifier_banque_a_plusieurs_niveaux(navigateur, page, errs):
         and await page.evaluate("Store.get('resultats').niveaux") == ["CP", "CE1"],
         "niveau de la compétence ajoutée",
     )
-    verifier(await page.locator(".rsNiv", has_text="CE1").count() >= 1, "pastille de niveau absente")
+    verifier(await page.locator(".resultatsNiveau", has_text="CE1").count() >= 1, "pastille de niveau absente")
     n = await page.evaluate("[PROG_TOUT.length, ...RES_NIV.map(n => PROG_TOUT.filter(p => p.n === n).length)]")
     verifier(n[0] > 1200 and min(n[1:]) > 90, f"banque incomplète : {n}")
     # code : les résultats sont protégés
@@ -483,7 +505,7 @@ async def verifier_banque_a_plusieurs_niveaux(navigateur, page, errs):
     await page.click('.boutonLateral[data-act="journee"]')
     await page.click('.boutonLateral[data-act="resultats"]')
     await page.wait_for_timeout(300)
-    verifier(await page.locator(".fenetreDialogue .pinPad").count() == 1, "le code n'est pas demandé")
+    verifier(await page.locator(".fenetreDialogue .codeSecretPave").count() == 1, "le code n'est pas demandé")
     print("erreurs:", errs or "aucune")
     await navigateur.close()
 

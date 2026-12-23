@@ -13,19 +13,44 @@
      pas la taille de la page (le tableau n'est pas redessiné).
    =====================================================================
    Couche : socle (coeur/). Emploie la barre de menus et les icônes ; employé par les panneaux et les visites.
-   Données : clé du navigateur MC + « -nav-epinglee ».
+   Données : clé du navigateur PREFIXE_DES_CLES + « -nav-epinglee ».
    Accroches : écoute « vue:changee » et « dock:rendu ». */
 import { AccesRapides } from "./acces-rapides.js";
 import { Crochets } from "./crochets.js";
-import { MC } from "./edition.js";
+import { PREFIXE_DES_CLES } from "./edition.js";
 import { ICONES_ILLUSTREES, tuileIllustree } from "./icones-illustrees.js";
 import { svg } from "./icones.js";
-import { $, el } from "./page.js";
+import { $, el, elementExige, html } from "./page.js";
 import { suivreLaLargeur, vue } from "./vues.js";
 
-/** La navigation : le dock (barre latérale) épinglé ou replié, ouvrir, fermer, l'écran affiché allumé. */
+/** Ce que la navigation offre aux autres modules (décrit un par un plus bas). lang : la languette qui ouvre le dock
+ *  replié, epingle : son bouton d'épingle ; l'un et l'autre sont posés par init.
+ *  @typedef {{CLE: string, ACTIVITES: string[], _minuterieFermeture: number, _instantOuverture: number, _echap: boolean,
+ *    ouverte: boolean, lang?: HTMLElement, epingle?: HTMLElement, ICONES: Record<string, string>,
+ *    epinglee: () => boolean, repliee: (nomVue?: string) => boolean, init: () => void,
+ *    habiller: (bouton: HTMLElement) => void, appliquer: (nomVue?: string) => void, noms: () => void,
+ *    ouvrir: () => void, fermerBientot: () => void, fermer: () => void,
+ *    basculerEpingle: () => void}} MembresDeLaNavigation */
+
+/** La languette « Menu » du dock replié : le bouton qui l'ouvre. @returns {HTMLButtonElement} */
+function languetteDuDock() {
+  return el(
+    "button",
+    {
+      id: "navLang",
+      type: "button",
+      class: "navLang",
+      "aria-controls": "side",
+      "aria-expanded": "false",
+      title: "Navigation : Accueil, Rituels, Tableaux, Outils, Élèves…",
+    },
+    html`${svg("precedent")}<span>Menu</span>`
+  );
+}
+/** La navigation : le dock (barre latérale) épinglé ou replié, ouvrir, fermer, l'écran affiché allumé.
+ *  @type {MembresDeLaNavigation & ThisType<MembresDeLaNavigation>} */
 const Navigation = {
-  CLE: MC + "-nav-epinglee",
+  CLE: PREFIXE_DES_CLES + "-nav-epinglee",
   ACTIVITES: ["tab", "rit", "doc", "visu", "site", "appli", "auto"],
   _minuterieFermeture: 0,
   _instantOuverture: 0,
@@ -39,6 +64,7 @@ const Navigation = {
       return false;
     }
   },
+  /** Dit si le dock est replié pour cet écran. @param {string} [nomVue] */
   repliee(nomVue = vue) {
     return !this.epinglee() && this.ACTIVITES.includes(nomVue);
   },
@@ -48,7 +74,7 @@ const Navigation = {
        de la fenêtre), puis Réglages. Le lecteur audio du dock a été retiré le 15 novembre 2026 (à réimplanter autrement) */
     /* le dock ne montre que des tuiles : le nom de chaque bouton sert à son infobulle (data-nom) et aux lecteurs d'écran */
     document.querySelectorAll("#side .boutonLateral").forEach(bouton => {
-      const n = bouton.textContent.trim();
+      const n = /** @type {string} */ (bouton.textContent).trim();
       if (n) {
         bouton.dataset.nom = n;
         bouton.setAttribute("aria-label", n);
@@ -58,18 +84,7 @@ const Navigation = {
     const barre = $("#side");
     if (!barre || $("#navLang")) return;
     barre.setAttribute("aria-label", "Navigation");
-    const languette = (this.lang = el(
-      "button",
-      {
-        id: "navLang",
-        type: "button",
-        class: "navLang",
-        "aria-controls": "side",
-        "aria-expanded": "false",
-        title: "Navigation : Accueil, Rituels, Tableaux, Outils, Élèves…",
-      },
-      `${svg("precedent")}<span>Menu</span>`
-    ));
+    const languette = (this.lang = languetteDuDock());
     barre.before(languette);
     const e = (this.epingle = el("button", { id: "navEpingle", type: "button", class: "navEpingle" }, svg("epingle")));
     barre.prepend(e);
@@ -86,21 +101,22 @@ const Navigation = {
     languette.addEventListener("pointerleave", () => {
       this._echap = false;
     });
-    for (const x of [languette, barre]) {
-      x.addEventListener("pointerenter", () => clearTimeout(this._minuterieFermeture));
-      x.addEventListener("pointerleave", (/** @type {PointerEvent} */ evenement) => {
+    for (const zone of /** @type {HTMLElement[]} */ ([languette, barre])) {
+      zone.addEventListener("pointerenter", () => clearTimeout(this._minuterieFermeture));
+      zone.addEventListener("pointerleave", (/** @type {PointerEvent} */ evenement) => {
         if (evenement.pointerType === "mouse" && this.ouverte) this.fermerBientot();
       });
     }
     /* une rubrique choisie : la barre temporaire se range (le nouvel écran reste) */
     barre.addEventListener("click", evenement => {
-      if (this.ouverte && evenement.target.closest(".boutonLateral") && !evenement.target.closest("#navEpingle"))
+      const cible = /** @type {HTMLElement} */ (evenement.target);
+      if (this.ouverte && cible.closest(".boutonLateral") && !cible.closest("#navEpingle"))
         setTimeout(() => this.fermer(), 120);
     });
     document.addEventListener(
       "keydown",
       evenement => {
-        if (evenement.key !== "Escape" || !this.ouverte || document.querySelector(".dlgFond")) return;
+        if (evenement.key !== "Escape" || !this.ouverte || document.querySelector(".fondDeDialogue")) return;
         evenement.stopPropagation();
         this._echap = true;
         this.fermer();
@@ -111,7 +127,11 @@ const Navigation = {
     document.addEventListener(
       "pointerdown",
       evenement => {
-        if (this.ouverte && !evenement.target.closest("#side,#navLang,#sideLiens,.dlgFond")) this.fermer();
+        if (
+          this.ouverte &&
+          !(/** @type {HTMLElement} */ (evenement.target).closest("#side,#navLang,#sideLiens,.fondDeDialogue"))
+        )
+          this.fermer();
       },
       true
     );
@@ -129,13 +149,14 @@ const Navigation = {
     ecran: "ecran",
     reglages: "reglages",
   },
-  /** Met l'icône illustrée sur un bouton de la barre. */
+  /** Met l'icône illustrée sur un bouton de la barre. @param {HTMLElement} bouton */
   habiller(bouton) {
-    const tuile = ICONES_ILLUSTREES[this.ICONES[bouton.dataset.act]],
+    const tuile = ICONES_ILLUSTREES[this.ICONES[/** @type {string} */ (bouton.dataset.act)]],
       icone = bouton.querySelector(":scope > svg.iconeSvg");
-    if (tuile && icone) icone.replaceWith(el("span", { class: "tuileBoutonLateral" }, tuileIllustree(tuile)));
+    if (!tuile || !icone) return;
+    icone.replaceWith(el("span", { class: "tuileBoutonLateral" }, tuileIllustree(tuile)));
   },
-  /* appelé par afficherVue avant le dessin du nouvel écran (la place du tableau est déjà la bonne) */
+  /** Appelé par afficherVue avant le dessin du nouvel écran (la place du tableau est déjà la bonne). @param {string} [nomVue] */
   appliquer(nomVue = vue) {
     const repliee = this.repliee(nomVue),
       corps = document.body;
@@ -145,7 +166,7 @@ const Navigation = {
       this.ouverte = false;
       corps.classList.remove("navOuverte");
     }
-    $("#side").inert = repliee && !this.ouverte;
+    elementExige("#side").inert = repliee && !this.ouverte;
     this.lang?.setAttribute("aria-expanded", String(!repliee || this.ouverte));
     const epinglee = this.epinglee(),
       texte = epinglee
@@ -178,14 +199,18 @@ const Navigation = {
     this.ouverte = true;
     this._instantOuverture = performance.now();
     document.body.classList.add("navOuverte");
-    $("#side").inert = false;
-    this.lang.setAttribute("aria-expanded", "true");
+    elementExige("#side").inert = false;
+    /** @type {HTMLElement} */ (this.lang).setAttribute("aria-expanded", "true");
   },
   /** Ferme la barre latérale après un court délai. */
   fermerBientot() {
     clearTimeout(this._minuterieFermeture);
     this._minuterieFermeture = setTimeout(() => {
-      if ($("#side").matches(":hover") || this.lang.matches(":hover") || $("#side").querySelector(":focus-visible"))
+      if (
+        elementExige("#side").matches(":hover") ||
+        /** @type {HTMLElement} */ (this.lang).matches(":hover") ||
+        elementExige("#side").querySelector(":focus-visible")
+      )
         return;
       this.fermer();
     }, 600);

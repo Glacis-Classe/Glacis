@@ -13,8 +13,7 @@ renvoient à cette licence.
 
 **Icône de l'application** (`tauri/icone.svg`, déclinée dans `tauri/icone.png` et `tauri/src-tauri/icons/` ; reprise sur
 l'écran d'accueil de la page) : un G cursif bleu sur une feuille Seyès vernie, dessin SVG du projet (© 2026 Franck VARAULT, voir LICENSE).
-Le tracé du G vient de la police **Marelle** (licence OFL 1.1, voir plus bas). Elle remplace depuis le passage à Glacis
-l'ancienne image du livre ouvert, qui avait été générée par un outil d'intelligence artificielle.
+Le tracé du G vient de la police **Marelle** (licence OFL 1.1, voir plus bas).
 
 ## Application de bureau
 

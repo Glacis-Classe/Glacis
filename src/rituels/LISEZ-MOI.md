@@ -14,21 +14,23 @@ des progressions modifiables, l'impression et l'enregistrement en PDF.
    `choix`) que tous emploient.
 4. `rituels-multi-niveaux.js` : le socle des rituels en cartes (niveau et palier de la classe, couleurs, représentations).
 
+`rituels-couleurs.js` tient les couleurs des dessins et des fiches imprimées que plusieurs de ces modules emploient.
+
 ## Les modules principaux
 
-| Module | Rôle |
-|---|---|
-| `rituel-calcul.js`, `rituel-nombre.js`, `rituel-lecture.js` | trois des six rituels : calcul mental, nombre du jour, lecture flash |
-| `rituel-flash.js`, `rituel-mot.js` | Flash Maths, Mot et phrase du jour (et la cursive sur Seyès) : des parties de `Rituels` |
-| `serie-de-cartes.js`, `cartes-des-rituels.js` | la série de cartes (`RitSerie` : tirage, fiche plastifiée, impression) ; les cartes et le chronomètre (`RitCartes`, `RitChrono`) |
-| `procedures-calcul.js`, `procedure-panneau.js` | les procédures de calcul mental par objectif (des données) et leur panneau « Comment je fais ? » au TBI |
-| `rituel-date.js`, `rituel-fluence.js` | des cartes de date et de fluence, reprises par les autres rituels |
-| `fleur-des-nombres.js` | la Fleur des nombres : un nombre montré de plusieurs façons |
-| `problemes.js` et `problemes-*.js` | le rituel de problèmes : données, énoncés, schémas en barres, « Manipuler » |
-| `progression*.js`, `profils-niveaux.js` | les progressions proposées (modifiables) ; les profils de niveau du cours double |
-| `seances.js` | les séances de chaque onglet : réglages et tirages |
-| `organisation.js` | les six entrées de l'onglet (rituels visibles ou masqués) |
-| `commandes.js`, `aide.js`, `garder-imprimer.js`, `pdf.js` | les commandes communes, les bulles du « ? », garder et imprimer la série, enregistrer en PDF |
+| Module                                                             | Rôle                                                                                                                                        |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rituel-calcul.js`, `rituel-nombre.js`, `rituel-lecture.js`        | trois des six rituels : calcul mental, nombre du jour, lecture flash                                                                        |
+| `rituel-flash.js`, `rituel-mot.js`                                 | Flash Maths, Mot et phrase du jour (et la cursive sur Seyès) : des parties de `Rituels`                                                     |
+| `serie-de-cartes.js`, `cartes-des-rituels.js`                      | la série de cartes (`RitSerie` : tirage, fiche plastifiée, impression) ; les cartes et le chronomètre (`RitCartes`, `RitChrono`)            |
+| `procedures-calcul.js`, `procedure-panneau.js`                     | les procédures de calcul mental par objectif (des données) et leur panneau « Comment je fais ? » au TBI                                     |
+| `rituel-date.js`, `rituel-fluence.js`                              | des cartes de date et de fluence, reprises par les autres rituels                                                                           |
+| `fleur-des-nombres.js`, `fleur-fiche-textes.js`, `fleur-tirage.js` | la Fleur des nombres : un nombre montré de plusieurs façons ; ses petits morceaux de HTML (fraction, voisins) et le style de sa fiche ; le tirage du nombre du cœur |
+| `problemes.js` et `problemes-*.js`                                 | le rituel de problèmes : données, énoncés (trois tables et leurs outils), schémas en barres, « Manipuler » (le tapis et ses gestes)         |
+| `progression*.js`, `calculs-*.js`, `profils-niveaux.js`            | les progressions proposées (modifiables), leur fiche, leurs objectifs de calcul ; les profils de niveau du cours double                     |
+| `seances.js`, `seances-*.js`                                       | les séances de chaque onglet : réglages et tirages, leurs contrôles, leur menu, leur reprise                                                |
+| `organisation.js`                                                  | les six entrées de l'onglet (rituels visibles ou masqués)                                                                                   |
+| `commandes.js`, `aide.js`, `garder-imprimer.js`, `pdf.js`          | les commandes communes, les bulles du « ? », garder et imprimer la série, enregistrer en PDF                                                |
 
 ## Ce que ce dossier ne fait pas
 

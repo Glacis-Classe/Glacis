@@ -9,55 +9,64 @@ import { Atelier } from "./atelier.js";
 import { AideBulles } from "../coeur/aide-bulles.js";
 import { $ } from "../coeur/page.js";
 
-Atelier.declarerPartie({
+const PARTIE_AIDE_DE_L_ATELIER = {
   /* peu de bulles, posées sur de petites cibles (un titre, un premier élément) : sur une grande zone, elles se gênaient */
   BULLES: [
     [
-      "#atGrille",
+      "#atelierGrilleBouton",
       "A5 ou A4, et la grille : ce que vous posez se cale sur des carreaux de 8 mm ; elle ne s'imprime pas.",
     ],
-    ["#atEnreg", "Le nom de la fiche, puis « Enregistrer » : elle va dans « Mes fiches » et reste modifiable."],
-    ["#atFiches", "Mes fiches enregistrées et la banque de fiches."],
     [
-      "#atAnnuler",
+      "#atelierEnregistrer",
+      "Le nom de la fiche, puis « Enregistrer » : elle va dans « Mes fiches » et reste modifiable.",
+    ],
+    ["#atelierFiches", "Mes fiches enregistrées et la banque de fiches."],
+    [
+      "#atelierAnnuler",
       "↶ ↷ annulent ou rétablissent le dernier changement : texte tapé, objets, mise en forme (Ctrl + Z, Ctrl + Y).",
     ],
     [
-      "#atImprimer",
+      "#atelierImprimer",
       "Imprimer ou enregistrer en PDF, à taille réelle ; « 2 par feuille A4 » et la sortie Word se choisissent ici.",
     ],
     [
-      "#atRuban .atGrT",
+      "#atelierRubanZone .atelierReglageGroupeTitre",
       "La mise en forme du texte ou des cases choisis ; sélectionnez quelques lettres pour ne mettre en forme qu'elles.",
     ],
     [
-      ".atVolet > h3",
+      ".atelierVolet > h3",
       "Un clic insère l'élément, ou glissez-le jusqu'à la page ; une petite icône glissée près d'une consigne s'y aimante. Image : la tuile, Ctrl + V, ou un fichier déposé sur la page.",
     ],
     [
-      "#atPage .atelierElement",
+      "#atelierPageEnCours .atelierElement",
       "Touchez un élément pour le régler, deux fois un texte pour l'écrire ; sur un lignage ou un tableau choisi, touchez une ligne ou une case pour y écrire.",
     ],
-    ["#atPgPlus", "Ajoute une page après celle-ci ; les flèches déplacent la page, l'icône à côté la duplique."],
     [
-      "#atProps h3",
+      "#atelierPageAjouter",
+      "Ajoute une page après celle-ci ; les flèches déplacent la page, l'icône à côté la duplique.",
+    ],
+    [
+      "#atelierProprietes h3",
       "Les réglages de la page ou de l'élément choisi ; le niveau et le domaine rangent la fiche dans « Mes fiches ».",
     ],
   ],
 
   /* le « ? » de la barre : pose ou retire les bulles */
+  /** @returns {void} */
   basculerAide() {
-    const ecran = $("#vAtelier");
+    const ecran = /** @type {ElementDePage} */ ($("#vueAtelier"));
     if (!ecran.dataset.aide) {
       ecran.dataset.aide = "1";
       ecran.addEventListener("aide:retiree", () =>
-        Atelier.dansAtelier("#atAide")?.setAttribute("aria-pressed", "false")
+        Atelier.dansAtelier("#atelierAideBouton")?.setAttribute("aria-pressed", "false")
       );
     }
-    const bulles = Atelier.BULLES.flatMap(([selecteur, texte]) => {
+    const bulles = Atelier.BULLES.flatMap((/** @type {string[]} */ [selecteur, texte]) => {
       const sur = Atelier.dansAtelier(selecteur);
       return sur && sur.getClientRects().length ? [{ sur, texte }] : [];
     });
-    Atelier.dansAtelier("#atAide").setAttribute("aria-pressed", String(AideBulles.basculer(ecran, bulles)));
+    Atelier.dansAtelier("#atelierAideBouton").setAttribute("aria-pressed", String(AideBulles.basculer(ecran, bulles)));
   },
-});
+};
+Atelier.declarerPartie(PARTIE_AIDE_DE_L_ATELIER);
+/** Les membres de l'aide (« Atelier » entier : atelier.js). @typedef {typeof PARTIE_AIDE_DE_L_ATELIER} MembresDeLAide */

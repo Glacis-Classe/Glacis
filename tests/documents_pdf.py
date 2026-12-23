@@ -22,8 +22,8 @@ async def verifier(navigateur, nom, dossier):
       const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type:'application/pdf'});
       await FenDoc.ouvrir({type:'doc', nom:'un.pdf', fichier:blob});
       await FenDoc.ouvrir({type:'doc', nom:'deux.pdf', fichier:blob});
-      window._docA = Object.values(FenDoc.fenetres).find(f => f.d.nom === 'un.pdf');
-      window._docB = Object.values(FenDoc.fenetres).find(f => f.d.nom === 'deux.pdf');
+      window._docA = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === 'un.pdf');
+      window._docB = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === 'deux.pdf');
       window._jourTest = 0; window._ritTest = 0;
       Deroule.demarrer = Deroule.suivante = Deroule.precedente = () => { window._jourTest++; };
       Rituels.toucheOnglet = () => { window._ritTest++; };
@@ -43,15 +43,15 @@ async def verifier(navigateur, nom, dossier):
     await touche("PageDown", 1, 2)
     await touche("PageUp", 1, 1)
     await touche("PageUp", 1, 1)
-    await page.evaluate("Panneaux.devant(_docA.p)")
+    await page.evaluate("Panneaux.devant(_docA.panneau)")
     await touche("PageDown", 2, 1)
     await page.evaluate("afficherVue('rit')")
     await touche("PageDown", 3, 1)
 
     # Les champs de saisie et les modificateurs conservent leurs touches.
     await page.evaluate("""() => {
-      const i = document.createElement('input'); i.id = 'saisieTest'; _docA.p.append(i);
-      const e = document.createElement('div'); e.id = 'editionTest'; e.contentEditable = 'true'; _docA.p.append(e);
+      const i = document.createElement('input'); i.id = 'saisieTest'; _docA.panneau.append(i);
+      const e = document.createElement('div'); e.id = 'editionTest'; e.contentEditable = 'true'; _docA.panneau.append(e);
     }""")
     for selecteur in ["#saisieTest", "#editionTest"]:
         await page.locator(selecteur).press("PageDown")
@@ -71,7 +71,7 @@ async def verifier(navigateur, nom, dossier):
     await page.evaluate("Panneaux.fermer('horloge'); window._ritTest = 0")
 
     # Une fenêtre réduite n'est pas la cible ; le PDF visible prend le relais.
-    await page.evaluate("Panneaux.devant(_docA.p); Fenetres.reduire(_docA.id); document.activeElement?.blur()")
+    await page.evaluate("Panneaux.devant(_docA.panneau); Fenetres.reduire(_docA.id); document.activeElement?.blur()")
     await touche("PageDown", 3, 2)
     await page.evaluate("Fenetres.restaurer(_docA.id); document.activeElement?.blur()")
     await page.wait_for_timeout(300)

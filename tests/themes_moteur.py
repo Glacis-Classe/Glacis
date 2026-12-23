@@ -64,7 +64,7 @@ async def verifier(navigateur, nom, dossier):
     # ----- import : doux et seyes gardés ; avertissement des zones sans effet (« top »)
     resultat = await page.evaluate(
         """async p => { await Themes.importer([new File([JSON.stringify(p)], 'moteur.json')]); Themes.choisir('essai-moteur/a');
-      const d = Themes.def('essai-moteur/a');
+      const d = Themes.definition('essai-moteur/a');
       return [d.style.doux === true, d.style.seyes === true, document.body.classList.contains('thDoux'), document.body.classList.contains('thSeyes'),
               document.getElementById('toasts').textContent.includes('la barre du haut')]; }""",
         PACK,
@@ -74,14 +74,14 @@ async def verifier(navigateur, nom, dossier):
     # ----- identifiants : « date » reste l'élément de Glacis ; chaque copie a ses identifiants
     resultat = await page.evaluate(
         """(() => { const d = document.getElementById('date');
-      const ids = [...document.querySelectorAll('.thFond [id], .thOrn [id]')].map(x => x.id);
+      const ids = [...document.querySelectorAll('.fondDeTheme [id], .ornementDeTheme [id]')].map(x => x.id);
       return [d.tagName, d.closest('header') ? 'barre' : 'ailleurs', ids.length >= 4, new Set(ids).size === ids.length, ids.every(i => /^thm\\d+-/.test(i))]; })()"""
     )
     assert resultat == ["DIV", "barre", True, True, True], f"identifiants des dessins : {resultat}"
 
     # ----- dégradé d'un dessin posé deux fois, dont une copie masquée (barre du haut) : il s'affiche
     x, y = await page.evaluate(
-        "(() => { const r = document.querySelector('#start>.thOrn .ornementTheme').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"
+        "(() => { const r = document.querySelector('#start>.ornementDeTheme .ornementTheme').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"
     )
     pixel = (
         Image.open(io.BytesIO(await page.screenshot(clip={"x": x - 2, "y": y - 2, "width": 4, "height": 4})))
@@ -104,8 +104,8 @@ async def verifier(navigateur, nom, dossier):
     await page.locator("#start").wait_for(state="hidden")
     await page.wait_for_timeout(800)
     resultat = await page.evaluate(
-        """async () => { const ic = document.getElementById('nowIc'), avant = !!ic.querySelector('.thOrn');
-      ic.innerHTML = svg('etoile'); Crochets.annoncer('zone:redessinee', 'nowIc'); await new Promise(f => setTimeout(f, 50)); return [avant, !!ic.querySelector('.thOrn'), !!ic.querySelector('svg.iconeSvg, svg')]; }"""
+        """async () => { const ic = document.getElementById('iconeMaintenant'), avant = !!ic.querySelector('.ornementDeTheme');
+      ic.innerHTML = svg('etoile'); Crochets.annoncer('zone:redessinee', 'nowIc'); await new Promise(f => setTimeout(f, 50)); return [avant, !!ic.querySelector('.ornementDeTheme'), !!ic.querySelector('svg.iconeSvg, svg')]; }"""
     )
     assert resultat == [True, True, True], f"ornement de l'icône reposé : {resultat}"
 
@@ -113,20 +113,20 @@ async def verifier(navigateur, nom, dossier):
     resultat = await page.evaluate(
         """(() => { const p = Store.get('prefs'); p.projectionContrastee = true; Store.set('prefs', p); appliquerTheme();
       const vu = s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; };
-      const res = [vu('#now>.thOrn'), vu('#nowIc>.thOrn'), vu('#start>.thOrn')];
-      const q = Store.get('prefs'); q.projectionContrastee = false; Store.set('prefs', q); appliquerTheme(); return [...res, vu('#now>.thOrn')]; })()"""
+      const res = [vu('#now>.ornementDeTheme'), vu('#iconeMaintenant>.ornementDeTheme'), vu('#start>.ornementDeTheme')];
+      const q = Store.get('prefs'); q.projectionContrastee = false; Store.set('prefs', q); appliquerTheme(); return [...res, vu('#now>.ornementDeTheme')]; })()"""
     )
     assert resultat == [False, False, True, True], f"projection contrastée : {resultat}"
     await page.emulate_media(media="print")
     resultat = await page.evaluate(
-        "['#themeFond', '#now>.thOrn', '#startScene'].map(s => { const e = document.querySelector(s); return e ? getComputedStyle(e).display : 'absent'; })"
+        "['#themeFond', '#now>.ornementDeTheme', '#startScene'].map(s => { const e = document.querySelector(s); return e ? getComputedStyle(e).display : 'absent'; })"
     )
     assert resultat == ["none", "none", "none"], f"impression : {resultat}"
     await page.emulate_media(media="screen")
 
     # ----- retrait : plus de décor ni d'observateur actif
     resultat = await page.evaluate(
-        "(() => { Themes.retirer('essai-moteur'); Themes.choisir('glacis'); return [document.querySelectorAll('.thOrn').length, !!document.getElementById('themeFond')]; })()"
+        "(() => { Themes.retirer('essai-moteur'); Themes.choisir('glacis'); return [document.querySelectorAll('.ornementDeTheme').length, !!document.getElementById('themeFond')]; })()"
     )
     assert resultat == [0, False], f"retour au thème Glacis : {resultat}"
     assert not erreurs, erreurs

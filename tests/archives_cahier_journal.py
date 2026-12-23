@@ -97,8 +97,8 @@ async def controler_le_word_archive(page, xml):
     # bouton de la semaine : refaire, avec confirmation
     await page.evaluate("Preparer.ouvrir('semaine', new Date(2026, 10, 2))")
     await page.wait_for_timeout(500)
-    verifier(await page.locator("#ppArch").count() == 1, "bouton « Archiver en Word » sur une semaine passée")
-    await page.click("#ppArch")
+    verifier(await page.locator("#preparerArchives").count() == 1, "bouton « Archiver en Word » sur une semaine passée")
+    await page.click("#preparerArchives")
     await page.wait_for_timeout(300)
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(1200)
@@ -108,7 +108,7 @@ async def controler_le_word_archive(page, xml):
     verifier(texte > 2000, f"le bouton refait l'archive : {texte} octets")
     await page.evaluate("Preparer.ouvrir('semaine', new Date(2026, 10, 16))")
     await page.wait_for_timeout(400)
-    verifier(await page.locator("#ppArch").count() == 0, "pas de bouton sur une semaine à venir")
+    verifier(await page.locator("#preparerArchives").count() == 0, "pas de bouton sur une semaine à venir")
 
 
 async def controler_bouton_archiver_en_word(navigateur, errs, page):

@@ -20,7 +20,7 @@ import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { toast } from "../coeur/messages.js";
 import { ongletsDansLaBarre } from "../coeur/onglets.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { JOURS, maintenant, MOIS } from "../coeur/temps.js";
@@ -31,6 +31,14 @@ import { prochainJourDeClasse } from "../journee/edt-modele.js";
 import { bullesPreparer } from "./aide.js";
 import { ModelesEcriture } from "./modeles-ecriture.js";
 
+/** Un outil de Préparer : son rang parmi les sous-onglets, son nom, son icône, son aide et ce qu'il dessine (« Ma journée »
+ *  reçoit en plus fermer, sous et ecran de preparer/ma-journee.js).
+ *  @typedef {{rang: number, nom: string, icone: string, aide?: string, rendre?: (zone: ElementDePage, barre?: ElementDePage) => void | Promise<void>,
+ *    fermer?: () => void, sous?: (avecFiches: boolean) => string,
+ *    ecran?: (zone: ElementDePage, ecran: ElementDePage, avecFiches: boolean) => void | Promise<void>}} OutilDePreparer */
+
+/** @typedef {import("../journee/deroule.js").EtatDeLaJournee} EtatDeLaJournee */
+
 const ORDRE_J = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 /** L'écran Préparer : ses outils (Ma journée, modèles d'écriture, fiches à imprimer…), leur barre et l'aperçu d'une journée. */
 const Preparer = {
@@ -40,35 +48,42 @@ const Preparer = {
     Prefs.ecrire({ preparerBilanOuvert: ouvert });
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »).
+   *  @param {Partial<{outil: string, onglet: string, date: Date, lundi: Date, sale: boolean}>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },
   outil: "journee",
   onglet: "jour",
-  date: null,
-  lundi: null,
+  date: /** @type {Date} */ (/** @type {unknown} */ (null)),
+  lundi: /** @type {Date} */ (/** @type {unknown} */ (null)),
   lignes: null,
   sale: false,
+  minuterie: /** @type {ReturnType<typeof setTimeout>|undefined} */ (undefined),
+  _attente: false,
   /* les outils de préparation (chaque outil s'inscrit ici : nom, icône, aide, rendre(zone, barre)) */
   /* noms courts des outils, quand la barre de menus manque de place */
+  /** @type {Object<string, string>} */
   COURTS: { journee: "Journée", ecriture: "Écriture", plan: "Plan", structure: "École" },
   /** Un outil de préparation se déclare (preparer/graphisme.js, cartes.js…  ; il n'écrit pas dans Preparer.OUTILS).
-   *  @param {string} id @param {object} defaut nom, icône, aide, rendre, et rang : sa place parmi les
+   *  @param {string} id @param {OutilDePreparer} defaut nom, icône, aide, rendre, et rang : sa place parmi les
    *  sous-onglets (10 Ma journée, 20 Modèles d'écriture…) */
   declarerOutil(id, defaut) {
     /* rangés par rang (10 Ma journée, 20 Modèles d'écriture, 30 Graphisme…) : esbuild exécute les modules
        dans l'ordre de leurs import, et l'ordre des sous-onglets ne doit pas dépendre de l'ordre de chargement */
     this.OUTILS = Object.fromEntries(
-      [...Object.entries(this.OUTILS), [id, defaut]].sort((premier, bouton) => premier[1].rang - bouton[1].rang)
+      /** @type {[string, OutilDePreparer][]} */ ([...Object.entries(this.OUTILS), [id, defaut]]).sort(
+        (premier, bouton) => premier[1].rang - bouton[1].rang
+      )
     );
   },
   /** « Ma journée » (preparer/ma-journee.js) donne à son outil ce que Préparer appelle (preparer.js ne dessine pas lui-même le jour, la semaine et l'emploi du temps).
-   *  @param {{fermer: function(): void, sous: function(boolean): string, ecran: function(HTMLElement, HTMLElement, boolean): *}} defaut
+   *  @param {{fermer: () => void, sous: (avecFiches: boolean) => string, ecran: (zone: ElementDePage, ecran: ElementDePage, avecFiches: boolean) => void | Promise<void>}} defaut
    *  fermer : en quittant l'outil ; sous : la ligne sous les outils ; ecran(zone, écran, fiches) : le dessin */
   declarerJournee(defaut) {
     Object.assign(this.OUTILS.journee, defaut);
   },
+  /** @type {Object<string, OutilDePreparer>} */
   OUTILS: {
     journee: {
       rang: 10,
@@ -81,7 +96,7 @@ const Preparer = {
       nom: "Modèles d'écriture",
       icone: "crayon",
       aide: "Des modèles à imprimer, découper et coller dans les cahiers.",
-      rendre: zone => ModelesEcriture.rendre(zone),
+      rendre: (/** @type {ElementDePage} */ zone) => ModelesEcriture.rendre(zone),
     },
   },
   /** Ouvre Préparer sur un outil ou un onglet de Ma journée (« jour », « semaine », « type », « fiches »), à une date. @param {string} [onglet] @param {Date} [date] */
@@ -102,21 +117,21 @@ const Preparer = {
     const masques = Prefs.lire().preparerMasques || [];
     const reponse = await Dialogue.ouvrir(
       html`<h3>Outils affichés</h3><p class="small">Cochez les outils à montrer dans Préparer. Un outil décoché reste disponible : il suffit de le recocher ici.</p>
-      <div class="outRL">${Object.entries(this.OUTILS).map(
+      <div class="listeReglagesOutils">${Object.entries(this.OUTILS).map(
         ([cle, outil]) =>
           html`<label class="ligneOutil">\
 <input type="checkbox" data-outil-masque="${cle}"${masques.includes(cle) ? "" : html` checked`}>\
-<span class="outRT"><b>${outil.nom}</b><span class="small">${outil.aide || ""}</span></span>\
+<span class="texteReglageOutil"><b>${outil.nom}</b><span class="small">${outil.aide || ""}</span></span>\
 </label>`
       )}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Appliquer</button></div>`,
-      (date, fermer) => {
-        $("[data-annuler]", date).onclick = () => fermer(null);
-        $("[data-ok]", date).onclick = () =>
+      (/** @type {ElementDePage} */ date, /** @type {(valeur: string[]|null) => void} */ fermer) => {
+        elementExige("[data-annuler]", date).onclick = () => fermer(null);
+        elementExige("[data-ok]", date).onclick = () =>
           fermer(
-            [...date.querySelectorAll("[data-outil-masque]")]
+            [.../** @type {NodeListOf<HTMLInputElement>} */ (date.querySelectorAll("[data-outil-masque]"))]
               .filter(caseCochee => !caseCochee.checked)
-              .map(caseCochee => caseCochee.dataset.outilMasque)
+              .map(caseCochee => /** @type {string} */ (caseCochee.dataset.outilMasque))
           );
       }
     );
@@ -124,10 +139,10 @@ const Preparer = {
     if (reponse.length >= Object.keys(this.OUTILS).length) return toast("Gardez au moins un outil affiché.", "warn");
     Prefs.ecrire({ preparerMasques: reponse });
     if (reponse.includes(this.outil) && (await this.quitterType()))
-      this.outil = Object.keys(this.OUTILS).find(cle => !reponse.includes(cle));
+      this.outil = /** @type {string} */ (Object.keys(this.OUTILS).find(cle => !reponse.includes(cle)));
     this.rendre();
   },
-  /** Le jour à montrer par défaut (aujourd'hui ou le prochain jour de classe). */
+  /** Le jour à montrer par défaut (aujourd'hui ou le prochain jour de classe). @returns {Date} */
   jourDefaut() {
     const auj = maintenant(),
       e = etatJournee();
@@ -140,7 +155,7 @@ const Preparer = {
     this.minuterie = setTimeout(() => {
       const actif = document.activeElement,
         ecran = $("#vuePreparer");
-      if (ecran && ecran.contains(actif) && /INPUT|TEXTAREA|SELECT/.test(actif.tagName)) {
+      if (ecran && ecran.contains(actif) && /INPUT|TEXTAREA|SELECT/.test(/** @type {Element} */ (actif).tagName)) {
         this._attente = true;
         return;
       }
@@ -155,8 +170,8 @@ const Preparer = {
     if (!ecran || ecran.classList.contains("hidden")) return;
     this._attente = false;
     /* un seul écran « Préparer » à la fois dans la page (mêmes identifiants que l'écran de fin de journée) */
-    $("#vJournee #apres")?.replaceChildren();
-    EcranJournee.oublierBilan(); // le bilan (apres-classe.js, inscrit dans journee/deroule.js) se redessinera en entier
+    $("#vueJournee #apres")?.replaceChildren();
+    /** @type {() => void} */ (/** @type {unknown} */ (EcranJournee.oublierBilan))(); // le bilan (apres-classe.js, inscrit dans journee/deroule.js) se redessinera en entier
     this.date = this.date || this.jourDefaut();
     this.lundi = this.lundi || lundiDe(this.date);
     const estJournee = this.outil === "journee",
@@ -167,46 +182,46 @@ const Preparer = {
       vis = Object.entries(this.OUTILS).filter(([cle]) => cle === this.outil || !masq.includes(cle));
     const outils = vis.map(
       ([cle, outil]) =>
-        html`<button class="ppOut${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">${html.brut(svg(outil.icone))}<span>${outil.nom}</span></button>`
+        html`<button class="ongletSegmente${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">${svg(outil.icone)}<span>${outil.nom}</span></button>`
     );
-    ecran.innerHTML = html`<div class="ppBar"><nav class="ppOuts" id="ppOutils">${outils}</nav><button class="ppGear" id="ppGear" \
-title="Choisir les outils affichés">${html.brut(svg("rouage"))}</button><button class="ppGear" id="ppAide" title="Aide : une bulle par commande" aria-label="Aide" \
-aria-pressed="false">${html.brut(svg("aide"))}</button></div>
-      ${estJournee && html`<div class="ppSous">${this.OUTILS.journee.sous(avecFiches)}</div>`}
-      <div class="ppZone" id="ppZone"></div>`;
-    $("#ppGear", ecran).onclick = () => this.choisirOutils();
-    $("#ppAide", ecran).onclick = () =>
-      $("#ppAide").setAttribute(
+    ecran.innerHTML = html`<div class="barreDeVue"><nav class="ongletsSegmentes" id="preparerOutils">${outils}</nav><button class="rouageDeVue" id="preparerReglageOutils" \
+title="Choisir les outils affichés">${svg("rouage")}</button><button class="rouageDeVue" id="preparerAide" title="Aide : une bulle par commande" aria-label="Aide" \
+aria-pressed="false">${svg("aide")}</button></div>
+      ${estJournee && html`<div class="preparerSousOnglets">${/** @type {(avecFiches: boolean) => string} */ (this.OUTILS.journee.sous)(avecFiches)}</div>`}
+      <div class="preparerZone" id="preparerZoneDeTravail"></div>`;
+    elementExige("#preparerReglageOutils", ecran).onclick = () => this.choisirOutils();
+    elementExige("#preparerAide", ecran).onclick = () =>
+      elementExige("#preparerAide").setAttribute(
         "aria-pressed",
         String(AideBulles.basculer(ecran, bullesPreparer(this.outil, this.onglet)))
       );
     if (!ecran.dataset.aide) {
       ecran.dataset.aide = "1";
-      ecran.addEventListener("aide:retiree", () => $("#ppAide")?.setAttribute("aria-pressed", "false"));
+      ecran.addEventListener("aide:retiree", () => $("#preparerAide")?.setAttribute("aria-pressed", "false"));
     }
     ecran.querySelectorAll("[data-outil-preparer]").forEach(
       bouton =>
         (bouton.onclick = async () => {
           if (!(await this.quitterType())) return;
-          this.outil = bouton.dataset.outilPreparer;
+          this.outil = /** @type {string} */ (bouton.dataset.outilPreparer);
           this.rendre();
         })
     );
     /* les outils vont dans la barre de menus, comme les onglets des Tableaux et des Rituels */
     {
-      const bouton = $(".ppBar", ecran);
-      ongletsDansLaBarre("vuePreparer", $("#ppOutils", bouton), {
-        suite: [$("#ppGear", bouton), $("#ppAide", bouton)],
+      const bouton = /** @type {ElementDePage} */ ($(".barreDeVue", ecran));
+      ongletsDansLaBarre("vuePreparer", /** @type {ElementDePage} */ ($("#preparerOutils", bouton)), {
+        suite: /** @type {ElementDePage[]} */ ([$("#preparerReglageOutils", bouton), $("#preparerAide", bouton)]),
         courts: this.COURTS,
         cle: "outilPreparer",
       });
       bouton.remove();
     }
-    const zone = $("#ppZone", ecran);
-    if (!estJournee) return outilCourant.rendre(zone);
+    const zone = /** @type {ElementDePage} */ ($("#preparerZoneDeTravail", ecran));
+    if (!estJournee) return /** @type {(zone: ElementDePage) => void | Promise<void>} */ (outilCourant.rendre)(zone);
     return this.OUTILS.journee.ecran?.(zone, ecran, avecFiches);
   },
-  /** ----- Emploi du temps (le cadre qui se répète), en grille horaire (edt-grille.js) ----- */
+  /** ----- Emploi du temps (le cadre qui se répète), en grille horaire (edt-grille.js) ----- @returns {Promise<boolean>} */
   async quitterType() {
     return true;
   },
@@ -229,9 +244,9 @@ Crochets.sur("edt:change", () => {
   if (vue === "prep") Preparer.plusTard();
 });
 /* quitter l'onglet avec une semaine type non enregistrée : on prévient */
-Crochets.sur("vue:quitter", (ancienneVue, nomVue) => {
+Crochets.sur("vue:quitter", (/** @type {string} */ ancienneVue, /** @type {string} */ nomVue) => {
   if (ancienneVue !== "prep" || nomVue === "prep" || !Preparer.sale) return true;
-  Preparer.quitterType().then(accepte => {
+  Preparer.quitterType().then((/** @type {boolean} */ accepte) => {
     if (accepte) afficherVue(nomVue, { force: true });
   });
   return false;
@@ -244,21 +259,21 @@ Crochets.sur("vue:quitter", (ancienneVue, nomVue) => {
    --------------------------------------------------------------------- */
 Crochets.sur("journee:rendu", () => {
   // l'écran de la journée passe en mode aperçu quand on regarde un autre jour
-  const ecran = $("#vJournee"),
-    e = etatJournee(),
+  const ecran = /** @type {ElementDePage} */ ($("#vueJournee")),
+    e = /** @type {EtatDeLaJournee} */ (etatJournee()),
     apercuActif = !!e.apercu;
   ecran.classList.toggle("apercu", apercuActif);
-  // les boutons de l'aperçu ne sont ajoutés qu'une fois à la frise (repérés par #btnApx)
-  const frise = $("#friseJournee .friseB");
-  if (frise && !$("#btnApx", frise)) {
+  // les boutons de l'aperçu ne sont ajoutés qu'une fois à la frise (repérés par #boutonApercuJournee)
+  const frise = $("#friseJournee .friseBas");
+  if (frise && !$("#boutonApercuJournee", frise)) {
     const bouton = el(
       "button",
       {
         class: "btn",
-        id: "btnApx",
+        id: "boutonApercuJournee",
         title: "Voir une autre journée préparée, comme en classe (aperçu : rien n'est enregistré)",
       },
-      html`${html.brut(svg("calendrier"))}<span>Autre jour</span>`
+      html`${svg("calendrier")}<span>Autre jour</span>`
     );
     bouton.onclick = () => Apercu.ouvrir(prochainJourDeClasse(maintenant()) || maintenant());
     frise.prepend(bouton);
@@ -268,14 +283,14 @@ Crochets.sur("journee:rendu", () => {
         { class: "apercuJourBoutons" },
         html`<button class="btn" data-pas-apercu="-1" title="Jour de classe précédent">‹</button>\
 <button class="btn" data-pas-apercu="1" title="Jour de classe suivant">›</button>\
-<button class="btn actionPrincipale" data-pas-apercu="x">${html.brut(svg("fermer"))} Quitter l'aperçu</button>`
+<button class="btn actionPrincipale" data-pas-apercu="x">${svg("fermer")} Quitter l'aperçu</button>`
       )
     );
     // ‹ › changent de jour ; x ferme l'aperçu
     frise.querySelectorAll("[data-pas-apercu]").forEach(
       element =>
         (element.onclick = () => {
-          const k = element.dataset.pasApercu;
+          const k = /** @type {string} */ (element.dataset.pasApercu);
           if (k === "x") Apercu.fermer();
           else Apercu.changerJour(+k);
         })
@@ -283,15 +298,15 @@ Crochets.sur("journee:rendu", () => {
   }
   // en aperçu seulement (pas en fin de journée) : le titre et les textes de la carte disent qu'on regarde un autre jour
   if (!apercuActif || ecran.classList.contains("modeApres")) return;
-  const date = Apercu.date,
-    planJour = e.sl,
+  const date = /** @type {Date} */ (/** @type {unknown} */ (Apercu.date)),
+    planJour = e.plan,
     acts = planJour.filter(creneau => creneau.type !== "pause"),
     rang = acts.indexOf(planJour[e.i]) + 1;
-  $("#friseTitre").innerHTML =
+  elementExige("#friseTitre").innerHTML =
     html`👁 Aperçu : <span>${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}</span>`;
-  $("#nowEtiq").textContent =
+  elementExige("#nowEtiq").textContent =
     planJour[e.i].type === "pause" ? "Aperçu" : `Aperçu · activité ${rang} sur ${acts.length}`;
-  $("#nowHint").innerHTML =
+  elementExige("#nowHint").innerHTML =
     html`<span class="apercuJourEntete">Aperçu de ${JOURS[date.getDay()]} ${date.getDate()} ${MOIS[date.getMonth()]} : la vraie journée n'est pas modifiée, rien n'est \
 noté.</span>`;
 });
@@ -311,7 +326,7 @@ declarerVisite("preparer", {
     },
     {
       avant: () => Preparer.ouvrir("journee"),
-      cible: "#ppOutils",
+      cible: "#preparerOutils",
       titre: "Les outils de préparation",
       texte:
         "« Ma journée » prépare les jours de classe. " +
@@ -320,19 +335,19 @@ declarerVisite("preparer", {
         "« Plan de classe » place les élèves ; « Structure d'école » répartit les effectifs.",
     },
     {
-      cible: "#ppGear",
+      cible: "#preparerReglageOutils",
       titre: "Choisir ses outils",
       texte: "Le rouage, tout à droite, permet de cacher les outils dont on ne se sert pas.",
     },
     {
       avant: () => Preparer.ouvrir("jour"),
-      cible: "#ppTabs",
+      cible: "#preparerOnglets",
       titre: "Trois niveaux",
       texte:
         "« Le jour » : ce que je prévois pour une date, et son bilan. « La semaine » : les jours côte à côte. « Emploi du temps » : le cadre qui se répète chaque semaine.",
     },
     {
-      cible: "#ppFiches",
+      cible: "#preparerFiches",
       titre: "Les fiches de préparation",
       texte:
         "À côté des trois niveaux, « Fiches de préparation » garde une fiche par séance : " +
@@ -350,13 +365,13 @@ declarerVisite("preparer", {
         "titre, matière, horaires de ce jour ; on glisse l'heure pour déplacer l'activité.",
     },
     {
-      cible: "#apVoir",
+      cible: "#apresClasseVoir",
       titre: "Voir en classe",
       texte:
         "Montre cette journée sur l'Accueil, comme elle apparaîtra en classe, pour la vérifier. Rien n'est enregistré.",
     },
     {
-      cible: "#ppWord",
+      cible: "#preparerWord",
       titre: "Le cahier journal Word",
       texte:
         "« Cahier journal Word » crée le cahier journal de la semaine, déjà rempli, à compléter dans Word. " +
@@ -385,7 +400,7 @@ declarerVisite("preparer", {
     },
     {
       avant: () => Preparer.ouvrir("ecriture"),
-      cible: "#meForm",
+      cible: "#modelesEcritureFormulaire",
       titre: "Modèles d'écriture",
       texte:
         "Lignage Seyès, cursive CP (majuscules bâtons), une couleur par ligne (gris = à repasser), puis plusieurs modèles par page A4, prêts à découper.",
@@ -395,7 +410,10 @@ declarerVisite("preparer", {
 });
 placerVisite("preparer", "journee");
 
-declarerVue("prep", { rendre: () => Preparer.rendre(), ouvrir: (onglet, date) => Preparer.ouvrir(onglet, date) });
+declarerVue("prep", {
+  rendre: () => Preparer.rendre(),
+  ouvrir: (/** @type {string} */ onglet, /** @type {Date} */ date) => Preparer.ouvrir(onglet, date),
+});
 
 Lanceur.declarerFonction({
   cle: "f:preparer",

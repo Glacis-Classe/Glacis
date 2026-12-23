@@ -11,14 +11,18 @@ import { Crochets } from "../coeur/crochets.js";
 import { iconeOutil, ICONES_ILLUSTREES } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Minuteur } from "./minuteur.js";
 import { OutilsPerso } from "./outils-perso.js";
 
-/** La liste des outils proposés (id, nom, icône, description, `ouvrir`) : le minuteur d'abord, puis chaque module d'outil y inscrit le sien.
- * @type {{id: string, rang: number, nom: string, icone: string, desc: string, ouvrir: Function}[]} */
+/** @typedef {import("./outils-perso.js").OutilPersonnel} OutilPersonnel */
+
+/** Un outil de la boîte : son identifiant, sa place (rang), son nom, son icône, sa description et ce qui l'ouvre.
+ *  @typedef {{ id: string, rang: number, nom: string, icone: string, desc: string, ouvrir: () => unknown }} Outil */
+/** La liste des outils proposés : le minuteur d'abord, puis chaque module d'outil y inscrit le sien.
+ *  @type {Outil[]} */
 const OUTILS = [
   {
     id: "minuteur",
@@ -32,7 +36,7 @@ const OUTILS = [
 /** Ajoute des outils à la liste, chacun à sa place (rang croissant : 10 le minuteur, 20 le chronomètre…).
  *  Pourquoi un rang : esbuild exécute les modules dans l'ordre de leurs import ; si chaque module s'ajoutait en se
  *  chargeant, l'ordre du menu dépendrait de cet ordre. Le rang le fixe.
- *  @param {...{id: string, rang: number, nom: string, icone: string, desc: string, ouvrir: Function}} outils */
+ *  @param {...Outil} outils */
 function declarerOutils(...outils) {
   OUTILS.push(...outils);
   OUTILS.sort((premier, second) => premier.rang - second.rang);
@@ -59,27 +63,30 @@ const BoiteOutils = {
     if (!this.gardee()) Panneaux.fermer("outils");
   },
   rafraichir() {
-    if ($("#p-outils")) Outils.rendre();
+    if ($("#panneau-outils")) Outils.rendre();
   },
   tiroir() {
-    return $("#p-outils.tiroir");
+    return $("#panneau-outils.tiroir");
   },
   /* la poignée suit le bord du tiroir : sortie avec lui, rentrée avec lui */
   suivre() {
     const tiroirEl = this.tiroir(),
       page = document.body;
-    page.classList.toggle("boTiroir", !!tiroirEl);
+    page.classList.toggle("boiteOutilsTiroir", !!tiroirEl);
     if (tiroirEl) page.style.setProperty("--boTir", tiroirEl.offsetWidth + "px");
   },
-  /* tirer la poignée : le tiroir suit le doigt ; tiré d'un tiers de sa largeur, il finit de sortir (ou de rentrer) */
+  /** tirer la poignée : le tiroir suit le doigt ; tiré d'un tiers de sa largeur, il finit de sortir (ou de rentrer)
+   *  @param {PointerEvent} evenement
+   *  @param {HTMLElement} poignee */
   tirer(evenement, poignee) {
     const departX = evenement.clientX,
       ouvert = !!this.tiroir();
-    let tiroirEl = null,
+    let /** @type {?HTMLElement} */ tiroirEl = null,
       w = 0,
       x = 0,
       glisse = false;
-    /** Pendant que la poignée est tirée : le tiroir suit la souris, dès que le geste dépasse 8 pixels. */
+    /** Pendant que la poignée est tirée : le tiroir suit la souris, dès que le geste dépasse 8 pixels.
+     *  @param {PointerEvent} mouvement */
     const suivreSouris = mouvement => {
       const dx = mouvement.clientX - departX;
       if (!glisse && Math.abs(dx) < 8) return;
@@ -90,10 +97,10 @@ const BoiteOutils = {
         if (!tiroirEl) return fin();
         w = tiroirEl.offsetWidth;
         tiroirEl.getAnimations().forEach(animation => animation.cancel());
-        document.body.classList.add("boTire");
+        document.body.classList.add("boiteOutilsTiree");
       }
       x = Math.max(0, Math.min(w, (ouvert ? w : 0) + dx));
-      tiroirEl.style.transform = `translateX(${x - w}px)`;
+      /** @type {HTMLElement} */ (tiroirEl).style.transform = `translateX(${x - w}px)`;
       poignee.style.translate = x + "px 0";
     };
     /** Fin du geste : le tiroir finit de sortir ou de rentrer selon la distance tirée. */
@@ -104,7 +111,7 @@ const BoiteOutils = {
       if (!glisse) return;
       poignee.dataset.tire = "1";
       setTimeout(() => delete poignee.dataset.tire, 0);
-      document.body.classList.remove("boTire");
+      document.body.classList.remove("boiteOutilsTiree");
       poignee.style.translate = "";
       if (!tiroirEl?.isConnected) return;
       if (ouvert ? x > (w * 2) / 3 : x > w / 3) {
@@ -126,17 +133,18 @@ const BoiteOutils = {
      (20 novembre 2026) : le
      logo de la boîte et le mot « Outils » écrit de bas en haut, comme la languette « Menu » du bord droit */
   init() {
-    if ($("#boPoignee")) return;
+    if ($("#boiteOutilsPoignee")) return;
+    const dessinDeLaBoiteHtml = ICONES_ILLUSTREES.boiteOutils.dessin;
     const languette = el(
       "button",
       {
-        id: "boPoignee",
+        id: "boiteOutilsPoignee",
         type: "button",
         "data-act": "outils",
         "aria-label": "Boîte à outils",
         title: "Boîte à outils (touche O)",
       },
-      `<svg class="boLogo" viewBox="0 0 64 64" aria-hidden="true">${ICONES_ILLUSTREES.boiteOutils.dessin}</svg><span>Outils</span>`
+      html`<svg class="boiteOutilsLogo" viewBox="0 0 64 64" aria-hidden="true">${html.brut(dessinDeLaBoiteHtml)}</svg><span>Outils</span>`
     );
     languette.onclick = () => {
       if (!languette.dataset.tire) Outils.ouvrir();
@@ -144,7 +152,7 @@ const BoiteOutils = {
     languette.addEventListener("pointerdown", evenement => {
       if (evenement.button === 0) this.tirer(evenement, languette);
     });
-    ($("#asPoignee") || document.body.lastElementChild).after(languette);
+    /** @type {Element} */ ($("#assistantPoignee") || document.body.lastElementChild).after(languette);
     Crochets.sur("panneau:ouvert", (panneau, id) => {
       if (id === "outils") this.suivre();
     });
@@ -159,7 +167,9 @@ const BoiteOutils = {
         if (
           !this.tiroir() ||
           this.gardee() ||
-          evenement.target.closest?.("#p-outils, #boPoignee, .dlgFond, #tourBulle")
+          /** @type {EventTarget} */ (evenement.target).closest?.(
+            "#panneau-outils, #boiteOutilsPoignee, .fondDeDialogue, #tourBulle"
+          )
         )
           return;
         Panneaux.fermer("outils");
@@ -168,21 +178,32 @@ const BoiteOutils = {
     );
   },
 };
-/* l'icône d'un outil (tuile illustrée, ou dessin de secours), en HTML déjà fabriqué par le cœur */
-const iconeDOutilHtml = (id, iconeSecours) => iconeOutil(id, iconeSecours);
-/* la carte d'un outil de la liste */
+/** la carte d'un outil de la liste
+ *  @param {Outil} outil */
 const carteDOutilHtml = outil =>
-  html`<button class="carteOutil" data-o="${outil.id}" title="${outil.desc}">${html.brut(iconeDOutilHtml(outil.id, outil.icone))}<b>${outil.nom}</b><span class="small">${outil.desc}</span></button>`;
-/* la carte d'un outil fait à partir d'images, avec son crayon pour le modifier */
+  html`<button class="carteOutil" data-outil-classe="${outil.id}" title="${outil.desc}">${iconeOutil(outil.id, outil.icone)}<b>${outil.nom}</b>\
+<span class="small">${outil.desc}</span></button>`;
+/** la carte d'un outil fait à partir d'images, avec son crayon pour le modifier
+ *  @param {OutilPersonnel} outil */
 const carteDOutilPersoHtml = outil => {
   const description = outil.desc || (outil.faces.length > 1 ? outil.faces.length + " images" : "Image");
-  return html`<div class="carteOutilEnveloppe"><button class="carteOutil" data-outil-perso="${outil.id}">${html.brut(iconeDOutilHtml("p:" + outil.id, outil.icone))}<b>${outil.nom}</b><span
+  return html`<div class="carteOutilEnveloppe"><button class="carteOutil" data-outil-perso="${outil.id}">${iconeOutil("p:" + outil.id, outil.icone)}<b>${outil.nom}</b><span
     class="small">${description}</span></button><button class="boutonModifierOutil" data-outil-edition="${outil.id}" title="Modifier : nom, icône, images" aria-label="Modifier : nom, icône, \
-images">${html.brut(svg("crayonEdit", "iconeSvg"))}</button></div>`;
+images">${svg("crayonEdit", "iconeSvg")}</button></div>`;
 };
-/* le rappel des outils masqués, avec le lien pour les choisir */
+/** le rappel des outils masqués, avec le lien pour les choisir
+ *  @param {number} nombre */
 const outilsMasquesHtml = nombre =>
-  html`<p class="small outMq">${nombre} outil${nombre > 1 ? "s masqués" : " masqué"} · <button class="boutonLien" id="outVoir">choisir les outils</button></p>`;
+  html`<p class="small outilsMasques">${nombre} outil${nombre > 1 ? "s masqués" : " masqué"} · <button class="boutonLien" id="outilsBoutonChoisir">choisir les outils</button></p>`;
+/** une ligne de la liste à cocher : l'outil est montré tant que sa case est cochée
+ *  @param {string[]} masques les identifiants des outils masqués
+ *  @param {string} cle
+ *  @param {string} icone
+ *  @param {string} nom
+ *  @param {string} desc */
+const ligneDeReglageHtml = (masques, cle, icone, nom, desc) =>
+  html`<label class="ligneOutil"><input type="checkbox" data-outil-masque="${cle}"${masques.includes(cle) ? "" : html` checked`}>${iconeOutil(cle, icone)}<span
+    class="texteReglageOutil"><b>${nom}</b><span class="small">${desc}</span></span></label>`;
 /** La fenêtre « Outils » : la liste des outils proposés et le choix des outils affichés. */
 const Outils = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -190,6 +211,8 @@ const Outils = {
   retablir(etat) {
     Object.assign(this, etat);
   },
+  /** Corps du dernier tiroir ouvert. */
+  corps: /** @type {HTMLElement | undefined} */ (undefined),
   /** Ouvre (ou ferme) le tiroir de la boîte à outils. */
   ouvrir() {
     const n = OUTILS.length + OutilsPerso.liste().length + 1;
@@ -209,7 +232,7 @@ const Outils = {
           icone: "rouage",
           nom: "Choisir les outils affichés",
           "aria-pressed": "false",
-          class: "outGear",
+          class: "rouageDesOutils",
           "data-tour": "outils.reglages",
           clic: () => {
             this.reglage = !this.reglage;
@@ -220,7 +243,7 @@ const Outils = {
           icone: "epingle",
           nom: "Garder le tiroir ouvert quand on y prend un outil ou qu'on touche ailleurs",
           "aria-pressed": "false",
-          class: "outGarde",
+          class: "outilsGarde",
           clic: () => BoiteOutils.basculerGarde(),
         });
         this.rendre();
@@ -234,29 +257,29 @@ const Outils = {
     const masques = this.masques(),
       perso = OutilsPerso.liste();
     // les deux boutons de l'en-tête (réglage des outils, tiroir gardé ouvert) montrent l'état actuel
-    const boutonReglages = corps.closest(".panel")?.querySelector(".outGear");
+    const boutonReglages = corps.closest(".panel")?.querySelector(".rouageDesOutils");
     boutonReglages?.classList.toggle("on", this.reglage);
     boutonReglages?.setAttribute("aria-pressed", String(this.reglage));
-    const boutonGarde = corps.closest(".panel")?.querySelector(".outGarde");
+    const boutonGarde = corps.closest(".panel")?.querySelector(".outilsGarde");
     boutonGarde?.classList.toggle("on", BoiteOutils.gardee());
     boutonGarde?.setAttribute("aria-pressed", String(BoiteOutils.gardee()));
     // mode réglage : une case à cocher par outil, les permanents puis ceux de l'enseignant ; décocher masque l'outil sans le supprimer
     if (this.reglage) {
-      const ligne = (cle, icone, nom, desc) =>
-        html`<label class="ligneOutil"><input type="checkbox" data-outil-masque="${cle}"${masques.includes(cle) ? "" : html` checked`}>${html.brut(iconeDOutilHtml(cle, icone))}<span
-          class="outRT"><b>${nom}</b><span class="small">${desc}</span></span></label>`;
-      corps.innerHTML = html`<div class="outReg"><p class="small">Cochez les outils à montrer dans la boîte à outils et dans Explorer. Un outil décoché reste disponible : il suffit de le recocher \
+      /** La ligne d'un outil de l'enseignant (images), dans la liste des outils à montrer ou masquer.
+       *  @param {OutilPersonnel} outil */
+      const lignePerso = outil =>
+        ligneDeReglageHtml(masques, "p:" + outil.id, outil.icone, outil.nom, outil.desc || "Image");
+      corps.innerHTML = html`<div class="outilsReglages"><p class="small">Cochez les outils à montrer dans la boîte à outils et dans \
+Explorer. Un outil décoché reste disponible : il suffit de le recocher \
 ici.</p>
-        <h4>Outils permanents</h4><div class="outRL">${OUTILS.map(outil => ligne(outil.id, outil.icone, outil.nom, outil.desc))}</div>
-        ${perso.length ? html`<h4>Vos outils (images)</h4><div class="outRL">${perso.map(outil => ligne("p:" + outil.id, outil.icone, outil.nom, outil.desc || "Image"))}</div>` : ""}
-        <div class="boutonsDialogue"><button class="btn actionPrincipale" id="outRegOk">Terminé</button></div></div>`;
-      corps
-        .querySelectorAll("[data-outil-masque]")
-        .forEach(
-          caseOutil =>
-            (caseOutil.onchange = () => Outils.masquerOutil(caseOutil.dataset.outilMasque, !caseOutil.checked))
-        );
-      $("#outRegOk", corps).onclick = () => {
+        <h4>Outils permanents</h4><div class="listeReglagesOutils">${OUTILS.map(outil => ligneDeReglageHtml(masques, outil.id, outil.icone, outil.nom, outil.desc))}</div>
+        ${perso.length ? html`<h4>Vos outils (images)</h4><div class="listeReglagesOutils">${perso.map(lignePerso)}</div>` : ""}
+        <div class="boutonsDialogue"><button class="btn actionPrincipale" id="outilsReglagesTermine">Terminé</button></div></div>`;
+      corps.querySelectorAll("input").forEach(caseOutil => {
+        const outil = caseOutil.dataset.outilMasque;
+        if (outil) caseOutil.onchange = () => Outils.masquerOutil(outil, !caseOutil.checked);
+      });
+      elementExige("#outilsReglagesTermine", corps).onclick = () => {
         this.reglage = false;
         this.rendre();
       };
@@ -267,22 +290,22 @@ ici.</p>
       outilsPerso = perso.filter(outil => !masques.includes("p:" + outil.id));
     corps.innerHTML = html`<div class="grilleOutils">${vis.map(carteDOutilHtml)}
       ${outilsPerso.map(carteDOutilPersoHtml)}
-      <button class="carteOutil carteNouvelle" id="outNouv"><span class="dessinOutil">${html.brut(svg("ajouter", "iconeSvg"))}</span><b>Nouvel outil</b><span class="small">À partir d'une \
+      <button class="carteOutil carteNouvelle" id="outilsBoutonNouveau"><span class="dessinOutil">${svg("ajouter", "iconeSvg")}</span><b>Nouvel outil</b><span class="small">À partir d'une \
 image</span></button></div>
       ${masques.length ? outilsMasquesHtml(masques.length) : ""}`;
     // prendre un outil referme le tiroir, sauf s'il est gardé ouvert (BoiteOutils.pris)
-    corps.querySelectorAll("[data-o]").forEach(
+    corps.querySelectorAll("[data-outil-classe]").forEach(
       element =>
         (element.onclick = () => {
           BoiteOutils.pris();
-          OUTILS.find(outil => outil.id === element.dataset.o).ouvrir();
+          /** @type {Outil} */ (OUTILS.find(outil => outil.id === element.dataset.outilClasse)).ouvrir();
         })
     );
     corps.querySelectorAll("[data-outil-perso]").forEach(
       element =>
         (element.onclick = () => {
           BoiteOutils.pris();
-          OutilsPerso.ouvrir(element.dataset.outilPerso);
+          OutilsPerso.ouvrir(/** @type {string} */ (element.dataset.outilPerso));
         })
     );
     // modifier un outil de l'enseignant : la boîte se ferme pour laisser place au formulaire
@@ -290,20 +313,21 @@ image</span></button></div>
       element =>
         (element.onclick = () => {
           Panneaux.fermer("outils");
-          OutilsPerso.editer(element.dataset.outilEdition);
+          OutilsPerso.editer(/** @type {string} */ (element.dataset.outilEdition));
         })
     );
-    $("#outNouv", corps).onclick = () => {
+    elementExige("#outilsBoutonNouveau", corps).onclick = () => {
       Panneaux.fermer("outils");
       OutilsPerso.editer(null);
     };
-    $("#outVoir", corps)?.addEventListener("click", () => {
+    $("#outilsBoutonChoisir", corps)?.addEventListener("click", () => {
       this.reglage = true;
       this.rendre();
     });
   },
   /* ----- les outils montrés ou masqués (réglage de la boîte) ----- */
   reglage: false,
+  /** Les identifiants des outils masqués. @returns {string[]} */
   masques() {
     return Prefs.lire().outilsMasques || [];
   },

@@ -5,7 +5,7 @@
    - sélecteurs (onglets, segments, barre latérale) : la pastille glisse d'un choix à l'autre.
    Tout est désactivé si le système demande de réduire les animations.
    =====================================================================
-   Le glissement (Glis) anime la pastille d'un sélecteur (.ppOuts, .boutonsSegmentes, .elTabs, le dock) quand le choix allumé change,
+   Le glissement (Glis) anime la pastille d'un sélecteur (.ongletsSegmentes, .boutonsSegmentes, .ongletsEnPiste, le dock) quand le choix allumé change,
    quel que soit le module qui change la classe. Pas d'observateur de mutations : il regarde après chaque geste
    de l'utilisateur et chaque nouveau dessin (coeur/apres-geste.js) ; un changement sans geste ni accroche (minuterie)
    ne glisse pas.
@@ -17,8 +17,18 @@ import { Crochets } from "./crochets.js";
 import { $, el } from "./page.js";
 import { Verre } from "./verre-liquide.js";
 
+/** La valeur que le navigateur calcule pour un fond transparent : comparée, jamais posée. */
+const COULEURS_ANIMATIONS = Object.freeze({ fondTransparent: "rgba(0, 0, 0, 0)" });
+
+/** Le rectangle d'un paquet de dix au départ d'un trajet (une partie de DOMRect). @typedef {{left: number, top: number,
+ *  width: number, height: number}} RectangleDePaquet */
+/** Ce que les mouvements offrent aux autres modules (décrit un par un plus bas) ; origine est posé plus bas, avec les
+ *  panneaux. @typedef {{reduit: () => boolean, ressort: string, doux: string,
+ *    apparier: (rects: RectangleDePaquet[], pts: number[][]) => number[],
+ *    origine: (panneau: HTMLElement, id: string) => string}} MembresDeMouv */
+
 /** Les mouvements communs : reduit() (mouvements réduits demandés), courbes (doux…), changement de vue, ouverture et fermeture des panneaux, pastilles qui glissent. */
-const Mouv = {
+const Mouv = /** @type {MembresDeMouv} */ ({
   reduit() {
     return matchMedia("(prefers-reduced-motion: reduce)").matches || document.body.classList.contains("leger");
   }, // ou mode léger
@@ -27,41 +37,42 @@ const Mouv = {
   /* paquets de dix (Tableau Numération : tableaux/manipulation.js ; outil Tableau de numération : outils/numeration.js) :
      apparier 10 rectangles de départ et 10 points d'arrivée dans le même ordre de lecture, pour des trajets courts
      (renvoie, pour chaque rectangle, le numéro de son point) */
+  /** @param {RectangleDePaquet[]} rects @param {number[][]} pts @returns {number[]} */
   apparier(rects, pts) {
     const abscisses = pts.map(point => point[0]),
       ordonnees = pts.map(point => point[1]),
       long = Math.max(...abscisses) - Math.min(...abscisses) >= Math.max(...ordonnees) - Math.min(...ordonnees);
-    const cle = ([x, y]) => (long ? x + y * 0.25 : y + x * 0.25),
+    const cle = (/** @type {number[]} */ [x, y]) => (long ? x + y * 0.25 : y + x * 0.25),
       /** Range les points dans l'ordre de lecture. */
-      tri = liste =>
+      tri = (/** @type {number[][]} */ liste) =>
         liste
           .map((point, i) => [i, cle(point)])
           .sort((premier, second) => premier[1] - second[1])
           .map(paire => paire[0]);
     const ordreRects = tri(rects.map(rect => [rect.left + rect.width / 2, rect.top + rect.height / 2])),
       ordrePoints = tri(pts),
-      out = [];
+      out = /** @type {number[]} */ ([]);
     ordreRects.forEach((i, rang) => {
       out[i] = ordrePoints[rang];
     });
     return out;
   },
-};
+});
 
 /* ---------- vues ---------- */
 Crochets.sur("vue:affichee", (nomVue, avant) => {
   if (avant === nomVue || Mouv.reduit()) return;
-  const ids = {
-    journee: "#vJournee",
+  const ids = /** @type {Record<string, string>} */ ({
+    journee: "#vueJournee",
     doc: "#vueDocument",
     site: "#vueSite",
-    appli: "#vApplis",
+    appli: "#vueApplis",
     tab: "#vueDesTableaux",
     rit: "#vueRituels",
     auto: "#vueAutonomie",
     prep: "#vuePreparer",
     res: "#vueResultats",
-  };
+  });
   $(ids[nomVue])?.animate(
     [
       { opacity: 0, transform: "translateY(.9rem) scale(.995)" },
@@ -72,11 +83,12 @@ Crochets.sur("vue:affichee", (nomVue, avant) => {
 });
 
 /* ---------- panneaux ---------- */
+/** Le point d'où un panneau sort et où il rentre : le bouton qui l'a ouvert. @param {HTMLElement} panneau @param {string} id */
 Mouv.origine = function (panneau, id) {
   // le bouton qui a ouvert le panneau : la poignée de l'assistant ou de la boîte à outils, sinon son bouton de la barre
   let bouton = document.querySelector(`#side [data-act="${id}"]`);
-  if (id === "assistant") bouton = $("#asPoignee");
-  if (id === "outils") bouton = $("#boPoignee");
+  if (id === "assistant") bouton = $("#assistantPoignee");
+  if (id === "outils") bouton = $("#boiteOutilsPoignee");
   const rectPanneau = panneau.getBoundingClientRect();
   if (!bouton || !rectPanneau.width) return "50% 40%";
   const rectBouton = bouton.getBoundingClientRect();
@@ -130,7 +142,7 @@ Crochets.sur("panneau:fermeture", (id, panneau) => {
   /* une copie inerte joue la sortie : l'original disparaît tout de suite (rouvrir reste possible aussitôt) */
   if (panneau && !Mouv.reduit() && !panneau.querySelector("iframe,video,canvas")) {
     const rect = panneau.getBoundingClientRect(),
-      copie = panneau.cloneNode(true);
+      copie = /** @type {HTMLElement} */ (panneau.cloneNode(true));
     copie.removeAttribute("id");
     copie.classList.add("panelSortie");
     copie.inert = true;
@@ -169,21 +181,24 @@ Crochets.sur("panneau:fermeture", (id, panneau) => {
 /* ---------- pastilles qui glissent ---------- */
 const Glis = {
   regles: [
-    { selecteur: ".ppOuts", on: ":scope > .ppOut.on" },
+    { selecteur: ".ongletsSegmentes", on: ":scope > .ongletSegmente.on" },
     { selecteur: ".boutonsSegmentes", on: ":scope > .btn.on" },
-    { selecteur: ".elTabs", on: ":scope > .btn.on" },
+    { selecteur: ".ongletsEnPiste", on: ":scope > .btn.on" },
     {
       selecteur: "#side",
       on: ".boutonLateral.on:is([data-act=journee],[data-act=tableau],[data-act=rituels],[data-act=preparer],[data-act=resultats],[data-act=sites],[data-act=applis])",
     },
   ],
-  memo: new Map(), // clé du sélecteur → {el, cible, x, y, w, h}
+  /** clé du sélecteur → le bouton allumé, sa liste de boutons (sig) et sa place
+   *  @type {Map<string, Rectangle & {conteneur: HTMLElement, cible: HTMLElement, sig: string}>} */
+  memo: new Map(),
+  /** La clé d'un sélecteur dans la page : son ancre, son sélecteur, son rang. @param {HTMLElement} conteneur @param {string} selecteur */
   cle(conteneur, selecteur) {
     const ancre = conteneur.parentElement?.closest("[id]"),
       liste = ancre ? [...ancre.querySelectorAll(selecteur)] : [conteneur];
     return (ancre?.id || "") + "|" + selecteur + "|" + liste.indexOf(conteneur);
   },
-  /** Mesure la place du bouton allumé dans son conteneur. */
+  /** Mesure la place du bouton allumé dans son conteneur. @param {HTMLElement} conteneur @param {HTMLElement} bouton */
   mesurer(conteneur, bouton) {
     const rectConteneur = conteneur.getBoundingClientRect(),
       rectBouton = bouton.getBoundingClientRect();
@@ -207,8 +222,8 @@ const Glis = {
         }
         const mesure = this.mesurer(conteneur, bouton),
           sig = [...conteneur.children]
-            .filter(enfant => !enfant.classList.contains("glisG"))
-            .map(enfant => enfant.textContent.trim())
+            .filter(enfant => !enfant.classList.contains("fondGlissant"))
+            .map(enfant => /** @type {string} */ (enfant.textContent).trim())
             .join("|");
         /* on ne glisse qu'entre les choix d'un même sélecteur (même liste de boutons) */
         if (
@@ -222,11 +237,12 @@ const Glis = {
         this.memo.set(k, { conteneur: conteneur, cible: bouton, sig, ...mesure });
       });
   },
-  /** Fait glisser le fond coloré d'un bouton à l'autre. */
+  /** Fait glisser le fond coloré d'un bouton à l'autre. @param {HTMLElement} conteneur @param {HTMLElement} bouton
+   *  @param {Rectangle} depart @param {Rectangle} arrivee */
   glisser(conteneur, bouton, depart, arrivee) {
     /* l'aspect final du choix allumé, sans sa transition de couleur (sinon on lirait la couleur de départ, transparente) */
-    const net = bouton.classList.contains("glisNet");
-    bouton.classList.add("glisNet");
+    const net = bouton.classList.contains("glissementSansTransition");
+    bouton.classList.add("glissementSansTransition");
     const styleBouton = getComputedStyle(bouton);
     const styleFond = {
       backgroundColor: styleBouton.backgroundColor,
@@ -234,15 +250,15 @@ const Glis = {
       boxShadow: styleBouton.boxShadow,
       borderRadius: styleBouton.borderRadius,
     };
-    if (!net) bouton.classList.remove("glisNet");
+    if (!net) bouton.classList.remove("glissementSansTransition");
     if (
-      styleFond.backgroundColor === "rgba(0, 0, 0, 0)" &&
+      styleFond.backgroundColor === COULEURS_ANIMATIONS.fondTransparent &&
       styleFond.backgroundImage === "none" &&
       styleFond.boxShadow === "none"
     )
       return;
     if (getComputedStyle(conteneur).position === "static") conteneur.style.position = "relative";
-    const fond = el("i", { class: "glisG" });
+    const fond = el("i", { class: "fondGlissant" });
     Object.assign(fond.style, {
       left: arrivee.x + "px",
       top: arrivee.y + "px",
@@ -253,18 +269,18 @@ const Glis = {
       boxShadow: styleFond.boxShadow,
       borderRadius: styleFond.borderRadius,
     }); // un dégradé (verre) compte aussi
-    conteneur.classList.add("glisC");
+    conteneur.classList.add("conteneurGlissant");
     bouton.classList.add("glisCache");
     conteneur.prepend(fond);
     /* à la fin, la vraie pastille réapparaît d'un coup (sans sa transition de couleur, qui la faisait clignoter) */
     const fin = () => {
       fond.remove();
       if (bouton.classList.contains("glisCache")) {
-        bouton.classList.add("glisNet");
+        bouton.classList.add("glissementSansTransition");
         bouton.classList.remove("glisCache");
-        requestAnimationFrame(() => requestAnimationFrame(() => bouton.classList.remove("glisNet")));
+        requestAnimationFrame(() => requestAnimationFrame(() => bouton.classList.remove("glissementSansTransition")));
       }
-      if (!conteneur.querySelector(".glisG")) conteneur.classList.remove("glisC");
+      if (!conteneur.querySelector(".fondGlissant")) conteneur.classList.remove("conteneurGlissant");
     };
     fond.animate(
       [

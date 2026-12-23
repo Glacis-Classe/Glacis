@@ -22,25 +22,30 @@ async def heure(page, annee, mois, j, h, minutes):
 
 async def conseils(page):
     """Ouvre l'onglet « Conseils » de l'assistant s'il n'est pas déjà affiché, et rend les conseils affichés."""
-    if not await page.locator("#p-assistant").count():
+    if not await page.locator("#panneau-assistant").count():
         await page.evaluate("Assistant.onglet='conseils'; Assistant.ouvrir()")
     if await page.evaluate("Assistant.onglet") != "conseils":
         await page.locator("[data-as-onglet=conseils]").click()
-    await page.locator("#asActualiser").click()
-    await page.wait_for_function("document.querySelector('#asConseils')?.getAttribute('aria-busy') === 'false'")
-    if await page.locator("#asTout").count() and "Voir seulement" not in await page.locator("#asTout").inner_text():
-        await page.locator("#asTout").click()
-    return await page.evaluate("[...document.querySelectorAll('#asConseils .asCarte')].map(c => c.dataset.as)")
+    await page.locator("#assistantActualiser").click()
+    await page.wait_for_function("document.querySelector('#assistantConseils')?.getAttribute('aria-busy') === 'false'")
+    if (
+        await page.locator("#assistantTout").count()
+        and "Voir seulement" not in await page.locator("#assistantTout").inner_text()
+    ):
+        await page.locator("#assistantTout").click()
+    return await page.evaluate(
+        "[...document.querySelectorAll('#assistantConseils .assistantCarte')].map(c => c.dataset.regleConseil)"
+    )
 
 
 async def calme(page):
     await page.wait_for_function(
-        "!Assistant._enCours && !Assistant._annulation && document.querySelector('#asConseils')?.getAttribute('aria-busy') === 'false'"
+        "!Assistant._enCours && !Assistant._annulation && document.querySelector('#assistantConseils')?.getAttribute('aria-busy') === 'false'"
     )
 
 
 async def agir(page, id):
-    await page.locator(f'#asConseils [data-as="{id}"] [data-as-action]').click()
+    await page.locator(f'#assistantConseils [data-regle-conseil="{id}"] [data-as-action]').click()
     await calme(page)
 
 
@@ -64,7 +69,7 @@ async def verifier_les_actions_de_fin_de_periode(page):
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.locator("#btnStart").click()
     await page.wait_for_timeout(900)
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(x=>x.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(x=>x.remove())")
     await page.evaluate(
         """async () => { const d = await navigator.storage.getDirectory(); for await (const n of d.keys()) await d.removeEntry(n, {recursive:true}); await Dossier.brancher(d); }"""
     )
@@ -90,10 +95,16 @@ async def verifier_les_actions_de_fin_de_periode(page):
     await page.evaluate("Assistant.onglet='conseils'; Assistant.ouvrir()")
     await conseils(page)
     await page.evaluate("Assistant.reglerActions(), 0")
-    await page.locator(".asReglD").wait_for(state="visible")
-    assert await page.locator('.asReglD [data-action="fin-periode"] [data-mode="proposer"]').inner_text() == "Signaler"
-    assert await page.locator('.asReglD [data-action="sauvegarde"] [data-mode="proposer"]').inner_text() == "Proposer"
-    await page.locator(".asReglD [data-ok]").click()
+    await page.locator(".assistantReglageDialogue").wait_for(state="visible")
+    assert (
+        await page.locator('.assistantReglageDialogue [data-action="fin-periode"] [data-mode="proposer"]').inner_text()
+        == "Signaler"
+    )
+    assert (
+        await page.locator('.assistantReglageDialogue [data-action="sauvegarde"] [data-mode="proposer"]').inner_text()
+        == "Proposer"
+    )
+    await page.locator(".assistantReglageDialogue [data-ok]").click()
     await calme(page)
 
 
@@ -111,7 +122,7 @@ async def verifier_rien_d_inutile(page):
     )
     conseils_affiches = await conseils(page)
     assert "sauvegarde" in conseils_affiches, conseils_affiches
-    assert "il y a 10 jours" in await page.locator('#asConseils [data-as="sauvegarde"]').inner_text()
+    assert "il y a 10 jours" in await page.locator('#assistantConseils [data-regle-conseil="sauvegarde"]').inner_text()
     nb_sauvegardes_avant = await page.evaluate("(async () => (await Sauvegarde.liste()).length)()")
     await agir(page, "sauvegarde")
     assert await page.evaluate("(async () => (await Sauvegarde.liste()).length)()") == nb_sauvegardes_avant + 1
@@ -121,7 +132,7 @@ async def verifier_rien_d_inutile(page):
         "Sauvegarde du dossier faite (dossier « sauvegardes »)",
         False,
     ]
-    assert await page.locator("#asJournal li").last.locator("[data-as-annuler]").count() == 0
+    assert await page.locator("#assistantJournalSection li").last.locator("[data-as-annuler]").count() == 0
     assert "sauvegarde" not in await conseils(page)
     await heure(page, 2026, 11, 17, 17, 30)
     await page.evaluate(
@@ -143,7 +154,10 @@ async def verifier_les_erreurs_notees(page):
     )
     conseils_affiches = await conseils(page)
     assert "erreurs" in conseils_affiches, conseils_affiches
-    assert "1 erreur notée sur ce poste" in await page.locator('#asConseils [data-as="erreurs"]').inner_text()
+    assert (
+        "1 erreur notée sur ce poste"
+        in await page.locator('#assistantConseils [data-regle-conseil="erreurs"]').inner_text()
+    )
     await agir(page, "erreurs")
     assert "Erreur fictive du scénario" in await page.evaluate("navigator.clipboard.readText()")
     assert "erreurs" not in await conseils(page)
@@ -162,7 +176,7 @@ async def verifier_les_erreurs_notees(page):
     assert "rapport-semaine" in conseils_affiches and "rapport" in conseils_affiches, conseils_affiches
     assert (
         "semaine du lundi 14 décembre 2026"
-        in await page.locator('#asConseils [data-as="rapport-semaine"]').inner_text()
+        in await page.locator('#assistantConseils [data-regle-conseil="rapport-semaine"]').inner_text()
     )
     await agir(page, "rapport-semaine")
     rapport = await fichier(page, "rapports/rapport-semaine-du-2026-12-14.md")
@@ -181,7 +195,8 @@ async def verifier_le_cahier_journal_word(page):
     conseils_affiches = await conseils(page)
     assert "cahier-journal" in conseils_affiches, conseils_affiches
     assert (
-        "semaine du lundi 4 janvier 2027" in await page.locator('#asConseils [data-as="cahier-journal"]').inner_text()
+        "semaine du lundi 4 janvier 2027"
+        in await page.locator('#assistantConseils [data-regle-conseil="cahier-journal"]').inner_text()
     )
     await agir(page, "cahier-journal")
     nom = "cahier-journal/Cahier journal - semaine du 4 janvier 2027.docx"
@@ -192,7 +207,7 @@ async def verifier_le_cahier_journal_word(page):
     )
     assert "cahier-journal" not in await conseils(page)
     # Annuler : le fichier non modifié est retiré, la carte revient
-    await page.locator("#asJournal li").last.locator("[data-as-annuler]").click()
+    await page.locator("#assistantJournalSection li").last.locator("[data-as-annuler]").click()
     await calme(page)
     assert await fichier(page, nom) is None
     assert "Cahier journal - semaine du 4 janvier 2027.docx" not in await page.evaluate(
@@ -206,7 +221,7 @@ async def verifier_le_cahier_journal_word(page):
         """async n => { const d = await Store.dir.getDirectoryHandle('cahier-journal'), w = await (await d.getFileHandle(n)).createWritable(); await w.write('PK modifié'); await w.close(); }""",
         nom.split("/")[1],
     )
-    await page.locator("#asJournal li").last.locator("[data-as-annuler]").click()
+    await page.locator("#assistantJournalSection li").last.locator("[data-as-annuler]").click()
     await calme(page)
     assert await fichier(page, nom) is not None
     assert (await journal(page))[-1][0] == "cahier-journal" and not (await journal(page))[-1][2]
@@ -225,10 +240,10 @@ async def verifier_la_fin_de_periode(page, largeur, erreurs, ctx):
               evals:{c1:{Alice:{code:'A', date:'2026-12-01'}}}}), Resultats.donneesEnMemoire = null""")
     conseils_affiches = await conseils(page)
     assert "fin-periode" in conseils_affiches, conseils_affiches
-    texte = await page.locator('#asConseils [data-as="fin-periode"]').inner_text()
+    texte = await page.locator('#assistantConseils [data-regle-conseil="fin-periode"]').inner_text()
     assert "Fin de la période 2 : 4 jours de classe avant les vacances" in texte, texte
-    await page.locator('#asConseils [data-as="fin-periode"] summary').click()
-    texte = await page.locator('#asConseils [data-as="fin-periode"]').inner_text()
+    await page.locator('#assistantConseils [data-regle-conseil="fin-periode"] summary').click()
+    texte = await page.locator('#assistantConseils [data-regle-conseil="fin-periode"]').inner_text()
     assert (
         "0 bilan du livret complet sur 4 (P2)" in texte
         and "Pour l’import dans le LSU, il manque" in texte
@@ -236,9 +251,9 @@ async def verifier_la_fin_de_periode(page, largeur, erreurs, ctx):
     ), texte
     assert "vacances de Noël commencent le samedi 19 décembre 2026" in texte, texte
     assert not any(n in texte for n in ["Alice", "Bruno", "Chloé", "David"])
-    assert await page.locator('#asConseils [data-as="fin-periode"] [data-as-action]').count() == 0
+    assert await page.locator('#assistantConseils [data-regle-conseil="fin-periode"] [data-as-action]').count() == 0
     await page.screenshot(path=str(SORTIES / f"assistant-entretien-{largeur}.png"))
-    await page.locator('#asConseils [data-as="fin-periode"] [data-as-geste]').first.click()
+    await page.locator('#assistantConseils [data-regle-conseil="fin-periode"] [data-as-geste]').first.click()
     await page.wait_for_function("vue === 'res' && Resultats.vue === 'appr'")
     await heure(page, 2026, 11, 7, 9, 0)
     assert "fin-periode" not in await conseils(page)  # huit jours de classe avant les vacances

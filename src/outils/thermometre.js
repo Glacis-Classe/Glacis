@@ -5,11 +5,21 @@
      coeur/nombres-en-lettres.js. */
 import { svg } from "../coeur/icones.js";
 import { enLettres } from "../coeur/nombres-en-lettres.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 
-const THERMO_PRESETS = {
+/** Les réglages du thermomètre (section « thermo » des préférences) : la plage choisie, ses bornes, l'écart entre deux
+ *  graduations, la température, la valeur cachée ou non, les repères de l'eau et du corps montrés ou non.
+ *  @typedef {{preset: string, min: number, max: number, pas: number, valeur: number, cacher: boolean, reperes: boolean}}
+ *    ReglagesThermometre */
+/** Une plage proposée ; « perso » n'a pas de bornes à elle.
+ *  @typedef {{nom: string, min?: number, max?: number, pas?: number}} PlageDeTemperatures */
+/** La hauteur, dans le dessin, d'une température. @typedef {(valeur: number) => number} OrdonneeDUneValeur */
+/** @typedef {import("../coeur/panneaux.js").TiroirDePanneau} TiroirDePanneau */
+
+/** @type {Record<string, PlageDeTemperatures>} */
+const PLAGES_DE_TEMPERATURES = {
   classe: { nom: "De 0 à 40 °C", min: 0, max: 40, pas: 1 },
   meteo: { nom: "Météo : de −20 à 40 °C", min: -20, max: 40, pas: 1 },
   eau: { nom: "L'eau : de −10 à 110 °C", min: -10, max: 110, pas: 2 },
@@ -19,27 +29,36 @@ const THERMO_PRESETS = {
 /* le tube du thermomètre dans son dessin : bord gauche et largeur */
 const ABSCISSE_DU_TUBE = 64,
   LARGEUR_DU_TUBE = 26;
-/* les pas des graduations selon l'étendue : un nombre écrit tous les 10, 5 ou 1 degrés, un trait moyen entre deux */
+/** les pas des graduations selon l'étendue : un nombre écrit tous les 10, 5 ou 1 degrés, un trait moyen entre deux
+ *  @param {number} ecart */
 function pasDesGraduations(ecart) {
-  if (ecart > 25) return { lab: 10, moy: 5 };
-  if (ecart > 12) return { lab: 5, moy: 1 };
-  return { lab: 1, moy: 0.5 };
+  if (ecart > 25) return { ecrit: 10, moyen: 5 };
+  if (ecart > 12) return { ecrit: 5, moyen: 1 };
+  return { ecrit: 1, moyen: 0.5 };
 }
 /** Le thermomètre : échelle réglable, liquide à glisser, valeur à cacher. `Thermometre.ouvrir()` ouvre sa fenêtre. */
 const Thermometre = {
-  /** Fenêtre du thermomètre quand elle est ouverte (sinon null). */
+  /** Fenêtre du thermomètre quand elle est ouverte (sinon null).
+   *  @type {?HTMLElement} */
   fenetre: null,
-  /** Tiroir des réglages (⚙) de cette fenêtre (sinon null). */
+  /** Corps de la fenêtre (sinon null).
+   *  @type {?ElementDePage} */
+  corps: null,
+  /** Tiroir des réglages (⚙) de cette fenêtre (sinon null).
+   *  @type {?TiroirDePanneau} */
   tiroir: null,
-  /* pendant un geste (glisser, molette) la valeur reste en mémoire (tmp) : elle n'est enregistrée qu'au relâcher,
-     ou peu après le dernier cran de molette, pas à chaque cran */
-  tmp: null,
-  /** Minuteur qui enregistre la valeur peu après le dernier cran de molette. */
-  tempo: 0,
+  /* pendant un geste (glisser, molette) la valeur reste en mémoire : elle n'est enregistrée qu'au relâcher, ou peu
+     après le dernier cran de molette, pas à chaque cran */
+  /** @type {?number} */
+  valeurProvisoire: null,
+  /** Minuteur qui enregistre la valeur peu après le dernier cran de molette.
+   *  @type {ReturnType<typeof setTimeout> | undefined} */
+  minuteurDEnregistrement: undefined,
   /** Les réglages du thermomètre : ceux enregistrés, complétés par les valeurs par défaut ; pendant un geste, la
-   *  valeur en cours. */
+   *  valeur en cours.
+   *  @returns {ReglagesThermometre} */
   prefs() {
-    const x = {
+    const reglages = {
       preset: "meteo",
       min: -20,
       max: 40,
@@ -49,22 +68,23 @@ const Thermometre = {
       reperes: true,
       ...(Prefs.lire().thermo || {}),
     };
-    if (this.tmp != null) x.valeur = this.tmp;
-    return x;
+    if (this.valeurProvisoire != null) reglages.valeur = this.valeurProvisoire;
+    return reglages;
   },
-  /** Modifie les réglages : « modification » reçoit l'objet des réglages et le change ; le résultat est enregistré. */
+  /** Modifie les réglages : « modification » reçoit l'objet des réglages et le change ; le résultat est enregistré.
+   *  @param {(reglages: ReglagesThermometre) => unknown} modification */
   regler(modification) {
-    const x = this.prefs();
-    modification(x);
-    this.tmp = null;
-    clearTimeout(this.tempo);
-    Prefs.ecrire({ thermo: x });
+    const reglages = this.prefs();
+    modification(reglages);
+    this.valeurProvisoire = null;
+    clearTimeout(this.minuteurDEnregistrement);
+    Prefs.ecrire({ thermo: reglages });
   },
   /** Enregistre la valeur gardée en mémoire pendant un geste (au relâcher du doigt ou de la souris). */
   enregistrer() {
-    if (this.tmp != null) {
-      const valeur = this.tmp;
-      this.regler(x => (x.valeur = valeur));
+    if (this.valeurProvisoire != null) {
+      const valeur = this.valeurProvisoire;
+      this.regler(reglages => (reglages.valeur = valeur));
     }
   },
   /** Ouvre (ou ferme) la fenêtre du thermomètre. */
@@ -80,46 +100,54 @@ const Thermometre = {
     );
   },
   /** Écrit une température à la française : signe « − », virgule, un chiffre après la virgule si les graduations
-   *  sont inférieures à 1. */
-  fmt(valeur) {
+   *  sont inférieures à 1.
+   *  @param {number} valeur
+   */
+  ecritureFrancaise(valeur) {
     const preferences = this.prefs(),
       decimales = preferences.pas < 1 ? 1 : 0;
     return (valeur < 0 ? "−" : "") + Math.abs(valeur).toFixed(decimales).replace(".", ",");
   },
-  /** Dit une température en lettres (« moins douze degrés »). */
+  /** Dit une température en lettres (« moins douze degrés »).
+   *  @param {number} valeur */
   mots(valeur) {
     const preferences = this.prefs();
-    const neg = valeur < 0,
+    const negative = valeur < 0,
       absolue = Math.abs(valeur),
-      e = Math.floor(absolue + 1e-9),
-      dec = Math.round((absolue - e) * 10);
-    const n = (neg ? "moins " : "") + enLettres(e) + (preferences.pas < 1 && dec ? " virgule " + enLettres(dec) : "");
-    return n + (absolue >= 2 ? " degrés" : " degré");
+      entier = Math.floor(absolue + 1e-9),
+      dixiemes = Math.round((absolue - entier) * 10);
+    const texte =
+      (negative ? "moins " : "") +
+      enLettres(entier) +
+      (preferences.pas < 1 && dixiemes ? " virgule " + enLettres(dixiemes) : "");
+    return texte + (absolue >= 2 ? " degrés" : " degré");
   },
-  /* l'en-tête dans le gabarit : tiroir ⚙ (plage, bornes, repères) et « ? » ; les commandes sont dans la capsule */
+  /** l'en-tête dans le gabarit : tiroir ⚙ (plage, bornes, repères) et « ? » ; les commandes sont dans la capsule
+   *  @param {HTMLElement} panneau */
   monterEnTete(panneau) {
     this.fenetre = panneau;
     this.tiroir = Panneaux.gabarit(panneau, {
       reglages: { nom: "Réglages du thermomètre", construire: zone => this.dessinerTiroir(zone) },
       aide: () => this.bulles(),
     }).tiroir;
-    this.tiroir.element.dataset.tour = "thermometre.reglages";
+    /** @type {TiroirDePanneau} */ (this.tiroir).element.dataset.tour = "thermometre.reglages";
     panneau.addEventListener("fermeture", () => (this.fenetre = this.tiroir = null));
   },
-  /** Dessine le contenu du tiroir des réglages : plage, bornes et graduations (en mode libre), repères. */
+  /** Dessine le contenu du tiroir des réglages : plage, bornes et graduations (en mode libre), repères.
+   *  @param {HTMLElement} zone */
   dessinerTiroir(zone) {
     const preferences = this.prefs();
-    zone.innerHTML = html`<div class="grpNom">Plage</div><select id="thermometrePlage" aria-label="Plage de températures">${Object.entries(
-      THERMO_PRESETS
+    zone.innerHTML = html`<div class="titreDeGroupe">Plage</div><select id="thermometrePlage" aria-label="Plage de températures">${Object.entries(
+      PLAGES_DE_TEMPERATURES
     ).map(
       ([cle, preset]) =>
         html`<option value="${cle}"${preferences.preset === cle ? html` selected` : ""}>${preset.nom}</option>`
     )}</select>
       ${
         preferences.preset === "perso"
-          ? html`<div class="grpNom">De</div><input type="number" id="thermometreMinimum" value="${preferences.min}" step="1" aria-label="Début de l'échelle">
-        <div class="grpNom">À</div><input type="number" id="thermometreMaximum" value="${preferences.max}" step="1" aria-label="Fin de l'échelle">
-        <div class="grpNom">Graduations</div><select id="thermometrePas" aria-label="Écart entre deux graduations">${[
+          ? html`<div class="titreDeGroupe">De</div><input type="number" id="thermometreMinimum" value="${preferences.min}" step="1" aria-label="Début de l'échelle">
+        <div class="titreDeGroupe">À</div><input type="number" id="thermometreMaximum" value="${preferences.max}" step="1" aria-label="Fin de l'échelle">
+        <div class="titreDeGroupe">Graduations</div><select id="thermometrePas" aria-label="Écart entre deux graduations">${[
           0.1, 0.5, 1, 2, 5, 10,
         ].map(
           pas => html`<option
@@ -130,8 +158,9 @@ const Thermometre = {
       <label class="caseACocher" title="0 °C : l'eau gèle · 100 °C : l'eau bout · 37 °C : le corps"><input type="checkbox" id="thermometreReperes"${preferences.reperes ? html` checked` : ""}> \
 repères (eau, corps)</label>`;
     this.brancherReglages(zone);
-    $("#thermometreReperes", zone).onchange = evenement => {
-      this.regler(x => (x.reperes = evenement.target.checked));
+    const caseDesReperes = /** @type {HTMLInputElement} */ ($("#thermometreReperes", zone));
+    caseDesReperes.onchange = () => {
+      this.regler(reglages => (reglages.reperes = caseDesReperes.checked));
       this.dessiner();
     };
   },
@@ -140,8 +169,8 @@ repères (eau, corps)</label>`;
     return [
       { sur: "#thermometreDessinSvg", texte: "Glissez le liquide, ou tournez la molette, pour régler la température." },
       { sur: '[data-thermometre-sens="-1"]', texte: "Baisser ou monter d'une graduation." },
-      { sur: "#thAlea", texte: "Une température au hasard, valeur cachée." },
-      { sur: "#thCach", texte: "Montrer ou cacher la valeur." },
+      { sur: "#thermometreBoutonHasard", texte: "Une température au hasard, valeur cachée." },
+      { sur: "#thermometreCacher", texte: "Montrer ou cacher la valeur." },
       {
         sur: ".boutonReglagesPanneau",
         texte: "Réglages : plage de températures, graduations, repères de l'eau et du corps.",
@@ -150,40 +179,51 @@ repères (eau, corps)</label>`;
   },
   /** Dessine toute la fenêtre : thermomètre, valeur, commandes du bas. */
   construire() {
-    const corps = this.corps;
-    if (!corps?.isConnected) return;
+    const corps = this.corps,
+      fenetre = this.fenetre;
+    // fermée : une borne en cours de saisie peut encore annoncer son changement
+    if (!corps?.isConnected || !fenetre) return;
     const preferences = this.prefs();
-    corps.innerHTML = this.contenuHtml();
-    Panneaux.capsule(this.fenetre, this.capsuleHtml(preferences));
-    this.brancherBoutons(this.fenetre);
+    corps.innerHTML = html`${this.contenuHtml()}`;
+    Panneaux.capsule(fenetre, this.capsuleHtml(preferences));
+    this.brancherBoutons(fenetre);
     this.brancherGeste(corps);
     this.dessiner();
   },
   contenuHtml() {
-    return html`<div class="thermometreCarte"><div class="thMain"><svg class="thSvg" id="thermometreDessinSvg" viewBox="0 0 170 640"></svg>
-        <div class="thVal"><div class="thNum" id="thermometreNombre"></div><div class="thMots" id="thMots"></div></div></div></div>`;
+    return html`<div class="thermometreCarte"><div class="thermometrePrincipal"><svg class="thermometreDessin" id="thermometreDessinSvg" viewBox="0 0 170 640"></svg>
+        <div class="thermometreValeur"><div class="thermometreNombreBloc" id="thermometreNombre"></div><div class="thermometreMots" id="thermometreMotsZone"></div></div></div></div>`;
   },
-  /* en bas : l'action principale (une température au hasard) et les commandes en icônes */
+  /** en bas : l'action principale (une température au hasard) et les commandes en icônes
+   *  @param {ReglagesThermometre} preferences */
   capsuleHtml(preferences) {
-    const bouton = (att, nom, icone, actif) =>
-      html`<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${nom}" aria-label="${nom}">${html.brut(svg(icone))}</button>`;
+    /** Un bouton en icône de la capsule.
+     *  @param {MorceauHtml} attribut ce qui le désigne
+     *  @param {string} nom
+     *  @param {string} icone
+     *  @param {boolean} [actif]
+     */
+    const bouton = (attribut, nom, icone, actif) =>
+      html`<button type="button" class="boutonPictogramme${actif ? " on" : ""}" ${attribut} title="${nom}" aria-label="${nom}">${svg(icone)}</button>`;
     return html`${bouton(html`data-thermometre-sens="-1"`, "Baisser", "bas")}${bouton(html`data-thermometre-sens="1"`, "Monter", "haut")}
-      <button class="btn actionPrincipale" id="thAlea" title="Une température au hasard, valeur cachée">${html.brut(svg("de", "iconeSvg iconeDansTexte"))}Au hasard</button>
-      ${bouton(html`id="thCach"`, "Montrer ou cacher la valeur", preferences.cacher ? "cache" : "oeil", !preferences.cacher)}`;
+      <button class="btn actionPrincipale" id="thermometreBoutonHasard" title="Une température au hasard, valeur cachée">${svg("de", "iconeSvg iconeDansTexte")}Au hasard</button>
+      ${bouton(html`id="thermometreCacher"`, "Montrer ou cacher la valeur", preferences.cacher ? "cache" : "oeil", !preferences.cacher)}`;
   },
-  /* le choix de la plage et, en mode libre, ses bornes et ses graduations */
+  /** le choix de la plage et, en mode libre, ses bornes et ses graduations
+   *  @param {HTMLElement} zone */
   brancherReglages(zone) {
-    $("#thermometrePlage", zone).onchange = evenement => {
-      const k = evenement.target.value,
-        preset = THERMO_PRESETS[k];
-      this.regler(x => {
-        x.preset = k;
-        if (preset.min != null) {
-          x.min = preset.min;
-          x.max = preset.max;
-          x.pas = preset.pas;
+    const liste = /** @type {HTMLSelectElement} */ ($("#thermometrePlage", zone));
+    liste.onchange = () => {
+      const cle = liste.value,
+        plage = PLAGES_DE_TEMPERATURES[cle];
+      this.regler(reglages => {
+        reglages.preset = cle;
+        if (plage.min != null) {
+          reglages.min = plage.min;
+          reglages.max = /** @type {number} */ (plage.max);
+          reglages.pas = /** @type {number} */ (plage.pas);
         }
-        x.valeur = Math.min(x.max, Math.max(x.min, x.valeur));
+        reglages.valeur = Math.min(reglages.max, Math.max(reglages.min, reglages.valeur));
       });
       this.construire();
       this.tiroir?.rendre();
@@ -191,14 +231,15 @@ repères (eau, corps)</label>`;
     /** Applique les bornes et les graduations saisies en mode libre (le maximum reste au moins 10 degrés au-dessus
      *  du minimum). */
     const borne = () => {
-      let minimum = Math.round(+$("#thermometreMinimum", zone).value || 0),
-        maximum = Math.round(+$("#thermometreMaximum", zone).value || 0);
+      const saisi = (/** @type {string} */ id) => +(/** @type {HTMLInputElement} */ ($(id, zone)).value);
+      const minimum = Math.round(saisi("#thermometreMinimum") || 0);
+      let maximum = Math.round(saisi("#thermometreMaximum") || 0);
       if (maximum <= minimum) maximum = minimum + 10;
-      this.regler(x => {
-        x.min = minimum;
-        x.max = maximum;
-        x.pas = +$("#thermometrePas", zone).value;
-        x.valeur = Math.min(maximum, Math.max(minimum, x.valeur));
+      this.regler(reglages => {
+        reglages.min = minimum;
+        reglages.max = maximum;
+        reglages.pas = saisi("#thermometrePas");
+        reglages.valeur = Math.min(maximum, Math.max(minimum, reglages.valeur));
       });
       this.construire();
     };
@@ -207,42 +248,44 @@ repères (eau, corps)</label>`;
     );
   },
   /** Branche les boutons du bas : monter ou descendre d'une graduation, température au hasard, montrer ou cacher la
-   *  valeur. */
+   *  valeur.
+   *  @param {HTMLElement} conteneur
+   */
   brancherBoutons(conteneur) {
-    conteneur
-      .querySelectorAll("[data-thermometre-sens]")
-      .forEach(
-        element =>
-          (element.onclick = () =>
-            this.poser(this.prefs().valeur + +element.dataset.thermometreSens * this.prefs().pas))
-      );
-    $("#thAlea", conteneur).onclick = () => {
+    /** @type {NodeListOf<HTMLElement>} */ (conteneur.querySelectorAll("[data-thermometre-sens]")).forEach(
+      bouton =>
+        (bouton.onclick = () =>
+          this.poser(this.prefs().valeur + Number(bouton.dataset.thermometreSens) * this.prefs().pas))
+    );
+    elementExige("#thermometreBoutonHasard", conteneur).onclick = () => {
       const preferences = this.prefs(),
-        n = Math.round((preferences.max - preferences.min) / preferences.pas);
+        nombreDePas = Math.round((preferences.max - preferences.min) / preferences.pas);
       let valeur;
       do {
-        valeur = preferences.min + Math.round(Math.random() * n) * preferences.pas;
+        valeur = preferences.min + Math.round(Math.random() * nombreDePas) * preferences.pas;
       } while (Math.abs(valeur - preferences.valeur) < preferences.pas / 2);
-      this.regler(x => (x.cacher = true));
+      this.regler(reglages => (reglages.cacher = true));
       this.poser(valeur);
       this.construire();
     };
-    $("#thCach", conteneur).onclick = () => {
-      this.regler(x => (x.cacher = !x.cacher));
+    elementExige("#thermometreCacher", conteneur).onclick = () => {
+      this.regler(reglages => (reglages.cacher = !reglages.cacher));
       this.construire();
     };
   },
-  /* glisser sur le thermomètre, molette */
+  /** glisser sur le thermomètre, molette
+   *  @param {ElementDePage} corps */
   brancherGeste(corps) {
-    const dessin = $("#thermometreDessinSvg", corps);
+    const dessin = /** @type {ElementDePage} */ ($("#thermometreDessinSvg", corps));
     let glisse = false;
-    /** Température correspondant à la position de la souris ou du doigt sur le thermomètre. */
+    /** Température correspondant à la position de la souris ou du doigt sur le thermomètre.
+     *  @param {PointerEvent} evenement */
     const valeur = evenement => {
       const cadre = dessin.getBoundingClientRect(),
         echelle = 640 / cadre.height,
-        y = (evenement.clientY - cadre.top) * echelle - (cadre.height * echelle - 640) / 2;
+        ordonnee = (evenement.clientY - cadre.top) * echelle - (cadre.height * echelle - 640) / 2;
       const preferences = this.prefs();
-      return preferences.min + ((this.Y1 - y) / (this.Y1 - this.Y0)) * (preferences.max - preferences.min);
+      return preferences.min + ((this.Y1 - ordonnee) / (this.Y1 - this.Y0)) * (preferences.max - preferences.min);
     };
     dessin.addEventListener("pointerdown", evenement => {
       glisse = true;
@@ -271,100 +314,117 @@ repères (eau, corps)</label>`;
   Y0: 46,
   Y1: 536,
   /** Place le liquide sur une valeur arrondie à la graduation et dans les bornes ; avec un geste (glisser ou
-   *  molette), la valeur reste en mémoire sans être enregistrée tout de suite. */
+   *  molette), la valeur reste en mémoire sans être enregistrée tout de suite.
+   *  @param {number} valeur
+   *  @param {"geste" | "molette"} [geste]
+   */
   poser(valeur, geste) {
     const preferences = this.prefs();
     valeur = Math.round((valeur - preferences.min) / preferences.pas) * preferences.pas + preferences.min;
     valeur = Math.min(preferences.max, Math.max(preferences.min, Math.round(valeur * 10) / 10));
-    if (valeur === preferences.valeur && $("#thermometreDessinSvg .thLiq")) return;
+    if (valeur === preferences.valeur && $("#thermometreDessinSvg .thermometreLiquide")) return;
     if (geste) {
-      this.tmp = valeur;
+      this.valeurProvisoire = valeur;
       if (geste === "molette") {
-        clearTimeout(this.tempo);
-        this.tempo = setTimeout(() => this.enregistrer(), 400);
+        clearTimeout(this.minuteurDEnregistrement);
+        this.minuteurDEnregistrement = setTimeout(() => this.enregistrer(), 400);
       }
-    } else this.regler(x => (x.valeur = valeur));
+    } else this.regler(reglages => (reglages.valeur = valeur));
     this.dessiner();
   },
   /** Redessine l'échelle, les repères, le tube et le liquide, puis la valeur en chiffres et en lettres. */
   dessiner() {
-    const dessin = $("#thermometreDessinSvg", this.corps);
+    const dessin = $("#thermometreDessinSvg", /** @type {ElementDePage} */ (this.corps));
     if (!dessin) return;
     const preferences = this.prefs();
-    const y = valeur =>
+    const ordonneeDe = (/** @type {number} */ valeur) =>
       this.Y1 - ((valeur - preferences.min) / (preferences.max - preferences.min)) * (this.Y1 - this.Y0);
     // la zone du froid (sous 0), les graduations, les repères, puis le tube et son liquide
     const xTube = ABSCISSE_DU_TUBE,
       largeurTube = LARGEUR_DU_TUBE;
-    let traceHtml = "";
+    const trace = [];
     if (preferences.min < 0)
-      traceHtml += `<rect x="${xTube + largeurTube}" y="${y(Math.min(0, preferences.max))}" width="${170 - xTube - largeurTube}" height="${this.Y1 - y(Math.min(0, preferences.max))}"
-        class="thFroid"/>`;
-    traceHtml += this.graduations(preferences, y);
-    if (preferences.reperes) traceHtml += this.reperes(preferences, y);
-    traceHtml += this.tube(y(preferences.valeur));
-    dessin.innerHTML = html.brut(traceHtml);
+      trace.push(
+        html`<rect x="${xTube + largeurTube}" y="${ordonneeDe(Math.min(0, preferences.max))}" width="${170 - xTube - largeurTube}" height="${this.Y1 - ordonneeDe(Math.min(0, preferences.max))}"
+        class="thermometreFroid"/>`
+      );
+    trace.push(this.graduations(preferences, ordonneeDe));
+    if (preferences.reperes) trace.push(this.reperes(preferences, ordonneeDe));
+    trace.push(this.tube(ordonneeDe(preferences.valeur)));
+    dessin.innerHTML = html`${trace}`;
     this.ecrireLaTemperature(preferences);
   },
-  /* les graduations : un trait par pas, plus long tous les 5 ou 10 degrés, où le nombre est écrit */
-  graduations(preferences, y) {
+  /** les graduations : un trait par pas, plus long tous les 5 ou 10 degrés, où le nombre est écrit
+   *  @param {ReglagesThermometre} preferences
+   *  @param {OrdonneeDUneValeur} ordonneeDe */
+  graduations(preferences, ordonneeDe) {
     const xTube = ABSCISSE_DU_TUBE,
       largeurTube = LARGEUR_DU_TUBE,
       ecart = preferences.max - preferences.min,
-      { lab, moy } = pasDesGraduations(ecart);
-    let trace = "";
-    const n = Math.round(ecart / preferences.pas);
-    for (let k = 0; k <= n; k++) {
+      { ecrit, moyen } = pasDesGraduations(ecart);
+    const trace = [];
+    const nombreDePas = Math.round(ecart / preferences.pas);
+    for (let k = 0; k <= nombreDePas; k++) {
       const valeur = Math.round((preferences.min + k * preferences.pas) * 10) / 10,
-        ordonnee = y(valeur).toFixed(1);
-      const maj = Math.abs(valeur / lab - Math.round(valeur / lab)) < 1e-6,
-        mid = !maj && Math.abs(valeur / moy - Math.round(valeur / moy)) < 1e-6;
+        ordonnee = ordonneeDe(valeur).toFixed(1);
+      const maj = Math.abs(valeur / ecrit - Math.round(valeur / ecrit)) < 1e-6,
+        mid = !maj && Math.abs(valeur / moyen - Math.round(valeur / moyen)) < 1e-6;
       let longueur = mid ? 13 : 7;
       if (maj) longueur = 20;
-      if (n > 160 && !maj && !mid) continue;
-      trace +=
-        `<line x1="${xTube + largeurTube}" x2="${xTube + largeurTube + longueur}" y1="${ordonnee}" y2="${ordonnee}" class="thermometreTrait${maj ? " maj" : ""}"/>` +
-        `<line x1="${xTube}" x2="${xTube - longueur * 0.6}" y1="${ordonnee}" y2="${ordonnee}" class="thermometreTrait"/>`;
+      if (nombreDePas > 160 && !maj && !mid) continue;
+      trace.push(
+        html`<line x1="${xTube + largeurTube}" x2="${xTube + largeurTube + longueur}" y1="${ordonnee}" y2="${ordonnee}"
+          class="thermometreTrait${maj ? " maj" : ""}"/><line x1="${xTube}" x2="${xTube - longueur * 0.6}" y1="${ordonnee}" y2="${ordonnee}"
+          class="thermometreTrait"/>`
+      );
       if (maj)
-        trace += `<text x="${xTube + largeurTube + 25}" y="${ordonnee}" class="thLab">${(valeur < 0 ? "−" : "") + Math.abs(valeur)}</text>`;
+        trace.push(
+          html`<text x="${xTube + largeurTube + 25}" y="${ordonnee}" class="thermometreEtiquette">${(valeur < 0 ? "−" : "") + Math.abs(valeur)}</text>`
+        );
     }
-    return trace;
+    return html`${trace}`;
   },
-  /* repères écrits sur deux lignes, à la taille des nombres (sur une ligne, 7 px à 1366 × 768) */
-  reperes(preferences, y) {
+  /** repères écrits sur deux lignes, à la taille des nombres (sur une ligne, 7 px à 1366 × 768)
+   *  @param {ReglagesThermometre} preferences
+   *  @param {OrdonneeDUneValeur} ordonneeDe */
+  reperes(preferences, ordonneeDe) {
     const xTube = ABSCISSE_DU_TUBE;
-    let trace = "";
-    [
+    /** @type {MorceauHtml[]} */
+    const trace = [];
+    /** @type {[number, string, string][]} */ ([
       [0, "l'eau", "gèle"],
       [100, "l'eau", "bout"],
       [37, "le", "corps"],
-    ].forEach(([temperature, ligne1, ligne2]) => {
+    ]).forEach(([temperature, ligne1, ligne2]) => {
       if (temperature > preferences.min && temperature < preferences.max) {
-        const ordonnee = y(temperature);
-        trace +=
-          `<line x1="4" x2="${xTube - 2}" y1="${ordonnee}" y2="${ordonnee}" class="thRep"/>` +
-          `<text x="4" y="${ordonnee - 25}" class="thRepT"><tspan x="4">${ligne1}</tspan>` +
-          `<tspan x="4" dy="17">${ligne2}</tspan></text>`;
+        const ordonnee = ordonneeDe(temperature);
+        trace.push(
+          html`<line x1="4" x2="${xTube - 2}" y1="${ordonnee}" y2="${ordonnee}" class="thermometreRepere"/><text x="4" y="${ordonnee - 25}" class="thermometreRepereTexte"><tspan
+            x="4">${ligne1}</tspan><tspan x="4" dy="17">${ligne2}</tspan></text>`
+        );
       }
     });
-    return trace;
+    return html`${trace}`;
   },
-  /* le tube, son bulbe et le liquide jusqu'à la température */
+  /** le tube, son bulbe et le liquide jusqu'à la température
+   *  @param {number} ordonneeLiquide */
   tube(ordonneeLiquide) {
     const xTube = ABSCISSE_DU_TUBE,
       largeurTube = LARGEUR_DU_TUBE;
-    return `<rect x="${xTube}" y="${this.Y0 - 22}" width="${largeurTube}" height="${this.Y1 - this.Y0 + 60}" rx="${largeurTube / 2}" class="thTube"/>
-      <circle cx="${xTube + largeurTube / 2}" cy="${this.Y1 + 52}" r="30" class="thBulbe"/>
-      <rect x="${xTube + 7}" y="${ordonneeLiquide}" width="${largeurTube - 14}" height="${this.Y1 + 52 - ordonneeLiquide}" class="thLiq"/>
-      <circle cx="${xTube + largeurTube / 2}" cy="${this.Y1 + 52}" r="22" class="thLiqB"/>
+    return html`<rect x="${xTube}" y="${this.Y0 - 22}" width="${largeurTube}" height="${this.Y1 - this.Y0 + 60}" rx="${largeurTube / 2}" class="thermometreTube"/>
+      <circle cx="${xTube + largeurTube / 2}" cy="${this.Y1 + 52}" r="30" class="thermometreBulbe"/>
+      <rect x="${xTube + 7}" y="${ordonneeLiquide}" width="${largeurTube - 14}" height="${this.Y1 + 52 - ordonneeLiquide}" class="thermometreLiquide"/>
+      <circle cx="${xTube + largeurTube / 2}" cy="${this.Y1 + 52}" r="22" class="thermometreLiquideBulbe"/>
       <text x="${xTube + largeurTube / 2}" y="${this.Y0 - 30}" class="thermometreUnite">°C</text>`;
   },
-  /* la température en chiffres et en mots, ou la question si elle est cachée */
+  /** la température en chiffres et en mots, ou la question si elle est cachée
+   *  @param {ReglagesThermometre} preferences */
   ecrireLaTemperature(preferences) {
-    const nombre = $("#thermometreNombre", this.corps),
-      texteMots = $("#thMots", this.corps);
+    const corps = /** @type {ElementDePage} */ (this.corps),
+      nombre = $("#thermometreNombre", corps),
+      texteMots = $("#thermometreMotsZone", corps);
     if (nombre) {
-      nombre.textContent = preferences.cacher ? "? °C" : this.fmt(preferences.valeur) + " °C";
+      nombre.textContent = preferences.cacher ? "? °C" : this.ecritureFrancaise(preferences.valeur) + " °C";
       nombre.classList.toggle("cache", preferences.cacher);
     }
     if (texteMots)

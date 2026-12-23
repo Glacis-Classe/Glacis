@@ -15,10 +15,16 @@ mange à la cantine, qui est tiré au sort, qui fait quel métier cette semaine.
 
 | Module | Rôle |
 |---|---|
-| `appel.js` | l'appel du matin et de l'après-midi, motifs, retards, validation, historique du mois |
-| `cantine.js` | qui mange aujourd'hui, inscriptions à l'avance, historique |
+| `appel.js` | l'appel du matin et de l'après-midi : le cœur (lecture et écriture de l'appel du jour, onglet, gestes) |
+| `appel-vues.js` | les morceaux de page de l'onglet de l'appel et les motifs d'absence |
+| `appel-statistiques.js` | les chiffres du mois, les tableaux de présences et la grille mensuelle |
+| `appel-historique.js` | l'historique du mois, le registre, l'export CSV et la correction d'un jour |
+| `cantine.js` | qui mange aujourd'hui : le cœur de la cantine (listes, habitudes, écran du jour) |
+| `cantine-inscriptions.js` | l'écran des inscriptions à l'avance |
+| `cantine-historique.js` | l'écran de l'historique du mois et son export |
 | `tirage.js` | tirage au sort équitable (chacun passe avant que quelqu'un repasse) ; absents exclus |
 | `metiers.js` | métiers de la semaine : qui fait quoi, rotation, remplacements du jour |
+| `metiers-edition.js` | l'édition des métiers : créer, renommer, ordonner, supprimer, choisir l'icône |
 | `metiers-historique.js` | l'historique des métiers, par élève et par semaine, modifiable |
 | `metiers-images.js` | les images des métiers, dessinées en code |
 | `panneau-eleves.js` | la fenêtre qui réunit Tirage, Groupes et Métiers |

@@ -21,10 +21,10 @@ FAUSSE_FENETRE = """window.showSaveFilePicker = async options => {
 
 async def ouvrir_rubrique(page, rubrique):
     """Ouvre les Réglages sur une rubrique en cliquant dans le sommaire."""
-    if not await page.locator("#p-reglages").count():
+    if not await page.locator("#panneau-reglages").count():
         await page.evaluate("ouvrirReglages()")
         await page.wait_for_timeout(500)
-    await page.click(f'.rgNav [data-rub="{rubrique}"]')
+    await page.click(f'.reglagesNavigation [data-rub="{rubrique}"]')
     await page.wait_for_timeout(200)
 
 
@@ -36,7 +36,7 @@ async def verifier_le_fichier_du_journal(page):
     )
     await ouvrir_rubrique(page, "systeme")
     await page.evaluate(FAUSSE_FENETRE)
-    await page.click("#jeEnregistrer")
+    await page.click("#journalEnregistrer")
     await page.wait_for_function("window.fichierEcrit !== undefined")
     texte = await page.evaluate("window.fichierEcrit")
     nom = await page.evaluate("window.nomPropose")
@@ -46,7 +46,7 @@ async def verifier_le_fichier_du_journal(page):
     # sans fenêtre « Enregistrer sous » (Safari, Firefox) : le fichier part dans Téléchargements
     await page.evaluate("delete window.showSaveFilePicker, 0")
     async with page.expect_download() as attente:
-        await page.click("#jeEnregistrer")
+        await page.click("#journalEnregistrer")
     telechargement = await attente.value
     chemin = await telechargement.path()
     contenu = open(chemin, encoding="utf-8").read()
@@ -130,17 +130,17 @@ async def verifier_les_erreurs_d_une_appli(page):
 async def verifier_la_rubrique_contact(page):
     """La rubrique « Contact » montre l'adresse du site, la copie et propose d'écrire un message (page HTML)."""
     await ouvrir_rubrique(page, "contact")
-    adresse = await page.locator("#rgContactAdresse").inner_text()
+    adresse = await page.locator("#reglagesContactAdresse").inner_text()
     verifier(adresse == "contact@glacis-classe.fr", f"adresse : {adresse}")
-    verifier(await page.locator("#rgContactAdresse").is_visible(), "adresse invisible")
-    lien = await page.locator("#rgContactEcrire").get_attribute("href")
+    verifier(await page.locator("#reglagesContactAdresse").is_visible(), "adresse invisible")
+    lien = await page.locator("#reglagesContactEcrire").get_attribute("href")
     verifier(lien.startswith("mailto:contact@glacis-classe.fr"), f"lien : {lien}")
-    await page.click("#rgContactCopier")
+    await page.click("#reglagesContactCopier")
     await page.wait_for_timeout(300)
     copie = await page.evaluate("navigator.clipboard.readText()")
     verifier(copie == "contact@glacis-classe.fr", f"copie : {copie}")
     # les autres rubriques sont cachées
-    verifier(not await page.locator("#rgErr").is_visible(), "journal visible dans Contact")
+    verifier(not await page.locator("#reglagesErreurs").is_visible(), "journal visible dans Contact")
 
 
 async def main():

@@ -24,7 +24,7 @@ async def verifier(navigateur, nom, dossier):
     await page.evaluate(
         "Lecture.regler(x => x.texte = 'Léo a vu la lune. Elle brille dans le ciel. Le chat dort.'); Lecture.ouvrirSource({type:'texte'})"
     )
-    await page.wait_for_function("document.querySelectorAll('#tbFond .lectureMot').length > 5", timeout=8000)
+    await page.wait_for_function("document.querySelectorAll('#surfaceDuTableau .lectureMot').length > 5", timeout=8000)
     resultat = await page.evaluate("Lecture.actions().map(a => a.id)")
     assert "acLFlu" in resultat and "acLSui" in resultat, f"actions de lecture : {resultat}"
     await page.evaluate("Fluence.basculer()")
@@ -38,14 +38,14 @@ async def verifier(navigateur, nom, dossier):
     await page.evaluate("Lecture.suivi = true; Lecture.aller(2)")
     await page.wait_for_timeout(150)
     resultat = await page.evaluate(
-        "[Lecture.curseur, document.querySelectorAll('#tbFond .lectureMot.on').length, Lecture.touche(new KeyboardEvent('keydown', {key:'ArrowRight'})), Lecture.curseur]"
+        "[Lecture.curseur, document.querySelectorAll('#surfaceDuTableau .lectureMot.on').length, Lecture.touche(new KeyboardEvent('keydown', {key:'ArrowRight'})), Lecture.curseur]"
     )
     assert resultat == [2, 1, True, 3], f"aller et touche de suivi : {resultat}"
     await page.evaluate("Lecture.suivi = false")
 
     # ----- plus d'Échecs dans les tableaux : ni type, ni onglet ; un ancien réglage resté sur les Échecs revient au Tableau blanc
     resultat = await page.evaluate(
-        "[typeof Echecs, 'echecs' in TYPES_TAB, 'echecs' in Tableau.TYPES, !!document.querySelector('[data-tt=echecs]')]"
+        "[typeof Echecs, 'echecs' in TYPES_TAB, 'echecs' in Tableau.TYPES, !!document.querySelector('[data-onglet-tableau=echecs]')]"
     )
     assert resultat == ["undefined", False, False, False], f"les Échecs sont encore là : {resultat}"
     await page.evaluate(
@@ -54,7 +54,7 @@ async def verifier(navigateur, nom, dossier):
     )
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "[Tableau.prefs().type, document.querySelector('#top .ppOut.on')?.dataset.tt, document.querySelectorAll('#tbPgPop [data-pg]').length, !!document.querySelector('#tbFond')]"
+        "[Tableau.prefs().type, document.querySelector('#top .ongletSegmente.on')?.dataset.ongletTableau, document.querySelectorAll('#tbPgPop [data-ouvrir-page]').length, !!document.querySelector('#surfaceDuTableau')]"
     )
     assert resultat == ["blanc", "blanc", 0, True], f"ancien réglage sur les Échecs : {resultat}"
     await page.evaluate("const p = Store.get('prefs'); p.tableauPages = []; delete p.echecs; Store.set('prefs', p)")

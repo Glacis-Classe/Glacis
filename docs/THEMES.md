@@ -63,7 +63,7 @@ zones des anciens thèmes ne montrent plus rien.
 
 | Zone ou clé | Ce qui se passe |
 |---|---|
-| `top`, `bandeau` | rien ne s'affiche : la barre de menus transparente masque ses ornements (`#top>.thOrn`, `#top>.spacer`) |
+| `top`, `bandeau` | rien ne s'affiche : la barre de menus transparente masque ses ornements (`#top>.ornementDeTheme`, `#top>.spacer`) |
 | `sep`, `colonne` | rien ne s'affiche : la colonne de l'ancienne navigation est masquée dans le dock |
 | `bas` | l'ancienne barre du bas n'existe plus (gardée pour que les anciens fichiers s'importent) |
 | `date` | zone minuscule dans la barre fine : l'ornement passe sous le chiffre du jour (il était effacé à chaque changement de date jusqu'à la correction du 20 novembre 2026 ; il est désormais reposé) |
@@ -83,10 +83,11 @@ l'univers du livre (personnages, rose, planète, mouton, serpent, aviateur, nom)
   Glacis ne diffuse plus que des dessins faits en code. Ils restent dans l'historique de Git.
 - **Le moteur reste** : un fichier de thèmes importé peut toujours porter un dessin « à cuire » (ci-dessous).
 - **Cuire** : une illustration qui porte `"cuire": true` garde ses filtres complets à l'import (`BALISES_CUITES`,
-  `ATTR_CUITES`). Posée en **fond**, elle est affichée **d'abord à plat** (`Themes.aPlat` : sans filtre, sans grain,
-  sans tache très floue), puis **recouverte de son image calculée une seule fois** (`Themes.cuire` : SVG → image →
+  `ATTRIBUTS_CUITS`, `themes/nettoyage-dessins.js`). Posée en **fond**, elle est affichée **d'abord à plat** (`aplatirLeDessin`, `themes/aquarelle.js` : sans filtre, sans grain,
+  sans tache très floue), puis **recouverte de son image calculée une seule fois** (`cuireLeDessin` : SVG → image →
   toile → WebP, à la taille de l'écran, 2 560 px au plus) ; l'image sert à l'écran d'accueil et au fond, et elle est
-  reprise si l'on revient au thème. Mesuré dans Chromium sans carte graphique (conteneur à 2 cœurs) : 0,4 s à 1 366 px,
+  reprise si l'on revient au thème ; seules les images du thème affiché restent en mémoire (`garderSeulement` libère
+  les autres adresses). Mesuré dans Chromium sans carte graphique (conteneur à 2 cœurs) : 0,4 s à 1 366 px,
   0,6 à 0,75 s à 1 920 px ; **à mesurer sur le PC de la classe**.
 - **Mode léger** : l'image cuite est masquée, le dessin à plat reste.
 - **Ornements** : jamais de filtre.
@@ -200,18 +201,19 @@ qu'un dessin riche.
 python build/verifier-theme.py "Thème - Noël.json"                  # contrôle
 python build/verifier-theme.py "Thème - Noël.json" --rendu --apercus sorties/   # + rendu du fond, aperçus PNG
 python build/verifier-theme.py --glacis                              # le thème Glacis (référence : aucune remarque)
-python build/verifier-theme.py --essai                               # essai du contrôle (cas bons et mauvais)
+python3 tests/garde_fou_themes.py                                    # essai du contrôle (cas bons et mauvais)
 ```
 
 - **ERREUR** : le thème ne se diffuse pas tel quel (code de sortie 1). **ATTENTION** : à regarder ; `--strict` les
   rend bloquantes.
 - Les zones, clés de style, balises et attributs permis sont **relus dans `src/themes/`** : le contrôle suit
-  l'application. L'état des zones (§ 2) est écrit dans le script : à mettre à jour si une zone change.
+  l'application, et s'arrête s'il ne les y trouve plus (pas de liste de secours qui vieillirait en silence). L'état des
+  zones (§ 2) est écrit dans le script : à mettre à jour si une zone change.
 - Codes : **F** format, **N** nettoyage des dessins, **I** identifiants, **Z** zones, **C** couleurs, **P** poids et
   lenteur, **T** textes, **R** rendu du fond. Les seuils de R1 (agitation 0,12) sont indicatifs : ils se règlent sur les
   premiers vrais thèmes.
-- Le contrôle **lit le code de Glacis** pour savoir si les corrections du § 9 sont là (`Themes.isoler`,
-  `TH_ZONES_REDESSINEES`, arrêt du diaporama) et règle ses sévérités en conséquence (I1 à I5, Z2, Z5).
+- Le contrôle **lit le code de Glacis** pour savoir si les corrections du § 9 sont là (`isolerLesIdentifiants`,
+  `ZONES_REDESSINEES`, arrêt du diaporama) et règle ses sévérités en conséquence (I1 à I5, Z2, Z5).
 - Dessin à cuire (§ 2 bis) : filtres permis, seuils propres (P2 : 1 500 éléments, erreur à 4 000 ; **P6** : plus de
   60 groupes filtrés) ; **P5** : posé ailleurs qu'en fond ; `--rendu` mesure les zones calmes sur le dessin à plat.
 - Vérifié le 20 novembre 2026 : `--essai` (30 cas, 33 depuis la maquette de l'aquarelle) ; le thème Glacis passe sans remarque ; les refus du contrôle
@@ -222,13 +224,13 @@ python build/verifier-theme.py --essai                               # essai du 
 Relevés en lisant le code et **reproduits dans Chromium** sur l'essai 6.0.0-beta.20 (sauf l'effacement des ornements
 de la zone `date`, lu dans le code), puis **corrigés le même jour**. Le scénario `themes_moteur` les vérifie dans les deux éditions ; il échoue sur l'essai 20.
 
-| | Défaut | Correction (`themes/themes-importes.js`, `themes/themes-de-base.js`, `themes/ornements.css`) |
+| | Défaut | Correction (`themes/identifiants-dessins.js`, `themes/decor-fond.js`, `themes/ornements-themes.js`, `themes/themes-de-base.js`, `themes/ornements.css`) |
 |---|---|---|
-| 🔴 ✅ | Les identifiants des dessins d'un thème entraient dans la page : un fond qui définissait `id="date"` prenait la place de la date | `Themes.isoler` : chaque copie posée (fond, scène, mascotte, ornements, formes, miniatures des Réglages) reçoit ses propres identifiants (`thm12-ciel`) et ses références `url(#…)` |
+| 🔴 ✅ | Les identifiants des dessins d'un thème entraient dans la page : un fond qui définissait `id="date"` prenait la place de la date | `isolerLesIdentifiants` (`themes/identifiants-dessins.js`) : chaque copie posée (fond, scène, mascotte, ornements, formes, miniatures des Réglages) reçoit ses propres identifiants (`thm12-ciel`) et ses références `url(#…)` |
 | 🟠 ✅ | Un dessin posé plusieurs fois répétait ses identifiants : si la première copie était masquée, ses dégradés disparaissaient partout | même correction |
 | 🟠 ✅ | `style.doux` et `style.seyes` retirés à l'import | gardés par `Themes.valider` |
 | 🟠 ✅ | Plusieurs scènes : fondu enchaîné sans fin, même en mode léger et en mouvement réduit | diaporamas (scène, bandeau, colonne) arrêtés sur la première image si `Mouv.reduit()` ; zoom lent de la scène « droite » coupé |
-| 🟠 ✅ | Ornements des zones `date`, `nowIc`, `nextIc` effacés au rendu suivant | reposés aussitôt (`TH_ZONES_REDESSINEES`, observation de ces trois éléments) |
+| 🟠 ✅ | Ornements des zones `date`, `nowIc`, `nextIc` effacés au rendu suivant | reposés aussitôt (`ZONES_REDESSINEES`, observation de ces trois éléments) |
 | 🟡 ✅ | Décor du thème inchangé en projection contrastée et à l'impression | impression (et mode impression) : ni fond, ni ornements, ni scène, ni mascotte ; projection contrastée : plus d'ornement sur les cartes ni de mascotte ; mode léger : filtre aquarelle retiré |
 | 🟡 ✅ | Zones `top`, `sep`, `bas`, bandeau, colonne acceptées sans rien montrer | avertissement à l'import (`Themes.zonesMuettes`) ; le fichier reste accepté |
 | 🟡 | Images matricielles (`<image>` en base 64) acceptées | **gardé** : elles servent aux thèmes personnels (photos) ; le contrôle les refuse pour un thème diffusé avec Glacis (§ 6) |

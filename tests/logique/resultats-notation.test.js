@@ -1,4 +1,4 @@
-// couvre: resultats/resultats.js resultats/resultats-saisie.js resultats/reglages-resultats.js
+// couvre: resultats/resultats.js resultats/resultats-saisie.js resultats/reglages-resultats.js resultats/resultats-notation.js resultats/resultats-competence.js resultats/resultats-organiser.js
 /* Résultats, notation (resultats/) : réglages complétés, positionnement selon les seuils (avec ou sans « dépassé »),
    périodes de la saisie (P1 à P5 ou celles du livret), compétences d'une période, note, couleurs, contrôle des réglages
    saisis et petits gestes de la saisie. Élèves fictifs. */
@@ -9,10 +9,19 @@ import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
 import { RES_LIB, Resultats } from "../../src/resultats/resultats.js";
 import "../../src/resultats/resultats-saisie.js";
 import { erreurDesReglages, moyenneDesCodes } from "../../src/resultats/reglages-resultats.js";
+import "../../src/resultats/resultats-banque.js";
+import "../../src/resultats/resultats-bilan.js";
+import "../../src/resultats/resultats-competence.js";
+import "../../src/resultats/resultats-notation.js";
+import "../../src/resultats/resultats-organiser.js";
+import "../../src/resultats/appreciations-ecran.js";
+import "../../src/resultats/appreciations-livret.js";
+import "../../src/resultats/appreciations-redaction.js";
+import "../../src/resultats/propositions-analyse.js";
 
 const ELEVES = ["Alice", "Bruno", "Chloé"];
-Store.mem.eleves = { liste: [...ELEVES] }; // la classe de trois élèves (lue par eleves() de eleves/eleves-et-appel.js)
-Store.mem.cal = structuredClone(CAL_DEFAUT);
+Store.memoire.eleves = { liste: [...ELEVES] }; // la classe de trois élèves (lue par eleves() de eleves/eleves-et-appel.js)
+Store.memoire.cal = structuredClone(CAL_DEFAUT);
 /* une compétence du livret : identifiant, discipline, libellé et périodes où elle compte */
 const competenceDe = (id, disc, lib, per = []) => ({ id, disc, lib, dom: "", prog: "", per });
 /* pose en mémoire les compétences, les résultats {compétence: {élève: code}} et les réglages du livret */
@@ -82,7 +91,7 @@ bloc("bilan : codes inconnus, absences et cases vides ignorés ; coefficient min
     troisieme: { Alice: "Abs", Bruno: "NA" },
   });
   const bilan = Resultats.bilanDe("Alice", competences);
-  egal([bilan.n, bilan.pct, bilan.pos, bilan.note], [1, 0.8, "A", 0.8]);
+  egal([bilan.n, bilan.pourcentage, bilan.positionnement, bilan.note], [1, 0.8, "A", 0.8]);
   egal(Resultats.bilanDe("Chloé", competences), null);
   /* le pourcentage d'Alice avec deux compétences, la première de ce coefficient (NA) et la seconde de coefficient 2 (A) */
   const ponderee = coefficient => {
@@ -94,7 +103,7 @@ bloc("bilan : codes inconnus, absences et cases vides ignorés ; coefficient min
       { premiere: { Alice: "NA" }, seconde: { Alice: "A" } },
       { coef: true }
     );
-    return Resultats.bilanDe("Alice", Resultats.donnees().competences).pct;
+    return Resultats.bilanDe("Alice", Resultats.donnees().competences).pourcentage;
   };
   vrai(
     Math.abs(ponderee(0.05) - (0 * 0.1 + 80 * 2) / 2.1 / 100) < 1e-9,
@@ -112,7 +121,7 @@ bloc("note : sur 10 ou 20, au demi-point, vide sans note ni bilan", () => {
   );
   egal(Resultats.noteTxt(null), "");
   egal(
-    [null, 0, 0.5, 1].map(taux => Resultats.pct(taux)),
+    [null, 0, 0.5, 1].map(taux => Resultats.pourcentageTexte(taux)),
     ["", "0 %", "50 %", "100 %"]
   );
 });
@@ -122,7 +131,7 @@ bloc("couleurs : fond clair et texte foncé tirés de la couleur choisie, rien s
     Resultats.styleCode("#1d7a43").includes("#1d7a43 16%") && Resultats.styleCode("#1d7a43").includes("#1d7a43 82%")
   );
   grille([], {}, { couleurs: { A: "#00ff00", PA: "" } });
-  egal(Resultats.cssCodes(), `.v-A{${Resultats.styleCode("#00ff00")}}`);
+  egal(Resultats.cssCodes(), `[data-code-resultat="A"]{${Resultats.styleCode("#00ff00")}}`);
   egal(Resultats.teinte(null), "");
   egal(Resultats.teinte(0), "background:hsl(0 70% 90%);color:hsl(0 70% 26%)");
   egal(Resultats.teinte(1), "background:hsl(120 70% 90%);color:hsl(120 70% 26%)");
@@ -178,28 +187,28 @@ bloc("compétences d'une période et d'une discipline : celles sans période com
 });
 bloc("niveaux proposés : ceux choisis, sinon ceux du nom de la classe, sinon CP", () => {
   grille([]);
-  Store.mem.prefs = {};
+  Store.memoire.prefs = {};
   egal(Resultats.niveaux(), ["CP"]);
-  Store.mem.prefs = { classe: "CE1-CE2" };
+  Store.memoire.prefs = { classe: "CE1-CE2" };
   egal(Resultats.niveaux(), ["CE1", "CE2"]);
-  Store.mem.prefs = { classe: "Classe de CM2 B" };
+  Store.memoire.prefs = { classe: "Classe de CM2 B" };
   egal(Resultats.niveaux(), ["CM2"]);
-  Store.mem.prefs = { classe: "Les CE10" };
+  Store.memoire.prefs = { classe: "Les CE10" };
   egal(Resultats.niveaux(), ["CP"], "« CE10 » n'est pas « CE1 »");
   Resultats.donnees().niveaux = ["GS"];
   egal(Resultats.niveaux(), ["GS"], "le choix enregistré l'emporte");
-  Store.mem.prefs = {};
+  Store.memoire.prefs = {};
 });
 bloc("poser un code : enregistré avec la date du jour, un code vide l'efface", () => {
   grille([competenceDe("a", "maths", "a")]);
   Resultats.ecrire = () => {}; // l'enregistrement n'a pas lieu ici
   Resultats.poser("a", "Alice", "PA");
   egal(Resultats.donnees().evals.a.Alice, { code: "PA", date: "2026-11-05" });
-  egal(Resultats.val("a", "Alice"), "PA");
+  egal(Resultats.codeDe("a", "Alice"), "PA");
   Resultats.poser("a", "Alice", "");
-  egal(Resultats.val("a", "Alice"), "");
+  egal(Resultats.codeDe("a", "Alice"), "");
   egal(Resultats.donnees().evals.a, {});
-  egal(Resultats.val("inconnue", "Alice"), "");
+  egal(Resultats.codeDe("inconnue", "Alice"), "");
   egal(Resultats.discInfo("maths").n, "Mathématiques");
   egal(Resultats.discInfo("zzz").k, "autre", "discipline inconnue : « autre »");
 });

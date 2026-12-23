@@ -7,7 +7,7 @@
   padding: 0.4rem 0.8rem 4.5rem;
   box-sizing: border-box;
 }
-.cpTete {
+.comparerTete {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,7 +19,7 @@
   min-width: 2ch;
   text-align: center;
 }
-.cpSigne {
+.comparerSigne {
   width: 3.4rem;
   height: 3.4rem;
   border-radius: var(--rf-r-rond);
@@ -31,28 +31,28 @@
   color: var(--rf-texte);
   cursor: pointer;
 }
-.cpSigne.cache {
+.comparerSigne.cache {
   color: var(--accent);
   border-style: dashed;
 }
-.cpSvg {
+.comparerDessin {
   flex: 1;
   min-height: 0;
   width: 100%;
 }
-.cpSvg text {
+.comparerDessin text {
   font-family: "Glacis Lecture", sans-serif;
   font-weight: 700;
 }
 .comparerEcart,
-.cpBal {
+.comparerNombreBalance {
   font-size: 34px;
 }
 .comparerGraduation,
-.cpLib {
+.comparerLibelle {
   font-size: 28px;
 }
-.cpSaisie {
+.comparerSaisie {
   width: 5ch;
   font: inherit;
   font-weight: 700;

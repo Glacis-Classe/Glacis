@@ -1,12 +1,12 @@
 {
   "nom": "Échecs",
-  "version": "1.3.2",
+  "version": "1.3.4",
   "description": "Apprendre les échecs pas à pas : une pièce à la fois, des étoiles à ramasser, puis la partie contre un camarade ou le robot",
   "couleur": "#2f4fa8",
   "icone": "icone.svg",
   "entree": "index.html",
   "notes": [
-    "Rien ne change pour vous : le code de l'appli a été rangé (noms plus clairs, explications, contrôle automatique) pour être plus facile à reprendre.",
+    "Rien ne change pour vous : le code de l'appli a été rangé pour être plus facile à reprendre.",
     "Un seul en-tête, celui de Glacis : le nom de l'appli et son menu, « Jouer » et « Composer » en onglets, les règles du jeu derrière l'écrou.",
     "Sous la barre, une ligne d'options : la situation et l'affichage à gauche (pastilles), « Retourner l'échiquier » à droite.",
     "Vos parties, réglages et situations sont gardés.",

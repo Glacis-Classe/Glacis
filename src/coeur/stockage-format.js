@@ -11,7 +11,7 @@ import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
 
 /** Ce que ces membres emploient du stockage (coeur/stockage.js), où ils sont rangés : « this » est Store.
- *  @typedef {{dir: *, mem: Object<string, *>, attente: Set<string>, minuterie: *, REPRISES: number[],
+ *  @typedef {{dir: ?DossierDeLaClasse, memoire: Object<string, *>, attente: Set<string>, minuterie: ReturnType<typeof setTimeout> | undefined, REPRISES: number[],
  *    lire: (chemin: string) => Promise<string|null>, ecrire: (chemin: string, texte: string) => Promise<unknown>,
  *    chemin: (cle: string) => string}} StockageDuFormat */
 /** Les membres que ce module range dans Store (décrits un par un plus bas).
@@ -52,7 +52,7 @@ const FormatStockage = {
   },
   /** Plus rien n'est écrit dans le dossier : il vient d'une version plus récente de Glacis. @param {number} numero */
   passerEnLectureSeule(numero) {
-    if (!this.lectureSeule) this.dir = FormatDossier.enLectureSeule(this.dir);
+    if (!this.lectureSeule) this.dir = FormatDossier.enLectureSeule(/** @type {DossierDeLaClasse} */ (this.dir));
     this.lectureSeule = { numero };
     clearTimeout(this.minuterie);
     this.attente.clear();
@@ -98,7 +98,7 @@ const FormatStockage = {
     if (this.lectureSeule) return false;
     for (const cle of clesClasse)
       try {
-        await this.ecrire(this.chemin(cle) + ".conflit-" + horodatage, JSON.stringify(this.mem[cle], null, 2));
+        await this.ecrire(this.chemin(cle) + ".conflit-" + horodatage, JSON.stringify(this.memoire[cle], null, 2));
       } catch (e) {
         JournalErreurs.rattrapee(e, "dossier : copie de " + this.chemin(cle) + " (format plus récent)");
       }

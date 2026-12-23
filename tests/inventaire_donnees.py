@@ -5,7 +5,7 @@ Pour chaque écran (ECRANS) :
   - zones, hors, vues : où relever les commandes visibles (toute commande doit être couverte par une fonction) ;
   - etat : une expression JavaScript qui lit ce que l'enseignant voit (valeurs, pas apparence).
 Pour chaque fonction (FONCTIONS) : id, écran, nom, gestes (comme un utilisateur ; « prep » : mise en place avant la
-fonction, « js » seulement en mise en place), couvre (sélecteurs de commandes qu'elle couvre en plus de ses gestes),
+fonction, « js » seulement en mise en place, « jusqua » : l'état qui dit que le geste a fini son effet), couvre (sélecteurs de commandes qu'elle couvre en plus de ses gestes),
 effet (expression lue en plus de l'état), telechargement (un PDF est attendu).
 
 Règle des lots d'harmonisation : on peut changer un GESTE (nouveau chemin : c'est la table de correspondance) et la
@@ -21,35 +21,35 @@ Reste à inventorier : A_INVENTORIER.
 # ======================================================== Tableau de numération
 ETAT_NUM = """(() => { const m = Tableau.prefs().maths, s = x => [...document.querySelectorAll(x)], it = (m.manip && m.manip.items) || [];
  return { niveau: reglagesNumeration().rang, tableau: !!m.numeration, bande: !!m.bande, nombre: Tableau.nombre(), cache: !!m.cacheNombre,
-  bandeDe: m.debut, bandeA: m.fin, dizaines: s('#tbFond .pieceManipulable.r-d').length, unites: s('#tbFond .pieceManipulable.r-u').length,
+  bandeDe: m.debut, bandeA: m.fin, dizaines: s('#surfaceDuTableau .pieceManipulable[data-rang-piece=d]').length, unites: s('#surfaceDuTableau .pieceManipulable[data-rang-piece=u]').length,
   choisis: Manip.choisis.size, outil: Manip.mode || 'deplacer', taille: m.zoom || 1, formePaquet: m.paquetForme || 'libre', pinceau: m.pinceau || null,
   colories: it.filter(i => i.couleur || i.couleurs).length,
-  lignesLibres: s('#tbFond .ligneNumeration:not(.tableauNumerationNombre) input').map(i => i.value).join(''),
+  lignesLibres: s('#surfaceDuTableau .ligneNumeration:not(.tableauNumerationNombre) input').map(i => i.value).join(''),
   epingle: !!Store.get('prefs').dockEpingle,
   encre: document.querySelector('#tbEncreEcrire.on') ? 'ecrire' : document.querySelector('#tbEncreGomme.on') ? 'effacer' : null,
   seances: (Store.get('prefs').tableau?.pages || []).length }; })()"""
-PIECE_UNITE = "#tbFond .pieceManipulable.r-u"
-PIECE_DIZAINE = "#tbFond .pieceManipulable.r-d"
+PIECE_UNITE = "#surfaceDuTableau .pieceManipulable[data-rang-piece=u]"
+PIECE_DIZAINE = "#surfaceDuTableau .pieceManipulable[data-rang-piece=d]"
 ECRAN_NUM = {
     "titre": "Tableau de numération",
     "ouvrir": [
         {"clic": '.boutonLateral[data-act="tableau"]', "attendre": 400},
-        {"clic": '.ppOut[data-tt="maths"]', "attendre": 500},
+        {"clic": '.ongletSegmente[data-onglet-tableau="maths"]', "attendre": 500},
         {
             "js": "(() => { const p = Store.get('prefs'); p.dockEpingle = true; Store.set('prefs', p); Tableau.regler(x => { x.maths.cacheNombre = false; }); Tableau.poserNombre(13); Tableau.outils(); })()",
             "attendre": 500,
         },
     ],
-    "zones": ["#vueDesTableaux", "#tbOutils", "#top .tbRang"],
-    "hors": [".ppOut", "#tbGear"],
+    "zones": ["#vueDesTableaux", "#dockDesOutils", "#top .rangeeDeBarre"],
+    "hors": [".ongletSegmente", "#boutonChoixDesTableaux"],
     "etat": ETAT_NUM,
     "vues": [
-        {"nom": "palette du paquet", "gestes": [{"clic": "#acPaquet"}], "zones": ["body .dkMenu"]},
-        {"nom": "palette de Colorier", "gestes": [{"clic": "#acColorier"}], "zones": ["body .dkMenu"]},
+        {"nom": "palette du paquet", "gestes": [{"clic": "#acPaquet"}], "zones": ["body .menuDuDock"]},
+        {"nom": "palette de Colorier", "gestes": [{"clic": "#acColorier"}], "zones": ["body .menuDuDock"]},
         {
             "nom": "mode TBI",
             "gestes": [{"js": "ModeTBI.regler(true); Tableau.outils()", "attendre": 400}],
-            "zones": ["#tbOutils"],
+            "zones": ["#dockDesOutils"],
         },
     ],
 }
@@ -67,8 +67,8 @@ def choisir_dix():
 AIDE_NUM = (
     "bulles",
     "Aide : une bulle par commande (« ? »)",
-    [{"clic": "#tbAide"}],
-    ["#tbAide"],
+    [{"clic": "#boutonAideDuTableau"}],
+    ["#boutonAideDuTableau"],
     "document.querySelectorAll('.bulleAide').length",
 )
 F_NUM = [
@@ -78,42 +78,45 @@ F_NUM = [
     (
         "rang-plus",
         "Une dizaine (un rang) de plus",
-        [{"clic": '[data-rang-numeration="d"][data-s="1"]'}],
+        [{"clic": '[data-rang-numeration="d"][data-pas="1"]'}],
         ["[data-rang-numeration]"],
     ),
-    ("rang-moins", "Une unité (un rang) de moins", [{"clic": '[data-rang-numeration="u"][data-s="-1"]'}], []),
-    ("reglages", "Réglages : bande, sélection, retour d'outil, clavier", [{"clic": "#toNumR"}], []),
-    ("aspect", "Représentation, formes et couleurs", [{"clic": "#toAspect"}], []),
+    ("rang-moins", "Une unité (un rang) de moins", [{"clic": '[data-rang-numeration="u"][data-pas="-1"]'}], []),
+    ("reglages", "Réglages : bande, sélection, retour d'outil, clavier", [{"clic": "#boutonReglagesNumeration"}], []),
+    ("aspect", "Représentation, formes et couleurs", [{"clic": "#boutonAspectNumeration"}], []),
     ("masquer", "Masquer ou montrer le nombre", [{"clic": "#acCache"}], []),
     ("mystere", "Mystère : un nombre au hasard, caché", [{"clic": "#acMyst"}], []),
     (
         "saisie",
         "Écrire le nombre dans le tableau",
-        [{"saisir": {"sel": '#tbFond .tableauNumerationNombre input[data-rang-champ="u"]', "texte": "7"}}],
-        ["#tbFond .tableauNumerationNombre input"],
+        [{"saisir": {"sel": '#surfaceDuTableau .tableauNumerationNombre input[data-rang-champ="u"]', "texte": "7"}}],
+        ["#surfaceDuTableau .tableauNumerationNombre input"],
     ),
     (
         "lignes-libres",
         "Écrire dans les lignes libres du tableau",
-        [{"saisir": {"sel": "#tbFond .ligneNumeration:not(.tableauNumerationNombre) input", "texte": "4"}}],
-        ["#tbFond .ligneNumeration input"],
+        [{"saisir": {"sel": "#surfaceDuTableau .ligneNumeration:not(.tableauNumerationNombre) input", "texte": "4"}}],
+        ["#surfaceDuTableau .ligneNumeration input"],
     ),
     (
         "bande-case",
         "Choisir le nombre sur la bande",
-        [{"clic": '#tbFond .bandeNumeriqueCase[data-nombre-case="17"]'}],
-        ["#tbFond .bandeNumeriqueCase"],
+        [{"clic": '#surfaceDuTableau .bandeNumeriqueCase[data-nombre-case="17"]'}],
+        ["#surfaceDuTableau .bandeNumeriqueCase"],
     ),
     (
         "bande-droite",
         "Décaler la bande vers la droite (+10)",
-        [{"clic": "#tbFond .bnNav >> nth=1"}],
-        ["#tbFond .bnNav"],
+        [{"clic": "#surfaceDuTableau .bandeNavigation >> nth=1"}],
+        ["#surfaceDuTableau .bandeNavigation"],
     ),
     (
         "bande-gauche",
         "Décaler la bande vers la gauche (−10)",
-        [{"js": "Tableau.poserNombre(33)", "prep": True, "attendre": 400}, {"clic": "#tbFond .bnNav >> nth=0"}],
+        [
+            {"js": "Tableau.poserNombre(33)", "prep": True, "attendre": 400},
+            {"clic": "#surfaceDuTableau .bandeNavigation >> nth=0"},
+        ],
         [],
     ),
     (
@@ -182,27 +185,27 @@ F_NUM = [
     ("taille-plus", "Agrandir les éléments", [{"clic": "#mnpZp"}], ["#mnpZp", "#mnpZm", "#mnpZv"]),
     ("taille-moins", "Rapetisser les éléments", [{"clic": "#mnpZm"}], []),
     ("taille-100", "Revenir à 100 %", [{"clic": "#mnpZp", "prep": True}, {"clic": "#mnpZv"}], []),
-    ("epingle", "Garder le dock visible", [{"clic": "#tbEpingle"}], []),
+    ("epingle", "Garder le dock visible", [{"clic": "#tableauEpingle"}], []),
     (
         "annuler",
         "Annuler",
-        [{"clic": '[data-rang-numeration="d"][data-s="1"]', "prep": True}, {"clic": "#tbAnnuler"}],
+        [{"clic": '[data-rang-numeration="d"][data-pas="1"]', "prep": True}, {"clic": "#tbAnnuler"}],
         ["#tbAnnuler"],
     ),
     (
         "retablir",
         "Rétablir",
         [
-            {"clic": '[data-rang-numeration="d"][data-s="1"]', "prep": True},
+            {"clic": '[data-rang-numeration="d"][data-pas="1"]', "prep": True},
             {"clic": "#tbAnnuler", "prep": True},
             {"clic": "#tbRetablir"},
         ],
         ["#tbRetablir"],
     ),
     ("tout-effacer", "Tout effacer", [{"clic": "#tbVider"}], ["#tbVider"]),
-    ("seances", "Menu des séances enregistrées", [{"clic": "#tbPgMenu"}], []),
-    ("enregistrer", "Enregistrer la séance", [{"clic": "#tbPgSauver", "attendre": 600}], []),
-    ("imprimer", "Imprimer ou enregistrer en PDF", [{"clic": "#tbImprimer", "attendre": 800}], []),
+    ("seances", "Menu des séances enregistrées", [{"clic": "#tableauPageMenu"}], []),
+    ("enregistrer", "Enregistrer la séance", [{"clic": "#sauverLaPageDuTableau", "attendre": 600}], []),
+    ("imprimer", "Imprimer ou enregistrer en PDF", [{"clic": "#imprimerLeTableau", "attendre": 800}], []),
     (
         "encre-ecrire",
         "Écrire à l'encre (mode TBI)",
@@ -222,8 +225,8 @@ F_NUM = [
 ETAT_DROITE = """(() => { const p = Store.get('prefs').droite || {};
  return { debut: p.debut, pas: p.pas, graduations: p.graduations, nombres: p.nombres, mode: p.mode, zoom: Droite.pile.length,
   caches: Droite.bascules.size, points: Droite.points.length, bonds: Droite.bonds.length, mystere: Droite.mystere != null,
-  pion: Droite.pion, nombreDuPion: !!Droite.voirPion, etiquettes: document.querySelectorAll('#p-droite .droiteEtiquette').length }; })()"""
-GRADUATION = lambda i: f'.droiteGraduation[data-i="{i}"] .traitGraduation'
+  pion: Droite.pion, nombreDuPion: !!Droite.voirPion, etiquettes: document.querySelectorAll('#panneau-droite .droiteEtiquette').length }; })()"""
+GRADUATION = lambda i: f'.droiteGraduation[data-graduation="{i}"] .traitGraduation'
 MODE = lambda mode: {"clic": f'[data-outil-mode="{mode}"]', "prep": True}
 ECRAN_DROITE = {
     "titre": "Droite graduée",
@@ -233,7 +236,7 @@ ECRAN_DROITE = {
             "attendre": 600,
         }
     ],
-    "zones": ["#p-droite"],
+    "zones": ["#panneau-droite"],
     "etat": ETAT_DROITE,
     "vues": [
         {"nom": "mode pion", "gestes": [{"clic": '[data-outil-mode="pion"]'}]},
@@ -242,7 +245,7 @@ ECRAN_DROITE = {
     ],
 }
 TIROIR_DR = {
-    "clic": "#p-droite .boutonReglagesPanneau",
+    "clic": "#panneau-droite .boutonReglagesPanneau",
     "prep": True,
 }  # les réglages de la droite sont dans le tiroir ⚙
 F_DROITE = [
@@ -261,14 +264,17 @@ F_DROITE = [
     (
         "reglages",
         "Ouvrir les réglages de la droite (⚙)",
-        [{"clic": "#p-droite .boutonReglagesPanneau"}],
-        ["#p-droite .boutonReglagesPanneau"],
-        "Number(document.querySelector('#p-droite .tiroirReg.ouvert #droiteDebut')?.value ?? -1)",
+        [{"clic": "#panneau-droite .boutonReglagesPanneau"}],
+        ["#panneau-droite .boutonReglagesPanneau"],
+        "Number(document.querySelector('#panneau-droite .tiroirReglages.ouvert #droiteDebut')?.value ?? -1)",
     ),
     (
         "debut-touche",
         "Début : le toucher sur la droite et l'écrire",
-        [{"clic": "#droiteDebutValeur", "prep": True}, {"saisir": {"sel": ".drDvIn", "texte": "10", "puis": "Enter"}}],
+        [
+            {"clic": "#droiteDebutValeur", "prep": True},
+            {"saisir": {"sel": ".droiteDebutSaisie", "texte": "10", "puis": "Enter"}},
+        ],
         ["#droiteDebutValeur"],
     ),
     ("pas-plus", "Pas plus grand (pas-à-pas sur la droite)", [{"clic": "#droitePasPlus"}], ["#droitePasPlus"]),
@@ -276,8 +282,8 @@ F_DROITE = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-droite .pAide"}],
-        ["#p-droite .pAide"],
+        [{"clic": "#panneau-droite .panneauAide"}],
+        ["#panneau-droite .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     ("mode-points", "Mode Points", [{"clic": '[data-outil-mode="points"]'}], ["[data-outil-mode]"]),
@@ -300,7 +306,7 @@ F_DROITE = [
         "Pion : le glisser le long de la droite",
         [
             MODE("pion"),
-            {"deposer": {"de": ".drPionHit", "sur": GRADUATION(4)}},
+            {"deposer": {"de": ".droitePionZoneDeClic", "sur": GRADUATION(4)}},
         ],  # la graduation visée, pas 150 px (la droite est plus large)
     ),
     ("pion-clic", "Pion : un clic sur une graduation le fait sauter", [MODE("pion"), {"toucher": GRADUATION(9)}]),
@@ -322,7 +328,7 @@ F_DROITE = [
         [
             MODE("etiq"),
             {"toucher": GRADUATION(4), "prep": True},
-            {"deposer": {"de": '.droiteEtiquette[data-v="4"]', "sur": GRADUATION(4)}},
+            {"deposer": {"de": '.droiteEtiquette[data-nombre-etiquette="4"]', "sur": GRADUATION(4)}},
         ],
         [".droiteEtiquette"],
     ),
@@ -343,28 +349,28 @@ F_DROITE = [
         "Tout effacer",
         [MODE("points"), {"toucher": GRADUATION(6), "prep": True}, {"clic": "#droiteEffacer"}],
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-droite .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-droite button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-droite .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-droite button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Balance à plateaux (outil)
-ETAT_BALANCE = """(() => { const p = Store.get('prefs').balance || {}, l = c => Balance[c].map(x => x.lab).join(',');
- return { mode: p.mode || 'masses', totaux: p.totaux !== false, voir: !!Balance.voir, gauche: l('g'), droite: l('d'),
-  message: (document.querySelector('#balMsg')?.textContent || '').trim().slice(0, 60) }; })()"""
+ETAT_BALANCE = """(() => { const p = Store.get('prefs').balance || {}, l = c => Balance[c].map(x => x.etiquette).join(',');
+ return { mode: p.mode || 'masses', totaux: p.totaux !== false, voir: !!Balance.voir, gauche: l('gauche'), droite: l('droite'),
+  message: (document.querySelector('#balanceZoneMessage')?.textContent || '').trim().slice(0, 60) }; })()"""
 ECRAN_BALANCE = {
     "titre": "Balance à plateaux",
     "ouvrir": [
         {
-            "js": "(() => { const p = Store.get('prefs'); p.balance = {mode: 'masses', totaux: true}; Store.set('prefs', p); Balance.g = []; Balance.d = []; Balance.voir = false; Balance.ouvrir(); })()",
+            "js": "(() => { const p = Store.get('prefs'); p.balance = {mode: 'masses', totaux: true}; Store.set('prefs', p); Balance.gauche = []; Balance.droite = []; Balance.voir = false; Balance.ouvrir(); })()",
             "attendre": 700,
         }
     ],
-    "zones": ["#p-balance"],
+    "zones": ["#panneau-balance"],
     "etat": ETAT_BALANCE,
     "vues": [{"nom": "mode Égalités", "gestes": [{"clic": '[data-balance-mode="nombres"]'}]}],
 }
 POSER = {"clic": '[data-balance-jeton="2"]', "prep": True, "attendre": 900}
-PLATEAU_D = '.balPlG[data-cote="d"] .balPla'
+PLATEAU_D = '.balancePlateauGroupe[data-cote="droite"] .balancePlateau'
 F_BALANCE = [
     (
         "mode-egalites",
@@ -414,39 +420,39 @@ F_BALANCE = [
             {"clic": '[data-balance-jeton="3"]', "attendre": 900},
         ],
     ),
-    ("retirer-clic", "Retirer un jeton posé d'un clic", [POSER, {"toucher": ".balIt", "attendre": 600}]),
+    ("retirer-clic", "Retirer un jeton posé d'un clic", [POSER, {"toucher": ".balanceObjet", "attendre": 600}]),
     (
         "deplacer",
         "Glisser un jeton posé vers l'autre plateau",
-        [POSER, {"deposer": {"de": ".balIt", "sur": PLATEAU_D}, "attendre": 900}],
+        [POSER, {"deposer": {"de": ".balanceObjet", "sur": PLATEAU_D}, "attendre": 900}],
     ),
-    ("vider", "Vider les deux plateaux", [POSER, {"clic": "#balVid"}], ["#balVid"]),
+    ("vider", "Vider les deux plateaux", [POSER, {"clic": "#balanceVider"}], ["#balanceVider"]),
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-balance .pAide"}],
-        ["#p-balance .pAide"],
+        [{"clic": "#panneau-balance .panneauAide"}],
+        ["#panneau-balance .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-balance .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-balance button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-balance .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-balance button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Tableau de numération (outil)
 ETAT_NUMOUT = """(() => { const p = Store.get('prefs').numeration || {}, N = Numeration, s = x => [...document.querySelectorAll(x)];
- return { niveau: N.niv(), mode: N.mode(), colonnes: N.ent(), decimales: N.dec(), classes: N.classes(), couleurs: p.couleurs !== false,
+ return { niveau: N.niveau(), mode: N.mode(), colonnes: N.ent(), decimales: N.dec(), classes: N.classes(), couleurs: p.couleurs !== false,
   lignes: (N.lignes || []).map(l => l.join('') || '-').join('|'), active: N.act, surlignee: N.colonneSurlignee, aides: [...N.aides].sort().join(),
   resultat: (document.querySelector('#numerationResultat')?.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 80),
-  materiel: (N.cpt || []).join(','), voir: !!N.voir }; })()"""
+  materiel: (N.compteurs || []).join(','), voir: !!N.voir }; })()"""
 ECRAN_NUMOUT = {
     "titre": "Tableau de numération (outil)",
     "ouvrir": [
         {
-            "js": "(() => { const p = Store.get('prefs'); p.numeration = {niveau: 'CP', mode: 'chiffres', couleurs: true, ent: {}, dec: {}, classes: {}}; Store.set('prefs', p); Numeration.lignes = null; Numeration.cpt = null; Numeration.aides = new Set(); Numeration.colonneSurlignee = null; Numeration.voir = false; Numeration.cle = ''; Numeration.ouvrir(); })()",
+            "js": "(() => { const p = Store.get('prefs'); p.numeration = {niveau: 'CP', mode: 'chiffres', couleurs: true, ent: {}, dec: {}, classes: {}}; Store.set('prefs', p); Numeration.lignes = null; Numeration.compteurs = null; Numeration.aides = new Set(); Numeration.colonneSurlignee = null; Numeration.voir = false; Numeration.cle = ''; Numeration.ouvrir(); })()",
             "attendre": 700,
         }
     ],
-    "zones": ["#p-numeration"],
+    "zones": ["#panneau-numeration"],
     "etat": ETAT_NUMOUT,
     "vues": [
         {
@@ -456,27 +462,27 @@ ECRAN_NUMOUT = {
                 {"clic": '[data-aide="lire"]'},
             ],
         },
-        {"nom": "mode Matériel", "gestes": [{"clic": '#p-numeration [data-mode="materiel"]'}]},
+        {"nom": "mode Matériel", "gestes": [{"clic": '#panneau-numeration [data-mode="materiel"]'}]},
         {
             "nom": "Matériel, 13 unités",
             "gestes": [
-                {"clic": '#p-numeration [data-mode="materiel"]'},
+                {"clic": '#panneau-numeration [data-mode="materiel"]'},
                 {"saisir": {"sel": "#numerationChampNombre", "texte": "13", "puis": "Enter"}},
-                {"clic": '[data-m="1,1"]', "attendre": 900},
-                {"clic": '[data-m="1,1"]', "attendre": 900},
-                {"clic": '[data-m="1,1"]', "attendre": 900},
-                {"clic": '[data-m="1,1"]', "attendre": 900},
-                {"clic": '[data-m="1,1"]', "attendre": 900},
-                {"clic": '[data-m="1,1"]', "attendre": 900},
-                {"clic": '[data-m="1,1"]', "attendre": 900},
+                {"clic": '[data-blocs-a-ajouter="1,1"]', "attendre": 900},
+                {"clic": '[data-blocs-a-ajouter="1,1"]', "attendre": 900},
+                {"clic": '[data-blocs-a-ajouter="1,1"]', "attendre": 900},
+                {"clic": '[data-blocs-a-ajouter="1,1"]', "attendre": 900},
+                {"clic": '[data-blocs-a-ajouter="1,1"]', "attendre": 900},
+                {"clic": '[data-blocs-a-ajouter="1,1"]', "attendre": 900},
+                {"clic": '[data-blocs-a-ajouter="1,1"]', "attendre": 900},
             ],
         },
     ],
 }
 PLACER = lambda n: {"saisir": {"sel": "#numerationChampNombre", "texte": n, "puis": "Enter"}, "prep": True}
-MAT = {"clic": '#p-numeration [data-mode="materiel"]', "prep": True}
+MAT = {"clic": '#panneau-numeration [data-mode="materiel"]', "prep": True}
 TIROIR_NM = {
-    "clic": "#p-numeration .boutonReglagesPanneau",
+    "clic": "#panneau-numeration .boutonReglagesPanneau",
     "prep": True,
 }  # niveau, colonnes, décimales, classes, couleurs
 F_NUMOUT = [
@@ -489,10 +495,10 @@ F_NUMOUT = [
     (
         "mode-materiel",
         "Mode Matériel (cubes, barres, plaques)",
-        [{"clic": '#p-numeration [data-mode="materiel"]'}],
-        ["#p-numeration [data-mode]"],
+        [{"clic": '#panneau-numeration [data-mode="materiel"]'}],
+        ["#panneau-numeration [data-mode]"],
     ),
-    ("mode-chiffres", "Mode Chiffres", [MAT, {"clic": '#p-numeration [data-mode="chiffres"]'}]),
+    ("mode-chiffres", "Mode Chiffres", [MAT, {"clic": '#panneau-numeration [data-mode="chiffres"]'}]),
     (
         "colonnes-plus",
         "Une colonne de plus avant la virgule",
@@ -567,10 +573,10 @@ F_NUMOUT += [
     (
         "mat-plus",
         "Matériel : un bloc de plus dans une colonne (+)",
-        [MAT, {"clic": '[data-m="1,1"]', "attendre": 900}],
-        ["[data-m]"],
+        [MAT, {"clic": '[data-blocs-a-ajouter="1,1"]', "attendre": 900}],
+        ["[data-blocs-a-ajouter]"],
     ),
-    ("mat-moins", "Matériel : un bloc de moins (−)", [MAT, PLACER("23"), {"clic": '[data-m="1,-1"]'}]),
+    ("mat-moins", "Matériel : un bloc de moins (−)", [MAT, PLACER("23"), {"clic": '[data-blocs-a-ajouter="1,-1"]'}]),
     (
         "mat-placer",
         "Matériel : écrire un nombre, il se construit",
@@ -579,30 +585,44 @@ F_NUMOUT += [
     ("mat-hasard", "Matériel : un nombre au hasard, bien rangé", [MAT, {"clic": "#numerationHasard"}]),
     ("mat-vrac", "Matériel : une collection en vrac", [MAT, {"clic": "#nmVr"}], ["#nmVr"]),
     ("mat-vider", "Matériel : vider", [MAT, PLACER("23"), {"clic": "#numerationVider"}]),
-    ("mat-voir", "Matériel : « Quel nombre ? »", [MAT, PLACER("23"), {"clic": "#nmVoir"}], ["#nmVoir"]),
+    (
+        "mat-voir",
+        "Matériel : « Quel nombre ? »",
+        [MAT, PLACER("23"), {"clic": "#numerationBoutonVoir"}],
+        ["#numerationBoutonVoir"],
+    ),
     (
         "mat-reserve",
         "Matériel : prendre un bloc dans la réserve (un clic : un de plus)",
-        [MAT, {"clic": ".nmPileR >> nth=0", "attendre": 900}],
-        [".nmPileR"],
+        [MAT, {"clic": ".numerationPileReserve >> nth=0", "attendre": 900}],
+        [".numerationPileReserve"],
     ),
     (
         "mat-glisser",
         "Matériel : glisser un bloc de la réserve dans une colonne",
-        [MAT, {"deposer": {"de": ".nmPileR >> nth=1", "sur": '.nmPile td[data-i="1"]'}, "attendre": 900}],
+        [
+            MAT,
+            {
+                "deposer": {
+                    "de": ".numerationPileReserve >> nth=1",
+                    "sur": '.numerationPile td[data-colonne-pile="1"]',
+                },
+                "attendre": 900,
+            },
+        ],
     ),
     (
         "mat-casser",
         "Matériel : casser une dizaine en dix unités",
-        [MAT, PLACER("23"), {"clic": "[data-k]", "attendre": 1600}],
-        ["[data-k]"],
+        [MAT, PLACER("23"), {"clic": "[data-colonne-a-casser]", "attendre": 1600}],
+        ["[data-colonne-a-casser]"],
     ),
     (
         "mat-grouper",
         "Matériel : grouper dix unités en une dizaine (« 10 font 1 »)",
         [
             MAT,
-            {"js": "Numeration.cpt = [1, 12]; Numeration.rendreMateriel()", "prep": True},
+            {"js": "Numeration.compteurs = [1, 12]; Numeration.rendreMateriel()", "prep": True},
             {"clic": '[data-groupe-dix="1"]', "attendre": 1800},
         ],
         ["[data-groupe-dix]"],
@@ -612,7 +632,7 @@ F_NUMOUT += [
         "Matériel : tout grouper, un groupe après l'autre",
         [
             MAT,
-            {"js": "Numeration.cpt = [1, 23]; Numeration.rendreMateriel()", "prep": True},
+            {"js": "Numeration.compteurs = [1, 23]; Numeration.rendreMateriel()", "prep": True},
             {"clic": "#nmTg", "attendre": 3500},
         ],
         ["#nmTg"],
@@ -620,19 +640,19 @@ F_NUMOUT += [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-numeration .pAide"}],
-        ["#p-numeration .pAide"],
+        [{"clic": "#panneau-numeration .panneauAide"}],
+        ["#panneau-numeration .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "reglages",
         "Ouvrir les réglages du tableau (⚙)",
-        [{"clic": "#p-numeration .boutonReglagesPanneau"}],
-        ["#p-numeration .boutonReglagesPanneau"],
-        "document.querySelectorAll('#p-numeration .tiroirReg.ouvert [data-niv]').length",
+        [{"clic": "#panneau-numeration .boutonReglagesPanneau"}],
+        ["#panneau-numeration .boutonReglagesPanneau"],
+        "document.querySelectorAll('#panneau-numeration .tiroirReglages.ouvert [data-niv]').length",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-numeration .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-numeration button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-numeration .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-numeration button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Préparer › Horloges
@@ -655,21 +675,21 @@ F_HORLOGES = [
     (
         "bulles",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#ppAide"}],
-        ["#ppAide"],
+        [{"clic": "#preparerAide"}],
+        ["#preparerAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "sens",
         "Sens : lire l'heure, placer les aiguilles, les deux",
-        [{"clic": '[data-k="sens"][data-v="placer"]'}],
-        ['[data-k="sens"]'],
+        [{"clic": '[data-cle-reglage="sens"][data-valeur-reglage="placer"]'}],
+        ['[data-cle-reglage="sens"]'],
     ),
     (
         "moment",
         "Moment : matin, après-midi et soir, journée",
-        [{"clic": '[data-k="moment"][data-v="apm"]'}],
-        ['[data-k="moment"]'],
+        [{"clic": '[data-cle-reglage="moment"][data-valeur-reglage="apm"]'}],
+        ['[data-cle-reglage="moment"]'],
     ),
     (
         "minutes",
@@ -677,7 +697,12 @@ F_HORLOGES = [
         [{"cocher": '[data-min="quart"]'}],
         ["[data-min]"],
     ),
-    ("taille", "Taille des horloges", [{"clic": '[data-k="taille"][data-v="grande"]'}], ['[data-k="taille"]']),
+    (
+        "taille",
+        "Taille des horloges",
+        [{"clic": '[data-cle-reglage="taille"][data-valeur-reglage="grande"]'}],
+        ['[data-cle-reglage="taille"]'],
+    ),
     ("nombre", "Nombre d'horloges (jusqu'à 60)", [{"saisir": {"sel": "#horlogeNombre", "texte": "20"}}]),
     (
         "aiguille-heures",
@@ -690,7 +715,7 @@ F_HORLOGES = [
         "Couleur de l'aiguille des minutes",
         [{"curseur": {"sel": '[data-col="couleurMinutes"]', "valeur": "#8f5cd6"}}],
     ),
-    ("noir", "Noir pour les deux aiguilles", [{"clic": "#hgNoir"}]),
+    ("noir", "Noir pour les deux aiguilles", [{"clic": "#horlogeNoirPourLesDeux"}]),
     ("chiffres", "Chiffres de 1 à 12 sur le cadran", [{"cocher": "#horlogeChiffres"}]),
     ("voir-corrige", "Voir le corrigé dans l'aperçu", [{"cocher": "#hgVoirC"}]),
     ("tirage", "Nouveau tirage", [{"clic": "#hgTir"}]),
@@ -716,9 +741,9 @@ F_HORLOGES = [
 
 # ======================================================== Rituel Calcul
 ETAT_RITUEL = """(() => { const q = x => document.querySelector(x), v = x => q(x)?.value ?? null, s = x => [...document.querySelectorAll(x)];
- return { niveau: q('#vueRituels [data-v].on')?.dataset.v ?? null, palier: q('#vueRituels [data-pal].on')?.dataset.pal ?? null,
-  jusqua: v('#rpLimite'), pratique: v('#rpMode'), activite: v('#rcFormat'), objectif: v('#rpObjectif'), calculs: v('#rituelNombreCartesChoix'),
-  minuteur: v('#rituelMinuteurChoix'), reglagesReplies: (q('.ritReplier')?.title || '').startsWith('Afficher'),
+ return { niveau: q('#vueRituels [data-valeur-option].on')?.dataset.valeurOption ?? null, palier: q('#vueRituels [data-pal].on')?.dataset.pal ?? null,
+  jusqua: v('#progressionLimite'), pratique: v('#progressionMode'), activite: v('#rcFormat'), objectif: v('#progressionObjectif'), calculs: v('#rituelNombreCartesChoix'),
+  minuteur: v('#rituelMinuteurChoix'), reglagesReplies: (q('.rituelReglagesReplier')?.title || '').startsWith('Afficher'),
   ouverts: s('#vueRituels details').filter(d => d.open).map(d => d.querySelector('summary').textContent.trim().slice(0, 14)),
   cartes: s('#vueRituels .rituelCartesCarte').length, montrees: s('#vueRituels .rituelCartesCarte.vu').length,
   serie: s('#vueRituels .rituelCartesCarte').map(c => c.textContent.trim().slice(0, 12)).join('|'),
@@ -731,9 +756,9 @@ ECRAN_RITUEL = {
     "ouvrir": [{"js": "Rituels.ouvrir('calcul')", "attendre": 900}],
     "zones": ["#vueRituels", "#top"],
     "hors": [
-        ".ppOut",
-        "#ritGear",
-        "#tbGear",
+        ".ongletSegmente",
+        "#engrenageRituels",
+        "#boutonChoixDesTableaux",
         "#pastilleJour",
         "#chipRappel",
         "#chipPresents",
@@ -749,16 +774,25 @@ F_RITUEL = [
     (
         "bulles",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#ritAide"}],
-        ["#ritAide"],
+        [{"clic": "#aideDuRituel"}],
+        ["#aideDuRituel"],
         "document.querySelectorAll('.bulleAide').length",
     ),
-    ("niveau", "Niveau GS à CM2", [{"clic": '#vueRituels [data-v="CE1"]'}], ["#vueRituels [data-v]"]),
+    (
+        "niveau",
+        "Niveau GS à CM2",
+        [{"clic": '#vueRituels [data-valeur-option="CE1"]'}],
+        ["#vueRituels [data-valeur-option]"],
+    ),
     ("palier", "Palier : avec aide, en autonomie, approfondir", [{"clic": '[data-pal="etaye"]'}], ["[data-pal]"]),
-    ("jusqua", "Nombres jusqu'à", [{"saisir": {"sel": "#rpLimite", "texte": "30"}}]),
-    ("pratique", "Pratique : apprendre, s'entraîner, revoir", [{"choisir": {"sel": "#rpMode", "valeur": "revoir"}}]),
+    ("jusqua", "Nombres jusqu'à", [{"saisir": {"sel": "#progressionLimite", "texte": "30"}}]),
+    (
+        "pratique",
+        "Pratique : apprendre, s'entraîner, revoir",
+        [{"choisir": {"sel": "#progressionMode", "valeur": "revoir"}}],
+    ),
     ("activite", "Activité : calcul réfléchi, fluence", [{"choisir": {"sel": "#rcFormat", "valeur": "fluence"}}]),
-    ("objectif", "Objectif de la séance", [{"choisir": {"sel": "#rpObjectif", "valeur": "doubles"}}]),
+    ("objectif", "Objectif de la séance", [{"choisir": {"sel": "#progressionObjectif", "valeur": "doubles"}}]),
     (
         "procedure-bouton",
         "Comment je fais ? : la procédure de l'objectif, en grand",
@@ -775,7 +809,7 @@ F_RITUEL = [
     ),
     ("calculs", "Nombre de calculs", [{"choisir": {"sel": "#rituelNombreCartesChoix", "valeur": "8"}}]),
     ("minuteur", "Minuteur", [{"choisir": {"sel": "#rituelMinuteurChoix", "valeur": "60"}}]),
-    ("replier", "Replier les réglages", [{"clic": ".ritReplier"}]),
+    ("replier", "Replier les réglages", [{"clic": ".rituelReglagesReplier"}]),
     (
         "exemple",
         "Un exemple pour aider",
@@ -801,62 +835,72 @@ F_RITUEL = [
         [{"clic": "#rcSuiv", "prep": True}, {"clic": "#rcSuiv", "prep": True}, {"clic": "#rcPrec"}],
     ),
     ("tout", "Tout montrer", [{"clic": "#rcTout"}]),
-    ("carte", "Montrer la réponse d'une carte", [{"clic": '.rituelCartesCarte[data-i="2"]'}], [".rituelCartesCarte"]),
+    (
+        "carte",
+        "Montrer la réponse d'une carte",
+        [{"clic": '.rituelCartesCarte[data-carte-numero="2"]'}],
+        [".rituelCartesCarte"],
+    ),
     ("nouvelle-serie", "Nouvelle série", [{"clic": "#rcNouv"}]),
     ("garder", "Garder cette série", [{"clic": "#vueRituels [data-ver]"}]),
     ("imprimer", "Imprimer (fenêtre du choix de la fiche)", [{"clic": "#rcImp", "attendre": 800}]),
-    ("pdf", "Enregistrer en PDF (fenêtre du choix de la fiche)", [{"clic": ".ritPdf"}]),
+    ("pdf", "Enregistrer en PDF (fenêtre du choix de la fiche)", [{"clic": ".rituelPdf"}]),
     ("plan", "Imprimer le plan à plastifier", [{"clic": "#rcPlan", "attendre": 600}]),
     ("corrige-plan", "Corrigé du plan", [{"clic": "#rcCor"}]),
     ("bilan", "Bilan : à reprendre, à consolider, à l'aise", [{"clic": '[data-bilan="aise"]'}], ["[data-bilan]"]),
-    ("seances", "Menu des séances des rituels", [{"clic": "#rsMenuB"}]),
-    ("sauvegarder", "Sauvegarder les rituels", [{"clic": "#rsSauver"}]),
+    ("seances", "Menu des séances des rituels", [{"clic": "#boutonMenuSeances"}]),
+    ("sauvegarder", "Sauvegarder les rituels", [{"clic": "#seancesSauver"}]),
 ]
 
 
 # ======================================================== Les fenêtres (cadre commun, Élèves, Explorer, Réglages)
 # Cadre commun des fenêtres : relevé sur la fenêtre des Réglages (toutes les fenêtres ordinaires ont le même cadre).
-ETAT_CADRE = """(() => { const p = document.getElementById('p-reglages'), r = p ? p.getBoundingClientRect() : null;
+ETAT_CADRE = """(() => { const p = document.getElementById('panneau-reglages'), r = p ? p.getBoundingClientRect() : null;
  return { ouverte: !!p, agrandie: !!p?.classList.contains('grand'), gauche: r ? Math.round(r.left / 20) : null,
   haut: r ? Math.round(r.top / 20) : null, largeur: r ? Math.round(r.width / 20) : null, hauteur: r ? Math.round(r.height / 20) : null,
   retenue: !!localStorage.getItem('gl-panneaux') || !!localStorage.getItem('gldemo-panneaux') }; })()"""
 ECRAN_CADRE = {
     "titre": "Cadre commun des fenêtres (relevé sur les Réglages)",
     "ouvrir": [{"js": "Glacis.ouvrirReglages()", "attendre": 700}],
-    "zones": ["#p-reglages .phead"],
+    "zones": ["#panneau-reglages .panneauEntete"],
     "etat": ETAT_CADRE,
 }
 F_CADRE = [
     (
         "aide",
         "Aide : une bulle par rubrique et pour les réglages affichés (« ? »)",
-        [{"clic": "#p-reglages .pAide"}],
-        ["#p-reglages .pAide"],
+        [{"clic": "#panneau-reglages .panneauAide"}],
+        ["#panneau-reglages .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-reglages .phead [title="Fermer"]'}], ['.phead [title="Fermer"]']),
+    (
+        "fermer",
+        "Fermer la fenêtre",
+        [{"clic": '#panneau-reglages .panneauEntete [title="Fermer"]'}],
+        ['.panneauEntete [title="Fermer"]'],
+    ),
     (
         "agrandir",
         "Agrandir ou rendre sa taille à la fenêtre",
-        [{"clic": '#p-reglages .phead [title^="Agrandir"]'}],
-        ['.phead [title^="Agrandir"]'],
+        [{"clic": '#panneau-reglages .panneauEntete [title^="Agrandir"]'}],
+        ['.panneauEntete [title^="Agrandir"]'],
     ),
     (
         "deplacer",
         "Déplacer la fenêtre en tirant son en-tête",
-        [{"glisser": {"de": "#p-reglages .phead", "dx": 140, "dy": 60}}],
+        [{"glisser": {"de": "#panneau-reglages .panneauEntete", "dx": 140, "dy": 60}}],
     ),
     (
         "redimensionner",
         "Changer la taille en tirant le coin",
-        [{"glisser": {"de": "#p-reglages .pgrip", "dx": -120, "dy": -80}}],
+        [{"glisser": {"de": "#panneau-reglages .poigneeDeTaille", "dx": -120, "dy": -80}}],
     ),
     (
         "origine",
         "Rendre sa taille et sa place d'origine (double-clic sur l'en-tête)",
         [
-            {"glisser": {"de": "#p-reglages .phead", "dx": 140, "dy": 60}, "prep": True},
-            {"dblclic": "#p-reglages .phead .pt"},
+            {"glisser": {"de": "#panneau-reglages .panneauEntete", "dx": 140, "dy": 60}, "prep": True},
+            {"dblclic": "#panneau-reglages .panneauEntete .titreDuPanneau"},
         ],
     ),
 ]
@@ -877,29 +921,37 @@ ECRAN_ELEVES = {
         },
         {"js": "Tirage.ouvrir('tirage')", "attendre": 600},
     ],
-    "zones": ["#p-tirage .pbody", "#p-tirage .phead"],
-    "hors": ['.phead [title="Fermer"]', '.phead [title^="Agrandir"]'],
+    "zones": ["#panneau-tirage .panneauCorps", "#panneau-tirage .panneauEntete"],
+    "hors": ['.panneauEntete [title="Fermer"]', '.panneauEntete [title^="Agrandir"]'],
     "etat": ETAT_ELEVES,
     "vues": [
-        {"nom": "Groupes", "gestes": [{"clic": '[data-e="groupes"]'}], "zones": ["#p-tirage .pbody"]},
+        {
+            "nom": "Groupes",
+            "gestes": [{"clic": '#ongletsDeLaClasse [data-mode="groupes"]'}],
+            "zones": ["#panneau-tirage .panneauCorps"],
+        },
         {
             "nom": "Groupes faits",
-            "gestes": [{"clic": '[data-e="groupes"]'}, {"clic": "#groupesLancer"}],
-            "zones": ["#p-tirage .pbody"],
+            "gestes": [{"clic": '#ongletsDeLaClasse [data-mode="groupes"]'}, {"clic": "#groupesLancer"}],
+            "zones": ["#panneau-tirage .panneauCorps"],
         },
-        {"nom": "Métiers", "gestes": [{"clic": '[data-e="metiers"]'}], "zones": ["#p-tirage .pbody"]},
+        {
+            "nom": "Métiers",
+            "gestes": [{"clic": '#ongletsDeLaClasse [data-mode="metiers"]'}],
+            "zones": ["#panneau-tirage .panneauCorps"],
+        },
     ],
 }
-GROUPES = {"clic": '[data-e="groupes"]', "prep": True}
+GROUPES = {"clic": '#ongletsDeLaClasse [data-mode="groupes"]', "prep": True}
 FAIRE = {"clic": "#groupesLancer", "prep": True}
 RESEMER = {"js": "window.__resemer?.(20261105)", "prep": True}  # le tirage ne dépend ni de la charge ni du moteur
 F_ELEVES = [
     ("tirer", "Tirer un élève au sort", [{"clic": "#btnTirer", "attendre": 2600}], ["#btnTirer"]),
-    ("combien", "Combien d'élèves tirer (1 à 4)", [{"clic": '[data-n="3"]'}], ["[data-n]"]),
+    ("combien", "Combien d'élèves tirer (1 à 4)", [{"clic": '[data-nombre-tires="3"]'}], ["[data-nombre-tires]"]),
     (
         "tirer-plusieurs",
         "Tirer plusieurs élèves à la fois",
-        [{"clic": '[data-n="3"]', "prep": True}, {"clic": "#btnTirer", "attendre": 3600}],
+        [{"clic": '[data-nombre-tires="3"]', "prep": True}, {"clic": "#btnTirer", "attendre": 3600}],
     ),
     (
         "passe",
@@ -921,13 +973,23 @@ F_ELEVES = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": '#p-tirage [title^="Aide"]'}],
-        ['#p-tirage [title^="Aide"]'],
+        [{"clic": '#panneau-tirage [title^="Aide"]'}],
+        ['#panneau-tirage [title^="Aide"]'],
         "document.querySelectorAll('.bulleAide').length",
     ),
-    ("onglet-groupes", "Passer aux groupes", [{"clic": '[data-e="groupes"]'}], ["[data-e]"]),
-    ("onglet-metiers", "Passer aux métiers", [{"clic": '[data-e="metiers"]'}]),
-    ("groupes-taille", "Taille des groupes (2 à 6)", [GROUPES, {"clic": '[data-t="4"]'}], ["[data-t]"]),
+    (
+        "onglet-groupes",
+        "Passer aux groupes",
+        [{"clic": '#ongletsDeLaClasse [data-mode="groupes"]'}],
+        ["#ongletsDeLaClasse [data-mode]"],
+    ),
+    ("onglet-metiers", "Passer aux métiers", [{"clic": '#ongletsDeLaClasse [data-mode="metiers"]'}]),
+    (
+        "groupes-taille",
+        "Taille des groupes (2 à 6)",
+        [GROUPES, {"clic": '[data-taille-groupe="4"]'}],
+        ["[data-taille-groupe]"],
+    ),
     ("groupes-faire", "Faire les groupes", [GROUPES, RESEMER, {"clic": "#groupesLancer"}], ["#groupesLancer"]),
     (
         "groupes-refaire",
@@ -961,78 +1023,82 @@ F_ELEVES = [
     (
         "groupes-regles",
         "Ouvrir les règles des groupes",
-        [GROUPES, {"clic": "#p-tirage .boutonReglagesPanneau"}],
-        ["#p-tirage .boutonReglagesPanneau"],
+        [GROUPES, {"clic": "#panneau-tirage .boutonReglagesPanneau"}],
+        ["#panneau-tirage .boutonReglagesPanneau"],
     ),
     (
         "regle-main",
         "Placer un élève à la main (exclu du tirage des groupes)",
-        [GROUPES, {"clic": "#p-tirage .boutonReglagesPanneau"}, {"clic": "#p-tirage .tiroirReg [data-x]"}],
-        ["#p-tirage .tiroirReg [data-x]"],
+        [
+            GROUPES,
+            {"clic": "#panneau-tirage .boutonReglagesPanneau"},
+            {"clic": "#panneau-tirage .tiroirReglages [data-eleve-exclu]"},
+        ],
+        ["#panneau-tirage .tiroirReglages [data-eleve-exclu]"],
     ),
     (
         "regle-jamais",
         "Ne jamais mettre deux élèves ensemble",
         [
             GROUPES,
-            {"clic": "#p-tirage .boutonReglagesPanneau"},
-            {"choisir": {"sel": "#groupesRegleEleveB", "valeur": "Bruno"}},
+            {"clic": "#panneau-tirage .boutonReglagesPanneau"},
+            {"choisir": {"sel": "#groupesRegleEleveSecond", "valeur": "Bruno"}},
             {"clic": "#groupesRegleAjouter"},
         ],
-        ["#groupesRegleAjouter", "#groupesRegleEleveA", "#groupesRegleEleveB"],
+        ["#groupesRegleAjouter", "#groupesRegleElevePremier", "#groupesRegleEleveSecond"],
     ),
     (
         "regle-retirer",
         "Retirer une règle « jamais ensemble »",
         [
             GROUPES,
-            {"clic": "#p-tirage .boutonReglagesPanneau", "prep": True},
-            {"choisir": {"sel": "#groupesRegleEleveB", "valeur": "Bruno"}, "prep": True},
+            {"clic": "#panneau-tirage .boutonReglagesPanneau", "prep": True},
+            {"choisir": {"sel": "#groupesRegleEleveSecond", "valeur": "Bruno"}, "prep": True},
             {"clic": "#groupesRegleAjouter", "prep": True},
-            {"clic": '#p-tirage .tiroirReg [data-r="0"]'},
+            {"clic": '#panneau-tirage .tiroirReglages [data-rang-regle="0"]'},
         ],
-        ["#p-tirage .tiroirReg [data-r]"],
+        ["#panneau-tirage .tiroirReglages [data-rang-regle]"],
     ),
     (
         "metiers-liste",
         "Les métiers de la classe (créer, renommer, supprimer)",
-        [{"clic": '[data-e="metiers"]', "prep": True}, {"clic": "#metiersModifier"}],
+        [{"clic": '#ongletsDeLaClasse [data-mode="metiers"]', "prep": True}, {"clic": "#metiersModifier"}],
         ["#metiersModifier"],
     ),
     (
         "metiers-historique",
         "Historique des métiers",
-        [{"clic": '[data-e="metiers"]', "prep": True}, {"clic": "#mtHist"}],
-        ["#mtHist"],
+        [{"clic": '#ongletsDeLaClasse [data-mode="metiers"]', "prep": True}, {"clic": "#metiersHistorique"}],
+        ["#metiersHistorique"],
     ),
     (
         "metiers-sans",
         "Élèves sans métier",
-        [{"clic": '[data-e="metiers"]', "prep": True}, {"clic": "#mtSans"}],
-        ["#mtSans"],
+        [{"clic": '#ongletsDeLaClasse [data-mode="metiers"]', "prep": True}, {"clic": "#metiersElevesSansMetier"}],
+        ["#metiersElevesSansMetier"],
     ),
     (
         "metiers-tirage",
         "Nouveau tirage des métiers",
         [
-            {"clic": '[data-e="metiers"]', "prep": True},
+            {"clic": '#ongletsDeLaClasse [data-mode="metiers"]', "prep": True},
             {"clic": "#metiersRefaireTirage"},
-            {"clic": ".dlgFond [data-ok]", "attendre": 500},
+            {"clic": ".fondDeDialogue [data-ok]", "attendre": 500},
         ],
         ["#metiersRefaireTirage"],
     ),
     (
         "metiers-changer",
         "Changer l'élève d'un métier (clic sur son prénom)",
-        [{"clic": '[data-e="metiers"]', "prep": True}, {"clic": ".metiersGrille .tag >> nth=0"}],
+        [{"clic": '#ongletsDeLaClasse [data-mode="metiers"]', "prep": True}, {"clic": ".metiersGrille .tag >> nth=0"}],
         [".metiersGrille .tag"],
     ),
 ]
 
 # Explorer : applis, outils, sites web, documents
 ETAT_EXPLORER = """(() => ({ ouvert: !!Applis.ouvert, onglet: Applis.onglet || null, requete: Applis.requete || '', reglage: !!Applis.reglage,
- choix: !!Applis.choix, tuiles: document.querySelectorAll('#apCorps .appliTuile').length,
- premieres: [...document.querySelectorAll('#apCorps .appliTuile')].slice(0, 4).map(t => t.textContent.trim().slice(0, 16)).join('|'),
+ choix: !!Applis.choix, tuiles: document.querySelectorAll('#explorerContenu .appliTuile').length,
+ premieres: [...document.querySelectorAll('#explorerContenu .appliTuile')].slice(0, 4).map(t => t.textContent.trim().slice(0, 16)).join('|'),
  chemin: (Applis.chemin || []).join('/'),
  onglets: Applis.config().base.map(b => b.id + (b.actif ? '+' : '-')).join(), masquees: (Applis.config().masquees || []).join(),
  epingles: ((Store.get('prefs').dock || {}).epingles || []).join() }))()"""
@@ -1043,26 +1109,36 @@ ECRAN_EXPLORER = {
     "hors": ["#applis .appliTuile"],
     "etat": ETAT_EXPLORER,
     "vues": [
-        {"nom": "Réglages d'Explorer", "gestes": [{"clic": "#apRegler"}], "zones": ["#applis"]},
+        {"nom": "Réglages d'Explorer", "gestes": [{"clic": "#explorerBoutonReglages"}], "zones": ["#applis"]},
         {"nom": "Choisir", "gestes": [{"clic": "[data-choix]"}], "zones": ["#applis"]},
     ],
 }
 F_EXPLORER = [
-    ("onglet-outils", "Onglet Outils", [{"clic": '#appliOnglets [data-o="outils"]'}], ["#appliOnglets [data-o]"]),
-    ("onglet-sites", "Onglet Sites web", [{"clic": '#appliOnglets [data-o="sites"]'}]),
-    ("onglet-documents", "Onglet Documents", [{"clic": '#appliOnglets [data-o="documents"]'}]),
+    (
+        "onglet-outils",
+        "Onglet Outils",
+        [{"clic": '#appliOnglets [data-onglet-applis="outils"]'}],
+        ["#appliOnglets [data-onglet-applis]"],
+    ),
+    ("onglet-sites", "Onglet Sites web", [{"clic": '#appliOnglets [data-onglet-applis="sites"]'}]),
+    ("onglet-documents", "Onglet Documents", [{"clic": '#appliOnglets [data-onglet-applis="documents"]'}]),
     (
         "chercher",
         "Rechercher dans tous les onglets",
         [{"saisir": {"sel": "#appliRecherche", "texte": "min"}}],
         ["#appliRecherche"],
     ),
-    ("reglages", "Choisir les onglets affichés (rouage)", [{"clic": "#apRegler"}], ["#apRegler"]),
+    (
+        "reglages",
+        "Choisir les onglets affichés (rouage)",
+        [{"clic": "#explorerBoutonReglages"}],
+        ["#explorerBoutonReglages"],
+    ),
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#apAideB"}],
-        ["#apAideB"],
+        [{"clic": "#explorerBoutonAide"}],
+        ["#explorerBoutonAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     ("choisir", "Choisir les applis ou outils à afficher", [{"clic": "[data-choix]"}], ["[data-choix]"]),
@@ -1070,64 +1146,70 @@ F_EXPLORER = [
         "ouvrir-outil",
         "Ouvrir un outil depuis Explorer",
         [
-            {"clic": '#appliOnglets [data-o="outils"]', "prep": True},
-            {"clic": "#apCorps .appliTuile >> nth=0", "attendre": 700},
+            {"clic": '#appliOnglets [data-onglet-applis="outils"]', "prep": True},
+            {"clic": "#explorerContenu .appliTuile >> nth=0", "attendre": 700},
         ],
-        ["#apCorps .appliTuile"],
+        ["#explorerContenu .appliTuile"],
     ),
     (
         "epingler",
         "Garder un outil dans le dock (clic droit)",
         [
-            {"clic": '#appliOnglets [data-o="outils"]', "prep": True},
-            {"clic": "#apCorps .appliTuile >> nth=0", "droit": True},
-            {"clic": '.navMenu [data-m="epingle"]'},
+            {"clic": '#appliOnglets [data-onglet-applis="outils"]', "prep": True},
+            {"clic": "#explorerContenu .appliTuile >> nth=0", "droit": True},
+            {"clic": '.navMenu [data-action-du-menu="epingle"]'},
         ],
-        ['.navMenu [data-m="epingle"]'],
+        ['.navMenu [data-action-du-menu="epingle"]'],
     ),
     (
         "reglage-onglet",
         "Allumer ou éteindre un onglet",
-        [{"clic": "#apRegler", "prep": True}, {"clic": "#applis .apLig:has([data-base]) >> nth=1"}],
-        ["#applis .apInt"],
+        [
+            {"clic": "#explorerBoutonReglages", "prep": True},
+            {"clic": "#applis .explorerLigne:has([data-base]) >> nth=1"},
+        ],
+        ["#applis .explorerInterrupteur"],
     ),
     (
         "reglage-appli",
         "Afficher ou masquer une appli",
-        [{"clic": "#apRegler", "prep": True}, {"clic": "#applis .apLig:has([data-app]) >> nth=0"}],
+        [
+            {"clic": "#explorerBoutonReglages", "prep": True},
+            {"clic": "#applis .explorerLigne:has([data-app]) >> nth=0"},
+        ],
     ),
     (
         "reglage-termine",
         "Quitter les réglages d'Explorer (Terminé)",
-        [{"clic": "#apRegler", "prep": True}, {"clic": "#apRegOk"}],
-        ["#apRegOk"],
+        [{"clic": "#explorerBoutonReglages", "prep": True}, {"clic": "#explorerReglagesTermine"}],
+        ["#explorerReglagesTermine"],
     ),
     ("fermer", "Fermer Explorer", [{"clic": "#appliFermer"}], ["#appliFermer"]),
     ("echap", "Fermer Explorer (Échap)", [{"touche": "Escape"}]),
 ]
 
 # Réglages : les rubriques du sommaire (le contenu de chaque rubrique ne change pas dans ce lot)
-ETAT_REGLAGES = """(() => ({ ouverts: !!document.getElementById('p-reglages'),
- rubrique: document.querySelector('#p-reglages .rgNav [aria-selected=true]')?.dataset.rub || null,
- sections: [...document.querySelectorAll('#p-reglages .rgCorps > section')].filter(s => !s.hidden).map(s => s.querySelector('h3')?.textContent.trim().slice(0, 24)).join('|') }))()"""
+ETAT_REGLAGES = """(() => ({ ouverts: !!document.getElementById('panneau-reglages'),
+ rubrique: document.querySelector('#panneau-reglages .reglagesNavigation [aria-selected=true]')?.dataset.rub || null,
+ sections: [...document.querySelectorAll('#panneau-reglages .reglagesCorps > section')].filter(s => !s.hidden).map(s => s.querySelector('h3')?.textContent.trim().slice(0, 24)).join('|') }))()"""
 ECRAN_REGLAGES = {
     "titre": "Réglages (sommaire des rubriques)",
     "ouvrir": [{"js": "Glacis.ouvrirReglages()", "attendre": 700}],
-    "zones": ["#p-reglages .rgNav"],
+    "zones": ["#panneau-reglages .reglagesNavigation"],
     "etat": ETAT_REGLAGES,
 }
 F_REGLAGES = [
     (
         "rubrique-apparence",
         "Rubrique « Apparence »",
-        [{"clic": "#rgRub-classe", "prep": True}, {"clic": "#rgRub-apparence"}],
+        [{"clic": "#reglagesRubrique-classe", "prep": True}, {"clic": "#reglagesRubrique-apparence"}],
     )
 ] + [
     (
         f"rubrique-{rubrique}",
         f"Rubrique « {n} »",
-        [{"clic": f"#rgRub-{rubrique}"}],
-        ["#p-reglages .rgNav [data-rub]"] if rubrique == "classe" else [],
+        [{"clic": f"#reglagesRubrique-{rubrique}"}],
+        ["#panneau-reglages .reglagesNavigation [data-rub]"] if rubrique == "classe" else [],
     )
     for rubrique, n in (
         ("classe", "La classe"),
@@ -1152,11 +1234,11 @@ ECRAN_CHRONO = {
             "attendre": 700,
         }
     ],
-    "zones": ["#p-chrono"],
+    "zones": ["#panneau-chrono"],
     "etat": ETAT_CHRONO,
 }
 CH_GO = {"clic": "#chronometreDepart", "prep": True, "attendre": 350}
-TIROIR_CH = {"clic": "#p-chrono .boutonReglagesPanneau", "prep": True}  # les dixièmes sont dans le tiroir ⚙
+TIROIR_CH = {"clic": "#panneau-chrono .boutonReglagesPanneau", "prep": True}  # les dixièmes sont dans le tiroir ⚙
 F_CHRONO = [
     ("demarrer", "Démarrer le chronomètre", [{"clic": "#chronometreDepart", "attendre": 350}], ["#chronometreDepart"]),
     ("arreter", "Arrêter (pause)", [CH_GO, {"clic": "#chronometreDepart"}]),
@@ -1165,7 +1247,7 @@ F_CHRONO = [
         "Reprendre après une pause",
         [CH_GO, {"clic": "#chronometreDepart", "prep": True}, {"clic": "#chronometreDepart", "attendre": 200}],
     ),
-    ("tour", "Noter un tour sans arrêter", [CH_GO, {"clic": "#chTour"}], ["#chTour"]),
+    ("tour", "Noter un tour sans arrêter", [CH_GO, {"clic": "#chronometreTour"}], ["#chronometreTour"]),
     ("zero", "Remettre à zéro", [CH_GO, {"clic": "#chronometreDepart", "prep": True}, {"clic": "#chRaz"}], ["#chRaz"]),
     (
         "dixiemes",
@@ -1183,26 +1265,26 @@ F_CHRONO = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-chrono .pAide"}],
-        ["#p-chrono .pAide"],
+        [{"clic": "#panneau-chrono .panneauAide"}],
+        ["#panneau-chrono .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "reglages",
         "Ouvrir le tiroir des réglages (⚙)",
-        [{"clic": "#p-chrono .boutonReglagesPanneau"}],
-        ["#p-chrono .boutonReglagesPanneau"],
-        "!!document.querySelector('#p-chrono .tiroirReg.ouvert')",
+        [{"clic": "#panneau-chrono .boutonReglagesPanneau"}],
+        ["#panneau-chrono .boutonReglagesPanneau"],
+        "!!document.querySelector('#panneau-chrono .tiroirReglages.ouvert')",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-chrono .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-chrono button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-chrono .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-chrono button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Horloge (outil)
 ETAT_HORLOGE = """(() => { const H = Horloge, p = H.prefs();
  return { presentation: p.pres, demiHeures: p.demi, heureEcrite: p.reponse, heure: H.h + ':' + H.minute,
   aPlacer: H.cible ? H.cible.h + ':' + H.cible.minute : null, verdict: H.verdict, enMarche: !!H.marche, depart: H.depart,
-  texte: ((document.querySelector('#horlogeTexte')?.textContent || '') + (H.cible && !H.verdict && /Vérifier/.test(document.querySelector('#hzPlac')?.textContent || '') ? 'Vérifier' : '')).trim().replace(/\\s+/g, ' ').slice(0, 90) }; })()"""
+  texte: ((document.querySelector('#horlogeTexte')?.textContent || '') + (H.cible && !H.verdict && /Vérifier/.test(document.querySelector('#horlogePlacer')?.textContent || '') ? 'Vérifier' : '')).trim().replace(/\\s+/g, ' ').slice(0, 90) }; })()"""
 ECRAN_HORLOGE = {
     "titre": "Horloge",
     "ouvrir": [
@@ -1211,31 +1293,35 @@ ECRAN_HORLOGE = {
             "attendre": 700,
         }
     ],
-    "zones": ["#p-horloge"],
+    "zones": ["#panneau-horloge"],
     "etat": ETAT_HORLOGE,
 }
 TIROIR_HZ = {
-    "clic": "#p-horloge .boutonReglagesPanneau",
+    "clic": "#panneau-horloge .boutonReglagesPanneau",
     "prep": True,
 }  # présentation et demi-heures sont dans le tiroir ⚙
 PRES = lambda k: [
     TIROIR_HZ,
-    {"choisir": {"sel": "#hzPres", "valeur": k}, "prep": True},
+    {"choisir": {"sel": "#horlogePresentation", "valeur": k}, "prep": True},
     TIROIR_HZ,
 ]  # ouvre le tiroir, choisit, le referme
 F_HORLOGE = [
     (
         "pres-ce1",
         "Présentation CE1 (quarts d'heure, 24 heures)",
-        [TIROIR_HZ, {"choisir": {"sel": "#hzPres", "valeur": "ce1"}}],
-        ["#hzPres"],
+        [TIROIR_HZ, {"choisir": {"sel": "#horlogePresentation", "valeur": "ce1"}}],
+        ["#horlogePresentation"],
     ),
     (
         "pres-ce2",
         "Présentation CE2 (à la minute, durées)",
-        [TIROIR_HZ, {"choisir": {"sel": "#hzPres", "valeur": "ce2"}}],
+        [TIROIR_HZ, {"choisir": {"sel": "#horlogePresentation", "valeur": "ce2"}}],
     ),
-    ("pres-cm", "Présentation CM (heures et durées)", [TIROIR_HZ, {"choisir": {"sel": "#hzPres", "valeur": "cm"}}]),
+    (
+        "pres-cm",
+        "Présentation CM (heures et durées)",
+        [TIROIR_HZ, {"choisir": {"sel": "#horlogePresentation", "valeur": "cm"}}],
+    ),
     (
         "demi-heures",
         "CP : ajouter les demi-heures",
@@ -1271,12 +1357,21 @@ F_HORLOGE = [
         ],
     ),
     ("hasard", "Une heure au hasard, pour la lire", [{"clic": "#hzAlea"}], ["#hzAlea"]),
-    ("a-placer", "Une heure écrite est donnée : placer les aiguilles", [{"clic": "#hzPlac"}], ["#hzPlac"]),
-    ("verifier", "Vérifier l'heure placée", [{"clic": "#hzPlac", "prep": True}, {"clic": "#hzPlac"}]),
+    (
+        "a-placer",
+        "Une heure écrite est donnée : placer les aiguilles",
+        [{"clic": "#horlogePlacer"}],
+        ["#horlogePlacer"],
+    ),
+    ("verifier", "Vérifier l'heure placée", [{"clic": "#horlogePlacer", "prep": True}, {"clic": "#horlogePlacer"}]),
     (
         "une-autre",
         "Une autre heure à placer, après la vérification",
-        [{"clic": "#hzPlac", "prep": True}, {"clic": "#hzPlac", "prep": True}, {"clic": "#hzPlac"}],
+        [
+            {"clic": "#horlogePlacer", "prep": True},
+            {"clic": "#horlogePlacer", "prep": True},
+            {"clic": "#horlogePlacer"},
+        ],
     ),
     ("maintenant", "L'heure qu'il est", [{"clic": "#hzNow"}], ["#hzNow"]),
     ("en-marche", "L'horloge suit l'heure réelle", [{"clic": "#hzMar"}], ["#hzMar"]),
@@ -1290,19 +1385,19 @@ F_HORLOGE = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-horloge .pAide"}],
-        ["#p-horloge .pAide"],
+        [{"clic": "#panneau-horloge .panneauAide"}],
+        ["#panneau-horloge .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "reglages",
         "Ouvrir le tiroir des réglages (⚙)",
-        [{"clic": "#p-horloge .boutonReglagesPanneau"}],
-        ["#p-horloge .boutonReglagesPanneau"],
-        "!!document.querySelector('#p-horloge .tiroirReg.ouvert')",
+        [{"clic": "#panneau-horloge .boutonReglagesPanneau"}],
+        ["#panneau-horloge .boutonReglagesPanneau"],
+        "!!document.querySelector('#panneau-horloge .tiroirReglages.ouvert')",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-horloge .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-horloge button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-horloge .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-horloge button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Thermomètre
@@ -1313,15 +1408,15 @@ ECRAN_THERMO = {
     "titre": "Thermomètre",
     "ouvrir": [
         {
-            "js": "(() => { const p = Store.get('prefs'); p.thermo = {preset: 'meteo', min: -20, max: 40, pas: 1, valeur: 18, cacher: false, reperes: true}; Store.set('prefs', p); Thermometre.tmp = null; Thermometre.ouvrir(); })()",
+            "js": "(() => { const p = Store.get('prefs'); p.thermo = {preset: 'meteo', min: -20, max: 40, pas: 1, valeur: 18, cacher: false, reperes: true}; Store.set('prefs', p); Thermometre.valeurProvisoire = null; Thermometre.ouvrir(); })()",
             "attendre": 700,
         }
     ],
-    "zones": ["#p-thermometre"],
+    "zones": ["#panneau-thermometre"],
     "etat": ETAT_THERMO,
 }
 TIROIR_TH = {
-    "clic": "#p-thermometre .boutonReglagesPanneau",
+    "clic": "#panneau-thermometre .boutonReglagesPanneau",
     "prep": True,
 }  # plage, bornes et repères sont dans le tiroir ⚙
 PERSO = [TIROIR_TH, {"choisir": {"sel": "#thermometrePlage", "valeur": "perso"}, "prep": True}]
@@ -1368,8 +1463,13 @@ F_THERMO = [
         ['[data-thermometre-sens="-1"]'],
     ),
     ("monter", "Monter d'une graduation", [{"clic": '[data-thermometre-sens="1"]'}], ['[data-thermometre-sens="1"]']),
-    ("hasard", "Une température au hasard, valeur cachée", [{"clic": "#thAlea"}], ["#thAlea"]),
-    ("valeur", "Montrer ou cacher la valeur", [{"clic": "#thCach"}], ["#thCach"]),
+    (
+        "hasard",
+        "Une température au hasard, valeur cachée",
+        [{"clic": "#thermometreBoutonHasard"}],
+        ["#thermometreBoutonHasard"],
+    ),
+    ("valeur", "Montrer ou cacher la valeur", [{"clic": "#thermometreCacher"}], ["#thermometreCacher"]),
     (
         "reperes",
         "Montrer ou cacher les repères (eau, corps)",
@@ -1389,24 +1489,24 @@ F_THERMO = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-thermometre .pAide"}],
-        ["#p-thermometre .pAide"],
+        [{"clic": "#panneau-thermometre .panneauAide"}],
+        ["#panneau-thermometre .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "reglages",
         "Ouvrir le tiroir des réglages (⚙)",
-        [{"clic": "#p-thermometre .boutonReglagesPanneau"}],
-        ["#p-thermometre .boutonReglagesPanneau"],
-        "!!document.querySelector('#p-thermometre .tiroirReg.ouvert')",
+        [{"clic": "#panneau-thermometre .boutonReglagesPanneau"}],
+        ["#panneau-thermometre .boutonReglagesPanneau"],
+        "!!document.querySelector('#panneau-thermometre .tiroirReglages.ouvert')",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-thermometre .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-thermometre button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-thermometre .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-thermometre button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Tableau de conversion
 ETAT_CONV = """(() => { const C = Conversion;
- return { famille: C.prefs().fam, lignes: (C.lignes || []).map(l => l.cells.join('.') + '|' + l.virg + '|' + l.unite).join(' / '),
+ return { famille: C.prefs().fam, lignes: (C.lignes || []).map(l => l.chiffres.join('.') + '|' + l.virgule + '|' + l.unite).join(' / '),
   resultat: (document.querySelector('#conversionResultat')?.textContent || '').trim().slice(0, 80), de: C.rangDepartChoisi ?? null, vers: C.rangArriveeChoisi ?? null,
   nombre: document.querySelector('#conversionNombre')?.value ?? '' }; })()"""
 ECRAN_CONV = {
@@ -1417,7 +1517,7 @@ ECRAN_CONV = {
             "attendre": 700,
         }
     ],
-    "zones": ["#p-conversion"],
+    "zones": ["#panneau-conversion"],
     "etat": ETAT_CONV,
 }
 PLACER_CV = {"saisir": {"sel": "#conversionNombre", "texte": "3,25", "puis": "Enter"}, "prep": True}
@@ -1485,12 +1585,12 @@ F_CONV = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-conversion .pAide"}],
-        ["#p-conversion .pAide"],
+        [{"clic": "#panneau-conversion .panneauAide"}],
+        ["#panneau-conversion .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-conversion .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-conversion button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-conversion .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-conversion button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Table de multiplication
@@ -1505,25 +1605,30 @@ ECRAN_MULT = {
             "attendre": 700,
         }
     ],
-    "zones": ["#p-multiplication"],
+    "zones": ["#panneau-multiplication"],
     "etat": ETAT_MULT,
 }
 FLASH = {"clic": "#multiplicationHasard", "prep": True}
 TIROIR_TM = {
-    "clic": "#p-multiplication .boutonReglagesPanneau",
+    "clic": "#panneau-multiplication .boutonReglagesPanneau",
     "prep": True,
 }  # « Jusqu'à » est dans le tiroir ⚙
 F_MULT = [
     (
         "jusqua-5",
         "Jusqu'à 5",
-        [TIROIR_TM, {"choisir": {"sel": "#multiplicationTableMax", "valeur": "5"}}],
-        ["#multiplicationTableMax"],
+        [TIROIR_TM, {"choisir": {"sel": "#multiplicationChoixTableMaximale", "valeur": "5"}}],
+        ["#multiplicationChoixTableMaximale"],
     ),
-    ("jusqua-12", "Jusqu'à 12", [TIROIR_TM, {"choisir": {"sel": "#multiplicationTableMax", "valeur": "12"}}]),
-    ("tout-cacher", "Tout cacher", [{"clic": "#tmRien"}], ["#tmRien"]),
-    ("tout-montrer", "Tout montrer", [{"clic": "#tmRien", "prep": True}, {"clic": "#tmTout"}], ["#tmTout"]),
-    ("trous", "Des trous : cacher une case sur trois", [{"clic": "#tmTrous"}], ["#tmTrous"]),
+    ("jusqua-12", "Jusqu'à 12", [TIROIR_TM, {"choisir": {"sel": "#multiplicationChoixTableMaximale", "valeur": "12"}}]),
+    ("tout-cacher", "Tout cacher", [{"clic": "#multiplicationBoutonRien"}], ["#multiplicationBoutonRien"]),
+    (
+        "tout-montrer",
+        "Tout montrer",
+        [{"clic": "#multiplicationBoutonRien", "prep": True}, {"clic": "#multiplicationBoutonTout"}],
+        ["#multiplicationBoutonTout"],
+    ),
+    ("trous", "Des trous : cacher une case sur trois", [{"clic": "#tableTrous"}], ["#tableTrous"]),
     (
         "table",
         "Choisir ou retirer une table (2, 3… )",
@@ -1559,61 +1664,66 @@ F_MULT = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-multiplication .pAide"}],
-        ["#p-multiplication .pAide"],
+        [{"clic": "#panneau-multiplication .panneauAide"}],
+        ["#panneau-multiplication .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "reglages",
         "Ouvrir le tiroir des réglages (⚙)",
-        [{"clic": "#p-multiplication .boutonReglagesPanneau"}],
-        ["#p-multiplication .boutonReglagesPanneau"],
-        "!!document.querySelector('#p-multiplication .tiroirReg.ouvert')",
+        [{"clic": "#panneau-multiplication .boutonReglagesPanneau"}],
+        ["#panneau-multiplication .boutonReglagesPanneau"],
+        "!!document.querySelector('#panneau-multiplication .tiroirReglages.ouvert')",
     ),
     (
         "mode-table",
         "Mode Table de Pythagore et Flash",
         [
-            {"clic": '#p-multiplication [data-mode="baton"]', "prep": True},
-            {"clic": '#p-multiplication [data-mode="table"]'},
+            {"clic": '#panneau-multiplication [data-mode="baton"]', "prep": True},
+            {"clic": '#panneau-multiplication [data-mode="table"]'},
         ],
-        ['#p-multiplication [data-mode="table"]'],
+        ['#panneau-multiplication [data-mode="table"]'],
         "TableMult.prefs().mode",
     ),
     (
         "mode-baton",
         "Mode Bâton des nombres",
-        [{"clic": '#p-multiplication [data-mode="baton"]'}],
-        ['#p-multiplication [data-mode="baton"]'],
+        [{"clic": '#panneau-multiplication [data-mode="baton"]'}],
+        ['#panneau-multiplication [data-mode="baton"]'],
         "TableMult.prefs().mode",
     ),
     (
         "mode-tablette",
         "Mode Tablette",
-        [{"clic": '#p-multiplication [data-mode="tablette"]'}],
-        ['#p-multiplication [data-mode="tablette"]'],
+        [{"clic": '#panneau-multiplication [data-mode="tablette"]'}],
+        ['#panneau-multiplication [data-mode="tablette"]'],
         "TableMult.prefs().mode",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-multiplication .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-multiplication button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-multiplication .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-multiplication button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Calendrier (outil)
 ETAT_CAL = """(() => { const V = VueCal, m = V.mois;
  return { mois: m ? m.getFullYear() + '-' + (m.getMonth() + 1) : null, modification: !!V.edition,
   joursCoches: Object.values((Calendrier.data().jours) || {}).filter(j => j.coche).length, impressions: window.__impressions || 0,
-  titre: (document.querySelector('#calendrierVue .calTitre')?.textContent || '').trim() }; })()"""
+  titre: (document.querySelector('#calendrierVue .calendrierTitreDuMois')?.textContent || '').trim() }; })()"""
 ECRAN_CAL = {
     "titre": "Calendrier",
     "ouvrir": [{"js": "(() => { VueCal.mois = null; VueCal.edition = false; VueCal.ouvrir(); })()", "attendre": 700}],
-    "zones": ["#p-calendrier"],
+    "zones": ["#panneau-calendrier"],
     "etat": ETAT_CAL,
 }
 MOIS_SUIV = {"clic": "#calSuiv", "prep": True}
 F_CAL = [
     ("mois-precedent", "Mois précédent", [{"clic": "#calPrec"}], ["#calPrec"]),
     ("mois-suivant", "Mois suivant", [{"clic": "#calSuiv"}], ["#calSuiv"]),
-    ("aujourdhui", "Revenir au mois d'aujourd'hui", [MOIS_SUIV, {"clic": "#calAuj"}], ["#calAuj"]),
+    (
+        "aujourdhui",
+        "Revenir au mois d'aujourd'hui",
+        [MOIS_SUIV, {"clic": "#calendrierAujourdhui"}],
+        ["#calendrierAujourdhui"],
+    ),
     ("cocher-hier", "Cocher tous les jours passés du mois", [{"clic": "#calCocher"}], ["#calCocher"]),
     (
         "cocher-jour",
@@ -1626,18 +1736,18 @@ F_CAL = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-calendrier .pAide"}],
-        ["#p-calendrier .pAide"],
+        [{"clic": "#panneau-calendrier .panneauAide"}],
+        ["#panneau-calendrier .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-calendrier .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-calendrier button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-calendrier .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-calendrier button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Fractions
 ETAT_FRAC = """(() => { const p = { forme: 'bande', den: 4, num: 3, comparer: false, den2: 3, num2: 2, signe: false, ...(Store.get('prefs').fractions || {}) };
  return { forme: p.forme, parts: p.den, coloriees: p.num, comparer: p.comparer, parts2: p.den2, coloriees2: p.num2, signe: p.signe,
-  ecrit: (document.querySelector('#frZone')?.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 70) }; })()"""
+  ecrit: (document.querySelector('#fractionsZone')?.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 70) }; })()"""
 ECRAN_FRAC = {
     "titre": "Fractions",
     "ouvrir": [
@@ -1645,9 +1755,9 @@ ECRAN_FRAC = {
             "js": "(() => { const p = Store.get('prefs'); p.fractions = {forme: 'bande', den: 4, num: 3, comparer: false, den2: 3, num2: 2, signe: false}; Store.set('prefs', p); Outils.ouvrir(); })()",
             "attendre": 500,
         },
-        {"clic": '[data-o="fractions"]', "attendre": 700},
+        {"clic": '[data-outil-classe="fractions"]', "attendre": 700},
     ],
-    "zones": ["#p-fractions"],
+    "zones": ["#panneau-fractions"],
     "etat": ETAT_FRAC,
 }
 CMP = {"clic": "#fractionComparer", "prep": True}
@@ -1672,19 +1782,19 @@ F_FRAC = [
     (
         "coloriees-moins",
         "Une part coloriée de moins (1re fraction)",
-        [{"clic": '[data-fraction-champ="num"][data-s="-1"]'}],
-        ['[data-fraction-champ="num"][data-s="-1"]'],
+        [{"clic": '[data-fraction-champ="num"][data-fraction-pas="-1"]'}],
+        ['[data-fraction-champ="num"][data-fraction-pas="-1"]'],
     ),
     (
         "coloriees-plus",
         "Une part coloriée de plus (1re fraction)",
-        [{"clic": '[data-fraction-champ="num"][data-s="1"]'}],
-        ['[data-fraction-champ="num"][data-s="1"]'],
+        [{"clic": '[data-fraction-champ="num"][data-fraction-pas="1"]'}],
+        ['[data-fraction-champ="num"][data-fraction-pas="1"]'],
     ),
     (
         "part-clic",
         "Colorier en cliquant sur une part",
-        [{"toucher": '.fractionPart[data-k="num"][data-fraction-part-numero="0"]'}],
+        [{"toucher": '.fractionPart[data-fraction="num"][data-fraction-part-numero="0"]'}],
     ),
     (
         "parts-2",
@@ -1695,16 +1805,16 @@ F_FRAC = [
     (
         "coloriees-2-moins",
         "Une part coloriée de moins (2e fraction)",
-        [CMP, {"clic": '[data-fraction-champ="num2"][data-s="-1"]'}],
-        ['[data-fraction-champ="num2"][data-s="-1"]'],
+        [CMP, {"clic": '[data-fraction-champ="num2"][data-fraction-pas="-1"]'}],
+        ['[data-fraction-champ="num2"][data-fraction-pas="-1"]'],
     ),
     (
         "coloriees-2-plus",
         "Une part coloriée de plus (2e fraction)",
-        [CMP, {"clic": '[data-fraction-champ="num2"][data-s="1"]'}],
-        ['[data-fraction-champ="num2"][data-s="1"]'],
+        [CMP, {"clic": '[data-fraction-champ="num2"][data-fraction-pas="1"]'}],
+        ['[data-fraction-champ="num2"][data-fraction-pas="1"]'],
     ),
-    ("comparer-signe", "Comparer : <, > ou = ?", [CMP, {"clic": "#frVoir"}], ["#frVoir"]),
+    ("comparer-signe", "Comparer : <, > ou = ?", [CMP, {"clic": "#fractionBoutonVoir"}], ["#fractionBoutonVoir"]),
     (
         "grille-plus-10",
         "Grille : 10 parts de plus",
@@ -1720,19 +1830,19 @@ F_FRAC = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-fractions .pAide"}],
-        ["#p-fractions .pAide"],
+        [{"clic": "#panneau-fractions .panneauAide"}],
+        ["#panneau-fractions .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-fractions .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-fractions button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-fractions .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-fractions button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Tableau des nombres
 ETAT_TABN = """(() => { const t = TabNombres, p = t.prefs();
  return { jusqua: p.max, debut: p.debut, clic: t.mode, couleur: t.couleur, caches: t.caches.size, colories: t.couleurs.size,
   mystere: t.mystere != null, croix: t.mode === 'croix' ? t.croixN() : null, croixVoir: t.croixVoir, croixLevee: t.croixLevee,
-  etiquettes: t.tuiles.length, info: (document.querySelector('#tnInfo')?.textContent || '').trim().slice(0, 90) }; })()"""
+  etiquettes: t.tuiles.length, info: (document.querySelector('#tableauNombresInformationZone')?.textContent || '').trim().slice(0, 90) }; })()"""
 ECRAN_TABN = {
     "titre": "Tableau des nombres",
     "ouvrir": [
@@ -1740,15 +1850,15 @@ ECRAN_TABN = {
             "js": "(() => { const p = Store.get('prefs'); p.tabNombres = {max: 99, debut: 0}; Store.set('prefs', p); const t = TabNombres; t.caches.clear(); t.couleurs.clear(); t.mode = 'cacher'; t.mystere = null; t.croix = null; t.croixVoir = false; t.croixLevee = false; t.tuiles = []; Outils.ouvrir(); })()",
             "attendre": 500,
         },
-        {"clic": '[data-o="tabnombres"]', "attendre": 700},
+        {"clic": '[data-outil-classe="tabnombres"]', "attendre": 700},
     ],
-    "zones": ["#p-tabnombres"],
+    "zones": ["#panneau-tabnombres"],
     "etat": ETAT_TABN,
 }
 TIR_TN = [
-    {"clic": "#p-tabnombres .boutonReglagesPanneau", "prep": True}
+    {"clic": "#panneau-tabnombres .boutonReglagesPanneau", "prep": True}
 ]  # la limite et le premier nombre : dans le tiroir ⚙
-M_TN = lambda mode: {"clic": f'#p-tabnombres [data-mode="{mode}"]', "prep": True}
+M_TN = lambda mode: {"clic": f'#panneau-tabnombres [data-mode="{mode}"]', "prep": True}
 CASE_TN = lambda n: f'#tableauNombresGrille [data-nombre-case="{n}"]'
 F_TABN = [
     ("jusqua-59", "Nombres jusqu'à 59", TIR_TN + [{"clic": '[data-max="59"]'}], ["[data-max]"]),
@@ -1787,11 +1897,11 @@ F_TABN = [
         [{"clic": "#tableauNombresToutCacher", "prep": True}, {"clic": "[data-tout]"}],
         ["[data-tout]"],
     ),
-    ("mystere", "Nombre mystère", [{"clic": "#tnMyst"}], ["#tnMyst"]),
+    ("mystere", "Nombre mystère", [{"clic": "#tableauNombresMystere"}], ["#tableauNombresMystere"]),
     (
         "mystere-reveler",
         "Montrer le nombre mystère (clic sur « ? »)",
-        [{"clic": "#tnMyst", "prep": True}, {"clic": ".tableauNombresCase.myst"}],
+        [{"clic": "#tableauNombresMystere", "prep": True}, {"clic": ".tableauNombresCase.myst"}],
     ),
     ("hasard", "Cacher dix nombres au hasard", [{"clic": "#tableauNombresHasard"}], ["#tableauNombresHasard"]),
     ("tout-cacher", "Tout cacher", [{"clic": "#tableauNombresToutCacher"}], ["#tableauNombresToutCacher"]),
@@ -1813,7 +1923,7 @@ F_TABN = [
         [
             {"clic": CASE_TN(12), "prep": True},
             M_TN("puzzle"),
-            {"deposer": {"de": '.tableauNombresEtiquette[data-v="12"]', "sur": CASE_TN(12)}},
+            {"deposer": {"de": '.tableauNombresEtiquette[data-nombre-etiquette="12"]', "sur": CASE_TN(12)}},
         ],
         [".tableauNombresEtiquette"],
     ),
@@ -1821,13 +1931,18 @@ F_TABN = [
     (
         "croix-glisser",
         "Croix : la promener",
-        [M_TN("croix"), {"glisser": {"de": ".tnCxB >> nth=2", "dx": 120, "dy": 60}}],
+        [M_TN("croix"), {"glisser": {"de": ".tableauNombresCroixBras >> nth=2", "dx": 120, "dy": 60}}],
     ),
-    ("croix-voir", "Croix : ne voir que la croix", [M_TN("croix"), {"clic": "#tnCxVoir"}], ["#tnCxVoir"]),
+    (
+        "croix-voir",
+        "Croix : ne voir que la croix",
+        [M_TN("croix"), {"clic": "#tableauNombresBoutonCroix"}],
+        ["#tableauNombresBoutonCroix"],
+    ),
     (
         "croix-cacher",
         "Croix : cacher ses cinq nombres",
-        [M_TN("croix"), {"clic": "#tnCxVoir", "prep": True}, {"clic": "#tnCxVoir"}],
+        [M_TN("croix"), {"clic": "#tableauNombresBoutonCroix", "prep": True}, {"clic": "#tableauNombresBoutonCroix"}],
     ),
     (
         "croix-soulever",
@@ -1835,23 +1950,23 @@ F_TABN = [
         [M_TN("croix"), {"clic": "#tableauNombresLever"}],
         ["#tableauNombresLever"],
     ),
-    ("croix-appui", "Croix : un appui la soulève", [M_TN("croix"), {"toucher": ".tnCxB >> nth=2"}]),
+    ("croix-appui", "Croix : un appui la soulève", [M_TN("croix"), {"toucher": ".tableauNombresCroixBras >> nth=2"}]),
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-tabnombres .pAide"}],
-        ["#p-tabnombres .pAide"],
+        [{"clic": "#panneau-tabnombres .panneauAide"}],
+        ["#panneau-tabnombres .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "reglages",
         "Ouvrir le tiroir des réglages (⚙)",
-        [{"clic": "#p-tabnombres .boutonReglagesPanneau"}],
-        ["#p-tabnombres .boutonReglagesPanneau"],
-        "document.querySelector('#p-tabnombres .tiroirReg.ouvert') ? 1 : 0",
+        [{"clic": "#panneau-tabnombres .boutonReglagesPanneau"}],
+        ["#panneau-tabnombres .boutonReglagesPanneau"],
+        "document.querySelector('#panneau-tabnombres .tiroirReglages.ouvert') ? 1 : 0",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-tabnombres .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-tabnombres button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-tabnombres .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-tabnombres button[title="Fermer"]'}]),
 ]
 
 # ======================================================== Monnaie
@@ -1867,12 +1982,14 @@ ECRAN_MONNAIE = {
             "js": "(() => { Math.random = () => 0.37; const p = Store.get('prefs'); p.monnaie = {centimes: false, total: true, grands: false}; Store.set('prefs', p); Outils.ouvrir(); })()",
             "attendre": 500,
         },
-        {"clic": '[data-o="monnaie"]', "attendre": 800},
+        {"clic": '[data-outil-classe="monnaie"]', "attendre": 800},
     ],
-    "zones": ["#p-monnaie"],
+    "zones": ["#panneau-monnaie"],
     "etat": ETAT_MONNAIE,
 }
-TIR_MN = [{"clic": "#p-monnaie .boutonReglagesPanneau", "prep": True}]  # centimes et gros billets : dans le tiroir ⚙
+TIR_MN = [
+    {"clic": "#panneau-monnaie .boutonReglagesPanneau", "prep": True}
+]  # centimes et gros billets : dans le tiroir ⚙
 AJOUTER_MONNAIE = lambda valeur, n=1: {
     "js": f"for (let i = 0; i < {n}; i++) Monnaie.ajouter({valeur})",
     "prep": True,
@@ -1891,43 +2008,51 @@ F_MONNAIE = [
     (
         "ajouter",
         "Ajouter une pièce (clic sur la réserve)",
-        [{"clic": '.monnaieBoutonPiece[data-v="100"]', "attendre": 900}],
+        [{"clic": '.monnaieBoutonPiece[data-valeur-piece="100"]', "attendre": 900}],
         [".monnaieBoutonPiece"],
     ),
     (
         "ajouter-billet",
         "Ajouter un billet (clic sur la réserve)",
-        [{"clic": '.monnaieBoutonPiece[data-v="1000"]', "attendre": 900}],
+        [{"clic": '.monnaieBoutonPiece[data-valeur-piece="1000"]', "attendre": 900}],
     ),
     (
         "reserve-glisser",
         "Glisser un billet de la réserve sur le tapis",
-        [{"deposer": {"de": '.monnaieBoutonPiece[data-v="500"]', "sur": "#mnTapis"}, "attendre": 900}],
+        [
+            {
+                "deposer": {"de": '.monnaieBoutonPiece[data-valeur-piece="500"]', "sur": "#tapisDeMonnaie"},
+                "attendre": 900,
+            }
+        ],
     ),
     (
         "deplacer",
         "Déplacer une pièce sur le tapis",
-        [AJOUTER_MONNAIE(100), {"glisser": {"de": "#mnTapis .monnaiePiece >> nth=0", "dx": 160, "dy": 40}}],
+        [AJOUTER_MONNAIE(100), {"glisser": {"de": "#tapisDeMonnaie .monnaiePiece >> nth=0", "dx": 160, "dy": 40}}],
         [],
         "Monnaie.tapis[0] ? Monnaie.tapis[0].x > 60 : null",
     ),
     (
         "retirer-clic",
         "Retirer une pièce (clic)",
-        [AJOUTER_MONNAIE(100), {"clic": "#mnTapis .monnaiePiece >> nth=0", "attendre": 900}],
+        [AJOUTER_MONNAIE(100), {"clic": "#tapisDeMonnaie .monnaiePiece >> nth=0", "attendre": 900}],
     ),
     (
         "retirer-glisser",
         "Retirer une pièce (la glisser vers la réserve)",
         [
             AJOUTER_MONNAIE(100),
-            {"deposer": {"de": "#mnTapis .monnaiePiece >> nth=0", "sur": "#monnaieReserveZone"}, "attendre": 900},
+            {
+                "deposer": {"de": "#tapisDeMonnaie .monnaiePiece >> nth=0", "sur": "#monnaieReserveZone"},
+                "attendre": 900,
+            },
         ],
     ),
     (
         "casser-double",
         "Casser un billet (double clic)",
-        [AJOUTER_MONNAIE(1000), {"dblclic": "#mnTapis .monnaiePiece >> nth=0", "attendre": 1500}],
+        [AJOUTER_MONNAIE(1000), {"dblclic": "#tapisDeMonnaie .monnaiePiece >> nth=0", "attendre": 1500}],
     ),
     (
         "echanger",
@@ -1942,7 +2067,7 @@ F_MONNAIE = [
             AJOUTER_MONNAIE(100, 10),
             AJOUTER_MONNAIE(200, 10),
             {"clic": "#monnaieEchanger", "prep": True},
-            {"toucher": "#mnTapis .monnaiePiece >> nth=-1", "attendre": 1800},
+            {"toucher": "#tapisDeMonnaie .monnaiePiece >> nth=-1", "attendre": 1800},
         ],
     ),
     ("echanger-refus", "Échanger : pas assez de pièces", [AJOUTER_MONNAIE(100, 3), {"clic": "#monnaieEchanger"}]),
@@ -1959,7 +2084,7 @@ F_MONNAIE = [
             AJOUTER_MONNAIE(1000),
             AJOUTER_MONNAIE(2000),
             {"clic": "#monnaieCasser", "prep": True},
-            {"clic": "#mnTapis .monnaiePiece >> nth=0", "attendre": 1800},
+            {"clic": "#tapisDeMonnaie .monnaiePiece >> nth=0", "attendre": 1800},
         ],
     ),
     (
@@ -1983,19 +2108,19 @@ F_MONNAIE = [
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-monnaie .pAide"}],
-        ["#p-monnaie .pAide"],
+        [{"clic": "#panneau-monnaie .panneauAide"}],
+        ["#panneau-monnaie .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "reglages",
         "Ouvrir le tiroir des réglages (⚙)",
-        [{"clic": "#p-monnaie .boutonReglagesPanneau"}],
-        ["#p-monnaie .boutonReglagesPanneau"],
-        "document.querySelector('#p-monnaie .tiroirReg.ouvert') ? 1 : 0",
+        [{"clic": "#panneau-monnaie .boutonReglagesPanneau"}],
+        ["#panneau-monnaie .boutonReglagesPanneau"],
+        "document.querySelector('#panneau-monnaie .tiroirReglages.ouvert') ? 1 : 0",
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-monnaie .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-monnaie button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-monnaie .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-monnaie button[title="Fermer"]'}]),
 ]
 
 
@@ -2003,25 +2128,27 @@ F_MONNAIE = [
 def _ouvrir_mp(outil):
     return [
         {"js": "(() => { Math.random = () => 0.37; Outils.ouvrir(); })()", "attendre": 500},
-        {"clic": f'[data-o="{outil}"]', "attendre": 800},
+        {"clic": f'[data-outil-classe="{outil}"]', "attendre": 800},
     ]
 
 
 def TIR_MP(fenetre):  # les réglages de l'outil : dans le tiroir ⚙
-    return [{"clic": f"#p-{fenetre} .boutonReglagesPanneau", "prep": True}]
+    return [{"clic": f"#panneau-{fenetre} .boutonReglagesPanneau", "prep": True}]
 
 
-ETAT_BOITES = """(() => { const m = Manipuler.lireReglages().boites, q = s => document.querySelector('#p-boitesDix ' + s), a = q('.mpAnn');
+ETAT_BOITES = """(() => { const m = Manipuler.lireReglages().boites, q = s => document.querySelector('#panneau-boitesDix ' + s), a = q('.manipulerAnnuler');
  return { boites: m.n, forme: m.forme, couleurs: m.couleurs.join(','), places: m.cases.map(c => c.map(x => x == null ? '.' : x).join('')).join('|'), jetons: m.cases.flat().filter(c => c != null).length, libres: m.libres.length,
-  nombreAffiche: m.voir, phrase: (q('.mpTotal')?.textContent || '').trim(), annulable: !!a && !a.disabled }; })()"""
+  nombreAffiche: m.voir, phrase: (q('.manipulerTotal')?.textContent || '').trim(), annulable: !!a && !a.disabled }; })()"""
 ECRAN_BOITES = {
     "titre": "Boîtes de 10",
     "ouvrir": _ouvrir_mp("boitesDix"),
-    "zones": ["#p-boitesDix"],
+    "zones": ["#panneau-boitesDix"],
     "etat": ETAT_BOITES,
 }
-POSER_JETON_BOITES = {"clic": ".mpPile >> nth=0", "prep": True, "attendre": 900}
-CASE_B = lambda boite, k: f'#p-boitesDix .mpBoite[data-boite-numero="{boite}"] .mpCase[data-k="{k}"]'
+POSER_JETON_BOITES = {"clic": ".manipulerPile >> nth=0", "prep": True, "attendre": 900}
+CASE_B = lambda boite, k: (
+    f'#panneau-boitesDix .manipulerBoite[data-boite-numero="{boite}"] .manipulerCase[data-case-numero="{k}"]'
+)
 F_BOITES = [
     (
         "boite-moins",
@@ -2060,11 +2187,16 @@ F_BOITES = [
         + [{"clic": '[data-mpc="2"]', "prep": True}, {"clic": '[data-mpc="2"]'}],
     ),
     ("nombre", "Cacher ou montrer le nombre de jetons", [{"clic": "#mpVoir"}], ["#mpVoir"]),
-    ("pile-clic", "Un jeton (clic sur la réserve)", [{"clic": ".mpPile >> nth=0", "attendre": 1200}], [".mpPile"]),
+    (
+        "pile-clic",
+        "Un jeton (clic sur la réserve)",
+        [{"clic": ".manipulerPile >> nth=0", "attendre": 1200}],
+        [".manipulerPile"],
+    ),
     (
         "pile-glisser",
         "Glisser un jeton dans une case",
-        [{"deposer": {"de": ".mpPile >> nth=0", "sur": CASE_B(0, 3)}, "attendre": 900}],
+        [{"deposer": {"de": ".manipulerPile >> nth=0", "sur": CASE_B(0, 3)}, "attendre": 900}],
     ),
     (
         "jeton-deplacer",
@@ -2073,34 +2205,42 @@ F_BOITES = [
             POSER_JETON_BOITES,
             {"deposer": {"de": CASE_B(0, 0) + " .manipulerJeton", "sur": CASE_B(0, 5)}, "attendre": 900},
         ],
-        [".mpCase"],
+        [".manipulerCase"],
     ),
     (
         "jeton-retirer",
         "Remettre un jeton dans la réserve",
-        [POSER_JETON_BOITES, {"deposer": {"de": CASE_B(0, 0) + " .manipulerJeton", "sur": ".mpRes"}, "attendre": 900}],
+        [
+            POSER_JETON_BOITES,
+            {"deposer": {"de": CASE_B(0, 0) + " .manipulerJeton", "sur": ".manipulerReserve"}, "attendre": 900},
+        ],
     ),
-    ("annuler", "Annuler (↶)", [POSER_JETON_BOITES, {"clic": "#p-boitesDix .mpAnn"}], ["#p-boitesDix .mpAnn"]),
+    (
+        "annuler",
+        "Annuler (↶)",
+        [POSER_JETON_BOITES, {"clic": "#panneau-boitesDix .manipulerAnnuler"}],
+        ["#panneau-boitesDix .manipulerAnnuler"],
+    ),
     (
         "tout-enlever",
         "Tout enlever (corbeille)",
-        [POSER_JETON_BOITES, {"clic": "#p-boitesDix .mpVid"}],
-        ["#p-boitesDix .mpVid"],
+        [POSER_JETON_BOITES, {"clic": "#panneau-boitesDix .manipulerVider"}],
+        ["#panneau-boitesDix .manipulerVider"],
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-boitesDix .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-boitesDix button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-boitesDix .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-boitesDix button[title="Fermer"]'}]),
 ]
 
-ETAT_BALNB = """(() => { const m = Manipuler.lireReglages().balance, q = s => document.querySelector('#p-balanceNb ' + s), a = q('.mpAnn');
+ETAT_BALNB = """(() => { const m = Manipuler.lireReglages().balance, q = s => document.querySelector('#panneau-balanceNb ' + s), a = q('.manipulerAnnuler');
  return { gauche: m.gauche.join(','), droite: m.droite.join(','), fleauCale: m.cale, egaliteAffichee: m.voir, egalite: (q('.balanceEgalite')?.textContent || '').trim(),
   annulable: !!a && !a.disabled }; })()"""
 ECRAN_BALNB = {
     "titre": "Balance des nombres",
     "ouvrir": _ouvrir_mp("balanceNb"),
-    "zones": ["#p-balanceNb"],
+    "zones": ["#panneau-balanceNb"],
     "etat": ETAT_BALNB,
 }
-CROCHET_BALANCE = lambda n: f'#p-balanceNb .balanceCrochet[data-balance-crochet="{n}"]'
+CROCHET_BALANCE = lambda n: f'#panneau-balanceNb .balanceCrochet[data-balance-crochet="{n}"]'
 POSER_POIDS_BALANCE = {"clic": CROCHET_BALANCE(3), "prep": True, "attendre": 900}
 F_BALNB = [
     (
@@ -2112,45 +2252,54 @@ F_BALNB = [
     (
         "accrocher-glisser",
         "Glisser un poids de la réserve sur un crochet",
-        [{"deposer": {"de": "#p-balanceNb .blRes", "sur": CROCHET_BALANCE(5)}, "attendre": 1200}],
-        [".blRes"],
+        [{"deposer": {"de": "#panneau-balanceNb .balancePoidsReserve", "sur": CROCHET_BALANCE(5)}, "attendre": 1200}],
+        [".balancePoidsReserve"],
     ),
     (
         "decrocher",
         "Décrocher un poids (le lâcher ailleurs)",
         [
             POSER_POIDS_BALANCE,
-            {"deposer": {"de": "#p-balanceNb .blPoids", "sur": "#p-balanceNb .blRes"}, "attendre": 1200},
+            {
+                "deposer": {
+                    "de": "#panneau-balanceNb .balancePoidsMasse",
+                    "sur": "#panneau-balanceNb .balancePoidsReserve",
+                },
+                "attendre": 1200,
+            },
         ],
     ),
     ("caler", "Caler le fléau", [{"clic": "#blCale"}], ["#blCale"]),
     ("lacher", "Lâcher le fléau", [{"clic": "#blCale", "prep": True}, {"clic": "#blCale"}]),
     ("egalite", "Cacher l'égalité", [{"clic": "#blVoir"}], ["#blVoir"]),
     ("egalite-montrer", "Écrire l'égalité", [{"clic": "#blVoir", "prep": True}, {"clic": "#blVoir"}]),
-    ("annuler", "Annuler (↶)", [POSER_POIDS_BALANCE, {"clic": "#p-balanceNb .mpAnn"}], ["#p-balanceNb .mpAnn"]),
+    (
+        "annuler",
+        "Annuler (↶)",
+        [POSER_POIDS_BALANCE, {"clic": "#panneau-balanceNb .manipulerAnnuler"}],
+        ["#panneau-balanceNb .manipulerAnnuler"],
+    ),
     (
         "tout-enlever",
         "Tout enlever (corbeille)",
-        [POSER_POIDS_BALANCE, {"clic": "#p-balanceNb .mpVid"}],
-        ["#p-balanceNb .mpVid"],
+        [POSER_POIDS_BALANCE, {"clic": "#panneau-balanceNb .manipulerVider"}],
+        ["#panneau-balanceNb .manipulerVider"],
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-balanceNb .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-balanceNb button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-balanceNb .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-balanceNb button[title="Fermer"]'}]),
 ]
 
-ETAT_TRI = """(() => { const m = Manipuler.lireReglages().triangle, q = s => document.querySelector('#p-triangleOps ' + s), a = q('.mpAnn');
- return { operations: m.ops, nombres: m.valeurs.join(','), tourne: m.rotation, retourne: m.estRetourne, autre: m.autre, cache: Manipuler.def('triangle').cache ?? null, sommetChoisi: Manipuler.def('triangle').sommetChoisi ?? null,
+ETAT_TRI = """(() => { const m = Manipuler.lireReglages().triangle, q = s => document.querySelector('#panneau-triangleOps ' + s), a = q('.manipulerAnnuler');
+ return { operations: m.ops, nombres: m.valeurs.join(','), tourne: m.rotation, retourne: m.estRetourne, autre: m.autre, cache: Manipuler.outilInscrit('triangle').cache ?? null, sommetChoisi: Manipuler.outilInscrit('triangle').sommetChoisi ?? null,
   annulable: !!a && !a.disabled }; })()"""
 ECRAN_TRI = {
     "titre": "Triangle des opérations",
     "ouvrir": _ouvrir_mp("triangleOps"),
-    "zones": ["#p-triangleOps"],
+    "zones": ["#panneau-triangleOps"],
     "etat": ETAT_TRI,
 }
-HAS = {"clic": "#trH", "prep": True, "attendre": 900}
-# un roulement dure ≈ 0,85 s seul (ressort commun) : 2 s d'attente laissent de la marge sur une machine chargée
-# (suite complète du 4 décembre 2026 : roulements pas encore finis au bout de 1,2 s)
-SOM = lambda sommet: f'#p-triangleOps .trSom[data-sommet-numero="{sommet}"]'
+HAS = {"clic": "#trH", "prep": True}
+SOM = lambda sommet: f'#panneau-triangleOps .triangleSommet[data-sommet-numero="{sommet}"]'
 F_TRI = [
     (
         "operations-mul",
@@ -2167,21 +2316,21 @@ F_TRI = [
     (
         "autre-nombre",
         "Un autre nombre (dernière tuile)",
-        TIR_MP("triangleOps") + [{"saisir": {"sel": "#trAutre", "texte": "42"}}],
-        ["#trAutre"],
+        TIR_MP("triangleOps") + [{"saisir": {"sel": "#triangleAutreChamp", "texte": "42"}}],
+        ["#triangleAutreChamp"],
     ),
     ("hasard", "Trois nombres qui vont ensemble", [{"clic": "#trH", "attendre": 900}], ["#trH"]),
     ("cacher", "Cacher un nombre", [HAS, {"clic": "#trC"}], ["#trC"]),
-    ("rouler-gauche", "Rouler à gauche", [HAS, {"clic": "#trG", "attendre": 2000}], ["#trG"]),
-    ("rouler-droite", "Rouler à droite", [HAS, {"clic": "#trD", "attendre": 2000}], ["#trD"]),
-    ("retourner", "Retourner le triangle", [HAS, {"clic": "#trF", "attendre": 2000}], ["#trF"]),
+    ("rouler-gauche", "Rouler à gauche", [HAS, {"clic": "#trG"}], ["#trG"]),
+    ("rouler-droite", "Rouler à droite", [HAS, {"clic": "#trD"}], ["#trD"]),
+    ("retourner", "Retourner le triangle", [HAS, {"clic": "#trF"}], ["#trF"]),
     (
         "tuile-glisser",
         "Glisser un nombre sur un sommet",
-        [{"deposer": {"de": '.trTuile[data-v="3"]', "sur": SOM(1)}, "attendre": 900}],
-        [".trTuile"],
+        [{"deposer": {"de": '.triangleTuile[data-valeur-tuile="3"]', "sur": SOM(1)}, "attendre": 900}],
+        [".triangleTuile"],
     ),
-    ("sommet-choisir", "Choisir un sommet vide (clic)", [{"toucher": SOM(2)}], [".trSom"]),
+    ("sommet-choisir", "Choisir un sommet vide (clic)", [{"toucher": SOM(2)}], [".triangleSommet"]),
     (
         "sommet-saisie",
         "Écrire un nombre au clavier sur le sommet choisi",
@@ -2191,32 +2340,46 @@ F_TRI = [
         "sommet-deplacer",
         "Déplacer un nombre vers un autre sommet",
         [
-            {"deposer": {"de": '.trTuile[data-v="3"]', "sur": SOM(1)}, "prep": True, "attendre": 900},
+            {"deposer": {"de": '.triangleTuile[data-valeur-tuile="3"]', "sur": SOM(1)}, "prep": True, "attendre": 900},
             {"deposer": {"de": SOM(1), "sur": SOM(2)}, "attendre": 900},
         ],
     ),
-    ("fleche-gauche", "Flèche gauche : le triangle roule", [HAS, {"touche": "ArrowLeft", "attendre": 2000}]),
+    ("fleche-gauche", "Flèche gauche : le triangle roule", [HAS, {"touche": "ArrowLeft"}]),
     (
         "glisser-triangle",
         "Glisser le triangle de côté",
-        [HAS, {"glisser": {"de": "#p-triangleOps .trFond", "dx": 120, "dy": 0}, "attendre": 2000}],
+        [HAS, {"glisser": {"de": "#panneau-triangleOps .triangleFond", "dx": 120, "dy": 0}}],
     ),
-    ("annuler", "Annuler (↶)", [HAS, {"clic": "#p-triangleOps .mpAnn"}], ["#p-triangleOps .mpAnn"]),
-    ("tout-enlever", "Tout enlever (corbeille)", [HAS, {"clic": "#p-triangleOps .mpVid"}], ["#p-triangleOps .mpVid"]),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-triangleOps .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-triangleOps button[title="Fermer"]'}]),
+    (
+        "annuler",
+        "Annuler (↶)",
+        [HAS, {"clic": "#panneau-triangleOps .manipulerAnnuler"}],
+        ["#panneau-triangleOps .manipulerAnnuler"],
+    ),
+    (
+        "tout-enlever",
+        "Tout enlever (corbeille)",
+        [HAS, {"clic": "#panneau-triangleOps .manipulerVider"}],
+        ["#panneau-triangleOps .manipulerVider"],
+    ),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-triangleOps .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-triangleOps button[title="Fermer"]'}]),
 ]
 
-ETAT_REG = """(() => { const m = Manipuler.lireReglages().reglettes, q = s => document.querySelector('#p-reglettes ' + s), a = q('.mpAnn');
+ETAT_REG = """(() => { const m = Manipuler.lireReglages().reglettes, q = s => document.querySelector('#panneau-reglettes ' + s), a = q('.manipulerAnnuler');
  return { boite: m.gamme, nombres: m.afficherNombres, unites: m.unites, quadrillage: m.quad, regle: m.regle, calculs: m.calc, comparer: m.comparer,
   posees: m.reglettes.length, valeurs: m.reglettes.map(o => o.longueur).sort((x, y) => x - y).join(','), annulable: !!a && !a.disabled }; })()"""
 ECRAN_REG = {
     "titre": "Réglettes Cuisenaire",
     "ouvrir": _ouvrir_mp("reglettes"),
-    "zones": ["#p-reglettes"],
+    "zones": ["#panneau-reglettes"],
     "etat": ETAT_REG,
 }
-PIOCHER_REGLETTE = lambda valeur: {"clic": f'#p-reglettes .rgPioche[data-v="{valeur}"]', "prep": True, "attendre": 900}
+PIOCHER_REGLETTE = lambda valeur: {
+    "clic": f'#panneau-reglettes .piocheDeReglettes[data-valeur="{valeur}"]',
+    "prep": True,
+    "attendre": 900,
+}
 F_REG = [
     ("boite-5", "La boîte : réglettes de 1 à 5", TIR_MP("reglettes") + [{"clic": '[data-rgg="5"]'}], ["[data-rgg]"]),
     (
@@ -2237,22 +2400,25 @@ F_REG = [
     (
         "pioche-clic",
         "Une réglette (clic sur la boîte)",
-        [{"clic": '.rgPioche[data-v="3"]', "attendre": 1200}],
-        [".rgPioche"],
+        [{"clic": '.piocheDeReglettes[data-valeur="3"]', "attendre": 1200}],
+        [".piocheDeReglettes"],
     ),
     (
         "pioche-glisser",
         "Glisser une réglette sur le tapis",
-        [{"deposer": {"de": '.rgPioche[data-v="4"]', "sur": ".rgPlan"}, "attendre": 1200}],
+        [{"deposer": {"de": '.piocheDeReglettes[data-valeur="4"]', "sur": ".planDeReglettes"}, "attendre": 1200}],
     ),
     (
         "deplacer",
         "Déplacer une réglette sur le tapis",
         [
             {**PIOCHER_REGLETTE(3), "attendre": 1800},
-            {"glisser": {"de": "#p-reglettes .rgR[data-k] >> nth=0", "dx": 160, "dy": 80}, "attendre": 1200},
+            {
+                "glisser": {"de": "#panneau-reglettes .reglette[data-numero] >> nth=0", "dx": 160, "dy": 80},
+                "attendre": 1200,
+            },
         ],
-        [".rgR"],
+        [".reglette"],
         "(() => { const o = Manipuler.lireReglages().reglettes.reglettes[0]; return o ? o.x > 0 || o.y > 0 : null; })()",
     ),
     ("escalier", "L'escalier", [{"clic": "#rgEsc", "attendre": 1500}], ["#rgEsc"]),
@@ -2265,18 +2431,23 @@ F_REG = [
     (
         "calculs",
         "Écrire les calculs",
-        [PIOCHER_REGLETTE(3), PIOCHER_REGLETTE(2), {"clic": "#rgCalc", "attendre": 900}],
-        ["#rgCalc"],
+        [PIOCHER_REGLETTE(3), PIOCHER_REGLETTE(2), {"clic": "#calculDeTrain", "attendre": 900}],
+        ["#calculDeTrain"],
     ),
-    ("annuler", "Annuler (↶)", [PIOCHER_REGLETTE(3), {"clic": "#p-reglettes .mpAnn"}], ["#p-reglettes .mpAnn"]),
+    (
+        "annuler",
+        "Annuler (↶)",
+        [PIOCHER_REGLETTE(3), {"clic": "#panneau-reglettes .manipulerAnnuler"}],
+        ["#panneau-reglettes .manipulerAnnuler"],
+    ),
     (
         "tout-enlever",
         "Tout enlever (corbeille)",
-        [PIOCHER_REGLETTE(3), {"clic": "#p-reglettes .mpVid"}],
-        ["#p-reglettes .mpVid"],
+        [PIOCHER_REGLETTE(3), {"clic": "#panneau-reglettes .manipulerVider"}],
+        ["#panneau-reglettes .manipulerVider"],
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-reglettes .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-reglettes button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-reglettes .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-reglettes button[title="Fermer"]'}]),
 ]
 
 for _liste, _fenetre, _tiroir in (
@@ -2289,8 +2460,8 @@ for _liste, _fenetre, _tiroir in (
         (
             "aide",
             "Aide : une bulle par commande (« ? »)",
-            [{"clic": f"#p-{_fenetre} .pAide"}],
-            [f"#p-{_fenetre} .pAide"],
+            [{"clic": f"#panneau-{_fenetre} .panneauAide"}],
+            [f"#panneau-{_fenetre} .panneauAide"],
             "document.querySelectorAll('.bulleAide').length",
         )
     ] + (
@@ -2298,9 +2469,9 @@ for _liste, _fenetre, _tiroir in (
             (
                 "reglages",
                 "Ouvrir le tiroir des réglages (⚙)",
-                [{"clic": f"#p-{_fenetre} .boutonReglagesPanneau"}],
-                [f"#p-{_fenetre} .boutonReglagesPanneau"],
-                f"document.querySelector('#p-{_fenetre} .tiroirReg.ouvert') ? 1 : 0",
+                [{"clic": f"#panneau-{_fenetre} .boutonReglagesPanneau"}],
+                [f"#panneau-{_fenetre} .boutonReglagesPanneau"],
+                f"document.querySelector('#panneau-{_fenetre} .tiroirReglages.ouvert') ? 1 : 0",
             )
         ]
         if _tiroir
@@ -2331,24 +2502,24 @@ HORLOGE_400 = {"js": "window.__t0 += 400", "prep": True, "attendre": 100}
 
 
 def TIR_MINUTEUR():  # les réglages (durées, ajustement fin, affichage) : dans le tiroir ⚙
-    return [{"clic": "#p-minuteur .boutonReglagesPanneau", "prep": True}]
+    return [{"clic": "#panneau-minuteur .boutonReglagesPanneau", "prep": True}]
 
 
 ETAT_MINUTEUR = """(() => { const M = Minuteur, p = M.prefs(), t = id => (document.querySelector(id)?.textContent || '').replace(/\\s+/g, ' ').trim(),
- ti = document.querySelector('#p-minuteur .tiroirReg');
+ ti = document.querySelector('#panneau-minuteur .tiroirReglages');
  return { total: Math.round(M.total / 5000) * 5, reste: M.fin ? 'en marche' : Math.round(M.reste / 5000) * 5, marche: !!M.fin, chiffres: M.fin ? '' : t('#minuteurDureeZone').slice(0, -1),
   bouton: t('#minuteurDepart'), cadran: p.cadran, couleur: p.couleur, son: p.son, saisie: M.saisie, activite: document.querySelector('#minuteurActivite')?.value, ensuite: document.querySelector('#minuteurEnsuiteChamp')?.value,
-  reglagesVisibles: ti ? (ti.classList.contains('ouvert') || (!M.fin && window.__mnT !== 'ferme')) : !document.querySelector('#p-minuteur .minuteurEnsemble.replie'), disque: [...(document.querySelector('#mnDisc')?.classList || [])].filter(c => c != 'minuteurDisque').map(c => (c == 'minuteurLong' ? 'long' : c)).sort().join(' ') }; })()"""
+  reglagesVisibles: ti ? (ti.classList.contains('ouvert') || (!M.fin && window.__mnT !== 'ferme')) : !document.querySelector('#panneau-minuteur .minuteurEnsemble.replie'), disque: [...(document.querySelector('#disqueDuMinuteur')?.classList || [])].filter(c => c != 'minuteurDisque').map(c => (c == 'minuteurLong' ? 'long' : c)).sort().join(' ') }; })()"""
 ECRAN_MINUTEUR = {
     "titre": "Minuteur",
     "ouvrir": [
         {
-            "js": "(() => { Math.random = () => 0.37; window.__mnT = null; document.addEventListener('click', e => { if (e.target.closest('#p-minuteur .boutonReglagesPanneau')) window.__mnT = document.querySelector('#p-minuteur .tiroirReg')?.classList.contains('ouvert') ? 'ferme' : 'ouvert'; }, true); Outils.ouvrir(); })()",
+            "js": "(() => { Math.random = () => 0.37; window.__mnT = null; document.addEventListener('click', e => { if (e.target.closest('#panneau-minuteur .boutonReglagesPanneau')) window.__mnT = document.querySelector('#panneau-minuteur .tiroirReglages')?.classList.contains('ouvert') ? 'ferme' : 'ouvert'; }, true); Outils.ouvrir(); })()",
             "attendre": 500,
         },
-        {"clic": '[data-o="minuteur"]', "attendre": 800},
+        {"clic": '[data-outil-classe="minuteur"]', "attendre": 800},
     ],
-    "zones": ["#p-minuteur"],
+    "zones": ["#panneau-minuteur"],
     "etat": ETAT_MINUTEUR,
 }
 DEMARRE = {"clic": "#minuteurDepart", "prep": True, "attendre": 400}
@@ -2384,15 +2555,15 @@ F_MINUTEUR = [
         TIR_MINUTEUR() + [{"clic": '[data-minuteur-millisecondes="30000"]'}],
         ['[data-minuteur-millisecondes="30000"]'],
     ),
-    ("duree-1min", "Durée : 1 minute", TIR_MINUTEUR() + [{"clic": '[data-m="1"]'}], ['[data-m="1"]']),
-    ("duree-2min", "Durée : 2 minutes", TIR_MINUTEUR() + [{"clic": '[data-m="2"]'}], ['[data-m="2"]']),
-    ("duree-3min", "Durée : 3 minutes", TIR_MINUTEUR() + [{"clic": '[data-m="3"]'}], ['[data-m="3"]']),
-    ("duree-10min", "Durée : 10 minutes", TIR_MINUTEUR() + [{"clic": '[data-m="10"]'}], ['[data-m="10"]']),
-    ("duree-15min", "Durée : 15 minutes", TIR_MINUTEUR() + [{"clic": '[data-m="15"]'}], ['[data-m="15"]']),
-    ("duree-20min", "Durée : 20 minutes", TIR_MINUTEUR() + [{"clic": '[data-m="20"]'}], ['[data-m="20"]']),
-    ("duree-30min", "Durée : 30 minutes", TIR_MINUTEUR() + [{"clic": '[data-m="30"]'}], ['[data-m="30"]']),
-    ("duree-45min", "Durée : 45 minutes", TIR_MINUTEUR() + [{"clic": '[data-m="45"]'}], ['[data-m="45"]']),
-    ("duree-1h", "Durée : 1 heure", TIR_MINUTEUR() + [{"clic": '[data-m="60"]'}], ['[data-m="60"]']),
+    ("duree-1min", "Durée : 1 minute", TIR_MINUTEUR() + [{"clic": '[data-minutes="1"]'}], ['[data-minutes="1"]']),
+    ("duree-2min", "Durée : 2 minutes", TIR_MINUTEUR() + [{"clic": '[data-minutes="2"]'}], ['[data-minutes="2"]']),
+    ("duree-3min", "Durée : 3 minutes", TIR_MINUTEUR() + [{"clic": '[data-minutes="3"]'}], ['[data-minutes="3"]']),
+    ("duree-10min", "Durée : 10 minutes", TIR_MINUTEUR() + [{"clic": '[data-minutes="10"]'}], ['[data-minutes="10"]']),
+    ("duree-15min", "Durée : 15 minutes", TIR_MINUTEUR() + [{"clic": '[data-minutes="15"]'}], ['[data-minutes="15"]']),
+    ("duree-20min", "Durée : 20 minutes", TIR_MINUTEUR() + [{"clic": '[data-minutes="20"]'}], ['[data-minutes="20"]']),
+    ("duree-30min", "Durée : 30 minutes", TIR_MINUTEUR() + [{"clic": '[data-minutes="30"]'}], ['[data-minutes="30"]']),
+    ("duree-45min", "Durée : 45 minutes", TIR_MINUTEUR() + [{"clic": '[data-minutes="45"]'}], ['[data-minutes="45"]']),
+    ("duree-1h", "Durée : 1 heure", TIR_MINUTEUR() + [{"clic": '[data-minutes="60"]'}], ['[data-minutes="60"]']),
     (
         "fin-activite",
         "Durée : jusqu'à la fin de l'activité en cours",
@@ -2423,7 +2594,12 @@ F_MINUTEUR = [
         TIR_MINUTEUR() + [{"clic": '[data-minuteur-secondes="300"]'}],
         ['[data-minuteur-secondes="300"]'],
     ),
-    ("taper-bouton", "Taper la durée (bouton)", TIR_MINUTEUR() + [{"clic": "#mnTaper"}], ["#mnTaper"]),
+    (
+        "taper-bouton",
+        "Taper la durée (bouton)",
+        TIR_MINUTEUR() + [{"clic": "#minuteurBoutonTaper"}],
+        ["#minuteurBoutonTaper"],
+    ),
     ("taper-chiffres", "Taper la durée (clic sur les chiffres)", [{"clic": "#minuteurDureeZone"}]),
     (
         "taper-valider",
@@ -2455,10 +2631,15 @@ F_MINUTEUR = [
     (
         "couleur",
         "Changer la couleur du disque",
-        TIR_MINUTEUR() + [{"clic": '#p-minuteur [data-couleur-choix="#2f6fd6"]'}],
+        TIR_MINUTEUR() + [{"clic": '#panneau-minuteur [data-couleur-choix="#2f6fd6"]'}],
         ['.minuteurEnsemble [data-couleur-choix="#2f6fd6"]'],
     ),
-    ("son", "Son à la fin : désactiver", TIR_MINUTEUR() + [{"cocher": "#minuteurSon"}], ["#minuteurSon"]),
+    (
+        "son",
+        "Son à la fin : désactiver",
+        TIR_MINUTEUR() + [{"cocher": "#minuteurChoixSonnerie"}],
+        ["#minuteurChoixSonnerie"],
+    ),
     (
         "activite",
         "Écrire l'activité (champ du haut)",
@@ -2474,46 +2655,46 @@ F_MINUTEUR = [
     (
         "duree-5min",
         "Durée : 5 minutes",
-        TIR_MINUTEUR() + [{"clic": '[data-m="10"]', "prep": True}, {"clic": '[data-m="5"]'}],
-        ['[data-m="5"]'],
+        TIR_MINUTEUR() + [{"clic": '[data-minutes="10"]', "prep": True}, {"clic": '[data-minutes="5"]'}],
+        ['[data-minutes="5"]'],
     ),
     (
         "couleur-verte",
         "Couleur du disque : vert",
-        TIR_MINUTEUR() + [{"clic": '#p-minuteur [data-couleur-choix="#2a8f51"]'}],
-        ["#p-minuteur .echantillonCouleur"],
+        TIR_MINUTEUR() + [{"clic": '#panneau-minuteur [data-couleur-choix="#2a8f51"]'}],
+        ["#panneau-minuteur .echantillonCouleur"],
     ),
     (
         "detacher",
         "Détacher : garder le minuteur au-dessus de toutes les fenêtres",
-        [{"clic": "#p-minuteur .boutonEnTetePanneau"}],
-        ["#p-minuteur .boutonEnTetePanneau"],
+        [{"clic": "#panneau-minuteur .boutonEnTetePanneau"}],
+        ["#panneau-minuteur .boutonEnTetePanneau"],
     ),
-    ("reduire", "Réduire la fenêtre", [{"clic": "#p-minuteur .boutonReduirePanneau"}]),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-minuteur button[title="Fermer"]'}]),
+    ("reduire", "Réduire la fenêtre", [{"clic": "#panneau-minuteur .boutonReduirePanneau"}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-minuteur button[title="Fermer"]'}]),
     (
         "aide",
         "Aide : une bulle par commande (« ? »)",
-        [{"clic": "#p-minuteur .pAide"}],
-        ["#p-minuteur .pAide"],
+        [{"clic": "#panneau-minuteur .panneauAide"}],
+        ["#panneau-minuteur .panneauAide"],
         "document.querySelectorAll('.bulleAide').length",
     ),
     (
         "reglages-masquer",
         "Masquer les réglages (durées, ajustement, affichage)",
         [
-            {"clic": "#p-minuteur .boutonReglagesPanneau", "prep": True},
-            {"clic": "#p-minuteur .boutonReglagesPanneau"},
+            {"clic": "#panneau-minuteur .boutonReglagesPanneau", "prep": True},
+            {"clic": "#panneau-minuteur .boutonReglagesPanneau"},
         ],  # l'écrou ⚙ ouvre puis ferme le tiroir
-        ["#p-minuteur .boutonReglagesPanneau"],
+        ["#panneau-minuteur .boutonReglagesPanneau"],
     ),
 ]
 
 
-ETAT_WGMIN = """(() => { const M = Minuteur, q = s => (document.querySelector('.wg-minuteur ' + s)?.textContent || '').replace(/\\s+/g, ' ').trim(), c = document.querySelector('.wg-minuteur');
- return { total: Math.round(M.total / 5000) * 5, reste: M.fin ? 'en marche' : Math.round(M.reste / 5000) * 5, marche: !!M.fin, chiffres: M.fin ? '' : q('.wgMinDg'), bouton: q('.wgMinGo'),
-  etat: [...(c?.classList || [])].filter(x => ['marche', 'fini', 'alerte'].includes(x)).sort().join(' '), fenetre: !!document.getElementById('p-minuteur'),
-  durees: [...document.querySelectorAll('.wg-minuteur [data-minutes]')].map(b => b.dataset.minutes).join(',') }; })()"""
+ETAT_WGMIN = """(() => { const M = Minuteur, q = s => (document.querySelector('[data-type-widget=minuteur] ' + s)?.textContent || '').replace(/\\s+/g, ' ').trim(), c = document.querySelector('[data-type-widget=minuteur]');
+ return { total: Math.round(M.total / 5000) * 5, reste: M.fin ? 'en marche' : Math.round(M.reste / 5000) * 5, marche: !!M.fin, chiffres: M.fin ? '' : q('.chiffresMinuteur'), bouton: q('.lancerMinuteur'),
+  etat: [...(c?.classList || [])].filter(x => ['marche', 'fini', 'alerte'].includes(x)).sort().join(' '), fenetre: !!document.getElementById('panneau-minuteur'),
+  durees: [...document.querySelectorAll('[data-type-widget=minuteur] [data-minutes]')].map(b => b.dataset.minutes).join(',') }; })()"""
 ECRAN_WGMIN = {
     "titre": "Accueil : widget Minuteur",
     "ouvrir": [
@@ -2522,19 +2703,24 @@ ECRAN_WGMIN = {
             "attendre": 900,
         }
     ],
-    "zones": [".wg-minuteur"],
+    "zones": ["[data-type-widget=minuteur]"],
     "etat": ETAT_WGMIN,
 }
 F_WGMIN = [
-    ("demarrer", "Démarrer le décompte", [{"clic": ".wg-minuteur .wgMinGo", "attendre": 600}], [".wgMinGo"]),
+    (
+        "demarrer",
+        "Démarrer le décompte",
+        [{"clic": "[data-type-widget=minuteur] .lancerMinuteur", "attendre": 600}],
+        [".lancerMinuteur"],
+    ),
     (
         "pause",
         "Mettre en pause",
         [
             HORLOGE_ARRETEE,
-            {"clic": ".wg-minuteur .wgMinGo", "prep": True},
+            {"clic": "[data-type-widget=minuteur] .lancerMinuteur", "prep": True},
             HORLOGE_400,
-            {"clic": ".wg-minuteur .wgMinGo", "attendre": 600},
+            {"clic": "[data-type-widget=minuteur] .lancerMinuteur", "attendre": 600},
         ],
     ),
     (
@@ -2542,45 +2728,48 @@ F_WGMIN = [
         "Recommencer",
         [
             {"js": "(() => { Minuteur.reste = 120000; Widgets.types.minuteur.maj(true); })()", "prep": True},
-            {"clic": ".wg-minuteur .wgMinRaz"},
+            {"clic": "[data-type-widget=minuteur] .recommencerMinuteur"},
         ],
-        [".wgMinRaz"],
+        [".recommencerMinuteur"],
     ),
     (
         "duree-1min",
         "Durée : 1 minute",
-        [{"clic": '.wg-minuteur [data-minutes="1"]'}],
-        ['.wg-minuteur [data-minutes="1"]'],
+        [{"clic": '[data-type-widget=minuteur] [data-minutes="1"]'}],
+        ['[data-type-widget=minuteur] [data-minutes="1"]'],
     ),
     (
         "duree-3min",
         "Durée : 3 minutes",
-        [{"clic": '.wg-minuteur [data-minutes="3"]'}],
-        ['.wg-minuteur [data-minutes="3"]'],
+        [{"clic": '[data-type-widget=minuteur] [data-minutes="3"]'}],
+        ['[data-type-widget=minuteur] [data-minutes="3"]'],
     ),
     (
         "duree-5min",
         "Durée : 5 minutes",
-        [{"clic": '.wg-minuteur [data-minutes="10"]', "prep": True}, {"clic": '.wg-minuteur [data-minutes="5"]'}],
-        ['.wg-minuteur [data-minutes="5"]'],
+        [
+            {"clic": '[data-type-widget=minuteur] [data-minutes="10"]', "prep": True},
+            {"clic": '[data-type-widget=minuteur] [data-minutes="5"]'},
+        ],
+        ['[data-type-widget=minuteur] [data-minutes="5"]'],
     ),
     (
         "duree-10min",
         "Durée : 10 minutes",
-        [{"clic": '.wg-minuteur [data-minutes="10"]'}],
-        ['.wg-minuteur [data-minutes="10"]'],
+        [{"clic": '[data-type-widget=minuteur] [data-minutes="10"]'}],
+        ['[data-type-widget=minuteur] [data-minutes="10"]'],
     ),
     (
         "fin-activite",
         "Durée : jusqu'à la fin de l'activité en cours",
-        [HEURE_FIXE, {"clic": ".wg-minuteur [data-fin]"}],
-        [".wg-minuteur [data-fin]"],
+        [HEURE_FIXE, {"clic": "[data-type-widget=minuteur] [data-fin]"}],
+        ["[data-type-widget=minuteur] [data-fin]"],
     ),
     (
         "ouvrir-fenetre",
         "Ouvrir la fenêtre du minuteur (clic sur le disque)",
-        [{"clic": ".wg-minuteur .wgMinDisc", "attendre": 800}],
-        [".wgMinDisc"],
+        [{"clic": "[data-type-widget=minuteur] .disqueMinuteur", "attendre": 800}],
+        [".disqueMinuteur"],
     ),
 ]
 
@@ -2609,11 +2798,11 @@ ETAT_NUMR = """(() => { const m = Tableau.prefs().maths, n = reglagesNumeration(
  return { niveau: n.rang, debut: m.debut, fin: m.fin, pas: m.pas || 1, couleurs: Tableau.prefs().couleursNum || 'classique',
   garder: m.garderCouleurs !== false, formeSelection: m.selForme || null, retourPaquet: m.retourOutils?.paquet !== false,
   retourCasser: m.retourOutils?.casser !== false, touchesChiffres: n.chiffres, touchesHB: n.flechesHautBas, touchesGD: n.flechesGaucheDroite,
-  aspectOuvert: !!document.getElementById('p-aspect') }; })()"""
+  aspectOuvert: !!document.getElementById('panneau-aspect') }; })()"""
 ECRAN_NUMR = {
     "titre": "Numération : fenêtre Réglages",
-    "ouvrir": ECRAN_NUM["ouvrir"] + [{"clic": "#toNumR", "attendre": 700}],
-    "zones": ["#p-numR"],
+    "ouvrir": ECRAN_NUM["ouvrir"] + [{"clic": "#boutonReglagesNumeration", "attendre": 700}],
+    "zones": ["#panneau-numR"],
     "hors": [],
     "etat": ETAT_NUMR,
 }
@@ -2621,8 +2810,8 @@ F_NUMR = [
     (
         "niveau",
         "Niveau : CP, CE1, CE2 et plus",
-        [{"choisir": {"sel": "#p-numR [data-niv]", "valeur": "m"}}],
-        ["#p-numR [data-niv]"],
+        [{"choisir": {"sel": "#panneau-numR [data-niv]", "valeur": "m"}}],
+        ["#panneau-numR [data-niv]"],
     ),
     (
         "bande-debut",
@@ -2653,8 +2842,8 @@ F_NUMR = [
     (
         "selection-ovale",
         "Forme de la sélection de zone : ovale",
-        [{"clic": '.rnFormes [data-forme-paquet="ovale"]'}],
-        [".rnFormes [data-forme-paquet]"],
+        [{"clic": '.formesDeTrace [data-forme-paquet="ovale"]'}],
+        [".formesDeTrace [data-forme-paquet]"],
     ),
     (
         "retour-paquet",
@@ -2689,19 +2878,19 @@ F_NUMR = [
     (
         "agrandir",
         "Agrandir ou rendre sa taille à la fenêtre",
-        [{"clic": "#p-numR .boutonAgrandirPanneau"}],
+        [{"clic": "#panneau-numR .boutonAgrandirPanneau"}],
         [],
-        "document.getElementById('p-numR').classList.contains('grand')",
+        "document.getElementById('panneau-numR').classList.contains('grand')",
     ),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-numR button[title="Fermer"]'}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-numR button[title="Fermer"]'}]),
 ]
 ETAT_ASP = """(() => { const s = styleBoites();
  return { representation: s.repr, forme: s.forme, coulR: s.couleursDesRangs || null, cinq: !!s.cinq, couleur2: s.couleur2 || null,
   fond: s.fond || null, sens: s.sens || 'h', total: !!s.total }; })()"""
 ECRAN_ASP = {
     "titre": "Numération : fenêtre Représentation",
-    "ouvrir": ECRAN_NUM["ouvrir"] + [{"clic": "#toAspect", "attendre": 700}],
-    "zones": ["#p-aspect"],
+    "ouvrir": ECRAN_NUM["ouvrir"] + [{"clic": "#boutonAspectNumeration", "attendre": 700}],
+    "zones": ["#panneau-aspect"],
     "hors": [],
     "etat": ETAT_ASP,
 }
@@ -2722,48 +2911,76 @@ F_ASP = [
     ("jetons-etoile", "Jetons : étoiles", [{"clic": '[data-forme-jeton="etoile"]'}], []),
     ("jetons-coeur", "Jetons : cœurs", [{"clic": '[data-forme-jeton="coeur"]'}], []),
     ("jetons-vides", "Jetons : ronds vides", [{"clic": '[data-forme-jeton="doigt"]'}], []),
-    ("couleur-unites", "Couleur des unités", [{"clic": '[data-cr-u="#2f6fd6"]'}], ["[data-cr-u]"]),
-    ("couleur-dizaines", "Couleur des dizaines", [{"clic": '[data-cr-d="#2a8f51"]'}], ["[data-cr-d]"]),
-    ("couleur-centaines", "Couleur des centaines", [{"clic": '[data-cr-c="#e0761e"]'}], ["[data-cr-c]"]),
-    ("couleur-milliers", "Couleur des milliers", [{"clic": '[data-cr-m="#7048c2"]'}], ["[data-cr-m]"]),
+    (
+        "couleur-unites",
+        "Couleur des unités",
+        [{"clic": '[data-rangee-couleurs=rang-u] [data-teinte="#2f6fd6"]'}],
+        ["[data-rangee-couleurs=rang-u] [data-teinte]"],
+    ),
+    (
+        "couleur-dizaines",
+        "Couleur des dizaines",
+        [{"clic": '[data-rangee-couleurs=rang-d] [data-teinte="#2a8f51"]'}],
+        ["[data-rangee-couleurs=rang-d] [data-teinte]"],
+    ),
+    (
+        "couleur-centaines",
+        "Couleur des centaines",
+        [{"clic": '[data-rangee-couleurs=rang-c] [data-teinte="#e0761e"]'}],
+        ["[data-rangee-couleurs=rang-c] [data-teinte]"],
+    ),
+    (
+        "couleur-milliers",
+        "Couleur des milliers",
+        [{"clic": '[data-rangee-couleurs=rang-m] [data-teinte="#7048c2"]'}],
+        ["[data-rangee-couleurs=rang-m] [data-teinte]"],
+    ),
     (
         "couleur-autre",
         "Autre couleur (sélecteur) pour les unités",
-        [{"saisir": {"sel": "[data-cr-u-p]", "texte": "#123456"}}],
+        [{"saisir": {"sel": "[data-rangee-couleurs=rang-u] [data-autre-teinte]", "texte": "#123456"}}],
         [
-            "[data-cr-u-p]",
-            "[data-cr-d-p]",
-            "[data-cr-c-p]",
-            "[data-cr-m-p]",
-            "[data-aspect-couleur-deux-p]",
-            "[data-aspect-fond-p]",
+            "[data-rangee-couleurs=rang-u] [data-autre-teinte]",
+            "[data-rangee-couleurs=rang-d] [data-autre-teinte]",
+            "[data-rangee-couleurs=rang-c] [data-autre-teinte]",
+            "[data-rangee-couleurs=rang-m] [data-autre-teinte]",
+            "[data-rangee-couleurs=couleur-deux] [data-autre-teinte]",
+            "[data-rangee-couleurs=fond] [data-autre-teinte]",
         ],
     ),
     (
         "couleur-cinq",
         "Couleur des 5 suivantes",
-        [{"clic": '[data-aspect-couleur-deux="#e0761e"]'}],
-        ["[data-aspect-couleur-deux]"],
+        [{"clic": '[data-rangee-couleurs=couleur-deux] [data-teinte="#e0761e"]'}],
+        ["[data-rangee-couleurs=couleur-deux] [data-teinte]"],
     ),
-    ("deux-couleurs", "Deux couleurs : 5 + 5", [{"cocher": "#asCinq"}], []),
-    ("fond", "Fond des boîtes", [{"clic": '[data-aspect-fond="#fff6d8"]'}], ["[data-aspect-fond]"]),
-    ("comme-colonnes", "Couleurs comme les colonnes du tableau", [{"clic": "#asColonnes"}], []),
+    ("deux-couleurs", "Deux couleurs : 5 + 5", [{"cocher": "#aspectCinq"}], []),
+    (
+        "fond",
+        "Fond des boîtes",
+        [{"clic": '[data-rangee-couleurs=fond] [data-teinte="#fff6d8"]'}],
+        ["[data-rangee-couleurs=fond] [data-teinte]"],
+    ),
+    ("comme-colonnes", "Couleurs comme les colonnes du tableau", [{"clic": "#aspectColonnes"}], []),
     (
         "une-couleur",
         "Une seule couleur",
-        [{"clic": '[data-cr-d="#2a8f51"]', "prep": True}, {"clic": "#dizainesAspectUneCouleur"}],
+        [
+            {"clic": '[data-rangee-couleurs=rang-d] [data-teinte="#2a8f51"]', "prep": True},
+            {"clic": "#dizainesAspectCouleurUnique"},
+        ],
         [],
     ),
-    ("sens-debout", "Éléments debout", [{"clic": '[data-s="v"]'}], ["[data-s]"]),
+    ("sens-debout", "Éléments debout", [{"clic": '[data-sens="v"]'}], ["[data-sens]"]),
     ("total", "Afficher le nombre sous les dizaines", [{"cocher": "#dizainesAspectTotal"}], []),
     (
         "agrandir",
         "Agrandir ou rendre sa taille à la fenêtre",
-        [{"clic": "#p-aspect .boutonAgrandirPanneau"}],
+        [{"clic": "#panneau-aspect .boutonAgrandirPanneau"}],
         [],
-        "document.getElementById('p-aspect').classList.contains('grand')",
+        "document.getElementById('panneau-aspect').classList.contains('grand')",
     ),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-aspect button[title="Fermer"]'}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-aspect button[title="Fermer"]'}]),
 ]
 
 
@@ -2774,7 +2991,7 @@ ECRAN_PLAN = {
     "zones": [".fenetreDialogue"],
     "hors": [],
     "etat": """(() => ({ dialogue: !!document.querySelector('.fenetreDialogue'), cases: document.querySelector('#planNombreCases')?.value ?? null,
-  deux: document.querySelector('#plDeux')?.checked ?? null, fiche: !!document.querySelector('.fenetreDialogue .boutonsDialogue') }))()""",
+  deux: document.querySelector('#impressionDeuxPlans')?.checked ?? null, fiche: !!document.querySelector('.fenetreDialogue .boutonsDialogue') }))()""",
 }
 F_PLAN = [
     (
@@ -2783,7 +3000,12 @@ F_PLAN = [
         [{"choisir": {"sel": "#planNombreCases", "valeur": "8"}}],
         ["#planNombreCases"],
     ),
-    ("deux-par-feuille", "Deux plans par feuille (format A5, à couper)", [{"cocher": "#plDeux"}], ["#plDeux"]),
+    (
+        "deux-par-feuille",
+        "Deux plans par feuille (format A5, à couper)",
+        [{"cocher": "#impressionDeuxPlans"}],
+        ["#impressionDeuxPlans"],
+    ),
     ("annuler", "Annuler", [{"clic": ".fenetreDialogue [data-annuler]"}], [".fenetreDialogue [data-annuler]"]),
     (
         "imprimer",
@@ -2798,15 +3020,15 @@ F_PLAN = [
 
 
 # ======================================================== Calendrier : éditeur d'un jour
-ETAT_JOUR = """(() => { const d = dateDuTexte('2026-11-03'), j = Calendrier.jour(d), e = document.getElementById('edNote');
- return { fenetre: !!document.getElementById('p-jour'), ecole: Calendrier.estEcole(d), forcee: typeof j.ecole === 'boolean',
-  etiquettes: (j.tags || []).map(t => t.type + ':' + (t.texte || '')).join('|'), note: j.note || '', typeChoisi: document.querySelector('#p-jour .boutonTypeEvenement.on')?.dataset.genreEvenement ?? null,
-  texte: document.getElementById('edTexte')?.value ?? null, retablir: !!document.querySelector('#p-jour [data-choix-ecole="r"]') }; })()"""
+ETAT_JOUR = """(() => { const d = dateDuTexte('2026-11-03'), j = Calendrier.jour(d), e = document.getElementById('editionJourNote');
+ return { fenetre: !!document.getElementById('panneau-jour'), ecole: Calendrier.estEcole(d), forcee: typeof j.ecole === 'boolean',
+  etiquettes: (j.tags || []).map(t => t.type + ':' + (t.texte || '')).join('|'), note: j.note || '', typeChoisi: document.querySelector('#panneau-jour .boutonTypeEvenement.on')?.dataset.genreEvenement ?? null,
+  texte: document.getElementById('editionJourTexte')?.value ?? null, retablir: !!document.querySelector('#panneau-jour [data-choix-ecole="r"]') }; })()"""
 ECRAN_JOUR = {
     "titre": "Calendrier : éditeur d'un jour",
     "ouvrir": ECRAN_CAL["ouvrir"]
     + [{"clic": "#calEdit"}, {"clic": '.calendrierJour[data-date-jour="2026-11-03"]', "attendre": 700}],
-    "zones": ["#p-jour"],
+    "zones": ["#panneau-jour"],
     "hors": [],
     "etat": ETAT_JOUR,
 }
@@ -2814,47 +3036,58 @@ F_JOUR = [
     (
         "pas-ecole",
         "Ce jour-là : pas d'école",
-        [{"clic": '#p-jour [data-choix-ecole="0"]'}],
-        ['#p-jour [data-choix-ecole="0"]', '#p-jour [data-choix-ecole="1"]'],
+        [{"clic": '#panneau-jour [data-choix-ecole="0"]'}],
+        ['#panneau-jour [data-choix-ecole="0"]', '#panneau-jour [data-choix-ecole="1"]'],
     ),
     (
         "ecole",
         "Ce jour-là : école",
-        [{"clic": '#p-jour [data-choix-ecole="0"]', "prep": True}, {"clic": '#p-jour [data-choix-ecole="1"]'}],
+        [
+            {"clic": '#panneau-jour [data-choix-ecole="0"]', "prep": True},
+            {"clic": '#panneau-jour [data-choix-ecole="1"]'},
+        ],
     ),
     (
         "calendrier-officiel",
         "Revenir au calendrier officiel",
-        [{"clic": '#p-jour [data-choix-ecole="0"]', "prep": True}, {"clic": '#p-jour [data-choix-ecole="r"]'}],
-        ['#p-jour [data-choix-ecole="r"]'],
+        [
+            {"clic": '#panneau-jour [data-choix-ecole="0"]', "prep": True},
+            {"clic": '#panneau-jour [data-choix-ecole="r"]'},
+        ],
+        ['#panneau-jour [data-choix-ecole="r"]'],
     ),
     (
         "type",
         "Choisir le type d'étiquette",
-        [{"clic": '#p-jour [data-genre-evenement="sport"]'}],
-        ["#p-jour [data-genre-evenement]"],
+        [{"clic": '#panneau-jour [data-genre-evenement="sport"]'}],
+        ["#panneau-jour [data-genre-evenement]"],
     ),
     (
         "ajouter",
         "Ajouter une étiquette (texte facultatif)",
-        [{"saisir": {"sel": "#edTexte", "texte": "Match"}}, {"clic": "#edAjout"}],
-        ["#edTexte", "#edAjout"],
+        [{"saisir": {"sel": "#editionJourTexte", "texte": "Match"}}, {"clic": "#editionJourAjouter"}],
+        ["#editionJourTexte", "#editionJourAjouter"],
     ),
     (
         "retirer",
         "Retirer une étiquette",
-        [{"clic": "#edAjout", "prep": True}, {"clic": "#p-jour [data-x]"}],
-        ["#p-jour [data-x]"],
+        [{"clic": "#editionJourAjouter", "prep": True}, {"clic": "#panneau-jour [data-retirer]"}],
+        ["#panneau-jour [data-retirer]"],
     ),
-    ("note", "Note personnelle", [{"saisir": {"sel": "#edNote", "texte": "Penser au carnet"}}], ["#edNote"]),
+    (
+        "note",
+        "Note personnelle",
+        [{"saisir": {"sel": "#editionJourNote", "texte": "Penser au carnet"}}],
+        ["#editionJourNote"],
+    ),
     (
         "agrandir",
         "Agrandir ou rendre sa taille à la fenêtre",
-        [{"clic": "#p-jour .boutonAgrandirPanneau"}],
+        [{"clic": "#panneau-jour .boutonAgrandirPanneau"}],
         [],
-        "document.getElementById('p-jour').classList.contains('grand')",
+        "document.getElementById('panneau-jour').classList.contains('grand')",
     ),
-    ("fermer", "Fermer la fenêtre", [{"clic": '#p-jour button[title="Fermer"]'}]),
+    ("fermer", "Fermer la fenêtre", [{"clic": '#panneau-jour button[title="Fermer"]'}]),
 ]
 
 

@@ -5,27 +5,27 @@ body.editionRemp #top > #chipRemp,
 body.editionRemp #side .boutonLateral[data-act="preparer"],
 body.editionRemp #side .boutonLateral[data-act="resultats"],
 body.editionRemp #btnRapport,
-body.editionRemp #btnApx,
+body.editionRemp #boutonApercuJournee,
 body.editionRemp #btnStartRemp {
   display: none;
 }
 .mentionRemplacant {
   font-size: 0.45em;
   vertical-align: middle;
-  background: #e0761e;
-  color: #fff;
+  background: var(--rf-repere);
+  color: var(--rf-blanc);
   border-radius: 0.4em;
   padding: 0.1em 0.5em;
   margin-left: 0.3em;
   letter-spacing: 0.02em;
 }
 /* « Je suis remplaçant·e » sur une page sans classe : deux grands choix */
-.edChoix {
+.editionChoix {
   display: grid;
   gap: 0.6rem;
   margin: 0.8rem 0;
 }
-.edChoix .btn {
+.editionChoix .btn {
   display: grid;
   gap: 0.2rem;
   justify-items: start;
@@ -33,7 +33,7 @@ body.editionRemp #btnStartRemp {
   border-radius: var(--rf-r-l);
   padding: 0.7rem 1.1rem;
 }
-.edChoix .btn span {
+.editionChoix .btn span {
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
   font-weight: 400;

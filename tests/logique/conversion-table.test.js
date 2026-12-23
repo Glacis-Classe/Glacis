@@ -738,18 +738,12 @@ const RAPPELS = String.raw`{
           ]
 }`;
 
-/** Une copie de la table où les formes nommées sont appliquées (les autres gardent leur état). */
+/** Une copie de la table où les formes nommées sont appliquées (les autres gardent leur état ; celle de la séance des
+ *  rituels, qui l'est déjà, ne l'est plus). */
 function tableAvec(noms) {
-  return Object.fromEntries(
-    Object.entries(NOMS_DES_FORMATS).map(([nom, forme]) => [
-      nom,
-      noms.includes(nom)
-        ? { ...forme, applique: "2026-12-31" }
-        : nom === "seanceRituels"
-          ? { ...forme, applique: undefined }
-          : forme,
-    ])
-  );
+  const table = { ...NOMS_DES_FORMATS, seanceRituels: { ...NOMS_DES_FORMATS.seanceRituels, applique: undefined } };
+  for (const nom of noms) table[nom] = { ...NOMS_DES_FORMATS[nom], applique: "2026-12-31" };
+  return table;
 }
 /** Les valeurs simples d'une donnée (textes, nombres, vrai, faux, rien) et le nombre de propriétés de chaque objet,
  *  rangés : deux données qui ne diffèrent que par des noms de propriétés ont les mêmes. La marque est mise de côté. */

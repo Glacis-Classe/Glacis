@@ -1,9 +1,9 @@
 /* ---------- séances liées et pièces jointes (journee/seances-liees.js) ---------- */
 /* bouton au bout d'une activité du widget « Journée » */
-#rows .row.avecPj {
+#rows .row.avecPiecesJointes {
   padding-right: 3.6rem;
 }
-#rows .row .rowPj {
+#rows .row .boutonPiecesJointes {
   position: absolute;
   right: 0.5rem;
   top: 50%;
@@ -23,19 +23,19 @@
   font-size: var(--rf-t-2);
   cursor: pointer;
 }
-#rows .row .rowPj svg {
+#rows .row .boutonPiecesJointes svg {
   width: 1.05rem;
   height: 1.05rem;
 }
-#rows .row .rowPj:hover {
+#rows .row .boutonPiecesJointes:hover {
   background: var(--rf-papier);
 }
-#rows .row .rowPj[aria-expanded="true"] {
+#rows .row .boutonPiecesJointes[aria-expanded="true"] {
   background: var(--rf-sel);
   color: var(--rf-papier);
 }
 /* la liste, au-dessus ou au-dessous du bouton */
-.pjPop {
+.fenetrePiecesJointes {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -72,7 +72,7 @@
   background: var(--rf-sel-doux);
 }
 .choixPieceJointe > i,
-.slChoix > i {
+.seanceLieeChoix > i {
   flex: none;
   display: grid;
   place-items: center;
@@ -83,12 +83,12 @@
   color: var(--rf-texte);
 }
 .choixPieceJointe > i[style],
-.slChoix > i[style] {
+.seanceLieeChoix > i[style] {
   background: var(--c);
   color: var(--rf-papier);
 }
 .choixPieceJointe > i svg,
-.slChoix > i svg {
+.seanceLieeChoix > i svg {
   width: 1.15rem;
   height: 1.15rem;
 }
@@ -107,19 +107,19 @@
   color: var(--rf-texte2);
 }
 /* choix d'une séance à lier */
-.slListe {
+.seancesLieesListe {
   display: grid;
   gap: 0.6rem;
   max-height: 55vh;
   overflow: auto;
   margin: 0.6rem 0;
 }
-.slGroupe h4 {
+.groupeSeancesLiees h4 {
   margin: 0 0 0.25rem;
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
 }
-.slChoix {
+.seanceLieeChoix {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -134,11 +134,11 @@
   text-align: left;
   cursor: pointer;
 }
-.slChoix:hover,
-.slChoix:focus-visible {
+.seanceLieeChoix:hover,
+.seanceLieeChoix:focus-visible {
   background: var(--rf-sel-doux);
 }
-body.leger .pjPop {
+body.leger .fenetrePiecesJointes {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: var(--rf-papier);

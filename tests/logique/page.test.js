@@ -5,7 +5,7 @@
    prénom d'un fichier partagé. */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
-import { esc, html } from "../../src/coeur/page.js";
+import { elementExige, esc, html } from "../../src/coeur/page.js";
 
 const PIEGE_IMAGE = '<img src=x onerror="alert(1)">';
 
@@ -167,4 +167,19 @@ bloc("html : sans guillemets, un émoji s'écrit en un seul code et les espaces 
     "espaces cadratin et idéographique"
   );
   egal(String(html`<td class=${"Élève 2"}>`), "<td class=Élève&#x20;2>", "lettres accentuées et chiffres gardés");
+});
+
+bloc("elementExige : l'élément trouvé, sinon une erreur qui nomme le sélecteur", () => {
+  const titre = {};
+  const racine = /** @type {ParentNode} */ (
+    /** @type {unknown} */ ({ querySelector: selecteur => (selecteur === "#titre" ? titre : null) })
+  );
+  vrai(elementExige("#titre", racine) === titre, "l'élément qui répond au sélecteur");
+  let message = "";
+  try {
+    elementExige("#absent", racine);
+  } catch (e) {
+    message = e.message;
+  }
+  egal(message, "Élément introuvable dans la page : #absent", "erreur claire");
 });

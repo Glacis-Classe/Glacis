@@ -5,8 +5,8 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs de l'appel employées à plusieurs endroits : écrites une seule fois, ici */
 :root {
-  --ap-blanc: #fff; /* blanc : fond d'un champ et rayures d'une absence prévue */
-  --ap-absent: #d23b3b; /* rouge d'une absence */
+  --ap-blanc: var(--rf-blanc); /* blanc : fond d'un champ et rayures d'une absence prévue */
+  --ap-absent: var(--rf-alerte); /* rouge d'une absence */
   --ap-retard: #e9a23b; /* orange d'un retard */
 }
 .appelOnglet {
@@ -14,17 +14,17 @@
   flex-direction: column;
   gap: 0.6rem;
 }
-.apBar {
+.appelBarre {
   display: flex;
   align-items: center;
   gap: 0.7rem;
   flex-wrap: wrap;
 }
-.apCpt {
+.appelCompteurPresents {
   font-size: 1.2rem;
   color: var(--ok);
 }
-.apProp {
+.appelProposition {
   margin: 0;
   background: #fff6e5;
   border: 1px solid #e9b77a;
@@ -41,17 +41,17 @@
 .appelLigneEleve select {
   max-width: 10.5rem;
 }
-.apNoms .tag {
+.appelNomsEleves .tag {
   font-size: 1.25rem;
   padding: 0.45rem 0.9rem;
 }
-.apAbs {
+.appelAbsents {
   background: var(--soft);
   border-radius: var(--rf-r-m);
   padding: 0.6rem 0.8rem;
   min-height: 6rem;
 }
-.apAbs h4 {
+.appelAbsents h4 {
   margin: 0.2rem 0 0.4rem;
   font-size: 1.05rem;
 }
@@ -86,36 +86,36 @@
   margin-bottom: 0.6rem;
 }
 /* Registre opaque : les cases restent lisibles au-dessus du tableau projeté. */
-#p-apHist.panel.verre {
+#panneau-historiqueAppel.panel.verre {
   background: var(--rf-papier);
   --verre-fond: var(--rf-papier);
 }
-#p-apHist .appelHistoriqueContenu {
+#panneau-historiqueAppel .appelHistoriqueContenu {
   background: var(--rf-papier);
   color: var(--rf-texte);
 }
-.appelHistoriqueCase i.prevue,
-.aphLeg i.prevue {
+.appelHistoriqueCase i[data-etat-demi="prevue"],
+.appelHistoriqueLegende i[data-etat-demi="prevue"] {
   background: var(--rf-sel);
   border-color: var(--rf-sel);
 }
-.apPrevoir {
+.appelDialoguePrevoir {
   min-width: 0;
   width: min(45rem, 90vw);
 }
-.apPrevoir > label {
+.appelDialoguePrevoir > label {
   display: flex;
   gap: 0.7rem;
   align-items: center;
   margin: 0.6rem 0;
 }
-.apPrevoir input[type="text"] {
+.appelDialoguePrevoir input[type="text"] {
   flex: 1;
 }
-.apPrevoir .ligne {
+.appelDialoguePrevoir .ligne {
   flex-wrap: wrap;
 }
-.apPrevoir #appErreur {
+.appelDialoguePrevoir #appErreur {
   color: #b23b36;
 }
 .appelHistoriqueDefilement {
@@ -162,7 +162,7 @@
   background: var(--soft);
 }
 .appelHistoriqueCase i,
-.aphLeg i {
+.appelHistoriqueLegende i {
   display: inline-block;
   width: 0.75rem;
   height: 1.1rem;
@@ -170,47 +170,47 @@
   background: #e7f2ea;
   border: 1px solid #cfe3d5;
 }
-.appelHistoriqueCase i.abs,
-.aphLeg i.abs {
+.appelHistoriqueCase i[data-etat-demi="abs"],
+.appelHistoriqueLegende i[data-etat-demi="abs"] {
   background: var(--ap-absent);
   border-color: var(--ap-absent);
 }
-.appelHistoriqueCase i.ret,
-.aphLeg i.ret {
+.appelHistoriqueCase i[data-etat-demi="ret"],
+.appelHistoriqueLegende i[data-etat-demi="ret"] {
   background: var(--ap-retard);
   border-color: var(--ap-retard);
 }
-.appelHistoriqueCase i.appelSansAppel,
-.aphLeg i.appelSansAppel {
-  background: repeating-linear-gradient(45deg, #eef0f2 0 3px, var(--ap-blanc) 3px 6px);
+.appelHistoriqueCase i[data-etat-demi="sansAppel"],
+.appelHistoriqueLegende i[data-etat-demi="sansAppel"] {
+  background: repeating-linear-gradient(45deg, var(--rf-fond-vide) 0 3px, var(--ap-blanc) 3px 6px);
   border-color: #dde1e5;
 }
-.aphLeg {
+.appelHistoriqueLegende {
   display: flex;
   align-items: center;
   gap: 0.3rem;
   font-size: max(0.85rem, 13px);
   color: var(--muted);
 }
-.aphLeg i {
+.appelHistoriqueLegende i {
   margin-left: 0.5rem;
 }
 .appelHistoriqueLigneValidee td {
   color: var(--muted);
 }
-.appelHistoriqueCase i.appelNonInscrit,
-.aphLeg i.appelNonInscrit {
+.appelHistoriqueCase i[data-etat-demi="pasInscrit"],
+.appelHistoriqueLegende i[data-etat-demi="pasInscrit"] {
   background: transparent;
   border: 1px dashed #d5d9de;
 }
-span.appelHistoriqueCase.appelNonInscrit {
+span.appelHistoriqueCase.appelPasInscrit {
   cursor: default;
 }
 .appelHistoriqueTableau tr.ancien td {
   color: var(--muted);
 }
 .celluleNombreRegistre.sm {
-  color: #a8323a;
+  color: var(--rf-alerte-texte);
   font-weight: 700;
 }
 .appelStatistiques {
@@ -243,10 +243,10 @@ span.appelHistoriqueCase.appelNonInscrit {
   margin-top: 0.2rem;
 }
 .appelStatistiquesChiffres .rouge b {
-  color: #c0392b;
+  color: var(--rf-manque);
 }
 .appelStatistiquesChiffres .vert b {
-  color: #1d7a43;
+  color: var(--rf-juste-texte);
 }
 .appelStatistiquesTableau td {
   text-align: center;
@@ -254,7 +254,7 @@ span.appelHistoriqueCase.appelNonInscrit {
 .appelStatistiquesTableau td:first-child {
   text-align: left;
 }
-.appelStatistiquesTableau tr.apsTot td {
+.appelStatistiquesTableau tr.appelStatistiquesTotal td {
   border-top: 2px solid var(--ink);
   background: var(--soft);
 }

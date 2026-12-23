@@ -23,12 +23,12 @@ async def verifier_la_journee_a_preparer(page):
         "vue:",
         await page.evaluate("vue"),
         "| jour:",
-        await page.evaluate("$('#apPrep h2')?.textContent.trim()"),
+        await page.evaluate("$('#apresClassePreparation h2')?.textContent.trim()"),
         "| bilan:",
-        await page.evaluate("!!$('#apBilan')"),
+        await page.evaluate("!!$('#apresClasseBilan')"),
     )
     # écrire un contenu, Tab vers le suivant : le focus doit rester
-    contenu = page.locator("#apPrep .ligneJour.jxPrep").nth(2).locator(".journeeContenu")
+    contenu = page.locator("#apresClassePreparation .ligneJour.ligneDePreparation").nth(2).locator(".journeeContenu")
     await contenu.click()
     await contenu.type("Son [ou] : album")
     await page.keyboard.press("Tab")
@@ -41,7 +41,7 @@ async def verifier_la_journee_a_preparer(page):
     )
     await page.click("body", position={"x": 5, "y": 1070})
     await page.wait_for_timeout(300)
-    print("source:", await page.evaluate("$('#apPrep .jxSrc')?.textContent.slice(0,40)"))
+    print("source:", await page.evaluate("$('#apresClassePreparation .journeeSource')?.textContent.slice(0,40)"))
     await page.screenshot(path="jour.png")
 
 
@@ -52,22 +52,22 @@ async def verifier_un_jour_passe(page):
     await page.wait_for_timeout(400)
     print(
         "jour -1:",
-        await page.evaluate("$('#apPrep h2')?.textContent.trim()"),
+        await page.evaluate("$('#apresClassePreparation h2')?.textContent.trim()"),
         "| bilan:",
-        await page.evaluate("!!$('#apBilan')"),
+        await page.evaluate("!!$('#apresClasseBilan')"),
     )
     await page.click("[data-onglet-journee='semaine']")
     await page.wait_for_timeout(300)
     print(
         "semaine:",
         await page.evaluate("[...document.querySelectorAll('#egSem .grilleJourEntete b')].map(x=>x.textContent)"),
-        await page.evaluate("[...document.querySelectorAll('.ppSrc')].map(x=>x.textContent)"),
+        await page.evaluate("[...document.querySelectorAll('.preparerSource')].map(x=>x.textContent)"),
     )
     await page.screenshot(path="semaine.png")
     await page.click("[data-onglet-journee='type']")
     await page.wait_for_timeout(400)
     await page.evaluate("Code.exiger = async () => true")
-    await page.click('#egType .grilleJour[data-j="jeudi"] .grilleCarte[data-carte-rang="1"]')
+    await page.click('#egType .grilleJour[data-jour-semaine="jeudi"] .grilleCarte[data-carte-rang="1"]')
     await page.wait_for_timeout(250)
     await page.fill("#panneauEdit #grilleTitre", "Calcul mental flash")
     await page.press("#panneauEdit #grilleTitre", "Enter")
@@ -107,10 +107,10 @@ async def verifier_l_apercu(page, errs, navigateur):
     print(
         "quitté:",
         await page.evaluate(
-            "[$('#friseTitre').textContent, $('#nowTitre').textContent, $('#vJournee').classList.contains('apercu')]"
+            "[$('#friseTitre').textContent, $('#nowTitre').textContent, $('#vueJournee').classList.contains('apercu')]"
         ),
     )
-    print("bouton Autre jour:", await page.evaluate("!!$('#btnApx')"))
+    print("bouton Autre jour:", await page.evaluate("!!$('#boutonApercuJournee')"))
     print("erreurs:", errs or "aucune")
     await navigateur.close()
 

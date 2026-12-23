@@ -10,32 +10,28 @@ import { createRequire } from "node:module";
 import path from "node:path";
 const require = createRequire(import.meta.url),
   ICI = path.dirname(new URL(import.meta.url).pathname),
-  NM = path.join(ICI, "node_modules");
+  PAQUETS = path.join(ICI, "node_modules");
 const SORTIE = path.join(ICI, "..", "..", "vendor", "geo", "cartes.json");
-const mapshaper = (...a) => execFileSync(path.join(NM, ".bin", "mapshaper"), a, { stdio: "pipe" });
-const lire = f => JSON.parse(readFileSync(f, "utf8"));
+const mapshaper = (...arguments_) =>
+  execFileSync(path.join(PAQUETS, ".bin", "mapshaper"), arguments_, { stdio: "pipe" });
+const lire = chemin => JSON.parse(readFileSync(chemin, "utf8"));
 
 /* ---------- pays : noms français et continents ---------- */
-const PAYS = lire(path.join(NM, "world-countries", "countries.json"));
-const parNum = new Map(PAYS.filter(p => p.ccn3).map(p => [String(+p.ccn3), p]));
-const continent = p =>
-  !p
-    ? ""
-    : p.region === "Europe"
-      ? "europe"
-      : p.region === "Africa"
-        ? "afrique"
-        : p.region === "Asia"
-          ? "asie"
-          : p.region === "Oceania"
-            ? "oceanie"
-            : p.region === "Antarctic"
-              ? "antarctique"
-              : p.subregion === "South America"
-                ? "amerique-sud"
-                : p.region === "Americas"
-                  ? "amerique-nord"
-                  : "";
+const PAYS = lire(path.join(PAQUETS, "world-countries", "countries.json"));
+const parNum = new Map(PAYS.filter(pays => pays.ccn3).map(pays => [String(+pays.ccn3), pays]));
+const CONTINENT_PAR_REGION = {
+  Europe: "europe",
+  Africa: "afrique",
+  Asia: "asie",
+  Oceania: "oceanie",
+  Antarctic: "antarctique",
+};
+/** Le continent d'un pays de world-countries ("" si inconnu) : les Amériques se partagent d'après la sous-région. */
+function continent(pays) {
+  if (!pays) return "";
+  if (pays.region !== "Americas") return CONTINENT_PAR_REGION[pays.region] ?? "";
+  return pays.subregion === "South America" ? "amerique-sud" : "amerique-nord";
+}
 const NOMS_MANQUANTS = {
   Kosovo: ["Kosovo", "europe", "XKX"],
   "N. Cyprus": ["Chypre du Nord", "asie", "CYN"],
@@ -43,19 +39,22 @@ const NOMS_MANQUANTS = {
   "W. Sahara": ["Sahara occidental", "afrique", "ESH"],
 };
 let EUROPE_EN_COURS = null;
+/** Ce que la carte garde d'un pays : son nom français (n), son continent (k) et son code (i). */
+function proprietesDuPays(pays, manquant, forme) {
+  if (pays) return { n: pays.translations.fra.common, k: continent(pays), i: pays.cca3 };
+  if (manquant) return { n: manquant[0], k: manquant[1], i: manquant[2] };
+  return { n: forme.properties?.name || "", k: "", i: "" };
+}
+/** Renomme les propriétés des pays d'un fond et n'y garde que la couche « objet ». */
 function nommer(topo, objet) {
-  for (const g of topo.objects[objet].geometries) {
-    const p = parNum.get(String(+g.id)),
-      m = NOMS_MANQUANTS[g.properties?.name];
-    g.properties = p
-      ? { n: p.translations.fra.common, k: continent(p), i: p.cca3 }
-      : m
-        ? { n: m[0], k: m[1], i: m[2] }
-        : { n: g.properties?.name || "", k: "", i: "" };
-    if (g.properties.i === "RUS")
-      g.properties.k = objet === "countries" && topo === EUROPE_EN_COURS ? "europe" : "asie"; // Russie : en Europe sur la carte d'Europe, en Asie sur le monde
-    if (g.properties.i === "TUR") g.properties.k = "asie";
-    delete g.id;
+  for (const forme of topo.objects[objet].geometries) {
+    const pays = parNum.get(String(+forme.id)),
+      manquant = NOMS_MANQUANTS[forme.properties?.name];
+    forme.properties = proprietesDuPays(pays, manquant, forme);
+    if (forme.properties.i === "RUS")
+      forme.properties.k = objet === "countries" && topo === EUROPE_EN_COURS ? "europe" : "asie"; // Russie : en Europe sur la carte d'Europe, en Asie sur le monde
+    if (forme.properties.i === "TUR") forme.properties.k = "asie";
+    delete forme.id;
   }
   for (const k of Object.keys(topo.objects)) if (k !== objet) delete topo.objects[k];
   return topo;
@@ -259,21 +258,21 @@ const CAPITALE_CHOISIE = {
 const NATURAL_EARTH = lire(path.join(ICI, "capitales-natural-earth.json")).capitales;
 
 /** La capitale d'un pays chez Natural Earth (lieu choisi par CAPITALE_CHOISIE, sinon la seule capitale principale). */
-function capitaleDe(p) {
-  const lieux = NATURAL_EARTH.filter(lieu => lieu.pays === p.cca3 || lieu.iso2 === p.cca2);
-  if (CAPITALE_CHOISIE[p.cca3]) return lieux.find(lieu => lieu.nom === CAPITALE_CHOISIE[p.cca3]);
+function capitaleDe(pays) {
+  const lieux = NATURAL_EARTH.filter(lieu => lieu.pays === pays.cca3 || lieu.iso2 === pays.cca2);
+  if (CAPITALE_CHOISIE[pays.cca3]) return lieux.find(lieu => lieu.nom === CAPITALE_CHOISIE[pays.cca3]);
   const principales = lieux.filter(lieu => lieu.principale);
   if (principales.length > 1)
-    throw new Error(`${p.cca3} : plusieurs capitales (${principales.map(l => l.nom)}) : en choisir une`);
+    throw new Error(`${pays.cca3} : plusieurs capitales (${principales.map(lieu => lieu.nom)}) : en choisir une`);
   return principales[0];
 }
 
 const caps = {};
-for (const p of PAYS) {
-  if (!p.independent || SANS_CAPITALE.has(p.cca3)) continue;
-  const lieu = capitaleDe(p);
+for (const pays of PAYS) {
+  if (!pays.independent || SANS_CAPITALE.has(pays.cca3)) continue;
+  const lieu = capitaleDe(pays);
   if (!lieu) continue;
-  caps[p.cca3] = [CAP_FR[lieu.nom] || lieu.nom, +lieu.lon.toFixed(2), +lieu.lat.toFixed(2)];
+  caps[pays.cca3] = [CAP_FR[lieu.nom] || lieu.nom, +lieu.lon.toFixed(2), +lieu.lat.toFixed(2)];
 }
 
 /* ---------- France : départements (datamaps, Natural Earth), régions par fusion ---------- */
@@ -380,6 +379,8 @@ const DEP = {
   974: ["La Réunion", "LRE"],
   976: ["Mayotte", "MAY"],
 };
+/* les clés d'un département dans cartes.json, lues par la page : code, nom, région */
+const CLES_D_UN_DEPARTEMENT = ["c", "n", "r"];
 const REG = {
   ARA: "Auvergne-Rhône-Alpes",
   BFC: "Bourgogne-Franche-Comté",
@@ -400,8 +401,9 @@ const REG = {
   LRE: "La Réunion",
   MAY: "Mayotte",
 };
-const norm = s =>
-  s
+/** Un nom de département sans accents, majuscules ni ponctuation : la clé pour le retrouver. */
+const norm = texte =>
+  texte
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
@@ -412,22 +414,22 @@ const CORR = {
   seienetmarne: "Seine-et-Marne",
   guyanefrancaise: "Guyane",
 };
-const src = readFileSync(path.join(NM, "datamaps", "dist", "datamaps.fra.js"), "utf8"),
+const src = readFileSync(path.join(PAQUETS, "datamaps", "dist", "datamaps.fra.js"), "utf8"),
   deb = src.indexOf("Datamap.prototype.fraTopo = ") + 28;
 const fra = JSON.parse(src.slice(deb, src.indexOf("};", deb) + 1).replace(/;$/, ""));
-const parNom = new Map(Object.entries(DEP).map(([c, [n]]) => [norm(n), c]));
-for (const g of fra.objects.fra.geometries) {
-  const nom = CORR[norm(g.properties.name)] || g.properties.name,
-    c = parNom.get(norm(nom));
-  if (!c) throw new Error("département inconnu : " + g.properties.name);
-  g.properties = { c, n: DEP[c][0], r: DEP[c][1] };
-  delete g.id;
+const parNom = new Map(Object.entries(DEP).map(([code, [nom]]) => [norm(nom), code]));
+for (const forme of fra.objects.fra.geometries) {
+  const nom = CORR[norm(forme.properties.name)] || forme.properties.name,
+    code = parNom.get(norm(nom));
+  if (!code) throw new Error("département inconnu : " + forme.properties.name);
+  forme.properties = Object.fromEntries(CLES_D_UN_DEPARTEMENT.map((cle, rang) => [cle, [code, ...DEP[code]][rang]]));
+  delete forme.id;
 }
 fra.objects = { dep: fra.objects.fra };
 
 /* ---------- monde (1:110 M) et Europe (1:50 M, découpée) ---------- */
 mapshaper(
-  path.join(NM, "world-atlas", "countries-110m.json"),
+  path.join(PAQUETS, "world-atlas", "countries-110m.json"),
   "-o",
   "format=topojson",
   "quantization=8000",
@@ -436,21 +438,25 @@ mapshaper(
 /* La Russie franchit l'antiméridien (anneau de -180 à 180) : avant un découpage « à plat », on ramène la Tchoukotka
    au-delà de 180°, sinon mapshaper fabrique une bande parasite et perd la côte arctique. */
 {
-  const T50 = lire(path.join(NM, "world-atlas", "countries-50m.json")),
+  const T50 = lire(path.join(PAQUETS, "world-atlas", "countries-50m.json")),
     topo = require("topojson-client");
-  const fc = topo.feature(T50, T50.objects.countries);
-  const recoller = r => {
-    const xs = r.map(c => c[0]);
-    return Math.max(...xs) - Math.min(...xs) > 180 ? r.map(([x, y]) => [x < 0 ? x + 360 : x, y]) : r;
+  const collection = topo.feature(T50, T50.objects.countries);
+  // un anneau qui franchit l'antiméridien est ramené d'un seul côté
+  const recoller = anneau => {
+    const longitudes = anneau.map(point => point[0]);
+    return Math.max(...longitudes) - Math.min(...longitudes) > 180
+      ? anneau.map(([x, y]) => [x < 0 ? x + 360 : x, y])
+      : anneau;
   };
-  fc.features.forEach(f => {
-    const g = f.geometry;
-    if (!g) return;
-    f.properties = { ...f.properties, wid: f.id };
-    if (g.type === "Polygon") g.coordinates = g.coordinates.map(recoller);
-    else if (g.type === "MultiPolygon") g.coordinates = g.coordinates.map(p => p.map(recoller));
+  collection.features.forEach(entite => {
+    const forme = entite.geometry;
+    if (!forme) return;
+    entite.properties = { ...entite.properties, wid: entite.id };
+    if (forme.type === "Polygon") forme.coordinates = forme.coordinates.map(recoller);
+    else if (forme.type === "MultiPolygon")
+      forme.coordinates = forme.coordinates.map(polygone => polygone.map(recoller));
   });
-  writeFileSync("/tmp/pays50.json", JSON.stringify(fc));
+  writeFileSync("/tmp/pays50.json", JSON.stringify(collection));
 }
 mapshaper(
   "/tmp/pays50.json",
@@ -469,8 +475,8 @@ mapshaper(
 const monde = nommer(lire("/tmp/monde.json"), "countries"),
   europeT = lire("/tmp/europe.json");
 EUROPE_EN_COURS = europeT;
-europeT.objects.countries.geometries.forEach(g => {
-  g.id = g.properties?.wid;
+europeT.objects.countries.geometries.forEach(forme => {
+  forme.id = forme.properties?.wid;
 });
 const europe = nommer(europeT, "countries");
 
@@ -735,7 +741,7 @@ const CONTINENTS = {
   oceanie: "Océanie",
   antarctique: "Antarctique",
 };
-const r2 = l => l.map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]);
+const arrondir = points => points.map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]);
 const sortie = {
   france: fra,
   regions: REG,
@@ -744,11 +750,17 @@ const sortie = {
   capitales: caps,
   continents: CONTINENTS,
   villesFr: VILLES_FR,
-  fleuvesFr: Object.fromEntries(Object.entries(FLEUVES_FR).map(([k, v]) => [k, r2(v)])),
+  fleuvesFr: Object.fromEntries(Object.entries(FLEUVES_FR).map(([nom, points]) => [nom, arrondir(points)])),
   reliefFr: RELIEF_FR,
   mers: MERS,
   sources:
-    "Contient des informations issues de world-countries (© Mohammed Le Doze), disponibles sous la licence Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/) : la table des noms, continents et codes des pays de ce fichier est diffusée sous cette licence. Frontières : Natural Earth (domaine public), par world-atlas (ISC) et datamaps (MIT). Capitales : Natural Earth (domaine public). Fleuves, reliefs, villes et mers : tracés simplifiés de Glacis (GPL-3.0-or-later). Détails : vendor/geo/LICENCES.txt.",
+    "Contient des informations issues de world-countries (© Mohammed Le Doze), disponibles sous la licence Open " +
+    "Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/) : la table des noms, continents " +
+    "et codes des pays de ce fichier est diffusée sous cette licence. " +
+    "Frontières : Natural Earth (domaine public), par world-atlas (ISC) et datamaps (MIT). " +
+    "Capitales : Natural Earth (domaine public). " +
+    "Fleuves, reliefs, villes et mers : tracés simplifiés de Glacis (GPL-3.0-or-later). " +
+    "Détails : vendor/geo/LICENCES.txt.",
 };
 writeFileSync(SORTIE, JSON.stringify(sortie));
 console.log(

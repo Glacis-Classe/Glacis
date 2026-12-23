@@ -1,8 +1,8 @@
 /* Assistant : une languette discrète au bord gauche : 46 px visibles (cible tactile), verre léger sans ombre portée, ampoule grise qui prend la couleur
    d'accent au survol ou quand l'assistant est ouvert ; bulle de verre ivoire et cartes papier. */
 /* l'ampoule dépasse de 32 px seulement (14 novembre 2026 : « rentrer encore un peu plus sur la gauche ») ; le survol ouvre l'assistant */
-#asPoignee,
-#boPoignee {
+#assistantPoignee,
+#boiteOutilsPoignee {
   position: fixed;
   left: -0.4rem;
   top: 50%;
@@ -24,24 +24,24 @@
     color var(--rf-anim),
     opacity var(--rf-anim);
 }
-#asPoignee .iconeSvg {
+#assistantPoignee .iconeSvg {
   width: 1.35rem;
   height: 1.35rem;
   stroke-width: 1.8;
 }
-#asPoignee:is(:hover, :focus-visible, [data-signal]),
-body.asOuvert #asPoignee {
+#assistantPoignee:is(:hover, :focus-visible, [data-signal]),
+body.assistantOuvert #assistantPoignee {
   opacity: 1;
 }
 
-body:has(#start:not(.hidden)) :is(#asPoignee, #boPoignee) {
+body:has(#start:not(.hidden)) :is(#assistantPoignee, #boiteOutilsPoignee) {
   visibility: hidden;
 }
 /* la boîte à outils (outils/outils.js, BoiteOutils) : une vraie LANGUETTE accrochée au bord gauche, juste sous l'ampoule
    (20 novembre 2026) : le verre et le
    gabarit de l'assistant, pas plus large que lui (le bord gauche des tableaux reste libre), son logo en couleur et le mot
    « Outils » écrit de bas en haut, comme la languette « Menu » du bord droit */
-#boPoignee {
+#boiteOutilsPoignee {
   top: calc(50% + max(3.4rem, 50px) / 2 + 0.5rem);
   transform: none;
   height: auto;
@@ -57,38 +57,38 @@ body:has(#start:not(.hidden)) :is(#asPoignee, #boPoignee) {
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-#boPoignee .boLogo {
+#boiteOutilsPoignee .boiteOutilsLogo {
   width: 24px;
   height: 24px;
   flex: none;
 }
-#boPoignee span {
+#boiteOutilsPoignee span {
   writing-mode: vertical-rl;
   rotate: 180deg;
   line-height: 1;
 }
-#boPoignee:is(:hover, .on) {
+#boiteOutilsPoignee:is(:hover, .on) {
   background: var(--rf-papier);
   color: var(--rf-sel);
 }
 /* LE TIROIR (outils/outils.js, BoiteOutils ; coeur/panneaux.js, tiroir:true) : il sort du bord gauche, sur toute la hauteur
    sous la barre de menus ; la languette, sa poignée, reste collée à son bord droit et le suit ; l'ampoule s'efface */
-#boPoignee {
+#boiteOutilsPoignee {
   transition:
     translate 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     background var(--rf-anim),
     color var(--rf-anim);
 }
-body.boTiroir #boPoignee {
+body.boiteOutilsTiroir #boiteOutilsPoignee {
   translate: var(--boTir, 0) 0;
   background: var(--rf-papier);
   color: var(--rf-sel);
 }
-body.boTire #boPoignee {
+body.boiteOutilsTiree #boiteOutilsPoignee {
   transition: none;
   cursor: grabbing;
 }
-body:is(.boTiroir, .boTire) #asPoignee {
+body:is(.boiteOutilsTiroir, .boiteOutilsTiree) #assistantPoignee {
   opacity: 0;
   pointer-events: none;
 }
@@ -100,10 +100,10 @@ body:is(.boTiroir, .boTire) #asPoignee {
   border-radius: 0 var(--rf-r-xl) var(--rf-r-xl) 0;
   box-shadow: var(--rf-ombre);
 }
-.panel.tiroir .phead {
+.panel.tiroir .panneauEntete {
   cursor: default;
 }
-.panel.tiroir .pbody {
+.panel.tiroir .panneauCorps {
   overflow: auto;
 }
 .panel.tiroir .grilleOutils {
@@ -118,10 +118,10 @@ body:is(.boTiroir, .boTire) #asPoignee {
   height: 3.4rem;
   font-size: 1.8rem;
 }
-body.modeImpression #boPoignee {
+body.modeImpression #boiteOutilsPoignee {
   display: none;
 }
-.asVolet {
+.assistantVolet {
   position: fixed;
   left: calc(32px + 0.9rem);
   top: 50%;
@@ -133,7 +133,7 @@ body.modeImpression #boPoignee {
   flex-direction: column;
   color: var(--rf-texte);
 }
-.asVolet::before {
+.assistantVolet::before {
   content: "";
   position: absolute;
   left: -0.55rem;
@@ -145,7 +145,7 @@ body.modeImpression #boPoignee {
   border-left: 1px solid var(--rf-trait);
   border-bottom: 1px solid var(--rf-trait);
 }
-.asVolet::after {
+.assistantVolet::after {
   content: "";
   position: absolute;
   left: -1.2rem;
@@ -153,7 +153,7 @@ body.modeImpression #boPoignee {
   width: 1.2rem;
   height: 100%;
 }
-.asEntete {
+.assistantEntete {
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -162,23 +162,23 @@ body.modeImpression #boPoignee {
   gap: 0.5rem;
   flex: none;
 }
-.asEntete h2 {
+.assistantEntete h2 {
   font-size: 1.35rem;
   line-height: 1.3;
   margin: 0 0 0.3rem;
 }
-.asEntete p {
+.assistantEntete p {
   font-size: 0.95rem;
   line-height: 1.4;
   color: var(--rf-texte2);
   margin: 0;
 }
-.asCommandes {
+.assistantCommandes {
   display: flex;
   gap: 0.3rem;
   flex: none;
 }
-.asCommandes .btn {
+.assistantCommandes .btn {
   display: grid;
   place-items: center;
   width: 44px;
@@ -188,46 +188,50 @@ body.modeImpression #boPoignee {
   box-shadow: none;
 }
 
-.asCommandes .iconeSvg {
+.assistantCommandes .iconeSvg {
   width: 1.2rem;
   height: 1.2rem;
 }
-.asOnglets {
+.assistantOnglets {
   display: flex;
   gap: 0.2rem;
   padding: 0.25rem;
   margin: 0 1.15rem 0.75rem;
   flex: none;
 }
-.asOnglets > .btn {
+.assistantOnglets > .btn {
   flex: 1;
   box-shadow: none;
   background: transparent;
 }
 
-.asVolet button,
-.asVolet input,
-.asVolet select {
+/* une cible de 44 px au doigt (TBI) pour les commandes de l'assistant et des visites */
+.assistantVolet button,
+.assistantVolet input,
+.assistantVolet select,
+.tourDetail .visiteBoutons .btn,
+.assistantCorps button,
+.assistantCorps summary {
   min-height: 44px;
 }
-.asVolet :is(button, input, select):focus-visible,
-#asPoignee:focus-visible,
-#boPoignee:focus-visible {
+.assistantVolet :is(button, input, select):focus-visible,
+#assistantPoignee:focus-visible,
+#boiteOutilsPoignee:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.asCommandes .btn.on {
+.assistantCommandes .btn.on {
   background: var(--rf-sel-doux);
   color: var(--rf-sel);
 }
-.asApprendre {
+.assistantApprendre {
   display: flex;
   flex-direction: column;
   min-height: 0;
   flex: 1;
   padding: 0 1.15rem 0.75rem;
 }
-.asVolet [hidden] {
+.assistantVolet [hidden] {
   display: none;
 }
 .assistantTexteMasque {
@@ -241,58 +245,58 @@ body.modeImpression #boPoignee {
   white-space: nowrap;
   border: 0;
 }
-.asRechercheZone {
+.assistantRechercheZone {
   flex: none;
 }
-.asRecherche,
-.asCategorie {
+.assistantChampRecherche,
+.assistantChoixRubrique {
   display: grid;
   gap: 0.3rem;
   color: var(--rf-texte2);
 }
-.asRecherche input,
-.asCategorie select {
+.assistantChampRecherche input,
+.assistantChoixRubrique select {
   width: 100%;
   min-width: 0;
   font: inherit;
   color: var(--rf-texte);
 }
-.asFiltres {
+.assistantFiltres {
   display: flex;
   gap: 0.4rem;
   margin: 0.65rem 0 0.35rem;
 }
-.asFiltres > .btn {
+.assistantFiltres > .btn {
   flex: 1;
   background: transparent;
   box-shadow: none;
   font-size: 0.95rem;
 }
 
-.asCategorie {
+.assistantChoixRubrique {
   margin: 0.35rem 0;
 }
-.asNombre {
+.assistantNombre {
   font-size: max(0.9rem, 13px);
   color: var(--rf-texte2);
   margin: 0.5rem 0.15rem;
 }
-.asMessage {
+.assistantMessage {
   font-size: 0.95rem;
   margin: 0.4rem 0 0;
   flex: none;
 }
-.asMessage:empty {
+.assistantMessage:empty {
   display: none;
 }
-.asListeGuides {
+.assistantListeGuides {
   overflow-y: auto;
   overscroll-behavior: contain;
   min-height: 0;
   scrollbar-gutter: stable;
   padding: 0.15rem 0.3rem 0.3rem 0.1rem;
 }
-.asGuide {
+.assistantGuide {
   display: flex;
   align-items: flex-start;
   width: 100%;
@@ -307,35 +311,35 @@ body.modeImpression #boPoignee {
     background var(--rf-anim),
     border-color var(--rf-anim);
 }
-.asGuide:hover {
+.assistantGuide:hover {
   border-color: color-mix(in srgb, var(--rf-sel) 28%, var(--rf-trait));
 }
-.asGuide > .iconeSvg {
+.assistantGuide > .iconeSvg {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
   padding: 0.45rem;
   box-sizing: content-box;
 }
-.asGuide > span {
+.assistantGuide > span {
   min-width: 0;
 }
-.asGuide strong,
-.asGuide small,
-.asGuide em {
+.assistantGuide strong,
+.assistantGuide small,
+.assistantGuide em {
   display: block;
 }
-.asGuide strong {
+.assistantGuide strong {
   font-size: 1.05rem;
   line-height: 1.35;
 }
-.asGuide small {
+.assistantGuide small {
   font-size: 0.95rem;
   line-height: 1.4;
   color: var(--rf-texte2);
   margin: 0.3rem 0;
 }
-.asGuide em {
+.assistantGuide em {
   font-style: normal;
   font-size: max(0.85rem, 13px);
   color: var(--accent);
@@ -359,25 +363,22 @@ body.modeImpression #boPoignee {
   border-top: 1px solid var(--rf-trait);
   padding-top: 0.5rem;
 }
-.tourDetail .visiteBoutons .btn {
-  min-height: 44px;
-}
-body.leger .asVolet,
-body.leger #asPoignee,
-body.leger #boPoignee {
+body.leger .assistantVolet,
+body.leger #assistantPoignee,
+body.leger #boiteOutilsPoignee {
   box-shadow: none;
   backdrop-filter: none;
   border: 1px solid var(--rf-texte2);
 }
-body.projectionContrastee .asVolet {
+body.projectionContrastee .assistantVolet {
   background: var(--rf-papier);
   border: 2px solid var(--rf-texte2);
 }
-body.projectionContrastee .asVolet::before {
+body.projectionContrastee .assistantVolet::before {
   background: var(--rf-papier);
   border-color: var(--rf-texte2);
 }
-.asCorps {
+.assistantCorps {
   color: var(--rf-texte);
   padding: 0 1.15rem 1rem;
   overflow-y: auto;
@@ -385,27 +386,27 @@ body.projectionContrastee .asVolet::before {
   flex: 1;
   overscroll-behavior: contain;
 }
-.asCorps .asIntro {
+.assistantCorps .assistantIntroduction {
   padding: 0.2rem 0.3rem 0.7rem;
 }
-.asEtiq {
+.assistantEtiquette {
   color: var(--accent);
   font-weight: 700;
 }
-.asIntro h2 {
+.assistantIntroduction h2 {
   font-size: 1.4rem;
   line-height: 1.3;
   margin: 0.4rem 0;
 }
-.asIntro p,
-.asPied p,
-.asVide p {
+.assistantIntroduction p,
+.assistantPied p,
+.assistantVide p {
   color: var(--rf-texte2);
   font-size: 1rem;
   line-height: 1.5;
   margin: 0.5rem 0;
 }
-.asBar {
+.assistantBarre {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -413,88 +414,84 @@ body.projectionContrastee .asVolet::before {
   margin-bottom: 0.8rem;
   flex-wrap: wrap;
 }
-.asBar > span {
+.assistantBarre > span {
   font-size: 1rem;
   color: var(--rf-texte2);
 }
-.asCorps button,
-.asCorps summary {
-  min-height: 44px;
-}
-.asCorps button:focus-visible,
-.asCorps summary:focus-visible {
+.assistantCorps button:focus-visible,
+.assistantCorps summary:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.asCarte {
+.assistantCarte {
   padding: 1rem;
   margin-bottom: 0.8rem;
   overflow-wrap: anywhere;
 }
-.asCarteH {
+.assistantCarteEntete {
   display: flex;
   gap: 0.65rem;
   align-items: flex-start;
 }
-.asCarteH > .iconeSvg {
+.assistantCarteEntete > .iconeSvg {
   color: var(--accent);
   flex: none;
   margin-top: 0.15rem;
   width: 1.5rem;
   height: 1.5rem;
 }
-.asCarte h3 {
+.assistantCarte h3 {
   font-size: 1.15rem;
   line-height: 1.4;
   margin: 0 0 0.5rem;
 }
-.asCarte summary {
+.assistantCarte summary {
   display: list-item;
   align-content: center;
   cursor: pointer;
   color: var(--rf-texte2);
   font-size: 1rem;
 }
-.asCarte details p {
+.assistantCarte details p {
   font-size: 1rem;
   line-height: 1.5;
   color: var(--rf-texte2);
   margin: 0.3rem 0 0.8rem;
 }
-.asCarte .asAction {
+.assistantCarte .assistantAction {
   margin-top: 0.4rem;
   width: 100%;
   white-space: normal;
 }
-.asChoix {
+.assistantChoix {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.65rem;
 }
-.asChoix .btn {
+.assistantChoix .btn {
   font-size: 1rem;
   white-space: normal;
   flex: 1;
 }
-.asPied {
+.assistantPied {
   text-align: center;
   padding: 0.1rem 0.3rem;
 }
-.asVide {
+.assistantVide {
   padding: 1.5rem;
   text-align: center;
 }
-.asVide > .iconeSvg {
+.assistantVide > .iconeSvg {
   width: 2rem;
   height: 2rem;
   color: var(--accent);
 }
-body.leger .asCarte {
+body.leger .assistantCarte {
   box-shadow: none;
   border: 1px solid var(--rf-trait);
 }
-body.projectionContrastee .asCarte {
+body.projectionContrastee .assistantCarte {
   border: 2px solid var(--rf-texte2);
   box-shadow: none;
 }
@@ -510,28 +507,28 @@ body.projectionContrastee .asCarte {
 }
 
 @media (max-height: 600px) {
-  .asVolet {
+  .assistantVolet {
     height: calc(100dvh - 2rem);
   }
-  .asEntete {
+  .assistantEntete {
     padding-top: 0.7rem;
   }
-  .asOnglets {
+  .assistantOnglets {
     margin-bottom: 0.4rem;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .asVolet,
-  #asPoignee,
-  #boPoignee {
+  .assistantVolet,
+  #assistantPoignee,
+  #boiteOutilsPoignee {
     background: var(--rf-papier);
     backdrop-filter: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #asPoignee,
-  #boPoignee,
-  .asGuide {
+  #assistantPoignee,
+  #boiteOutilsPoignee,
+  .assistantGuide {
     transition: none;
   }
 }
@@ -543,7 +540,7 @@ body #main > .view:is(#vuePreparer, #vueResultats) {
 }
 /* Pastille du robot (audit de l'assistant, 12 novembre 2026) : nombre de conseils importants. Discrète, sans
    son ni animation ; texte écrit par la feuille de style, pour que le bouton reste sans texte (lu par son aria-label). */
-#asPoignee[data-signal]::after {
+#assistantPoignee[data-signal]::after {
   content: attr(data-signal);
   position: absolute;
   top: 0.2rem;
@@ -562,7 +559,7 @@ body #main > .view:is(#vuePreparer, #vueResultats) {
   box-shadow: 0 0 0 2px var(--rf-papier);
   pointer-events: none;
 }
-.asCompte {
+.assistantCompte {
   display: inline-block;
   min-width: 1.25rem;
   margin-left: 0.4rem;
@@ -577,58 +574,58 @@ body #main > .view:is(#vuePreparer, #vueResultats) {
   text-align: center;
 }
 /* « Le point du jour », en tête des conseils */
-.asPoint {
+.assistantPoint {
   margin: 0.2rem 0 0.8rem;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--rf-trait);
   border-radius: var(--rf-r-m);
   background: var(--rf-sel-doux);
 }
-.asPoint h3 {
+.assistantPoint h3 {
   margin: 0 0 0.4rem;
   font-size: var(--rf-t-3);
 }
-.asPoint ul {
+.assistantPoint ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 0.4rem;
 }
-.asPoint li {
+.assistantPoint li {
   display: flex;
   gap: 0.55rem;
   align-items: flex-start;
   font-size: var(--rf-t-2);
   line-height: 1.4;
 }
-.asPoint li .iconeSvg {
+.assistantPoint li .iconeSvg {
   flex: none;
   width: 1.15rem;
   height: 1.15rem;
   margin-top: 0.1rem;
   color: var(--rf-sel);
 }
-body.projectionContrastee .asPoint {
+body.projectionContrastee .assistantPoint {
   border: 2px solid var(--rf-texte2);
 }
 /* Registre d'actions (audit de l'assistant, 12 novembre 2026) : gestes d'une carte ou du point du jour,
    journal « Ce que j'ai fait », fenêtre « Ce que l'assistant peut faire » */
-.asGestes {
+.assistantGestes {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-top: 0.5rem;
 }
-.asGestes > .btn {
+.assistantGestes > .btn {
   flex: 1 1 auto;
   min-height: var(--rf-h-m);
   font-size: var(--rf-t-3);
 }
-.asGestesPoint {
+.assistantGestesDuPoint {
   margin-top: 0.65rem;
 }
-.asGestesPoint > .btn {
+.assistantGestesDuPoint > .btn {
   flex: 0 1 auto;
   max-width: 100%;
   min-height: var(--rf-h-s);
@@ -638,29 +635,29 @@ body.projectionContrastee .asPoint {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.asGestesPoint > .btn .iconeSvg {
+.assistantGestesDuPoint > .btn .iconeSvg {
   width: 1.05rem;
   height: 1.05rem;
   vertical-align: -0.15rem;
 }
-.asJournal {
+.assistantJournal {
   margin: 0.9rem 0 0.2rem;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--rf-trait);
   border-radius: var(--rf-r-m);
 }
-.asJournal h3 {
+.assistantJournal h3 {
   margin: 0 0 0.4rem;
   font-size: var(--rf-t-3);
 }
-.asJournal ul {
+.assistantJournal ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 0.45rem;
 }
-.asJournal li {
+.assistantJournal li {
   display: flex;
   gap: 0.6rem;
   align-items: center;
@@ -668,34 +665,34 @@ body.projectionContrastee .asPoint {
   font-size: var(--rf-t-2);
   line-height: 1.4;
 }
-.asJournal li.annule span {
+.assistantJournal li.annule span {
   color: var(--rf-texte2);
   text-decoration: line-through;
 }
-.asJournal li .btn {
+.assistantJournal li .btn {
   flex: none;
   min-height: var(--rf-h-s);
   padding: 0.15rem 0.7rem;
   font-size: var(--rf-t-2);
 }
-.asPied #asRegler {
+.assistantPied #assistantRegler {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   margin-bottom: 0.4rem;
 }
-.asPied #asRegler .iconeSvg {
+.assistantPied #assistantRegler .iconeSvg {
   width: 1.1rem;
   height: 1.1rem;
 }
-.asRegl {
+.assistantReglage {
   display: grid;
   gap: 0.8rem;
   margin: 0.8rem 0;
   max-height: 60vh;
   overflow-y: auto;
 }
-.asReglL {
+.assistantReglageLigne {
   display: flex;
   gap: 1rem;
   align-items: center;
@@ -704,27 +701,27 @@ body.projectionContrastee .asPoint {
   padding-bottom: 0.8rem;
   border-bottom: 1px solid var(--rf-trait);
 }
-.asReglL:last-child {
+.assistantReglageLigne:last-child {
   border-bottom: 0;
   padding-bottom: 0;
 }
-.asReglT {
+.assistantReglageTexte {
   flex: 1 1 18rem;
   min-width: 0;
 }
-.asReglT b {
+.assistantReglageTexte b {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   font-size: var(--rf-t-3);
 }
-.asReglT b .iconeSvg {
+.assistantReglageTexte b .iconeSvg {
   flex: none;
   width: 1.2rem;
   height: 1.2rem;
   color: var(--rf-sel);
 }
-.asReglT small {
+.assistantReglageTexte small {
   display: block;
   margin-top: 0.25rem;
   font-size: var(--rf-t-2);
@@ -734,29 +731,29 @@ body.projectionContrastee .asPoint {
 /* une fenêtre de dialogue ouverte par une action (reports groupés, réglage des actions) se centre à droite de la bulle,
    qui reste lisible ; sur un écran étroit, elle passe devant la bulle */
 @media (min-width: 1280px) {
-  body.asOuvert .dlgFond {
+  body.assistantOuvert .fondDeDialogue {
     padding-left: calc(4.4rem + min(29rem, 100vw - 5.4rem));
   }
 }
 @media (max-width: 1279.98px) {
-  body.asOuvert .dlgFond {
+  body.assistantOuvert .fondDeDialogue {
     z-index: calc(var(--rf-z-fenetre) + 400);
   }
 }
 /* Recherche commune (audit de l'assistant, 12 novembre 2026) : accès directs au-dessus des tutoriels */
-.asAcces {
+.assistantAcces {
   display: grid;
   gap: 0.35rem;
   margin: 0.1rem 0 0.7rem;
 }
-.asAcces h3,
-.asTitreListe {
+.assistantAcces h3,
+.assistantTitreListe {
   margin: 0.3rem 0.15rem 0.15rem;
   font-size: var(--rf-t-2);
   font-weight: 700;
   color: var(--rf-texte2);
 }
-.asAller {
+.assistantAller {
   box-sizing: border-box;
   display: flex;
   gap: 0.65rem;
@@ -772,49 +769,49 @@ body.projectionContrastee .asPoint {
   text-align: left;
   cursor: pointer;
 }
-.asAller:hover {
+.assistantAller:hover {
   border-color: var(--rf-sel);
 }
-.asAller .iconeSvg {
+.assistantAller .iconeSvg {
   flex: none;
   width: 1.4rem;
   height: 1.4rem;
   color: var(--rf-sel);
 }
-.asAller span {
+.assistantAller span {
   min-width: 0;
 }
-.asAller strong,
-.asAller small {
+.assistantAller strong,
+.assistantAller small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.asAller strong {
+.assistantAller strong {
   font-size: var(--rf-t-3);
   line-height: 1.3;
 }
-.asAller small {
+.assistantAller small {
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
 }
-body.projectionContrastee .asAller {
+body.projectionContrastee .assistantAller {
   border: 2px solid var(--rf-texte2);
 }
 @media (prefers-reduced-motion: reduce) {
-  .asAller {
+  .assistantAller {
     transition: none;
   }
 }
 /* Classe de démonstration et étapes interactives (audit de l'assistant, 12 novembre 2026) */
-.asDemo {
+.assistantDemonstration {
   flex: none;
   padding-top: 0.55rem;
   border-top: 1px solid var(--rf-trait);
   margin-top: 0.4rem;
 }
-.asDemo .btn {
+.assistantDemonstration .btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -823,7 +820,7 @@ body.projectionContrastee .asAller {
   min-height: var(--rf-h-m);
   font-size: var(--rf-t-3);
 }
-.asDemo .btn .iconeSvg {
+.assistantDemonstration .btn .iconeSvg {
   width: 1.15rem;
   height: 1.15rem;
 }
@@ -904,10 +901,10 @@ body.projectionContrastee .asAller {
   height: 1.05em;
 }
 /* prise en main (accompagnement/prise-en-main.js, 29 novembre 2026) : la liste des premières étapes */
-.pemTete {
+.priseEnMainTete {
   margin: 0 0 0.6rem;
 }
-.pemListe {
+.priseEnMainListe {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -947,7 +944,7 @@ body.projectionContrastee .asAller {
   gap: 0.4rem;
   flex-wrap: wrap;
 }
-.pemPied {
+.priseEnMainPied {
   margin-top: 0.7rem;
   text-align: right;
 }

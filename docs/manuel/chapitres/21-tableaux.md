@@ -61,6 +61,8 @@ bleu) ; Glacis l'affiche de trois façons à la fois : en **boîtes de 10** (jet
 dizaines-unités, et sur la **bande numérique** en bas (cases de 0 à 20 ou plus). L'écriture « 20 = 2 dizaines » se
 met à jour.
 
+- On peut aussi écrire le nombre dans la première ligne du tableau. **Entrée**, ou un clic ailleurs, sort de la case : on
+  peut alors déplacer, choisir ou retirer les éléments.
 - **Afficher** choisit entre **Tableau** et **Bande**.
 - **Niveau** : CP, CE1, CE2.
 - Les objets posés se sélectionnent comme sur le tableau blanc.

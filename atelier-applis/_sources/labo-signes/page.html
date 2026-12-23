@@ -17,32 +17,32 @@
 <div class="app">
   <!-- canevas commun des applis de Glacis : l'en-tête n'est montré que si l'appli est ouverte seule (dans Glacis, il est
        dans la barre de menus) ; la ligne d'options porte les options de l'activité affichée -->
-  <header class="cvTete"></header>
-  <div class="cvLigne" id="ligne">
-    <div class="cvOpts">
-      <span class="cvG" id="grpSigne"><span class="cvNom">Signe</span>
-        <span class="cvSeg" id="segSigne"><button type="button" class="gros" data-v="+">+</button><button type="button" class="gros" data-v="-">−</button><button type="button" data-v="x" id="btnFois">fois</button><button type="button" data-v="tout">tous</button></span></span>
-      <span class="cvG"><span class="cvNom">Nombres</span>
-        <span class="cvSeg" id="segMax"><button type="button" data-v="5">jusqu'à 5</button><button type="button" data-v="10">jusqu'à 10</button></span></span>
-      <span class="cvG"><span class="cvNom">Voir</span>
-        <span class="cvSeg" id="segVue"><button type="button" data-v="cubes">Cubes</button><button type="button" data-v="barres">Barres</button><button type="button" data-v="nombres">Nombres</button></span></span>
-      <label class="cvPast" title="Ajoute des cas surprenants : + 0, − 0, tout enlever, impossible, 1 fois…"><input type="checkbox" id="pPieges">Pièges</label>
+  <header class="canevasEntete"></header>
+  <div class="canevasLigneOptions" id="ligne">
+    <div class="canevasOptions">
+      <span class="canevasGroupe" id="groupeSigne"><span class="canevasNomGroupe">Signe</span>
+        <span class="canevasSelecteur" id="selecteurSigne"><button type="button" class="gros" data-valeur="+">+</button><button type="button" class="gros" data-valeur="-">−</button><button type="button" data-valeur="x" id="btnFois">fois</button><button type="button" data-valeur="tout">tous</button></span></span>
+      <span class="canevasGroupe"><span class="canevasNomGroupe">Nombres</span>
+        <span class="canevasSelecteur" id="selecteurMaximum"><button type="button" data-valeur="5">jusqu'à 5</button><button type="button" data-valeur="10">jusqu'à 10</button></span></span>
+      <span class="canevasGroupe"><span class="canevasNomGroupe">Voir</span>
+        <span class="canevasSelecteur" id="selecteurVue"><button type="button" data-valeur="cubes">Cubes</button><button type="button" data-valeur="barres">Barres</button><button type="button" data-valeur="nombres">Nombres</button></span></span>
+      <label class="canevasPastille" title="Ajoute des cas surprenants : + 0, − 0, tout enlever, impossible, 1 fois…"><input type="checkbox" id="casePieges">Pièges</label>
     </div>
-    <div class="cvDroite"><div class="serie" id="serie" title="Série de 8 questions"></div></div>
+    <div class="canevasActionsDroite"><div class="pastillesSerie" id="zoneSerie" title="Série de 8 questions"></div></div>
   </div>
 
-  <main class="cadre">
+  <main class="cadrePrincipal">
     <div class="consigne">
-      <div><div class="q" id="q"></div><div class="sq" id="sq"></div></div>
+      <div><div class="question" id="texteQuestion"></div><div class="sousQuestion" id="texteSousQuestion"></div></div>
     </div>
-    <div class="table"><div class="scene" id="scene"></div></div>
-    <div class="bas">
-      <div id="choix"></div>
-      <div class="retour">
-        <div class="msg" id="msg"></div>
+    <div class="tableDeTravail"><div class="scenePrincipale" id="zoneScene"></div></div>
+    <div class="partieBasse">
+      <div id="zoneDesChoix"></div>
+      <div class="blocRetour">
+        <div class="messageRetour" id="texteMessageRetour"></div>
         <div class="actions">
-          <button class="rond" id="btnRejouer" title="Revoir l'animation (R)" hidden>
-            <svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/></svg>
+          <button class="boutonRond" id="btnRejouer" title="Revoir l'animation (R)" hidden>
+            <svg class="iconeInterface" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/></svg>
           </button>
           <button class="btn" id="btnVoir" title="Espace">
             <svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Voir

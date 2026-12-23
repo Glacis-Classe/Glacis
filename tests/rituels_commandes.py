@@ -21,7 +21,7 @@ async def ouvrir_les_rituels(largeur, remp, navigateur):
     await page.evaluate("sessionStorage.setItem('mcrAccueil','1')")
     await page.click("#btnStart")
     await page.evaluate("""()=>{
-      Store.mem.eleves={liste:['Alice','Bruno'],niveaux:['CP'],horsTirage:[]};
+      Store.memoire.eleves={liste:['Alice','Bruno'],niveaux:['CP'],horsTirage:[]};
       const p=Store.get('prefs');p.rituelsMasques=[];p.themeAuto=false;p.theme='glacis';p.rituelSeances=[{id:'exemple',nom:'Lundi · CP',couleur:PAGES_COUL[0],niveau:'CP',periode:1}];Store.set('prefs',p);appliquerTheme();
       ritRegler(r=>{r.onglet='calcul';r.niveau='CP';r.optionsRepliees=false;});afficherVue('rit');Rituels.rendre();
     }""")
@@ -30,13 +30,15 @@ async def ouvrir_les_rituels(largeur, remp, navigateur):
     assert await page.locator("#rcTout").inner_text() == ""
     assert await page.locator("#rcImp").get_attribute("aria-label") == "Imprimer"
     assert await page.locator("#rcNouv").get_attribute("aria-label") == "Nouvelle série"
-    assert await page.evaluate("['rcTout','rcImp','rcNouv'].every(i => $('#' + i).classList.contains('btnIc'))")
-    assert await page.locator(".ritPdf").get_attribute("aria-label") == "Enregistrer en PDF"
-    assert await page.locator(".ritPdf").inner_text() == ""
     assert await page.evaluate(
-        "(() => { const g = n => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.innerHTML = ICONES[n]; return v.innerHTML; }; return $('#rcImp svg').innerHTML === g('imprimer') && $('.ritPdf svg').innerHTML === g('pdf') && $('#rcNouv svg').innerHTML === g('de'); })()"
+        "['rcTout','rcImp','rcNouv'].every(i => $('#' + i).classList.contains('boutonPictogramme'))"
     )
-    assert await page.evaluate("$('#rcImp').nextElementSibling === $('.ritPdf')")
+    assert await page.locator(".rituelPdf").get_attribute("aria-label") == "Enregistrer en PDF"
+    assert await page.locator(".rituelPdf").inner_text() == ""
+    assert await page.evaluate(
+        "(() => { const g = n => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.innerHTML = ICONES[n]; return v.innerHTML; }; return $('#rcImp svg').innerHTML === g('imprimer') && $('.rituelPdf svg').innerHTML === g('pdf') && $('#rcNouv svg').innerHTML === g('de'); })()"
+    )
+    assert await page.evaluate("$('#rcImp').nextElementSibling === $('.rituelPdf')")
     await page.click("#rcTout")
     await page.wait_for_function("$('#rcTout').getAttribute('aria-label') === 'Tout cacher'")
     assert await page.evaluate(
@@ -73,35 +75,35 @@ async def verifier_carte_retournee(largeur, remp, page):
     await page.mouse.move(10, 650)
     await page.wait_for_timeout(650)
     await expect(page.locator("#ritReglages")).to_be_visible()
-    await page.click(".ritReplier")
+    await page.click(".rituelReglagesReplier")
     await expect(page.locator("#ritReglages")).to_be_hidden()
-    await page.hover(".ritReplier")
+    await page.hover(".rituelReglagesReplier")
     await page.wait_for_timeout(650)
     await expect(page.locator("#ritReglages")).to_be_hidden()
-    assert await page.locator(".ritReplier").get_attribute("aria-expanded") == "false"
+    assert await page.locator(".rituelReglagesReplier").get_attribute("aria-expanded") == "false"
     # La séance ne mémorise pas le bandeau, et une ancienne séance ne le force pas.
     assert await page.evaluate("""()=>{
       window.seance=RitSeances.donnees();if('optionsRepliees' in seance.reglages)return false;
       seance.reglages.optionsRepliees=false;RitSeances.restaurer(seance);return ritPrefs().optionsRepliees===true;
     }""")
-    await page.click(".ritReplier")
+    await page.click(".rituelReglagesReplier")
     assert await page.evaluate(
         "()=>{seance.reglages.optionsRepliees=true;RitSeances.restaurer(seance);return ritPrefs().optionsRepliees===false;}"
     )
     assert await page.evaluate("""()=>{
-      const a=$('#rsSauver').getBoundingClientRect(),b=$('#rsMenuB').getBoundingClientRect(),g=$('#ritGear').getBoundingClientRect();
-      return b.right<a.left && a.right<=g.left && Math.abs(a.top-b.top)<8 && $('#rsSauver').textContent.trim()==='';
+      const a=$('#seancesSauver').getBoundingClientRect(),b=$('#boutonMenuSeances').getBoundingClientRect(),g=$('#engrenageRituels').getBoundingClientRect();
+      return b.right<a.left && a.right<=g.left && Math.abs(a.top-b.top)<8 && $('#seancesSauver').textContent.trim()==='';
     }""")
     await page.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())")
     await page.screenshot(path=str(SORTIES / f"commandes-calcul-{largeur}-{remp}.png"))
-    await page.click(".ritReplier")
+    await page.click(".rituelReglagesReplier")
     await page.screenshot(path=str(SORTIES / f"commandes-replie-{largeur}-{remp}.png"))
 
 
 async def verifier_vocabulaire_commun(largeur, remp, contexte, page, erreurs):
     """Vérifie le même vocabulaire et les mêmes états dans les autres moteurs."""
     # Même vocabulaire et mêmes états dans les autres moteurs.
-    await page.click('[data-o="lecture"]')
+    await page.click('[data-onglet-rituel="lecture"]')
     await page.evaluate("RitLecture.duree=()=>60000")
     await page.click("#lfS")
     await page.wait_for_function("$('#lfM').getAttribute('aria-pressed')==='true'")
@@ -109,21 +111,25 @@ async def verifier_vocabulaire_commun(largeur, remp, contexte, page, erreurs):
     await page.wait_for_function("RitLecture.phase==='cache' && $('#lfM').getAttribute('aria-pressed')==='false'")
     await page.click("#lfM")
     await page.wait_for_function("RitLecture.phase==='montre'")
-    await page.click('[data-o="nombre"]')
-    await page.click(".ritReplier")
+    await page.click('[data-onglet-rituel="nombre"]')
+    await page.click(".rituelReglagesReplier")
     await page.select_option("#reVue", "fleur")
     await page.click("#flTout")
     await page.wait_for_function("$('#flTout').getAttribute('aria-pressed')==='true'")
     await page.click("#flTout")
     await page.wait_for_function("$('#flTout').getAttribute('aria-pressed')==='false'")
-    await page.click('[data-o="flash"]')
+    await page.click('[data-onglet-rituel="flash"]')
     await page.evaluate("ritRegler(r=>r.flash.duree=0)")
     await page.click("#flSuiv")
-    await page.click("#flRep")
-    await page.wait_for_function("Rituels.flash.phase==='reponse' && $('#flRep').getAttribute('aria-pressed')==='true'")
-    await page.click("#flRep")
-    await page.wait_for_function("Rituels.flash.phase==='cache' && $('#flRep').getAttribute('aria-pressed')==='false'")
-    await page.click('[data-o="pb"]')
+    await page.click("#boutonReponseFlash")
+    await page.wait_for_function(
+        "Rituels.flash.phase==='reponse' && $('#boutonReponseFlash').getAttribute('aria-pressed')==='true'"
+    )
+    await page.click("#boutonReponseFlash")
+    await page.wait_for_function(
+        "Rituels.flash.phase==='cache' && $('#boutonReponseFlash').getAttribute('aria-pressed')==='false'"
+    )
+    await page.click('[data-onglet-rituel="pb"]')
     assert await page.locator("#pbSuiv").get_attribute("aria-label") == "Nouveau problème"
     assert await page.locator("#pbLire").count() == 0, (
         "plus de lecture à voix haute par la voix de l'ordinateur (décision du 20 novembre 2026)"
@@ -135,12 +141,12 @@ async def verifier_vocabulaire_commun(largeur, remp, contexte, page, erreurs):
     await page.evaluate(
         "()=>{RitSeances.ecrireListe(Array.from({length:9},(_,i)=>({id:'s'+i,nom:'Préparation longue de la semaine '+i,couleur:PAGES_COUL[i%8],niveau:'CP',periode:1})));RitSeances.rendre();}"
     )
-    await page.click("#rsMenuB")
+    await page.click("#boutonMenuSeances")
     assert await page.evaluate(
-        "$('#rsSeances').matches(':popover-open') && $('#rsSeances [data-rs]').parentElement && document.documentElement.scrollWidth<=innerWidth+1"
+        "$('#rsSeances').matches(':popover-open') && $('#rsSeances [data-ouvrir-seance]').parentElement && document.documentElement.scrollWidth<=innerWidth+1"
     )
     await page.keyboard.press("Escape")
-    await page.click('[data-o="calcul"]')
+    await page.click('[data-onglet-rituel="calcul"]')
     await page.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())")
     await page.screenshot(path=str(SORTIES / f"commandes-plusieurs-{largeur}-{remp}.png"))
     assert not erreurs, erreurs

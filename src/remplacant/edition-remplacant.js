@@ -19,7 +19,7 @@ import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { Edition, EDITION, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { changerDefaut, DEFAUTS, Store } from "../coeur/stockage.js";
 import { retirerVisite } from "../coeur/visites.js";
 import { Classe } from "../eleves/classe.js";
@@ -45,6 +45,7 @@ const CHOIX_VERSION_REMPLACANT =
 const EditionRemp = {
   actif: EDITION === "remplacant",
   EDT: (() => {
+    /** @param {string} debut @param {string} fin @param {string} titre @param {string} type @param {string} icone @param {string} detail */
     const creneau = (debut, fin, titre, type, icone, detail) => ({ debut, fin, titre, type, icone, detail });
     /** La journée type de l'édition Remplaçant : treize créneaux de 8 h 30 à 16 h 30, les mêmes chaque jour. */
     const journeeType = () => [
@@ -66,6 +67,7 @@ const EditionRemp = {
   })(),
   /** Le dialogue de bienvenue de l'édition Remplaçant : il demande les prénoms des élèves (facultatif) et les
    *  enregistre. Une fois par session, sauf si « force » est vrai. */
+  /** @param {boolean} [force] */
   async accueil(force) {
     if (!force && (eleves().length || sessionStorage.getItem("mcrAccueil"))) return;
     try {
@@ -80,10 +82,12 @@ const EditionRemp = {
         id="champPrenomsRemplacant" rows="7" style="width:100%" placeholder="Un prénom par ligne, ou séparés par des virgules">${eleves().join("\n")}</textarea></label>
       <p class="small">Le programme de la journée : onglet Accueil, bouton « ✎ Programme du jour ». Un cahier journal Word (.docx) peut y être importé.</p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Plus tard</button><button class="btn actionPrincipale" data-ok>Commencer</button></div>`,
+      /** @param {HTMLElement} dialogue @param {import("../coeur/dialogues.js").FermetureDeDialogue<string>} fermer */
       (dialogue, fermer) => {
-        dialogue.addEventListener("keydown", evenement => evenement.stopPropagation());
-        $("[data-annuler]", dialogue).onclick = () => fermer(null);
-        $("[data-ok]", dialogue).onclick = () => fermer($("#champPrenomsRemplacant", dialogue).value);
+        dialogue.addEventListener("keydown", /** @param {Event} evenement */ evenement => evenement.stopPropagation());
+        elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
+        elementExige("[data-ok]", dialogue).onclick = () =>
+          fermer(elementExige("#champPrenomsRemplacant", dialogue).value);
       }
     );
     if (reponse == null) return;
@@ -91,13 +95,15 @@ const EditionRemp = {
       ...new Set(
         reponse
           .split(/[\n,;]+/)
-          .map(prenom => prenom.trim())
+          .map(/** @param {string} prenom */ prenom => prenom.trim())
           .filter(Boolean)
       ),
     ];
     const classe = structuredClone(Store.get("eleves"));
     classe.liste = liste;
-    classe.horsTirage = (classe.horsTirage || []).filter(prenom => liste.includes(prenom));
+    classe.horsTirage = (classe.horsTirage || []).filter(
+      /** @param {string} prenom */ prenom => liste.includes(prenom)
+    );
     Classe.enregistrer(classe);
     toutRafraichir();
     if (liste.length) toast(`${liste.length} élève${liste.length > 1 ? "s" : ""} dans la classe.`);
@@ -111,18 +117,22 @@ const EditionRemp = {
     const reponse = await Dialogue.ouvrir(
       html`<h3>Je suis remplaçant·e</h3>
       <p>Cette page ne contient pas encore de classe.</p>
-      <div class="edChoix">
+      <div class="editionChoix">
         <button class="btn" data-choix-fonctionnement="classe"><b>Je remplace dans cette classe</b><span
           >${CHOIX_MODE_DE_LA_CLASSE}</span></button>
         <button class="btn" data-choix-fonctionnement="remp"><b>J'utilise cette page pour mes remplacements</b><span
           >${CHOIX_VERSION_REMPLACANT}</span></button>
       </div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
+      /** @param {HTMLElement} dialogue @param {import("../coeur/dialogues.js").FermetureDeDialogue<string>} fermer */
       (dialogue, fermer) => {
-        $("[data-annuler]", dialogue).onclick = () => fermer(null);
+        elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
         dialogue
           .querySelectorAll("[data-choix-fonctionnement]")
-          .forEach(bouton => (bouton.onclick = () => fermer(bouton.dataset.choixFonctionnement)));
+          .forEach(
+            /** @param {HTMLElement} bouton */ bouton =>
+              (bouton.onclick = () => fermer(bouton.dataset.choixFonctionnement))
+          );
       }
     );
     if (reponse === "classe") Remplacant.demarrer();
@@ -177,29 +187,32 @@ if (EditionRemp.actif) {
       boutonProgramme.title =
         "Écrire le programme de la journée (horaires, activités), ou importer un cahier journal Word";
     }
-    const barre = $("#friseJournee .friseB");
+    const barre = $("#friseJournee .friseBas");
     if (barre) {
       const boutonClasse = el(
         "button",
         { class: "btn", id: "btnNvClasse", title: "Effacer les prénoms et le programme : pour une autre classe" },
-        "🧹 Nouvelle classe"
+        html`🧹 Nouvelle classe`
       );
       boutonClasse.onclick = () => EditionRemp.nouvelleClasse();
       barre.append(boutonClasse);
       const boutonPrenoms = el(
         "button",
         { class: "btn", id: "btnPrenoms", title: "Taper ou coller les prénoms des élèves" },
-        "Prénoms"
+        html`Prénoms`
       );
       boutonPrenoms.onclick = () => EditionRemp.accueil(true);
       barre.append(boutonPrenoms);
     }
   }
-  Crochets.sur("journee:rendu", etat => {
-    if (etat.type === "apres" && !etat.apercu)
-      $("#nowHint").innerHTML =
-        html`<span class="small">Bonne fin de journée ! « ◀ Revenir à la dernière activité » si besoin.</span>`;
-  });
+  Crochets.sur(
+    "journee:rendu",
+    /** @param {{type: string, apercu?: boolean}} etat */ etat => {
+      if (etat.type === "apres" && !etat.apercu)
+        elementExige("#nowHint").innerHTML =
+          html`<span class="small">Bonne fin de journée ! « ◀ Revenir à la dernière activité » si besoin.</span>`;
+    }
+  );
   /* au démarrage : l'accueil (prénoms) une fois par session */
   {
     const attente = setInterval(() => {

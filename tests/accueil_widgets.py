@@ -8,18 +8,31 @@ Tirage au sort (équitable, sans absent ni élève hors tirage), Métiers (absen
 
 import asyncio
 from playwright.async_api import async_playwright
-from commun import url, lancer, decompte, verifier
+from commun import url, lancer, decompte, jusqua, relire, vaut, verifier
 
 DISPO = "Widgets.disposition().map(p => `${p.type}:${p.x},${p.y},${p.taille}`).join(' ')"
 # chaque widget dans la grille, sans chevauchement (rectangles à l'écran)
-RANGES = """(() => { const g = $('#wgGrille').getBoundingClientRect(), r = [...document.querySelectorAll('#wgGrille > .widgetDeGrille')].map(w => w.getBoundingClientRect());
+RANGES = """(() => { const g = $('#grilleDesWidgetsAccueil').getBoundingClientRect(), r = [...document.querySelectorAll('#grilleDesWidgetsAccueil > .widgetDeGrille')].map(w => w.getBoundingClientRect());
   const dedans = r.every(x => x.left >= g.left - 1 && x.top >= g.top - 1 && x.right <= g.right + 1 && x.bottom <= g.bottom + 1);
   const croise = r.some((a, i) => r.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
   return dedans && !croise && g.bottom <= innerHeight; })()"""
 # le titre de la liste du jour et ses boutons ne se recouvrent pas, le titre n'est pas coupé
-ENTETE = """(() => { const t = $('#friseTitre'), b = $('#friseJournee .friseB'), f = $('#friseJournee').getBoundingClientRect(), rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect();
+ENTETE = """(() => { const t = $('#friseTitre'), b = $('#friseJournee .friseBas'), f = $('#friseJournee').getBoundingClientRect(), rt = t.getBoundingClientRect(), rb = b.getBoundingClientRect();
   const croise = rt.left < rb.right && rb.left < rt.right && rt.top < rb.bottom && rb.top < rt.bottom;
   return !croise && t.scrollWidth <= t.clientWidth + 1 && rt.right <= f.right + 1; })()"""
+
+
+DISPOSITION_DE_DEPART = "maintenant:1,1,grand journee:3,1,grand ensuite:1,4,moyen"
+PASTILLE_VISIBLE = "$('#pastilleJour')?.checkVisibility({ visibilityProperty: true })"
+NOMBRE_DE_VOILES = "document.querySelectorAll('#grilleDesWidgetsAccueil .voileDeWidget').length"
+NOMBRE_DANS_LA_GALERIE = "document.querySelectorAll('#panneau-widgets .elementGalerieWidgets').length"
+NOMBRE_DE_REPONSES = "document.querySelectorAll('[data-type-widget=calcul] .carteQuestion.vu').length"
+
+
+async def verifier_les_places(onglet, message, *places):
+    """Attend que chaque place donnée (« horloge:2,3,petit ») soit dans la disposition, puis le vérifie."""
+    disposition = await relire(lambda: onglet.evaluate(DISPO), lambda lue: all(place in lue for place in places))
+    verifier(all(place in disposition for place in places), f"{message} ({disposition})")
 
 
 async def page(navigateur, largeur, h, instant, edition=("Glacis.html", "")):
@@ -40,9 +53,8 @@ async def verifier_la_pastille_en_ce_moment(onglet):
     # pastille : cachée sur l'Accueil (le widget « En ce moment » y est), visible ailleurs pendant la classe, à gauche de l'heure
     verifier(not await onglet.locator("#pastilleJour").is_visible(), "pas de pastille sur l'Accueil")
     await onglet.evaluate("afficherVue('rit')")
-    await onglet.wait_for_timeout(1300)
-    titre = await onglet.evaluate("etatJournee().sl[etatJournee().i].titre")
-    verifier(await onglet.locator("#pastilleJour").is_visible(), "pastille visible hors de l'Accueil pendant la classe")
+    titre = await onglet.evaluate("etatJournee().plan[etatJournee().i].titre")
+    verifier(await jusqua(onglet, PASTILLE_VISIBLE), "pastille visible hors de l'Accueil pendant la classe")
     verifier(
         titre in await onglet.locator("#pastilleJour").inner_text(), f"la pastille nomme l'activité en cours ({titre})"
     )
@@ -53,59 +65,56 @@ async def verifier_la_pastille_en_ce_moment(onglet):
         "pastille à gauche de l'heure",
     )
     await onglet.click("#pastilleJour")
-    await onglet.wait_for_timeout(500)
-    verifier(await onglet.evaluate("vue") == "journee", "un clic sur la pastille ramène à l'Accueil")
+    verifier(await jusqua(onglet, "vue === 'journee'"), "un clic sur la pastille ramène à l'Accueil")
     # modifier l'accueil
-    await onglet.click("#wgModifier")
-    await onglet.wait_for_timeout(400)
+    await onglet.click("#boutonModifierAccueil")
     verifier(
-        await onglet.locator("#wgGrille .wgVoile").count() == 3 and await onglet.locator("#wgBarre").is_visible(),
+        await vaut(onglet, NOMBRE_DE_VOILES, 3) == 3 and await onglet.locator("#barreDEditionDesWidgets").is_visible(),
         "mode Modifier : voiles et barre",
     )
-    await onglet.click('.wg-maintenant .wgTailles [data-taille="moyen"]')
-    await onglet.wait_for_timeout(500)
+    await onglet.click('[data-type-widget=maintenant] .taillesDeWidget [data-taille="moyen"]')
     verifier(
-        await onglet.evaluate("Store.get('prefs').accueil.widgets.find(w => w.type === 'maintenant').taille")
-        == "moyen",
+        await jusqua(
+            onglet, "Store.get('prefs').accueil?.widgets.find(w => w.type === 'maintenant').taille === 'moyen'"
+        ),
         "taille enregistrée dans prefs.accueil",
     )
-    await onglet.click("#wgAjouter")
-    await onglet.wait_for_timeout(600)
+    await onglet.click("#boutonAjouterWidget")
     nb_widgets, nb_groupes = await onglet.evaluate(
         "[Widgets.ordre.length, new Set(Widgets.ordre.map(t => Widgets.types[t].groupe)).size]"
     )
     verifier(
         nb_widgets >= 16
-        and await onglet.locator("#p-widgets .elementGalerieWidgets").count() == nb_widgets
-        and await onglet.locator("#p-widgets .wgGalT").count() == nb_groupes,
+        and await vaut(onglet, NOMBRE_DANS_LA_GALERIE, nb_widgets) == nb_widgets
+        and await onglet.locator("#panneau-widgets .titreGalerie").count() == nb_groupes,
         f"la fenêtre propose les {nb_widgets} widgets, en {nb_groupes} groupes",
     )
-    await onglet.click('#p-widgets [data-ajout="horloge"]')
-    await onglet.wait_for_timeout(400)
-    await onglet.click('#p-widgets [data-ajout="date"]')
-    await onglet.wait_for_timeout(400)
+    await onglet.click('#panneau-widgets [data-ajout="horloge"]')
+    await jusqua(onglet, "Widgets.present('horloge')")
+    await onglet.click('#panneau-widgets [data-ajout="date"]')
+    attendue = "maintenant:1,1,moyen journee:3,1,grand horloge:1,3,petit date:2,3,petit ensuite:1,4,moyen"
+    disposition = await vaut(onglet, DISPO, attendue)
+    verifier(disposition == attendue, f"ajouts à la première place libre : {disposition}")
+    boutons_ajouter = """document.querySelectorAll('#panneau-widgets [data-ajout="horloge"], #panneau-widgets [data-ajout="date"]').length"""
     verifier(
-        await onglet.evaluate(DISPO)
-        == "maintenant:1,1,moyen journee:3,1,grand horloge:1,3,petit date:2,3,petit ensuite:1,4,moyen",
-        f"ajouts à la première place libre : {await onglet.evaluate(DISPO)}",
-    )
-    verifier(
-        await onglet.locator('#p-widgets [data-ajout="horloge"], #p-widgets [data-ajout="date"]').count() == 0
-        and await onglet.locator('#p-widgets [data-type-galerie="horloge"] .wgGLa').count() == 1,
+        await vaut(onglet, boutons_ajouter, 0) == 0
+        and await onglet.locator('#panneau-widgets [data-type-galerie="horloge"] .dejaSurAccueil').count() == 1,
         "horloge et date : « Sur l'accueil »",
     )
-    await onglet.click('#p-widgets [data-ajout="minuteur"]')
-    await onglet.wait_for_timeout(300)
-    verifier(
-        "plus de place" in (await onglet.locator("#p-widgets .wgGalMsg").inner_text()).lower(),
-        "grille pleine : message dans la fenêtre",
+    await onglet.click('#panneau-widgets [data-ajout="minuteur"]')
+    message = await relire(
+        onglet.locator("#panneau-widgets .messageGalerie").inner_text, lambda texte: "plus de place" in texte.lower()
     )
     verifier(
-        await onglet.locator(".wg-horloge .aiguilleHeures").count() == 1
-        and await onglet.locator(".wg-horloge .aiguilleMinutes").count() == 1,
+        "plus de place" in message.lower(),
+        f"grille pleine : message dans la fenêtre ({message})",
+    )
+    verifier(
+        await onglet.locator("[data-type-widget=horloge] .aiguilleHeures").count() == 1
+        and await onglet.locator("[data-type-widget=horloge] .aiguilleMinutes").count() == 1,
         "horloge : deux aiguilles",
     )
-    verifier("Jeudi" in await onglet.locator(".wg-date").inner_text(), "date : le jour de la semaine")
+    verifier("Jeudi" in await onglet.locator("[data-type-widget=date]").inner_text(), "date : le jour de la semaine")
     await onglet.evaluate("Panneaux.fermer('widgets')")
 
 
@@ -113,13 +122,17 @@ async def verifier_le_refus_faute_de_place(onglet):
     """Vérifie que, faute de place, agrandir « En ce moment » est refusé et que rien ne bouge."""
     # plus de place : agrandir « En ce moment » est refusé, rien ne bouge
     avant = await onglet.evaluate(DISPO)
-    await onglet.click('.wg-maintenant .wgTailles [data-taille="grand"]')
-    await onglet.wait_for_timeout(300)
+    # le message ne reste que 2,6 s : le témoin le guette
+    guet = await onglet.evaluate("__temoin.guetter('[data-type-widget=maintenant] .messageEdition', 'on')")
+    await onglet.click('[data-type-widget=maintenant] .taillesDeWidget [data-taille="grand"]')
+    verifier(
+        await jusqua(onglet, f"__temoin.guette({guet})"),
+        "message « Pas assez de place »",
+    )
     verifier(await onglet.evaluate(DISPO) == avant, "agrandissement refusé faute de place")
-    verifier(await onglet.locator(".wg-maintenant .wgMsg.on").count() == 1, "message « Pas assez de place »")
     # glisser l'horloge sur la date : les deux échangent leur place
-    boite = await onglet.locator(".wg-horloge .wgVoile").bounding_box()
-    dx = (await onglet.locator(".wg-date").bounding_box())["x"] - boite["x"]
+    boite = await onglet.locator("[data-type-widget=horloge] .voileDeWidget").bounding_box()
+    dx = (await onglet.locator("[data-type-widget=date]").bounding_box())["x"] - boite["x"]
     depart_x, depart_y = boite["x"] + boite["width"] / 2, boite["y"] + 20
     await onglet.mouse.move(depart_x, depart_y)
     await onglet.mouse.down()
@@ -127,24 +140,17 @@ async def verifier_le_refus_faute_de_place(onglet):
         await onglet.mouse.move(depart_x + dx * k / 10, depart_y)
         await onglet.wait_for_timeout(15)
     verifier(
-        await onglet.locator("#wgGrille .wgFantome").count() == 1, "case d'arrivée en pointillés pendant le glisser"
+        await jusqua(onglet, "document.querySelectorAll('#grilleDesWidgetsAccueil .fantomeDeWidget').length === 1"),
+        "case d'arrivée en pointillés pendant le glisser",
     )
     await onglet.mouse.up()
-    await onglet.wait_for_timeout(500)
-    verifier(
-        "horloge:2,3,petit" in await onglet.evaluate(DISPO) and "date:1,3,petit" in await onglet.evaluate(DISPO),
-        f"glisser : échange de places ({await onglet.evaluate(DISPO)})",
-    )
+    await verifier_les_places(onglet, "glisser : échange de places", "horloge:2,3,petit", "date:1,3,petit")
     # au clavier : flèche gauche sur l'horloge, elle reprend sa place, la date la sienne ; le voile garde le focus
-    await onglet.focus(".wg-horloge .wgVoile")
+    await onglet.focus("[data-type-widget=horloge] .voileDeWidget")
     await onglet.keyboard.press("ArrowLeft")
-    await onglet.wait_for_timeout(400)
+    await verifier_les_places(onglet, "flèches du clavier", "horloge:1,3,petit", "date:2,3,petit")
     verifier(
-        "horloge:1,3,petit" in await onglet.evaluate(DISPO) and "date:2,3,petit" in await onglet.evaluate(DISPO),
-        f"flèches du clavier ({await onglet.evaluate(DISPO)})",
-    )
-    verifier(
-        await onglet.evaluate("document.activeElement?.closest('.widgetDeGrille')?.dataset.typeWidget") == "horloge",
+        await jusqua(onglet, "document.activeElement?.closest('.widgetDeGrille')?.dataset.typeWidget === 'horloge'"),
         "le widget déplacé au clavier garde le focus",
     )
 
@@ -152,32 +158,23 @@ async def verifier_le_refus_faute_de_place(onglet):
 async def verifier_retirer_puis_remettre(onglet):
     """Vérifie qu'un widget retiré attend dans la réserve, puis qu'on peut le remettre."""
     # retirer, puis remettre
-    await onglet.click(".wg-ensuite .wgRetirer")
-    await onglet.wait_for_timeout(500)
+    await onglet.click("[data-type-widget=ensuite] .retirerWidget")
     verifier(
-        not await onglet.evaluate("Widgets.present('ensuite')")
-        and await onglet.evaluate("!!$('#wgReserve #carteSuivante')"),
+        await jusqua(onglet, "!Widgets.present('ensuite') && !!$('#reserveDesWidgets #carteSuivante')"),
         "widget retiré : sa carte attend dans la réserve",
     )
     verifier(await onglet.evaluate("Widgets.ajouter('ensuite')"), "widget remis")
     await onglet.keyboard.press("Escape")
-    await onglet.wait_for_timeout(300)
     verifier(
-        not await onglet.evaluate("Widgets.edition") and await onglet.locator("#wgGrille .wgVoile").count() == 0,
+        await jusqua(onglet, f"!Widgets.edition && {NOMBRE_DE_VOILES} === 0"),
         "Échap termine la modification",
     )
-    verifier(await onglet.evaluate(RANGES), "après les changements : widgets rangés")
+    verifier(await jusqua(onglet, RANGES), "après les changements : widgets rangés")
     # sans « En ce moment » sur l'Accueil, la pastille y apparaît
     await onglet.evaluate("Widgets.modifier(true)")
-    await onglet.click(".wg-maintenant .wgRetirer")
-    try:
-        await onglet.locator("#pastilleJour").wait_for(
-            state="visible", timeout=5000
-        )  # au tic suivant ; plus lent quand la suite complète charge la machine
-    except Exception:
-        pass
+    await onglet.click("[data-type-widget=maintenant] .retirerWidget")
     verifier(
-        await onglet.locator("#pastilleJour").is_visible(),
+        await jusqua(onglet, PASTILLE_VISIBLE),  # au top d'horloge suivant
         "sans le widget « En ce moment », la pastille est sur l'Accueil",
     )
     await onglet.evaluate("Widgets.modifier(false)")
@@ -198,14 +195,13 @@ async def verifier_la_disposition_gardee(onglet, errs, contexte):
         "horloge et date redessinées au démarrage",
     )
     await onglet.evaluate("Widgets.modifier(true)")
-    await onglet.click("#wgDefaut")
-    await onglet.wait_for_timeout(500)
+    await onglet.click("#boutonDispositionDeDepart")
     verifier(
-        await onglet.evaluate("Store.get('prefs').accueil?.widgets") is None
-        and await onglet.evaluate(DISPO) == "maintenant:1,1,grand journee:3,1,grand ensuite:1,4,moyen",
+        await jusqua(onglet, "!Store.get('prefs').accueil?.widgets")
+        and await vaut(onglet, DISPO, DISPOSITION_DE_DEPART) == DISPOSITION_DE_DEPART,
         "disposition de départ",
     )
-    await onglet.click("#wgFini")
+    await onglet.click("#boutonTerminerEdition")
     await onglet.wait_for_timeout(300)
     await onglet.evaluate("afficherVue('rit'); document.body.classList.add('focus')")
     await onglet.wait_for_timeout(1300)
@@ -227,7 +223,7 @@ async def classe(navigateur):
         "la navigation dit « Accueil »",
     )
     verifier(
-        await onglet.evaluate(DISPO) == "maintenant:1,1,grand journee:3,1,grand ensuite:1,4,moyen",
+        await onglet.evaluate(DISPO) == DISPOSITION_DE_DEPART,
         f"disposition de départ : {await onglet.evaluate(DISPO)}",
     )
     verifier(
@@ -271,7 +267,7 @@ async def petit_ecran(navigateur):
     verifier(await onglet.evaluate(RANGES), "1366, petites tailles : widgets rangés")
     verifier(
         await onglet.evaluate(
-            "(() => { const w = $('.wg-maintenant').getBoundingClientRect(), t = $('#nowTitre').getBoundingClientRect(), p = $('#nowProg').getBoundingClientRect(); return t.bottom <= w.bottom && p.bottom <= w.bottom + 1; })()"
+            "(() => { const w = $('[data-type-widget=maintenant]').getBoundingClientRect(), t = $('#nowTitre').getBoundingClientRect(), p = $('#nowProg').getBoundingClientRect(); return t.bottom <= w.bottom && p.bottom <= w.bottom + 1; })()"
         ),
         "« En ce moment » petit : titre et barre de temps dans le widget",
     )
@@ -310,33 +306,38 @@ async def verifier_raccourcis_notes_minuteur(onglet):
     )
     verifier(await onglet.evaluate(RANGES), "2e lot : widgets rangés")
     # Raccourcis : les deux sites, un clic les ouvre
-    verifier(await onglet.locator(".wg-raccourcis .wgRaccB").count() == 2, "raccourcis : les deux sites")
+    verifier(
+        await onglet.locator("[data-type-widget=raccourcis] .boutonRaccourci").count() == 2,
+        "raccourcis : les deux sites",
+    )
     await onglet.evaluate(
         "(() => { window.__ouvert = null; Sites.afficher = l => { window.__ouvert = l.nom; }; return 1; })()"
     )  # un site s'ouvre dans Glacis par défaut
-    await onglet.click('.wg-raccourcis .wgRaccB[title="Ouvrir Lalilo"]')
+    await onglet.click('[data-type-widget=raccourcis] .boutonRaccourci[title="Ouvrir Lalilo"]')
     verifier(await onglet.evaluate("window.__ouvert") == "Lalilo", "raccourci : le site s'ouvre")
     verifier(
-        await onglet.evaluate("getComputedStyle(document.querySelector('.wg-raccourcis .apSite svg')).fill") == "none",
+        await onglet.evaluate(
+            "getComputedStyle(document.querySelector('[data-type-widget=raccourcis] .iconeDeSite svg')).fill"
+        )
+        == "none",
         "pictogramme de site au trait (pas rempli de noir)",
     )
     # Notes (l'ancien Post-it, 14 novembre 2026) : sans note, une note vide prête à écrire ; elle rejoint Rappels › Notes ; couleur
-    await onglet.click(".wg-postit .wgPtTx")
+    await onglet.click("[data-type-widget=postit] .texteNoteAutocollante")
     await onglet.keyboard.type("Piscine : bonnets")
-    await onglet.wait_for_timeout(900)
     verifier(
-        await onglet.evaluate("Notes.notes().some(x => x.texte === 'Piscine : bonnets')"),
+        await jusqua(onglet, "Notes.notes().some(x => x.texte === 'Piscine : bonnets')"),
         "note écrite dans le widget, gardée dans Rappels › Notes",
     )
     await onglet.evaluate("document.activeElement.blur()")
-    await onglet.hover(".wg-postit .notePostit")
-    await onglet.click(".wg-postit [data-coul]")
-    await onglet.wait_for_timeout(200)
-    await onglet.click('#wgNtPop [data-couleur-note="#cfe6ff"]')
-    await onglet.wait_for_timeout(200)
+    await onglet.hover("[data-type-widget=postit] .notePostit")
+    await onglet.click("[data-type-widget=postit] [data-coul]")
+    await onglet.click('#fenetreNotesAccueil [data-couleur-note="#cfe6ff"]')
     verifier(
-        await onglet.evaluate("Notes.notes().find(x => x.texte === 'Piscine : bonnets').couleur") == "#cfe6ff"
-        and "#cfe6ff" in await onglet.evaluate("$('.wg-postit .notePostit').getAttribute('style')"),
+        await jusqua(onglet, "Notes.notes().find(x => x.texte === 'Piscine : bonnets').couleur === '#cfe6ff'")
+        and await jusqua(
+            onglet, "$('[data-type-widget=postit] .notePostit').getAttribute('style').includes('#cfe6ff')"
+        ),
         "note : couleur",
     )
     verifier(
@@ -348,29 +349,33 @@ async def verifier_raccourcis_notes_minuteur(onglet):
 async def verifier_le_minuteur(onglet):
     """Vérifie le widget Minuteur : durée, marche, pause, fin de l'activité."""
     # Minuteur
-    await onglet.click('.wg-minuteur [data-minutes="3"]')
-    await onglet.wait_for_timeout(200)
-    verifier((await onglet.locator(".wg-minuteur .wgMinDg").inner_text()) == "3:00", "minuteur : 3 min")
-    await onglet.click(".wg-minuteur .wgMinGo")
-    await onglet.wait_for_timeout(2300)
-    chiffres = await onglet.locator(".wg-minuteur .wgMinDg").inner_text()
+    await onglet.click('[data-type-widget=minuteur] [data-minutes="3"]')
+    chiffres = await relire(
+        onglet.locator("[data-type-widget=minuteur] .chiffresMinuteur").inner_text, lambda texte: texte == "3:00"
+    )
+    verifier(chiffres == "3:00", f"minuteur : 3 min ({chiffres})")
+    await onglet.click("[data-type-widget=minuteur] .lancerMinuteur")
+    chiffres = await relire(
+        onglet.locator("[data-type-widget=minuteur] .chiffresMinuteur").inner_text, lambda texte: texte != "3:00"
+    )
     verifier(
         await onglet.evaluate("!!Minuteur.fin") and decompte(chiffres, 180) and chiffres != "3:00",
         f"minuteur lancé depuis le widget ({chiffres})",
     )
-    verifier(await onglet.locator("#p-minuteur").count() == 0, "le widget ne force pas la fenêtre du minuteur")
-    await onglet.click(".wg-minuteur .wgMinGo")
-    await onglet.wait_for_timeout(200)
+    verifier(await onglet.locator("#panneau-minuteur").count() == 0, "le widget ne force pas la fenêtre du minuteur")
+    await onglet.click("[data-type-widget=minuteur] .lancerMinuteur")
     verifier(
-        not await onglet.evaluate("!!Minuteur.fin")
-        and "Reprendre" in await onglet.locator(".wg-minuteur .wgMinGo").inner_text(),
+        await jusqua(
+            onglet,
+            "!Minuteur.fin && $('[data-type-widget=minuteur] .lancerMinuteur').textContent.includes('Reprendre')",
+        ),
         "minuteur : pause",
     )
-    await onglet.click(".wg-minuteur [data-fin]")
-    await onglet.wait_for_timeout(300)
+    await onglet.click("[data-type-widget=minuteur] [data-fin]")
     verifier(
-        await onglet.evaluate(
-            "!!Minuteur.fin && Math.abs(Minuteur.total - Math.round(creneauCourant().reste * 60000)) < 61000"
+        await jusqua(
+            onglet,
+            "!!Minuteur.fin && Math.abs(Minuteur.total - Math.round(creneauCourant().reste * 60000)) < 61000",
         ),
         "minuteur : jusqu'à la fin de l'activité",
     )
@@ -381,34 +386,36 @@ async def verifier_tirage_metiers_rappels(onglet):
     """Vérifie le Tirage au sort (équitable), les Métiers (l'absent est barré) et les Rappels."""
     # Tirage au sort : douze tirages, douze élèves différents, ni l'absent ni l'élève hors tirage
     noms = []
+    lire_le_nom = onglet.locator("[data-type-widget=tirage] .resultatTirage b").first.inner_text
     for k in range(12):
-        await onglet.click(".wg-tirage .wgTirGo")
-        await onglet.wait_for_timeout(60)
-        noms.append(await onglet.locator(".wg-tirage .wgTirRes b").first.inner_text())
+        await onglet.click("[data-type-widget=tirage] .lancerTirage")
+        noms.append(await relire(lire_le_nom, lambda nom: nom != noms[-1] if noms else nom))
     verifier(
         len(set(noms)) == 12 and "Bruno" not in noms and "Nina" not in noms,
         f"tirage équitable sans absent ni élève hors tirage ({noms})",
     )
     # Métiers : la semaine attribuée, l'absent barré
-    verifier(await onglet.locator(".wg-metiers .wgMetC").count() == 6, "métiers : six métiers")
-    barre = await onglet.evaluate("[...document.querySelectorAll('.wg-metiers s')].map(x => x.textContent)")
+    verifier(await onglet.locator("[data-type-widget=metiers] .carteMetier").count() == 6, "métiers : six métiers")
+    barre = await onglet.evaluate(
+        "[...document.querySelectorAll('[data-type-widget=metiers] s')].map(x => x.textContent)"
+    )
     occupe = await onglet.evaluate("Object.values(Metiers.data().semaines[Metiers.semaine()]).flat().includes('Bruno')")
     verifier(barre == (["Bruno"] if occupe else []), f"métiers : l'absent est barré ({barre}, {occupe})")
     # Rappels : alarme à venir et note du jour ; à l'heure, l'alarme passe en rouge
     verifier(
-        await onglet.locator(".wg-rappels .wgRapL li").count() == 2
-        and "Sortie bibliothèque" in await onglet.locator(".wg-rappels").inner_text(),
+        await onglet.locator("[data-type-widget=rappels] .listeRappels li").count() == 2
+        and "Sortie bibliothèque" in await onglet.locator("[data-type-widget=rappels]").inner_text(),
         "rappels du jour",
     )
     verifier(
-        not await onglet.evaluate("$('.wgRap').classList.contains('sonne')"), "rappel à venir : pas encore en rouge"
+        not await onglet.evaluate("$('.widgetRappels').classList.contains('sonne')"),
+        "rappel à venir : pas encore en rouge",
     )
     # (les notes restent : le widget Notes les montre depuis le 14 novembre 2026)
     await onglet.evaluate(
         "Store.set('rappels', {liste:[{id:'a1', type:'alarme', texte:'Sortie bibliothèque', heure:'9:45', quand:'date', date:texteDeLaDate(maintenant())}, ...Store.get('rappels').liste.filter(x => x.type === 'note')]})"
     )
-    await onglet.wait_for_timeout(1300)
-    verifier(await onglet.evaluate("$('.wgRap').classList.contains('sonne')"), "rappel qui sonne : en rouge")
+    verifier(await jusqua(onglet, "$('.widgetRappels').classList.contains('sonne')"), "rappel qui sonne : en rouge")
     await onglet.evaluate("Sonnerie?.arreter?.()")
 
 
@@ -418,14 +425,16 @@ async def verifier_la_note_apres_rechargement(onglet, errs, contexte):
     await onglet.reload()
     await onglet.click("#btnStart")
     await onglet.wait_for_timeout(1000)
-    verifier(await onglet.locator(".wg-postit .wgPtTx").input_value() == "Piscine : bonnets", "note relue au démarrage")
+    verifier(
+        await onglet.locator("[data-type-widget=postit] .texteNoteAutocollante").input_value() == "Piscine : bonnets",
+        "note relue au démarrage",
+    )
     # disposition de départ : le post-it garde son texte
     await onglet.evaluate("Widgets.modifier(true)")
-    await onglet.click("#wgDefaut")
-    await onglet.wait_for_timeout(300)
+    await onglet.click("#boutonDispositionDeDepart")
     verifier(
-        await onglet.evaluate("Notes.notes().some(x => x.texte === 'Piscine : bonnets')")
-        and not await onglet.evaluate("Widgets.present('postit')"),
+        await jusqua(onglet, "!Widgets.present('postit')")
+        and await onglet.evaluate("Notes.notes().some(x => x.texte === 'Piscine : bonnets')"),
         "disposition de départ : la note reste dans les Rappels",
     )
     verifier(not errs, errs)
@@ -455,7 +464,7 @@ async def outils_classe_1366(navigateur):
     verifier(await onglet.evaluate(RANGES), "1366, 2e lot : widgets rangés")
     verifier(
         await onglet.evaluate(
-            "(() => { const w = $('.wg-minuteur').getBoundingClientRect(), d = $('.wgMinDisc').getBoundingClientRect(); return d.bottom <= w.bottom + 1 && d.top >= w.top - 1; })()"
+            "(() => { const w = $('[data-type-widget=minuteur]').getBoundingClientRect(), d = $('.disqueMinuteur').getBoundingClientRect(); return d.bottom <= w.bottom + 1 && d.top >= w.top - 1; })()"
         ),
         "1366 : anneau du minuteur dans son widget",
     )
@@ -466,7 +475,7 @@ async def outils_classe_1366(navigateur):
     verifier(await onglet.evaluate(RANGES), "1366, petites tailles du 2e lot : widgets rangés")
     verifier(
         await onglet.evaluate(
-            "(() => { const w = $('.wg-minuteur').getBoundingClientRect(), g = $('.wgMinGo').getBoundingClientRect(); return g.bottom <= w.bottom + 1; })()"
+            "(() => { const w = $('[data-type-widget=minuteur]').getBoundingClientRect(), g = $('.lancerMinuteur').getBoundingClientRect(); return g.bottom <= w.bottom + 1; })()"
         ),
         "1366 : minuteur petit, bouton dans le widget",
     )
@@ -485,30 +494,33 @@ async def verifier_nombre_du_jour_et_calcul(onglet):
     """Vérifie le Nombre du jour (le même que l'onglet Rituels, réponse au clic) et le Calcul mental."""
     # Nombre du jour : le même que l'onglet Rituels, réponse au clic
     n = await onglet.evaluate("nombreALaFrancaise(RitNombre.preparer().n)")
-    verifier((await onglet.locator(".wg-nombre .wgNbN").inner_text()) == n, f"nombre du jour = celui des Rituels ({n})")
-    verifier("CP" in await onglet.locator(".wg-nombre .wgNiv").inner_text(), "niveau affiché (CP)")
-    await onglet.click('.wg-nombre [data-question="0"]')
-    await onglet.wait_for_timeout(200)
     verifier(
-        await onglet.locator('.wg-nombre [data-question="0"].vu').count() == 1,
+        (await onglet.locator("[data-type-widget=nombre] .nombreEnLettres").inner_text()) == n,
+        f"nombre du jour = celui des Rituels ({n})",
+    )
+    verifier(
+        "CP" in await onglet.locator("[data-type-widget=nombre] .niveauDeWidget").inner_text(), "niveau affiché (CP)"
+    )
+    await onglet.click('[data-type-widget=nombre] [data-question="0"]')
+    verifier(
+        await jusqua(onglet, """!!document.querySelector('[data-type-widget=nombre] [data-question="0"].vu')"""),
         "nombre du jour : réponse révélée au clic",
     )
     # Calcul mental : la série de l'onglet Rituels
     nb_questions = await onglet.evaluate("RitCalcul.preparer().cartes.length")
     verifier(
-        await onglet.locator(".wg-calcul .carteQuestion").count() == nb_questions and nb_questions >= 4,
+        await onglet.locator("[data-type-widget=calcul] .carteQuestion").count() == nb_questions and nb_questions >= 4,
         f"calcul mental : la série des Rituels ({nb_questions})",
     )
-    await onglet.click(".wg-calcul .wgCmTout")
-    await onglet.wait_for_timeout(200)
+    await onglet.click("[data-type-widget=calcul] .toutMontrerCalcul")
     verifier(
-        await onglet.locator(".wg-calcul .carteQuestion.vu").count() == nb_questions, "calcul mental : tout montrer"
+        await vaut(onglet, NOMBRE_DE_REPONSES, nb_questions) == nb_questions,
+        "calcul mental : tout montrer",
     )
     avant = await onglet.evaluate("RitCalcul.preparer().cartes.map(x => x.question).join()")
-    await onglet.click(".wg-calcul .wgCmNouv")
-    await onglet.wait_for_timeout(200)
+    await onglet.click("[data-type-widget=calcul] .nouvelleSerieCalcul")
     verifier(
-        await onglet.locator(".wg-calcul .carteQuestion.vu").count() == 0
+        await vaut(onglet, NOMBRE_DE_REPONSES, 0) == 0
         and await onglet.evaluate("RitCalcul.preparer().cartes.map(x => x.question).join()") != avant,
         "calcul mental : nouvelle série, réponses cachées",
     )
@@ -520,34 +532,37 @@ async def verifier_le_niveau_cm2_et_les_devoirs(onglet):
     await onglet.evaluate("ritRegler(r => r.niveau = 'CM2'); Widgets.dessiner()")
     await onglet.wait_for_timeout(300)
     verifier(
-        "CM2" in await onglet.locator(".wg-nombre .wgNiv").inner_text()
-        and (await onglet.locator(".wg-nombre .wgNbN").inner_text())
+        "CM2" in await onglet.locator("[data-type-widget=nombre] .niveauDeWidget").inner_text()
+        and (await onglet.locator("[data-type-widget=nombre] .nombreEnLettres").inner_text())
         == await onglet.evaluate("nombreALaFrancaise(RitNombre.preparer().n)"),
         "CM2 : nombre du jour du niveau",
     )
     await onglet.evaluate("ritRegler(r => r.niveau = 'CP'); Widgets.dessiner()")
     # Devoirs : prochain jour de classe (vendredi 6), puis lundi 9, mardi 10, jeudi 12 (mercredi et 11 novembre sautés)
     jours = []
+    lire_le_jour = onglet.locator("[data-type-widget=devoirs] .jourDesDevoirs span").inner_text
     for k in range(4):
-        jours.append((await onglet.locator(".wg-devoirs .wgDevJ span").inner_text()).strip())
-        await onglet.click(".wg-devoirs .wgDevAp")
-        await onglet.wait_for_timeout(150)
+        jour = await lire_le_jour()
+        jours.append(jour.strip())
+        await onglet.click("[data-type-widget=devoirs] .devoirsSuivants")
+        await relire(lire_le_jour, lambda texte: texte != jour)
     verifier(
         jours
         == ["pour vendredi 6 novembre", "pour lundi 9 novembre", "pour mardi 10 novembre", "pour jeudi 12 novembre"],
         f"devoirs : jours de classe ({jours})",
     )
     for k in range(4):
-        await onglet.click(".wg-devoirs .wgDevAv")
-        await onglet.wait_for_timeout(100)
-    await onglet.click(".wg-devoirs .wgLEcrire")
-    await onglet.fill(".wg-devoirs .wgEdTx", "Lire la page 12\nApprendre la poésie")
-    await onglet.click(".wg-devoirs .wgEdOk")
-    await onglet.wait_for_timeout(200)
+        jour = await lire_le_jour()
+        await onglet.click("[data-type-widget=devoirs] .devoirsPrecedents")
+        await relire(lire_le_jour, lambda texte: texte != jour)
+    await onglet.click("[data-type-widget=devoirs] .ecrireListeWidget")
+    await onglet.fill("[data-type-widget=devoirs] .texteEditionWidget", "Lire la page 12\nApprendre la poésie")
+    await onglet.click("[data-type-widget=devoirs] .boutonValiderTexte")
     verifier(
-        await onglet.evaluate("Store.get('prefs').accueil.devoirs['2026-11-06']")
-        == "Lire la page 12\nApprendre la poésie"
-        and await onglet.locator(".wg-devoirs .listeWidget li").count() == 2,
+        await jusqua(
+            onglet, "Store.get('prefs').accueil.devoirs?.['2026-11-06'] === 'Lire la page 12\\nApprendre la poésie'"
+        )
+        and await vaut(onglet, "$('[data-type-widget=devoirs]').querySelectorAll('.listeWidget li').length", 2) == 2,
         "devoirs enregistrés pour vendredi",
     )
 
@@ -555,13 +570,14 @@ async def verifier_le_niveau_cm2_et_les_devoirs(onglet):
 async def verifier_j_ai_fini(onglet, errs, contexte):
     """Vérifie le widget « J'ai fini » : liste de départ, puis liste écrite et gardée."""
     # J'ai fini : liste de départ, puis écrite
-    verifier(await onglet.locator(".wg-jaifini .listeWidget li").count() == 4, "J'ai fini : liste de départ")
-    await onglet.click(".wg-jaifini .wgLEcrire")
-    await onglet.fill(".wg-jaifini .wgEdTx", "Lecture libre\nFichier de calcul\nDessin")
-    await onglet.click(".wg-jaifini .wgEdOk")
-    await onglet.wait_for_timeout(200)
     verifier(
-        await onglet.locator(".wg-jaifini .listeWidget li").count() == 3
+        await onglet.locator("[data-type-widget=jaifini] .listeWidget li").count() == 4, "J'ai fini : liste de départ"
+    )
+    await onglet.click("[data-type-widget=jaifini] .ecrireListeWidget")
+    await onglet.fill("[data-type-widget=jaifini] .texteEditionWidget", "Lecture libre\nFichier de calcul\nDessin")
+    await onglet.click("[data-type-widget=jaifini] .boutonValiderTexte")
+    verifier(
+        await vaut(onglet, "$('[data-type-widget=jaifini]').querySelectorAll('.listeWidget li').length", 3) == 3
         and await onglet.evaluate("Store.get('prefs').accueil.jaifini") == "Lecture libre\nFichier de calcul\nDessin",
         "J'ai fini : liste écrite et gardée",
     )
@@ -570,7 +586,7 @@ async def verifier_j_ai_fini(onglet, errs, contexte):
         "ces textes ne touchent pas à la disposition",
     )
     # Agenda : l'événement du calendrier, les jours avant les vacances
-    agenda = await onglet.locator(".wg-agenda").inner_text()
+    agenda = await onglet.locator("[data-type-widget=agenda]").inner_text()
     verifier(
         "Sortie bibliothèque" in agenda and "17 nov." in agenda and "avant les vacances" in agenda,
         f"agenda de la classe ({agenda[:120]!r})",

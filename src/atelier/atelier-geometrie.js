@@ -1,16 +1,19 @@
 /* Atelier, géométrie : ce que mesure chaque type d'élément et où va chaque chose à l'intérieur.
    Couche : fonctions (atelier/), partie de Atelier (voir atelier.js). Emploie coeur/temps.js (esc), coeur/monnaie-images.js,
-     imagier.js et banque.js.
+     imagier.js, banque.js et atelier-couleurs.js.
    Données : rien ne s'enregistre ici : des tables fixes (types d'éléments et leurs réglages de départ, teintes, billets et
      pièces) et des mesures calculées sur les éléments d'une fiche (opération posée, étiquettes, relier, graphique…).
    Accroches : ajoute ses membres à Atelier (declarerPartie). */
+import { COULEURS_ATELIER } from "./atelier-couleurs.js";
 import { Atelier } from "./atelier.js";
-import { AtelierBanque } from "./banque.js";
-import { Imagier } from "./imagier.js";
-import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
 import { esc } from "../coeur/page.js";
 
-Atelier.declarerPartie({
+/** Une pièce du matériel dessiné : case d'un cadre de dix (pleine ou non), jeton, plaque, barre ou cube, à sa place (mm).
+ *  @typedef {{ k: "case" | "jeton" | "plaque" | "barre" | "cube", x: number, y: number, plein?: boolean }} PieceDeMateriel */
+/** Le matériel placé : ses pièces (P), sa largeur et sa hauteur. @typedef {{ P: PieceDeMateriel[], w: number, h: number }} MaterielPose */
+
+const PARTIE_GEOMETRIE_DE_L_ATELIER = {
+  /** @type {Record<string, import("./atelier-fiches.js").TypeDElement>} */
   TYPES: {
     texte: {
       nom: "Texte",
@@ -23,7 +26,7 @@ Atelier.declarerPartie({
         gras: false,
         italique: false,
         souligne: false,
-        couleur: Atelier.COUL[0],
+        couleur: COULEURS_ATELIER.encreNoire,
         numero: 0,
       },
     },
@@ -38,7 +41,7 @@ Atelier.declarerPartie({
         gras: true,
         italique: false,
         souligne: false,
-        couleur: Atelier.COUL[0],
+        couleur: COULEURS_ATELIER.encreNoire,
         numero: 1,
       },
     },
@@ -166,10 +169,10 @@ Atelier.declarerPartie({
       },
     },
     sons: { nom: "Cases sons", w: 30, h: 9, base: { n: 3, caseColoriee: 0, forme: "cases" } },
-    icone: { nom: "Icône", w: 6, h: 6, base: { i: "ecris", couleur: Atelier.COUL[0] } },
+    icone: { nom: "Icône", w: 6, h: 6, base: { i: "ecris", couleur: COULEURS_ATELIER.encreNoire } },
   },
 
-  APERCU: {
+  APERCU: /** @type {Record<string, string>} */ ({
     texte: '<path d="M5 6h14M12 6v13" stroke-width="2.2"/>',
     consigne: '<circle cx="6" cy="12" r="3.5" fill="currentColor" stroke="none"/><path d="M12 10h8M12 14h6"/>',
     seyes:
@@ -208,354 +211,13 @@ Atelier.declarerPartie({
       '<path d="M3 8.5V6.5h18v2" stroke-width="1"/><rect x="3" y="11" width="11" height="7"/><rect x="14" y="11" width="7" height="7"/>',
     image:
       '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="M4 17l5-5 3.5 3.5 3-3L20 17"/>',
-  },
-
-  /* opération posée : où va chaque chiffre. Colonnes de cases (la 1re pour le signe), une rangée de retenues facultative
-     (rangée 0, plus basse). + et − : virgules alignées ; × : nombres calés à droite (produits partiels si le 2e nombre a
-     plusieurs chiffres) ; ÷ : potence, nombres entiers. Le résultat n'est écrit que sur demande (corrigé, exemple). */
-  poseOp(e) {
-    const operateur = e.operation || "+",
-      /** Sépare un nombre en partie entière et partie décimale. */
-      part = texte => {
-        const [i = "", decimales = ""] = String(texte ?? "")
-          .replace(/\s/g, "")
-          .replace(".", ",")
-          .split(",");
-        const chiffresEntiers = i.replace(/\D/g, ""),
-          chiffresDecimaux = decimales.replace(/\D/g, "");
-        return { i: chiffresEntiers || (chiffresDecimaux ? "0" : ""), decimales: chiffresDecimaux };
-      };
-    const nombreA = part(e.premier),
-      nombreB = part(e.second),
-      cases = [],
-      traits = [],
-      virgules = [],
-      rangRetenue = e.ret ? 1 : 0,
-      put = (colonne, row, chiffre, gris) => cases.push({ col: colonne, row, chiffre: chiffre, gris });
-    /** Écrit un nombre dans les cases, chiffre par chiffre. */
-    const ecrire = (n, row, colonneUnites) => {
-      [...n.i].reverse().forEach((chiffre, j) => put(colonneUnites - j, row, chiffre));
-      [...n.decimales].forEach((chiffre, indice) => put(colonneUnites + 1 + indice, row, chiffre));
-      if (n.decimales) virgules.push({ col: colonneUnites, row });
-    };
-    const pose = {
-      operation: operateur,
-      premier: nombreA,
-      second: nombreB,
-      C: cases,
-      T: traits,
-      V: virgules,
-      rangeesRetenue: rangRetenue,
-      put,
-      ecrire,
-    };
-    if (operateur === "÷") return Atelier.poseDivision(e, pose);
-    if (operateur === "×") return Atelier.poseProduit(e, pose);
-    return Atelier.poseSomme(e, pose);
-  },
-
-  /* division posée : le dividende, le diviseur, la potence ; quotient et reste sur demande */
-  poseDivision(e, pose) {
-    const {
-      premier: nombreA,
-      second: nombreB,
-      C: cases,
-      T: traits,
-      V: virgules,
-      rangeesRetenue: rangRetenue,
-      put,
-    } = pose;
-    const chiffresA = (nombreA.i + nombreA.decimales).replace(/^0+(?=\d)/, "") || "0",
-      chiffresB = (nombreB.i + nombreB.decimales).replace(/^0+(?=\d)/, "") || "0",
-      dividende = BigInt(chiffresA),
-      diviseur = BigInt(chiffresB),
-      quotient = diviseur > 0n ? String(dividende / diviseur) : "",
-      resteDivision = diviseur > 0n ? String(dividende % diviseur) : "";
-    const longueurA = chiffresA.length,
-      longueurQuotient = Math.max(1, quotient.length),
-      droite = Math.max(chiffresB.length, longueurQuotient) + 1,
-      rows = rangRetenue + 1 + 2 * longueurQuotient;
-    [...chiffresA].forEach((chiffre, j) => put(j, rangRetenue, chiffre));
-    [...chiffresB].forEach((chiffre, j) => put(longueurA + 1 + j, rangRetenue, chiffre));
-    if (e.avecResultat && quotient) {
-      [...quotient].forEach((chiffre, j) => put(longueurA + 1 + j, rangRetenue + 1, chiffre));
-      [...resteDivision].reverse().forEach((chiffre, j) => put(longueurA - 1 - j, rows - 1, chiffre));
-    }
-    traits.push({ row: rangRetenue, debutX: longueurA + 0.5, finX: longueurA + 1 + droite });
-    return {
-      cols: longueurA + 1 + droite,
-      rows,
-      rangeesRetenue: rangRetenue,
-      C: cases,
-      T: traits,
-      V: virgules,
-      barre: longueurA + 0.5,
-      de: 1,
-    };
-  },
-
-  /* multiplication posée : nombres calés à droite, produits partiels si le 2e nombre a plusieurs chiffres */
-  poseProduit(e, pose) {
-    const {
-      premier: nombreA,
-      second: nombreB,
-      C: cases,
-      T: traits,
-      V: virgules,
-      rangeesRetenue: rangRetenue,
-      put,
-    } = pose;
-    // les deux nombres, sans virgule, calés à droite
-    const decimalesA = nombreA.decimales.length,
-      decimalesB = nombreB.decimales.length,
-      chiffresA = (nombreA.i + nombreA.decimales).replace(/^0+(?=\d)/, "") || "0",
-      chiffresB = (nombreB.i + nombreB.decimales).replace(/^0+(?=\d)/, "") || "0",
-      longueurA = chiffresA.length,
-      longueurB = chiffresB.length,
-      largeurPose = longueurA + longueurB;
-    const brut = (texte, row, dec) => {
-      [...texte].reverse().forEach((chiffre, j) => put(largeurPose - j, row, chiffre));
-      if (dec) virgules.push({ col: largeurPose - dec, row });
-    };
-    // les nombres, le signe et les traits ; puis, sur demande, les produits partiels et le résultat
-    brut(chiffresA, rangRetenue, decimalesA);
-    brut(chiffresB, rangRetenue + 1, decimalesB);
-    put(0, rangRetenue + 1, "×");
-    traits.push({ row: rangRetenue + 1, debutX: 0, finX: largeurPose + 1 });
-    const rows = longueurB > 1 ? rangRetenue + 3 + longueurB : rangRetenue + 3;
-    if (longueurB > 1) traits.push({ row: rangRetenue + 1 + longueurB, debutX: 0, finX: largeurPose + 1 });
-    if (e.avecResultat) {
-      const multiplicande = BigInt(chiffresA);
-      if (longueurB > 1)
-        [...chiffresB].reverse().forEach((chiffre, i) => {
-          const produitPartiel = String(multiplicande * BigInt(chiffre));
-          [...produitPartiel].reverse().forEach((chiffre, j) => put(largeurPose - i - j, rangRetenue + 2 + i, chiffre));
-          for (let zero = 0; zero < i; zero++) put(largeurPose - zero, rangRetenue + 2 + i, "0", true);
-        });
-      const produitTotal = String(multiplicande * BigInt(chiffresB)).padStart(decimalesA + decimalesB + 1, "0");
-      brut(produitTotal, rows - 1, decimalesA + decimalesB);
-    }
-    return { cols: largeurPose + 1, rows, rangeesRetenue: rangRetenue, C: cases, T: traits, V: virgules, de: 1 };
-  },
-
-  /* addition et soustraction posées : virgules alignées, résultat sur demande */
-  poseSomme(e, pose) {
-    const {
-      operation: operateur,
-      premier: nombreA,
-      second: nombreB,
-      C: cases,
-      T: traits,
-      V: virgules,
-      rangeesRetenue: rangRetenue,
-      put,
-      ecrire,
-    } = pose;
-    const nombreDecimales = Math.max(nombreA.decimales.length, nombreB.decimales.length),
-      nombreEntiers = Math.max(nombreA.i.length, nombreB.i.length) + (operateur === "+" ? 1 : 0);
-    // les deux nombres sont calés sur la colonne des unités : les virgules s'alignent d'elles-mêmes
-    ecrire(nombreA, rangRetenue, nombreEntiers);
-    ecrire(nombreB, rangRetenue + 1, nombreEntiers);
-    // le signe dans la première colonne, puis le trait sous le deuxième nombre
-    put(0, rangRetenue + 1, operateur === "−" || operateur === "-" ? "−" : "+");
-    traits.push({ row: rangRetenue + 1, debutX: 0, finX: nombreEntiers + nombreDecimales + 1 });
-    // résultat sur demande seulement (corrigé) ; calculé en nombres entiers (BigInt) pour éviter les erreurs d'arrondi des décimaux
-    if (e.avecResultat) {
-      const k = 10n ** BigInt(nombreDecimales),
-        ent = n =>
-          BigInt(n.i || "0") * k + BigInt((n.decimales + "0".repeat(nombreDecimales)).slice(0, nombreDecimales) || "0"),
-        resultatEntier = operateur === "+" ? ent(nombreA) + ent(nombreB) : ent(nombreA) - ent(nombreB);
-      // un résultat négatif (soustraction impossible) n'est pas écrit
-      if (resultatEntier >= 0n) {
-        const texteResultat = String(resultatEntier).padStart(nombreDecimales + 1, "0");
-        ecrire(
-          {
-            i: nombreDecimales ? texteResultat.slice(0, -nombreDecimales) : texteResultat,
-            decimales: nombreDecimales ? texteResultat.slice(-nombreDecimales) : "",
-          },
-          rangRetenue + 2,
-          nombreEntiers
-        );
-      }
-    }
-    // la mise en page : une colonne de signe ; la rangée des retenues (si demandée), deux nombres et le résultat
-    return {
-      cols: nombreEntiers + nombreDecimales + 1,
-      rows: rangRetenue + 3,
-      rangeesRetenue: rangRetenue,
-      C: cases,
-      T: traits,
-      V: virgules,
-      de: 1,
-    };
-  },
-
-  /* la hauteur de la bande des retenues, au-dessus des rangées (aucune sans retenue) */
-  hauteurDesRetenues: (pose, cote) => (pose.rangeesRetenue ? cote * 0.55 : 0),
-  hOp: (pose, cote) => Atelier.hauteurDesRetenues(pose, cote) + (pose.rows - pose.rangeesRetenue) * cote,
-  yOp: (pose, cote, row) =>
-    row < pose.rangeesRetenue ? 0 : Atelier.hauteurDesRetenues(pose, cote) + (row - pose.rangeesRetenue) * cote,
-
-  /* tableau : bords gauches des colonnes (mm), la première pouvant être plus large */
-  colsTab: e => {
-    const largeurCol1 = +e.largeurPremiereColonne || 1,
-      unite = e.w / (largeurCol1 + e.colonnes - 1),
-      x = [0];
-    for (let k = 0; k < e.colonnes; k++) x.push(x[k] + (k === 0 ? largeurCol1 : 1) * unite);
-    return x;
-  },
-
-  /* alignement d'une case : le sien, sinon celui du tableau (la 1re ligne en titre reste centrée) */
-  AL: { gauche: "left", centre: "center", droite: "right", justifie: "justify" },
-
-  alignCase: (e, rangee, k) =>
-    Atelier.AL[e.als?.[rangee + "," + k]] || (e.entete && rangee === 0 ? "center" : Atelier.AL[e.aligne] || "center"),
-
-  /* la case touchée d'un tableau ou d'une opération (réglée par le ruban) : sa place en mm dans l'objet */
-  caseGeo(e, rangee, colonne) {
-    if (e.type === "tableau") {
-      const x = Atelier.colsTab(e),
-        hauteurLigne = e.h / e.lignes;
-      return { x: x[colonne], y: rangee * hauteurLigne, w: x[colonne + 1] - x[colonne], h: hauteurLigne };
-    }
-    const pose = Atelier.poseOp(e);
-    return {
-      x: colonne * e.tailleCase,
-      y: Atelier.yOp(pose, e.tailleCase, rangee),
-      w: e.tailleCase,
-      h: rangee < pose.rangeesRetenue ? e.tailleCase * 0.55 : e.tailleCase,
-    };
-  },
-
-  /** Donne la zone des cases choisies (case, ligne ou colonne). */
-  zoneCases(e) {
-    const caseActive = Atelier.caseGeo(e, Atelier.caseAct.rangee, Atelier.caseAct.colonne);
-    if (Atelier.portee === "case") return caseActive;
-    const pose = e.type === "operation" ? Atelier.poseOp(e) : null;
-    if (Atelier.portee === "ligne") {
-      const departX = pose ? pose.de * e.tailleCase : 0;
-      return { ...caseActive, x: departX, w: e.w - departX };
-    }
-    return { ...caseActive, y: 0, h: e.h };
-  },
-
-  /* largeur (mm) de l'étiquette d'une zone de réponse */
-  /* listes « a ; b ; c », largeur d'un texte (mm), couleurs douces des frises et graphiques */
-  liste: texte =>
-    String(texte || "")
-      .split(";")
-      .map(morceau => morceau.trim())
-      .filter(Boolean),
-
-  largeurTexte: (texte, corps, gras = false) => {
-    Atelier.c2d.font = `${gras ? "700 " : ""}${(corps * 96) / 72}px "Glacis Lecture", sans-serif`;
-    return Atelier.c2d.measureText(String(texte)).width / Atelier.PX;
-  },
-
-  PASTEL: ["#dbe5fb", "#fde2c4", "#d4f2d9", "#fbd9e1", "#e8dcfb", "#fff3a3"],
-
-  txtSvg: (x, y, texte, taillePolice, plus = "") =>
-    `<text x="${x}" y="${y}" font-size="${taillePolice}" font-family="Glacis Lecture" ${plus}>${esc(texte)}</text>`,
-
-  /* un mot ou son dessin (s'il est dans l'imagier) : centré verticalement sur y */
-  itemRelier: (texte, image, x, y, tailleImage, taillePolice) => {
-    const k = image && Imagier.trouver(texte);
-    return k
-      ? `<svg x="${x}" y="${y - tailleImage / 2}" width="${tailleImage}" height="${tailleImage}" viewBox="0 0 100 100">${Imagier.svg(k)}</svg>`
-      : Atelier.txtSvg(x, y + taillePolice * 0.35, texte, taillePolice);
-  },
-
-  /** Calcule la largeur de la colonne la plus large d'un exercice « relier ». */
-  colRelier: (liste, image, tailleImage, corps) =>
-    Math.max(
-      0,
-      ...liste.map(texte => (image && Imagier.trouver(texte) ? tailleImage : Atelier.largeurTexte(texte, corps)))
-    ),
-
-  /** Place les étiquettes à découper, ligne après ligne. */
-  placerEtiq(e) {
-    const corps = +e.taille || 16,
-      taillePolice = corps * 0.3528,
-      hauteurLigne = Math.round(taillePolice * 2.1 * 10) / 10,
-      items = [];
-    let x = 0,
-      y = 0;
-    for (const mot of Atelier.liste(e.mots)) {
-      const w = Math.min(e.w, Atelier.largeurTexte(mot, corps) + 5);
-      if (x > 0 && x + w > e.w + 0.01) {
-        x = 0;
-        y += hauteurLigne + 3;
-      }
-      items.push({ mot: mot, x, y, w });
-      x += w + 3;
-    }
-    return {
-      items: items,
-      hauteurLigne: hauteurLigne,
-      taillePolice: taillePolice,
-      h: items.length ? y + hauteurLigne : hauteurLigne,
-    };
-  },
-
-  /* graphique : « lundi : 3 ; mardi : 5 », graduation « ronde » (1, 2, 5, 10…) */
-  donneesGraph: texte =>
-    Atelier.liste(texte).map(ligne => {
-      const trouve = ligne.match(/^(.*?)\s*:\s*(-?[\d.,]+)\s*$/);
-      return trouve
-        ? { nom: trouve[1].trim(), valeur: Math.max(0, parseFloat(trouve[2].replace(",", ".")) || 0) }
-        : { nom: ligne, valeur: 0 };
-    }),
-
-  /** Calcule l'échelle du graphique (maximum et pas). */
-  echelleGraph(e, donnees) {
-    const maximum = Math.max(1, ...donnees.map(donnee => donnee.valeur)),
-      pas =
-        +e.pas > 0
-          ? +e.pas
-          : [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(
-              pasPossible => maximum / pasPossible <= 10
-            ) || 10000;
-    return { pas, max: +e.max > 0 ? +e.max : Math.ceil(maximum / pas) * pas };
-  },
-
-  /* frise datée : « 1969 : la Lune ; 1789 : ? » */
-  evenements: texte =>
-    Atelier.liste(texte)
-      .map(ligne => {
-        const trouve = ligne.match(/^\s*(-?\d+)\s*:\s*(.*)$/);
-        return trouve ? { annee: +trouve[1], texte: trouve[2].trim() } : null;
-      })
-      .filter(Boolean)
-      .sort((premier, second) => premier.annee - second.annee),
-
-  annee: valeur => (valeur < 0 ? "−" + Math.abs(valeur) : String(valeur)),
-
-  /** Calcule la largeur de la plus longue étiquette. */
-  largeurEtiquette: e => {
-    if (!e.label) return 0;
-    Atelier.c2d.font = `${(13 * 96) / 72}px "Glacis Lecture", sans-serif`;
-    return Math.ceil(Atelier.c2d.measureText(e.label).width / Atelier.PX) + 2;
-  },
-
-  /* schéma en barres : longueurs proportionnelles aux nombres donnés ; « ? » (ce qu'on cherche) prend ce qui reste */
-  valeurBarre: texte => {
-    const valeur = AtelierBanque.valeur(texte);
-    return valeur !== null && valeur > 0 ? valeur : null;
-  },
-
-  TEINTES: ["#dbe5fb", "#fde4cf", "#d8efe0", "#ece3fb"],
-
-  /* nombres d'une liste (espaces ou « ; »), décimaux à virgule permis : « 2,5 7 » → [2.5, 7] */
-  valeurs: texte =>
-    String(texte ?? "")
-      .split(/[\s;]+/)
-      .map(morceau => parseFloat(morceau.replace(",", ".")))
-      .filter(Number.isFinite),
+  }),
 
   /* matériel de numération : cadres de dix, jetons groupés par 5, plaques-barres-cubes (couleurs du tableau de numération) */
-  geoMat(e) {
+  /** @returns {MaterielPose} */
+  geoMat(/** @type {import('./atelier.js').ElementAtelier} */ e) {
     const cote = e.cote,
-      pieces = [];
+      pieces = /** @type {PieceDeMateriel[]} */ ([]);
     // cadres de dix (2 rangées de 5 cases), rangés deux par ligne ; les n premières cases sont pleines
     if (e.modele === "cadres") {
       const nombreCadres = Math.max(1, Math.ceil(e.n / 10)),
@@ -574,10 +236,15 @@ Atelier.declarerPartie({
     // jetons : dix par rangée, en deux groupes de cinq séparés par un espace
     if (e.modele === "jetons") {
       const pasJeton = cote * 1.3,
-        x = i => (i % 10) * pasJeton + (i % 10 >= 5 ? cote * 0.8 : 0);
-      for (let i = 0; i < e.n; i++) pieces.push({ k: "jeton", x: x(i), y: Math.floor(i / 10) * pasJeton });
+        positionDuJeton = (/** @type {number} */ i) => (i % 10) * pasJeton + (i % 10 >= 5 ? cote * 0.8 : 0);
+      for (let i = 0; i < e.n; i++)
+        pieces.push({ k: "jeton", x: positionDuJeton(i), y: Math.floor(i / 10) * pasJeton });
       const n = Math.max(1, Math.min(e.n, 10));
-      return { P: pieces, w: x(n - 1) + cote, h: Math.max(1, Math.ceil(e.n / 10)) * pasJeton - (pasJeton - cote) };
+      return {
+        P: pieces,
+        w: positionDuJeton(n - 1) + cote,
+        h: Math.max(1, Math.ceil(e.n / 10)) * pasJeton - (pasJeton - cote),
+      };
     }
     // plaques (centaines), barres (dizaines) puis cubes (unités), de gauche à droite
     let x = 0;
@@ -603,81 +270,9 @@ Atelier.declarerPartie({
     return { P: pieces, w: Math.max(cote, x), h: 10 * cote };
   },
 
-  /* heure lue dans « 8:15 », « 8 h 15 », « 8h » */
-  lireHeure: texte => {
-    const trouve = String(texte ?? "").match(/(\d{1,2})\s*(?:[:hH]\s*(\d{1,2})?)?/);
-    return trouve ? [+trouve[1] % 24, Math.min(59, +(trouve[2] || 0))] : [0, 0];
-  },
-
-  /* monnaie : « 2 € ; 3 × 1 € ; 50 c ; 0,20 € » → valeurs en centimes, à la taille réelle (billets réduits) */
-  lireMonnaie(texte) {
-    const valeurs = [];
-    for (let x of String(texte ?? "").split(/[;\n]+/)) {
-      x = x.trim();
-      if (!x) continue;
-      let n = 1;
-      const multiple = x.match(/^(\d+)\s*[x×]\s*(.+)$/);
-      if (multiple) {
-        n = Math.min(20, +multiple[1]);
-        x = multiple[2];
-      }
-      const trouve = x.match(/(\d+(?:[,.]\d+)?)\s*(€|euros?|c|cts?|centimes?)?/i);
-      if (!trouve) continue;
-      const centimes = /^c/i.test(trouve[2] || "")
-        ? Math.round(+trouve[1].replace(",", "."))
-        : Math.round(+trouve[1].replace(",", ".") * 100);
-      if (typeof MONNAIE_IMG !== "undefined" && MONNAIE_IMG[centimes])
-        for (let i = 0; i < n; i++) valeurs.push(centimes);
-    }
-    return valeurs;
-  },
-
-  BILLETS: {
-    500: [120, 62],
-    1000: [127, 67],
-    2000: [133, 72],
-    5000: [140, 77],
-    10000: [147, 77],
-    20000: [153, 77],
-    50000: [160, 82],
-  },
-  PIECE_MM: { 1: 16.25, 2: 18.75, 5: 21.25, 10: 19.75, 20: 22.25, 50: 24.25, 100: 23.25, 200: 25.75 },
-
-  /** Place les pièces et les billets, ligne après ligne. */
-  placerMonnaie(e) {
-    const items = [],
-      k = +e.billets || 0.4;
-    let x = 0,
-      y = 0,
-      hauteurLigne = 0,
-      rang = [];
-    /** Termine la ligne en cours. */
-    const fin = () => {
-      for (const i of rang) i.y = y + (hauteurLigne - i.h) / 2;
-      y += hauteurLigne + 2;
-      hauteurLigne = 0;
-      rang = [];
-      x = 0;
-    };
-    for (const valeur of Atelier.lireMonnaie(e.valeurs)) {
-      const [w, h] = Atelier.BILLETS[valeur]
-        ? Atelier.BILLETS[valeur].map(dimension => dimension * k)
-        : [Atelier.PIECE_MM[valeur], Atelier.PIECE_MM[valeur]];
-      if (x && x + w > e.w) {
-        fin();
-      }
-      const i = { valeur: valeur, x, y: 0, w, h };
-      items.push(i);
-      rang.push(i);
-      x += w + 2;
-      hauteurLigne = Math.max(hauteurLigne, h);
-    }
-    if (rang.length) fin();
-    return { items: items, h: Math.max(8, y - 2) };
-  },
-
   /* sommets d'une figure (repère de l'élément), dans l'ordre A, B, C… */
-  sommets(e) {
+  /** @returns {number[][]} */
+  sommets(/** @type {import('./atelier.js').ElementAtelier} */ e) {
     const w = e.w,
       h = e.h,
       forme = e.forme;
@@ -748,24 +343,25 @@ Atelier.declarerPartie({
   },
 
   /* ce qui s'ajoute à une figure : points nommés, angles droits codés, centre du cercle, axe de symétrie */
-  figureExtra(e, sommets) {
+  /** @returns {string} */
+  figureExtra(/** @type {import('./atelier.js').ElementAtelier} */ e, /** @type {number[][]} */ sommets) {
     const morceaux = [],
       lettres = [...String(e.points || "").replace(/\s/g, "")],
       centreX = e.w / 2,
       centreY = e.h / 2,
-      lettreSvg = (x, y, lettre) =>
+      lettreSvg = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ lettre) =>
         `<text x="${x}" y="${y + 1.3}" text-anchor="middle" font-size="3.8" font-family="Glacis Lecture" font-weight="700">${esc(lettre)}</text>`;
     // le cercle n'a qu'un point à nommer : son centre
     if (e.forme === "cercle") {
       if (e.centre || lettres.length) {
-        morceaux.push(`<circle cx="${centreX}" cy="${centreY}" r=".55" fill="#111"/>`);
+        morceaux.push(`<circle cx="${centreX}" cy="${centreY}" r=".55" fill="${COULEURS_ATELIER.noir}"/>`);
         if (lettres[0]) morceaux.push(lettreSvg(centreX + 2.4, centreY - 1.6, lettres[0]));
       }
     } else {
       // les lettres des sommets sont poussées à 3 mm vers l'extérieur, à partir du centre de gravité (moyenne des sommets)
       const gravX = sommets.reduce((somme, point) => somme + point[0], 0) / (sommets.length || 1),
         gravY = sommets.reduce((somme, point) => somme + point[1], 0) / (sommets.length || 1);
-      sommets.forEach(([x, y], i) => {
+      sommets.forEach(([x, y], /** @type {number} */ i) => {
         if (!lettres[i]) return;
         const dx = x - gravX,
           dy = e.forme === "segment" ? -1 : y - gravY,
@@ -776,8 +372,14 @@ Atelier.declarerPartie({
     // angles droits codés : quatre pour le carré, un pour le triangle rectangle
     if (e.angles) {
       const coteAngle = Math.min(3, e.w / 5, e.h / 5),
-        angleDroit = (x, y, sensX, sensY) =>
-          `<path d="M${x + sensX * coteAngle} ${y}V${y + sensY * coteAngle}H${x}" fill="none" stroke="#111" stroke-width=".3"/>`;
+        // le code d'un angle droit : un coin tracé depuis le sommet vers l'intérieur (sensX et sensY valent 1 ou −1)
+        angleDroit = (
+          /** @type {number} */ x,
+          /** @type {number} */ y,
+          /** @type {number} */ sensX,
+          /** @type {number} */ sensY
+        ) =>
+          `<path d="M${x + sensX * coteAngle} ${y}V${y + sensY * coteAngle}H${x}" fill="none" stroke="${COULEURS_ATELIER.noir}" stroke-width=".3"/>`;
       if (e.forme === "carre")
         morceaux.push(
           angleDroit(0, 0, 1, 1),
@@ -790,12 +392,14 @@ Atelier.declarerPartie({
     // axe de symétrie en pointillés rouges, qui dépasse de 4 mm de chaque côté de la figure
     if (e.axe === "vertical")
       morceaux.push(
-        `<path d="M${centreX} -4V${e.h + 4}" stroke="#d23b3b" stroke-width=".45" stroke-dasharray="2 1.2"/>`
+        `<path d="M${centreX} -4V${e.h + 4}" stroke="${COULEURS_ATELIER.axeDeSymetrie}" stroke-width=".45" stroke-dasharray="2 1.2"/>`
       );
     if (e.axe === "horizontal")
       morceaux.push(
-        `<path d="M-4 ${centreY}H${e.w + 4}" stroke="#d23b3b" stroke-width=".45" stroke-dasharray="2 1.2"/>`
+        `<path d="M-4 ${centreY}H${e.w + 4}" stroke="${COULEURS_ATELIER.axeDeSymetrie}" stroke-width=".45" stroke-dasharray="2 1.2"/>`
       );
     return morceaux.join("");
   },
-});
+};
+Atelier.declarerPartie(PARTIE_GEOMETRIE_DE_L_ATELIER);
+/** Les membres de la géométrie (« Atelier » entier : atelier.js). @typedef {typeof PARTIE_GEOMETRIE_DE_L_ATELIER} MembresDeLaGeometrie */

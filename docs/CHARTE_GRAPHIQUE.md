@@ -56,7 +56,15 @@ et **aucune fonction perdue** en harmonisant.
 | `--rf-texte` / `--rf-texte2` | `#202b37` / `#596575` | texte principal / secondaire des surfaces de la charte |
 | `--rf-papier` | `#fffdf8` | cartes de travail, **opaques** |
 | `--rf-blanc` | `#fff` | blanc pur : texte sur une couleur pleine, carte claire, reflet du verre (16 décembre 2026 : remplace les `#fff` écrits en dur, même valeur) |
-| `--rf-verre`, `--rf-verre-fort` | ivoire `#fffaf1` à 84 % / 94 % | heure du plein écran de travail, lecteur audio ; les barres et docks utilisent `--vr-*` (§ 1.5) |
+| `--rf-noir` | `#000` | noir pur : assombrissement d'une couleur et ombre neutre, toujours par `color-mix(in srgb, var(--rf-noir) N%, transparent)` (20 décembre 2026, lot 2N : remplace `rgba(0, 0, 0, N)`, même rendu) |
+| `--rf-ombre-brune` | `#1e1914` | brun très sombre des ombres du verre, posé à faible opacité par `color-mix` (lot 2N : remplace `rgba(30, 25, 20, N)`) |
+| `--rf-ombre-chaude` | `#3c2814` | brun chaud des ombres du papier, posé à faible opacité par `color-mix` (lot 2N : remplace `rgba(60, 40, 20, N)`) |
+| `--rf-en-ligne` | `#28c840` | vert vif du voyant « connecté » de l'Accueil (lot 2N : remplace 5 `#28c840`) |
+| `--rf-ivoire` | `#fffaf1` | ivoire du verre, écrit une fois : `--rf-verre` et `--rf-verre-fort` le mélangent, le mode léger le pose plein |
+| `--rf-fermer-survol`, `--rf-agrandir-survol`, `--rf-reduire-survol`, `--rf-reduire-symbole` | `#dd5546`, `#4d9a63`, `#e5a232`, `#6b4500` | pastilles des fenêtres survolées, et symbole brun de la pastille miel (22 décembre 2026) |
+| `--rf-rouage-survol` | `#f4f1ea` | rouage « Choisir les outils » survolé |
+| `--rf-ombre-goutte`, `--rf-ombre-goutte-legere` | `rgba(10, 20, 40, .35)` / `.18` | ombre des gouttes de verre (`styles/composants.css` § 0) |
+| `--rf-verre`, `--rf-verre-fort` | `--rf-ivoire` à 84 % / 94 % | heure du plein écran de travail, lecteur audio ; les barres et docks utilisent `--vr-*` (§ 1.5) |
 | `--rf-sel`, `--rf-sel-doux` | `#2f6fd6`, bleu à 12 % | **la seule couleur de sélection** : écran affiché, bouton enfoncé, focus |
 | `--rf-trait` | `rgba(32,43,55,.08)` | filets |
 | `--rf-ombre`, `--rf-ombre-l` | ombres brunes douces | **une** ombre par surface flottante |
@@ -70,6 +78,48 @@ et **aucune fonction perdue** en harmonisant.
 | `--rf-anim` | `200ms cubic-bezier(.2,.7,.3,1)` | transitions |
 | `--rf-nav` | `5rem` | largeur réservée au dock de navigation (7,2 rem avant le 11 novembre 2026) |
 | `--bm-h` | `max(1.85rem, 30px)` | hauteur de la barre de menus (2,5 rem dans l'essai 5.2.16) |
+
+**Couleurs d'interface** (23 décembre 2026). Vingt-trois couleurs écrites à la main dans quatre feuilles ou plus ont
+maintenant un nom, choisi pour leur sens ; aucune valeur n'a changé et aucune teinte n'a été fondue avec sa voisine. On
+prend celle dont le **sens** convient, pas la plus proche à l'œil.
+
+| Variable | Valeur | Quand la prendre |
+|---|---|---|
+| `--rf-encre` | `#1d2733` | encre foncée d'un texte ou d'un trait posé sur du papier blanc, la même dans tous les thèmes |
+| `--rf-texte-aide` | `#5b6570` | texte gris d'une aide, d'une astuce ou d'une légende |
+| `--rf-texte-cache` | `#b9bfc6` | nombre ou heure encore caché, chronomètre fini |
+| `--rf-alerte` | `#d23b3b` | signal rouge : pastille, trait ou contour d'une absence, d'un retard, d'une erreur |
+| `--rf-alerte-texte` | `#a8323a` | texte rouge d'une erreur, d'une absence, d'un retrait |
+| `--rf-alerte-fond` | `#fdecec` | fond rose très pâle d'une alerte |
+| `--rf-faux-fond` | `#fde3e3` | fond rose d'une réponse fausse ou d'une case en erreur |
+| `--rf-manque` | `#c0392b` | état « non » : dossier débranché, activité non faite, élèves absents |
+| `--rf-retirer` | `#b3261e` | commande qui retire ou efface, écrite en rouge |
+| `--rf-danger-fort` | `#b02a2a` | fond plein et contour du bouton qui supprime |
+| `--rf-juste` | `#1d8a4b` | réponse juste, départ : trait ou contour vert |
+| `--rf-juste-texte` | `#1d7a43` | texte vert d'une réponse juste ou d'une réussite |
+| `--rf-repere` | `#e0761e` | orange qui attire l'œil : à faire, élément choisi d'un plan, mode aperçu, remplaçant |
+| `--rf-repere-fond` | `#fff4e0` | fond orange très pâle d'un résultat ou d'un message mis en avant |
+| `--rf-surligne` | `#ffd34d` | jaune vif de l'élément choisi ou de la cible où déposer |
+| `--rf-case-designee` | `#f2b705` | contour jaune d'or de la case désignée (nombre mystère, colonne allumée) |
+| `--rf-avis` | `#fff8e1` | fond crème d'un encadré d'explication ou du mot de l'enseignant |
+| `--rf-avis-trait` | `#e9c45a` | contour doré de cet encadré |
+| `--rf-note` | `#fff8d6` | papier jaune d'un rappel |
+| `--rf-contour-case` | `#9aa3ad` | contour gris d'une case ou d'un tableau |
+| `--rf-hachure` | `#e6e9ed` | case barrée, cache, zone hors du travail |
+| `--rf-fond-calme` | `#f3f5f8` | en-tête d'un tableau, rappel déjà fait |
+| `--rf-fond-vide` | `#eef0f2` | emplacement vide : image absente, jour sans classe, plan |
+
+Restent hors de cette liste : `#2e9e5b` (c'est `--ok`), `#56687b`, `#d9601f` et `#2a8f51` (couleurs des matières,
+`--c-rituel`, `--c-maths`, `--c-eps`, que l'enseignant peut changer), et `#1d5fd0`, le bleu des syllabes et des jetons : un
+code de couleurs pour les élèves, pas de l'interface.
+
+**Palette commune pour le JavaScript et l'impression** (20 décembre 2026, `coeur/palette.js`). Les couleurs du tableau
+ci-dessus restent écrites une seule fois, ici ; le code ne les recopie pas. Un style posé par le code ou un dessin SVG de
+la page écrit `couleurDeCharte("texte")` (`var(--rf-texte)`, qui suit le thème) ; un canvas, qui ne lit pas les
+variables, demande `couleurCalculee("sel")` ; une page d'impression ou une fenêtre à part pose `feuilleDeCharte()` en tête
+de sa feuille (une règle `:root` des couleurs calculées) et écrit ensuite `var(--rf-…)` comme les feuilles de Glacis.
+Une couleur ajoutée à la charte s'ajoute aussi à `COULEURS_DE_LA_CHARTE` (le test `tests/logique/palette.test.js`
+compare les deux listes).
 
 ### 1.3 Composants « doux et arrondi » (version 4.0) — `styles/design.css`
 
@@ -119,9 +169,9 @@ la barre de menus, le dock de navigation, le dock des tableaux, l'assistant et l
 que les élèves lisent de loin. Mode léger, projection contrastée, « réduire la transparence » : verres opaques, sans
 flou.
 
-**Texte posé sur le fond d'écran (barre de menus).** `Themes.tonBarre` (`themes/themes-importes.js`) choisit le texte à
-chaque changement de thème : **clair** (`body.bmClair`) si le thème le demande (`style.texteEntete` clair) ou si son fond
-est sombre ; **voile** derrière la barre (`body.bmVoile`, `--bm-voile`) si le texte n'atteint pas 4,5 : 1 sur l'une des
+**Texte posé sur le fond d'écran (barre de menus).** `adapterLaBarre` (`themes/contraste-barre.js`) choisit le texte à
+chaque changement de thème : **clair** (`body.barreTexteClair`) si le thème le demande (`style.texteEntete` clair) ou si son fond
+est sombre ; **voile** derrière la barre (`body.barreVoile`, `--bm-voile`) si le texte n'atteint pas 4,5 : 1 sur l'une des
 teintes du fond ou si le thème a une image de fond. Les thèmes d'origine n'ont ni l'un ni l'autre. Les illustrations de
 l'ancienne colonne des thèmes importés restent à adapter.
 
@@ -229,9 +279,9 @@ l'ancienne colonne des thèmes importés restent à adapter.
 | **Grille horaire** (Préparer › Emploi du temps, La semaine) | axe des heures commun ; cartes teintées de la couleur de la matière, liseré gauche plein (pointillé : en même temps ∥), hauteur selon la durée avec un minimum lisible ; récréations et pause méridienne en **bandes rayées** qui traversent les jours ; jour courant en pastille pleine de l'accent, trait « maintenant » ; chevauchement **en rouge** ; panneau d'édition à droite en **verre** (opaque en mode léger) ; activité visée par un glisser cerclée de l'accent (tiers droit : liseré « en même temps ») ; boutons ⧉ et « + » en pastilles à côté du nom du jour ; pas de vue en liste ; **périodes particulières** : barre en contrôle segmenté (nom en gras, jour et dates en petit ; périodes terminées pâlies, montrées par le bouton « Terminées (n) »), activité d'une période au liseré pointillé de l'accent (nom de la période en bas à droite dans La semaine), activités de l'année en fond pâle et pointillé sous une période, étiquette pleine de l'accent dans le calendrier ; **lot 6** : sous la grille, une bande de pastilles (matière, couleur, durée ; écart aux horaires officiels seulement à la demande, vert si juste, orangé sinon) avec les boutons « Horaires officiels » et « Total » en tête ; lieu et intervenant en petit bleu sur les grandes cartes ; badge « A/B » discret de l'accent ; impression A4 paysage sur le même axe, cartes teintées, pictogrammes en tuiles pour l'affichage de classe ; fin d'activité annoncée par une **lueur fixe** de la barre et de la carte « En ce moment » (pas d'animation continue) | `preparer/edt-grille.js`, `preparer/edt-grille.css`, `preparer/edt-horaires.js`, `preparer/edt-impression.js` |
 | **Le jour et le widget « Journée »** (11 novembre 2026) | **les mêmes cartes que la grille** : fond teinté de la matière (12 %), liseré gauche plein de sa couleur (pointillé : en même temps), petite tuile d'icône, horaire « 9 h 00 – 9 h 40 » en gris à côté du titre ; pauses en **bandes rayées** de l'accent ; activité en cours (Accueil) ou ouverte dans le panneau (Le jour) **entourée de l'accent** ; dans Le jour, description en gris sous le titre, champs « Séance du jour » et « Matériel » en verre léger teinté, « Documents joints » en pastilles ; pictogrammes dessinés, aucun émoji | `journee/journee.css`, `journee/rendu.js`, `journee/widgets.css`, `preparer/preparer.css` |
 | **Grille d'outils** | façon iPad : grande tuile, nom dessous, description dans l'infobulle seulement ; tuiles qui apparaissent l'une après l'autre | `outils/outils.js`, `coeur/icones-outils.js` |
-| **Dock des tableaux** | palette en **verre** (`--vr-verre`, flou, arête claire), **tuiles mates** (pas de reflet ni de grossissement) ; contour sombre et point sous l'outil allumé ; petite languette de verre (poignée bleue quand un outil est allumé) ; **épinglé, il survole le tableau** sans réduire sa zone utile (11 novembre 2026) ; chaque tableau a **son** dock (lignages : Surligneur, Règle, Remplir, Gomme ; Numération : Faire un paquet, Casser ; Géométrie : Crayon, Gomme, Règle, Équerre, Compas, Figures, zoom) avec une **palette au-dessus de l'outil pris** (style commun `.dkMenu`) ; sélectionner se fait sans outil | `tableaux/dock.css`, `tableaux/outils-lignes.*` |
+| **Dock des tableaux** | palette en **verre** (`--vr-verre`, flou, arête claire), **tuiles mates** (pas de reflet ni de grossissement) ; contour sombre et point sous l'outil allumé ; petite languette de verre (poignée bleue quand un outil est allumé) ; **épinglé, il survole le tableau** sans réduire sa zone utile (11 novembre 2026) ; chaque tableau a **son** dock (lignages : Surligneur, Règle, Remplir, Gomme ; Numération : Faire un paquet, Casser ; Géométrie : Crayon, Gomme, Règle, Équerre, Compas, Figures, zoom) avec une **palette au-dessus de l'outil pris** (style commun `.menuDuDock`) ; sélectionner se fait sans outil | `tableaux/dock.css`, `tableaux/outils-lignes.*` |
 | **Menu « Séances »** | même menu natif (`popover`) dans les Rituels et chaque Tableau, **dans la barre de menus** à la suite des onglets, suivi de l'**enregistrement** et de l'**écrou** (choix des onglets) ; dans le menu : ouvrir, modifier, supprimer | `rituels/seances.js`, `tableaux/pages-enregistrees.js` |
-| **↶ ↷ et corbeille des tableaux** | trois boutons ronds (2,15 rem), **seuls** au bout de la ligne d'options de chaque tableau, en haut à droite (`#tbPgDroite`) : même place sur chaque tableau, jamais à la ligne ; l'enregistrement et l'écrou sont dans la barre de menus (11 novembre 2026) ; ↶ ↷ grisés quand il n'y a rien à annuler ou rétablir ; **corbeille rouge** (#c62828, fond rosé au survol) qui supprime tout sans confirmation. Plus aucun bouton texte « Tout effacer », « Vider » ou « ↺ 0 ». Préparer a les mêmes ↶ ↷ ronds (5.2.18) | `tableaux/historique.*` |
+| **↶ ↷ et corbeille des tableaux** | trois boutons ronds (2,15 rem), **seuls** au bout de la ligne d'options de chaque tableau, en haut à droite (`#tableauPageDroite`) : même place sur chaque tableau, jamais à la ligne ; l'enregistrement et l'écrou sont dans la barre de menus (11 novembre 2026) ; ↶ ↷ grisés quand il n'y a rien à annuler ou rétablir ; **corbeille rouge** (#c62828, fond rosé au survol) qui supprime tout sans confirmation. Plus aucun bouton texte « Tout effacer », « Vider » ou « ↺ 0 ». Préparer a les mêmes ↶ ↷ ronds (5.2.18) | `tableaux/historique.*` |
 | **Panneau « Comment je fais ? »** (rituel de calcul, 14 décembre 2026) | bouton `.btn.grand.actionPrincipale` près de l'objectif ; panneau **papier opaque** (`--rf-papier`, rayon `--rf-r-xl`) sur un voile clair **sans flou** (mode léger compris), par-dessus les cartes seulement ; textes en grand pour le fond de la classe (phrase à dire 2 rem, calculs 2,3 rem) ; bandeau « Je regarde » orangé doux (`--rf-reduire`), phrase sur `--soft`, mots-clés en `--accent` ; jetons des boîtes de 10 : départ `--rf-fermer`, ajout `--rf-sel`, retrait hachuré ; résultat sur fond `--ok` ; « Attention » en `--rf-danger` | `rituels/procedure-panneau.js`, `rituels/rituels.css` |
 
 ## 5. Navigation et barre de menus (refonte du 4 novembre 2026, version 4.18 ; barre de menus du 11 novembre 2026)
@@ -277,7 +327,7 @@ l'ancienne colonne des thèmes importés restent à adapter.
   - **noms courts** des onglets des Tableaux (Blanc, Lignages…) ; quand la place manque, la barre se resserre par paliers :
     noms courts des rituels et pastille réduite (`.barreResserree`), puis seul l'onglet affiché garde son nom (`.barreTresResserree`) ;
   - sous la barre, la **ligne d'options** de l'écran ; sur les Tableaux, il n'y reste à droite que **↶ ↷ et la corbeille**
-    (`#tbPgDroite`) ;
+    (`#tableauPageDroite`) ;
   - plein écran de travail (`body.focus`) : la barre disparaît, il ne reste que l'heure, en languette ; thème importé :
     teinte légère de la couleur d'en-tête, pastilles colorées du thème conservées sur les icônes ; texte clair et voile
     selon le fond (§ 1.5) ;
@@ -288,10 +338,10 @@ l'ancienne colonne des thèmes importés restent à adapter.
 - **Préparer et Résultats** (audit du 11 novembre 2026, lot A) : leur cadre commence à droite de la tête du robot de l'assistant
   (`left:4.3rem`, `accompagnement/assistant.css`), qui ne masque plus de libellé ; outils de Préparer en `.4rem .6rem` pour tenir sur
   une ligne. Nom au survol de la navigation suivi de la touche du raccourci (« Préparer · E »).
-- **↶ ↷ de Préparer** : les deux boutons ronds des Tableaux (`.tbHisto`, `.tbHistoB`), sans corbeille ; infobulle « Annuler : … » /
+- **↶ ↷ de Préparer** : les deux boutons ronds des Tableaux (`.historiqueDuTableau`, `.boutonHistoriqueDuTableau`), sans corbeille ; infobulle « Annuler : … » /
   « Rétablir : … ». Trait « maintenant » de la grille horaire **sous** les activités (il ne barre plus leur titre).
 - **Aide des raccourcis** (Réglages › Aide et raccourcis) : grille touche / action, deux paires par ligne, touches en `kbd`.
-  Les douze touches modifiables sont des boutons (`.rgTouche`) : survol et focus entourés de bleu (`--rf-sel`), touche
+  Les douze touches modifiables sont des boutons (`.reglagesTouche`) : survol et focus entourés de bleu (`--rf-sel`), touche
   changée soulignée de bleu, touche en attente « … » qui pulse doucement ; puis « Touches fixes » sous un intertitre.
 - **Anneau de focus unique** (12 novembre 2026, `styles/verre.css`) : `3px solid var(--rf-sel)` pour tout ce qui se clique
   (boutons, onglets, liens, pastilles) ; chaque composant ne règle que son décalage (`outline-offset`). Les champs de
@@ -371,7 +421,7 @@ pictogramme blanc) sont « moins lisibles et reconnaissables » ; référence do
   Tableau de numération en mode Matériel (`outils/numeration.js` : « 10 font 1 », « 1 font 10 »). Les 10 éléments filent
   un à un (260 ms chacun, 20 à 22 ms d'écart, petit saut près du départ) à leur place exacte dans le dessin du rang
   supérieur (`Manip.places`, `Numeration.places`), puis il apparaît ; la casse fait l'inverse. Réglages et trajet
-  communs dans `Mouv` (`apparier`, `trajet`, `filer`). Les copies qui filent (`.mnpG`, `.nmVol`) sont fixes au-dessus de
+  communs dans `Mouv` (`apparier`, `trajet`, `filer`). Les copies qui filent (`.mnpG`, `.numerationCopieVolante`) sont fixes au-dessus de
   la page ; l'état est enregistré tout de suite.
   Quand le paquet garde les couleurs (20 novembre 2026), chaque élément file vers la place que lui donne l'ordre de
   lecture (`Manip.ordrePaquet`), celle où sa couleur restera ; à la casse, l'élément i sort de la place i.
@@ -431,7 +481,7 @@ pictogramme blanc) sont « moins lisibles et reconnaissables » ; référence do
 - Depuis le 11 novembre 2026, chaque thème d'origine a son **fond d'écran** (§ 1.5) ; l'ancienne zone d'illustration de la navigation a disparu.
 - **Thèmes importés, à reprendre** : leur couleur de barre teinte légèrement le dock et la barre de menus ; texte de la
   barre clair et voile selon leur fond (§ 1.5). Depuis le 20 novembre 2026 ([`THEMES.md`](THEMES.md) § 9) : chaque copie d'un
-  dessin a ses propres identifiants (`Themes.isoler`) ; à l'impression, ni fond ni décor ; en projection contrastée, aucun
+  dessin a ses propres identifiants (`isolerLesIdentifiants`, `themes/identifiants-dessins.js`) ; à l'impression, ni fond ni décor ; en projection contrastée, aucun
   ornement sur les cartes ; en mode léger et mouvement réduit, scènes fixes ; zones sans effet signalées à l'import.
 
 ## 9. Modes d'affichage
@@ -467,7 +517,7 @@ pictogramme blanc) sont « moins lisibles et reconnaissables » ; référence do
    clavier** visibles.
 5. Publier seulement après validation (voir Publication).
 
-## 12. Le skill `design-applis-classe`
+## 12. Le skill `design-glacis` (ancien `design-applis-classe`)
 
 Principaux changements depuis la version 4.2 :
 
@@ -493,11 +543,12 @@ l'une des listes de cette feuille (compacte, grande), on ne réécrit pas une ta
 
 | Composant | Règle |
 |---|---|
+| **Bouton d'en-tête des fenêtres** (`.panneauEntete button`, lot P des dettes, 20 décembre 2026) | dessiné **une seule fois**, en tête de `styles/composants.css` (§ 0) : carré arrondi `--rf-r-rond` de 2,3 × 2,1 rem sur `--teinte2`, pictogramme `--accent`, au moins 32 px ; dans une fenêtre de verre, verre blanc à 45 % et liseré. Les pastilles fermer, agrandir et réduire et le rouage « Choisir les outils » gardent leurs teintes de survol dans leurs feuilles (`styles/design-fenetres.css`, `coeur/fenetres.css`, `styles/design.css`), faute de variable de charte pour ces teintes |
 | **Bouton à texte** (`.btn`) | **courant : 44 px**, texte `--rf-t-3` ; **compact : 36 px**, texte `--rf-t-2` (`.btn.mini`, bandeaux d'options, barres fines d'un outil, listes) ; **grand : 56 px**, texte `--rf-t-4` (`.btn.grand` et l'action que l'on touche **au tableau, devant la classe** : rituels, appel, cantine, minuteur, numération, droite graduée). Sur un écran de 1366 × 768 : au moins 36, 32 et 44 px |
 | **Hors gabarit, voulu** (revu au § 14 : « Tirer au sort » entre dans le gabarit) | les gestes vedettes (« Tirer au sort », « Démarrer » du chronomètre, boutons de la carte « En ce moment »), les tuiles, le pavé du code, les flèches (`.nav`) et les liens (`.lien`) gardent leur dessin |
 | **Champ** | 44 px, rayon `--rf-r-m`, contour 1 px `--rf-trait-fort`, fond blanc, texte `--rf-t-3` ; liste déroulante : chevron dessiné ; **compact** (36 px, rayon `--rf-r-s`) dans une liste serrée ou un tableau ; **grand** à côté de grands boutons (numération) ; dans une fenêtre, le fond suit le verre (§ 1.4). Les champs d'élève (cases d'opération, tableau de numération) et les titres modifiables (minuteur, chronomètre) ne sont pas des champs de formulaire : classe `.champBrut` ou classes existantes |
-| **Pastille** (case à cocher dans son étiquette) | la même dans les bandeaux, les fenêtres et Préparer : pilule blanche de 36 px, contour `--rf-trait-fort`, rond vide ; cochée : pleine `--accent`, texte blanc ; **désactivée** : jamais pleine, estompée, point gris si elle est cochée. Écrire `<label class="ck"><input type="checkbox"> nom</label>`. Exceptions gardées : cases « fait » de la journée (`.rowCk`), listes des notes, choix des outils (`.ligneOutil`), interrupteurs (`.boutonBascule`) |
-| **Sélecteur segmenté** (`.boutonsSegmentes`, `.ppSeg`, `.elTabs`) | piste `--piste` en pilule, **44 px en tout** (36 px dans un bandeau d'options), choix en pastille blanche ombrée, **sans contour** ; la zone sensible de chaque choix va jusqu'au bord de la piste ; `.large` pour une série qui passe à la ligne |
+| **Pastille** (case à cocher dans son étiquette) | la même dans les bandeaux, les fenêtres et Préparer : pilule blanche de 36 px, contour `--rf-trait-fort`, rond vide ; cochée : pleine `--accent`, texte blanc ; **désactivée** : jamais pleine, estompée, point gris si elle est cochée. Écrire `<label class="ck"><input type="checkbox"> nom</label>`. Exceptions gardées : cases « fait » de la journée (`.caseDeLigneFaite`), listes des notes, choix des outils (`.ligneOutil`), interrupteurs (`.boutonBascule`) |
+| **Sélecteur segmenté** (`.boutonsSegmentes`, `.segmentsDeBoutons`, `.ongletsEnPiste`) | piste `--piste` en pilule, **44 px en tout** (36 px dans un bandeau d'options), choix en pastille blanche ombrée, **sans contour** ; la zone sensible de chaque choix va jusqu'au bord de la piste ; `.large` pour une série qui passe à la ligne |
 | **Onglets d'un écran** | dans la **barre de menus** (§ 5) pour les Tableaux, les Rituels, Préparer et les Résultats : `ongletsDansLaBarre()` (`coeur/onglets.js`). Les Réglages gardent leur liste de rubriques à gauche (autre composant : une liste, pas des onglets) |
 | **Pictogramme devant un nom** | `svg("nom", "ic icT")` : dessiné, de la couleur du texte ; **pas d'émoji dans une commande** (les émojis restent permis dans les contenus d'élève et les thèmes) ; un bouton sans texte prend aussi un pictogramme (`svg("fermer")`, `svg("crayonEdit")`, `svg("haut")`…), plus un symbole typographique (✕, ✎, ↑, lot D) |
 | **Pièces jointes d'une activité** (lot D) | bouton pilule de verre au bout de la ligne du widget « Journée » (trombone + nombre) ; liste en verre dense, ouverte **au-dessous** du bouton, ou **au-dessus** faute de place ; chaque ligne : tuile (couleur de la séance pour une séance liée), nom, nature |
@@ -620,10 +671,10 @@ paliers en marches ; bilan des rituels en trois pastilles (corail, miel, sauge) 
 
 | Pièce | Où | Règle |
 |---|---|---|
-| **Bouton-icône** `.btnIc` | `styles/composants.css` § 6 | 36 px dessinés, 44 px sensibles ; repos, survol (accent à 9 %), allumé (`.on` ou `aria-pressed`, papier et `--rf-sel`), inactif (35 %), focus ; `.danger` pour la corbeille ; dans un `.boutonsSegmentes`, un mode en icône ; toujours un `aria-label` |
-| **Valeur touchable** `.valeur`, **pas-à-pas** `.pasApas` | § 7 | pilule tonale de l'accent ; `.pasApas` = deux `.btnIc` autour d'un `<b>` |
-| **Capsule d'action** `.capsule` | § 8 | verre dense en bas au centre ; une `.btn.actionPrincipale` (icône et mot), le reste en `.btnIc`, filets `.filet` |
-| **Tiroir de réglages** `.tiroirReg` (`.ouvert`) | § 9 | glisse depuis la droite dans la fenêtre ; groupes nommés `.grpNom` ; sans mouvement si l'on réduit les animations |
+| **Bouton-icône** `.boutonPictogramme` | `styles/composants.css` § 6 | 36 px dessinés, 44 px sensibles ; repos, survol (accent à 9 %), allumé (`.on` ou `aria-pressed`, papier et `--rf-sel`), inactif (35 %), focus ; `.danger` pour la corbeille ; dans un `.boutonsSegmentes`, un mode en icône ; toujours un `aria-label` |
+| **Valeur touchable** `.valeur`, **pas-à-pas** `.pasApas` | § 7 | pilule tonale de l'accent ; `.pasApas` = deux `.boutonPictogramme` autour d'un `<b>` |
+| **Capsule d'action** `.capsule` | § 8 | verre dense en bas au centre ; une `.btn.actionPrincipale` (icône et mot), le reste en `.boutonPictogramme`, filets `.filet` |
+| **Tiroir de réglages** `.tiroirReglages` (`.ouvert`) | § 9 | glisse depuis la droite dans la fenêtre ; groupes nommés `.titreDeGroupe` ; sans mouvement si l'on réduit les animations |
 | **Bulles d'aide** `.aideVoile`, `.bulleAide` (`.num`) | § 10 | bulle d'encre, numéro miel (`--rf-aide`) |
 | **Couleurs-signaux** | `styles/charte.css` | `--rf-fermer`, `--rf-reduire`, `--rf-agrandir`, `--rf-aide`, `--rf-danger` (mêmes valeurs qu'avant) ; employées par les pastilles et la corbeille au lieu de couleurs écrites en dur (15 valeurs en dur de moins au total) |
 | **Pastilles à symbole foncé** | `styles/design.css`, `coeur/fenetres.css`, `coeur/cadre-fenetre.css` | symbole `--rf-texte` sur corail, miel et sauge |
@@ -685,12 +736,12 @@ début touché et pas-à-pas de la droite), qui donnent le même état que les a
 
 **Commandes communes.** Calcul, Flash, Explorer un nombre (cartes et fleur), Lecture flash, Mot et phrase du jour et
 Problèmes produisent leurs boutons avec `RitCommandes` (`html`, `imprimer`, `regler`, `texte` : module feuille, sans
-observateur) : `.btnIc` au pictogramme du lexique (œil, verrou, précédent/suivant, dé, imprimer, PDF, grille, correction),
+observateur) : `.boutonPictogramme` au pictogramme du lexique (œil, verrou, précédent/suivant, dé, imprimer, PDF, grille, correction),
 nom accessible et `aria-pressed` pour l'état. Le bouton principal est le seul plein (« Suivant », « Nouveau problème »).
 Les observateurs de `rituels/commandes.js` et `rituels/pdf.js` n'existent plus : `pdf.js` écoute un clic délégué sur
 `#vueRituels` (`.ritPdf`).
 
-**Le « ? ».** Un bouton `#ritAide` en haut à droite de la ligne d'options ; `bullesRituel(onglet, vue)` (`rituels/aide.js`)
+**Le « ? ».** Un bouton `#rituelAide` en haut à droite de la ligne d'options ; `bullesRituel(onglet, vue)` (`rituels/aide.js`)
 donne une bulle au niveau, au palier et à chaque commande visible. Les phrases d'aide grises (Fleur, Lecture) sont devenues
 des bulles. L'onglet Problèmes prend le puzzle, la loupe étant réservée à la recherche.
 
@@ -702,12 +753,12 @@ gardent leur chevron « Replier » (pas de tiroir ⚙) ; le plan et le corrigé 
 **Barre de sortie commune.** Les neuf outils qui préparent une fiche (Modèles d'écriture, Graphisme, Conjugaison,
 Horloges, Cartes, Compteurs, Plan de classe, Structure de l'école, Fiches de préparation) posent leurs commandes de sortie
 avec `BarreSortie` (`documents/barre-sortie.js`, module feuille) : « Imprimer » reste le seul bouton écrit (pictogramme +
-mot, plein) ; le corrigé forme un petit groupe d'icônes (repère, œil = case à cocher dans un `.btnIc`, imprimer, PDF) ;
-le dé « Nouveau tirage » et le PDF sont des `.btnIc`. Le bouton PDF suit toujours son bouton « Imprimer ». L'observateur de
+mot, plein) ; le corrigé forme un petit groupe d'icônes (repère, œil = case à cocher dans un `.boutonPictogramme`, imprimer, PDF) ;
+le dé « Nouveau tirage » et le PDF sont des `.boutonPictogramme`. Le bouton PDF suit toujours son bouton « Imprimer ». L'observateur de
 `documents/export-pdf.js` n'existe plus : un clic délégué sur `.pdfB[data-pdf-pour]` appelle `ExportPdf.enregistrer`. Le nom
 proposé pour le fichier PDF est désormais celui de l'outil (« Horloges », « Plan de classe »…).
 
-**Le « ? ».** Un bouton `#ppAide` (Préparer) et `#rsAide` (Résultats) dans la barre de menus, à droite de l'écrou ;
+**Le « ? ».** Un bouton `#ppAide` (Préparer) et `#resultatsBoutonAide` (Résultats) dans la barre de menus, à droite de l'écrou ;
 `bullesPreparer(outil, onglet)` (`preparer/aide.js`) et `bullesResultats(vue)` (`resultats/aide.js`) donnent une bulle à
 chaque commande qui s'explique. Les phrases grises sous la barre des outils et sous l'aperçu sont devenues des bulles ; il ne
 reste plus de ligne grise dans les sorties, seulement dans les réglages propres à un outil.
@@ -719,11 +770,11 @@ Résultats n'a besoin que du « ? » (« Imprimer » y était déjà le bouton p
 ### 14.10 Ce que le lot H5 a posé (28 novembre 2026) : les Tableaux
 
 **Actions du lexique en icônes.** Dans la ligne d'options, « Masquer » / « Montrer » (œil), « Mystère » (`mystere`), « Image ou
-PDF » (`importer`), « Au hasard » (dé) et l'étape précédente des Opérations sont des `.btnIc` : le nom reste dans l'infobulle
+PDF » (`importer`), « Au hasard » (dé) et l'étape précédente des Opérations sont des `.boutonPictogramme` : le nom reste dans l'infobulle
 et dans `aria-label`, les identifiants (`#acCache`, `#acMyst`, `#acImg`, `#poAl`, `#acPoP`) ne changent pas. `dockActionsHaut`
 (`tableaux/actions.js`) dessine une action `{ic, nom}` en bouton-icône ; Masquer/Montrer porte `aria-pressed`.
 
-**Le « ? ».** Un bouton `#tbAide` à côté de l'écrou ; `bullesTableau(type)` (`tableaux/aide.js`) pose une bulle sur chaque
+**Le « ? ».** Un bouton `#boutonAideDuTableau` à côté de l'écrou ; `bullesTableau(type)` (`tableaux/aide.js`) pose une bulle sur chaque
 commande du tableau affiché, sur ↶ ↷ avec la corbeille et sur la languette du dock. La phrase grise du bas de la Géométrie
 (prendre, tourner, sélectionner, retirer un instrument) est devenue des bulles sur « Aimant », « Tourner » et « Retirer » ;
 l'élément `.geoAide` n'existe plus.
@@ -743,7 +794,7 @@ frappe (un mot à la fois ; Ctrl + Z pendant l'écriture termine l'écriture), �
 pages, mise en forme, réglages. Ne comptent pas : le zoom, la page affichée, l'élément choisi, l'enregistrement. L'historique
 (60 pas) repart de zéro quand une autre fiche s'ouvre.
 
-**Le « ? ».** `#atAide` dans la barre (`atelier/atelier-aide.js`) : dix bulles posées sur de petites cibles (un titre, le
+**Le « ? ».** `#atelierAideBouton` dans la barre (`atelier/atelier-aide.js`) : dix bulles posées sur de petites cibles (un titre, le
 premier élément de la page) ; sur de grandes zones, elles se recouvraient. Les phrases grises de l'écran (volet « Insérer »,
 réglages de la page, texte choisi) y sont passées ; restent dans le volet de droite les informations (format, grille) et
 les phrases propres à un élément choisi (lignes, cases, icône aimantée), comme au lot H4.
@@ -892,19 +943,19 @@ volet. Rayons et texte `--rf-*`, verre `--vr-*` (opaque en mode léger et en pro
 Les tutoriels gardent leur voile, repère réel et pointeur ; navigation précédent/suivant et Quitter.
 **Pastille** (12 novembre 2026) : petit rond `--rf-sel` en haut à droite de la tête, chiffre `--rf-t-1` en gras couleur
 papier, liseré papier de 2 px ; écrit par la feuille de style (`content:attr(data-signal)`), le bouton reste sans texte.
-Même chiffre en pilule (`.asCompte`) sur l'onglet « Conseils ». Ni animation ni son. **Le point du jour** : encart
+Même chiffre en pilule (`.assistantCompte`) sur l'onglet « Conseils ». Ni animation ni son. **Le point du jour** : encart
 `--rf-sel-doux`, rayon `--rf-r-m`, liste à pictogrammes `--rf-sel`, texte `--rf-t-2`.
 **Classe de démonstration** (lot 5, 12 novembre 2026) : bouton clair pleine largeur au pied de l'onglet Apprendre
-(`.asDemo`, `--rf-h-m`) ; cadre plein écran `.demoFond` (`--rf-z-dessus`) ; **ruban** `.demoRuban` en bas à gauche, pilule
+(`.assistantDemonstration`, `--rf-h-m`) ; cadre plein écran `.demoFond` (`--rf-z-dessus`) ; **ruban** `.demoRuban` en bas à gauche, pilule
 sombre (`--rf-texte` sur `--rf-papier` inversés), boutons clairs de `--rf-h-s`, au-dessus du voile d'un tutoriel et sous sa
 bulle. **Étape à essayer** : encart `.tourEssai` sur `--rf-sel-doux` (« À vous : … »), cerné de `--rf-sel` et suivi de
 « C'est fait. » une fois le geste réussi ; le voile est percé sur la zone à cliquer.
-**Accès directs de la recherche** (lot 4) : sous le titre « Aller à », des lignes `.asAller` de `--rf-h-l` sur fond
+**Accès directs de la recherche** (lot 4) : sous le titre « Aller à », des lignes `.assistantAller` de `--rf-h-l` sur fond
 `--rf-sel-doux`, pictogramme `--rf-sel`, nom en gras et étiquette de la source en `--rf-t-2`, sur une ligne chacune.
-**Actions** (lot 2, 12 novembre 2026) : sur une carte, le bouton plein fait l'action, les **gestes** (`.asGestes`, boutons
+**Actions** (lot 2, 12 novembre 2026) : sur une carte, le bouton plein fait l'action, les **gestes** (`.assistantGestes`, boutons
 clairs de `--rf-h-m`) ouvrent l'écran concerné ; sous le point du jour, gestes en petites pilules (`--rf-h-s`, pictogramme
-et libellé sur une ligne). **Journal** « Ce que j'ai fait aujourd'hui » (`.asJournal`) : encart au trait `--rf-trait`,
-heure en gras, ligne annulée barrée et grise, bouton « Annuler » de `--rf-h-s`. **Réglage** (`.asRegl`) : une ligne par
+et libellé sur une ligne). **Journal** « Ce que j'ai fait aujourd'hui » (`.assistantJournal`) : encart au trait `--rf-trait`,
+heure en gras, ligne annulée barrée et grise, bouton « Annuler » de `--rf-h-s`. **Réglage** (`.assistantReglage`) : une ligne par
 action, nom et pictogramme `--rf-sel`, phrase en `--rf-t-2`, sélecteur segmenté commun (`.boutonsSegmentes`). Une fenêtre de dialogue
 ouverte pendant que la bulle est dépliée se centre à droite de la bulle (au-dessus d'elle sous 1280 px de large).
 CSS propriétaire : `accompagnement/assistant.css` ; habillage de verre : `styles/verre.css`.
@@ -913,7 +964,7 @@ CSS propriétaire : `accompagnement/assistant.css` ; habillage de verre : `style
 ## Ajustements des tableaux et de l’appel — essai du 7 novembre 2026
 
 - Géométrie (10 novembre 2026) : six tuiles mates (Crayon, Gomme, Règle, Équerre, Compas, Figures) et le zoom − 100 % +. Palette du Crayon : pastille du gris crayonné en premier, plus large et texturée, puis les couleurs ; palettes de longueurs (10, 15, 20 cm) et d’écartement du compas. Instruments transparents, ronds de rotation discrets mais toujours visibles (curseur de rotation), main sur le reste de l’instrument, croix rouge de retrait ; cadre de sélection en pointillés bleus. Icônes `equerre`, `compas`, `flecheTrace`, `deplacer`, `figures`, `zoomMoins`, `zoomPlus` dans `IC` uniquement.
-- Tableau blanc (10 novembre 2026) : trois tuiles (Bulle d’écriture, Banque d’images, Flèches) ; pas de Pointeur, Cache, Dessiner. Bulles comme de petites fenêtres : papier blanc, bordure fine, barre ivoire de déplacement avec poignée, A− A+ et croix discrètes (rouge au survol), réglure en fond comme le tableau avec lignages, coin d’agrandissement. Flèches : pointes pleines, poignées blanches cerclées de bleu, poignée jaune en losange (courbure, coude). Palette des flèches : `selLibre`… et `flecheSimple`, `flecheDouble`, `flecheCourbe`, `flecheCoude` dans `IC`. Cadre et sélection en `--rf-sel` ; les options Texte, Étiquettes, Image/PDF restent en haut.
+- Tableau blanc (10 novembre 2026) : trois tuiles (Bulle d’écriture, Banque d’images, Flèches) ; pas de Pointeur, Cache, Dessiner. Bulles comme de petites fenêtres : papier blanc, bordure fine, barre ivoire de déplacement avec poignée, A− A+ et croix discrètes (rouge au survol), réglure en fond comme le tableau avec lignages, coin d’agrandissement. Flèches : pointes pleines, poignées blanches cerclées de bleu, poignée jaune en losange (courbure, coude). Palette des flèches : `selectionLibre`… et `flecheSimple`, `flecheDouble`, `flecheCourbe`, `flecheCoude` dans `IC`. Cadre et sélection en `--rf-sel` ; les options Texte, Étiquettes, Image/PDF restent en haut.
 - Historique d’appel : fenêtre et contenu opaques (`--rf-papier`) pour garder la grille lisible sur tout fond ; cases conservées, bleu pour les absences prévues. Autres panneaux inchangés.
 
 
@@ -928,7 +979,7 @@ Chaque figure géométrique posée garde la même petite croix rouge de retrait 
 ## Mode TBI/ENI — encre et surcouche (17 novembre 2026)
 
 - **Dock des tableaux** : en mode TBI, le groupe « Écrire » (tuile sarcelle `#0f8a8a`, stylo) et « Effacer » (tuile ardoise
-  `#5a6470`, gomme) ouvre le dock, suivi d'un filet ; la palette au-dessus de l'outil pris suit les `.dkMenu` du dock
+  `#5a6470`, gomme) ouvre le dock, suivi d'un filet ; la palette au-dessus de l'outil pris suit les `.menuDuDock` du dock
   (pilules Stylo / Surligneur, pastilles de couleur, épaisseurs en points noirs croissants). Le dock reste sorti tant
   qu'un outil d'encre est pris.
 - **Surcouche** : barre en verre (`--vr-verre`, `--vr-arete`, `--vr-ombre`, flou `--vr-flou`, opaque en mode léger),
@@ -973,7 +1024,7 @@ Chaque figure géométrique posée garde la même petite croix rouge de retrait 
   - **nouvelle version** (19 novembre 2026) : une ligne en pilule tonale (`--accent` à 9 % dans `--rf-papier`, liseré de
     l'accent) sous les boutons, « Nouvelle version X disponible » avec le pictogramme de mise à jour, « Plus tard » en
     bouton tonal et « Installer maintenant » en bouton plein ; texte jamais sous 13 px (`max(13px, …)`), cachée dès
-    « Commencer » (`#startMaj`).
+    « Commencer » (`#accueilMiseAJour`).
 - **Nom** : « Glacis – Ma classe » en entier sur l'accueil, dans le titre de la fenêtre et dans À propos ; « Glacis » seul
   dans la barre de menus et dans les phrases.
 
@@ -995,19 +1046,19 @@ Chaque figure géométrique posée garde la même petite croix rouge de retrait 
 - **Une appli : un seul en-tête, celui de Glacis ; le même canevas pour toutes** (20 novembre 2026, piste A : une croix rouge pour quitter) :
   la barre de menus devient la barre de l'appli : son icône (1,3 rem) et son nom en gras avec un chevron (son menu, le menu
   des tuiles du dock `.navMenu` avec un « à propos » en tête : icône, nom, version, « Conçu par … »), un filet, ses
-  **modes en onglets** (les pilules `.ppOut` des tableaux, icône de Glacis + nom), un filet, l'écrou des **réglages** et
+  **modes en onglets** (les pilules `.ongletSegmente` des tableaux, icône de Glacis + nom), un filet, l'écrou des **réglages** et
   **?** de l'aide (seulement s'ils existent), un filet, Bord à bord et la **croix rouge** ronde (corail `#ec6a5c`,
-  `.apFermer`). Plus d'Explorer ni de Recharger dans la barre (Explorer est dans le dock, Recharger dans le menu de
+  `.explorerFermer`). Plus d'Explorer ni de Recharger dans la barre (Explorer est dans le dock, Recharger dans le menu de
   l'appli). L'appli commence par sa **ligne d'options** (pilule papier comme celle des Tableaux ; options du mode à
   gauche en groupes nommés, actions à droite) ; ses réglages et son aide s'ouvrent en panneau de verre sous le bouton.
-  Composants communs dans le canevas de l'atelier des applis (`_canevas/`) : `.cvLigne`, `.cvSeg` (choix blanc qui
-  glisse), `.cvPast` (pastille à témoin), `.cvSel`, `.cvBtn`, `.cvPanneau`. Bord à bord : une capsule de verre pend du
+  Composants communs dans le canevas de l'atelier des applis (`_canevas/`) : `.canevasLigneOptions`, `.canevasSelecteur` (choix blanc qui
+  glisse), `.canevasPastille` (pastille à témoin), `.canevasListe`, `.canevasBouton`, `.canevasPanneau`. Bord à bord : une capsule de verre pend du
   haut de l'écran, à gauche de l'heure (« Sortir du bord à bord » et la croix rouge).
 - **Explorer, « Choisir »** : bouton discret sous la grille (rouage) ; en mode choix, bandeau `--rf-sel-doux` avec « Terminé »
   en bouton plein, pastille ronde sur chaque tuile (pleine `--rf-sel` et coche : affiché ; vide : masqué), tuiles masquées à
   38 %.
 - **Boîte à outils : un tiroir et sa poignée** (20 novembre 2026, piste C : un effet de poignée de tiroir, le menu des outils se déroule depuis le bord
-  de l'écran) : la languette « Outils » (`#boPoignee`) a le verre et la largeur de celle de l'assistant, juste dessous,
+  de l'écran) : la languette « Outils » (`#boiteOutilsPoignee`) a le verre et la largeur de celle de l'assistant, juste dessous,
   son logo en couleur (caisse rouge ouverte, règle bleue, crayon jaune : `ICONES_ILLUSTREES.boiteOutils`) et le mot
   « Outils » écrit de bas en haut, comme la languette « Menu » du bord droit. Elle est la poignée du tiroir
   (`.panel.tiroir`, `Panneaux.ouvrir(…, {tiroir:true})`) : un clic, la touche O, ou la tirer vers la droite le fait sortir
@@ -1028,4 +1079,4 @@ Chaque figure géométrique posée garde la même petite croix rouge de retrait 
   foncé (`#2b2b2b`, 3 % du côté), coins arrondis, couleurs douces et franches, pas d'ombre ; version « à colorier »
   au seul trait ; frises et graphiques aux couleurs pastel des tableaux.
 - **Explorer** : onglets Applis (applis, puis fonctions de Glacis), Outils, Sites web, Documents ; plus d'onglet Fonctions.
-- **Écran d'accueil, problème au démarrage** : message en gras sous les boutons (`.note.depPb`), jamais une fenêtre.
+- **Écran d'accueil, problème au démarrage** : message en gras sous les boutons (`.note.demarrageProbleme`), jamais une fenêtre.

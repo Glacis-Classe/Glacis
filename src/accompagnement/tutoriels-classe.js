@@ -11,11 +11,10 @@
 
 import { AjouterTutoriel } from "./assistant-tutoriels.js";
 import { ouvrirReglages, RubriquesReglages } from "./reglages.js";
-import { tutoPanneau, tutoPrep } from "./tutoriels-accueil.js";
+import { tutoPanneau } from "./tutoriels-accueil.js";
 import { Code } from "../coeur/code-protection.js";
 import { $ } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { vue } from "../coeur/vues.js";
 import { Docs } from "../documents/documents.js";
 import { Appel } from "../eleves/appel.js";
 import { Cantine } from "../eleves/cantine.js";
@@ -23,8 +22,6 @@ import { Metiers } from "../eleves/metiers.js";
 import { Groupes, ongletEleves, PanneauAppel } from "../eleves/panneau-eleves.js";
 import { Tirage } from "../eleves/tirage.js";
 import { Rappels } from "../entete/rappels.js";
-import { Preparer } from "../preparer/preparer.js";
-import { Resultats } from "../resultats/resultats.js";
 
 const tutoAppel = tutoPanneau("appel", () => PanneauAppel.ouvrir());
 AjouterTutoriel.classe(
@@ -43,7 +40,7 @@ AjouterTutoriel.classe(
         " en cours. L’après-midi reprend d’abord les absents du matin, comme une proposition à vérifier.",
     ],
     [
-      "#apNoms|#appelPanneauContenu",
+      "#appelNoms|#appelPanneauContenu",
       "Indiquer une absence",
       "Un clic sur un prénom le marque absent, un second clic le remet présent. L’élève absent passe alors dans la" +
         " colonne de droite, où l’on choisit son motif. Le tutoriel ne marque personne absent.",
@@ -70,27 +67,27 @@ AjouterTutoriel.classe(
   "Saisir les dates et demi-journées sans valider l’appel futur.",
   "classe",
   "calendrier",
-  ["panneau:appel", "panneau:apHist", "classe", "classe-privee"],
+  ["panneau:appel", "panneau:historiqueAppel", "classe", "classe-privee"],
   tutoAppel,
   [
     [
-      "#apPrevoir",
+      "#appelPrevoir",
       "Ouvrir la prévision",
       "« Prévoir une absence » note une absence annoncée pour un ou plusieurs jours à venir. Ne marquez pas l’élève absent aujourd’hui pour enregistrer un événement futur.",
     ],
     [
-      "@appel.prevoir|#apPrevoir",
+      "@appel.prevoir|#appelPrevoir",
       "Choisir la période",
       "Le formulaire « Prévoir une absence » est ouvert pour l’exemple (sauf code verrouillé) : « Élève », dates de" +
         " début et de fin, « Moment » et « Motif ». Relisez-les avant « Enregistrer » ;" +
         " ici, il se ferme sans rien enregistrer.",
       null,
       () => {
-        if (!document.querySelector(".dlgFond") && (!Code.defini() || Code.actif())) Appel.prevoir();
+        if (!document.querySelector(".fondDeDialogue") && (!Code.defini() || Code.actif())) Appel.prevoir();
       },
     ],
     [
-      "@corps.apHist",
+      "@corps.historiqueAppel",
       "Relire dans le registre",
       "Le registre « Historique de l'appel » est ouvert sur la « Grille du mois » : les absences prévues y sont en" +
         " bleu (« prévu »), hors statistiques avant leur date. Un clic sur une case les" +
@@ -98,7 +95,7 @@ AjouterTutoriel.classe(
       null,
       () => {
         Appel.retablir({ vueH: "grille" });
-        const panneau = document.querySelector("#p-apHist");
+        const panneau = document.querySelector("#panneau-historiqueAppel");
         if (!panneau) Appel.historique();
         else {
           Panneaux.devant(panneau);
@@ -127,7 +124,7 @@ AjouterTutoriel.classe(
         " faites dans « Inscrire à l'avance », ou aucune. Vérifiez-la pour aujourd’hui avant de valider.",
     ],
     [
-      "#cnTags|@corps.cantine",
+      "#cantineEtiquettes|@corps.cantine",
       "Corriger qui mange",
       "Un clic sur un prénom le fait passer de mange à ne mange pas ; chaque clic est enregistré aussitôt. « Tout le" +
         " monde » et « Personne » remplissent ou vident la liste ; les absents de l’appel sont signalés.",
@@ -141,10 +138,10 @@ AjouterTutoriel.classe(
   ]
 );
 /** Le geste d'un tutoriel qui ouvre l'onglet des élèves demandé (groupes, métiers, tirage…). */
-const tutoEleves = id => () => {
+const tutoEleves = (/** @type {string} */ id) => () => {
   // L'ouverture des métiers attribue la semaine : rester sur Groupes si elle n'existe pas.
   const cible = id === "metiers" && !Metiers.data().semaines[Metiers.semaine()] ? "groupes" : id;
-  if (!$("#p-tirage") || ongletEleves !== cible) Tirage.ouvrir(cible);
+  if (!$("#panneau-tirage") || ongletEleves !== cible) Tirage.ouvrir(cible);
   tutoPanneau("tirage", () => Tirage.ouvrir(cible))();
 };
 AjouterTutoriel.classe(
@@ -157,7 +154,7 @@ AjouterTutoriel.classe(
   tutoEleves("tirage"),
   [
     [
-      '#elTabs [data-e="tirage"]',
+      '#ongletsDeLaClasse [data-mode="tirage"]',
       "Choisir Tirage au sort",
       "L’onglet « Tirage au sort » choisit parmi les présents ceux qui ne sont pas encore passés : chacun passe une" +
         " fois avant un nouveau tour. Les élèves exclus du tirage dans les Réglages ne sont jamais tirés au" +
@@ -219,7 +216,7 @@ AjouterTutoriel.classe(
   tutoEleves("metiers"),
   [
     [
-      '@metiers.grille|#elTabs [data-e="metiers"]',
+      '@metiers.grille|#ongletsDeLaClasse [data-mode="metiers"]',
       "Comprendre la rotation",
       "« Métiers » montre les responsabilités de la semaine, réparties à tour de rôle d’une semaine à l’autre. Si" +
         " aucune répartition n’existe encore cette semaine, ouvrir l’onglet la crée : le tutoriel montre alors" +
@@ -232,11 +229,11 @@ AjouterTutoriel.classe(
         " nombre d’élèves et son icône ; « Nouveau métier » en ajoute un. Elle se ferme sans rien enregistrer.",
       null,
       () => {
-        if (!document.querySelector(".dlgFond")) Metiers.editer();
+        if (!document.querySelector(".fondDeDialogue")) Metiers.editer();
       },
     ],
     [
-      '#mtHist|#elTabs [data-e="metiers"]',
+      '#metiersHistorique|#ongletsDeLaClasse [data-mode="metiers"]',
       "Vérifier et remplacer",
       "« Historique » montre qui a eu chaque métier, semaine après semaine ; « Sans métier » exclut des élèves ; «" +
         " Nouveau tirage des métiers » refait la semaine après confirmation. Un responsable absent reçoit un bouton" +
@@ -319,7 +316,7 @@ AjouterTutoriel.classe(
           Rappels.poserOnglet("alarmes");
           Rappels.rendre(true);
         }
-        document.querySelector('#p-rappels [data-nouvelle-note-ou-alarme="alarme"]')?.click();
+        document.querySelector('#panneau-rappels [data-nouvelle-note-ou-alarme="alarme"]')?.click();
         Rappels.marquerEditionTuto();
       },
     ],
@@ -347,7 +344,7 @@ AjouterTutoriel.classe(
   "rouage",
   ["panneau:reglages"],
   () => {
-    if (!$("#p-reglages")) return ouvrirReglages();
+    if (!$("#panneau-reglages")) return ouvrirReglages();
   },
   [
     [
@@ -377,340 +374,4 @@ AjouterTutoriel.classe(
     ],
   ],
   true
-);
-AjouterTutoriel.classe(
-  "resultats",
-  "Comprendre la saisie des résultats",
-  "Compétences, statuts et bilans dans l’espace protégé.",
-  "classe",
-  "eleves",
-  ["res", "classe-privee"],
-  () => {
-    if (vue !== "res") return Resultats.ouvrir();
-  },
-  [
-    [
-      "@resultats.barre",
-      "Choisir la vue de suivi",
-      "La barre propose trois écrans : « Saisie », « Appréciations » et « Bilan ». Le rouage règle la notation ; «" +
-        " Excel » relie un classeur. Évitez de projeter des résultats individuels devant la classe.",
-    ],
-    [
-      "#rsZone",
-      "Renseigner une compétence",
-      "Les compétences s’ajoutent par « Depuis le programme » (attendus officiels) ou « Compétence libre » ; elles" +
-        " forment les colonnes de la grille. Un clic dans une case note A, PA, NA, D ou Abs, selon les" +
-        " réglages. Le tutoriel n’ajoute ni ne note rien.",
-      null,
-      () => {
-        if (Resultats.vue !== "saisie") {
-          Resultats.choisirVue("saisie");
-          Resultats.rendre();
-        }
-      },
-    ],
-    [
-      "#rsSous",
-      "Lire un bilan avec prudence",
-      "L’écran « Bilan » résume ce qui est saisi : « La classe », « Un élève » ou « Par compétence », qui distingue" +
-        " aussi les non évalués. Une case vide n’est pas un échec : vérifiez les données avant de former des" +
-        " groupes de besoin. Le tutoriel ne saisit rien.",
-      null,
-      () => {
-        if (Resultats.vue !== "bilan") {
-          Resultats.choisirVue("bilan");
-          Resultats.rendre();
-        }
-      },
-    ],
-  ],
-  true
-);
-
-/* ---------- audit de l'assistant (12 novembre 2026) : les écrans qui n'avaient pas de tutoriel ---------- */
-/* outils de Préparer : même trame (réglages à gauche, aperçu A4, impression) ; contexte « preparer:<outil> » */
-const tutoPrepOutil = k => () => {
-  if (vue !== "prep" || Preparer.outil !== k) Preparer.ouvrir(k);
-};
-/** Déclare un tutoriel d'un outil de Préparer : l'outil s'ouvre, puis les étapes s'enchaînent. */
-const tutoOutilPrep = (k, id, nom, description, icone, lignes) =>
-  AjouterTutoriel.classe(
-    id,
-    nom,
-    description,
-    "preparer",
-    icone,
-    ["preparer:" + k, "classe-privee"],
-    tutoPrepOutil(k),
-    lignes
-  );
-tutoOutilPrep(
-  "ecriture",
-  "prep-ecriture",
-  "Imprimer des modèles d’écriture",
-  "Lignage du cahier, police, lignes à repasser, bandes à coller.",
-  "crayon",
-  [
-    [
-      "#meForm",
-      "Régler le cahier et l’écriture",
-      "« 1. Le cahier » choisit le lignage (Seyès de 2 à 4 mm) et ses couleurs ; « 2. L'écriture », la police : au" +
-        " CP, la cursive garde ses majuscules en bâtons. Ce sont les réglages du tableau avec lignages, pour que" +
-        " le modèle ressemble au cahier des élèves.",
-    ],
-    [
-      "#meForm",
-      "Écrire les lignes",
-      "Dans « 3. Les lignes du modèle », tapez le texte de chaque ligne. « 1re ligne en gris partout » recopie la" +
-        " première en gris sur les autres, à repasser ; « Vider le reste » ne garde que la première. « 4. La page A4 »" +
-        " règle l’orientation et le nombre de colonnes. Le tutoriel n’écrit rien.",
-    ],
-    [
-      "#meZone",
-      "Relire la page",
-      "L’aperçu montre la page telle qu’elle sortira de l’imprimante, à l’échelle du cahier : des bandes à découper et à coller. Il suit chaque réglage.",
-    ],
-    [
-      "#meImp",
-      "Imprimer",
-      "« Imprimer » ouvre l’impression, sur papier ou en PDF. Les réglages sont gardés pour la prochaine fois ; le tutoriel n’imprime rien.",
-    ],
-  ]
-);
-tutoOutilPrep(
-  "graphisme",
-  "prep-graphisme",
-  "Préparer une fiche de graphisme",
-  "Frises à repasser ou à continuer, sur un vrai lignage.",
-  "graphisme",
-  [
-    [
-      "#grForm",
-      "Choisir le lignage et les frises",
-      "« 1. Le lignage et la feuille » choisit la réglure (Seyès, petits carreaux, lignes de maternelle) et le format" +
-        " : fiche A4 ou bandes à coller dans le cahier. « 2. Les frises » règle chaque frise (motif, hauteur, à" +
-        " repasser ou à continuer) ; « + Ajouter une frise » en ajoute une.",
-    ],
-    [
-      "#grZone",
-      "Relire la fiche",
-      "L’aperçu suit chaque réglage. Le dé « Frises au hasard » remplace les frises par une série tirée au hasard, pour varier d’un jour à l’autre : le tutoriel ne tire rien.",
-    ],
-    [
-      "#grImp",
-      "Imprimer",
-      "« Imprimer » ouvre l’impression de la fiche, sur papier ou en PDF. Les réglages sont gardés ; le tutoriel n’imprime rien.",
-    ],
-  ]
-);
-tutoOutilPrep(
-  "conjugaison",
-  "prep-conjugaison",
-  "Composer une fiche de conjugaison",
-  "Verbes, temps, personnes, exercices et corrigé.",
-  "conjug",
-  [
-    [
-      "#cgForm",
-      "Choisir verbes, temps et personnes",
-      "« 1. Les verbes » : cochez les verbes, ou partez de « Sélection CP » ou de « Verbes du cycle 2 ». « 2. Les" +
-        " temps » et « 3. Les personnes et les phrases » limitent la fiche à ce qui a été étudié.",
-    ],
-    [
-      "#cgForm",
-      "Doser les exercices",
-      "« 4. Les exercices » fixe le nombre de questions de chaque sorte avec − et + : compléter une phrase, remplir" +
-        " un tableau, récrire une phrase, retrouver l’infinitif. À zéro, l’exercice disparaît de la fiche.",
-    ],
-    [
-      "#cgZone",
-      "Relire la fiche et son corrigé",
-      "L’œil « Voir le corrigé » montre les réponses dans l’aperçu ; le dé « Nouveau tirage » change les phrases en gardant vos réglages. Le tutoriel ne tire rien.",
-    ],
-    [
-      "#cgImp",
-      "Imprimer",
-      "« Imprimer la fiche » ouvre l’impression de la fiche ; dans le petit groupe du corrigé, l’imprimante imprime" +
-        " le corrigé ; chaque icône PDF enregistre le document correspondant. Le tutoriel n’imprime rien.",
-    ],
-  ]
-);
-tutoOutilPrep(
-  "horloges",
-  "prep-horloges",
-  "Préparer une fiche d’horloges",
-  "Lire l’heure ou placer les aiguilles, avec le corrigé.",
-  "horlogeP",
-  [
-    [
-      "#hgForm",
-      "Choisir l’exercice",
-      "« 1. L'exercice » : lire l’heure ou placer les aiguilles, et les minutes travaillées, de « Heures pleines » à" +
-        " « Toutes les minutes ». « 2. Les horloges » règle leur nombre, la couleur des aiguilles et les chiffres du" +
-        " cadran ; « Noir pour les deux » est plus lisible en photocopie.",
-    ],
-    [
-      "#hgZone",
-      "Relire la fiche",
-      "L’œil « Voir le corrigé » montre les réponses dans l’aperçu ; le dé « Nouveau tirage » propose d’autres heures avec les mêmes réglages. Le tutoriel ne tire rien.",
-    ],
-    [
-      "#hgImp",
-      "Imprimer",
-      "« Imprimer la fiche » ouvre l’impression de la fiche ; dans le petit groupe du corrigé, l’imprimante imprime" +
-        " le corrigé ; chaque icône PDF enregistre le document correspondant. Le tutoriel n’imprime rien.",
-    ],
-  ]
-);
-tutoOutilPrep(
-  "cartes",
-  "prep-cartes",
-  "Préparer une carte de géographie",
-  "France, Europe, monde : légendée, muette ou à étiquettes.",
-  "carteGeo",
-  [
-    [
-      "#caForm",
-      "Choisir le fond et ce qu’on voit",
-      "« 1. Le fond de carte » : la France (régions ou départements), l’Europe, le monde ou un continent. « 2. Ce" +
-        " qu'on voit » allume les couches (relief, fleuves, villes, mers) ; pour chacune," +
-        " « nommer » écrit les noms sur la carte.",
-    ],
-    [
-      "#caForm",
-      "Choisir l’exercice et la feuille",
-      "« 3. L'exercice » : une carte « Légendée », « Muette » ou « À étiquettes » à découper. « 4. La feuille » règle le format, la couleur ou le noir et blanc, le titre et la ligne du prénom.",
-    ],
-    [
-      "#caZone",
-      "Relire la carte",
-      "L’aperçu montre la page des élèves ; « Voir le corrigé » affiche la carte complétée.",
-    ],
-    [
-      "#caImp",
-      "Imprimer",
-      "« Imprimer » donne la carte des élèves, l’imprimante du groupe du corrigé la vôtre ; chaque icône PDF les enregistre. Le tutoriel n’imprime rien.",
-    ],
-  ]
-);
-tutoOutilPrep(
-  "compteurs",
-  "prep-compteurs",
-  "Fabriquer un compteur de réussite",
-  "Jauges à colorier avec des paliers : affiche ou vignettes.",
-  "jauge",
-  [
-    [
-      "#cptForm",
-      "Choisir la jauge",
-      "« 1. La jauge » : barre, thermomètre, crayon, chemin, escalier, fleur ou gommettes, et le nombre de crans (un" +
-        " cran = une réussite). Deux réglages tout prêts pour la maternelle : « Chemin de 10 à colorier, 2 par page »" +
-        " et « Gommettes : 12 cases, 4 par page ».",
-    ],
-    [
-      "#cptForm",
-      "Fixer les paliers et la page",
-      "« 2. Les paliers de réussite » découpe la jauge en couleurs : « 4 quarts » et « Bronze · Argent · Or » posent" +
-        " des paliers tout faits, « + Palier » en ajoute un. « 3. La page » choisit" +
-        " une affiche ou des vignettes à découper.",
-    ],
-    [
-      "#cptImp",
-      "Relire et imprimer",
-      "L’aperçu suit chaque réglage. « Imprimer » ouvre l’impression, sur papier ou en PDF ; le tutoriel n’imprime rien.",
-    ],
-  ]
-);
-tutoOutilPrep(
-  "plan",
-  "prep-plan",
-  "Faire le plan de classe",
-  "La salle à l’échelle, les élèves, les règles de placement.",
-  "planClasse",
-  [
-    [
-      "#plForm",
-      "Dessiner la salle",
-      "« La salle » : largeur et profondeur en mètres, puis une disposition toute faite (rangées, îlots, en U…) ou" +
-        " des meubles ajoutés un à un : « + Table double », « + Bureau »… Tout est enregistré au fur et à mesure.",
-    ],
-    [
-      "#plZone",
-      "Placer les élèves",
-      "Dans le plan, faites glisser un meuble pour le déplacer et un prénom vers une place. « Placement automatique »" +
-        " remplit les places en suivant les règles ; « Vider les places » libère tout. Le tutoriel ne déplace rien.",
-    ],
-    [
-      "#plForm",
-      "Écrire les règles",
-      "« Les règles » : séparer deux élèves, en mettre deux ensemble (tutorat), un élève seul à sa table, dans une" +
-        " zone ou à une place fixe. Chaque règle est « Obligatoire » ou « Souhaitée » ; « Ajouter »" +
-        " l’enregistre. Le tutoriel n’en ajoute aucune.",
-    ],
-    [
-      "#plImp",
-      "Imprimer et partager",
-      "« Imprimer le plan » donne la feuille, « Image (PNG) » une image et « Étiquettes prénoms » les étiquettes des" +
-        " tables. « Fichier du plan » sert à le rouvrir sur un autre ordinateur. Le plan porte les prénoms :" +
-        " il ne se projette pas devant la classe.",
-    ],
-  ]
-);
-tutoOutilPrep(
-  "structure",
-  "prep-structure",
-  "Préparer la structure de l’école",
-  "Effectifs par niveau, répartitions, scénarios à comparer.",
-  "groupe",
-  [
-    [
-      "#structureNiveauAjout",
-      "Saisir les effectifs",
-      "Dans « Effectifs par niveau », tapez le nombre d’élèves de chaque niveau ; « + Niveau » en ajoute un. Les colonnes « Réparti » et « Reste » se calculent seules.",
-    ],
-    [
-      "#seAddC",
-      "Composer les classes",
-      "« Ajouter une classe » crée une classe à remplir niveau par niveau ; « Propositions automatiques » laisse" +
-        " Glacis proposer des répartitions à comparer. « Alerte au-delà de » signale les classes" +
-        " trop chargées. Le tutoriel n’ajoute rien.",
-    ],
-    [
-      "#seImp",
-      "Comparer et imprimer",
-      "En haut, l’icône « Nouveau scénario vide » crée un scénario vide et l’icône « Copier ce scénario » copie" +
-        " celui-ci, pour comparer deux organisations. « Imprimer la structure » donne le" +
-        " tableau à présenter en conseil des maîtres.",
-    ],
-  ]
-);
-AjouterTutoriel.classe(
-  "prep-fiches",
-  "Écrire une fiche de préparation",
-  "Objectif, matériel, phases et consignes d’une séance.",
-  "preparer",
-  "fichePrep",
-  ["preparer", "classe-privee"],
-  tutoPrep("fiches"),
-  [
-    [
-      "#ppTabs",
-      "Ouvrir les fiches",
-      "« Fiches de préparation », à côté de « Le jour », « La semaine » et « Emploi du temps », garde une fiche par séance : son objectif, le matériel, les phases et les consignes.",
-    ],
-    [
-      "#fpNouv",
-      "Créer une fiche",
-      "« Nouvelle fiche » ouvre l’éditeur : titre, matière, objectif, matériel, puis les phases avec leur durée, ce" +
-        " que vous faites et la consigne des élèves. L’aperçu de la page se tient à" +
-        " droite. Le tutoriel ne crée aucune fiche.",
-    ],
-    [
-      "#ppZone",
-      "Lier, projeter, imprimer",
-      "Une fiche se lie à une activité depuis la fiche elle-même ou depuis l’activité. Elle s’affiche alors sur" +
-        " l’Accueil, phase par phase, dans le widget de l’activité en cours, et la consigne de la phase se montre en" +
-        " grand. Depuis la fiche ouverte, on l’imprime ou on l’enregistre en PDF.",
-    ],
-  ]
 );

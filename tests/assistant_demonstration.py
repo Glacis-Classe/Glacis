@@ -19,7 +19,7 @@ EMPREINTE = """(async () => {
 })()"""
 BULLE = """JSON.stringify({i:Tour.i, guide:Tour.guide, essai:document.querySelector('#tourBulle')?.dataset.essai || null,
   consigne:!!document.querySelector('#tourEssai'), fait:!!document.querySelector('#tourBulle .tourFait:not([hidden])'),
-  perce:!!document.querySelector('#tourFond')?.style.clipPath, boutons:[...document.querySelectorAll('#tourBulle [data-t]')].map(b => b.dataset.t).join(''),
+  perce:!!document.querySelector('#tourFond')?.style.clipPath, boutons:[...document.querySelectorAll('#tourBulle [data-bouton-visite]')].map(b => b.dataset.boutonVisite).join(' '),
   dedans:(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1)(document.querySelector('#tourBulle').getBoundingClientRect())})"""
 
 
@@ -28,7 +28,7 @@ async def bulle(classe_fictive):
 
 
 async def suivant(classe_fictive):
-    await classe_fictive.locator('#tourBulle [data-t="n"]').click()
+    await classe_fictive.locator('#tourBulle [data-bouton-visite="suivant"]').click()
     await classe_fictive.wait_for_timeout(700)
 
 
@@ -71,8 +71,8 @@ async def ouvrir_la_classe_et_son_empreinte(navigateur, largeur, hauteur):
               await Dossier.brancher(d); Store.set('eleves', {liste:['Inès','Jules','Karim'], horsTirage:[]}); await demarrer(); })()"""
     )
     await page.wait_for_timeout(900)
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(x => x.remove())")
-    assert not await page.evaluate("DEMO") and await page.evaluate("MC") == "glacis"
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(x => x.remove())")
+    assert not await page.evaluate("DEMO") and await page.evaluate("PREFIXE_DES_CLES") == "glacis"
     # la vraie page finit d'abord son propre travail de fond (archives du cahier journal, cinq secondes après le branchement du dossier)
     await page.wait_for_function("Object.keys(Store.get('cj').archives || {}).length >= 4", timeout=20000)
     avant = None
@@ -91,22 +91,22 @@ async def verifier_ouverture_de_la_demonstration(largeur, page, e):
     """Vérifie que le bouton de l'onglet Apprendre ouvre la classe de démonstration dans un cadre et que l'assistant se range."""
     # Le bouton de l'onglet Apprendre ouvre la classe de démonstration dans un cadre ; l'assistant se range.
     await page.evaluate("(Assistant.ouvrir(), Assistant.choisirOnglet('apprendre'), 0)")
-    await page.locator("#asDemo").wait_for(state="visible")
-    assert await page.locator("#p-assistant").evaluate(
+    await page.locator("#assistantDemonstrationBouton").wait_for(state="visible")
+    assert await page.locator("#panneau-assistant").evaluate(
         "e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().bottom <= innerHeight"
     )
-    await page.locator("#asDemo").click()
+    await page.locator("#assistantDemonstrationBouton").click()
     classe_fictive = await cadre(page)
-    assert await page.locator("#p-assistant").count() == 0
+    assert await page.locator("#panneau-assistant").count() == 0
     e = json.loads(
         await classe_fictive.evaluate(
-            """JSON.stringify({DEMO, MC, EDITION, dir:Store.dir instanceof DossierMemoire ? "DossierMemoire" : Store.dir.constructor.name, eleves:eleves(), jour:texteDeLaDate(maintenant()), h:maintenant().getHours() * 60 + maintenant().getMinutes(),
+            """JSON.stringify({DEMO, PREFIXE_DES_CLES, EDITION, dir:Store.dir instanceof DossierMemoire ? "DossierMemoire" : Store.dir.constructor.name, eleves:eleves(), jour:texteDeLaDate(maintenant()), h:maintenant().getHours() * 60 + maintenant().getMinutes(),
               bureau:AppliBureau.actif, classe:nomClasse(), alerte:document.querySelectorAll('.toast.warn, .toast.err').length, debut:!document.querySelector('#start:not(.hidden)')})"""
         )
     )
     assert e == {
         "DEMO": True,
-        "MC": "gldemo",
+        "PREFIXE_DES_CLES": "gldemo",
         "EDITION": "classe",
         "dir": "DossierMemoire",
         "eleves": ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaëlle", "Hugo"],
@@ -121,7 +121,9 @@ async def verifier_ouverture_de_la_demonstration(largeur, page, e):
     assert await classe_fictive.locator("#demoRuban").evaluate(
         "e => (r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)(e.getBoundingClientRect())"
     )
-    assert await classe_fictive.locator("#asDemo").count() == 0  # pas de démonstration dans la démonstration
+    assert (
+        await classe_fictive.locator("#assistantDemonstrationBouton").count() == 0
+    )  # pas de démonstration dans la démonstration
     assert not await classe_fictive.evaluate("Dossier.choisir()")  # jamais le vrai dossier dans la classe fictive
     cartes = await classe_fictive.evaluate(
         "(async () => Assistant.conseils(await Assistant.contexte(true)).map(x => x.regle))()"
@@ -138,22 +140,22 @@ async def verifier_appel_dans_la_demonstration(largeur, page, e, classe_fictive)
     await classe_fictive.wait_for_function("Tour.actif && Tour.i === 0 && !!document.querySelector('#tourBulle h3')")
     await classe_fictive.wait_for_timeout(700)
     e = await bulle(classe_fictive)
-    assert e["guide"] == "appel" and not e["consigne"] and not e["perce"] and e["boutons"] == "xn", e
+    assert e["guide"] == "appel" and not e["consigne"] and not e["perce"] and e["boutons"] == "quitter suivant", e
     await suivant(classe_fictive)
     await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'attente'")
     e = await bulle(classe_fictive)
-    assert e["consigne"] and e["perce"] and not e["fait"] and "f" in e["boutons"] and e["dedans"], e
+    assert e["consigne"] and e["perce"] and not e["fait"] and "faire" in e["boutons"] and e["dedans"], e
     assert (
         "Le tutoriel ne" not in await classe_fictive.locator("#tourBulle").inner_text()
     )  # la phrase « ne marque personne » ne vaut plus ici
-    await classe_fictive.locator("#apNoms .tag:not(.absent)").first.click()  # le voile laisse passer ce clic
+    await classe_fictive.locator("#appelNoms .tag:not(.absent)").first.click()  # le voile laisse passer ce clic
     await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'fait'")
     e = await bulle(classe_fictive)
-    assert e["fait"] and "f" not in e["boutons"], e
+    assert e["fait"] and "faire" not in e["boutons"], e
     assert await classe_fictive.evaluate("appelDe(jour()).matin.absents.length") == 2
     await page.screenshot(path=str(SORTIES / f"assistant-demonstration-essai-{largeur}.png"))
     assert await classe_fictive.evaluate(
-        "(() => { const r = document.querySelector('#tourBulle [data-t=x]').getBoundingClientRect(); return document.elementFromPoint(r.left + 5, r.top + 5).closest('#tourBulle') !== null; })()"
+        "(() => { const r = document.querySelector('#tourBulle [data-bouton-visite=quitter]').getBoundingClientRect(); return document.elementFromPoint(r.left + 5, r.top + 5).closest('#tourBulle') !== null; })()"
     )
     # hors de la zone, le voile arrête toujours les clics
     hors = await classe_fictive.evaluate(
@@ -163,7 +165,7 @@ async def verifier_appel_dans_la_demonstration(largeur, page, e, classe_fictive)
     await suivant(classe_fictive)
     await suivant(classe_fictive)
     await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'attente'")
-    await classe_fictive.locator('#tourBulle [data-t="f"]').click()
+    await classe_fictive.locator('#tourBulle [data-bouton-visite="faire"]').click()
     await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'fait'")
     assert await classe_fictive.evaluate("!!appelDe(jour()).matin.valide")
     await suivant(classe_fictive)
@@ -190,7 +192,7 @@ async def verifier_minuteur_cantine_tirage(e, classe_fictive):
             assert e["dedans"], (guide, e)
             if e["essai"] == "attente":
                 essais += 1
-                await classe_fictive.locator('#tourBulle [data-t="f"]').click()
+                await classe_fictive.locator('#tourBulle [data-bouton-visite="faire"]').click()
                 await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'fait'")
             await suivant(classe_fictive)
         assert essais == 1 and await classe_fictive.evaluate(controle), (guide, essais)
@@ -206,12 +208,12 @@ async def verifier_minuteur_cantine_tirage(e, classe_fictive):
     await suivant(classe_fictive)
     await suivant(classe_fictive)
     await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'attente'")
-    await classe_fictive.locator('#asConseils [data-as^="metiers"] [data-as-action]').click()
+    await classe_fictive.locator('#assistantConseils [data-regle-conseil^="metiers"] [data-as-action]').click()
     await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'fait'")
     assert await classe_fictive.evaluate("!!Metiers.data().semaines[Metiers.semaine()]")
     await suivant(classe_fictive)
     await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'attente'")
-    await classe_fictive.locator('#tourBulle [data-t="f"]').click()
+    await classe_fictive.locator('#tourBulle [data-bouton-visite="faire"]').click()
     await classe_fictive.wait_for_function("document.querySelector('#tourBulle')?.dataset.essai === 'fait'")
     assert not await classe_fictive.evaluate("!!Metiers.data().semaines[Metiers.semaine()]")
     await suivant(classe_fictive)
@@ -255,7 +257,7 @@ async def verifier_geste_deja_fait(page, e, classe_fictive):
         and "reprises" not in e["cartes"]
     ), e
     await classe_fictive.evaluate("(Assistant.ouvrir(), Assistant.choisirOnglet('conseils'), 0)")
-    await classe_fictive.locator('#asConseils [data-as="bilan"] [data-as-action]').click()
+    await classe_fictive.locator('#assistantConseils [data-regle-conseil="bilan"] [data-as-action]').click()
     await classe_fictive.wait_for_function("!Assistant._enCours && Actions.prefs().journal.length === 1")
     assert await classe_fictive.evaluate("(async () => (await Assistant.contexte(true)).bilan)()") == 0
     return e, classe_fictive
@@ -266,7 +268,7 @@ async def verifier_quitter_la_demonstration(ctx, page, erreurs, avant, e, classe
     # « Quitter » : le cadre disparaît, rien ne reste, la vraie classe n'a pas bougé d'un octet.
     await classe_fictive.locator("#demoQuitter").click()
     await page.wait_for_function("!document.querySelector('#demoFond')")
-    assert await page.evaluate("document.activeElement.id") == "asPoignee"
+    assert await page.evaluate("document.activeElement.id") == "assistantPoignee"
     assert await page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('gldemo')).length") == 0
     apres = await page.evaluate(EMPREINTE)
     if apres != avant:
@@ -291,11 +293,17 @@ async def verifier_quitter_la_demonstration(ctx, page, erreurs, avant, e, classe
     await page.wait_for_timeout(700)
     await suivant(page)
     e = await bulle(page)
-    assert e["boutons"] == "xdpn" and not e["perce"] and not e["consigne"] and not e["essai"] and e["dedans"], e
+    assert (
+        e["boutons"] == "quitter demonstration precedent suivant"
+        and not e["perce"]
+        and not e["consigne"]
+        and not e["essai"]
+        and e["dedans"]
+    ), e
     assert "Ce tutoriel ne démarre pas le minuteur" in await page.locator("#tourBulle").inner_text()
     assert "classe de démonstration" in await page.locator("#tourBulle .tourLecture").inner_text()
     assert not await page.evaluate("!!Minuteur.fin")
-    await page.locator('#tourBulle [data-t="d"]').click()
+    await page.locator('#tourBulle [data-bouton-visite="demonstration"]').click()
     classe_fictive = await cadre(page, "tuto=outil-minuteur")
     await classe_fictive.wait_for_function("Tour.actif && Tour.guide === 'outil-minuteur'")
     assert not await page.evaluate("Tour.actif")
@@ -303,7 +311,7 @@ async def verifier_quitter_la_demonstration(ctx, page, erreurs, avant, e, classe
     await page.wait_for_function("!document.querySelector('#demoFond')")
     assert await page.evaluate(EMPREINTE) == avant
     await page.evaluate("(Assistant.ouvrir(), Assistant.choisirOnglet('apprendre'), 0)")
-    await page.locator("#asRecherche").fill("appel")
+    await page.locator("#assistantRecherche").fill("appel")
     assert "à essayer en démonstration" in await page.locator("[data-as-guide=appel]").inner_text()
     assert not erreurs, erreurs
     await ctx.close()
@@ -337,11 +345,11 @@ async def main():
         )
         assert await page.evaluate("eleves().length") == 8
         await page.evaluate("(Assistant.ouvrir(), Assistant.choisirOnglet('apprendre'), 0)")
-        await page.locator("#asRecherche").fill("appel")
+        await page.locator("#assistantRecherche").fill("appel")
         assert "à essayer ici" in await page.locator("[data-as-guide=appel]").inner_text()
         await page.locator("#demoQuitter").click()
         await page.wait_for_function("!location.search && typeof DEMO !== 'undefined' && !DEMO")
-        assert await page.evaluate("MC") == "glacis"
+        assert await page.evaluate("PREFIXE_DES_CLES") == "glacis"
         assert not erreurs, erreurs
         await ctx.close()
 
@@ -361,7 +369,7 @@ async def main():
         await page.wait_for_function(
             "demarre && !!document.querySelector('#demoRuban') && document.querySelector('#start').classList.contains('hidden')"
         )
-        assert await page.evaluate("eleves().length") == 8 and await page.evaluate("MC") == "gldemo"
+        assert await page.evaluate("eleves().length") == 8 and await page.evaluate("PREFIXE_DES_CLES") == "gldemo"
         assert not erreurs, erreurs
         await ctx.close()
 

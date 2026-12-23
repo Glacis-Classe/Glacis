@@ -47,7 +47,7 @@ async def controler_statuts_des_activites(onglet):
     await onglet.wait_for_timeout(200)
     await onglet.evaluate("Preparer.ouvrir('semaine', new Date(2026,10,3))")
     await onglet.wait_for_timeout(500)
-    await retirer(onglet, '#egSem .grilleJour[data-d="2026-11-03"] .grilleCarte[data-carte-rang="0"]')
+    await retirer(onglet, '#egSem .grilleJour[data-date-jour="2026-11-03"] .grilleCarte[data-carte-rang="0"]')
     BIL = """(async () => { const d = new Date(2026,10,3), h = Apres.htmlBilan(d, await Apres.donneesJour(d)), x = document.createElement('div'); x.innerHTML = h;
       return Object.fromEntries([...x.querySelectorAll('.ligneJour')].map(r => [r.querySelector('b').textContent, (r.className.match(/st-(\\w+)/) || [])[1] || ''])); })()"""
     resultat = await onglet.evaluate(BIL)
@@ -58,7 +58,7 @@ async def controler_statuts_des_activites(onglet):
         f"activité retirée : les statuts suivent leurs activités ({resultat})",
     )
     # renommer une activité : son statut la suit
-    await onglet.click('#egSem .grilleJour[data-d="2026-11-03"] .grilleCarte[data-carte-rang="2"]')
+    await onglet.click('#egSem .grilleJour[data-date-jour="2026-11-03"] .grilleCarte[data-carte-rang="2"]')
     await onglet.wait_for_timeout(250)
     await onglet.fill("#panneauEdit #grilleTitre", "Copie")
     await onglet.press("#panneauEdit #grilleTitre", "Enter")
@@ -77,7 +77,7 @@ async def controler_statuts_des_activites(onglet):
     await onglet.evaluate("Dialogue.confirmer = async () => true; 0")
     await onglet.evaluate("Preparer.ouvrir('jour', new Date(2026,10,3))")
     await onglet.wait_for_timeout(500)
-    await onglet.click("#apType")
+    await onglet.click("#apresClasseRevenirAuType")
     await onglet.wait_for_timeout(600)
     resultat = await onglet.evaluate(BIL)
     verifier(
@@ -143,25 +143,31 @@ async def controler_semaine_et_jour(onglet):
     # ---------- semaine ↔ jour ; « 1er » ; copie de l'emploi du temps vers les jours de classe ----------
     await onglet.evaluate("Preparer.ouvrir('semaine', new Date(2026,10,5))")
     await onglet.wait_for_timeout(400)
-    await onglet.click('.ppSemH [data-pas-semaine="7"]')
+    await onglet.click('.preparerSemaineEntete [data-pas-semaine="7"]')
     await onglet.wait_for_timeout(300)
-    await onglet.click('.ppSemH [data-pas-semaine="7"]')
+    await onglet.click('.preparerSemaineEntete [data-pas-semaine="7"]')
     await onglet.wait_for_timeout(300)
     await onglet.click('[data-onglet-journee="jour"]')
     await onglet.wait_for_timeout(400)
-    verifier("16 novembre" in await onglet.evaluate("$('#apPrep h2').textContent"), "Le jour suit la semaine affichée")
+    verifier(
+        "16 novembre" in await onglet.evaluate("$('#apresClassePreparation h2').textContent"),
+        "Le jour suit la semaine affichée",
+    )
     await onglet.evaluate("Preparer.ouvrir('semaine'); Preparer.lundi = new Date(2026,11,21); Preparer.rendre(); 0")
     await onglet.wait_for_timeout(300)
-    await onglet.click('.ppSemH [data-pas-semaine="7"]')
+    await onglet.click('.preparerSemaineEntete [data-pas-semaine="7"]')
     await onglet.wait_for_timeout(300)
-    verifier("au 1er janvier 2027" in await onglet.evaluate("$('.ppSemH h2').textContent"), "« 1er » en fin de semaine")
     verifier(
-        await onglet.evaluate("document.querySelectorAll('#egSem .esCpt').length") == 0,
+        "au 1er janvier 2027" in await onglet.evaluate("$('.preparerSemaineEntete h2').textContent"),
+        "« 1er » en fin de semaine",
+    )
+    verifier(
+        await onglet.evaluate("document.querySelectorAll('#egSem .semaineCompteur').length") == 0,
         "La semaine : pas de « → matière ? »",
     )
     await onglet.evaluate("Preparer.ouvrir('type')")
     await onglet.wait_for_timeout(400)
-    await onglet.click('#egType .grilleJour[data-j="lundi"] .grilleCarte[data-carte-rang="0"]')
+    await onglet.click('#egType .grilleJour[data-jour-semaine="lundi"] .grilleCarte[data-carte-rang="0"]')
     await onglet.wait_for_timeout(250)
     verifier(
         await onglet.locator("#panneauEdit #grilleRituelRattache").count() == 1,
@@ -171,7 +177,7 @@ async def controler_semaine_et_jour(onglet):
     await onglet.click('#egType [data-copie-type="jeudi"]')
     await onglet.wait_for_timeout(300)
     jours = await onglet.evaluate(
-        "[...document.querySelectorAll('.fenetreDialogue .edtSemaineChoix input')].map(x => x.value)"
+        "[...document.querySelectorAll('.fenetreDialogue .semaineTotauxChoix input')].map(x => x.value)"
     )
     verifier("mercredi" not in jours and "lundi" in jours, f"copier : seulement vers les jours de classe ({jours})")
     await onglet.click(".fenetreDialogue [data-annuler]")
@@ -183,7 +189,7 @@ async def controler_double_creneau(onglet):
     # ---------- double créneau : ∥+, document joint, échange par glisser-déposer, puis la Journée ----------
     await onglet.evaluate("Preparer.ouvrir('semaine', new Date(2026,10,13))")
     await onglet.wait_for_timeout(400)
-    selecteur_jour = '#egSem .grilleJour[data-d="2026-11-13"]'
+    selecteur_jour = '#egSem .grilleJour[data-date-jour="2026-11-13"]'
     await onglet.click(f'{selecteur_jour} .grilleCarte[data-carte-rang="0"]')
     await onglet.wait_for_timeout(250)
     await onglet.click("#panneauEdit [data-autre-activite-b]")
@@ -207,7 +213,7 @@ async def controler_double_creneau(onglet):
     await onglet.evaluate("Preparer.rendre()")
     await onglet.wait_for_timeout(300)
     verifier(
-        await onglet.locator(f"{selecteur_jour} .grilleCarte.pll .grilleCarteRessources").count() == 1,
+        await onglet.locator(f"{selecteur_jour} .grilleCarte.enParallele .grilleCarteRessources").count() == 1,
         "semaine : le document de l'activité en parallèle est signalé (📎)",
     )
     return selecteur_jour, k
@@ -243,7 +249,7 @@ async def controler_echange_par_glisser_deposer(onglet, selecteur_jour, k):
     await onglet.evaluate("Apercu.ouvrir(new Date(2026,10,13))")
     await onglet.wait_for_timeout(500)
     h = await onglet.evaluate(
-        "[...document.querySelectorAll('#rows .row .h')].map(x => x.textContent.replace(/\\D/g, '').padStart(4, '0'))"
+        "[...document.querySelectorAll('#rows .row .heureDeLigne')].map(x => x.textContent.replace(/\\D/g, '').padStart(4, '0'))"
     )
     verifier(h == sorted(h), f"Journée : activités dans l'ordre des heures ({h})")
     verifier(
@@ -253,7 +259,7 @@ async def controler_echange_par_glisser_deposer(onglet, selecteur_jour, k):
     await onglet.evaluate("Apercu.aller(1)")
     await onglet.wait_for_timeout(300)
     verifier(
-        await onglet.locator("#nowMat .nowRess [data-numero-ressource]").count() == 1,
+        await onglet.locator("#ressourcesMaintenant .nowRess [data-numero-ressource]").count() == 1,
         "Journée : le document de l'atelier est là quand il est l'activité en cours",
     )
 
@@ -267,7 +273,7 @@ async def controler_atelier_remis_en_parallele(navigateur, onglet):
     await onglet.evaluate("Apercu.aller(0)")
     await onglet.wait_for_timeout(300)
     ressources = await onglet.evaluate(
-        "[...document.querySelectorAll('#nowMat .nowRess [data-numero-ressource]')].map(b => b.textContent)"
+        "[...document.querySelectorAll('#ressourcesMaintenant .nowRess [data-numero-ressource]')].map(b => b.textContent)"
     )
     verifier(
         len(ressources) == 1 and "∥" in ressources[0],
@@ -294,8 +300,8 @@ async def controler_atelier_remis_en_parallele(navigateur, onglet):
     await onglet.wait_for_timeout(200)
     await onglet.evaluate("Preparer.ouvrir('type')")
     await onglet.wait_for_timeout(400)
-    await retirer(onglet, '#egType .grilleJour[data-j="jeudi"] .grilleCarte[data-carte-rang="0"]')
-    await retirer(onglet, '#egType .grilleJour[data-j="mardi"] .grilleCarte[data-carte-rang="0"]')
+    await retirer(onglet, '#egType .grilleJour[data-jour-semaine="jeudi"] .grilleCarte[data-carte-rang="0"]')
+    await retirer(onglet, '#egType .grilleJour[data-jour-semaine="mardi"] .grilleCarte[data-carte-rang="0"]')
     return onglet, errs2
 
 
@@ -303,7 +309,7 @@ async def controler_journee_commencee(navigateur, onglet, errs, errs2):
     """Une journée commencée garde son déroulé ; l'emploi du temps et les jeudis suivants changent."""
     # depuis le 14 novembre 2026, l'activité en cours est le pointeur deroule.enCours (journee/deroule.js), lu par etatJournee()
     resultat = await onglet.evaluate(
-        "[(e => e.sl[e.i].titre)(etatJournee()), creneaux(maintenant())[2].titre, !!planDuJour(maintenant()), Store.get('edt').jours.jeudi[0].titre, creneaux(new Date(2026,10,12))[0].titre]"
+        "[(e => e.plan[e.i].titre)(etatJournee()), creneaux(maintenant())[2].titre, !!planDuJour(maintenant()), Store.get('edt').jours.jeudi[0].titre, creneaux(new Date(2026,10,12))[0].titre]"
     )
     verifier(
         resultat[0] == "Maths" and resultat[1] == "Lecture" and resultat[2],

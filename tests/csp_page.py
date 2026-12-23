@@ -62,7 +62,7 @@ async def main():
             pdf,
         )
         await page.wait_for_function(
-            "Object.values(FenDoc.fenetres).some(f => f.d.nom === 'deux.pdf' && !!f.p.querySelector('canvas'))",
+            "Object.values(FenDoc.fenetres).some(f => f.documentOuvert.nom === 'deux.pdf' && !!f.panneau.querySelector('canvas'))",
             timeout=15000,
         )
         verifier(

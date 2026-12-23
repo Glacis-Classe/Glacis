@@ -29,13 +29,13 @@
   -webkit-user-drag: none;
   user-select: none;
 }
-.atTxt {
+.atelierTexte {
   line-height: 1.25;
   white-space: pre-wrap;
   word-break: break-word;
   min-height: 4mm;
 }
-.atNum {
+.atelierNumero {
   font-family: "Glacis Lecture", sans-serif;
   font-style: normal;
   text-transform: none;
@@ -53,37 +53,37 @@
 }
 
 /* ---------- l'écran ---------- */
-#vAtelier {
+#vueAtelier {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.7rem 0.8rem 0.8rem;
   min-height: 0;
 }
-#vAtelier.hidden {
+#vueAtelier.hidden {
   display: none;
 }
-.atBarre {
+.atelierBarre {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex: none;
   flex-wrap: wrap;
 }
-.atBarre .atEspace {
+.atelierBarre .atelierEspace {
   flex: 1;
 }
 /* ↶ ↷ : un petit groupe, comme sur les tableaux */
-.atHisto {
+.atelierHistorique {
   display: inline-flex;
   gap: 0.2rem;
 }
-.atBarre .btn.on {
+.atelierBarre .btn.on {
   background: var(--rf-sel);
   color: var(--rf-papier);
   border-color: var(--rf-sel);
 }
-.atNom {
+.atelierNom {
   width: 13rem;
   min-height: var(--rf-h-m);
   border: 1px solid var(--rf-trait-fort);
@@ -96,36 +96,36 @@
 }
 /* le titre de la fiche grandit avec son texte : « Les nombres jusqu'à 20 » était coupé à 1920 (audit d'interface) */
 @supports (field-sizing: content) {
-  .atNom {
+  .atelierNom {
     field-sizing: content;
     width: auto;
     min-width: 13rem;
     max-width: 24rem;
   }
 }
-.atEtat {
+.atelierEtat {
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
   white-space: nowrap;
 }
-.atEtat.atelierEtatModifie {
+.atelierEtat.atelierEtatModifie {
   color: var(--accent);
   font-weight: 700;
 }
-.atZoom {
+.atelierZoom {
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
   min-width: 3rem;
   text-align: center;
 }
-.atCorps {
+.atelierCorps {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr) 17rem;
   gap: 0.7rem;
 }
-.atVolet {
+.atelierVolet {
   background: var(--rf-papier);
   border-radius: var(--rf-r-l);
   box-shadow: var(--rf-ombre-l);
@@ -133,27 +133,27 @@
   overflow: auto;
   min-height: 0;
 }
-.atVolet h3 {
+.atelierVolet h3 {
   font-size: var(--rf-t-2);
   margin: 0.2rem 0 0.5rem;
   color: var(--accent);
   font-weight: 700;
 }
-.atVolet h3:not(:first-child) {
+.atelierVolet h3:not(:first-child) {
   margin-top: 1rem;
 }
-.atAide {
+.atelierAide {
   color: var(--rf-texte2);
   font-size: var(--rf-t-2);
   line-height: 1.4;
   margin: 0.5rem 0;
 }
-.atBoite {
+.atelierBoite {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.45rem;
 }
-.atTuile {
+.atelierTuile {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -169,21 +169,21 @@
   cursor: grab;
   touch-action: pan-y;
 }
-.atTuile:hover {
+.atelierTuile:hover {
   border-color: var(--rf-sel);
 }
-.atTuile svg {
+.atelierTuile svg {
   width: 2.4rem;
   height: 2.4rem;
   pointer-events: none;
   color: var(--accent);
 }
-.atIcos {
+.atelierIcones {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.3rem;
 }
-.atIcos button {
+.atelierIcones button {
   padding: 0.3rem;
   border: 1px solid var(--rf-trait);
   border-radius: var(--rf-r-s);
@@ -192,17 +192,17 @@
   touch-action: pan-y;
   min-height: var(--rf-h-m);
 }
-.atIcos button:hover {
+.atelierIcones button:hover {
   border-color: var(--rf-sel);
 }
-.atIcos svg {
+.atelierIcones svg {
   width: 1.7rem;
   height: 1.7rem;
   display: block;
   margin: auto;
   pointer-events: none;
 }
-.atFantome {
+.atelierFantome {
   position: fixed;
   z-index: var(--rf-z-menu);
   pointer-events: none;
@@ -215,14 +215,14 @@
   box-shadow: var(--rf-ombre);
   transform: translate(-50%, -50%);
 }
-.atMilieu {
+.atelierMilieu {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.6rem;
   min-height: 0;
   min-width: 0;
 }
-.atScene {
+.atelierScene {
   position: relative;
   border-radius: var(--rf-r-l);
   background: color-mix(in srgb, var(--rf-texte) 7%, transparent);
@@ -230,21 +230,21 @@
   overflow: auto;
   touch-action: pan-x pan-y;
 }
-.atScene.depot {
+.atelierScene.depot {
   box-shadow: inset 0 0 0 3px var(--rf-sel);
 }
-.atCale {
+.atelierCale {
   position: relative;
   margin: 20px auto;
 }
-.atCale > .atelierPage {
+.atelierCale > .atelierPage {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 0 0;
   box-shadow: var(--rf-ombre);
 }
-.atCale > .atelierPage.grille {
+.atelierCale > .atelierPage.grille {
   background-image: radial-gradient(
     circle,
     color-mix(in srgb, var(--rf-sel) 50%, transparent) 0.32mm,
@@ -252,34 +252,34 @@
   );
   background-size: 8mm 8mm;
 }
-.atCale .atelierElement {
+.atelierCale .atelierElement {
   touch-action: none;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
 }
-.atCale .atTxt:is([contenteditable="true"], [contenteditable="plaintext-only"]) {
+.atelierCale .atelierTexte:is([contenteditable="true"], [contenteditable="plaintext-only"]) {
   cursor: text;
   user-select: text;
   -webkit-user-select: text;
   outline: none;
 }
-.atCaseAct {
+.atelierCaseActive {
   position: absolute;
   outline: 0.6mm solid var(--rf-sel);
   outline-offset: -0.3mm;
   pointer-events: none;
 }
-.atCale .atelierElement.elementChoisi {
+.atelierCale .atelierElement.elementChoisi {
   outline: 0.5mm solid var(--rf-sel);
   outline-offset: 0.6mm;
 }
-.atCale .atelierElement.aimant {
+.atelierCale .atelierElement.aimant {
   outline: 0.5mm dashed var(--rf-sel);
   outline-offset: 0.6mm;
   background: var(--rf-sel-doux);
 }
-.atPoignee {
+.atelierPoignee {
   position: absolute;
   right: -2.4mm;
   bottom: -2.4mm;
@@ -291,7 +291,7 @@
   cursor: nwse-resize;
   touch-action: none;
 }
-.atSaisieL {
+.atelierSaisieLibre {
   position: absolute;
   border: 0;
   outline: 0.5mm solid var(--rf-sel);
@@ -302,7 +302,7 @@
   margin: 0;
   box-sizing: border-box;
 }
-.atPages {
+.atelierPages {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -312,12 +312,12 @@
   box-shadow: var(--rf-ombre-l);
   overflow-x: auto;
 }
-.atVigs {
+.atelierVignettes {
   display: flex;
   gap: 0.45rem;
   align-items: flex-end;
 }
-.atVig {
+.atelierVignette {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -332,11 +332,11 @@
   color: var(--rf-texte2);
   cursor: pointer;
 }
-.atVig.on {
+.atelierVignette.on {
   background: var(--rf-sel-doux);
   color: var(--rf-sel);
 }
-.atMini {
+.atelierMiniature {
   position: relative;
   display: block;
   overflow: hidden;
@@ -345,13 +345,13 @@
   background: white;
   pointer-events: none;
 }
-.atMini > .atelierPage {
+.atelierMiniature > .atelierPage {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 0 0;
 }
-.atChamp {
+.atelierChamp {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -359,20 +359,20 @@
   margin: 0.35rem 0;
   font-size: var(--rf-t-2);
 }
-.atChamp :is(input[type="number"], input[type="text"], select) {
+.atelierChamp :is(input[type="number"], input[type="text"], select) {
   width: 8.4rem;
   min-width: 0;
 }
-.atChamp select[data-cl] {
+.atelierChamp select[data-reglage-document] {
   width: 10.6rem; /* « Mathématiques » passait sous la flèche */
   max-width: 100%;
 }
-.atChamp input[type="checkbox"] {
+.atelierChamp input[type="checkbox"] {
   width: 1.2rem;
   height: 1.2rem;
   accent-color: var(--rf-sel);
 }
-.atLigne {
+.atelierLigne {
   display: grid;
   grid-template-columns: 1.1rem minmax(0, 1fr) 5.8rem;
   gap: 0.3rem;
@@ -381,21 +381,21 @@
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
 }
-.atLigne :is(input, select) {
+.atelierLigne :is(input, select) {
   min-width: 0;
   width: 100%;
 }
-.atLigne input {
+.atelierLigne input {
   font-family: "Marelle", cursive;
   font-size: 1.15rem;
 }
-.atStyle {
+.atelierStyle {
   display: flex;
   gap: 0.3rem;
   flex-wrap: wrap;
   margin: 0.4rem 0;
 }
-.atStyle button {
+.atelierStyle button {
   min-width: var(--rf-h-m);
   min-height: var(--rf-h-m);
   border: 1px solid var(--rf-trait-fort);
@@ -405,17 +405,17 @@
   font-weight: 700;
   cursor: pointer;
 }
-.atStyle button.on {
+.atelierStyle button.on {
   background: var(--rf-sel);
   color: white;
   border-color: var(--rf-sel);
 }
-.atCoul {
+.atelierCouleur {
   display: flex;
   gap: 0.3rem;
   margin: 0.4rem 0;
 }
-.atCoul button {
+.atelierCouleur button {
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -424,64 +424,64 @@
   cursor: pointer;
   padding: 0;
 }
-.atCoul button.on {
+.atelierCouleur button.on {
   box-shadow: 0 0 0 2.5px var(--rf-sel);
 }
-.atActions {
+.atelierActions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: 0.7rem;
 }
 /* fenêtres de l'Atelier (Dialogue) : Fiches, Imprimer */
-.fenetreDialogue.atDlg {
+.fenetreDialogue.atelierFichesFenetre {
   width: min(64rem, calc(100vw - 3rem));
   max-width: none;
   text-align: left;
 }
-.fenetreDialogue.atDlgP {
+.fenetreDialogue.atelierDialogueImprimer {
   width: min(32rem, calc(100vw - 3rem));
   text-align: left;
 }
-.atDlgT {
+.atelierFichesEntete {
   display: flex;
   align-items: center;
   gap: 0.7rem;
   flex-wrap: wrap;
   margin-bottom: 0.8rem;
 }
-.atDlgT h3 {
+.atelierFichesEntete h3 {
   margin: 0;
   flex: 1;
   font-size: var(--rf-t-5);
 }
-.atBanque {
+.atelierFichesBanque {
   max-height: min(58vh, 34rem);
   overflow: auto;
   padding: 0.2rem;
 }
-.atGrille {
+.atelierGrille {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
   gap: 0.9rem;
 }
-.atGroupe {
+.atelierGroupe {
   font-size: var(--rf-t-3);
   color: var(--accent);
   margin: 1rem 0.1rem 0.5rem;
   font-weight: 700;
 }
-.atGroupe:first-child {
+.atelierGroupe:first-child {
   margin-top: 0.2rem;
 }
-.atFiltres {
+.atelierFichesFiltres {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
   margin: -0.2rem 0 0.7rem;
 }
-.atCherche {
+.atelierRecherche {
   width: 12rem;
   min-height: var(--rf-h-m);
   border: 1px solid var(--rf-trait-fort);
@@ -491,24 +491,24 @@
   font: inherit;
   color: var(--rf-texte);
 }
-.atNote {
+.atelierNote {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-style: italic;
 }
-.atRang {
+.atelierFicheRangement {
   display: flex;
   gap: 0.3rem;
   width: 100%;
 }
-.atRang select {
+.atelierFicheRangement select {
   flex: 1;
   min-width: 0;
   font-size: var(--rf-t-1);
 }
-.atNoteE {
+.atelierNoteEditeur {
   width: 100%;
   box-sizing: border-box;
   font: inherit;
@@ -520,7 +520,7 @@
   background: white;
   color: var(--rf-texte);
 }
-.atCarte {
+.atelierCarte {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -530,21 +530,21 @@
   background: white;
   box-shadow: var(--rf-ombre-l);
 }
-.atCarte b {
+.atelierCarte b {
   font-size: var(--rf-t-2);
   text-align: center;
   line-height: 1.25;
 }
-.atCarte small {
+.atelierCarte small {
   color: var(--rf-texte2);
   font-size: var(--rf-t-1);
   text-align: center;
 }
-.atCarte .atActions {
+.atelierCarte .atelierActions {
   margin: 0;
   justify-content: center;
 }
-.atCarte input.atNomC {
+.atelierCarte input.atelierFicheNom {
   width: 100%;
   border: 1px solid transparent;
   border-radius: var(--rf-r-s);
@@ -556,16 +556,16 @@
   background: transparent;
   min-height: 0;
 }
-.atCarte input.atNomC:is(:focus, :hover) {
+.atelierCarte input.atelierFicheNom:is(:focus, :hover) {
   border-color: var(--rf-trait-fort);
   background: white;
 }
-.atVide {
+.atelierFichesVide {
   padding: 2rem 1rem;
   text-align: center;
   color: var(--rf-texte2);
 }
-.atChoix {
+.atelierChoix {
   display: flex;
   gap: 0.6rem;
   align-items: flex-start;
@@ -576,39 +576,39 @@
   cursor: pointer;
   box-shadow: 0 0 0 1px var(--rf-trait-fort);
 }
-.atChoix:has(input:checked) {
+.atelierChoix:has(input:checked) {
   box-shadow: 0 0 0 2px var(--rf-sel);
 }
-.atChoix input {
+.atelierChoix input {
   margin-top: 0.2rem;
   accent-color: var(--rf-sel);
   width: 1.1rem;
   height: 1.1rem;
   flex: none;
 }
-.atChoix small {
+.atelierChoix small {
   display: block;
   color: var(--rf-texte2);
   font-size: var(--rf-t-1);
 }
 @media (max-width: 1100px) {
-  .atCorps {
+  .atelierCorps {
     grid-template-columns: 9.5rem minmax(0, 1fr) 14rem;
   }
-  .atBoite {
+  .atelierBoite {
     grid-template-columns: 1fr;
   }
 }
 /* ---------- impression : les feuilles seules, à taille réelle (la taille de page est posée par atelier.js) ---------- */
-#atImpression {
+#atelierImpression {
   display: none;
 }
 @media print {
-  html.impAtelier body > *:not(#atImpression) {
+  html.impressionAtelier body > *:not(#atelierImpression) {
     display: none;
   }
-  html.impAtelier,
-  html.impAtelier body {
+  html.impressionAtelier,
+  html.impressionAtelier body {
     position: static;
     display: block;
     height: auto;
@@ -618,41 +618,41 @@
     padding: 0;
     background: none;
   }
-  html.impAtelier #atImpression {
+  html.impressionAtelier #atelierImpression {
     display: block;
   }
-  .atFeuille {
+  .atelierFeuille {
     display: flex;
     overflow: hidden;
     break-after: page;
     page-break-after: always;
   }
-  .atFeuille:last-child {
+  .atelierFeuille:last-child {
     break-after: auto;
     page-break-after: auto;
   }
-  .atDemi {
+  .atelierDemiPage {
     display: flex;
     justify-content: center;
     flex: none;
     width: 148.5mm;
     height: 210mm;
   }
-  #atImpression .atelierPage {
+  #atelierImpression .atelierPage {
     flex: none;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 }
 /* lot C : tableau libre (bords à la couleur du texte, une ligne par case) et saisie d'une case */
-.atTab {
+.atelierTableau {
   width: 100%;
   height: 100%;
   border-collapse: collapse;
   table-layout: fixed;
   font-family: inherit;
 }
-.atTab td {
+.atelierTableau td {
   border: 0.3mm solid currentColor;
   padding: 0 1mm;
   overflow: hidden;
@@ -660,11 +660,11 @@
   line-height: 1.1;
   vertical-align: middle;
 }
-.atSaisieC {
+.atelierSaisieCases {
   font-family: "Glacis Lecture", sans-serif;
 }
 /* ruban (21 novembre 2026) : les réglages de mise en forme au-dessus de la page, par groupes, comme un traitement de texte */
-.atRuban {
+.atelierRuban {
   display: flex;
   align-items: stretch;
   gap: 0;
@@ -687,17 +687,17 @@
   border-right: 0;
 }
 .atelierReglageGroupe[hidden],
-.atGrIn[hidden],
-.atNumR[hidden] {
+.atelierGroupeTableau[hidden],
+.atelierNumeroRuban[hidden] {
   display: none;
 }
-.atGrL {
+.atelierReglageGroupeCorps {
   display: flex;
   align-items: center;
   gap: 0.2rem;
   flex: 1;
 }
-.atGrIn {
+.atelierGroupeTableau {
   display: flex;
   align-items: center;
   gap: 0.2rem;
@@ -705,7 +705,7 @@
   padding-left: 0.4rem;
   border-left: 1px solid var(--rf-trait);
 }
-.atGrT {
+.atelierReglageGroupeTitre {
   font-size: var(--rf-t-1);
   color: var(--rf-texte2);
   white-space: nowrap;
@@ -747,8 +747,8 @@
 .atelierReglageBouton small {
   font-size: var(--rf-t-1);
 }
-.atRuban select,
-.atRuban input[type="number"] {
+.atelierRuban select,
+.atelierRuban input[type="number"] {
   min-height: var(--rf-h-m);
   font: inherit;
   font-size: var(--rf-t-2);
@@ -757,38 +757,38 @@
   background: white;
   color: var(--rf-texte);
 }
-.atRuban select {
+.atelierRuban select {
   max-width: 7.5rem;
 }
-.atRuban input[type="number"] {
+.atelierRuban input[type="number"] {
   width: 3.6rem;
   text-align: center;
 }
-.atRuban :is(select, input):disabled {
+.atelierRuban :is(select, input):disabled {
   opacity: 0.45;
 }
-.atTaille {
+.atelierTaille {
   display: inline-flex;
   align-items: center;
   gap: 0.1rem;
   margin: 0 0.2rem;
 }
-.atDuo {
+.atelierBoutonDouble {
   display: inline-flex;
   align-items: stretch;
 }
-.atDuo .atelierReglageBouton:first-child {
+.atelierBoutonDouble .atelierReglageBouton:first-child {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
   padding-bottom: 0.35rem;
 }
-.atDuo .atelierReglageFleche {
+.atelierBoutonDouble .atelierReglageFleche {
   min-width: max(1.3rem, 24px); /* 24 px : la flèche reste touchable sur un petit écran (audit d'interface) */
   padding: 0;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
-.atDuo .atelierReglageFleche svg {
+.atelierBoutonDouble .atelierReglageFleche svg {
   width: 1rem;
   height: 1rem;
 }
@@ -796,7 +796,7 @@
   font-weight: 700;
   line-height: 1;
 }
-.atBarreC {
+.atelierBarreCouleur {
   position: absolute;
   left: 22%;
   right: 22%;
@@ -805,17 +805,17 @@
   border-radius: var(--rf-r-s);
   box-shadow: 0 0 0 1px var(--rf-trait);
 }
-.atIcR {
+.atelierIconeRuban {
   display: inline-grid;
   place-items: center;
   color: var(--rf-texte2);
   margin-left: 0.3rem;
 }
-.atIcR svg {
+.atelierIconeRuban svg {
   width: 1.2rem;
   height: 1.2rem;
 }
-.atNumR {
+.atelierNumeroRuban {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -823,10 +823,10 @@
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
 }
-.atNumR input[type="number"] {
+.atelierNumeroRuban input[type="number"] {
   width: 3.2rem;
 }
-.atPal {
+.atelierPaletteFenetre {
   position: fixed;
   z-index: var(--rf-z-menu);
   background: var(--rf-papier);
@@ -838,12 +838,12 @@
   gap: 0.5rem;
   width: 15rem;
 }
-.atPalC {
+.atelierPalettePastilles {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 0.35rem;
 }
-.atPalC button {
+.atelierPalettePastilles button {
   aspect-ratio: 1;
   min-height: var(--rf-h-s);
   border-radius: var(--rf-r-s);
@@ -851,28 +851,28 @@
   cursor: pointer;
   padding: 0;
 }
-.atPalC button:hover {
+.atelierPalettePastilles button:hover {
   box-shadow: 0 0 0 2px var(--rf-sel);
 }
-.atPalAucun {
+.atelierPaletteAucune {
   font-size: var(--rf-t-2);
 }
-.atPlace {
+.atelierPlacement {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 0.6rem;
 }
-.atPlace .atChamp {
+.atelierPlacement .atelierChamp {
   flex-direction: column;
   align-items: stretch;
   gap: 0.15rem;
   margin: 0.2rem 0;
 }
-.atPlace .atChamp :is(input[type="number"]) {
+.atelierPlacement .atelierChamp :is(input[type="number"]) {
   width: 100%;
 }
 /* lot E : grille de l'imagier dans le volet de droite */
-.atImCherche {
+.atelierImagierRecherche {
   width: 100%;
   min-height: var(--rf-h-s);
   margin: 0.3rem 0;
@@ -882,7 +882,7 @@
   border-radius: var(--rf-r-s);
   padding: 0 0.5rem;
 }
-.atImagier {
+.atelierImagier {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.25rem;
@@ -890,17 +890,17 @@
   overflow: auto;
   padding: 0.1rem;
 }
-.atImagier h4 {
+.atelierImagier h4 {
   grid-column: 1/-1;
   margin: 0.4rem 0 0.1rem;
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
 }
-.atImagier h4[hidden],
-.atImagier button[hidden] {
+.atelierImagier h4[hidden],
+.atelierImagier button[hidden] {
   display: none;
 }
-.atImagier button {
+.atelierImagier button {
   aspect-ratio: 1;
   min-width: 0;
   min-height: 0;
@@ -910,11 +910,11 @@
   background: white;
   cursor: pointer;
 }
-.atImagier button.on {
+.atelierImagier button.on {
   border-color: var(--rf-sel);
   box-shadow: 0 0 0 2px var(--rf-sel);
 }
-.atImagier svg {
+.atelierImagier svg {
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -922,24 +922,24 @@
 /* mise en forme des éléments à mots (Atelier.formeMots, 29 novembre 2026) : gras, italique, souligné, couleur et police
    valent pour tous les mots de l'élément, à l'écran comme à l'impression ; dans un tableau, seul le texte des cases change
    de couleur (les bords restent noirs) */
-.atelierFormeGras :is(text, .atTxtC) {
+.atelierFormeGras :is(text, .atelierTexteCase) {
   font-weight: 700;
 }
-.atelierFormeItalique :is(text, .atTxtC) {
+.atelierFormeItalique :is(text, .atelierTexteCase) {
   font-style: italic;
 }
-.atelierFormeSouligne :is(text, .atTxtC) {
+.atelierFormeSouligne :is(text, .atelierTexteCase) {
   text-decoration: underline;
 }
 .atelierFormeCouleur text {
   fill: var(--atC);
 }
-.atelierFormeCouleur .atTxtC {
+.atelierFormeCouleur .atelierTexteCase {
   color: var(--atC);
 }
-.atelierPoliceCursive :is(text, .atTxtC) {
+.atelierPoliceCursive :is(text, .atelierTexteCase) {
   font-family: "Marelle", cursive;
 }
-.atelierPoliceCapitales :is(text, .atTxtC) {
+.atelierPoliceCapitales :is(text, .atelierTexteCase) {
   text-transform: uppercase;
 }

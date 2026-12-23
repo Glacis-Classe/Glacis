@@ -17,8 +17,8 @@ correspondance) et la façon de LIRE l'état (les lecteurs), jamais la VALEUR at
 (« --relever ») n'est permis qu'avant un lot, sur la branche essai, ou après une décision écrite du mainteneur.
 
 Correspondance de représentation : les règles des groupes sont dans le tiroir ⚙ de la fenêtre Élèves ; le lecteur
-« fenetres » compte ce tiroir ouvert (`.tiroirReg.ouvert[data-tour$=".grRegles"]`) sous l'ancien identifiant de fenêtre
-(« p-grRegles »), pour que la valeur attendue reste celle de la référence.
+« fenetres » compte ce tiroir ouvert (`.tiroirReglages.ouvert[data-tour$=".grRegles"]`) sous l'ancien identifiant de fenêtre
+(« panneau-grRegles »), pour que la valeur attendue reste celle de la référence.
 
     python3 tests/inventaire.py                  compare à la référence
     python3 tests/inventaire.py --ajouter        relève seulement les fonctions nouvelles (jamais les existantes)
@@ -40,7 +40,7 @@ Une fonction qui échoue est rejouée une seconde fois, seule (rejouer_et_juger)
 
 import asyncio, collections, json, pathlib, sys
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier
+from commun import url, lancer, jusqua, passer_le_temps, verifier
 import inventaire_donnees as donnees
 
 ICI = pathlib.Path(__file__).resolve().parent
@@ -70,10 +70,10 @@ DEPART = """(() => { let g = 20261105; Math.random = () => { g |= 0; g = g + 0x6
 # ce que toute fonction peut ouvrir, sur tous les écrans : fenêtres, dialogues, menus, document préparé pour l'impression
 COMMUN = """(() => {
   const vis = e => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
-  const d = [...document.querySelectorAll('.dlgFond')].filter(vis).map(x => (x.querySelector('h2,h3,b,strong')?.textContent || x.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40));
+  const d = [...document.querySelectorAll('.fondDeDialogue')].filter(vis).map(x => (x.querySelector('h2,h3,b,strong')?.textContent || x.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40));
   let menus = []; try { menus = [...document.querySelectorAll(':popover-open')].map(x => x.id || x.className.split(' ')[0]); } catch {}
-  return { fenetres: [...[...document.querySelectorAll('.panel[id]')].filter(vis).map(x => x.id), ...[...document.querySelectorAll('.tiroirReg.ouvert[data-tour$=".grRegles"]')].filter(vis).map(t => 'p-' + t.dataset.tour.split('.').pop())].sort(), dialogues: d, menus,
-    impression: document.getElementById('a4PrintF')?.contentDocument?.title || null, impressions: window.__impressions || 0,
+  return { fenetres: [...[...document.querySelectorAll('.panel[id]')].filter(vis).map(x => x.id), ...[...document.querySelectorAll('.tiroirReglages.ouvert[data-tour$=".grRegles"]')].filter(vis).map(t => 'panneau-' + t.dataset.tour.split('.').pop())].sort(), dialogues: d, menus,
+    impression: document.getElementById('feuilleImpressionFiche')?.contentDocument?.title || null, impressions: window.__impressions || 0,
     messages: [...document.querySelectorAll('.toast')].map(t => t.textContent.trim().replace(/\\s+/g, ' ').slice(0, 60)) };
 })()"""
 
@@ -108,18 +108,22 @@ class Cadre:
         self.mouse, self.keyboard = page.mouse, page.keyboard
 
     async def clavier(self):
-        """Donne le clavier au cadre avant une frappe. Un clic dans le cadre le lui donne d'habitude ; quand plusieurs
-        pages sont rejouées en même temps, il arrive que ce ne soit pas fait (la page garde le clavier) : la touche ou
-        le texte partait alors dans la barre de Glacis, d'où des échecs d'une passe sur trois, jamais au même endroit
-        (echecs.annuler-clavier, labo-signes.clavier-voir, echecs-composer.garder). On refait donc ce que fait Glacis
-        en ouvrant une appli (applis-lancement.js : scene.cadre.focus()), sans toucher à ce que l'appli a choisi
-        dans son propre document."""
-        rendu = await self.page.evaluate(
-            "s => { const c = document.querySelector(s); if (!c || document.activeElement === c) return false; c.focus(); return true; }",
-            self.sel,
+        """Attend que les frappes arrivent bien dans le cadre. Après un clic dans le cadre, la page et le cadre disent tous
+        deux que le cadre a le focus, mais le navigateur peut encore, sous la charge, envoyer la touche à la page : elle
+        partait alors dans la barre de Glacis. Seule une touche reçue le prouve : on frappe Maj, qui ne fait rien seule,
+        et on redonne le focus au cadre (comme applis-lancement.js en ouvrant une appli) tant qu'elle n'y arrive pas."""
+        await self.frame.evaluate(
+            "() => { window.__toucheRecue = false; addEventListener('keydown', () => { window.__toucheRecue = true; }, { capture: true, once: true }); }"
         )
-        if rendu:  # le navigateur apprend le changement un instant plus tard : la touche attend qu'il le sache
-            await self.page.wait_for_timeout(200)
+        for _ in range(20):
+            await self.keyboard.press("Shift")
+            if await jusqua(self.frame, "window.__toucheRecue", 500):
+                return
+            await self.page.evaluate(
+                "selecteur => { const cadre = document.querySelector(selecteur); cadre.blur(); cadre.focus(); }",
+                self.sel,
+            )
+        raise RuntimeError("le cadre de l'appli ne reçoit pas les touches")
 
     def locator(self, sel):
         return self.frame.locator(sel)
@@ -128,7 +132,11 @@ class Cadre:
         return await self.frame.evaluate(*arguments)
 
     async def wait_for_timeout(self, millisecondes):
-        await self.page.wait_for_timeout(millisecondes)
+        """La pause est celle du cadre : la page ne voit pas ce qui est en retard dans une appli d'une autre origine."""
+        await self.frame.wait_for_timeout(millisecondes)
+
+    async def wait_for_function(self, expression, **options):
+        await self.frame.wait_for_function(expression, **options)
 
 
 async def racine(onglet, ecran):
@@ -175,8 +183,15 @@ async def geste_entourer(onglet, un_geste):
     await onglet.mouse.up()
 
 
+async def reposer(onglet):
+    """Mène au repos les simulations de Glacis (triangle qui roule, balance qui penche) : le geste suivant et la lecture
+    de l'état ne tombent plus au milieu d'un mouvement que la charge de la machine a ralenti."""
+    await passer_le_temps(getattr(onglet, "page", onglet))
+
+
 async def geste(onglet, un_geste):
-    """un geste d'utilisateur"""
+    """Un geste d'utilisateur, puis ce qui le suit : l'état attendu s'il est donné (« jusqua », une expression), la pause
+    (« attendre », 350 ms par défaut) et le repos des simulations."""
     if un_geste.get("page") and isinstance(onglet, Cadre):
         onglet = onglet.page
     if "clic" in un_geste:
@@ -242,8 +257,11 @@ async def geste(onglet, un_geste):
         await geste_entourer(onglet, un_geste)
     elif "js" in un_geste:
         await onglet.evaluate(un_geste["js"])
+    if "jusqua" in un_geste:
+        verifier(await jusqua(onglet, un_geste["jusqua"]), f"inventaire : jamais arrivé après le geste : {un_geste}")
     if "attendre" in un_geste or "js" not in un_geste:
         await onglet.wait_for_timeout(un_geste.get("attendre", 350))
+    await reposer(onglet)
 
 
 async def etat(onglet, ecran):
@@ -398,10 +416,9 @@ def problemes_du_rejeu(fonction, resultat, ref):
 
 async def rejouer_et_juger(chromium, ecran, fonctions_ecran, ref):
     """Rejoue les fonctions d'un écran et les juge ; une fonction qui échoue est rejouée une seconde fois, seule, dans
-    une page neuve (même règle que tests/cibles.py pour un scénario). Sur une machine très chargée, une touche ou une
-    animation arrivait parfois trop tard (labo-signes.clavier-voir, triangle-ops.fleche-gauche, une passe sur quatre) ;
-    une fonction vraiment perdue échoue les deux fois. Rend, dans l'ordre de l'inventaire, (fonction, résultat,
-    problèmes) ; la ligne « réussie à la relance » est affichée pour que le journal le dise."""
+    une page neuve (même règle que tests/cibles.py pour un scénario) : une fonction vraiment perdue échoue les deux fois.
+    La ligne « réussie à la relance » désigne une instabilité dont la cause reste à trouver (docs/TESTS.md § 1 ter).
+    Rend, dans l'ordre de l'inventaire, (fonction, résultat, problèmes)."""
     rang = {fonction["id"]: k for k, fonction in enumerate(fonctions_ecran)}
     juges = []
     for fonction, resultat in sorted(

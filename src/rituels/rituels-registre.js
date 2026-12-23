@@ -26,14 +26,15 @@ import { RitLecture } from "./rituel-lecture.js";
 import { RitNombre } from "./rituel-nombre.js";
 
 /* ---------- registre, onglets, engrenage ---------- */
-/** Le registre des onglets des rituels : identifiant, nom, description, rendu et touche de chacun, dans l'ordre de l'onglet. */
+/** Le registre des onglets des rituels : identifiant, nom, description, rendu et touche de chacun, dans l'ordre de l'onglet.
+ *  @type {import("./onglet-rituels.js").DefinitionDeRituel[]} */
 const RITUELS = [
   {
     id: "calcul",
     nom: "Calcul mental",
     desc: "Calcul réfléchi et fluence : choisir un objectif et un format",
     rendre: () => RitCalcul.rendre(),
-    touche: avant => RitCartes.touche(avant),
+    touche: (/** @type {boolean} */ avant) => RitCartes.touche(avant),
     paliers: true,
   },
   {
@@ -41,14 +42,15 @@ const RITUELS = [
     nom: "Flash Maths",
     desc: "Reconnaissance de quantités et représentations, surtout en GS/CP ; à activer selon les objectifs",
     rendre: () => Rituels.rendreFlash(),
-    touche: avant => (avant ? Rituels.touche() : null),
+    touche: (/** @type {boolean} */ avant) => (avant ? Rituels.touche() : null),
   },
   {
     id: "nombre",
     nom: "Explorer un nombre",
     desc: "Un même nombre à explorer en cartes ou en fleur",
     rendre: () => RitNombre.rendre(),
-    touche: avant => (RitOrganisation.vueNombre() === "fleur" ? RitFleur.touche(avant) : RitCartes.touche(avant)),
+    touche: (/** @type {boolean} */ avant) =>
+      RitOrganisation.vueNombre() === "fleur" ? RitFleur.touche(avant) : RitCartes.touche(avant),
     paliers: true,
   },
   {
@@ -56,7 +58,7 @@ const RITUELS = [
     nom: "Lecture flash",
     desc: "Mots outils, mots invariables, mots irréguliers affichés un instant",
     rendre: () => RitLecture.rendre(),
-    touche: avant => RitLecture.touche(avant),
+    touche: (/** @type {boolean} */ avant) => RitLecture.touche(avant),
     paliers: true,
   },
   {
@@ -70,7 +72,7 @@ const RITUELS = [
     nom: "Problèmes",
     desc: "Au moins dix problèmes par semaine : comprendre, modéliser, calculer, répondre",
     rendre: () => Probleme.rendre(),
-    touche: avant => (avant ? Probleme.suivant() : Probleme.precedent()),
+    touche: (/** @type {boolean} */ avant) => (avant ? Probleme.suivant() : Probleme.precedent()),
   },
 ];
 

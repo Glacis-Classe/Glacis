@@ -56,3 +56,7 @@ confidentiel » en l'ouvrant, ou écrivez à la personne qui tient le projet san
 
 Si vous voulez lire le code, commencez par le [`README.md`](README.md) (sa partie « Construire et vérifier » : installer,
 construire, vérifier, annuler), puis par le [parcours d'apprentissage](docs/apprendre/LISEZ-MOI.md).
+
+La vérification du dépôt applique aussi des règles de forme propres à ce projet (noms, commentaires, taille des
+fonctions). Si vous modifiez une copie pour vous, vous n'êtes pas tenu de les suivre : la garde avant commit est
+facultative.

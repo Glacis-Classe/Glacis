@@ -428,6 +428,17 @@ def images_en_lignes(images):
     return "{\n" + ",\n".join(lignes) + "\n}"
 
 
+# les fichiers du script de l'appli, dans l'ordre où ils sont posés dans la page : ils forment UN seul script
+PARTIES = ["sons.js", "sons-rendus.js", "sons-affichage.js", "sons-commandes.js"]
+
+
+def script_de_appli():
+    """Le script de l'appli : ses fichiers, mis bout à bout dans une fonction immédiate (un nom écrit dans l'un est connu
+    des autres, et rien ne sort de la page)."""
+    corps = "\n".join(lire(ICI / nom).strip() for nom in PARTIES)
+    return '(() => {\n"use strict";\n' + corps + "\n})();"
+
+
 def construire():
     """La page entière : modèle page.html rempli avec le canevas, les styles, le script, les données et les polices."""
     fiche = json.loads(lire(APPLI / "appli.json"))
@@ -452,7 +463,7 @@ def construire():
         "CSS": css.strip(),
         "ICONE": icone,
         "CANEVASJS": lire(CANEVAS / "canevas.js").strip(),
-        "APPLI": lire(ICI / "sons.js").strip(),
+        "APPLI": script_de_appli(),
         "DONNEES": json.dumps(data, ensure_ascii=False, separators=(",", ":")),
         "IMAGES": images_en_lignes(images),
     }

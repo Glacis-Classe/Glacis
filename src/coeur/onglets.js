@@ -12,10 +12,11 @@ import { AccesRapides } from "./acces-rapides.js";
 import { Mouv } from "./animations.js";
 import { Crochets } from "./crochets.js";
 import { ICONES, svg } from "./icones.js";
-import { $, el } from "./page.js";
+import { $, el, html } from "./page.js";
 import { reglagesDeVue } from "./vues.js";
 
-/** symbole de chaque onglet (famille d'icônes du 4 novembre 2026 ; les identifiants ne changent pas) */
+/** symbole de chaque onglet (famille d'icônes du 4 novembre 2026 ; les identifiants ne changent pas)
+ *  @type {Record<string, string>} */
 const ONG_IC = {
   geometrie: "geometrie",
   blanc: "ardoise",
@@ -33,8 +34,9 @@ const ONG_IC = {
   pb: "puzzle",
   presents: "eleves",
 };
-/* nom court d'un onglet. Tableaux : toujours ;
-   Rituels : seulement quand la barre manque de place (palier .barreResserree). Le nom entier reste dans l'infobulle. */
+/** Nom court d'un onglet. Tableaux : toujours ;
+   Rituels : seulement quand la barre manque de place (palier .barreResserree). Le nom entier reste dans l'infobulle.
+ *  @type {Record<string, string>} */
 const ONG_COURT = {
   blanc: "Blanc",
   lignes: "Lignages",
@@ -44,41 +46,44 @@ const ONG_COURT = {
   flash: "Flash",
   lecture: "Lecture",
 };
-/* Un onglet d'une rangée de Tableaux ou de Rituels : bouton de la barre de menus, pictogramme et nom (nom court à la place
-   du long quand la barre manque de place ; les Tableaux n'ont que le nom court). Sorti de ongletsDeuxRangs. */
+/** Un onglet d'une rangée de Tableaux ou de Rituels : bouton de la barre de menus, pictogramme et nom (nom court à la place
+   du long quand la barre manque de place ; les Tableaux n'ont que le nom court). Sorti de ongletsDeuxRangs.
+ *  @param {HTMLElement} bouton @param {string} idVue */
 function habillerOnglet(bouton, idVue) {
-  const k = bouton.dataset.tt || bouton.dataset.o;
-  bouton.className = "ppOut" + (bouton.classList.contains("on") ? " on" : "");
+  const k = /** @type {string} */ (bouton.dataset.ongletTableau || bouton.dataset.ongletRituel);
+  bouton.className = "ongletSegmente" + (bouton.classList.contains("on") ? " on" : "");
   if (ICONES[ONG_IC[k]]) {
-    const nom = bouton.textContent.trim(),
+    const nom = /** @type {string} */ (bouton.textContent).trim(),
       tab = idVue === "vueDesTableaux",
       titreCourt = ONG_COURT[k],
       court = titreCourt && titreCourt !== nom ? titreCourt : "";
     // les Tableaux : le nom court seul ; ailleurs le nom long, et le court à sa place quand la barre manque de place
-    let noms = `<span>${bouton.innerHTML}</span>`;
-    if (court && tab) noms = `<span>${court}</span>`;
+    const libelleHtml = bouton.innerHTML; // le libellé déjà posé dans la page, repris tel quel
+    let noms = html`<span>${html.brut(libelleHtml)}</span>`;
+    if (court && tab) noms = html`<span>${court}</span>`;
     else if (court)
-      noms = `<span class="ongLong">${bouton.innerHTML}</span><span class="ongCourt" aria-hidden="true">${court}</span>`;
-    bouton.innerHTML = svg(ONG_IC[k]) + noms;
+      noms = html`<span class="ongletLong">${html.brut(libelleHtml)}</span><span class="ongletCourt" aria-hidden="true">${court}</span>`;
+    bouton.innerHTML = html`${svg(ONG_IC[k])}${noms}`;
     bouton.setAttribute("aria-label", nom);
     if (!bouton.title) bouton.title = nom;
     bouton.querySelector("svg")?.setAttribute("aria-hidden", "true");
   }
 }
-/* Rituels : la ligne d'options (#ritReglages) dans un cadre repliable, avec son bouton et son animation (le choix
-   « replié » est gardé par les rituels : reglagesDeVue("rit")). Sorti de ongletsDeuxRangs. */
+/** Rituels : la ligne d'options (#ritReglages) dans un cadre repliable, avec son bouton et son animation (le choix
+   « replié » est gardé par les rituels : reglagesDeVue("rit")). Sorti de ongletsDeuxRangs. @param {HTMLElement} bar */
 function cadreReglagesRituels(bar) {
   bar.id = "ritReglages";
-  const cadre = el("div", { class: "ritRegCadre" });
+  const cadre = el("div", { class: "rituelReglagesCadre" });
   bar.before(cadre);
-  const corps = el("div", { class: "ritRegCorps" });
+  const corps = el("div", { class: "rituelReglagesCorps" });
   cadre.append(corps);
   corps.append(bar);
   const bouton = el(
     "button",
-    { class: "ritReplier", type: "button", "aria-controls": "ritReglages" },
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>'
+    { class: "rituelReglagesReplier", type: "button", "aria-controls": "ritReglages" },
+    html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>`
   );
+  /** @type {?Animation} */
   let animation = null;
   /** Replie ou déplie les onglets (avec ou sans animation). */
   const appliquer = (animer = false) => {
@@ -123,71 +128,73 @@ function cadreReglagesRituels(bar) {
     reglagesDeVue("rit").basculer();
     appliquer(true);
   };
-  bouton.addEventListener("keydown", e => e.stopPropagation());
+  bouton.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => e.stopPropagation());
   cadre.append(bouton);
   appliquer();
 }
 /** Range les onglets d'un écran (Tableaux, Rituels) dans la barre de menus et leurs options dans une ligne fine dessous.
  *  @param {HTMLElement} nomVue la vue (#vueDesTableaux, #vueRituels) */
 function ongletsDeuxRangs(nomVue) {
-  const bar = nomVue?.querySelector(":scope > .tbBar");
-  if (!bar || bar.classList.contains("tbBar2")) return;
-  const tabs = $(".tbTabs", bar);
+  const bar = nomVue?.querySelector(":scope > .barreDesTableaux");
+  if (!bar || bar.classList.contains("barreDOptions")) return;
+  const tabs = $(".ongletsDeLaBarre", bar);
   if (!tabs) return;
   const rang = el("div", {
-      class: "ppBar tbRang",
+      class: "barreDeVue rangeeDeBarre",
       "data-tour": nomVue.id === "vueRituels" ? "rituels.onglets" : "tableau.onglets",
     }),
-    nav = el("nav", { class: "ppOuts tbTabs" });
-  [...tabs.querySelectorAll("button[data-tt],button[data-o]")].forEach(bouton => {
+    nav = el("nav", { class: "ongletsSegmentes ongletsDeLaBarre" });
+  [...tabs.querySelectorAll("button[data-onglet-tableau],button[data-onglet-rituel]")].forEach(bouton => {
     habillerOnglet(bouton, nomVue.id);
     nav.append(bouton);
   });
   rang.append(nav);
   /* l'engrenage (onglets affichés) : une simple icône (Tableaux : au bout de la ligne d'options ; Rituels : après le menu « Séances ») */
-  const roue = tabs.querySelector(".tbGear");
+  const roue = tabs.querySelector(".rouageDesTableaux");
   if (roue) {
-    roue.className = "ppGear";
+    roue.className = "rouageDeVue";
     roue.title = "Choisir les onglets affichés";
-    roue.innerHTML = svg("rouage");
+    roue.innerHTML = html`${svg("rouage")}`;
     rang.append(roue);
   }
   /* le « ? » des Tableaux (bulles d'aide, tableaux/aide.js) : à côté de l'écrou */
-  const h = tabs.querySelector(".tbAide");
-  if (h) {
-    h.className = "ppGear";
-    h.innerHTML = svg("aide");
-    rang.append(h);
+  const boutonAide = tabs.querySelector(".aideDesTableaux");
+  if (boutonAide) {
+    boutonAide.className = "rouageDeVue";
+    boutonAide.innerHTML = html`${svg("aide")}`;
+    rang.append(boutonAide);
   }
   /* ce qui restait avec les onglets (niveau, paliers…) passe dans la ligne d'options de l'écran */
   bar.prepend(...[...tabs.children]);
   tabs.remove();
-  bar.classList.add("tbBar2");
+  bar.classList.add("barreDOptions");
   AccesRapides.poser(rang, nomVue.id);
   if (nomVue.id === "vueRituels") cadreReglagesRituels(bar);
   if (!bar.children.length) bar.classList.add("vide");
 }
 /** Préparer et Résultats (lot C de l'audit, 12 novembre 2026) : leurs onglets vont eux aussi dans la barre de menus.
    nav : la rangée d'onglets déjà branchée (les boutons gardent leurs actions) ; suite : ce qui la suit dans la barre
-   (rouage, bouton de menu) ; courts : noms courts utilisés quand la barre manque de place (palier .barreResserree). */
+   (rouage, bouton de menu) ; courts : noms courts utilisés quand la barre manque de place (palier .barreResserree).
+ *  @param {string} idVue @param {HTMLElement} nav
+ *  @param {{suite?: Node[], courts?: Record<string, string>, cle?: string}} [options] */
 function ongletsDansLaBarre(idVue, nav, { suite = [], courts = {}, cle = "pt" } = {}) {
-  const rang = el("div", { class: "ppBar tbRang" });
-  nav.classList.add("tbTabs");
-  nav.querySelectorAll(".ppOut").forEach(bouton => {
-    const libelle = bouton.querySelector("span"),
+  const rang = el("div", { class: "barreDeVue rangeeDeBarre" });
+  nav.classList.add("ongletsDeLaBarre");
+  nav.querySelectorAll(".ongletSegmente").forEach(bouton => {
+    const libelle = /** @type {?(HTMLElement & {textContent: string})} */ (bouton.querySelector("span")),
       nom = libelle?.textContent.trim() || "",
-      court = courts[bouton.dataset[cle]];
+      court = courts[/** @type {string} */ (bouton.dataset[cle])];
     bouton.setAttribute("aria-label", nom);
     if (!bouton.title) bouton.title = nom;
     bouton.querySelector("svg")?.setAttribute("aria-hidden", "true");
     if (libelle && court && court !== nom) {
-      libelle.className = "ongLong";
-      libelle.after(el("span", { class: "ongCourt", "aria-hidden": "true" }, court));
+      libelle.className = "ongletLong";
+      libelle.after(el("span", { class: "ongletCourt", "aria-hidden": "true" }, html`${court}`));
     }
   });
   rang.append(nav);
   if (suite.length) {
-    const barre = el("div", { class: "rsBarre" });
+    const barre = el("div", { class: "seancesBarre" });
     barre.append(...suite);
     rang.append(barre);
   }
@@ -195,7 +202,7 @@ function ongletsDansLaBarre(idVue, nav, { suite = [], courts = {}, cle = "pt" } 
   return rang;
 }
 /* les onglets mesurent la place une fois le tableau posé (barre des pages enregistrées comprise) : après les autres abonnés */
-Crochets.sur("tableau:rendu", () => ongletsDeuxRangs($("#vueDesTableaux")), { ordre: 1 });
-Crochets.sur("rituels:rendu", () => ongletsDeuxRangs($("#vueRituels")));
+Crochets.sur("tableau:rendu", () => ongletsDeuxRangs(/** @type {HTMLElement} */ ($("#vueDesTableaux"))), { ordre: 1 });
+Crochets.sur("rituels:rendu", () => ongletsDeuxRangs(/** @type {HTMLElement} */ ($("#vueRituels"))));
 
 export { ONG_IC, ongletsDeuxRangs, ongletsDansLaBarre };

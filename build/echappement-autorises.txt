@@ -1,0 +1,5 @@
+# Cliquets des écritures de HTML (voir build/echappement.mjs) : « fichier mesure nombre ». Ces nombres ne peuvent que DIMINUER.
+# html-brut : écriture de HTML sans gabarit html`…` (innerHTML, outerHTML, insertAdjacentHTML) dans src/ et atelier-applis/ ;
+# texte-non-echappe : champ de texte posé dans un gabarit HTML sans esc(), dans atelier-applis/ seulement (src/ : build/noms.mjs).
+# Après un nettoyage : « node build/echappement.mjs --abaisser ». Un fichier absent n'a droit à rien.
+# N'augmenter un nombre qu'exceptionnellement, en expliquant pourquoi dans le message du commit.

@@ -1,28 +1,29 @@
 /* Numération, dessin du matériel : les plaques, barres et cubes (unités, dizaines, centaines, milliers) en SVG.
-   Couche : fonctions (outils/). N'emploie rien ; employé par numeration-materiel.js (le mode Matériel du tableau de
+   Couche : fonctions (outils/). Emploie coeur/coeur-couleurs.js ; employé par numeration-materiel.js (le mode Matériel du tableau de
      numération) et par fleur-dessins.js (la fleur des nombres, les aides du tableau de numération).
    Données : aucune : un rang et un nombre de blocs en entrée, du SVG en sortie.
    Accroches : aucune.
    Pourquoi ainsi : à part de numeration-materiel.js : la fleur des nombres traçait le matériel par
      Numeration.dessin, ce qui faisait une boucle numeration.js → numeration-aides.js → fleur-dessins.js → numeration.js. */
 
-/** Les deux couleurs (fond, trait) des blocs de chaque rang : u unités, d dizaines, c centaines, m milliers. */
-const NUM_COUL = /** @type {Record<string, [string, string]>} */ ({
-  u: ["#cfe0fb", "#2f6fd6"],
-  d: ["#fbd0d0", "#d23b3b"],
-  c: ["#c8ecd5", "#1d8a4b"],
-  m: ["#e4d6fb", "#7048c2"],
-});
+import { COULEURS_COMMUNES } from "../coeur/coeur-couleurs.js";
+
+/** Les deux couleurs (fond, trait) des blocs de chaque rang, dans l'ordre : unités, dizaines, centaines, milliers. */
+const NUM_COUL = /** @type {[string, string][]} */ ([
+  ["#cfe0fb", COULEURS_COMMUNES.bleu],
+  ["#fbd0d0", COULEURS_COMMUNES.rouge],
+  ["#c8ecd5", "#1d8a4b"],
+  ["#e4d6fb", COULEURS_COMMUNES.violet],
+]);
 /** Le dessin de n blocs d'un rang (0 unités, 1 barres de dix, 2 plaques de cent, 3 cubes de mille), rangés par paquets.
  * @param {number} rang le rang @param {number} n le nombre de blocs
- * @returns {{w: number, h: number, s: string}} largeur, hauteur (unités SVG) et le SVG des blocs (un <g data-b> par bloc) */
+ * @returns {{largeur: number, hauteur: number, blocs: string}} sa taille (unités SVG) et le SVG des blocs (un <g data-bloc-numero> par bloc) */
 function dessinBlocs(rang, n) {
-  const lettre = ["u", "d", "c", "m"][rang],
-    [fond, trait] = NUM_COUL[lettre];
+  const [fond, trait] = NUM_COUL[rang];
   let dessin = "",
     largeur = 0,
     hauteur = 0;
-  // chaque bloc est un groupe « data-b » numéroté, pour qu'on puisse le retrouver
+  // chaque bloc est un groupe « data-bloc-numero » numéroté, pour qu'on puisse le retrouver
   for (let i = 0; i < n; i++) {
     let x = 0,
       y = 0;
@@ -70,7 +71,7 @@ function dessinBlocs(rang, n) {
     }
     dessin += "</g>";
   }
-  return { w: largeur, h: hauteur, s: dessin };
+  return { largeur, hauteur, blocs: dessin };
 }
 
 export { NUM_COUL, dessinBlocs };

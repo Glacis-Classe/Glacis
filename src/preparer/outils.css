@@ -1,7 +1,7 @@
 /* ---------- Préparer : aperçu A4 commun ---------- */
 /* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
 :root {
-  --ou-blanc: #fff; /* blanc */
+  --ou-blanc: var(--rf-blanc); /* blanc */
   --ou-r-06: 0.6rem;
   --ou-r-1: 1rem;
   --ou-r-05: 0.5rem;
@@ -20,7 +20,7 @@
   padding-bottom: 6mm;
 }
 .a4Pile .pageA4 {
-  box-shadow: 0 0.2rem 1rem rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0.2rem 1rem color-mix(in srgb, var(--rf-noir) 20%, transparent);
   flex: 0 0 auto;
 }
 .editeurChoixCases {
@@ -83,18 +83,18 @@
   padding: 0.4rem 0.6rem;
   background: var(--paper);
 }
-.grFrH,
-.grFrB {
+.friseEntete,
+.friseBoutons {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
-.grFrB {
+.friseBoutons {
   margin-top: 0.3rem;
   font-size: 0.92rem;
 }
-.grFrH > b {
+.friseEntete > b {
   display: inline-grid;
   place-items: center;
   width: 1.5rem;
@@ -104,7 +104,7 @@
   color: var(--ou-blanc);
   font-size: max(0.85rem, 13px);
 }
-.grIcW {
+.friseIcone {
   display: inline-flex;
   width: 3.6rem;
   height: 1.5rem;
@@ -134,11 +134,11 @@
 .planFormulaire .editeurLigne > span:first-child {
   width: auto;
 }
-.plAuto {
+.planEnregistrementAuto {
   margin: 0.1rem 0 0;
   color: #2a8f51;
 }
-.plAdd {
+.planAjouterMeubles {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
@@ -153,7 +153,7 @@
   border-radius: var(--ou-r-06);
   margin-bottom: 0.4rem;
 }
-.plChip {
+.planPastilleEleve {
   background: var(--ou-blanc);
   border: 1.5px solid #b8c2cc;
   border-radius: var(--ou-r-05);
@@ -163,7 +163,7 @@
   touch-action: none;
   user-select: none;
 }
-.plChip.g {
+.planPastilleEleve.g {
   border-color: #8e44ad;
 }
 .planRegles {
@@ -171,7 +171,7 @@
   flex-direction: column;
   gap: 0.25rem;
 }
-.plR {
+.reglePlanDeClasse {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -180,10 +180,10 @@
   border-radius: var(--ou-r-045);
   background: #f4f6f8;
 }
-.plR > span:first-child {
+.reglePlanDeClasse > span:first-child {
   flex: 1;
 }
-.plR.ob {
+.reglePlanDeClasse.regleObligatoire {
   background: #fdf0e6;
 }
 .planRegleAjout {
@@ -208,7 +208,7 @@
   min-height: 0;
   padding: 0.6rem 0.9rem;
 }
-.plBar {
+.planBarreOutils {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -216,10 +216,10 @@
   margin-bottom: 0.5rem;
   min-height: 2.4rem;
 }
-.plZone {
+.planZoneDuDessin {
   flex: 1;
   min-height: 0;
-  background: #eef0f2;
+  background: var(--rf-fond-vide);
   border-radius: var(--ou-r-06);
   display: flex;
   align-items: center;
@@ -227,32 +227,32 @@
   padding: 0.5rem;
   touch-action: none;
 }
-.plSvg {
+.planDessin {
   width: 100%;
   height: 100%;
 }
-.plZone .planPlace {
+.planZoneDuDessin .planPlace {
   cursor: grab;
 }
-.plZone.meubles .plM {
+.planZoneDuDessin.meubles .planMeuble {
   cursor: move;
 }
-.plZone.meubles .planPlace {
+.planZoneDuDessin.meubles .planPlace {
   pointer-events: none;
 }
-.plM.elementChoisi > rect:first-child,
-.plM.elementChoisi > circle:first-child {
-  stroke: #e0761e;
+.planMeuble.elementChoisi > rect:first-child,
+.planMeuble.elementChoisi > circle:first-child {
+  stroke: var(--rf-repere);
   stroke-width: 5;
 }
-.plBas {
+.planBas {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-top: 0.5rem;
 }
-.plFant {
+.planFantome {
   position: fixed;
   z-index: var(--rf-z-menu);
   transform: translate(-50%, -50%);
@@ -262,7 +262,7 @@
   padding: 0.2rem 0.7rem;
   font-weight: 700;
   pointer-events: none;
-  box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0.3rem 1rem color-mix(in srgb, var(--rf-noir) 25%, transparent);
 }
 
 .editeurApercuEntete {
@@ -292,7 +292,7 @@
   width: 1.1rem;
   height: 1.1rem;
 }
-.voirC input {
+.voirCorrige input {
   appearance: none;
   position: absolute;
   inset: 0;
@@ -302,12 +302,12 @@
   opacity: 0;
   cursor: pointer;
 }
-.voirC:has(> input:checked) {
+.voirCorrige:has(> input:checked) {
   background: var(--rf-papier);
   color: var(--rf-sel);
   box-shadow: var(--rf-ombre-l);
 }
-.voirC:has(> input:focus-visible) {
+.voirCorrige:has(> input:focus-visible) {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }

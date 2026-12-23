@@ -10,6 +10,16 @@
    Pourquoi ainsi : sorti de assistant.js (plus de 1 000 lignes) ; le volet, ses gestes et le journal des
      actions restent dans assistant.js, qui appelle ces membres par this (aucun import en retour). */
 
+import {
+  enPluriel,
+  gestesDuPointHtml,
+  heureDuPoint,
+  ligneDuMoment,
+  texteDeLaCantine,
+  texteDeLAppel,
+  texteDeLaSemaine,
+  texteDesDocumentsJoints,
+} from "./assistant-conseils-textes.js";
 import { AideAssistant } from "./assistant-tutoriels.js";
 import { Assistant } from "./assistant.js";
 import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
@@ -19,7 +29,7 @@ import { MiseAJour } from "../coeur/mises-a-jour.js";
 import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Store } from "../coeur/stockage.js";
-import { dateTexte, heureTexte, maintenant, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
+import { dateTexte, maintenant, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 import { appelDe } from "../eleves/appel.js";
 import { coursDouble, demiCourante, inscritsAuj, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Rappels } from "../entete/rappels.js";
@@ -36,13 +46,62 @@ import { sondeEmploiDuTemps } from "../journee/rendu.js";
 import { Visu } from "../journee/visualisation.js";
 import { Apres } from "../preparer/apres-classe.js";
 
+/** @typedef {import("./assistant.js").ConseilDeAssistant} ConseilDeAssistant */
+/** @typedef {import("../coeur/actions.js").PropositionPrete} PropositionPrete */
+/** @typedef {import("../eleves/eleves-et-appel.js").AppelDuJour} AppelDuJour */
+/** Une activité de l'emploi du temps d'un jour. @typedef {import("../journee/edt-modele.js").CreneauDuPlan} CreneauDuJour */
+/** Les pièces jointes d'un jour, comptées. @typedef {{absents: number, inaccessibles: number, total: number}} ResumeDesDocuments */
+/** Les pièces jointes vérifiées : le dossier et la clé du calcul, puis un résumé par date. @typedef {{dir: ?DossierDeLaClasse, cle: string,
+ *  jours: Record<string, ResumeDesDocuments>}} DocumentsVerifies */
+/** Une activité telle que la sonde de l'emploi du temps (journee/rendu.js) la dit.
+ *  @typedef {{titre: string, matiere?: ?string, type: string, niveau: ?string, lieu: ?string, intervenant: ?string,
+ *    debut: string, fin: string, periode?: ?string}} ActiviteSondee */
+/** Ce que la sonde de l'emploi du temps ajoute pendant la classe : l'activité en cours, la suivante, le temps qui reste,
+ *  l'avance ou le retard. @typedef {{activite: ActiviteSondee, ensuite: ?ActiviteSondee, commencee: boolean, reste: number,
+ *    force?: boolean, avance: number, retard: number}} SondeEnClasse */
+/** La sonde de l'emploi du temps : le moment de la journée, la semaine et les périodes ; pendant la classe, le reste.
+ *  @typedef {{type: string, jour: string, niveaux: string[], semaine: ?string, periodes: (string | undefined)[]}
+ *    & Partial<SondeEnClasse>} SondeDeLEmploiDuTemps */
+/** Ce que la sonde sait du jour visé (nombres et lieux, jamais un prénom). @typedef {{date: string, aujourdhui: boolean, activites: number,
+ *  debut: number | null, fin: number | null, semaine: ?string, periodes: string[],
+ *  ailleurs: Array<{titre?: string, debut: string, lieu: string | null, intervenant: string | null}>}} JourDeLaSonde */
+/** Une demi-journée d'appel vue par la sonde : validée ou non, et le nombre d'absents. @typedef {{valide: boolean, absents: number}} DemiSondee */
+/** La cantine du jour vue par la sonde : validée ou non, et le nombre de repas (rien si elle n'est pas faite).
+ *  @typedef {{valide: boolean, repas: number | null}} CantineSondee */
+/** L'état de la journée vu par la sonde : l'appel et la cantine en nombres. @typedef {{inscrits: number, demi: NomDeDemi,
+ *  appel: {matin: DemiSondee, apm: ?DemiSondee}, cantine: ?CantineSondee}} EtatDeLaSonde */
+/** @typedef {import("../eleves/eleves-et-appel.js").NomDeDemi} NomDeDemi */
+/** La sonde : ce que l'assistant sait de la situation. @typedef {{date: string, ecran: import("./assistant-tutoriels.js").EcranDeAssistant,
+ *  remp: boolean, dossier: boolean, edt: SondeDeLEmploiDuTemps,
+ *  classe: {niveaux: string[], coursDouble: boolean, ecole: boolean}, moment: string, jour: JourDeLaSonde, rappels: number,
+ *  etat?: EtatDeLaSonde}} SondeDeAssistant */
+/** Ce que les conseils lisent : l'heure, la sonde, puis ce que chaque étape ajoute (appel, bilan, documents, actions proposées).
+ *  @typedef {{instant: Date, remp: boolean, dossier: boolean, conseils: never[], sonde: SondeDeAssistant,
+ *  actions?: PropositionPrete[], rappels?: number, commence?: boolean, termine?: boolean, demi: NomDeDemi, appel?: boolean,
+ *  bilanDate: ?Date, reprises?: number, bilan?: number, bilanPret?: boolean, edtExcel?: boolean, prochain?: Date | null,
+ *  prepare?: boolean, sansContenu: number, documents?: DocumentsVerifies}} ContexteConseils */
+/** Ajoute un conseil à la liste. @typedef {(regle: string, priorite: number, titre: string, raison: string, bouton: string,
+ *  action: string, date?: Date) => number} NoterUnConseil */
+/** Les membres que cette partie ajoute à l'Assistant : le contexte, les conseils, la sonde et le point du jour.
+ *  @typedef {{contexte: (verifier?: boolean) => Promise<ContexteConseils>,
+ *    contexteBilan: (contexte: ContexteConseils, instant: Date) => Promise<void>,
+ *    verifierDocuments: (contexte: ContexteConseils, instant: Date, acts: CreneauDuJour[], verifier?: boolean) => Promise<void>,
+ *    conseils: (contexte: ContexteConseils) => ConseilDeAssistant[],
+ *    conseilsRegistre: (contexte: ContexteConseils, liste: ConseilDeAssistant[]) => void,
+ *    conseilsPreparation: (contexte: ContexteConseils, noter: NoterUnConseil) => void,
+ *    sonde: (instant?: Date) => SondeDeAssistant, lignesPoint: (contexte: ContexteConseils, sonde: SondeDeAssistant) => string[],
+ *    dessinerPoint: (contexte: ContexteConseils) => void,
+ *    _gestesPoint: import("../coeur/actions.js").GesteDAction[]}} MembresDesConseils */
+
 /* des activités ont commencé à cette minute de la journée */
+/** @param {CreneauDuJour[]} activites @param {number} minutes @returns {boolean} */
 function dejaCommence(activites, minutes) {
   return activites.length > 0 && minutes >= Math.min(...activites.map(creneau => minutesDepuisMinuit(creneau.debut)));
 }
 
 /* l'appel de la demi-journée en cours est attendu : elle a commencé, la classe n'est pas finie, il n'est pas validé et
    des élèves sont inscrits aujourd'hui */
+/** @param {CreneauDuJour[]} activites @param {ContexteConseils} contexte @param {number} minutes @returns {boolean} */
 function appelAttendu(activites, contexte, minutes) {
   const demi = activites.filter(
     creneau => (minutesDepuisMinuit(creneau.debut) < 12 * 60 + 45 ? "matin" : "apm") === contexte.demi
@@ -52,12 +111,14 @@ function appelAttendu(activites, contexte, minutes) {
 }
 
 /* une activité (hors pause) dont le contenu n'est pas écrit */
+/** @param {CreneauDuJour} creneau @returns {boolean} */
 function sansContenu(creneau) {
   return creneau.type !== "pause" && !String(creneau.contenu || "").trim();
 }
 
 /* l'entrée du bilan, seulement si elle correspond encore à l'activité : par son identifiant, ou (ancien suivi) par son
    titre */
+/** @param {import("../journee/deroule.js").EntreeDuJournal | null | undefined} entree @param {CreneauDuJour} creneau */
 function entreeDeLActivite(entree, creneau) {
   if (!entree) return null;
   const memeActivite = entree.id ? entree.id === creneau.id : entree.titre === creneau.titre;
@@ -65,6 +126,7 @@ function entreeDeLActivite(entree, creneau) {
 }
 
 /* conseil : des pièces jointes d'un jour sont introuvables ou inaccessibles (aujourd'hui passe avant le prochain jour) */
+/** @param {string} date @param {ResumeDesDocuments} resume @param {ContexteConseils} contexte @param {NoterUnConseil} noter */
 function conseilDesDocuments(date, resume, contexte, noter) {
   const auj = date === texteDeLaDate(contexte.instant),
     j = dateDuTexte(date);
@@ -83,6 +145,7 @@ function conseilDesDocuments(date, resume, contexte, noter) {
 }
 
 /* le texte du conseil « Préparer » : activités sans contenu, ou journée qui suit encore l'emploi du temps type */
+/** @param {ContexteConseils} contexte @returns {string} */
 function textePreparation(contexte) {
   if (!contexte.prepare)
     return "Cette journée suit encore l’emploi du temps type ; aucune préparation propre à cette date n’est enregistrée.";
@@ -90,6 +153,7 @@ function textePreparation(contexte) {
 }
 
 /* le moment de la journée, testé dans cet ordre : pas de classe, après la classe, avant le début, pause, sinon en classe */
+/** @param {{type: string, activite?: {type?: string}}} edt @param {import("../journee/deroule.js").EtatDeLaJournee} etat @returns {string} */
 function momentDuJour(edt, etat) {
   if (edt.type === "off") return "sansClasse";
   if (edt.type === "apres") return "apres";
@@ -98,126 +162,33 @@ function momentDuJour(edt, etat) {
 }
 
 /* un rappel compté par la sonde : une alarme à venir ou qui sonne, ou (hors remplacement) un rappel actif non archivé */
+/** @param {{x: {type?: string, archive?: boolean}, e: string}} rappel @param {boolean} remp @returns {boolean} */
 function rappelActif(rappel, remp) {
   if (rappel.x.type === "alarme") return ["sonne", "avenir", "attente"].includes(rappel.e);
   return !remp && !rappel.x.archive && rappel.e === "actif";
 }
 
 /* la cantine du jour, en nombres : faite (validée ou non), pas encore faite, ou rien si la classe n'a pas de cantine */
+/** @param {import("../eleves/eleves-et-appel.js").FichierDuJour} j @param {{habitudes?: object, inscriptions?: object}} cantine */
 function etatDeLaCantine(j, cantine) {
   if (j.cantine) return { valide: !!j.cantine.valide, repas: (j.cantine.liste || []).length };
   const dejaPrevue = Object.keys(cantine.habitudes || {}).length || Object.keys(cantine.inscriptions || {}).length;
   return dejaPrevue ? { valide: false, repas: null } : null;
 }
 
-/* une heure du point du jour, donnée en minutes ou en « HH:MM » */
-function heureDuPoint(x) {
-  return heureTexte(typeof x === "number" ? x : minutesDepuisMinuit(x));
-}
-
-/* « 1 rappel », « 3 rappels » */
-function enPluriel(n, mot) {
-  return `${n} ${mot}${n > 1 ? "s" : ""}`;
-}
-
-/* la ligne du moment de la journée [icône, html] : pas de classe, avant, après, ou l'activité en cours (rien sinon) */
-function ligneDuMoment(sonde) {
-  const e = sonde.edt,
-    jourVise = sonde.jour;
-  if (sonde.moment === "sansClasse") {
-    if (!jourVise.activites) return ["calendrier", "Pas de classe aujourd’hui."];
-    return [
-      "calendrier",
-      html`Pas de classe aujourd’hui. Prochain jour de classe : <b>${dateTexte(dateDuTexte(jourVise.date))}</b>, \
-de ${heureDuPoint(jourVise.debut)} à ${heureDuPoint(jourVise.fin)}.`,
-    ];
-  }
-  if (sonde.moment === "avant")
-    return [
-      "horloge",
-      html`La classe commence à <b>${heureDuPoint(jourVise.debut)}</b>${e.activite ? ` : ${e.activite.titre}` : ""}.`,
-    ];
-  if (sonde.moment === "apres") return ["horloge", `La classe est terminée pour aujourd’hui.`];
-  if (e.activite) return ["horloge", texteEnCeMoment(e)];
-  return null;
-}
-
-/* l'avance ou le retard sur l'horaire, quand l'enseignant a avancé lui-même dans la journée */
-function decalageTexte(e) {
-  if (!(e.force && e.avance)) return "";
-  return ` Vous avez ${enPluriel(Math.abs(e.avance), "activité")} ${e.avance < 0 ? "de retard" : "d’avance"} sur l’horaire.`;
-}
-
-/* l'activité en cours : jusqu'à quand, temps dépassé, avance ou retard, et la suivante */
-function texteEnCeMoment(e) {
-  return html`En ce moment : <b>${e.activite.titre}</b>, \
-jusqu’à ${heureDuPoint(e.activite.fin)}${e.reste > 0 ? ` (encore ${e.reste} min)` : ""}.\
-${e.commencee && e.retard >= 5 ? ` Le temps prévu est dépassé de ${e.retard} min.` : ""}${decalageTexte(e)}\
-${e.ensuite ? ` Ensuite : ${e.ensuite.titre} à ${heureDuPoint(e.ensuite.debut)}.` : ""}`;
-}
-
-/* les périodes particulières du jour (rien s'il n'y en a pas) */
-function texteDesPeriodes(periodes) {
-  if (!periodes.length) return "";
-  return html`Période${periodes.length > 1 ? "s" : ""} particulière${periodes.length > 1 ? "s" : ""} : <b>${periodes.join(", ")}</b>.`;
-}
-
-/* la semaine A ou B et les périodes particulières */
-function texteDeLaSemaine(jourVise) {
-  const semaine = jourVise.semaine ? `Semaine ${jourVise.semaine}.` : "";
-  const periodes = texteDesPeriodes(jourVise.periodes);
-  return html`${semaine}${semaine && periodes ? " " : ""}${periodes}`;
-}
-
-/* l'appel d'une demi-journée : validé (présents sur inscrits) ou à valider (absences déjà notées) */
-function texteDUneDemiJournee(appelDemi, nom, inscrits) {
-  if (appelDemi?.valide) {
-    const presents = inscrits - appelDemi.absents;
-    return `${nom} validé (${presents} présent${presents > 1 ? "s" : ""} sur ${inscrits})`;
-  }
-  if (!appelDemi?.absents) return `${nom} à valider`;
-  return `${nom} à valider, ${enPluriel(appelDemi.absents, "absence")} déjà notée${appelDemi.absents > 1 ? "s" : ""}`;
-}
-
-/* l'appel du matin, et celui de l'après-midi quand il a commencé ou qu'il existe */
-function texteDeLAppel(etat) {
-  const appel = etat.appel;
-  const apresMidi =
-    etat.demi === "apm" || appel.apm
-      ? ` ; ${texteDUneDemiJournee(appel.apm || { absents: appel.matin.absents, valide: false }, "après-midi", etat.inscrits)}`
-      : "";
-  return `Appel : ${texteDUneDemiJournee(appel.matin, "matin", etat.inscrits)}${apresMidi}.`;
-}
-
-/* la cantine : validée, pas encore faite, ou notée à valider */
-function texteDeLaCantine(cantine) {
-  if (cantine.valide) return `Cantine validée : ${cantine.repas} repas.`;
-  return cantine.repas == null ? "Cantine : pas encore faite." : `Cantine : ${cantine.repas} repas notés, à valider.`;
-}
-
-/* les pièces jointes du jour : combien, et combien sont à vérifier */
-function texteDesDocumentsJoints(documentsJour) {
-  const aVerifier = documentsJour.absents + documentsJour.inaccessibles;
-  if (aVerifier) return `${enPluriel(documentsJour.total, "document joint")} : ${aVerifier} à vérifier.`;
-  return `${enPluriel(documentsJour.total, "document joint")}${documentsJour.total > 1 ? ", tous trouvés." : ", trouvé."}`;
-}
-
-/* les gestes du moment (place « point ») en boutons, sous le point du jour */
-function gestesDuPointHtml(gestes) {
-  if (!gestes.length) return "";
-  return html`<div class="asGestes asGestesPoint">${gestes.map(
-    (geste, indice) =>
-      html`<button class="btn" data-as-point="${indice}">${geste.icone && html`${html.brut(svg(geste.icone))} `}${geste.nom}</button>`
-  )}</div>`;
-}
-
 Assistant.declarerPartie({
   /** Lit tout ce dont les conseils ont besoin : l'heure, l'emploi du temps, l'appel, le bilan, les documents et les
-   *  actions proposées. */
+   *  actions proposées. @param {boolean} [verifier] @returns {Promise<ContexteConseils>} */
   async contexte(verifier) {
     const instant = maintenant(),
       remp = this.restreint(),
-      contexte = { instant: instant, remp, dossier: !!Store.dir, conseils: [], sonde: this.sonde(instant) };
+      contexte = /** @type {ContexteConseils} */ ({
+        instant: instant,
+        remp,
+        dossier: !!Store.dir,
+        conseils: [],
+        sonde: this.sonde(instant),
+      });
     contexte.actions = [];
     if (!Store.dir && !remp) return contexte;
     contexte.rappels = contexte.sonde.rappels;
@@ -225,14 +196,16 @@ Assistant.declarerPartie({
       contexte.actions = await Actions.proposees(contexte.sonde, contexte);
       return contexte;
     }
-    const creneauxDuJour = creneaux(instant) || [],
+    const creneauxDuJour = /** @type {CreneauDuJour[]} */ (creneaux(instant) || []),
       acts = creneauxDuJour.filter(creneau => creneau.type !== "pause"),
       minutes = instant.getHours() * 60 + instant.getMinutes();
     contexte.commence = dejaCommence(acts, minutes);
     contexte.termine = acts.length > 0 && minutes >= Math.max(...acts.map(creneau => minutesDepuisMinuit(creneau.fin)));
     contexte.demi = demiCourante();
     contexte.appel = appelAttendu(acts, contexte, minutes);
-    contexte.bilanDate = contexte.commence ? instant : Apres.dernierJourClasse(ajouterJours(instant, -1));
+    contexte.bilanDate = contexte.commence
+      ? instant
+      : /** @type {Date} */ (Apres.dernierJourClasse(ajouterJours(instant, -1)));
     if (contexte.bilanDate && (+instant - +contexte.bilanDate) / 864e5 < 8) await this.contexteBilan(contexte, instant);
     /* emploi du temps lu autrefois dans le fichier Excel, jamais importé ni exporté depuis : le fichier n'est plus
        relu tout seul */
@@ -242,7 +215,7 @@ Assistant.declarerPartie({
     }
     contexte.prochain = prochainJourDeClasse(instant);
     if (contexte.prochain) {
-      const plan = planComplet(contexte.prochain) || [];
+      const plan = /** @type {CreneauDuJour[]} */ (planComplet(contexte.prochain) || []);
       contexte.prepare = !!planDuJour(contexte.prochain);
       contexte.sansContenu = plan.filter(sansContenu).length;
     }
@@ -252,32 +225,37 @@ Assistant.declarerPartie({
     return contexte;
   },
   /* contexte, 1 : le bilan du dernier jour de classe (moins d'une semaine) : reprises, activités sans statut, rapport prêt */
+  /** @param {ContexteConseils} contexte @param {Date} instant */
   async contexteBilan(contexte, instant) {
-    const jourBilan = await Apres.donneesJour(contexte.bilanDate),
-      plan = creneaux(contexte.bilanDate) || [],
+    const jourBilan = await Apres.donneesJour(/** @type {Date} */ (contexte.bilanDate)),
+      plan = /** @type {CreneauDuJour[]} */ (creneaux(/** @type {Date} */ (contexte.bilanDate)) || []),
       journalBilan = jourBilan.deroule?.journal || [];
     /* seulement une entrée qui correspond encore à l'activité : par son identifiant, ou (ancien suivi) par son titre */
     const valides = plan
       .map((creneau, i) => ({
-        s: creneau,
-        x: entreeDeLActivite(entreeBilan(journalBilan, creneau, i), creneau),
+        creneau,
+        entree: entreeDeLActivite(entreeBilan(journalBilan, creneau, i), creneau),
       }))
-      .filter(({ s: creneau }) => creneau.type !== "pause");
+      .filter(({ creneau }) => creneau.type !== "pause");
     contexte.reprises = valides.filter(
-      ({ x }) => x && ["partiel", "nonfait", "passe"].includes(x.statut) && !x.reporte
+      ({ entree }) =>
+        entree && ["partiel", "nonfait", "passe"].includes(/** @type {string} */ (entree.statut)) && !entree.reporte
     ).length;
-    const clos = texteDeLaDate(contexte.bilanDate) < texteDeLaDate(instant) || contexte.termine;
-    contexte.bilan = clos ? valides.filter(({ x }) => !x?.statut).length : 0;
+    const clos = texteDeLaDate(/** @type {Date} */ (contexte.bilanDate)) < texteDeLaDate(instant) || contexte.termine;
+    contexte.bilan = clos ? valides.filter(({ entree }) => !entree?.statut).length : 0;
     contexte.bilanPret = clos && valides.length > 0 && !contexte.bilan; // journée finie, chaque activité a son statut : le rapport peut s'écrire
   },
   /* contexte, 2 : les pièces jointes vérifiées : celles d'aujourd'hui tant que la classe n'est pas finie, puis celles du prochain jour de classe. */
+  /** @param {ContexteConseils} contexte @param {Date} instant @param {CreneauDuJour[]} acts @param {boolean} [verifier] */
   async verifierDocuments(contexte, instant, acts, verifier) {
-    const jours = [acts.length && !contexte.termine ? instant : null, contexte.prochain].filter(Boolean);
+    const jours = /** @type {Date[]} */ (
+      [acts.length && !contexte.termine ? instant : null, contexte.prochain].filter(Boolean)
+    );
     const docs = jours.map(j => ({
       date: texteDeLaDate(j),
       chemins: [
         ...new Set(
-          (planComplet(j) || []).flatMap(creneau =>
+          /** @type {CreneauDuJour[]} */ (planComplet(j) || []).flatMap(creneau =>
             (creneau.ressources || [])
               .filter(ressource => ressource.type === "doc" && ressource.chemin)
               .map(ressource => ressource.chemin)
@@ -287,14 +265,15 @@ Assistant.declarerPartie({
     }));
     const cle = JSON.stringify(docs);
     if (verifier || !this.documents || this.documents.dir !== Store.dir || this.documents.cle !== cle) {
+      /** @type {DocumentsVerifies} */
       const resultat = { dir: Store.dir, cle, jours: {} };
       for (const { date, chemins } of docs) {
         const resume = (resultat.jours[date] = { absents: 0, inaccessibles: 0, total: chemins.length });
         for (const chemin of chemins) {
           try {
-            await Visu.fichier(chemin);
+            await Visu.fichier(/** @type {string} */ (chemin));
           } catch (e) {
-            if (e.name === "NotFoundError") resume.absents++;
+            if (/** @type {Error} */ (e).name === "NotFoundError") resume.absents++;
             else resume.inaccessibles++;
           }
         }
@@ -303,10 +282,11 @@ Assistant.declarerPartie({
     }
     contexte.documents = this.documents;
   },
-  /** Les conseils du moment, du plus important au moins important. */
+  /** Les conseils du moment, du plus important au moins important. @param {ContexteConseils} contexte @returns {ConseilDeAssistant[]} */
   conseils(contexte) {
+    /** @type {ConseilDeAssistant[]} */
     const liste = [],
-      /** Ajoute un conseil à la liste (règle, priorité, titre, raison, bouton, action, date). */
+      /** Ajoute un conseil à la liste (règle, priorité, titre, raison, bouton, action, date). @type {NoterUnConseil} */
       noter = (regle, priorite, titre, raison, bouton, action, date = contexte.instant) =>
         liste.push({
           regle,
@@ -365,6 +345,7 @@ Assistant.declarerPartie({
     return liste.sort((premier, second) => second.priorite - premier.priorite);
   },
   /* conseils, 1 : les actions du registre placées parmi les conseils : un bouton qui fait (si l'action n'est pas désactivée), des gestes qui ouvrent */
+  /** @param {ContexteConseils} contexte @param {ConseilDeAssistant[]} liste */
   conseilsRegistre(contexte, liste) {
     for (const proposition of contexte.actions || []) {
       if (proposition.definition.place !== "conseil") continue;
@@ -380,7 +361,7 @@ Assistant.declarerPartie({
           gestes: proposition.gestes || [],
           action: "registre",
           icone: proposition.definition.icone,
-          o: proposition,
+          proposition,
           date: proposition.date,
           cle: proposition.cle,
         });
@@ -388,6 +369,7 @@ Assistant.declarerPartie({
   },
   /* conseils, 2 : documents à vérifier, emploi du temps venu d'Excel, prochain jour à préparer ; aujourd'hui (classe
      en cours ou à venir) passe avant le prochain jour : le support manque pour une séance de la journée */
+  /** @param {ContexteConseils} contexte @param {NoterUnConseil} noter */
   conseilsPreparation(contexte, noter) {
     for (const [date, resume] of Object.entries(contexte.documents?.jours || {})) {
       if (!resume.absents && !resume.inaccessibles) continue;
@@ -419,23 +401,24 @@ Assistant.declarerPartie({
      seule et sans attendre : l'écran affiché, le moment de la journée (sondeEmploiDuTemps, jamais l'aperçu d'un autre
      jour), la classe (niveaux, cours double, remplacement), le jour de classe concerné (aujourd'hui, ou le prochain) et,
      pour la classe seulement, l'état du jour (appel, cantine). Des nombres, jamais un prénom. */
+  /** @param {Date} [instant] @returns {SondeDeAssistant} */
   sonde(instant = maintenant()) {
     const remp = this.restreint(),
       edt = sondeEmploiDuTemps(instant),
       e = etatJournee(instant);
-    const sonde = {
+    const sonde = /** @type {SondeDeAssistant} */ ({
       date: texteDeLaDate(instant),
       ecran: AideAssistant.contexte(),
       remp,
       dossier: !!Store.dir,
       edt,
       classe: { niveaux: niveauxClasse(), coursDouble: coursDouble(), ecole: Calendrier.estEcole(instant) },
-    };
+    });
     // le moment de la journée, testé dans cet ordre : pas de classe, après la classe, avant le début, pause, sinon en classe
     sonde.moment = momentDuJour(edt, e);
     // le jour visé : aujourd'hui, ou le prochain jour de classe ; les pauses ne comptent pas dans l'amplitude
     const jourVise = dateDuTexte(edt.jour),
-      plan = (planComplet(jourVise) || []).filter(activite => activite.type !== "pause"),
+      plan = /** @type {CreneauDuJour[]} */ (planComplet(jourVise) || []).filter(activite => activite.type !== "pause"),
       min = plan.map(activite => minutesDepuisMinuit(activite.debut)),
       max = plan.map(activite => minutesDepuisMinuit(activite.fin));
     sonde.jour = {
@@ -446,7 +429,7 @@ Assistant.declarerPartie({
       fin: plan.length ? Math.max(...max) : null,
       semaine: semaineAB(jourVise),
       periodes: periodesDu(jourVise)
-        .map(periode => periode.nom)
+        .map((/** @type {{nom?: string}} */ periode) => /** @type {string} */ (periode.nom))
         .filter(Boolean),
       ailleurs: plan
         .filter(activite => activite.lieu || activite.intervenant)
@@ -465,14 +448,15 @@ Assistant.declarerPartie({
       const j = jour(),
         appel = appelDe(j),
         ins = inscritsAuj(),
-        n = liste => (liste || []).filter(eleve => ins.includes(eleve)).length,
+        nombrePresents = (/** @type {string[] | undefined} */ liste) =>
+          (liste || []).filter(eleve => ins.includes(eleve)).length,
         cantine = Store.get("cantine");
       sonde.etat = {
         inscrits: ins.length,
         demi: demiCourante(),
         appel: {
-          matin: { valide: !!appel.matin.valide, absents: n(appel.matin.absents) },
-          apm: appel.apm ? { valide: !!appel.apm.valide, absents: n(appel.apm.absents) } : null,
+          matin: { valide: !!appel.matin.valide, absents: nombrePresents(appel.matin.absents) },
+          apm: appel.apm ? { valide: !!appel.apm.valide, absents: nombrePresents(appel.apm.absents) } : null,
         },
         cantine: etatDeLaCantine(j, cantine),
       };
@@ -481,18 +465,21 @@ Assistant.declarerPartie({
   },
   /* dessinerPoint, 1 : les lignes du point du jour (moment de la journée, semaine et périodes, lieux et intervenants, appel,
      cantine, documents joints, rappels), en HTML */
+  /** @param {ContexteConseils} contexte @param {SondeDeAssistant} sonde @returns {string[]} */
   lignesPoint(contexte, sonde) {
+    /** @type {string[]} */
     const lignes = [],
-      noter = (icone, contenu) => lignes.push(html`<li>${html.brut(svg(icone))}<span>${contenu}</span></li>`);
+      noter = (/** @type {string} */ icone, /** @type {string} */ contenu) =>
+        lignes.push(html`<li>${svg(icone)}<span>${contenu}</span></li>`);
     const jourVise = sonde.jour;
     // où en est la journée : pas de classe, avant, après, ou l'activité en cours
     const moment = ligneDuMoment(sonde);
-    if (moment) noter(...moment);
+    if (moment) noter(.../** @type {[string, string]} */ (moment));
     // la semaine A ou B et les périodes particulières
     if (jourVise.semaine || jourVise.periodes.length) noter("calendrier", texteDeLaSemaine(jourVise));
     // lieux et intervenants : trois lignes au plus, le reste est résumé en une
-    for (const x of jourVise.ailleurs.slice(0, 3))
-      noter("groupe", `${heureDuPoint(x.debut)} · ${x.titre} : ${[x.lieu, x.intervenant].filter(Boolean).join(" · ")}`);
+    for (const { debut, titre, lieu, intervenant } of jourVise.ailleurs.slice(0, 3))
+      noter("groupe", `${heureDuPoint(debut)} · ${titre} : ${[lieu, intervenant].filter(Boolean).join(" · ")}`);
     if (jourVise.ailleurs.length > 3)
       noter(
         "groupe",
@@ -510,13 +497,14 @@ Assistant.declarerPartie({
     return lignes;
   },
   /* « Le point du jour », en tête des conseils : la situation lue par la sonde, sans rien proposer de faire */
+  /** @param {ContexteConseils} contexte */
   dessinerPoint(contexte) {
-    const zone = $("#asPoint", this.corps),
+    const zone = $("#assistantPointSection", /** @type {ElementDePage} */ (this.corps)),
       sonde = contexte.sonde;
     if (!zone) return;
     if (!sonde || (!sonde.dossier && !sonde.remp)) {
       zone.hidden = true;
-      zone.innerHTML = "";
+      zone.replaceChildren();
       return;
     }
     const lignes = this.lignesPoint(contexte, sonde);
@@ -529,7 +517,7 @@ Assistant.declarerPartie({
     zone.querySelectorAll("[data-as-point]").forEach(
       element =>
         (element.onclick = () => {
-          const geste = this._gestesPoint[+element.dataset.asPoint];
+          const geste = this._gestesPoint[+(/** @type {string} */ (element.dataset.asPoint))];
           if (!geste) return;
           this.retour = false;
           Panneaux.fermer("assistant");

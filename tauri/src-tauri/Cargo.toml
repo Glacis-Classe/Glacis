@@ -24,6 +24,12 @@ minisign-verify = "0.3"   # signature des mises à jour (comme le module de Taur
 base64 = "0.23"
 percent-encoding = "2"
 
+# Clippy (« cargo clippy --locked --all-targets ») relit le Rust de l'application : ses remarques sont des
+# avertissements, qui ne bloquent ni la fabrication ni la vérification (choix, 20 décembre 2026). À corriger
+# dans un envoi à part, sans en ajouter. Ni « cargo build » ni « rustc --test » ne lisent ce réglage.
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
 [profile.release]
 opt-level = "s"
 lto = true

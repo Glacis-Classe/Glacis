@@ -9,19 +9,19 @@ structure de l'école).
 
 1. `preparer.js` : l'onglet et le **registre des outils** (`Preparer.declarerOutil`) : chaque outil s'y inscrit.
 2. `ma-journee.js` : l'écran « Ma journée » (`Preparer.declarerJournee`).
-3. `edt-grille.js` : la grille horaire (gestes dans `edt-grille-gestes.js`, panneau d'édition dans `edt-grille-panneau.js`).
+3. `edt-grille.js` : la grille horaire (son axe, ses places, ses cartes et ses colonnes dans `edt-grille-axe.js`, `-places.js`, `-cartes.js`, `-colonnes.js` ; gestes dans `edt-grille-gestes.js`, `-bandes.js` et `-ajouts.js` ; panneau d'édition dans `edt-grille-panneau.js`, `-panneau-actions.js` et `-matiere.js`).
 
 ## Les modules principaux
 
 | Module | Rôle |
 |---|---|
-| `apres-classe.js` | « Le jour » : le bilan de la journée finie, la préparation du jour suivant, les reports (`Apres`) |
+| `apres-classe.js` (ses parties `apres-classe-reports.js` et `apres-classe-preparation.js`, son module `apres-classe-html.js`) | « Le jour » : le bilan de la journée finie, la préparation du jour suivant, les reports (`Apres`) |
 | `edt-semaine.js`, `edt-periodes.js`, `edt-horaires.js`, `edt-chrono.js`, `edt-impression.js` | la semaine, les périodes particulières, le volume horaire et les horaires officiels, le calque de chronobiologie, l'impression de l'emploi du temps |
 | `edition-creneaux.js`, `ressources.js`, `annuler.js` | modifier un créneau sur la carte ; joindre des ressources à une activité ; annuler les 20 derniers changements |
-| `fiches-preparation.js` | les fiches de préparation simplifiées (`FichesPrep`) |
+| `fiches-preparation.js` (et ses modules `fiches-liste.js`, `fiches-editeur.js`, `fiches-impression.js`) | les fiches de préparation simplifiées (`FichesPrep`) |
 | `fiches-accueil.js` | les fiches sur l'Accueil : phase en cours, extrait dans « En ce moment », consignes (partie de `FichesPrep`) |
-| `modeles-ecriture.js`, `graphisme.js`, `conjugaison.js`, `horloges.js`, `cartes.js`, `compteurs.js`, `compteurs-formes.js` | les générateurs de fiches ; chacun est un outil de Préparer |
-| `plan-de-classe.js` (et ses parties `plan-de-classe-formulaire.js`, `-placement.js`, `-sorties.js`), `structure-ecole.js` (et sa partie `structure-ecole-recherche.js`) | le plan de la salle ; les effectifs et les scénarios de répartition |
+| `modeles-ecriture.js` (et ses modules `modeles-ecriture-dessin.js`, `-donnees.js`), `graphisme.js` (et ses données `graphisme-donnees.js`), `conjugaison.js` (et ses modules `conjugaison-donnees.js`, `-moteur.js`, `-choix.js`, `-fiche.js`), `horloges.js`, `cartes.js` (et ses modules `cartes-geographie.js`, `-dessin.js`, `-formulaire.js`), `compteurs.js`, `compteurs-formes.js`, `compteurs-dessin.js` | les générateurs de fiches ; chacun est un outil de Préparer |
+| `plan-de-classe.js` (ses parties `plan-de-classe-formulaire.js`, `-placement.js`, `-sorties.js`, et ses modules `-donnees.js`, `-dessin.js`, `-disposition.js`, `-import.js`), `structure-ecole.js` (ses parties `structure-ecole-recherche.js`, `-propositions.js`, `-classes.js`, et ses modules `-calcul.js`, `-html.js`) | le plan de la salle ; les effectifs et les scénarios de répartition |
 | `aide.js` | les bulles du « ? » de Préparer |
 
 ## Ce que ce dossier ne fait pas

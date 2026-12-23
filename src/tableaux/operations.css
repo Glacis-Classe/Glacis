@@ -1,28 +1,28 @@
-/* Opérations posées et leur illustration, impression des tableaux (html.impTab). Contient aussi, au début : la
-   roue des réglages des onglets des Tableaux (.tbTabs .tbGear).
+/* Opérations posées et leur illustration, impression des tableaux (html.impressionTableau). Contient aussi, au début : la
+   roue des réglages des onglets des Tableaux (.ongletsDeLaBarre .rouageDesTableaux).
    Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt : elle complète les feuilles lues avant
    elle. La déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --operations-blanc: #ffffff;
+  --operations-blanc: var(--rf-blanc);
   --operations-bleu: #1d5fd0;
-  --operations-bleu-2: #5b6570;
+  --operations-bleu-2: var(--rf-texte-aide);
   --operations-bleu-clair: #d5dbe2;
-  --operations-bleu-fonce: #1d2733;
+  --operations-bleu-fonce: var(--rf-encre);
   --operations-orange: #e0761e;
   --operations-rouge: #d23b3b;
   --operations-vert: #1d8a4b;
-  --operations-vert-2: #1d7a43;
+  --operations-vert-2: var(--rf-juste-texte);
   --operations-violet: #8a3fbf;
   --operations-rayon-s: var(--rf-r-s);
 }
 /* ---------- Choix des tableaux ---------- */
-.tbTabs .tbGear {
+.ongletsDeLaBarre .rouageDesTableaux {
   padding: 0.35rem 0.6rem;
 }
 
 /* ---------- Opérations posées ---------- */
-.tbFond.poFond {
+.fondDuTableau.operationPoseeFond {
   background: var(--operations-blanc);
 }
 .operationPoseeEnsemble {
@@ -34,20 +34,20 @@
   --po: 5rem;
 }
 /* plusieurs opérations : une case chacune, celle qui est choisie est entourée */
-.poMulti {
+.operationPoseeMulti {
   height: 100%;
   width: 100%;
   display: grid;
   gap: 0.6rem;
   grid-template-columns: 1fr;
 }
-.poMulti.n2 {
+.operationPoseeMulti.n2 {
   grid-template-columns: 1fr 1fr;
 }
-.poMulti.n3 {
+.operationPoseeMulti.n3 {
   grid-template-columns: 1fr 1fr 1fr;
 }
-.poMulti.n4 {
+.operationPoseeMulti.n4 {
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
 }
@@ -58,13 +58,13 @@
   display: flex;
   border-radius: var(--rf-r-m);
 }
-.poMulti:not(.n1) > .operationPoseePlan {
+.operationPoseeMulti:not([data-nombre-operations="1"]) > .operationPoseePlan {
   border: 2px dashed var(--operations-bleu-clair);
   cursor: pointer;
 }
-.poMulti:not(.n1) > .operationPoseePlan.elementChoisi {
+.operationPoseeMulti:not([data-nombre-operations="1"]) > .operationPoseePlan.elementChoisi {
   border: 3px solid var(--accent, var(--rf-sel));
-  box-shadow: 0 0 0 4px rgba(47, 111, 214, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rf-sel) 12%, transparent);
   cursor: default;
 }
 .operationPoseeNumero {
@@ -85,31 +85,31 @@
   background: var(--accent, var(--rf-sel));
   border-color: var(--accent, var(--rf-sel));
 }
-.poMulti:not(.n1) .poExp {
+.operationPoseeMulti:not([data-nombre-operations="1"]) .operationPoseeExplication {
   font-size: 1.05rem;
   margin: 0.2rem 0.6rem 0.5rem;
   min-height: 2.4rem;
   padding: 0.35rem 0.7rem;
 }
-.poMulti:not(.n1) .operationPoseeEgalite {
+.operationPoseeMulti:not([data-nombre-operations="1"]) .operationPoseeEgalite {
   font-size: 1.3rem;
 }
-.poMulti:not(.n1) .poZone {
+.operationPoseeMulti:not([data-nombre-operations="1"]) .operationPoseeZone {
   padding: 0.6rem;
   gap: 1rem;
 }
-.poNbO {
+.optionsNombreOperations {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
-.poSelN {
+.optionsOperationChoisie {
   color: var(--accent, var(--rf-sel));
 }
-.operationPoseeEnsemble > .poZone {
+.operationPoseeEnsemble > .operationPoseeZone {
   align-self: stretch;
 }
-.poZone {
+.operationPoseeZone {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -123,7 +123,7 @@
   display: grid;
   font-variant-numeric: tabular-nums;
 }
-.operationPoseeGrille .pc {
+.operationPoseeGrille .caseOperation {
   position: relative;
   display: grid;
   place-items: center;
@@ -132,46 +132,46 @@
   line-height: 1;
   color: var(--operations-bleu-fonce);
 }
-.operationPoseeGrille .pc.pt {
+.operationPoseeGrille .caseOperation.casePetite {
   font-size: calc(var(--po) * 0.38);
 }
-.pc.sig {
+.caseOperation.sig {
   color: var(--operations-bleu-fonce);
 }
-.pc.res {
+.caseOperation.res {
   color: var(--operations-bleu);
 }
-.pc.ret {
+.caseOperation.ret {
   color: var(--operations-rouge);
 }
-.pc.cas {
+.caseOperation.cas {
   color: var(--operations-orange);
 }
-.pc.p0 {
+.caseOperation.p0 {
   color: var(--operations-bleu);
 }
-.pc.p1 {
+.caseOperation.p1 {
   color: var(--operations-vert);
 }
-.pc.p2 {
+.caseOperation.p2 {
   color: var(--operations-violet);
 }
-.pc.zero {
+.caseOperation.zero {
   opacity: 0.55;
 }
-.pc.ret.r0 {
+.caseOperation.ret.r0 {
   color: var(--operations-bleu);
 }
-.pc.ret.r1 {
+.caseOperation.ret.r1 {
   color: var(--operations-vert);
 }
-.pc.ret.r2 {
+.caseOperation.ret.r2 {
   color: var(--operations-violet);
 }
-.pc.quo {
+.caseOperation.quo {
   color: var(--operations-vert-2);
 }
-.pc.pad {
+.caseOperation.pad {
   color: #9aa3ad;
 }
 .virguleOperation {
@@ -188,21 +188,21 @@
 .virguleOperation.neuf {
   animation: poNeuf 1.2s ease-out;
 }
-.pc.prod {
+.caseOperation.prod {
   color: var(--operations-bleu-2);
 }
-.pc.reste {
+.caseOperation.reste {
   color: var(--operations-orange);
 }
-.pc.abs {
+.caseOperation.abs {
   color: var(--operations-violet);
 }
-.pc.neuf .valeurDeCellule,
-.pc .sup.neuf,
-.pc .sub.neuf {
+.caseOperation.neuf .valeurDeCellule,
+.caseOperation .noteDessus.neuf,
+.caseOperation .noteDessous.neuf {
   animation: poNeuf 1.2s ease-out;
 }
-.pc.neuf {
+.caseOperation.neuf {
   background: radial-gradient(circle, #fff3a0 0%, rgba(255, 243, 160, 0) 70%);
 }
 @keyframes poNeuf {
@@ -213,12 +213,12 @@
     transform: none;
   }
 }
-.pc.barre .valeurDeCellule {
+.caseOperation.barre .valeurDeCellule {
   text-decoration: line-through;
   text-decoration-color: var(--operations-rouge);
   text-decoration-thickness: 0.09em;
 }
-.pc .sup {
+.caseOperation .noteDessus {
   position: absolute;
   left: -2%;
   top: 4%;
@@ -226,7 +226,7 @@
   font-style: normal;
   color: var(--operations-rouge);
 }
-.pc .sub {
+.caseOperation .noteDessous {
   position: absolute;
   left: -12%;
   bottom: -2%;
@@ -235,10 +235,10 @@
   color: var(--operations-rouge);
   white-space: nowrap;
 }
-.pc.reglettePartagee {
-  box-shadow: inset 0 -0.12em 0 #f2b705;
+.caseOperation.reglettePartagee {
+  box-shadow: inset 0 -0.12em 0 var(--rf-case-designee);
 }
-.pc .abaissementFleche {
+.caseOperation .abaissementFleche {
   position: absolute;
   bottom: -0.42em;
   left: 50%;
@@ -260,7 +260,7 @@
   border-bottom: 0.26rem solid var(--operations-bleu-fonce);
   pointer-events: none;
 }
-.pc.vide {
+.caseOperation.vide {
   display: grid;
   place-items: center;
 }
@@ -294,15 +294,15 @@ input.champOperationPosee.faux {
   background: #fde8e8;
   border-style: solid;
 }
-.pc.pt input.champOperationPosee {
+.caseOperation.casePetite input.champOperationPosee {
   font-size: 0.9em;
   border-width: 1.5px;
 }
-.poExp {
+.operationPoseeExplication {
   flex: none;
   margin: 0.2rem 1.2rem 1rem;
-  background: #fff8e1;
-  border: 2px solid #e9c45a;
+  background: var(--rf-avis);
+  border: 2px solid var(--rf-avis-trait);
   border-radius: var(--rf-r-m);
   padding: 0.6rem 1rem;
   font-size: 1.55rem;
@@ -312,7 +312,7 @@ input.champOperationPosee.faux {
   align-items: baseline;
   min-height: 3.4rem;
 }
-.poExp.court {
+.operationPoseeExplication.court {
   background: none;
   border: 0;
   justify-content: center;
@@ -332,7 +332,7 @@ input.champOperationPosee.faux {
   color: var(--operations-vert-2);
   margin-bottom: 0.3rem;
 }
-.poMult {
+.operationPoseeTableMultiples {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -342,10 +342,10 @@ input.champOperationPosee.faux {
   border-radius: var(--rf-r-m);
   padding: 0.6rem 0.9rem;
 }
-.poMult b {
+.operationPoseeTableMultiples b {
   color: var(--operations-vert-2);
 }
-.poVide {
+.operationPoseeVide {
   height: 100%;
   display: grid;
   place-items: center;
@@ -354,7 +354,7 @@ input.champOperationPosee.faux {
   padding: 2rem;
   text-align: center;
 }
-.tbOpts .operationPoseeNombres input {
+.optionsDuTableau .operationPoseeNombres input {
   width: 6.2rem;
   font-size: 1.2rem;
   padding: 0.2rem 0.4rem;
@@ -362,7 +362,7 @@ input.champOperationPosee.faux {
   border-radius: var(--operations-rayon-s);
   text-align: right;
 }
-.tbOpts .operationPoseeNombres b {
+.optionsDuTableau .operationPoseeNombres b {
   font-size: 1.4rem;
 }
 #operationPoseeType {
@@ -370,7 +370,7 @@ input.champOperationPosee.faux {
 }
 
 /* ---------- Illustration des opérations ---------- */
-.poIll {
+.operationPoseeDessin {
   flex: 1 1 0;
   min-width: 0;
   max-width: 60%;
@@ -379,13 +379,13 @@ input.champOperationPosee.faux {
   align-items: center;
   justify-content: center;
 }
-.poIll.vide {
+.operationPoseeDessin.vide {
   font-size: 1.1rem;
   color: var(--muted);
   text-align: center;
   max-width: 20rem;
 }
-.ilSvg {
+.illustrationDessin {
   width: 100%;
   height: 100%;
   max-height: 100%;
@@ -401,11 +401,11 @@ input.champOperationPosee.faux {
   font-weight: 700;
   fill: var(--operations-bleu-2);
 }
-.illustrationLibelle.p {
+.illustrationLibelle.illustrationPrecision {
   font-size: 14px;
   font-weight: 400;
 }
-.ilSep {
+.illustrationSeparateur {
   stroke: #d5dae0;
   stroke-width: 1.5;
 }
@@ -429,7 +429,7 @@ input.champOperationPosee.faux {
 .illustrationRetrait.ok {
   fill: var(--operations-vert-2);
 }
-.illustrationPlusDix {
+.illustrationRetenue {
   font-size: 18px;
   font-weight: 700;
   fill: var(--operations-orange);
@@ -439,7 +439,7 @@ input.champOperationPosee.faux {
     size: A4 landscape;
     margin: 9mm;
   }
-  html:not(.impTab) {
+  html:not(.impressionTableau) {
     font-size: 9.6px;
   }
 
@@ -447,9 +447,9 @@ input.champOperationPosee.faux {
   #side,
   #top,
   #pastilleJour,
-  .calSide,
-  .calTools,
-  .calBandeau,
+  .calendrierCote,
+  .calendrierOutils,
+  .calendrierBandeau,
   .panel,
   #toasts,
   #start {
@@ -466,34 +466,34 @@ input.champOperationPosee.faux {
     position: static;
   }
   /* impression : même raison, « display » forcé */
-  #vJournee,
+  #vueJournee,
   #vueDocument,
-  html:not(.impTab) #vueDesTableaux,
+  html:not(.impressionTableau) #vueDesTableaux,
   #vueRituels,
   #vueSite,
   #vuePreparer,
   #vueResultats {
     display: none !important;
-  } /* un tableau à imprimer : html.impTab, plus bas */
+  } /* un tableau à imprimer : html.impressionTableau, plus bas */
   /* impression : même raison, « display » forcé */
-  html:not(.impTab) #calendrierVue {
+  html:not(.impressionTableau) #calendrierVue {
     display: block !important;
     padding: 0;
   }
-  .calMain {
+  .calendrierPrincipal {
     box-shadow: none;
     border: 0;
     padding: 0;
   }
-  .cgrid {
+  .calendrierGrille {
     height: 165mm;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
   .calendrierJour,
-  .cgrid .calendrierJourSemaine,
+  .calendrierGrille .calendrierJourSemaine,
   .calendrierEtiquette,
-  .calPic {
+  .calendrierImage {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -507,14 +507,14 @@ input.champOperationPosee.faux {
    @page posée à part, #impPage), centré (--impMx, --impMy) ; tout ce qui ne contient pas le tableau est masqué, ce qui
    le contient perd sa mise en page et coupe ce qui dépasse du cadre */
 @media print {
-  html.impTab {
+  html.impressionTableau {
     font-size: var(--impRem);
   }
-  html.impTab body *:not(:has(#tbZone)):not(#tbZone):not(#tbZone *) {
+  html.impressionTableau body *:not(:has(#tableauZone)):not(#tableauZone):not(#tableauZone *) {
     display: none;
   }
-  html.impTab body,
-  html.impTab body *:has(#tbZone) {
+  html.impressionTableau body,
+  html.impressionTableau body *:has(#tableauZone) {
     display: block;
     position: static;
     inset: auto;
@@ -535,10 +535,10 @@ input.champOperationPosee.faux {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
-  html.impTab body {
+  html.impressionTableau body {
     margin: var(--impMy) 0 0 var(--impMx);
   }
-  html.impTab #tbZone {
+  html.impressionTableau #tableauZone {
     position: relative;
     flex: none;
     width: var(--impZW);
@@ -548,22 +548,22 @@ input.champOperationPosee.faux {
     border-radius: 0;
     box-shadow: none;
   }
-  html.impTab #tbZone,
-  html.impTab #tbZone * {
+  html.impressionTableau #tableauZone,
+  html.impressionTableau #tableauZone * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  html.impTab #tbZone .lcNav,
-  html.impTab #tbZone .lcSom,
-  html.impTab #tbZone .geoRetirer,
-  html.impTab #tbZone .geoPoignee,
-  html.impTab #tbZone .geoTourne {
+  html.impressionTableau #tableauZone .lectureNavigation,
+  html.impressionTableau #tableauZone .lectureSommaireListe,
+  html.impressionTableau #tableauZone .geometrieRetirer,
+  html.impressionTableau #tableauZone .geometriePoignee,
+  html.impressionTableau #tableauZone .geometrieTourne {
     display: none;
   }
 }
 
 /* objets de la Balance dessinés (outils/balance-objets.js) : un pictogramme plein cadre dans le jeton */
-.balJt .balDes {
+.balanceJeton .balanceDessinObjet {
   width: 1.7rem;
   height: 1.7rem;
   vertical-align: middle;

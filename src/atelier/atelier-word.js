@@ -6,23 +6,29 @@
    · tout le reste (lignes Seyès, droites graduées, figures, dessins, images…) devient une image nette (300 points par
      pouce), posée à sa place exacte.
    Couche : fonctions (atelier/), partie de Atelier (voir atelier.js). Emploie coeur/ (temps, messages ; fichiers-word.js :
-     enveloppe et téléchargement d'un .docx) et texte-riche.js.
+     enveloppe et téléchargement d'un .docx), texte-riche.js et
+     atelier-couleurs.js.
    Données : aucune ; rend un fichier (Blob) que le navigateur enregistre.
    Accroches : ajoute ses membres à Atelier (declarerPartie).
    Pourquoi ainsi : un cadre de paragraphe (w:framePr) se pose à la page comme dans l'Atelier et reste du texte ordinaire
      dans Word ; les polices « Glacis Lecture » et « Marelle » sont nommées : sur un poste où elles ne sont pas installées,
      Word en prend une autre pour les textes (les images, elles, les gardent). */
+import { COULEURS_ATELIER } from "./atelier-couleurs.js";
 import { Atelier } from "./atelier.js";
 import { TexteRiche } from "./texte-riche.js";
-import { paquetWord, telechargerWord } from "../coeur/fichiers-word.js";
+import { paquetWord } from "../coeur/fichiers-word.js";
 import { toast } from "../coeur/messages.js";
+import { nomDeFichierSur } from "../coeur/noms-de-fichiers.js";
 import { el, esc } from "../coeur/page.js";
+import { telechargerFichier } from "../coeur/telechargement.js";
 
 const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const TWIPS_PAR_MM = 56.6929; // twips par millimètre
 const EMU = 36000; // EMU par millimètre
 const PIXELS_PAR_MM = 12; // pixels par millimètre dans les images (≈ 300 points par pouce)
+/** @type {Record<string, string>} */
 const POLICE = { lecture: "Glacis Lecture", cursive: "Marelle", capitales: "Glacis Lecture" };
+/** @type {Record<string, string>} */
 const ALIGNEMENTS_WORD = { centre: "center", droite: "right", justifie: "both" };
 /* l'alignement d'une case de tableau, tel que Word l'écrit */
 const ALIGNEMENTS_DES_CASES = new Map([
@@ -31,11 +37,13 @@ const ALIGNEMENTS_DES_CASES = new Map([
   ["left", "left"],
 ]);
 
-const enTwips = millimetres => Math.round(millimetres * TWIPS_PAR_MM);
-const hex = teinte => (TexteRiche.couleur(teinte) || "#111111").replace("#", "").slice(0, 6).padEnd(6, "0");
-const xml = texte => esc(String(texte ?? "")).replace(/'/g, "&apos;");
+const enTwips = (/** @type {number} */ millimetres) => Math.round(millimetres * TWIPS_PAR_MM);
+const hex = (/** @type {string | undefined} */ teinte) =>
+  (TexteRiche.couleur(teinte) || COULEURS_ATELIER.encreNoire).replace("#", "").slice(0, 6).padEnd(6, "0");
+const xml = (/** @type {string} */ texte) => esc(String(texte ?? "")).replace(/'/g, "&apos;");
 
 /* les règles @font-face de la page (données intégrées) : reprises dans chaque image pour garder les polices */
+/** @type {string | null} */
 let policesCss = null;
 /** Rassemble les polices de la page (pour les images des éléments). */
 function polices() {
@@ -53,9 +61,10 @@ function polices() {
   return policesCss;
 }
 
-Atelier.declarerPartie({
+const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
   /* un morceau de texte (w:r) avec sa forme ; k : la forme demandée (morceau, sinon tout le texte) */
-  wordRun(texte, forme) {
+  /** @returns {string} */
+  wordRun(/** @type {string} */ texte, /** @type {import('./texte-riche.js').FormeDeTexte} */ forme) {
     const police = forme.police || "lecture",
       fam = POLICE[police] || POLICE.lecture,
       proprietes = [
@@ -65,7 +74,7 @@ Atelier.declarerPartie({
         police === "capitales" ? "<w:caps/>" : "",
         forme.souligne ? '<w:u w:val="single"/>' : "",
         `<w:color w:val="${hex(forme.couleur)}"/>`,
-        `<w:sz w:val="${Math.round((+forme.taille || 12) * 2)}"/>`,
+        `<w:sz w:val="${Math.round((+(/** @type {number} */ (forme.taille)) || 12) * 2)}"/>`,
         forme.surlignage ? `<w:shd w:val="clear" w:color="auto" w:fill="${hex(forme.surlignage)}"/>` : "",
       ].join("");
     return String(texte)
@@ -77,20 +86,23 @@ Atelier.declarerPartie({
       .join("");
   },
   /* un texte ou une consigne : un cadre posé à la page, un paragraphe par ligne */
-  wordTexte(e) {
-    const base = k => TexteRiche.base(e, k),
-      forme = morceau =>
+  /** @returns {string} */
+  wordTexte(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+    const base = (/** @type {string} */ k) => TexteRiche.base(e, k),
+      forme = (/** @type {import('./texte-riche.js').FormeDeTexte} */ morceau) =>
         Object.fromEntries(
           TexteRiche.CLES.map(cle => [cle, morceau[cle] ?? (cle === "surlignage" ? undefined : base(cle))])
         ),
       cadre = `<w:framePr w:w="${enTwips(e.w)}" w:hRule="auto" w:wrap="around" w:hAnchor="page" w:vAnchor="page" w:x="${enTwips(e.x)}" w:y="${enTwips(e.y)}"/>`,
       ligne = Math.round(240 * (+e.interligne || 1.25)),
-      alignement = ALIGNEMENTS_WORD[e.alignement] ? `<w:jc w:val="${ALIGNEMENTS_WORD[e.alignement]}"/>` : "",
+      alignement = ALIGNEMENTS_WORD[/** @type {string} */ (e.alignement)]
+        ? `<w:jc w:val="${ALIGNEMENTS_WORD[/** @type {string} */ (e.alignement)]}"/>`
+        : "",
       pPr =
         `<w:pPr>${cadre}<w:spacing w:before="0" w:after="0" w:line="${ligne}" w:lineRule="auto"/>` +
         `${alignement}</w:pPr>`;
     /* les morceaux, coupés aux retours à la ligne : un paragraphe Word par ligne, dans le même cadre */
-    const lignes = [[]];
+    const lignes = /** @type {import('./texte-riche.js').MorceauDeTexte[][]} */ ([[]]);
     for (const morceau of TexteRiche.morceaux(e)) {
       String(morceau.texte)
         .split("\n")
@@ -108,9 +120,10 @@ Atelier.declarerPartie({
       .join("");
   },
   /* un tableau : un tableau Word flottant, posé à la page */
-  wordTableau(e) {
-    const x = Atelier.colsTab(e),
-      hauteurLigne = e.h / e.lignes,
+  /** @returns {string} */
+  wordTableau(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+    const x = Atelier.colonnesDuTableau(e),
+      hauteurLigne = e.h / /** @type {number} */ (e.lignes),
       avecMots = Atelier.aMots(e),
       colonnes = x.slice(1).map((valeur, indice) => enTwips(valeur - x[indice]));
     let tableau =
@@ -119,7 +132,7 @@ Atelier.declarerPartie({
       `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(bord => `<w:${bord} w:val="single" w:sz="8" w:color="111111"/>`).join("")}</w:tblBorders>` +
       `<w:tblCellMar><w:left w:w="57" w:type="dxa"/><w:right w:w="57" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
       `<w:tblGrid>${colonnes.map(largeurCol => `<w:gridCol w:w="${largeurCol}"/>`).join("")}</w:tblGrid>`;
-    for (let rangee = 0; rangee < e.lignes; rangee++) {
+    for (let rangee = 0; rangee < /** @type {number} */ (e.lignes); rangee++) {
       tableau += `<w:tr><w:trPr><w:trHeight w:val="${enTwips(hauteurLigne)}" w:hRule="exact"/></w:trPr>`;
       for (let k = 0; k < e.colonnes; k++) tableau += this.wordCase(e, rangee, k, colonnes[k], avecMots);
       tableau += "</w:tr>";
@@ -131,20 +144,32 @@ Atelier.declarerPartie({
     );
   },
   /* une case du tableau : son fond, son alignement et ses mots, mis en forme comme ceux du tableau */
-  wordCase(e, rangee, k, largeur, avecMots) {
+  /** @returns {string} */
+  wordCase(
+    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {number} */ rangee,
+    /** @type {number} */ k,
+    /** @type {number} */ largeur,
+    /** @type {boolean} */ avecMots
+  ) {
     const estTitre = (e.entete && rangee === 0) || (e.titres1 && k === 0),
-      fond = TexteRiche.couleur(e.fonds?.[rangee + "," + k]) || (estTitre ? "#e6ecf8" : ""),
+      fond = TexteRiche.couleur(e.fonds?.[rangee + "," + k]) || (estTitre ? COULEURS_ATELIER.fondDeTitre : ""),
       ombre = fond ? `<w:shd w:val="clear" w:color="auto" w:fill="${hex(fond)}"/>` : "",
       alignement = ALIGNEMENTS_DES_CASES.get(Atelier.alignCase(e, rangee, k)) || "center",
       formeCase = this.wordFormeDeCase(e, estTitre, avecMots);
     return (
       `<w:tc><w:tcPr><w:tcW w:w="${largeur}" w:type="dxa"/>${ombre}<w:vAlign w:val="center"/>` +
       `</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="${alignement}"/>` +
-      `</w:pPr>${this.wordRun(e.cases?.[rangee]?.[k] || "", formeCase)}</w:p></w:tc>`
+      `</w:pPr>${this.wordRun(/** @type {import('./atelier.js').ElementTableau} */ (e).cases?.[rangee]?.[k] || "", formeCase)}</w:p></w:tc>`
     );
   },
   /* la mise en forme des mots d'une case : les titres en gras, les autres comme les mots du tableau */
-  wordFormeDeCase: (e, estTitre, avecMots) => ({
+  /** @returns {import('./texte-riche.js').FormeDeTexte} */
+  wordFormeDeCase: (
+    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {boolean} */ estTitre,
+    /** @type {boolean} */ avecMots
+  ) => ({
     gras: estTitre || (avecMots && e.gras),
     italique: avecMots && e.italique,
     souligne: avecMots && e.souligne,
@@ -153,7 +178,8 @@ Atelier.declarerPartie({
     police: (avecMots && e.police) || "lecture",
   }),
   /* un élément dessiné : son dessin en image PNG (polices et mise en forme des mots comprises) */
-  async wordImage(e) {
+  /** @returns {Promise<Uint8Array>} */
+  async wordImage(/** @type {import('./atelier.js').ElementAtelier} */ e) {
     // l'élément est dessiné comme à l'écran, puis rangé dans une image PNG à la taille exacte en mm
     const html = (Atelier.DESSIN[e.type] || Atelier.DESSIN.quadrillage)(e).trim(),
       toile = el("canvas"),
@@ -176,7 +202,7 @@ Atelier.declarerPartie({
       const corps = html.startsWith("<svg")
         ? html.replace(
             /^<svg([^>]*)>/,
-            (trouve, attributs) =>
+            (/** @type {string} */ trouve, /** @type {string} */ attributs) =>
               `<svg${attributs.replace(/\s(width|height)="[^"]*"/g, "")} width="${largeurPx}" height="${hauteurPx}">`
           )
         : `<svg xmlns="http://www.w3.org/2000/svg" width="${largeurPx}" height="${hauteurPx}">` +
@@ -185,7 +211,7 @@ Atelier.declarerPartie({
       // la feuille de style et la mise en forme des mots (gras, italique, couleur…) sont ajoutées dans le SVG
       const svgTxt = corps.replace(
         /^<svg([^>]*)>/,
-        (trouve, attributs) =>
+        (/** @type {string} */ trouve, /** @type {string} */ attributs) =>
           `<svg${attributs.includes("xmlns=") ? attributs : attributs + ' xmlns="http://www.w3.org/2000/svg"'}>` +
           `<style>${style}</style><g class="${formeMots.classes.trim()}" style="${formeMots.style.replace(/^;/, "")}">`
       );
@@ -196,7 +222,7 @@ Atelier.declarerPartie({
     image.src = src;
     try {
       await image.decode();
-      const contexte = toile.getContext("2d");
+      const contexte = /** @type {CanvasRenderingContext2D} */ (toile.getContext("2d"));
       // image en noir et blanc : même filtre qu'à l'écran
       if (e.type === "image" && e.enNoirEtBlanc) contexte.filter = "grayscale(1) contrast(1.15)";
       contexte.drawImage(image, 0, 0, largeurPx, hauteurPx);
@@ -207,7 +233,12 @@ Atelier.declarerPartie({
     return new Uint8Array(await blob.arrayBuffer());
   },
   /* une image posée à la page (ancre flottante, devant le texte) */
-  wordAncre(e, rid, n) {
+  /** @returns {string} */
+  wordAncre(
+    /** @type {{ x: number, y: number, w: number, h: number }} */ e,
+    /** @type {string} */ rid,
+    /** @type {number} */ n
+  ) {
     const largeurEmu = Math.round(e.w * EMU),
       hauteurEmu = Math.round(e.h * EMU);
     return (
@@ -227,25 +258,26 @@ Atelier.declarerPartie({
     );
   },
   /* le document Word de la fiche (toutes ses pages) */
+  /** @returns {Promise<Blob>} */
   async wordDocx() {
     const fmt = Atelier.F(),
-      /** @type {Object<string, Uint8Array>} */
+      /** @type {Record<string, Uint8Array>} */
       images = {},
       rels = [];
     let corps = "",
       n = 0;
     for (const [i, page] of Atelier.doc.pages.entries()) {
-      for (const e of page.elements) {
-        if (Atelier.estTexte(e)) corps += Atelier.wordTexte(e);
-        else if (e.type === "tableau") corps += Atelier.wordTableau(e);
+      for (const element of page.elements) {
+        if (Atelier.estTexte(element)) corps += Atelier.wordTexte(element);
+        else if (element.type === "tableau") corps += Atelier.wordTableau(element);
         else {
           n++;
           const rid = "rIdI" + n;
-          images[`word/media/image${n}.png`] = await Atelier.wordImage(e);
+          images[`word/media/image${n}.png`] = await Atelier.wordImage(element);
           rels.push(
             `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${n}.png"/>`
           );
-          corps += Atelier.wordAncre(e, rid, n);
+          corps += Atelier.wordAncre(element, rid, n);
         }
       }
       /* une page Word par page de la fiche */
@@ -270,12 +302,15 @@ Atelier.declarerPartie({
     return paquetWord({ documentXml: doc, stylesXml: styles, liensXml: rels.join(""), images });
   },
   /* le bouton Word de la barre : le fichier « <nom de la fiche>.docx » */
+  /** @returns {Promise<Blob>} */
   async enregistrerWord() {
     if (Atelier.edition) Atelier.validerTexte();
     const blob = await Atelier.wordDocx(),
-      nom = (Atelier.doc.nom || "Fiche").replace(/[\\/:*?"<>|]+/g, " ").trim() || "Fiche";
-    telechargerWord(blob, nom + ".docx");
+      nom = nomDeFichierSur(Atelier.doc.nom, "Fiche", " ");
+    telechargerFichier(blob, nom + ".docx");
     toast(`« ${nom}.docx » enregistré : textes et tableaux se modifient dans Word.`);
     return blob;
   },
-});
+};
+Atelier.declarerPartie(PARTIE_SORTIE_WORD_DE_L_ATELIER);
+/** Les membres de la sortie Word (« Atelier » entier : atelier.js). @typedef {typeof PARTIE_SORTIE_WORD_DE_L_ATELIER} MembresDeLaSortieWord */

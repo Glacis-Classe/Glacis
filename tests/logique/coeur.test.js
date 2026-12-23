@@ -5,43 +5,43 @@ import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Crochets } from "../../src/coeur/crochets.js";
 import { Cadence } from "../../src/coeur/cadence.js";
-import { icone, ICONES, svg } from "../../src/coeur/icones.js";
+import { dessinDePictogramme, ICONES, svg } from "../../src/coeur/icones.js";
 import { EDT_DEFAUT, ELEVES_DEFAUT } from "../../src/coeur/donnees-par-defaut.js";
 
 /* une horloge simulée (Date.now) pendant f, qu'on avance de d secondes ; la vraie est remise ensuite */
-const horloge = async f => {
+const horloge = async essai => {
   const vrai0 = Date.now;
-  let t = 1_000_000;
-  Date.now = () => t;
+  let instant = 1_000_000;
+  Date.now = () => instant;
   try {
-    await f(d => (t += d * 1000));
+    await essai(secondes => (instant += secondes * 1000));
   } finally {
     Date.now = vrai0;
   }
 };
 bloc("cadence : chaque tâche à son rythme, en retard une seule fois, erreur notée sans bloquer", () =>
   horloge(avance => {
-    const vus = { a: 0, b: 0, c: 0, d: 0 },
+    const vus = { seconde: 0, cinqSecondes: 0, panne: 0, visible: 0 },
       erreurs = [];
     Cadence.taches = [];
     const sig = Crochets.signaler;
-    Crochets.signaler = (o, e) => erreurs.push([o, e.message]);
+    Crochets.signaler = (origine, e) => erreurs.push([origine, e.message]);
     try {
-      Cadence.chaque(1, () => vus.a++);
-      Cadence.chaque(5, () => vus.b++);
+      Cadence.chaque(1, () => vus.seconde++);
+      Cadence.chaque(5, () => vus.cinqSecondes++);
       Cadence.chaque(1, () => {
-        vus.c++;
+        vus.panne++;
         throw new Error("panne");
       });
-      Cadence.chaque(1, () => vus.d++, { visible: true });
+      Cadence.chaque(1, () => vus.visible++, { visible: true });
       Cadence.tic();
-      egal(vus, { a: 0, b: 0, c: 0, d: 0 }, "rien avant la première échéance");
+      egal(vus, { seconde: 0, cinqSecondes: 0, panne: 0, visible: 0 }, "rien avant la première échéance");
       for (let i = 0; i < 10; i++) {
         avance(1);
         Cadence.tic();
       }
       egal(
-        [vus.a, vus.b, vus.c],
+        [vus.seconde, vus.cinqSecondes, vus.panne],
         [10, 2, 10],
         "toutes les secondes, toutes les 5 s ; la tâche en panne n'arrête pas les autres"
       );
@@ -50,18 +50,22 @@ bloc("cadence : chaque tâche à son rythme, en retard une seule fois, erreur no
       const avant = { ...vus };
       avance(60);
       Cadence.tic(); // page ralentie, PC sorti de veille : rattrapé une seule fois
-      egal([vus.a - avant.a, vus.b - avant.b], [1, 1], "une minute de retard : une seule exécution");
+      egal(
+        [vus.seconde - avant.seconde, vus.cinqSecondes - avant.cinqSecondes],
+        [1, 1],
+        "une minute de retard : une seule exécution"
+      );
       document.visibilityState = "hidden";
-      const d0 = vus.d;
+      const toursAvant = vus.visible;
       avance(1);
       Cadence.tic();
-      egal(vus.d, d0, "tâche « visible » suspendue quand la page est cachée");
+      egal(vus.visible, toursAvant, "tâche « visible » suspendue quand la page est cachée");
       document.visibilityState = "visible";
       avance(1);
       Cadence.tic();
-      egal(vus.d, d0 + 1, "reprise quand la page est affichée");
+      egal(vus.visible, toursAvant + 1, "reprise quand la page est affichée");
       Cadence.taches = [];
-      Cadence.chaque(0, () => vus.a++);
+      Cadence.chaque(0, () => vus.seconde++);
       egal(Cadence.taches[0].intervalle, 1000, "jamais plus d'une fois par seconde");
     } finally {
       Crochets.signaler = sig;
@@ -73,23 +77,23 @@ bloc("cadence : chaque tâche à son rythme, en retard une seule fois, erreur no
 bloc("pictogrammes : chaque dessin est complet, un nom inconnu donne un dessin vide signalé une fois", () => {
   const noms = Object.keys(ICONES);
   vrai(noms.length > 150, "pictogrammes : " + noms.length);
-  for (const n of noms) {
-    const d = ICONES[n];
-    vrai(typeof d === "string" && d.trim().startsWith("<"), n + " : dessin");
-    vrai(!/undefined|NaN|null/.test(d), n + " : valeur manquante");
-    for (const b of ["g", "svg", "text", "defs", "clipPath", "mask", "linearGradient"]) {
-      const o = (d.match(new RegExp(`<${b}[\\s>]`, "g")) || []).length,
-        f = (d.match(new RegExp(`</${b}>`, "g")) || []).length;
-      egal(o, f, `${n} : balises <${b}> fermées`);
+  for (const nom of noms) {
+    const dessin = ICONES[nom];
+    vrai(typeof dessin === "string" && dessin.trim().startsWith("<"), nom + " : dessin");
+    vrai(!/undefined|NaN|null/.test(dessin), nom + " : valeur manquante");
+    for (const balise of ["g", "svg", "text", "defs", "clipPath", "mask", "linearGradient"]) {
+      const ouvertures = (dessin.match(new RegExp(`<${balise}[\\s>]`, "g")) || []).length,
+        fermetures = (dessin.match(new RegExp(`</${balise}>`, "g")) || []).length;
+      egal(ouvertures, fermetures, `${nom} : balises <${balise}> fermées`);
     }
   }
-  egal(svg("crayon", "x"), `<svg class="x" viewBox="0 0 24 24" aria-hidden="true">${ICONES.crayon}</svg>`);
+  egal(String(svg("crayon", "x")), `<svg class="x" viewBox="0 0 24 24" aria-hidden="true">${ICONES.crayon}</svg>`);
   const w = console.warn,
     notes = [];
-  console.warn = (...a) => notes.push(a.join(" "));
+  console.warn = (...morceaux) => notes.push(morceaux.join(" "));
   try {
-    egal(icone("pas-une-icone"), "");
-    egal(icone("pas-une-icone"), "");
+    egal(String(dessinDePictogramme("pas-une-icone")), "");
+    egal(String(dessinDePictogramme("pas-une-icone")), "");
   } finally {
     console.warn = w;
   }
@@ -99,19 +103,21 @@ bloc("journée type par défaut : quatre jours, de 8 h 30 à 16 h 30, sans trou 
   const min = h => +h.slice(0, 2) * 60 + +h.slice(3),
     TYPES = ["rituel", "francais", "maths", "eps", "anglais", "musique", "arts", "qlm", "emc", "pause"];
   egal(Object.keys(EDT_DEFAUT.jours), ["lundi", "mardi", "jeudi", "vendredi"], "semaine de quatre jours");
-  for (const [j, l] of Object.entries(EDT_DEFAUT.jours)) {
-    egal(l[0].debut, "08:30", j + " : début");
-    egal(l.at(-1).fin, "16:30", j + " : fin");
-    l.forEach((s, i) => {
-      vrai(min(s.fin) > min(s.debut), `${j} ${s.titre} : durée`);
-      if (i) egal(s.debut, l[i - 1].fin, `${j} : ${l[i - 1].titre} puis ${s.titre}`);
-      vrai(TYPES.includes(s.type), `${j} ${s.titre} : type ${s.type}`);
-      vrai(s.icone in ICONES, `${j} ${s.titre} : pictogramme ${s.icone}`);
+  for (const [j, creneaux] of Object.entries(EDT_DEFAUT.jours)) {
+    egal(creneaux[0].debut, "08:30", j + " : début");
+    egal(creneaux.at(-1).fin, "16:30", j + " : fin");
+    creneaux.forEach((creneau, i) => {
+      vrai(min(creneau.fin) > min(creneau.debut), `${j} ${creneau.titre} : durée`);
+      if (i) egal(creneau.debut, creneaux[i - 1].fin, `${j} : ${creneaux[i - 1].titre} puis ${creneau.titre}`);
+      vrai(TYPES.includes(creneau.type), `${j} ${creneau.titre} : type ${creneau.type}`);
+      vrai(creneau.icone in ICONES, `${j} ${creneau.titre} : pictogramme ${creneau.icone}`);
       // seulement le nom de la matière : le détail reste à écrire par chacun (11 décembre 2026)
-      vrai(s.titre && s.detail === "", `${j} ${s.titre} : un titre, pas de détail`);
+      vrai(creneau.titre && creneau.detail === "", `${j} ${creneau.titre} : un titre, pas de détail`);
     });
     egal(
-      l.filter(s => s.type === "pause").reduce((t, s) => t + min(s.fin) - min(s.debut), 0),
+      creneaux
+        .filter(creneau => creneau.type === "pause")
+        .reduce((total, creneau) => total + min(creneau.fin) - min(creneau.debut), 0),
       150,
       j + " : deux récréations (20 et 10 min) et la pause de midi (2 h)"
     );

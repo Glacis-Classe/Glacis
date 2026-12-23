@@ -35,10 +35,10 @@ async def ouvrir_les_colonnes(playwright):
 
     # ---------- les colonnes de l'emploi du temps ----------
     verifier(
-        await page.locator("#egType .egVoie").count() == 8,
+        await page.locator("#egType .grilleVoie").count() == 8,
         "une colonne par niveau et par jour, chacune avec son « + »",
     )
-    await page.click('#egType .grilleJourEntete[data-j="mardi"] .egVoie[data-voie-niveau="CE1"]')
+    await page.click('#egType .grilleJourEntete[data-jour-semaine="mardi"] .grilleVoie[data-voie-niveau="CE1"]')
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
         f"({JOUR_DE_L_EDT})('mardi').filter(s => s.titre === 'Nouvelle activité').map(s => [s.niveau, s.debut, s.fin])"
@@ -54,7 +54,7 @@ async def ouvrir_les_colonnes(playwright):
     await page.keyboard.press("Escape")
     # un clic dans un moment libre de la colonne CE1 (jeudi, 10 h 40)
     box = await page.evaluate(
-        """(() => { const j = document.querySelector('#egType .grilleJour[data-j="jeudi"]').getBoundingClientRect(), c = document.querySelector('#egType .egCorps').getBoundingClientRect();
+        """(() => { const j = document.querySelector('#egType .grilleJour[data-jour-semaine="jeudi"]').getBoundingClientRect(), c = document.querySelector('#egType .grilleCorpsDuJour').getBoundingClientRect();
       return {x:j.left + j.width * .75, y:c.top + EdtGrille.L.y(minutesDepuisMinuit('10:40'))}; })()"""
     )
     await page.mouse.click(box["x"], box["y"])
@@ -72,8 +72,8 @@ async def verifier_glisser_vers_le_cp(page, resultat):
     """Vérifie qu'une activité du CE1 glissée dans la colonne du CP passe au CP."""
     # glisser l'activité du CE1 dans la colonne du CP
     mesures = await page.evaluate(
-        """(() => { const c = [...document.querySelectorAll('#egType .grilleJour[data-j="mardi"] .grilleCarte')].find(x => x.querySelector('.grilleCarteTitre')?.textContent === 'Lecture offerte').getBoundingClientRect(),
-      j = document.querySelector('#egType .grilleJour[data-j="mardi"]').getBoundingClientRect(); return {x:c.left + c.width * .4, y:c.top + 8, x1:j.left + j.width * .25}; })()"""
+        """(() => { const c = [...document.querySelectorAll('#egType .grilleJour[data-jour-semaine="mardi"] .grilleCarte')].find(x => x.querySelector('.grilleCarteTitre')?.textContent === 'Lecture offerte').getBoundingClientRect(),
+      j = document.querySelector('#egType .grilleJour[data-jour-semaine="mardi"]').getBoundingClientRect(); return {x:c.left + c.width * .4, y:c.top + 8, x1:j.left + j.width * .25}; })()"""
     )
     await page.mouse.move(mesures["x"], mesures["y"])
     await page.mouse.down()
@@ -88,29 +88,31 @@ async def verifier_glisser_vers_le_cp(page, resultat):
     await page.click("#egType [data-cols]")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[...document.querySelectorAll('.egColsMenu button')].map(b => b.textContent.trim())"
+        "[...document.querySelectorAll('.grilleMenuColonnes button')].map(b => b.textContent.trim())"
     )
     verifier(
         "Ajouter la colonne CE2" in resultat and "Retirer la colonne CE1" in resultat,
         f"menu des colonnes : {resultat}",
     )
-    await page.click('.egColsMenu [data-add="CE2"]')
+    await page.click('.grilleMenuColonnes [data-add="CE2"]')
     await page.wait_for_timeout(500)
     verifier(
-        await page.evaluate("!!document.querySelector('.fenetreDialogue.cfDlg, .cfDlg')"),
+        await page.evaluate(
+            "!!document.querySelector('.fenetreDialogue.dialogueConfigurationClasse, .dialogueConfigurationClasse')"
+        ),
         "la configuration de la classe est proposée",
     )
-    await page.click(".cfDlg [data-ok]")
+    await page.click(".dialogueConfigurationClasse [data-ok]")
     await page.wait_for_timeout(900)
     resultat = await page.evaluate(
-        "[niveauxClasse(), document.querySelectorAll('#egType .grilleJourEntete[data-j=\"lundi\"] .egVoie').length]"
+        "[niveauxClasse(), document.querySelectorAll('#egType .grilleJourEntete[data-jour-semaine=\"lundi\"] .grilleVoie').length]"
     )
     verifier(resultat == [["CP", "CE1", "CE2"], 3], f"trois colonnes : {resultat}")
     await page.click("#egType [data-cols]")
     await page.wait_for_timeout(300)
-    await page.click('.egColsMenu [data-ret="CE2"]')
+    await page.click('.grilleMenuColonnes [data-ret="CE2"]')
     await page.wait_for_timeout(500)
-    await page.click(".cfDlg [data-ok]")
+    await page.click(".dialogueConfigurationClasse [data-ok]")
     await page.wait_for_timeout(900)
     verifier(await page.evaluate("niveauxClasse()") == ["CP", "CE1"], "colonne retirée : la classe redevient CP-CE1")
     await page.screenshot(path="edt-colonnes.png")

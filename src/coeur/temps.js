@@ -47,8 +47,8 @@ const texteDeLaDate = date =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 /** Les minutes depuis minuit d'une heure « HH:MM ». @param {string} texte @returns {number} */
 const minutesDepuisMinuit = texte => {
-  const [h, minutes] = texte.split(":").map(Number);
-  return h * 60 + minutes;
+  const [heures, minutes] = texte.split(":").map(Number);
+  return heures * 60 + minutes;
 };
 /** Une heure écrite « 9 h 05 ». @param {number} min minutes depuis minuit @returns {string} */
 const heureTexte = min => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")}`;
@@ -58,7 +58,7 @@ const plage = creneau =>
 /** Un texte mis en forme pour comparer ou chercher : minuscules, sans accents, chaque suite de signes qui ne sont ni
  *  lettres ni chiffres devenue une espace (« Questionner le monde ! » → « questionner le monde »). Employé par la
  *  recherche, les noms d'élèves, les types d'activités…
- *  @param {*} texte @returns {string} */
+ *  @param {unknown} texte @returns {string} */
 const texteDeRecherche = texte =>
   String(texte || "")
     .toLowerCase()

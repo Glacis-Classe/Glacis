@@ -7,8 +7,10 @@ code.
 
 ## Par où commencer la lecture
 
-1. `calendrier.js`, qui est le seul module JavaScript du dossier. L'objet `Cal` est le calendrier lui-même ; `lundiDe` rend
-   le lundi d'une semaine ; `VueCal` est la fenêtre. `calendrier.css` en est la feuille de style.
+1. `calendrier.js` : l'objet `Cal` est le calendrier lui-même ; `lundiDe` rend le lundi d'une semaine ; `VueCal` est la
+   fenêtre. `calendrier-vue.js` écrit le reste de la fenêtre (le mois, ses cases, l'éditeur d'un jour : partie de `VueCal`,
+   par `declarerPartie`). `calendrier-dessins.js` tient le dessin de chaque mois, la croix d'un jour coché et leurs
+   couleurs. `calendrier.css` est la feuille de style.
 
 ## Les données
 

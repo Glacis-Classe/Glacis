@@ -34,7 +34,8 @@
 
    - nom-html-court : une classe CSS de 4 caractères ou moins, un identifiant de 5 ou moins, un attribut « data- » dont le
      nom a 2 caractères ou moins, posé dans le HTML des gabarits, les styles (.css) ou le JavaScript de src/ et des applis
-     intégrées (« mtG », « mtRe », « data-c »). Un nom compte une fois par fichier. Les noms courants et compris de
+     intégrées (« mtG », « mtRe », « data-c »). Un nom compte une fois par fichier qui le pose (pas là où il n'est que lu,
+     comme une feuille ou un « querySelector » : voir garderLesNomsPoses). Les noms courants et compris de
      build/noms-html-admis.txt ne comptent pas. Détail de ce qui est lu : build/noms-html.mjs.
    - lot-en-lettre : un commentaire qui cite un lot par une lettre capitale (la lettre après « lot »), comme « commentaire-date »
      le fait pour un numéro. Permis : un commentaire qui écrit aussi une date (« audit du 11 novembre 2026, lot A » :
@@ -56,15 +57,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 import estraverse from "estraverse";
+import { RACINE, fichiersDe } from "./fichiers-du-depot.mjs";
 import { lireNomsAdmis, nomsDuNoeud, nomsDeLaFeuille, nomsDeLaPage, blocsDeStyle } from "./noms-html.mjs";
 import { estModuleDeDonnees, noterLignesLongues, suiviDeDensite } from "./densite.mjs";
 import { noterTextesNonEchappes } from "./echappement.mjs";
+import { noterLettresDetournees } from "./lettres.mjs";
+import { lirePlafonds, abaisserPlafonds, verifierPlafonds, afficherResume, afficherDetail } from "./cliquet-liste.mjs";
 
 const ARGUMENTS = process.argv.slice(2);
-// « --racine DOSSIER » : un autre dépôt (les tests rapides en fabriquent un minuscule pour essayer le contrôle)
-const RACINE = ARGUMENTS.includes("--racine")
-  ? path.resolve(ARGUMENTS[ARGUMENTS.indexOf("--racine") + 1])
-  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(RACINE, "src");
 const LISTE = path.join(RACINE, "build", "noms-autorises.txt");
 const LISTE_ABREVIATIONS = path.join(RACINE, "build", "abreviations.txt");
@@ -115,6 +115,9 @@ const HISTOIRE = /\blots?\s+[A-Z]?\d+\b|\bessais?\s+(?:\d+\.)*\d+\b|\bbeta\.\d+/
 const LOT_EN_LETTRE = /\b[Ll]ots?\s+[A-Z]\b(?!['’])/;
 // une date écrite en toutes lettres (« 11 novembre 2026 », « novembre 2026 ») : le lot est alors cité avec sa source
 const DATE_ECRITE = new RegExp(`\\b\\d{1,2}(?:er)?\\s+(?:${MOIS})\\b|\\b(?:${MOIS})\\s+20\\d\\d\\b`, "i");
+// mesures posées après les autres (garde-fous « noms et couleurs ») : mesurées et montrées tout de suite, mais sans plafond
+// tant que « --abaisser » ne les a pas semées ; il écrit alors « # actives : … » dans la liste, et elles ne remontent plus
+const MESURES_A_SEMER = ["nom-html-colle", "nom-html-moyen", "lettre-detournee"];
 const LIGNES_SANS_COMMENTAIRE = 5;
 const LIGNES_SANS_ETAPES = 40;
 const MESURES = [
@@ -127,6 +130,9 @@ const MESURES = [
   "commentaire-date",
   "lot-en-lettre",
   "nom-html-court",
+  "nom-html-colle",
+  "nom-html-moyen",
+  "lettre-detournee",
   "propriete-abregee",
   "ligne-longue",
   "condition-imbriquee",
@@ -144,6 +150,10 @@ const CONSEILS = {
   "commentaire-date": "un commentaire qui dit ce qui est vrai aujourd'hui (l'histoire va dans le journal)",
   "lot-en-lettre": "un commentaire qui dit ce qui est vrai aujourd'hui (l'histoire va dans le journal)",
   "nom-html-court": "une classe, un identifiant ou un attribut data- qui se lit sans ouvrir la feuille de style",
+  "nom-html-colle": "des mots entiers pour une classe ou un identifiant (« barreCalendrier » plutôt que « cvBar »)",
+  "nom-html-moyen":
+    "un mot entier qui se lit sans la feuille de style (« petit » plutôt que « sm »), ou un mot de plus à build/noms-html-admis.txt",
+  "lettre-detournee": "ce que la valeur désigne (« serialiseur », « html », « bleu » ; x et y restent des coordonnées)",
   "propriete-abregee": "le mot entier, comme pour une variable (« this.selection » plutôt que « this.sel »)",
   "ligne-longue": "couper le gabarit en petites fonctions nommées, une par morceau de la page",
   "condition-imbriquee": "un « if », ou une table de correspondance, à la place des « ? : » emboîtés",
@@ -151,42 +161,19 @@ const CONSEILS = {
   "texte-non-echappe": "esc(…) autour du texte (« ${esc(creneau.titre)} »)",
 };
 
-/** Les modules .js de src/, en chemins relatifs à src/ (« outils/chronometre.js »), triés. */
-function modules() {
-  return fichiersDe(SRC, nom => nom.endsWith(".js"))
-    .map(chemin => path.relative(SRC, chemin).split(path.sep).join("/"))
-    .sort();
-}
-
 /** Tous les fichiers mesurés, avec leur clé dans la liste des plafonds : relative à src/ pour ce qui est dans src/
     (modules, feuilles de style), relative à la racine pour les applis intégrées construites, build/ et tests/. */
 function fichiersMesures() {
-  const dansSrc = fichiersDe(SRC, nom => /\.(js|css)$/.test(nom)).map(chemin => path.relative(SRC, chemin));
-  const applis = pagesDesApplis().map(chemin => path.relative(RACINE, chemin));
+  const dansSrc = fichiersDe(RACINE, "src", nom => /\.(js|css)$/.test(nom)).map(chemin => chemin.slice("src/".length));
   const scripts = ["build", "tests"].flatMap(dossier =>
-    fichiersDe(path.join(RACINE, dossier), nom => /\.m?js$/.test(nom), "sorties").map(chemin =>
-      path.relative(RACINE, chemin)
+    fichiersDe(
+      RACINE,
+      dossier,
+      nom => /\.m?js$/.test(nom),
+      nom => nom === "sorties"
     )
   );
-  return [...dansSrc, ...applis, ...scripts].map(cle => cle.split(path.sep).join("/")).sort();
-}
-
-/** Les fichiers d'un dossier et de ses sous-dossiers qui passent le filtre, sauf un sous-dossier à sauter. */
-function fichiersDe(dossier, garder, sousDossierSaute = null) {
-  const trouves = [];
-  if (!fs.existsSync(dossier)) return trouves;
-  // descend dans chaque sous-dossier et garde les fichiers qui passent le filtre
-  const parcourir = courant => {
-    for (const entree of fs.readdirSync(courant, { withFileTypes: true })) {
-      const chemin = path.join(courant, entree.name);
-      const relatif = path.relative(dossier, chemin).split(path.sep).join("/");
-      if (sousDossierSaute && relatif.startsWith(sousDossierSaute)) continue;
-      if (entree.isDirectory()) parcourir(chemin);
-      else if (garder(entree.name)) trouves.push(chemin);
-    }
-  };
-  parcourir(dossier);
-  return trouves;
+  return [...dansSrc, ...pagesDesApplis(), ...scripts].sort();
 }
 
 /** Le chemin sur le disque d'une clé de la liste (« outils/minuteur.js », « build/noms.mjs » ou
@@ -205,7 +192,7 @@ function pagesDesApplis() {
     console.error("Noms et commentaires : les applis intégrées ne sont pas construites : python3 build/construire.py");
     process.exit(1);
   }
-  return fichiersDe(construites, nom => nom === "index.html");
+  return fichiersDe(RACINE, "dist/applis", nom => nom === "index.html");
 }
 
 /** Les abréviations refusées : Map « abréviation » → « mot entier à écrire ». */
@@ -360,6 +347,7 @@ function mesurerScript(texte, resultat, { module, decalage = 0, nomsHtml = false
     enter(noeud) {
       mesurerNoeud(noeud, parents, finsDeCommentaire, resultat);
       densite.entrer(noeud, () => ({ nom: nomDeFonction(noeud, parents), ligne: debutPorteur(noeud, parents) }));
+      noterLettresDetournees(noeud, resultat);
       if (nomsHtml) nomsDuNoeud(noeud, resultat, NOMS_ADMIS);
       if (nomsHtml && module) noterTextesNonEchappes(noeud, resultat);
       parents.push(noeud);
@@ -500,16 +488,22 @@ function nomDeFonction(noeud, parents) {
   return parent?.key?.name || parent?.id?.name || parent?.left?.property?.name || "(anonyme)";
 }
 
-/** La liste des plafonds : Map « fichier mesure » → nombre. */
-function lirePlafonds() {
-  const plafonds = new Map();
-  if (!fs.existsSync(LISTE)) return plafonds;
-  for (const ligne of fs.readFileSync(LISTE, "utf8").split("\n")) {
-    if (!ligne.trim() || ligne.startsWith("#")) continue;
-    const [fichier, mesure, nombre] = ligne.trim().split(/\s+/);
-    plafonds.set(`${fichier} ${mesure}`, Number(nombre));
-  }
-  return plafonds;
+/** Les mesures posées après les autres que la liste a déjà semées (ligne « # actives : mesure mesure »). */
+function lireActives() {
+  const actives = new Set();
+  if (!fs.existsSync(LISTE)) return actives;
+  const ligne = fs
+    .readFileSync(LISTE, "utf8")
+    .split("\n")
+    .find(texte => texte.startsWith("# actives :"));
+  for (const mesure of (ligne ?? "").replace("# actives :", "").split(/\s+/)) if (mesure) actives.add(mesure);
+  return actives;
+}
+
+/** Vrai si une mesure compte pour la vérification : une mesure à semer ne compte qu'une fois semée, ou si le dépôt
+    d'essai la demande (« --toutes-les-mesures » : les fautes glissées de tests/garde_fou_noms.py). */
+function estActive(mesure, actives) {
+  return !MESURES_A_SEMER.includes(mesure) || actives.has(mesure) || ARGUMENTS.includes("--toutes-les-mesures");
 }
 
 const ENTETE = `# Cliquets des noms et des commentaires (voir build/noms.mjs) : « fichier mesure nombre ». Ces nombres ne peuvent que DIMINUER.
@@ -522,6 +516,9 @@ const ENTETE = `# Cliquets des noms et des commentaires (voir build/noms.mjs) : 
 # lot-en-lettre : commentaire qui cite un lot par une lettre capitale, sans date écrite à côté ;
 # nom-html-court : classe CSS (4 caractères ou moins), identifiant (5 ou moins) ou attribut data- (2 ou moins) posé dans
 # le HTML, les styles ou le JavaScript de src/, sauf les noms de build/noms-html-admis.txt ;
+# nom-html-colle : classe ou identifiant en plusieurs morceaux dont l'un a 3 lettres ou moins (« lnApe », « btnIc », « t-plus ») ;
+# nom-html-moyen : classe ou identifiant d'un seul morceau de 5 ou 6 caractères qui n'est pas un mot admis (« phead ») ;
+# lettre-detournee : lettre libre prise pour autre chose que son sens (« const x = new XMLSerializer() », « [x, y, bleu] ») ;
 # propriete-abregee : propriété créée de 3 lettres ou plus qui commence par une abréviation (« this.sel = … ») ;
 # ligne-longue : ligne de plus de 200 caractères (sauf modules de données) ; condition-imbriquee : « ? : » dans un
 # « ? : » ; fonction-ramifiee : fonction de 15 embranchements ou plus (build/densite.mjs) ;
@@ -530,103 +527,55 @@ const ENTETE = `# Cliquets des noms et des commentaires (voir build/noms.mjs) : 
 # N'augmenter un nombre qu'exceptionnellement, en expliquant pourquoi dans le message du commit.
 `;
 
-/** Vrai si le couple (fichier, mesure) reçoit un premier plafond : demandé par « --semer » (une mesure ou un début de
-    chemin), ou toute première écriture de la liste. */
-function aSemer(fichier, mesure, semis, premiere) {
-  return premiere || semis.some(graine => graine === mesure || fichier.startsWith(graine));
-}
-
-/** Le plafond d'un couple (fichier, mesure) qui n'en a pas encore : le nombre d'aujourd'hui s'il est semé, sinon 0. */
-function premierPlafond(fichier, mesure, actuel, semis, premiere) {
-  return aSemer(fichier, mesure, semis, premiere) ? actuel : 0;
-}
-
-/** Réécrit la liste : chaque nombre devient le plus petit entre le permis et l'actuel. Un couple absent garde 0, sauf
-    s'il est semé (« --semer ») : il reçoit alors le nombre d'aujourd'hui. */
+/** Réécrit la liste (abaisserPlafonds). Un couple (fichier, mesure) sans plafond en reçoit un si « --semer » le demande (une
+    mesure ou un début de chemin), si sa mesure n'est pas encore active, ou si la liste est vide ; la mesure est alors
+    inscrite dans « # actives : … », pour que la vérification la compte désormais. */
 function abaisser(mesures, semis) {
-  const plafonds = lirePlafonds();
-  const premiere = plafonds.size === 0;
-  const lignes = [];
-  let baisses = 0;
-  for (const [fichier, resultat] of mesures)
-    for (const mesure of MESURES) {
-      const actuel = resultat[mesure].length;
-      const cle = `${fichier} ${mesure}`;
-      const permis = plafonds.has(cle) ? plafonds.get(cle) : premierPlafond(fichier, mesure, actuel, semis, premiere);
-      const nouveau = Math.min(actuel, permis);
-      if (nouveau < permis) baisses++;
-      if (nouveau) lignes.push(`${cle} ${nouveau}`);
-    }
-  fs.writeFileSync(LISTE, ENTETE + lignes.join("\n") + "\n");
-  console.log(`build/noms-autorises.txt réécrit : ${lignes.length} lignes, ${baisses} plafond(s) abaissé(s).`);
+  const premiere = lirePlafonds(LISTE).size === 0;
+  const actives = lireActives();
+  const nouvelles = MESURES_A_SEMER.filter(mesure => !actives.has(mesure));
+  const semer = (fichier, mesure) =>
+    premiere || nouvelles.includes(mesure) || semis.some(graine => graine === mesure || fichier.startsWith(graine));
+  abaisserPlafonds(LISTE, `${ENTETE}# actives : ${MESURES_A_SEMER.join(" ")}\n`, mesures, MESURES, semer);
+  if (nouvelles.length) console.log(`mesure(s) semée(s) : ${nouvelles.join(", ")}.`);
 }
 
-/** Les dépassements (phrases) et le nombre de plafonds qui pourraient être abaissés. */
-function verifier(mesures) {
-  const plafonds = lirePlafonds();
-  const trop = [];
-  let allegeables = 0;
-  for (const [fichier, resultat] of mesures)
-    for (const mesure of MESURES) {
-      const actuel = resultat[mesure].length;
-      const permis = plafonds.get(`${fichier} ${mesure}`) ?? 0;
-      if (actuel > permis) {
-        const exemples = resultat[mesure]
-          .slice(-3)
-          .map(trouve => `« ${trouve.nom} » ligne ${trouve.ligne}`)
-          .join(", ");
-        trop.push(`${fichier} : ${actuel} ${mesure}, ${permis} permis (par exemple ${exemples})`);
-      }
-      if (actuel < permis) allegeables++;
-    }
-  return { trop, allegeables };
+/** Le dossier d'un fichier pour le résumé : le premier dossier de son chemin, ou « applis intégrées ». */
+function dossierDe(fichier) {
+  return fichier.startsWith("dist/applis/") ? "applis intégrées" : fichier.split("/")[0];
 }
 
-/** Le résumé : totaux et dossiers, du plus touché au moins touché. */
-function resumer(mesures) {
-  const dossiers = new Map();
-  const totaux = mesuresVides();
-  for (const [fichier, resultat] of mesures) {
-    const dossier = fichier.startsWith("dist/applis/") ? "applis intégrées" : fichier.split("/")[0];
-    const compte = dossiers.get(dossier) || Object.fromEntries(MESURES.map(mesure => [mesure, 0]));
-    for (const mesure of MESURES) {
-      compte[mesure] += resultat[mesure].length;
-      totaux[mesure].push(...resultat[mesure]);
-    }
-    dossiers.set(dossier, compte);
-  }
-  console.log(`Noms et commentaires : ${mesures.size} fichiers.`);
-  console.log(`  ${"".padEnd(18)} ${MESURES.map(mesure => mesure.padStart(21)).join("")}`);
-  const somme = compte => MESURES.reduce((total, mesure) => total + compte[mesure], 0);
-  const lignes = [...dossiers].sort((premier, second) => somme(second[1]) - somme(premier[1]));
-  for (const [dossier, compte] of [
-    ["(total)", Object.fromEntries(MESURES.map(mesure => [mesure, totaux[mesure].length]))],
-    ...lignes,
-  ])
-    console.log(`  ${dossier.padEnd(18)} ${MESURES.map(mesure => String(compte[mesure]).padStart(21)).join("")}`);
-}
+// les trois mesures qui comptent des noms posés dans le HTML et les styles
+const MESURES_DES_NOMS_HTML = ["nom-html-court", "nom-html-colle", "nom-html-moyen"];
 
-/** Le détail d'un fichier : chaque mesure, puis chaque nom ou ligne trouvé. */
-function detailler(cle) {
-  const resultat = mesurer(cle);
-  for (const mesure of MESURES) {
-    console.log(`${mesure} : ${resultat[mesure].length}`);
-    for (const trouve of resultat[mesure]) console.log(`  ligne ${trouve.ligne} : ${trouve.nom}`);
-  }
+/** Un nom HTML de src/ compte dans les fichiers qui le posent (« class="…" », « classList.add »…), pas dans ceux qui ne
+    font que le lire (une feuille de style, un « querySelector ») : couper un module ou styler un nom ne le compte pas une
+    fois de plus. Un nom posé nulle part (classe fabriquée par morceaux) reste compté dans chaque fichier qui le lit. Les
+    applis intégrées gardent leur compte : chacune est un seul fichier. */
+function garderLesNomsPoses(mesures) {
+  const dansSrc = [...mesures.entries()].filter(([fichier]) => !/^(build|tests|dist)\//.test(fichier));
+  const trouves = dansSrc.flatMap(([, resultat]) => MESURES_DES_NOMS_HTML.flatMap(mesure => resultat[mesure]));
+  const poses = new Set(trouves.filter(trouve => trouve.pose).map(trouve => trouve.nom));
+  for (const [, resultat] of dansSrc)
+    for (const mesure of MESURES_DES_NOMS_HTML)
+      resultat[mesure] = resultat[mesure].filter(trouve => trouve.pose || !poses.has(trouve.nom));
+  return mesures;
 }
 
 /** Les noms HTML courts les plus employés de src/ : « nom : emplois dans N fichiers », pour préparer leur renommage. */
 function afficherNomsHtml(mesures, combien) {
   const noms = new Map();
   for (const [fichier, resultat] of mesures)
-    for (const trouve of resultat["nom-html-court"]) {
+    for (const trouve of MESURES_DES_NOMS_HTML.flatMap(mesure => resultat[mesure])) {
       const fiche = noms.get(trouve.nom) || { emplois: 0, fichiers: [] };
       fiche.emplois += trouve.emplois;
       fiche.fichiers.push(fichier);
       noms.set(trouve.nom, fiche);
     }
   const classes = [...noms].sort((premier, second) => second[1].emplois - premier[1].emplois);
-  console.log(`${noms.size} noms HTML courts différents ; les ${combien} les plus employés (emplois, fichiers) :`);
+  console.log(
+    `${noms.size} noms HTML courts, collés ou moyens différents ; les ${combien} les plus employés (emplois, fichiers) :`
+  );
   for (const [nom, fiche] of classes.slice(0, combien))
     console.log(
       `  ${nom.padEnd(18)} ${String(fiche.emplois).padStart(5)} emplois dans ${fiche.fichiers.length} fichier(s)`
@@ -643,27 +592,29 @@ function lireSemis(args) {
 
 /** Le programme principal : résumé, détail d'un fichier, vérification ou abaissement des plafonds. */
 function principal(args) {
-  if (args.includes("--module")) return detailler(args[args.indexOf("--module") + 1]);
-  const mesures = new Map(fichiersMesures().map(cle => [cle, mesurer(cle)]));
+  // les noms HTML se comptent comme pour la vérification : le détail d'un fichier demande donc de mesurer tout le dépôt
+  const mesures = garderLesNomsPoses(new Map(fichiersMesures().map(cle => [cle, mesurer(cle)])));
+  if (args.includes("--module")) return afficherDetail(mesures.get(args[args.indexOf("--module") + 1]), MESURES);
   if (args.includes("--noms-html"))
     return afficherNomsHtml(mesures, Number(args[args.indexOf("--noms-html") + 1]) || 30);
   if (args.includes("--abaisser")) return abaisser(mesures, lireSemis(args));
-  if (!args.includes("--verifier")) return resumer(mesures);
-  const { trop, allegeables } = verifier(mesures);
-  if (trop.length) {
-    console.error(`Noms et commentaires : ${trop.length} dépassement(s) :`);
-    for (const phrase of trop) console.error("  - " + phrase);
-    console.error("Que faire (voir docs/REGLES_DU_CODE.md § 3 et § 4) :");
-    const enCause = MESURES.filter(mesure => trop.some(phrase => phrase.includes(` ${mesure}, `)));
-    for (const mesure of enCause) console.error(`  - ${mesure} : ${CONSEILS[mesure]}.`);
-    process.exit(1);
+  if (!args.includes("--verifier")) {
+    console.log(`Noms et commentaires : ${mesures.size} fichiers.`);
+    return afficherResume(mesures, MESURES, dossierDe, 21);
   }
-  console.log(
-    `Noms et commentaires : aucun fichier au-delà de son plafond${allegeables ? ` ; ${allegeables} plafond(s) à abaisser : node build/noms.mjs --abaisser` : ""}.`
-  );
+  const actives = lireActives();
+  verifierPlafonds({
+    titre: "Noms et commentaires",
+    outil: "noms",
+    liste: LISTE,
+    mesures,
+    nomsDesMesures: MESURES.filter(mesure => estActive(mesure, actives)),
+    conseils: CONSEILS,
+    regles: "§ 3 et § 4",
+  });
 }
 
 // lancé comme programme (et non importé par un autre outil)
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) principal(ARGUMENTS);
 
-export { mesurer, modules, LIBRES, SRC, RACINE };
+export { mesurer, LIBRES, SRC, RACINE };

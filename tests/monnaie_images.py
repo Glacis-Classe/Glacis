@@ -55,7 +55,7 @@ async def essai(navigateur, csp):
     )
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
-        """(() => { const l = [...document.querySelectorAll('#tbFond .pieceManipulable image')].map(i => i.getAttribute('href') || ''); return [ImgMonnaie.donnees, l.length, [...new Set(l.map(h => h.slice(0, 5)))]]; })()"""
+        """(() => { const l = [...document.querySelectorAll('#surfaceDuTableau .pieceManipulable image')].map(i => i.getAttribute('href') || ''); return [ImgMonnaie.donnees, l.length, [...new Set(l.map(h => h.slice(0, 5)))]]; })()"""
     )
     await page.screenshot(path=f"monnaie-images{'-csp' if csp else ''}.png")
     await page.close()

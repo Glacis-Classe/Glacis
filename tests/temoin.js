@@ -8,9 +8,9 @@
    - animations et transitions des feuilles de style (événements animationstart et transitionrun) : cible, nom.
    Dans un scénario :
      … un geste à la souris ou au clavier (le témoin prend son repère tout seul à chaque appui) …
-     await pg.evaluate("__temoin.vu('.mpBoite', 'geste', a => a.composite === 'add')")    # après, sans se presser
+     await pg.evaluate("__temoin.vu('.manipulerBoite', 'geste', a => a.composite === 'add')")    # après, sans se presser
    ou, pour une action lancée par le scénario lui-même (pg.evaluate) :
-     n = await pg.evaluate("__temoin.repere()") ; … l'action … ; await pg.evaluate(f"__temoin.vu('.blPile', {n})")
+     n = await pg.evaluate("__temoin.repere()") ; … l'action … ; await pg.evaluate(f"__temoin.vu('.balancePoidsPile', {n})")
    vu(cible, depuis, filtre) : cible = sélecteur (tous les éléments qui y répondent) ou élément ; une animation compte
    si elle a été lancée sur la cible ou sur un de ses descendants ; depuis = un repère, ou 'geste' (le dernier appui
    de souris, de doigt ou de touche). elements(cible, depuis, filtre) : combien d'éléments distincts ont été animés.

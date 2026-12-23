@@ -1,29 +1,29 @@
 /* Syllabaire (Tableau › Lecture) : le classeur à volets, la grille du comptage en une minute, la fenêtre des graphèmes.
    Couleurs du code : consonnes à l'accent du thème, voyelles au rouge de la charte (--rf-danger) ; rien d'écrit en dur. */
-.tbFond.syFond {
+.fondDuTableau.syllabaireFond {
   display: grid;
   place-items: center;
   overflow: auto;
   font-family: "Glacis Lecture", sans-serif;
 }
-.syVue {
+.syllabaireVue {
   display: grid;
   justify-items: center;
   gap: 1rem;
   padding: 1.5rem 1rem 6rem;
 }
-.syClasseur {
+.syllabaireClasseur {
   display: flex;
   align-items: flex-start;
   gap: 2.4rem;
 }
-.syGroupe {
+.syllabaireGroupe {
   position: relative;
   display: flex;
   gap: 0.4rem;
 }
 /* le pont : un arc sous toute la syllabe, comme dans le texte en couleur */
-.syClasseur.syPont .syGroupe::after {
+.syllabaireClasseur.syPont .syllabaireGroupe::after {
   content: "";
   position: absolute;
   left: 12%;
@@ -35,29 +35,29 @@
   clip-path: inset(50% -1px -1px -1px);
   pointer-events: none;
 }
-.syClasseur {
+.syllabaireClasseur {
   --sy-page: 15rem;
   --sy-volet: 12.5rem;
   --sy-lettre: 8.5rem;
 }
-.syClasseur.syQuatre {
+.syllabaireClasseur.syQuatre {
   --sy-page: 12rem;
   --sy-volet: 9.5rem;
   --sy-lettre: 6.4rem;
 }
-.syVolet {
+.syllabaireVolet {
   display: grid;
   align-content: start;
   justify-items: center;
   gap: 0.35rem;
   width: var(--sy-volet);
 }
-.syNom {
+.syllabaireVoletNom {
   color: var(--rf-texte2);
   font-weight: 700;
 }
 /* une page : le haut fait revenir, le bas fait avancer (la ligne du milieu les sépare) */
-.syPage {
+.syllabairePage {
   position: relative;
   width: 100%;
   height: var(--sy-page);
@@ -81,11 +81,11 @@
   cursor: pointer;
   font: inherit;
 }
-.syPage:focus-visible {
+.syllabairePage:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 3px;
 }
-.syAnneaux {
+.syllabaireAnneaux {
   position: absolute;
   top: -0.55rem;
   left: 22%;
@@ -97,7 +97,7 @@
     radial-gradient(circle at 0.55rem 0.55rem, var(--rf-texte2) 0.42rem, transparent 0.45rem) right / 1.1rem 1.1rem
       no-repeat;
 }
-.syGraphe {
+.syllabaireGraphe {
   display: inline-block;
   font-size: var(--sy-lettre);
   line-height: 1;
@@ -105,32 +105,32 @@
   color: var(--rf-texte);
   backface-visibility: hidden;
 }
-.syCouleurs .syConsonne {
+.syllabaireCouleurs .syllabaireConsonne {
   color: var(--accent);
 }
-.syCouleurs .syVoyelle {
+.syllabaireCouleurs .syllabaireVoyelle {
   color: var(--rf-danger);
 }
-.syClasseur.pol-capitales .syGraphe,
-.syGrille.pol-capitales {
+.syllabaireClasseur.pol-capitales .syllabaireGraphe,
+.syllabaireGrille.pol-capitales {
   text-transform: uppercase;
 }
-.syClasseur.pol-cursive .syGraphe,
-.syGrille.pol-cursive {
+.syllabaireClasseur.pol-cursive .syllabaireGraphe,
+.syllabaireGrille.pol-cursive {
   font-family: "Marelle", cursive;
   font-weight: 400;
 }
-.syRien {
+.syllabaireRien {
   color: var(--rf-texte2);
 }
 /* les onglets du classeur : aller directement à un graphème */
-.syOnglets {
+.syllabaireOnglets {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.2rem;
 }
-.syOnglet {
+.syllabaireOnglet {
   min-width: 1.9rem;
   height: 1.7rem;
   padding: 0 0.35rem;
@@ -142,12 +142,12 @@
   color: var(--rf-texte2);
   cursor: pointer;
 }
-.syOnglet.on {
+.syllabaireOnglet.on {
   background: var(--rf-sel);
   color: var(--rf-papier);
   font-weight: 700;
 }
-.syAvertissement {
+.syllabaireAvertissement {
   margin: 0;
   padding: 0.45rem 0.9rem;
   border-radius: var(--rf-r-rond);
@@ -155,41 +155,41 @@
   color: var(--rf-texte);
   font-weight: 700;
 }
-.syAvertissement[hidden] {
+.syllabaireAvertissement[hidden] {
   display: none;
 }
-.syAide {
+.syllabaireAide {
   margin: 0;
   color: var(--rf-texte2);
 }
 
 /* ---------- « Une minute » : bandeau et grille ---------- */
-.syMinute {
+.syllabaireMinute {
   display: grid;
   gap: 1rem;
   width: min(72rem, 96%);
   padding: 1rem 0 6rem;
 }
-.syBandeau {
+.syllabaireBandeau {
   display: flex;
   align-items: center;
   gap: 1rem;
   font-weight: 700;
 }
-.syChrono {
+.syllabaireChrono {
   min-width: 4.5rem;
   font-size: var(--rf-t-6);
   font-variant-numeric: tabular-nums;
 }
-.syConsigne {
+.syllabaireConsigne {
   color: var(--rf-texte2);
 }
-.syGrille {
+.syllabaireGrille {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 0.5rem;
 }
-.syCase {
+.syllabaireCase {
   padding: 0.35rem 0.2rem;
   border: 1px solid var(--rf-trait-fort);
   border-radius: var(--rf-r-m);
@@ -201,34 +201,34 @@
   color: var(--rf-texte);
   cursor: pointer;
 }
-.syCase.erreur {
+.syllabaireCase.erreur {
   background: color-mix(in srgb, var(--rf-danger) 14%, var(--rf-papier));
   text-decoration: line-through;
   text-decoration-color: var(--rf-danger);
 }
-.syCase.derniere {
+.syllabaireCase.derniere {
   box-shadow: 0 0 0 3px var(--rf-sel);
 }
-.syCase.nonLue {
+.syllabaireCase.syllabaireCaseAVenir {
   opacity: 0.35;
 }
 
 /* ---------- la fenêtre des graphèmes étudiés ---------- */
-.syDialogue h4 {
+.syllabaireDialogue h4 {
   margin: 0.8rem 0 0.35rem;
 }
-.syJusqua {
+.syllabaireJusqua {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   font-weight: 700;
 }
-.syPuces {
+.syllabairePuces {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
 }
-.syPuce {
+.syllabairePuce {
   min-width: 2.4rem;
   height: 2.2rem;
   padding: 0 0.6rem;
@@ -239,17 +239,17 @@
   color: var(--rf-texte2);
   cursor: pointer;
 }
-.syPuce[aria-pressed="true"] {
+.syllabairePuce[aria-pressed="true"] {
   border-color: transparent;
   background: var(--rf-sel);
   color: var(--rf-papier);
   font-weight: 700;
 }
-.fluSyl {
+.fluenceSyllabes {
   margin-top: 0.3rem;
 }
 /* la cursive monte et descend plus loin que le script : plus de hauteur dans chaque case */
-.syGrille.pol-cursive .syCase {
+.syllabaireGrille.pol-cursive .syllabaireCase {
   font-size: 2.1rem;
   line-height: 2.7;
 }

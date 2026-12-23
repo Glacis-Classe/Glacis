@@ -103,10 +103,10 @@ async def main(html):
 
         await page_evaluer("afficherVue('tab')")
         await page.wait_for_timeout(400)
-        await mesurer_onglet("Tableaux (barre)", "#top .ppOut.on")
+        await mesurer_onglet("Tableaux (barre)", "#top .ongletSegmente.on")
         await page_evaluer("Preparer.ouvrir('jour')")
         await page.wait_for_timeout(400)
-        await mesurer_onglet("Préparer outils", "#vuePreparer .ppOut.on")
+        await mesurer_onglet("Préparer outils", "#vuePreparer .ongletSegmente.on")
         await mesurer_onglet("Préparer sous-onglets", "#vuePreparer [data-onglet-journee].on")
         await page_evaluer("afficherVue('res')")
         await page.wait_for_timeout(400)
@@ -114,15 +114,15 @@ async def main(html):
         await page_evaluer("afficherVue('journee'); Navigation.ouvrir()")
         await page.click('#side [data-act="tirage"]')
         await page.wait_for_timeout(600)
-        await mesurer_onglet("Élèves", "#p-tirage button.on")
+        await mesurer_onglet("Élèves", "#panneau-tirage button.on")
         await page_evaluer("Panneaux.fermer('tirage')")
         await page.click("#chipRappel")
         await page.wait_for_timeout(600)
-        await mesurer_onglet("Rappels", "#p-rappels button.on, #p-rappels .on")
+        await mesurer_onglet("Rappels", "#panneau-rappels button.on, #panneau-rappels .on")
         await page_evaluer("Navigation.ouvrir()")
         await page.click('#side [data-act="reglages"]')
         await page.wait_for_timeout(600)
-        await mesurer_onglet("Réglages", "#p-reglages .rgNav .on")
+        await mesurer_onglet("Réglages", "#panneau-reglages .reglagesNavigation .on")
         for k, valeur in ong.items():
             print("ONGLET", k, valeur)
         # boutons des fenêtres
@@ -140,14 +140,14 @@ async def main(html):
             ("numeration", "OUTILS.find(o => o.id === 'numeration').ouvrir()"),
         ]:
             await page_evaluer(
-                "[...document.querySelectorAll('[id^=p-]')].forEach(p => { try { Panneaux.fermer(p.id.slice(2)); } catch {} }); 0"
+                "[...document.querySelectorAll('[id^=panneau-]')].forEach(p => { try { Panneaux.fermer(cleDuPanneau(p)); } catch {} }); 0"
             )
             await page.wait_for_timeout(250)
             await page_evaluer(ouvrir + ", 0")
             await page.wait_for_timeout(700)
             fen[nom] = await page_evaluer(
-                """(() => { const p = [...document.querySelectorAll('[id^=p-]')].at(-1); if (!p) return null; const h = p.querySelector('.phead, .fnTete, header') || p; const s = getComputedStyle(p);
-              return {id:p.id, titre:(p.querySelector('.phead .pt, .phead h2, .phead b, .ptitre')?.textContent || '').trim().slice(0, 20), boutons:[...h.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => (b.title || b.getAttribute('aria-label') || b.textContent).trim().slice(0, 14) + ':' + getComputedStyle(b).backgroundColor.replace(/\\s/g, '')).slice(0, 5), fond:s.backgroundColor, flou:s.backdropFilter, rayon:s.borderTopLeftRadius}; })()"""
+                """(() => { const p = [...document.querySelectorAll('[id^=panneau-]')].at(-1); if (!p) return null; const h = p.querySelector('.panneauEntete, .fnTete, header') || p; const s = getComputedStyle(p);
+              return {id:p.id, titre:(p.querySelector('.panneauEntete .titreDuPanneau, .panneauEntete h2, .panneauEntete b, .ptitre')?.textContent || '').trim().slice(0, 20), boutons:[...h.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => (b.title || b.getAttribute('aria-label') || b.textContent).trim().slice(0, 14) + ':' + getComputedStyle(b).backgroundColor.replace(/\\s/g, '')).slice(0, 5), fond:s.backgroundColor, flou:s.backdropFilter, rayon:s.borderTopLeftRadius}; })()"""
             )
         for k, valeur in fen.items():
             print("FEN", k, valeur)

@@ -40,18 +40,18 @@ const Zip = {
     let position = 0;
     for (const [nom, contenu] of Object.entries(fichiers)) {
       // en-tête propre au fichier : méthode 0 (stocké sans compression), drapeau 0x0800 (noms en UTF-8), somme de contrôle et tailles
-      const n = enc.encode(nom),
+      const nomOctets = enc.encode(nom),
         donnees = typeof contenu === "string" ? enc.encode(contenu) : contenu,
         crc = this.crc(donnees);
-      const h = new DataView(new ArrayBuffer(30));
-      h.setUint32(0, 0x04034b50, true);
-      h.setUint16(4, 20, true);
-      h.setUint16(6, 0x0800, true);
-      h.setUint16(8, 0, true);
-      h.setUint32(14, crc, true);
-      h.setUint32(18, donnees.length, true);
-      h.setUint32(22, donnees.length, true);
-      h.setUint16(26, n.length, true);
+      const enteteLocale = new DataView(new ArrayBuffer(30));
+      enteteLocale.setUint32(0, 0x04034b50, true);
+      enteteLocale.setUint16(4, 20, true);
+      enteteLocale.setUint16(6, 0x0800, true);
+      enteteLocale.setUint16(8, 0, true);
+      enteteLocale.setUint32(14, crc, true);
+      enteteLocale.setUint32(18, donnees.length, true);
+      enteteLocale.setUint32(22, donnees.length, true);
+      enteteLocale.setUint16(26, nomOctets.length, true);
       // la ligne du répertoire central : mêmes infos, plus la position du fichier dans l'archive
       const enteteCentrale = new DataView(new ArrayBuffer(46));
       enteteCentrale.setUint32(0, 0x02014b50, true);
@@ -61,23 +61,23 @@ const Zip = {
       enteteCentrale.setUint32(16, crc, true);
       enteteCentrale.setUint32(20, donnees.length, true);
       enteteCentrale.setUint32(24, donnees.length, true);
-      enteteCentrale.setUint16(28, n.length, true);
+      enteteCentrale.setUint16(28, nomOctets.length, true);
       enteteCentrale.setUint32(42, position, true);
-      parts.push(h.buffer, n, donnees);
-      centre.push(enteteCentrale.buffer, n);
-      position += 30 + n.length + donnees.length;
+      parts.push(enteteLocale.buffer, nomOctets, donnees);
+      centre.push(enteteCentrale.buffer, nomOctets);
+      position += 30 + nomOctets.length + donnees.length;
     }
     // fin d'archive : nombre de fichiers, taille et position du répertoire central
     const tailleCentre = centre.reduce((cumul, morceau) => cumul + morceau.byteLength, 0),
-      e = new DataView(new ArrayBuffer(22));
+      finArchive = new DataView(new ArrayBuffer(22));
     const nombre = Object.keys(fichiers).length;
-    e.setUint32(0, 0x06054b50, true);
-    e.setUint16(8, nombre, true);
-    e.setUint16(10, nombre, true);
-    e.setUint32(12, tailleCentre, true);
-    e.setUint32(16, position, true);
+    finArchive.setUint32(0, 0x06054b50, true);
+    finArchive.setUint16(8, nombre, true);
+    finArchive.setUint16(10, nombre, true);
+    finArchive.setUint32(12, tailleCentre, true);
+    finArchive.setUint32(16, position, true);
     // des octets écrits ici ou donnés par l'appelant, jamais une mémoire partagée (SharedArrayBuffer) : une part de Blob
-    return new Blob(/** @type {BlobPart[]} */ ([...parts, ...centre, e.buffer]), { type });
+    return new Blob(/** @type {BlobPart[]} */ ([...parts, ...centre, finArchive.buffer]), { type });
   },
 };
 

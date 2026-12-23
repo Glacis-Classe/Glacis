@@ -16,11 +16,11 @@ ADRESSE = url()
 async def reglages(page, *choix):
     """Les réglages de l'outil sont dans le tiroir ⚙ : on l'ouvre, on touche, on le referme
     (il recouvre le bord droit du tapis)."""
-    await page.click("#p-reglettes .boutonReglagesPanneau")
+    await page.click("#panneau-reglettes .boutonReglagesPanneau")
     await page.wait_for_timeout(250)
     for choix_unique in choix:
         await page.click(choix_unique)
-    await page.click("#p-reglettes .boutonReglagesPanneau")
+    await page.click("#panneau-reglettes .boutonReglagesPanneau")
     await page.wait_for_timeout(250)
 
 
@@ -38,7 +38,7 @@ def lignes(etat_courant):
 
 async def prendre(page, valeur):
     """point d'écran au milieu de la première unité de la réglette v de la boîte : on la tient par son bout gauche"""
-    boite = await page.locator(f".rgPioche[data-v='{valeur}'] .rgR").bounding_box()
+    boite = await page.locator(f".piocheDeReglettes[data-valeur='{valeur}'] .reglette").bounding_box()
     return (boite["x"] + boite["height"] / 2, boite["y"] + boite["height"] / 2)
 
 
@@ -46,7 +46,7 @@ async def case(page, x, y, dx=0.5):
     """point d'écran au milieu de la case (x, y) du tapis (dx : fraction d'unité depuis le bord gauche)"""
     return tuple(
         await page.evaluate(
-            f"(() => {{ const r = Reglettes.plan().getBoundingClientRect(), G = Reglettes.geo; return [r.left + G.origineX + ({x} + {dx}) * G.unite, r.top + G.origineY + ({y} + .5) * G.unite]; }})()"
+            f"(() => {{ const r = Reglettes.plan().getBoundingClientRect(), G = Reglettes.geometrie; return [r.left + G.origineX + ({x} + {dx}) * G.unite, r.top + G.origineY + ({y} + .5) * G.unite]; }})()"
         )
     )
 
@@ -71,32 +71,34 @@ async def ouvrir_les_reglettes(reduit, navigateur):
         machine chargée, il dure plus longtemps que la pause."""
         await page.wait_for_timeout(millisecondes)
         verifier(
-            await jusqua(page, "!Reglettes.vols.size && !document.querySelector('.rgVol')", 60000),
+            await jusqua(page, "!Reglettes.vols.size && !document.querySelector('.reglettesCopieFlottante')", 60000),
             "une réglette vole encore après 60 s",
         )
 
     # ---------- menu Outils ----------
     await page.evaluate("Outils.ouvrir(), 0")
     await page.wait_for_timeout(500)
-    resultat = await page.evaluate("[...document.querySelectorAll('#p-outils [data-o]')].map(b => b.dataset.o)")
+    resultat = await page.evaluate(
+        "[...document.querySelectorAll('#panneau-outils [data-outil-classe]')].map(b => b.dataset.outilClasse)"
+    )
     verifier(
         "reglettes" in resultat and resultat.index("reglettes") == resultat.index("triangleOps") + 1,
         f"menu Outils : après le Triangle {resultat}",
     )
     verifier(
-        await page.evaluate("!!document.querySelector('#p-outils [data-o=reglettes] .outIllu')"),
+        await page.evaluate("!!document.querySelector('#panneau-outils [data-outil-classe=reglettes] .outIllu')"),
         "tuile illustrée dans le menu",
     )
-    await page.click('#p-outils [data-o="reglettes"]')
+    await page.click('#panneau-outils [data-outil-classe="reglettes"]')
     await page.wait_for_timeout(600)
     verifier(
         await page.evaluate(
-            "!!document.querySelector('#p-reglettes .rgPlan') && document.querySelectorAll('.rgPioche').length === 10"
+            "!!document.querySelector('#panneau-reglettes .planDeReglettes') && document.querySelectorAll('.piocheDeReglettes').length === 10"
         ),
         "fenêtre ouverte, boîte de 10 réglettes",
     )
     couls = await page.evaluate(
-        "[...document.querySelectorAll('.rgPioche .rgR')].map(e => getComputedStyle(e).getPropertyValue('--rc').trim())"
+        "[...document.querySelectorAll('.piocheDeReglettes .reglette')].map(e => getComputedStyle(e).getPropertyValue('--rc').trim())"
     )
     verifier(
         couls[1] == "#d9262f" and couls[4] == "#f6cd2c" and couls[9] == "#f17a1c",
@@ -114,17 +116,17 @@ async def verifier_glisser_depuis_la_boite(reduit, page, atterri, resultat):
     await page.mouse.move(*(await case(page, 9, 5)), steps=10)
     await page.wait_for_timeout(150)
     resultat = await page.evaluate(
-        "[!!Reglettes.prise, !!Reglettes.prise && Physique.anime(Reglettes.prise.sim), document.querySelector('.rgFantome').classList.contains('on')]"
+        "[!!Reglettes.prise, !!Reglettes.prise && Physique.anime(Reglettes.prise.simulation), document.querySelector('.fantomeDeReglette').classList.contains('on')]"
     )
     verifier(
         resultat == [True, not reduit, True], f"en vol : simulation commune (animé seulement) et silhouette {resultat}"
     )
-    await page.mouse.move(*(await ctr(page, ".rgBoite")), steps=6)
+    await page.mouse.move(*(await ctr(page, ".boiteDeReglettes")), steps=6)
     await page.mouse.up()
     await atterri()
     verifier(
         not (await etat(page))["reglettes"]
-        and not await page.evaluate("document.querySelector('.rgVol') || Reglettes.vols.size"),
+        and not await page.evaluate("document.querySelector('.reglettesCopieFlottante') || Reglettes.vols.size"),
         "ramenée dans la boîte : rien de posé, plus rien en vol",
     )
     await glisser(page, await prendre(page, 5), await case(page, 2, 1, 0.6))
@@ -132,7 +134,9 @@ async def verifier_glisser_depuis_la_boite(reduit, page, atterri, resultat):
     etat_courant = await etat(page)
     verifier(lignes(etat_courant) == [(1, 2, 5)], f"jaune posée sur la case visée {lignes(etat_courant)}")
     verifier(
-        await page.evaluate("!document.querySelector('.rgVol') && !document.querySelector('.rgPlan .rgR.pris')"),
+        await page.evaluate(
+            "!document.querySelector('.reglettesCopieFlottante') && !document.querySelector('.planDeReglettes .reglette.tenuEnMain')"
+        ),
         "plus rien en vol, la réglette est visible",
     )
     # aimantée au bout de la jaune (lâchée à 0,6 unité de son bout)
@@ -164,27 +168,30 @@ async def verifier_glisser_depuis_la_boite(reduit, page, atterri, resultat):
 async def verifier_rangement_dans_la_boite(page, atterri, etat_courant):
     """Vérifie le rangement d'une réglette dans la boîte."""
     # rangée dans la boîte
-    await glisser(page, await ctr(page, ".rgPlan .rgR[style*='--v:3']"), await ctr(page, ".rgBoite"))
+    await glisser(
+        page, await ctr(page, ".planDeReglettes .reglette[style*='--v:3']"), await ctr(page, ".boiteDeReglettes")
+    )
     await atterri()
     verifier(
         lignes(await etat(page)) == [(1, 2, 5), (1, 7, 2)], f"verte rangée dans la boîte {lignes(await etat(page))}"
     )
     # ---------- un train (5 + 2) se déplace d'un bloc par sa poignée ----------
     verifier(
-        await page.evaluate("document.querySelectorAll('.rgPoignee').length === 1"), "une poignée pour le train 5 + 2"
+        await page.evaluate("document.querySelectorAll('.poigneeDeTrain').length === 1"),
+        "une poignée pour le train 5 + 2",
     )
-    await glisser(page, await ctr(page, ".rgPoignee"), await case(page, 0, 3, 0.1))
+    await glisser(page, await ctr(page, ".poigneeDeTrain"), await case(page, 0, 3, 0.1))
     await atterri()
     verifier(lignes(await etat(page)) == [(3, 0, 5), (3, 5, 2)], f"train déplacé d'un bloc {lignes(await etat(page))}")
     # ---------- clic sur la boîte : au bout du dernier train ----------
-    await page.click(".rgPioche[data-v='1']")
+    await page.click(".piocheDeReglettes[data-valeur='1']")
     await atterri()
     verifier(
         lignes(await etat(page)) == [(3, 0, 5), (3, 5, 2), (3, 7, 1)],
         f"clic : la blanche au bout du train {lignes(await etat(page))}",
     )
     # ↶ et Ctrl+Z
-    await page.click("#p-reglettes .mpAnn")
+    await page.click("#panneau-reglettes .manipulerAnnuler")
     await page.wait_for_timeout(200)
     verifier(lignes(await etat(page)) == [(3, 0, 5), (3, 5, 2)], f"↶ retire la blanche {lignes(await etat(page))}")
     await page.mouse.click(*(await case(page, 15, 6)))
@@ -205,14 +212,15 @@ async def verifier_rangement_dans_la_boite(page, atterri, etat_courant):
         f"Comparer : rangées tassées à gauche {lignes(etat_courant)}",
     )
     ecarts = await page.evaluate(
-        "[...document.querySelectorAll('.rgEcart')].map(b => [+b.dataset.x, +b.dataset.y, +b.dataset.v])"
+        "[...document.querySelectorAll('.ecartDeTrain')].map(b => [+b.dataset.colonne, +b.dataset.rangee, +b.dataset.valeur])"
     )
     verifier(ecarts == [[7, 1, 3]], f"écart de 3 au bout de 5 + 2 {ecarts}")
-    await page.click(".rgEcart")
+    await page.click(".ecartDeTrain")
     await atterri()
     etat_courant = await etat(page)
     verifier(
-        (1, 7, 3) in lignes(etat_courant) and not await page.evaluate("document.querySelectorAll('.rgEcart').length"),
+        (1, 7, 3) in lignes(etat_courant)
+        and not await page.evaluate("document.querySelectorAll('.ecartDeTrain').length"),
         f"clic sur l'écart : la verte le comble {lignes(etat_courant)}",
     )
     return etat_courant, ecarts
@@ -221,26 +229,26 @@ async def verifier_rangement_dans_la_boite(page, atterri, etat_courant):
 async def verifier_calculs_et_regle(reduit, page, etat_courant):
     """Vérifie les calculs écrits au bout du train et la règle."""
     # ---------- calculs, règle ----------
-    await page.click("#rgCalc")
+    await page.click("#calculDeTrain")
     await reglages(page, '[data-rgo="regle"]')
     await page.wait_for_timeout(500)
-    calc = await page.evaluate("[...document.querySelectorAll('.rgCalc')].map(e => e.textContent)")
+    calc = await page.evaluate("[...document.querySelectorAll('.calculDeTrain')].map(e => e.textContent)")
     verifier(calc == ["5 + 2 + 3 = 10"], f"calcul écrit au bout du train {calc}")
     verifier(
         await page.evaluate(
-            "document.querySelectorAll('.rgRegle text').length >= 21 && document.querySelectorAll('.rgProj').length === 2"
+            "document.querySelectorAll('.reglettesRegle text').length >= 21 && document.querySelectorAll('.reglettesProjection').length === 2"
         ),
         "règle graduée et deux projections (trains partis de 0)",
     )
     # ---------- nombres cachés : un clic montre le nombre ----------
     await reglages(page, '[data-rgo="afficherNombres"]')
     await page.wait_for_timeout(300)
-    opacite = await page.evaluate("getComputedStyle(document.querySelector('.rgPlan .rgR span')).opacity")
+    opacite = await page.evaluate("getComputedStyle(document.querySelector('.planDeReglettes .reglette span')).opacity")
     verifier(float(opacite) < 0.1, f"nombres cachés {opacite}")
     # Durcissement du 21 novembre 2026 : le nombre n'est montré que 1,6 s. Lu 350 ms après le clic, il avait parfois déjà
     # disparu sur une machine chargée (pause prolongée, réponse tardive) : le témoin guette son apparition.
-    garde_montre = await page.evaluate("__temoin.guetter(\".rgPlan .rgR[style*='--v:10']\", 'montre')")
-    await page.click(".rgPlan .rgR[style*='--v:10']")
+    garde_montre = await page.evaluate("__temoin.guetter(\".planDeReglettes .reglette[style*='--v:10']\", 'montre')")
+    await page.click(".planDeReglettes .reglette[style*='--v:10']")
     await page.wait_for_timeout(350)
     verifier(await jusqua(page, f"__temoin.guette({garde_montre})", 10000), "clic : le nombre apparaît")
     verifier(lignes(await etat(page)) == lignes(etat_courant), "un clic ne déplace pas la réglette")
@@ -253,13 +261,13 @@ async def verifier_calculs_et_regle(reduit, page, etat_courant):
         and not etat_courant["quad"]
         and etat_courant["gamme"] == 5
         and await page.evaluate(
-            "document.querySelectorAll('.rgPioche').length === 5 && document.querySelector('.rgZone').classList.contains('unites') && !document.querySelector('.rgPlan').classList.contains('regletteQuadrille')"
+            "document.querySelectorAll('.piocheDeReglettes').length === 5 && document.querySelector('.zoneDeReglettes').classList.contains('unites') && !document.querySelector('.planDeReglettes').classList.contains('regletteQuadrille')"
         ),
         "unités, sans quadrillage, boîte 1 à 5",
     )
     verifier(
         await page.evaluate(
-            "getComputedStyle(document.querySelector('.rgPlan .rgR')).backgroundImage.includes('repeating-linear-gradient')"
+            "getComputedStyle(document.querySelector('.planDeReglettes .reglette')).backgroundImage.includes('repeating-linear-gradient')"
         ),
         "marques d'unités dessinées",
     )
@@ -272,11 +280,13 @@ async def verifier_calculs_et_regle(reduit, page, etat_courant):
 async def verifier_corbeille_et_escalier(reduit, contexte, page, atterri, resultat, etat_courant, ecarts):
     """Vérifie la corbeille puis l'escalier."""
     # ---------- corbeille puis Escalier ----------
-    await page.click("#p-reglettes .mpVid")
+    await page.click("#panneau-reglettes .manipulerVider")
     await page.wait_for_timeout(400)
     verifier(
         not (await etat(page))["reglettes"]
-        and not await page.evaluate("document.querySelectorAll('.rgPlan .rgR:not(.reglettePartagee)').length"),
+        and not await page.evaluate(
+            "document.querySelectorAll('.planDeReglettes .reglette:not(.reglettePartagee)').length"
+        ),
         "corbeille : tapis vide",
     )
     await page.click("#rgEsc")
@@ -285,11 +295,11 @@ async def verifier_corbeille_et_escalier(reduit, contexte, page, atterri, result
     verifier(lignes(etat_courant) == [(i, 0, i + 1) for i in range(10)], f"escalier de 1 à 10 {lignes(etat_courant)}")
     verifier(
         await page.evaluate(
-            "!document.querySelector('.rgVol') && !document.querySelector('.rgPlan .rgR.pris') && document.querySelectorAll('.rgPlan .rgR').length === 10"
+            "!document.querySelector('.reglettesCopieFlottante') && !document.querySelector('.planDeReglettes .reglette.tenuEnMain') && document.querySelectorAll('.planDeReglettes .reglette').length === 10"
         ),
         "escalier posé, rien en vol",
     )
-    ecarts = await page.evaluate("document.querySelectorAll('.rgEcart').length")
+    ecarts = await page.evaluate("document.querySelectorAll('.ecartDeTrain').length")
     verifier(ecarts == 9, f"Comparer toujours actif : 9 écarts à 10 {ecarts}")
     await page.screenshot(path="reglettes-escalier" + ("-reduit" if reduit else "") + ".png")
     # ---------- mode TBI : bouton « Écrire » ----------
@@ -309,7 +319,7 @@ async def verifier_corbeille_et_escalier(reduit, contexte, page, atterri, result
     await page.wait_for_timeout(500)
     verifier(
         await page.evaluate(
-            "document.querySelectorAll('.rgPlan .rgR').length === 10 && Manipuler.lireReglages().reglettes.calc && Manipuler.lireReglages().reglettes.regle"
+            "document.querySelectorAll('.planDeReglettes .reglette').length === 10 && Manipuler.lireReglages().reglettes.calc && Manipuler.lireReglages().reglettes.regle"
         ),
         "réouverture : réglettes et affichage gardés",
     )

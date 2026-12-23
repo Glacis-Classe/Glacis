@@ -16,11 +16,11 @@ import { Crochets } from "./crochets.js";
 
 /** Une seule minuterie pour toute l'appli : chaque(s, f) pour une tâche qui revient, demarrer(). */
 const Cadence = {
-  /** @type {{intervalle: number, fonction: Function, visible: boolean, prochain: number}[]} */
+  /** @type {{intervalle: number, fonction: () => unknown, visible: boolean, prochain: number}[]} */
   taches: [],
   /** @type {?number} la minuterie unique, une fois démarrée */
   id: null,
-  /** Inscrit une tâche qui revient toutes les « secondes ». @param {number} secondes @param {Function} tache
+  /** Inscrit une tâche qui revient toutes les « secondes ». @param {number} secondes @param {() => unknown} tache
    *  @param {{visible?: boolean}} [options] visible : seulement quand la page est affichée */
   chaque(secondes, tache, { visible = false } = {}) {
     const intervalle = Math.max(1, secondes) * 1000;

@@ -57,12 +57,12 @@ async def verifier_le_volume_horaire(page):
     await page.evaluate("Preparer.ouvrir('type')")
     await page.wait_for_timeout(500)
     verifier(
-        "10 h 30" in await page.locator("#edtSemaineVolume").text_content(),
+        "10 h 30" in await page.locator("#semaineVolumeHoraire").text_content(),
         "bouton Volume horaire avec le total de la semaine",
     )
-    await page.click("#edtSemaineVolume")
+    await page.click("#semaineVolumeHoraire")
     await page.wait_for_timeout(300)
-    lire_totaux = "Object.fromEntries([...document.querySelectorAll('#edtSemaineTotaux tbody tr[data-matiere-semaine]')].map(r => [r.dataset.matiereSemaine, r.querySelectorAll('td')[1].textContent.trim()]))"
+    lire_totaux = "Object.fromEntries([...document.querySelectorAll('#semaineTotauxZone tbody tr[data-matiere-semaine]')].map(r => [r.dataset.matiereSemaine, r.querySelectorAll('td')[1].textContent.trim()]))"
     resultat = await page.evaluate(lire_totaux)
     # 3 jours × (Rituels 30 min, Lecture 1 h, Maths 45 min, Anglais 30 min) + vendredi (rituel 30, français 1 h, EPS 45)
     verifier(
@@ -73,7 +73,7 @@ async def verifier_le_volume_horaire(page):
         f"volume horaire : {resultat}",
     )
     verifier(
-        await page.evaluate("document.querySelector('#edtSemaineTotaux tfoot td:nth-child(2)').textContent.trim()")
+        await page.evaluate("document.querySelector('#semaineTotauxZone tfoot td:nth-child(2)').textContent.trim()")
         == "10 h 30",
         "total de la semaine",
     )
@@ -86,11 +86,11 @@ async def verifier_le_volume_horaire(page):
 async def verifier_le_rituel_rattache_a_une_matiere(page, lire_totaux):
     """Vérifie qu'on peut rattacher un rituel à une matière."""
     # ---------- rattacher un rituel à une matière ----------
-    carte_vendredi = lambda titre: CARTE("#egType", 'data-j="vendredi"', titre)
-    carte_jeudi = lambda titre: CARTE("#egType", 'data-j="jeudi"', titre)
+    carte_vendredi = lambda titre: CARTE("#egType", 'data-jour-semaine="vendredi"', titre)
+    carte_jeudi = lambda titre: CARTE("#egType", 'data-jour-semaine="jeudi"', titre)
     verifier(
-        await page.locator(f"{carte_vendredi('Calcul mental')} .esCpt").count() == 1
-        and await page.locator(f"{carte_vendredi('Écriture')} .esCpt").count() == 0,
+        await page.locator(f"{carte_vendredi('Calcul mental')} .semaineCompteur").count() == 1
+        and await page.locator(f"{carte_vendredi('Écriture')} .semaineCompteur").count() == 0,
         "puce « → matière ? » seulement sur un rituel",
     )
     await page.click(carte_vendredi("Calcul mental"))
@@ -103,10 +103,10 @@ async def verifier_le_rituel_rattache_a_une_matiere(page, lire_totaux):
         "rituel rattaché aux maths (enregistré)",
     )
     verifier(
-        "Maths" in await page.locator(f"{carte_vendredi('Calcul mental')} .esCpt").text_content(),
+        "Maths" in await page.locator(f"{carte_vendredi('Calcul mental')} .semaineCompteur").text_content(),
         "la puce montre la matière",
     )
-    await page.click("#edtSemaineVolume")
+    await page.click("#semaineVolumeHoraire")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(lire_totaux)
     verifier(
@@ -114,7 +114,7 @@ async def verifier_le_rituel_rattache_a_une_matiere(page, lire_totaux):
         f"le rituel compte en maths : {resultat}",
     )
     verifier(
-        await page.evaluate("document.querySelector('#edtSemaineTotaux tfoot td:nth-child(2)').textContent.trim()")
+        await page.evaluate("document.querySelector('#semaineTotauxZone tfoot td:nth-child(2)').textContent.trim()")
         == "10 h 30",
         "le total ne change pas",
     )
@@ -176,7 +176,9 @@ async def verifier_la_copie_d_une_journee(page, errs, navigateur):
     await page.wait_for_timeout(500)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())")
     await poser(
-        page, CARTE("#egSem", 'data-d="2026-11-02"', "Lecture"), CARTE("#egSem", 'data-d="2026-11-03"', "Maths")
+        page,
+        CARTE("#egSem", 'data-date-jour="2026-11-02"', "Lecture"),
+        CARTE("#egSem", 'data-date-jour="2026-11-03"', "Maths"),
     )  # Lecture (lundi) ↔ Maths (mardi)
     resultat = await page.evaluate(
         f"[{TEXTE_CRENEAUX}(planDuJour(new Date(2026, 10, 2))?.plan || []), {TEXTE_CRENEAUX}(planDuJour(new Date(2026, 10, 3))?.plan || [])]"

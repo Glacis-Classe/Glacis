@@ -2,7 +2,7 @@
 
 import asyncio, base64, pathlib
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier
+from commun import url, lancer, verifier, ecrire_dans_le_dialogue
 from lignes import pdf_minimal
 
 TYPE = """[{debut:'08:30',fin:'09:00',titre:'Rituels',type:'rituel',icone:'etoile'},{debut:'09:00',fin:'10:00',titre:'Lecture',type:'lecture',icone:'livre'},
@@ -31,9 +31,9 @@ async def controler_joindre_des_documents(docx, pdf, page):
     # ---- Préparer › Le jour : joindre des consignes (fenêtre), un PDF, un Word, un site
     await page.evaluate("Preparer.ouvrir('jour', new Date(2026, 10, 5))")
     await page.wait_for_timeout(600)
-    await page.click('#apPrep .ligneJour[data-rang-ligne="1"] [data-ressource-joindre="consignes"]')
+    await page.click('#apresClassePreparation .ligneJour[data-rang-ligne="1"] [data-ressource-joindre="consignes"]')
     await page.wait_for_timeout(200)
-    await page.fill("#champTexteDialogue", "Lis le texte.\nEntoure les mots avec « ou ».\nColorie l'image.")
+    await ecrire_dans_le_dialogue(page, "Lis le texte.\nEntoure les mots avec « ou ».\nColorie l'image.")
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(500)
     await page.evaluate(ECRIRE, ["documents/journee/fiche.pdf", pdf])
@@ -43,7 +43,7 @@ async def controler_joindre_des_documents(docx, pdf, page):
       Apres.enregistrerPlan(d, plan, true); })()""")
     await page.wait_for_timeout(500)
     verifier(
-        await page.locator('#apPrep .ligneJour[data-rang-ligne="1"] .rsChip').count() == 4,
+        await page.locator('#apresClassePreparation .ligneJour[data-rang-ligne="1"] .ressourcePastille').count() == 4,
         "quatre ressources jointes à la Lecture",
     )
 
@@ -54,29 +54,29 @@ async def controler_documents_en_fenetres(page):
     await page.evaluate("montrerJournee()")
     await page.wait_for_timeout(500)
     verifier(
-        await page.locator("#nowMat .nowRess .boutonRessourceMaintenant").count() == 4,
+        await page.locator("#ressourcesMaintenant .nowRess .boutonRessourceMaintenant").count() == 4,
         "boutons dans la carte de l'activité en cours",
     )
-    await page.click("#nowMat .nowRess .boutonRessourceMaintenant.t-consignes")
+    await page.click("#ressourcesMaintenant .nowRess .boutonRessourceMaintenant[data-type-ressource=consignes]")
     await page.wait_for_timeout(600)
     resultat = await page.evaluate(
-        "[vue, document.querySelectorAll('.panel.mini[id^=p-doc-] .fdCons .etapesAutonomie li').length, document.querySelector('#sbVisu:not(.hidden)') === null]"
+        "[vue, document.querySelectorAll('.panel.mini[id^=panneau-doc-] .fenetreDocumentConsigne .etapesAutonomie li').length, document.querySelector('#boutonVisualisationLateral:not(.hidden)') === null]"
     )
     verifier(resultat == ["journee", 3, True], f"consignes en fenêtre : {resultat}")
     await page.evaluate(
-        "document.querySelector('#nowMat .nowRess .boutonRessourceMaintenant[data-numero-ressource=\"1\"]').click()"
+        "document.querySelector('#ressourcesMaintenant .nowRess .boutonRessourceMaintenant[data-numero-ressource=\"1\"]').click()"
     )
     await page.wait_for_timeout(1500)
-    verifier(await page.locator(".panel.mini .fdPdf canvas").count() >= 1, "PDF affiché en fenêtre")
+    verifier(await page.locator(".panel.mini .fenetreDocumentPdf canvas").count() >= 1, "PDF affiché en fenêtre")
     await page.evaluate(
-        "document.querySelector('#nowMat .nowRess .boutonRessourceMaintenant[data-numero-ressource=\"2\"]').click()"
+        "document.querySelector('#ressourcesMaintenant .nowRess .boutonRessourceMaintenant[data-numero-ressource=\"2\"]').click()"
     )
     await page.wait_for_timeout(900)
-    texte = await page.evaluate("document.querySelector('.panel.mini .vzWord')?.textContent || ''")
+    texte = await page.evaluate("document.querySelector('.panel.mini .visualisationWord')?.textContent || ''")
     verifier(len(texte.strip()) > 20, f"Word affiché : {texte[:80]!r}")
     verifier(
-        await page.locator(".panel.mini[id^=p-doc-]").count() == 3
-        and await page.locator(".panel.mini[id^=p-doc-] .phead button[title^=Agrandir]").count() == 0,
+        await page.locator(".panel.mini[id^=panneau-doc-]").count() == 3
+        and await page.locator(".panel.mini[id^=panneau-doc-] .panneauEntete button[title^=Agrandir]").count() == 0,
         "trois fenêtres de documents, sans bouton vert",
     )
     await page.screenshot(path="visualisation.png")
@@ -85,29 +85,31 @@ async def controler_documents_en_fenetres(page):
 async def controler_reduire_une_fenetre(page):
     """Réduire une fenêtre : pastille en bas de l'écran, gardée en changeant d'onglet ; un clic la rouvre."""
     # réduire une fenêtre : pastille en bas de l'écran, gardée en changeant d'onglet ; un clic la rouvre
-    wid = await page.evaluate("document.querySelector('.panel.mini .vzWord').closest('.panel').id")
+    wid = await page.evaluate("document.querySelector('.panel.mini .visualisationWord').closest('.panel').id")
     await page.click(f"#{wid} .boutonReduirePanneau")
     await page.wait_for_timeout(600)
     await page.evaluate("afficherVue('tab')")
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        f"[document.querySelectorAll('#fenRed .pastilleFenetre').length, getComputedStyle(document.getElementById('{wid}')).display]"
+        f"[document.querySelectorAll('#fenetresReduites .pastilleFenetre').length, getComputedStyle(document.getElementById('{wid}')).display]"
     )
     verifier(resultat == [1, "none"], f"fenêtre réduite gardée entre les onglets : {resultat}")
-    await page.click("#fenRed .pastilleFenetre .fenPN")
+    await page.click("#fenetresReduites .pastilleFenetre .pastilleTitre")
     await page.wait_for_timeout(600)
     resultat = await page.evaluate(
-        f"[document.querySelectorAll('#fenRed .pastilleFenetre').length, getComputedStyle(document.getElementById('{wid}')).display]"
+        f"[document.querySelectorAll('#fenetresReduites .pastilleFenetre').length, getComputedStyle(document.getElementById('{wid}')).display]"
     )
     verifier(resultat == [0, "flex"], f"fenêtre rouverte : {resultat}")
-    await page.evaluate("document.querySelectorAll('.panel[id^=p-doc-]').forEach(p => Panneaux.fermer(p.id.slice(2)))")
+    await page.evaluate(
+        "document.querySelectorAll('.panel[id^=panneau-doc-]').forEach(p => Panneaux.fermer(cleDuPanneau(p)))"
+    )
     await page.wait_for_timeout(300)
     # un site joint s'ouvre dans sa propre fenêtre (la plupart des sites refusent d'être affichés dans une autre page)
     await page.evaluate(
         "window._w = {closed:false, location:{href:'about:blank'}, focus(){}}; window.open = () => window._w; montrerJournee()"
     )
     await page.wait_for_timeout(300)
-    await page.click('#nowMat .nowRess .boutonRessourceMaintenant[data-numero-ressource="3"]')
+    await page.click('#ressourcesMaintenant .nowRess .boutonRessourceMaintenant[data-numero-ressource="3"]')
     await page.wait_for_timeout(300)
     resultat = await page.evaluate("[window._w.location.href, vue]")
     verifier(resultat == ["https://www.google.fr/", "journee"], f"site dans sa fenêtre : {resultat}")
@@ -129,15 +131,17 @@ async def controler_pages_dans_les_seances(page):
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[...document.querySelectorAll('#tbPgPop .rsItem')].map(b => b.querySelector('b').textContent + '|' + b.style.getPropertyValue('--pc'))"
+        "[...document.querySelectorAll('#tbPgPop .seanceElement')].map(b => b.querySelector('b').textContent + '|' + b.style.getPropertyValue('--pc'))"
     )
     verifier(resultat == ["Phrase du jour|#d23b3b"], f"page enregistrée dans le menu : {resultat}")
-    verifier((await page.evaluate("$('#tbPgMenu .rsCompte').textContent")) == "1", "compteur du menu Séances")
+    verifier(
+        (await page.evaluate("$('#tableauPageMenu .seancesCompte').textContent")) == "1", "compteur du menu Séances"
+    )
     await page.evaluate("Tableau.ouvrir('lignes')")
     await page.wait_for_timeout(400)
     # menu « Séances » commun à tous les tableaux depuis le 14 novembre 2026 : la page est rangée sous son tableau
     seances = await page.evaluate(
-        "[...document.querySelectorAll('#tbPgPop .rsGroupe')].map(s => s.querySelector('h4 span').textContent + (s.querySelector('em') ? '*' : '') + ':' + s.querySelectorAll('.rsItem').length)"
+        "[...document.querySelectorAll('#tbPgPop .seancesGroupe')].map(s => s.querySelector('h4 span').textContent + (s.querySelector('em') ? '*' : '') + ':' + s.querySelectorAll('.seanceElement').length)"
     )
     verifier(seances == ["Tableau blanc:1"], f"depuis un autre tableau, la page apparaît sous le sien : {seances}")
     await page.evaluate("Tableau.ouvrir('blanc')")
@@ -145,9 +149,9 @@ async def controler_pages_dans_les_seances(page):
     await page.evaluate(
         "Tableau.regler(x => x.blanc = {elements:[{id:'x', kind:'texte', texte:'modifié', x:.5, y:.5}]})"
     )
-    await page.click("#tbPgMenu")
+    await page.click("#tableauPageMenu")
     await page.wait_for_timeout(300)
-    await page.click("#tbPgPop [data-pg]")
+    await page.click("#tbPgPop [data-ouvrir-page]")
     await page.wait_for_timeout(600)
     verifier(
         await page.evaluate("(Tableau.prefs().blanc?.elements || []).length") == 0,
@@ -158,7 +162,7 @@ async def controler_pages_dans_les_seances(page):
     )
     await page.wait_for_timeout(600)
     verifier(
-        await page.locator("#tbPgPop .rsItem").count() == 1,
+        await page.locator("#tbPgPop .seanceElement").count() == 1,
         "les pages déjà dans Documents › tableaux sont retrouvées",
     )
 
@@ -174,14 +178,15 @@ async def controler_operations_multiples(navigateur, page, errs):
     await page.wait_for_timeout(300)
     await page.click('[data-nbo="3"]')
     await page.wait_for_timeout(500)
-    verifier(await page.locator("#tbFond .operationPoseePlan").count() == 3, "trois opérations")
+    verifier(await page.locator("#surfaceDuTableau .operationPoseePlan").count() == 3, "trois opérations")
     operations = await page.evaluate("OpsTab.liste().map(o => o.premier + o.operation + o.second)")
     verifier(len(set(operations)) == 3, f"opérations différentes : {operations}")
-    await page.click('#tbFond .operationPoseePlan[data-operation-numero="1"]')
+    await page.click('#surfaceDuTableau .operationPoseePlan[data-operation-numero="1"]')
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate("OpsTab.indiceChoisi()") == 1
-        and await page.locator('#tbFond .operationPoseePlan.elementChoisi[data-operation-numero="1"]').count() == 1,
+        and await page.locator('#surfaceDuTableau .operationPoseePlan.elementChoisi[data-operation-numero="1"]').count()
+        == 1,
         "sélection de la 2e opération",
     )
     await page.click("#acPoS")
@@ -199,13 +204,13 @@ async def controler_operations_multiples(navigateur, page, errs):
     )
     await page.click('[data-nbo="4"]')
     await page.wait_for_timeout(400)
-    verifier(await page.locator("#tbFond .operationPoseePlan").count() == 4, "quatre opérations")
+    verifier(await page.locator("#surfaceDuTableau .operationPoseePlan").count() == 4, "quatre opérations")
     await page.screenshot(path="operations4.png")
     await page.click('[data-nbo="1"]')
     await page.wait_for_timeout(300)
     verifier(
-        await page.locator("#tbFond .operationPoseePlan").count() == 1
-        and await page.locator("#tbFond .operationPoseeNumero").count() == 0,
+        await page.locator("#surfaceDuTableau .operationPoseePlan").count() == 1
+        and await page.locator("#surfaceDuTableau .operationPoseeNumero").count() == 0,
         "retour à une opération",
     )
     print("erreurs:", errs or "aucune")

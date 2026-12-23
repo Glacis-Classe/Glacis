@@ -14,19 +14,123 @@
      options() sont coupés en une fonction par tableau ; les profils du cours double s'inscrivent (declarerProfils) au
      lieu d'être importés de journee/. */
 import { AideBulles } from "../coeur/aide-bulles.js";
-import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
-import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, esc, html, imageIntegree } from "../coeur/page.js";
+import { $, elementExige, esc, html, imageIntegree } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { Docs } from "../documents/documents.js";
 import { bullesTableau } from "./aide.js";
+import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 
-const TAB_DEFAUT = {
+/* ----- Les formes de données des tableaux (décrites ici, leur module propriétaire) -----
+   Les membres de Tableau sont écrits en plusieurs fichiers (declarerPartie) : chacun décrit les siens ; ce module décrit
+   les membres d'ici (MembresDuTableau) et, des parties qui ne sont pas encore typées, ce que ce module et les autres
+   emploient (MembresDesAutresParties). TableauEntier les réunit : c'est Tableau tel que tout le monde le voit, et le
+   « this » de chaque partie typée. */
+/** Le modèle écrit sur les lignes (tableaux/lignes-modele.js) : le texte de chaque ligne (par son numéro), la marge, les
+ *  lettres en gris à repasser, la lettre montrée (pas, null : tout le modèle) ; texte : l'ancienne forme, une seule ligne.
+ *  @typedef {{lignes?: Object<string, string>, marge?: Object<string, string>, texte?: string, gris?: boolean,
+ *    pas?: number|null}} ModeleDesLignes */
+/** Les réglages du tableau avec lignages : taille des lignes (rem, sans feuille), marge, feuille (« », A5, A4), réglure
+ *  (clé de LIGNAGES), côté de la page d'un cahier ouvert, bulles d'aide, modèle écrit ; puis ce que rangent ses outils
+ *  (tableaux/outils-lignes.js) : marques du Surligneur et de la Règle, interlignes remplis, lignes colorées des anciennes
+ *  versions, passages de gomme, couleur de chaque outil, hauteur des bandes et du remplissage.
+ *  @typedef {{taille: number, marge: boolean, feuille: string, lignage: string, cote: string, aide: boolean,
+ *    modele?: ModeleDesLignes, bande?: string, remplirPar?: string, coulOutils?: Object<string, string>,
+ *    marques?: import("./outils-lignes.js").Marque[], remplis?: Object<string, string>,
+ *    couleursL?: Object<string, string>,
+ *    effacements?: Object<string, import("./outils-lignes.js").Effacement[]>}} ReglagesDesLignes */
+/** Les réglages de la Numération : bande numérique (debut, fin, pas), affichages, nombre posé rang par rang (unites, diz,
+ *  cent, mill), nombre caché aux élèves ; puis ceux de la manipulation (éléments posés, zoom, formes de tracé, retour au
+ *  déplacement, couleurs), l'aspect des éléments (dizaines.js) et l'encre.
+ *  @typedef {{debut: number, fin: number, pas: number, centaines: boolean, quad: boolean, numeration: boolean,
+ *    bande: boolean, boites: boolean, diz: number, unites: number, cent: number, mill: number, cacheNombre?: boolean,
+ *    manip?: import("./manipulation.js").EtatManip, zoom?: number | string,
+ *    selForme?: import("./manipulation.js").FormeDeTrace, paquetForme?: string,
+ *    retourOutils?: Record<string, boolean>, garderCouleurs?: boolean, pinceau?: string,
+ *    boitesStyle?: PreferencesLues<import("./dizaines.js").StyleBoites>, encre?: TraitEncre[]}} ReglagesDesMaths */
+/** Les réglages des opérations : colonnes (2 à 4), signe, taille des cases (rem) et nombre d'opérations de l'ancien
+ *  tableau ; puis ceux des opérations posées d'aujourd'hui (operations.js) et l'encre.
+ *  @typedef {{colonnes: number, signe: string, nombre: number, encre?: TraitEncre[]}
+ *    & import("./operations.js").OpsEnregistres & {taille: number}} ReglagesDesOps */
+/** Un trait d'encre (coeur/encre-traits.js). @typedef {import("../coeur/encre-traits.js").TraitEncre} TraitEncre */
+/** Les éléments posés d'un tableau (tableaux/blanc-elements.js). @typedef {import("./blanc-elements.js").ElementsPoses} ElementsPoses */
+/** Les réglages des tableaux (prefs.tableau), valeurs par défaut ajoutées : le tableau affiché (type), les réglages de
+ *  chacun, les éléments posés du tableau blanc (blanc) et du tableau avec lignages (lignesEl), la Lecture, la Géométrie,
+ *  et l'ancienne place des réglages de Manipuler (voir oublierManipuler).
+ *  @typedef {{type: string, lignes: ReglagesDesLignes, maths: ReglagesDesMaths, ops: ReglagesDesOps, couleursNum: string,
+ *    blanc?: ElementsPoses, lignesEl?: ElementsPoses,
+ *    lecture: import("./lecture.js").ReglagesDeLecture & {encre?: TraitEncre[]},
+ *    geometrie: import("./geometrie.js").ReglagesGeometrie, manipuler?: object}} ReglagesDuTableau */
+/** Les réglages de numération (section « numeration » des préférences) : rang le plus haut (u, d, c, m) et le rang que
+ *  changent les chiffres tapés, les flèches ↑ ↓ et ← →.
+ *  @typedef {{rang: string, chiffres: string, flechesHautBas: string, flechesGaucheDroite: string}} ReglagesNumeration */
+/** Une action de la barre du haut (tableaux/actions.js). @typedef {import("./actions.js").ActionDuTableau} ActionDuTableau */
+/** Un tableau déclaré ailleurs (Lecture, Opérations, Géométrie) : ce qui lui est propre. prefs : ses réglages, lus dans
+ *  les préférences ; fond, options : son fond et sa barre d'options ; actions : ses boutons du haut ; touche : vrai si la
+ *  touche est traitée.
+ *  @typedef {{prefs?: (preferences: import("../coeur/preferences.js").PreferencesDeLaClasse) => object,
+ *    fond?: (fond: HTMLElement, reglages: ReglagesDuTableau) => void,
+ *    options?: (conteneur: HTMLElement, reglages: ReglagesDuTableau) => void,
+ *    actions?: (reglages: ReglagesDuTableau) => ActionDuTableau[],
+ *    touche?: (evenement: KeyboardEvent) => boolean}} TypeDeTableau */
+/** Les profils de niveau du cours double (journee/cours-double.js) : le sélecteur de profil, son branchement, les
+ *  réglages de numération d'un niveau.
+ *  @typedef {{html: () => string, brancher: (conteneur: HTMLElement) => void,
+ *    numeration: (niveau: string) => ?ReglagesNumeration}} ProfilsDuCoursDouble */
+/** ↶ ↷ des tableaux (tableaux/historique.js) : ce que ce module en emploie.
+ *  @typedef {{signaler: (type?: string) => void, avantTrait: (type: string) => void,
+ *    marquerDessin: (type: string) => void}} HistoriqueDesTableaux */
+/** Les mesures des lignes d'écriture (tableaux/lignes-modele.js) : hauteur d'une ligne, interligne (I), taille des
+ *  lettres (F), décalage du haut, départ et largeur d'une ligne (W), nombre de lignes, base de la ligne i.
+ *  @typedef {{hauteurLigne: number, I: number, F: number, off: number, departX: number, W: number, n: number,
+ *    base: (i: number) => number}} GeometrieDesLignes */
+/** Les chiffres d'un nombre, rang par rang. @typedef {{u: number, d: number, c: number, m: number, [rang: string]: number}} ChiffresParRang */
+/** Un fichier de tableau (séance enregistrée, .tableau.json), une fois accepté par refusFichier : le tableau, ses
+ *  réglages, son dessin (image intégrée), les cases écrites et les cases allumées de la bande numérique.
+ *  @typedef {{type: string, prefs?: Object<string, unknown>, dessin?: string, cases?: (string|number)[],
+ *    bande?: number[]}} FichierDeTableau */
+/** Les membres de Tableau écrits dans ce module (décrits un par un plus bas).
+ *  @typedef {{choisirOutilBlanc: (outil: string|null) => void, viderSelectionBlanc: () => void,
+ *    selectionnerBlanc: (id: string) => void, retablir: (etat: Partial<TableauEntier>) => void,
+ *    declarerPartie: (partie: object) => void, profils: ProfilsDuCoursDouble|null,
+ *    declarerProfils: (profils: ProfilsDuCoursDouble) => void, historique: HistoriqueDesTableaux|null,
+ *    declarerHistorique: (historique: HistoriqueDesTableaux) => void, outil: string, couleur: string,
+ *    epaisseur: number, calques: Object<string, HTMLCanvasElement>, TYPES: Object<string, TypeDeTableau>,
+ *    declarerType: (type: string, defaut: TypeDeTableau) => void,
+ *    declarerOnglet: (type: string, nom: string, defaut?: object) => void, prefs: () => ReglagesDuTableau,
+ *    oublierManipuler: () => void, regler: (modifier: (reglages: ReglagesDuTableau) => void) => void,
+ *    reglerSeance: (seance: FichierDeTableau) => void,
+ *    toucheDizaines: (evenement: KeyboardEvent) => boolean, ouvrir: (type?: string) => void,
+ *    choisirTableaux: () => Promise<void>, TEXTES_LIBRES: Set<string>, refusFichier: (data: unknown) => string,
+ *    rendre: () => void, rendreVue: () => void, _rsF?: ReturnType<typeof setTimeout>, retirerBarreLecture: () => void,
+ *    fond: (reglages: ReglagesDuTableau) => void, options: (reglages: ReglagesDuTableau) => void}} MembresDuTableau */
+/** Ce que d'autres modules posent sur Tableau sans que ce soit une partie déclarée : le souvenir de Manipuler
+ *  (outils/manipuler.js, par retablir).
+ *  @typedef {{_manipInterne?: boolean}} MembresDesAutresParties */
+/** Un élément posé (tableaux/blanc-elements.js). @typedef {import("./blanc-elements.js").ElementPose} ElementPose */
+/** Tout Tableau, tel que les autres modules le voient : ses membres d'ici, ceux des parties typées (feuille, anciennes
+ *  opérations, séances, actions, dock et ses gestes, aides des opérations, éléments posés et leur geste) et ce qui est employé des autres parties.
+ *  @typedef {MembresDuTableau & import("./tableaux-feuille.js").MembresDeLaFeuille
+ *    & import("./tableaux-anciennes-operations.js").MembresDesAnciennesOperations
+ *    & import("./tableaux-seances.js").MembresDesSeances & import("./actions.js").MembresDesActions
+ *    & import("./actions-dock.js").MembresDuDock & import("./actions-dock-gestes.js").MembresDesGestesDuDock
+ *    & import("./actions-operations.js").MembresDesOperations
+ *    & import("./blanc-elements.js").MembresDesElements
+ *    & import("./blanc-elements-gestes.js").MembresDesGestesDesElements
+ *    & import("./tableaux-impression.js").MembresDeLImpression
+ *    & import("./lignes-modele.js").MembresDuModeleDesLignes
+ *    & import("./tableau-numeration.js").MembresDeLaNumeration
+ *    & import("./tableaux-dessin.js").MembresDuDessinDuTableau
+ *    & import("./blanc-bulles.js").MembresDesBulles
+ *    & import("./blanc-fleches.js").MembresDesFleches & MembresDesAutresParties} TableauEntier */
+
+/** Les réglages par défaut de chaque tableau (un tableau déclaré ailleurs y ajoute les siens : declarerOnglet ; la
+ *  Géométrie complète les siens par declarerType). */
+const TAB_DEFAUT = /** @type {ReglagesDuTableau} */ ({
   type: "blanc",
   lignes: { taille: 6, marge: true, feuille: "", lignage: "seyes2", cote: "droite", aide: true },
   maths: {
@@ -45,99 +149,82 @@ const TAB_DEFAUT = {
   },
   ops: { colonnes: 2, signe: "+", taille: 5.5, nombre: 2 },
   couleursNum: "classique",
-};
-/* les cases d'un fichier de tableau : une liste de textes ou de nombres, pas trop longue */
+});
+/** Les cases d'un fichier de tableau : une liste de textes ou de nombres, pas trop longue. @param {unknown} cases */
 const casesValides = cases =>
   Array.isArray(cases) && cases.length <= 5000 && cases.every(valeur => ["string", "number"].includes(typeof valeur));
-/* la bande numérique d'un fichier de tableau : une liste de nombres entiers, pas trop longue */
+/** La bande numérique d'un fichier de tableau : une liste de nombres entiers, pas trop longue. @param {unknown} bande */
 const bandeValide = bande => Array.isArray(bande) && bande.length <= 5000 && bande.every(i => Number.isInteger(i));
 /* un texte d'un fichier de tableau : une image doit être intégrée, un texte écrit peut tout contenir (il sera échappé),
    un réglage ne doit rien contenir qui sorte d'un attribut ; rend la raison du refus, ou "" */
+/** @param {string} valeur @param {string[]} cles le chemin du réglage (« prefs », puis ses clés)
+ *  @param {Set<string>} textesLibres @param {RegExp} mauvais @returns {string} */
 function refusDUnTexte(valeur, cles, textesLibres, mauvais) {
   const k = cles.at(-1);
   if (k === "src" || k === "dessin") return valeur && !imageIntegree(valeur) ? "image non valide" : "";
   if (cles.some(cle => textesLibres.has(cle))) return valeur.length > 200000 ? "texte trop long" : "";
   return mauvais.test(valeur) ? `valeur non valide (${cles.slice(1).join(" › ")})` : "";
 }
-/* un nom de réglage qui toucherait aux objets du navigateur, ou qui sortirait d'un attribut */
+/** Un nom de réglage qui toucherait aux objets du navigateur, ou qui sortirait d'un attribut.
+ *  @param {string} k @param {RegExp} mauvais */
 const nomDeReglageInterdit = (k, mauvais) =>
   k === "__proto__" || k === "constructor" || k === "prototype" || mauvais.test(k);
-/* la couleur des colonnes de l'ancien tableau d'opérations (unités, dizaines, centaines ; gris pour les milliers) */
-const COULEURS_DES_COLONNES = new Map([
-  ["u", "var(--cu)"],
-  ["d", "var(--cd)"],
-  ["c", "var(--cc)"],
-]);
-/* les choix d'une liste déroulante simple (le choisi marqué) */
-const optionsSimples = (valeurs, choisie) =>
-  valeurs.map(valeur => `<option ${choisie === valeur ? "selected" : ""}>${valeur}</option>`).join("");
-/* avec une feuille : la page de gauche ou de droite d'un cahier ouvert (la reliure de l'autre côté) */
-function pageDuCahierHtml(reglages) {
-  if (!reglages.lignes.feuille) return "";
-  return `<span class="numerationGroupeReglage"><span class="libelleReglage">Page</span><span class="boutonsSegmentes">${[
-    ["gauche", "de gauche"],
-    ["droite", "de droite"],
-  ]
-    .map(
-      ([cle, libelle]) =>
-        `<button class="btn${(reglages.lignes.cote || "droite") === cle ? " on" : ""}" ` +
-        `data-cote="${cle}" ` +
-        `title="Page ${esc(libelle)} d'un cahier ouvert : la reliure est ${cle === "gauche" ? "à droite" : "à gauche"}">${esc(libelle)}</button>`
-    )
-    .join("")}</span></span>`;
-}
-/** Couleurs des rangs (u, d, c, m) du tableau de numération : classiques ou Montessori. */
+/** Couleurs des rangs (u, d, c, m) du tableau de numération : classiques ou Montessori.
+ *  @type {Object<string, {u: string, d: string, c: string, m: string, nom: string}>} */
 const COULEURS_NUM = {
-  classique: { u: "#2f6fd6", d: "#d23b3b", c: "#2a8f51", m: "#7048c2", nom: "U bleu · D rouge · C vert · M violet" },
+  classique: {
+    u: COULEURS_TABLEAUX.bleu,
+    d: COULEURS_TABLEAUX.rouge,
+    c: COULEURS_TABLEAUX.vert,
+    m: COULEURS_TABLEAUX.violet,
+    nom: "U bleu · D rouge · C vert · M violet",
+  },
   montessori: {
-    u: "#2a8f51",
-    d: "#2f6fd6",
-    c: "#d23b3b",
+    u: COULEURS_TABLEAUX.vert,
+    d: COULEURS_TABLEAUX.bleu,
+    c: COULEURS_TABLEAUX.rouge,
     m: "#1f7a43",
     nom: "U vert · D bleu · C rouge · M vert foncé",
   },
 };
-/** rangs du tableau Numération (réglage : jusqu'aux dizaines, centaines ou milliers) et touches associées */
+/** rangs du tableau Numération (réglage : jusqu'aux dizaines, centaines ou milliers) et touches associées
+ *  @type {Object<string, {nom: string, singulier: string, valeur: number}>} */
 const RANGS = {
-  u: { nom: "unités", sg: "unité", v: 1 },
-  d: { nom: "dizaines", sg: "dizaine", v: 10 },
-  c: { nom: "centaines", sg: "centaine", v: 100 },
-  m: { nom: "milliers", sg: "millier", v: 1000 },
+  u: { nom: "unités", singulier: "unité", valeur: 1 },
+  d: { nom: "dizaines", singulier: "dizaine", valeur: 10 },
+  c: { nom: "centaines", singulier: "centaine", valeur: 100 },
+  m: { nom: "milliers", singulier: "millier", valeur: 1000 },
 };
 /** Les rangs dans l'ordre, des unités aux milliers. */
 const ORDRE_R = ["u", "d", "c", "m"];
-/** Réglages de numération par défaut : jusqu'aux dizaines (CP), chaque touche agit sur les dizaines ou les unités. */
+/** Réglages de numération par défaut : jusqu'aux dizaines (CP), chaque touche agit sur les dizaines ou les unités.
+ *  @type {ReglagesNumeration} */
 const NUM_DEFAUT = { rang: "d", chiffres: "d", flechesHautBas: "d", flechesGaucheDroite: "u" };
-/** Les réglages de numération (rang le plus haut, touches des chiffres, des flèches), bornés au rang choisi. @returns
- *  {{rang: string, chiffres: string, flechesHautBas: string, flechesGaucheDroite: string}} */
+/** Les réglages de numération (rang le plus haut, touches des chiffres, des flèches), bornés au rang choisi.
+ *  @returns {ReglagesNumeration} */
 function reglagesNumeration() {
-  const n = { ...NUM_DEFAUT, ...(Prefs.lire().numeration || {}) },
-    iMax = ORDRE_R.indexOf(n.rang);
+  /** @type {ReglagesNumeration & Object<string, string>} */
+  const reglages = { ...NUM_DEFAUT, ...(Prefs.lire().numeration || {}) },
+    iMax = ORDRE_R.indexOf(reglages.rang);
   for (const k of ["chiffres", "flechesHautBas", "flechesGaucheDroite"])
-    if (ORDRE_R.indexOf(n[k]) > iMax) n[k] = n.rang;
-  return n;
+    if (ORDRE_R.indexOf(reglages[k]) > iMax) reglages[k] = reglages.rang;
+  return reglages;
 }
 /** Les réglages de numération (tableau des dizaines, outil Numération, profils du cours double) : seul point d'écriture
- *  de la section « numeration » des préférences. @param {object} n */
-function ecrireNumeration(n) {
-  Prefs.ecrire({ numeration: n });
+ *  de la section « numeration » des préférences. @param {Partial<ReglagesNumeration>} reglages
+ *  la section entière, avec ce que l'outil Numération y garde */
+function ecrireNumeration(reglages) {
+  Prefs.ecrire({ numeration: reglages });
 }
 /** Les rangs montrés au niveau choisi (CP : u, d ; CE1 : jusqu'aux centaines ; CE2 : jusqu'aux milliers). @returns {string[]} */
 const rangsActifs = () => ORDRE_R.slice(0, ORDRE_R.indexOf(reglagesNumeration().rang) + 1);
-/* lignes d'écriture : réglure (mm entre deux lignes principales) et supports (feuille de cahier) */
-const LIGNAGES = {
-  seyes2: { nom: "Seyès (interligne 2 mm)", interligneEnMillimetres: 8, cls: "" },
-  seyes25: { nom: "Seyès 2,5 mm", interligneEnMillimetres: 10, cls: "" },
-  seyes3: { nom: "Seyès 3 mm (CP)", interligneEnMillimetres: 12, cls: "" },
-  simple: { nom: "Lignes simples", interligneEnMillimetres: 9, cls: "lg-simple" },
-  carreaux: { nom: "Petits carreaux (5 mm)", interligneEnMillimetres: 20, cls: "lg-carreaux" },
-  uni: { nom: "Uni (sans lignes)", interligneEnMillimetres: 8, cls: "lg-uni" },
-};
 /** degrés du zoom des tableaux (Numération : taille des éléments ; Géométrie : la vue), commandes − 100 % + du dock */
 const ZOOMS_TAB = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
-/** Supports du tableau avec lignages : cahier A5, feuille A4 (dimensions en mm). */
+/** Supports du tableau avec lignages : cahier A5, feuille A4 (dimensions en mm).
+ *  @type {Object<string, {nom: string, w: number, h: number}>} */
 const FEUILLES = { A5: { nom: "Cahier A5", w: 148, h: 210 }, A4: { nom: "Feuille A4", w: 210, h: 297 } };
-/** Les tableaux et leur nom d'onglet (les types déclarés ailleurs s'y ajoutent par Tableau.declarerOnglet). */
+/** Les tableaux et leur nom d'onglet (les types déclarés ailleurs s'y ajoutent par Tableau.declarerOnglet).
+ *  @type {Object<string, string>} */
 const TYPES_TAB = {
   blanc: "Tableau blanc",
   lignes: "Tableau avec lignages",
@@ -146,538 +233,309 @@ const TYPES_TAB = {
   geometrie: "Géométrie",
 };
 
-/** Les tableaux : réglages, rendu de la vue, fond et options de chaque tableau, nombre de la Numération, fichiers de tableau. */
-const Tableau = {
-  /** L'outil du tableau blanc (« fleche », null…). @param {string|null} outil */
-  choisirOutilBlanc(outil) {
-    this.outilBlanc = outil;
-  },
-  /** Vide la sélection du tableau blanc. */
-  viderSelectionBlanc() {
-    this.blancSel.clear();
-  },
-  /** Ajoute un élément posé à la sélection du tableau blanc. @param {string} id */
-  selectionnerBlanc(id) {
-    this.blancSel.add(id);
-  },
-  /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
-  retablir(etat) {
-    Object.assign(this, etat);
-  },
-  /** Une partie de Tableau écrite dans un autre module (tableaux/actions.js) y ajoute ses membres ; elle ne peut pas en remplacer un
-   *  (avant, ces modules faisaient Object.assign(Tableau, …)). @param {object} partie */
-  declarerPartie(partie) {
-    for (const k of Object.keys(partie)) {
-      if (Object.hasOwn(this, k)) throw new Error(`Tableau.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
-      this[k] = partie[k];
-    }
-  },
-  /* Le cours double (journee/cours-double.js) donne ses profils de niveau à la Numération : le sélecteur de profil des
+/** Les tableaux : réglages, rendu de la vue, fond et options de chaque tableau, nombre de la Numération, fichiers de tableau.
+ *  Vu de partout comme TableauEntier (avec ses parties) ; « satisfies » vérifie les membres écrits ici, et leur « this »
+ *  est le tableau entier. */
+const Tableau = /** @type {TableauEntier} */ (
+  /** @satisfies {MembresDuTableau & ThisType<TableauEntier>} */ ({
+    /** L'outil du tableau blanc (« fleche », null…). */
+    choisirOutilBlanc(outil) {
+      this.outilBlanc = outil;
+    },
+    /** Vide la sélection du tableau blanc. */
+    viderSelectionBlanc() {
+      this.blancSel.clear();
+    },
+    /** Ajoute un élément posé à la sélection du tableau blanc. */
+    selectionnerBlanc(id) {
+      this.blancSel.add(id);
+    },
+    /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
+     *  lieu d'écrire dans l'objet (chacun chez soi). */
+    retablir(etat) {
+      Object.assign(this, etat);
+    },
+    /** Une partie de Tableau écrite dans un autre module (tableaux/actions.js) y ajoute ses membres ; elle ne peut pas en remplacer un
+     *  (avant, ces modules faisaient Object.assign(Tableau, …)). Les membres sont copiés un par un, sans les décrire : chaque
+     *  partie décrit les siens (TableauEntier). */
+    declarerPartie(partie) {
+      for (const k of Object.keys(partie)) {
+        if (Object.hasOwn(this, k))
+          throw new Error(`Tableau.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
+        /** @type {Object<string, unknown>} */ (/** @type {unknown} */ (this))[k] =
+          /** @type {Object<string, unknown>} */ (partie)[k];
+      }
+    },
+    /* Le cours double (journee/cours-double.js) donne ses profils de niveau à la Numération : le sélecteur de profil des
      options et les réglages de numération de chaque niveau (avant, ce module importait journee/). */
-  profils: null,
-  /** Les profils du cours double s'inscrivent ici.
-   *  @param {{html: function(): string, brancher: function(HTMLElement): void, numeration: function(string): ?object}} profils */
-  declarerProfils(profils) {
-    this.profils = profils;
-  },
-  /* ↶ ↷ (tableaux/historique.js) s'inscrit ici : chaque réglage enregistré est un geste possible, une séance ouverte
+    profils: null,
+    /** Les profils du cours double s'inscrivent ici. */
+    declarerProfils(profils) {
+      this.profils = profils;
+    },
+    /* ↶ ↷ (tableaux/historique.js) s'inscrit ici : chaque réglage enregistré est un geste possible, une séance ouverte
      s'annule comme un geste (avant, ce module importait historique.js). */
-  historique: null,
-  /** L'historique des tableaux s'inscrit ici. @param {{signaler: function, avantTrait: function, marquerDessin: function}} h */
-  declarerHistorique(h) {
-    this.historique = h;
-  },
-  outil: "main",
-  couleur: "#1d2733",
-  epaisseur: 6,
-  calques: {},
-  /* Types de tableau fournis par d'autres modules (lecture, opérations). Chacun déclare ce qui lui est
+    historique: null,
+    /** L'historique des tableaux s'inscrit ici. */
+    declarerHistorique(h) {
+      this.historique = h;
+    },
+    outil: "main",
+    couleur: COULEURS_TABLEAUX.encre,
+    epaisseur: 6,
+    calques: {},
+    /* Types de tableau fournis par d'autres modules (lecture, opérations). Chacun déclare ce qui lui est
      propre au lieu de redéfinir les fonctions du tableau : prefs(p) → ses réglages, fond(zone, t), options(zone, t),
      actions(t) → ses boutons, touche(ev) → vrai si la touche est traitée. */
-  TYPES: {},
-  declarerType(type, defaut) {
-    this.TYPES[type] = defaut;
-  },
-  /** Un type de tableau déclaré ailleurs (lecture, opérations) donne son nom d'onglet et ses réglages par défaut
-   *  (avant, il écrivait dans TYPES_TAB et TAB_DEFAUT). @param {string} type @param {string} nom @param {object} [defaut] */
-  declarerOnglet(type, nom, defaut) {
-    TYPES_TAB[type] = nom;
-    if (defaut) TAB_DEFAUT[type] = defaut;
-  },
-  /** Les réglages du tableau, avec les valeurs par défaut ajoutées. */
-  prefs() {
-    const prefs = Prefs.lire();
-    const reglages = { ...TAB_DEFAUT, ...(prefs.tableau || {}) };
-    reglages.lignes = { ...TAB_DEFAUT.lignes, ...(prefs.tableau?.lignes || {}) };
-    reglages.maths = { ...TAB_DEFAUT.maths, ...(prefs.tableau?.maths || {}) };
-    reglages.ops = { ...TAB_DEFAUT.ops, ...(prefs.tableau?.ops || {}) };
-    for (const [k, type] of Object.entries(this.TYPES)) if (type.prefs) reglages[k] = type.prefs(prefs);
-    if (!TYPES_TAB[reglages.type]) reglages.type = "blanc"; // un tableau retiré depuis (les Échecs, devenus une appli du Store le 11 novembre 2026)
-    return reglages;
-  },
-  /** Les réglages de Manipuler étaient rangés dans ceux du tableau (prefs.tableau.manipuler) : retirés de là quand
-   *  Manipuler enregistre les siens (outils/manipuler.js). Sans geste d'annulation (ce n'est pas un réglage du tableau). */
-  oublierManipuler() {
-    const reglages = Prefs.lire().tableau;
-    if (!reglages?.manipuler) return;
-    const reste = { ...reglages };
-    delete reste.manipuler;
-    Prefs.ecrire({ tableau: reste });
-  },
-  /* chaque réglage enregistré est un geste possible pour ↶ ↷ (tableaux/historique.js) */
-  regler(modifier) {
-    const reglages = this.prefs();
-    modifier(reglages);
-    Prefs.ecrire({ tableau: reglages });
-    this.historique?.signaler();
-  },
-  /* clavier, selon les réglages : chiffres → un rang ; ↑ ↓ → un rang ; ← → → un rang · 1 puis 0 rapidement = 10 (rang le plus haut) ·
+    TYPES: {},
+    declarerType(type, defaut) {
+      this.TYPES[type] = defaut;
+    },
+    /** Un type de tableau déclaré ailleurs (lecture, opérations) donne son nom d'onglet et ses réglages par défaut
+     *  (avant, il écrivait dans TYPES_TAB et TAB_DEFAUT). */
+    declarerOnglet(type, nom, defaut) {
+      TYPES_TAB[type] = nom;
+      if (defaut) /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (TAB_DEFAUT))[type] = defaut;
+    },
+    /** Les réglages du tableau, avec les valeurs par défaut ajoutées. */
+    prefs() {
+      const prefs = Prefs.lire();
+      const reglages = { ...TAB_DEFAUT, ...(prefs.tableau || {}) };
+      reglages.lignes = { ...TAB_DEFAUT.lignes, ...(prefs.tableau?.lignes || {}) };
+      reglages.maths = { ...TAB_DEFAUT.maths, ...(prefs.tableau?.maths || {}) };
+      reglages.ops = { ...TAB_DEFAUT.ops, ...(prefs.tableau?.ops || {}) };
+      for (const [k, type] of Object.entries(this.TYPES))
+        if (type.prefs)
+          /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (reglages))[k] = type.prefs(prefs);
+      if (!TYPES_TAB[reglages.type]) reglages.type = "blanc"; // un tableau retiré depuis (les Échecs, devenus une appli du Store le 11 novembre 2026)
+      return reglages;
+    },
+    /** Les réglages de Manipuler étaient rangés dans ceux du tableau (prefs.tableau.manipuler) : retirés de là quand
+     *  Manipuler enregistre les siens (outils/manipuler.js). Sans geste d'annulation (ce n'est pas un réglage du tableau). */
+    oublierManipuler() {
+      const reglages = Prefs.lire().tableau;
+      if (!reglages?.manipuler) return;
+      const reste = { ...reglages };
+      delete reste.manipuler;
+      Prefs.ecrire({ tableau: reste });
+    },
+    /** Les réglages d'une séance rouverte remplacent ceux du tableau (tableaux-seances.js) ; écrits ici, seul module qui
+     *  écrit la section « tableau » des préférences. Sans signal à ↶ ↷ : la séance s'annule par son dessin. */
+    reglerSeance(seance) {
+      Prefs.ecrire({ tableau: { ...this.prefs(), ...seance.prefs, type: seance.type } });
+    },
+    /* chaque réglage enregistré est un geste possible pour ↶ ↷ (tableaux/historique.js) */
+    regler(modifier) {
+      const reglages = this.prefs();
+      modifier(reglages);
+      Prefs.ecrire({ tableau: reglages });
+      this.historique?.signaler();
+    },
+    /* clavier, selon les réglages : chiffres → un rang ; ↑ ↓ → un rang ; ← → → un rang · 1 puis 0 rapidement = 10 (rang le plus haut) ·
      Suppr : retirer les éléments sélectionnés, sinon tout effacer */
-  toucheDizaines(evenement) {
-    const reglages = this.prefs(),
-      type = this.TYPES[reglages.type];
-    if (type?.touche) return type.touche(evenement);
-    /* Tableau blanc : Échap vide la sélection (ou pose l'outil Flèches), Suppr ou ← efface retire les objets sélectionnés */
-    if (reglages.type === "blanc") {
-      if (evenement.key === "Escape" && (this.blancSel.size || this.outilBlanc)) {
-        this.blancSel.clear();
-        this.outilBlanc = null;
-        this.fond(reglages);
-        this.outils();
-        return true;
+    toucheDizaines(evenement) {
+      const reglages = this.prefs(),
+        type = this.TYPES[reglages.type];
+      if (type?.touche) return type.touche(evenement);
+      /* Tableau blanc : Échap vide la sélection (ou pose l'outil Flèches), Suppr ou ← efface retire les objets sélectionnés */
+      if (reglages.type === "blanc") {
+        if (evenement.key === "Escape" && (this.blancSel.size || this.outilBlanc)) {
+          this.blancSel.clear();
+          this.outilBlanc = null;
+          this.fond(reglages);
+          this.outils();
+          return true;
+        }
+        if (["Delete", "Backspace"].includes(evenement.key) && this.blancSel.size) {
+          this.retirerSelection();
+          return true;
+        }
+        return false;
       }
-      if (["Delete", "Backspace"].includes(evenement.key) && this.blancSel.size) {
-        this.retirerSelection();
-        return true;
-      }
-      return false;
-    }
-    if (reglages.type !== "maths") return false;
-    return this.toucheNumeration(evenement);
-  },
-  ouvrir(type) {
-    if (type) this.regler(reglages => (reglages.type = type));
-    afficherVue("tab");
-  },
-  /* ----- tableaux affichés, état des cases, restauration d'une page enregistrée ----- */
-  async choisirTableaux() {
-    const masques = Prefs.lire().tableauxMasques || [];
-    const reponse = await Dialogue.ouvrir(
-      `<h3>Tableaux affichés</h3><p class="small">Cochez les tableaux à montrer en haut de l'écran Tableau. Un tableau décoché reste disponible : il suffit de le recocher ici.</p>
-      <div class="outRL">${Object.entries(TYPES_TAB)
+      if (reglages.type !== "maths") return false;
+      return this.toucheNumeration(evenement);
+    },
+    ouvrir(type) {
+      if (type) this.regler(reglages => (reglages.type = type));
+      afficherVue("tab");
+    },
+    /* ----- tableaux affichés, état des cases, restauration d'une page enregistrée ----- */
+    async choisirTableaux() {
+      const masques = Prefs.lire().tableauxMasques || [];
+      const reponse = await Dialogue.ouvrir(
+        `<h3>Tableaux affichés</h3><p class="small">Cochez les tableaux à montrer en haut de l'écran Tableau. Un tableau décoché reste disponible : il suffit de le recocher ici.</p>
+      <div class="listeReglagesOutils">${Object.entries(TYPES_TAB)
         .map(
           ([cle, valeur]) =>
-            `<label class="ligneOutil"><input type="checkbox" data-tableau-masque="${cle}"${masques.includes(cle) ? "" : " checked"}><span class="outRT"><b>${esc(valeur)}</b></span></label>`
+            `<label class="ligneOutil"><input type="checkbox" \
+              data-tableau-masque="${cle}"${masques.includes(cle) ? "" : " checked"}><span class="texteReglageOutil"><b>${esc(valeur)}</b></span></label>`
         )
         .join("")}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Appliquer</button></div>`,
-      (dialogue, fermer) => {
-        $("[data-annuler]", dialogue).onclick = () => fermer(null);
-        $("[data-ok]", dialogue).onclick = () =>
-          fermer(
-            [...dialogue.querySelectorAll("[data-tableau-masque]")]
-              .filter(caseCochee => !caseCochee.checked)
-              .map(caseCochee => caseCochee.dataset.tableauMasque)
-          );
-      }
-    );
-    if (!reponse) return;
-    if (reponse.length >= Object.keys(TYPES_TAB).length) return toast("Gardez au moins un tableau affiché.", "warn");
-    Prefs.ecrire({ tableauxMasques: reponse });
-    if (reponse.includes(this.prefs().type))
-      this.regler(x => (x.type = Object.keys(TYPES_TAB).find(cle => !reponse.includes(cle))));
-    this.rendre();
-  },
-  etatCases() {
-    return [...document.querySelectorAll("#tbFond input.celluleNombre")].map(i => i.value);
-  },
-  /* Un fichier de tableau (séance, .tableau.json d'Explorer ou des Documents) peut venir d'un collègue : avant de l'ouvrir,
+        (/** @type {HTMLElement} */ dialogue, /** @type {(reponse: string[]|null) => void} */ fermer) => {
+          elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
+          elementExige("[data-ok]", dialogue).onclick = () =>
+            fermer(
+              [.../** @type {NodeListOf<HTMLInputElement>} */ (dialogue.querySelectorAll("[data-tableau-masque]"))]
+                .filter(caseCochee => !caseCochee.checked)
+                .map(caseCochee => /** @type {string} */ (caseCochee.dataset.tableauMasque))
+            );
+        }
+      );
+      if (!reponse) return;
+      if (reponse.length >= Object.keys(TYPES_TAB).length) return toast("Gardez au moins un tableau affiché.", "warn");
+      Prefs.ecrire({ tableauxMasques: reponse });
+      if (reponse.includes(this.prefs().type))
+        this.regler(x => (x.type = /** @type {string} */ (Object.keys(TYPES_TAB).find(cle => !reponse.includes(cle)))));
+      this.rendre();
+    },
+    /* Un fichier de tableau (séance, .tableau.json d'Explorer ou des Documents) peut venir d'un collègue : avant de l'ouvrir,
      on refuse ce qui pourrait sortir d'un attribut ou d'une balise à l'affichage. Les textes écrits (bulles, étiquettes,
      modèle d'écriture, texte de la Lecture, noms, chemin du document lu) gardent tous leurs caractères : ils sont échappés
      à l'affichage. Les images doivent être intégrées (imageIntegree, coeur/temps.js). Tout autre texte (réglages,
      couleurs, identifiants) ne peut contenir ni < > " ` ni de quoi charger une adresse en CSS. Taille et profondeur
      bornées. Rend la raison du refus, ou "" si le fichier peut être ouvert. Test : tests/fichiers_pieges.py. */
-  TEXTES_LIBRES: new Set(["txt", "texte", "nom", "modele", "source"]),
-  /** Dit pourquoi un fichier de tableau est refusé (rien s'il est bon). */
-  refusFichier(data) {
-    const objet = valeur => !!valeur && typeof valeur === "object" && !Array.isArray(valeur);
-    if (!objet(data)) return "ce n'est pas un tableau";
-    if (!TYPES_TAB[data.type]) return "type de tableau inconnu";
-    if (data.prefs != null && !objet(data.prefs)) return "réglages illisibles";
-    if (data.dessin != null && !imageIntegree(data.dessin)) return "dessin non valide";
-    if (data.cases != null && !casesValides(data.cases)) return "cases non valides";
-    if (data.bande != null && !bandeValide(data.bande)) return "bande non valide";
-    const MAUVAIS = /[<>"`]|url\s*\(|image-set\s*\(|expression\s*\(|javascript\s*:/i;
-    let n = 0;
-    /** Vérifie une valeur du fichier : refuse les textes trop longs et les formes inattendues. */
-    const voir = (valeur, cles) => {
-      if (++n > 200000 || cles.length > 16) return "fichier trop gros";
-      if (valeur === null || typeof valeur === "boolean") return "";
-      if (typeof valeur === "number") return Number.isFinite(valeur) ? "" : "nombre non valide";
-      if (typeof valeur === "string") return refusDUnTexte(valeur, cles, this.TEXTES_LIBRES, MAUVAIS);
-      if (typeof valeur !== "object") return "valeur non valide";
-      for (const [k, x] of Object.entries(valeur)) {
-        if (nomDeReglageInterdit(k, MAUVAIS)) return "nom de réglage non valide";
-        const resultat = voir(x, [...cles, k]);
-        if (resultat) return resultat;
-      }
-      return "";
-    };
-    return voir(data.prefs ?? {}, ["prefs"]);
-  },
-  /** Remet un tableau enregistré (écrans, réglages, dessins). */
-  restaurer(fichier) {
-    /* une séance écrite avec les anciens noms courts est relue avec les noms entiers (coeur/noms-des-formats.js) */
-    const data = ConversionNoms.convertir("fichier:seance-tableau", fichier).valeur;
-    const refus = this.refusFichier(data);
-    if (refus) {
-      toast(
-        `Ce tableau n'a pas été ouvert : ${esc(refus)}. Le fichier a peut-être été modifié en dehors de Glacis.`,
-        "warn",
-        9000
-      );
-      return false;
-    }
-    Prefs.ecrire({ tableau: { ...this.prefs(), ...data.prefs, type: data.type } });
-    /* la séance ouverte s'annule par ↶ comme un geste : son dessin et ses réglages remplacent ceux d'avant */
-    const calque = this.calques[data.type];
-    if (calque) {
-      this.historique.avantTrait(data.type);
-      calque.getContext("2d").clearRect(0, 0, calque.width, calque.height);
-      this.historique.marquerDessin(data.type);
-    }
-    afficherVue("tab");
-    requestAnimationFrame(() => {
-      this.historique.signaler(data.type);
-      const cases = document.querySelectorAll("#tbFond input.celluleNombre");
-      (data.cases || []).forEach((valeur, i) => {
-        if (cases[i]) cases[i].value = valeur;
-      });
-      const boutons = document.querySelectorAll("#tbFond .bandeNumeriqueCase");
-      (data.bande || []).forEach(i => boutons[i]?.classList.add("on"));
-      if (data.dessin) {
-        const image = new Image();
-        image.onload = () => {
-          const calque = this.calques[data.type];
-          if (calque) calque.getContext("2d").drawImage(image, 0, 0, calque.width, calque.height);
-        };
-        image.src = data.dessin;
-      }
-    });
-  },
-  rendre() {
-    this.rendreVue();
-    Crochets.annoncer("tableau:rendu");
-  }, // barre des pages, onglets sur deux rangées
-  rendreVue() {
-    const boutonVue = $("#vueDesTableaux");
-    if (boutonVue.classList.contains("hidden")) return;
-    const reglages = this.prefs();
-    const onglets = Object.entries(TYPES_TAB)
-      .filter(([cle]) => cle === reglages.type || !(Prefs.lire().tableauxMasques || []).includes(cle))
-      .map(
-        ([cle, valeur]) =>
-          html`<button class="btn${reglages.type === cle ? " on" : ""}" data-tt="${cle}">${valeur}</button>`
-      );
-    boutonVue.innerHTML = html`<div class="tbBar">
-        <div class="tbTabs">${onglets}<button class="btn tbGear"
-          id="tbGear" title="Choisir les tableaux affichés">${html.brut(svg("rouage"))}</button><button type="button" class="btn tbAide" id="tbAide" title="Aide : une bulle par commande"
+    TEXTES_LIBRES: new Set(["txt", "texte", "nom", "modele", "source"]),
+    /** Dit pourquoi un fichier de tableau est refusé (rien s'il est bon). */
+    refusFichier(data) {
+      /** Un objet ordinaire (ni liste, ni null). @param {unknown} valeur @returns {valeur is Object<string, unknown>} */
+      const objet = valeur => !!valeur && typeof valeur === "object" && !Array.isArray(valeur);
+      if (!objet(data)) return "ce n'est pas un tableau";
+      if (!TYPES_TAB[/** @type {string} */ (data.type)]) return "type de tableau inconnu";
+      if (data.prefs != null && !objet(data.prefs)) return "réglages illisibles";
+      if (data.dessin != null && !imageIntegree(data.dessin)) return "dessin non valide";
+      if (data.cases != null && !casesValides(data.cases)) return "cases non valides";
+      if (data.bande != null && !bandeValide(data.bande)) return "bande non valide";
+      const MAUVAIS = /[<>"`]|url\s*\(|image-set\s*\(|expression\s*\(|javascript\s*:/i;
+      let n = 0;
+      /** Vérifie une valeur du fichier : refuse les textes trop longs et les formes inattendues.
+       *  @param {unknown} valeur @param {string[]} cles son chemin dans le fichier @returns {string} */
+      const voir = (valeur, cles) => {
+        if (++n > 200000 || cles.length > 16) return "fichier trop gros";
+        if (valeur === null || typeof valeur === "boolean") return "";
+        if (typeof valeur === "number") return Number.isFinite(valeur) ? "" : "nombre non valide";
+        if (typeof valeur === "string") return refusDUnTexte(valeur, cles, this.TEXTES_LIBRES, MAUVAIS);
+        if (typeof valeur !== "object") return "valeur non valide";
+        for (const [k, reglage] of Object.entries(valeur)) {
+          if (nomDeReglageInterdit(k, MAUVAIS)) return "nom de réglage non valide";
+          const resultat = voir(reglage, [...cles, k]);
+          if (resultat) return resultat;
+        }
+        return "";
+      };
+      return voir(data.prefs ?? {}, ["prefs"]);
+    },
+    rendre() {
+      this.rendreVue();
+      Crochets.annoncer("tableau:rendu");
+    }, // barre des pages, onglets sur deux rangées
+    rendreVue() {
+      const boutonVue = /** @type {HTMLElement} */ ($("#vueDesTableaux"));
+      if (boutonVue.classList.contains("hidden")) return;
+      const reglages = this.prefs();
+      const onglets = Object.entries(TYPES_TAB)
+        .filter(([cle]) => cle === reglages.type || !(Prefs.lire().tableauxMasques || []).includes(cle))
+        .map(
+          ([cle, valeur]) =>
+            html`<button class="btn${reglages.type === cle ? " on" : ""}" data-onglet-tableau="${cle}">${valeur}</button>`
+        );
+      boutonVue.innerHTML = html`<div class="barreDesTableaux">
+        <div class="ongletsDeLaBarre">${onglets}<button class="btn rouageDesTableaux"
+          id="boutonChoixDesTableaux" title="Choisir les tableaux affichés">${svg("rouage")}</button><button type="button" class="btn aideDesTableaux" id="boutonAideDuTableau"
+            title="Aide : une bulle par commande"
           aria-label="Aide" aria-pressed="false"></button></div>
-        <div class="tbOpts" id="tbOpts"></div>
+        <div class="optionsDuTableau" id="zoneOptionsDuTableau"></div>
       </div>
-      <div class="tbZone" id="tbZone"><div class="tbFond" id="tbFond"></div></div>
-      <div class="tbOutils tbDock" id="tbOutils" role="toolbar" aria-label="Outils du tableau"></div><button type="button" class="tbLevre" id="tbLevre" aria-controls="tbOutils" aria-expanded="false"
+      <div class="tableauZone" id="tableauZone"><div class="fondDuTableau" id="surfaceDuTableau"></div></div>
+      <div class="dockOutils dockDesTableaux" id="dockDesOutils" role="toolbar" aria-label="Outils du tableau"></div><button type="button" class="languetteDeDock" id="languetteDuDock"
+        aria-controls="dockDesOutils"
+        aria-expanded="false"
         aria-label="Afficher les outils du tableau" title="Les outils de ce tableau"></button>`;
-    /* le dock et sa lèvre vivent hors de la vue (directement dans la page) : ils restent collés au bas de l'écran,
+      /* le dock et sa lèvre vivent hors de la vue (directement dans la page) : ils restent collés au bas de l'écran,
        même pendant l'animation d'apparition de la vue */
-    document.querySelectorAll("body > #tbOutils, body > #tbLevre").forEach(element => element.remove());
-    /* Au clavier, la lèvre ouvre le dock puis Tab entre dans ses outils. */
-    document.body.append($("#tbLevre", boutonVue), $("#tbOutils", boutonVue));
-    boutonVue.querySelectorAll("[data-tt]").forEach(
-      bouton =>
-        (bouton.onclick = () => {
-          this.regler(x => (x.type = bouton.dataset.tt));
-          this.rendre();
-        })
-    );
-    $("#tbGear", boutonVue).onclick = () => this.choisirTableaux();
-    $("#tbAide", boutonVue).onclick = () =>
-      $("#tbAide").setAttribute(
-        "aria-pressed",
-        String(AideBulles.basculer(boutonVue, bullesTableau(this.prefs().type)))
+      document.querySelectorAll("body > #dockDesOutils, body > #languetteDuDock").forEach(element => element.remove());
+      /* Au clavier, la lèvre ouvre le dock puis Tab entre dans ses outils. */
+      document.body.append(
+        /** @type {HTMLElement} */ ($("#languetteDuDock", boutonVue)),
+        /** @type {HTMLElement} */ ($("#dockDesOutils", boutonVue))
       );
-    if (!boutonVue.dataset.aide) {
-      boutonVue.dataset.aide = "1";
-      boutonVue.addEventListener("aide:retiree", () => $("#tbAide")?.setAttribute("aria-pressed", "false"));
-    }
-    this.fond(reglages);
-    this.options(reglages);
-    this.outils();
-    this.calque(reglages.type);
-  },
-  /* ----- lignes d'écriture : feuille de cahier (A5, A4) à l'échelle, centrée sur le tableau ----- */
-  placerFeuille(reglages, fond) {
-    // feuille : un cahier ou une page à dimensions réelles (FEUILLES) ; sans elle, le fond occupe toute la zone
-    const zone = $("#tbZone"),
-      feuille = FEUILLES[reglages.lignes.feuille];
-    zone?.classList.toggle("avecFeuille", !!feuille);
-    ["left", "top", "width", "height", "inset"].forEach(propriete => fond.style.removeProperty(propriete));
-    fond.classList.toggle("feuille", !!feuille);
-    if (!feuille || !zone) return;
-    // zone pas encore mise en page (moins de 60 px de haut) : on réessaie à l'image suivante
-    if (zone.clientHeight < 60) {
-      requestAnimationFrame(() => {
-        if (vue === "tab") this.fond(this.prefs());
-      });
-      return;
-    }
-    // quand la zone change de taille (de 2 px ou plus), la feuille est recalculée ; un seul observateur par zone
-    if (!this._roZ || this._roZ.z !== zone) {
-      this._roZ?.disconnect();
-      let hauteurDepart = zone.clientHeight,
-        largeurDepart = zone.clientWidth;
-      this._roZ = new ResizeObserver(() => {
-        if (Math.abs(zone.clientHeight - hauteurDepart) < 2 && Math.abs(zone.clientWidth - largeurDepart) < 2) return;
-        hauteurDepart = zone.clientHeight;
-        largeurDepart = zone.clientWidth;
-        const reglagesApres = this.prefs();
-        if (vue === "tab" && reglagesApres.type === "lignes" && FEUILLES[reglagesApres.lignes.feuille])
-          requestAnimationFrame(() => this.fond(this.prefs()));
-      });
-      this._roZ.z = zone;
-      this._roZ.observe(zone);
-    }
-    // la feuille est agrandie au maximum dans la zone (marge de 16 px), sans déformation, et centrée
-    const marge = 16,
-      hauteurUtile = zone.clientHeight - 2 * marge,
-      largeurUtile = zone.clientWidth - 2 * marge,
-      k = Math.min(hauteurUtile / feuille.h, largeurUtile / feuille.w),
-      w = feuille.w * k,
-      h = feuille.h * k;
-    Object.assign(fond.style, {
-      inset: "auto",
-      left: (zone.clientWidth - w) / 2 + "px",
-      top: (zone.clientHeight - h) / 2 + "px",
-      width: w + "px",
-      height: h + "px",
-    });
-    // k : pixels par millimètre de papier, gardé pour convertir des tailles réelles
-    this._mmPx = k;
-  },
-  /* hauteur (px) de la bande d'en-tête d'une feuille, sans lignes horizontales : un nombre entier de carreaux, environ 8 % de la page */
-  enTete(reglages) {
-    const feuille = FEUILLES[reglages.lignes.feuille],
-      lignage = LIGNAGES[reglages.lignes.lignage] || LIGNAGES.seyes2;
-    if (!feuille || !this._mmPx) return 0;
-    const pas =
-      lignage.interligneEnMillimetres === 0 || reglages.lignes.lignage === "uni" ? 8 : lignage.interligneEnMillimetres;
-    return Math.max(1, Math.round((feuille.h * 0.08) / pas)) * pas * this._mmPx;
-  },
-  /* écart entre deux lignes principales, en rem : réglure réelle sur une feuille, curseur sinon */
-  lsRem(reglages) {
-    const feuille = FEUILLES[reglages.lignes.feuille],
-      lignage = LIGNAGES[reglages.lignes.lignage] || LIGNAGES.seyes2;
-    if (!feuille) return reglages.lignes.taille;
-    const zone = $("#tbZone"),
-      rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    if (!zone) return reglages.lignes.taille;
-    const k = Math.min((zone.clientHeight - 32) / feuille.h, (zone.clientWidth - 32) / feuille.w);
-    return (lignage.interligneEnMillimetres * k) / rem;
-  },
-  /* la barre de lecture (page, sommaire) n'appartient qu'au tableau Lecture : son type la remet */
-  retirerBarreLecture() {
-    const zone = $("#tbZone");
-    zone?.querySelector(".lcNav")?.remove();
-    zone?.querySelector(".lcSom")?.remove();
-    zone?.classList.remove("somOn");
-  },
-  /* ----- fonds ----- */
-  fond(reglages) {
-    this.retirerBarreLecture();
-    const fond = $("#tbFond");
-    fond.className = "tbFond f-" + reglages.type;
-    fond.replaceChildren();
-    if (reglages.type !== "lignes") {
-      fond.removeAttribute("style");
-      $("#tbZone")?.classList.remove("avecFeuille");
-    }
-    /* couleurs des rangs (en-têtes et chiffres du tableau de numération) : posées APRÈS le nettoyage du style,
-       sinon le tableau s'affiche en noir et blanc, sans titres de colonnes */
-    const couleurs = COULEURS_NUM[reglages.couleursNum] || COULEURS_NUM.classique;
-    for (const rang of ["u", "d", "c", "m"]) fond.style.setProperty("--c" + rang, couleurs[rang]);
-    if (reglages.type === "lignes") this.fondLignes(reglages, fond);
-    if (reglages.type === "maths") this.fondMaths(reglages, fond);
-    if (reglages.type === "ops") this.fondOps(reglages, fond);
-    fond.querySelectorAll("input.celluleNombre").forEach(i => i.addEventListener("focus", () => i.select()));
-    /* éléments posés, lignages, cache et pointeur (tableaux/actions.js) */
-    this.flashCache = false;
-    if (reglages.type === "blanc" || reglages.type === "lignes") this.rendreElements(reglages, fond);
-    if (reglages.type === "lignes") {
-      requestAnimationFrame(() => this.rendreModele(reglages, fond));
-      fond.onclick = evenement => this.cliquerLignes(evenement);
-    } else fond.onclick = null;
-    this.majCache();
-    this.majPointeur();
-    this.majRideau();
-    this.TYPES[reglages.type]?.fond?.(fond, reglages);
-  },
-  /* tableau avec lignages : réglure, marge ; sur une feuille (A5, A4) : bande d'en-tête comme sur un vrai cahier, puis les
-     lignes jusqu'en bas, et la reliure du côté choisi */
-  fondLignes(reglages, fond) {
-    this.placerFeuille(reglages, fond);
-    fond.style.setProperty("--ls", this.lsRem(reglages) + "rem");
-    fond.classList.toggle("sansMarge", !reglages.lignes.marge);
-    const lignage = LIGNAGES[reglages.lignes.lignage] || LIGNAGES.seyes2;
-    if (lignage.cls) fond.classList.add(lignage.cls);
-    /* sur une feuille : bande d'en-tête comme sur un vrai cahier, puis les lignes jusqu'en bas ; la reliure du côté choisi */
-    if (FEUILLES[reglages.lignes.feuille]) {
-      const tete = this.enTete(reglages);
-      fond.style.backgroundPosition = `0 ${tete}px`;
-      const aGauche = reglages.lignes.cote === "gauche";
-      fond.classList.add(aGauche ? "pageG" : "pageD");
-      fond.append(
-        el("div", { class: "flTete", style: `height:${tete}px` }),
-        el("div", { class: "flReliure" }, "<i></i><i></i>")
+      /** @type {NodeListOf<HTMLElement>} */ (boutonVue.querySelectorAll("[data-onglet-tableau]")).forEach(
+        bouton =>
+          (bouton.onclick = () => {
+            this.regler(x => (x.type = /** @type {string} */ (bouton.dataset.ongletTableau)));
+            this.rendre();
+          })
       );
-    }
-  },
-  /* ancien tableau d'opérations (ses cases ; le tableau « Opérations » d'aujourd'hui les remplace : operations.js) */
-  fondOps(reglages, fond) {
-    fond.style.setProperty("--os", reglages.ops.taille + "rem");
-    const k = reglages.ops.colonnes,
-      colonnes = ["m", "c", "d", "u"].slice(4 - k),
-      nom = { m: "m", c: "c", d: "d", u: "u" };
-    const couleurDeColonne = colonne => COULEURS_DES_COLONNES.get(colonne) || "#7a838e";
-    /* une rangée de l'opération : son signe, puis une case par colonne, à la couleur de la colonne */
-    const ligne = (cls, signe) =>
-      html`<div class="operationPoseeRangee ${cls}"><div class="operationPoseeSigne">${signe || ""}</div>${colonnes.map(
-        colonne =>
-          html`<input class="celluleNombre" maxlength="1" inputmode="numeric" style="color:${couleurDeColonne(colonne)}">`
-      )}</div>`;
-    const operation = el("div", { class: "operationPoseeTableau" });
-    operation.innerHTML = html`<div class="operationPoseeRangee operationPoseeRangeeEntete"><div class="operationPoseeSigne"></div>${colonnes.map(
-      colonne => html`<div style="color:${couleurDeColonne(colonne)}">${nom[colonne]}</div>`
-    )}</div>
-        ${ligne("ret", "")}${ligne("", "")}${ligne("", reglages.ops.signe)}<div class="opbar"></div>${ligne("res", "")}`;
-    const nombre = Math.min(4, Math.max(1, reglages.ops.nombre || 2));
-    for (let indice = 0; indice < nombre; indice++) fond.append(indice ? operation.cloneNode(true) : operation);
-    /* si les opérations ne tiennent pas en largeur, on réduit la taille des cases */
-    requestAnimationFrame(() => {
-      let tailleOps = reglages.ops.taille;
-      while (
-        tailleOps > 2.5 &&
-        (fond.scrollWidth > fond.clientWidth + 2 || fond.scrollHeight > fond.clientHeight + 2)
-      ) {
-        tailleOps -= 0.25;
-        fond.style.setProperty("--os", tailleOps + "rem");
+      elementExige("#boutonChoixDesTableaux", boutonVue).onclick = () => this.choisirTableaux();
+      elementExige("#boutonAideDuTableau", boutonVue).onclick = () =>
+        elementExige("#boutonAideDuTableau").setAttribute(
+          "aria-pressed",
+          String(AideBulles.basculer(boutonVue, bullesTableau(this.prefs().type)))
+        );
+      if (!boutonVue.dataset.aide) {
+        boutonVue.dataset.aide = "1";
+        boutonVue.addEventListener("aide:retiree", () =>
+          $("#boutonAideDuTableau")?.setAttribute("aria-pressed", "false")
+        );
       }
-    });
-  },
-  /** Remplit la barre d'options selon l'écran choisi. */
-  options(reglages) {
-    const conteneur = $("#tbOpts");
-    conteneur.innerHTML = "";
-    if (reglages.type === "blanc") this.optionsBlanc(conteneur, reglages);
-    if (reglages.type === "lignes") this.optionsLignes(conteneur, reglages);
-    if (reglages.type === "maths") this.optionsMaths(conteneur, reglages);
-    if (reglages.type === "ops") this.optionsOps(conteneur, reglages);
-    this.TYPES[reglages.type]?.options?.(conteneur, reglages);
-  },
-  /* tableau avec lignages : support (tableau, cahier A5, feuille A4), réglure, taille des lignes, page, marge, niveau */
-  optionsLignes(conteneur, reglages) {
-    // la barre : support (tableau ou feuille), réglure, taille des lignes (sans feuille), côté de la page (avec feuille), marge, niveau d'écriture
-    const supports = [["", "Tableau"], ...Object.entries(FEUILLES).map(([cle, feuille]) => [cle, feuille.nom])].map(
-      ([cle, libelle]) =>
-        html`<button class="btn${(reglages.lignes.feuille || "") === cle ? " on" : ""}" data-support-format="${cle}">${libelle}</button>`
-    );
-    const reglures = Object.entries(LIGNAGES).map(
-      ([cle, libelle]) =>
-        html`<option value="${cle}"${(reglages.lignes.lignage || "seyes2") === cle ? html` selected` : ""}>${libelle.nom}</option>`
-    );
-    const niveaux = Object.entries(Ecriture.NIVEAUX).map(
-      ([cle, valeur]) =>
-        html`<option value="${cle}"${Ecriture.niveau() === cle ? html` selected` : ""}>${valeur}</option>`
-    );
-    const taille = reglages.lignes.feuille
-      ? ""
-      : html`<label>Taille des lignes <input type="range" id="tableauxTailleLignes" min="2.5" max="14" step="0.25" value="${reglages.lignes.taille}"></label>`;
-    conteneur.innerHTML = html`<span class="numerationGroupeReglage"><span class="libelleReglage">Support</span><span class="boutonsSegmentes">${supports}</span></span>
-        <label>Réglure <select id="tableauxReglure">${reglures}</select></label>
-        ${taille}
-        ${html.brut(pageDuCahierHtml(reglages))}
-        <label class="caseACocher"><input type="checkbox" id="tableauxMarge" ${reglages.lignes.marge ? html`checked` : ""}> marge</label>
-        <label title="Au CP, les majuscules s'écrivent en bâtons ; les majuscules cursives viennent ensuite">Niveau <select id="tableauxNiveauEcriture">${niveaux}</select></label>`;
-    // choisir le support (tableau, cahier A5, feuille A4) redessine tout, car les autres options en dépendent
-    conteneur.querySelectorAll("[data-support-format]").forEach(
-      bouton =>
-        (bouton.onclick = () => {
-          this.regler(x => (x.lignes.feuille = bouton.dataset.supportFormat));
-          this.rendre();
-        })
-    );
-    $("#tableauxReglure", conteneur).onchange = evenement => {
-      this.regler(x => (x.lignes.lignage = evenement.target.value));
-      this.fond(this.prefs());
-    };
-    // la taille des lignes se voit en direct pendant qu'on glisse (input), et ne s'enregistre qu'au lâcher (change)
-    $("#tableauxTailleLignes", conteneur)?.addEventListener("input", evenement => {
-      $("#tbFond").style.setProperty("--ls", evenement.target.value + "rem");
-    });
-    $("#tableauxTailleLignes", conteneur)?.addEventListener("change", evenement =>
-      this.regler(x => (x.lignes.taille = +evenement.target.value))
-    );
-    // côté de la page d'un cahier ouvert : la reliure change de côté, donc barre, outils et fond sont refaits
-    conteneur.querySelectorAll("[data-cote]").forEach(
-      bouton =>
-        (bouton.onclick = () => {
-          this.regler(x => (x.lignes.cote = bouton.dataset.cote));
-          this.options(this.prefs());
-          this.outils();
-          this.fond(this.prefs());
-        })
-    );
-    $("#tableauxMarge", conteneur).onchange = evenement => {
-      this.regler(x => (x.lignes.marge = evenement.target.checked));
-      this.fond(this.prefs());
-    };
-    // niveau d'écriture (au CP, majuscules en bâtons) : il se règle dans Ecriture, pas dans les réglages du tableau
-    $("#tableauxNiveauEcriture", conteneur).onchange = evenement => {
-      Ecriture.regler(evenement.target.value);
-      this.fond(this.prefs());
-    };
-  },
-  /** Les options des opérations posées (niveau, nombre, taille). */
-  optionsOps(conteneur, reglages) {
-    const nombreHtml = optionsSimples([1, 2, 3, 4], reglages.ops.nombre || 2),
-      colonnesHtml = optionsSimples([2, 3, 4], reglages.ops.colonnes),
-      signesHtml = optionsSimples(["+", "−", "×"], reglages.ops.signe);
-    conteneur.innerHTML = html`<label>Opérations <select id="tableauxNiveauEcriture">${html.brut(nombreHtml)}</select></label>
-        <label>Colonnes <select id="tableauxColonnes">${html.brut(colonnesHtml)}</select></label>
-        <label>Signe <select id="tableauxSigne">${html.brut(signesHtml)}</select></label>
-        <label>Taille <input type="range" id="tableauxTaille" min="3.5" max="9" step="0.25" value="${reglages.ops.taille}"></label>
-        <button class="btn" id="tableauxVider">Vider les cases</button>`;
-    $("#tableauxColonnes", conteneur).onchange = evenement => {
-      this.regler(x => (x.ops.colonnes = +evenement.target.value));
-      this.fond(this.prefs());
-    };
-    $("#tableauxNiveauEcriture", conteneur).onchange = evenement => {
-      this.regler(x => (x.ops.nombre = +evenement.target.value));
-      this.fond(this.prefs());
-    };
-    $("#tableauxSigne", conteneur).onchange = evenement => {
-      this.regler(x => (x.ops.signe = evenement.target.value));
-      this.fond(this.prefs());
-    };
-    $("#tableauxTaille", conteneur).oninput = evenement =>
-      $("#tbFond").style.setProperty("--os", evenement.target.value + "rem");
-    $("#tableauxTaille", conteneur).onchange = evenement => this.regler(x => (x.ops.taille = +evenement.target.value));
-    $("#tableauxVider", conteneur).onclick = () =>
-      $("#tbFond")
-        .querySelectorAll("input.celluleNombre")
-        .forEach(i => (i.value = ""));
-  },
-};
+      this.fond(reglages);
+      this.options(reglages);
+      this.outils();
+      this.calque(reglages.type);
+    },
+    /* la barre de lecture (page, sommaire) n'appartient qu'au tableau Lecture : son type la remet */
+    retirerBarreLecture() {
+      const zone = $("#tableauZone");
+      zone?.querySelector(".lectureNavigation")?.remove();
+      zone?.querySelector(".lectureSommaireListe")?.remove();
+      zone?.classList.remove("sommaireOuvert");
+    },
+    /* ----- fonds ----- */
+    fond(reglages) {
+      this.retirerBarreLecture();
+      const fond = /** @type {HTMLElement} */ ($("#surfaceDuTableau"));
+      fond.className = "fondDuTableau";
+      fond.dataset.typeTableau = reglages.type; // les feuilles le lisent : [data-type-tableau="lignes"]
+      fond.replaceChildren();
+      if (reglages.type !== "lignes") {
+        fond.removeAttribute("style");
+        $("#tableauZone")?.classList.remove("avecFeuille");
+      }
+      /* couleurs des rangs (en-têtes et chiffres du tableau de numération) : posées APRÈS le nettoyage du style,
+       sinon le tableau s'affiche en noir et blanc, sans titres de colonnes */
+      const couleurs = COULEURS_NUM[reglages.couleursNum] || COULEURS_NUM.classique;
+      for (const rang of /** @type {const} */ (["u", "d", "c", "m"]))
+        fond.style.setProperty("--c" + rang, couleurs[rang]);
+      if (reglages.type === "lignes") this.fondLignes(reglages, fond);
+      if (reglages.type === "maths") this.fondMaths(reglages, fond);
+      if (reglages.type === "ops") this.fondOps(reglages, fond);
+      /** @type {NodeListOf<HTMLInputElement>} */ (fond.querySelectorAll("input.celluleNombre")).forEach(i =>
+        i.addEventListener("focus", () => i.select())
+      );
+      /* éléments posés, lignages, cache et pointeur (tableaux/actions.js) */
+      this.flashCache = false;
+      if (reglages.type === "blanc" || reglages.type === "lignes") this.rendreElements(reglages, fond);
+      if (reglages.type === "lignes") {
+        requestAnimationFrame(() => this.rendreModele(reglages, fond));
+        fond.onclick = evenement => this.cliquerLignes(/** @type {EvenementSur<Element, PointerEvent>} */ (evenement));
+      } else fond.onclick = null;
+      this.majCache();
+      this.majPointeur();
+      this.majRideau();
+      this.TYPES[reglages.type]?.fond?.(fond, reglages);
+    },
+    /** Remplit la barre d'options selon l'écran choisi. */
+    options(reglages) {
+      const conteneur = /** @type {HTMLElement} */ ($("#zoneOptionsDuTableau"));
+      conteneur.replaceChildren();
+      if (reglages.type === "blanc") this.optionsBlanc(conteneur, reglages);
+      if (reglages.type === "lignes") this.optionsLignes(conteneur, reglages);
+      if (reglages.type === "maths") this.optionsMaths(conteneur, reglages);
+      if (reglages.type === "ops") this.optionsOps(conteneur, reglages);
+      this.TYPES[reglages.type]?.options?.(conteneur, reglages);
+    },
+  })
+);
 
 /* la feuille de cahier suit la taille de la fenêtre */
 addEventListener("resize", () => {
@@ -695,7 +553,7 @@ Crochets.sur("ecriture:chargee", () => {
   if (
     vue === "tab" &&
     ["blanc", "lignes"].includes(Tableau.prefs().type) &&
-    !document.querySelector(".tbEdit,.tbBulleIn")
+    !document.querySelector(".tableauEdit,.tableauBulleSaisie")
   )
     Tableau.fond(Tableau.prefs());
 });

@@ -60,7 +60,9 @@ async def ouvrir_et_afficher_l_accueil(navigateur, erreurs):
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null", timeout=DELAI)
     await page.click("#btnStart")
     accueil = await jusqua(
-        page, "vue === 'journee' && document.querySelectorAll('#wgGrille > .widgetDeGrille').length > 0", DELAI
+        page,
+        "vue === 'journee' && document.querySelectorAll('#grilleDesWidgetsAccueil > .widgetDeGrille').length > 0",
+        DELAI,
     )
     verifier(accueil, "Accueil : la grille de widgets s'affiche")
     return page
@@ -110,7 +112,7 @@ async def ouvrir_un_pdf_et_un_word(page):
         """async b64 => {
       await FenDoc.ouvrir({type:'doc', nom:'fumee.pdf', fichier:new Blob([
         Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type:'application/pdf'})});
-      window._pdf = Object.values(FenDoc.fenetres).find(f => f.d.nom === 'fumee.pdf');
+      window._pdf = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === 'fumee.pdf');
     }""",
         base64.b64encode(pdf_pages(3)).decode(),
     )
@@ -118,12 +120,12 @@ async def ouvrir_un_pdf_et_un_word(page):
     await page.evaluate(
         """async b64 => {
       await FenDoc.ouvrir({type:'doc', nom:'fumee.docx', fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])});
-      window._word = Object.values(FenDoc.fenetres).find(f => f.d.nom === 'fumee.docx');
+      window._word = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === 'fumee.docx');
     }""",
         docx_de_quatre_feuilles(),
     )
     verifier(
-        await jusqua(page, "_word.nb >= 1 && !!_word.p.querySelector('.fenetreDocumentPage')", DELAI),
+        await jusqua(page, "_word.nb >= 1 && !!_word.panneau.querySelector('.fenetreDocumentPage')", DELAI),
         "Word : le document est découpé en feuilles",
     )
     nombre = await vaut(page, "_word.nb", 4, DELAI)

@@ -25,25 +25,25 @@
   src: url(data:font/woff;base64,@@MARELLE@@) format("woff");
 }
 :root {
-  --accent: #2f4fa8;
-  --motif: #cfe3ff;
-  --soft: #e6edfb;
-  --bg: #f7f4ec;
-  --paper: #fffdf7;
-  --sel: #2f6fd6;
-  --encre: #22325f;
-  --gris: #6b7287;
+  --accent: var(--cv-accent);
+  --motif: var(--cv-motif);
+  --soft: var(--cv-bleu-doux);
+  --bg: var(--cv-fond);
+  --paper: var(--cv-papier);
+  --sel: var(--cv-sel);
+  --encre: var(--cv-encre);
+  --gris: var(--cv-gris);
   --muet: #b4b7be;
   --son: #2f6db5;
-  --son-pale: color-mix(in srgb, var(--son) 12%, #fff);
-  --juste: #2e9a62;
+  --son-pale: color-mix(in srgb, var(--son) 12%, var(--cv-blanc));
+  --juste: var(--cv-juste);
   --juste-pale: #ddf3e6;
-  --faux: #e0604f;
+  --faux: var(--cv-faux);
   --faux-pale: #fbe8eb;
-  --miel: #f3b64f;
+  --miel: var(--cv-miel);
   --miel-pale: #fdf3dc;
   --miel-fonce: #b97c00;
-  --t0: #2f6db5;
+  --t0: var(--son);
   --t1: #d32f45;
   --t2: #1e8e55;
   --t3: #7b4bb7;
@@ -51,7 +51,7 @@
   --r-l: 20px;
   --r-m: 14px;
   --ombre: 0 0.7rem 1.8rem -0.6rem color-mix(in srgb, var(--accent) 28%, transparent);
-  --arete: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  --arete: inset 0 1px 0 var(--cv-blanc-90), inset 0 0 0 1px var(--cv-blanc-40);
 }
 * {
   box-sizing: border-box;
@@ -68,7 +68,7 @@ body {
   font-family: "Glacis Lecture", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   background:
-    radial-gradient(60vmax 42vmax at 6% -4%, rgba(255, 255, 255, 0.95), transparent 62%),
+    radial-gradient(60vmax 42vmax at 6% -4%, var(--cv-blanc-95), transparent 62%),
     radial-gradient(55vmax 45vmax at 104% 106%, color-mix(in srgb, var(--motif) 90%, transparent), transparent 66%),
     linear-gradient(160deg, var(--bg), var(--soft));
 }
@@ -80,11 +80,11 @@ button {
   outline: 3px solid var(--sel);
   outline-offset: 2px;
 }
-.h {
+.grapheme {
   color: var(--son);
   font-weight: 700;
 }
-.m {
+.lettreMuette {
   color: var(--muet);
 }
 
@@ -96,7 +96,7 @@ button {
   flex-direction: column;
   padding: 0 0.6rem 0.9rem;
 }
-.cadre {
+.cadrePrincipal {
   flex: 1 1 auto;
   min-height: 0;
   margin: 0 0.4rem;
@@ -105,7 +105,7 @@ button {
   gap: 10px;
   padding: 12px;
   border-radius: var(--r-xl);
-  background: color-mix(in srgb, #fff 34%, transparent);
+  background: color-mix(in srgb, var(--cv-blanc) 34%, transparent);
   box-shadow: var(--ombre), var(--arete);
 }
 .consigne {
@@ -114,34 +114,34 @@ button {
   gap: 14px;
   padding: 0 4px;
 }
-.consigne .q {
+.consigne .question {
   font-size: 25px;
   font-weight: 700;
   line-height: 1.15;
 }
-.consigne .sq {
+.consigne .sousQuestion {
   font-size: 16px;
   color: var(--gris);
   margin-top: 2px;
 }
-.pastilleSon button {
+.pastillePhoneme button {
   min-width: 3.4rem;
   min-height: 2.9rem;
   padding: 0.1rem 1rem;
   border: 0;
   border-radius: 99rem;
   background: var(--son);
-  color: #fff;
+  color: var(--cv-blanc);
   font-size: 1.6rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 0.3rem 0.8rem -0.4rem color-mix(in srgb, var(--son) 70%, transparent);
 }
-.pastilleSon.revision button {
+.pastillePhoneme.revision button {
   background: var(--miel-fonce);
   font-size: 1.15rem;
 }
-.table {
+.tableDeTravail {
   position: relative;
   min-height: 0;
   border-radius: var(--r-l);
@@ -152,7 +152,7 @@ button {
     0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent),
     0 12px 26px -18px color-mix(in srgb, var(--accent) 50%, transparent);
 }
-.scene {
+.scenePrincipale {
   position: absolute;
   inset: 0;
   padding: 2.4cqh 2.2cqw;
@@ -161,7 +161,7 @@ button {
   justify-content: center;
   gap: 2.5cqh;
 }
-.scene img {
+.scenePrincipale img {
   display: block;
   object-fit: contain;
   -webkit-user-drag: none;
@@ -169,72 +169,72 @@ button {
 }
 
 /* ligne d'options : nom du son, flèches, bouton principal */
-.nomSon {
+.nomPhoneme {
   font-size: 1.35rem;
   min-width: 2.2rem;
   text-align: center;
   color: var(--son);
 }
-.cvRond:disabled {
+.canevasBoutonRond:disabled {
   opacity: 0.35;
   cursor: default;
 }
-.cvBtn.principal {
+.canevasBouton.principal {
   background: var(--accent);
-  color: #fff;
+  color: var(--cv-blanc);
   box-shadow: none;
 }
-.cvBtn.principal:hover {
+.canevasBouton.principal:hover {
   background: color-mix(in srgb, var(--accent) 88%, #000);
 }
-.serie {
+.pastillesSerie {
   display: flex;
   gap: 6px;
   align-items: center;
   padding: 0 0.4rem;
 }
-.serie i {
+.pastillesSerie i {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: rgba(118, 118, 128, 0.2);
+  background: var(--cv-gris-piste-fort);
   cursor: pointer;
   transition: background var(--anim, 0.3s);
 }
-.serie i.f {
+.pastillesSerie i.activiteFaite {
   background: var(--juste);
 }
-.serie i.cur {
+.pastillesSerie i.courante {
   box-shadow:
-    0 0 0 2px #fff,
+    0 0 0 2px var(--cv-blanc),
     0 0 0 4px var(--sel);
 }
 
 /* ---------- réponses : cachées jusqu'à « Voir » ou un clic sur l'élément ---------- */
-.it {
+.elementInteractif {
   cursor: pointer;
 }
-.it .mot,
-.it .marque,
-.it .etiq,
-.it .motOu,
-.it .case > span,
-.it .r,
-.it .apres {
+.elementInteractif .motDeCarte,
+.elementInteractif .marque,
+.elementInteractif .etiquetteSonore,
+.elementInteractif .motOu,
+.elementInteractif .caseSyllabe > span,
+.elementInteractif .resultatFusion,
+.elementInteractif .marqueApres {
   opacity: 0;
   transition: opacity var(--anim, 0.3s);
 }
-.it.vu .mot,
-.it.vu .marque,
-.it.vu .etiq,
-.it.vu .motOu,
-.it.vu .case > span,
-.it.vu .r,
-.it.vu .apres {
+.elementInteractif.vu .motDeCarte,
+.elementInteractif.vu .marque,
+.elementInteractif.vu .etiquetteSonore,
+.elementInteractif.vu .motOu,
+.elementInteractif.vu .caseSyllabe > span,
+.elementInteractif.vu .resultatFusion,
+.elementInteractif.vu .marqueApres {
   opacity: 1;
 }
-.it.vu .avant,
-.it.vu .resultat .q {
+.elementInteractif.vu .marqueAvant,
+.elementInteractif.vu .resultat .question {
   display: none;
 }
 
@@ -254,7 +254,7 @@ button {
   line-height: 1;
   font-size: min(34cqh, calc(150cqw / var(--n, 3)));
 }
-.ouverture.rev .grand {
+.ouverture.typeRevision .grand {
   color: var(--miel-fonce);
   font-size: min(22cqh, calc(120cqw / var(--n, 3)));
 }
@@ -283,19 +283,19 @@ button {
   font-size: max(14px, 2.2cqh);
   color: var(--gris);
 }
-.ouverture .chant {
+.ouverture .phraseChantee {
   font-size: max(17px, 3.6cqh);
   font-weight: 700;
 }
 
 /* ---------- Je répète ---------- */
-.phrase {
+.phraseModele {
   display: flex;
   align-items: center;
   gap: 4cqw;
   padding: 0 4cqw;
 }
-.phrase .oreille {
+.phraseModele .oreille {
   flex: none;
   width: min(18cqh, 11cqw);
   height: min(18cqh, 11cqw);
@@ -304,7 +304,7 @@ button {
   stroke-width: 1.6;
   stroke-linecap: round;
 }
-.phrase p {
+.phraseModele p {
   margin: 0;
   font-size: min(8.5cqh, 4.6cqw);
   font-weight: 700;
@@ -312,12 +312,12 @@ button {
 }
 
 /* ---------- Je retiens ---------- */
-.regle {
+.regleOrthographe {
   display: flex;
   flex-direction: column;
   gap: 4cqh;
 }
-.regle p {
+.regleOrthographe p {
   margin: 0;
   padding: 2.2cqh 3cqw;
   border-radius: var(--r-l);
@@ -340,7 +340,7 @@ button {
   gap: 1.2cqh;
   padding: 3cqh 1cqw;
   border-radius: var(--r-l);
-  background: #fff;
+  background: var(--cv-blanc);
   box-shadow: inset 0 0 0 2px var(--son-pale);
 }
 .exemple b {
@@ -369,19 +369,19 @@ button {
   padding: 0 2cqw;
   --tuile: min(25cqh, 10.5cqw);
 }
-.lettres .it {
+.lettres .elementInteractif {
   display: grid;
   place-items: center;
   width: var(--tuile);
   height: var(--tuile);
   border-radius: var(--r-m);
-  background: #fff;
+  background: var(--cv-blanc);
   box-shadow: inset 0 0 0 2px var(--cv-trait-fort);
   font-size: calc(var(--tuile) * 0.6);
   font-weight: 700;
   cursor: default;
 }
-.act-lettres .bilan {
+[data-activite="lettres"] .bilanLettres {
   margin: 0;
   text-align: center;
   font-size: max(18px, 4.5cqh);
@@ -389,10 +389,10 @@ button {
   color: var(--son);
   opacity: 0;
 }
-.act-lettres:has(.vu) .bilan {
+[data-activite="lettres"]:has(.vu) .bilanLettres {
   opacity: 1;
 }
-.lettres .it.vu.cible {
+.lettres .elementInteractif.vu.cible {
   background: var(--son-pale);
   color: var(--son);
   box-shadow: inset 0 0 0 4px var(--son);
@@ -410,7 +410,7 @@ button {
 .grille.avecChoix {
   flex: 1 1 auto;
 }
-.carte {
+.carteImage {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -421,25 +421,25 @@ button {
   padding: 1.5cqh 1cqw;
   border: 0;
   border-radius: var(--r-l);
-  background: #fff;
+  background: var(--cv-blanc);
   box-shadow: inset 0 0 0 2px var(--cv-trait-fort);
   transition:
     background var(--anim, 0.3s),
     box-shadow var(--anim, 0.3s);
 }
-.carte img {
+.carteImage img {
   width: auto;
   height: min(52%, 22cqw);
   max-width: 80%;
   flex: 0 1 auto;
   min-height: 0;
 }
-.carte .mot {
+.carteImage .motDeCarte {
   font-size: max(16px, min(6cqh, 3.2cqw));
   font-weight: 700;
   white-space: nowrap;
 }
-.num {
+.numeroCarte {
   position: absolute;
   left: 10px;
   top: 10px;
@@ -449,7 +449,7 @@ button {
   display: grid;
   place-items: center;
   background: var(--gris);
-  color: #fff;
+  color: var(--cv-blanc);
   font-size: 14px;
   font-weight: 700;
 }
@@ -467,7 +467,7 @@ button {
   width: 22px;
   height: 22px;
   fill: none;
-  stroke: #fff;
+  stroke: var(--cv-blanc);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -475,75 +475,75 @@ button {
 .marque.oui {
   background: var(--juste);
 }
-.marque.non {
+.marque.different {
   background: var(--faux);
 }
-.carte.oui.vu {
+.carteImage.oui.vu {
   background: var(--juste-pale);
   box-shadow: inset 0 0 0 3px var(--juste);
 }
-.carte.non.vu {
+.carteImage.different.vu {
   background: var(--faux-pale);
   box-shadow: inset 0 0 0 3px var(--faux);
 }
-.carte.ecrire .ardoise {
+.carteImage.activiteEcrire .ardoise {
   width: min(9cqh, 5cqw);
   height: auto;
-  fill: #fff;
+  fill: var(--cv-blanc);
   stroke: #8a6a4a;
   stroke-width: 2.4;
 }
-.carte.ecrire .ardoise path {
+.carteImage.activiteEcrire .ardoise path {
   fill: none;
   stroke: var(--son);
   stroke-width: 2.2;
   stroke-linecap: round;
 }
-.carte.ecrire.vu {
+.carteImage.activiteEcrire.vu {
   background: var(--juste-pale);
   box-shadow: inset 0 0 0 3px var(--juste);
 }
-.carte.ecrire.vu .ardoise {
+.carteImage.activiteEcrire.vu .ardoise {
   display: none;
 }
-.carte.ecrire .mot {
+.carteImage.activiteEcrire .motDeCarte {
   font-size: max(18px, min(8cqh, 4cqw));
 }
 /* Quel son : une couleur par son proposé */
-.carte .etiq {
+.carteImage .etiquetteSonore {
   position: absolute;
   right: 10px;
   bottom: 10px;
   min-width: 44px;
   padding: 0.1rem 0.7rem;
   border-radius: 99rem;
-  color: #fff;
+  color: var(--cv-blanc);
   font-size: max(17px, 4cqh);
   font-weight: 700;
   text-align: center;
 }
-.act-tri .carte .mot {
+[data-activite="tri"] .carteImage .motDeCarte {
   align-self: flex-start;
   margin-left: 0.6cqw;
   font-size: max(15px, min(4.5cqh, 2.4cqw));
 }
-.t0 {
+[data-couleur-tri="0"] {
   --t: var(--t0);
 }
-.t1 {
+[data-couleur-tri="1"] {
   --t: var(--t1);
 }
-.t2 {
+[data-couleur-tri="2"] {
   --t: var(--t2);
 }
-.t3 {
+[data-couleur-tri="3"] {
   --t: var(--t3);
 }
-.carte .etiq {
+.carteImage .etiquetteSonore {
   background: var(--t);
 }
-.carte.vu:is(.t0, .t1, .t2, .t3) {
-  background: color-mix(in srgb, var(--t) 10%, #fff);
+.carteImage.vu[data-couleur-tri] {
+  background: color-mix(in srgb, var(--t) 10%, var(--cv-blanc));
   box-shadow: inset 0 0 0 3px var(--t);
 }
 .choixListe {
@@ -555,7 +555,7 @@ button {
   min-width: 3.4rem;
   padding: 0.2rem 1.2rem;
   border-radius: 99rem;
-  background: color-mix(in srgb, var(--t) 10%, #fff);
+  background: color-mix(in srgb, var(--t) 10%, var(--cv-blanc));
   box-shadow: inset 0 0 0 2.5px var(--t);
   color: var(--t);
   font-size: max(20px, 5cqh);
@@ -564,7 +564,7 @@ button {
 }
 
 /* ---------- Où est le son ? ---------- */
-.ou {
+.zoneLocalisation {
   display: flex;
   flex-direction: column;
   gap: 2.4cqh;
@@ -586,17 +586,17 @@ button {
   width: min(20cqh, 12cqw);
   height: min(20cqh, 12cqw);
 }
-.cases {
+.casesLettres {
   display: flex;
   gap: 1.4cqw;
 }
-.case {
+.caseSyllabe {
   display: grid;
   place-items: center;
   width: min(17cqw, 26cqh);
   height: min(18cqh, 10cqw);
   border-radius: var(--r-m);
-  background: #fff;
+  background: var(--cv-blanc);
   box-shadow: inset 0 0 0 2px var(--cv-trait-fort);
   font-size: min(9cqh, 4.6cqw);
   font-weight: 700;
@@ -604,11 +604,11 @@ button {
     background var(--anim, 0.3s),
     box-shadow var(--anim, 0.3s);
 }
-.ligneOu.vu .case.cible {
+.ligneOu.vu .caseSyllabe.cible {
   background: var(--son-pale);
   box-shadow: inset 0 0 0 4px var(--son);
 }
-.ligneOu .case:not(.cible) > span {
+.ligneOu .caseSyllabe:not(.cible) > span {
   color: var(--gris);
 }
 .motOu {
@@ -618,12 +618,12 @@ button {
 }
 
 /* ---------- Pareil ou pas pareil ? ---------- */
-.paires {
+.listePaires {
   display: flex;
   flex-direction: column;
   gap: 2.4cqh;
 }
-.paire {
+.paireDeMots {
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto 1fr auto;
@@ -634,37 +634,37 @@ button {
   border-radius: var(--r-l);
   background: transparent;
 }
-.paire:hover {
+.paireDeMots:hover {
   background: color-mix(in srgb, var(--son) 5%, transparent);
 }
-.paire .num {
+.paireDeMots .numeroCarte {
   left: 4px;
   top: 50%;
   translate: 0 -50%;
 }
-.paire img {
+.paireDeMots img {
   width: min(20cqh, 11cqw);
   height: min(20cqh, 11cqw);
 }
-.paire .mot {
+.paireDeMots .motDeCarte {
   font-size: min(9cqh, 4.6cqw);
   font-weight: 700;
   text-align: center;
 }
-.paire .mot .h {
+.paireDeMots .motDeCarte .grapheme {
   color: var(--faux);
 }
-.paire .signe {
+.paireDeMots .signeComparaison {
   font-size: min(10cqh, 5cqw);
   font-weight: 700;
 }
-.paire .avant {
+.paireDeMots .marqueAvant {
   color: var(--muet);
 }
-.paire .apres {
+.paireDeMots .marqueApres {
   color: var(--faux);
 }
-.paire:not(.vu) .apres {
+.paireDeMots:not(.vu) .marqueApres {
   display: none;
 }
 
@@ -676,7 +676,7 @@ button {
   align-items: flex-start;
   padding-left: 5cqw;
 }
-.fusion {
+.ligneFusion {
   display: flex;
   align-items: center;
   gap: 1.2cqw;
@@ -685,27 +685,27 @@ button {
   padding: 0.4cqh 1cqw;
   border-radius: var(--r-m);
 }
-.fusion .part {
+.ligneFusion .partieDuMot {
   display: grid;
   place-items: center;
   min-width: min(14cqh, 8cqw);
   height: min(15cqh, 8cqw);
   padding: 0 1.2cqw;
   border-radius: var(--r-m);
-  background: #fff;
+  background: var(--cv-blanc);
   box-shadow: inset 0 0 0 2.5px var(--son);
   font-size: min(9cqh, 5cqw);
   font-weight: 700;
 }
-.fusion .part.cible {
+.ligneFusion .partieDuMot.cible {
   background: var(--son-pale);
 }
-.fusion .plus {
+.ligneFusion .plusEntreParties {
   font-size: min(7cqh, 4cqw);
   font-weight: 700;
   color: var(--gris);
 }
-.fusion .fleche {
+.ligneFusion .fleche {
   width: min(12cqh, 7cqw);
   height: auto;
   margin: 0 1cqw;
@@ -715,7 +715,7 @@ button {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.fusion .resultat {
+.ligneFusion .resultat {
   display: grid;
   place-items: center;
   min-width: min(30cqh, 16cqw);
@@ -726,17 +726,17 @@ button {
   font-size: min(10cqh, 5.4cqw);
   font-weight: 700;
 }
-.fusion .resultat .q {
+.ligneFusion .resultat .question {
   color: var(--muet);
 }
-.fusion.vu .resultat {
+.ligneFusion.vu .resultat {
   background: var(--juste-pale);
   box-shadow: inset 0 0 0 3px var(--juste);
 }
-.fusion .resultat .r {
+.ligneFusion .resultat .resultatFusion {
   grid-area: 1/1;
 }
-.fusion:not(.vu) .resultat .r {
+.ligneFusion:not(.vu) .resultat .resultatFusion {
   display: none;
 }
 
@@ -746,7 +746,7 @@ button {
   flex-direction: column;
   gap: 2.6cqh;
 }
-.ligneSyl {
+.ligneSyllabes {
   display: flex;
   align-items: center;
   gap: 2cqw;
@@ -767,7 +767,7 @@ button {
   background: var(--miel);
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
-.jetons {
+.jetonsSyllabes {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-around;
@@ -800,18 +800,18 @@ button {
   border-radius: 12px;
   padding: 0 0.2em;
 }
-.scene.pas .jeton {
+.scenePrincipale.unParUn .jeton {
   opacity: 0.18;
 }
-.scene.pas .jeton.courant {
+.scenePrincipale.unParUn .jeton.courant {
   opacity: 1;
-  background: #fff;
+  background: var(--cv-blanc);
   box-shadow: 0 0 0 4px var(--miel);
   transform: scale(1.08);
 }
 
 /* ---------- Choisir un son ---------- */
-.scene.sons {
+.scenePrincipale.sonsAffiches {
   justify-content: flex-start;
   gap: 2cqh;
 }
@@ -831,36 +831,36 @@ button {
   fill: currentColor;
   stroke: none;
 }
-.maison {
+.boutonMaison {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.cvRond.accueil.on {
+.canevasBoutonRond.accueil.on {
   background: var(--accent);
-  color: #fff;
+  color: var(--cv-blanc);
 }
-.pastilleSon button.accueil {
+.pastillePhoneme button.accueil {
   display: grid;
   place-items: center;
   padding: 0;
   width: 2.9rem;
   cursor: default;
 }
-.pastilleSon button.accueil svg {
+.pastillePhoneme button.accueil svg {
   width: 1.6rem;
   height: 1.6rem;
 }
-.tuiles {
+.grilleTuiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px;
   overflow: auto;
   padding: 4px;
 }
-.tuile {
+.tuilePhoneme {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -870,60 +870,60 @@ button {
   padding: 12px 8px 10px;
   border: 0;
   border-radius: var(--r-l);
-  background: #fff;
+  background: var(--cv-blanc);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--son) 35%, transparent);
   cursor: pointer;
   transition: transform var(--anim, 0.2s);
 }
-.tuile:hover {
+.tuilePhoneme:hover {
   transform: translateY(-2px);
 }
-.tuile b {
+.tuilePhoneme b {
   font-size: 30px;
   color: var(--son);
   line-height: 1.1;
 }
-.tuile small {
+.tuilePhoneme small {
   font-size: 14px;
   color: var(--gris);
 }
-.tuile.revision {
+.tuilePhoneme.revision {
   background: var(--miel-pale);
   box-shadow: inset 0 0 0 2px var(--miel);
 }
-.tuile.revision b {
+.tuilePhoneme.revision b {
   font-size: 19px;
   color: var(--miel-fonce);
 }
-.tuile.affiche {
+.tuilePhoneme.affiche {
   box-shadow: inset 0 0 0 4px var(--sel);
 }
-.tuile.faite {
-  background: color-mix(in srgb, var(--juste) 6%, #fff);
+.tuilePhoneme.faite {
+  background: color-mix(in srgb, var(--juste) 6%, var(--cv-blanc));
 }
-.etat {
+.badgeEtat {
   font-size: 13px;
   font-weight: 700;
   padding: 1px 9px;
   border-radius: 99rem;
 }
-.etat.fait {
+.badgeEtat.fait {
   color: var(--juste);
 }
-.etat.encours {
+.badgeEtat.encours {
   background: #f39c3d;
-  color: #fff;
+  color: var(--cv-blanc);
 }
-.etat.afaire {
+.badgeEtat.badgeProchain {
   background: var(--son);
-  color: #fff;
+  color: var(--cv-blanc);
 }
 .recommencer {
   font-size: 13px;
   color: var(--gris);
   text-decoration: underline;
 }
-.scene.vide .rien {
+.scenePrincipale.vide .messageVide {
   margin: 0;
   text-align: center;
   font-size: 20px;
@@ -938,26 +938,26 @@ button {
 }
 
 /* ---------- couleur et mot repère de chaque son ---------- */
-.tuile {
+.tuilePhoneme {
   border-top: 6px solid var(--son);
 }
-.tuile > img {
+.tuilePhoneme > img {
   position: absolute;
   top: 8px;
   right: 8px;
   width: 30px;
   height: 30px;
 }
-.ouverture .repere img {
+.ouverture .motRepere img {
   width: min(13cqh, 8cqw);
   height: min(13cqh, 8cqw);
 }
-.ouverture .repere b {
+.ouverture .motRepere b {
   font-size: min(7cqh, 4cqw);
 }
 
 /* le graphème étudié : sa couleur, sur un fond léger de la même couleur (bien visible au vidéoprojecteur) */
-.h {
+.grapheme {
   background: color-mix(in srgb, var(--son) 13%, transparent);
   border-radius: 0.15em;
 }

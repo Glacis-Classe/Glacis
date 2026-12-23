@@ -2,7 +2,7 @@
 
 import asyncio
 from playwright.async_api import async_playwright
-from commun import url, lancer, SORTIES
+from commun import url, lancer, relire, vaut, SORTIES
 
 
 async def preparer_l_appel_prevu(largeur, navigateur):
@@ -18,31 +18,36 @@ async def preparer_l_appel_prevu(largeur, navigateur):
     await page.evaluate(
         "(async()=>{await Dossier.brancher(await navigator.storage.getDirectory());Store.set('eleves',{liste:['Alice','Bruno'],horsTirage:[],niveaux:['CP']});PanneauAppel.ouvrir();})()"
     )
-    await page.locator("#apPrevoir").click()
+    await page.locator("#appelPrevoir").click()
     await page.locator("#appDebut").fill("2026-11-09")
     await page.locator("#appFin").fill("2026-11-09")
     await page.locator("#appDemi").select_option("matin")
     await page.locator("#appMotif").select_option("Rendez-vous médical")
     await page.locator("#appNote").fill("Prévenu")
     await page.locator("[data-ok]").click()
-    await page.wait_for_function("Store.mem['jour:2026-11-09']?.appel?.matin.absents.length===1")
-    appel = await page.evaluate("Store.mem['jour:2026-11-09'].appel")
+    await page.wait_for_function("Store.memoire['jour:2026-11-09']?.appel?.matin.absents.length===1")
+    appel = await page.evaluate("Store.memoire['jour:2026-11-09'].appel")
     assert appel["matin"]["absents"] == ["Alice"] and not appel["apm"]["absents"] and appel["matin"]["valide"] is None
     assert await page.evaluate("absents().length") == 0
     # Pas de statistiques futures ; grille future cliquable, corrections sans changer le motif en choisissant une demi-journée.
-    await page.locator("#apHist").click()
-    await page.wait_for_selector('.appelHistoriqueCase[data-d="2026-11-09"][data-n="Alice"]')
-    assert await page.locator('.appelHistoriqueCase[data-d="2026-11-09"][data-n="Alice"] i.prevue').count() == 1
-    couleur = await page.locator("#p-apHist").evaluate("(e)=>getComputedStyle(e).backgroundColor")
+    await page.locator("#boutonHistoriqueAppel").click()
+    await page.wait_for_selector('.appelHistoriqueCase[data-date-jour="2026-11-09"][data-eleve="Alice"]')
+    assert (
+        await page.locator(
+            '.appelHistoriqueCase[data-date-jour="2026-11-09"][data-eleve="Alice"] i[data-etat-demi=prevue]'
+        ).count()
+        == 1
+    )
+    couleur = await page.locator("#panneau-historiqueAppel").evaluate("(e)=>getComputedStyle(e).backgroundColor")
     assert couleur.startswith("rgb("), couleur
-    await page.locator('.appelHistoriqueCase[data-d="2026-11-09"][data-n="Alice"]').click()
+    await page.locator('.appelHistoriqueCase[data-date-jour="2026-11-09"][data-eleve="Alice"]').click()
     assert await page.locator("#appelEditionMotif").input_value() == "Rendez-vous médical"
-    await page.locator("#apeNote").fill("Maintenu")
-    await page.locator("#p-apEd [data-demi-journee=apm][data-valeur-choisie=abs]").click()
-    assert await page.locator("#apeNote").input_value() == "Maintenu"
+    await page.locator("#appelEditionNote").fill("Maintenu")
+    await page.locator("#panneau-apEd [data-demi-journee=apm][data-valeur-choisie=abs]").click()
+    assert await page.locator("#appelEditionNote").input_value() == "Maintenu"
     await page.locator("#appelEditionEnregistrer").click()
-    await page.wait_for_timeout(200)
-    assert await page.evaluate("Store.mem['jour:2026-11-09'].appel.apm.absents") == ["Alice"]
+    apres_midi = "Store.memoire['jour:2026-11-09'].appel.apm.absents"
+    assert await vaut(page, apres_midi, ["Alice"]) == ["Alice"]
     jours = await page.evaluate("Appel.charger(2026,10,true)")
     assert any(x["prevu"] for x in jours)
     assert all(not x["demis"] for x in jours if x["prevu"])
@@ -56,53 +61,54 @@ async def preparer_l_appel_prevu(largeur, navigateur):
 async def verifier_jour_ferie_refuse(largeur, contexte, page, erreurs):
     """Vérifie que la vue suivante refuse un jour férié sans classe, sans rien écrire."""
     # Vue suivante : un jour férié sans classe est refusé, aucune écriture.
-    await page.evaluate("Panneaux.fermer('apHist')")
-    await page.locator("#apPrevoir").click()
+    await page.evaluate("Panneaux.fermer('historiqueAppel')")
+    await page.locator("#appelPrevoir").click()
     await page.locator("#appDebut").fill("2026-11-11")
     await page.locator("#appFin").fill("2026-11-11")
     await page.locator("[data-ok]").click()
-    assert "Aucun jour de classe" in await page.locator("#appErreur").inner_text()
+    refus = await relire(page.locator("#appErreur").inner_text, lambda texte: "Aucun jour de classe" in texte)
+    assert "Aucun jour de classe" in refus, refus
     await page.locator("[data-annuler]").click()
     # L'absence annoncée de Bruno, après-midi seul, préserve Alice et le reste du jour.
-    await page.locator("#apPrevoir").click()
+    await page.locator("#appelPrevoir").click()
     await page.locator("#appNom").select_option("Bruno")
     await page.locator("#appDebut").fill("2026-11-09")
     await page.locator("#appFin").fill("2026-11-10")
     await page.locator("#appDemi").select_option("apm")
     await page.locator("[data-ok]").click()
-    await page.wait_for_function("Store.mem['jour:2026-11-10']?.appel?.apm.absents.includes('Bruno')")
-    assert await page.evaluate("Store.mem['jour:2026-11-09'].appel.matin.absents") == ["Alice"]
-    assert set(await page.evaluate("Store.mem['jour:2026-11-09'].appel.apm.absents")) == {"Alice", "Bruno"}
-    assert await page.evaluate("Store.mem['jour:2026-11-10'].appel.matin.absents") == []
+    await page.wait_for_function("Store.memoire['jour:2026-11-10']?.appel?.apm.absents.includes('Bruno')")
+    assert await page.evaluate("Store.memoire['jour:2026-11-09'].appel.matin.absents") == ["Alice"]
+    assert set(await page.evaluate("Store.memoire['jour:2026-11-09'].appel.apm.absents")) == {"Alice", "Bruno"}
+    assert await page.evaluate("Store.memoire['jour:2026-11-10'].appel.matin.absents") == []
     # L’appli laissée ouverte charge aussi le jour futur depuis le dossier au changement de date.
     await page.evaluate("Store.vider()")
-    await page.evaluate("delete Store.mem['jour:2026-11-09']")
+    await page.evaluate("delete Store.memoire['jour:2026-11-09']")
     from datetime import datetime, timezone
 
     await page.clock.set_fixed_time(
         datetime.fromtimestamp((await page.evaluate("Date.now()+4*24*3600000")) / 1000, timezone.utc)
     )
     await page.evaluate("boucle()")
-    await page.wait_for_function("Store.mem['jour:2026-11-09']?.appel")
-    assert await page.evaluate("absents()") == ["Alice"]
+    await page.wait_for_function("Store.memoire['jour:2026-11-09']?.appel")
+    assert await vaut(page, "absents()", ["Alice"]) == ["Alice"]
     # Passage au jour annoncé avec le même dossier : matin, puis après-midi sans refaire l'appel.
     await page.evaluate("Store.vider()")
     await page.goto(url() + "?t=2026-11-09T10:20")
     await page.click("#btnStart")
     await page.evaluate("(async()=>Dossier.brancher(await navigator.storage.getDirectory()))()")
-    await page.wait_for_function("Store.mem['jour:2026-11-09']?.appel")
-    assert await page.evaluate("absents()") == ["Alice"]
+    await page.wait_for_function("Store.memoire['jour:2026-11-09']?.appel")
+    assert await vaut(page, "absents()", ["Alice"]) == ["Alice"]
     await page.evaluate("PanneauAppel.ouvrir()")
-    assert await page.locator("#apNoms .absent").count() == 1
-    assert await page.locator("#appelValider").count() == 1
-    await page.locator("#apHist").click()
+    assert await vaut(page, "document.querySelectorAll('#appelNoms .absent').length", 1) == 1
+    assert await vaut(page, "document.querySelectorAll('#appelValider').length", 1) == 1
+    await page.locator("#boutonHistoriqueAppel").click()
     await page.wait_for_selector(".appelHistoriqueTableau")
     await page.screenshot(path=str(SORTIES / f"appel-prevu-{largeur}.png"))
     await page.goto(url() + "?t=2026-11-09T14:20")
     await page.click("#btnStart")
     await page.evaluate("(async()=>Dossier.brancher(await navigator.storage.getDirectory()))()")
-    await page.wait_for_function("Store.mem['jour:2026-11-09']?.appel")
-    assert set(await page.evaluate("absents()")) == {"Alice", "Bruno"}
+    await page.wait_for_function("Store.memoire['jour:2026-11-09']?.appel")
+    assert await vaut(page, "[...absents()].sort()", ["Alice", "Bruno"]) == ["Alice", "Bruno"]
     assert not erreurs, erreurs
     await contexte.close()
 

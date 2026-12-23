@@ -16,21 +16,24 @@
    Les scripts .js et .mjs de build/ et de tests/ passent par la seule limite de longueur des fonctions. */
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 import estraverse from "estraverse";
+import { RACINE, fichiersDe } from "./fichiers-du-depot.mjs";
 
-const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MAX_FONCTION = 80;
 const MAX_MODULE = 1000;
+/* Budget de build/ (garde-fou G7) : lignes de tous les scripts .mjs, .js et .py de build/, données à part. Il ne fait
+   que baisser : un outil nouveau se paie en retirant autant de lignes ailleurs ; le relever demande l'accord du responsable du projet. */
+const BUDGET_BUILD = 10520; // 10 400, puis 120 pour la mesure du HTML tamponné (décembre 2026)
 
+/** Les dossiers de src/ remis aux règles (build/dossiers-faits.txt). */
 function dossiersFaits() {
   return fs
     .readFileSync(path.join(RACINE, "build", "dossiers-faits.txt"), "utf8")
     .split("\n")
-    .map(l => l.trim())
-    .filter(l => l && !l.startsWith("#"))
-    .map(l => l.split(/\s+/)[0]);
+    .map(ligne => ligne.trim())
+    .filter(ligne => ligne && !ligne.startsWith("#"))
+    .map(ligne => ligne.split(/\s+/)[0]);
 }
 
 /** Les entorses d'un module : liste de phrases (vide : le module est conforme). */
@@ -50,34 +53,47 @@ function controler(chemin) {
     entete && entete.type === "Block" && entete.loc.start.line === 1 && /^\s*Couche : /m.test(entete.value);
   if (!modele) fautes.push("en-tête absent : commentaire de tête avec « Couche : », « Données : », « Accroches : »");
   else
-    for (const e of ["Données", "Accroches"])
-      if (!new RegExp(`^\\s*${e} : `, "m").test(entete.value)) fautes.push(`en-tête : ligne « ${e} : » manquante`);
+    for (const rubrique of ["Données", "Accroches"])
+      if (!new RegExp(`^\\s*${rubrique} : `, "m").test(entete.value))
+        fautes.push(`en-tête : ligne « ${rubrique} : » manquante`);
   const donnees = !!entete && /^\s*Couche : .*données/m.test(entete.value);
 
   const lignes = src.split("\n");
   const dansCommentaire = new Set();
-  for (const c of commentaires) for (let l = c.loc.start.line; l <= c.loc.end.line; l++) dansCommentaire.add(l);
+  for (const commentaire of commentaires)
+    for (let numero = commentaire.loc.start.line; numero <= commentaire.loc.end.line; numero++)
+      dansCommentaire.add(numero);
   const code = lignes.filter(
-    (t, i) => t.trim() && !(dansCommentaire.has(i + 1) && !codeApres(commentaires, i + 1, t))
+    (texte, i) => texte.trim() && !(dansCommentaire.has(i + 1) && !codeApres(commentaires, i + 1, texte))
   ).length;
   if (!donnees && code > MAX_MODULE) fautes.push(`${code} lignes de code, plafond ${MAX_MODULE}`);
 
   fautes.push(...fonctionsTropLongues(ast));
 
   const exportes = [];
-  for (const n of ast.body)
-    if (n.type === "ExportNamedDeclaration" && !n.declaration)
-      for (const s of n.specifiers) exportes.push(s.local.name);
+  for (const instruction of ast.body)
+    if (instruction.type === "ExportNamedDeclaration" && !instruction.declaration)
+      for (const specificateur of instruction.specifiers) exportes.push(specificateur.local.name);
   const jsdoc = new Set(
-    commentaires.filter(c => c.type === "Block" && c.value.startsWith("*")).map(c => c.loc.end.line)
+    commentaires
+      .filter(commentaire => commentaire.type === "Block" && commentaire.value.startsWith("*"))
+      .map(commentaire => commentaire.loc.end.line)
   );
   for (const nom of exportes) {
     let decl = null;
-    for (const n of ast.body) {
-      const d = n.type === "ExportNamedDeclaration" ? n.declaration : n;
-      if (!d) continue;
-      if ((d.type === "FunctionDeclaration" || d.type === "ClassDeclaration") && d.id?.name === nom) decl = n;
-      if (d.type === "VariableDeclaration" && d.declarations.some(x => x.id.name === nom)) decl = n;
+    for (const instruction of ast.body) {
+      const declaration = instruction.type === "ExportNamedDeclaration" ? instruction.declaration : instruction;
+      if (!declaration) continue;
+      if (
+        (declaration.type === "FunctionDeclaration" || declaration.type === "ClassDeclaration") &&
+        declaration.id?.name === nom
+      )
+        decl = instruction;
+      if (
+        declaration.type === "VariableDeclaration" &&
+        declaration.declarations.some(declarateur => declarateur.id.name === nom)
+      )
+        decl = instruction;
     }
     if (!decl) continue; // nom venu d'un autre module (ré-export) ou déclaré autrement : rien à décrire ici
     if (!jsdoc.has(decl.loc.start.line - 1))
@@ -118,19 +134,17 @@ function enveloppeDeScript(ast) {
 
 /** Les scripts .js et .mjs de build/ et de tests/ (hors « sorties »), chemins relatifs à la racine, triés. */
 function scriptsMesures() {
-  const trouves = [];
-  // descend dans chaque dossier et garde les scripts
-  const parcourir = dossier => {
-    if (!fs.existsSync(dossier)) return;
-    for (const entree of fs.readdirSync(dossier, { withFileTypes: true })) {
-      const chemin = path.join(dossier, entree.name);
-      if (entree.isDirectory() && entree.name !== "sorties" && entree.name !== "node_modules") parcourir(chemin);
-      else if (/\.m?js$/.test(entree.name)) trouves.push(path.relative(RACINE, chemin).split(path.sep).join("/"));
-    }
-  };
-  parcourir(path.join(RACINE, "build"));
-  parcourir(path.join(RACINE, "tests"));
-  return trouves.sort();
+  const saute = nom => nom === "sorties" || nom === "node_modules";
+  return ["build", "tests"].flatMap(dossier => fichiersDe(RACINE, dossier, nom => /\.m?js$/.test(nom), saute)).sort();
+}
+
+/** Le nombre de lignes des scripts de build/ (.mjs, .js, .py), hors données (geo, banque-attendus) et caches. */
+function lignesDeBuild() {
+  const saute = nom => ["geo", "banque-attendus", "__pycache__"].includes(nom);
+  return fichiersDe(RACINE, "build", nom => /\.(m?js|py)$/.test(nom), saute).reduce(
+    (lignes, chemin) => lignes + fs.readFileSync(path.join(RACINE, chemin), "utf8").split("\n").length - 1,
+    0
+  );
 }
 
 /** Les entorses d'un script de build/ ou de tests/ : seulement la longueur des fonctions (ces fichiers n'ont ni
@@ -149,30 +163,38 @@ function controlerScript(chemin) {
 
 /** Vrai si la ligne porte du code après la fin du commentaire qui s'y termine. */
 function codeApres(commentaires, ligne, texte) {
-  const c = commentaires.find(x => x.loc.end.line === ligne);
-  return !!c && texte.slice(c.loc.end.column).trim() !== "";
+  const commentaire = commentaires.find(commentaire => commentaire.loc.end.line === ligne);
+  return !!commentaire && texte.slice(commentaire.loc.end.column).trim() !== "";
 }
 
 const verifier = process.argv.includes("--verifier");
 const fautes = [];
 let modules = 0;
-for (const d of dossiersFaits()) {
-  const dossier = path.join(RACINE, "src", d);
-  for (const f of fs
+for (const nomDeDossier of dossiersFaits()) {
+  const dossier = path.join(RACINE, "src", nomDeDossier);
+  for (const fichier of fs
     .readdirSync(dossier)
-    .filter(x => x.endsWith(".js"))
+    .filter(nom => nom.endsWith(".js"))
     .sort()) {
     modules++;
-    for (const m of controler(`${d}/${f}`)) fautes.push(`${d}/${f} : ${m}`);
+    for (const entorse of controler(`${nomDeDossier}/${fichier}`))
+      fautes.push(`${nomDeDossier}/${fichier} : ${entorse}`);
   }
 }
 const scripts = scriptsMesures();
 for (const chemin of scripts) for (const entorse of controlerScript(chemin)) fautes.push(`${chemin} : ${entorse}`);
+const lignesBuild = lignesDeBuild();
+if (lignesBuild > BUDGET_BUILD)
+  fautes.push(
+    `build/ : ${lignesBuild} lignes de scripts, budget ${BUDGET_BUILD} (G7) : retirer autant de lignes ailleurs`
+  );
 if (fautes.length) {
   console.error(`Forme du code : ${fautes.length} entorse(s) dans ${modules} modules et ${scripts.length} scripts :`);
-  for (const f of fautes) console.error("  - " + f);
+  for (const faute of fautes) console.error("  - " + faute);
   if (verifier) process.exit(1);
 } else
   console.log(
-    `Forme du code : ${modules} modules des dossiers remis aux règles (${dossiersFaits().join(", ")}) : fonctions ≤ ${MAX_FONCTION} lignes, modules ≤ ${MAX_MODULE} lignes de code, en-tête sur le modèle, export décrits ; ${scripts.length} scripts de build/ et de tests/ : fonctions ≤ ${MAX_FONCTION} lignes.`
+    `Forme du code : ${modules} modules des dossiers remis aux règles (${dossiersFaits().join(", ")}) : ` +
+      `fonctions ≤ ${MAX_FONCTION} lignes, modules ≤ ${MAX_MODULE} lignes de code, en-tête sur le modèle, export décrits ; ` +
+      `${scripts.length} scripts de build/ et de tests/ : fonctions ≤ ${MAX_FONCTION} lignes ; build/ : ${lignesBuild} lignes de scripts, budget ${BUDGET_BUILD}.`
   );

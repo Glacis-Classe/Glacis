@@ -3,10 +3,10 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --chronometre-vert: #1d8a4b;
+  --chronometre-vert: var(--rf-juste);
 }
 /* chronomètre */
-#p-chrono > .pbody {
+#panneau-chrono > .panneauCorps {
   container-type: size;
 }
 .chronometreCarte {
@@ -18,7 +18,7 @@
   padding: 0.6rem 0.8rem;
   box-sizing: border-box;
 }
-.chLab {
+.chronometreLibelle {
   font-size: 1.35rem;
   text-align: center;
   border: 0;
@@ -29,11 +29,11 @@
   color: var(--ink);
   font-family: inherit;
 }
-.chLab:focus {
+.chronometreLibelle:focus {
   outline: 0;
   border-bottom-color: var(--accent);
 }
-.chNum {
+.chronometreNombre {
   font-size: clamp(3rem, min(21cqw, 28cqh), 24rem);
   font-weight: 700;
   line-height: 1;
@@ -41,38 +41,17 @@
   color: var(--ink);
   letter-spacing: 0.02em;
 }
-.chNum small {
+.chronometreNombre small {
   font-size: 0.48em;
   color: var(--muted);
 }
-.chronometreCarte.chronometreEnMarche .chNum {
+.chronometreCarte.chronometreEnMarche .chronometreNombre {
   color: var(--chronometre-vert);
 }
-.chronometreCarte.pause .chNum {
+.chronometreCarte.pause .chronometreNombre {
   color: #d9601f;
 }
-.chB {
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.chB .btn {
-  font-size: 1.3rem;
-  padding: 0.6rem 1.3rem;
-}
-.chB .chronometreBoutonDepart {
-  min-width: 10rem;
-}
-.chO {
-  display: flex;
-  gap: 1.2rem;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  font-size: 1rem;
-}
-.chTours {
+.chronometreTours {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -81,7 +60,7 @@
   padding: 0;
   list-style: none;
 }
-.chTours li {
+.chronometreTours li {
   display: flex;
   gap: 1rem;
   align-items: baseline;
@@ -90,17 +69,17 @@
   font-size: 1.3rem;
   font-variant-numeric: tabular-nums;
 }
-.chTours li b {
+.chronometreTours li b {
   min-width: 5rem;
   font-size: 1rem;
   color: var(--muted);
 }
-.chTours li .small {
+.chronometreTours li .small {
   margin-left: auto;
 }
-.chTours li small {
+.chronometreTours li small {
   font-size: 0.8em;
 }
-.chTours li.best {
+.chronometreTours li.best {
   color: var(--chronometre-vert);
 }

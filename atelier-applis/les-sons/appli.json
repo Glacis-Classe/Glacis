@@ -1,12 +1,12 @@
 {
   "nom": "Les sons",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "Découvrir et travailler chaque son du CP dans l'ordre de la progression : phonologie (j'entends, où est le son, quel son, pareil ou pas), fusion, syllabes, mots et encodage ; séances faites et en cours gardées",
   "couleur": "#2f6db5",
   "icone": "icone.svg",
   "entree": "index.html",
   "notes": [
-    "Rien ne change pour vous : le code de l'appli a été rangé (noms plus clairs, explications, contrôle automatique) pour être plus facile à reprendre.",
+    "Rien ne change pour vous : le code de l'appli a été rangé pour être plus facile à reprendre.",
     "Première version : les 69 étapes de l'année dans l'ordre du guide « Pour enseigner la lecture et l'écriture au CP » (de « a » aux cas particuliers de la période 5), révisions comprises ; tous les mots se lisent avec les sons déjà vus.",
     "Chaque son a sa couleur et son mot repère illustré (ananas pour « a », lune pour « u »…), les mêmes que dans le guide de l'enseignant à imprimer.",
     "Quatre modes : Découvrir (le son, la phrase à répéter, la règle), Écouter (j'entends ou pas, où est le son, quel son, pareil ou pas pareil), Lire (je fusionne, syllabes, mots) et Écrire (le mot de l'image, sur l'ardoise).",

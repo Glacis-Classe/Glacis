@@ -35,7 +35,7 @@
   flex: none;
 }
 /* numération : manipulation libre */
-.tableauNumerationZone.manip {
+.tableauNumerationZone.avecManipulation {
   justify-content: flex-end;
 }
 .manipulationTapis {
@@ -67,14 +67,14 @@
 .pieceManipulable.prise {
   cursor: grabbing;
   transform: scale(1.08);
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));
+  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--rf-noir) 25%, transparent));
   z-index: 5;
   transition: none;
 }
 .manipulationTapis.lasso .pieceManipulable {
   pointer-events: none;
 }
-.pieceManipulable.fond {
+.pieceManipulable.pieceEchangee {
   transform: scale(0.4);
   opacity: 0;
 }
@@ -85,13 +85,13 @@
   z-index: 6;
 }
 /* outils « Casser » et « Sélectionner » (dock de la Numération) */
-.manipulationTapis.m-casser .pieceManipulable {
+.manipulationTapis[data-outil-manipulation="casser"] .pieceManipulable {
   cursor: pointer;
 }
-.manipulationTapis.m-casser .pieceManipulable.r-u {
+.manipulationTapis[data-outil-manipulation="casser"] .pieceManipulable[data-rang-piece="u"] {
   cursor: not-allowed;
 }
-.manipulationTapis.m-casser .pieceManipulable:not(.r-u):hover {
+.manipulationTapis[data-outil-manipulation="casser"] .pieceManipulable:not([data-rang-piece="u"]):hover {
   filter: drop-shadow(0 0 0.35rem #e07a26);
 }
 .pieceManipulable.elementChoisi {
@@ -100,10 +100,10 @@
   outline-offset: 3px;
   border-radius: 3px;
 }
-.mnpCadre {
+.manipulationCadre {
   position: fixed;
   border: 2px dashed var(--rf-sel);
-  background: rgba(47, 111, 214, 0.08);
+  background: color-mix(in srgb, var(--rf-sel) 8%, transparent);
   border-radius: var(--rf-r-s);
   pointer-events: none;
   z-index: var(--rf-z-objet);
@@ -112,7 +112,7 @@
   position: relative;
   pointer-events: none;
   z-index: 4;
-  background: rgba(255, 255, 255, 0.75);
+  background: color-mix(in srgb, var(--rf-blanc) 75%, transparent);
   border-radius: var(--rf-r-m);
   padding: 0 0.8rem;
 }
@@ -126,11 +126,11 @@
   gap: 1rem;
   align-items: center;
   max-width: min(34rem, 90%);
-  background: #fff8e1;
+  background: var(--rf-avis);
   border: 3px solid #f2b705;
   border-radius: var(--rf-r-l);
   padding: 1rem 1.4rem;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--rf-noir) 20%, transparent);
   font-size: 1.4rem;
   cursor: pointer;
   animation: mnpA 0.3s ease-out;
@@ -142,7 +142,7 @@
 .manipulationAnnonce p {
   margin: 0.2rem 0 0;
 }
-.mnpAP svg {
+.manipulationPictogrammeAttention svg {
   width: 4.5rem;
   height: 4rem;
   display: block;
@@ -163,9 +163,9 @@
   min-width: 10rem;
   font-weight: 700;
 }
-.rg select {
+.contenuDeReglages select {
   font: inherit;
-  background: #fff;
+  background: var(--rf-blanc);
 }
 .dizainesBoiteImage svg {
   width: 100%;

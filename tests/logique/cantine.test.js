@@ -8,20 +8,21 @@ import { Actions } from "../../src/coeur/actions.js";
 import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
 import { Cantine } from "../../src/eleves/cantine.js";
 
-Store.mem.cal = structuredClone(CAL_DEFAUT);
+Store.memoire.cal = structuredClone(CAL_DEFAUT);
 const CLASSE = ["Alice", "Bruno", "Chloé", "David", "Emma"],
-  J = Store.cleJour(),
+  CLE_DU_JOUR = Store.cleJour(),
   JEUDI = new Date(2026, 10, 5),
   VENDREDI = new Date(2026, 10, 6);
+/** Repart d'une classe de cinq élèves, sans cantine ni absent. */
 const raz = () => {
-  Store.mem.eleves = { liste: [...CLASSE] };
-  Store.mem.cantine = {};
-  delete Store.mem[J];
-  delete Store.mem["jour:2026-11-06"];
+  Store.memoire.eleves = { liste: [...CLASSE] };
+  Store.memoire.cantine = {};
+  delete Store.memoire[CLE_DU_JOUR];
+  delete Store.memoire["jour:2026-11-06"];
   Cantine.rendreChip = () => {};
 };
 const manquent = (...n) => {
-  Store.mem[J] = { ...(Store.mem[J] || { date: "2026-11-05" }), absents: n };
+  Store.memoire[CLE_DU_JOUR] = { ...(Store.memoire[CLE_DU_JOUR] || { date: "2026-11-05" }), absents: n };
 };
 bloc("rien de prévu : pas de liste, pas de nombre", () => {
   raz();
@@ -31,7 +32,7 @@ bloc("rien de prévu : pas de liste, pas de nombre", () => {
 });
 bloc("liste habituelle du jeudi, puis inscriptions du jour, puis appel : le plus précis l'emporte", () => {
   raz();
-  Store.mem.cantine.habitudes = { jeudi: ["Alice", "Bruno", "Chloé"], vendredi: ["Emma"] };
+  Store.memoire.cantine.habitudes = { jeudi: ["Alice", "Bruno", "Chloé"], vendredi: ["Emma"] };
   egal([Cantine.liste(), Cantine.source()], [["Alice", "Bruno", "Chloé"], "habitude"]);
   egal(Cantine.liste(VENDREDI), ["Emma"]);
   Cantine.inscrire(JEUDI, ["Bruno", "David", "David"]);
@@ -45,13 +46,13 @@ bloc("appel de la cantine : sans doublon ni prénom inconnu, enregistré dans la
   raz();
   manquent("Emma");
   Cantine.ecrire(["Alice", "Alice", "Zoé", "Bruno"], true);
-  egal(Store.mem[J].cantine.liste, ["Alice", "Bruno"]);
-  egal(Store.mem[J].cantine.valide, true);
-  egal(Store.mem[J].absents, ["Emma"], "l'appel de la classe est gardé");
+  egal(Store.memoire[CLE_DU_JOUR].cantine.liste, ["Alice", "Bruno"]);
+  egal(Store.memoire[CLE_DU_JOUR].cantine.valide, true);
+  egal(Store.memoire[CLE_DU_JOUR].absents, ["Emma"], "l'appel de la classe est gardé");
 });
 bloc("nombre de repas : les absents sont retirés", () => {
   raz();
-  Store.mem.cantine.habitudes = { jeudi: ["Alice", "Bruno", "Chloé", "Zoé"] };
+  Store.memoire.cantine.habitudes = { jeudi: ["Alice", "Bruno", "Chloé", "Zoé"] };
   manquent("Bruno");
   egal(Cantine.nombre(), 2);
 });
@@ -62,7 +63,8 @@ bloc("une journée sans appel de cantine ne compte pas comme un appel", () => {
   egal(Cantine.etat(VENDREDI), null);
 });
 
-const action = () => Actions.liste.find(a => a.id === "cantine");
+const action = () => Actions.liste.find(une => une.id === "cantine");
+/** Ce que l'assistant regarde : un matin de classe, l'appel validé, sauf ce que `x` change. */
 const situation = (x = {}) => ({
   date: "2026-11-05",
   moment: "classe",
@@ -72,13 +74,13 @@ const situation = (x = {}) => ({
 });
 bloc("assistant : propose de valider la cantine une fois l'appel du matin validé", () => {
   raz();
-  Store.mem.cantine.habitudes = { jeudi: ["Alice", "Bruno", "Chloé"] };
+  Store.memoire.cantine.habitudes = { jeudi: ["Alice", "Bruno", "Chloé"] };
   manquent("Chloé");
-  const p = action().quand(situation());
-  vrai(p, "proposée");
-  egal(p.bouton, "Valider 2 repas");
-  egal(p.cle, "cantine:2026-11-05");
-  vrai(/liste habituelle/.test(p.raison), p.raison);
+  const proposition = action().quand(situation());
+  vrai(proposition, "proposée");
+  egal(proposition.bouton, "Valider 2 repas");
+  egal(proposition.cle, "cantine:2026-11-05");
+  vrai(/liste habituelle/.test(proposition.raison), proposition.raison);
   egal(
     action().quand(situation({ etat: { demi: "matin", appel: { matin: { valide: false } } } })),
     null,
@@ -89,14 +91,14 @@ bloc("assistant : propose de valider la cantine une fois l'appel du matin valid�
 });
 bloc("assistant : valider d'un clic, puis annuler (la liste reste, à vérifier)", async () => {
   raz();
-  Store.mem.cantine.habitudes = { jeudi: ["Alice", "Bruno", "Chloé"] };
+  Store.memoire.cantine.habitudes = { jeudi: ["Alice", "Bruno", "Chloé"] };
   manquent("Bruno");
-  const r = await action().faire({ date: "2026-11-05" });
-  egal(r.texte, "Cantine validée : 2 repas");
+  const retour = await action().faire({ date: "2026-11-05" });
+  egal(retour.texte, "Cantine validée : 2 repas");
   egal(Cantine.etat(), { ...Cantine.etat(), liste: ["Alice", "Bruno", "Chloé"], valide: true });
   egal(action().quand(situation()), null, "déjà validée : plus de proposition");
   egal(await action().faire({ date: "2026-11-05" }), null, "pas deux fois");
-  await action().annuler(r.donnees);
+  await action().annuler(retour.donnees);
   egal(Cantine.etat().valide, false);
   egal(Cantine.liste(), ["Alice", "Bruno", "Chloé"]);
 });

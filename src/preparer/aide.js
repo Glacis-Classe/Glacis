@@ -21,10 +21,11 @@ const PDF = {
 };
 const TAILLE_REELLE = "Imprime à taille réelle (100 %), sans « ajuster à la page » : le lignage tombe juste.";
 
+/** @type {Object<string, {sur: string, texte: string}[]>} */
 const BULLES = {
   ecriture: [
     ...SORTIE,
-    { sur: ".meZone", texte: "Des modèles à imprimer, découper et coller dans les cahiers." },
+    { sur: ".modeleZoneDeTravail", texte: "Des modèles à imprimer, découper et coller dans les cahiers." },
     IMPRIMER(TAILLE_REELLE),
     PDF,
   ],
@@ -48,19 +49,22 @@ const BULLES = {
   ],
   cartes: [
     ...SORTIE,
-    { sur: ".meZone", texte: "Un clic sur la carte ajoute un repère (étoile) avec le nom de ton choix ; jusqu'à 12." },
+    {
+      sur: ".modeleZoneDeTravail",
+      texte: "Un clic sur la carte ajoute un repère (étoile) avec le nom de ton choix ; jusqu'à 12.",
+    },
     IMPRIMER("Imprime la carte des élèves ; le corrigé est la tienne."),
     PDF,
   ],
   compteurs: [
     ...SORTIE,
-    { sur: ".meZone", texte: "Des compteurs à imprimer pour manipuler et compter." },
+    { sur: ".modeleZoneDeTravail", texte: "Des compteurs à imprimer pour manipuler et compter." },
     IMPRIMER(),
     PDF,
   ],
   plan: [
     { sur: "#planChoisir", texte: "Les plans de la classe : choisis-en un, ou crée-en un autre avec l'icône plus." },
-    { sur: "#plAutoB", texte: "Place les élèves en suivant les règles ci-dessous." },
+    { sur: "#planPlacementAutomatique", texte: "Place les élèves en suivant les règles ci-dessous." },
     { sur: "#plImp", texte: "Imprime le plan ; l'icône voisine l'enregistre en PDF." },
   ],
   structure: [
@@ -68,17 +72,18 @@ const BULLES = {
       sur: "#structureScenario",
       texte: "Les scénarios de rentrée : compare deux organisations, par exemple 8 ou 9 classes.",
     },
-    { sur: "#seAddC", texte: "Ajoute une classe à remplir niveau par niveau." },
+    { sur: "#structureAjouterClasse", texte: "Ajoute une classe à remplir niveau par niveau." },
     { sur: "#seImp", texte: "Imprime le tableau à présenter en conseil des maîtres." },
   ],
   fiches: [
-    { sur: "#ppTabs", texte: "Les trois niveaux de la préparation : le jour, la semaine, l'emploi du temps." },
-    { sur: "#fpNouv", texte: "Une fiche par séance : objectif, matériel, phases et consignes." },
-    { sur: "#fpRetour", texte: "Revenir à la liste de toutes les fiches." },
+    { sur: "#preparerOnglets", texte: "Les trois niveaux de la préparation : le jour, la semaine, l'emploi du temps." },
+    { sur: "#nouvelleFichePreparation", texte: "Une fiche par séance : objectif, matériel, phases et consignes." },
+    { sur: "#ficheRetourListe", texte: "Revenir à la liste de toutes les fiches." },
     IMPRIMER("Imprime la fiche de préparation."),
     PDF,
   ],
 };
+/** @type {Object<string, string>} */
 const JOURNEE = {
   jour: "Ce que je prévois pour une date : ne vaut que pour ce jour.",
   semaine: "Ce qui est prévu pour chaque jour de la semaine.",
@@ -92,9 +97,9 @@ function bullesPreparer(outil, onglet) {
   if (outil !== "journee") return BULLES[outil] || [];
   if (onglet === "fiches") return BULLES.fiches;
   return [
-    { sur: "#ppTabs", texte: JOURNEE[onglet] || JOURNEE.jour },
-    { sur: "#ppFiches", texte: "Les fiches de préparation : les écrire, les lier à une activité, les imprimer." },
-    { sur: "#ppWord", texte: "Crée le cahier journal Word de la semaine, déjà rempli." },
+    { sur: "#preparerOnglets", texte: JOURNEE[onglet] || JOURNEE.jour },
+    { sur: "#preparerFiches", texte: "Les fiches de préparation : les écrire, les lier à une activité, les imprimer." },
+    { sur: "#preparerWord", texte: "Crée le cahier journal Word de la semaine, déjà rempli." },
     { sur: "#journeeImportBouton", texte: "Lit un cahier journal Word (.docx) écrit ailleurs." },
   ];
 }

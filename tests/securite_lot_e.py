@@ -28,10 +28,10 @@ FICHE_PIEGEE = """({
 
 async def taper(page, code):
     """Tape le code sur le clavier affiché, puis attend que ce clavier-là se ferme (le suivant est neuf)."""
-    await page.locator(".pinPad").wait_for()
-    clavier = await page.query_selector(".pinPad")
+    await page.locator(".codeSecretPave").wait_for()
+    clavier = await page.query_selector(".codeSecretPave")
     for chiffre in code:
-        await (await clavier.query_selector(f'[data-k="{chiffre}"]')).click()
+        await (await clavier.query_selector(f'[data-touche="{chiffre}"]')).click()
     await page.wait_for_function("el => !el.isConnected", arg=clavier)
 
 
@@ -58,14 +58,14 @@ async def verifier_code(page):
     verifier("Nouvel essai possible dans 30 s" in message, f"attente annoncée : {message}")
     verifier("codeHash" not in message and "preferences.json" not in message, f"méthode retirée : {message}")
     verifier("Réglages › Code de protection" in message, f"où trouver la marche à suivre : {message}")
-    garde = await page.evaluate("JSON.parse(localStorage.getItem(MC + '-code-attente'))")
+    garde = await page.evaluate("JSON.parse(localStorage.getItem(PREFIXE_DES_CLES + '-code-attente'))")
     verifier(garde and garde["series"] == 1, f"attente gardée dans le navigateur : {garde}")
 
     # pendant l'attente : refus immédiat, sans clavier
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
     refus = await page.evaluate("Code.exiger('Essai')")
     verifier(refus is False, "refus pendant l'attente")
-    verifier(await page.locator(".pinPad").count() == 0, "aucun clavier pendant l'attente")
+    verifier(await page.locator(".codeSecretPave").count() == 0, "aucun clavier pendant l'attente")
     verifier("Trop de codes faux. Réessayez dans" in await toasts(page), "message d'attente")
 
     # l'attente tient au rechargement de la page
@@ -73,30 +73,32 @@ async def verifier_code(page):
     await ouvrir_glacis(page)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
     verifier(await page.evaluate("Code.exiger('Essai')") is False, "attente gardée après rechargement")
-    verifier(await page.locator(".pinPad").count() == 0, "aucun clavier après rechargement")
+    verifier(await page.locator(".codeSecretPave").count() == 0, "aucun clavier après rechargement")
 
     # attente finie : le bon code passe et efface l'attente
-    reste = await page.evaluate("(JSON.parse(localStorage.getItem(MC + '-code-attente')).jusqua - Date.now()) / 1000")
+    reste = await page.evaluate(
+        "(JSON.parse(localStorage.getItem(PREFIXE_DES_CLES + '-code-attente')).jusqua - Date.now()) / 1000"
+    )
     await page.clock.fast_forward(int((reste + 1) * 1000))
     await page.evaluate("window.reponse = 'attente'; Code.exiger('Essai').then(r => window.reponse = r), 0")
     await taper(page, "1234")
     await page.wait_for_function("window.reponse === true")
-    verifier(await page.evaluate("localStorage.getItem(MC + '-code-attente')") is None, "attente effacée")
+    verifier(await page.evaluate("localStorage.getItem(PREFIXE_DES_CLES + '-code-attente')") is None, "attente effacée")
 
     # l'attente double à chaque série (2e série : 1 min), jusqu'à 15 min (7e série et suivantes)
     for series_avant, attendue in ((1, 60), (6, 900), (9, 900)):
         await page.evaluate(
-            f"Code.retablir({{ ouvert: false }}); localStorage.setItem(MC + '-code-attente', JSON.stringify({{ series: {series_avant}, jusqua: 0 }}))"
+            f"Code.retablir({{ ouvert: false }}); localStorage.setItem(PREFIXE_DES_CLES + '-code-attente', JSON.stringify({{ series: {series_avant}, jusqua: 0 }}))"
         )
         await page.evaluate("window.reponse = 'attente'; Code.exiger('Essai').then(r => window.reponse = r), 0")
         for _ in range(3):
             await taper(page, "0000")
         await page.wait_for_function("window.reponse === false")
         duree = await page.evaluate(
-            "Math.round((JSON.parse(localStorage.getItem(MC + '-code-attente')).jusqua - Date.now()) / 1000)"
+            "Math.round((JSON.parse(localStorage.getItem(PREFIXE_DES_CLES + '-code-attente')).jusqua - Date.now()) / 1000)"
         )
         verifier(duree == attendue, f"attente après la série {series_avant + 1} : {duree} s au lieu de {attendue}")
-    await page.evaluate("localStorage.removeItem(MC + '-code-attente')")
+    await page.evaluate("localStorage.removeItem(PREFIXE_DES_CLES + '-code-attente')")
     print("code de protection : attente après 3 codes faux, gardée, doublée, effacée par le bon code", flush=True)
 
 

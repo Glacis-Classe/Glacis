@@ -24,6 +24,48 @@ import { Creneaux } from "./glisser-creneaux.js";
 
 declarerDonnee("cj", "cahier-journal/journees.json", { jours: {}, imports: {}, bilans: {} });
 
+/** @typedef {import("./pieces-jointes.js").Ressource} Ressource */
+/** L'autre activité d'un créneau quand les semaines A et B diffèrent (ce qui n'est pas écrit reste celui du créneau).
+ *  @typedef {{titre?: string, type?: string, icone?: string, detail?: string, modifType?: boolean}} ActiviteDeLaSemaineB */
+/** Une activité d'un plan (emploi du temps type, jour préparé, période particulière) : ses heures « HH:MM », sa matière,
+ *  son niveau (classe à plusieurs niveaux), « en parallèle » (atelier, groupe) ; le reste selon l'écran qui l'a écrite :
+ *  · ce qu'on y fait : contenu, detail, materiel, lieu, intervenant, documents joints (ressources) ;
+ *  · domaine et compte : où vont ses minutes dans le bilan des horaires ; avec : « Avec l'enseignant » du fichier Excel ;
+ *  · variantesParNiveau : ce que fait chacun des autres niveaux ; enSemaineB, lettreSemaine : semaines A et B ;
+ *  · report : la suite d'une activité, reportée d'un autre jour ; variante : la période particulière d'où il vient ;
+ *    diff : la colonne « Différenciation » du cahier journal ; principale : posé à l'affichage sur l'activité du niveau.
+ *  @typedef {{id?: string, titre: string, debut: string, fin: string, type: string, icone?: string, niveau?: string,
+ *    parallele?: boolean, contenu?: string, detail?: string, materiel?: string, lieu?: string, intervenant?: string,
+ *    ressources?: Ressource[], domaine?: string, compte?: string, avec?: string,
+ *    variantesParNiveau?: Object<string, {titre?: string, detail?: string}>, enSemaineB?: ActiviteDeLaSemaineB,
+ *    lettreSemaine?: string, modifType?: boolean, variante?: string,
+ *    report?: {de: string, titre: string, avant: string}, diff?: string, principale?: boolean}} CreneauDuPlan */
+/** Une période particulière (variante datée de l'emploi du temps) : du … au …, un jour de la semaine ou « tous ».
+ *  @typedef {{id?: string, nom?: string, du: string, au: string, jour: string, portee?: string,
+ *    creneaux: CreneauDuPlan[]}} PeriodeParticuliere */
+/** Les semaines A et B : allumées, et le début de la première semaine A (« AAAA-MM-JJ »).
+ *  @typedef {{actif?: boolean, debut?: string}} AlternanceAB */
+/** Un type d'activité (« Français », « Maths »…) tel que le fichier Excel peut le décrire ; retire, nouveau : marques de
+ *  l'aperçu d'un import.
+ *  @typedef {{nom?: string, icone?: string, couleur?: string, retire?: boolean, nouveau?: boolean}} TypeDActivite */
+/** L'emploi du temps (Store « edt ») : la semaine type (par jour), les périodes particulières et les matières du
+ *  fichier Excel ; d'où il vient (source, importe, exporte, fichier : le classeur du dossier lu ou écrit), ce qu'il faut
+ *  vérifier (alertes) et les réglages propres à Glacis (remp, alternance, cibles d'horaires par niveau). « lu » : la date
+ *  de lecture du temps où le fichier Excel était relu tout seul.
+ *  @typedef {{version?: number, source?: string, jours: Object<string, CreneauDuPlan[]>,
+ *    variantes?: PeriodeParticuliere[], types?: Object<string, TypeDActivite>,
+ *    alertes?: import("./edt-excel.js").AlerteDeLecture[], importe?: {fichier?: string, quand: string, format?: string},
+ *    exporte?: string, fichier?: {nom?: string, modif: number, taille: number}, remp?: object,
+ *    alternance?: AlternanceAB, cibles?: Object<string, Object<string, number>>, lu?: string}} EmploiDuTemps */
+/** Un jour préparé du cahier journal (Store « cj », jours) : son plan, d'où il vient, sa date d'écriture.
+ *  @typedef {{plan?: CreneauDuPlan[], source?: string, maj?: string}} JourPrepare */
+/** « Annuler » de Préparer, tel que l'emploie l'écriture du plan (preparer/annuler.js, où ses autres membres sont
+ *  décrits) ; lotEnCours : le geste en cours de plusieurs écritures (opaque ici).
+ *  @typedef {{noter: function(object): void, oublier: function(object): void, lotEnCours?: object | null,
+ *    lot: (libelle: string, action: () => Promise<unknown>) => Promise<unknown>}} HistoriqueDesPlans */
+/** Le suivi de l'activité en cours (cahier-journal.js) : noté avant l'écriture du plan d'aujourd'hui, réaligné après.
+ *  @typedef {{memoriser: function(): void, realigner: function(): void}} SuiviDuPlan */
+
 /* ---------- types d'activités ---------- */
 /** Les types d'activités de base (clé → nom, icône). */
 const TYPES_BASE = {
@@ -40,18 +82,21 @@ const TYPES_BASE = {
 };
 /* les types de base, complétés ou renommés par ceux du fichier Excel (edt.types) ; relus quand l'emploi du temps change.
    Rendus tels quels à chaque appel : ne pas les modifier. */
-let _typesActivites = { ref: undefined, v: null };
+/** @type {{ref: object|undefined, types: ?Object<string, {nom: string, icone: string}>}} */
+let _typesActivites = { ref: undefined, types: null };
 /** Les types d'activités : ceux de base, complétés ou renommés par ceux du fichier Excel (edt.types).
  *  @returns {Object<string, {nom: string, icone: string}>} (le même objet tant que l'emploi du temps ne change pas : ne pas le modifier) */
 function typesActivites() {
   const types = Store.get("edt").types;
-  if (_typesActivites.ref !== types || !_typesActivites.v) {
+  if (_typesActivites.ref !== types || !_typesActivites.types) {
+    /** @type {Object<string, {nom: string, icone: string}>} */
     const resultat = {};
-    for (const [k, x] of Object.entries(TYPES_BASE)) resultat[k] = { nom: x.nom, icone: x.icone };
-    for (const [k, x] of Object.entries(types || {})) resultat[k] = { nom: x.nom, icone: x.icone };
-    _typesActivites = { ref: types, v: resultat };
+    for (const [k, type] of Object.entries(TYPES_BASE)) resultat[k] = { nom: type.nom, icone: type.icone };
+    for (const [k, type] of Object.entries(types || {}))
+      resultat[k] = { nom: /** @type {string} */ (type.nom), icone: /** @type {string} */ (type.icone) };
+    _typesActivites = { ref: types, types: resultat };
   }
-  return _typesActivites.v;
+  return /** @type {Object<string, {nom: string, icone: string}>} */ (_typesActivites.types);
 }
 /** la couleur d'un type venu du fichier Excel : variable CSS --c-<type> (couleur(type), deroule.js) */
 function appliquerCouleursTypes() {
@@ -106,7 +151,7 @@ function devinerType(titre) {
 
 /** La matière d'une activité, pour compter le temps par matière : un rituel compté dans une matière (s.compte, colonne
  *  « Compté en » de l'emploi du temps) prend cette matière, sinon son type.
- *  @param {object} creneau une activité @returns {string} */
+ *  @param {CreneauDuPlan} creneau une activité @returns {string} */
 function matiereDe(creneau) {
   return creneau.type === "rituel" && creneau.compte && typesActivites()[creneau.compte]
     ? creneau.compte
@@ -114,29 +159,35 @@ function matiereDe(creneau) {
 }
 
 /* ---------- le plan d'un jour ---------- */
-/** créneaux d'un jour : journée planifiée (cahier journal / modifiée) sinon emploi du temps type */
+/** créneaux d'un jour : journée planifiée (cahier journal / modifiée) sinon emploi du temps type
+ *  @param {Date} date @returns {?JourPrepare} */
 function planDuJour(date) {
   return Store.get("cj").jours?.[texteDeLaDate(date)] || null;
 }
 /** emploi du temps d'un jour : l'emploi du temps de l'année + les périodes particulières (variantes datées : créées dans
-   Préparer › Emploi du temps, preparer/edt-periodes.js, ou lues dans la feuille « Variantes » d'un classeur Excel) */
+   Préparer › Emploi du temps, preparer/edt-periodes.js, ou lues dans la feuille « Variantes » d'un classeur Excel)
+ *  @param {Date} date @returns {PeriodeParticuliere[]} */
 function periodesDu(date) {
   const k = texteDeLaDate(date),
     nomJ = JOURS[date.getDay()];
   return (Store.get("edt").variantes || []).filter(
+    /** @param {PeriodeParticuliere} periode */
     periode => periode && k >= periode.du && k <= periode.au && (periode.jour === "tous" || periode.jour === nomJ)
   );
 }
 /** SEMAINES A ET B (option, désactivée par défaut : edt.alternance = {actif, debut}) : une activité peut porter un autre
    contenu en semaine B (s.b = {titre, type, icone, detail}). On compte les semaines de classe (une semaine de vacances ne
-   compte pas) depuis la semaine A qui contient edt.alternance.debut (par défaut la rentrée). Rend "A", "B" ou null. */
+   compte pas) depuis la semaine A qui contient edt.alternance.debut (par défaut la rentrée). Rend "A", "B" ou null.
+ *  @param {Date} date @returns {?("A"|"B")} */
 function semaineAB(date) {
   const alternance = Store.get("edt").alternance;
   if (!alternance?.actif) return null;
-  const lundi = x => ajouterJours(new Date(x.getFullYear(), x.getMonth(), x.getDate()), -((x.getDay() + 6) % 7));
+  const lundi = (/** @type {Date} */ x) =>
+    ajouterJours(new Date(x.getFullYear(), x.getMonth(), x.getDate()), -((x.getDay() + 6) % 7));
   const lundiDebut = lundi(dateDuTexte(alternance.debut || Calendrier.data().debut)),
     lundiDate = lundi(date),
-    classe = x => [0, 1, 2, 3, 4, 5].some(decalage => Calendrier.estEcole(ajouterJours(x, decalage)));
+    classe = (/** @type {Date} */ x) =>
+      [0, 1, 2, 3, 4, 5].some(decalage => Calendrier.estEcole(ajouterJours(x, decalage)));
   if (!classe(lundiDate)) return null; // une semaine sans classe n'est ni A ni B
   /* la semaine A : la première semaine de classe à partir de debut ; puis A, B, A… de semaine de classe en semaine de classe */
   let compte = 0;
@@ -146,20 +197,24 @@ function semaineAB(date) {
   } else for (let x = lundiDate; x < lundiDebut; x = ajouterJours(x, 7)) if (classe(x)) compte++;
   return compte % 2 ? "B" : "A";
 }
-/* le contenu d'une activité dans la semaine donnée (A : elle-même ; B : son contenu de semaine B, s'il en a un) */
+/** le contenu d'une activité dans la semaine donnée (A : elle-même ; B : son contenu de semaine B, s'il en a un)
+ *  @param {CreneauDuPlan} creneau @param {?string} semaine @returns {CreneauDuPlan} */
 const contenuAB = (creneau, semaine) =>
   semaine === "B" && creneau?.enSemaineB
     ? { ...creneau, ...creneau.enSemaineB, enSemaineB: undefined, lettreSemaine: "B" }
     : creneau;
 /** L'emploi du temps type d'un jour (semaine A ou B comprise), avec ses périodes particulières.
- *  @param {Date} date @returns {?object[]} les créneaux, ou null si ce jour de la semaine n'en a pas */
+ *  @param {Date} date @returns {?CreneauDuPlan[]} les créneaux, ou null si ce jour de la semaine n'en a pas */
 function edtType(date) {
   const e = Store.get("edt"),
     nomJ = JOURS[date.getDay()],
     k = texteDeLaDate(date),
     semaine = semaineAB(date);
-  let base = e.jours?.[nomJ] ? e.jours[nomJ].map(creneau => contenuAB(creneau, semaine)) : null;
-  for (const variante of e.variantes || []) {
+  /** @type {?CreneauDuPlan[]} */
+  let base = e.jours?.[nomJ]
+    ? e.jours[nomJ].map((/** @type {CreneauDuPlan} */ creneau) => contenuAB(creneau, semaine))
+    : null;
+  for (const variante of /** @type {PeriodeParticuliere[]} */ (e.variantes || [])) {
     if (k < variante.du || k > variante.au || (variante.jour !== "tous" && variante.jour !== nomJ)) continue;
     const nouveaux = variante.creneaux.map(creneau => ({ ...creneau, variante: variante.nom }));
     /* une ligne de variante pour un niveau ne remplace que les créneaux de ce niveau ; sans niveau, elle remplace tout ce qu'elle chevauche */
@@ -167,7 +222,7 @@ function edtType(date) {
     else
       base = base
         .filter(
-          creneau =>
+          (/** @type {CreneauDuPlan} */ creneau) =>
             !nouveaux.some(
               nouveau =>
                 minutesDepuisMinuit(nouveau.debut) < minutesDepuisMinuit(creneau.fin) &&
@@ -187,17 +242,19 @@ function edtType(date) {
      et les créneaux de toute la classe qu'ils ne recouvrent pas). */
 /** une journée est toujours rangée dans l'ordre des heures (l'activité de la classe avant celle « en parallèle ») :
    la Journée la suit dans cet ordre ; le bilan suit les activités par leur identifiant (entreeBilan, deroule.js) */
+/** @param {CreneauDuPlan[]} liste @returns {CreneauDuPlan[]} */
 const trierPlan = liste =>
   liste
-    .map((creneau, indice) => ({ s: creneau, k: indice }))
+    .map((creneau, indice) => ({ creneau, k: indice }))
     .sort(
       (premier, second) =>
-        Creneaux.m(premier.s.debut) - Creneaux.m(second.s.debut) ||
-        (premier.s.parallele ? 1 : 0) - (second.s.parallele ? 1 : 0) ||
+        Creneaux.minutes(premier.creneau.debut) - Creneaux.minutes(second.creneau.debut) ||
+        (premier.creneau.parallele ? 1 : 0) - (second.creneau.parallele ? 1 : 0) ||
         premier.k - second.k
     )
-    .map(entree => entree.s);
+    .map(entree => entree.creneau);
 /** les activités « en parallèle » (atelier, groupe, dans une classe à un niveau) ne font pas partie du fil que suit la Journée */
+/** @param {CreneauDuPlan[]} liste @returns {CreneauDuPlan[]} */
 const filPrincipal = liste => {
   const niveaux = niveauxClasse();
   return liste.filter(creneau => !creneau.parallele && (!creneau.niveau || creneau.niveau === niveaux[0]));
@@ -207,36 +264,39 @@ const filPrincipal = liste => {
    le calendrier et les élèves (niveaux) restent les mêmes objets : Store.set remplace l'objet à chaque écriture.
    Chaque lecture rend une nouvelle liste (les créneaux, eux, sont partagés : ne pas les modifier sans structuredClone). */
 const PlanJour = {
+  /** @type {unknown[]} */
   refs: [],
-  m: new Map(),
-  /** Lit le plan d'un jour (avec la mémoire pour ne pas le recalculer). */
+  /** @type {Map<string, {plan: ?CreneauDuPlan[], fil: ?CreneauDuPlan[]}>} */
+  memoire: new Map(),
+  /** Lit le plan d'un jour (avec la mémoire pour ne pas le recalculer). @param {Date} date */
   lire(date) {
     const sources = [Store.get("edt"), Store.get("cj"), Store.get("cal"), Store.get("eleves")];
     if (sources.some((source, i) => source !== this.refs[i])) {
       this.refs = sources;
-      this.m.clear();
+      this.memoire.clear();
     }
     const k = texteDeLaDate(date);
-    let memoire = this.m.get(k);
+    let memoire = this.memoire.get(k);
     if (!memoire) {
+      /** @type {?CreneauDuPlan[]} */
       let plan = null;
       if (Calendrier.estEcole(date)) {
         const planDuJourLu = planDuJour(date);
         plan = planDuJourLu?.plan?.length ? planDuJourLu.plan : edtType(date);
       }
       memoire = { plan, fil: plan ? filPrincipal(plan) : null };
-      this.m.set(k, memoire);
+      this.memoire.set(k, memoire);
     }
     return memoire;
   },
 };
-/** Tous les créneaux d'un jour, tous niveaux (null : pas de classe). @param {Date} date @returns {?object[]} */
+/** Tous les créneaux d'un jour, tous niveaux (null : pas de classe). @param {Date} date @returns {?CreneauDuPlan[]} */
 function planComplet(date) {
   const liste = PlanJour.lire(date).plan;
   return liste ? [...liste] : null;
 }
 /** Le fil principal d'un jour (toute la classe et le premier niveau), celui que suit la Journée. @param {Date} date
- *  @returns {?object[]} */
+ *  @returns {?CreneauDuPlan[]} */
 function creneaux(date) {
   const liste = PlanJour.lire(date).fil;
   return liste ? [...liste] : null;
@@ -244,14 +304,14 @@ function creneaux(date) {
 /** Le prochain jour qui a des activités, après d (dans 200 jours au plus) ; aussi offert au calendrier (Cal, inscrit
  *  plus bas). @param {Date} date @returns {?Date} */
 function prochainJourDeClasse(date) {
-  const x = new Date(date);
+  const jourSuivant = new Date(date);
   for (let i = 1; i <= 200; i++) {
-    x.setDate(x.getDate() + 1);
-    if (creneaux(x)?.length) return new Date(x);
+    jourSuivant.setDate(jourSuivant.getDate() + 1);
+    if (creneaux(jourSuivant)?.length) return new Date(jourSuivant);
   }
   return null;
 }
-/** Les activités « en parallèle » (atelier, groupe) qui ont lieu en même temps que s, ce jour-là. @param {Date} date @param {object} creneau @returns {object[]} */
+/** Les activités « en parallèle » (atelier, groupe) qui ont lieu en même temps que s, ce jour-là. @param {Date} date @param {CreneauDuPlan} creneau @returns {CreneauDuPlan[]} */
 function enMemeTemps(date, creneau) {
   return (planComplet(date) || []).filter(
     autre =>
@@ -262,14 +322,14 @@ function enMemeTemps(date, creneau) {
   );
 }
 /** Les activités d'un niveau un jour donné (sa colonne dans une classe à plusieurs niveaux ; le premier niveau suit
- *  le fil principal). @param {Date} date @param {string} niveau le niveau @returns {object[]} */
+ *  le fil principal). @param {Date} date @param {string} niveau le niveau @returns {CreneauDuPlan[]} */
 function pisteNiveau(date, niveau) {
   const liste = planComplet(date) || [],
     niveaux = niveauxClasse();
   if (!niveau || niveau === niveaux[0]) return filPrincipal(liste);
   const propres = liste.filter(creneau => creneau.niveau === niveau),
     // vrai si l'activité commune chevauche une activité propre à ce niveau
-    chev = creneau =>
+    chev = (/** @type {CreneauDuPlan} */ creneau) =>
       propres.some(
         propre =>
           minutesDepuisMinuit(propre.debut) < minutesDepuisMinuit(creneau.fin) &&
@@ -286,21 +346,22 @@ function pisteNiveau(date, niveau) {
     ...propres,
   ].sort((premier, second) => minutesDepuisMinuit(premier.debut) - minutesDepuisMinuit(second.debut));
 }
-/** les créneaux propres aux autres niveaux, qui chevauchent [debut, fin[ */
+/** les créneaux propres aux autres niveaux, qui chevauchent [debut, fin[
+ *  @param {Date} date @param {string} debut @param {string} fin @returns {Array<{niveau: string, creneaux: CreneauDuPlan[]}>} */
 function autresNiveaux(date, debut, fin) {
   const liste = planComplet(date) || [],
     autres = niveauxClasse().slice(1);
   return autres
     .map(niveau => ({
-      v: niveau,
-      sl: liste.filter(
-        creneau =>
+      niveau,
+      creneaux: liste.filter(
+        (/** @type {CreneauDuPlan} */ creneau) =>
           creneau.niveau === niveau &&
           minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(fin) &&
           minutesDepuisMinuit(debut) < minutesDepuisMinuit(creneau.fin)
       ),
     }))
-    .filter(autre => autre.sl.length);
+    .filter(autre => autre.creneaux.length);
 }
 
 /* =====================================================================
@@ -318,33 +379,35 @@ const EdtDonnees = {
      (journee/cahier-journal.js : memoriserActivite, realignerDeroule) s'inscrivent ici (ce module n'importe ni
      Préparer ni le cahier journal, qui l'importent). Dans la page construite, les deux sont inscrits
      avant la première écriture. */
+  /** @type {?HistoriqueDesPlans} */
   historique: null,
+  /** @type {?SuiviDuPlan} */
   suivi: null,
-  /** « Annuler » de Préparer s'inscrit : noter, oublier, lot, lotEnCours. @param {object} h l'objet Annuler */
+  /** « Annuler » de Préparer s'inscrit : noter, oublier, lot, lotEnCours. @param {HistoriqueDesPlans} h l'objet Annuler */
   declarerHistorique(h) {
     this.historique = h;
   },
   /** Le suivi de l'activité en cours s'inscrit : memoriser (avant l'écriture du plan d'aujourd'hui), realigner (après).
-   *  @param {{memoriser: function(): void, realigner: function(): void}} suivi */
+   *  @param {SuiviDuPlan} suivi */
   declarerSuivi(suivi) {
     this.suivi = suivi;
   },
   /** Enregistre l'emploi du temps. @param {object} e @param {{technique?: boolean}} [options] */
   ecrireEdt(e, { technique } = {}) {
-    if (!technique) this.historique.noter({ edt: true });
+    if (!technique) /** @type {HistoriqueDesPlans} */ (this.historique).noter({ edt: true });
     const auj = !planDuJour(maintenant())?.plan?.length;
-    if (auj) this.suivi.memoriser();
+    if (auj) /** @type {SuiviDuPlan} */ (this.suivi).memoriser();
     Store.set("edt", e);
-    if (auj) this.suivi.realigner();
+    if (auj) /** @type {SuiviDuPlan} */ (this.suivi).realigner();
     this.annoncer({ edt: true });
   },
   /** Enregistre le cahier journal. @param {object} donnees @param {string[]} [jours] @param {{technique?: boolean}} [options] */
   ecrireCj(donnees, jours = [], { technique } = {}) {
-    if (!technique) this.historique.noter({ jours });
+    if (!technique) /** @type {HistoriqueDesPlans} */ (this.historique).noter({ jours });
     const auj = jours.includes(texteDeLaDate(maintenant()));
-    if (auj) this.suivi.memoriser();
+    if (auj) /** @type {SuiviDuPlan} */ (this.suivi).memoriser();
     Store.set("cj", donnees);
-    if (auj) this.suivi.realigner();
+    if (auj) /** @type {SuiviDuPlan} */ (this.suivi).realigner();
     this.annoncer({ jours });
   },
   /** Les autres écritures du cahier journal (imports des fichiers Word, bilans de la semaine, archives, nouvelle classe) :
@@ -356,17 +419,20 @@ const EdtDonnees = {
   enregistrerEdt(e) {
     Store.set("edt", e);
   },
+  /** @param {{edt?: boolean, jours?: string[]}} quoi */
   annoncer(quoi) {
     Crochets.annoncer("edt:change", quoi);
   },
   /* avant de changer l'emploi du temps (import d'un fichier Excel, Préparer › Emploi du temps, copie d'un jour) :
      aujourd'hui et les jours de classe des deux semaines passées qui suivaient l'emploi du temps (pas de préparation propre) ;
      plus : d'autres dates passées à garder aussi (les jours d'une période particulière, même anciens) */
+  /** @param {Date[]} [plus] @returns {Object<string, CreneauDuPlan[]>} */
   avantChangement(plus = []) {
+    /** @type {Object<string, CreneauDuPlan[]>} */
     const resultat = {},
       auj = maintenant(),
       aujourdhui = texteDeLaDate(auj);
-    /** Note le plan d'un jour. */
+    /** Note le plan d'un jour. @param {Date} date */
     const voir = date => {
       const k = texteDeLaDate(date);
       if (k > aujourdhui || resultat[k] || !Calendrier.estEcole(date) || planDuJour(date)?.plan?.length) return;
@@ -378,7 +444,9 @@ const EdtDonnees = {
     return resultat;
   },
   /* les jours dont le plan a changé et qui ont déjà un bilan : { jour : plan suivi } */
+  /** @param {?Object<string, CreneauDuPlan[]>} avant @param {string} auj @returns {Promise<Object<string, CreneauDuPlan[]>>} */
   async plansAGeler(avant, auj) {
+    /** @type {Object<string, CreneauDuPlan[]>} */
     const gel = {};
     for (const [k, plan] of Object.entries(avant || {})) {
       if (JSON.stringify(plan) === JSON.stringify(edtType(dateDuTexte(k)))) continue;
@@ -389,13 +457,15 @@ const EdtDonnees = {
   },
   /* après le changement : un jour commencé ou passé qui a un bilan (déroulé, coches, notes) garde le plan qu'il a suivi,
      pour que le bilan, le rapport et les archives restent justes. Renvoie le nombre de jours gardés et si aujourd'hui en fait partie. */
+  /** @param {?Object<string, CreneauDuPlan[]>} avant @param {string} source @returns {Promise<{n: number, ajd: boolean}>} */
   async figer(avant, source) {
     const auj = texteDeLaDate(maintenant()),
       gel = await this.plansAGeler(avant, auj);
     const cles = Object.keys(gel);
     if (!cles.length) return { n: 0, ajd: false };
     /* dans un geste de Préparer, ces jours s'annulent avec lui (ecrireCj) ; après la lecture d'un fichier, ils ne s'annulent plus */
-    if (!this.historique.lotEnCours) this.historique.oublier({ jours: cles });
+    if (!(/** @type {HistoriqueDesPlans} */ (this.historique).lotEnCours))
+      /** @type {HistoriqueDesPlans} */ (this.historique).oublier({ jours: cles });
     const copie = structuredClone(Store.get("cj"));
     copie.jours ||= {};
     for (const k of cles)
@@ -405,7 +475,7 @@ const EdtDonnees = {
   },
 };
 /* les couleurs des types suivent l'emploi du temps */
-Crochets.sur("edt:change", evenement => {
+Crochets.sur("edt:change", (/** @type {{edt?: boolean}} */ evenement) => {
   if (evenement.edt) appliquerCouleursTypes();
 });
 try {
@@ -418,17 +488,19 @@ try {
    mais pas joignable : la copie du navigateur passerait alors avant celle du dossier. */
 function assurerIdsCreneaux() {
   if (!Store.dir && Dossier.relie()) return 0;
-  const manque = liste =>
+  const manque = (/** @type {unknown} */ liste) =>
     Array.isArray(liste) && liste.some(creneau => creneau && typeof creneau === "object" && !creneau.id);
   let n = 0;
   const e = Store.get("edt");
   if (
     Object.values(e.jours || {}).some(manque) ||
-    (e.variantes || []).some(variante => !variante?.id || manque(variante.creneaux))
+    (e.variantes || []).some(
+      (/** @type {?PeriodeParticuliere} */ variante) => !variante?.id || manque(variante.creneaux)
+    )
   ) {
     const x = structuredClone(e);
-    Object.values(x.jours || {}).forEach(liste => Creneaux.ids(liste));
-    (x.variantes || []).forEach(variante => {
+    Object.values(x.jours || {}).forEach((/** @type {CreneauDuPlan[]} */ liste) => Creneaux.ids(liste));
+    (x.variantes || []).forEach((/** @type {PeriodeParticuliere} */ variante) => {
       variante.id ||= Creneaux.nouvelId();
       Creneaux.ids(variante.creneaux);
     });

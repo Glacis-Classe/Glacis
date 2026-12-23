@@ -15,14 +15,14 @@
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, esc, html } from "../coeur/page.js";
+import { $, elementExige, esc, html } from "../coeur/page.js";
 import { Rituels } from "../rituels/onglet-rituels.js";
 import { RitSeances } from "../rituels/seances.js";
 import { PagesTab } from "../tableaux/pages-enregistrees.js";
 import { TYPES_TAB } from "../tableaux/tableaux.js";
 
 /** Une séance enregistrée (un tableau ou les rituels) qu'on peut joindre à une activité.
- *  @typedef {{outil: string, id: string, fichier: *, nom: string, couleur?: string, groupe?: string}} SeanceLiee */
+ *  @typedef {{outil: string, id: string, fichier: string, nom: string, couleur?: string, groupe?: string}} SeanceLiee */
 
 /** Un groupe de séances à choisir (un titre, puis un bouton par séance du groupe ; numero = rang dans toute la liste).
  *  @param {string} groupe @param {SeanceLiee[]} seances */
@@ -30,11 +30,11 @@ function groupeDeSeancesHtml(groupe, seances) {
   const boutons = seances.map((/** @type {SeanceLiee} */ seance, /** @type {number} */ numero) =>
     seance.groupe !== groupe
       ? ""
-      : html`<button type="button" class="slChoix" data-numero-seance="${numero}">\
-<i style="--c:${seance.couleur || "var(--rf-sel)"}">${html.brut(SeancesLiees.iconeHtml(seance))}</i>\
+      : html`<button type="button" class="seanceLieeChoix" data-numero-seance="${numero}">\
+<i style="--c:${seance.couleur || "var(--rf-sel)"}">${SeancesLiees.iconeHtml(seance)}</i>\
 <span>${seance.nom}</span></button>`
   );
-  return html`<div class="slGroupe"><h4>${groupe}</h4>${boutons}</div>`;
+  return html`<div class="groupeSeancesLiees"><h4>${groupe}</h4>${boutons}</div>`;
 }
 
 /** Les séances enregistrées (tableaux, rituels) qu'on joint à une activité : liste, choisir, ouvrir, icone. */
@@ -43,17 +43,15 @@ const SeancesLiees = {
      l'emploient pas (les rituels ne se déclarent pas ici et n'importent pas ce module) */
   /** Les séances enregistrées, des tableaux puis des rituels. @returns {SeanceLiee[]} */
   liste() {
-    const pages = (typeof PagesTab !== "undefined" ? PagesTab.liste() : []).map(
-      (/** @type {{id: string, fichier: *, nom: string, couleur?: string, type: string}} */ page) => ({
-        outil: "tableau",
-        id: page.id,
-        fichier: page.fichier,
-        nom: page.nom,
-        couleur: page.couleur,
-        groupe: /** @type {Object<string, string>} */ (TYPES_TAB)[page.type] || "Tableau",
-      })
-    );
-    const rituels = RitSeances.liste().map((/** @type {*} */ rituel) => ({
+    const pages = (typeof PagesTab !== "undefined" ? PagesTab.liste() : []).map(page => ({
+      outil: "tableau",
+      id: page.id,
+      fichier: page.fichier,
+      nom: page.nom,
+      couleur: page.couleur,
+      groupe: /** @type {Object<string, string>} */ (TYPES_TAB)[page.type] || "Tableau",
+    }));
+    const rituels = RitSeances.liste().map(rituel => ({
       outil: "rituels",
       id: rituel.id,
       fichier: rituel.fichier,
@@ -63,7 +61,7 @@ const SeancesLiees = {
     }));
     return [...pages, ...rituels];
   },
-  /** @param {{outil?: string}} seance */
+  /** @param {{outil?: string}} seance @returns {MorceauHtml} */
   iconeHtml(seance) {
     return svg(seance.outil === "rituels" ? "rituel" : "tableau");
   },
@@ -83,8 +81,8 @@ const SeancesLiees = {
       <p class="small">Préparez un tableau ou les rituels, puis enregistrez-les avec l'icône d'enregistrement \
 de la barre de menus (menu « Séances ») : ils pourront ensuite être liés à une activité.</p>
       <div class="boutonsDialogue"><button class="btn actionPrincipale" data-annuler>OK</button></div>`,
-        (/** @type {HTMLElement} */ dialogue, /** @type {Function} */ fermer) => {
-          /** @type {ElementDePage} */ ($("[data-annuler]", dialogue)).onclick = () => fermer(null);
+        (/** @type {HTMLElement} */ dialogue, /** @type {(reponse: null) => void} */ fermer) => {
+          elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
         }
       );
       return null;
@@ -94,10 +92,10 @@ de la barre de menus (menu « Séances ») : ils pourront ensuite être liés à
     const k = await Dialogue.ouvrir(
       html`<h3>Lier une séance : ${creneau.titre}</h3>
       <p class="small">Sur l'Accueil, « En ce moment » et le widget « Journée » l'ouvriront d'un clic, telle qu'elle a été préparée.</p>
-      <div class="slListe">${groupes.map(groupe => groupeDeSeancesHtml(groupe, seances))}</div>
+      <div class="seancesLieesListe">${groupes.map(groupe => groupeDeSeancesHtml(groupe, seances))}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
-      (/** @type {HTMLElement} */ dialogue, /** @type {Function} */ fermer) => {
-        /** @type {ElementDePage} */ ($("[data-annuler]", dialogue)).onclick = () => fermer(null);
+      (/** @type {HTMLElement} */ dialogue, /** @type {(reponse: number|null) => void} */ fermer) => {
+        elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
         dialogue
           .querySelectorAll("[data-numero-seance]")
           .forEach(bouton => (bouton.onclick = () => fermer(+(bouton.dataset.numeroSeance ?? 0))));
@@ -108,9 +106,9 @@ de la barre de menus (menu « Séances ») : ils pourront ensuite être liés à
     return { type: "seance", outil: x.outil, id: x.id, fichier: x.fichier, nom: x.nom, couleur: x.couleur };
   },
   /** Ouvre une séance liée : le tableau ou les rituels, tels qu'enregistrés. @param {{outil: string, id: string,
-   *  fichier?: *, nom?: string}} seance */
+   *  fichier?: string|Blob, nom?: string}} seance */
   async ouvrir(seance) {
-    /** @type {Array<{id: string, fichier: *}>} */
+    /** @type {Array<{id: string, fichier: string}>} */
     const seances = seance.outil === "rituels" ? RitSeances.liste() : PagesTab.liste(),
       x = seances.find(page => page.id === seance.id) || seances.find(page => page.fichier === seance.fichier);
     if (!x)
@@ -118,7 +116,7 @@ de la barre de menus (menu « Séances ») : ils pourront ensuite être liés à
         `Séance « ${esc(seance.nom || "")} » introuvable : elle a peut-être été supprimée du menu « Séances ».`,
         "warn"
       );
-    $("#pjPop")?.matches(":popover-open") && $("#pjPop")?.hidePopover();
+    $("#listePiecesJointes")?.matches(":popover-open") && $("#listePiecesJointes")?.hidePopover();
     if (seance.outil === "rituels") {
       Rituels.ouvrir();
       await RitSeances.ouvrir(x.id);

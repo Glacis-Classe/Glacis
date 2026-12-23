@@ -14,7 +14,7 @@ async def verifier_une_fenetre_d_outil(page):
     await page.evaluate("OUTILS.find(o => o.id === 'minuteur').ouvrir()")
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
-        """(() => { const p = document.getElementById('p-minuteur'), h = p.querySelector('.phead');
+        """(() => { const p = document.getElementById('panneau-minuteur'), h = p.querySelector('.panneauEntete');
       return [p.classList.contains('mini') && p.classList.contains('gabarit'), !!h.querySelector('.boutonReduirePanneau'), !!h.querySelector('button[title^=Agrandir]'), !!h.querySelector('.boutonReglagesPanneau'), getComputedStyle(h).position]; })()"""
     )
     verifier(
@@ -27,17 +27,17 @@ async def verifier_une_fenetre_d_outil(page):
     await page.evaluate("OUTILS.find(o => o.id === 'horloge').ouvrir()")
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
-        """(() => { const p = document.getElementById('p-horloge'), h = p.querySelector('.phead');
+        """(() => { const p = document.getElementById('panneau-horloge'), h = p.querySelector('.panneauEntete');
       return [p.classList.contains('mini') && p.classList.contains('gabarit'), !!h.querySelector('.boutonReduirePanneau'), !!h.querySelector('button[title^=Agrandir]'), !!h.querySelector('.boutonReglagesPanneau'), getComputedStyle(h).position]; })()"""
     )
     verifier(resultat == [True, True, False, True, "relative"], f"fenêtre d'outil dans le gabarit : {resultat}")
-    await page.click("#p-horloge .boutonReduirePanneau")
+    await page.click("#panneau-horloge .boutonReduirePanneau")
     await page.wait_for_timeout(600)
     for vue in ["tab", "rit", "journee"]:
         await page.evaluate(f"afficherVue('{vue}')")
         await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#fenRed .pastilleFenetre').length, getComputedStyle(document.getElementById('p-horloge')).display, document.querySelector('#fenRed .fenPN')?.textContent]"
+        "[document.querySelectorAll('#fenetresReduites .pastilleFenetre').length, getComputedStyle(document.getElementById('panneau-horloge')).display, document.querySelector('#fenetresReduites .pastilleTitre')?.textContent]"
     )
     verifier(
         resultat[0] == 1 and resultat[1] == "none" and resultat[2] == "Horloge",
@@ -51,17 +51,17 @@ async def verifier_la_reouverture_d_un_outil(page):
     await page.evaluate("OUTILS.find(o => o.id === 'horloge').ouvrir()")
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#fenRed .pastilleFenetre').length, getComputedStyle(document.getElementById('p-horloge')).display]"
+        "[document.querySelectorAll('#fenetresReduites .pastilleFenetre').length, getComputedStyle(document.getElementById('panneau-horloge')).display]"
     )
     verifier(resultat == [0, "flex"], f"outil rouvert : {resultat}")
-    await page.click("#p-horloge .boutonReduirePanneau")
+    await page.click("#panneau-horloge .boutonReduirePanneau")
     await page.wait_for_timeout(600)
-    await page.hover("#fenRed .pastilleFenetre")
-    await page.click("#fenRed .pastilleFenetre .fenPX")
+    await page.hover("#fenetresReduites .pastilleFenetre")
+    await page.click("#fenetresReduites .pastilleFenetre .pastilleFermer")
     await page.wait_for_timeout(400)
     verifier(
         await page.evaluate(
-            "!document.getElementById('p-horloge') && !document.querySelector('#fenRed .pastilleFenetre')"
+            "!document.getElementById('panneau-horloge') && !document.querySelector('#fenetresReduites .pastilleFenetre')"
         ),
         "fermer depuis la pastille",
     )
@@ -69,7 +69,7 @@ async def verifier_la_reouverture_d_un_outil(page):
     await page.evaluate("Outils.ouvrir()")
     await page.wait_for_timeout(500)
     verifier(
-        await page.evaluate("!document.getElementById('p-outils').classList.contains('mini')"),
+        await page.evaluate("!document.getElementById('panneau-outils').classList.contains('mini')"),
         "la fenêtre « Outils » garde son titre",
     )
     await page.evaluate("Panneaux.fermer('outils')")
@@ -96,7 +96,7 @@ async def verifier_la_reouverture_d_un_outil(page):
     )
     verifier(resultat == ["sonne", "rpClig"], f"« ! » rouge clignotant d'une alarme : {resultat}")
     await page.evaluate(
-        "Store.set('rappels', {liste:[]}); AccesRapides.fermer(); Rappels.maj(true); document.getElementById('rpAlerte')?.remove()"
+        "Store.set('rappels', {liste:[]}); AccesRapides.fermer(); Rappels.maj(true); document.getElementById('rappelAlerte')?.remove()"
     )
 
 

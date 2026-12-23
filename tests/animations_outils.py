@@ -40,7 +40,7 @@ MENER = """() => { window.__mener = {images: [], fins: 0};
   Physique.mener({dessiner: avancee => __mener.images.push(avancee), fin: () => { __mener.fins++; }}); }"""
 LIRE_MENER = "() => ({fins: __mener.fins, nombre: __mener.images.length, dernier: __mener.images.at(-1), maxi: Math.max(...__mener.images)})"
 TRIANGLE = "OUTILS.find(o => o.id === 'triangleOps').ouvrir()"
-TUILES_PRETES = "document.querySelectorAll('.trTuile').length >= 9"
+TUILES_PRETES = "document.querySelectorAll('.triangleTuile').length >= 9"
 
 
 async def ouvrir(navigateur, reduit):
@@ -118,7 +118,7 @@ async def triangle_au_ressort(page):
     apres = await page.evaluate("Manipuler.lireReglages().triangle.rotation")
     verifier(pendant is True, "rouler : le triangle est « en mouvement » pendant le ressort")
     verifier(apres == (avant + 1) % 3, f"rouler : un tiers de tour enregistré ({avant} → {apres})")
-    sol = await page.evaluate("document.querySelector('.trSol').hasAttribute('transform')")
+    sol = await page.evaluate("document.querySelector('.triangleSupport').hasAttribute('transform')")
     verifier(not sol, "rouler : le sol redevient fixe")
     miroir = await page.evaluate("Manipuler.lireReglages().triangle.estRetourne")
     await page.click("#trF")

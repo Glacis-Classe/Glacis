@@ -1,10 +1,10 @@
 /* =====================================================================
    WIDGETS « CULTURE ET DÉCOUVERTE » (journee/widgets-culture.js) : Ce jour-là, Où est-ce ?, Œuvre du jour.
-   Réutilise les classes communes de journee/widgets.css (.wgLTete, .wgLCorps, .wgNiv, .wgPetitB, .wgVide).
+   Réutilise les classes communes de journee/widgets.css (.enteteListeWidget, .corpsListeWidget, .niveauDeWidget, .petitBoutonWidget, .widgetVide).
    Aucune couleur ni aucun rayon en dur : couleurs dérivées de l'accent du thème et des variables de la charte
    (la carte aussi : mer, terre, frontières et lieu à trouver sont des classes de cette feuille).
    ===================================================================== */
-.wgCult {
+.widgetCulture {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -13,35 +13,35 @@
 }
 
 /* ----- Ce jour-là ----- */
-.widgetCeJour .wgLCorps {
+.widgetFaitDuJour .corpsListeWidget {
   gap: 0.45rem;
   justify-content: center;
 }
-.wgCjFait {
+.faitDuJour {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   min-height: 0;
 }
-.wgCjTx {
+.texteDuFait {
   margin: 0;
   font-size: clamp(1.02rem, 12cqh, 1.5rem);
   line-height: 1.3;
   overflow-y: auto;
   scrollbar-width: thin;
 }
-.wgCjDate {
+.dateDuFait {
   font-weight: 800;
   color: var(--accent);
 }
-.wgCjPied {
+.piedDuFait {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
   min-width: 0;
 }
-.wgCjAns {
+.boutonAnneesEcoulees {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -56,26 +56,26 @@
   font-size: 1rem;
   white-space: nowrap;
 }
-.wgCjAns svg.iconeSvg {
+.boutonAnneesEcoulees svg.iconeSvg {
   width: 1rem;
   height: 1rem;
   color: var(--accent);
 }
-.wgCjAns b {
+.boutonAnneesEcoulees b {
   color: var(--accent);
   font-size: 1.15em;
 }
-.wgCjAns:disabled {
+.boutonAnneesEcoulees:disabled {
   cursor: default;
 }
-.wgCjAns.vu {
+.boutonAnneesEcoulees.vu {
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
 }
-.wgCjAns:focus-visible {
+.boutonAnneesEcoulees:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.wgCjCalc {
+.calculDesAnnees {
   margin-left: 0.35rem;
   padding-left: 0.55rem;
   border-left: 1.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
@@ -83,7 +83,7 @@
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
-.wgCjDom {
+.domaineDuFait {
   padding: 0.05rem 0.6rem;
   border-radius: var(--rf-r-rond);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
@@ -91,17 +91,17 @@
   font-size: 0.85rem;
   font-weight: 700;
 }
-.wgCjDom.perso {
+.domaineDuFait.perso {
   background: color-mix(in srgb, var(--accent) 12%, var(--rf-papier));
   color: var(--accent);
 }
-.wgCjN {
+.numeroDuFait {
   margin-left: auto;
   color: var(--rf-texte2);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
-.wgCjJour {
+.journeeInternationale {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -110,31 +110,31 @@
   font-size: 0.92rem;
   line-height: 1.25;
 }
-.wgCjJour svg.iconeSvg {
+.journeeInternationale svg.iconeSvg {
   flex: none;
   width: 1rem;
   height: 1rem;
   color: var(--accent);
 }
-.wg-cejour[data-taille="grand"] .wgCjTx {
+[data-type-widget="cejour"][data-taille="grand"] .texteDuFait {
   font-size: clamp(1.3rem, 8cqh, 2.6rem);
 }
-.wg-cejour[data-taille="grand"] .wgCjAns {
+[data-type-widget="cejour"][data-taille="grand"] .boutonAnneesEcoulees {
   font-size: 1.15rem;
   padding: 0.35rem 1rem;
 }
-.wg-cejour[data-taille="grand"] .wgCjJour {
+[data-type-widget="cejour"][data-taille="grand"] .journeeInternationale {
   font-size: 1.02rem;
 }
 
 /* ----- Où est-ce ? ----- */
-.wgCaCorps {
+.corpsDeCarte {
   flex: 1;
   min-height: 0;
   display: flex;
   gap: 0.8rem;
 }
-.wgCaBoite {
+.boiteDeCarte {
   flex: 1.7;
   min-width: 0;
   min-height: 0;
@@ -143,16 +143,16 @@
   overflow: hidden;
   cursor: pointer;
 }
-.wgCaBoite:focus-visible {
+.boiteDeCarte:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.wgCaBoite svg {
+.boiteDeCarte svg {
   display: block;
   width: 100%;
   height: 100%;
 }
-.wgCaTexte {
+.texteDeCarte {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -161,12 +161,12 @@
   align-items: flex-start;
   gap: 0.45rem;
 }
-.wgCaQ {
+.questionDeCarte {
   color: var(--rf-texte2);
   font-size: 1rem;
   line-height: 1.25;
 }
-.wgCaRep {
+.reponseDeCarte {
   max-width: 100%;
   color: var(--rf-texte2);
   font-size: clamp(1.3rem, 15cqh, 2.2rem);
@@ -174,27 +174,27 @@
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
-.wgCaRep.vu {
+.reponseDeCarte.vu {
   color: var(--accent);
 }
-.wgCaRep small {
+.reponseDeCarte small {
   display: block;
   margin-top: 0.15rem;
   color: var(--rf-texte2);
   font-size: 0.9rem;
   font-weight: 700;
 }
-.wgCaTexte .wgPetitB {
+.texteDeCarte .petitBoutonWidget {
   margin-left: 0;
 }
-.wg-carte[data-taille="grand"] .wgCaCorps {
+[data-type-widget="carte"][data-taille="grand"] .corpsDeCarte {
   flex-direction: column;
   gap: 0.55rem;
 }
-.wg-carte[data-taille="grand"] .wgCaBoite {
+[data-type-widget="carte"][data-taille="grand"] .boiteDeCarte {
   flex: 1;
 }
-.wg-carte[data-taille="grand"] .wgCaTexte {
+[data-type-widget="carte"][data-taille="grand"] .texteDeCarte {
   flex: none;
   flex-direction: row;
   flex-wrap: wrap;
@@ -202,56 +202,56 @@
   justify-content: flex-start;
   column-gap: 0.8rem;
 }
-.wg-carte[data-taille="grand"] .wgCaRep {
+[data-type-widget="carte"][data-taille="grand"] .reponseDeCarte {
   font-size: clamp(1.4rem, 6cqh, 2.2rem);
 }
-.wg-carte[data-taille="grand"] .wgCaTexte .wgPetitB {
+[data-type-widget="carte"][data-taille="grand"] .texteDeCarte .petitBoutonWidget {
   margin-left: auto;
   align-self: center;
 }
 /* la carte : mer, terres, frontières, lieu à trouver */
-.wgCaMer {
+.oceansDeCarte {
   fill: color-mix(in srgb, oklch(from var(--accent) 0.72 0.1 235) 24%, var(--rf-papier));
 }
-.wgCaGlobe {
+.globeDeCarte {
   stroke: color-mix(in srgb, var(--rf-texte2) 40%, transparent);
   stroke-width: 1;
 }
-.wgCaTerre {
+.terreDeCarte {
   fill: color-mix(in srgb, oklch(from var(--accent) 0.78 0.09 120) 26%, var(--rf-papier));
 }
-.wgCaAutre {
+.autreLieuCarte {
   fill: color-mix(in srgb, var(--rf-texte2) 13%, var(--rf-papier));
   stroke: color-mix(in srgb, var(--rf-texte2) 40%, transparent);
   stroke-width: 0.6;
 }
-.wgCaBord {
+.bordDeCarte {
   fill: none;
   stroke: color-mix(in srgb, var(--rf-texte2) 55%, transparent);
   stroke-width: 0.7;
   stroke-linejoin: round;
 }
-.wgCaBord.fin {
+.bordDeCarte.fin {
   stroke-width: 0.6;
   stroke-dasharray: 3 2;
 }
-.wgCaCible {
+.cibleDeCarte {
   fill: var(--accent);
   fill-opacity: 0.82;
   stroke: color-mix(in srgb, var(--accent) 55%, var(--rf-texte));
   stroke-width: 1;
   stroke-linejoin: round;
 }
-.wgCaCible.leger {
+.cibleDeCarte.leger {
   fill-opacity: 0.28;
   stroke-opacity: 0.5;
 }
-.wgCaPoint {
+.pointDeCarte {
   fill: var(--accent);
   stroke: var(--rf-papier);
   stroke-width: 2;
 }
-.wgCaHalo {
+.haloDeCarte {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2.5;
@@ -260,13 +260,13 @@
   transform-origin: center;
   animation: wgCaPouls 1.8s ease-in-out infinite;
 }
-.wgCaFleuve {
+.fleuveDeCarte {
   fill: none;
   stroke: var(--accent);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.wgCaNom {
+.nomDeLieuCarte {
   fill: var(--rf-texte);
   font-family: inherit;
   font-weight: 800;
@@ -283,13 +283,13 @@
 }
 
 /* ----- Œuvre du jour ----- */
-.wgOeCorps {
+.corpsOeuvre {
   flex: 1;
   min-height: 0;
   display: flex;
   gap: 0.9rem;
 }
-.wgOeVis {
+.visuelOeuvre {
   --t: oklch(from var(--accent) 0.56 0.13 calc(h + 40));
   flex: none;
   width: min(28%, 9.5rem);
@@ -303,24 +303,24 @@
   color: var(--t);
   overflow: hidden;
 }
-.wgOeVis svg.iconeSvg {
+.visuelOeuvre svg.iconeSvg {
   width: 2.4rem;
   height: 2.4rem;
 }
-.wgOeVis span {
+.visuelOeuvre span {
   font-size: 0.85rem;
   font-weight: 800;
 }
-.wgOeVis.img {
+.visuelOeuvre.img {
   background: color-mix(in srgb, var(--rf-texte) 6%, var(--rf-papier));
 }
-.wgOeVis img {
+.visuelOeuvre img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.wgOeTx {
+.texteOeuvre {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -329,30 +329,30 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
-.wgOeTx > * {
+.texteOeuvre > * {
   flex: none;
 }
-.wgOeTitre {
+.titreOeuvre {
   font-size: clamp(1.1rem, 12cqh, 1.6rem);
   font-weight: 800;
   line-height: 1.15;
 }
-.wgOeAut {
+.auteurOeuvre {
   color: var(--rf-texte2);
   font-size: 1rem;
   font-weight: 700;
 }
-.wgOeLieuC {
+.lieuCourtOeuvre {
   display: none;
 }
-.wgOeDate,
-.wgOeLieuC {
+.dateOeuvre,
+.lieuCourtOeuvre {
   margin-left: 0.5rem;
   padding-left: 0.5rem;
   border-left: 1.5px solid color-mix(in srgb, var(--rf-texte2) 40%, transparent);
   font-weight: 600;
 }
-.wgOeLieu {
+.lieuOeuvre {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -360,19 +360,19 @@
   color: var(--rf-texte2);
   font-size: 0.9rem;
 }
-.wgOeLieu span {
+.lieuOeuvre span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.wgOeLieu svg.iconeSvg {
+.lieuOeuvre svg.iconeSvg {
   flex: none;
   width: 0.95rem;
   height: 0.95rem;
   color: var(--accent);
 }
-.wgOeQ {
+.questionsOeuvre {
   margin: 0.3rem 0 0;
   padding-left: 1.35rem;
   display: flex;
@@ -381,82 +381,82 @@
   font-size: clamp(0.95rem, 9cqh, 1.2rem);
   line-height: 1.3;
 }
-.wgOeQ li::marker {
+.questionsOeuvre li::marker {
   color: var(--accent);
   font-weight: 800;
 }
 /* taille moyenne : tout tient sans défiler (titre sur une ligne, vignette étroite) */
-.wg-oeuvre[data-taille="moyen"] .wgOeVis {
+[data-type-widget="oeuvre"][data-taille="moyen"] .visuelOeuvre {
   width: min(18%, 6.5rem);
 }
-.wg-oeuvre[data-taille="moyen"] .wgOeVis svg.iconeSvg {
+[data-type-widget="oeuvre"][data-taille="moyen"] .visuelOeuvre svg.iconeSvg {
   width: 1.9rem;
   height: 1.9rem;
 }
-.wg-oeuvre[data-taille="moyen"] .wgOeTitre {
+[data-type-widget="oeuvre"][data-taille="moyen"] .titreOeuvre {
   font-size: clamp(1.05rem, 10cqh, 1.4rem);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.wg-oeuvre[data-taille="moyen"] .wgOeAut {
+[data-type-widget="oeuvre"][data-taille="moyen"] .auteurOeuvre {
   font-size: 0.95rem;
 }
-.wg-oeuvre[data-taille="moyen"] .wgOeAut {
+[data-type-widget="oeuvre"][data-taille="moyen"] .auteurOeuvre {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.wg-oeuvre[data-taille="moyen"] .wgOeLieuC {
+[data-type-widget="oeuvre"][data-taille="moyen"] .lieuCourtOeuvre {
   display: inline;
 }
-.wg-oeuvre[data-taille="moyen"] .wgOeLieu {
+[data-type-widget="oeuvre"][data-taille="moyen"] .lieuOeuvre {
   display: none;
 }
-.wg-oeuvre[data-taille="moyen"] .wgOeQ {
+[data-type-widget="oeuvre"][data-taille="moyen"] .questionsOeuvre {
   margin-top: 0.15rem;
   font-size: clamp(0.92rem, 8cqh, 1.1rem);
   gap: 0.1rem;
   line-height: 1.25;
 }
-.wg-oeuvre[data-taille="grand"] .wgOeCorps {
+[data-type-widget="oeuvre"][data-taille="grand"] .corpsOeuvre {
   flex-direction: column;
   gap: 0.6rem;
 }
-.wg-oeuvre[data-taille="grand"] .wgOeVis {
+[data-type-widget="oeuvre"][data-taille="grand"] .visuelOeuvre {
   width: auto;
   height: 24%;
   flex-direction: row;
   gap: 0.6rem;
 }
-.wg-oeuvre[data-taille="grand"] .wgOeVis.img {
+[data-type-widget="oeuvre"][data-taille="grand"] .visuelOeuvre.img {
   height: 46%;
 }
-.wg-oeuvre[data-taille="grand"] .wgOeTitre {
+[data-type-widget="oeuvre"][data-taille="grand"] .titreOeuvre {
   font-size: clamp(1.3rem, 6cqh, 2rem);
 }
-.wg-oeuvre[data-taille="grand"] .wgOeQ {
+[data-type-widget="oeuvre"][data-taille="grand"] .questionsOeuvre {
   font-size: clamp(1.05rem, 4.5cqh, 1.35rem);
   gap: 0.35rem;
 }
 
 /* ----- galerie « Ajouter un widget » : teintes dérivées de l'accent ----- */
-.elementGalerieWidgets[data-type-galerie="cejour"] .wgGIc {
+.elementGalerieWidgets[data-type-galerie="cejour"] .iconeDeGalerie {
   --t: oklch(from var(--accent) 0.62 0.14 calc(h + 30));
 }
-.elementGalerieWidgets[data-type-galerie="carte"] .wgGIc {
+.elementGalerieWidgets[data-type-galerie="carte"] .iconeDeGalerie {
   --t: oklch(from var(--accent) 0.62 0.14 calc(h + 170));
 }
-.elementGalerieWidgets[data-type-galerie="oeuvre"] .wgGIc {
+.elementGalerieWidgets[data-type-galerie="oeuvre"] .iconeDeGalerie {
   --t: oklch(from var(--accent) 0.62 0.14 calc(h + 330));
 }
 
 /* ----- mode léger, animations réduites ----- */
-body.leger .wgCaHalo {
+body.leger .haloDeCarte {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .wgCaHalo {
+  .haloDeCarte {
     animation: none;
   }
 }

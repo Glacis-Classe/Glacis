@@ -34,7 +34,7 @@ async def ouvrir(navigateur, reduit=True):
 # poser des éléments : [(r, x, y, extra)] ; renvoie leurs identifiants
 POSER = """(l) => { const ids = []; Manip.ecrire(m => { m.items = l.map(([r, x, y, e], i) => { const id = 'e' + i; ids.push(id); return {id, rang: r, x, y, ...(e || {})}; }); });
   Manip.majTotal(); Tableau.rendre(); return ids; }"""
-FILLS = """(id) => { const e = document.querySelector(`#tbFond .pieceManipulable[data-id="${id}"] svg`); return e ? e.outerHTML : ''; }"""
+FILLS = """(id) => { const e = document.querySelector(`#surfaceDuTableau .pieceManipulable[data-id="${id}"] svg`); return e ? e.outerHTML : ''; }"""
 
 
 def couleurs_jetons(svg):
@@ -77,7 +77,7 @@ async def verifier_un_paquet_de_deux_couleurs(poser, evaluer_js, page):
 
     # ---------- Casser rend les couleurs ; refaire le paquet redonne la même dizaine ----------
     await evaluer_js(
-        "(id) => { Manip.casser(Manip.etat().items.find(i => i.id === id), document.querySelector('#tbFond .tableauNumerationZone')); }",
+        "(id) => { Manip.casser(Manip.etat().items.find(i => i.id === id), document.querySelector('#surfaceDuTableau .tableauNumerationZone')); }",
         dizaines[0]["id"],
     )
     await page.wait_for_timeout(300)
@@ -122,7 +122,7 @@ async def verifier_la_centaine_rayee(evaluer_js, poser, page):
         "dessin de la plaque : rangées de couleurs, dernière rangée 5 orange et 5 bleues",
     )
     await evaluer_js(
-        "(id) => { Manip.casser(Manip.etat().items.find(i => i.id === id), document.querySelector('#tbFond .tableauNumerationZone')); }",
+        "(id) => { Manip.casser(Manip.etat().items.find(i => i.id === id), document.querySelector('#surfaceDuTableau .tableauNumerationZone')); }",
         centaines[0]["id"],
     )
     await page.wait_for_timeout(300)
@@ -160,12 +160,12 @@ async def verifier_le_millier(evaluer_js, COUL, poser, page):
     await evaluer_js("Manip.choisis.clear(); Manip.choisir('colorier')")
     await page.wait_for_timeout(300)
     resultat = await evaluer_js(
-        "[!!document.querySelector('#acColorier.on'), document.querySelectorAll('.mnpPinceau [data-pinceau-couleur]').length, document.querySelector('#tbFond .manipulationTapis').classList.contains('m-colorier')]"
+        "[!!document.querySelector('#acColorier.on'), document.querySelectorAll('.paletteDuPinceau [data-pinceau-couleur]').length, document.querySelector('#surfaceDuTableau .manipulationTapis').dataset.outilManipulation === 'colorier']"
     )
     verifier(resultat == [True, 9, True], f"outil pris, palette de 8 couleurs et « D'origine » : {resultat}")
-    await page.click(f'.mnpPinceau [data-pinceau-couleur="{VERT}"]')
+    await page.click(f'.paletteDuPinceau [data-pinceau-couleur="{VERT}"]')
     await page.wait_for_timeout(200)
-    boite = await page.locator(f'#tbFond .pieceManipulable[data-id="{ids[0]}"]').bounding_box()
+    boite = await page.locator(f'#surfaceDuTableau .pieceManipulable[data-id="{ids[0]}"]').bounding_box()
     await page.mouse.click(boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2)
     await page.wait_for_timeout(200)
     elements = {i["id"]: i for i in await evaluer_js("Manip.etat().items")}
@@ -181,7 +181,7 @@ async def verifier_le_coloriage_en_glissant(page, ids, evaluer_js):
     """Vérifie qu'en glissant sur trois unités chaque élément touché est colorié."""
     # glisser sur trois unités
     boite_2, boite_4 = [
-        await page.locator(f'#tbFond .pieceManipulable[data-id="{ids[k]}"]').bounding_box() for k in (2, 4)
+        await page.locator(f'#surfaceDuTableau .pieceManipulable[data-id="{ids[k]}"]').bounding_box() for k in (2, 4)
     ]
     await page.mouse.move(boite_2["x"] + boite_2["width"] / 2, boite_2["y"] + boite_2["height"] / 2)
     await page.mouse.down()
@@ -195,9 +195,9 @@ async def verifier_le_coloriage_en_glissant(page, ids, evaluer_js):
     )
     # zone tracée dans le vide autour des unités 6 à 9
     boite_6, boite_9 = [
-        await page.locator(f'#tbFond .pieceManipulable[data-id="{ids[k]}"]').bounding_box() for k in (6, 9)
+        await page.locator(f'#surfaceDuTableau .pieceManipulable[data-id="{ids[k]}"]').bounding_box() for k in (6, 9)
     ]
-    await page.click(f'.mnpPinceau [data-pinceau-couleur="{BLEU}"]')
+    await page.click(f'.paletteDuPinceau [data-pinceau-couleur="{BLEU}"]')
     await page.wait_for_timeout(150)
     await page.mouse.move(boite_6["x"] - 6, boite_6["y"] - 30)
     await page.mouse.down()
@@ -214,7 +214,7 @@ async def verifier_le_coloriage_en_glissant(page, ids, evaluer_js):
 async def verifier_une_dizaine_coloriee(page, ids, evaluer_js):
     """Vérifie qu'une dizaine coloriée a toutes ses cases de la même couleur."""
     # une dizaine coloriée : toutes ses cases
-    boite_dizaine = await page.locator(f'#tbFond .pieceManipulable[data-id="{ids[10]}"]').bounding_box()
+    boite_dizaine = await page.locator(f'#surfaceDuTableau .pieceManipulable[data-id="{ids[10]}"]').bounding_box()
     await page.mouse.click(
         boite_dizaine["x"] + boite_dizaine["width"] / 2, boite_dizaine["y"] + boite_dizaine["height"] / 2
     )
@@ -225,7 +225,7 @@ async def verifier_une_dizaine_coloriee(page, ids, evaluer_js):
         f"une dizaine coloriée : ses 10 cases : {elements[ids[10]].get('cs')}",
     )
     # « D'origine »
-    await page.click('.mnpPinceau [data-pinceau-couleur=""]')
+    await page.click('.paletteDuPinceau [data-pinceau-couleur=""]')
     await page.wait_for_timeout(150)
     await page.mouse.click(
         boite_dizaine["x"] + boite_dizaine["width"] / 2, boite_dizaine["y"] + boite_dizaine["height"] / 2
@@ -239,7 +239,7 @@ async def verifier_une_dizaine_coloriee(page, ids, evaluer_js):
     await evaluer_js("(l) => { Manip.choisis = new Set(l); Manip.choisir('colorier'); }", [ids[5], ids[1]])
     await page.wait_for_timeout(250)
     verifier(await evaluer_js("Manip.choisis.size") == 2, "« Colorier » garde la sélection")
-    await page.click(f'.mnpPinceau [data-pinceau-couleur="{ROUGE}"]')
+    await page.click(f'.paletteDuPinceau [data-pinceau-couleur="{ROUGE}"]')
     await page.wait_for_timeout(200)
     elements = {i["id"]: i for i in await evaluer_js("Manip.etat().items")}
     verifier(
@@ -264,16 +264,18 @@ async def verifier_pas_de_double_clic_qui_casse(page, boite_dizaine, evaluer_js,
     )
     await evaluer_js("Manip.choisir('colorier')")
     await page.wait_for_timeout(150)
-    verifier(not await evaluer_js("!!document.querySelector('.mnpPinceau')"), "l'outil posé, la palette disparaît")
+    verifier(
+        not await evaluer_js("!!document.querySelector('.paletteDuPinceau')"), "l'outil posé, la palette disparaît"
+    )
 
     # ---------- réglage décoché : le paquet prend la couleur de son rang ----------
     await evaluer_js("ReglagesNum.ouvrir()")
     await page.wait_for_timeout(400)
     verifier(
-        await evaluer_js("!!document.querySelector('#p-numR [data-garder]:checked')"),
+        await evaluer_js("!!document.querySelector('#panneau-numR [data-garder]:checked')"),
         "réglage « Un paquet garde les couleurs » coché par défaut",
     )
-    await page.click("#p-numR [data-garder]")
+    await page.click("#panneau-numR [data-garder]")
     await page.wait_for_timeout(200)
     verifier(await evaluer_js("Tableau.prefs().maths.garderCouleurs") is False, "réglage décoché enregistré")
     await evaluer_js("Panneaux.fermer('numR')")

@@ -32,7 +32,7 @@ Ouvrez `src/coeur/nombres-en-lettres.js`. Les mots du langage qu'il emploie :
 | `unite === 0 ? dizaine : …` | « si `unite` vaut 0, alors `dizaine`, sinon … » (une condition en une ligne) |
 | `"dix-" + PETITS_NOMBRES[n - 10]` | coller deux textes : `"dix-" + "sept"` donne `"dix-sept"` |
 
-Lisez ensuite la ligne 47, celle des nombres de 80 à 99 :
+Lisez ensuite la ligne 43, celle des nombres de 80 à 99 :
 
 ```js
 if (n < 100) return n === 80 ? "quatre-vingts" : "quatre-vingt-" + enLettres(n - 80, feminin);
@@ -43,7 +43,7 @@ reste écrit en lettres. » C'est la règle qu'on enseigne : *vingt* prend un s 
 
 ## 2. Mise en situation : un défaut
 
-Pour s'exercer, on fabrique soi-même un défaut, comme une faute de frappe : à la ligne 47, remplacez
+Pour s'exercer, on fabrique soi-même un défaut, comme une faute de frappe : à la ligne 43, remplacez
 `"quatre-vingts" :` (le premier mot, avant les deux-points) par `"quatre-vingt" :`. Ne touchez pas à
 `"quatre-vingt-"`, plus loin sur la ligne. Enregistrez, et lancez le test :
 
@@ -79,7 +79,7 @@ nombres et ce qu'ils doivent donner. Ajoutez, après la ligne `101: "cent-un",`,
    11 bloc(s), 2 échec(s)
    ```
    Le second nombre, 280, montre que la fonction **s'appelle elle-même** : pour 280, elle écrit « deux-cent- » puis
-   demande `enLettres(80)`, qui passe par la ligne 47. Un défaut à un seul endroit en touche donc d'autres ; c'est
+   demande `enLettres(80)`, qui passe par la ligne 43. Un défaut à un seul endroit en touche donc d'autres ; c'est
    pour cela qu'on teste plusieurs nombres.
 2. Le test redevient vert : `11 bloc(s), 0 échec(s)`.
 3. Le nouveau cas passe (`✓ outils › nombres en lettres : centaines, mille, millions`), et `build/verifier.py` finit par

@@ -65,7 +65,9 @@ async def verifier_le_panneau(page):
     verifier(await page.locator(".procedureEtape.resultat").inner_text() != "", "le résultat montré")
     await page.keyboard.press("Escape")
     verifier(await page.locator("#procedureVoile").count() == 0, "Échap ferme le panneau")
-    verifier(await page.locator("#ritZone .rituelCartesCarte").count() == 6, "les cartes du rituel sont toujours là")
+    verifier(
+        await page.locator("#zoneDuRituel .rituelCartesCarte").count() == 6, "les cartes du rituel sont toujours là"
+    )
 
 
 async def verifier_les_pratiques(page):
@@ -101,7 +103,7 @@ async def verifier_reglage_et_niveaux(page):
     await page.wait_for_timeout(500)
     verifier(await page.locator("#procedureBouton").count() == 0, "Cachée : pas de bouton")
     verifier(await page.evaluate("RitProgression.config().procedure") == "cachee", "réglage gardé")
-    verifier(await page.locator("#ritZone .rituelCartesCarte").count() == 6, "sans procédure : le rituel marche")
+    verifier(await page.locator("#zoneDuRituel .rituelCartesCarte").count() == 6, "sans procédure : le rituel marche")
     await page.select_option("#procedureReglage", "demande")
     await page.wait_for_timeout(500)
     await page.evaluate("ritRegler(x=>{x.niveau='GS'}); Rituels.rendre()")

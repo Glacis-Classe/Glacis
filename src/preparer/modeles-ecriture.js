@@ -6,86 +6,40 @@
      impression par A4, PDF par ExportPdf.
    Données : lit et écrit reglages/preferences.json, sections « modeleEcriture » et « modelesEcritureSauves » (par Prefs).
    Accroches : aucune. */
+
 import { Dialogue } from "../coeur/dialogues.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, esc, html } from "../coeur/page.js";
+import { $, el, elementExige, esc, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { ExportPdf } from "../documents/export-pdf.js";
+import { dessinerLigne, infoDeLaPageHtml, PAGE_TROP_HAUTE, svgDeLaPage } from "./modeles-ecriture-dessin.js";
+import { ME_COUL, ME_DEFAUT, ME_POLICES, ME_SEYES } from "./modeles-ecriture-donnees.js";
+import { COULEURS_PREPARER } from "./preparer-couleurs.js";
 
-const ME_COUL = {
-  noir: ["Noir", "#1d2733"],
-  gris: ["Gris : à repasser", "#b3b9c0"],
-  bleu: ["Bleu", "#2f6fd6"],
-  rouge: ["Rouge", "#d23b3b"],
-  vert: ["Vert", "#2a8f51"],
-};
-const ME_POLICES = {
-  cp: "Cursive CP (majuscules bâtons)",
-  cursive: "Cursive (majuscules cursives)",
-  script: "Script (lettres d'imprimerie)",
-  capitales: "Capitales bâtons",
-};
-const ME_SEYES = {
-  violet: { fin: "#cbc5ee", fort: "#8c80d4", marge: "#e06a6a", nom: "Violet (cahier)" },
-  gris: { fin: "#d2d4d7", fort: "#8e9297", marge: "#9a9da1", nom: "Gris" },
-  couleur: {
-    fin: "#cbc5ee",
-    fort: "#8c80d4",
-    marge: "#e06a6a",
-    nom: "Interlignes colorés",
-    zones: ["#fff2b3", "#efe2cc", "#f2f7ff", "#e1eeff"],
-  },
-};
-/** Les réglages de départ d'un modèle d'écriture. */
-const ME_DEFAUT = () => ({
-  lignage: 3,
-  seyes: "violet",
-  marge: false,
-  police: "cp",
-  trace: "fin",
-  align: "gauche",
-  pas: 1,
-  n: 4,
-  lignes: [
-    { texte: "Le petit chat joue.", couleur: "noir" },
-    { texte: "Le petit chat joue.", couleur: "gris" },
-    { texte: "", couleur: "noir" },
-    { texte: "", couleur: "noir" },
-  ],
-  orient: "portrait",
-  cols: 1,
-  nombreParPage: 0,
-  bordure: true,
-});
-/** @typedef {{i: number, x: number, w: number, glyphe?: {w: number, d: string}, decalageGlyphe?: number,
- *    unite?: number, lettre?: string, g?: {w: number, d: string}, gl?: number, u?: number, t?: string}} MorceauDeModele
- *  Un morceau de ligne : les capitales du modèle le nomment en toutes lettres, l'écriture cursive du cœur
- *  (coeur/ecriture-cursive.js) avec g, gl, u et t. */
-
-/* le contour qui épaissit les lettres d'un modèle « gras » (rien sinon) */
-function contourGras(gros, couleur, epaisseur) {
-  if (!gros) return "";
-  return ` stroke="${couleur}" stroke-width="${epaisseur.toFixed(2)}" stroke-linejoin="round"`;
-}
-
-/* la ligne sous l'aperçu : combien de modèles par page, leur taille, et l'alerte d'un texte trop long */
-function infoDeLaPageHtml(geometrie, trop) {
-  const pluriel = geometrie.nombreDeModeles > 1 ? "s" : "";
-  const alerte = trop.some(Boolean) && html` · <span class="meTrop">texte trop long (en rouge)</span>`;
-  return html`${geometrie.nombreDeModeles} modèle${pluriel} par page · ${geometrie.w.toFixed(0)} × ${geometrie.h.toFixed(0)} mm${alerte}`;
-}
+/** @typedef {import("./modeles-ecriture-donnees.js").ReglagesDeModele} ReglagesDeModele */
+/** La place des modèles sur la page A4 (unités SVG, millimètres, nombre de rangs et de modèles).
+ *  @typedef {{U: number, P: number[], marge: number, gap: number, I: number, w: number, h: number, rangs: number,
+ *    max: number, nombreDeModeles: number}} GeometrieDeLaPage */
+/** Un modèle enregistré sous un nom. @typedef {{nom: string, modele: ReglagesDeModele}} ModeleEnregistre */
 
 /** L'outil « Modèles d'écriture » de Préparer : bandes de Seyès à l'échelle réelle, à imprimer et coller. */
 const ModelesEcriture = {
   U: 10, // unités SVG par millimètre
+  zone: /** @type {?ElementDePage} */ (null),
+  minuteurSaisie: /** @type {ReturnType<typeof setTimeout>|undefined} */ (undefined),
+  dernier: /** @type {?Document} */ (null),
+  _ok: false,
+  _rs: 0,
+  _cx: /** @type {?CanvasRenderingContext2D} */ (null),
+  /** @returns {ReglagesDeModele} */
   reglages() {
     const preferences = Prefs.lire().modeleEcriture;
     return preferences ? { ...ME_DEFAUT(), ...structuredClone(preferences) } : ME_DEFAUT();
   },
-  /** Modifie les réglages, puis redessine. */
+  /** Modifie les réglages, puis redessine. @param {(modele: ReglagesDeModele) => unknown} action @param {boolean} [formulaire] */
   regler(action, formulaire) {
     const modele = this.reglages();
     action(modele);
@@ -94,6 +48,7 @@ const ModelesEcriture = {
     if (formulaire) this.formulaire();
     this.apercu();
   },
+  /** @returns {ModeleEnregistre[]} */
   sauves() {
     return Prefs.lire().modelesEcritureSauves || [];
   },
@@ -110,84 +65,20 @@ const ModelesEcriture = {
   /** Le rapport entre la hauteur d'une lettre cursive et l'interligne. */
   ratioScript() {
     if (this._rs) return this._rs;
-    const contexte = document.createElement("canvas").getContext("2d");
+    const contexte = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"));
     contexte.font = "200px Glacis Lecture";
     const ratio = contexte.measureText("x").actualBoundingBoxAscent / 200;
     return (this._rs = ratio > 0.3 && ratio < 0.8 ? ratio : 0.5);
   },
-  /** Mesure la largeur d'un mot écrit en cursive. */
+  /** Mesure la largeur d'un mot écrit en cursive. @param {string} texte @param {number} taillePolice */
   largeurScript(texte, taillePolice) {
-    const contexte = (this._cx ||= document.createElement("canvas").getContext("2d"));
+    const contexte = /** @type {CanvasRenderingContext2D} */ (
+      this._cx ||= document.createElement("canvas").getContext("2d")
+    );
     contexte.font = `${taillePolice}px Glacis Lecture`;
     return contexte.measureText(texte).width;
   },
-  /* capitales bâtons : lettres espacées, vrai blanc entre les mots */
-  disposerCapitales(texte, taillePolice, interligne) {
-    const unite = 0.3 * interligne,
-      gap = 0.75 * interligne,
-      /** @type {MorceauDeModele[]} */
-      parts = [];
-    let x = 0;
-    for (let i = 0; i < texte.length; i++) {
-      const lettre = texte[i],
-        glyphe = Ecriture.glyphe(lettre);
-      if (lettre === " ") {
-        x += 1.9 * interligne;
-        continue;
-      }
-      if (glyphe) {
-        parts.push({ glyphe, i, x, w: glyphe.w * unite + gap, decalageGlyphe: 0, unite });
-        x += glyphe.w * unite + gap;
-        continue;
-      }
-      const w = Ecriture.mesure(lettre, taillePolice);
-      parts.push({ lettre: lettre, i, x, w });
-      x += w + gap * 0.4;
-    }
-    return { parts, w: Math.max(0, x - gap) };
-  },
-  /* une ligne de texte posée sur la ligne d'écriture y */
-  ligne(modele, texteBrut, departX, y, interligne, fill, largeurUtile) {
-    const gros = modele.trace === "gros",
-      morceaux = [];
-    // l'écriture script : le texte d'un seul tenant
-    if (modele.police === "script") {
-      const taillePolice = interligne / this.ratioScript(),
-        w = this.largeurScript(texteBrut, taillePolice),
-        x = modele.align === "centre" ? departX + Math.max(0, (largeurUtile - w) / 2) : departX;
-      return {
-        w,
-        svg:
-          `<text x="${x}" y="${y}" font-family="Glacis Lecture" font-size="${taillePolice}" fill="${fill}"` +
-          `${contourGras(gros, fill, 0.07 * interligne)} style="white-space:pre">${esc(texteBrut)}</text>`,
-      };
-    }
-    // cursive et capitales : lettre par lettre (certaines lettres sont des tracés dessinés)
-    const taillePolice = interligne / 0.48,
-      texte = modele.police === "capitales" ? texteBrut.toLocaleUpperCase("fr") : texteBrut,
-      disposition =
-        modele.police === "capitales"
-          ? this.disposerCapitales(texte, taillePolice, interligne)
-          : Ecriture.disposer(texte, taillePolice, interligne, modele.police !== "cursive");
-    const x = modele.align === "centre" ? departX + Math.max(0, (largeurUtile - disposition.w) / 2) : departX;
-    const epaisseurDuTrait = (gros ? 0.3 : 0.19) * interligne;
-    for (const morceau of /** @type {MorceauDeModele[]} */ (disposition.parts)) {
-      const { glyphe = morceau.g, decalageGlyphe = morceau.gl, unite = morceau.u, lettre = morceau.t } = morceau;
-      morceaux.push(
-        glyphe
-          ? `<path d="${glyphe.d}" ` +
-              `transform="translate(${(x + morceau.x + decalageGlyphe).toFixed(2)} ` +
-              `${(y - 10 * unite).toFixed(2)}) scale(${unite})" fill="none" stroke="${fill}" ` +
-              `stroke-width="${(epaisseurDuTrait / unite).toFixed(3)}" ` +
-              `stroke-linecap="round" stroke-linejoin="round"/>`
-          : `<text x="${(x + morceau.x).toFixed(2)}" y="${y}" font-family="Marelle" ` +
-              `font-size="${taillePolice.toFixed(2)}" fill="${fill}"${contourGras(gros, fill, 0.09 * interligne)} ` +
-              `style="white-space:pre">${esc(lettre)}</text>`
-      );
-    }
-    return { w: disposition.w, svg: morceaux.join("") };
-  },
-  /* ----- géométrie de la page ----- */
+  /** ----- géométrie de la page ----- @param {ReglagesDeModele} modele @returns {GeometrieDeLaPage} */
   page(modele) {
     const unite = this.U,
       formatPage = modele.orient === "paysage" ? [297, 210] : [210, 297],
@@ -201,98 +92,11 @@ const ModelesEcriture = {
       nombre = modele.nombreParPage && modele.nombreParPage <= max ? modele.nombreParPage : max;
     return { U: unite, P: formatPage, marge, gap, I: interligne, w, h, rangs, max, nombreDeModeles: nombre };
   },
-  /* un modèle (bande de Seyès + lignes de texte), en unités SVG */
-  modele(modele, geometrie, origineX, origineY, k) {
-    // nombreL : hauteur du modèle en interlignes : 4 au-dessus de la 1re ligne, 4 × pas entre deux lignes, 3 sous la dernière
-    const unite = geometrie.U,
-      interligne = geometrie.I * unite,
-      largeurUtile = geometrie.w * unite,
-      hauteurPage = geometrie.h * unite,
-      couleurs = ME_SEYES[modele.seyes] || ME_SEYES.violet,
-      nombreL = 4 + 4 * modele.pas * (modele.n - 1) + 3,
-      elements = [];
-    // tout ce qui suit est découpé au cadre du modèle
-    elements.push(
-      `<clipPath id="meC${k}"><rect x="${origineX}" y="${origineY}" width="${largeurUtile}" height="${hauteurPage}"/></clipPath><g clip-path="url(#meC${k})">`
-    );
-    // fond : bandes de couleur, une par interligne, selon un cycle de 4 couleurs (quand la couleur de Seyès en a)
-    if (couleurs.zones)
-      for (let j = 0; j < nombreL; j++)
-        elements.push(
-          `<rect x="${origineX}" y="${origineY + j * interligne}" width="${largeurUtile}" height="${interligne}" fill="${couleurs.zones[(j + 1) % 4]}"/>`
-        );
-    // lignes verticales tous les 4 interlignes
-    for (let x = 0; x <= largeurUtile + 0.1; x += 4 * interligne)
-      elements.push(
-        `<line x1="${origineX + x}" y1="${origineY}" x2="${origineX + x}" y2="${origineY + hauteurPage}" stroke="${couleurs.fin}" stroke-width="${0.13 * unite}"/>`
-      );
-    // lignes horizontales : une ligne forte sur quatre
-    for (let j = 0; j <= nombreL; j++) {
-      const fort = j % 4 === 0;
-      elements.push(
-        `<line x1="${origineX}" y1="${origineY + j * interligne}" ` +
-          `x2="${origineX + largeurUtile}" y2="${origineY + j * interligne}" ` +
-          `stroke="${fort ? couleurs.fort : couleurs.fin}" stroke-width="${(fort ? 0.26 : 0.13) * unite}"/>`
-      );
-    }
-    // marge verticale colorée, à 8 interlignes du bord
-    const margeGauche = modele.marge ? 2 * 4 * interligne : 0;
-    if (modele.marge)
-      elements.push(
-        `<line x1="${origineX + margeGauche}" y1="${origineY}" x2="${origineX + margeGauche}" y2="${origineY + hauteurPage}" stroke="${couleurs.marge}" stroke-width="${0.3 * unite}"/>`
-      );
-    // le texte commence un peu à droite de la marge (ou du bord) ; largeurRestante est la place disponible pour une ligne
-    const departX = origineX + margeGauche + (modele.marge ? 0.8 : 1.2) * interligne,
-      largeurRestante = largeurUtile - (departX - origineX) - 0.8 * interligne;
-    // chaque ligne de texte non vide est posée sur sa ligne forte (tous les 4 × pas interlignes)
-    modele.lignes.forEach((ligne, i) => {
-      if (!ligne.texte.trim()) return;
-      elements.push(
-        this.ligne(
-          modele,
-          ligne.texte,
-          departX,
-          origineY + (4 + 4 * modele.pas * i) * interligne,
-          interligne,
-          (ME_COUL[ligne.couleur] || ME_COUL.noir)[1],
-          largeurRestante
-        ).svg
-      );
-    });
-    elements.push(`</g>`);
-    // la bordure est tracée hors du découpage, pour ne pas être rognée
-    if (modele.bordure)
-      elements.push(
-        `<rect x="${origineX}" y="${origineY}" width="${largeurUtile}" height="${hauteurPage}" fill="none" stroke="#6b7480" stroke-width="${0.25 * unite}"/>`
-      );
-    return elements.join("");
-  },
-  /** Dessine une page de modèles en SVG. */
+  /** Dessine une page de modèles en SVG. @param {ReglagesDeModele} modele @param {boolean} [imprimer] */
   svgPageHtml(modele, imprimer) {
-    const geometrie = this.page(modele),
-      unite = geometrie.U,
-      [largeurPage, hauteurPage] = geometrie.P,
-      elements = [];
-    const departY = geometrie.marge;
-    for (let k = 0; k < geometrie.nombreDeModeles; k++) {
-      const colonne = k % modele.cols,
-        rangee = Math.floor(k / modele.cols);
-      elements.push(
-        this.modele(
-          modele,
-          geometrie,
-          (geometrie.marge + colonne * (geometrie.w + geometrie.gap)) * unite,
-          (departY + rangee * (geometrie.h + geometrie.gap)) * unite,
-          k
-        )
-      );
-    }
-    return (
-      `<svg xmlns="http://www.w3.org/2000/svg" ${imprimer ? `width="${largeurPage}mm" height="${hauteurPage}mm"` : `class="mePage"`} viewBox="0 0 ${largeurPage * unite} ${hauteurPage * unite}">` +
-      `<rect width="${largeurPage * unite}" height="${hauteurPage * unite}" fill="#fff"/>${elements.join("")}</svg>`
-    );
+    return svgDeLaPage(this, modele, imprimer);
   },
-  /* textes trop longs pour la largeur du modèle */
+  /** textes trop longs pour la largeur du modèle @param {ReglagesDeModele} modele */
   tropLongs(modele) {
     const geometrie = this.page(modele),
       interligne = geometrie.I * this.U,
@@ -300,39 +104,44 @@ const ModelesEcriture = {
         geometrie.w * this.U - (modele.marge ? 8 * interligne + 0.8 * interligne : 1.2 * interligne) - 0.8 * interligne;
     return modele.lignes.map(ligne =>
       ligne.texte.trim()
-        ? this.ligne(modele, ligne.texte, 0, 0, interligne, "#000", largeurUtile).w > largeurUtile
+        ? dessinerLigne(this, modele, ligne.texte, 0, 0, interligne, COULEURS_PREPARER.mesure, largeurUtile).w >
+          largeurUtile
         : false
     );
   },
-  /** ----- écran ----- */
+  /** ----- écran ----- @param {ElementDePage} zone */
   async rendre(zone) {
     this.zone = zone;
     const imprimerHtml = BarreSortie.imprimer("meImp", "Imprimer", "Modèles d'écriture");
-    zone.innerHTML = html`<div class="editeurDisposition"><div class="card editeurFormulaire" id="meForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="meInfo">\
-</b><span style="flex:1"></span>${html.brut(imprimerHtml)}</div><div class="meZone" id="meZone"></div></div></div>`;
-    $("#meImp", zone).onclick = () => this.imprimer();
+    zone.innerHTML = html`<div class="editeurDisposition"><div class="card editeurFormulaire" \
+id="modelesEcritureFormulaire"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="modeleInformation">\
+</b><span style="flex:1"></span>${imprimerHtml}</div><div class="modeleZoneDeTravail" id="modelesEcritureZone"></div></div></div>`;
+    elementExige("#meImp", zone).onclick = () => this.imprimer();
     await this.polices();
     if (!zone.isConnected) return;
     this.formulaire();
     this.apercu();
   },
-  /* une rangée de boutons exclusifs pour le réglage cle de m (opts : [valeur, libellé]) */
+  /** une rangée de boutons exclusifs pour le réglage cle de m (opts : [valeur, libellé])
+   *  @param {ReglagesDeModele} modele @param {string} cle @param {Array<[number|string, number|string]>} options */
   seg(modele, cle, options) {
+    /** @param {[number|string, number|string]} paire */
     const bouton = ([valeur, texte]) =>
-      html`<button class="btn${String(modele[cle]) === String(valeur) ? " on" : ""}" data-cle-reglage="${cle}" data-valeur-reglage="${valeur}">${texte}</button>`;
+      html`<button class="btn${String(/** @type {Record<string, unknown>} */ (modele)[cle]) === String(valeur) ? " on" : ""}" \
+data-cle-reglage="${cle}" data-valeur-reglage="${valeur}">${texte}</button>`;
     return html`<div class="boutonsSegmentes">${options.map(bouton)}</div>`;
   },
   /** Dessine le formulaire de réglages. */
   formulaire() {
-    const formulaire = $("#meForm", this.zone);
+    const formulaire = $("#modelesEcritureFormulaire", /** @type {ElementDePage} */ (this.zone));
     if (!formulaire) return;
     const modele = this.reglages();
-    formulaire.innerHTML = this.htmlFormulaire(modele);
+    formulaire.innerHTML = html`${this.htmlFormulaire(modele)}`;
     this.brancherReglages(formulaire);
     this.brancherLignes(formulaire);
     this.brancherModeles(formulaire, modele);
   },
-  /* le formulaire : le cahier, l'écriture, les lignes du modèle, la page A4, mes modèles */
+  /** le formulaire : le cahier, l'écriture, les lignes du modèle, la page A4, mes modèles @param {ReglagesDeModele} modele */
   htmlFormulaire(modele) {
     // les réglages à boutons, puis la police, les lignes du modèle, la page et les modèles enregistrés
     const polices = Object.entries(ME_POLICES).map(
@@ -341,7 +150,7 @@ const ModelesEcriture = {
     const sauves = this.sauves().map(
       (modeleSauve, i) =>
         html`<span class="modeleSauvegarde"><button class="btn mini" data-ouvrir-modele="${i}">${modeleSauve.nom}</button><button class="btn mini" data-supprimer-modele="${i}" \
-title="Supprimer">${html.brut(svg("fermer"))}</button></span>`
+title="Supprimer">${svg("fermer")}</button></span>`
     );
     return html`<h3>1. Le cahier</h3>
       <div class="editeurLigne"><span>Lignage Seyès</span>${this.seg(modele, "lignage", [
@@ -371,10 +180,10 @@ title="Supprimer">${html.brut(svg("fermer"))}</button></span>`
         [2, "Une ligne sur deux"],
       ])}</div>
       <div class="editeurLigne"><span>Lignes</span><div class="boutonsSegmentes"><button class="btn" data-ecart-lignes="-1" aria-label="Une ligne de moins" \
-title="Une ligne de moins">${html.brut(svg("moins"))}</button><b class="modeleNombreLignes">${modele.n}</b><button class="btn" data-ecart-lignes="1" aria-label="Une ligne de plus" \
-title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
+title="Une ligne de moins">${svg("moins")}</button><b class="modeleNombreLignes">${modele.n}</b><button class="btn" data-ecart-lignes="1" aria-label="Une ligne de plus" \
+title="Une ligne de plus">${svg("ajouter")}</button></div>
         <button class="btn mini" id="modeleRecopierPremiereLigne" title="Recopier le texte de la 1re ligne en gris sur toutes les lignes, pour repasser">1re ligne en gris partout</button>\
-<button class="btn mini" id="meVide" title="Garder la 1re ligne, vider les autres">Vider le reste</button></div>
+<button class="btn mini" id="modeleViderLeReste" title="Garder la 1re ligne, vider les autres">Vider le reste</button></div>
       <div class="modeleLignes">${this.lignesDuModeleHtml(modele)}</div>
       <h3>4. La page A4</h3>
       <div class="editeurLigne"><span>Orientation</span>${this.seg(modele, "orient", [
@@ -389,10 +198,10 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
       <div class="editeurLigne"><span>Modèles</span><select aria-label="Modèles" data-liste-reglage="nombreParPage" id="modeleNombreParPage"></select><label class="caseACocher">\
 <input type="checkbox" data-option-reglage="bordure"${modele.bordure ? html` checked` : ""}> Bordure (à découper)</label></div>
       <h3>Mes modèles</h3>
-      <div class="editeurLigne"><input type="text" id="modeleNom" placeholder="Nom du modèle (ex. : le son [ou])"><button class="btn" id="meSauve">Enregistrer</button></div>
+      <div class="editeurLigne"><input type="text" id="modeleNom" placeholder="Nom du modèle (ex. : le son [ou])"><button class="btn" id="modeleEnregistrer">Enregistrer</button></div>
       <div class="modelesSauvegardes">${sauves.length ? sauves : html`<span class="small">Aucun modèle enregistré.</span>`}</div>`;
   },
-  /* les lignes du modèle : numéro, pastilles de couleur et texte de chaque ligne */
+  /** les lignes du modèle : numéro, pastilles de couleur et texte de chaque ligne @param {ReglagesDeModele} modele */
   lignesDuModeleHtml(modele) {
     return modele.lignes.map((ligne, i) => {
       const pastilles = Object.entries(ME_COUL).map(
@@ -404,15 +213,19 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
           <input type="text" value="${ligne.texte}" placeholder="Ligne vide (l'élève écrit)" spellcheck="false"></div>`;
     });
   },
-  /* les réglages (boutons, cases, listes, nombre de lignes) */
+  /** les réglages (boutons, cases, listes, nombre de lignes) @param {ElementDePage} formulaire */
   brancherReglages(formulaire) {
     formulaire.addEventListener("keydown", evenement => evenement.stopPropagation());
     formulaire.querySelectorAll("[data-cle-reglage]").forEach(
       bouton =>
         (bouton.onclick = () =>
           this.regler(x => {
-            const valeur = bouton.dataset.valeurReglage;
-            x[bouton.dataset.cleReglage] = isNaN(+valeur) ? valeur : +valeur;
+            const valeur = /** @type {string} */ (bouton.dataset.valeurReglage);
+            /** @type {Record<string, unknown>} */ (x)[/** @type {string} */ (bouton.dataset.cleReglage)] = isNaN(
+              +valeur
+            )
+              ? valeur
+              : +valeur;
             if (bouton.dataset.cleReglage === "cols" || bouton.dataset.cleReglage === "orient") x.nombreParPage = 0;
           }, true))
     );
@@ -420,7 +233,8 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
       bouton =>
         (bouton.onchange = () =>
           this.regler(x => {
-            x[bouton.dataset.optionReglage] = bouton.checked;
+            /** @type {Record<string, unknown>} */ (x)[/** @type {string} */ (bouton.dataset.optionReglage)] =
+              /** @type {HTMLInputElement} */ (bouton).checked;
             x.nombreParPage = 0;
           }, true))
     );
@@ -428,23 +242,27 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
       bouton =>
         (bouton.onchange = () =>
           this.regler(x => {
-            x[bouton.dataset.listeReglage] = isNaN(+bouton.value) ? bouton.value : +bouton.value;
+            /** @type {Record<string, unknown>} */ (x)[/** @type {string} */ (bouton.dataset.listeReglage)] = isNaN(
+              +(/** @type {HTMLInputElement} */ (bouton).value)
+            )
+              ? /** @type {HTMLInputElement} */ (bouton).value
+              : +(/** @type {HTMLInputElement} */ (bouton).value);
           }, bouton.dataset.listeReglage === "police"))
     );
     formulaire.querySelectorAll("[data-ecart-lignes]").forEach(
       bouton =>
         (bouton.onclick = () =>
           this.regler(x => {
-            x.n = Math.max(1, Math.min(12, x.n + +bouton.dataset.ecartLignes));
+            x.n = Math.max(1, Math.min(12, x.n + +(/** @type {string} */ (bouton.dataset.ecartLignes))));
             x.nombreParPage = 0;
           }, true))
     );
   },
-  /* le texte et la couleur de chaque ligne */
+  /** le texte et la couleur de chaque ligne @param {ElementDePage} formulaire */
   brancherLignes(formulaire) {
     formulaire.querySelectorAll(".modeleLigne").forEach(rangee => {
-      const i = +rangee.dataset.ligneModele,
-        champ = $("input", rangee);
+      const i = +(/** @type {string} */ (rangee.dataset.ligneModele)),
+        champ = /** @type {HTMLInputElement} */ ($("input", rangee));
       champ.oninput = () => {
         clearTimeout(this.minuteurSaisie);
         this.minuteurSaisie = setTimeout(
@@ -470,15 +288,15 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
         bouton =>
           (bouton.onclick = () =>
             this.regler(x => {
-              x.lignes[i].couleur = bouton.dataset.teinteLigne;
+              x.lignes[i].couleur = /** @type {string} */ (bouton.dataset.teinteLigne);
             }, true))
       );
     });
   },
-  /* « 1re ligne en gris partout », « Vider le reste », mes modèles enregistrés */
+  /** « 1re ligne en gris partout », « Vider le reste », mes modèles enregistrés @param {ElementDePage} formulaire @param {ReglagesDeModele} modele */
   async brancherModeles(formulaire, modele) {
     // la 1re ligne est recopiée en gris sur toutes les autres, pour repasser
-    $("#modeleRecopierPremiereLigne", formulaire).onclick = () =>
+    elementExige("#modeleRecopierPremiereLigne", formulaire).onclick = () =>
       this.regler(x => {
         const texte = x.lignes[0]?.texte || "";
         x.lignes.forEach((ligne, i) => {
@@ -489,19 +307,21 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
         });
       }, true);
     // vider toutes les lignes sauf la première
-    $("#meVide", formulaire).onclick = () =>
+    elementExige("#modeleViderLeReste", formulaire).onclick = () =>
       this.regler(x => {
         x.lignes.forEach((ligne, i) => {
           if (i) ligne.texte = "";
         });
       }, true);
     // enregistrer le modèle sous un nom (celui du champ, sinon le début de la première ligne écrite) ; un modèle du même nom est remplacé
-    $("#meSauve", formulaire).onclick = () => {
+    elementExige("#modeleEnregistrer", formulaire).onclick = () => {
       const nom =
-        $("#modeleNom", formulaire).value.trim() ||
+        /** @type {HTMLInputElement} */ ($("#modeleNom", formulaire)).value.trim() ||
         modele.lignes.find(ligne => ligne.texte.trim())?.texte.slice(0, 30) ||
         "Modèle";
-      const liste = (Prefs.lire().modelesEcritureSauves || []).filter(sauve => sauve.nom !== nom);
+      const liste = /** @type {ModeleEnregistre[]} */ (Prefs.lire().modelesEcritureSauves || []).filter(
+        sauve => sauve.nom !== nom
+      );
       liste.push({ nom, modele: this.reglages() });
       Prefs.ecrire({ modelesEcritureSauves: liste });
       toast(`Modèle « ${esc(nom)} » enregistré.`);
@@ -511,7 +331,7 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
     formulaire.querySelectorAll("[data-ouvrir-modele]").forEach(
       bouton =>
         (bouton.onclick = () => {
-          const sauve = this.sauves()[+bouton.dataset.ouvrirModele];
+          const sauve = this.sauves()[+(/** @type {string} */ (bouton.dataset.ouvrirModele))];
           if (sauve) this.regler(x => Object.assign(x, structuredClone(sauve.modele)), true);
         })
     );
@@ -519,7 +339,7 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
     formulaire.querySelectorAll(".modeleSauvegarde [data-supprimer-modele]").forEach(
       bouton =>
         (bouton.onclick = async () => {
-          const sauve = this.sauves()[+bouton.dataset.supprimerModele];
+          const sauve = this.sauves()[+(/** @type {string} */ (bouton.dataset.supprimerModele))];
           if (
             !sauve ||
             !(await Dialogue.confirmer(`Supprimer le modèle « ${esc(sauve.nom)} » ?`, {
@@ -529,7 +349,9 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
           )
             return;
           Prefs.ecrire({
-            modelesEcritureSauves: this.sauves().filter((_, i) => i !== +bouton.dataset.supprimerModele),
+            modelesEcritureSauves: this.sauves().filter(
+              (_, i) => i !== +(/** @type {string} */ (bouton.dataset.supprimerModele))
+            ),
           });
           this.formulaire();
         })
@@ -537,12 +359,12 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
   },
   /** Dessine l'aperçu de la page. */
   apercu() {
-    const zone = $("#meZone", this.zone);
+    const zone = $("#modelesEcritureZone", /** @type {ElementDePage} */ (this.zone));
     if (!zone) return;
     const modele = this.reglages(),
       geometrie = this.page(modele);
-    zone.innerHTML = html.brut(this.svgPageHtml(modele));
-    const champNombre = $("#modeleNombreParPage", this.zone);
+    zone.innerHTML = html`${this.svgPageHtml(modele)}`;
+    const champNombre = $("#modeleNombreParPage", /** @type {ElementDePage} */ (this.zone));
     if (champNombre)
       champNombre.innerHTML = html`<option value="0"${!modele.nombreParPage || modele.nombreParPage > geometrie.max ? html` selected` : ""}>Page pleine (${geometrie.max})</option>${Array.from(
         { length: Math.max(0, geometrie.max - 1) },
@@ -550,12 +372,11 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
           html`<option value="${k + 1}"${modele.nombreParPage === k + 1 ? html` selected` : ""}>${k + 1}</option>`
       )}`;
     const trop = this.tropLongs(modele);
-    this.zone
+    /** @type {ElementDePage} */ (this.zone)
       .querySelectorAll(".modeleLigne")
       .forEach((rangee, i) => rangee.classList.toggle("modeleLigneTrop", !!trop[i]));
-    $("#meInfo", this.zone).innerHTML = geometrie.max
-      ? infoDeLaPageHtml(geometrie, trop)
-      : html`<span class="meTrop">Le modèle est trop haut pour la page : moins de lignes ou un lignage plus petit.</span>`;
+    const info = geometrie.max ? infoDeLaPageHtml(geometrie, trop) : PAGE_TROP_HAUTE;
+    elementExige("#modeleInformation", /** @type {ElementDePage} */ (this.zone)).innerHTML = html`${info}`;
   },
   /* si un PDF est demandé (export-pdf.js), le document est préparé sans partir à l'imprimante, puis remis à ExportPdf */
   imprimer() {
@@ -568,7 +389,10 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
     } finally {
       window.__sansImpression = sansImpression;
     }
-    ExportPdf.attente({ d: this.dernier !== avant ? this.dernier : null, titre: "Modèles d'écriture" });
+    /** @type {(info: import("../documents/export-pdf.js").DocumentCapture) => void} */ (ExportPdf.attente)({
+      document: this.dernier !== avant ? this.dernier : null,
+      titre: "Modèles d'écriture",
+    });
   },
   /** Imprime la fiche de modèles d'écriture. */
   imprimerFiche() {
@@ -588,12 +412,14 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
       .map(rangee => rangee.cssText)
       .join("\n");
     // la page, écrite dans un cadre caché, puis imprimée une fois les polices prêtes
-    document.getElementById("mePrintF")?.remove();
-    const formulaire = el("iframe", { id: "mePrintF", title: "Impression" });
+    document.getElementById("modeleImpressionFeuille")?.remove();
+    const formulaire = /** @type {HTMLIFrameElement} */ (
+      el("iframe", { id: "modeleImpressionFeuille", title: "Impression" })
+    );
     formulaire.style.cssText =
       "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
     document.body.append(formulaire);
-    const docImpression = formulaire.contentDocument;
+    const docImpression = /** @type {Document} */ (formulaire.contentDocument);
     docImpression.open();
     docImpression.write(
       `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Modèles d'écriture</title>` +
@@ -606,10 +432,10 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
     (docImpression.fonts?.ready || Promise.resolve()).then(() =>
       setTimeout(() => {
         try {
-          formulaire.contentWindow.focus();
-          formulaire.contentWindow.print();
+          /** @type {Window} */ (formulaire.contentWindow).focus();
+          /** @type {Window} */ (formulaire.contentWindow).print();
         } catch (e) {
-          toast("Impression impossible : " + esc(e.message), "warn");
+          toast("Impression impossible : " + esc(/** @type {Error} */ (e).message), "warn");
         }
       }, 250)
     );

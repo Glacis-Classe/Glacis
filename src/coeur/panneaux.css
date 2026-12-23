@@ -1,5 +1,5 @@
 /* Panneaux flottants : cadre, titre, poignées, bords, fenêtre du minuteur.
-   Contient aussi, faute d'avoir un meilleur endroit : à la fin, la fenêtre du minuteur (#p-minuteur > .pbody),
+   Contient aussi, faute d'avoir un meilleur endroit : à la fin, la fenêtre du minuteur (#panneau-minuteur > .panneauCorps),
    qui irait dans outils/.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
@@ -12,40 +12,32 @@
   overflow: hidden;
   min-width: 18rem;
 }
-.phead {
+.panneauEntete {
   display: flex;
   align-items: center;
   cursor: grab;
   touch-action: none;
 }
-.phead:active {
+.panneauEntete:active {
   cursor: grabbing;
 }
-.phead .pt {
+.panneauEntete .titreDuPanneau {
   font-weight: 700;
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
-.phead .pt svg.iconeSvg {
+.panneauEntete .titreDuPanneau svg.iconeSvg {
   font-size: 1.4rem;
 }
-.phead button {
-  border: 0;
-  width: 2.3rem;
-  height: 2.1rem;
-  display: grid;
-  place-items: center;
-  font-size: 1.2rem;
-}
 
-.pbody {
+.panneauCorps {
   flex: 1;
   min-height: 0;
   overflow: auto;
   padding: 1rem 1.2rem;
 }
-.pgrip {
+.poigneeDeTaille {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -67,46 +59,46 @@
   opacity: 0.55;
   border-bottom-right-radius: var(--rf-r-m);
 }
-.pgrip:hover,
-.panel.redim .pgrip {
+.poigneeDeTaille:hover,
+.panel.enRedimensionnement .poigneeDeTaille {
   opacity: 1;
 }
-.pbord {
+.bordDeTaille {
   position: absolute;
   z-index: 2;
   touch-action: none;
 }
-.pbord.d {
+.bordDeTaille.bordDroit {
   top: 2.6rem;
   right: -3px;
   bottom: 1.7rem;
   width: 9px;
   cursor: ew-resize;
 }
-.pbord.b {
+.bordDeTaille.bordBas {
   left: 1rem;
   right: 1.7rem;
   bottom: -3px;
   height: 9px;
   cursor: ns-resize;
 }
-.pbord.g {
+.bordDeTaille.bordGauche {
   top: 2.6rem;
   left: -3px;
   bottom: 1rem;
   width: 9px;
   cursor: ew-resize;
 }
-.panel.redim {
+.panel.enRedimensionnement {
   user-select: none;
 }
-.panel.redim iframe {
+.panel.enRedimensionnement iframe {
   pointer-events: none;
 }
-#p-minuteur > .pbody,
-#p-tirage > .pbody {
+#panneau-minuteur > .panneauCorps,
+#panneau-tirage > .panneauCorps {
   container-type: size;
 }
-#p-minuteur > .pbody {
+#panneau-minuteur > .panneauCorps {
   padding-bottom: 4.6rem; /* la capsule des commandes est posée en bas de la fenêtre */
 }

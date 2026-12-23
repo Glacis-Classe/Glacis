@@ -1,5 +1,5 @@
 /* ---------- Préparer › Cartes de géographie ---------- */
-.caFonds {
+.cartesFonds {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;

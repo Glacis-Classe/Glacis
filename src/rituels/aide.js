@@ -8,8 +8,8 @@
 
 // ce qui est commun aux rituels : le niveau, le palier, l'action principale
 const COMMUN = [
-  { sur: "[data-v]", texte: "Le niveau des élèves : les contenus du rituel s'adaptent." },
-  { sur: ".ritPal", texte: "La différenciation : avec aide, en autonomie ou pour approfondir." },
+  { sur: "[data-valeur-option]", texte: "Le niveau des élèves : les contenus du rituel s'adaptent." },
+  { sur: ".rituelPalier", texte: "La différenciation : avec aide, en autonomie ou pour approfondir." },
 ];
 const CARTES = [
   { sur: ".rituelCartesGrille", texte: "Touche une carte pour retourner sa réponse." },
@@ -26,7 +26,7 @@ const BULLES = {
   fleur: [
     ...COMMUN,
     { sur: ".fleurPetaleBouton", texte: "Touche un pétale pour le retourner." },
-    { sur: "#flrCoeur", texte: "Le nombre au cœur de la fleur ; caché, il se retrouve grâce aux pétales." },
+    { sur: "#coeurDeLaFleurFiche", texte: "Le nombre au cœur de la fleur ; caché, il se retrouve grâce aux pétales." },
     { sur: "#flSuiv", texte: "Le pétale suivant : Espace ou la flèche droite." },
   ],
   flash: [
@@ -52,12 +52,15 @@ const BULLES = {
     ...COMMUN,
     { sur: "#motDuJourChamp", texte: "Le mot et la phrase du jour, à écrire ici." },
     { sur: "#motVerifier", texte: "Vérifie le mot et la phrase à partir des sons étudiés en classe." },
-    { sur: "#mtCopie", texte: "Lance le minuteur de copie : le mot et la phrase restent affichés pendant ce temps." },
+    {
+      sur: "#motMinuteurCopie",
+      texte: "Lance le minuteur de copie : le mot et la phrase restent affichés pendant ce temps.",
+    },
   ],
   pb: [
     ...COMMUN,
     {
-      sur: "#pbEtapes",
+      sur: "#problemeEtapesZone",
       texte: "Dévoile les aides une à une : comprendre la situation, la représentation, puis la correction.",
     },
     { sur: "#pbSuiv", texte: "Un nouveau problème du même type." },

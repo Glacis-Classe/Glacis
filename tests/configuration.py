@@ -47,12 +47,14 @@ async def verifier_la_fenetre_de_l_appel(page):
     await page.evaluate("AccesRapides.ouvrir()")
     await page.click("#chipPresents")
     await page.wait_for_timeout(400)
-    verifier(await page.locator("#p-appel #apNoms").count() == 1, "fenêtre de l'appel")
+    verifier(await page.locator("#panneau-appel #appelNoms").count() == 1, "fenêtre de l'appel")
     await page.evaluate("Tirage.ouvrir('tirage')")
     await page.wait_for_timeout(300)
-    onglets = await page.evaluate("[...document.querySelectorAll('#elTabs [data-e]')].map(b => b.dataset.e)")
+    onglets = await page.evaluate(
+        "[...document.querySelectorAll('#ongletsDeLaClasse [data-mode]')].map(b => b.dataset.mode)"
+    )
     verifier(onglets == ["tirage", "groupes", "metiers"], f"onglets des Élèves : {onglets}")
-    await page.evaluate("document.querySelector('#p-appel #apNoms [data-n]').click()")
+    await page.evaluate("document.querySelector('#panneau-appel #appelNoms [data-eleve]').click()")
     await page.wait_for_timeout(300)
     verifier(len(await page.evaluate("absents()")) == 1, "absence marquée depuis la fenêtre de l'appel")
     # métiers : en créer, en supprimer, depuis l'onglet
@@ -62,9 +64,9 @@ async def verifier_la_fenetre_de_l_appel(page):
     await page.wait_for_timeout(200)
     await page.click("#metiersNouveau")
     await page.keyboard.type("Jardinier")
-    await page.click(".mtEdR:last-child [data-ic]")
-    await page.click('.mtEdR:last-child [data-pic="fleur"]')
-    await page.click('.mtEdR[data-i="0"] [data-sup]')
+    await page.click(".metiersEditionLigne:last-child [data-changer-icone]")
+    await page.click('.metiersEditionLigne:last-child [data-icone-metier="fleur"]')
+    await page.click('.metiersEditionLigne[data-ligne-metier="0"] [data-sup]')
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     metiers = await page.evaluate(
@@ -77,7 +79,7 @@ async def verifier_la_fenetre_de_l_appel(page):
         and not metiers[2],
         f"métiers : {metiers}",
     )
-    verifier(await page.locator("#p-tirage .metierCarte").count() == len(metiers[0]), "cartes des métiers")
+    verifier(await page.locator("#panneau-tirage .metierCarte").count() == len(metiers[0]), "cartes des métiers")
     await page.evaluate("Panneaux.fermer('appel'); Panneaux.fermer('tirage')")
 
 
@@ -95,15 +97,17 @@ async def verifier_le_fichier_excel_de_l_emploi_du_temps(page):
     await page.evaluate("ouvrirReglages()")
     await page.wait_for_timeout(500)
     await page.evaluate("RubriquesReglages.montrer(null, 'classe')")
-    await page.click('#rgConf [data-niveau-configuration="CE1"]')
+    await page.click('#reglagesConfiguration [data-niveau-configuration="CE1"]')
     await page.click("#boutonAppliquerConfiguration")
     await page.wait_for_timeout(400)
     k = await page.evaluate(
-        "[...document.querySelectorAll('.cfDlg [data-cle-propriete]')].map(i => i.dataset.clePropriete + (i.checked ? '+' : '-'))"
+        "[...document.querySelectorAll('.dialogueConfigurationClasse [data-cle-propriete]')].map(i => i.dataset.clePropriete + (i.checked ? '+' : '-'))"
     )
     verifier(k == ["eleves+", "edt+", "rituels+", "resultats+", "groupes-", "nom+"], f"propositions : {k}")
-    await page.click('.cfDlg [data-cle-propriete="eleves"]')
-    await page.click(".cfDlg [data-ok]")
+    await page.click('.dialogueConfigurationClasse [data-cle-propriete="eleves"]')
+    # les Résultats déjà lus : après l'application, ils doivent relire leur fichier, pas garder les anciens niveaux
+    await page.evaluate("Resultats.donnees().niveaux = ['CE2']")
+    await page.click(".dialogueConfigurationClasse [data-ok]")
     await page.wait_for_timeout(2000)
     resultat = await page.evaluate(
         "[Store.get('eleves').niveaux, Object.keys(Store.get('prefs').profils || {}).sort(), Store.get('resultats').niveaux, Store.get('prefs').classe, coursDouble()]"
@@ -112,6 +116,8 @@ async def verifier_le_fichier_excel_de_l_emploi_du_temps(page):
         resultat == [["CP", "CE1"], ["CE1", "CP", "actif"], ["CP", "CE1"], "CP-CE1", True],
         f"cours double appliqué : {resultat}",
     )
+    relus = await page.evaluate("Resultats.niveaux()")
+    verifier(relus == ["CP", "CE1"], f"les Résultats relisent leur fichier après la configuration : {relus}")
     contenu = await page.evaluate(LIRE)
     verifier(
         "Activité CE1" in contenu["s"]
@@ -151,7 +157,7 @@ async def verifier_plusieurs_activites_au_meme_moment(page):
     )
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        """(() => { const d = maintenant(); return [creneaux(d).map(s => s.titre), pisteNiveau(d, 'CE1').map(s => s.titre), etatJournee().sl[etatJournee().i].titre,
+        """(() => { const d = maintenant(); return [creneaux(d).map(s => s.titre), pisteNiveau(d, 'CE1').map(s => s.titre), etatJournee().plan[etatJournee().i].titre,
       document.querySelector('#now .couloirs')?.textContent.replace(/\\s+/g, ' '), document.querySelector('#rows .row.cours .activitesMemeMoment')?.textContent.replace(/\\s+/g, ' ')]; })()"""
     )
     verifier(
@@ -181,9 +187,9 @@ async def verifier_la_preparation_d_un_jour(page):
     )
     await page.evaluate("EditeurPlan.ouvrir(maintenant())")
     await page.wait_for_timeout(300)
-    verifier(await page.locator("#p-plan .epNiv").count() == 6, "choix du niveau dans l'éditeur")
+    verifier(await page.locator("#panneau-plan .editeurNiveauCreneau").count() == 6, "choix du niveau dans l'éditeur")
     await page.evaluate(
-        "document.querySelectorAll('#p-plan .ligneCreneauEditeur')[3].querySelector('[data-champ=titre]').value = 'Copie du poème'; document.querySelectorAll('#p-plan .ligneCreneauEditeur')[3].querySelector('[data-champ=titre]').dispatchEvent(new Event('change'))"
+        "document.querySelectorAll('#panneau-plan .ligneCreneauEditeur')[3].querySelector('[data-champ=titre]').value = 'Copie du poème'; document.querySelectorAll('#panneau-plan .ligneCreneauEditeur')[3].querySelector('[data-champ=titre]').dispatchEvent(new Event('change'))"
     )
     await page.click("#boutonEnregistrerJournee")
     await page.wait_for_timeout(300)

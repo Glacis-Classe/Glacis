@@ -18,7 +18,7 @@ import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { coursDouble, NIVEAUX } from "../eleves/eleves-et-appel.js";
@@ -27,30 +27,56 @@ import { Profils } from "./profils-niveaux.js";
 import { PALIERS, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
 import { ritMasquer, ritPrefs, ritRegler } from "./rituels.js";
 
+/** Un rituel de la barre des onglets : son identifiant, son nom, sa description, son rendu et, selon lui, sa touche
+ *  du clavier, ses paliers de différenciation et son test de disponibilité.
+ *  @typedef {{id: string, nom: string, desc: string, rendre: () => unknown, touche?: (avant: boolean) => unknown,
+ *    paliers?: boolean, disponible?: () => boolean}} DefinitionDeRituel */
+/** Ce que l'onglet emploie de l'organisation des rituels (organisation.js, qui l'importe : l'onglet ne l'importe pas).
+ *  @typedef {{migrer: () => void, flashVisible: () => boolean, vueNombre: () => string}} OrganisationInscrite */
+/** Ce que l'onglet emploie de la progression des rituels (progression.js, qui l'importe : l'onglet ne l'importe pas).
+ *  @typedef {{appliquer: () => void, controles: () => void, sauvegarder: () => void,
+ *    retablir: (etat: object) => void, enseignements: (domaine: string) => string[], scope: (id: string) => string}} ProgressionInscrite */
+/** Ce que les modules des rituels inscrivent auprès de l'onglet (voir « inscrits »).
+ *  @typedef {{onglets: DefinitionDeRituel[], organisation: OrganisationInscrite, progression: ProgressionInscrite,
+ *    arrets: Array<() => void>, oublis: Record<string, () => void>}} Inscrits */
+/** Les membres de l'onglet Rituels ; ceux que les rituels Flash Maths et Mot et phrase du jour ajoutent par
+ *  declarerPartie y sont déclarés aussi.
+ *  @typedef {{declarerPartie: (partie: object) => void, inscrits: Inscrits,
+ *    inscrire: <N extends "onglets"|"organisation"|"progression">(nom: N, valeur: Inscrits[N]) => void,
+ *    inscrireArret: (arreter: () => void) => void, inscrireOubli: (nom: string, oublier: () => void) => void,
+ *    oublierTirage: (nom: "nombre"|"probleme"|"phaseDuProbleme") => void, retablir: (etat: object) => void,
+ *    ouvrir: (onglet?: string) => void, rendre: () => unknown, dessiner: () => void,
+ *    definition: () => DefinitionDeRituel|undefined, toucheOnglet: (avancer: boolean) => boolean,
+ *    liste: () => DefinitionDeRituel[], choisir: () => Promise<void>, changerNiveau: (niveau: string) => void} & import("./rituel-flash.js").MembresDuFlash
+ *    & import("./rituel-mot.js").MembresDuMot} MembresDeRituels */
+
 /** L'onglet Rituels : choix et rendu du rituel affiché ; les rituels s'y inscrivent (voir l'en-tête). */
-const Rituels = {
+const Rituels = /** @type {MembresDeRituels & ThisType<MembresDeRituels>} */ ({
   /** Un rituel écrit dans un autre fichier (Flash Maths, présents, mot du jour) ajoute ses membres ici, sans en
    *  remplacer un. @param {object} partie */
   declarerPartie(partie) {
     for (const k of Object.keys(partie)) {
       if (Object.hasOwn(this, k)) throw new Error(`Rituels.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
-      this[k] = partie[k];
+      /** @type {Record<string, unknown>} */ (this)[k] = /** @type {Record<string, unknown>} */ (partie)[k];
     }
   },
   /** Ce que l'onglet appelle sans l'importer, inscrit au chargement par ceux qui l'importent (voir l'en-tête) :
    *  onglets (la liste des rituels, dans l'ordre de la barre), organisation (migrer, flashVisible, vueNombre),
    *  progression (appliquer, controles, sauvegarder, retablir), arrets (minuteurs à couper avant de redessiner), oublis
    *  (tirages en cours que la progression fait oublier quand ses réglages changent : nombre, probleme, phaseDuProbleme). */
-  inscrits: { onglets: [], organisation: null, progression: null, arrets: [], oublis: {} },
-  /** Inscrit ce que l'onglet appelle. @param {"onglets"|"organisation"|"progression"} nom @param {*} valeur */
+  inscrits: /** @type {Inscrits} */ (
+    /** @type {unknown} */ ({ onglets: [], organisation: null, progression: null, arrets: [], oublis: {} })
+  ),
+  /** Inscrit ce que l'onglet appelle.
+   *  @template {"onglets"|"organisation"|"progression"} N @param {N} nom @param {Inscrits[N]} valeur */
   inscrire(nom, valeur) {
     this.inscrits[nom] = valeur;
   },
-  /** Inscrit un minuteur à couper avant chaque dessin de l'onglet. @param {Function} arreter */
+  /** Inscrit un minuteur à couper avant chaque dessin de l'onglet. @param {() => void} arreter */
   inscrireArret(arreter) {
     this.inscrits.arrets.push(arreter);
   },
-  /** Inscrit un tirage en cours à oublier (voir « inscrits »). @param {string} nom @param {Function} oublier */
+  /** Inscrit un tirage en cours à oublier (voir « inscrits »). @param {string} nom @param {() => void} oublier */
   inscrireOubli(nom, oublier) {
     this.inscrits.oublis[nom] = oublier;
   },
@@ -63,6 +89,7 @@ const Rituels = {
   retablir(etat) {
     Object.assign(this, etat);
   },
+  /** Ouvre l'onglet Rituels, sur un rituel si on en donne un. @param {string} [onglet] */
   ouvrir(onglet) {
     if (onglet) ritRegler(prefs => (prefs.onglet = onglet));
     afficherVue("rit");
@@ -88,17 +115,17 @@ const Rituels = {
     const liste = this.liste();
     if (!liste.some(rituel => rituel.id === ritPrefs().onglet)) ritRegler(x => (x.onglet = liste[0].id));
     const prefs = ritPrefs(),
-      definition = this.def(),
+      definition = this.definition(),
       niveau = ritNiveau();
     // la barre : onglets, roue des rituels, niveau (ou profils en cours double), paliers de différenciation si le rituel en a
-    conteneur.innerHTML = html`<div class="tbBar"><div class="tbTabs">${liste.map(rituel => html`<button class="btn${rituel.id === prefs.onglet ? " on" : ""}" data-o="${rituel.id}" title="${rituel.desc}">${rituel.nom}</button>`)}
-        <button class="btn tbGear" id="ritGear" title="Choisir les rituels affichés">${html.brut(svg("rouage"))}</button>
-        <span class="ritNiv">${coursDouble() ? Profils.html() : html`<label title="Niveau des élèves : les contenus des rituels s'adaptent">Niveau <select id="ritNivS">${NIVEAUX.map(niveauPropose => html`<option${niveauPropose === niveau ? html` selected` : ""}>${niveauPropose}</option>`)}</select></label>`}
-        ${definition?.paliers ? html`<span class="boutonsSegmentes ritPal" title="Différenciation">${PALIERS.map(([cle, numero, libelle]) => html`<button class="btn${ritPalier() === cle ? " on" : ""}" data-pal="${cle}" title="${libelle}">${numero}</button>`)}</span>` : ""}</span></div>
-        <button type="button" class="btnIc ritAide" id="ritAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${html.brut(svg("aide"))}</button>
-        <div class="tbOpts" id="ritOpts"></div></div><div class="ritZone" id="ritZone"></div>`;
+    conteneur.innerHTML = html`<div class="barreDesTableaux"><div class="ongletsDeLaBarre">${liste.map(rituel => html`<button class="btn${rituel.id === prefs.onglet ? " on" : ""}" data-onglet-rituel="${rituel.id}" title="${rituel.desc}">${rituel.nom}</button>`)}
+        <button class="btn rouageDesTableaux" id="engrenageRituels" title="Choisir les rituels affichés">${svg("rouage")}</button>
+        <span class="rituelNiveau">${coursDouble() ? Profils.html() : html`<label title="Niveau des élèves : les contenus des rituels s'adaptent">Niveau <select id="niveauDesRituels">${NIVEAUX.map(niveauPropose => html`<option${niveauPropose === niveau ? html` selected` : ""}>${niveauPropose}</option>`)}</select></label>`}
+        ${definition?.paliers ? html`<span class="boutonsSegmentes rituelPalier" title="Différenciation">${PALIERS.map(([cle, numero, libelle]) => html`<button class="btn${ritPalier() === cle ? " on" : ""}" data-pal="${cle}" title="${libelle}">${numero}</button>`)}</span>` : ""}</span></div>
+        <button type="button" class="boutonPictogramme rituelAide" id="aideDuRituel" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button>
+        <div class="optionsDuTableau" id="optionsDuRituel"></div></div><div class="rituelZone" id="zoneDuRituel"></div>`;
     // le bouton d'aide affiche une bulle par commande
-    const aide = $("#ritAide", conteneur);
+    const aide = /** @type {HTMLElement} */ ($("#aideDuRituel", conteneur));
     aide.onclick = () =>
       aide.setAttribute(
         "aria-pressed",
@@ -106,13 +133,13 @@ const Rituels = {
       );
     if (!conteneur.dataset.aide) {
       conteneur.dataset.aide = "1";
-      conteneur.addEventListener("aide:retiree", () => $("#ritAide")?.setAttribute("aria-pressed", "false"));
+      conteneur.addEventListener("aide:retiree", () => $("#aideDuRituel")?.setAttribute("aria-pressed", "false"));
     }
     // les clics : onglet, palier, roue, niveau
-    conteneur.querySelectorAll("[data-o]").forEach(
+    conteneur.querySelectorAll("[data-onglet-rituel]").forEach(
       bouton =>
         (bouton.onclick = () => {
-          ritRegler(x => (x.onglet = bouton.dataset.o));
+          ritRegler(x => (x.onglet = /** @type {string} */ (bouton.dataset.ongletRituel)));
           this.rendre();
         })
     );
@@ -123,18 +150,21 @@ const Rituels = {
           this.rendre();
         })
     );
-    $("#ritGear", conteneur).onclick = () => this.choisir();
-    $("#ritNivS", conteneur)?.addEventListener("change", evenement => this.changerNiveau(evenement.target.value));
-    Profils.brancher(conteneur.querySelector(".ritNiv"));
+    elementExige("#engrenageRituels", conteneur).onclick = () => this.choisir();
+    $("#niveauDesRituels", conteneur)?.addEventListener("change", evenement =>
+      this.changerNiveau(/** @type {HTMLSelectElement} */ (evenement.target).value)
+    );
+    Profils.brancher(conteneur.querySelector(".rituelNiveau"));
     // enfin le rituel choisi dessine sa propre zone
     definition?.rendre();
   },
-  def() {
+  /** La définition du rituel affiché, ou rien s'il n'y en a pas. */
+  definition() {
     return this.inscrits.onglets.find(rituel => rituel.id === ritPrefs().onglet);
   },
-  /** Transmet une touche du clavier (suivant ou précédent) au rituel affiché ; dit s'il l'a prise. */
+  /** Transmet une touche du clavier (suivant ou précédent) au rituel affiché ; dit s'il l'a prise. @param {boolean} avancer */
   toucheOnglet(avancer) {
-    const definition = this.def();
+    const definition = this.definition();
     if (!definition?.touche) return false;
     definition.touche(avancer);
     return true;
@@ -154,28 +184,30 @@ const Rituels = {
     const visibles = this.liste().map(rituel => rituel.id),
       niveau = ritNiveau();
     // la fenêtre : une case par rituel disponible, cochée s'il est affiché ; au moins un doit rester coché
-    const choix = await Dialogue.ouvrir(
-      html`<h3>Rituels affichés</h3><p class="small">Calcul et fluence sont réunis. Explorer un nombre propose les cartes et la fleur. Les activités de date s'ouvrent depuis la date, en haut de l'écran.</p>
-      <div class="outRL">${this.inscrits.onglets
+    const choix = /** @type {?string[]} */ (
+      await Dialogue.ouvrir(
+        html`<h3>Rituels affichés</h3><p class="small">Calcul et fluence sont réunis. Explorer un nombre propose les cartes et la fleur. Les activités de date s'ouvrent depuis la date, en haut de l'écran.</p>
+      <div class="listeReglagesOutils">${this.inscrits.onglets
         .filter(rituel => !rituel.disponible || rituel.disponible())
         .map(
           rituel =>
-            html`<label class="ligneOutil"><input type="checkbox" data-rituel-visible="${rituel.id}"${visibles.includes(rituel.id) ? html` checked` : ""}><span class="outRT"><b>${rituel.nom}</b><span class="small">${rituel.id === "flash" ? `Visible pour le ${niveau} : surtout utile en GS/CP, à activer ailleurs pour un objectif précis.` : rituel.desc}</span></span></label>`
+            html`<label class="ligneOutil"><input type="checkbox" data-rituel-visible="${rituel.id}"${visibles.includes(rituel.id) ? html` checked` : ""}><span class="texteReglageOutil"><b>${rituel.nom}</b><span class="small">${rituel.id === "flash" ? `Visible pour le ${niveau} : surtout utile en GS/CP, à activer ailleurs pour un objectif précis.` : rituel.desc}</span></span></label>`
         )}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Appliquer</button></div>`,
-      (boite, fermer) => {
-        $("[data-annuler]", boite).onclick = () => fermer(null);
-        $("[data-ok]", boite).onclick = () => {
-          const ids = [...boite.querySelectorAll("[data-rituel-visible]:checked")].map(
-            caseCochee => caseCochee.dataset.rituelVisible
-          );
-          if (!ids.length) {
-            toast("Gardez au moins un rituel affiché.", "warn");
-            return;
-          }
-          fermer(ids);
-        };
-      }
+        (/** @type {HTMLElement} */ boite, /** @type {(reponse: ?string[]) => void} */ fermer) => {
+          elementExige("[data-annuler]", boite).onclick = () => fermer(null);
+          elementExige("[data-ok]", boite).onclick = () => {
+            const ids = [...boite.querySelectorAll("[data-rituel-visible]:checked")].map(
+              caseCochee => /** @type {string} */ (/** @type {HTMLElement} */ (caseCochee).dataset.rituelVisible)
+            );
+            if (!ids.length) {
+              toast("Gardez au moins un rituel affiché.", "warn");
+              return;
+            }
+            fermer(ids);
+          };
+        }
+      )
     );
     if (!choix) return;
     // les rituels décochés sont masqués ; Flash Maths est réglé à part, pour le niveau affiché
@@ -194,16 +226,17 @@ const Rituels = {
     this.rendre();
   },
   /* les réglages et les séries suivent le niveau, même en cours double ou triple */
-  changerNiveau(n) {
-    if (!NIVEAUX.includes(n) || n === ritNiveau()) return;
+  /** Change le niveau des rituels et redessine l'onglet. @param {string} niveauChoisi */
+  changerNiveau(niveauChoisi) {
+    if (!NIVEAUX.includes(niveauChoisi) || niveauChoisi === ritNiveau()) return;
     const { progression } = this.inscrits;
     progression.sauvegarder();
     progression.retablir({ actif: null });
-    ritRegler(prefs => (prefs.niveau = n));
+    ritRegler(prefs => (prefs.niveau = niveauChoisi));
     progression.appliquer();
     this.rendre();
   },
-};
+});
 
 /* le cours double change de niveau (journee/cours-double.js) : les rituels se redessinent s'ils sont ouverts */
 Crochets.sur("profils:change", () => {

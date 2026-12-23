@@ -24,7 +24,7 @@ async def demarrer(navigateur, remp=False):
     await page.wait_for_timeout(800)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
     fenetre_refermee = await page.evaluate(
-        "(() => { const d = document.querySelector('.dlgFond'); const t = d ? d.innerText.slice(0, 80) : ''; if (d) Dialogue.fermer?.(null); return t; })()"
+        "(() => { const d = document.querySelector('.fondDeDialogue'); const t = d ? d.innerText.slice(0, 80) : ''; if (d) Dialogue.fermer?.(null); return t; })()"
     )
     if fenetre_refermee:
         print("fenêtre refermée au démarrage :", fenetre_refermee.replace("\n", " "))
@@ -38,7 +38,7 @@ async def controler_menu_sites_vide(page):
     await page.wait_for_timeout(600)
     # un dossier neuf peut ouvrir une fenêtre d'accueil (machine chargée) : on la referme sans rien choisir
     fenetre_refermee = await evaluer(
-        "(() => { const d = document.querySelector('.dlgFond'); const t = d ? d.innerText.slice(0, 80) : ''; if (d) Dialogue.fermer?.(null); return t; })()"
+        "(() => { const d = document.querySelector('.fondDeDialogue'); const t = d ? d.innerText.slice(0, 80) : ''; if (d) Dialogue.fermer?.(null); return t; })()"
     )
     if fenetre_refermee:
         print("fenêtre refermée après le branchement :", fenetre_refermee.replace("\n", " "))
@@ -57,8 +57,10 @@ async def controler_menu_sites_vide(page):
     )
     await page.click("#chipSites")
     await page.wait_for_timeout(250)
-    verifier(await page.locator("#sideLiens .spNouveau").count() == 1, "« Nouveau site » absent du menu « Sites »")
-    await page.click("#sideLiens .spNouveau")
+    verifier(
+        await page.locator("#sideLiens .sitesInternetNouveau").count() == 1, "« Nouveau site » absent du menu « Sites »"
+    )
+    await page.click("#sideLiens .sitesInternetNouveau")
     await page.wait_for_timeout(250)
     verifier(await page.locator("#adresseSiteAjoute").count() == 1, "fenêtre « Nouveau site » non ouverte")
     verifier(
@@ -77,7 +79,7 @@ async def controler_creation_d_un_site(page, evaluer):
     verifier(await page.locator("#adresseSiteAjoute").count() == 1, "une adresse invalide ferme la fenêtre")
     await page.fill("#adresseSiteAjoute", "exemple.org/maths")
     await page.fill("#nomSiteAjoute", "Maths en ligne")
-    await page.check("#nsDock")
+    await page.check("#nouveauSiteDock")
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     liens = await evaluer("Store.get('prefs').liens")
@@ -90,7 +92,7 @@ async def controler_creation_d_un_site(page, evaluer):
         f"site créé : {liens}",
     )
     verifier("s:https://exemple.org/maths" in await evaluer("Lanceur.epingles()"), "site non gardé dans le dock")
-    tuile = '#sideDyn [data-cle="s:https://exemple.org/maths"]'
+    tuile = '#zoneDesLanceursLateraux [data-cle="s:https://exemple.org/maths"]'
     verifier(await page.locator(tuile + " .navSite").count() == 1, "tuile du site absente du dock")
 
     # --- 3. la tuile ouvre le site dans le navigateur, pas dans Glacis ---
@@ -132,15 +134,17 @@ async def controler_reglages_des_sites(page, evaluer, tuile):
     await page.wait_for_timeout(500)
     await evaluer("RubriquesReglages.montrer(null, 'sites')")
     await page.wait_for_timeout(200)
-    modes = await evaluer("[...document.querySelectorAll('#rgLiens [data-mode]')].map(b => b.textContent)")
+    modes = await evaluer(
+        "[...document.querySelectorAll('#reglagesSitesInternet [data-mode]')].map(b => b.textContent)"
+    )
     verifier(modes == ["↗ navigateur", "⧉ fenêtre"], f"boutons de mode : {modes}")
     suite = []
     for _ in range(3):
-        await page.click('#rgLiens [data-mode="0"]')
+        await page.click('#reglagesSitesInternet [data-mode="0"]')
         await page.wait_for_timeout(150)
         suite.append(await evaluer("modeLien(Store.get('prefs').liens[0])"))
     verifier(suite == ["ici", "fenetre", "navigateur"], f"le mode tourne : {suite}")
-    await page.click('#rgLiens [data-mode="1"]')
+    await page.click('#reglagesSitesInternet [data-mode="1"]')
     await page.wait_for_timeout(150)
     lien = await evaluer("Store.get('prefs').liens[1]")
     verifier(lien.get("ouverture") == "navigateur" and "fenetre" not in lien, f"ancien réglage « fenetre » : {lien}")
@@ -154,7 +158,7 @@ async def controler_reglages_des_sites(page, evaluer, tuile):
         "site ajouté dans les Réglages : pas dans le navigateur",
     )
     # supprimé : il quitte le dock
-    await page.click('#rgLiens [data-del="0"]')
+    await page.click('#reglagesSitesInternet [data-del="0"]')
     await page.wait_for_timeout(250)
     if await page.locator(".fenetreDialogue [data-ok]").count():
         await page.click(".fenetreDialogue [data-ok]")
@@ -171,12 +175,14 @@ async def controler_nouveau_site_dans_explorer(page, evaluer):
     await page.wait_for_timeout(400)
     await evaluer("Applis.choisirOnglet('sites')")
     await page.wait_for_timeout(400)
-    noms = await evaluer("[...document.querySelectorAll('#apCorps .appliTuile .apNom')].map(n => n.textContent)")
+    noms = await evaluer(
+        "[...document.querySelectorAll('#explorerContenu .appliTuile .explorerNom')].map(n => n.textContent)"
+    )
     verifier(
-        noms[-1:] == ["Nouveau site"] and await page.locator("#apCorps .apNouveau").count() == 1,
+        noms[-1:] == ["Nouveau site"] and await page.locator("#explorerContenu .explorerNouveau").count() == 1,
         f"tuile « Nouveau site » : {noms}",
     )
-    await page.click("#apCorps .appliTuile:has(.apSite) >> nth=0", button="right")
+    await page.click("#explorerContenu .appliTuile:has(.iconeDeSite) >> nth=0", button="right")
     await page.wait_for_timeout(200)
     verifier(
         await page.locator(".navMenu").inner_text() == "Garder dans le dock\nAjouter aux marque-pages",
@@ -185,16 +191,21 @@ async def controler_nouveau_site_dans_explorer(page, evaluer):
     await page.click(".navMenu button")
     await page.wait_for_timeout(200)
     verifier(
-        await page.locator('#sideDyn [data-cle="s:https://ancien.example/"]').count() == 1,
+        await page.locator('#zoneDesLanceursLateraux [data-cle="s:https://ancien.example/"]').count() == 1,
         "site d'Explorer non gardé dans le dock",
     )
     verifier(
-        await page.locator("#apCorps .appliTuile:has(.apSite) >> nth=0").locator(".apEpi").count() == 1,
+        await page.locator("#explorerContenu .appliTuile:has(.iconeDeSite) >> nth=0")
+        .locator(".explorerEpingle")
+        .count()
+        == 1,
         "épingle absente sur le site gardé",
     )
     await page.fill("#appliRecherche", "nouveau")
     await page.wait_for_timeout(400)
-    verifier(await page.locator("#apCorps .apNouveau").count() == 0, "« Nouveau site » trouvé par la recherche")
+    verifier(
+        await page.locator("#explorerContenu .explorerNouveau").count() == 0, "« Nouveau site » trouvé par la recherche"
+    )
     await page.fill("#appliRecherche", "")
     await page.wait_for_timeout(300)
 
@@ -208,9 +219,9 @@ async def controler_document_garde_dans_le_dock(page, evaluer):
     )
     await evaluer("Applis.choisirOnglet('documents')")
     await page.wait_for_timeout(400)
-    await page.click("#apCorps .appliTuile:has(.apDossier) >> text=fiches")
+    await page.click("#explorerContenu .appliTuile:has(.explorerDossier) >> text=fiches")
     await page.wait_for_timeout(400)
-    await page.click("#apCorps .appliTuile:has(.apDoc.pdf)", button="right")
+    await page.click("#explorerContenu .appliTuile:has(.explorerDocument.pdf)", button="right")
     await page.wait_for_timeout(200)
     verifier(
         await page.locator(".navMenu").inner_text() == "Garder dans le dock\nAjouter aux marque-pages",
@@ -218,9 +229,9 @@ async def controler_document_garde_dans_le_dock(page, evaluer):
     )
     await page.click(".navMenu button")
     await page.wait_for_timeout(250)
-    doc = '#sideDyn [data-cle="e:fiches/Lecture du jour.pdf"]'
+    doc = '#zoneDesLanceursLateraux [data-cle="e:fiches/Lecture du jour.pdf"]'
     verifier(
-        await page.locator(doc + " .navDoc.pdf").count() == 1
+        await page.locator(doc + " .navigationDocument.pdf").count() == 1
         and await page.locator(doc).get_attribute("data-nom") == "Lecture du jour",
         "tuile du document absente du dock",
     )
@@ -266,7 +277,7 @@ async def controler_retrait_du_dock(page, errs, evaluer, doc):
 
     # --- 8. l'ampoule de l'assistant, rentrée ---
     resultat = await evaluer(
-        "(() => { const b = document.getElementById('asPoignee').getBoundingClientRect(); return [b.x, b.right, b.height]; })()"
+        "(() => { const b = document.getElementById('assistantPoignee').getBoundingClientRect(); return [b.x, b.right, b.height]; })()"
     )
     verifier(resultat[0] <= 0 and 30 <= resultat[1] <= 36 and resultat[2] >= 44, f"ampoule : {resultat}")
     verifier(

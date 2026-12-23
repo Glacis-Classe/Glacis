@@ -1,4 +1,4 @@
-/* Rituels, entrées et cartes (rituels/organisation.js, rituels/rituel-nombre.js) : cartes de l'organisation (.rd…), pétales du nombre (.rePetales), date cliquable. */
+/* Rituels, entrées et cartes (rituels/organisation.js, rituels/rituel-nombre.js) : cartes de l'organisation (.rd…), pétales du nombre (.fleurPetales), date cliquable. */
 #date[role="button"] {
   cursor: pointer;
 }
@@ -6,18 +6,18 @@
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
-.rePetales {
+.fleurPetales {
   position: relative;
   font-size: max(0.9rem, 13px);
 }
-.rePetales > summary {
+.fleurPetales > summary {
   cursor: pointer;
   border-radius: var(--rf-r-rond);
   padding: 0.4rem 0.8rem;
   background: var(--soft);
   color: var(--accent);
 }
-.rePetales[open] > .flrChips {
+.fleurPetales[open] > .fleurPastilles {
   position: absolute;
   right: 0;
   top: 100%;
@@ -30,39 +30,39 @@
   background: var(--paper);
   box-shadow: 0 0.6rem 2rem color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.dlgFond:has(.rdActivites) .fenetreDialogue {
+.fondDeDialogue:has(.rituelDateActivites) .fenetreDialogue {
   width: min(90vw, 76rem);
   max-width: none;
 }
-.rdActivites {
+.rituelDateActivites {
   max-height: 82vh;
   overflow: auto;
 }
-.rdReglages {
+.rituelDateReglages {
   display: flex;
   gap: 1rem;
   align-items: center;
   flex-wrap: wrap;
 }
-.rdReglages select {
+.rituelDateReglages select {
   font: inherit;
   padding: 0.4rem 0.7rem;
   border-radius: var(--rf-r-rond);
 }
-.rdDate {
+.rituelDateTexte {
   font-size: 2.3rem;
   text-align: center;
   font-weight: 700;
   color: var(--accent);
   margin: 0.7rem;
 }
-#rdCartes {
+#rituelDateCartes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
   margin: 0.8rem 0;
 }
-.rdCarte {
+.rituelDateCarte {
   font: inherit;
   min-height: 6rem;
   display: flex;
@@ -76,36 +76,36 @@
   color: var(--ink);
   cursor: pointer;
 }
-.rdCarte span {
+.rituelDateCarte span {
   font-size: 1.1rem;
 }
-.rdCarte b {
+.rituelDateCarte b {
   font-size: 1.55rem;
 }
-.rdCarte.vue {
+.rituelDateCarte.carteVue {
   border-color: var(--accent);
   background: var(--soft);
 }
 @media (max-width: 1400px) {
-  .rdDate {
+  .rituelDateTexte {
     font-size: 1.8rem;
   }
-  .rdCarte {
+  .rituelDateCarte {
     min-height: 5rem;
   }
-  .rdCarte b {
+  .rituelDateCarte b {
     font-size: 1.3rem;
   }
 }
 /* Date du jour : couleur claire et numéro de chaque question, comme sur le plan à plastifier (RitSerie, RitDate) */
-.rdCarte {
+.rituelDateCarte {
   position: relative;
 }
-.rdCarte[style*="--lg"] {
+.rituelDateCarte[style*="--lg"] {
   background: var(--lg);
   border-color: transparent;
 }
-.rdCarte[style*="--lg"].vue {
+.rituelDateCarte[style*="--lg"].carteVue {
   background: var(--lg);
   border-color: var(--accent);
 }
@@ -118,6 +118,6 @@
   font-size: max(0.85rem, 13px);
   color: var(--muted);
 }
-.rdActivites .boutonsDialogue {
+.rituelDateActivites .boutonsDialogue {
   flex-wrap: wrap;
 }

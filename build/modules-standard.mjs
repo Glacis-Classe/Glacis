@@ -17,15 +17,16 @@ const IMPORTS = /^(?:import\s*\{[^}]*\}\s*from\s*"[^"\n]+";\n)+\n/m;
 const EXPORTS = /\n\nexport\s*\{[^}]*\};\n$/;
 const AUTRE = /^(?:import|export)\b/m;
 
+/** Le texte du module sans son bloc d'import ni son export final ; refuse toute autre forme. */
 export function sansImportExport(texte, nom = "module") {
-  const t = texte.replace(IMPORTS, "").replace(EXPORTS, "\n");
-  const m = AUTRE.exec(t);
-  if (m) {
-    const ligne = t.slice(0, m.index).split("\n").length;
+  const sansBlocs = texte.replace(IMPORTS, "").replace(EXPORTS, "\n");
+  const reste = AUTRE.exec(sansBlocs);
+  if (reste) {
+    const ligne = sansBlocs.slice(0, reste.index).split("\n").length;
     throw new Error(
-      `${nom} : « ${t.slice(m.index, m.index + 40).split("\n")[0]} » (vers la ligne ${ligne} du texte sans import) : ` +
+      `${nom} : « ${sansBlocs.slice(reste.index, reste.index + 40).split("\n")[0]} » (vers la ligne ${ligne} du texte sans import) : ` +
         "les import vont en un seul bloc suivi d'une ligne vide, l'export en un seul « export { … }; » à la fin (voir build/modules-standard.mjs)"
     );
   }
-  return t;
+  return sansBlocs;
 }

@@ -18,7 +18,7 @@ async def controler_limite_des_nombres(edition, largeur, page):
     # plus de choix de période à l'écran : elle suit le calendrier (conseil) ; la limite des nombres la remplace
     await verifier(
         page,
-        "!document.querySelector('#rpPeriode') && !!document.querySelector('#rpLimite') && RitProgression.periode()===RitProgression.periodeCalendrier()",
+        "!document.querySelector('#rpPeriode') && !!document.querySelector('#progressionLimite') && RitProgression.periode()===RitProgression.periodeCalendrier()",
         "période d'après le calendrier, limite proposée",
     )
     await page.evaluate("RitProgression.periodeChanger(1)")
@@ -30,25 +30,25 @@ async def controler_limite_des_nombres(edition, largeur, page):
     if largeur == 1366 and "Remplaçant" not in edition:
         await page.screenshot(path=str(SORTIES / "cp-periode-5.png"))
     await page.evaluate("RitProgression.periodeChanger(1)")
-    await page.select_option("#rpObjectif", "petitmoins")
+    await page.select_option("#progressionObjectif", "petitmoins")
     await page.evaluate("RitProgression.periodeChanger(5)")
     await verifier(
         page, "RitProgression.objectif('calcul')==='petitmoins'", "objectif choisi gardé, sans conflit entre périodes"
     )
     await page.evaluate("RitProgression.periodeChanger(1)")
     await verifier(page, "RitProgression.objectif('calcul')==='petitmoins'", "choix manuel retrouvé")
-    await page.select_option("#rpObjectif", "petitplus")
+    await page.select_option("#progressionObjectif", "petitplus")
     # limite des nombres : tous les calculs restent sous la limite ; vide = conseil de la période
-    await page.select_option("#rpObjectif", "passage10")
-    await page.fill("#rpLimite", "12")
-    await page.dispatch_event("#rpLimite", "change")
+    await page.select_option("#progressionObjectif", "passage10")
+    await page.fill("#progressionLimite", "12")
+    await page.dispatch_event("#progressionLimite", "change")
     await verifier(
         page,
-        "RitProgression.limite()===12 && RitCartes.etatSerie.cartes.length>0 && RitCartes.etatSerie.cartes.every(c=>RitProgression.nombresDe(c.question.replace(/<span class=\"rpJetons[\\s\\S]*?<\\/span>/,'')+' '+c.reponse).every(v=>v<=12))",
+        "RitProgression.limite()===12 && RitCartes.etatSerie.cartes.length>0 && RitCartes.etatSerie.cartes.every(c=>RitProgression.nombresDe(c.question.replace(/<span class=\"progressionJetons[\\s\\S]*?<\\/span>/,'')+' '+c.reponse).every(v=>v<=12))",
         "calculs sous la limite de 12",
     )
-    await page.fill("#rpLimite", "")
-    await page.dispatch_event("#rpLimite", "change")
+    await page.fill("#progressionLimite", "")
+    await page.dispatch_event("#progressionLimite", "change")
     await verifier(page, "RitProgression.limite()===null", "limite retirée")
 
 
@@ -60,17 +60,19 @@ async def controler_serie_complete(page):
         "RitSerie.regler('calcul',s=>{s.n=9;});RitProgression.modifier(c=>c.limite=10);RitMemo.oublier('calcul');Rituels.rendre();"
     )
     for obj in ("plus10", "moins10", "plus9"):
-        await page.select_option("#rpObjectif", obj)
+        await page.select_option("#progressionObjectif", obj)
         await verifier(
             page,
-            "RitCartes.etatSerie.cartes.length===9 && new Set(RitCartes.etatSerie.cartes.map(c=>c.question)).size===9 && /trop petit pour cet objectif/.test($('.rpLim')?.textContent||'')",
+            "RitCartes.etatSerie.cartes.length===9 && new Set(RitCartes.etatSerie.cartes.map(c=>c.question)).size===9 && /trop petit pour cet objectif/.test($('.progressionLimiteAtteinte')?.textContent||'')",
             "série complète et prévenue avec la limite 10 : " + obj,
         )
-    await page.select_option("#rpObjectif", "petitplus")
+    await page.select_option("#progressionObjectif", "petitplus")
     await verifier(
-        page, "RitCartes.etatSerie.cartes.length===9 && !$('.rpLim')", "limite 10 respectée : pas de message"
+        page,
+        "RitCartes.etatSerie.cartes.length===9 && !$('.progressionLimiteAtteinte')",
+        "limite 10 respectée : pas de message",
     )
-    await page.select_option("#rpObjectif", "complements5")
+    await page.select_option("#progressionObjectif", "complements5")
     await verifier(
         page,
         "RitCartes.etatSerie.cartes.length===9 && new Set(RitCartes.etatSerie.cartes.map(c=>c.question)).size===6 && RitCartes.etatSerie.cartes.every((c,i,l)=>!i||c.question!==l[i-1].question)",
@@ -84,26 +86,26 @@ async def controler_serie_complete(page):
     )
     await verifier(
         page,
-        "!!$('#rpLimite') && $('#rpLimite').value==='10' && !!Probleme.problemeCourant && RitProgression.nombresDe(Probleme.problemeCourant.texte+' '+Probleme.problemeCourant.reponse).every(v=>v<=10)",
+        "!!$('#progressionLimite') && $('#progressionLimite').value==='10' && !!Probleme.problemeCourant && RitProgression.nombresDe(Probleme.problemeCourant.texte+' '+Probleme.problemeCourant.reponse).every(v=>v<=10)",
         "problème sous la limite de 10",
     )
     await page.evaluate(
         "RitProgression.modifier(c=>{delete c.limite;});RitMemo.oublier('pb');Probleme.problemeCourant=null;ritRegler(r=>r.onglet='calcul');Rituels.rendre();"
     )
-    await page.select_option("#rpObjectif", "petitplus")
+    await page.select_option("#progressionObjectif", "petitplus")
     # Modèle choisi, et non imposé en entraînement ; correction à la demande.
     await verifier(
         page,
-        "!!document.querySelector('.rpModele:not([open])') && !document.querySelector('.rituelCalculExemple')",
+        "!!document.querySelector('.progressionModele:not([open])') && !document.querySelector('.rituelCalculExemple')",
         "modèle masqué",
     )
-    await page.select_option("#rpMode", "apprendre")
+    await page.select_option("#progressionMode", "apprendre")
     await verifier(page, "!!document.querySelector('.rituelCalculExemple')", "modèle apprentissage")
-    await page.select_option("#rpMode", "entrainer")
+    await page.select_option("#progressionMode", "entrainer")
     await page.click("#rcTout")
     await verifier(
         page,
-        "document.querySelectorAll('.rpFiche').length===1 && document.querySelectorAll('.rpBilan').length===1",
+        "document.querySelectorAll('.progressionFiche').length===1 && document.querySelectorAll('.progressionBilan').length===1",
         "fiche conservée après correction",
     )
 
@@ -134,13 +136,13 @@ async def controler_verrou_cp_periode_1(page):
     await page.evaluate("afficherVue('rit');Rituels.rendre();")
     await verifier(page, "!!RitMemo.verrou('calcul') && RitProgression.periode()===1", "verrou après rechargement")
     # Révisions seulement après choix explicite des objectifs enseignés.
-    await page.select_option("#rpMode", "revoir")
+    await page.select_option("#progressionMode", "revoir")
     await verifier(
         page,
-        "document.querySelector('#ritZone').textContent.includes('déjà enseignés') && !document.querySelector('.rituelCartesCarte')",
+        "document.querySelector('#zoneDuRituel').textContent.includes('déjà enseignés') && !document.querySelector('.rituelCartesCarte')",
         "révision vide",
     )
-    await page.locator(".rpFiche summary").click()
+    await page.locator(".progressionFiche summary").click()
     await page.check('[data-enseigne="petitplus"]')
     await verifier(
         page,
@@ -149,7 +151,7 @@ async def controler_verrou_cp_periode_1(page):
     )
     await page.locator('[data-bilan="consolider"]').click()
     await verifier(page, "RitProgression.config().bilans['calcul:petitplus'].etat==='consolider'", "bilan mémorisé")
-    await page.select_option("#rpMode", "entrainer")
+    await page.select_option("#progressionMode", "entrainer")
 
 
 async def controler_banques_par_niveau(page):
@@ -190,28 +192,30 @@ async def controler_banques_par_niveau(page):
     )
     await verifier(
         page,
-        "!!document.querySelector('.pbTxt') && !document.querySelector('.pbSchemas,.pbRep,.pbType')",
+        "!!document.querySelector('.problemeTexte') && !document.querySelector('.problemeSchemas,.problemeReponse,.problemeType')",
         "énoncé seul",
     )
     await page.click('[data-aide="correction"]')
     await verifier(
-        page, "!!document.querySelector('.pbRep') && !document.querySelector('.pbSchemas')", "correction indépendante"
+        page,
+        "!!document.querySelector('.problemeReponse') && !document.querySelector('.problemeSchemas')",
+        "correction indépendante",
     )
     await page.click('[data-aide="correction"]')
     await page.click('[data-aide="schema"]')
     await verifier(
         page,
-        "!!document.querySelector('.pbSchemas') && !document.querySelector('.pbRep')",
+        "!!document.querySelector('.problemeSchemas') && !document.querySelector('.problemeReponse')",
         "représentation indépendante",
     )
     # Impression de l'énoncé sans aide ni solution, avec corrigé optionnel.
     await page.evaluate("window.__sansImpression=true")
     await page.click("#pbImprimer")
     await page.check("#impressionPageCorrection")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".fondDeDialogue [data-ok]")
     await verifier(
         page,
-        "!!ritImprimer.dernier.querySelector('.pageCorrection') && !ritImprimer.dernier.querySelector('.pbSchemas')",
+        "!!ritImprimer.dernier.querySelector('.pageCorrection') && !ritImprimer.dernier.querySelector('.problemeSchemas')",
         "impression problème",
     )
 
@@ -220,7 +224,7 @@ async def controler_fluence(edition, largeur, page, erreurs):
     """Série de fluence homogène ; pas de multiplication ambiguë par zéro."""
     # Série de fluence homogène ; pas de multiplication ambiguë par zéro.
     await page.evaluate("Rituels.changerNiveau('CE2');ritRegler(r=>r.onglet='fluence');Rituels.rendre();")
-    await page.select_option("#rfTache", "multiplication")
+    await page.select_option("#fluenceTache", "multiplication")
     await verifier(
         page,
         "RitCartes.etatSerie.cartes.every(x=>x.question.includes('×')) && !document.querySelector('#rituelCartesChronoDemarrer')",
@@ -230,7 +234,7 @@ async def controler_fluence(edition, largeur, page, erreurs):
     await verifier(
         page, "!RitCartes.etatSerie.pied.includes('Repère de fin')", "pas de repère national sur un sous-répertoire"
     )
-    await page.select_option("#rfTache", "addition")
+    await page.select_option("#fluenceTache", "addition")
     await page.select_option("#rituelFluenceDuree", "60")
     await verifier(
         page,
@@ -262,7 +266,7 @@ async def controler_fluence(edition, largeur, page, erreurs):
     await verifier(page, "document.documentElement.scrollWidth<=innerWidth+1", "débordement horizontal")
     await verifier(
         page,
-        "[...document.querySelectorAll('#ritZone .rituelCartesCarte')].every(x=>{const r=x.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})",
+        "[...document.querySelectorAll('#zoneDuRituel .rituelCartesCarte')].every(x=>{const r=x.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})",
         "cartes entièrement visibles",
     )
     await verifier(
@@ -280,7 +284,7 @@ async def controler_series_gardees(context, page):
       for(const niveau of NIVEAUX)for(const lim of [null,5,10,100]){
         ritRegler(r=>{r.niveau=niveau;r.palier='attendu';r.verrous={};r.series={...(r.series||{}),calcul:{n:12},fluence:{n:24}};r.progression={...(r.progression||{}),[niveau]:{periode:1,periodeFixe:true,mode:'entrainer',fluTache:'procedure',...(lim?{limite:lim}:{})}};});
         for(const id of RitProgression.ids('calcul')){
-          RitProgression.modifier(c=>{c.choix={calcul:id};});RitMemo.mem={};
+          RitProgression.modifier(c=>{c.choix={calcul:id};});RitMemo.memoire={};
           const d=RitCalcul.preparer(),f=RitFluence.preparer(),qs=d.cartes.map(c=>c.question),diff=new Set(qs).size;
           if(d.cartes.length!==12||f.length!==RitFluence.nombre()||diff<Math.min(5,d.cartes.length)||(diff>1&&qs.some((q,i)=>i&&q===qs[i-1]))||d.cartes.some(c=>/NaN|undefined/.test(c.question+c.reponse)))out.push([niveau,id,lim,d.cartes.length,diff,f.length].join('/'));
         }}
@@ -321,7 +325,7 @@ async def main():
         navigateur = await lancer(playwright)
         for fichier in [
             "Glacis.html"
-        ]:  # édition Remplaçant appelNonInscrit 6.0 (décision du 22 novembre 2026) : la page de la classe seulement
+        ]:  # édition Remplaçant appelPasInscrit 6.0 (décision du 22 novembre 2026) : la page de la classe seulement
             for largeur in [1366, 1920]:
                 await parcours(navigateur, fichier, largeur)
                 print(f"progression {fichier} {largeur} : oui", flush=True)

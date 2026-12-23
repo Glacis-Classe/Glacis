@@ -1,0 +1,4 @@
+/* Styles de l'appli. L'en-tête, la ligne d'options et les panneaux viennent du canevas commun (_canevas/canevas.css). */
+*{box-sizing:border-box}
+body{margin:0;color:var(--cv-texte);background:var(--cv-fond);font-family:"Glacis Lecture",system-ui,sans-serif}
+main{display:grid;place-items:center;min-height:70vh;padding:1rem;font-size:1.4rem}

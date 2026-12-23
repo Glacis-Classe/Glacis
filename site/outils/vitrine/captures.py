@@ -62,7 +62,7 @@ async def geo(page):
     await page.wait_for_timeout(1200)
     await page.evaluate("document.querySelector('#geo-regle').click()")
     await page.wait_for_timeout(400)
-    await page.evaluate("document.querySelector('.geoPalette [data-taille=\"15\"]').click()")
+    await page.evaluate("document.querySelector('.paletteDeGeometrie [data-taille=\"15\"]').click()")
     await page.wait_for_timeout(500)
     await page.mouse.move(720, 440)
     await page.mouse.down()
@@ -71,7 +71,7 @@ async def geo(page):
     await page.wait_for_timeout(400)
     await page.evaluate("document.querySelector('#geo-equerre').click()")
     await page.wait_for_timeout(400)
-    await page.evaluate("document.querySelector('.geoPalette [data-taille=\"10\"]').click()")
+    await page.evaluate("document.querySelector('.paletteDeGeometrie [data-taille=\"10\"]').click()")
     await page.wait_for_timeout(500)
     await page.mouse.move(40, 300)
     await page.wait_for_timeout(300)
@@ -79,11 +79,9 @@ async def geo(page):
 
 async def ecriture(page):
     """Préparer, l'écriture : une phrase saisie."""
-    await page.click('.sbtn:has-text("Préparer")')
-    await page.wait_for_timeout(700)
-    await page.click('[data-pt="ecriture"]')
+    await page.evaluate("Preparer.ouvrir('ecriture'),0")
     await page.wait_for_timeout(1200)
-    await page.locator(".meLi input").nth(0).fill("Le chat dort sur le tapis.")
+    await page.locator(".modeleLigne input").nth(0).fill("Le chat dort sur le tapis.")
     await page.wait_for_timeout(600)
 
 
@@ -111,16 +109,16 @@ async def icones(page):
     await page.evaluate("Outils.ouvrir(),0")
     await page.wait_for_timeout(1500)
     releve = await page.evaluate(
-        """[...document.querySelectorAll('#p-outils [data-o]')].map(b=>{const t=b.querySelector('.outIllu');if(!t)return null;
-      return {o:b.dataset.o,nom:b.querySelector('b').textContent.trim(),g1:t.style.getPropertyValue('--g1').trim(),g2:t.style.getPropertyValue('--g2').trim(),
+        """[...document.querySelectorAll('#panneau-outils [data-outil-classe]')].map(b=>{const t=b.querySelector('.outIllu');if(!t)return null;
+      return {o:b.dataset.outilClasse,nom:b.querySelector('b').textContent.trim(),g1:t.style.getPropertyValue('--g1').trim(),g2:t.style.getPropertyValue('--g2').trim(),
       dessin:t.querySelector('svg').innerHTML}}).filter(Boolean)"""
     )
-    assert releve and all(
-        x["g1"] and x["g2"] and x["dessin"] for x in releve
-    ), "tuiles des outils introuvables dans le menu Outils"
-    assert not any(
-        re.search(r"\bid=|url\(#", x["dessin"]) for x in releve
-    ), "un dessin porte un identifiant : il ne peut pas être inséré tel quel"
+    assert releve and all(x["g1"] and x["g2"] and x["dessin"] for x in releve), (
+        "tuiles des outils introuvables dans le menu Outils"
+    )
+    assert not any(re.search(r"\bid=|url\(#", x["dessin"]) for x in releve), (
+        "un dessin porte un identifiant : il ne peut pas être inséré tel quel"
+    )
     (TRAVAIL / "captures" / "icones.json").write_text(
         json.dumps(releve, ensure_ascii=False, indent=1), encoding="utf-8"
     )

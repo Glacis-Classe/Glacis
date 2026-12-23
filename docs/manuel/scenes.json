@@ -7,15 +7,15 @@
     "numero": 1
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"maintenant\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"maintenant\"]",
     "numero": 2
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"ensuite\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"ensuite\"]",
     "numero": 3
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"journee\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"journee\"]",
     "numero": 4
    },
    {
@@ -23,14 +23,14 @@
     "numero": 5
    },
    {
-    "cible": "#boPoignee",
+    "cible": "#boiteOutilsPoignee",
     "numero": 6
    }
   ]
  },
  "accueil-en-ce-moment": {
   "ouvrir": "afficherVue('journee')",
-  "zone": "#wgGrille > .widgetDeGrille[data-type-widget=\"maintenant\"]",
+  "zone": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"maintenant\"]",
   "marge": 20
  },
  "projecteur": {
@@ -56,19 +56,19 @@
   "attente": 1.5,
   "reperes": [
    {
-    "cible": "#apbAppli",
+    "cible": "#appliBarreMenuAppli",
     "numero": 1
    },
    {
-    "cible": ".ppOuts",
+    "cible": ".ongletsSegmentes",
     "numero": 2
    },
    {
-    "cible": "#apbReg",
+    "cible": "#appliBarreReglages",
     "numero": 3
    },
    {
-    "cible": "#apbAide",
+    "cible": "#appliBarreAide",
     "numero": 4
    }
   ]
@@ -82,11 +82,11 @@
     "numero": 1
    },
    {
-    "cible": ".apSection",
+    "cible": ".explorerSection",
     "numero": 2
    },
    {
-    "cible": ".apRuban.marque",
+    "cible": ".explorerRuban.marque",
     "numero": 3
    },
    {
@@ -100,7 +100,7 @@
   "attente": 0.8,
   "reperes": [
    {
-    "cible": "#apCorps .appliTuile:nth-child(1)",
+    "cible": "#explorerContenu .appliTuile:nth-child(1)",
     "numero": 1
    }
   ]
@@ -110,7 +110,7 @@
   "attente": 1.2,
   "reperes": [
    {
-    "cible": ".metiersEcran .grBar",
+    "cible": ".metiersEcran .groupesBarre",
     "numero": 1
    }
   ]
@@ -120,7 +120,7 @@
   "attente": 1.0,
   "reperes": [
    {
-    "cible": ".lcAffichage",
+    "cible": ".lectureChoixAffichage",
     "numero": 1
    },
    {
@@ -132,11 +132,11 @@
     "numero": 3
    },
    {
-    "cible": "#syGraphemes",
+    "cible": "#syllabaireChoixGraphemes",
     "numero": 4
    },
    {
-    "cible": "#syClasseur .syPage[data-rang='1']",
+    "cible": "#syllabaireClasseur .syllabairePage[data-rang='1']",
     "numero": 5
    }
   ]
@@ -146,11 +146,11 @@
   "attente": 1.0,
   "reperes": [
    {
-    "cible": "#syJusqua",
+    "cible": "#syllabaireJusqua",
     "numero": 1
    },
    {
-    "cible": ".syPuce[data-cle='l']",
+    "cible": ".syllabairePuce[data-cle='l']",
     "numero": 2
    }
   ]
@@ -160,115 +160,115 @@
   "attente": 1.0,
   "reperes": [
    {
-    "cible": "#syEleve",
+    "cible": "#syllabaireEleve",
     "numero": 1
    },
    {
-    "cible": "#syGrille .syCase[data-rang='3']",
+    "cible": "#syllabaireGrille .syllabaireCase[data-rang='3']",
     "numero": 2
    },
    {
-    "cible": "#syConsigne",
+    "cible": "#syllabaireConsigne",
     "numero": 3
    }
   ]
  },
  "cartes-classe": {
   "ouvrir": "afficherVue('journee'); Widgets.enregistrer([{type:'raccourcis', x:0, y:0, taille:'moyen'}, {type:'postit', x:2, y:0, taille:'petit'}, {type:'minuteur', x:3, y:0, taille:'petit'}, {type:'rappels', x:0, y:1, taille:'moyen'}, {type:'tirage', x:2, y:1, taille:'petit'}]); Widgets.dessiner()",
-  "zone": "#wgGrille",
+  "zone": "#grilleDesWidgetsAccueil",
   "marge": 14,
   "attente": 1.2,
   "reperes": [
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"raccourcis\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"raccourcis\"]",
     "numero": 1
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"postit\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"postit\"]",
     "numero": 2
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"minuteur\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"minuteur\"]",
     "numero": 3
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"rappels\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"rappels\"]",
     "numero": 4
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"tirage\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"tirage\"]",
     "numero": 5
    }
   ]
  },
  "cartes-rituels": {
   "ouvrir": "afficherVue('journee'); Widgets.enregistrer([{type:'mot', x:0, y:0, taille:'moyen'}, {type:'phrase', x:2, y:0, taille:'moyen'}, {type:'nombre', x:0, y:1, taille:'moyen'}, {type:'calcul', x:2, y:1, taille:'moyen'}]); Widgets.dessiner()",
-  "zone": "#wgGrille",
+  "zone": "#grilleDesWidgetsAccueil",
   "marge": 14,
   "attente": 1.2,
   "reperes": [
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"mot\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"mot\"]",
     "numero": 1
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"phrase\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"phrase\"]",
     "numero": 2
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"nombre\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"nombre\"]",
     "numero": 3
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"calcul\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"calcul\"]",
     "numero": 4
    }
   ]
  },
  "cartes-culture": {
   "ouvrir": "afficherVue('journee'); Widgets.enregistrer([{type:'cejour', x:0, y:0, taille:'grand'}, {type:'carte', x:2, y:0, taille:'grand'}, {type:'oeuvre', x:0, y:2, taille:'moyen'}]); Widgets.dessiner()",
-  "zone": "#wgGrille",
+  "zone": "#grilleDesWidgetsAccueil",
   "marge": 14,
   "attente": 1.2,
   "reperes": [
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"cejour\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"cejour\"]",
     "numero": 1
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"carte\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"carte\"]",
     "numero": 2
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"oeuvre\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"oeuvre\"]",
     "numero": 3
    }
   ]
  },
  "cartes-organisation": {
   "ouvrir": "afficherVue('journee'); Widgets.enregistrer([{type:'devoirs', x:0, y:0, taille:'moyen'}, {type:'jaifini', x:2, y:0, taille:'moyen'}, {type:'agenda', x:0, y:1, taille:'moyen'}, {type:'date', x:2, y:1, taille:'moyen'}, {type:'horloge', x:0, y:2, taille:'petit'}]); Widgets.dessiner()",
-  "zone": "#wgGrille",
+  "zone": "#grilleDesWidgetsAccueil",
   "marge": 14,
   "attente": 1.2,
   "reperes": [
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"devoirs\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"devoirs\"]",
     "numero": 1
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"jaifini\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"jaifini\"]",
     "numero": 2
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"agenda\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"agenda\"]",
     "numero": 3
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"date\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"date\"]",
     "numero": 4
    },
    {
-    "cible": "#wgGrille > .widgetDeGrille[data-type-widget=\"horloge\"]",
+    "cible": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"horloge\"]",
     "numero": 5
    }
   ]
@@ -324,7 +324,7 @@
   "reperes": []
  },
  "outil-fractions": {
-  "ouvrir": "afficherVue('journee'); Outils.ouvrir(); [...document.querySelectorAll('#p-outils button')].find(b => /Fractions/.test(b.textContent)).click()",
+  "ouvrir": "afficherVue('journee'); Outils.ouvrir(); [...document.querySelectorAll('#panneau-outils button')].find(b => /Fractions/.test(b.textContent)).click()",
   "attente": 1.2,
   "reperes": []
  },
@@ -536,7 +536,7 @@
   "reperes": []
  },
  "tableaux-dock": {
-  "ouvrir": "Tableau.ouvrir('blanc'); document.querySelector('#tbEpingle').click()",
+  "ouvrir": "Tableau.ouvrir('blanc'); document.querySelector('#tableauEpingle').click()",
   "attente": 1.4,
   "reperes": []
  },

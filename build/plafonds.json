@@ -1,597 +1,296 @@
 {
   "explication": "Plafonds par fichier : règles ESLint de taille (build/plafonds-regles.mjs) et écarts de propreté des feuilles de style, par Stylelint (build/plafonds-css.mjs). Ne peuvent que baisser : « npm run plafonds » les met à jour, refuse toute hausse.",
+  "atelier": true,
   "plafonds": {
+    "atelier-applis/_canevas/canevas.css": {
+      "couleur-en-dur": 26,
+      "rayon-en-dur": 8,
+      "plan-en-nombre": 1
+    },
+    "atelier-applis/_sources/dizaine-cachee/dizaine.css": {
+      "couleur-en-dur": 22,
+      "important": 1,
+      "rayon-en-dur": 8
+    },
+    "atelier-applis/_sources/echecs/echecs.css": {
+      "couleur-en-dur": 31,
+      "important": 2,
+      "rayon-en-dur": 12,
+      "plan-en-nombre": 1
+    },
+    "atelier-applis/_sources/labo-signes/labo.css": {
+      "couleur-en-dur": 27,
+      "important": 3,
+      "rayon-en-dur": 22
+    },
+    "atelier-applis/_sources/les-sons/sons.css": {
+      "couleur-en-dur": 12,
+      "rayon-en-dur": 6
+    },
     "src/accompagnement/assistant-conseils.js": {
-      "max-depth": 5,
-      "max-lines": 453
-    },
-    "src/accompagnement/assistant.js": {
-      "max-lines": 759
-    },
-    "src/accompagnement/reglages.css": {
-      "couleur-en-dur": 3
-    },
-    "src/accompagnement/reglages.js": {
-      "max-lines": 528
-    },
-    "src/accompagnement/tutoriels-classe.js": {
-      "max-lines": 698
-    },
-    "src/accompagnement/tutoriels-reglages.js": {
-      "max-lines": 626
-    },
-    "src/accompagnement/tutoriels-rituels-outils.js": {
-      "max-lines": 932
-    },
-    "src/accompagnement/tutoriels-tableaux.js": {
-      "max-lines": 942
-    },
-    "src/accompagnement/visites-guidees.js": {
-      "max-lines": 973
+      "max-depth": 5
     },
     "src/accompagnement/visites.css": {
-      "couleur-en-dur": 4
-    },
-    "src/applis/applis-lancement.js": {
-      "max-lines": 496
+      "couleur-en-dur": 1
     },
     "src/applis/applis.css": {
-      "couleur-en-dur": 14,
+      "couleur-en-dur": 9,
       "important": 2
     },
-    "src/applis/applis.js": {
-      "max-lines": 789
-    },
-    "src/atelier/atelier-dessins.js": {
-      "max-depth": 5,
-      "max-lines": 899
-    },
-    "src/atelier/atelier-ecran.js": {
-      "max-lines": 699
-    },
-    "src/atelier/atelier-fiches.js": {
-      "max-lines": 796
-    },
-    "src/atelier/atelier-geometrie.js": {
-      "max-lines": 706
-    },
-    "src/atelier/atelier-gestes.js": {
-      "max-lines": 668
-    },
-    "src/atelier/atelier-reglages.js": {
-      "max-lines": 670
-    },
-    "src/atelier/banque-histoire.js": {
-      "max-lines": 684
-    },
-    "src/atelier/banque-sciences.js": {
-      "max-lines": 534
-    },
-    "src/atelier/imagier-donnees.js": {
-      "max-lines": 671
-    },
     "src/calendrier/calendrier.css": {
-      "couleur-en-dur": 14,
+      "couleur-en-dur": 8,
       "important": 3
     },
-    "src/calendrier/calendrier.js": {
-      "max-lines": 621
-    },
     "src/coeur/acces-rapides.css": {
-      "couleur-en-dur": 24,
+      "couleur-en-dur": 7,
       "rayon-en-dur": 2
     },
-    "src/coeur/barre-laterale.css": {
-      "couleur-en-dur": 2
-    },
     "src/coeur/dialogues.css": {
-      "couleur-en-dur": 3
-    },
-    "src/coeur/encre.js": {
-      "max-lines": 504
+      "couleur-en-dur": 1
     },
     "src/coeur/fenetres.css": {
-      "couleur-en-dur": 8,
       "rayon-en-dur": 1
-    },
-    "src/coeur/liens-barre.js": {
-      "max-lines": 471
     },
     "src/coeur/mises-a-jour.css": {
       "rayon-en-dur": 1
     },
-    "src/coeur/mises-a-jour.js": {
-      "max-lines": 480
-    },
-    "src/coeur/navigation.css": {
-      "couleur-en-dur": 6
-    },
-    "src/coeur/onglets.css": {
-      "couleur-en-dur": 1
-    },
-    "src/coeur/panneaux.js": {
-      "max-lines": 446
-    },
-    "src/coeur/sauvegardes.js": {
-      "max-lines": 465
-    },
-    "src/coeur/stockage.js": {
-      "max-lines": 867
-    },
     "src/coeur/verre-liquide.css": {
-      "couleur-en-dur": 57,
-      "important": 1
+      "important": 1,
+      "couleur-en-dur": 1
     },
     "src/demarrage/demarrage.css": {
-      "couleur-en-dur": 5
-    },
-    "src/demarrage/demarrage.js": {
-      "max-lines": 513
-    },
-    "src/demarrage/reinitialisation.css": {
       "couleur-en-dur": 1
     },
-    "src/demarrage/vitrine.js": {
-      "max-lines": 508
-    },
     "src/documents/documents.css": {
-      "couleur-en-dur": 10
-    },
-    "src/documents/documents.js": {
-      "max-lines": 668
-    },
-    "src/documents/fenetre-document.js": {
-      "max-depth": 5,
-      "max-lines": 509
+      "couleur-en-dur": 3
     },
     "src/documents/presentation.css": {
-      "couleur-en-dur": 14,
+      "couleur-en-dur": 7,
       "rayon-en-dur": 4
     },
     "src/eleves/appel.css": {
-      "couleur-en-dur": 15
-    },
-    "src/eleves/appel.js": {
-      "max-lines": 831
+      "couleur-en-dur": 9
     },
     "src/eleves/cantine.css": {
       "couleur-en-dur": 1
     },
-    "src/eleves/cantine.js": {
-      "max-lines": 539
-    },
     "src/eleves/classe.css": {
-      "couleur-en-dur": 7
-    },
-    "src/eleves/groupes-metiers.css": {
-      "couleur-en-dur": 4
-    },
-    "src/eleves/metiers-historique.css": {
       "couleur-en-dur": 5
     },
-    "src/eleves/metiers.js": {
-      "max-lines": 466
+    "src/eleves/groupes-metiers.css": {
+      "couleur-en-dur": 2
+    },
+    "src/eleves/metiers-historique.css": {
+      "couleur-en-dur": 2
     },
     "src/eleves/tirage.css": {
       "couleur-en-dur": 4
     },
     "src/entete/documents-entete.css": {
-      "couleur-en-dur": 4
-    },
-    "src/entete/entete.css": {
-      "couleur-en-dur": 9
-    },
-    "src/entete/etiquettes-du-jour.css": {
-      "couleur-en-dur": 1
-    },
-    "src/entete/notes.css": {
-      "couleur-en-dur": 23,
-      "important": 1
-    },
-    "src/entete/notes.js": {
-      "max-lines": 503
-    },
-    "src/entete/rappels.css": {
-      "couleur-en-dur": 14
-    },
-    "src/entete/rappels.js": {
-      "max-lines": 919
-    },
-    "src/journee/cahier-journal-word.js": {
-      "max-lines": 577
-    },
-    "src/journee/cahier-journal.js": {
-      "max-lines": 522
-    },
-    "src/journee/cours-double.css": {
-      "couleur-en-dur": 4
-    },
-    "src/journee/deroule.js": {
-      "max-lines": 510
-    },
-    "src/journee/editeur-journee.css": {
-      "couleur-en-dur": 2
-    },
-    "src/journee/edt-excel-export.js": {
-      "max-lines": 479
-    },
-    "src/journee/edt-excel.css": {
-      "couleur-en-dur": 9
-    },
-    "src/journee/edt-excel.js": {
-      "max-lines": 701
-    },
-    "src/journee/frise-simultanee.css": {
       "couleur-en-dur": 3
     },
-    "src/journee/glisser-creneaux.js": {
-      "max-lines": 423
+    "src/entete/entete.css": {
+      "couleur-en-dur": 8
     },
-    "src/journee/journee-du-jour.css": {
-      "couleur-en-dur": 16
-    },
-    "src/journee/journee-faites.css": {
-      "couleur-en-dur": 7
-    },
-    "src/journee/journee.css": {
-      "couleur-en-dur": 47,
+    "src/entete/notes.css": {
+      "couleur-en-dur": 10,
       "important": 1
     },
-    "src/journee/rendu.js": {
-      "max-lines": 922
+    "src/entete/rappels.css": {
+      "couleur-en-dur": 6
     },
-    "src/journee/widgets-classe.js": {
-      "max-lines": 682
+    "src/journee/editeur-journee.css": {
+      "couleur-en-dur": 1
     },
-    "src/journee/widgets-culture.js": {
-      "max-lines": 854
+    "src/journee/edt-excel.css": {
+      "couleur-en-dur": 7
+    },
+    "src/journee/frise-simultanee.css": {
+      "couleur-en-dur": 1
+    },
+    "src/journee/journee-du-jour.css": {
+      "couleur-en-dur": 9
+    },
+    "src/journee/journee-faites.css": {
+      "couleur-en-dur": 4
+    },
+    "src/journee/journee.css": {
+      "couleur-en-dur": 24,
+      "important": 1
     },
     "src/journee/widgets.css": {
-      "couleur-en-dur": 29,
+      "couleur-en-dur": 17,
       "important": 2,
       "rayon-en-dur": 1
-    },
-    "src/journee/widgets.js": {
-      "max-lines": 521
     },
     "src/lecture/syllabes.js": {
       "complexity": 17
     },
     "src/outils/balance.css": {
-      "couleur-en-dur": 16
-    },
-    "src/outils/balance.js": {
-      "max-lines": 527
-    },
-    "src/outils/chronometre.css": {
-      "couleur-en-dur": 2
-    },
-    "src/outils/conversion.css": {
-      "couleur-en-dur": 13
-    },
-    "src/outils/droite-graduee.css": {
-      "couleur-en-dur": 6
-    },
-    "src/outils/droite-graduee.js": {
-      "max-lines": 802
-    },
-    "src/outils/fractions.css": {
-      "couleur-en-dur": 8
-    },
-    "src/outils/fractions.js": {
-      "max-lines": 452
-    },
-    "src/outils/horloge.css": {
-      "couleur-en-dur": 16
-    },
-    "src/outils/horloge.js": {
-      "max-lines": 514
-    },
-    "src/outils/manipuler.js": {
-      "max-lines": 796
-    },
-    "src/outils/minuteur.css": {
-      "couleur-en-dur": 5
-    },
-    "src/outils/minuteur.js": {
-      "max-lines": 549
-    },
-    "src/outils/monnaie.css": {
-      "couleur-en-dur": 16,
-      "rayon-en-dur": 1
-    },
-    "src/outils/monnaie.js": {
-      "max-lines": 889
-    },
-    "src/outils/multiplication.css": {
       "couleur-en-dur": 12
     },
+    "src/outils/chronometre.css": {
+      "couleur-en-dur": 1
+    },
+    "src/outils/conversion.css": {
+      "couleur-en-dur": 6
+    },
+    "src/outils/droite-graduee.css": {
+      "couleur-en-dur": 2
+    },
+    "src/outils/fractions.css": {
+      "couleur-en-dur": 6
+    },
+    "src/outils/horloge.css": {
+      "couleur-en-dur": 8
+    },
+    "src/outils/minuteur.css": {
+      "couleur-en-dur": 2
+    },
+    "src/outils/monnaie.css": {
+      "couleur-en-dur": 5,
+      "rayon-en-dur": 1
+    },
+    "src/outils/multiplication.css": {
+      "couleur-en-dur": 7
+    },
     "src/outils/numeration-cases.css": {
-      "couleur-en-dur": 27,
+      "couleur-en-dur": 15,
       "important": 5
     },
     "src/outils/numeration-manipulation.css": {
-      "couleur-en-dur": 11,
+      "couleur-en-dur": 5,
       "rayon-en-dur": 1
     },
-    "src/outils/numeration-materiel.js": {
-      "max-lines": 612
-    },
     "src/outils/numeration.css": {
-      "couleur-en-dur": 16
-    },
-    "src/outils/numeration.js": {
-      "max-lines": 522
-    },
-    "src/outils/outils-perso.css": {
-      "couleur-en-dur": 3
-    },
-    "src/outils/outils-perso.js": {
-      "max-lines": 569
-    },
-    "src/outils/reglettes.js": {
-      "max-lines": 966
+      "couleur-en-dur": 12
     },
     "src/outils/tableau-nombres.css": {
-      "couleur-en-dur": 10
-    },
-    "src/outils/tableau-nombres.js": {
-      "max-lines": 648
+      "couleur-en-dur": 6
     },
     "src/outils/thermometre.css": {
-      "couleur-en-dur": 5
-    },
-    "src/outils/triangle-operations.js": {
-      "max-lines": 505
-    },
-    "src/preparer/apres-classe.js": {
-      "max-lines": 719
-    },
-    "src/preparer/cartes.js": {
-      "max-lines": 820
-    },
-    "src/preparer/compteurs.js": {
-      "max-lines": 484
-    },
-    "src/preparer/conjugaison.js": {
-      "max-lines": 864
-    },
-    "src/preparer/edt-grille-gestes.js": {
-      "max-lines": 569
-    },
-    "src/preparer/edt-grille-panneau.js": {
-      "max-lines": 647
+      "couleur-en-dur": 2
     },
     "src/preparer/edt-grille.css": {
-      "couleur-en-dur": 14,
+      "couleur-en-dur": 7,
       "important": 1
     },
-    "src/preparer/edt-grille.js": {
-      "max-lines": 535
-    },
     "src/preparer/edt-semaine.css": {
-      "couleur-en-dur": 5
-    },
-    "src/preparer/fiches-preparation.js": {
-      "max-lines": 848
-    },
-    "src/preparer/graphisme.js": {
-      "max-lines": 498
+      "couleur-en-dur": 2
     },
     "src/preparer/modeles-ecriture.css": {
-      "couleur-en-dur": 7
-    },
-    "src/preparer/modeles-ecriture.js": {
-      "max-lines": 556
+      "couleur-en-dur": 3
     },
     "src/preparer/outils.css": {
-      "couleur-en-dur": 10
-    },
-    "src/preparer/plan-de-classe.js": {
-      "max-lines": 645
+      "couleur-en-dur": 5
     },
     "src/preparer/preparer.css": {
-      "couleur-en-dur": 16
+      "couleur-en-dur": 9
     },
     "src/preparer/structure-ecole.css": {
-      "couleur-en-dur": 10
-    },
-    "src/preparer/structure-ecole.js": {
-      "max-lines": 928
+      "couleur-en-dur": 7
     },
     "src/remplacant/edition-remplacant.css": {
-      "couleur-en-dur": 2,
       "rayon-en-dur": 1
     },
     "src/remplacant/remplacant.css": {
-      "couleur-en-dur": 17
-    },
-    "src/resultats/appreciations.js": {
-      "max-lines": 812
-    },
-    "src/resultats/programme-cp.js": {
-      "max-lines": 486
-    },
-    "src/resultats/propositions.js": {
-      "max-lines": 767
-    },
-    "src/resultats/resultats-excel.js": {
-      "max-lines": 714
-    },
-    "src/resultats/resultats-saisie.js": {
-      "max-lines": 744
+      "couleur-en-dur": 9
     },
     "src/resultats/resultats.css": {
-      "couleur-en-dur": 34
-    },
-    "src/resultats/resultats.js": {
-      "max-lines": 727
+      "couleur-en-dur": 26
     },
     "src/rituels/cartes-flash.css": {
       "couleur-en-dur": 1
     },
     "src/rituels/fleur-des-nombres.css": {
-      "couleur-en-dur": 24
-    },
-    "src/rituels/fleur-des-nombres.js": {
-      "max-lines": 438
+      "couleur-en-dur": 16
     },
     "src/rituels/nombre-et-mot-du-jour.css": {
-      "couleur-en-dur": 7
-    },
-    "src/rituels/problemes-enonces.js": {
-      "max-lines": 463
-    },
-    "src/rituels/problemes-manipuler.js": {
-      "max-lines": 595
+      "couleur-en-dur": 3
     },
     "src/rituels/problemes.css": {
-      "couleur-en-dur": 7
-    },
-    "src/rituels/progression-banque.js": {
-      "max-lines": 471
-    },
-    "src/rituels/progression.js": {
-      "max-lines": 530
+      "couleur-en-dur": 5
     },
     "src/rituels/rituels.css": {
-      "couleur-en-dur": 6,
       "rayon-en-dur": 2
     },
-    "src/rituels/seances.css": {
-      "couleur-en-dur": 2
-    },
-    "src/rituels/seances.js": {
-      "max-lines": 773
-    },
     "src/styles/accueil.css": {
-      "couleur-en-dur": 12
+      "couleur-en-dur": 2
     },
     "src/styles/base.css": {
       "couleur-en-dur": 15,
       "important": 1
     },
     "src/styles/charte.css": {
-      "couleur-en-dur": 25
-    },
-    "src/styles/composants.css": {
-      "couleur-en-dur": 7
+      "couleur-en-dur": 44
     },
     "src/styles/design-ecrans.css": {
-      "rayon-en-dur": 2,
-      "couleur-en-dur": 1
+      "rayon-en-dur": 2
     },
     "src/styles/design-fenetres.css": {
-      "couleur-en-dur": 17,
+      "couleur-en-dur": 3,
       "important": 4,
       "rayon-en-dur": 1
     },
     "src/styles/design.css": {
-      "couleur-en-dur": 13,
+      "couleur-en-dur": 5,
       "rayon-en-dur": 4
     },
     "src/styles/leger.css": {
-      "important": 10,
-      "couleur-en-dur": 2
+      "important": 10
     },
     "src/styles/verre.css": {
-      "important": 1,
-      "couleur-en-dur": 28
-    },
-    "src/tableaux/actions.js": {
-      "max-lines": 771
-    },
-    "src/tableaux/blanc-elements.js": {
-      "max-lines": 415
+      "important": 1
     },
     "src/tableaux/blanc-enrichi.css": {
-      "couleur-en-dur": 17,
+      "couleur-en-dur": 10,
       "important": 1,
       "rayon-en-dur": 4
     },
-    "src/tableaux/dizaines.js": {
-      "max-lines": 704
-    },
     "src/tableaux/dock.css": {
-      "couleur-en-dur": 11,
+      "couleur-en-dur": 5,
       "important": 1,
       "rayon-en-dur": 2
     },
     "src/tableaux/fluence.css": {
-      "couleur-en-dur": 10
-    },
-    "src/tableaux/fluence.js": {
-      "max-lines": 434
+      "couleur-en-dur": 3
     },
     "src/tableaux/geometrie.css": {
-      "couleur-en-dur": 8,
+      "couleur-en-dur": 4,
       "rayon-en-dur": 1
     },
-    "src/tableaux/geometrie.js": {
-      "max-lines": 925
-    },
     "src/tableaux/historique.css": {
-      "couleur-en-dur": 2
+      "couleur-en-dur": 1
     },
     "src/tableaux/lecture-navigation.css": {
-      "couleur-en-dur": 7
-    },
-    "src/tableaux/lecture-page.css": {
-      "couleur-en-dur": 10,
-      "rayon-en-dur": 2
-    },
-    "src/tableaux/lecture-syllabaire.js": {
-      "max-lines": 425
-    },
-    "src/tableaux/lecture.js": {
-      "max-lines": 930
-    },
-    "src/tableaux/lignes-ecriture.css": {
-      "couleur-en-dur": 17
-    },
-    "src/tableaux/manipulation-paquets.js": {
-      "max-lines": 585
-    },
-    "src/tableaux/manipulation.css": {
-      "couleur-en-dur": 14
-    },
-    "src/tableaux/manipulation.js": {
-      "max-lines": 545
-    },
-    "src/tableaux/operations-posees.js": {
-      "max-lines": 848
-    },
-    "src/tableaux/operations.css": {
-      "couleur-en-dur": 23,
-      "important": 3
-    },
-    "src/tableaux/operations.js": {
-      "max-lines": 657
-    },
-    "src/tableaux/outils-lignes.css": {
       "couleur-en-dur": 4
     },
-    "src/tableaux/outils-lignes.js": {
-      "max-lines": 442
+    "src/tableaux/lecture-page.css": {
+      "couleur-en-dur": 9,
+      "rayon-en-dur": 2
     },
-    "src/tableaux/pages-enregistrees.js": {
-      "max-lines": 465
+    "src/tableaux/lignes-ecriture.css": {
+      "couleur-en-dur": 14
+    },
+    "src/tableaux/manipulation.css": {
+      "couleur-en-dur": 11
+    },
+    "src/tableaux/operations.css": {
+      "couleur-en-dur": 15,
+      "important": 3
+    },
+    "src/tableaux/outils-lignes.css": {
+      "couleur-en-dur": 1
     },
     "src/tableaux/tableaux-impression.js": {
       "max-depth": 5
     },
     "src/tableaux/tableaux.css": {
-      "couleur-en-dur": 16,
+      "couleur-en-dur": 8,
       "important": 1
     },
-    "src/tableaux/tableaux.js": {
-      "max-lines": 603
-    },
     "src/themes/ornements.css": {
-      "couleur-en-dur": 15
-    },
-    "src/themes/themes-importes.js": {
-      "max-lines": 995
+      "couleur-en-dur": 7
     }
   }
 }

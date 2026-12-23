@@ -7,21 +7,21 @@ animé, puis en mouvements réduits (tout se fait d'un coup, sans copie en vol).
 import asyncio
 from types import SimpleNamespace
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier, ctr, glisser_points
+from commun import url, lancer, verifier, ctr, glisser_points, passer_le_temps
 
 ADRESSE = url()
 
 
 # Lectures de la page, écrites en JavaScript : l'état du matériel, les messages affichés, les témoins des animations.
-ETAT = "Numeration.cpt.join(',')"
+ETAT = "Numeration.compteurs.join(',')"
 TOASTS = "[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')"
 # Durcissement du 21 novembre 2026 : une secousse, une chute ou un signal se constatent par le témoin des animations
 # (tests/temoin.js : « lancée depuis le dernier geste ? ») et non plus en regardant, 60 ms après, si elle est
 # « encore en cours » : sur une machine chargée, le regard arrivait après la fin du mouvement.
 SEC = "(s => __temoin.vu(s, 'geste', a => a.composite === 'add'))"
-CHUTES = "__temoin.depuis('geste').filter(a => a.el.classList.contains('nmChute'))"  # animations de la copie qui vole
+CHUTES = "__temoin.depuis('geste').filter(a => a.el.classList.contains('numerationChute'))"  # animations de la copie qui vole
 # tant que la copie vole, le vrai bloc attend, invisible ; ensuite il se montre : les deux vont ensemble
-ATTEND = "((i, b) => { const g = document.querySelector(`.nmPile td[data-i=\"${i}\"] g[data-bloc-numero=\"${b}\"]`); return !!document.querySelector('.nmChute') === (g.style.opacity === '0'); })"
+ATTEND = "((i, b) => { const g = document.querySelector(`.numerationPile td[data-colonne-pile=\"${i}\"] g[data-bloc-numero=\"${b}\"]`); return !!document.querySelector('.numerationChute') === (g.style.opacity === '0'); })"
 
 
 async def glisser(page, depart, arrivee, pas=4):
@@ -38,7 +38,9 @@ async def controler_depart_du_materiel(page):
         """Attend la fin des mouvements en vol (chute, retour, casse), jusqu'à 3 secondes."""
         # fin des mouvements en vol (chute, retour, casse), jusqu'à 3 s ; puis une courte pause
         try:
-            await page.wait_for_function("!document.querySelector('.nmChute, .nmVol')", timeout=30000)
+            await page.wait_for_function(
+                "!document.querySelector('.numerationChute, .numerationCopieVolante')", timeout=30000
+            )
         except Exception:
             pass
         await page.wait_for_timeout(60)
@@ -47,30 +49,30 @@ async def controler_depart_du_materiel(page):
         await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
 
     async def poser_etat(etat):
-        await page.evaluate(f"Numeration.cpt = {etat}; Numeration.rendreMateriel()")
+        await page.evaluate(f"Numeration.compteurs = {etat}; Numeration.rendreMateriel()")
         await page.wait_for_timeout(120)
 
     async def fin_vols():
         """Attend la fin des blocs en vol, sans échouer si la page reste agitée."""
         try:
-            await page.wait_for_function("!document.querySelector('.nmVol')", timeout=30000)
+            await page.wait_for_function("!document.querySelector('.numerationCopieVolante')", timeout=30000)
         except Exception:
             pass
         await page.wait_for_timeout(120)
 
     async def tout_visible():
         return await page.evaluate(
-            "[...document.querySelectorAll('.nmPile g[data-bloc-numero]')].every(g => getComputedStyle(g).opacity === '1') && !document.querySelector('.nmChute, .nmVol')"
+            "[...document.querySelectorAll('.numerationPile g[data-bloc-numero]')].every(g => getComputedStyle(g).opacity === '1') && !document.querySelector('.numerationChute, .numerationCopieVolante')"
         )
 
     async def reserve(resultat):
-        return await ctr(page, f".nmPileR[data-rang-pile='{resultat}']")
+        return await ctr(page, f".numerationPileReserve[data-rang-pile='{resultat}']")
 
     async def colonne(i):
-        return await ctr(page, f".nmPile td[data-i='{i}']")
+        return await ctr(page, f".numerationPile td[data-colonne-pile='{i}']")
 
     async def bloc(i, k=0):
-        return await ctr(page, f".nmPile td[data-i='{i}'] g[data-bloc-numero='{k}']")
+        return await ctr(page, f".numerationPile td[data-colonne-pile='{i}'] g[data-bloc-numero='{k}']")
 
     await toasts_vides()
     return SimpleNamespace(
@@ -91,7 +93,7 @@ async def controler_reserve(gestes, reduit, page):
     await page.evaluate("Numeration.regler(q => { q.niveau = 'CP'; q.mode = 'materiel'; }); Numeration.ouvrir()")
     await page.wait_for_timeout(900)
     resultat = await page.evaluate(
-        "[...document.querySelectorAll('.nmPileR')].map(p => p.dataset.rangPile + ':' + p.querySelector('span').textContent)"
+        "[...document.querySelectorAll('.numerationPileReserve')].map(p => p.dataset.rangPile + ':' + p.querySelector('span').textContent)"
     )
     verifier(resultat == ["1:barre", "0:cube"], f"CP, deux colonnes : la réserve a une barre et un cube {resultat}")
     await page.evaluate(
@@ -99,15 +101,15 @@ async def controler_reserve(gestes, reduit, page):
     )
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[...document.querySelectorAll('.nmPileR')].map(p => p.dataset.rangPile + ':' + p.querySelector('span').textContent + ':' + p.querySelector('small').textContent.replace(/\\s/g, ''))"
+        "[...document.querySelectorAll('.numerationPileReserve')].map(p => p.dataset.rangPile + ':' + p.querySelector('span').textContent + ':' + p.querySelector('small').textContent.replace(/\\s/g, ''))"
     )
     verifier(
         resultat == ["3:gros cube:vaut1000", "2:plaque:vaut100", "1:barre:vaut10", "0:cube:vaut1"],
         f"quatre colonnes : gros cube, plaque, barre, cube, avec leur valeur {resultat}",
     )
     resultat = await page.evaluate(
-        """(() => { const p = document.querySelector('#p-numeration').getBoundingClientRect(), s = document.querySelector('.nmRsv').getBoundingClientRect(), t = document.querySelector('.nmMat .numerationTableau').getBoundingClientRect();
-      const bd = document.querySelector('#p-numeration .pbody'); return [s.left >= p.left && s.right <= p.right && s.bottom <= p.bottom && s.top >= t.bottom - 1, bd.scrollHeight <= bd.clientHeight + 1]; })()"""
+        """(() => { const p = document.querySelector('#panneau-numeration').getBoundingClientRect(), s = document.querySelector('.numerationReserve').getBoundingClientRect(), t = document.querySelector('.numerationMateriel .numerationTableau').getBoundingClientRect();
+      const bd = document.querySelector('#panneau-numeration .panneauCorps'); return [s.left >= p.left && s.right <= p.right && s.bottom <= p.bottom && s.top >= t.bottom - 1, bd.scrollHeight <= bd.clientHeight + 1]; })()"""
     )
     verifier(resultat == [True, True], f"la réserve est sous le tableau, dans la fenêtre, sans défilement {resultat}")
     await page.screenshot(path=f"numeration-materiel-repos{'-reduit' if reduit else ''}.png")
@@ -117,7 +119,7 @@ async def controler_reserve(gestes, reduit, page):
     verifier(await page.evaluate(ETAT) == "0,0,0,1", f"cube glissé dans les unités {await page.evaluate(ETAT)}")
     if not reduit:
         resultat = await page.evaluate(
-            f"""[new Set({CHUTES}.map(a => a.el)).size, {ATTEND}(3, 0), {CHUTES}.length, __temoin.depuis('geste', '.nmPile td[data-i="3"]').filter(a => !a.el.matches('g, g *')).length]"""
+            f"""[new Set({CHUTES}.map(a => a.el)).size, {ATTEND}(3, 0), {CHUTES}.length, __temoin.depuis('geste', '.numerationPile td[data-colonne-pile="3"]').filter(a => !a.el.matches('g, g *')).length]"""
         )
         verifier(
             resultat == [1, True, 1, 1],
@@ -126,7 +128,7 @@ async def controler_reserve(gestes, reduit, page):
     else:
         verifier(
             await page.evaluate(f"{CHUTES}.length") == 0
-            and not await page.evaluate("__temoin.vu('.nmPile td[data-i=\"3\"]', 'geste')"),
+            and not await page.evaluate("__temoin.vu('.numerationPile td[data-colonne-pile=\"3\"]', 'geste')"),
             "mouvements réduits : ni chute ni accueil",
         )
     await gestes.calme()
@@ -154,16 +156,16 @@ async def controler_colonne_visee(gestes, reduit, page):
     await page.wait_for_timeout(60)
     verifier(
         await page.evaluate(
-            "[...document.querySelectorAll('.nmPile td')].map(td => td.classList.contains('vise')).join()"
+            "[...document.querySelectorAll('.numerationPile td')].map(td => td.classList.contains('cibleDuGlisser')).join()"
         )
         == "false,false,true,false",
         "colonne visée entourée",
     )
-    verifier(await page.evaluate("!!document.querySelector('.mpVol svg')"), "le bloc suit la souris")
+    verifier(await page.evaluate("!!document.querySelector('.manipulerCopieFlottante svg')"), "le bloc suit la souris")
     await page.mouse.up()
     await gestes.calme()
     verifier(
-        await page.evaluate("!document.querySelector('.vise')") and await page.evaluate(ETAT) == "1,1,2,1",
+        await page.evaluate("!document.querySelector('.cibleDuGlisser')") and await page.evaluate(ETAT) == "1,1,2,1",
         f"geste fini : colonne plus entourée {await page.evaluate(ETAT)}",
     )
     # ---------- refus : mauvaise colonne ----------
@@ -175,7 +177,7 @@ async def controler_colonne_visee(gestes, reduit, page):
         await page.evaluate(ETAT) == "1,1,2,1" and "Un cube va dans les unités. 10 cubes font 1 barre." in messages,
         f"cube dans les dizaines : refusé, message {messages}",
     )
-    resultat = await page.evaluate(f"{SEC}('.nmPile td[data-i=\"2\"]')")
+    resultat = await page.evaluate(f"{SEC}('.numerationPile td[data-colonne-pile=\"2\"]')")
     verifier(resultat == (not reduit), f"la colonne se secoue (animé seulement) {resultat}")
     await gestes.toasts_vides()
     await glisser(page, await gestes.reserve(2), await gestes.colonne(3))
@@ -212,7 +214,7 @@ async def controler_casse(gestes, reduit, page, resultat):
     )
     if not reduit:
         resultat = await page.evaluate(
-            "new Set(__temoin.depuis('geste').filter(a => a.el.classList.contains('nmVol')).map(a => a.el)).size"
+            "new Set(__temoin.depuis('geste').filter(a => a.el.classList.contains('numerationCopieVolante')).map(a => a.el)).size"
         )
         verifier(resultat == 11, f"« 1 font 10 » : la barre et ses 10 cubes (copies en vol) {resultat}")
     await gestes.fin_vols()
@@ -227,7 +229,7 @@ async def controler_casse(gestes, reduit, page, resultat):
         )
     verifier(
         await page.evaluate(
-            "[...document.querySelectorAll('.nmEch [data-groupe-dix]')].map(b => b.classList.contains('prop')).join()"
+            "[...document.querySelectorAll('.numerationEchange [data-groupe-dix]')].map(b => b.classList.contains('prop')).join()"
         )
         == "true,true,true",
         "les trois boutons « 10 font 1 » sont mis en évidence (10 blocs ou plus)",
@@ -284,16 +286,16 @@ async def controler_bloc_du_tableau(gestes, reduit, page, resultat):
         await page.evaluate(ETAT) == "0,1,2,3" and await gestes.tout_visible() and not await page.evaluate(TOASTS),
         "lâché dans sa propre colonne : rien ne change, il se cale, pas de message",
     )
-    await glisser(page, await gestes.bloc(2, 0), await ctr(page, "#p-numeration .phead .pt"))
+    await glisser(page, await gestes.bloc(2, 0), await ctr(page, "#panneau-numeration .panneauEntete .titreDuPanneau"))
     await gestes.calme()
     verifier(
         await page.evaluate(ETAT) == "0,1,1,3", f"bloc glissé hors du tableau : retiré {await page.evaluate(ETAT)}"
     )
-    await glisser(page, await gestes.bloc(3, 2), await ctr(page, ".nmRsv .nmRsvN"))
+    await glisser(page, await gestes.bloc(3, 2), await ctr(page, ".numerationReserve .numerationReserveNom"))
     await gestes.calme()
     verifier(await page.evaluate(ETAT) == "0,1,1,2", f"bloc rendu à la réserve : retiré {await page.evaluate(ETAT)}")
     # un bloc de la réserve lâché hors du tableau : rien
-    await glisser(page, await gestes.reserve(0), await ctr(page, "#p-numeration .phead .pt"))
+    await glisser(page, await gestes.reserve(0), await ctr(page, "#panneau-numeration .panneauEntete .titreDuPanneau"))
     await gestes.calme()
     verifier(await page.evaluate(ETAT) == "0,1,1,2", "bloc de la réserve lâché hors du tableau : rien n'est ajouté")
     return resultat
@@ -306,19 +308,19 @@ async def controler_clics_et_boutons(gestes, page):
     await page.mouse.click(x1, y1 + 30)
     await gestes.calme()
     verifier(await page.evaluate(ETAT) == "0,2,1,2", f"clic dans une colonne : un de plus {await page.evaluate(ETAT)}")
-    await page.click(".nmCpt [data-m='3,1']")
+    await page.click(".numerationCompteur [data-blocs-a-ajouter='3,1']")
     await gestes.calme()
     verifier(await page.evaluate(ETAT) == "0,2,1,3", "bouton + : un de plus")
-    await page.click(".nmCpt [data-m='3,-1']")
+    await page.click(".numerationCompteur [data-blocs-a-ajouter='3,-1']")
     await page.wait_for_timeout(150)
     verifier(await page.evaluate(ETAT) == "0,2,1,2", "bouton − : un de moins")
-    await page.click(".nmPileR[data-rang-pile='0']")
+    await page.click(".numerationPileReserve[data-rang-pile='0']")
     await gestes.calme()
     verifier(
         await page.evaluate(ETAT) == "0,2,1,3",
         f"clic sur la pile de la réserve : un cube de plus {await page.evaluate(ETAT)}",
     )
-    await page.focus(".nmPileR[data-rang-pile='1']")
+    await page.focus(".numerationPileReserve[data-rang-pile='1']")
     await page.keyboard.press("Enter")
     await gestes.calme()
     verifier(
@@ -333,23 +335,25 @@ async def controler_dixieme_bloc(gestes, reduit, page, resultat):
     await gestes.poser_etat("[0, 0, 0, 9]")
     await gestes.toasts_vides()
     verifier(
-        await page.evaluate("document.querySelector('.nmEch [data-groupe-dix=\"3\"]')") is None,
+        await page.evaluate("document.querySelector('.numerationEchange [data-groupe-dix=\"3\"]')") is None,
         "9 cubes : pas de bouton « 10 font 1 »",
     )
     await glisser(page, await gestes.reserve(0), await gestes.colonne(3))
     await page.wait_for_timeout(120)
-    proposition = await page.evaluate("document.querySelector('.nmProp')?.textContent")
+    proposition = await page.evaluate("document.querySelector('.numerationProposition')?.textContent")
     verifier(
         await page.evaluate(ETAT) == "0,0,0,10" and proposition == "10 cubes font 1 barre : appuyez sur « 10 font 1 ».",
         f"10ᵉ cube : la réserve en parle, rien n'est groupé tout seul {await page.evaluate(ETAT)} {proposition}",
     )
     verifier(
-        await page.evaluate("document.querySelector('.nmEch [data-groupe-dix=\"3\"]')?.classList.contains('prop')"),
+        await page.evaluate(
+            "document.querySelector('.numerationEchange [data-groupe-dix=\"3\"]')?.classList.contains('prop')"
+        ),
         "le bouton « 10 font 1 » est mis en évidence",
     )
     if not reduit:
         resultat = await page.evaluate(
-            """[__temoin.depuis('geste', '.nmEch [data-groupe-dix="3"]').length, __temoin.depuis('geste', '.nmPile td[data-i="3"]').length]"""
+            """[__temoin.depuis('geste', '.numerationEchange [data-groupe-dix="3"]').length, __temoin.depuis('geste', '.numerationPile td[data-colonne-pile="3"]').length]"""
         )
         verifier(
             resultat[0] == 1 and resultat[1] >= 1,
@@ -358,7 +362,7 @@ async def controler_dixieme_bloc(gestes, reduit, page, resultat):
     await page.wait_for_timeout(1100)
     verifier(
         await page.evaluate(
-            "[document.querySelector('.nmEch [data-groupe-dix=\"3\"]').getAnimations().length, document.querySelector('.nmPile td[data-i=\"3\"]').getAnimations().length]"
+            "[document.querySelector('.numerationEchange [data-groupe-dix=\"3\"]').getAnimations().length, document.querySelector('.numerationPile td[data-colonne-pile=\"3\"]').getAnimations().length]"
         )
         == [0, 0],
         "plus aucun mouvement : pas de pulsation perpétuelle",
@@ -367,7 +371,7 @@ async def controler_dixieme_bloc(gestes, reduit, page, resultat):
     await page.wait_for_timeout(60)
     verifier(
         await page.evaluate(ETAT) == "0,0,0,11"
-        and not await page.evaluate("__temoin.vu('.nmEch [data-groupe-dix=\"3\"]', 'geste')"),
+        and not await page.evaluate("__temoin.vu('.numerationEchange [data-groupe-dix=\"3\"]', 'geste')"),
         "le 11ᵉ cube : pas de nouveau signal",
     )
     await gestes.calme()
@@ -377,11 +381,13 @@ async def controler_dixieme_bloc(gestes, reduit, page, resultat):
     await gestes.calme()
     verifier(
         await page.evaluate(ETAT) == "10,0,0,0"
-        and await page.evaluate("!document.querySelector('.nmProp, .nmEch [data-groupe-dix]')"),
+        and await page.evaluate(
+            "!document.querySelector('.numerationProposition, .numerationEchange [data-groupe-dix]')"
+        ),
         "10 gros cubes : pas de colonne à gauche, donc pas de groupement proposé",
     )
     await gestes.poser_etat("[0, 0, 0, 10]")
-    await page.click(".nmEch [data-groupe-dix='3']")
+    await page.click(".numerationEchange [data-groupe-dix='3']")
     await page.wait_for_timeout(100)
 
 
@@ -400,7 +406,7 @@ async def controler_colonne_pleine(gestes, reduit, page):
     verifier(
         await page.evaluate(ETAT) == "0,0,0,39"
         and "Cette colonne est pleine" in await page.evaluate(TOASTS)
-        and await page.evaluate(f"{SEC}('.nmPile td[data-i=\"3\"]')") == (not reduit),
+        and await page.evaluate(f"{SEC}('.numerationPile td[data-colonne-pile=\"3\"]')") == (not reduit),
         "colonne pleine : refusée, secouée",
     )
     await gestes.poser_etat("[0, 0, 5, 39]")
@@ -416,19 +422,19 @@ async def controler_colonne_pleine(gestes, reduit, page):
     await page.click("#nmVr")
     await page.wait_for_timeout(200)
     verifier(
-        await page.evaluate("Numeration.cpt.some(x => x > 0)")
-        and await page.evaluate("!!document.querySelector('.nmRsv')"),
+        await page.evaluate("Numeration.compteurs.some(x => x > 0)")
+        and await page.evaluate("!!document.querySelector('.numerationReserve')"),
         "« En vrac » : la réserve reste affichée",
     )
     await gestes.poser_etat("[0, 12, 3, 14]")
     verifier(
-        await page.evaluate("document.querySelector('.nmProp')?.textContent")
+        await page.evaluate("document.querySelector('.numerationProposition')?.textContent")
         == "10 cubes font 1 barre : appuyez sur « 10 font 1 ».",
         "plusieurs colonnes à 10 ou plus : la proposition parle de la plus à droite",
     )
     await page.click("#nmTg")
     try:
-        await page.wait_for_function("Numeration.cpt.join(',') === '1,2,4,4'", timeout=6000)
+        await page.wait_for_function("Numeration.compteurs.join(',') === '1,2,4,4'", timeout=6000)
     except Exception:
         pass
     verifier(
@@ -441,10 +447,11 @@ async def controler_colonne_pleine(gestes, reduit, page):
 async def controler_repos(gestes, reduit, nom, contexte, page):
     """Au repos : aucune simulation, aucune copie en vol."""
     # ---------- repos : aucune boucle, aucune copie ----------
-    await page.wait_for_timeout(1500)
     await gestes.fin_vols()
     verifier(
-        await page.evaluate("Physique._sims.size === 0 && Physique._raf === 0") and await gestes.tout_visible(),
+        await passer_le_temps(page)
+        and await page.evaluate("Physique._sims.size === 0 && Physique._raf === 0")
+        and await gestes.tout_visible(),
         "au repos : aucune simulation, aucune copie en vol",
     )
     await page.screenshot(path=f"numeration-materiel-fin{'-reduit' if reduit else ''}.png")

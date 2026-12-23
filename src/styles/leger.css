@@ -9,7 +9,9 @@ body.leger {
   --verre-champ: 100%;
   --verre-filtre: none;
   --verre-fond: var(--paper);
-  --verre-ombre: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 0.25rem 0.8rem rgba(0, 0, 0, 0.16);
+  --verre-ombre:
+    0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
+    0 0.25rem 0.8rem color-mix(in srgb, var(--rf-noir) 16%, transparent);
 }
 /* Les !important de cette feuille sont voulus : le mode léger (réglage du poste, absent des captures) doit couper flou,
    transitions et animations partout, y compris contre les règles plus précises et les styles posés par le code */
@@ -24,7 +26,7 @@ body.leger *::after {
 }
 /* animations CSS : directement à l'état final (leur fin est quand même signalée) ;
    les signaux utiles gardent leur clignotement */
-body.leger *:not(.sonne):not(.alerte):not(.tbCaret):not(.clocheAlarme),
+body.leger *:not(.sonne):not(.alerte):not(.curseurDeBulle):not(.clocheAlarme),
 body.leger *::before,
 body.leger *::after {
   animation-duration: 0s !important;
@@ -37,12 +39,12 @@ body.leger .panel.verre::after {
   display: none !important;
 }
 /* grandes ombres floues des surfaces flottantes : une ombre courte et nette */
-body.leger :is(.panel, .fenetreDialogue, .toast, .sitesPop, .tbDock, .zMenu) {
+body.leger :is(.panel, .fenetreDialogue, .toast, .sitesInternetFenetre, .dockDesTableaux, .menuDuZoom) {
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
-    0 0.25rem 0.8rem rgba(0, 0, 0, 0.16) !important;
+    0 0.25rem 0.8rem color-mix(in srgb, var(--rf-noir) 16%, transparent) !important;
 }
 /* fenêtres et menus sans verre : opaques aussi (sinon le texte de derrière se lit à travers, sans flou) */
-body.leger :is(.panel, .sitesPop, .fenetreDialogue) {
+body.leger :is(.panel, .sitesInternetFenetre, .fenetreDialogue) {
   background-color: var(--paper);
 }

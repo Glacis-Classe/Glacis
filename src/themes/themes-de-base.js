@@ -9,8 +9,10 @@
      son décor, et Themes rappelle appliquerTheme, retenirTheme et themeCourant quand on choisit, importe ou retire un
      thème. Les deux modules racontent la même chose (le thème affiché) : la boucle reste entre eux seuls, themes-dossier.js
      en étant sorti (il s'inscrit auprès de Themes). */
-import { $ } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
+import { dessinIsoleEnHtml } from "./identifiants-dessins.js";
+import { FENETRE_DES_FORMES } from "./nettoyage-dessins.js";
 import { Themes } from "./themes-importes.js";
 
 /** Les thèmes d'origine, par identifiant. Un seul depuis le passage à Glacis (18 novembre 2026) : les thèmes de
@@ -28,19 +30,20 @@ const THEMES = {
 };
 /** Le thème de chaque mois (janvier à décembre) pour la collection d'origine : toujours « glacis ». */
 const THEME_DU_MOIS = Array(12).fill("glacis");
-/** Les formes d'origine du décor (point, étoile, feuille, goutte, flocon, fleur, soleil), en dessins SVG sur une grille de 24. */
+/** Les formes d'origine du décor (point, étoile, feuille, goutte, flocon, fleur, soleil), en dessins SVG sur une grille de 24.
+ *  @type {Record<string, string>} */
 const FORMES = {
   point: '<circle cx="12" cy="12" r="7"/>',
   etoile: '<path stroke="none" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>',
   feuille:
-    '<path stroke="none" d="M4 20C4 10 10 3.5 21 3.5 21 14 14.5 20 4 20z"/><path fill="none" stroke-width="1.6" stroke="rgba(255,255,255,.7)" d="M5 19L15 9"/>',
+    '<path stroke="none" d="M4 20C4 10 10 3.5 21 3.5 21 14 14.5 20 4 20z"/><path fill="none" stroke-width="1.6" style="stroke:var(--rf-blanc);stroke-opacity:.7" d="M5 19L15 9"/>',
   goutte: '<path stroke="none" d="M12 2.5c4.3 5.2 6.5 8.6 6.5 11.7a6.5 6.5 0 0 1-13 0c0-3.1 2.2-6.5 6.5-11.7z"/>',
   flocon:
     '<path fill="none" stroke-width="2.2" stroke-linecap="round" d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 5l-2.5-2M12 5l2.5-2M12 19l-2.5 2M12 19l2.5 2"/>',
   fleur:
     '<g stroke="none"><circle cx="12" cy="6" r="4"/><circle cx="17.7" cy="10.2" r="4"/>' +
     '<circle cx="15.5" cy="17" r="4"/><circle cx="8.5" cy="17" r="4"/><circle cx="6.3" cy="10.2" r="4"/></g>' +
-    '<circle cx="12" cy="12" r="3" fill="#fff" stroke="none" opacity=".85"/>',
+    '<circle cx="12" cy="12" r="3" style="fill:var(--rf-blanc)" stroke="none" opacity=".85"/>',
   soleil:
     '<circle cx="12" cy="12" r="5" stroke="none"/>' +
     '<path fill="none" stroke-width="2" stroke-linecap="round" d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
@@ -80,24 +83,27 @@ const DECO_START = [
   [92, 46, 3.5, 40],
   [4, 46, 3, -30],
 ];
-/* les décors de l'écran d'accueil laissent la place à la scène du thème (à droite, ou en bas à droite) */
+/** Les décors de l'écran d'accueil laissent la place à la scène du thème (à droite, ou en bas à droite).
+ *  @param {{ scene?: unknown, scenePlace?: string }} theme @returns {number[][]} */
 function decorsDeLAccueil(theme) {
   if (!theme.scene) return DECO_START;
   if (theme.scenePlace === "droite") return DECO_START.filter(([x]) => x < 42);
   return DECO_START.filter(([x, y]) => !(x > 55 && y > 40));
 }
-/* forme : nom d'une forme d'origine, ou dessin SVG (thèmes importés) */
-function dessinerDeco(cont, positions, forme, opacite) {
-  if (!cont) return;
+/** Pose des copies d'une forme (ou de plusieurs) sur une zone du décor : leur place, leur taille, leur rotation et leur
+ *  opacité. @param {HTMLElement | null} conteneur la zone (#decoTop…) @param {number[][]} positions [gauche, haut (en %),
+ *  taille (en rem), rotation (en degrés)] @param {string | string[]} forme le nom d'une forme d'origine, ou un dessin SVG
+ *  (thèmes importés), ou une liste de ces deux @param {number} opacite */
+function dessinerDeco(conteneur, positions, forme, opacite) {
+  if (!conteneur) return;
   const dessins = (Array.isArray(forme) ? forme : [forme]).map(nomForme => FORMES[nomForme] || nomForme);
+  /** @param {number} rotation @returns {number} */
   const tourne = rotation => (dessins.length > 1 ? rotation / 3 : rotation);
-  cont.innerHTML = positions
-    .map(([x, y, taille, rotation], i) => {
-      const place = `left:${x}%;top:${y}%;width:${taille}rem;height:${taille}rem`;
-      const pose = `transform:translate(-50%,-50%) rotate(${tourne(rotation)}deg);opacity:${opacite}`;
-      return `<svg viewBox="0 0 24 24" style="${place};${pose}">${Themes.isoler(dessins[i % dessins.length])}</svg>`;
-    })
-    .join(""); // identifiants propres à chaque copie
+  conteneur.innerHTML = html`${positions.map(([gauche, haut, taille, rotation], rang) => {
+    const place = `left:${gauche}%;top:${haut}%;width:${taille}rem;height:${taille}rem`;
+    const pose = `transform:translate(-50%,-50%) rotate(${tourne(rotation)}deg);opacity:${opacite}`;
+    return html`<svg viewBox="${FENETRE_DES_FORMES}" style="${place};${pose}">${dessinIsoleEnHtml(dessins[rang % dessins.length])}</svg>`;
+  })}`; // identifiants propres à chaque copie
 }
 /** Retient le thème choisi : seul point d'écriture des sections « theme » et « themeAuto » des préférences.
  *  @param {string} id le thème (« glacis », « collection/thème »…)
@@ -116,16 +122,20 @@ function themeCourant() {
     retenirTheme(theme);
     return theme;
   }
-  return Themes.def(preferences.theme) && !Themes.masque(preferences.theme) ? preferences.theme : Themes.premier();
+  return Themes.definition(preferences.theme) && !Themes.masque(preferences.theme)
+    ? preferences.theme
+    : Themes.premier();
 }
 /** Pose le thème choisi sur la page : couleurs, formes du décor, puis décor enrichi (Themes.decor : fond, ornements, style). */
 function appliquerTheme() {
   document.body.classList.toggle("projectionContrastee", !!Prefs.lire().projectionContrastee);
-  const theme = Themes.def(themeCourant()) || Themes.def("glacis"),
+  const theme = /** @type {import("./themes-importes.js").ThemeDefini} */ (
+      Themes.definition(themeCourant()) || Themes.definition("glacis")
+    ),
     styleRacine = document.documentElement.style;
   styleRacine.setProperty("--bg", theme.bg);
   styleRacine.setProperty("--accent", theme.accent);
-  styleRacine.setProperty("--soft", theme.soft);
+  styleRacine.setProperty("--soft", /** @type {string} */ (theme.soft));
   styleRacine.setProperty("--motif", theme.motif);
   const dessins = theme.svgs || [theme.svg],
     riche = !!(theme.fond || theme.scene || theme.mascotte || dessins.length > 1);

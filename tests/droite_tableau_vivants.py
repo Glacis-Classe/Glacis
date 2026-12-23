@@ -37,39 +37,42 @@ async def controler_graduations_de_la_droite(reduit, page):
     await page.wait_for_timeout(500)
     verifier(
         await page.evaluate(
-            "[...document.querySelectorAll('#p-droite [data-outil-mode]')].map(b => b.dataset.outilMode).join()"
+            "[...document.querySelectorAll('#panneau-droite [data-outil-mode]')].map(b => b.dataset.outilMode).join()"
         )
         == "nombres,points,bonds,zoom,pion,etiq",
         "six modes, les quatre anciens gardés",
     )
 
     async def x_graduation(i):
-        return centre(await page.locator(f".droiteGraduation[data-i='{i}'] .traitGraduation").first.bounding_box())
+        return centre(
+            await page.locator(f".droiteGraduation[data-graduation='{i}'] .traitGraduation").first.bounding_box()
+        )
 
     # --- le pion ---
     await page.click('[data-outil-mode="pion"]')
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate(
-            "Droite.pion === 0 && !!document.querySelector('.drPionP') && document.querySelector('.drBulleT').textContent === '0'"
+            "Droite.pion === 0 && !!document.querySelector('.droitePionGroupe') && document.querySelector('.droiteBulleTexte').textContent === '0'"
         ),
         "le pion est sur 0, sa bulle écrit 0",
     )
-    centre_pion_depart = await ctr(page, ".drPionHit")
+    centre_pion_depart = await ctr(page, ".droitePionZoneDeClic")
     graduation_7 = await x_graduation(7)
     graduation_8 = await x_graduation(8)
     pas = graduation_8[0] - graduation_7[0]
     await glisser(page, centre_pion_depart, (graduation_7[0] + pas * 0.3, centre_pion_depart[1]), 14)
-    resultat = await page.evaluate(f"({ADD})('.drPionP')")
+    resultat = await page.evaluate(f"({ADD})('.droitePionGroupe')")
     await page.wait_for_timeout(60)
     verifier(
         await page.evaluate("Droite.pion") == 7
-        and await page.evaluate("document.querySelector('.drBulleT').textContent") == "7",
+        and await page.evaluate("document.querySelector('.droiteBulleTexte').textContent") == "7",
         "le pion glissé près de 7 se cale sur 7, bulle « 7 »",
     )
     verifier(resultat == anime, f"il se cale en dépassant un peu (aimanter, animé seulement) {resultat}")
     verifier(
-        await page.evaluate("Droite.geste === null && !document.querySelector('.drAim')"), "geste terminé, halo retiré"
+        await page.evaluate("Droite.geste === null && !document.querySelector('.droiteViseeCercle')"),
+        "geste terminé, halo retiré",
     )
     return x_graduation, anime
 
@@ -77,7 +80,7 @@ async def controler_graduations_de_la_droite(reduit, page):
 async def controler_pion_trop_loin(x_graduation, page, anime):
     """Glissé trop loin, le pion est calé sur la dernière graduation."""
     # glissé jusqu'au bout de la droite : il ne dépasse pas la dernière graduation
-    centre_pion = await ctr(page, ".drPionHit")
+    centre_pion = await ctr(page, ".droitePionZoneDeClic")
     g20 = await x_graduation(20)
     await glisser(page, centre_pion, (g20[0] + 200, centre_pion[1]), 10)
     await page.wait_for_timeout(80)
@@ -85,7 +88,7 @@ async def controler_pion_trop_loin(x_graduation, page, anime):
     await page.click("#droiteVoirPion")
     await page.wait_for_timeout(100)
     verifier(
-        await page.evaluate("getComputedStyle(document.querySelector('.drBulle')).display") == "none",
+        await page.evaluate("getComputedStyle(document.querySelector('.droiteBulle')).display") == "none",
         "« Nombre du pion » : bulle cachée",
     )
     await page.click("#droiteVoirPion")
@@ -93,10 +96,10 @@ async def controler_pion_trop_loin(x_graduation, page, anime):
     await page.mouse.click(*(await x_graduation(12)))
     await page.wait_for_timeout(40)
     verifier(await page.evaluate("Droite.pion") == 12, "clic sur une graduation : le pion y saute")
-    verifier(await page.evaluate(f"({ANIM})('.drPionP')") == anime, "le saut est animé (animé seulement)")
+    verifier(await page.evaluate(f"({ANIM})('.droitePionGroupe')") == anime, "le saut est animé (animé seulement)")
     await page.wait_for_timeout(900)
     # durcissement du 22 novembre 2026 : la bulle se met à jour à la fin du saut (onfinish), plus tard sur une machine chargée
-    resultat = await vaut(page, "document.querySelector('.drBulleT').textContent", "12")
+    resultat = await vaut(page, "document.querySelector('.droiteBulleTexte').textContent", "12")
     verifier(resultat == "12", f"bulle « 12 » à l'arrivée : {resultat!r}")
 
 
@@ -106,12 +109,12 @@ async def controler_bonds_au_doigt(x_graduation, page, anime):
     await page.click('[data-outil-mode="bonds"]')
     await page.wait_for_timeout(200)
     verifier(
-        await page.evaluate("Droite.depart === null && !document.querySelector('.drPionP')"),
+        await page.evaluate("Droite.depart === null && !document.querySelector('.droitePionGroupe')"),
         "mode Bonds : pas de pion avant le premier départ",
     )
 
     async def apercu():
-        texte = await page.evaluate("document.querySelector('text.drApercu')?.textContent")
+        texte = await page.evaluate("document.querySelector('text.droiteApercu')?.textContent")
         verifier(texte == "+5", f"aperçu du bond en direct : {texte}")
 
     await glisser(page, await x_graduation(3), await x_graduation(8), 14, apercu)
@@ -122,20 +125,24 @@ async def controler_bonds_au_doigt(x_graduation, page, anime):
         "glisser de 3 à 8 : un bond, le pion repart de 8",
     )
     verifier(
-        await page.evaluate("[...document.querySelectorAll('#drBase .droiteBondTexte')].map(t => t.textContent).join()")
+        await page.evaluate(
+            "[...document.querySelectorAll('#droiteBase .droiteBondTexte')].map(t => t.textContent).join()"
+        )
         == "+5"
-        and not await page.evaluate("!!document.querySelector('.drApercu')"),
+        and not await page.evaluate("!!document.querySelector('.droiteApercu')"),
         "valeur +5 écrite au-dessus de l'arc, aperçu retiré",
     )
     verifier(
-        await page.evaluate(f"({ANIM})('.drPionP') && ({ANIM})('#drBase .drArc')") == anime,
+        await page.evaluate(f"({ANIM})('.droitePionGroupe') && ({ANIM})('#droiteBase .droiteBondCourbe')") == anime,
         "le pion saute le long de l'arc qui se dessine (animé seulement)",
     )
     await page.wait_for_timeout(1000)
     await page.mouse.click(*(await x_graduation(2)))
     await page.wait_for_timeout(100)
     verifier(
-        await page.evaluate("[...document.querySelectorAll('#drBase .droiteBondTexte')].map(t => t.textContent).join()")
+        await page.evaluate(
+            "[...document.querySelectorAll('#droiteBase .droiteBondTexte')].map(t => t.textContent).join()"
+        )
         == "+5,−6"
         and await page.evaluate("Droite.depart") == 2,
         "les deux clics font toujours un bond : −6",
@@ -174,7 +181,7 @@ async def controler_etiquettes_de_la_droite(x_graduation, page, anime):
         == ["4", "9"],
         "les étiquettes portent les nombres cachés",
     )
-    et4 = '#droiteReserve .droiteEtiquette[data-v="4"]'
+    et4 = '#droiteReserve .droiteEtiquette[data-nombre-etiquette="4"]'
     await glisser(page, await ctr(page, et4), await x_graduation(9), 12)
     await page.wait_for_timeout(40)
     verifier(
@@ -183,12 +190,12 @@ async def controler_etiquettes_de_la_droite(x_graduation, page, anime):
         "le 4 sur la graduation 9 : refusé, étiquette toujours dans la réserve",
     )
     verifier(
-        await page.evaluate(f"({ADD})('.droiteGraduation[data-i=\"9\"]')") == anime
-        and await page.evaluate(f"({ADD})('#droiteReserve .droiteEtiquette[data-v=\"4\"]')") == anime,
+        await page.evaluate(f"({ADD})('.droiteGraduation[data-graduation=\"9\"]')") == anime
+        and await page.evaluate(f"({ADD})('#droiteReserve .droiteEtiquette[data-nombre-etiquette=\"4\"]')") == anime,
         "refus : la graduation se secoue, l'étiquette revient en ressort (animé seulement)",
     )
     verifier(
-        await page.evaluate("!document.querySelector('#droiteReserve .droiteEtiquette.pris')"),
+        await page.evaluate("!document.querySelector('#droiteReserve .droiteEtiquette.tenuEnMain')"),
         "l'étiquette est de nouveau visible",
     )
     await page.wait_for_timeout(600)
@@ -196,7 +203,9 @@ async def controler_etiquettes_de_la_droite(x_graduation, page, anime):
     await page.wait_for_timeout(40)
     verifier(
         await page.evaluate("Droite.bascules.get(4)") is True
-        and await page.evaluate("document.querySelector('.droiteGraduation[data-i=\"4\"] .droiteNombre')?.textContent")
+        and await page.evaluate(
+            "document.querySelector('.droiteGraduation[data-graduation=\"4\"] .droiteNombre')?.textContent"
+        )
         == "4",
         "le 4 sur la graduation 4 : le nombre apparaît",
     )
@@ -205,7 +214,7 @@ async def controler_etiquettes_de_la_droite(x_graduation, page, anime):
 async def controler_etiquettes_posees(x_graduation, page, anime):
     """Une étiquette posée se cale ; une fois toutes posées, la réserve est rangée."""
     verifier(
-        await page.evaluate(f"({ADD})('.droiteGraduation[data-i=\"4\"] .droiteNombre')") == anime,
+        await page.evaluate(f"({ADD})('.droiteGraduation[data-graduation=\"4\"] .droiteNombre')") == anime,
         "il se cale (aimanter, animé seulement)",
     )
     verifier(
@@ -218,7 +227,9 @@ async def controler_etiquettes_posees(x_graduation, page, anime):
         "il reste l'étiquette 9",
     )
     await page.wait_for_timeout(600)
-    await glisser(page, await ctr(page, '#droiteReserve .droiteEtiquette[data-v="9"]'), await x_graduation(9), 12)
+    await glisser(
+        page, await ctr(page, '#droiteReserve .droiteEtiquette[data-nombre-etiquette="9"]'), await x_graduation(9), 12
+    )
     await page.wait_for_timeout(40)
     verifier(
         await page.evaluate("document.querySelector('#droiteReserve').hidden && Droite.tuiles.length === 0"),
@@ -252,20 +263,26 @@ async def controler_mystere_de_la_droite(x_graduation, page):
         f"nombre mystère : la réserve propose son étiquette et des voisines ({n})",
     )
     verifier(
-        await page.evaluate("Droite.leurres.every(v => v !== Droite.val(Droite.mystere))"),
+        await page.evaluate("Droite.leurres.every(v => v !== Droite.valeur(Droite.mystere))"),
         "aucun leurre n'est le bon nombre",
     )
     faux = await page.evaluate(
-        "[...document.querySelectorAll('#droiteReserve .droiteEtiquette')].map(t => +t.dataset.v).find(v => v !== Droite.val(Droite.mystere))"
+        "[...document.querySelectorAll('#droiteReserve .droiteEtiquette')].map(t => +t.dataset.nombreEtiquette).find(v => v !== Droite.valeur(Droite.mystere))"
     )
     await glisser(
-        page, await ctr(page, f'#droiteReserve .droiteEtiquette[data-v="{faux}"]'), await x_graduation(mystere), 12
+        page,
+        await ctr(page, f'#droiteReserve .droiteEtiquette[data-nombre-etiquette="{faux}"]'),
+        await x_graduation(mystere),
+        12,
     )
     await page.wait_for_timeout(60)
     verifier(await page.evaluate("!Droite.bascules.get(Droite.mystere)"), "une voisine sur le « ? » : refusée")
     await page.wait_for_timeout(600)
     await glisser(
-        page, await ctr(page, f'#droiteReserve .droiteEtiquette[data-v="{mystere}"]'), await x_graduation(mystere), 12
+        page,
+        await ctr(page, f'#droiteReserve .droiteEtiquette[data-nombre-etiquette="{mystere}"]'),
+        await x_graduation(mystere),
+        12,
     )
     await page.wait_for_timeout(60)
     verifier(
@@ -286,21 +303,21 @@ async def controler_puzzle_du_tableau_des_nombres(page, anime):
     await page.wait_for_timeout(500)
     verifier(
         await page.evaluate(
-            "[...document.querySelectorAll('#p-tabnombres [data-mode]')].map(b => b.dataset.mode).join()"
+            "[...document.querySelectorAll('#panneau-tabnombres [data-mode]')].map(b => b.dataset.mode).join()"
         )
         == "cacher,colorier,puzzle,croix",
         "quatre modes, cacher et colorier gardés",
     )
     # le nom de la fenêtre ne reprend pas les chiffres dessinés dans son icône (pastille « 012101112…Tab… »)
     verifier(
-        await page.evaluate("document.getElementById('p-tabnombres').dataset.nom") == "Tableau des nombres",
+        await page.evaluate("document.getElementById('panneau-tabnombres').dataset.nom") == "Tableau des nombres",
         "la fenêtre s'appelle « Tableau des nombres », sans les chiffres de son icône",
     )
 
     async def cel(n):
         return centre(await page.locator(f"#tableauNombresGrille [data-nombre-case='{n}']").first.bounding_box())
 
-    await page.click('#p-tabnombres [data-mode="puzzle"]')
+    await page.click('#panneau-tabnombres [data-mode="puzzle"]')
     await page.wait_for_timeout(150)
     verifier(
         await page.evaluate("document.querySelector('#tableauNombresReserve').hidden"),
@@ -319,7 +336,10 @@ async def controler_puzzle_du_tableau_des_nombres(page, anime):
         "trois nombres cachés : trois étiquettes mélangées dans la réserve",
     )
     await glisser(
-        page, await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-v="23"]'), await cel(47), 12
+        page,
+        await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-nombre-etiquette="23"]'),
+        await cel(47),
+        12,
     )
     await page.wait_for_timeout(40)
     verifier(
@@ -330,19 +350,25 @@ async def controler_puzzle_du_tableau_des_nombres(page, anime):
     )
     verifier(
         await page.evaluate(f"({ADD})('#tableauNombresGrille [data-nombre-case=\"47\"]')") == anime
-        and await page.evaluate(f"({ADD})('#tableauNombresReserve .tableauNombresEtiquette[data-v=\"23\"]')") == anime,
+        and await page.evaluate(
+            f"({ADD})('#tableauNombresReserve .tableauNombresEtiquette[data-nombre-etiquette=\"23\"]')"
+        )
+        == anime,
         "refus : la case se secoue, l'étiquette revient en ressort (animé seulement)",
     )
     await page.wait_for_timeout(600)
     await glisser(
-        page, await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-v="23"]'), await cel(31), 12
+        page,
+        await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-nombre-etiquette="23"]'),
+        await cel(31),
+        12,
     )
     await page.wait_for_timeout(40)
     verifier(await page.evaluate("TabNombres.caches.size") == 3, "lâchée sur une case visible : refusée")
     await page.wait_for_timeout(600)
     await glisser(
         page,
-        await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-v="23"]'),
+        await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-nombre-etiquette="23"]'),
         (lambda point: (point[0] + 10, point[1] - 8))(await cel(23)),
         12,
     )
@@ -358,6 +384,7 @@ async def controler_etiquettes_du_tableau(cel, page, anime):
         == "23",
         "le 23 sur la case 23 : il est à sa place",
     )
+    # la case 23 doit onduler et l'étiquette se caler (témoins des animations)
     C23 = "[...document.querySelectorAll('#tableauNombresGrille .tableauNombresCase')].find(e => e.dataset.nombreCase === '23')"
     ONDE = f"__temoin.vu({C23}, 'geste', a => a.props.includes('boxShadow'))"
     ADD23 = f"__temoin.vu({C23}, 'geste', a => a.composite === 'add')"
@@ -365,13 +392,20 @@ async def controler_etiquettes_du_tableau(cel, page, anime):
         await page.evaluate(ADD23) == anime and await page.evaluate(ONDE) == anime,
         "il se cale et la case ondule (animé seulement)",
     )
+    # on replace les deux autres étiquettes : la réserve vide doit se ranger
     await page.wait_for_timeout(700)
     await glisser(
-        page, await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-v="47"]'), await cel(47), 12
+        page,
+        await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-nombre-etiquette="47"]'),
+        await cel(47),
+        12,
     )
     await page.wait_for_timeout(700)
     await glisser(
-        page, await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-v="70"]'), await cel(70), 12
+        page,
+        await ctr(page, '#tableauNombresReserve .tableauNombresEtiquette[data-nombre-etiquette="70"]'),
+        await cel(70),
+        12,
     )
     await page.wait_for_timeout(40)
     verifier(
@@ -391,7 +425,7 @@ async def controler_etiquettes_du_tableau(cel, page, anime):
 async def controler_mystere_du_tableau(cel, page):
     """Nombre mystère du tableau : son étiquette parmi ses voisins (plus ou moins 1 et 10)."""
     # nombre mystère : son étiquette parmi ses voisins (± 1, ± 10)
-    await page.click("#tnMyst")
+    await page.click("#tableauNombresMystere")
     await page.wait_for_timeout(150)
     mystere = await page.evaluate("TabNombres.mystere")
     etiquettes_restantes = sorted(
@@ -407,7 +441,7 @@ async def controler_mystere_du_tableau(cel, page):
     )
     await glisser(
         page,
-        await ctr(page, f'#tableauNombresReserve .tableauNombresEtiquette[data-v="{mystere}"]'),
+        await ctr(page, f'#tableauNombresReserve .tableauNombresEtiquette[data-nombre-etiquette="{mystere}"]'),
         await cel(mystere),
         12,
     )
@@ -419,7 +453,7 @@ async def controler_mystere_du_tableau(cel, page):
     )
     await page.wait_for_timeout(1700)
     # anciens modes : un clic cache, « tout cacher » donne cent étiquettes (réserve défilante)
-    await page.click('#p-tabnombres [data-mode="cacher"]')
+    await page.click('#panneau-tabnombres [data-mode="cacher"]')
     await page.mouse.click(*(await cel(55)))
     await page.wait_for_timeout(100)
     verifier(
@@ -427,7 +461,7 @@ async def controler_mystere_du_tableau(cel, page):
         "mode Cacher : un clic cache, pas de réserve",
     )
     await page.click("#tableauNombresToutCacher")
-    await page.click('#p-tabnombres [data-mode="puzzle"]')
+    await page.click('#panneau-tabnombres [data-mode="puzzle"]')
     await page.wait_for_timeout(150)
     verifier(
         await page.evaluate("document.querySelectorAll('#tableauNombresReserve .tableauNombresEtiquette').length")
@@ -442,11 +476,12 @@ async def controler_mystere_du_tableau(cel, page):
 async def controler_croix_du_tableau(cel, page, anime):
     """La croix : cinq cases sur un nombre, ses cinq nombres cachés."""
     # ---------- la croix ----------
-    await page.click('#p-tabnombres [data-mode="croix"]')
+    await page.click('#panneau-tabnombres [data-mode="croix"]')
     await page.wait_for_timeout(250)
     case_de_la_croix = await page.evaluate("TabNombres.croix")
     verifier(
-        await page.evaluate("document.querySelectorAll('#tableauNombresCroixZone .tnCxB').length") == 5
+        await page.evaluate("document.querySelectorAll('#tableauNombresCroixZone .tableauNombresCroixBras').length")
+        == 5
         and await page.evaluate("document.querySelectorAll('#tableauNombresGrille .tableauNombresCase.voile').length")
         == 5,
         f"croix de 5 cases sur {case_de_la_croix}, ses cinq nombres cachés",
@@ -469,7 +504,7 @@ async def controler_croix_du_tableau(cel, page, anime):
     )
     await glisser(
         page,
-        await ctr(page, "#tableauNombresCroixZone .tnCxB.centre"),
+        await ctr(page, "#tableauNombresCroixZone .tableauNombresCroixBras.centre"),
         (lambda point: (point[0] + 14, point[1] - 10))(await cel(64)),
         14,
         lambda: page.wait_for_timeout(30),
@@ -477,7 +512,7 @@ async def controler_croix_du_tableau(cel, page, anime):
     await page.wait_for_timeout(30)
     verifier(await page.evaluate("TabNombres.croix") == 64, "croix promenée jusqu'à 64 : calée sur 64")
     verifier(
-        await page.evaluate(f"({ADD})('#tableauNombresCroixZone .tnCxP')") == anime,
+        await page.evaluate(f"({ADD})('#tableauNombresCroixZone .tableauNombresCroixPlan')") == anime,
         "elle se cale (aimanter, animé seulement)",
     )
     verifier(
@@ -489,22 +524,22 @@ async def controler_croix_du_tableau(cel, page, anime):
     )
     await page.wait_for_timeout(600)
     resultat = await page.evaluate(
-        """(() => { const c = document.querySelector('#tableauNombresGrille [data-nombre-case="64"]').getBoundingClientRect(), b = document.querySelector('#tableauNombresCroixZone .tnCxB.centre').getBoundingClientRect();
+        """(() => { const c = document.querySelector('#tableauNombresGrille [data-nombre-case="64"]').getBoundingClientRect(), b = document.querySelector('#tableauNombresCroixZone .tableauNombresCroixBras.centre').getBoundingClientRect();
       return Math.abs(c.left - b.left) < 1.5 && Math.abs(c.top - b.top) < 1.5 && Math.abs(c.width - b.width) < 1.5; })()"""
     )
     verifier(resultat, "la croix est posée exactement sur ses cases")
-    await page.mouse.click(*(await ctr(page, "#tableauNombresCroixZone .tnCxB.centre")))
+    await page.mouse.click(*(await ctr(page, "#tableauNombresCroixZone .tableauNombresCroixBras.centre")))
     await page.wait_for_timeout(500)
     verifier(
         await page.evaluate(
-            "TabNombres.croixLevee && document.querySelectorAll('#tableauNombresGrille .tableauNombresCase.voile').length === 0 && document.querySelectorAll('#tableauNombresCroixZone .tnCxB i').length === 4"
+            "TabNombres.croixLevee && document.querySelectorAll('#tableauNombresGrille .tableauNombresCase.voile').length === 0 && document.querySelectorAll('#tableauNombresCroixZone .tableauNombresCroixBras i').length === 4"
         ),
         "un appui sur la croix la soulève : les nombres et les écarts +1, −1, +10, −10 apparaissent",
     )
     verifier(
-        "Au centre 64" in await page.evaluate("document.querySelector('#tnInfo').textContent")
-        and "54" in await page.evaluate("document.querySelector('#tnInfo').textContent")
-        and "74" in await page.evaluate("document.querySelector('#tnInfo').textContent"),
+        "Au centre 64" in await page.evaluate("document.querySelector('#tableauNombresInformationZone').textContent")
+        and "54" in await page.evaluate("document.querySelector('#tableauNombresInformationZone').textContent")
+        and "74" in await page.evaluate("document.querySelector('#tableauNombresInformationZone').textContent"),
         "la phrase dit les cinq nombres",
     )
     await page.mouse.click(*(await cel(28)))
@@ -515,7 +550,7 @@ async def controler_deplacement_de_la_croix(cel, reduit, contexte, page, anime):
     await page.wait_for_timeout(100)
     verifier(await page.evaluate("TabNombres.croix") == 28, "un clic sur une case y amène la croix")
     verifier(
-        await page.evaluate(f"({ADD})('#tableauNombresCroixZone .tnCxP')") == anime,
+        await page.evaluate(f"({ADD})('#tableauNombresCroixZone .tableauNombresCroixPlan')") == anime,
         "elle glisse en ressort (animé seulement)",
     )
     await page.wait_for_timeout(600)
@@ -525,27 +560,30 @@ async def controler_deplacement_de_la_croix(cel, reduit, contexte, page, anime):
         await page.evaluate("TabNombres.croix") == 11,
         "un clic dans le coin : la croix va au centre possible le plus proche (11)",
     )
-    await page.click("#tnCxVoir")
+    await page.click("#tableauNombresBoutonCroix")
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate("document.querySelectorAll('#tableauNombresGrille .tableauNombresCase.voile').length") == 95
         and await page.evaluate("!document.querySelector('#tableauNombresLever')"),
         "« Ne voir que la croix » : tout le reste est voilé",
     )
-    await page.click("#tnCxVoir")  # le même bouton, rallumé : la croix cache de nouveau ses cinq nombres
-    await page.click("#p-tabnombres .boutonReglagesPanneau")
+    await page.click(
+        "#tableauNombresBoutonCroix"
+    )  # le même bouton, rallumé : la croix cache de nouveau ses cinq nombres
+    await page.click("#panneau-tabnombres .boutonReglagesPanneau")
     await page.wait_for_timeout(250)
-    await page.click('#p-tabnombres [data-max="59"]')
-    await page.click("#p-tabnombres .boutonReglagesPanneau")
+    await page.click('#panneau-tabnombres [data-max="59"]')
+    await page.click("#panneau-tabnombres .boutonReglagesPanneau")
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate("TabNombres.centres().includes(TabNombres.croix) && TabNombres.croix + 10 <= 59"),
         "limite abaissée à 59 : la croix reste dans le tableau",
     )
-    await page.click('#p-tabnombres [data-mode="colorier"]')
+    await page.click('#panneau-tabnombres [data-mode="colorier"]')
     await page.wait_for_timeout(100)
     verifier(
-        await page.evaluate("document.querySelectorAll('#tableauNombresCroixZone .tnCxB').length") == 0
+        await page.evaluate("document.querySelectorAll('#tableauNombresCroixZone .tableauNombresCroixBras').length")
+        == 0
         and await page.evaluate("document.querySelectorAll('#tableauNombresGrille .tableauNombresCase.voile').length")
         == 0,
         "autre mode : plus de croix ni de case voilée",

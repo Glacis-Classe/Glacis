@@ -32,7 +32,7 @@ bloc("esc : texte sûr dans une page", () => egal(esc('<b a="1">&'), "&lt;b a=&q
 bloc("imageIntegree : seules les images intégrées passent (fichier envoyé par un collègue)", () => {
   egal(imageIntegree("data:image/png;base64,iVBORw0KGgo="), "data:image/png;base64,iVBORw0KGgo=");
   egal(imageIntegree("data:image/svg+xml;base64,PHN2Zz4="), "data:image/svg+xml;base64,PHN2Zz4=");
-  for (const x of [
+  for (const adresse of [
     "https://exemple.fr/a.png",
     "javascript:alert(1)",
     "data:text/html;base64,PGI+",
@@ -40,5 +40,5 @@ bloc("imageIntegree : seules les images intégrées passent (fichier envoyé par
     null,
     12,
   ])
-    egal(imageIntegree(x), "", String(x));
+    egal(imageIntegree(adresse), "", String(adresse));
 });

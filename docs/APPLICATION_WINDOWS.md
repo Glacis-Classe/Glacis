@@ -47,7 +47,7 @@ erreur (`infos` répond « rien »). Le dossier lui-même n'est jamais supprimé
 | `lister` | `chemin` | noms et nature des entrées d'un dossier |
 | `infos` | `chemin` | `{dossier, taille, modif}` ou rien si absent |
 | `lire` | `chemin` | octets bruts du fichier |
-| `ecrire` | en-tête `chemin` (encodé), corps = octets | écriture **atomique** (fichier temporaire `.<nom>.ecriture` puis renommage) |
+| `ecrire` | en-tête `chemin` (encodé), corps = octets | écriture **atomique** (fichier temporaire `.<nom>.ecriture`, nommé par `chemins::chemin_temporaire` et toujours créé tout neuf, jamais au travers d'un lien : `ecriture::ecrire_temporaire` ; puis renommage) |
 | `creer_dossier` | `chemin` | crée **un** dossier (le parent doit exister : un dossier « Glacis » absent n'est jamais recréé vide) |
 | `supprimer` | `chemin`, `recursif` | fichier ou dossier du dossier retenu, jamais le dossier retenu lui-même |
 | `choisir_dossier` | — | fenêtre de Windows ; le choix est **retenu** dans `%APPDATA%\fr.glacis-classe.glacis\dossier-glacis.txt` |
@@ -55,7 +55,7 @@ erreur (`infos` répond « rien »). Le dossier lui-même n'est jamais supprimé
 | `reprendre_dossier` | `chemin` | poste équipé avant que l'application retienne le dossier (chemin gardé par la page seule ; essai 5.2.34 : sans lui, les applis du Store ne trouvaient pas le dossier) : la page le transmet au démarrage ; retenu **une fois**, seulement si aucun dossier ne l'est encore, si le chemin est complet et s'il contient un sous-dossier `reglages` (lot B) ; jamais de remplacement ; rend vrai si c'est le dossier retenu |
 | `plein_ecran` | `etat` (vrai, faux ou rien = bascule) | rend l'état d'avant |
 | `ouvrir_url` | `url` (http/https seulement) | navigateur de l'ordinateur (comptes Google, téléchargements) |
-| `ouvrir_site` | `url`, `titre` | fenêtre de l'application par site (`site-<hôte>`), rouverte si elle existe |
+| `ouvrir_site` | `url`, `titre` | fenêtre de l'application par site (`site-<hôte>`, « . » écrit « _ » : deux sites, deux fenêtres), rouverte si elle existe ; une autre adresse du même site y est ouverte (la même adresse ramène la fenêtre telle quelle) |
 | `installer_paquet` | en-têtes `signature`, `version` ; corps = paquet | vérifie la signature Minisign avec `CLE_MAJ`, **refuse un paquet plus ancien** que l'application (version lue dans le nom de fichier du commentaire signé, `timestamp:…\tfile:Glacis_<v>_x64-setup….exe`) et **un paquet d'un autre format** que l'installation (`.exe`, `.deb`, `.AppImage` : `chemins::format_signe`), puis installe (`installation.rs`) et ferme l'application, qui se rouvre |
 | `systeme` | — | `{nom, architecture, format}` : `windows`/`linux`, `x86_64`, `nsis`/`deb`/`appimage` (ou rien : application lancée hors d'une installation) ; la page en tire le nom de plateforme de la fiche (`AppliBureau.clesPlateforme`) et le mot « Windows » ou « Linux » des textes (`AppliBureau.nomSysteme`) |
 

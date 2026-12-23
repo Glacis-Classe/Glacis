@@ -34,7 +34,7 @@
 | **Dock** | barre d'outils en bas d'un tableau, propre à chaque tableau |
 | **Documents joints** | consignes, document (PDF, Word, image) ou site attachés à une activité (`ress`), ouverts en fenêtre pendant la classe |
 | **Dossier « Glacis »** | le dossier de données choisi par l'enseignant (par exemple synchronisé par Nuage, ou sur une clé USB) ; « Données » dans l'édition Remplaçant |
-| **Édition Remplaçant** | la même page que la classe depuis le 12 novembre 2026, sans données de classe : `EDITION = "remplacant"` décidée au démarrage (`coeur/edition.js`), préfixe `glremp` (`MC`) |
+| **Édition Remplaçant** | la même page que la classe depuis le 12 novembre 2026, sans données de classe : `EDITION = "remplacant"` décidée au démarrage (`coeur/edition.js`), préfixe `glremp` (`PREFIXE_DES_CLES`) |
 | **Emploi du temps** (EDT) | semaine type (`edt`), modifiée dans Glacis ; importée ou exportée à la demande par `reglages/emploi-du-temps.xlsx` |
 | **Essai** | version à faire valider avant publication : fichier « Glacis - essai.html » ou canal d'essai |
 | **Fenêtre minimale** | fenêtre d'outil ou de document sans bande de titre, réductible en pastille (`Fenetres`) |
@@ -56,7 +56,8 @@
 | **Navigation** | le dock de verre de droite (Accueil, Rituels, Tableau…), repliable et épinglable ; « barre de droite » jusqu'au 11 novembre 2026 |
 | **Paquet** | un gros bloc rangé compressé dans la page (gzip en base64 : pages des applis intégrées, dessins de la banque CP, fil de pdf.js), décompressé au premier emploi par `paquetDeLaPage` (`coeur/page.js`) |
 | **Palier** | niveau de différenciation d'un rituel : étayé, attendu, expert |
-| **Panneau** | fenêtre flottante (`Panneaux`, élément `#p-<id>`) |
+| **Palette commune** | les couleurs de la charte (`--rf-*` de `styles/charte.css`) offertes au code par `coeur/palette.js` : `couleurDeCharte`, `couleurCalculee` (canvas), `feuilleDeCharte` (page d'impression) ; le JavaScript n'écrit plus de couleur en dur |
+| **Panneau** | fenêtre flottante (`Panneaux`, élément `#panneau-<id>`) |
 | **Période** | une des cinq périodes de l'année scolaire (entre deux vacances) ; sert de **conseil** dans les rituels |
 | **Poste** | un ordinateur donné ; « réglage de ce poste » = gardé dans son navigateur, pas dans le dossier |
 | **Préparer** | l'écran où tout se modifie : le jour, la semaine, l'emploi du temps, les générateurs de fiches |
@@ -114,6 +115,7 @@ Les mots de la programmation qu'emploient la documentation et les messages des o
 | **Variable** / **fonction** / **objet** | une valeur qui porte un nom ; une suite d'instructions qui porte un nom (`ouvrir()`) ; un ensemble de valeurs et de fonctions rangées sous un nom (`Chrono`) |
 | **Test** / **scénario** | un programme qui vérifie que le code fait ce qu'on attend ; un **scénario** ouvre la page dans un vrai navigateur et clique comme un utilisateur |
 | **Cliquet** | un contrôle dont le plafond ne peut que baisser : on a le droit d'améliorer, pas de faire pire (`build/cliquets-autorises.txt`, `build/noms-autorises.txt`) |
+| **Nom de fichier sûr** | un nom sans les caractères que Windows refuse (`\ / : * ? " < > |`) ni caractères de contrôle, jamais vide, sans espaces de bord : `nomDeFichierSur(nom, secours)` dans `coeur/noms-de-fichiers.js`, la seule règle pour tout fichier que Glacis écrit ou propose |
 | **Conversion des noms** | au chargement, Glacis relit une donnée écrite avec les anciens noms courts de ses propriétés (`{ c: … }`) et la rend avec les noms entiers (`{ couleur: … }`), après une copie de sauvegarde des fichiers du dossier (`coeur/conversion-noms.js`, `reference/DONNEES.md` § 5 bis) |
 | **Forme** (table des noms) | une sorte d'objet enregistré (un trait d'encre, un métier, un élément de fiche) : ses anciens noms courts, ses noms entiers, et où on la trouve dans les fichiers (`coeur/noms-des-formats.js`) |
 | **Garde** (garde-fou) | un contrôle qui refuse une opération dangereuse (publier hors de la bonne branche, construire avec une couche de plus) |
@@ -133,6 +135,7 @@ Les mots de la programmation qu'emploient la documentation et les messages des o
 | **Console** | la fenêtre des développeurs du navigateur (touche F12, ou ⌥ ⌘ I sur Mac) : messages et erreurs de la page |
 | **Pile d'appels** (*stack*) | la liste des fonctions en cours au moment d'une erreur, la plus récente d'abord ; elle donne la ligne en cause (`build/trouver-module.py`) |
 | **Types du cœur** | la vérification par TypeScript du JavaScript de `src/coeur/` : chaque fonction dit en commentaire (**JSDoc** : `@param {string} nom`, `@returns {number}`) ce qu'elle reçoit et rend, et TypeScript vérifie que le code le respecte, sans rien fabriquer ; **mode strict** : la même vérification, plus exigeante (une valeur peut-elle être `null` ? chaque paramètre a-t-il un type ?), module par module (`build/typage-strict.txt`) |
+| **Type vague** | un type qui veut dire « n'importe quoi » : `*`, `any`, `Function`, `Object`. TypeScript ne vérifie plus rien sur une telle valeur. Le cliquet `type-vague` les compte, fichier par fichier (`build/typage-vague.txt`), et ce nombre ne fait que baisser |
 
 ### Le web et l'application
 
@@ -150,13 +153,13 @@ Les mots de la programmation qu'emploient la documentation et les messages des o
 | **Clé secrète** / **secret** | ce qui sert à signer ; elle ne vit que dans les réglages secrets de GitHub, jamais dans un dépôt |
 | **Cloudflare Pages** | le service qui sert le site `glacis-classe.fr` |
 | **Dégel** | du 21 novembre au 9 décembre 2026, le site était gelé ; gel levé le 9 décembre 2026 |
-| **Gabarit** (*template literal*) | un texte entre accents graves (`` ` ``) où `${…}` insère le résultat d'un calcul : une phrase à trous, comme une fiche photocopiée où l'on écrit le prénom ; le code s'en sert pour fabriquer du HTML. Exemple : `src/coeur/journal-erreurs.js`, ligne 115 : `` `<button class="btn" id="jeCopier">${svg("dupliquer", "ic icT")}Copier le journal</button>` `` |
-| **Classe CSS** | une étiquette collée à un élément HTML (`class="asApprendre"`) pour lui donner un style ; plusieurs éléments peuvent la porter, comme tous les élèves du « groupe bleu ». Dans la feuille de style, elle s'écrit avec un point : `.asApprendre` (`src/accompagnement/assistant.css`) |
-| **Identifiant** (`id`) | un nom **unique** donné à un seul élément de la page, comme le prénom d'un élève : `id="asDemo"` (`src/accompagnement/assistant.js`, bouton « Classe de démonstration »). Dans le code, on le retrouve avec un dièse : `#asDemo` |
-| **Sélecteur** | la façon d'écrire « je parle de tel élément » : `#asDemo` (celui qui a cet identifiant), `.btn` (tous ceux qui ont cette classe), `.asOnglets > .btn` (les boutons directement dans la barre d'onglets, `src/accompagnement/assistant.css`) |
-| **`querySelector`** | demande à la page « donne-moi le premier élément qui correspond à ce sélecteur » : `zone.querySelector("#jeCopier")` (`src/coeur/journal-erreurs.js`) cherche le bouton Copier dans la zone ; `querySelectorAll` les rend tous. Le projet a un raccourci, `$` (voir *Noms courts du code*) |
+| **Gabarit** (*template literal*) | un texte entre accents graves (`` ` ``) où `${…}` insère le résultat d'un calcul : une phrase à trous, comme une fiche photocopiée où l'on écrit le prénom ; le code s'en sert pour fabriquer du HTML. Exemple : `src/coeur/journal-erreurs.js`, ligne 115 : `` `<button class="btn" id="journalCopier">${svg("dupliquer", "ic icT")}Copier le journal</button>` `` |
+| **Classe CSS** | une étiquette collée à un élément HTML (`class="assistantApprendre"`) pour lui donner un style ; plusieurs éléments peuvent la porter, comme tous les élèves du « groupe bleu ». Dans la feuille de style, elle s'écrit avec un point : `.assistantApprendre` (`src/accompagnement/assistant.css`) |
+| **Identifiant** (`id`) | un nom **unique** donné à un seul élément de la page, comme le prénom d'un élève : `id="assistantDemonstrationBouton"` (`src/accompagnement/assistant.js`, bouton « Classe de démonstration »). Dans le code, on le retrouve avec un dièse : `#assistantDemonstrationBouton` |
+| **Sélecteur** | la façon d'écrire « je parle de tel élément » : `#assistantDemonstrationBouton` (celui qui a cet identifiant), `.btn` (tous ceux qui ont cette classe), `.assistantOnglets > .btn` (les boutons directement dans la barre d'onglets, `src/accompagnement/assistant.css`) |
+| **`querySelector`** | demande à la page « donne-moi le premier élément qui correspond à ce sélecteur » : `zone.querySelector("#journalCopier")` (`src/coeur/journal-erreurs.js`) cherche le bouton Copier dans la zone ; `querySelectorAll` les rend tous. Le projet a un raccourci, `$` (voir *Noms courts du code*) |
 | **Attribut `data-`** et **`dataset`** | une note libre qu'on accroche à un élément HTML, dont le nom commence par `data-` : `data-as-onglet="apprendre"` (`src/accompagnement/assistant.js`, ligne 286). Le code la relit par `dataset` en écrivant le nom sans tiret ni majuscule collée : `bouton.dataset.asOnglet` (ligne 312) |
-| **Événement** et **`onclick`** | quelque chose qui arrive sur la page (un clic, une touche) ; on dit à l'avance quoi faire quand il arrive. `$("#asReplier", volet).onclick = () => this.fermer();` : « quand on clique sur ce bouton, ferme le volet » (`src/accompagnement/assistant.js`). `addEventListener("click", …)` fait la même chose et permet d'en prévoir plusieurs |
+| **Événement** et **`onclick`** | quelque chose qui arrive sur la page (un clic, une touche) ; on dit à l'avance quoi faire quand il arrive. `$("#assistantReplier", volet).onclick = () => this.fermer();` : « quand on clique sur ce bouton, ferme le volet » (`src/accompagnement/assistant.js`). `addEventListener("click", …)` fait la même chose et permet d'en prévoir plusieurs |
 | **`this`** (dans un objet) | « l'objet dont je fais partie » : dans `JournalErreurs`, `this.cle` est la propriété `cle` de ce même objet (`src/coeur/journal-erreurs.js`, lignes 17 et 22). Sorti de l'objet, `this` ne veut plus rien dire : c'est la source de bien des erreurs |
 | **Fonction fléchée** (`=>`) | une fonction écrite en raccourci : `erreur => erreur.d > dejaVu.d` se lit « pour chaque erreur, rends vrai si sa date dépasse celle-ci » (`src/coeur/journal-erreurs.js`, ligne 76). Dans une fonction fléchée, `this` garde le sens qu'il avait autour |
 | **Promesse** (*Promise*) | un « bon à retirer » : le résultat n'est pas prêt, on reçoit une promesse qui sera tenue (ou refusée) plus tard. `Dialogues.ouvrir` rend une promesse qui sera tenue quand l'élève ou l'enseignant a répondu (`src/coeur/dialogues.js`, ligne 15) |
@@ -171,15 +174,18 @@ déclaration, dans le module indiqué.
 | Nom | Module | Ce que c'est |
 |---|---|---|
 | `$` | `coeur/page.js` | le premier élément de la page qui répond à un sélecteur CSS (`$("#vueDesTableaux")`) |
+| `elementExige` | `coeur/page.js` | comme `$`, pour un élément qui doit être là (on s'en sert tout de suite) : s'il manque, l'erreur donne le sélecteur. Quand l'absence est possible, garder `$` et tester sa réponse |
 | `esc` | `coeur/page.js` | un texte rendu sans danger pour du HTML (`&`, `<`, `>`, `"` échappés) |
 | `html` | `coeur/page.js` | un gabarit qui échappe seul chaque valeur insérée (``html`<b>${titre}</b>` ``) ; `html.brut(…)` pose tel quel un HTML écrit dans le code |
-| `el` | `coeur/page.js` | crée un élément de la page (`el("div", {class: "carte"}, "texte")`) |
+| `PointXY`, `DossierDeLaClasse`, `EvenementSur`… | `coeur/types-communs.d.ts` | les **types communs** : les formes que tous les dossiers emploient (point, rectangle, dossier et fichiers de la classe, évènement sur une cible, accroches, préférences relues), écrites une fois et lues partout sans import ; lequel prendre : `REGLES_DU_CODE.md` § 7 |
+| `MorceauHtml` | `coeur/morceau-html.d.ts` | le type de ce que rendent ``html`…` `` et `html.brut` : un texte de HTML « tamponné » (sûr), seul accepté par `innerHTML`, `insertAdjacentHTML` et `el()` (contrôle « HTML tamponné » de `build/typage.mjs`) ; un texte ordinaire n'en est pas un |
+| `el` | `coeur/page.js` | crée un élément de la page (``el("div", {class: "carte"}, html`texte`)``) |
 | `svg` | `coeur/icones.js` | le dessin d'un pictogramme, par son nom (`svg("eleves")`) |
 | `toast` | `coeur/messages.js` | un message bref en bas de l'écran |
 | `vue` | `coeur/vues.js` | l'écran affiché (`"journee"`, `"tab"`, `"rit"`, `"prep"`…) |
 | `plage` | `coeur/temps.js` | la plage horaire d'une activité : « 9 h 00 – 9 h 40 » |
 | `jour` | `eleves/eleves-et-appel.js` | le fichier du jour (`suivi/AAAA-MM-JJ.json`), avec ses absents |
-| `MC`, `DOSSIER_NOM` | `coeur/edition.js` | le préfixe des clés du navigateur (`glacis`, `glremp` pour le remplaçant) ; le nom du dossier dans les textes |
+| `PREFIXE_DES_CLES`, `DOSSIER_NOM` | `coeur/edition.js` | le préfixe des clés du navigateur (`glacis`, `glremp` pour le remplaçant) ; le nom du dossier dans les textes |
 | `EDITION`, `DEMO` | `coeur/edition.js` | l'édition de la page (`"classe"` ou `"remplacant"`) ; vrai dans la classe de démonstration |
 | `A4` | `documents/fiche-a4.js` | les outils communs aux fiches A4 de Préparer |
 | `alea`, `choix` | `rituels/rituels.js` | un entier au hasard entre deux bornes ; un élément au hasard d'une liste |

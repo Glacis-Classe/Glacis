@@ -1,5 +1,5 @@
 /* ===== Applis (application Windows) : panneau façon « Apps » de macOS, vue « appli » ===== */
-.apFond {
+.explorerFond {
   position: fixed;
   inset: 0;
   z-index: calc(var(--rf-z-fenetre) - 20);
@@ -9,7 +9,7 @@
   background: color-mix(in srgb, var(--accent) 14%, rgba(16, 22, 32, 0.34));
   backdrop-filter: blur(10px) saturate(1.1);
 }
-.apPanneau {
+.explorerPanneau {
   width: min(70rem, 94vw);
   height: min(46rem, calc(100vh - 4.8rem));
   display: flex;
@@ -20,18 +20,18 @@
   backdrop-filter: var(--rf-flou);
   border-radius: var(--rf-r-xl);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    0 0 0 1px rgba(255, 255, 255, 0.45),
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 75%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--rf-blanc) 45%, transparent),
     var(--rf-ombre);
   color: var(--rf-texte);
   will-change: transform, opacity;
 }
-.apTete {
+.explorerEnTete {
   display: flex;
   align-items: center;
   gap: 1rem;
 }
-.apTitre {
+.explorerTitre {
   display: flex;
   align-items: center;
   gap: 0.55rem;
@@ -39,10 +39,10 @@
   font-weight: 800;
   color: var(--accent);
 }
-.apTitre svg.iconeSvg {
+.explorerTitre svg.iconeSvg {
   font-size: 1.15em;
 }
-.apCherche {
+.explorerRecherche {
   flex: 1;
   max-width: 30rem;
   margin: 0 auto;
@@ -55,15 +55,15 @@
   background: rgba(118, 118, 128, 0.13);
   color: var(--rf-texte2);
 }
-.apCherche:focus-within {
+.explorerRecherche:focus-within {
   background: var(--rf-blanc);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--rf-sel) 35%, transparent);
 }
-.apCherche svg.iconeSvg {
+.explorerRecherche svg.iconeSvg {
   font-size: 1.25rem;
   flex: none;
 }
-.apCherche input {
+.explorerRecherche input {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -78,15 +78,15 @@
   box-shadow: none;
   padding: 0;
 }
-.apCherche input::-webkit-search-cancel-button {
+.explorerRecherche input::-webkit-search-cancel-button {
   cursor: pointer;
 }
-.apBoutons {
+.explorerBoutons {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
-.apFermer {
+.explorerFermer {
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 50%;
@@ -98,20 +98,20 @@
   cursor: pointer;
   font-size: 1rem;
 }
-.apFermer svg.iconeSvg {
+.explorerFermer svg.iconeSvg {
   stroke-width: 2.6;
 }
-.apFermer:hover {
+.explorerFermer:hover {
   filter: brightness(0.93);
 }
-.apOnglets {
+.explorerOnglets {
   flex: none;
   max-width: 28rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
 /* des onglets en icônes (charte § 14, article 1) : seul l'onglet affiché garde son nom, comme dans la barre de menus */
-.apOnglets .apOngB {
+.explorerOnglets .explorerOngletBouton {
   width: auto;
   min-width: calc(var(--rf-h-m) - 0.4rem);
   gap: 0.4rem;
@@ -119,15 +119,15 @@
   grid-auto-flow: column;
   white-space: nowrap;
 }
-.apOnglets .apOngB > span {
+.explorerOnglets .explorerOngletBouton > span {
   display: none;
   font-size: 1.02rem;
   font-weight: 700;
 }
-.apOnglets .apOngB.on > span {
+.explorerOnglets .explorerOngletBouton.on > span {
   display: inline;
 }
-.apOngT {
+.explorerOngletTitre {
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -135,14 +135,14 @@
   font-weight: 700;
   color: var(--accent);
 }
-.apCorps {
+.explorerCorps {
   flex: 1;
   min-height: 0;
   overflow: auto;
   padding: 0.3rem 0.2rem 0.6rem;
   scrollbar-width: thin;
 }
-.apGrille {
+.explorerGrille {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr));
   gap: 1.3rem 0.6rem;
@@ -164,7 +164,7 @@
 .appliTuile {
   position: relative;
 }
-.apEpi {
+.explorerEpingle {
   position: absolute;
   top: 0.15rem;
   left: calc(50% + 1.5rem);
@@ -177,23 +177,23 @@
   color: var(--rf-sel);
   box-shadow: var(--vr-ombre);
 }
-.apEpi svg.iconeSvg {
+.explorerEpingle svg.iconeSvg {
   width: 0.95rem;
   height: 0.95rem;
 }
 /* les Essentiels : les quatre applis cœur en grandes cartes, avant les autres applis (applis/applis-marque-pages.js) */
-.apSection {
+.explorerSection {
   margin: 0.2rem 0.3rem 0.6rem;
   font-size: var(--rf-t-2);
   color: var(--rf-texte2);
 }
-.apEssentiels {
+.explorerEssentiels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0.8rem;
   margin-bottom: 1.4rem;
 }
-.appliTuile.apCarte {
+.appliTuile.explorerCarte {
   flex-direction: row;
   justify-content: flex-start;
   gap: 0.9rem;
@@ -202,31 +202,31 @@
   background: color-mix(in srgb, var(--accent) 7%, var(--rf-papier));
   box-shadow: var(--vr-ombre);
 }
-.apCarte .apIcW {
+.explorerCarte .explorerEnveloppeIcone {
   flex: none;
   width: 5.4rem;
   height: 5.4rem;
 }
-.apCarte .apEpi {
+.explorerCarte .explorerEpingle {
   top: 0.4rem;
   right: 0.5rem;
   left: auto;
 }
-.apCarteTx {
+.explorerCarteTexte {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   min-width: 0;
 }
-.apCarteTx b {
+.explorerCarteTexte b {
   font-size: var(--rf-t-3);
 }
-.apCarteTx small {
+.explorerCarteTexte small {
   color: var(--rf-texte2);
   line-height: 1.25;
 }
 /* le ruban du marque-page : au survol ou au clavier, et toujours visible quand la tuile est gardée */
-.apRuban {
+.explorerRuban {
   position: absolute;
   top: 0.1rem;
   left: 0.3rem;
@@ -240,37 +240,37 @@
   cursor: pointer;
   transition: opacity 0.15s;
 }
-.apRuban svg.iconeSvg {
+.explorerRuban svg.iconeSvg {
   width: 1.2rem;
   height: 1.2rem;
 }
-.appliTuile:hover .apRuban,
-.appliTuile:focus-within .apRuban,
-.apRuban:focus-visible,
-.apRuban.marque {
+.appliTuile:hover .explorerRuban,
+.appliTuile:focus-within .explorerRuban,
+.explorerRuban:focus-visible,
+.explorerRuban.marque {
   opacity: 1;
 }
-.apRuban.marque {
+.explorerRuban.marque {
   color: var(--rf-sel);
 }
-.apRuban.marque svg.iconeSvg {
+.explorerRuban.marque svg.iconeSvg {
   fill: currentColor;
 }
 @media (hover: none) {
-  .apRuban:not(.marque) {
+  .explorerRuban:not(.marque) {
     opacity: 0.55;
   }
 }
-.appliTuile:hover .apIcW {
+.appliTuile:hover .explorerEnveloppeIcone {
   transform: translateY(-3px) scale(1.05);
 }
-.appliTuile:active .apIcW {
+.appliTuile:active .explorerEnveloppeIcone {
   transform: scale(0.95);
 }
 .appliTuile:focus-visible {
   outline-offset: 2px;
 } /* anneau de focus commun : styles/verre.css */
-.apIcW {
+.explorerEnveloppeIcone {
   display: grid;
   place-items: center;
   width: 4.7rem;
@@ -278,7 +278,7 @@
   transition: transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1);
 }
 .vignetteAppli,
-.apIcW .dessinOutil {
+.explorerEnveloppeIcone .dessinOutil {
   width: 4.7rem;
   height: 4.7rem;
   border-radius: var(--rf-r-tuile);
@@ -287,14 +287,14 @@
   overflow: hidden;
   font-size: 2.5rem;
 }
-/* l'ombre de la vignette ; la tuile colorée (.outTuile) a la sienne, dans styles/design.css */
+/* l'ombre de la vignette ; la tuile colorée (.tuileDOutil) a la sienne, dans styles/design.css */
 .vignetteAppli,
-.apIcW .dessinOutil:not(.outTuile) {
+.explorerEnveloppeIcone .dessinOutil:not(.tuileDOutil) {
   box-shadow:
     0 0.45rem 1rem -0.45rem rgba(20, 30, 50, 0.5),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 25%, transparent);
 }
-.apNom {
+.explorerNom {
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.2;
@@ -311,82 +311,82 @@
   color: var(--rf-texte2);
   margin-top: -0.3rem;
 }
-.apLettres {
+.iconeEnLettres {
   background: linear-gradient(180deg, var(--g1), var(--g2));
   color: var(--rf-blanc);
 }
-.apLettres b {
+.iconeEnLettres b {
   font-size: 1.85rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--rf-noir) 18%, transparent);
 }
-.apImg {
+.explorerImage {
   background: var(--rf-blanc);
 }
-.apImg img {
+.explorerImage img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.apPhoto img {
+.explorerPhoto img {
   object-fit: cover;
 }
-.apSite {
+.iconeDeSite {
   background: var(--rf-blanc);
   color: var(--accent);
 }
-.apSite .iconeLienSiteWeb {
+.iconeDeSite .iconeLienSiteInternet {
   width: 62%;
   height: 62%;
   font-size: inherit;
 }
 /* un site à fond de couleur (Réglages › Sites internet) remplit sa tuile */
-.apSite.plein {
+.iconeDeSite.plein {
   background: transparent;
 }
-.apSite.plein .iconeLienSiteWeb {
+.iconeDeSite.plein .iconeLienSiteInternet {
   width: 100%;
   height: 100%;
 }
-.apNouveau {
+.explorerNouveau {
   background: transparent;
   color: var(--accent);
   border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
   box-shadow: none;
 }
-.apNouveau svg.iconeSvg {
+.explorerNouveau svg.iconeSvg {
   font-size: 2.2rem;
   stroke-width: 2;
 }
-.apDossier {
+.explorerDossier {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 55%, var(--rf-blanc)), var(--accent));
   color: var(--rf-blanc);
 }
-.apDossier svg.iconeSvg,
-.apDoc svg.iconeSvg {
+.explorerDossier svg.iconeSvg,
+.explorerDocument svg.iconeSvg {
   font-size: 2.4rem;
   stroke-width: 1.6;
 }
-.apDoc {
+.explorerDocument {
   background: var(--rf-blanc);
   color: var(--accent);
 }
-.apDoc b {
+.explorerDocument b {
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
-.apDoc.pdf {
+.explorerDocument.pdf {
   color: #c0392b;
 }
-.apDoc.word {
+.explorerDocument.word {
   color: #2b579a;
 }
-.apDoc.word b {
+.explorerDocument.word b {
   font-size: 1.9rem;
 }
-.apFil {
+.explorerCheminDossiers {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -395,7 +395,7 @@
   font-size: 1rem;
   color: var(--rf-texte2);
 }
-.apFil button {
+.explorerCheminDossiers button {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -408,10 +408,10 @@
   font: inherit;
   font-weight: 600;
 }
-.apFil button:hover {
+.explorerCheminDossiers button:hover {
   background: color-mix(in srgb, var(--rf-sel) 14%, var(--rf-blanc));
 }
-.apVide {
+.explorerVide {
   height: 100%;
   min-height: 12rem;
   display: flex;
@@ -424,36 +424,36 @@
   font-size: 1.08rem;
   padding: 1rem 3rem;
 }
-.apVide svg.iconeSvg {
+.explorerVide svg.iconeSvg {
   font-size: 3rem;
   opacity: 0.55;
 }
-.apVide b {
+.explorerVide b {
   color: var(--rf-texte);
   font-size: 1.2rem;
 }
 /* réglages */
-.apReg {
+.explorerReglages {
   max-width: 44rem;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 1.3rem;
 }
-.apReg h4 {
+.explorerReglages h4 {
   margin: 0 0 0.3rem;
   color: var(--accent);
 }
-.apReg section > .small {
+.explorerReglages section > .small {
   margin: 0 0 0.6rem;
 }
-.apLigs {
+.explorerLignes {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   margin-bottom: 0.6rem;
 }
-.apLig {
+.explorerLigne {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -463,26 +463,26 @@
   box-shadow: inset 0 0 0 1px var(--rf-trait);
   cursor: pointer;
 }
-.apLigT {
+.explorerLigneTexte {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.apLigT b {
+.explorerLigneTexte b {
   display: flex;
   align-items: center;
   gap: 0.45rem;
 }
-.apLigT b svg.iconeSvg {
+.explorerLigneTexte b svg.iconeSvg {
   color: var(--accent);
   font-size: 1.25rem;
 }
-.apMini {
+.explorerPetitBouton {
   padding: 0.25rem 0.5rem;
   font-size: 1.05rem;
 }
-.apMini:disabled {
+.explorerPetitBouton:disabled {
   opacity: 0.35;
 }
 .appliAjustementsBureau {
@@ -490,7 +490,7 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.apInt {
+.explorerInterrupteur {
   appearance: none;
   -webkit-appearance: none;
   flex: none;
@@ -503,7 +503,7 @@
   margin: 0;
   transition: background 0.2s;
 }
-.apInt::after {
+.explorerInterrupteur::after {
   content: "";
   position: absolute;
   top: 0.15rem;
@@ -512,23 +512,23 @@
   height: 1.55rem;
   border-radius: 50%;
   background: var(--rf-blanc);
-  box-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0.1rem 0.3rem color-mix(in srgb, var(--rf-noir) 25%, transparent);
   transition: transform 0.25s cubic-bezier(0.22, 1.18, 0.36, 1);
 }
-.apInt:checked {
+.explorerInterrupteur:checked {
   background: #34c759;
 }
-.apInt:checked::after {
+.explorerInterrupteur:checked::after {
   transform: translateX(1.25rem);
 }
-.apInt:focus-visible {
+.explorerInterrupteur:focus-visible {
   outline-offset: 2px;
 } /* anneau de focus commun : styles/verre.css */
-.apGrilleDos {
+.explorerGrilleDossiers {
   margin-top: 0.4rem;
 }
 /* icône qui grandit jusqu'à l'appli */
-.apZoom {
+.explorerZoom {
   position: fixed;
   z-index: calc(var(--rf-z-fenetre) - 15);
   pointer-events: none;
@@ -536,19 +536,19 @@
   overflow: hidden;
   border-radius: var(--rf-r-tuile);
 }
-.apZoom > .vignetteAppli,
-.apZoom > .dessinOutil {
+.explorerZoom > .vignetteAppli,
+.explorerZoom > .dessinOutil {
   width: 100%;
   height: 100%;
   box-shadow: none;
 }
 /* vue « appli » */
-#vApplis {
+#vueApplis {
   display: flex;
   flex-direction: column;
   background: var(--rf-blanc);
 }
-#vApplis.hidden {
+#vueApplis.hidden {
   display: none;
 }
 /* un seul en-tête, celui de l'appli (20 novembre 2026) : les commandes de Glacis sont dans la barre de menus
@@ -592,17 +592,17 @@ body.focus .appliBar {
   width: 1.1rem;
   height: 1.1rem;
 }
-.appliBar .apFermer {
+.appliBar .explorerFermer {
   width: var(--rf-h-s);
   height: var(--rf-h-s);
 }
 /* dans la barre de menus : trois icônes, puis la croix rouge, ronde, la plus visible */
-#top .apRang .apActs {
+#top .appliBarreRang .appliBarreActions {
   display: flex;
   align-items: center;
   gap: 0.15rem;
 }
-#top .apRang .appliBarreMenuBouton {
+#top .appliBarreRang .appliBarreMenuBouton {
   display: grid;
   place-items: center;
   width: 2.2rem;
@@ -615,7 +615,7 @@ body.focus .appliBar {
   cursor: pointer;
   position: relative;
 }
-#top .apRang .appliBarreMenuBouton::before {
+#top .appliBarreRang .appliBarreMenuBouton::before {
   content: "";
   position: absolute;
   left: 0;
@@ -623,14 +623,14 @@ body.focus .appliBar {
   top: -0.3rem;
   bottom: -0.3rem;
 }
-#top .apRang .appliBarreMenuBouton:hover {
+#top .appliBarreRang .appliBarreMenuBouton:hover {
   background: var(--rf-sel-doux);
 }
-#top .apRang .appliBarreMenuBouton svg {
+#top .appliBarreRang .appliBarreMenuBouton svg {
   width: 1.1rem;
   height: 1.1rem;
 }
-#top .apRang .apFermer {
+#top .appliBarreRang .explorerFermer {
   width: calc(var(--bm-h) - 4px);
   height: calc(var(--bm-h) - 4px);
   min-width: 24px;
@@ -638,21 +638,21 @@ body.focus .appliBar {
   margin-left: 0.35rem;
   position: relative;
 }
-#top .apRang .apFermer::before {
+#top .appliBarreRang .explorerFermer::before {
   content: "";
   position: absolute;
   inset: -0.3rem;
 }
-.apFermer svg {
+.explorerFermer svg {
   width: max(0.95rem, 14px);
   height: max(0.95rem, 14px);
   stroke-width: 2.6;
 }
-:is(.apRang, .appliBar) :is(.appliBarreMenuBouton, .apFermer):focus-visible {
+:is(.appliBarreRang, .appliBar) :is(.appliBarreMenuBouton, .explorerFermer):focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.apBarNom {
+.appliBarreNom {
   flex: 1;
   display: flex;
   align-items: center;
@@ -666,13 +666,13 @@ body.focus .appliBar {
 .appliCadre iframe.hidden {
   display: none;
 }
-.apBarNom .vignetteAppli {
+.appliBarreNom .vignetteAppli {
   width: 1.6rem;
   height: 1.6rem;
   font-size: 1rem;
   box-shadow: none;
 }
-.apBarNom .vignetteAppli b {
+.appliBarreNom .vignetteAppli b {
   font-size: max(0.8rem, 13px);
 }
 .appliCadre {
@@ -689,41 +689,41 @@ body.focus .appliBar {
   background: var(--rf-blanc);
 }
 /* sobriété : mode léger, projection contrastée, réduire la transparence */
-body.leger .apFond {
+body.leger .explorerFond {
   backdrop-filter: none;
   background: rgba(16, 22, 32, 0.45);
 }
-body.leger .apPanneau {
+body.leger .explorerPanneau {
   backdrop-filter: none;
   background: var(--rf-papier);
 }
-body.leger .apIcW,
-body.leger .apInt,
-body.leger .apInt::after {
+body.leger .explorerEnveloppeIcone,
+body.leger .explorerInterrupteur,
+body.leger .explorerInterrupteur::after {
   transition: none;
 }
-body.projectionContrastee .apPanneau {
+body.projectionContrastee .explorerPanneau {
   background: color-mix(in srgb, var(--rf-papier) 96%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .apPanneau {
+  .explorerPanneau {
     background: var(--rf-papier);
   }
 }
 @media (max-height: 800px) {
-  .apPanneau {
+  .explorerPanneau {
     gap: 0.6rem;
     padding: 0.9rem 1.1rem 0.8rem;
   }
-  .apGrille {
+  .explorerGrille {
     gap: 1rem 0.5rem;
   }
 }
-.apReg section[hidden] {
+.explorerReglages section[hidden] {
   display: none;
 }
 /* « Choisir » (onglets Applis et Outils d'Explorer, 20 novembre 2026) : ce qui est masqué pâlit, une pastille dit ce qui est affiché */
-.apChoix {
+.explorerChoix {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -731,29 +731,29 @@ body.projectionContrastee .apPanneau {
   font-size: max(0.9rem, 13px);
   color: var(--rf-texte2);
 }
-.apChoix.on {
+.explorerChoix.on {
   justify-content: space-between;
   padding: 0.5rem 0.6rem 0.5rem 1rem;
   border-radius: var(--rf-r-l);
   background: var(--rf-sel-doux);
   color: var(--rf-texte);
 }
-.apChoix.on > span {
+.explorerChoix.on > span {
   display: flex;
   align-items: center;
   gap: 0.45rem;
 }
-.apChoix svg.iconeSvg {
+.explorerChoix svg.iconeSvg {
   width: 1.05rem;
   height: 1.05rem;
 }
-.apChoix .btn.mini {
+.explorerChoix .btn.mini {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
 }
-.apGrille.choix .appliTuile.apMasque .apIcW,
-.apGrille.choix .appliTuile.apMasque .apNom {
+.explorerGrille.choix .appliTuile.apMasque .explorerEnveloppeIcone,
+.explorerGrille.choix .appliTuile.apMasque .explorerNom {
   opacity: 0.38;
 }
 .appliMarquePageCoche {
@@ -778,19 +778,19 @@ body.projectionContrastee .apPanneau {
   color: transparent;
   box-shadow: inset 0 0 0 2px var(--rf-trait-fort);
 }
-.apGrille.choix .apEpi {
+.explorerGrille.choix .explorerEpingle {
   display: none;
 }
 
 /* ---------- canevas commun des applis (20 novembre 2026, piste A) : la barre de menus est la barre de l'appli ----------
    icône et nom (menu de l'appli), modes en onglets (comme les onglets d'un tableau), réglages, aide, bord à bord, croix */
-#top .apRang {
+#top .appliBarreRang {
   display: flex;
   align-items: center;
   gap: 0.15rem;
   min-width: 0;
 }
-#top .apAppli {
+#top .appliBarreBouton {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -808,7 +808,7 @@ body.projectionContrastee .apPanneau {
   cursor: pointer;
   position: relative;
 }
-#top .apAppli::before {
+#top .appliBarreBouton::before {
   content: "";
   position: absolute;
   left: 0;
@@ -816,92 +816,92 @@ body.projectionContrastee .apPanneau {
   top: -0.3rem;
   bottom: -0.3rem;
 }
-#top .apAppli:hover,
-#top .apAppli[aria-expanded="true"] {
+#top .appliBarreBouton:hover,
+#top .appliBarreBouton[aria-expanded="true"] {
   background: var(--rf-sel-doux);
 }
-#top .apAppli > svg.iconeSvg {
+#top .appliBarreBouton > svg.iconeSvg {
   width: 0.8rem;
   height: 0.8rem;
   opacity: 0.55;
   stroke-width: 2.4;
 }
-#top .apAppli .apBarIc {
+#top .appliBarreBouton .appliBarreIcone {
   width: 1.3rem;
   height: 1.3rem;
   flex: none;
   border-radius: var(--rf-r-s);
   font-size: 0.55rem;
 }
-#top .apAppli .vignetteAppli.apBarIc b {
+#top .appliBarreBouton .vignetteAppli.appliBarreIcone b {
   font-size: 0.6rem;
 }
-#top .apSep {
+#top .explorerSeparateur {
   flex: none;
   width: 1px;
   height: 1.05rem;
   margin: 0 0.35rem;
   background: var(--rf-trait-fort);
 }
-#top .apRang .ppOuts {
+#top .appliBarreRang .ongletsSegmentes {
   display: flex;
   gap: 0.1rem;
   min-width: 0;
 }
 /* le menu de l'appli : celui des tuiles du dock (navMenu), avec l'« à propos » en tête */
-.navMenu.apMenu {
+.navMenu.appliMenu {
   min-width: 16rem;
 }
-.apMenu hr {
+.appliMenu hr {
   border: 0;
   border-top: 1px solid var(--rf-trait-fort);
   margin: 0.2rem 0.35rem;
   width: auto;
 }
-.apMenu .apPropos {
+.appliMenu .appliMenuPropos {
   display: flex;
   align-items: center;
   gap: 0.7rem;
   padding: 0.45rem 0.7rem 0.55rem;
 }
-.apMenu .apPropos > img,
-.apMenu .apPropos > .vignetteAppli {
+.appliMenu .appliMenuPropos > img,
+.appliMenu .appliMenuPropos > .vignetteAppli {
   width: 2.6rem;
   height: 2.6rem;
   flex: none;
   border-radius: var(--rf-r-m);
 }
-.apMenu .apPropos b {
+.appliMenu .appliMenuPropos b {
   display: block;
   font-size: var(--rf-t-4);
 }
-.apMenu .apPropos small {
+.appliMenu .appliMenuPropos small {
   display: block;
   font-size: var(--rf-t-1);
   color: var(--rf-texte2);
   font-weight: 500;
 }
-.apMenu .apMenuT {
+.appliMenu .appliMenuTitre {
   padding: 0.2rem 0.75rem 0;
   font-size: var(--rf-t-1);
   font-weight: 800;
   color: var(--rf-texte2);
 }
-.apMenu .apMenuCoche {
+.appliMenu .appliMenuCoche {
   display: inline-grid;
   place-items: center;
   width: 1.15rem;
   flex: none;
   color: var(--rf-sel);
 }
-.apMenu .apMenuCoche svg.iconeSvg {
+.appliMenu .appliMenuCoche svg.iconeSvg {
   width: 1rem;
   height: 1rem;
   stroke-width: 2.4;
 }
-.apMenu .apMenuQuitter {
+.appliMenu .appliMenuQuitter {
   color: var(--rf-texte);
 }
-.apMenu .apMenuQuitter svg.iconeSvg {
+.appliMenu .appliMenuQuitter svg.iconeSvg {
   color: var(--rf-sel);
 }

@@ -1,0 +1,4 @@
+# Modules de src/ d'avant le typage d'office (garde-fou G2) : ils ne sont pas encore en mode strict. Un module absent
+# d'ici et de typage-strict.txt est refusé : tout module NOUVEAU naît en mode strict. Cette liste ne peut que se vider :
+# « node build/typage.mjs --ecrire » en retire les modules devenus stricts ; y ajouter une ligne se
+# décide avec le responsable du projet (docs/REGLES_DU_CODE.md § 7).

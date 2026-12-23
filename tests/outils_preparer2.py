@@ -34,7 +34,7 @@ async def ouvrir_preparer(playwright):
             )
             verifier(focus_dans_preparer, "focus perdu après Tab")
     for _ in range(2):
-        await page.click("#seAddC")
+        await page.click("#structureAjouterClasse")
         await page.wait_for_timeout(100)
     champ = page.locator('.structureClasse[data-classe-indice="0"] [data-niveau-repartition="CP"]')
     await champ.fill("24")
@@ -54,7 +54,7 @@ async def ouvrir_preparer(playwright):
     await page.wait_for_timeout(400)
     champ = await page.evaluate(
         """() => { const s = Structure.courant(), R = Structure.proposer(s); const ok = R.liste.every(p => p.classes.length === 10 && s.niveaux.every(x => p.classes.reduce((a, c) => a + (c[x.n] || 0), 0) === x.effectif) && p.classes.every(c => Object.values(c).every(v => Object.keys(c).length < 2 || v >= 4)));
-      return {nb:R.liste.length, ok, cartes:document.querySelectorAll('.seProp').length}; }"""
+      return {nb:R.liste.length, ok, cartes:document.querySelectorAll('.structureProposition').length}; }"""
     )
     verifier(champ["nb"] >= 6 and champ["ok"] and champ["cartes"] == 6, f"propositions : {champ}")
     return navigateur, page, errs, propositions
@@ -72,7 +72,8 @@ async def verifier_cours_doubles_souhaites(page, propositions):
     )
     verifier(propositions and all(x == 0 for x in propositions), f"cours doubles souhaités absents : {propositions}")
     verifier(
-        await page.evaluate("document.querySelectorAll('.seProp .seTag.ok').length") >= 6, "étiquettes ✓ manquantes"
+        await page.evaluate("document.querySelectorAll('.structureProposition .structureEtiquette.ok').length") >= 6,
+        "étiquettes ✓ manquantes",
     )
     # plusieurs cours doubles identiques : 3 CE1-CE2 et 3 CM1-CM2
     proposition_cp = await page.evaluate(
@@ -128,14 +129,17 @@ async def verifier_compteurs(page):
         )
         await page.wait_for_timeout(200)
         n = await page.evaluate(
-            "[GenCompteurs.modele().crans, CPT_FORMES[GenCompteurs.modele().forme].max, document.querySelectorAll('#cptZone .compteurDessinSvg').length]"
+            "[GenCompteurs.modele().crans, CPT_FORMES[GenCompteurs.modele().forme].max, document.querySelectorAll('#compteurZoneDeTravail .compteurDessinSvg').length]"
         )
         verifier(n[0] == min(50, n[1]) and n[2] >= 1, f"compteur {forme} : {n}")
     await page.evaluate(
         "GenCompteurs.regler(x => { x.forme = 'thermometre'; x.format = 'v12'; x.nombreCompteurs = 12; x.crans = 30; })"
     )
     await page.wait_for_timeout(300)
-    verifier(await page.evaluate("document.querySelectorAll('#cptZone svg').length") >= 1, "aucun compteur dessiné")
+    verifier(
+        await page.evaluate("document.querySelectorAll('#compteurZoneDeTravail svg').length") >= 1,
+        "aucun compteur dessiné",
+    )
 
     # --- cartes : chaque fond se dessine, sans polygone « globe entier »
     await page.click('[data-outil-preparer="cartes"]')
@@ -150,7 +154,7 @@ async def verifier_compteurs(page):
     ]:
         await page.evaluate(f"Cartes.regler(x => {{ x.fond = '{fond}'; x.continent = '{cont}' || x.continent; }})")
         await page.wait_for_timeout(500)
-        n = await page.evaluate("document.querySelectorAll('#caZone svg path').length")
+        n = await page.evaluate("document.querySelectorAll('#cartesZone svg path').length")
         verifier(n > 8, f"carte {fond} {cont} : {n} tracés")
     # Europe : plus de bande parasite issue du découpage (Russie)
     bande = await page.evaluate(
@@ -165,19 +169,21 @@ async def verifier_compteurs(page):
 async def verifier_rouage_de_preparer(navigateur, page, errs, donnees):
     """Vérifie le rouage de Préparer : masquer un outil."""
     # --- rouage de Préparer : masquer un outil
-    await page.click("#ppGear")
+    await page.click("#preparerReglageOutils")
     await page.wait_for_timeout(300)
     await page.evaluate(
         "document.querySelector('.fenetreDialogue [data-outil-masque=\"conjugaison\"]').click(); document.querySelector('.fenetreDialogue [data-ok]').click()"
     )
     await page.wait_for_timeout(300)
-    vis = await page.evaluate("[...document.querySelectorAll('#ppOutils .ppOut')].map(b=>b.dataset.outilPreparer)")
+    vis = await page.evaluate(
+        "[...document.querySelectorAll('#preparerOutils .ongletSegmente')].map(b=>b.dataset.outilPreparer)"
+    )
     verifier("conjugaison" not in vis and "cartes" in vis, f"outils visibles : {vis}")
     # rouage des Tableaux : icône seule, à droite de la rangée, suivi du « ? »
     await page.click('.boutonLateral[data-act="tableau"]')
     await page.wait_for_timeout(300)
     donnees = await page.evaluate(
-        """() => { const g = document.querySelector('#tbGear'); if (!g) return null; const r = g.getBoundingClientRect(), autres = [...g.parentElement.children].filter(x => x !== g && x.id !== 'tbAide').map(x => x.getBoundingClientRect().right), h = document.querySelector('#tbAide'); return {texte:g.textContent.trim(), droite:r.left >= Math.max(...autres) && !!h && h.getBoundingClientRect().left >= r.right - 1}; }"""
+        """() => { const g = document.querySelector('#boutonChoixDesTableaux'); if (!g) return null; const r = g.getBoundingClientRect(), autres = [...g.parentElement.children].filter(x => x !== g && x.id !== 'boutonAideDuTableau').map(x => x.getBoundingClientRect().right), h = document.querySelector('#boutonAideDuTableau'); return {texte:g.textContent.trim(), droite:r.left >= Math.max(...autres) && !!h && h.getBoundingClientRect().left >= r.right - 1}; }"""
     )
     verifier(donnees and donnees["texte"] == "" and donnees["droite"], f"rouage des Tableaux : {donnees}")
     print("erreurs:", errs or "aucune")

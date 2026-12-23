@@ -9,7 +9,9 @@ couche du bas du code. Les autres dossiers (journée, tableaux, rituels…) s'ap
 1. `crochets.js` : les **accroches**. Un module annonce « il vient de se passer ceci » (`Crochets.annoncer`), les autres
    s'abonnent (`Crochets.sur`). C'est ainsi que les modules se parlent sans se connaître.
 2. `stockage.js` : la mémoire de la classe. `Store` (les données en mémoire), `Dossier` (le dossier « Glacis » sur le
-   disque), `IDB` (la base du navigateur) ; `declarerDonnee` inscrit une nouvelle donnée.
+   disque), `DossierRetenu` (la base du navigateur) ; `declarerDonnee` inscrit une nouvelle donnée. Ses voisins
+   ajoutent leurs membres à `Store` et `Dossier` (`declarerPartie`) : `stockage-ecritures.js` (écrire), `stockage-fichiers.js`
+   (lire le dossier), `stockage-postes.js` (deux postes sur le même dossier), `stockage-format.js` (numéro de format).
 3. `vues.js` : un écran (Accueil, Tableaux, Rituels, Préparer…) se **déclare** (`declarerVue`) ; le socle l'affiche
    sans le connaître.
 
@@ -20,14 +22,17 @@ couche du bas du code. Les autres dossiers (journée, tableaux, rituels…) s'ap
 | `page.js` | les outils de la page : `$` (chercher un élément), `el` (en fabriquer un), `esc` (échapper un texte) |
 | `temps.js` | l'horloge de la page, les dates et deux petits outils de texte (`majuscule`, `texteDeRecherche`) |
 | `preferences.js` | les réglages de l'interface : un fichier, une section par module (`Prefs`) |
-| `panneaux.js`, `fenetres.js`, `dialogues.js` | ouvrir, déplacer, fermer les fenêtres volantes ; les boîtes de dialogue intégrées |
+| `panneaux.js`, `panneaux-gestes.js`, `fenetres.js`, `dialogues.js` | ouvrir, déplacer, fermer les fenêtres volantes (les gestes de déplacement et de taille sont à part) ; les boîtes de dialogue intégrées |
 | `acces-rapides.js`, `navigation.js`, `lanceur.js` | la barre de menus en haut, le dock à droite, ce qui s'y épingle |
 | `edition.js` | la page est celle de la **classe** ou celle du **remplaçant**, ou la **version en ligne** |
 | `en-ligne.js` | dans la version en ligne, les fonctions de la version installée sont grisées et montrent un aperçu |
 | `code-protection.js`, `sauvegardes.js`, `mises-a-jour.js` | le code de protection, les copies de sauvegarde, les mises à jour |
-| `encre.js`, `mode-tbi.js`, `mode-leger.js` | écrire à l'encre ; mode tableau interactif ; mode pour PC anciens |
+| `sauvegardes-fichiers.js`, `sauvegardes-restauration.js`, `numeros-de-version.js`, `fiche-de-versions.js` | la suite de `sauvegardes.js` (quels fichiers, restaurer en deux temps) et de `mises-a-jour.js` (numéros de version, fiche signée) |
+| `encre.js`, `encre-traits.js`, `mode-tbi.js`, `mode-leger.js` | écrire à l'encre (les réglages et la feuille, puis le dessin et la gomme des traits) ; mode tableau interactif ; mode pour PC anciens |
 | `icones.js`, `icones-illustrees.js`, `icones-outils.js` | les pictogrammes dessinés en code |
+| `palette.js`, `coeur-couleurs.js` | les couleurs : celles de la charte offertes au code, puis les couleurs de dessin partagées |
 | `actions.js`, `visites.js` | les registres de l'assistant (actions proposées, visites guidées) |
+| `telechargement.js` | proposer au téléchargement un fichier fabriqué dans la page |
 | `xlsx-lecture.js`, `zip.js` | lire et fabriquer les fichiers Word et Excel, sans bibliothèque |
 
 Les feuilles de style du dossier (`verre-liquide.css`, `navigation.css`, `fenetres.css`…) vont avec le module du même nom.

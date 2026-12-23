@@ -11,7 +11,6 @@ se fait en mode démonstration (`?demo`). Le chemin de la page est **absolu**.
 | `composants.py` | variété des champs, des boutons, des onglets et des boutons de fenêtre | `CHROME=… python3 tests/audit/composants.py "$PWD/dist/Glacis.html"` |
 | `clavier.py` | ordre de tabulation, anneau de focus, raccourcis, touche Échap | `CHROME=… python3 tests/audit/clavier.py "$PWD/dist/Glacis.html"` |
 | `outils.py` | audit des outils du 12 novembre 2026 : pour chaque outil de la grille et chaque outil personnel, temps d'ouverture, nœuds, erreurs, cibles et textes trop petits, cases natives, émojis, minuteries et écouteurs restés après fermeture ; puis coût de 5 s d'un outil qui tourne (minuteur, chronomètre, horloge en marche) ; 5e argument facultatif : ralentissement du processeur | `CHROME=… python3 tests/audit/outils.py "$PWD/dist/Glacis.html" sorties-outils 1366 768 6` |
-| `outils_contenus.py` | audit des outils, contenus : nombres en lettres (référence traditionnelle et rectifiée), phrases de l'horloge, tirages « CP », zoom de la droite, conversions, fractions, monnaie, balance, tableau des nombres, touche Espace, durée minimale du minuteur ; imprime un JSON (base du futur scénario `outils`) | `CHROME=… python3 tests/audit/outils_contenus.py "$PWD/dist/Glacis.html"` |
 
 Les sorties (captures, `metrics.json`, `contraste-….json`) s'écrivent dans le dossier courant : les lancer depuis un
 dossier de travail hors du dépôt.

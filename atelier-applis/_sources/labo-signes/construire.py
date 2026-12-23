@@ -23,6 +23,17 @@ def lire(chemin):
     return chemin.read_text(encoding="utf-8")
 
 
+# les fichiers du script de l'appli, dans l'ordre où ils sont posés dans la page : ils forment UN seul script
+PARTIES = ["labo.js", "labo-retour.js", "labo-operations.js", "labo-balance.js", "labo-affichage.js"]
+
+
+def script_de_appli():
+    """Le script de l'appli : ses fichiers, mis bout à bout dans une fonction immédiate (un nom écrit dans l'un est connu
+    des autres, et rien ne sort de la page)."""
+    corps = "\n".join(lire(ICI / nom).strip() for nom in PARTIES)
+    return '(() => {\n"use strict";\n' + corps + "\n})();"
+
+
 def construire():
     fiche = json.loads(lire(APPLI / "appli.json"))
     css = lire(ICI / "labo.css")
@@ -30,7 +41,7 @@ def construire():
         css = css.replace(f"@@LECTURE{poids}@@", base64.b64encode((CANEVAS / "polices" / f"glacis-lecture-{poids}.woff2").read_bytes()).decode("ascii"))
     icone = lire(APPLI / "icone.svg").strip().replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg aria-hidden="true"', 1)
     morceaux = {"VERSION": fiche["version"], "CANEVASCSS": lire(CANEVAS / "canevas.css").strip(), "CSS": css.strip(), "ICONE": icone,
-                "CANEVASJS": lire(CANEVAS / "canevas.js").strip(), "APPLI": lire(ICI / "labo.js").strip()}
+                "CANEVASJS": lire(CANEVAS / "canevas.js").strip(), "APPLI": script_de_appli()}
     for cle in ("CANEVASJS", "APPLI"):
         if re.search(r"</script", morceaux[cle], re.I):
             sys.exit(f"{cle} contient « </script » : la page serait coupée.")

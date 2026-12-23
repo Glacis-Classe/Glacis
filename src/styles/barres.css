@@ -3,12 +3,12 @@
    petites étiquettes discrètes, sélecteurs segmentés, pastilles, champs et listes adoucis,
    une seule taille de texte.
    ===================================================================== */
-:is(#vueDesTableaux, #vueRituels) .tbBar2 label.etiquetteGroupee {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions label.etiquetteGroupee {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 .libelleReglage {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions .libelleReglage {
   font-size: max(0.85rem, 13px);
   font-weight: 700;
   color: var(--muted);
@@ -16,31 +16,31 @@
   letter-spacing: 0;
   white-space: nowrap;
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 .hCache {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions .selecteurCache {
   display: none;
 }
 /* une seule taille de texte pour tout le bandeau */
 :is(#vueDesTableaux, #vueRituels)
-  .tbBar2
+  .barreDOptions
   :is(
     .boutonsSegmentes .btn,
-    .tbActs .btn.ac,
+    .actionsDuTableau .btn.ac,
     label,
     select,
     input:not([type="range"]):not([type="checkbox"]),
     .btn.chip,
-    #toNumR
+    #boutonReglagesNumeration
   ) {
   font-size: 0.92rem;
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 .boutonsSegmentes .btn {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions .boutonsSegmentes .btn {
   padding: 0.18rem 0.7rem;
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 .tbActs .btn.ac {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions .actionsDuTableau .btn.ac {
   padding: 0.22rem 0.75rem;
 }
 /* listes déroulantes : pilules tonales avec un petit chevron */
-:is(#vueDesTableaux, #vueRituels) .tbBar2 select:not(.hCache) {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions select:not(.selecteurCache) {
   -webkit-appearance: none;
   appearance: none;
   border: 0;
@@ -54,12 +54,12 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%235c6876' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     no-repeat right 0.65rem center / 0.75rem;
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 select:not(.hCache):hover {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions select:not(.selecteurCache):hover {
   background-color: var(--teinte2);
 }
 /* champs de saisie : arrondis, fin contour */
 :is(#vueDesTableaux, #vueRituels)
-  .tbBar2
+  .barreDOptions
   input:is([type="text"], [type="number"], [type="search"], :not([type])):not(.celluleNombre) {
   border: 0;
   border-radius: var(--rf-r-s);
@@ -69,25 +69,25 @@
   padding: 0.26rem 0.6rem;
   box-shadow: inset 0 0 0 1.5px var(--trait);
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 :is(select, input):focus-visible {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions :is(select, input):focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 input[type="range"] {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions input[type="range"] {
   accent-color: var(--accent);
   height: 1.2rem;
 }
 /* textes d'explication : discrets */
-:is(#vueDesTableaux, #vueRituels) .tbBar2 :is(.small, .ritAide, .hint) {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions :is(.small, .rituelAide) {
   font-size: max(0.85rem, 13px);
   color: var(--muted);
 }
 /* cases à cocher en pastilles : même gabarit que les pastilles « Afficher » de la Numération */
-:is(#vueDesTableaux, #vueRituels) .tbBar2 label:has(> input[type="checkbox"]) {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions label:has(> input[type="checkbox"]) {
   padding: 0.18rem 0.75rem 0.18rem 0.5rem;
   gap: 0.35rem;
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 label:has(> input[type="checkbox"]) > input[type="checkbox"] {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions label:has(> input[type="checkbox"]) > input[type="checkbox"] {
   width: 0.85rem;
   height: 0.85rem;
   margin: 0;
@@ -95,15 +95,15 @@
 
 /* Des commandes faciles à viser au pavé tactile, sans grossir les libellés. */
 :is(#vueDesTableaux, #vueRituels)
-  .tbBar2
+  .barreDOptions
   :is(button, select, input:not([type="checkbox"]):not([type="range"]), label:has(> input[type="checkbox"])) {
   min-height: var(--rf-h-s);
   line-height: 1.2;
 }
-:is(#vueDesTableaux, #vueRituels) .tbBar2 button {
+:is(#vueDesTableaux, #vueRituels) .barreDOptions button {
   min-width: var(--rf-h-s);
 }
-.tbRang .ritReplier {
+.rangeeDeBarre .rituelReglagesReplier {
   flex: 0 0 auto;
   align-self: center;
   margin: 0 0 0.45rem auto;
@@ -111,33 +111,26 @@
   font-size: max(0.9rem, 13px);
   white-space: nowrap;
 }
-.ppJour .btn.nav {
+.preparerJour .btn.nav,
+.preparerJour .ressourceAjouter .btn,
+.preparerJour .ressourcePastille button {
   min-width: 36px;
   min-height: 36px;
 }
-.ppJour .rsAdd .btn,
-.ppJour .rsChip button {
-  min-height: 36px;
-  min-width: 36px;
-}
-.ppJour .rsAdd {
+.preparerJour .ressourceAjouter {
   opacity: 1;
   flex-wrap: wrap;
 }
-.panel > .phead button {
-  min-width: 32px;
-  min-height: 32px;
-}
 /* Opérations : deux lignes au plus (charte) ; une liste longue se resserre, son choix reste lisible en l'ouvrant */
-#vueDesTableaux .tbBar2 #operationPoseeType {
+#vueDesTableaux .barreDOptions #operationPoseeType {
   max-width: 13rem;
   text-overflow: ellipsis;
 }
-#vueDesTableaux .tbBar2 #operationPoseeDecimaux {
+#vueDesTableaux .barreDOptions #operationPoseeDecimaux {
   max-width: 9rem;
   text-overflow: ellipsis;
 }
-#vueDesTableaux .tbBar2 svg.poDe {
+#vueDesTableaux .barreDOptions svg.poDe {
   width: 1.15rem;
   height: 1.15rem;
   flex: none;

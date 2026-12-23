@@ -17,12 +17,14 @@ import { Deroule, etatJournee } from "../journee/deroule.js";
 import { Rituels } from "../rituels/onglet-rituels.js";
 
 /* une touche qui ne s'adresse pas à la télécommande : raccourci, saisie de texte, dialogue ou visite guidée ouverts */
+/** @param {KeyboardEvent} evenement */
 function horsTelecommande(evenement) {
   if (!demarre || evenement.ctrlKey || evenement.metaKey || evenement.altKey) return true;
   const champ = "input,textarea,select,[contenteditable]:not([contenteditable=false])";
-  return !!(evenement.target.closest(champ) || document.querySelector(".dlgFond,#tourFond"));
+  return !!(evenement.target?.closest?.(champ) || document.querySelector(".fondDeDialogue,#tourFond"));
 }
 /* la fenêtre de document au premier plan prend la touche : elle ne va pas plus loin */
+/** @param {KeyboardEvent} evenement */
 function priseParLaFenetreDeDocument(evenement) {
   if (!FenDoc.touche(evenement)) return false;
   evenement.preventDefault();
@@ -30,17 +32,22 @@ function priseParLaFenetreDeDocument(evenement) {
   return true;
 }
 /* Page suivante / Page précédente dans l'écran affiché : page du PDF, onglet des rituels, tirage au sort, journée */
+/** @param {boolean} avancer */
 function avancerDansLaVue(avancer) {
+  // les modules de la journée et des documents offrent leurs gestes par parties : décrits ici par ce que cette touche emploie
+  const Parcours = /** @type {{precedente(): unknown, demarrer(): unknown, valider(): unknown}} */ (
+    /** @type {unknown} */ (Deroule)
+  );
   if (vue === "doc" && Visionneuse.pdf) return Visionneuse.aller(avancer ? 1 : -1);
   if (vue === "rit") return Rituels.toucheOnglet(avancer);
-  const fenetreTirage = $("#p-tirage");
-  if (fenetreTirage && ongletEleves === "tirage" && +fenetreTirage.style.zIndex === Panneaux.z)
+  const fenetreTirage = $("#panneau-tirage");
+  if (fenetreTirage && ongletEleves === "tirage" && +fenetreTirage.style.zIndex === Panneaux.dernierPlan)
     return avancer ? Tirage.tirer() : null;
   if (vue === "journee") {
     const etat = etatJournee();
-    if (etat.type !== "cours") return avancer ? null : Deroule.precedente();
-    if (!avancer) return Deroule.precedente();
-    return etat.avant ? Deroule.demarrer() : Deroule.valider(); // la journée n'avance qu'à la validation (journee/deroule.js)
+    if (etat.type !== "cours") return avancer ? null : Parcours.precedente();
+    if (!avancer) return Parcours.precedente();
+    return etat.avant ? Parcours.demarrer() : Parcours.valider(); // la journée n'avance qu'à la validation (journee/deroule.js)
   }
 }
 

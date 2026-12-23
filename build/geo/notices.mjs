@@ -5,11 +5,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 const ICI = path.dirname(new URL(import.meta.url).pathname),
-  NM = path.join(ICI, "node_modules");
+  PAQUETS = path.join(ICI, "node_modules");
 const SORTIE = path.join(ICI, "..", "..", "vendor", "geo", "LICENCES.txt");
-const paquet = p => JSON.parse(readFileSync(path.join(NM, p, "package.json"), "utf8"));
-const licence = p =>
-  readFileSync(path.join(NM, p, "LICENSE"), "utf8")
+const paquet = nom => JSON.parse(readFileSync(path.join(PAQUETS, nom, "package.json"), "utf8"));
+/** Le texte de licence d'un paquet, fins de ligne et espaces de fin nettoyés. */
+const licence = nom =>
+  readFileSync(path.join(PAQUETS, nom, "LICENSE"), "utf8")
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]+$/gm, "")
     .trim(); // espaces de fin de ligne retirés
@@ -30,14 +31,14 @@ const lignes = [
   "Fichier écrit par build/geo/notices.mjs à partir des paquets npm utilisés pour fabriquer geo.min.js et cartes.json.",
   "",
 ];
-for (const [p, role] of PARTIES) {
-  const pk = paquet(p);
-  lignes.push(trait, `${p} ${pk.version} — licence ${pk.license}`, role, trait, "", licence(p), "");
+for (const [nom, role] of PARTIES) {
+  const fiche = paquet(nom);
+  lignes.push(trait, `${nom} ${fiche.version} — licence ${fiche.license}`, role, trait, "", licence(nom), "");
 }
-const wc = paquet("world-countries");
+const paysDuMonde = paquet("world-countries");
 lignes.push(
   trait,
-  `world-countries ${wc.version} — Open Database License (ODbL) 1.0`,
+  `world-countries ${paysDuMonde.version} — Open Database License (ODbL) 1.0`,
   "cartes.json : noms français des pays, rattachement aux continents et codes à trois lettres (propriétés n, k, i)",
   trait,
   "",

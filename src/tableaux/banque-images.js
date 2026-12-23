@@ -8,11 +8,12 @@
 import { CONSTRUCTION } from "../coeur/construction.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { $, esc, html, paquetDeLaPage } from "../coeur/page.js";
+import { $, elementExige, esc, html, paquetDeLaPage } from "../coeur/page.js";
 import { Tableau } from "./tableaux.js";
 
+/** Une illustration de la banque : son mot, son thème, son code OpenMoji et, une fois préparée, son image. @typedef {{nom: string, categorie: string, code: string, src?: string}} IllustrationDeLaBanque */
 /** Les illustrations de la banque (OpenMoji), intégrées à la construction : { nom, categorie, code, src }, src posé
- *  par BanqueImages.preparer. */
+ *  par BanqueImages.preparer. @type {IllustrationDeLaBanque[]} */
 const BANQUE_CP = CONSTRUCTION.banqueCP; // catalogue reçu à la construction (coeur/construction.js)
 /** Un dessin SVG en adresse d'image intégrée (« data:image/svg+xml;base64,… »), la seule forme qu'acceptent les fichiers
  *  du tableau blanc relus plus tard (imageIntegree). @param {string} dessin le texte SVG @returns {string} */
@@ -22,6 +23,9 @@ const imageSvgIntegree = dessin => {
   return "data:image/svg+xml;base64," + btoa(binaire);
 };
 /** La banque d'images du tableau blanc : recherche par mot, thème ou action, et choix d'une image à poser. */
+/** Les membres de la banque d'images. @typedef {{_preparation: Promise<void> | null, pretes: boolean, preparer: () => Promise<void>,
+ *  normaliser: (texte: string) => string, ouvrir: () => Promise<boolean | null>, ajouter: (x: IllustrationDeLaBanque, mot?: boolean) => void}} MembresDeLaBanque */
+/** @type {MembresDeLaBanque & ThisType<MembresDeLaBanque>} */
 const BanqueImages = {
   /** @type {?Promise<void>} la préparation des images, lancée une fois */
   _preparation: null,
@@ -36,7 +40,7 @@ const BanqueImages = {
       this.pretes = true;
     }));
   },
-  /** Met un texte en minuscules sans accents pour la recherche. */
+  /** Met un texte en minuscules sans accents pour la recherche. @param {string} texte @returns {string} */
   normaliser(texte) {
     return texte
       .normalize("NFD")
@@ -57,20 +61,25 @@ const BanqueImages = {
         `<div class="boutonsDialogue"><label class="caseACocher">` +
         `<input id="banqueEtiquette" type="checkbox">Ajouter aussi le mot</label>` +
         `<button class="btn" data-annuler>Fermer</button></div>`,
-      (dialogue, fermer) => {
+      (
+        /** @type {HTMLElement} */ dialogue,
+        /** @type {import("../coeur/dialogues.js").FermetureDeDialogue<boolean>} */ fermer
+      ) => {
         dialogue.classList.add("banqueDialogue");
         /** Remplit la grille avec les images qui correspondent à la recherche et au thème. */
         const remplir = () => {
-          const recherche = this.normaliser($("#banqueRecherche", dialogue).value.trim()),
-            categorie = $("#banqueCategorie", dialogue).value;
+          const recherche = this.normaliser(
+              /** @type {string} */ (elementExige("#banqueRecherche", dialogue).value).trim()
+            ),
+            categorie = elementExige("#banqueCategorie", dialogue).value;
           const items = BANQUE_CP.filter(
             image =>
               (!categorie || image.categorie === categorie) &&
               (!recherche || this.normaliser(image.nom).includes(recherche))
           );
-          $("#banqueCompte", dialogue).textContent =
+          elementExige("#banqueCompte", dialogue).textContent =
             items.length + " images · " + BANQUE_CP.length + " mots dans la banque";
-          const grille = $("#banqueGrille", dialogue);
+          const grille = /** @type {ElementDePage} */ ($("#banqueGrille", dialogue));
           const cartes = items.map(
             item =>
               html`<button type="button" class="banqueCarte" data-mot="${item.nom}"><img src="${item.src}" alt="" loading="lazy"><span>${item.nom}</span></button>`
@@ -82,20 +91,24 @@ const BanqueImages = {
             bouton =>
               (bouton.onclick = () => {
                 const x = items.find(item => item.nom === bouton.dataset.mot);
-                this.ajouter(x, $("#banqueEtiquette", dialogue).checked);
+                this.ajouter(
+                  /** @type {IllustrationDeLaBanque} */ (x),
+                  /** @type {boolean} */ (elementExige("#banqueEtiquette", dialogue).checked)
+                );
                 fermer(true);
               })
           );
         };
-        $("#banqueRecherche", dialogue).oninput = remplir;
-        $("#banqueCategorie", dialogue).onchange = remplir;
-        $("[data-annuler]", dialogue).onclick = () => fermer(null);
+        elementExige("#banqueRecherche", dialogue).oninput = remplir;
+        elementExige("#banqueCategorie", dialogue).onchange = remplir;
+        elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
         remplir();
-        $("#banqueRecherche", dialogue).focus();
+        elementExige("#banqueRecherche", dialogue).focus();
       }
     );
   },
   /** Pose l'image choisie sur le tableau blanc (avec son nom écrit dessous si demandé). */
+  /** @param {IllustrationDeLaBanque} x @param {boolean} [mot] */
   ajouter(x, mot = false) {
     Tableau.regBlanc(objets => {
       const k = objets.filter(objet => objet.kind === "image").length % 6;

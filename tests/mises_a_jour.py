@@ -88,7 +88,7 @@ async def preparer_le_faux_site(etat, contexte, page, nom, dossier, remp):
     await page.click("#btnStart")
     await page.locator("#start").wait_for(state="hidden")
     await page.wait_for_timeout(1000)
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove())")
     await page.evaluate(
         f"MiseAJour.CLES = ['{PUB}']; window.toasts = []; Crochets.sur('message', m => toasts.push(String(m)))"
     )
@@ -122,7 +122,7 @@ async def verifier_les_numeros_de_pre_version(page, remp, etat):
         "const z = document.createElement('div'); z.id = 'zMaj'; document.body.append(z); MiseAJour.section(z)"
     )
     resultat = await page.evaluate(
-        "(async () => [await MiseAJour.verifier(), MiseAJour.info.version, MiseAJour.info.fichier.url, !!$('#zMaj #majInst'), $('#zMaj').textContent.includes(\"Nouveauté d'essai\")])()"
+        "(async () => [await MiseAJour.verifier(), MiseAJour.info.version, MiseAJour.info.fichier.url, !!$('#zMaj #miseAJourInstaller'), $('#zMaj').textContent.includes(\"Nouveauté d'essai\")])()"
     )
     edition = "remplacant" if remp else "classe"
     assert resultat == [True, "9.99", SITE + f"stable/{edition}.html", True, True], f"fiche acceptée : {resultat}"
@@ -130,7 +130,7 @@ async def verifier_les_numeros_de_pre_version(page, remp, etat):
     # ----- versions d'essai seulement sur case cochée ; la version stable plus récente d'abord (19 novembre 2026)
     choix = "(async () => [await MiseAJour.verifier({silencieux:true}), MiseAJour.info?.version ?? null, MiseAJour.info?.canal ?? null, MiseAJour.etat])()"
     resultat = await page.evaluate(
-        "(Store.get('prefs').maj = {canal:'essai'}, [MiseAJour.prefs().essais, MiseAJour.canaux().join(), !!$('#zMaj #majEssais'), $('#zMaj #majEssais')?.checked, !$('#zMaj #majCanal')])"
+        "(Store.get('prefs').maj = {canal:'essai'}, [MiseAJour.prefs().essais, MiseAJour.canaux().join(), !!$('#zMaj #miseAJourEssais'), $('#zMaj #miseAJourEssais')?.checked, !$('#zMaj #majCanal')])"
     )
     assert resultat == [
         False,
@@ -198,7 +198,7 @@ async def verifier_la_fiche_refusee(resultat, page, etat, remp, edition):
     # ----- installation dans le dossier relié : ancienne version gardée
     await page.evaluate("async () => { const d = await navigator.storage.getDirectory(); await Dossier.brancher(d); }")
     await page.wait_for_timeout(500)
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove())")
     nomf = "Glacis - Remplaçant.html" if remp else "Glacis.html"
     await page.evaluate(
         """async n => { const h = await Store.dir.getFileHandle(n, {create:true}), w = await h.createWritable(); await w.write('ancienne page'); await w.close(); }""",
@@ -219,9 +219,9 @@ async def verifier_la_fiche_refusee(resultat, page, etat, remp, edition):
     await page.evaluate("MiseAJour.verifier({silencieux:true})")
     await page.wait_for_timeout(300)
     await page.evaluate("MiseAJour.installer(), 0")  # sans attendre : le dialogue de confirmation s'ouvre
-    await page.locator(".dlgFond [data-ok]").click()  # « Mettre à jour »
-    await page.locator(".dlgFond", has_text="Recharger").wait_for()
-    await page.locator(".dlgFond [data-annuler]").click()  # ne pas recharger
+    await page.locator(".fondDeDialogue [data-ok]").click()  # « Mettre à jour »
+    await page.locator(".fondDeDialogue", has_text="Recharger").wait_for()
+    await page.locator(".fondDeDialogue [data-annuler]").click()  # ne pas recharger
     resultat = await page.evaluate(
         """async n => { const v = await Store.dir.getDirectoryHandle('versions'), l = [];
       for await (const [k] of v.entries()) l.push(k);
@@ -263,8 +263,8 @@ async def verifier_l_annonce_automatique(page, nomf, edition):
         "#zMaj #fichierMiseAJour",
         files=[{"name": nomf, "mimeType": "text/html", "buffer": PAGE[edition].replace(b"9.99", b"9.98")}],
     )
-    await page.locator(".dlgFond", has_text="n'a pas pu être vérifié").wait_for()
-    await page.locator(".dlgFond [data-annuler]").click()
+    await page.locator(".fondDeDialogue", has_text="n'a pas pu être vérifié").wait_for()
+    await page.locator(".fondDeDialogue [data-annuler]").click()
     resultat = await page.evaluate("async n => await (await (await Store.dir.getFileHandle(n)).getFile()).text()", nomf)
     assert resultat == PAGE[edition].decode(), "import refusé : rien n'a changé"
 
@@ -286,7 +286,7 @@ async def verifier_l_accueil_branche_avant_la_preparation(page, nomf, edition):
         "async () => { await Dossier.brancher(await navigator.storage.getDirectory()); MiseAJour.regler(x => { x.annoncee = ''; x.auto = true; }); await MiseAJour.ouverture(); }"
     )
     resultat = await page.evaluate(
-        "[!$('#startMaj').classList.contains('hidden'), $('#startMaj').textContent.replace(/\\s+/g, ' ').trim(), toasts, demarre]"
+        "[!$('#noticeDeMiseAJour').classList.contains('hidden'), $('#noticeDeMiseAJour').textContent.replace(/\\s+/g, ' ').trim(), toasts, demarre]"
     )
     assert (
         resultat[0]
@@ -295,22 +295,22 @@ async def verifier_l_accueil_branche_avant_la_preparation(page, nomf, edition):
         and not any("Nouvelle version" in ligne for ligne in resultat[2])
         and resultat[3] is False
     ), f"écran d'accueil : {resultat}"
-    await page.click("#smPlusTard")
-    assert await page.evaluate("$('#startMaj').classList.contains('hidden')"), "Plus tard"
+    await page.click("#bandeauMiseAJourPlusTard")
+    assert await page.evaluate("$('#noticeDeMiseAJour').classList.contains('hidden')"), "Plus tard"
     await page.evaluate("MiseAJour.ouverture()")
-    await page.locator("#smInst").wait_for()
+    await page.locator("#bandeauMiseAJourInstaller").wait_for()
     await page.evaluate(
         "async n => { const h = await Store.dir.getFileHandle(n), w = await h.createWritable(); await w.write('page avant'); await w.close(); }",
         nomf,
     )
     async with page.expect_navigation():
-        await page.click("#smInst")  # aucune autre question : la page se recharge
+        await page.click("#bandeauMiseAJourInstaller")  # aucune autre question : la page se recharge
     await page.evaluate("Depart.pret")
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null && !MiseAJour._enCours")
     resultat = await page.evaluate(
         """async n => { const d = await navigator.storage.getDirectory(), v = await d.getDirectoryHandle('versions'), l = [];
       for await (const [k, h] of v.entries()) l.push(await (await h.getFile()).text());
-      return [await (await (await d.getFileHandle(n)).getFile()).text(), l, $('.dlgFond') === null]; }""",
+      return [await (await (await d.getFileHandle(n)).getFile()).text(), l, $('.fondDeDialogue') === null]; }""",
         nomf,
     )
     assert resultat[0] == PAGE[edition].decode() and resultat[1] == ["page avant"] and resultat[2], (
@@ -326,7 +326,7 @@ async def verifier_l_essai_sans_case_cochee(etat, page, erreurs, nom, contexte):
     await page.evaluate(
         "async () => { await Dossier.brancher(await navigator.storage.getDirectory()); await MiseAJour.ouverture(); }"
     )
-    assert await page.evaluate("$('#startMaj').classList.contains('hidden')"), (
+    assert await page.evaluate("$('#noticeDeMiseAJour').classList.contains('hidden')"), (
         "essai proposé à l'ouverture sans la case"
     )
     assert not erreurs, erreurs

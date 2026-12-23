@@ -1642,6 +1642,51 @@ details ul {
   margin: 8px 0 14px;
 }
 
+/* ---------- application installée ou page dans le navigateur ---------- */
+.comparatif {
+  max-width: 760px;
+  margin: 34px auto 0;
+}
+.comparatif p {
+  color: var(--doux);
+  margin-top: 6px;
+}
+/* sur un téléphone, le tableau défile dans son cadre au lieu d'élargir la page */
+.comparatifCadre {
+  margin-top: 16px;
+  overflow-x: auto;
+  border-radius: var(--rl);
+  background: var(--verre-fort);
+  border: 1px solid var(--bord);
+}
+.comparatif table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.comparatif th,
+.comparatif td {
+  padding: 12px 18px;
+  vertical-align: top;
+}
+.comparatif tbody tr {
+  border-top: 1px solid var(--trait);
+}
+.comparatif tbody th {
+  width: 22%;
+}
+.comparatif tbody td {
+  color: var(--doux);
+}
+.comparatif th:nth-child(2),
+.comparatif td:nth-child(2) {
+  background: var(--teinte);
+  color: var(--encre);
+}
+
 /* ---------- questions ---------- */
 .faq {
   margin-top: 34px;

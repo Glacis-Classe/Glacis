@@ -12,26 +12,26 @@ import { ouvrirReglages } from "../accompagnement/reglages.js";
 import { Applis } from "../applis/applis.js";
 import { VueCal } from "../calendrier/calendrier.js";
 import { Accueil } from "../coeur/accueil.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Application, demarre, demarrer, marquerDemarre, toutRafraichir } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
 import { Code, majVerrou } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { DEMO, EN_LIGNE } from "../coeur/edition.js";
 import { hydraterIcones } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { nettoyerLiens, rendreLiensBarre } from "../coeur/liens-barre.js";
-import { toast } from "../coeur/messages.js";
 import { MiseAJour } from "../coeur/mises-a-jour.js";
 import { ModeLeger } from "../coeur/mode-leger.js";
-import { $, esc } from "../coeur/page.js";
+import { $, elementExige } from "../coeur/page.js";
+import { panneauOuvert } from "../coeur/panneaux-identifiants.js";
 import { garderEcranAllume, pleinEcran, son } from "../coeur/son-et-ecran.js";
-import { Dossier, DossierRetenu, Store } from "../coeur/stockage.js";
+import { Dossier, Store } from "../coeur/stockage.js";
 import { dateTexte, maintenant, majuscule, texteDeLaDate } from "../coeur/temps.js";
 import { montrerJournee, vue } from "../coeur/vues.js";
-import { Docs, Visionneuse } from "../documents/documents.js";
+import { ecouterLeClavier } from "./demarrage-clavier.js";
+import { brancherLeDossierRetenu, demanderLAcces, direSiPasDeDossier, noteDuDossier } from "./demarrage-dossier.js";
+import { Docs } from "../documents/documents.js";
 import { Cantine } from "../eleves/cantine.js";
 import { Classe } from "../eleves/classe.js";
 import { Metiers } from "../eleves/metiers.js";
@@ -43,12 +43,10 @@ import { Deroule, etatJournee } from "../journee/deroule.js";
 import { appliquerCouleursTypes } from "../journee/edt-modele.js";
 import { Rapport } from "../journee/rapport.js";
 import { oublierDessinJournee, rendreEntete, rendreJournee, rendrePastille } from "../journee/rendu.js";
-import { Chrono } from "../outils/chronometre.js";
 import { Minuteur } from "../outils/minuteur.js";
 import { OutilsPerso } from "../outils/outils-perso.js";
 import { BoiteOutils, Outils } from "../outils/outils.js";
 import { Projecteur } from "../outils/projecteur.js";
-import { espaceDessus } from "../outils/table-multiplication.js";
 import { Preparer } from "../preparer/preparer.js";
 import { EditionRemp } from "../remplacant/edition-remplacant.js";
 import { Remplacant } from "../remplacant/mode-remplacant.js";
@@ -59,7 +57,7 @@ import { appliquerTheme } from "../themes/themes-de-base.js";
 
 document.querySelectorAll(".boutonLateral").forEach(bouton =>
   bouton.addEventListener("click", () => {
-    ({
+    /** @type {Record<string, () => unknown>} */ ({
       journee: montrerJournee,
       calendrier: () => VueCal.ouvrir(),
       documents: () => Docs.ouvrirPanneau(),
@@ -73,17 +71,17 @@ document.querySelectorAll(".boutonLateral").forEach(bouton =>
       resultats: () => Resultats.ouvrir(),
       ecran: pleinEcran,
       reglages: ouvrirReglages,
-    })[bouton.dataset.act]();
+    })[/** @type {string} */ (bouton.dataset.act)]();
   })
 );
-$("#btnPlan").onclick = () => EditeurPlan.ouvrir();
-$("#btnRapport").onclick = () => Rapport.ouvrir();
-$("#chipVerrou").onclick = () => Code.verrouiller();
-$("#chipRemp").onclick = () => Remplacant.infos("message");
-$("#chipCantine").onclick = () => Cantine.ouvrir();
-$("#chipDocs").onclick = () => Docs.ouvrirPanneau();
-$("#chipPresents").onclick = () => PanneauAppel.ouvrir();
-$("#chipRappel").onclick = () => Rappels.ouvrir();
+elementExige("#btnPlan").onclick = () => EditeurPlan.ouvrir();
+elementExige("#btnRapport").onclick = () => Rapport.ouvrir();
+elementExige("#chipVerrou").onclick = () => Code.verrouiller();
+elementExige("#chipRemp").onclick = () => Remplacant.infos("message");
+elementExige("#chipCantine").onclick = () => Cantine.ouvrir();
+elementExige("#chipDocs").onclick = () => Docs.ouvrirPanneau();
+elementExige("#chipPresents").onclick = () => PanneauAppel.ouvrir();
+elementExige("#chipRappel").onclick = () => Rappels.ouvrir();
 Assistant.init();
 BoiteOutils.init();
 Projecteur.init();
@@ -91,92 +89,11 @@ Rappels.nettoyer();
 Raccourcis.marquer();
 /* les touches choisies arrivent avec le dossier de la classe */
 Crochets.sur("rafraichir", () => Raccourcis.marquer());
-/* une touche prise : le navigateur ne fait rien d'autre, l'action part ; rend vrai */
-function prendreLaTouche(evenement, action) {
-  evenement.preventDefault();
-  action();
-  return true;
-}
-/* Ctrl et « + », « - » ou « 0 » sur un document ouvert : le zoom de la visionneuse (rend vrai si la touche est prise) */
-function zoomAuClavier(evenement) {
-  if (
-    demarre &&
-    vue === "doc" &&
-    (evenement.ctrlKey || evenement.metaKey) &&
-    ["+", "=", "-", "_", "0"].includes(evenement.key) &&
-    !document.querySelector(".dlgFond")
-  ) {
-    if (evenement.key === "0") return prendreLaTouche(evenement, () => Visionneuse.zoomer("page"));
-    return prendreLaTouche(evenement, () => Visionneuse.pas(["+", "="].includes(evenement.key) ? 1 : -1));
-  }
-  return false;
-}
-/* un document ouvert : « + », « - » et « 0 » pour le zoom, les flèches pour un PDF (rend vrai si la touche est prise) */
-function toucheDuDocument(evenement, k) {
-  const scene = $("#docStage"),
-    haut = scene.scrollHeight > scene.clientHeight + 2;
-  if (["+", "="].includes(k)) return prendreLaTouche(evenement, () => Visionneuse.pas(1));
-  if (["-", "_"].includes(k)) return prendreLaTouche(evenement, () => Visionneuse.pas(-1));
-  if (k === "0") return prendreLaTouche(evenement, () => Visionneuse.zoomer("page"));
-  if (Visionneuse.pdf) return toucheDuPdf(evenement, k, scene, haut);
-  return false;
-}
-/* un PDF : document agrandi, ↑ ↓ font défiler, et changent de page une fois en bas (ou en haut) ; → ← changent de page */
-function toucheDuPdf(evenement, k, scene, haut) {
-  if (k === "arrowdown" && haut && scene.scrollTop + scene.clientHeight < scene.scrollHeight - 4)
-    return prendreLaTouche(evenement, () => scene.scrollBy({ top: scene.clientHeight * 0.6, behavior: "smooth" }));
-  if (k === "arrowup" && haut && scene.scrollTop > 4)
-    return prendreLaTouche(evenement, () => scene.scrollBy({ top: -scene.clientHeight * 0.6, behavior: "smooth" }));
-  if (["arrowright", "arrowdown"].includes(k)) return prendreLaTouche(evenement, () => Visionneuse.aller(1));
-  if (["arrowleft", "arrowup"].includes(k)) return prendreLaTouche(evenement, () => Visionneuse.aller(-1));
-  return false;
-}
-/* les touches propres à une vue : dizaines du tableau, onglets d'un rituel, mois du calendrier (vrai si prise) */
-function toucheDeLaVue(evenement, k) {
-  if (vue === "tab" && !document.querySelector(".panel.redim") && Tableau.toucheDizaines(evenement)) {
-    evenement.preventDefault();
-    return true;
-  }
-  if (vue === "rit" && [" ", "arrowright", "arrowleft"].includes(k) && Rituels.def()?.touche)
-    return prendreLaTouche(evenement, () => Rituels.toucheOnglet(k !== "arrowleft"));
-  if ($("#p-calendrier") && !["tab", "rit", "doc"].includes(vue) && ["arrowright", "arrowleft"].includes(k))
-    return prendreLaTouche(evenement, () => VueCal.decaler(k === "arrowright" ? 1 : -1));
-  return false;
-}
-/* un raccourci choisi dans les réglages ; sinon Espace met en marche le minuteur ou le chronomètre du dessus */
-function toucheRaccourci(evenement, k) {
-  const raccourci = Raccourcis.pour(k);
-  if (raccourci) Raccourcis.lancer(raccourci);
-  else if (k === " " && espaceDessus() === "minuteur") {
-    evenement.preventDefault();
-    Minuteur.marcheArret();
-  } else if (k === " " && espaceDessus() === "chrono") {
-    evenement.preventDefault();
-    Chrono.basculer();
-  }
-}
-document.addEventListener("keydown", evenement => {
-  /* Espace/Entrée activent le bouton qui a le focus avant tout raccourci du tableau. */
-  if ([" ", "Enter"].includes(evenement.key) && evenement.target.closest("button,a,[role=button]")) return;
-  if (zoomAuClavier(evenement)) return;
-  if (
-    evenement.target.matches("input:not([type=checkbox]):not([type=radio]),textarea,select") ||
-    evenement.ctrlKey ||
-    evenement.metaKey ||
-    evenement.altKey ||
-    !demarre
-  )
-    return;
-  const k = evenement.key.toLowerCase();
-  if (document.querySelector(".dlgFond")) return;
-  if (vue === "doc" && toucheDuDocument(evenement, k)) return;
-  if (toucheDeLaVue(evenement, k)) return;
-  toucheRaccourci(evenement, k);
-});
+ecouterLeClavier();
 /* tout redessiner (le geste « toutRafraichir » du socle, coeur/application.js, déclaré plus bas) */
 function rafraichirLesEcrans() {
-  if ($("#p-mtHist")) Metiers.rendreHist?.();
-  if ($("#p-classe")) Classe.rendre?.();
+  if ($("#panneau-mtHist")) Metiers.rendreHist?.();
+  if ($("#panneau-classe")) Classe.rendre?.();
   try {
     appliquerCouleursTypes();
   } catch {
@@ -190,15 +107,15 @@ function rafraichirLesEcrans() {
   appliquerTheme();
   rendreEntete();
   if (vue === "journee") rendreJournee(true);
-  if ($("#p-outils")) Outils.rendre();
-  for (const outil of OutilsPerso.liste()) if ($(`#p-o-${outil.id}`)) OutilsPerso.rendre(outil.id);
+  if ($("#panneau-outils")) Outils.rendre();
+  for (const outil of OutilsPerso.liste()) if (panneauOuvert("o-" + outil.id)) OutilsPerso.rendre(outil.id);
   VueCal.rendre();
-  if ($("#p-documents")) Docs.rendre();
+  if ($("#panneau-documents")) Docs.rendre();
   Cantine.rendre();
   Tirage.rendreTags();
   Tirage.rendreNombre();
   Minuteur.rendre();
-  $("#p-reglages .pbody")?._rendre?.();
+  $("#panneau-reglages .panneauCorps")?._rendre?.();
   Crochets.annoncer("rafraichir");
 }
 
@@ -207,6 +124,7 @@ let dernierJour = texteDeLaDate(maintenant()),
   derniereMinute = -1,
   chargementJour = false;
 /* un nouveau jour : lire son appel, puis redessiner ce qui dépend de la date */
+/** @param {Date} instant */
 async function nouveauJour(instant) {
   /* Le jour prévu peut n’avoir été lu que dans le dossier lors d’une session précédente. */
   chargementJour = true;
@@ -229,8 +147,8 @@ async function nouveauJour(instant) {
 /* le minuteur visible, en marche automatique : ses libellés suivent la journée, sauf le champ qu'on est en train d'écrire */
 function majChampsDuMinuteur() {
   Minuteur.libellesAuto();
-  const champActivite = Minuteur.q("#minuteurActivite"),
-    e = Minuteur.q("#minuteurEnsuiteChamp"),
+  const champActivite = Minuteur.chercher("#minuteurActivite"),
+    e = Minuteur.chercher("#minuteurEnsuiteChamp"),
     racine = Minuteur.racine();
   if (champActivite && racine.activeElement !== champActivite) champActivite.value = Minuteur.act;
   if (e && racine.activeElement !== e) e.value = Minuteur.ens;
@@ -263,9 +181,10 @@ async function boucle() {
 /* l'écran d'accueil est affiché (ni caché, ni en train de partir) */
 function accueilAffiche() {
   const accueil = $("#start");
-  return !(!accueil || accueil.classList.contains("hidden") || accueil.classList.contains("accSortie"));
+  return !(!accueil || accueil.classList.contains("hidden") || accueil.classList.contains("accueilEnSortie"));
 }
 /* le point d'un appui (ou d'un clic) tombe dans le rectangle d'un bouton */
+/** @param {{clientX: number, clientY: number}} point @param {DOMRect} rect */
 function dansLeRectangle(point, rect) {
   return !(
     point.clientX < rect.left ||
@@ -275,9 +194,12 @@ function dansLeRectangle(point, rect) {
   );
 }
 /* l'élément qui a reçu l'appui, pour le journal : « #identifiant », sinon « balise.classes » */
+/** @param {Element} cible */
 function nomDeLaCible(cible) {
   return cible.id ? "#" + cible.id : cible.tagName.toLowerCase() + "." + String(cible.className).slice(0, 60);
 }
+/** Attendre une promesse, au plus tant de millisecondes (rien au-delà).
+ *  @typedef {<T>(promesse: Promise<T>|null, millisecondes: number) => Promise<T | undefined>} AttenteBornee */
 /** Le démarrage ne doit jamais rester bloqué (20 novembre 2026 : « Commencer » sans effet sur tablette et téléphone) :
    · les boutons de l'accueil sont branchés avant toute attente ; un appui au doigt qui n'est pas suivi de son clic
      démarre quand même, de même qu'un appui tombé sur le bouton alors qu'autre chose le couvre (Depart.garde) ;
@@ -285,12 +207,23 @@ function nomDeLaCible(cible) {
    · chaque étape est protégée : une erreur est notée (JournalErreurs) et dite sur l'accueil (sentinelle de index.html),
      l'écran d'accueil s'efface quoi qu'il arrive. */
 const Depart = {
+  /** Lance la fin de l'attente de l'accueil. @type {?(valeur?: unknown) => void} */
   _pret: null,
+  /** Résolue quand l'accueil est prêt. @type {?Promise<unknown>} */
   pret: null,
+  /** Lance le démarrage de la classe. @type {?(valeur?: unknown) => void} */
+  _fini: null,
+  /** Résolue quand la classe a démarré. @type {?Promise<unknown>} */
+  fini: null,
+  /** Attend la promesse, au plus ce nombre de millisecondes (rien au-delà).
+   *  @template T @param {Promise<T>|null} promesse @param {number} millisecondes @returns {Promise<T | undefined>} */
   delai(promesse, millisecondes) {
-    return Promise.race([promesse, new Promise(resoudre => setTimeout(resoudre, millisecondes))]);
+    return /** @type {Promise<T | undefined>} */ (
+      Promise.race([promesse, new Promise(resoudre => setTimeout(resoudre, millisecondes))])
+    );
   },
   /** Protège une étape du démarrage : une erreur est notée et dite sur l'accueil, sans bloquer la suite. */
+  /** @param {string} nom @param {() => unknown} action */
   etape(nom, action) {
     try {
       return action();
@@ -299,6 +232,7 @@ const Depart = {
     }
   },
   /** Note l'erreur d'une étape (journal, console) et l'écrit sur l'écran d'accueil. */
+  /** @param {unknown} e une erreur, ou ce qui a été lancé @param {string} nom */
   erreur(e, nom) {
     console.warn("démarrage : " + nom, e);
     JournalErreurs.rattrapee(e, "démarrage : " + nom);
@@ -306,12 +240,14 @@ const Depart = {
     if (!sentinelle) return;
     sentinelle.erreurs.push(nom);
     sentinelle.dire(
-      `Un problème gêne le démarrage de Glacis (${nom}) : ${e?.message || e}. Rechargez la page ; si cela continue, notez ce message.`
+      `Un problème gêne le démarrage de Glacis (${nom}) : ${/** @type {{message?: string} | undefined} */ (e)?.message || e}. Rechargez la page ; si cela continue, notez ce message.`
     );
   },
   /* un bouton de l'accueil : son clic, ou, au doigt, la fin de l'appui quand aucun clic ne la suit */
+  /** @type {Array<[ElementDePage, () => void]>} */
   boutons: [],
   /** Branche un bouton de l'accueil : le clic, ou la fin de l'appui au doigt si aucun clic ne la suit. */
+  /** @param {?ElementDePage} bouton @param {() => void} action */
   brancher(bouton, action) {
     if (!bouton) return;
     let minuterie = 0,
@@ -325,8 +261,8 @@ const Depart = {
     };
     bouton.onclick = agir;
     /** Au doigt, déclenche l'action après un court délai si le clic n'arrive pas. */
-    const doigt = evenement => {
-      if (evenement.pointerType === "mouse" || bouton.disabled) return;
+    const doigt = /** @param {PointerEvent|Event} evenement */ evenement => {
+      if (/** @type {PointerEvent} */ (evenement).pointerType === "mouse" || bouton.disabled) return;
       clearTimeout(minuterie);
       minuterie = setTimeout(agir, 380);
     };
@@ -338,60 +274,35 @@ const Depart = {
      autre élément posé dessus, agit quand même ; ce qui se clique pour de bon (dialogue, bouton, lien) garde la main */
   garde() {
     /** Rattrape un appui tombé sur un élément qui couvre un bouton de l'accueil : l'action part quand même. */
-    const h = evenement => {
-      if (!accueilAffiche()) return;
-      const cible = evenement.target instanceof Element ? evenement.target : null,
-        point = evenement.changedTouches?.[0] || evenement;
-      if (
-        !cible ||
-        typeof point.clientX !== "number" ||
-        cible.closest("button, a, input, select, textarea, dialog, .dlgFond")
-      )
-        return;
-      for (const [bouton, agir] of this.boutons) {
-        const rect = bouton.getBoundingClientRect();
-        if (!rect.width || bouton.disabled) continue;
-        if (!dansLeRectangle(point, rect)) continue;
-        JournalErreurs.noter(
-          "rattrapée",
-          "bouton « " + bouton.textContent.trim() + " » couvert par " + nomDeLaCible(cible),
-          "accueil"
-        );
-        return agir();
-      }
-    };
+    const rattraper =
+      /** @param {Event & {changedTouches?: TouchList, clientX?: number, clientY?: number}} evenement */ evenement => {
+        if (!accueilAffiche()) return;
+        const cible = evenement.target instanceof Element ? evenement.target : null,
+          point = /** @type {{clientX: number, clientY: number}} */ (evenement.changedTouches?.[0] || evenement);
+        if (
+          !cible ||
+          typeof point.clientX !== "number" ||
+          cible.closest("button, a, input, select, textarea, dialog, .fondDeDialogue")
+        )
+          return;
+        for (const [bouton, agir] of this.boutons) {
+          const rect = bouton.getBoundingClientRect();
+          if (!rect.width || bouton.disabled) continue;
+          if (!dansLeRectangle(point, rect)) continue;
+          JournalErreurs.noter(
+            "rattrapée",
+            "bouton « " + (bouton.textContent ?? "").trim() + " » couvert par " + nomDeLaCible(cible),
+            "accueil"
+          );
+          return agir();
+        }
+      };
     for (const typeEvenement of ["pointerup", "touchend", "click"])
-      document.addEventListener(typeEvenement, h, { capture: true, passive: true });
+      document.addEventListener(typeEvenement, rattraper, { capture: true, passive: true });
   },
 };
 Depart.pret = new Promise(resoudre => (Depart._pret = resoudre));
 Depart.fini = new Promise(resoudre => (Depart._fini = resoudre)); // la classe a démarré (« Commencer » et ce qui suit)
-/* la demande d'accès au dossier retenu, juste après le clic : la promesse de la réponse (null sans dossier à demander) */
-function demanderLAcces() {
-  let perm = null;
-  if (!Store.dir && Dossier.handle) {
-    try {
-      perm = Dossier.handle.requestPermission({ mode: "readwrite" });
-    } catch (e) {
-      console.warn(e);
-    }
-  }
-  return perm;
-}
-/* après le démarrage, sans dossier relié : le dossier retenu n'est pas joignable, ou un conseil pour en choisir un */
-function direSiPasDeDossier() {
-  if (!Store.dir && Dossier.handle) dossierInaccessible();
-  else if (!Store.dir && Dossier.supporte)
-    toast(
-      EditionRemp.actif
-        ? "Astuce : dans Réglages, choisissez un dossier (par exemple « Données » sur votre clé USB) " +
-            "pour y garder vos documents et réglages."
-        : "Astuce : choisissez le dossier « Glacis » dans Réglages pour enregistrer vos données " +
-            "dans un dossier synchronisé par Nuage, ou sur une clé USB.",
-      "",
-      7000
-    );
-}
 /* démarrer la classe (le geste « demarrer » du socle, coeur/application.js) */
 async function demarrerLaClasse() {
   if (demarre) return;
@@ -402,7 +313,7 @@ async function demarrerLaClasse() {
   const perm = demanderLAcces();
   son([[1, 0, 0.01, 0]]); // débloque le son
   garderEcranAllume();
-  $("#startMaj")?.classList.add("hidden");
+  $("#noticeDeMiseAJour")?.classList.add("hidden");
   try {
     await Accueil.quitter();
   } catch (e) {
@@ -411,7 +322,7 @@ async function demarrerLaClasse() {
   }
   if (perm) {
     try {
-      if ((await perm) === "granted") await Dossier.brancher(Dossier.handle);
+      if ((await perm) === "granted") await Dossier.brancher(/** @type {DossierChoisi} */ (Dossier.handle));
     } catch (e) {
       console.warn(e);
       JournalErreurs.rattrapee(e, "démarrage : branchement du dossier");
@@ -421,42 +332,7 @@ async function demarrerLaClasse() {
   Depart.etape("affichage", () => toutRafraichir());
   Depart.etape("mode léger", () => ModeLeger.proposer());
   if (window.__depart) window.__depart.fini = true;
-  Depart._fini();
-}
-/* le dossier de la classe n'est pas joignable : les données de la classe ne sont pas chargées */
-async function dossierInaccessible() {
-  const reponse = await Dialogue.ouvrir(
-    `<h3>Le dossier « ${esc(Dossier.handle?.name || "Glacis")} » n'est pas accessible</h3>
-    <p>Les données de la classe (élèves, appel, cahier journal…) sont rangées dans ce dossier : sans lui, elles ne sont pas chargées.</p>
-    <p class="small">Vérifiez que le dossier est joignable (Nuage lancé, clé USB branchée), puis autorisez l'accès. ` +
-      `Si vous continuez sans le dossier, ce que vous faites est gardé dans ce navigateur et versé dans le dossier dès qu'il revient.</p>
-    <div class="boutonsDialogue"><button class="btn" data-annuler>Continuer sans le dossier</button><button class="btn actionPrincipale" data-ok>Autoriser l'accès</button></div>`,
-    (boiteDialogue, fermer) => {
-      $("[data-annuler]", boiteDialogue).onclick = () => fermer(false);
-      $("[data-ok]", boiteDialogue).onclick = () => fermer(true);
-    }
-  );
-  if (reponse) {
-    let accepte = false;
-    try {
-      accepte =
-        (await Dossier.handle.requestPermission({ mode: "readwrite" })) === "granted" &&
-        (await Dossier.brancher(Dossier.handle));
-    } catch (e) {
-      console.warn(e);
-      JournalErreurs.rattrapee(e, "démarrage : branchement du dossier");
-    }
-    if (!accepte) accepte = await Dossier.choisir();
-    if (accepte) {
-      toast(`Dossier « ${esc(Dossier.nom)} » relié : les données de la classe sont chargées.`);
-      return;
-    }
-  }
-  toast(
-    "Sans le dossier : vos modifications sont gardées dans ce navigateur et seront versées dans le dossier à son retour (Réglages › Dossier).",
-    "warn",
-    12000
-  );
+  /** @type {() => void} */ (Depart._fini)();
 }
 /* le socle (coeur/application.js) reçoit les deux gestes : les autres modules les appellent sans connaître le démarrage */
 Application.declarer({ rafraichir: rafraichirLesEcrans, demarrer: demarrerLaClasse });
@@ -471,7 +347,7 @@ Application.declarer({ rafraichir: rafraichirLesEcrans, demarrer: demarrerLaClas
   });
   Depart.brancher($("#btnStartDossier"), async () => {
     if (await Dossier.choisir()) {
-      $("#btnStartDossier").classList.add("hidden");
+      elementExige("#btnStartDossier").classList.add("hidden");
       demarrer();
     }
   });
@@ -482,7 +358,7 @@ Application.declarer({ rafraichir: rafraichirLesEcrans, demarrer: demarrerLaClas
     Depart.erreur(e, "préparation");
   }
   PriseEnMain.boutonAccueil();
-  Depart._pret();
+  /** @type {() => void} */ (Depart._pret)();
   if (new URLSearchParams(location.search).has("demo")) demarrer();
   /* la classe de démonstration démarre seule ; avec « &depart » dans l'adresse (films de la page de présentation),
      l'écran d'accueil attend « Commencer », comme dans une vraie classe */
@@ -494,66 +370,21 @@ Application.declarer({ rafraichir: rafraichirLesEcrans, demarrer: demarrerLaClas
     if (EN_LIGNE) PriseEnMain.ouvrir();
   }
 })();
-/* au départ, le dossier de la classe : en mémoire pour la démonstration, sinon celui retenu sur ce poste, relié si
-   le navigateur l'autorise déjà */
-async function brancherLeDossierRetenu() {
-  if (DEMO) {
-    // classe de démonstration : un dossier en mémoire, jamais celui retenu sur ce poste
-    Dossier.retablir({ handle: Demonstration.dossier() });
-    try {
-      await Dossier.brancher(Dossier.handle);
-    } catch (e) {
-      console.warn(e);
-      JournalErreurs.rattrapee(e, "démarrage : dossier de démonstration");
-    }
-  } else if (Dossier.supporte) {
-    Dossier.retablir({
-      handle:
-        (AppliBureau.actif
-          ? await AppliBureau.dossierRetenu()
-          : await Depart.delai(DossierRetenu.get("dossier"), 4000)) || null, // application : le chemin retenu sur ce poste
-    });
-    if (Dossier.handle) {
-      try {
-        if ((await Dossier.handle.queryPermission({ mode: "readwrite" })) === "granted")
-          await Dossier.brancher(Dossier.handle);
-      } catch (e) {
-        console.warn(e);
-        JournalErreurs.rattrapee(e, "démarrage : branchement du dossier");
-      }
-    }
-  }
-}
-/* la note sous « Commencer » : ce qu'il advient du dossier de la classe */
-function noteDuDossier() {
-  if (!Dossier.supporte)
-    return (
-      "Ce navigateur ne peut pas enregistrer dans un dossier : les données resteront dans le navigateur. " +
-      "Pour enregistrer dans un dossier (Nuage, clé USB), ouvrez le logiciel avec Microsoft Edge."
-    );
-  if (Store.dir) return `Dossier « ${Dossier.nom} » connecté.`;
-  if (Dossier.handle)
-    return (
-      `En cliquant sur « Commencer », autorisez l'accès au dossier « ${Dossier.handle.name} ». ` +
-      `Si le navigateur propose « Autoriser à chaque visite », choisissez-le : vous n'aurez plus à le faire.`
-    );
-  return "";
-}
 /** Prépare l'accueil : icônes, stockage, thème, date, liens, puis les boutons. */
 async function preparerAccueil() {
   Depart.etape("icônes", () => hydraterIcones());
   await Depart.delai(Store.prechargerGros(), 4000); // un stockage du navigateur qui ne répond pas ne retient pas l'accueil
   Depart.etape("thème", () => appliquerTheme());
-  $("#startDate").textContent = majuscule(dateTexte(maintenant()));
+  elementExige("#startDate").textContent = majuscule(dateTexte(maintenant()));
   Depart.etape("liens", () => {
     nettoyerLiens();
     rendreLiensBarre();
   });
-  await brancherLeDossierRetenu();
-  if (Dossier.supporte && !Dossier.handle) $("#btnStartDossier").classList.remove("hidden");
-  if (!window.__depart?.erreurs.length) $("#startNote").textContent = noteDuDossier();
-  $("#startNote").classList.toggle("ok", !!Store.dir && !window.__depart?.erreurs.length);
-  if (!window.__depart?.erreurs.length) $("#startNote").classList.remove("depPb"); // « Chargement de Glacis… » ou le texte écrit d'avance (index.html) cèdent la place
+  await brancherLeDossierRetenu((promesse, millisecondes) => Depart.delai(promesse, millisecondes));
+  if (Dossier.supporte && !Dossier.handle) elementExige("#btnStartDossier").classList.remove("hidden");
+  if (!window.__depart?.erreurs.length) elementExige("#startNote").textContent = noteDuDossier();
+  elementExige("#startNote").classList.toggle("ok", !!Store.dir && !window.__depart?.erreurs.length);
+  if (!window.__depart?.erreurs.length) elementExige("#startNote").classList.remove("demarrageProbleme"); // « Chargement de Glacis… » ou le texte écrit d'avance (index.html) cèdent la place
   Depart.etape("journée", () => {
     rendreEntete();
     rendreJournee(true);
@@ -566,10 +397,12 @@ async function preparerAccueil() {
 }
 
 /* les touches des raccourcis, affichées sur les tuiles du dock (coeur/lanceur.js) */
-Lanceur.declarerTouches(act => {
-  const raccourci = Raccourcis.LISTE.find(raccourci => raccourci.act === act);
-  return raccourci && Raccourcis.touche(raccourci);
-});
+Lanceur.declarerTouches(
+  /** @param {string} act */ act => {
+    const raccourci = Raccourcis.LISTE.find(raccourci => raccourci.act === act);
+    return /** @type {?string} */ (raccourci && Raccourcis.touche(raccourci));
+  }
+);
 Lanceur.init(); // le dock, une fois tous les modules chargés
 
 export { boucle, Depart };

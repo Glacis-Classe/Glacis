@@ -36,15 +36,15 @@ async def ouvrir_l_historique(erreurs, playwright):
     await page.goto(url() + "?t=2026-11-05T10:20")
     await page.click("#btnStart")
     await page.wait_for_timeout(800)
-    await evaluer("document.querySelectorAll('.toast,.dlgFond').forEach(t => t.remove()), 0")
+    await evaluer("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()), 0")
     await evaluer(PREP)
     await evaluer("Metiers.hOnglet = 'eleve'; Metiers.historique(), 0")
-    await page.wait_for_selector("#p-mtHist .tableauRegistre")
+    await page.wait_for_selector("#panneau-mtHist .tableauRegistre")
 
     # ---------- par élève ----------
     resultat = await evaluer(
-        """(() => { const l = [...document.querySelectorAll('#p-mtHist .tableauRegistre tbody tr')].map(tr => [tr.querySelector('td b').textContent, tr.className, tr.querySelector('td').textContent, tr.querySelector('td:nth-last-child(2)').textContent]);
-          return {l, sem:document.querySelector('#p-mtHist .elTabs .small').textContent}; })()"""
+        """(() => { const l = [...document.querySelectorAll('#panneau-mtHist .tableauRegistre tbody tr')].map(tr => [tr.querySelector('td b').textContent, tr.className, tr.querySelector('td').textContent, tr.querySelector('td:nth-last-child(2)').textContent]);
+          return {l, sem:document.querySelector('#panneau-mtHist .ongletsEnPiste .small').textContent}; })()"""
     )
     par = {n: (classe, total_eleve, tot) for n, classe, total_eleve, tot in resultat["l"]}
     verifier(resultat["sem"] == "2 semaines enregistrées", f"nombre de semaines : {resultat['sem']}")
@@ -61,11 +61,11 @@ async def ouvrir_l_historique(erreurs, playwright):
         [n for n, *_ in resultat["l"]][: len(ELEVES)] == ELEVES, "élèves dans l'ordre de la liste, anciens à la fin"
     )
     n = await evaluer(
-        "[...document.querySelectorAll('#p-mtHist .tableauRegistre tbody tr')].find(tr => tr.querySelector('b').textContent === 'Alice').querySelector('.celluleNombreRegistre:not(.zero)').textContent"
+        "[...document.querySelectorAll('#panneau-mtHist .tableauRegistre tbody tr')].find(tr => tr.querySelector('b').textContent === 'Alice').querySelector('.celluleNombreRegistre:not(.zero)').textContent"
     )
     verifier(n == "2", f"Alice : deux semaines de distributrice ({n})")
     # un clic sur une semaine ouvre « Par semaine », la semaine choisie en évidence
-    await page.click("#p-mtHist .metiersHistoriqueSemaine[data-semaine-aller='2026-10-12']")
+    await page.click("#panneau-mtHist .metiersHistoriqueSemaine[data-semaine-aller='2026-10-12']")
     await page.wait_for_timeout(150)
     verifier(
         await evaluer(
@@ -80,18 +80,18 @@ async def ouvrir_l_historique(erreurs, playwright):
 async def verifier_ajouter_une_semaine_passee(page, evaluer, resultat):
     """Vérifie l'ajout d'une semaine passée (une semaine future est refusée)."""
     # ---------- ajouter une semaine passée ----------
-    await page.fill("#mhDate", "2026-11-20")
+    await page.fill("#metiersHistoriqueDate", "2026-11-20")
     await page.click("#metiersHistoriqueAjouter")
     await page.wait_for_timeout(150)
     verifier(await evaluer("Object.keys(Metiers.data().semaines).length") == 2, "semaine future refusée")
-    await page.fill("#mhDate", "2026-10-14")
+    await page.fill("#metiersHistoriqueDate", "2026-10-14")
     await page.click("#metiersHistoriqueAjouter")
     await page.wait_for_timeout(150)
     verifier(
         await evaluer("Object.keys(Metiers.data().semaines).length") == 2,
         "semaine déjà enregistrée : pas de doublon (le mercredi désigne sa semaine)",
     )
-    await page.fill("#mhDate", "2026-10-07")
+    await page.fill("#metiersHistoriqueDate", "2026-10-07")
     await page.click("#metiersHistoriqueAjouter")
     await page.wait_for_timeout(150)
     resultat = await evaluer(SEM + "('2026-10-05')")
@@ -102,25 +102,27 @@ async def verifier_ajouter_une_semaine_passee(page, evaluer, resultat):
 
     # ---------- remplacer : échange avec un élève qui avait déjà un métier ----------
     await page.click(
-        "#p-mtHist button.tag[data-semaine-metier='2026-10-19'][data-poste-metier='distrib'][data-eleve-metier='Jules']"
+        "#panneau-mtHist button.tag[data-semaine-metier='2026-10-19'][data-poste-metier='distrib'][data-eleve-metier='Jules']"
     )
-    await page.wait_for_selector("#p-mtPick")
+    await page.wait_for_selector("#panneau-mtPick")
     verifier(
-        await evaluer("document.querySelector('#p-mtPick [data-eleve-metier=\"Kim\"]').classList.contains('vu')"),
+        await evaluer("document.querySelector('#panneau-mtPick [data-eleve-metier=\"Kim\"]').classList.contains('vu')"),
         "élève déjà occupé cette semaine-là signalé",
     )
-    await page.click("#p-mtPick [data-eleve-metier='Kim']")
+    await page.click("#panneau-mtPick [data-eleve-metier='Kim']")
     await page.wait_for_timeout(150)
     resultat = await evaluer(SEM + "('2026-10-19')")
     verifier(
         resultat["distrib"] == ["Alice", "Kim"] and resultat["ramass"] == ["Jules", "Bruno"],
         f"remplacer Jules par Kim : les deux métiers sont échangés ({resultat})",
     )
-    verifier(await evaluer("document.querySelectorAll('#p-mtPick').length") == 0, "la fenêtre de choix se ferme")
+    verifier(await evaluer("document.querySelectorAll('#panneau-mtPick').length") == 0, "la fenêtre de choix se ferme")
     # ---------- ajouter un élève : déplacé depuis son autre métier ----------
-    await page.click("#p-mtHist .mhPlus[data-semaine-metier='2026-10-19'][data-poste-metier='rang']")
-    await page.wait_for_selector("#p-mtPick")
-    await page.click("#p-mtPick [data-eleve-metier='David']")
+    await page.click(
+        "#panneau-mtHist .metiersHistoriqueAjoutEleve[data-semaine-metier='2026-10-19'][data-poste-metier='rang']"
+    )
+    await page.wait_for_selector("#panneau-mtPick")
+    await page.click("#panneau-mtPick [data-eleve-metier='David']")
     await page.wait_for_timeout(150)
     resultat = await evaluer(SEM + "('2026-10-19')")
     verifier(
@@ -133,7 +135,7 @@ async def verifier_retirer_une_semaine(page, evaluer):
     """Vérifie le retrait d'une semaine."""
     # ---------- retirer ----------
     await page.click(
-        "#p-mtHist button.tag[data-semaine-metier='2026-10-19'][data-poste-metier='effaceur'][data-eleve-metier='Chloé']"
+        "#panneau-mtHist button.tag[data-semaine-metier='2026-10-19'][data-poste-metier='effaceur'][data-eleve-metier='Chloé']"
     )
     await page.wait_for_selector("#metiersHistoriqueRetirer")
     await page.click("#metiersHistoriqueRetirer")
@@ -146,13 +148,13 @@ async def verifier_retirer_une_semaine(page, evaluer):
 
     # ---------- supprimer une semaine : annuler garde tout ----------
     await page.click("#mhw-2026-10-05 [data-sup]")
-    await page.wait_for_selector(".dlgFond")
-    await page.click(".dlgFond [data-annuler]")
+    await page.wait_for_selector(".fondDeDialogue")
+    await page.click(".fondDeDialogue [data-annuler]")
     await page.wait_for_timeout(100)
     verifier(await evaluer("!!Metiers.data().semaines['2026-10-05']"), "annuler : la semaine reste")
     await page.click("#mhw-2026-10-05 [data-sup]")
-    await page.wait_for_selector(".dlgFond")
-    await page.click(".dlgFond [data-ok]")
+    await page.wait_for_selector(".fondDeDialogue")
+    await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_timeout(150)
     verifier(
         await evaluer("!Metiers.data().semaines['2026-10-05'] && !document.querySelector('#mhw-2026-10-05')"),
@@ -167,9 +169,11 @@ async def verifier_retirer_une_semaine(page, evaluer):
           Metiers.hOnglet = 'semaine'; Metiers.majVues(); return 0; })()"""
     )
     for nom in ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaby", "Hugo", "Inès", "Jules"]:
-        await page.click("#p-mtHist .mhPlus[data-semaine-metier='2026-10-26'][data-poste-metier='distrib']")
-        await page.wait_for_selector("#p-mtPick")
-        await page.click(f"#p-mtPick [data-eleve-metier='{nom}']")
+        await page.click(
+            "#panneau-mtHist .metiersHistoriqueAjoutEleve[data-semaine-metier='2026-10-26'][data-poste-metier='distrib']"
+        )
+        await page.wait_for_selector("#panneau-mtPick")
+        await page.click(f"#panneau-mtPick [data-eleve-metier='{nom}']")
         await page.wait_for_timeout(80)
     verifier(len(await evaluer(SEM + "('2026-10-26').distrib")) == 10, "dix distributeurs ajoutés à la main")
     tires = set()
@@ -186,11 +190,11 @@ async def verifier_retour_par_eleve(navigateur, contexte, page, evaluer):
     """Vérifie le retour à l'onglet « Par élève »."""
     # ---------- retour à « Par élève » ----------
     await evaluer("Metiers.majVues(), 0")
-    await page.click("#p-mtHist [data-h='eleve']")
+    await page.click("#panneau-mtHist [data-onglet-historique='eleve']")
     await page.wait_for_timeout(100)
     verifier(
         await evaluer(
-            "Metiers.hOnglet === 'eleve' && !!document.querySelector('#p-mtHist .tableauRegistre:not(.tableauRegistreSemaines)')"
+            "Metiers.hOnglet === 'eleve' && !!document.querySelector('#panneau-mtHist .tableauRegistre:not(.tableauRegistreSemaines)')"
         ),
         "retour à l'onglet « Par élève »",
     )
@@ -204,8 +208,8 @@ async def verifier_retour_par_eleve(navigateur, contexte, page, evaluer):
     await page.wait_for_selector("#metiersRefaireTirage")
     # le titre de la fenêtre seul (« Remplacer Kim ») : les premiers caractères de toute la fenêtre y ajoutaient le début
     # du texte qui suit quand le prénom est court (« Remplacer KimA »)
-    titre = "(document.querySelector('#p-mtChg .phead .pt')?.textContent.trim() ?? null)"
-    noms = await evaluer("[...document.querySelectorAll('.metierEleves .tag')].slice(0, 2).map(t => t.dataset.n)")
+    titre = "(document.querySelector('#panneau-remplacementMetier .panneauEntete .titreDuPanneau')?.textContent.trim() ?? null)"
+    noms = await evaluer("[...document.querySelectorAll('.metierEleves .tag')].slice(0, 2).map(t => t.dataset.eleve)")
     await evaluer("document.querySelectorAll('.metierEleves .tag')[0].click(), 0")
     await page.wait_for_timeout(120)
     titre1 = await evaluer(titre)

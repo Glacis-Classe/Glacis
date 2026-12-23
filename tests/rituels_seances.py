@@ -13,7 +13,7 @@ async def attendre_le_demarrage_et_ouvrir(page):
     await page.click("#btnStart")
     await page.evaluate("Depart.fini")
     await page.evaluate("""async()=>{
-      Store.dir=await navigator.storage.getDirectory();Store.mem.eleves={liste:['Alice','Bruno'],horsTirage:[]};
+      Store.dir=await navigator.storage.getDirectory();Store.memoire.eleves={liste:['Alice','Bruno'],horsTirage:[]};
       const p=Store.get('prefs');p.rituelsMasques=[];p.themeAuto=false;p.theme='glacis';Store.set('prefs',p);appliquerTheme();
       ritRegler(r=>{r.niveau='CP';r.onglet='calcul';});afficherVue('rit');Rituels.rendre();
       RitProgression.periodeChanger(3);RitProgression.modifier(c=>{c.mode='entrainer';c.calcFormat='calcul';c.explorerVue='cartes';});
@@ -23,9 +23,9 @@ async def attendre_le_demarrage_et_ouvrir(page):
       window.orig=JSON.stringify(RitCartes.etatSerie.cartes);RitCartes.touche(true);
       if(!RitCartes.etatSerie.vus.has(0))throw Error('la première carte n\u2019a pas été marquée vue avant la sauvegarde');
     }""")
-    await page.click("#rsSauver")
+    await page.click("#seancesSauver")
     await page.fill("#seanceNomChamp", "Mardi · CP")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_function("RitSeances.liste().length===1")
     await page.evaluate("""async()=>{
       const x=RitSeances.liste()[0];window.sauvee=RitSeances.lire(await Store.lire(RitSeances.chemin(x.fichier)));
@@ -33,11 +33,11 @@ async def attendre_le_demarrage_et_ouvrir(page):
       if(JSON.stringify(sauvee.series.lecture.mots)!==lectureAffichee)throw Error('la série de lecture affichée n\u2019est pas celle de la séance');
       if(!sauvee.series.pb||!sauvee.series.lecture||!sauvee.series.fleur||!sauvee.series.fluence)throw Error('Onglets non visités manquants');
       RitProgression.modifier(c=>{c.bilans['calcul:complements10']={etat:'aise',date:'2026-11-06'};c.enseignes['calcul:complements10']=true;});
-      RitProgression.periodeChanger(5);ritRegler(r=>r.nombreChoisi='99');RitMemo.mem={};Probleme.problemeCourant=null;Rituels.rendre();
+      RitProgression.periodeChanger(5);ritRegler(r=>r.nombreChoisi='99');RitMemo.memoire={};Probleme.problemeCourant=null;Rituels.rendre();
       const j=structuredClone(jour());j.rituel={mot:'autre'};j.note='Note plus récente';Store.set(Store.cleJour(),j);
     }""")
-    await page.click("#rsMenuB")
-    await page.click("[data-rs]")
+    await page.click("#boutonMenuSeances")
+    await page.click("[data-ouvrir-seance]")
     await page.wait_for_function("RitProgression.periode()===3")
     assert await page.evaluate(
         "RitProgression.periode()===3 && JSON.stringify(RitCartes.etatSerie.cartes)===orig && RitCartes.etatSerie.vus.has(0)"
@@ -71,7 +71,7 @@ async def verifier_la_sauvegarde_du_fichier_de_seance(page):
         "async()=>{Store.dir=await navigator.storage.getDirectory();await RitSeances.ouvrir(RitSeances.liste()[0].id)}"
     )
     assert await page.evaluate(
-        "RitProgression.periode()===3 && RitCartes.etatSerie.cartes.length>0 && !!$('#rsSauver')"
+        "RitProgression.periode()===3 && RitCartes.etatSerie.cartes.length>0 && !!$('#seancesSauver')"
     )
     # JSON endommagé : pas de changement de l'état courant.
     assert await page.evaluate("""async()=>{
@@ -89,11 +89,11 @@ async def verifier_la_sauvegarde_du_fichier_de_seance(page):
       window.__sansImpression=true;window._depuis=ExportPdf.depuisDocument;
       ExportPdf.depuisDocument=async function(d){window._pdfDoc=d;const b=await _depuis.call(this,d);return b;};
     }""")
-    await page.click(".ritPdf")
-    assert await page.locator(".dlgFond [data-ok]").inner_text() == "Enregistrer en PDF"
+    await page.click(".rituelPdf")
+    assert await page.locator(".fondDeDialogue [data-ok]").inner_text() == "Enregistrer en PDF"
     await page.wait_for_timeout(6500)  # les options peuvent rester ouvertes sans délai limite
     await page.check("#impressionPageCorrection")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_function("!RitPdf.occupe", timeout=90000)
     assert await page.evaluate("_pdf.length===1 && _pdf[0].size>10000")
     info = await page.evaluate(
@@ -122,8 +122,8 @@ async def verifier_le_telechargement_du_pdf(page, remp):
             cible,
         )
         avant = await page.evaluate("_pdf.length")
-        await page.click(".ritPdf")
-        await page.click(".dlgFond [data-ok]")
+        await page.click(".rituelPdf")
+        await page.click(".fondDeDialogue [data-ok]")
         await page.wait_for_function("!RitPdf.occupe", timeout=90000)
         assert await page.evaluate("_pdf.length") == avant + 1, cible
         assert await page.evaluate("async()=> (await Pdf.ouvrir(await _pdf.at(-1).arrayBuffer())).numPages>=1"), cible
@@ -141,17 +141,17 @@ async def verifier_le_telechargement_du_pdf(page, remp):
 async def verifier_l_annulation_des_options(page, remp):
     """Vérifie qu'annuler les options puis le sélecteur ne produit aucun fichier."""
     # Annuler les options puis le sélecteur ne produit aucun fichier.
-    await page.click(".ritPdf")
-    await page.click(".dlgFond [data-annuler]")
+    await page.click(".rituelPdf")
+    await page.click(".fondDeDialogue [data-annuler]")
     await page.wait_for_function("!RitPdf.occupe")
     await page.evaluate("()=>{ExportPdf.choisirFichier=async()=>{throw new DOMException('Annulé','AbortError')}}")
-    await page.click(".ritPdf")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".rituelPdf")
+    await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_function("!RitPdf.occupe")
     assert await page.evaluate("_pdf.length===5")
     await page.click("#rcImp")
-    assert await page.locator(".dlgFond [data-ok]").inner_text() == "Imprimer"
-    await page.click(".dlgFond [data-ok]")
+    assert await page.locator(".fondDeDialogue [data-ok]").inner_text() == "Imprimer"
+    await page.click(".fondDeDialogue [data-ok]")
     assert await page.evaluate("!!ritImprimer.dernier && !ritImprimer.dernier.querySelector('.pageA4')")
     # Redécouvrir un fichier copié avec sa liste absente (dossier indépendant).
     await page.evaluate(
@@ -162,18 +162,18 @@ async def verifier_l_annulation_des_options(page, remp):
     await page.screenshot(path=str(SORTIES / f"seances-{remp}.png"))
     assert await page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
     # Renommer durablement, remplacer puis échec de suppression sans perdre le bouton.
-    await page.click("#rsMenuB")
-    await page.click("[data-rse]")
+    await page.click("#boutonMenuSeances")
+    await page.click("[data-modifier-seance]")
     await page.fill("#seanceNomChamp", "Séance renommée")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_function("RitSeances.liste()[0].nom==='Séance renommée'")
     assert await page.evaluate(
         "async()=>JSON.parse(await Store.lire(RitSeances.chemin(RitSeances.liste()[0].fichier))).nom==='Séance renommée'"
     )
     await page.evaluate("RitProgression.periodeChanger(4)")
-    await page.click("#rsMenuB")
-    await page.click("[data-rse]")
-    await page.click(".dlgFond [data-rem]")
+    await page.click("#boutonMenuSeances")
+    await page.click("[data-modifier-seance]")
+    await page.click(".fondDeDialogue [data-rem]")
     await page.wait_for_function("RitSeances.liste()[0].periode===4")
     await page.evaluate("""()=>{
       window._sous=Store.sousDossier;window._fen=RitSeances.fenetre;window._conf=Dialogue.confirmer;
@@ -222,7 +222,7 @@ async def verifier_la_seance_cp_en_cours_double(page, remp, erreurs, contexte):
     )
     await page.screenshot(path=str(SORTIES / f"seances-large-{remp}.png"))
     assert await page.evaluate(
-        "document.documentElement.scrollWidth<=innerWidth+1 && !!$('#rsSauver') && !!$('.ritPdf')"
+        "document.documentElement.scrollWidth<=innerWidth+1 && !!$('#seancesSauver') && !!$('.rituelPdf')"
     )
     assert not erreurs, erreurs
     await contexte.close()

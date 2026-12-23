@@ -66,14 +66,28 @@ pub fn acces_refuse<S: AsRef<str>>(parties: &[S]) -> bool {
     refuse || (parties.len() > 1 && parties[1].as_ref().eq_ignore_ascii_case("donnees"))
 }
 
-/// Nom de la fenêtre d'un site : une par site (« www.google.fr » → « site-www-google-fr »), rouverte si elle existe déjà.
+/// Nom de la fenêtre d'un site : une par site (« www.google.fr » → « site-www_google_fr »), rouverte si elle existe déjà.
+/// Tauri n'accepte dans un nom de fenêtre que lettres, chiffres, « - », « _ », « / » et « : ». Chaque caractère de
+/// l'hôte a sa propre écriture, pour que deux sites différents n'aient jamais la même fenêtre (« a-b.fr » et « a.b.fr ») :
+/// lettres, chiffres et « - » restent tels quels, « . » devient « _ », et tout autre caractère (« _ » compris, « : »
+/// et crochets d'une adresse IPv6) s'écrit par son code entre deux « : » (« _ » → « :5f: »).
 pub fn etiquette_fenetre_site(hote: Option<&str>) -> String {
-    let hote: String = hote
-        .unwrap_or("site")
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect();
-    format!("site-{hote}")
+    let mut etiquette = String::from("site-");
+    for caractere in hote.unwrap_or("site").chars() {
+        match caractere {
+            'a'..='z' | 'A'..='Z' | '0'..='9' | '-' => etiquette.push(caractere),
+            '.' => etiquette.push('_'),
+            autre => etiquette.push_str(&format!(":{:x}:", u32::from(autre))),
+        }
+    }
+    etiquette
+}
+
+/// Faut-il conduire la fenêtre déjà ouverte d'un site vers l'adresse demandée ? Oui si elle diffère de la dernière
+/// adresse demandée pour cette fenêtre (un autre lien du même site) ; non si c'est la même (le même bouton, cliqué
+/// une 2e fois) : la fenêtre revient alors au premier plan telle que l'enseignant l'a laissée.
+pub fn faut_naviguer(derniere_demandee: Option<&str>, demandee: &str) -> bool {
+    derniere_demandee != Some(demandee)
 }
 
 /// Seules les adresses « http » et « https » s'ouvrent (jamais « file », « javascript »…).
@@ -166,17 +180,68 @@ mod tests {
 
     #[test]
     fn nom_de_la_fenetre_d_un_site() {
-        assert_eq!(etiquette_fenetre_site(Some("www.google.fr")), "site-www-google-fr");
+        assert_eq!(etiquette_fenetre_site(Some("www.google.fr")), "site-www_google_fr");
         assert_eq!(
             etiquette_fenetre_site(Some("solaire.eduplateforme.com")),
-            "site-solaire-eduplateforme-com"
+            "site-solaire_eduplateforme_com"
         );
+        assert_eq!(etiquette_fenetre_site(Some("ent-metz.fr")), "site-ent-metz_fr");
         assert_eq!(etiquette_fenetre_site(Some("localhost")), "site-localhost");
         assert_eq!(etiquette_fenetre_site(None), "site-site");
-        // deux sites différents ne partagent jamais le même nom
-        assert_ne!(
-            etiquette_fenetre_site(Some("a.fr")),
-            etiquette_fenetre_site(Some("b.fr"))
+        assert_eq!(etiquette_fenetre_site(Some("a_b.fr")), "site-a:5f:b_fr");
+        assert_eq!(etiquette_fenetre_site(Some("[::1]")), "site-:5b::3a::3a:1:5d:");
+    }
+
+    /// Deux sites différents n'ont jamais la même fenêtre, et un nom n'a que des caractères permis par Tauri.
+    #[test]
+    fn deux_sites_deux_fenetres() {
+        let hotes = [
+            "a-b.fr",
+            "a.b.fr",
+            "a_b.fr",
+            "a--b.fr",
+            "a-.b.fr",
+            "a.-b.fr",
+            "ab.fr",
+            "a.fr",
+            "b.fr",
+            "site",
+            "5f",
+            ":5f:",
+            "192.168.1.10",
+            "192-168-1-10",
+            "[::1]",
+            "[2001:db8::1]",
+            "xn--lve-6lad.fr",
+        ];
+        let mut vues = std::collections::HashMap::new();
+        for hote in hotes {
+            let etiquette = etiquette_fenetre_site(Some(hote));
+            assert!(
+                etiquette
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '/' | ':')),
+                "caractère refusé par Tauri dans {etiquette}"
+            );
+            if let Some(autre) = vues.insert(etiquette.clone(), hote) {
+                panic!("{autre} et {hote} partagent la fenêtre {etiquette}");
+            }
+        }
+    }
+
+    #[test]
+    fn deuxieme_adresse_du_meme_site() {
+        assert!(
+            faut_naviguer(None, "https://www.google.fr/"),
+            "fenêtre ouverte autrement"
+        );
+        assert!(
+            faut_naviguer(Some("https://www.google.fr/"), "https://www.google.fr/maps"),
+            "autre lien du même site"
+        );
+        assert!(
+            !faut_naviguer(Some("https://www.google.fr/maps"), "https://www.google.fr/maps"),
+            "même bouton cliqué une 2e fois : la fenêtre reste où elle est"
         );
     }
 

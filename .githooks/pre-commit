@@ -11,14 +11,22 @@ fichiers=$(git diff --cached --name-only --diff-filter=ACMRD)
 
 # un commit qui ne touche que la documentation n'a besoin que du contrôle de la documentation (une seconde)
 if echo "$fichiers" | grep -qvE '^(docs/|[^/]*\.md$)'; then
+  # plafond collant (G1) : le plafond d'un fichier modifié se resserre à sa mesure, et build/plafonds.json entre dans le commit
+  node build/plafonds.mjs --coller --indexer || {
+    echo "Commit refusé : le plafond collant n'a pas pu être écrit (node build/plafonds.mjs --coller --indexer)."
+    exit 1
+  }
   echo "Garde avant commit : python3 build/verifier.py (environ 30 secondes)…"
   "$python" build/verifier.py || {
     echo "Commit refusé : corriger ce que dit le bilan ci-dessus, puis refaire le commit."
     exit 1
   }
 else
-  "$python" build/verifier-documentation.py >/dev/null || {
-    "$python" build/verifier-documentation.py
+  # le contrôle de l'atelier n'est pas exporté : le dépôt public contrôle avec documentation-lisible.py
+  controle=build/verifier-documentation.py
+  [ -f "$controle" ] || controle=build/documentation-lisible.py
+  "$python" "$controle" >/dev/null || {
+    "$python" "$controle"
     echo "Commit refusé : la documentation n'est pas cohérente (lignes « ✗ » ci-dessus)."
     exit 1
   }

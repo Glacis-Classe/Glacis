@@ -21,7 +21,7 @@ import { EDITION, ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { DossierRetenu, Store } from "../coeur/stockage.js";
@@ -31,8 +31,10 @@ import { ecrireJour, jour, nomClasse } from "../eleves/eleves-et-appel.js";
 import { EcranJournee, etatJournee } from "../journee/deroule.js";
 import { docxVersHtml } from "./notice.js";
 
+/** La couleur de la flèche du schéma : un rouge qui se voit sur tous les fonds. @type {Readonly<Record<string, string>>} */
+const COULEURS_FLECHE_REMPLACANT = Object.freeze({ trait: "#d23b3b" });
 /* la flèche du schéma de l'accueil : elle montre le bouton du haut */
-const FLECHE_DU_SCHEMA = html`<svg class="rmpFleche" viewBox="0 0 60 70"><path d="M30 66V12M14 28l16-18 16 18" fill="none" stroke="#d23b3b" \
+const FLECHE_DU_SCHEMA = html`<svg class="remplacantFleche" viewBox="0 0 60 70"><path d="M30 66V12M14 28l16-18 16 18" fill="none" stroke="${COULEURS_FLECHE_REMPLACANT.trait}" \
 stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 /* sous le schéma de l'accueil : à quoi sert le bouton du haut */
 const AIDE_DU_SCHEMA = html`<br>Cliquez dessus pour relire ces informations ou pour <b>écrire votre message à l'enseignant</b>, à tout moment \
@@ -53,12 +55,17 @@ thermomètre, tableau de numération, tableau de conversion, droite graduée, fr
 monnaie, balance à plateaux, table de multiplication et les outils-images de la classe. <b>« ! »</b> en haut : \
 les rappels de l'enseignant.`;
 /* un texte tapé par l'enseignant, ses retours à la ligne en <br> (chaque ligne échappée par html``) */
-const avecRetours = texte => texte.split("\n").map((ligne, rang) => [rang ? html`<br>` : "", ligne]);
+/** @param {string} texte */
+const avecRetours = texte =>
+  texte.split("\n").map((/** @type {string} */ ligne, /** @type {number} */ rang) => [rang ? html`<br>` : "", ligne]);
 /** Le mode remplaçant de la classe : `Remplacant.actif` dit s'il est en cours ; `demarrer()` l'engage ;
  *  `infos(onglet)` ouvre le panneau de bienvenue (« accueil », « notice », « mode » ou « message ») ;
  *  `importerNotice(fichier)` range la notice .docx de l'enseignant. */
 const Remplacant = {
+  /** Vrai quand le mode remplaçant de la classe est engagé. */
   actif: false,
+  /** Le corps du panneau de bienvenue, une fois ouvert. @type {?HTMLElement} */
+  corps: null,
   /** Une classe restreinte : l'édition Remplaçant ou le mode remplaçant de la classe (conseils, tutoriels et visites
    *  qui touchent la classe privée sont écartés). L'assistant (Assistant.restreint), les visites guidées et la prise en main la lisent ici. */
   restreint() {
@@ -70,16 +77,17 @@ const Remplacant = {
     this.actif = true;
     document.body.classList.add("modeRemp");
     ecrireJour({ remplacant: true });
-    $("#chipRemp").classList.remove("hidden");
+    elementExige("#chipRemp").classList.remove("hidden");
     demarrer();
     setTimeout(() => this.infos("accueil"), 400);
   },
   /** Ouvre le panneau de bienvenue du remplaçant sur l'onglet demandé (ou le remet devant s'il est déjà ouvert). */
+  /** @param {string} [onglet] */
   infos(onglet) {
     if (onglet) this.onglet = onglet;
-    document.querySelector(".rmpBulle")?.remove();
+    document.querySelector(".remplacantBulle")?.remove();
     $("#chipRemp")?.classList.remove("pulse");
-    const fenetre = $("#p-remp");
+    const fenetre = $("#panneau-remp");
     if (fenetre) {
       Panneaux.devant(fenetre);
       return this.rendre();
@@ -87,6 +95,7 @@ const Remplacant = {
     Panneaux.ouvrir(
       "remp",
       { titre: `Bienvenue dans la classe de ${nomClasse()}`, icone: "personne", largeur: 72, h: 48 },
+      /** @param {HTMLElement} corps @param {HTMLElement} fenetre */
       (corps, fenetre) => {
         this.corps = corps;
         this.rendre();
@@ -95,6 +104,7 @@ const Remplacant = {
     );
   },
   /* ----- (anciennement dans remplacant/notice.js) ----- */
+  /** L'onglet montré : accueil, notice, mode ou message. */
   onglet: "accueil",
   /** La notice de la classe (un fichier Word) : celle du dossier de la classe si on peut la lire, sinon la copie
    *  gardée dans le navigateur ; null s'il n'y en a pas. */
@@ -115,6 +125,7 @@ const Remplacant = {
   },
   /** Enregistre la notice choisie par l'enseignant : copie dans le navigateur et dans le dossier de la classe, nom
    *  et date notés dans les préférences. */
+  /** @param {File} fichier */
   async importerNotice(fichier) {
     await DossierRetenu.set("notice-remp", fichier);
     if (Store.dir) {
@@ -144,19 +155,20 @@ const Remplacant = {
       ["mode", "Utiliser Glacis"],
       ["message", "✉ Message pour l'enseignant"],
     ];
-    const classesDeLOnglet = cle => (this.onglet === cle ? " on" : "") + (cle === "message" ? " msgT" : "");
+    const classesDeLOnglet = /** @param {string} cle */ cle =>
+      (this.onglet === cle ? " on" : "") + (cle === "message" ? " msgT" : "");
     const boutons = onglets.map(
       ([cle, nom]) => html`<button class="btn${classesDeLOnglet(cle)}" data-onglet="${cle}">${nom}</button>`
     );
-    corps.innerHTML = html`<div class="remplacantCorps"><div class="elTabs">${boutons}</div><div class="remplacantContenu" id="contenuRemplacant"></div></div>`;
+    corps.innerHTML = html`<div class="remplacantCorps"><div class="ongletsEnPiste">${boutons}</div><div class="remplacantContenu" id="contenuRemplacant"></div></div>`;
     corps.querySelectorAll("[data-onglet]").forEach(
-      bouton =>
+      /** @param {HTMLElement} bouton */ bouton =>
         (bouton.onclick = () => {
-          this.onglet = bouton.dataset.onglet;
+          this.onglet = bouton.dataset.onglet ?? "accueil";
           this.rendre();
         })
     );
-    const contenu = $("#contenuRemplacant", corps),
+    const contenu = /** @type {ElementDePage} */ ($("#contenuRemplacant", corps)),
       motEnseignant = Prefs.lire().infosRemplacant || "";
     if (this.onglet === "accueil") this.ongletAccueil(contenu, motEnseignant);
     else if (this.onglet === "notice") {
@@ -165,36 +177,38 @@ const Remplacant = {
     else this.ongletMessage(contenu);
     // les boutons de l'accueil : lire la notice, utiliser Glacis, ou fermer le panneau
     contenu.querySelectorAll("[data-aller]").forEach(
-      bouton =>
+      /** @param {HTMLElement} bouton */ bouton =>
         (bouton.onclick = () => {
           if (bouton.dataset.aller === "ferme") return Panneaux.fermer("remp");
-          this.onglet = bouton.dataset.aller;
+          this.onglet = bouton.dataset.aller ?? "accueil";
           this.rendre();
         })
     );
   },
   /** L'onglet « Pour commencer » : où retrouver ce panneau, le mot de l'enseignant, et la suite. */
+  /** @param {HTMLElement} contenu @param {string} motEnseignant */
   ongletAccueil(contenu, motEnseignant) {
     // un schéma du bouton du haut, pour montrer au remplaçant où revenir à tout moment
-    const barre = html`<div class="rmpBarre"><span class="infoBarreSchema">${majuscule(dateTexte(maintenant()))}</span><span
-        class="rmpChipX">${html.brut(svg("message"))} Remplaçant·e : infos et message</span><span
+    const barre = html`<div class="remplacantBarre"><span class="infoBarreSchema">${majuscule(dateTexte(maintenant()))}</span><span
+        class="remplacantEtiquette">${svg("message")} Remplaçant·e : infos et message</span><span
         class="infoBarreSchema">22 présents</span></div>`;
-    const schema = html`<div class="rmpSchema">${barre}
+    const schema = html`<div class="remplacantSchema">${barre}
         ${FLECHE_DU_SCHEMA}
         <p><b>Ce bouton reste en haut de l'écran toute la journée.</b>${AIDE_DU_SCHEMA}</p></div>`;
     const mot = motEnseignant
       ? html`<h3>Le mot de l'enseignant</h3><div class="motEnseignantRemplacant">${avecRetours(motEnseignant)}</div>`
       : "";
-    const suite = html`<button class="btn" data-aller="mode">${html.brut(svg("grille"))} Utiliser Glacis</button><button
+    const suite = html`<button class="btn" data-aller="mode">${svg("grille")} Utiliser Glacis</button><button
         class="btn actionPrincipale" data-aller="ferme">C'est parti !</button>`;
     contenu.innerHTML = html`${schema}
         ${mot}
-        <div class="rmpGo"><button class="btn" data-aller="notice">${html.brut(svg("fichier"))} Lire la notice de la classe</button>${suite}</div>`;
+        <div class="remplacantAller"><button class="btn" data-aller="notice">${svg("fichier")} Lire la notice de la classe</button>${suite}</div>`;
   },
   /** L'onglet « Notice de la classe » : la notice importée par l'enseignant (un .docx), avec un avertissement : elle
    *  parle d'élèves. Rend faux si le panneau a été fermé pendant la lecture. */
+  /** @param {HTMLElement} contenu @param {string} motEnseignant */
   async ongletNotice(contenu, motEnseignant) {
-    contenu.innerHTML = html`<div class="ntDoc">Chargement de la notice…</div>`;
+    contenu.innerHTML = html`<div class="noticeDocument">Chargement de la notice…</div>`;
     // la notice importée par l'enseignant (un .docx), avec un avertissement : elle parle d'élèves
     const blob = await this.notice();
     if (!contenu.isConnected) return false;
@@ -204,16 +218,17 @@ const Remplacant = {
     } else {
       try {
         const noticeHtml = await docxVersHtml(await blob.arrayBuffer());
-        contenu.innerHTML = html`<div class="ntAlerte">${ALERTE_DE_LA_NOTICE}</div><div class="ntDoc">${html.brut(noticeHtml)}</div>`;
+        contenu.innerHTML = html`<div class="noteAlerte">${ALERTE_DE_LA_NOTICE}</div><div class="noticeDocument">${html.brut(noticeHtml)}</div>`;
       } catch (e) {
-        contenu.innerHTML = html`<p class="small">Notice illisible (${e.message}).</p>`;
+        contenu.innerHTML = html`<p class="small">Notice illisible (${/** @type {Error} */ (e).message}).</p>`;
       }
     }
     return true;
   },
   /** L'onglet « Utiliser Glacis » : les visites guidées et un résumé écrit. */
+  /** @param {HTMLElement} contenu */
   ongletMode(contenu) {
-    contenu.innerHTML = html`<div id="tvZone"></div><details class="rmpRes"><summary>Résumé écrit</summary><ul class="rmpMode">
+    contenu.innerHTML = html`<div id="zoneTelecommande"></div><details class="remplacantResume"><summary>Résumé écrit</summary><ul class="remplacantModeEmploi">
         <li><b>Accueil</b> : ${ACCUEIL_DU_RESUME}</li>
         <li><b>22 présents</b> (en haut) : l'appel du matin et de l'après-midi ; cliquer sur un prénom le marque absent, puis « Valider l'appel ».</li>
         <li><b>Cantine</b> (en haut) : l'appel de la cantine, souvent déjà pré-rempli ; vérifier puis « Valider ».</li>
@@ -222,25 +237,27 @@ const Remplacant = {
         <li><b>Fenêtres</b> (minuteur, calendrier, horloge…) : on les déplace par leur barre de titre et on change leur taille en tirant le coin en bas à droite.</li>
         <li><b>Tableaux</b> : tableau blanc, tableau avec lignages, numération, opérations et « Lecture » (un texte avec les syllabes en couleur).</li>
         <li><b>Rituels</b> : ${RITUELS_DU_RESUME}</li></ul></details>`;
-    Visites.menu($("#tvZone", contenu), () => Remplacant.infos("mode"));
+    Visites.menu(/** @type {HTMLElement} */ ($("#zoneTelecommande", contenu)), () => Remplacant.infos("mode"));
   },
   /** L'onglet « Message pour l'enseignant ». */
+  /** @param {HTMLElement} contenu */
   ongletMessage(contenu) {
     // l'onglet message : le texte est rangé dans la journée, l'enseignant le retrouve dans son rapport
     const message = jour().messageRemplacant || "",
       fini = etatJournee().type === "apres";
-    const enregistrer = html`<span style="flex:1"></span><button class="btn actionPrincipale" id="boutonEnregistrerMessage">${html.brut(svg("message"))} Enregistrer le message</button>`;
-    contenu.innerHTML = html`${fini ? html`<div class="rmpFin">La journée est terminée : merci ! Quelques mots pour l'enseignant ?</div>` : ""}
+    const enregistrer = html`<span style="flex:1"></span><button class="btn actionPrincipale" id="boutonEnregistrerMessage">${svg("message")} Enregistrer le message</button>`;
+    contenu.innerHTML = html`${fini ? html`<div class="remplacantFinDeJournee">La journée est terminée : merci ! Quelques mots pour l'enseignant ?</div>` : ""}
         <p>Ce qui a été fait, ce qui reste à faire, un élève à signaler, un incident… L'enseignant le retrouvera dans son rapport.</p>
-        <textarea id="rmpMsg" rows="7" placeholder="Ex. : dictée non faite ; un élève a eu mal au ventre l'après-midi ; les parents de … ont appelé.">${message}</textarea>
-        <div class="boutonsDialogue"><span class="small" id="rmpEtat">${message ? "Message déjà enregistré : vous pouvez le compléter." : ""}</span>${enregistrer}</div>`;
-    $("#boutonEnregistrerMessage", contenu).onclick = () => {
-      ecrireJour({ messageRemplacant: $("#rmpMsg", contenu).value.trim() });
+        <textarea id="remplacantMessage" rows="7" placeholder="Ex. : dictée non faite ; un élève a eu mal au ventre l'après-midi ; les parents de … ont appelé.">${message}</textarea>
+        <div class="boutonsDialogue"><span class="small" id="remplacantEtat">${message ? "Message déjà enregistré : vous pouvez le compléter." : ""}</span>${enregistrer}</div>`;
+    elementExige("#boutonEnregistrerMessage", contenu).onclick = () => {
+      const champMessage = /** @type {ElementDePage} */ ($("#remplacantMessage", contenu));
+      ecrireJour({ messageRemplacant: (champMessage.value ?? "").trim() });
       Store.vider();
       toast("Message enregistré pour l'enseignant. Merci !");
       Panneaux.fermer("remp");
     };
-    setTimeout(() => $("#rmpMsg", contenu)?.focus(), 50);
+    setTimeout(() => $("#remplacantMessage", contenu)?.focus(), 50);
   },
   /* à la fermeture du panneau : le bouton du haut clignote et une bulle le désigne */
   montrerBouton() {
@@ -249,11 +266,11 @@ const Remplacant = {
     pastille.classList.remove("pulse");
     void pastille.offsetWidth;
     pastille.classList.add("pulse");
-    document.querySelector(".rmpBulle")?.remove();
+    document.querySelector(".remplacantBulle")?.remove();
     const cadre = pastille.getBoundingClientRect();
     const bulle = el(
       "div",
-      { class: "rmpBulle" },
+      { class: "remplacantBulle" },
       html`Votre message pour l'enseignant : <b>c'est ici</b>, à tout moment.`
     );
     bulle.style.left = Math.max(8, cadre.left + cadre.width / 2 - 170) + "px";

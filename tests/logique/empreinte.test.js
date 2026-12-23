@@ -69,7 +69,7 @@ bloc("sans crypto.subtle, le secours prend la relève avec le même résultat", 
 });
 
 bloc("empreintes déjà enregistrées par Glacis : inchangées (valeurs calculées par Python, hashlib)", async () => {
-  // le code « 1234 » de la page de classe (MC = « glacis »), tel que Glacis l'enregistre dans reglages/preferences.json
+  // le code « 1234 » de la page de classe (PREFIXE_DES_CLES = « glacis »), tel que Glacis l'enregistre dans reglages/preferences.json
   const code = "ecad7b39ad491a911cbc040b570bc35733d164fe876aaf68b43828fa33e0d96f";
   egal(await Empreinte.sha256("glacis:1234"), code, "code de protection, par le navigateur");
   egal(Empreinte.secours("glacis:1234"), code, "code de protection, par le secours");

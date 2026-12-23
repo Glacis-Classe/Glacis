@@ -2,48 +2,48 @@
    Il ne prend la souris que pendant qu'un outil est pris ; la souris a alors la forme de l'outil. */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --outils-lignes-blanc-97: rgba(255, 253, 248, 0.97);
+  --outils-lignes-blanc-97: color-mix(in srgb, var(--rf-papier) 97%, transparent);
 }
-.lgOut {
+.calqueDesMarques {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
 }
-.lgOut svg {
+.calqueDesMarques svg {
   display: block;
   overflow: visible;
 }
-.lgOut.on {
+.calqueDesMarques.on {
   pointer-events: auto;
   touch-action: none;
 }
-.lgOut.o-surl {
+.calqueDesMarques.o-surl {
   cursor:
     url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27%3E%3Cg transform=%27rotate%2845 16 16%29%27%3E%3Crect x=%2711%27 y=%272%27 width=%2710%27 height=%2717%27 rx=%272%27 fill=%27%23ffd84d%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Crect x=%2711%27 y=%2713%27 width=%2710%27 height=%273%27 fill=%27%23f2b705%27/%3E%3Cpath d=%27M12 19h8l-1.6 5h-4.8z%27 fill=%27%23fff3b0%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M13.6 24h4.8l-.9 4.4h-3z%27 fill=%27%23f2b705%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/g%3E%3C/svg%3E")
       7 25,
     crosshair;
 }
-.lgOut.o-regle {
+.calqueDesMarques.o-regle {
   cursor:
     url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27%3E%3Cg transform=%27rotate%2845 16 16%29%27%3E%3Crect x=%2712.5%27 y=%271.5%27 width=%277%27 height=%2719%27 rx=%271.6%27 fill=%27%232f6fd6%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Crect x=%2712.5%27 y=%271.5%27 width=%277%27 height=%275%27 rx=%271.6%27 fill=%27%231f4e8c%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M13 20.5h6l-2 6.5h-2z%27 fill=%27%231d2733%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/g%3E%3C/svg%3E")
       8 24,
     crosshair;
 }
-.lgOut.o-remplir {
+.calqueDesMarques.o-remplir {
   cursor:
     url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27%3E%3Cg transform=%27rotate%2845 16 16%29%27%3E%3Crect x=%2714%27 y=%271%27 width=%274%27 height=%2713%27 rx=%272%27 fill=%27%23b07a14%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Crect x=%2713%27 y=%2714%27 width=%276%27 height=%274.5%27 fill=%27%23c9cfd6%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M13 18.5h6c0 4-1.4 8-3 10.5-1.6-2.5-3-6.5-3-10.5z%27 fill=%27%232a8f51%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/g%3E%3C/svg%3E")
       7 25,
     pointer;
 }
-.lgOut.o-gomme {
+.calqueDesMarques.o-gomme {
   cursor:
     url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27%3E%3Cg transform=%27rotate%28-35 16 16%29%27%3E%3Crect x=%276%27 y=%2710%27 width=%2720%27 height=%2712%27 rx=%272.5%27 fill=%27%23f3a1b5%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Crect x=%276%27 y=%2710%27 width=%277%27 height=%2712%27 rx=%272.5%27 fill=%27%23fff%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/g%3E%3C/svg%3E")
       11 26,
     cell;
 }
 /* palette de l'outil pris : au-dessus de sa tuile, dans le dock */
-.lgPal {
+.paletteOutilLignes {
   position: absolute;
   bottom: calc(100% + 0.55rem);
   transform: translateX(-50%);
@@ -55,11 +55,11 @@
   white-space: nowrap;
   background: var(--outils-lignes-blanc-97);
   box-shadow:
-    0 0 0 1px rgba(32, 43, 55, 0.1),
+    0 0 0 1px color-mix(in srgb, var(--rf-texte) 10%, transparent),
     0 8px 22px var(--rf-trait-fort);
   animation: lgPalIn 0.18s ease-out;
 }
-.lgPal::after {
+.paletteOutilLignes::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -68,13 +68,13 @@
   border: 7px solid transparent;
   border-top-color: var(--outils-lignes-blanc-97);
 }
-.tbDock .lgPal .echantillonCouleur {
+.dockDesTableaux .paletteOutilLignes .echantillonCouleur {
   width: 1.75rem;
   height: 1.75rem;
   min-width: 0;
   min-height: 0;
 }
-.lgPar {
+.choixDuRemplissage {
   display: flex;
   gap: 0.15rem;
   margin-left: 0.3rem;
@@ -82,7 +82,7 @@
   border-radius: var(--rf-r-rond);
   background: #efece5;
 }
-.lgPar button {
+.choixDuRemplissage button {
   padding: 0.3rem 0.6rem;
   border: 0;
   border-radius: var(--rf-r-rond);
@@ -93,11 +93,11 @@
   color: var(--rf-texte);
   cursor: pointer;
 }
-.lgPar button.on {
-  background: #fff;
+.choixDuRemplissage button.on {
+  background: var(--rf-blanc);
   box-shadow: 0 1px 3px var(--rf-trait-fort);
 }
-.lgPal button:focus-visible {
+.paletteOutilLignes button:focus-visible {
   outline: 2px solid var(--rf-sel);
   outline-offset: 2px;
 }
@@ -108,15 +108,15 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lgPal {
+  .paletteOutilLignes {
     animation: none;
   }
 }
-.tbDock .dockBouton:disabled {
+.dockDesTableaux .dockBouton:disabled {
   opacity: 0.35;
   cursor: default;
   background: transparent;
 }
-.tbBandes .lgR {
+.tableauBandes .ligneRemplie {
   position: absolute;
 }

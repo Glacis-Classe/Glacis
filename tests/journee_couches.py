@@ -39,9 +39,9 @@ async def ouvrir_la_journee_en_couches(nom, dossier, navigateur):
 
     # ----- menu d'une activité : aide « Préparer » seulement dans l'édition de la classe
     await page.evaluate("menuActivite(new MouseEvent('click', {clientX:200, clientY:200}), creneaux(maintenant()), 0)")
-    resultat = await page.evaluate("[!!$('.menuAct'), !!$('.menuAct .mhAide')]")
+    resultat = await page.evaluate("[!!$('.menuActivite'), !!$('.menuActivite .menuActiviteAide')]")
     assert resultat == [True, not remp], f"menu d'une activité : {resultat}"
-    await page.evaluate("$('.menuAct')?.remove()")
+    await page.evaluate("$('.menuActivite')?.remove()")
     return remp, contexte, page, erreurs, resultat
 
 
@@ -51,27 +51,27 @@ async def verifier_apercu_d_un_autre_jour(remp, page, resultat):
     await page.evaluate("Apercu.ouvrir(new Date(2026, 10, 6))")
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[etatJournee().apercu, Deroule.etat().journal.length, Deroule.entree(0), $('#vJournee').classList.contains('apercu'), !!$('#btnApx')]"
+        "[etatJournee().apercu, Deroule.etat().journal.length, Deroule.entree(0), $('#vueJournee').classList.contains('apercu'), !!$('#boutonApercuJournee')]"
     )
     assert resultat == [True, 0, None, True, True], f"aperçu ouvert : {resultat}"
     await page.evaluate("Deroule.suivante()")
     resultat = await page.evaluate("Apercu.i")
     assert resultat == 1, f"aperçu : activité suivante : {resultat}"
     await page.evaluate("menuActivite(new MouseEvent('click'), creneaux(Apercu.date), 3)")
-    resultat = await page.evaluate("[Apercu.i, !!$('.menuAct')]")
+    resultat = await page.evaluate("[Apercu.i, !!$('.menuActivite')]")
     assert resultat == [3, False], f"aperçu : menu = aller à l'activité : {resultat}"
     deroule_avant = await page.evaluate("JSON.stringify(jour().deroule || {})")
     await page.evaluate("Deroule.statut(0, creneaux(Apercu.date)[0], 'fait')")
     resultat = await page.evaluate("JSON.stringify(jour().deroule || {})")
     assert resultat == deroule_avant, "aperçu : rien n'est noté"
     await page.evaluate("Apercu.fermer()")
-    resultat = await page.evaluate("[!!etatJournee().apercu, $('#vJournee').classList.contains('apercu')]")
+    resultat = await page.evaluate("[!!etatJournee().apercu, $('#vueJournee').classList.contains('apercu')]")
     assert resultat == [False, False], f"aperçu fermé : {resultat}"
 
     # ----- écran de préparation : boutons Word et « Voir en classe »
     resultat = await page.evaluate(
         """(() => { const d = new Date(2026, 10, 6), h = String(Apres.htmlPrep(d)), v0 = vue; afficherVue('prep', {force: true}); const h2 = String(Apres.htmlPrep(d)); afficherVue(v0, {force: true});
-      return [h.includes('id="apWord"'), h.includes('id="apVoir"'), h2.includes('id="apWord"'), h2.includes('id="apVoir"')]; })()"""
+      return [h.includes('id="apresClasseCahierWord"'), h.includes('id="apresClasseVoir"'), h2.includes('id="apresClasseCahierWord"'), h2.includes('id="apresClasseVoir"')]; })()"""
     )
     assert resultat == [True, True, False, True], f"boutons de l'écran de préparation : {resultat}"
 
@@ -92,7 +92,7 @@ async def verifier_apercu_d_un_autre_jour(remp, page, resultat):
         await page.evaluate("Preparer.ouvrir('type')")
         await page.wait_for_timeout(400)
         resultat = await page.evaluate(
-            "[document.querySelectorAll('[data-copie-type]').length > 0, !!$('#edtSemaineVolume')]"
+            "[document.querySelectorAll('[data-copie-type]').length > 0, !!$('#semaineVolumeHoraire')]"
         )
         assert resultat == [True, True], f"Préparer › emploi du temps, Copier et volume : {resultat}"
         await page.evaluate("afficherVue('journee')")
@@ -118,7 +118,7 @@ async def verifier_rapport_et_documents(nom, contexte, page, erreurs, resultat):
     resultat = await page.evaluate(
         """(() => { let recu = null; const pr = window.print; ExportPdf.attente = x => { recu = x; };
       A4.imprimer('Essai', ['<div>Alice</div>']); ExportPdf.attente = null;
-      return [!!recu && recu.d === A4.dernier, recu?.titre, !!window.__sansImpression]; })()"""
+      return [!!recu && recu.document === A4.dernier, recu?.titre, !!window.__sansImpression]; })()"""
     )
     assert resultat == [True, "Essai", False], f"PDF d'une fiche sans impression : {resultat}"
     # ----- horloge unique : une seule minuterie ; une tâche « visible » attend que la page soit affichée

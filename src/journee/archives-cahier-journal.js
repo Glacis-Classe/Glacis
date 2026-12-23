@@ -40,18 +40,21 @@ import { creneaux, EdtDonnees, planComplet, planDuJour } from "./edt-modele.js";
 
 /* la couleur du bilan d'une activité dans le fichier Word */
 const COULEURS_DES_STATUTS = { fait: "2E9E5B", partiel: "C27712", nonfait: "C0392B", passe: "6B7480" };
-/* « s » au pluriel */
+/** « s » au pluriel @param {number} nombre */
 function marqueDuPluriel(nombre) {
   return nombre > 1 ? "s" : "";
 }
-/* la ligne sous le titre : le plan suivi, le remplaçant, le nombre d'absents */
+/** la ligne sous le titre : le plan suivi, le remplaçant, le nombre d'absents
+ * @param {?import("./edt-modele.js").JourPrepare} planDuJourLu
+ * @param {Partial<import("../eleves/eleves-et-appel.js").FichierDuJour>} j le fichier du jour */
 function planSuiviTexte(planDuJourLu, j) {
   const source = planDuJourLu ? planDuJourLu.source : "emploi du temps type";
   const remplacant = j.remplacant ? " · journée assurée par un·e remplaçant·e" : "";
   const absents = j.absents?.length ? ` · ${j.absents.length} absent${marqueDuPluriel(j.absents.length)}` : "";
   return `Plan suivi : ${source}${remplacant}${absents}`;
 }
-/* le début du tableau du bilan (Word) : bordures, largeurs des colonnes, ligne des titres répétée à chaque page */
+/** le début du tableau du bilan (Word) : bordures, largeurs des colonnes, ligne des titres répétée à chaque page
+ * @param {typeof CahierJournalWord} cjWord @param {number[]} largeurs */
 function debutDuTableauDuBilan(cjWord, largeurs) {
   const bordures = ["top", "left", "bottom", "right", "insideH", "insideV"]
     .map(cote => `<w:${cote} w:val="single" w:sz="4" w:space="0" w:color="9AA3AD"/>`)
@@ -72,7 +75,8 @@ function debutDuTableauDuBilan(cjWord, largeurs) {
     `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${titres}</w:tr>`
   );
 }
-/* la note d'une activité : celle de l'enseignant, celle du remplaçant, la suite reportée */
+/** la note d'une activité : celle de l'enseignant, celle du remplaçant, la suite reportée
+ *  @param {?import("./deroule.js").EntreeDuJournal|undefined} e */
 function noteDuBilan(e) {
   return [
     e?.note,
@@ -82,7 +86,10 @@ function noteDuBilan(e) {
     .filter(Boolean)
     .join("\n");
 }
-/* une ligne du tableau du bilan (Word) : horaire, activité, bilan en couleur, note */
+/** une ligne du tableau du bilan (Word) : horaire, activité, bilan en couleur, note
+ * @param {typeof CahierJournalWord} cjWord @param {number[]} largeurs
+ * @param {import("./edt-modele.js").CreneauDuPlan} creneau @param {?keyof typeof STATUTS} statutLigne
+ * @param {string} note */
 function ligneDuBilanXml(cjWord, largeurs, creneau, statutLigne, note) {
   const horaire = `${heureTexte(minutesDepuisMinuit(creneau.debut))} – ${heureTexte(minutesDepuisMinuit(creneau.fin))}`;
   const activite = (creneau.niveau && coursDouble() ? creneau.niveau + " · " : "") + creneau.titre;
@@ -95,7 +102,8 @@ function ligneDuBilanXml(cjWord, largeurs, creneau, statutLigne, note) {
     `${cjWord.cell(largeurs[3], cjWord.paragraphe(note, { taille: 18 }))}</w:tr>`
   );
 }
-/* le résumé du bilan : « 5 activités faites sur 7 · 1 en partie · 1 non renseignée. » */
+/** le résumé du bilan : « 5 activités faites sur 7 · 1 en partie · 1 non renseignée. »
+ * @param {Object<string, number>} n le compte par statut @param {number} total */
 function resumeDuBilan(n, total) {
   const partiel = n.partiel ? ` · ${n.partiel} en partie` : "";
   const nonFait = n.nonfait ? ` · ${n.nonfait} pas faite${marqueDuPluriel(n.nonfait)}` : "";
@@ -110,30 +118,34 @@ function resumeDuBilan(n, total) {
 /** Les archives du cahier journal : un fichier Word par journée de classe passée (auto : à l'ouverture du dossier ; semaine : à la demande). */
 const ArchivesCJ = {
   SEMAINES: 6,
+  /** @param {Date} date */
   anneeScolaire(date) {
     const y = date.getMonth() >= 7 ? date.getFullYear() : date.getFullYear() - 1;
     return `${y}-${y + 1}`;
   },
+  /** @param {Date} date */
   nom(date) {
     return `${texteDeLaDate(date)} - ${majuscule(dateTexte(date))}.docx`;
   },
+  /** @param {Date} date */
   chemin(date) {
     return ["cahier-journal", "archives", this.anneeScolaire(date)];
   },
+  /** @param {Date} date */
   async donnees(date) {
     return memeJour(date, maintenant()) ? jour() : (await Store.lireCle("jour:" + texteDeLaDate(date))) || {};
   },
-  /* le document d'une journée */
+  /** le document d'une journée @param {Date} date */
   async document(date) {
     const cjWord = CahierJournalWord,
       plan = coursDouble() ? cjWord.tousNiveaux(date) : planComplet(date) || [],
       fil = creneaux(date) || [];
     const j = await this.donnees(date),
-      journal = j.deroule?.journal || [],
+      journal = /** @type {import("./deroule.js").EntreeDuJournal[]} */ (j.deroule?.journal || []),
       planDuJourLu = planDuJour(date),
       cls = nomClasse();
     /** Cherche l'entrée du déroulé d'une activité. */
-    const ent = creneau => {
+    const ent = (/** @type {import("./edt-modele.js").CreneauDuPlan} */ creneau) => {
       const i = fil.findIndex(entree => entree.titre === creneau.titre && entree.debut === creneau.debut);
       return (
         journal.find(entree => entree.i === i && entree.titre === creneau.titre) ||
@@ -164,20 +176,23 @@ const ArchivesCJ = {
     const acts = plan.filter(creneau => creneau.type !== "pause"),
       largeurs = [1450, 3300, 2400, 8248];
     let tableau = debutDuTableauDuBilan(cjWord, largeurs);
-    const n = { fait: 0, partiel: 0, nonfait: 0, passe: 0, rien: 0 };
+    const compteParStatut = { fait: 0, partiel: 0, nonfait: 0, passe: 0, rien: 0 };
     for (const creneau of acts) {
       const e = ent(creneau),
-        statutLigne = e?.statut && STATUTS[e.statut] ? e.statut : null;
-      n[statutLigne || "rien"]++;
+        statutLigne = /** @type {?keyof typeof STATUTS} */ (
+          e?.statut && STATUTS[/** @type {keyof typeof STATUTS} */ (e.statut)] ? e.statut : null
+        );
+      compteParStatut[statutLigne || "rien"]++;
       const note = noteDuBilan(e);
       tableau += ligneDuBilanXml(cjWord, largeurs, creneau, statutLigne, note);
     }
     tableau += "</w:tbl>";
-    const resume = resumeDuBilan(n, acts.length);
+    const resume = resumeDuBilan(compteParStatut, acts.length);
     corps += this.finDuDocument(resume, tableau, j.messageRemplacant);
     return cjWord.paquet(corps);
   },
   /** La fin du document : titre du bilan (sur une nouvelle page), résumé, tableau, puis le message du remplaçant s'il y en a un. */
+  /** @param {string} resume @param {string} tableau @param {string} [messageRemplacant] */
   finDuDocument(resume, tableau, messageRemplacant) {
     let fin =
       CahierJournalWord.paragraphe("Bilan de la journée", {
@@ -196,9 +211,9 @@ const ArchivesCJ = {
         CahierJournalWord.paragraphe("Message du remplaçant : " + messageRemplacant, { taille: 19 });
     return fin;
   },
-  /* les jours de classe d'une semaine, jusqu'à hier */
+  /** les jours de classe d'une semaine, jusqu'à hier @param {Date} lundi */
   joursPasses(lundi) {
-    const resultat = [],
+    const resultat = /** @type {Date[]} */ ([]),
       hier = ajouterJours(maintenant(), -1);
     for (let k = 0; k < 7; k++) {
       const date = ajouterJours(lundi, k);
@@ -208,6 +223,7 @@ const ArchivesCJ = {
     return resultat;
   },
   /** Dit si un fichier existe déjà dans un dossier. */
+  /** @param {DossierDeLaClasse} dos @param {string} nom */
   async existe(dos, nom) {
     try {
       await dos.getFileHandle(nom);
@@ -217,6 +233,7 @@ const ArchivesCJ = {
     }
   },
   /** Écrit le cahier journal d'un jour dans un fichier Word. */
+  /** @param {Date} date @param {boolean} remplacer */
   async ecrire(date, remplacer) {
     const dos = await Store.sousDossier(this.chemin(date), true),
       nom = this.nom(date);
@@ -227,7 +244,8 @@ const ArchivesCJ = {
     await w.close();
     return true;
   },
-  /* les jours passés d'une semaine qui n'ont pas encore leur fichier : archivés (faits et nouveaux sont complétés) */
+  /** les jours passés d'une semaine qui n'ont pas encore leur fichier : archivés (faits et nouveaux sont complétés)
+   * @param {Date} lundiPasse @param {Object<string, string>} faits @param {Date[]} nouveaux */
   async archiverLaSemaine(lundiPasse, faits, nouveaux) {
     for (const date of this.joursPasses(lundiPasse)) {
       if (faits[texteDeLaDate(date)]) continue;
@@ -243,13 +261,13 @@ const ArchivesCJ = {
   /* à l'ouverture du dossier : la semaine précédente et celles qui ont été oubliées */
   async auto() {
     if (typeof EDITION !== "undefined" && EDITION !== "classe") return 0;
-    if (!Store.dir || this._encours) return 0;
-    this._encours = true;
+    if (!Store.dir || /** @type {{_encours?: boolean}} */ (this)._encours) return 0;
+    /** @type {{_encours?: boolean}} */ (this)._encours = true;
     try {
       const copie = Store.get("cj"),
         faits = { ...(copie.archives || {}) },
         lundi = lundiDe(maintenant()),
-        nouveaux = [];
+        nouveaux = /** @type {Date[]} */ ([]);
       for (let k = this.SEMAINES; k >= 1; k--) {
         const lundiPasse = ajouterJours(lundi, -7 * k);
         /* les semaines plus anciennes que la première archive ne sont pas rattrapées (première utilisation) */
@@ -271,10 +289,10 @@ const ArchivesCJ = {
         );
       return nouveaux.length;
     } finally {
-      this._encours = false;
+      /** @type {{_encours?: boolean}} */ (this)._encours = false;
     }
   },
-  /* bouton de Préparer › La semaine : refaire les archives de la semaine affichée */
+  /** bouton de Préparer › La semaine : refaire les archives de la semaine affichée @param {Date} lundi */
   async semaine(lundi) {
     if (!Store.dir)
       return toast(
@@ -309,23 +327,24 @@ const ArchivesCJ = {
     if (n) toast(`${n} journée${marqueDuPluriel(n)} archivée${marqueDuPluriel(n)} en Word.`, "");
     else toast("Archivage impossible.", "warn");
   },
-  /* Préparer › La semaine (l = son lundi) : bouton « Archiver en Word » */
+  /** Préparer › La semaine (l = son lundi) : bouton « Archiver en Word »
+   * @param {ParentNode} zone @param {Date} lundiSemaine */
   boutonSemaine(zone, lundiSemaine) {
     if (typeof EDITION !== "undefined" && EDITION !== "classe") return;
-    const h = $(".ppSemH", zone);
+    const h = $(".preparerSemaineEntete", zone);
     if (!h || !ArchivesCJ.joursPasses(lundiSemaine).length) return;
-    const x = el(
+    const boutonArchives = el(
       "button",
       {
         class: "btn mini",
-        id: "ppArch",
+        id: "preparerArchives",
         title:
           "Un fichier Word par journée passée de cette semaine (cahier journal et bilan), dans cahier-journal/archives. Fait automatiquement chaque semaine pour la semaine précédente.",
       },
-      html`${html.brut(svg("archives"))}<span>Archiver en Word</span>`
+      html`${svg("archives")}<span>Archiver en Word</span>`
     );
-    x.onclick = () => ArchivesCJ.semaine(lundiSemaine);
-    h.querySelector(".small")?.before(x);
+    boutonArchives.onclick = () => ArchivesCJ.semaine(lundiSemaine);
+    h.querySelector(".small")?.before(boutonArchives);
   },
 };
 /* à l'ouverture du dossier (après la lecture des cahiers journaux déposés) */

@@ -19,7 +19,7 @@ Chaîne de signature :
     python site/outils/signer-appli.py --a-blanc <paquet>    # essai : clé jetable, rien n'est écrit
 """
 
-import base64, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import base64, hashlib, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey

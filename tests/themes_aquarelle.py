@@ -59,19 +59,19 @@ async def verifier(navigateur, nom, dossier):
     # Durcissement du 22 novembre 2026 : attendre que l'image cuite soit chargée, pas seulement posée (sous la charge, sa
     # largeur était encore 0 au moment de la mesure)
     await page.wait_for_function(
-        "[...document.querySelectorAll('#themeFond img.thCuit, #startFond img.thCuit')].filter(i => i.complete && i.naturalWidth > 0).length === 2",
+        "[...document.querySelectorAll('#themeFond img.imageCuite, #startFond img.imageCuite')].filter(i => i.complete && i.naturalWidth > 0).length === 2",
         timeout=20000,
     )
     resultat = await page.evaluate(
         """(() => { const f = document.getElementById('themeFond'), s = f.querySelector('svg').innerHTML;
-      return [/filter=/.test(s), /#ff0000/i.test(s), /3cb44b/i.test(s), f.querySelector('img.thCuit').src === document.querySelector('#startFond img.thCuit').src,
-              f.querySelector('img.thCuit').naturalWidth >= 960, typeof Themes.dureeCuisson === 'number']; })()"""
+      return [/filter=/.test(s), /#ff0000/i.test(s), /3cb44b/i.test(s), f.querySelector('img.imageCuite').src === document.querySelector('#startFond img.imageCuite').src,
+              f.querySelector('img.imageCuite').naturalWidth >= 960, typeof Themes.dureeCuisson === 'number']; })()"""
     )
     assert resultat == [False, False, True, True, True, True], f"à plat puis cuit : {resultat}"
     await page.wait_for_timeout(900)
     # la couleur du dessin filtré (vert) est bien dans l'image cuite, au centre de l'écran d'accueil
     vert = await page.evaluate(
-        """(async () => { const i = document.querySelector('#themeFond img.thCuit'), c = document.createElement('canvas');
+        """(async () => { const i = document.querySelector('#themeFond img.imageCuite'), c = document.createElement('canvas');
       c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
       const [r, g, b] = x.getImageData(c.width / 2, c.height / 2, 1, 1).data; return g > 140 && r < 110 && b < 110; })()"""
     )
@@ -80,18 +80,22 @@ async def verifier(navigateur, nom, dossier):
     # ----- mode léger : l'image cuite masquée, le dessin à plat reste
     resultat = await page.evaluate(
         """(() => { ModeLeger.regler(true); const f = document.getElementById('themeFond');
-      const res = [getComputedStyle(f.querySelector('img.thCuit')).display, !!f.querySelector('svg rect')]; ModeLeger.regler(false); return res; })()"""
+      const res = [getComputedStyle(f.querySelector('img.imageCuite')).display, !!f.querySelector('svg rect')]; ModeLeger.regler(false); return res; })()"""
     )
     assert resultat == ["none", True], f"mode léger : {resultat}"
 
-    # ----- autre thème (dessin ordinaire : pas d'image), puis retour : l'image déjà calculée est reprise
+    # ----- autre thème (dessin ordinaire : pas d'image) : l'image du thème quitté est rendue (revokeObjectURL),
+    # puis, au retour, elle est recalculée ; tant que le thème reste affiché, la même adresse est reprise
     resultat = await page.evaluate(
-        """(async () => { const u = document.querySelector('#themeFond img.thCuit').src, d = Themes.dureeCuisson;
-      Themes.choisir('essai-aquarelle/b'); const sans = !document.querySelector('#themeFond img.thCuit');
-      Themes.choisir('essai-aquarelle/a'); await new Promise(r => setTimeout(r, 300));
-      return [sans, document.querySelector('#themeFond img.thCuit')?.src === u, Themes.dureeCuisson === d]; })()"""
+        """(async () => { const ancienne = document.querySelector('#themeFond img.imageCuite').src;
+      Themes.choisir('essai-aquarelle/b'); const sans = !document.querySelector('#themeFond img.imageCuite');
+      Themes.choisir('essai-aquarelle/a');
+      const debut = Date.now(); let image = null;
+      while (Date.now() - debut < 15000) { image = document.querySelector('#themeFond img.imageCuite'); if (image && image.complete && image.naturalWidth > 0) break; await new Promise(r => setTimeout(r, 100)); }
+      const nouvelle = image?.src; const revoquee = await fetch(ancienne).then(() => false, () => true); Themes.choisir('essai-aquarelle/a'); await new Promise(r => setTimeout(r, 300));
+      return [sans, !!nouvelle, nouvelle !== ancienne, document.querySelector('#themeFond img.imageCuite')?.src === nouvelle, typeof Themes.dureeCuisson === 'number', revoquee]; })()"""
     )
-    assert resultat == [True, True, True], f"retour au thème : {resultat}"
+    assert resultat == [True, True, True, True, True, True], f"retour au thème : {resultat}"
 
     assert not erreurs, f"erreurs JavaScript : {erreurs}"
     print(f"{nom} : aquarelle cuite vérifiée")

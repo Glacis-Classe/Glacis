@@ -107,7 +107,7 @@ range dans sa page.
 À lire plus tard : la carte des dossiers, pour savoir où chercher.
 
 ```
-src/                 le code : environ 300 modules JavaScript, environ 120 feuilles de style, rangés par écran
+src/                 le code : environ 530 modules JavaScript, environ 120 feuilles de style, rangés par écran
   coeur/             ce que tout le reste emploie : données, fenêtres, réglages, mises à jour, navigation, icônes…
   demarrage/         la navigation, les raccourcis clavier, la page de démarrage, la remise à zéro, window.Glacis
   journee/ tableaux/ rituels/ outils/ eleves/ preparer/ atelier/ resultats/ documents/ calendrier/ lecture/
@@ -172,6 +172,14 @@ Les scénarios dans un vrai navigateur demandent Playwright une fois
 ```
 python3 tests/cibles.py                 # seulement les scénarios touchés par vos changements
 python3 tests/cibles.py --tous          # toute la suite (environ 150 scénarios, une heure sur 2 processeurs) : avant une publication
+```
+
+**Renommer une classe ou un identifiant du HTML**, partout à la fois (JavaScript, feuilles, applis, scénarios, scènes
+du mode d'emploi) ; l'outil refuse un nom déjà pris et montre les emplois qu'il laisse à relire :
+
+```
+node build/renommer-nom-html.mjs classe tbOpts                              # où le nom paraît, dossier par dossier
+node build/renommer-nom-html.mjs classe tbOpts optionsDuTableau --ecrire    # le renomme (sans --ecrire : montre seulement)
 ```
 
 Une version destinée à la classe n'est publiée qu'après validation de l'auteur, sur le site des mises à jour (voir

@@ -24,7 +24,7 @@ const PICTOS = [
   [/heure|minute|temps/, "horloge"],
 ];
 /** Les consignes d'un texte : une par ligne (ou séparées par « · », « ; », « / »), sans puce ni numéro en tête.
- *  @param {string} texte @returns {string[]} */
+ *  @param {string|null|undefined} texte @returns {string[]} */
 function etapesConsigne(texte) {
   return String(texte || "")
     .split(/\n|\s·\s|;|\s\/\s/)

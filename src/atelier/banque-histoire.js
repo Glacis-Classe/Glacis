@@ -1,5 +1,5 @@
 /* Banque de l'Atelier, histoire, géographie et EMC : les fiches du CP au CM2.
-   Couche : données (atelier/). Emploie banque.js (AtelierBanque.O : les outils d'écriture).
+   Couche : fonctions (atelier/), données. Emploie banque.js (AtelierBanque.O : les outils d'écriture).
    Données : des thèmes de fiches, ajoutés au domaine « hge » par AtelierBanque.ajouter : frises (étapes, périodes ou années),
      plans quadrillés, dessins de l'imagier. Au CP, les mots du temps (matin, mardi, hiver…) se lisent avec l'enseignant ; les
      étiquettes à découper reprennent des mots décodables quand c'est possible. EMC : personnages animaux (aucun prénom),
@@ -9,12 +9,12 @@ import { AtelierBanque } from "./banque.js";
 
 {
   const {
-    txt: blocTexte,
+    texte: blocTexte,
     fig,
     quad,
     tab,
-    rep: blocReponse,
-    img: blocImage,
+    reponse: blocReponse,
+    image: blocImage,
     rel,
     etq,
     frise,
@@ -546,11 +546,22 @@ import { AtelierBanque } from "./banque.js";
               3,
               tailleImage,
               {},
-              (k, x, y, pas) => [
-                blocTexte(x, y - 1, pas, evenements.find(evenement => evenement[0] === k)[1], {
-                  taille: 13,
-                  alignement: "centre",
-                }),
+              (
+                /** @type {string} */ k,
+                /** @type {number} */ x,
+                /** @type {number} */ y,
+                /** @type {number} */ pas
+              ) => [
+                blocTexte(
+                  x,
+                  y - 1,
+                  pas,
+                  /** @type {[string, string]} */ (evenements.find(evenement => evenement[0] === k))[1],
+                  {
+                    taille: 13,
+                    alignement: "centre",
+                  }
+                ),
               ],
               6
             ),

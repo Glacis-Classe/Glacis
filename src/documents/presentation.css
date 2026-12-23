@@ -1,13 +1,13 @@
 /* ---------- Mode présentation des PDF (documents/presentation.js) ---------- */
 /* Couleurs de la présentation employées à plusieurs endroits : écrites une seule fois, ici */
 :root {
-  --pr-blanc: #fff; /* blanc : fond clair d'une vignette */
-  --pr-noir: #000; /* noir : fond de l'écran de présentation */
-  --pr-papier: #f4f1ea; /* texte et boutons clairs sur fond sombre */
+  --pr-blanc: var(--rf-blanc); /* blanc : fond clair d'une vignette */
+  --pr-noir: var(--rf-noir); /* noir : fond de l'écran de présentation */
+  --pr-papier: var(--rf-rouage-survol); /* texte et boutons clairs sur fond sombre */
   --pr-bleu: #8fb4ff; /* bleu de la miniature choisie et du focus clavier */
   --pr-barre: rgba(28, 30, 34, 0.86); /* fond sombre des barres */
 }
-.prsMode {
+.presentationMode {
   position: fixed;
   inset: 0;
   padding: 0;
@@ -21,7 +21,7 @@
   user-select: none;
   overflow: hidden;
 }
-.prsMode:not(.barre) {
+.presentationMode:not(.barre) {
   cursor: none;
 }
 .presentationToile {
@@ -30,7 +30,7 @@
   max-height: 100vh;
   background: var(--pr-blanc);
 }
-.prNoir {
+.presentationNoir {
   position: absolute;
   inset: 0;
   background: var(--pr-noir);
@@ -38,11 +38,11 @@
   pointer-events: none;
   transition: opacity 0.2s;
 }
-.prsMode.noir .prNoir {
+.presentationMode.noir .presentationNoir {
   opacity: 1;
 }
 /* pointeur : gros point rouge qui suit la souris */
-.prPtr {
+.presentationPointeur {
   position: absolute;
   left: -18px;
   top: -18px;
@@ -56,14 +56,14 @@
   pointer-events: none;
   display: none;
 }
-.prsMode.ptr .prPtr {
+.presentationMode.ptr .presentationPointeur {
   display: block;
 }
-.prsMode.ptr {
+.presentationMode.ptr {
   cursor: none;
 }
 /* barre de commandes : apparaît au mouvement de la souris */
-.prBar {
+.presentationBarre {
   position: absolute;
   left: 50%;
   bottom: 22px;
@@ -75,17 +75,17 @@
   border-radius: 16px;
   background: var(--pr-barre);
   color: var(--pr-papier);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--rf-noir) 35%, transparent);
   opacity: 0;
   transition: opacity 0.2s;
   pointer-events: none;
 }
-.prsMode.barre .prBar,
-.prBar:focus-within {
+.presentationMode.barre .presentationBarre,
+.presentationBarre:focus-within {
   opacity: 1;
   pointer-events: auto;
 }
-.prBar button {
+.presentationBarre button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -96,22 +96,22 @@
   color: inherit;
   cursor: pointer;
 }
-.prBar button:hover {
-  background: rgba(255, 255, 255, 0.12);
+.presentationBarre button:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 12%, transparent);
 }
-.prBar button.on {
+.presentationBarre button.on {
   background: var(--pr-papier);
-  color: #1d2733;
+  color: var(--rf-encre);
 }
-.prBar button:disabled {
+.presentationBarre button:disabled {
   opacity: 0.35;
   cursor: default;
 }
-.prBar button:focus-visible {
+.presentationBarre button:focus-visible {
   outline: 3px solid var(--pr-bleu);
   outline-offset: 1px;
 }
-.prBar .iconeSvg {
+.presentationBarre .iconeSvg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -126,13 +126,13 @@
   font-variant-numeric: tabular-nums;
   font-size: 1rem;
 }
-.prSep {
+.presentationSeparateur {
   width: 1px;
   height: 24px;
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--rf-blanc) 20%, transparent);
   margin: 0 4px;
 }
-.prNum {
+.presentationNumero {
   position: absolute;
   top: 22px;
   left: 50%;
@@ -146,11 +146,11 @@
   transition: opacity 0.2s;
   pointer-events: none;
 }
-.prNum.vu {
+.presentationNumero.vu {
   opacity: 1;
 }
 /* miniatures */
-.prMini {
+.presentationMiniatures {
   position: absolute;
   left: 0;
   right: 0;
@@ -161,10 +161,10 @@
   padding: 12px 24px;
   background: rgba(20, 22, 26, 0.9);
 }
-.prMini[hidden] {
+.presentationMiniatures[hidden] {
   display: none;
 }
-.prMini button {
+.presentationMiniatures button {
   flex: none;
   display: grid;
   gap: 4px;
@@ -176,32 +176,32 @@
   color: var(--pr-papier);
   cursor: pointer;
 }
-.prMini button.on {
+.presentationMiniatures button.on {
   border-color: var(--pr-bleu);
   background: rgba(143, 180, 255, 0.15);
 }
-.prMini button:focus-visible {
+.presentationMiniatures button:focus-visible {
   outline: 3px solid var(--pr-bleu);
 }
-.prMini canvas {
+.presentationMiniatures canvas {
   width: 160px;
   height: auto;
   background: var(--pr-blanc);
   border-radius: 4px;
   min-height: 60px;
 }
-.prMini span {
+.presentationMiniatures span {
   font-size: max(0.85rem, 13px);
   font-variant-numeric: tabular-nums;
 }
 /* bouton « Présenter » de la fenêtre du PDF */
-.fdBar .fdPres {
+.fenetreDocumentBarre .fenetreDocumentPresenter {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   padding: 0 0.6rem;
 }
-.fdBar .fdPres .iconeSvg {
+.fenetreDocumentBarre .fenetreDocumentPresenter .iconeSvg {
   width: 1.1rem;
   height: 1.1rem;
   fill: none;
@@ -211,14 +211,14 @@
   stroke-linejoin: round;
 }
 @media (prefers-reduced-motion: reduce) {
-  .prNoir,
-  .prBar,
-  .prNum {
+  .presentationNoir,
+  .presentationBarre,
+  .presentationNumero {
     transition: none;
   }
 }
-body.leger .prNoir,
-body.leger .prBar,
-body.leger .prNum {
+body.leger .presentationNoir,
+body.leger .presentationBarre,
+body.leger .presentationNumero {
   transition: none;
 }

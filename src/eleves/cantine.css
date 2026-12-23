@@ -1,16 +1,17 @@
 /* Cantine : écran, historique, compteurs.
-   Contient aussi, faute d'avoir un meilleur endroit : au début et à la fin, des règles de la numération (.tbOpts
-   b.cpt, .dizainesAspect, .tbOpts .groupeOptions), qui iraient dans outils/numeration-manipulation.css.
+   Contient aussi, faute d'avoir un meilleur endroit : au début et à la fin, des règles de la numération (.optionsDuTableau
+   b.compteDuRang, .dizainesAspect, .optionsDuTableau .groupeOptions), qui iraient dans outils/numeration-manipulation.css.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs de la cantine employées à plusieurs endroits : écrites une seule fois, ici */
 :root {
   --ct-ocre: #b07a14; /* ocre des nombres de repas */
 }
-.tbOpts b.cpt {
+.optionsDuTableau b.compteDuRang {
   min-width: 1.6rem;
   text-align: center;
   font-size: 1.2rem;
+  line-height: 1.3; /* interligne serré du compteur, comme celui de la carte « Aujourd'hui » du calendrier */
 }
 #chipCantine.off {
   color: var(--muted);
@@ -27,22 +28,22 @@
 .cantineContenu > .colonnePleineHauteur {
   height: 100%;
 }
-.cnVide {
+.cantineVide {
   font-size: 1.2rem;
   color: var(--muted);
   text-align: center;
   padding: 2rem;
 }
-.cnPrev {
+.cantineJoursPrepares {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
   align-items: center;
 }
-.cnPrev .tag {
+.cantineJoursPrepares .tag {
   font-size: max(0.9rem, 13px);
 }
-#cnDate {
+#cantineDateAvance {
   font-family: inherit;
   font-size: 1rem;
   padding: 0.2rem 0.4rem;
@@ -108,12 +109,12 @@
   margin: 0.2rem 0 0.6rem;
   font-size: 1.15rem;
 }
-.cnCpt {
+.cantineCompteurRepas {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
-.cnCpt .tag b {
+.cantineCompteurRepas .tag b {
   color: var(--ct-ocre);
   margin-left: 0.2rem;
 }
@@ -148,7 +149,7 @@
   gap: 0.4rem;
   margin: 0.5rem 0;
 }
-.tbOpts .groupeOptions {
+.optionsDuTableau .groupeOptions {
   display: inline-flex;
   gap: 0.3rem;
   align-items: center;

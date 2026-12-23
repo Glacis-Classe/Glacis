@@ -17,60 +17,60 @@
   outline-offset: 2px;
 }
 /* Réglages › Sites internet : un site par ligne (ses six boutons ne tiennent pas dans une carte de la grille) */
-.applis.lnListe {
+.applis.listeDesLiens {
   grid-template-columns: 1fr;
 }
-.applis.lnListe .appli {
+.applis.listeDesLiens .appli {
   padding: 0.5rem 0.8rem;
   flex-wrap: wrap;
 }
-.lnIcs {
+.grilleIconesLien {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
   gap: 0.3rem;
 }
-.lnIcs .btn {
+.grilleIconesLien .btn {
   padding: 0.35rem;
   display: flex;
   justify-content: center;
 }
-.lnIcs .btn svg.iconeSvg {
+.grilleIconesLien .btn svg.iconeSvg {
   font-size: 1.6rem;
 }
-.lnIcs .btn.on {
+.grilleIconesLien .btn.on {
   background: var(--accent);
   color: var(--rf-blanc);
   border-color: var(--accent);
 }
-.lnCls {
+.grilleCouleursLien {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
-.lnCls .echantillonCouleur {
+.grilleCouleursLien .echantillonCouleur {
   width: 2.2rem;
   height: 2.2rem;
   border-radius: var(--rf-r-s);
   border: 2px solid var(--line);
   cursor: pointer;
 }
-.lnCls .echantillonCouleur.sans {
+.grilleCouleursLien .echantillonCouleur.sans {
   background: var(--paper);
   color: var(--muted);
   font-weight: 700;
 }
-.lnCls .echantillonCouleur.on {
+.grilleCouleursLien .echantillonCouleur.on {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
-.lnApe {
+.apercuIconeLien {
   display: flex;
   justify-content: center;
   padding: 0.6rem;
   background: var(--soft);
   border-radius: var(--rf-r-m);
 }
-.lnApeS {
+.apercuIconeLienContenu {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -78,6 +78,6 @@
   font-weight: 700;
   color: var(--accent);
 }
-.lnApeS svg.iconeSvg {
+.apercuIconeLienContenu svg.iconeSvg {
   font-size: 2.4rem;
 }

@@ -18,21 +18,39 @@
    Couche : socle (coeur/). Emploie edition.js et les messages ; employé par le stockage, les mises à jour, les
      Réglages et les modules qui ouvrent un fichier ou une fenêtre.
    Données : le dossier de la classe passe par les commandes de l'application (tauri/src-tauri/src/lib.rs) ; clé du
-     navigateur MC + « -bureau-dossier ».
+     navigateur PREFIXE_DES_CLES + « -bureau-dossier ».
    Accroches : aucune. */
-import { DEMO, MC } from "./edition.js";
+import { DEMO, PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
 import { esc } from "./page.js";
 
-/** L'application de bureau (Tauri) : actif, le dossier par les commandes Rust, plein écran, fenêtres, mises à jour de l'application. */
+/** Le système et le format d'installation, dits par l'application. @typedef {{nom: string, architecture: string,
+ *  format: ?string}} InfosDuSysteme */
+/** Un paquet de mise à jour d'une fiche latest.json. @typedef {{url: string, signature: string}} PaquetDeMiseAJour */
+/** Une fiche latest.json, telle qu'elle est lue sur le site : chaque valeur peut manquer.
+ *  @typedef {{version?: string, platforms?: Record<string, PaquetDeMiseAJour>}} FicheDesPaquets */
+/** Ce que l'application de bureau offre aux autres modules (décrit un par un plus bas) ; « appeler » rend ce que la
+ *  commande Rust répond (src-tauri/src/lib.rs) : seul l'appelant, qui sait laquelle il lance, en connaît la forme.
+ *  @typedef {{actif: boolean, CLE: string, infoSysteme: ?InfosDuSysteme, demandeSysteme: ?Promise<InfosDuSysteme>,
+ *    appeler: (commande: string, args?: object, options?: object) => Promise<*>, init: () => void, chemin: () => string,
+ *    retenir: (chemin: string) => void, choisirDossier: () => Promise<?DossierBureau>,
+ *    dossierRetenu: () => Promise<?DossierBureau>, dossier: (chemin?: string) => ?DossierBureau,
+ *    systeme: () => Promise<InfosDuSysteme>, nomSysteme: () => string, clesPlateforme: () => Promise<string[]>,
+ *    paquetDansLaFiche: (fiche: FicheDesPaquets, cles: string[]) => ?PaquetDeMiseAJour, questionInstallation: () => Promise<string>,
+ *    creditsHtml: () => string, pleinEcran: (etat?: ?boolean) => Promise<boolean>, ouvrirNavigateur: (url: string) => Promise<unknown>,
+ *    ouvrirSite: (site: {url: string, nom?: string}) => Promise<unknown>, protocole: () => boolean,
+ *    urlAppli: (segments: string[]) => string}} MembresAppliBureau */
+
+/** L'application de bureau (Tauri) : actif, le dossier par les commandes Rust, plein écran, fenêtres, mises à jour de l'application.
+ *  @type {MembresAppliBureau & ThisType<MembresAppliBureau>} */
 const AppliBureau = {
   actif: !DEMO && !!window.__TAURI__?.core?.invoke, // la classe de démonstration ne parle jamais à l'application (coeur/edition.js)
-  CLE: MC + "-bureau-dossier",
+  CLE: PREFIXE_DES_CLES + "-bureau-dossier",
   infoSysteme: null, // réponse de la commande « systeme » (nom, architecture, format), une fois connue
   demandeSysteme: null, // la même, en attente (une seule demande à l'application)
   appeler(commande, args, options) {
-    return window.__TAURI__.core.invoke(commande, args, options);
+    return /** @type {TauriDeGlacis} */ (window.__TAURI__).core.invoke(commande, args, options);
   },
   /* dans l'application seulement : classe « bureau » sur la page, et demande du système (nomSysteme) */
   init() {
@@ -86,7 +104,7 @@ const AppliBureau = {
   },
   /** Le dossier de la classe (le chemin donné, sinon le chemin retenu), avec les méthodes d'un dossier du
    *  navigateur. */
-  dossier(chemin = this.chemin()) {
+  dossier(chemin = AppliBureau.chemin()) {
     if (!chemin) return null;
     const nom =
       chemin
@@ -191,11 +209,11 @@ const AppliBureau = {
   },
 };
 
-/* erreurs comme celles du navigateur : le reste de l'appli teste e.name */
+/** Une erreur comme celles du navigateur : le reste de l'appli teste e.name. @param {string} nom @param {string} message */
 const erreurBureau = (nom, message) => new DOMException(message, nom);
 /** Le type MIME d'un fichier d'après son nom (extension). @param {string} nomFichier @returns {string} */
 const typeMime = nomFichier =>
-  ({
+  /** @type {Record<string, string>} */ ({
     pdf: "application/pdf",
     png: "image/png",
     jpg: "image/jpeg",
@@ -210,14 +228,15 @@ const typeMime = nomFichier =>
     csv: "text/csv",
     docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  })[nomFichier.split(".").pop().toLowerCase()] || "";
+  })[/** @type {string} */ (nomFichier.split(".").pop()).toLowerCase()] || "";
 
 class EntreeBureau {
+  /** @param {string} chemin @param {string} nom */
   constructor(chemin, nom) {
     this.chemin = chemin;
     this.name = nom;
   }
-  /** Vrai si l'autre entrée désigne le même fichier ou le même dossier. @this {EntreeBureau & {kind: string}} */
+  /** Vrai si l'autre entrée désigne le même fichier ou le même dossier. @this {EntreeBureau & {kind: string}} @param {?{kind?: string, chemin?: string}} [autre] */
   async isSameEntry(autre) {
     return !!autre && autre.kind === this.kind && autre.chemin === this.chemin;
   }
@@ -230,13 +249,16 @@ class EntreeBureau {
 }
 /** Un dossier lu par l'application de bureau, avec les mêmes méthodes qu'un dossier du navigateur (entries, getFileHandle…). */
 class DossierBureau extends EntreeBureau {
+  /** @returns {"directory"} */
   get kind() {
     return "directory";
   }
+  /** Le chemin d'une entrée de ce dossier. @param {string} nom */
   sous(nom) {
     return this.chemin + "/" + nom;
   }
-  /** Le sous-dossier nommé ; il est créé si options.create, comme dans le navigateur. */
+  /** Le sous-dossier nommé ; il est créé si options.create, comme dans le navigateur.
+   *  @param {string} nom @param {{create?: boolean}} [options] */
   async getDirectoryHandle(nom, options = {}) {
     const chemin = this.sous(nom),
       infos = await AppliBureau.appeler("infos", { chemin });
@@ -246,7 +268,8 @@ class DossierBureau extends EntreeBureau {
     } else if (!infos.dossier) throw erreurBureau("TypeMismatchError", `${nom} n'est pas un dossier`);
     return new DossierBureau(chemin, nom);
   }
-  /** Le fichier nommé ; il est créé vide si options.create, comme dans le navigateur. */
+  /** Le fichier nommé ; il est créé vide si options.create, comme dans le navigateur.
+   *  @param {string} nom @param {{create?: boolean}} [options] */
   async getFileHandle(nom, options = {}) {
     const chemin = this.sous(nom),
       infos = await AppliBureau.appeler("infos", { chemin });
@@ -256,18 +279,21 @@ class DossierBureau extends EntreeBureau {
     } else if (infos.dossier) throw erreurBureau("TypeMismatchError", `${nom} est un dossier`);
     return new FichierBureau(chemin, nom);
   }
-  /** Supprime un fichier ou un sous-dossier (avec tout son contenu si options.recursive). */
+  /** Supprime un fichier ou un sous-dossier (avec tout son contenu si options.recursive).
+   *  @param {string} nom @param {{recursive?: boolean}} [options] */
   async removeEntry(nom, options = {}) {
     const chemin = this.sous(nom),
       infos = await AppliBureau.appeler("infos", { chemin });
     if (!infos) throw erreurBureau("NotFoundError", `Introuvable : ${nom}`);
     await AppliBureau.appeler("supprimer", { chemin, recursif: !!options.recursive });
   }
+  /** Le chemin d'une entrée à partir de ce dossier (liste de noms), ou null si elle n'y est pas. @param {?{chemin?: string}} [entree] */
   async resolve(entree) {
     if (!entree?.chemin?.startsWith(this.chemin + "/")) return entree?.chemin === this.chemin ? [] : null;
     return entree.chemin.slice(this.chemin.length + 1).split("/");
   }
-  /** Chaque entrée du dossier, sous la forme [nom, dossier ou fichier], comme dans le navigateur. */
+  /** Chaque entrée du dossier, sous la forme [nom, dossier ou fichier], comme dans le navigateur.
+   *  @returns {AsyncGenerator<[string, DossierBureau | FichierBureau]>} */
   async *entries() {
     for (const entree of await AppliBureau.appeler("lister", { chemin: this.chemin }))
       yield [
@@ -288,6 +314,7 @@ class DossierBureau extends EntreeBureau {
   }
 }
 class FichierBureau extends EntreeBureau {
+  /** @returns {"file"} */
   get kind() {
     return "file";
   }
@@ -306,10 +333,14 @@ class FichierBureau extends EntreeBureau {
 }
 /* écriture : tout est gardé jusqu'à close(), puis écrit d'un coup (fichier temporaire puis remplacement, côté Rust) */
 class EcritureBureau {
+  /** @param {string} chemin */
   constructor(chemin) {
     this.chemin = chemin;
+    /** @type {ContenuDeFichier[]} */
     this.parts = [];
   }
+  /** Garde des données jusqu'à close(). @param {*} donnee un contenu,
+   *  ou, comme le navigateur l'accepte aussi, {type: "write", data: contenu} */
   async write(donnee) {
     if (donnee && typeof donnee === "object" && donnee.type === "write") donnee = donnee.data;
     if (donnee != null) this.parts.push(donnee);

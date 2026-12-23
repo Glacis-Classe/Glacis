@@ -15,21 +15,23 @@ un dock en verre en bas de l'écran et peut être enregistré en « séance ».
 
 | Groupe | Modules |
 |---|---|
-| Tableau blanc | `blanc-elements.js`, `blanc-bulles.js`, `blanc-fleches.js`, `banque-images.js` (illustrations OpenMoji) |
-| Lignages | `lignes-modele.js`, `outils-lignes.js` |
-| Numération et opérations | `tableau-numeration.js`, `manipulation*.js`, `reglages-numeration.js`, `dizaines.js`, `operations.js`, `operations-posees.js`, `operations-illustration.js` |
-| Géométrie | `geometrie.js`, `geometrie-dessin.js`, `geometrie-gestes.js` |
-| Lecture | `lecture.js`, `lecture-extraire.js`, `lecture-syllabaire.js`, `lecture-syllabaire-minute.js`, `fluence.js` |
+| Cœur et dock | `tableaux.js`, `tableaux-feuille.js` (lignages), `tableaux-anciennes-operations.js`, `tableaux-seances.js`, `actions.js`, `actions-dock.js`, `actions-dock-gestes.js`, `actions-operations.js` |
+| Tableau blanc | `blanc-elements.js`, `blanc-elements-gestes.js`, `blanc-bulles.js`, `blanc-fleches.js`, `banque-images.js` (illustrations OpenMoji) |
+| Lignages | `lignes-modele.js`, `outils-lignes.js`, `outils-lignes-gestes.js` |
+| Numération et opérations | `tableau-numeration.js`, `manipulation*.js`, `reglages-numeration.js`, `dizaines.js`, `dizaines-dessins.js`, `dizaines-aspect.js`, `dizaines-echelle.js`, `operations.js`, `operations-posees.js`, `operations-illustration.js` |
+| Géométrie | `geometrie.js`, `geometrie-dock.js`, `geometrie-figures.js`, `geometrie-guides.js`, `geometrie-dessin.js`, `geometrie-gestes.js` |
+| Lecture | `lecture.js`, `lecture-choix.js`, `lecture-options.js`, `lecture-corrections.js`, `lecture-pages.js`, `lecture-extraire.js`, `lecture-syllabaire.js`, `lecture-syllabaire-graphemes.js`, `lecture-syllabaire-minute.js`, `fluence.js`, `fluence-resultats.js` |
 | Écriture et dessin | `tableaux-dessin.js`, `encre-tableaux.js`, `surcouche.js`, `historique.js` |
-| Sortie | `tableaux-impression.js`, `pages-enregistrees.js` (séances) |
+| Sortie | `tableaux-impression.js`, `pages-enregistrees.js`, `pages-enregistrees-barre.js` (séances) |
+| Opérations posées (parties de `operations.js` et `operations-posees.js`) | `operations-hasard.js`, `operations-grille.js`, `operations-options.js`, `operations-actions.js` ; `operations-posees-base.js`, `-addition.js`, `-soustraction.js`, `-multiplication.js`, `-division.js` |
 | Aide | `aide.js` |
 
 ## Les types
 
 Tous les modules de `tableaux/` sont lus par TypeScript (`jsconfig.json`, `npm run types`) : leurs commentaires JSDoc
 disent ce qu'ils reçoivent et rendent, sans rien changer à la page. Mode souple : aucune erreur ; mode strict : les modules
-listés dans `build/typage-strict.txt`. Les parties de `Tableau` (`declarerPartie`) attendent leur tour en mode strict :
-leur `this` est le tableau entier, que TypeScript ne voit pas encore.
+listés dans `build/typage-strict.txt`. Le cœur (`tableaux*.js`, `actions*.js`, `blanc-elements*.js`) est strict : `TableauEntier`
+(`tableaux.js`) décrit le tableau entier, `this` de chaque partie ; les autres parties attendent leur tour.
 
 ## Ce que ce dossier ne fait pas
 

@@ -11,48 +11,53 @@ def ouvrir(nom):  # Explorer › Applis, puis la tuile de l'appli
     """Les gestes qui mènent à une appli intégrée : Explorer, onglet Applis, tuile de l'appli."""
     return [
         {"clic": '#side [data-act="applis"]', "attendre": 700},
-        {"clic": '#appliOnglets [data-o="applis"]', "attendre": 400},
-        {"clic": f'#apCorps .appliTuile:has-text("{nom}")', "attendre": 2600},
+        {"clic": '#appliOnglets [data-onglet-applis="applis"]', "attendre": 400},
+        {"clic": f'#explorerContenu .appliTuile:has-text("{nom}")', "attendre": 2600},
     ]
 
 
 # ------------------------------------------------------------------------------------------------ Échecs
 ETAT_ECHECS = """(() => { const E = Echecs, P = E.prefs(), q = x => document.querySelector(x);
  return { mode: P.mode, situation: P.perso.some(v => v.id === P.situation) ? 'perso' : P.situation, coups: !!P.coups, controle: !!P.controle, coord: !!P.coord, sens: P.sens,
-  regles: JSON.stringify(P.regles), bot: JSON.stringify(E.bot()), position: E.bot().actif ? 'robot:' + E.hist.length : Moteur.fen(E.s), joues: E.hist.length,
+  regles: JSON.stringify(P.regles), bot: JSON.stringify(E.bot()), position: E.bot().actif ? 'robot:' + E.hist.length : Moteur.notationFen(E.etat), joues: E.hist.length,
   perso: P.perso.length, etoiles: E.etoiles.size, outil: E.outil || null, annotations: E.fleches.length + ':' + E.cases.size,
   dialogue: !!document.querySelector('dialog[open]'), fin: !!E.fin,
-  titre: (q('#echSide .echT')?.textContent || '').replace(/\\s+/g, ' ').replace(/^[^\\p{L}\\p{N}]+/u, '').trim(),
-  trait: (q('#echSide .echTrait')?.textContent || '').replace(/\\s+/g, ' ').trim() }; })()"""
+  titre: (q('#zonePanneauLateral .titreSituation')?.textContent || '').replace(/\\s+/g, ' ').replace(/^[^\\p{L}\\p{N}]+/u, '').trim(),
+  trait: (q('#zonePanneauLateral .traitDuJoueur')?.textContent || '').replace(/\\s+/g, ' ').trim() }; })()"""
 
 ECRAN_ECHECS = {
     "titre": "Échecs : Jouer",
     "cadre": CADRE,
     "ouvrir": ouvrir("Échecs"),
-    "zones": [".cvLigne", "#echSide"],
-    "zones_page": ["#top .apRang"],
-    "hors": ["#appliBarreQuitter", "#apbBord", "#apbAppli"],
+    "zones": [".canevasLigneOptions", "#zonePanneauLateral"],
+    "zones_page": ["#top .appliBarreRang"],
+    "hors": ["#appliBarreQuitter", "#appliBarreBordABord", "#appliBarreMenuAppli"],
     "etat": ETAT_ECHECS,
     "vues": [
         {
             "nom": "robot",
-            "gestes": [{"clic": '#echSide [data-bot="1"]', "attendre": 400}],
+            "gestes": [{"clic": '#zonePanneauLateral [data-bot="1"]', "attendre": 400}],
         },
     ],
 }
 
 CASE_E2, CASE_E4, CASE_E7, CASE_E5 = 52, 36, 12, 28
 JOUER_E4 = [
-    {"clic": f'#echB .sq[data-i="{CASE_E2}"]', "prep": True, "attendre": 250},
-    {"clic": f'#echB .sq[data-i="{CASE_E4}"]', "prep": True, "attendre": 500},
+    {"clic": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E2}"]', "prep": True, "attendre": 250},
+    {"clic": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E4}"]', "prep": True, "attendre": 500},
 ]
-COMPOSER = {"clic": '#top .apRang .ppOut[data-mode="placer"]', "page": True, "prep": True, "attendre": 500}
+COMPOSER = {
+    "clic": '#top .appliBarreRang .ongletSegmente[data-mode="placer"]',
+    "page": True,
+    "prep": True,
+    "attendre": 500,
+}
 PERSO = {  # une situation gardée (pour « Retirer »)
-    "js": "Echecs.regler(x => { x.perso = [{ id: 'p1', nom: 'Essai', fen: Moteur.fen(Echecs.s), etoiles: [], regles: { ...Echecs.R() } }]; }); Echecs.charger('p1'); Echecs.rendreBarre(); Echecs.rendre();",
+    "js": "Echecs.regler(x => { x.perso = [{ id: 'p1', nom: 'Essai', fen: Moteur.notationFen(Echecs.etat), etoiles: [], regles: { ...Echecs.reglesActives() } }]; }); Echecs.charger('p1'); Echecs.rendreBarre(); Echecs.rendre();",
     "prep": True,
     "attendre": 400,
 }
-REGLES = {"clic": "#apbReg", "page": True, "prep": True, "attendre": 700}
+REGLES = {"clic": "#appliBarreReglages", "page": True, "prep": True, "attendre": 700}
 
 
 def regle(cle, nom, sel):  # une règle du jeu : l'écrou, la case, « Appliquer »
@@ -60,7 +65,7 @@ def regle(cle, nom, sel):  # une règle du jeu : l'écrou, la case, « Appliquer
     return (
         f"regle-{cle}",
         f"Règle du jeu : {nom}",
-        [REGLES, {"clic": sel, "prep": True}, {"clic": "dialog[open] [data-ok]", "attendre": 500}],
+        [REGLES, {"clic": sel, "prep": True}, {"clic": "dialog[open] [data-valider]", "attendre": 500}],
         [sel],
     )
 
@@ -70,21 +75,26 @@ F_ECHECS = [
     (
         "situation",
         "Situation : la tour",
-        [{"choisir": {"sel": "#echSit", "valeur": "tour"}, "attendre": 500}],
-        ["#echSit"],
+        [{"choisir": {"sel": "#choixSituation", "valeur": "tour"}, "attendre": 500}],
+        ["#choixSituation"],
     ),
-    ("coups", "Afficher les coups possibles", [{"cocher": "#echCp"}], ["#echCp"]),
-    ("controle", "Afficher les cases contrôlées", [{"cocher": "#echCt"}], ["#echCt"]),
-    ("coordonnees", "Afficher les coordonnées", [{"cocher": "#echCo"}], ["#echCo"]),
-    ("retourner", "Retourner l'échiquier", [{"clic": "#echRet", "attendre": 400}], ["#echRet"]),
-    ("retirer", "Retirer une situation gardée", [PERSO, {"clic": "#echSup", "attendre": 500}], ["#echSup"]),
+    ("coups", "Afficher les coups possibles", [{"cocher": "#caseCoupsPossibles"}], ["#caseCoupsPossibles"]),
+    ("controle", "Afficher les cases contrôlées", [{"cocher": "#caseControlees"}], ["#caseControlees"]),
+    ("coordonnees", "Afficher les coordonnées", [{"cocher": "#caseCoordonnees"}], ["#caseCoordonnees"]),
+    ("retourner", "Retourner l'échiquier", [{"clic": "#boutonRetourner", "attendre": 400}], ["#boutonRetourner"]),
+    (
+        "retirer",
+        "Retirer une situation gardée",
+        [PERSO, {"clic": "#boutonRetirer", "attendre": 500}],
+        ["#boutonRetirer"],
+    ),
     (
         "retirer-confirmer",
         "Retirer une situation gardée : confirmer",
         [
             PERSO,
-            {"clic": "#echSup", "prep": True, "attendre": 500},
-            {"clic": "dialog[open] [data-ok]", "attendre": 500},
+            {"clic": "#boutonRetirer", "prep": True, "attendre": 500},
+            {"clic": "dialog[open] [data-valider]", "attendre": 500},
         ],
         [],
     ),
@@ -92,10 +102,15 @@ F_ECHECS = [
         "fleches",
         "Effacer les flèches et les cases colorées",
         [
-            {"clic": f'#echB .sq[data-i="{CASE_E4}"]', "droit": True, "prep": True, "attendre": 300},
-            {"clic": "#echEff", "attendre": 300},
+            {
+                "clic": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E4}"]',
+                "droit": True,
+                "prep": True,
+                "attendre": 300,
+            },
+            {"clic": "#boutonEffacerMarques", "attendre": 300},
         ],
-        ["#echEff"],
+        ["#boutonEffacerMarques"],
     ),
     # ---- la partie
     (
@@ -104,99 +119,114 @@ F_ECHECS = [
         [{**JOUER_E4[0], "prep": False}, {**JOUER_E4[1], "prep": False}],
         [],
     ),
-    ("annuler", "Annuler le dernier coup", [*JOUER_E4, {"clic": "#echAnn", "attendre": 400}], ["#echAnn"]),
+    (
+        "annuler",
+        "Annuler le dernier coup",
+        [*JOUER_E4, {"clic": "#boutonAnnuler", "attendre": 400}],
+        ["#boutonAnnuler"],
+    ),
     (
         "annuler-clavier",
         "Annuler le dernier coup (flèche ←)",
         [*JOUER_E4, {"touche": "ArrowLeft", "attendre": 400}],
         [],
     ),
-    ("recommencer", "Recommencer la situation", [*JOUER_E4, {"clic": "#echRec", "attendre": 500}], ["#echRec"]),
+    (
+        "recommencer",
+        "Recommencer la situation",
+        [*JOUER_E4, {"clic": "#boutonRecommencer", "attendre": 500}],
+        ["#boutonRecommencer"],
+    ),
     # ---- l'adversaire
     (
         "robot",
         "Adversaire : le robot",
-        [{"clic": '#echSide [data-bot="1"]', "attendre": 400}],
-        ['#echSide [data-bot="1"]'],
+        [{"clic": '#zonePanneauLateral [data-bot="1"]', "attendre": 400}],
+        ['#zonePanneauLateral [data-bot="1"]'],
     ),
     (
         "deux-joueurs",
         "Adversaire : deux joueurs",
         [
-            {"clic": '#echSide [data-bot="1"]', "prep": True, "attendre": 300},
-            {"clic": '#echSide [data-bot="0"]', "attendre": 400},
+            {"clic": '#zonePanneauLateral [data-bot="1"]', "prep": True, "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-bot="0"]', "attendre": 400},
         ],
-        ['#echSide [data-bot="0"]'],
+        ['#zonePanneauLateral [data-bot="0"]'],
     ),
     (
         "niveau-robot",
         "Niveau du robot : fort",
         [
-            {"clic": '#echSide [data-bot="1"]', "prep": True, "attendre": 300},
-            {"choisir": {"sel": "#echNiv", "valeur": "4"}, "attendre": 400},
+            {"clic": '#zonePanneauLateral [data-bot="1"]', "prep": True, "attendre": 300},
+            {"choisir": {"sel": "#choixNiveauRobot", "valeur": "4"}, "attendre": 400},
         ],
-        ["#echNiv"],
+        ["#choixNiveauRobot"],
     ),
     (
         "robot-blancs",
         "Le robot joue les Blancs",
         [
-            {"clic": '#echSide [data-bot="1"]', "prep": True, "attendre": 300},
-            {"clic": '#echSide [data-bc2="w"]', "attendre": 1500},
+            {"clic": '#zonePanneauLateral [data-bot="1"]', "prep": True, "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-bc2="w"]', "attendre": 1500},
         ],
-        ['#echSide [data-bc2="w"]'],
+        ['#zonePanneauLateral [data-bc2="w"]'],
     ),
     (
         "robot-noirs",
         "Le robot joue les Noirs",
         [
-            {"clic": '#echSide [data-bot="1"]', "prep": True, "attendre": 300},
-            {"clic": '#echSide [data-bc2="w"]', "prep": True, "attendre": 1500},
-            {"clic": '#echSide [data-bc2="b"]', "attendre": 1500},
+            {"clic": '#zonePanneauLateral [data-bot="1"]', "prep": True, "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-bc2="w"]', "prep": True, "attendre": 1500},
+            {"clic": '#zonePanneauLateral [data-bc2="b"]', "attendre": 1500},
         ],
-        ['#echSide [data-bc2="b"]'],
+        ['#zonePanneauLateral [data-bc2="b"]'],
     ),
     # ---- règles du jeu (l'écrou de la barre de Glacis)
-    ("regles-ouvrir", "Règles du jeu : ouvrir", [{"clic": "#apbReg", "page": True, "attendre": 700}], ["#apbReg"]),
+    (
+        "regles-ouvrir",
+        "Règles du jeu : ouvrir",
+        [{"clic": "#appliBarreReglages", "page": True, "attendre": 700}],
+        ["#appliBarreReglages"],
+    ),
     (
         "regles-annuler",
         "Règles du jeu : annuler",
-        [REGLES, {"clic": "#rgT", "prep": True}, {"clic": "dialog[open] [data-x]", "attendre": 500}],
-        ["dialog[open] [data-x]"],
+        [REGLES, {"clic": "#regleTourParTour", "prep": True}, {"clic": "dialog[open] [data-annuler]", "attendre": 500}],
+        ["dialog[open] [data-annuler]"],
     ),
-    regle("tour", "chacun son tour", "#rgT"),
-    regle("pas", "le pion avance de 2 cases", "#rgD"),
-    regle("passant", "prise en passant", "#rgE"),
-    regle("roque", "roque", "#rgR"),
+    regle("tour", "chacun son tour", "#regleTourParTour"),
+    regle("pas", "le pion avance de 2 cases", "#regleDoublePas"),
+    regle("passant", "prise en passant", "#regleEnPassant"),
+    regle("roque", "roque", "#regleRoque"),
     (
         "regle-promotion",
         "Règle du jeu : le pion devient une dame",
         [
             REGLES,
-            {"choisir": {"sel": "#rgP", "valeur": "dame"}, "prep": True},
-            {"clic": "dialog[open] [data-ok]", "attendre": 500},
+            {"choisir": {"sel": "#reglePromotion", "valeur": "dame"}, "prep": True},
+            {"clic": "dialog[open] [data-valider]", "attendre": 500},
         ],
-        ["#rgP"],
+        ["#reglePromotion"],
     ),
     # ---- « ? » (le rappel des règles de la partie, qui était une phrase grise sous les boutons)
     (
         "aide",
         "Aide : les règles de la partie",
-        [{"clic": "#apbAide", "page": True, "attendre": 600}],
-        ["#apbAide"],
-        "!!document.querySelector('.cvPanneau') && document.querySelector('.cvPanneau').textContent.includes('chacun son tour')",
+        [{"clic": "#appliBarreAide", "page": True, "attendre": 600}],
+        ["#appliBarreAide"],
+        "!!document.querySelector('.canevasPanneau') && document.querySelector('.canevasPanneau').textContent.includes('chacun son tour')",
     ),
     # ---- les modes, dans la barre de Glacis
     (
         "mode-composer",
         "Mode Composer",
-        [{"clic": '#top .apRang .ppOut[data-mode="placer"]', "page": True, "attendre": 500}],
+        [{"clic": '#top .appliBarreRang .ongletSegmente[data-mode="placer"]', "page": True, "attendre": 500}],
         [],
     ),
     (
         "mode-jouer",
         "Mode Jouer",
-        [COMPOSER, {"clic": '#top .apRang .ppOut[data-mode="jouer"]', "page": True, "attendre": 500}],
+        [COMPOSER, {"clic": '#top .appliBarreRang .ongletSegmente[data-mode="jouer"]', "page": True, "attendre": 500}],
         [],
     ),
 ]
@@ -205,8 +235,9 @@ F_ECHECS = [
 ECRAN_ECHECS_COMPOSER = {
     **ECRAN_ECHECS,
     "titre": "Échecs : Composer",
-    "ouvrir": ouvrir("Échecs") + [{"clic": '#top .apRang .ppOut[data-mode="placer"]', "page": True, "attendre": 600}],
-    "zones": [".cvLigne", "#echSide"],
+    "ouvrir": ouvrir("Échecs")
+    + [{"clic": '#top .appliBarreRang .ongletSegmente[data-mode="placer"]', "page": True, "attendre": 600}],
+    "zones": [".canevasLigneOptions", "#zonePanneauLateral"],
     "vues": [],
 }
 
@@ -215,300 +246,340 @@ F_COMPOSER = [
         "poser",
         "Poser un roi blanc",
         [
-            {"clic": '#echSide [data-o="K"]', "prep": True, "attendre": 200},
-            {"clic": f'#echB .sq[data-i="{CASE_E4}"]', "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-outil="K"]', "prep": True, "attendre": 200},
+            {"clic": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E4}"]', "attendre": 300},
         ],
-        ['#echSide [data-o="K"]'],
+        ['#zonePanneauLateral [data-outil="K"]'],
     ),
     (
         "poser-noir",
         "Poser une dame noire",
         [
-            {"clic": '#echSide [data-o="q"]', "prep": True, "attendre": 200},
-            {"clic": f'#echB .sq[data-i="{CASE_E5}"]', "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-outil="q"]', "prep": True, "attendre": 200},
+            {"clic": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E5}"]', "attendre": 300},
         ],
-        ['#echSide [data-o="q"]'],
+        ['#zonePanneauLateral [data-outil="q"]'],
     ),
     (
         "piece-tour",
         "Choisir la tour blanche",
-        [{"clic": '#echSide [data-o="R"]', "attendre": 300}],
-        ['#echSide [data-o="R"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="R"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="R"]'],
     ),
     (
         "piece-fou",
         "Choisir le fou blanc",
-        [{"clic": '#echSide [data-o="B"]', "attendre": 300}],
-        ['#echSide [data-o="B"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="B"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="B"]'],
     ),
     (
         "piece-cavalier",
         "Choisir le cavalier blanc",
-        [{"clic": '#echSide [data-o="N"]', "attendre": 300}],
-        ['#echSide [data-o="N"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="N"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="N"]'],
     ),
     (
         "piece-pion",
         "Choisir le pion blanc",
         [
-            {"clic": '#echSide [data-o="K"]', "prep": True, "attendre": 200},
-            {"clic": '#echSide [data-o="P"]', "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-outil="K"]', "prep": True, "attendre": 200},
+            {"clic": '#zonePanneauLateral [data-outil="P"]', "attendre": 300},
         ],
-        ['#echSide [data-o="P"]'],
+        ['#zonePanneauLateral [data-outil="P"]'],
     ),
     (
         "piece-roi-noir",
         "Choisir le roi noir",
-        [{"clic": '#echSide [data-o="k"]', "attendre": 300}],
-        ['#echSide [data-o="k"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="k"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="k"]'],
     ),
     (
         "piece-tour-noire",
         "Choisir la tour noire",
-        [{"clic": '#echSide [data-o="r"]', "attendre": 300}],
-        ['#echSide [data-o="r"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="r"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="r"]'],
     ),
     (
         "piece-fou-noir",
         "Choisir le fou noir",
-        [{"clic": '#echSide [data-o="b"]', "attendre": 300}],
-        ['#echSide [data-o="b"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="b"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="b"]'],
     ),
     (
         "piece-cavalier-noir",
         "Choisir le cavalier noir",
-        [{"clic": '#echSide [data-o="n"]', "attendre": 300}],
-        ['#echSide [data-o="n"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="n"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="n"]'],
     ),
     (
         "piece-pion-noir",
         "Choisir le pion noir",
-        [{"clic": '#echSide [data-o="p"]', "attendre": 300}],
-        ['#echSide [data-o="p"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="p"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="p"]'],
     ),
     (
         "piece-dame",
         "Choisir la dame blanche",
-        [{"clic": '#echSide [data-o="Q"]', "attendre": 300}],
-        ['#echSide [data-o="Q"]'],
+        [{"clic": '#zonePanneauLateral [data-outil="Q"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-outil="Q"]'],
     ),
     (
         "etoile",
         "Poser une étoile",
         [
-            {"clic": '#echSide [data-o="*"]', "prep": True, "attendre": 200},
-            {"clic": f'#echB .sq[data-i="{CASE_E5}"]', "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-outil="*"]', "prep": True, "attendre": 200},
+            {"clic": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E5}"]', "attendre": 300},
         ],
-        ['#echSide [data-o="*"]'],
+        ['#zonePanneauLateral [data-outil="*"]'],
     ),
     (
         "gomme",
         "Gomme : retirer une pièce",
         [
-            {"clic": '#echSide [data-o="x"]', "prep": True, "attendre": 200},
-            {"clic": f'#echB .sq[data-i="{CASE_E2}"]', "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-outil="x"]', "prep": True, "attendre": 200},
+            {"clic": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E2}"]', "attendre": 300},
         ],
-        ['#echSide [data-o="x"]'],
+        ['#zonePanneauLateral [data-outil="x"]'],
     ),
     (
         "main",
         "Main : déplacer une pièce librement",
         [
-            {"clic": '#echSide [data-o="m"]', "prep": True, "attendre": 200},
+            {"clic": '#zonePanneauLateral [data-outil="m"]', "prep": True, "attendre": 200},
             {
-                "deposer": {"de": f'#echB .sq[data-i="{CASE_E2}"]', "sur": f'#echB .sq[data-i="{CASE_E5}"]'},
+                "deposer": {
+                    "de": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E2}"]',
+                    "sur": f'#zoneEchiquier .caseEchiquier[data-case="{CASE_E5}"]',
+                },
                 "attendre": 400,
             },
         ],
-        ['#echSide [data-o="m"]'],
+        ['#zonePanneauLateral [data-outil="m"]'],
     ),
-    ("trait-noirs", "Trait aux Noirs", [{"clic": '#echSide [data-t="b"]', "attendre": 300}], ['#echSide [data-t="b"]']),
+    (
+        "trait-noirs",
+        "Trait aux Noirs",
+        [{"clic": '#zonePanneauLateral [data-trait="b"]', "attendre": 300}],
+        ['#zonePanneauLateral [data-trait="b"]'],
+    ),
     (
         "trait-blancs",
         "Trait aux Blancs",
         [
-            {"clic": '#echSide [data-t="b"]', "prep": True, "attendre": 300},
-            {"clic": '#echSide [data-t="w"]', "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-trait="b"]', "prep": True, "attendre": 300},
+            {"clic": '#zonePanneauLateral [data-trait="w"]', "attendre": 300},
         ],
-        ['#echSide [data-t="w"]'],
+        ['#zonePanneauLateral [data-trait="w"]'],
     ),
-    ("vider", "Vider l'échiquier", [{"clic": "#echVid", "attendre": 400}], ["#echVid"]),
+    ("vider", "Vider l'échiquier", [{"clic": "#boutonViderPlateau", "attendre": 400}], ["#boutonViderPlateau"]),
     (
         "depart",
         "Position de départ",
-        [{"clic": "#echVid", "prep": True, "attendre": 400}, {"clic": "#echDep", "attendre": 400}],
-        ["#echDep"],
+        [{"clic": "#boutonViderPlateau", "prep": True, "attendre": 400}, {"clic": "#boutonDepart", "attendre": 400}],
+        ["#boutonDepart"],
     ),
     (
         "jouer",
         "Jouer cette situation",
-        [{"clic": "#echJouer", "attendre": 600}],
+        [{"clic": "#boutonJouerSituation", "attendre": 600}],
         # la ligne d'options et la barre de Glacis sont celles de l'écran « Jouer » (inventoriées là)
-        ["#echJouer", "#echSit", "#echCp", "#echCt", "#echCo", "#echRet", "#top .apRang .ppOut", "#apbReg", "#apbAide"],
+        [
+            "#boutonJouerSituation",
+            "#choixSituation",
+            "#caseCoupsPossibles",
+            "#caseControlees",
+            "#caseCoordonnees",
+            "#boutonRetourner",
+            "#top .appliBarreRang .ongletSegmente",
+            "#appliBarreReglages",
+            "#appliBarreAide",
+        ],
     ),
     (
         "garder",
         "Garder cette situation",
         [
-            {"clic": "#echGarde", "prep": True, "attendre": 500},
-            {"saisir": {"sel": "#dlgTxt", "texte": "Ma situation", "puis": "Tab"}, "attendre": 1500},
-            {"clic": "dialog[open] [data-ok]", "attendre": 500},
+            {"clic": "#boutonGarderSituation", "prep": True, "attendre": 500},
+            {"saisir": {"sel": "#texteDialogue", "texte": "Ma situation", "puis": "Tab"}, "attendre": 1500},
+            {"clic": "dialog[open] [data-valider]", "attendre": 500},
             # attendre que la situation soit gardée (la fenêtre se ferme plus lentement quand la machine est chargée)
             {
                 "js": "new Promise(r => { const t0 = Date.now(), k = setInterval(() => { if (Echecs.prefs().perso.length || Date.now() - t0 > 12000) { clearInterval(k); r(1); } }, 100); })",
                 "attendre": 800,
             },
         ],
-        ["#echGarde"],
+        ["#boutonGarderSituation"],
     ),
 ]
 
 # ------------------------------------------------------------------------------------------------ Labo des signes
 ETAT_LABO = """(() => { const S = window.__signes, q = x => document.querySelector(x),
-  on = s => [...document.querySelectorAll(s + ' button[aria-pressed="true"]')].map(b => b.dataset.v).join(',');
- return { act: S.act, signe: on('#segSigne'), max: on('#segMax'), vue: on('#segVue'), niveau: S.niveau, pieges: !!q('#pPieges')?.checked,
-  serie: [...document.querySelectorAll('#serie i')].map(i => i.className || '-').join(','), question: (q('#q')?.textContent || '').trim(),
-  consigne: (q('#sq')?.textContent || '').trim().slice(0, 100), message: (q('#msg .l1')?.textContent || '').trim(),
-  choix: [...document.querySelectorAll('#choix .choix')].map(b => b.dataset.v + (b.classList.contains('on') || b.classList.contains('pris') ? '*' : '')).join(','),
-  revele: !!S.revele, suivant: !q('#btnSuivant')?.hidden, panneau: !!q('.cvPanneau') }; })()"""
+  on = s => [...document.querySelectorAll(s + ' button[aria-pressed="true"]')].map(b => b.dataset.valeur).join(',');
+ return { act: S.act, signe: on('#selecteurSigne'), max: on('#selecteurMaximum'), vue: on('#selecteurVue'), niveau: S.niveau, pieges: !!q('#casePieges')?.checked,
+  serie: [...document.querySelectorAll('#zoneSerie i')].map(i => [i.dataset.resultat, i.classList.contains('courante') ? 'cur' : ''].filter(Boolean).join(' ') || '-').join(','), question: (q('#texteQuestion')?.textContent || '').trim(),
+  consigne: (q('#texteSousQuestion')?.textContent || '').trim().slice(0, 100), message: (q('#texteMessageRetour .premiereLigne')?.textContent || '').trim(),
+  choix: [...document.querySelectorAll('#zoneDesChoix .choix')].map(b => b.dataset.valeur + (b.classList.contains('on') || b.classList.contains('pris') ? '*' : '')).join(','),
+  revele: !!S.revele, suivant: !q('#btnSuivant')?.hidden, panneau: !!q('.canevasPanneau') }; })()"""
 
 ECRAN_LABO = {
     "titre": "Labo des signes",
     "cadre": CADRE,
     "ouvrir": ouvrir("Labo"),
-    "zones": [".cvLigne", ".bas"],
-    "zones_page": ["#top .apRang"],
-    "hors": ["#appliBarreQuitter", "#apbBord", "#apbAppli"],
+    "zones": [".canevasLigneOptions", ".partieBasse"],
+    "zones_page": ["#top .appliBarreRang"],
+    "hors": ["#appliBarreQuitter", "#appliBarreBordABord", "#appliBarreMenuAppli"],
     "etat": ETAT_LABO,
     "vues": [],
 }
 
+# l'animation de la réponse est finie : l'appli rend la main
+LABO_REPONDU = "__signes.revele && !__signes.enCours"
 F_LABO = [
-    ("signe-moins", "Signe −", [{"clic": '#segSigne [data-v="-"]', "attendre": 500}], ['#segSigne [data-v="-"]']),
-    ("signe-fois", "Signe « fois »", [{"clic": '#segSigne [data-v="x"]', "attendre": 500}], ['#segSigne [data-v="x"]']),
+    (
+        "signe-moins",
+        "Signe −",
+        [{"clic": '#selecteurSigne [data-valeur="-"]', "attendre": 500}],
+        ['#selecteurSigne [data-valeur="-"]'],
+    ),
+    (
+        "signe-fois",
+        "Signe « fois »",
+        [{"clic": '#selecteurSigne [data-valeur="x"]', "attendre": 500}],
+        ['#selecteurSigne [data-valeur="x"]'],
+    ),
     (
         "signe-tous",
         "Tous les signes",
-        [{"clic": '#segSigne [data-v="tout"]', "attendre": 500}],
-        ['#segSigne [data-v="tout"]'],
+        [{"clic": '#selecteurSigne [data-valeur="tout"]', "attendre": 500}],
+        ['#selecteurSigne [data-valeur="tout"]'],
     ),
     (
         "signe-plus",
         "Signe +",
         [
-            {"clic": '#segSigne [data-v="-"]', "prep": True, "attendre": 400},
-            {"clic": '#segSigne [data-v="+"]', "attendre": 500},
+            {"clic": '#selecteurSigne [data-valeur="-"]', "prep": True, "attendre": 400},
+            {"clic": '#selecteurSigne [data-valeur="+"]', "attendre": 500},
         ],
-        ['#segSigne [data-v="+"]'],
+        ['#selecteurSigne [data-valeur="+"]'],
     ),
-    ("nombres-5", "Nombres jusqu'à 5", [{"clic": '#segMax [data-v="5"]', "attendre": 500}], ['#segMax [data-v="5"]']),
+    (
+        "nombres-5",
+        "Nombres jusqu'à 5",
+        [{"clic": '#selecteurMaximum [data-valeur="5"]', "attendre": 500}],
+        ['#selecteurMaximum [data-valeur="5"]'],
+    ),
     (
         "nombres-10",
         "Nombres jusqu'à 10",
         [
-            {"clic": '#segMax [data-v="5"]', "prep": True, "attendre": 400},
-            {"clic": '#segMax [data-v="10"]', "attendre": 500},
+            {"clic": '#selecteurMaximum [data-valeur="5"]', "prep": True, "attendre": 400},
+            {"clic": '#selecteurMaximum [data-valeur="10"]', "attendre": 500},
         ],
-        ['#segMax [data-v="10"]'],
+        ['#selecteurMaximum [data-valeur="10"]'],
     ),
     (
         "vue-barres",
         "Voir avec des barres",
-        [{"clic": '#segVue [data-v="barres"]', "attendre": 500}],
-        ['#segVue [data-v="barres"]'],
+        [{"clic": '#selecteurVue [data-valeur="barres"]', "attendre": 500}],
+        ['#selecteurVue [data-valeur="barres"]'],
     ),
     (
         "vue-nombres",
         "Voir avec des nombres",
-        [{"clic": '#segVue [data-v="nombres"]', "attendre": 500}],
-        ['#segVue [data-v="nombres"]'],
+        [{"clic": '#selecteurVue [data-valeur="nombres"]', "attendre": 500}],
+        ['#selecteurVue [data-valeur="nombres"]'],
     ),
     (
         "vue-cubes",
         "Voir avec des cubes",
         [
-            {"clic": '#segVue [data-v="barres"]', "prep": True, "attendre": 400},
-            {"clic": '#segVue [data-v="cubes"]', "attendre": 500},
+            {"clic": '#selecteurVue [data-valeur="barres"]', "prep": True, "attendre": 400},
+            {"clic": '#selecteurVue [data-valeur="cubes"]', "attendre": 500},
         ],
-        ['#segVue [data-v="cubes"]'],
+        ['#selecteurVue [data-valeur="cubes"]'],
     ),
-    ("pieges", "Pièges", [{"cocher": "#pPieges", "attendre": 500}], ["#pPieges"]),
+    ("pieges", "Pièges", [{"cocher": "#casePieges", "attendre": 500}], ["#casePieges"]),
     (
         "choisir-1",
         "Choisir « plus grand »",
-        [{"clic": '#choix [data-v="grand"]', "attendre": 5000}],
-        ['#choix [data-v="grand"]'],
+        [{"clic": '#zoneDesChoix [data-valeur="grand"]', "jusqua": LABO_REPONDU}],
+        ['#zoneDesChoix [data-valeur="grand"]'],
     ),
     (
         "choisir-2",
         "Choisir « plus petit »",
-        [{"clic": '#choix [data-v="petit"]', "attendre": 5000}],
-        ['#choix [data-v="petit"]'],
+        [{"clic": '#zoneDesChoix [data-valeur="petit"]', "jusqua": LABO_REPONDU}],
+        ['#zoneDesChoix [data-valeur="petit"]'],
     ),
     (
         "choisir-3",
         "Choisir « pareil »",
-        [{"clic": '#choix [data-v="pareil"]', "attendre": 5000}],
-        ['#choix [data-v="pareil"]'],
+        [{"clic": '#zoneDesChoix [data-valeur="pareil"]', "jusqua": LABO_REPONDU}],
+        ['#zoneDesChoix [data-valeur="pareil"]'],
     ),
-    ("voir", "Voir", [{"clic": "#btnVoir", "attendre": 5000}], ["#btnVoir"]),
+    ("voir", "Voir", [{"clic": "#btnVoir", "jusqua": LABO_REPONDU}], ["#btnVoir"]),
     (
         "suivant",
         "Question suivante",
-        [{"clic": "#btnVoir", "prep": True, "attendre": 5000}, {"clic": "#btnSuivant", "attendre": 700}],
+        [{"clic": "#btnVoir", "prep": True, "jusqua": LABO_REPONDU}, {"clic": "#btnSuivant", "attendre": 700}],
         ["#btnSuivant"],
     ),
     (
         "rejouer",
         "Revoir l'animation",
-        [{"clic": "#btnVoir", "prep": True, "attendre": 5000}, {"clic": "#btnRejouer", "attendre": 5000}],
+        [{"clic": "#btnVoir", "prep": True, "jusqua": LABO_REPONDU}, {"clic": "#btnRejouer", "jusqua": LABO_REPONDU}],
         ["#btnRejouer"],
-        "document.querySelectorAll('#scene *').length",
+        "document.querySelectorAll('#zoneScene *').length",
     ),
     (
         "clavier-voir",
         "Voir (Espace)",
-        [{"clic": "#q", "prep": True, "attendre": 3000}, {"touche": " ", "attendre": 6000}],
+        [{"clic": "#texteQuestion", "prep": True}, {"touche": " ", "jusqua": LABO_REPONDU}],
         [],
     ),
     (
         "clavier-choisir",
         "Choisir au clavier (1)",
-        [{"clic": "#q", "prep": True, "attendre": 3000}, {"touche": "1", "attendre": 6000}],
+        [{"clic": "#texteQuestion", "prep": True}, {"touche": "1", "jusqua": LABO_REPONDU}],
         [],
     ),
     # ---- les modes et les réglages, dans la barre de Glacis
     (
         "mode-mystere",
         "Signe mystère",
-        [{"clic": '#top .apRang .ppOut[data-mode="mystere"]', "page": True, "attendre": 700}],
+        [{"clic": '#top .appliBarreRang .ongletSegmente[data-mode="mystere"]', "page": True, "attendre": 700}],
         [],
     ),
     (
         "mode-balance",
         "La balance",
-        [{"clic": '#top .apRang .ppOut[data-mode="balance"]', "page": True, "attendre": 700}],
+        [{"clic": '#top .appliBarreRang .ongletSegmente[data-mode="balance"]', "page": True, "attendre": 700}],
         [],
     ),
     (
         "mode-predis",
         "Prédis",
         [
-            {"clic": '#top .apRang .ppOut[data-mode="balance"]', "page": True, "prep": True, "attendre": 700},
-            {"clic": '#top .apRang .ppOut[data-mode="predis"]', "page": True, "attendre": 700},
+            {
+                "clic": '#top .appliBarreRang .ongletSegmente[data-mode="balance"]',
+                "page": True,
+                "prep": True,
+                "attendre": 700,
+            },
+            {"clic": '#top .appliBarreRang .ongletSegmente[data-mode="predis"]', "page": True, "attendre": 700},
         ],
         [],
     ),
-    ("reglages", "Réglages", [{"clic": "#apbReg", "page": True, "attendre": 600}], ["#apbReg"]),
-    ("aide", "Aide", [{"clic": "#apbAide", "page": True, "attendre": 600}], ["#apbAide"]),
+    ("reglages", "Réglages", [{"clic": "#appliBarreReglages", "page": True, "attendre": 600}], ["#appliBarreReglages"]),
+    ("aide", "Aide", [{"clic": "#appliBarreAide", "page": True, "attendre": 600}], ["#appliBarreAide"]),
     (
         "niveau-ce1",
         "Niveau CE1",
         [
-            {"clic": "#apbReg", "page": True, "prep": True, "attendre": 600},
-            {"clic": '#segNiveau [data-v="CE1"]', "attendre": 700},
+            {"clic": "#appliBarreReglages", "page": True, "prep": True, "attendre": 600},
+            {"clic": '#selecteurNiveau [data-valeur="CE1"]', "attendre": 700},
         ],
-        ['#segNiveau [data-v="CE1"]'],
+        ['#selecteurNiveau [data-valeur="CE1"]'],
     ),
 ]
 
@@ -516,88 +587,113 @@ F_LABO = [
 # ------------------------------------------------------------------------------------------------ La dizaine cachée
 ETAT_DIZAINE = """(() => { const S = window.__dizaine, q = x => document.querySelector(x), t = x => (q(x)?.textContent || '').trim().replace(/\\s+/g, ' ');
  return { mode: S.mode, max: S.max, rangement: S.rangement, materiel: S.materiel, ecrire: !!S.ecrire, flash: !!S.flash, serie: S.serie,
-  idx: S.indiceQuestion, revele: !!S.revele, choisi: S.choix || null, question: t('#q'), message: t('#msg .l1').slice(0, 90),
-  choix: [...document.querySelectorAll('#choix .choix')].map(b => b.dataset.v + (b.classList.contains('choisi') ? '*' : '') + (b.classList.contains('juste') ? '+' : '')).join(','),
-  points: [...document.querySelectorAll('#serie i')].map(i => i.className.replace(' cur', '') || '-').join(','),
-  cubes: document.querySelectorAll('#scene .cube').length, colles: document.querySelectorAll('#scene .cube.colle').length,
-  vois: t('#jeVois'), ecris: t('#jEcris'), carteEcris: !!q('#carteEcris') && !q('#carteEcris').classList.contains('masque'),
-  sachets: !!q('#scene.sachets'), suivant: !q('#btnSuivant')?.hidden, panneau: !!q('.cvPanneau') }; })()"""
+  idx: S.indiceQuestion, revele: !!S.revele, choisi: S.choix || null, question: t('#texteQuestion'), message: t('#texteMessageRetour .premiereLigne').slice(0, 90),
+  choix: [...document.querySelectorAll('#zoneDesChoix .choix')].map(b => b.dataset.valeur + (b.classList.contains('choisi') ? '*' : '') + (b.classList.contains('juste') ? '+' : '')).join(','),
+  points: [...document.querySelectorAll('#zoneSerie i')].map(i => i.dataset.resultat || '-').join(','),
+  cubes: document.querySelectorAll('#zoneScene .cube').length, colles: document.querySelectorAll('#zoneScene .cube.enDizaine').length,
+  vois: t('#nombreObserve'), ecris: t('#nombreEcrit'), carteEcris: !!q('#carteEcris') && !q('#carteEcris').classList.contains('masque'),
+  sachets: !!q('#zoneScene.sachets'), suivant: !q('#btnSuivant')?.hidden, panneau: !!q('.canevasPanneau') }; })()"""
 
 ECRAN_DIZAINE = {
     "titre": "La dizaine cachée",
     "cadre": CADRE,
     "ouvrir": ouvrir("La dizaine"),
-    "zones": [".cvLigne", ".bas"],
-    "zones_page": ["#top .apRang"],
-    "hors": ["#appliBarreQuitter", "#apbBord", "#apbAppli"],
+    "zones": [".canevasLigneOptions", ".partieBasse"],
+    "zones_page": ["#top .appliBarreRang"],
+    "hors": ["#appliBarreQuitter", "#appliBarreBordABord", "#appliBarreMenuAppli"],
     "etat": ETAT_DIZAINE,
     "vues": [],
 }
 
 
 def mode_dizaine(mode, prep=False):  # un mode de l'appli, dans la barre de Glacis
-    geste = {"clic": f'#top .apRang .ppOut[data-mode="{mode}"]', "page": True, "attendre": 900}
+    geste = {"clic": f'#top .appliBarreRang .ongletSegmente[data-mode="{mode}"]', "page": True, "attendre": 900}
     return {**geste, "prep": True} if prep else geste
 
 
+# la révélation est finie : lassos effacés, dizaines rangées
+DIZAINE_REVELEE = "__dizaine.revele && !__dizaine.enCours"
 F_DIZAINE = [
-    ("max-20", "Nombres jusqu'à 20", [{"clic": '#segMax [data-v="20"]', "attendre": 700}], ['#segMax [data-v="20"]']),
-    ("max-99", "Nombres jusqu'à 99", [{"clic": '#segMax [data-v="99"]', "attendre": 700}], ['#segMax [data-v="99"]']),
+    (
+        "max-20",
+        "Nombres jusqu'à 20",
+        [{"clic": '#selecteurMaximum [data-valeur="20"]', "attendre": 700}],
+        ['#selecteurMaximum [data-valeur="20"]'],
+    ),
+    (
+        "max-99",
+        "Nombres jusqu'à 99",
+        [{"clic": '#selecteurMaximum [data-valeur="99"]', "attendre": 700}],
+        ['#selecteurMaximum [data-valeur="99"]'],
+    ),
     (
         "max-59",
         "Nombres jusqu'à 59",
         [
-            {"clic": '#segMax [data-v="20"]', "prep": True, "attendre": 500},
-            {"clic": '#segMax [data-v="59"]', "attendre": 700},
+            {"clic": '#selecteurMaximum [data-valeur="20"]', "prep": True, "attendre": 500},
+            {"clic": '#selecteurMaximum [data-valeur="59"]', "attendre": 700},
         ],
-        ['#segMax [data-v="59"]'],
+        ['#selecteurMaximum [data-valeur="59"]'],
     ),
     (
         "rangement-barres",
         "Cubes avec barres",
-        [{"clic": '#segRang [data-v="barres"]', "attendre": 700}],
-        ['#segRang [data-v="barres"]'],
+        [{"clic": '#selecteurRangement [data-valeur="barres"]', "attendre": 700}],
+        ['#selecteurRangement [data-valeur="barres"]'],
     ),
     (
         "rangement-vrac",
         "Cubes en vrac",
         [
-            {"clic": '#segRang [data-v="barres"]', "prep": True, "attendre": 500},
-            {"clic": '#segRang [data-v="vrac"]', "attendre": 700},
+            {"clic": '#selecteurRangement [data-valeur="barres"]', "prep": True, "attendre": 500},
+            {"clic": '#selecteurRangement [data-valeur="vrac"]', "attendre": 700},
         ],
-        ['#segRang [data-v="vrac"]'],
+        ['#selecteurRangement [data-valeur="vrac"]'],
     ),
     (
         "materiel-sachets",
         "Barres en sachets",
-        [{"clic": '#segMat [data-v="sachets"]', "attendre": 500}],
-        ['#segMat [data-v="sachets"]'],
+        [{"clic": '#selecteurMateriel [data-valeur="sachets"]', "attendre": 500}],
+        ['#selecteurMateriel [data-valeur="sachets"]'],
     ),
     (
         "materiel-cubes",
         "Barres en cubes",
         [
-            {"clic": '#segMat [data-v="sachets"]', "prep": True, "attendre": 400},
-            {"clic": '#segMat [data-v="cubes"]', "attendre": 500},
+            {"clic": '#selecteurMateriel [data-valeur="sachets"]', "prep": True, "attendre": 400},
+            {"clic": '#selecteurMateriel [data-valeur="cubes"]', "attendre": 500},
         ],
-        ['#segMat [data-v="cubes"]'],
+        ['#selecteurMateriel [data-valeur="cubes"]'],
     ),
-    ("flash", "Flash", [{"cocher": "#pFlash", "attendre": 700}], ["#pFlash"]),
-    ("choisir-oui", "Choisir « oui »", [{"clic": '#choix [data-v="oui"]', "attendre": 400}], ['#choix [data-v="oui"]']),
-    ("choisir-non", "Choisir « non »", [{"clic": '#choix [data-v="non"]', "attendre": 400}], ['#choix [data-v="non"]']),
-    ("voir", "Voir", [{"clic": "#btnVoir", "attendre": 3500}], ["#btnVoir"]),
+    ("flash", "Flash", [{"cocher": "#caseFlash", "attendre": 700}], ["#caseFlash"]),
+    (
+        "choisir-oui",
+        "Choisir « oui »",
+        [{"clic": '#zoneDesChoix [data-valeur="oui"]', "attendre": 400}],
+        ['#zoneDesChoix [data-valeur="oui"]'],
+    ),
+    (
+        "choisir-non",
+        "Choisir « non »",
+        [{"clic": '#zoneDesChoix [data-valeur="non"]', "attendre": 400}],
+        ['#zoneDesChoix [data-valeur="non"]'],
+    ),
+    ("voir", "Voir", [{"clic": "#btnVoir", "jusqua": DIZAINE_REVELEE}], ["#btnVoir"]),
     (
         "suivant",
         "Question suivante",
-        [{"clic": "#btnVoir", "prep": True, "attendre": 3500}, {"clic": "#btnSuivant", "attendre": 900}],
+        [{"clic": "#btnVoir", "prep": True, "jusqua": DIZAINE_REVELEE}, {"clic": "#btnSuivant", "attendre": 900}],
         ["#btnSuivant"],
     ),
     (
         "rejouer",
         "Revoir le rangement",
-        [{"clic": "#btnVoir", "prep": True, "attendre": 3500}, {"clic": "#btnRejouer", "attendre": 3500}],
+        [
+            {"clic": "#btnVoir", "prep": True, "jusqua": DIZAINE_REVELEE},
+            {"clic": "#btnRejouer", "jusqua": DIZAINE_REVELEE},
+        ],
         ["#btnRejouer"],
-        "document.querySelectorAll('#scene .lasso').length + ':' + window.__dizaine.revele",
+        "document.querySelectorAll('#zoneScene .lasso').length + ':' + window.__dizaine.revele",
     ),
     # les touches (1, 2, Espace, Entrée, R) se vérifient dans le scénario de l'atelier (_sources/dizaine-cachee/tests/essai.py) :
     # dans Glacis, la frappe n'atteint le cadre que s'il a le focus, ce qui rendait ces fonctions instables ici
@@ -609,25 +705,25 @@ F_DIZAINE = [
     (
         "combien-voir",
         "Combien ? : voir",
-        [mode_dizaine("combien", True), {"clic": "#btnVoir", "attendre": 3500}],
+        [mode_dizaine("combien", True), {"clic": "#btnVoir", "jusqua": DIZAINE_REVELEE}],
         [],
     ),
     (
         "pareil-choisir",
         "Pareil ? : choisir « pareil »",
-        [mode_dizaine("pareil", True), {"clic": '#choix [data-v="pareil"]', "attendre": 400}],
+        [mode_dizaine("pareil", True), {"clic": '#zoneDesChoix [data-valeur="pareil"]', "attendre": 400}],
         [],
     ),
-    ("reglages", "Réglages", [{"clic": "#apbReg", "page": True, "attendre": 600}], ["#apbReg"]),
-    ("aide", "Aide", [{"clic": "#apbAide", "page": True, "attendre": 600}], ["#apbAide"]),
+    ("reglages", "Réglages", [{"clic": "#appliBarreReglages", "page": True, "attendre": 600}], ["#appliBarreReglages"]),
+    ("aide", "Aide", [{"clic": "#appliBarreAide", "page": True, "attendre": 600}], ["#appliBarreAide"]),
     (
         "serie-6",
         "Six questions par série",
         [
-            {"clic": "#apbReg", "page": True, "prep": True, "attendre": 600},
-            {"clic": '#segSerie [data-v="6"]', "attendre": 700},
+            {"clic": "#appliBarreReglages", "page": True, "prep": True, "attendre": 600},
+            {"clic": '#selecteurSerie [data-valeur="6"]', "attendre": 700},
         ],
-        ['#segSerie [data-v="6"]'],
+        ['#selecteurSerie [data-valeur="6"]'],
     ),
 ]
 
@@ -643,36 +739,36 @@ F_DIZAINE_MANIPULER = [
     ("plus-cube", "Ajouter un cube", [{"clic": "#plusCube", "attendre": 500}], ["#plusCube"]),
     ("plus-barre", "Ajouter une barre", [{"clic": "#plusBarre", "attendre": 500}], ["#plusBarre"]),
     ("grouper", "Grouper dix cubes en vrac", [{"clic": "#btnGrouper", "attendre": 2500}], ["#btnGrouper"]),
-    ("ouvrir-barre", "Ouvrir une barre", [{"clic": "#scene .cube.colle", "attendre": 1500}], []),
+    ("ouvrir-barre", "Ouvrir une barre", [{"clic": "#zoneScene .cube.enDizaine", "attendre": 1500}], []),
     (
         "melanger",
         "Mélanger",
         [{"clic": "#melanger", "attendre": 1200}],
         ["#melanger"],
-        "[...document.querySelectorAll('#scene .cube:not(.colle)')].map(c => c.style.transform).join('|')",
+        "[...document.querySelectorAll('#zoneScene .cube:not(.enDizaine)')].map(c => c.style.transform).join('|')",
     ),
-    ("vider", "Vider", [{"clic": "#vider", "attendre": 500}], ["#vider"]),
+    ("vider", "Vider", [{"clic": "#boutonViderCubes", "attendre": 500}], ["#boutonViderCubes"]),
     (
         "au-hasard",
         "Une collection au hasard",
         [{"clic": "#auHasard", "attendre": 900}],
         ["#auHasard"],
     ),
-    ("ecrire", "J'écris", [{"cocher": "#pEcrire", "attendre": 500}], ["#pEcrire"]),
+    ("ecrire", "J'écris", [{"cocher": "#caseEcrire", "attendre": 500}], ["#caseEcrire"]),
     (
         "materiel-sachets",
         "Barres en sachets",
-        [{"clic": '#segMat [data-v="sachets"]', "attendre": 500}],
-        ['#segMat [data-v="sachets"]'],
+        [{"clic": '#selecteurMateriel [data-valeur="sachets"]', "attendre": 500}],
+        ['#selecteurMateriel [data-valeur="sachets"]'],
     ),
     (
         "materiel-cubes",
         "Barres en cubes",
         [
-            {"clic": '#segMat [data-v="sachets"]', "prep": True, "attendre": 400},
-            {"clic": '#segMat [data-v="cubes"]', "attendre": 500},
+            {"clic": '#selecteurMateriel [data-valeur="sachets"]', "prep": True, "attendre": 400},
+            {"clic": '#selecteurMateriel [data-valeur="cubes"]', "attendre": 500},
         ],
-        ['#segMat [data-v="cubes"]'],
+        ['#selecteurMateriel [data-valeur="cubes"]'],
     ),
 ]
 

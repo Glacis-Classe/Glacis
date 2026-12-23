@@ -59,17 +59,17 @@ async def controler_sauts_de_word(nom, page):
     await page.locator("#start").wait_for(state="hidden")
     await page.wait_for_timeout(800)
     await page.evaluate(
-        "document.querySelectorAll('.dlgFond, .rmpBulle').forEach(d => d.remove()); Panneaux.fermer('remp')"
+        "document.querySelectorAll('.fondDeDialogue, .remplacantBulle').forEach(d => d.remove()); Panneaux.fermer('remp')"
     )
     ouvrir = """async ([b64, n]) => { await FenDoc.ouvrir({type:'doc', nom:n, fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])});
-      window._f = Object.values(FenDoc.fenetres).find(f => f.d.nom === n); }"""
+      window._f = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === n); }"""
 
     # ----- sauts de Word : 4 feuilles
     await page.evaluate(ouvrir, [AVEC_SAUTS, "conte.docx"])
-    await page.wait_for_function("_f.nb >= 1 && _f.p.querySelector('.fenetreDocumentPage')", timeout=8000)
+    await page.wait_for_function("_f.nb >= 1 && _f.panneau.querySelector('.fenetreDocumentPage')", timeout=8000)
     resultat = await page.evaluate(
-        """[_f.nb, [..._f.p.querySelectorAll('.vzPage')].map(p => p.textContent.trim().slice(0, 12)), _f.p.querySelector('.fenetreDocumentPage').textContent,
-      getComputedStyle(_f.p.querySelector('.dxSaut')).display]"""
+        """[_f.nb, [..._f.panneau.querySelectorAll('.visualisationPage')].map(p => p.textContent.trim().slice(0, 12)), _f.panneau.querySelector('.fenetreDocumentPage').textContent,
+      getComputedStyle(_f.panneau.querySelector('.sautDePageWord')).display]"""
     )
     assert (
         resultat[0] == 4
@@ -82,15 +82,16 @@ async def controler_sauts_de_word(nom, page):
     ), f"{nom} sauts de Word : {resultat}"
     # A4 : la feuille est plus haute que large
     resultat = await page.evaluate(
-        "(() => { const p = _f.p.querySelector('.vzPage').getBoundingClientRect(); return p.height / p.width; })()"
+        "(() => { const p = _f.panneau.querySelector('.visualisationPage').getBoundingClientRect(); return p.height / p.width; })()"
     )
     assert 1.38 < resultat < 1.45, f"{nom} format A4 : {resultat}"
-    await page.click(f'#{await page.evaluate("_f.p.id")} [data-fd="ps"]')
+    await page.click(f'#{await page.evaluate("_f.panneau.id")} [data-commande-document="ps"]')
     await page.wait_for_timeout(700)
     assert (
-        await page.evaluate("(FenDoc.majPage(_f), _f.p.querySelector('.fenetreDocumentPage').textContent)") == "2 / 4"
+        await page.evaluate("(FenDoc.majPage(_f), _f.panneau.querySelector('.fenetreDocumentPage').textContent)")
+        == "2 / 4"
     ), f"{nom} page suivante"
-    await page.evaluate("Panneaux.devant(_f.p); document.activeElement?.blur()")
+    await page.evaluate("Panneaux.devant(_f.panneau); document.activeElement?.blur()")
     await page.keyboard.press("PageDown")
     await page.wait_for_timeout(700)
     assert await page.evaluate("(FenDoc.majPage(_f), _f.page)") == 3, f"{nom} télécommande"
@@ -103,38 +104,38 @@ async def controler_sauts_de_word(nom, page):
     # zoom : les mêmes feuilles
     await page.evaluate("FenDoc.zoomer(_f, 1)")
     await page.wait_for_timeout(300)
-    assert await page.evaluate("_f.p.querySelectorAll('.vzPage').length") == 4, f"{nom} zoom"
+    assert await page.evaluate("_f.panneau.querySelectorAll('.visualisationPage').length") == 4, f"{nom} zoom"
     return ouvrir
 
 
 async def controler_word_au_tableau(nom, contexte, page, erreurs, ouvrir):
     """Un Word ouvert au tableau (Tableau › Lecture), et les feuilles A4 sans saut."""
     # au tableau : le texte dans Tableau › Lecture (fichier ouvert hors du dossier)
-    await page.click(f'#{await page.evaluate("_f.p.id")} [data-fd="lec"]')
+    await page.click(f'#{await page.evaluate("_f.panneau.id")} [data-commande-document="lec"]')
     await page.wait_for_timeout(1500)
     resultat = await page.evaluate(
         "[vue, Tableau.prefs().type, Tableau.prefs().lecture.source?.type, Tableau.prefs().lecture.source?.nom]"
     )
     assert resultat == ["tab", "lecture", "fichier", "conte.docx"], f"{nom} vers la lecture : {resultat}"
-    await page.wait_for_function("document.querySelector('#tbZone')?.textContent.includes('agneau')", timeout=8000)
+    await page.wait_for_function("document.querySelector('#tableauZone')?.textContent.includes('agneau')", timeout=8000)
     await page.evaluate("Panneaux.fermer(_f.id); afficherVue('journee')")
 
     # ----- sans saut : feuilles A4 remplies
     await page.evaluate(ouvrir, [SANS_SAUT, "lignes.docx"])
     await page.wait_for_function("_f.nb >= 1", timeout=8000)
     resultat = await page.evaluate(
-        "[_f.nb, _f.wordSauts, [..._f.p.querySelectorAll('.vzPage')].reduce((n, p) => n + p.querySelectorAll('p').length, 0)]"
+        "[_f.nb, _f.wordSauts, [..._f.panneau.querySelectorAll('.visualisationPage')].reduce((n, p) => n + p.querySelectorAll('p').length, 0)]"
     )
     assert resultat[0] >= 2 and resultat[1] is False and resultat[2] == 120, f"{nom} feuilles A4 : {resultat}"
     resultat = await page.evaluate(
-        "[..._f.p.querySelectorAll('.vzPage')].slice(0, -1).every(p => { const r = p.getBoundingClientRect(); return Math.abs(r.height / r.width - 297 / 210) < .02; })"
+        "[..._f.panneau.querySelectorAll('.visualisationPage')].slice(0, -1).every(p => { const r = p.getBoundingClientRect(); return Math.abs(r.height / r.width - 297 / 210) < .02; })"
     )
     assert resultat is True, f"{nom} aucune feuille ne déborde"
     await page.evaluate("Panneaux.fermer(_f.id)")
 
     # ----- un PDF ouvert hors du dossier a aussi « Au tableau »
     await page.evaluate(ouvrir, [base64.b64encode(pdf_pages(2)).decode(), "fiche.pdf"])
-    await page.wait_for_function("_f.pdf && _f.p.querySelector('[data-fd=lec]')", timeout=8000)
+    await page.wait_for_function("_f.pdf && _f.panneau.querySelector('[data-commande-document=lec]')", timeout=8000)
     assert not erreurs, erreurs
     print(f"{nom} : Word en pages et « Au tableau » vérifiés", flush=True)
     await contexte.close()

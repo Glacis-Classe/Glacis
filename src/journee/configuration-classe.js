@@ -20,7 +20,7 @@ import { Dialogue } from "../coeur/dialogues.js";
 import { DOSSIER_NOM } from "../coeur/edition.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { $, html } from "../coeur/page.js";
+import { elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { Classe } from "../eleves/classe.js";
@@ -48,7 +48,8 @@ function caseDeReglageHtml(item) {
 <span><b>${item.titre}</b><small>${item.texte}</small></span></label>`;
 }
 /** Ce que la configuration fera du fichier Excel de l'emploi du temps : colonnes ajustées, export, ou rien sans dossier.
- *  @param {*} fichierExcel le fichier relié, s'il y en a un @param {boolean} multi plusieurs niveaux @param {string[]} niveaux */
+ *  @param {FichierDeLaClasse|null|undefined} fichierExcel le fichier relié, s'il y en a un
+ *  @param {boolean} multi plusieurs niveaux @param {string[]} niveaux */
 function texteDeLEmploiDuTemps(fichierExcel, multi, niveaux) {
   if (fichierExcel && multi)
     return `Colonnes « Activité » et « Détail » pour ${niveaux
@@ -64,6 +65,8 @@ function texteDeLEmploiDuTemps(fichierExcel, multi, niveaux) {
   return "Le fichier exporté aura les colonnes de ces niveaux (dossier « " + DOSSIER_NOM + " » à connecter).";
 }
 
+/** Les profils d'un cours double : le niveau en place (actif) et les réglages de chacun.
+ *  @typedef {Record<string, string|import("../rituels/profils-niveaux.js").ProfilDeNiveau>} ProfilsDeLaClasse */
 /** La configuration de la classe (Réglages) : un niveau, cours double ou triple ; la section des Réglages, les propositions de réglages par fonction et leur application. */
 const ConfigClasse = {
   /** @param {string[]} niveaux */
@@ -91,11 +94,12 @@ const ConfigClasse = {
       contexte.innerHTML = html`<p class="small" style="margin-top:0">Une classe à un niveau, un cours double ou un cours triple : \
 la journée se partage en couloirs par niveau, le fichier Excel de l'emploi du temps reçoit une colonne par niveau, \
 les rituels, les outils et les résultats s'adaptent.</p>
-        <div class="ligne cfNiv">${boutonsDeNiveau}<b class="cfNom">${this.nom(selection)}</b></div>
+        <div class="ligne ligneNiveauxConfiguration">${boutonsDeNiveau}<b class="nomNiveauConfiguration">${this.nom(selection)}</b></div>
         <div class="ligne"><button class="btn actionPrincipale" id="boutonAppliquerConfiguration"${diff ? "" : html` disabled`}>Appliquer cette configuration…</button>
           <span class="small">${aide}</span></div>
-        <div class="ligne"><label class="small" for="cfClasse">Nom de la classe</label>\
-<input type="text" id="cfClasse" value="${nomC}" placeholder="${niveauxActuels.join("-")} B" maxlength="30"><span class="small">Affiché dans le cahier journal et le livret.</span></div>`;
+        <div class="ligne"><label class="small" for="configurationNomClasse">Nom de la classe</label>\
+<input type="text" id="configurationNomClasse" value="${nomC}" placeholder="${niveauxActuels.join("-")} B" \
+  maxlength="30"><span class="small">Affiché dans le cahier journal et le livret.</span></div>`;
       // un clic sur un niveau l'ajoute ou le retire : un niveau au moins, trois au plus
       contexte.querySelectorAll("[data-niveau-configuration]").forEach(
         bouton =>
@@ -110,11 +114,11 @@ les rituels, les outils et les résultats s'adaptent.</p>
             dessiner();
           })
       );
-      /** @type {ElementDePage} */ ($("#boutonAppliquerConfiguration", contexte)).onclick = async () => {
+      elementExige("#boutonAppliquerConfiguration", contexte).onclick = async () => {
         if (await this.proposer(selection)) relancer();
         else dessiner();
       };
-      /** @type {ElementDePage} */ ($("#cfClasse", contexte)).onchange = evenement => {
+      elementExige("#configurationNomClasse", contexte).onchange = evenement => {
         Prefs.ecrire({ classe: /** @type {HTMLInputElement} */ (evenement.target).value.trim() });
       };
     };
@@ -175,14 +179,18 @@ les rituels, les outils et les résultats s'adaptent.</p>
       html`<h3>${this.nom(niveaux)} : réglages proposés</h3>
       <p class="small">${niveauxActuels.join() === niveaux.join() ? "" : `Aujourd'hui : ${this.nom(niveauxActuels)}. `}Cochez \
 ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction par fonction.</p>
-      <div class="cfProps">${items.map(caseDeReglageHtml)}</div>
+      <div class="proprietesConfiguration">${items.map(caseDeReglageHtml)}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><span style="flex:1"></span><button class="btn actionPrincipale" data-ok>Appliquer</button></div>`,
-      (/** @type {HTMLElement} */ dialogue, /** @type {Function} */ fermer) => {
-        dialogue.classList.add("cfDlg");
-        /** @type {ElementDePage} */ ($("[data-annuler]", dialogue)).onclick = () => fermer(null);
-        /** @type {ElementDePage} */ ($("[data-ok]", dialogue)).onclick = () =>
+      (/** @type {HTMLElement} */ dialogue, /** @type {(reponse: Set<string>|null) => void} */ fermer) => {
+        dialogue.classList.add("dialogueConfigurationClasse");
+        elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
+        elementExige("[data-ok]", dialogue).onclick = () =>
           fermer(
-            new Set([...dialogue.querySelectorAll("[data-cle-propriete]:checked")].map(i => i.dataset.clePropriete))
+            new Set(
+              [...dialogue.querySelectorAll("[data-cle-propriete]:checked")].map(
+                i => /** @type {string} */ (i.dataset.clePropriete)
+              )
+            )
           );
       }
     );
@@ -207,7 +215,7 @@ ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction p
     }
     if (choix.has("resultats")) this.appliquerAuxResultats(niveaux, faits);
     if (choix.has("groupes")) {
-      Groupes.regler((/** @type {*} */ x) => (x.parNiveau = true));
+      Groupes.regler(x => (x.parNiveau = true));
       faits.push("groupes par niveau");
     }
     if (choix.has("nom")) {
@@ -222,21 +230,20 @@ ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction p
   },
   /** Rituels et outils : un profil de repères par niveau quand la classe en a plusieurs. @param {string[]} niveaux */
   appliquerAuxRituels(niveaux) {
-    const prof = (/** @type {string} */ niveau) =>
-      structuredClone(/** @type {Object<string, *>} */ (PROFIL_DEFAUT)[niveau] || PROFIL_DEFAUT.CP);
-    /** @type {Object<string, *> | undefined} */
+    const prof = (/** @type {string} */ niveau) => structuredClone(PROFIL_DEFAUT[niveau] || PROFIL_DEFAUT.CP);
+    /** @type {ProfilsDeLaClasse | undefined} */
     let profils;
     if (niveaux.length > 1) {
-      /** @type {Object<string, *>} */
+      /** @type {ProfilsDeLaClasse} */
       const reperes = { actif: niveaux[0] };
       niveaux.forEach(niveau => (reperes[niveau] = prof(niveau)));
       profils = reperes;
     }
     Profils.remplacer(profils);
-    ritRegler((/** @type {*} */ reglage) => (reglage.niveau = niveaux[0]));
+    ritRegler(reglage => (reglage.niveau = niveaux[0]));
     Profils.appliquer(prof(niveaux[0]));
     try {
-      /** @type {*} */ (Tableau).bandeNiveau(reglagesNumeration().rang);
+      Tableau.bandeNiveau(reglagesNumeration().rang);
     } catch {
       // sans conséquence : le tableau de numération n'est pas ouvert, il lira les niveaux à son ouverture
     }
@@ -247,7 +254,7 @@ ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction p
       const copie = structuredClone(Store.get("resultats"));
       copie.niveaux = [...niveaux];
       Resultats.enregistrer(copie);
-      Resultats.retablir({ _d: null });
+      Resultats.retablir({ donneesEnMemoire: null });
       faits.push("banque des attendus");
     } catch (e) {
       JournalErreurs.rattrapee(e, "configuration de la classe : niveaux des Résultats");
@@ -260,7 +267,7 @@ ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction p
       const resultat = await EdtNiveaux.majFichier(niveaux);
       if (resultat === "maj" || resultat === "ok") faits.push("fichier Excel de l'emploi du temps");
     } else if (Store.dir) {
-      if (await /** @type {*} */ (EdtXlsx).exporter()) faits.push("emploi du temps exporté vers Excel");
+      if (await EdtXlsx.exporter()) faits.push("emploi du temps exporté vers Excel");
     }
   },
 };

@@ -13,7 +13,7 @@
 import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { son } from "../coeur/son-et-ecran.js";
 import { Store } from "../coeur/stockage.js";
@@ -21,12 +21,17 @@ import { absents, coursDouble, duNiveau, eleves, horsTirage, niveauDe, niveauxCl
 import { afficherOngletEleves, choisirOngletEleves, monterEnTeteEleves, PanneauAppel } from "./panneau-eleves.js";
 
 /* les boutons « Combien ? » : tirer 1 à 4 élèves à la fois */
-const COMBIEN_TIRER = [1, 2, 3, 4].map(combien => html`<button class="btn" data-n="${combien}">${combien}</button>`);
-/** l'info-bulle du bouton d'un élève : absent, déjà tiré dans ce tour, ou rien */
+const COMBIEN_TIRER = [1, 2, 3, 4].map(
+  combien => html`<button class="btn" data-nombre-tires="${combien}">${combien}</button>`
+);
+/** l'info-bulle du bouton d'un élève : absent, déjà tiré dans ce tour, ou rien
+ *  @param {boolean} absent l'élève est absent @param {boolean} dejaPasse il est déjà passé dans ce tour @returns {string} */
 function titreDuBouton(absent, dejaPasse) {
   if (absent) return "Absent·e (onglet Appel)";
   return dejaPasse ? "Déjà tiré·e dans ce tour" : "";
 }
+/** L'état du tirage (reglages/tirage.json) : les élèves déjà passés dans le tour, le nombre à tirer, le niveau choisi.
+ *  @typedef {{passes: string[], nombre?: number, niveau?: string}} EtatDuTirage */
 /** Le tirage au sort des élèves : tour équitable, absents exclus, élèves hors tirage, élève « préparé ». `Tirage.ouvrir(onglet)` ouvre le panneau Élèves. */
 const Tirage = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -44,17 +49,20 @@ const Tirage = {
   enregistrer(etat) {
     Store.set("tirage", etat);
   },
+  /** @type {?string} l'élève préparé pour le prochain tirage */
   prepare: null,
   enCours: false,
+  /** L'état du tirage, sans les élèves qui ne sont plus dans la classe. @returns {EtatDuTirage} */
   etat() {
     const etat = Store.get("tirage");
-    return { ...etat, passes: (etat.passes || []).filter(eleve => eleves().includes(eleve)) };
+    return { ...etat, passes: (etat.passes || []).filter((/** @type {string} */ eleve) => eleves().includes(eleve)) };
   },
   /* le panneau Élèves (onglets Tirage, Groupes, Métiers ; l'appel a le sien) : panneau-eleves.js */
+  /** Ouvre ou ferme le panneau Élèves. @param {string} [onglet] l'onglet à montrer ; sans lui, le panneau bascule */
   ouvrir(onglet) {
     if (onglet === "appel") return PanneauAppel.ouvrir();
     if (onglet) choisirOngletEleves(onglet);
-    const panneau = $("#p-tirage");
+    const panneau = $("#panneau-tirage");
     if (panneau && !onglet) {
       Panneaux.fermer("tirage");
       return;
@@ -67,7 +75,7 @@ const Tirage = {
     Panneaux.ouvrir(
       "tirage",
       { titre: "Élèves", icone: "de", largeur: 62, h: 42, agrandir: true },
-      (conteneur, panneauOuvert) => {
+      (/** @type {HTMLElement} */ conteneur, panneauOuvert) => {
         conteneur.innerHTML = html`<div class="elevesContenu" id="elevesOngletContenu"></div>`;
         monterEnTeteEleves(panneauOuvert); // les modes en icônes, l'écrou des règles, le « ? » : dans l'en-tête
         afficherOngletEleves();
@@ -75,30 +83,32 @@ const Tirage = {
     );
   },
   /* en cours double : tirer parmi tous ou parmi les élèves d'un niveau */
+  /** Les boutons « Parmi tous / les CP / les CE1 » du cours double. @returns {string} HTML */
   parmiHtml() {
     const niveauChoisi = this.etat().niveau || "tous";
-    const bouton = niveau =>
+    const bouton = (/** @type {string} */ niveau) =>
       html`<button class="btn${niveauChoisi === niveau ? " on" : ""}" data-tirage-niveau="${niveau}">${niveau === "tous" ? "tous" : "les " + niveau}</button>`;
     return html`<div class="boutonsSegmentes">Parmi ${["tous", ...niveauxClasse()].map(bouton)}</div>`;
   },
   /* l'onglet Tirage du panneau Élèves */
+  /** Dessine l'onglet Tirage. @param {HTMLElement} conteneur la zone de l'onglet */
   construire(conteneur) {
     conteneur.innerHTML = html`<div class="colonnePleineHauteur">
-      <div class="tirageResultats vide" id="tirageResultatsZone"><div class="tslot">Qui va être choisi ?</div></div>
-      <div class="tctrl" data-tour="tirage.reglages">${coursDouble() ? this.parmiHtml() : ""}<div class="boutonsSegmentes">Combien ? ${COMBIEN_TIRER}</div></div>
+      <div class="tirageResultats vide" id="tirageResultatsZone"><div class="tirageEmplacement">Qui va être choisi ?</div></div>
+      <div class="tirageReglages" data-tour="tirage.reglages">${coursDouble() ? this.parmiHtml() : ""}<div class="boutonsSegmentes">Combien ? ${COMBIEN_TIRER}</div></div>
       <div class="tags" id="tirageEleves"></div>
     </div>`;
     /* l'action principale et « Nouveau tour » : la capsule en bas de la fenêtre (charte § 14, article 5) */
     Panneaux.capsule(
-      conteneur.closest(".panel"),
-      html`<button class="btn actionPrincipale" id="btnTirer">${html.brut(svg("de"))}Tirer au sort</button><span class="filet"></span><button
-        type="button" class="btnIc" id="tirageNouveauTour" title="Nouveau tour : tout le monde peut repasser" aria-label="Nouveau tour">${html.brut(svg("actualiser"))}</button>`
+      /** @type {HTMLElement} */ (conteneur.closest(".panel")),
+      html`<button class="btn actionPrincipale" id="btnTirer">${svg("de")}Tirer au sort</button><span class="filet"></span><button
+        type="button" class="boutonPictogramme" id="tirageNouveauTour" title="Nouveau tour : tout le monde peut repasser" aria-label="Nouveau tour">${svg("actualiser")}</button>`
     );
-    conteneur.querySelectorAll("[data-n]").forEach(
+    conteneur.querySelectorAll("[data-nombre-tires]").forEach(
       element =>
         (element.onclick = () => {
           const etat = this.etat();
-          etat.nombre = +element.dataset.n;
+          etat.nombre = +(/** @type {string} */ (element.dataset.nombreTires));
           Store.set("tirage", etat);
           this.rendreNombre();
         })
@@ -115,8 +125,8 @@ const Tirage = {
           this.rendreTags();
         })
     );
-    $("#btnTirer").onclick = () => this.tirer();
-    $("#tirageNouveauTour").onclick = () => {
+    elementExige("#btnTirer").onclick = () => this.tirer();
+    elementExige("#tirageNouveauTour").onclick = () => {
       const etat = this.etat();
       etat.passes = [];
       Store.set("tirage", etat);
@@ -129,8 +139,8 @@ const Tirage = {
   rendreNombre() {
     const n = this.etat().nombre || 1;
     document
-      .querySelectorAll("#p-tirage [data-n]")
-      .forEach(element => element.classList.toggle("on", +element.dataset.n === n));
+      .querySelectorAll("#panneau-tirage [data-nombre-tires]")
+      .forEach(element => element.classList.toggle("on", +(/** @type {string} */ (element.dataset.nombreTires)) === n));
   },
   /** Dessine les prénoms du tirage : absents, déjà tirés et élève préparé sont marqués ; un appui long prépare un
    *  élève. */
@@ -139,7 +149,7 @@ const Tirage = {
     if (!zoneTags) return;
     const etat = this.etat(),
       abs = absents();
-    zoneTags.innerHTML = "";
+    zoneTags.innerHTML = html``;
     // un bouton par élève, marqué selon le cas : hors du niveau choisi, absent, déjà passé dans ce tour, préparé
     eleves().forEach(nom => {
       const horsNiv = coursDouble() && etat.niveau && etat.niveau !== "tous" && niveauDe(nom) !== etat.niveau;
@@ -151,6 +161,7 @@ const Tirage = {
         },
         html`${nom}`
       );
+      /** @type {?ReturnType<typeof setTimeout>} */
       let minut = null,
         long = false;
       // appui long (0,65 s) : prépare l'élève pour le prochain tirage
@@ -165,7 +176,7 @@ const Tirage = {
       // appui court : l'élève est marqué comme passé dans ce tour, ou démarqué ; sans effet sur un absent
       bouton.addEventListener("pointerup", evenement => {
         if (evenement.button !== 0) return;
-        clearTimeout(minut);
+        clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (minut));
         if (!long && !absents().includes(nom)) {
           const etatModifie = this.etat();
           etatModifie.passes = etatModifie.passes.includes(nom)
@@ -176,18 +187,18 @@ const Tirage = {
         }
       });
       // le doigt ou la souris quitte le prénom : l'appui long est abandonné
-      bouton.addEventListener("pointerleave", () => clearTimeout(minut));
+      bouton.addEventListener("pointerleave", () => clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (minut)));
       // clic droit : prépare l'élève, sauf si l'appui long vient déjà de le faire
       bouton.addEventListener("contextmenu", evenement => {
         evenement.preventDefault();
-        clearTimeout(minut);
+        clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (minut));
         if (!long) this.preparer(nom);
         long = true;
       });
       zoneTags.append(bouton);
     });
   },
-  /** Prépare un élève (il sera tiré en premier) ; un second appel sur le même prénom l'annule. */
+  /** Prépare un élève (il sera tiré en premier) ; un second appel sur le même prénom l'annule. @param {string} nom */
   preparer(nom) {
     if (absents().includes(nom)) return;
     this.prepare = this.prepare === nom ? null : nom;
@@ -202,9 +213,10 @@ const Tirage = {
     const presents = duNiveau(eleves(), coursDouble() ? etat.niveau : null).filter(eleve => !abs.includes(eleve));
     const eligibles = presents.filter(eleve => !hors.includes(eleve));
     const voulu = Math.min(etat.nombre || 1, presents.length);
+    /** @type {string[]} */
     const choix = [];
     if (this.prepare && presents.includes(this.prepare)) choix.push(this.prepare);
-    const hasard = liste => liste[Math.floor(Math.random() * liste.length)];
+    const hasard = (/** @type {string[]} */ liste) => liste[Math.floor(Math.random() * liste.length)];
     let passes = [...etat.passes];
     while (choix.length < voulu) {
       let pool = eligibles.filter(eleve => !passes.includes(eleve) && !choix.includes(eleve));
@@ -215,7 +227,7 @@ const Tirage = {
       if (!pool.length) break;
       choix.push(hasard(pool));
     }
-    for (const n of choix) if (!passes.includes(n)) passes.push(n);
+    for (const eleve of choix) if (!passes.includes(eleve)) passes.push(eleve);
     etat.passes = passes;
     Store.set("tirage", etat);
     this.prepare = null;
@@ -224,21 +236,21 @@ const Tirage = {
   /** Tire au sort et anime le résultat : des prénoms défilent dans chaque case, puis le prénom choisi s'affiche. */
   tirer() {
     if (this.enCours) return;
-    const resultat = $("#tirageResultatsZone");
+    const resultat = /** @type {ElementDePage} */ ($("#tirageResultatsZone"));
     const { choix, presents } = this.choisir();
     if (!choix.length) {
       resultat.className = "tirageResultats vide";
       resultat.innerHTML = eleves().length
-        ? html`<div class="tslot">Personne n'est présent.</div>`
-        : html`<div class="tslot">Aucun élève dans la classe.</div><button class="btn actionPrincipale" id="tAjout">${html.brut(svg("eleves"))}Ajouter les élèves</button>`;
-      const ajout = $("#tAjout");
+        ? html`<div class="tirageEmplacement">Personne n'est présent.</div>`
+        : html`<div class="tirageEmplacement">Aucun élève dans la classe.</div><button class="btn actionPrincipale" id="tirageAjouterEleves">${svg("eleves")}Ajouter les élèves</button>`;
+      const ajout = $("#tirageAjouterEleves");
       if (ajout) ajout.onclick = () => Crochets.annoncer("classe:ouvrir");
       return;
     }
     this.enCours = true;
-    $("#btnTirer").disabled = true;
+    elementExige("#btnTirer").disabled = true;
     resultat.className = "tirageResultats";
-    resultat.innerHTML = html`${choix.map(() => html`<div class="tslot tirageEmplacementTourne"></div>`)}`;
+    resultat.innerHTML = html`${choix.map(() => html`<div class="tirageEmplacement tirageEmplacementTourne"></div>`)}`;
     const slots = [...resultat.children];
     let finis = 0;
     slots.forEach((fente, i) => {
@@ -250,7 +262,7 @@ const Tirage = {
         const e = performance.now() - debut;
         if (e >= duree) {
           fente.textContent = choix[i];
-          fente.className = "tslot tirageEmplacementApparu";
+          fente.className = "tirageEmplacement tirageEmplacementApparu";
           if (++finis === slots.length) {
             this.enCours = false;
             const boutonTirer = $("#btnTirer");

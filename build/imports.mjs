@@ -1,4 +1,4 @@
-/* Les import / export de chaque module de src/, écrits d'après l'emploi réel des noms (restructuration, lot 2).
+/* Les import / export de chaque module de src/, écrits d'après l'emploi réel des noms (restructuration).
 
        node build/imports.mjs --verifier   chaque module importe exactement ce qu'il emploie d'un autre module, et
                                            exporte exactement ce que d'autres emploient (npm run verifier:code)
@@ -6,7 +6,7 @@
                                            déplacement de fonction, un nouveau module, un nom renommé…)
        node build/imports.mjs --noms       les noms du premier niveau de chaque module, en JSON (build/vitrine.py)
 
-   Pourquoi un outil plutôt qu'à la main : un import oublié ne se voit qu'à l'exécution (depuis le lot 13, esbuild fabrique
+   Pourquoi un outil plutôt qu'à la main : un import oublié ne se voit qu'à l'exécution (esbuild fabrique
    le programme en suivant les import : un nom qui n'est pas importé n'existe pas dans le module) ; un import en trop
    rendrait la lecture fausse. Cet outil garantit que les blocs sont justes et toujours écrits de la même façon.
 
@@ -21,58 +21,55 @@
    - un seul « export { … }; » à la fin, les noms dans l'ordre où le module les déclare ;
    - puis la mise en forme de Prettier (.prettierrc.json).
 
-   --verifier contrôle aussi les TROIS COUCHES (docs/REGLES_DU_CODE.md § 2, depuis le lot 3) : le socle (coeur/)
+   --verifier contrôle aussi les TROIS COUCHES (docs/REGLES_DU_CODE.md § 2) : le socle (coeur/)
    n'importe rien hors de coeur/ ; personne n'importe l'accompagnement (accompagnement/) ni le démarrage (demarrage/),
    sauf eux-mêmes. Un module du socle qui a besoin d'un écran le fait s'inscrire auprès de lui (declarerVue,
    Lanceur.declarerSource, Application.declarer…). */
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 import { analyze } from "eslint-scope";
 import * as prettier from "prettier";
 import { sansImportExport } from "./modules-standard.mjs";
+import { RACINE, modulesListes } from "./fichiers-du-depot.mjs";
 
-const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MODULES = fs
-  .readFileSync(path.join(RACINE, "build", "modules.txt"), "utf8")
-  .split("\n")
-  .map(l => l.trim())
-  .filter(l => l.endsWith(".js") && !l.startsWith("#"));
+const MODULES = modulesListes();
 
-const ecrits = Object.fromEntries(MODULES.map(m => [m, fs.readFileSync(path.join(RACINE, "src", m), "utf8")]));
-const nus = Object.fromEntries(MODULES.map(m => [m, sansImportExport(ecrits[m], m)]));
+const ecrits = Object.fromEntries(
+  MODULES.map(module => [module, fs.readFileSync(path.join(RACINE, "src", module), "utf8")])
+);
+const nus = Object.fromEntries(MODULES.map(module => [module, sansImportExport(ecrits[module], module)]));
 
 /* noms déclarés au premier niveau (avec leur position) et noms employés sans être déclarés ici */
-function analyser(m) {
-  const ast = acorn.parse(nus[m], { ecmaVersion: "latest", sourceType: "script", ranges: true });
+function analyser(module) {
+  const ast = acorn.parse(nus[module], { ecmaVersion: "latest", sourceType: "script", ranges: true });
   const portee = analyze(ast, { ecmaVersion: 2022, sourceType: "script", optimistic: true }).globalScope;
   const decl = new Map(),
     reaffectes = new Set();
-  for (const v of portee.variables)
-    if (v.defs[0]) {
-      decl.set(v.name, v.defs[0].name.range[0]);
-      if (v.references.some(r => r.isWrite() && !r.init)) reaffectes.add(v.name);
+  for (const variable of portee.variables)
+    if (variable.defs[0]) {
+      decl.set(variable.name, variable.defs[0].name.range[0]);
+      if (variable.references.some(reference => reference.isWrite() && !reference.init)) reaffectes.add(variable.name);
     }
-  const emplois = new Set(portee.through.map(r => r.identifier.name).filter(n => !decl.has(n)));
+  const emplois = new Set(portee.through.map(reference => reference.identifier.name).filter(nom => !decl.has(nom)));
   return { decl, emplois, reaffectes };
 }
-const A = Object.fromEntries(MODULES.map(m => [m, analyser(m)]));
+const analyses = Object.fromEntries(MODULES.map(module => [module, analyser(module)]));
 const proprio = {};
-for (const m of MODULES) for (const n of A[m].decl.keys()) proprio[n] = m;
+for (const module of MODULES) for (const nom of analyses[module].decl.keys()) proprio[nom] = module;
 
-const exporte = Object.fromEntries(MODULES.map(m => [m, new Set()]));
+const exporte = Object.fromEntries(MODULES.map(module => [module, new Set()]));
 const importe = {};
-for (const m of MODULES) {
+for (const module of MODULES) {
   const parOrigine = new Map();
-  for (const n of A[m].emplois) {
-    const o = proprio[n];
-    if (!o || o === m) continue; // nom du navigateur, ou du module lui-même
-    exporte[o].add(n);
-    if (!parOrigine.has(o)) parOrigine.set(o, []);
-    parOrigine.get(o).push(n);
+  for (const nom of analyses[module].emplois) {
+    const origine = proprio[nom];
+    if (!origine || origine === module) continue; // nom du navigateur, ou du module lui-même
+    exporte[origine].add(nom);
+    if (!parOrigine.has(origine)) parOrigine.set(origine, []);
+    parOrigine.get(origine).push(nom);
   }
-  importe[m] = [...parOrigine];
+  importe[module] = [...parOrigine];
 }
 /* Les tests de logique (tests/logique/*.test.js) importent les vrais modules : un nom qu'un test importe est aussi
    offert par son module, même si aucun autre module de src/ ne l'emploie (une fonction pure vérifiée seule). */
@@ -85,41 +82,50 @@ for (const nom of fichiersDeTest) {
   for (const [, noms, origine] of texte.matchAll(/^import\s*\{([^}]*)\}\s*from\s*"\.\.\/\.\.\/src\/([^"]+)";/gm)) {
     if (!exporte[origine]) continue;
     for (const importeParLeTest of noms.split(",").map(mot => mot.trim()))
-      if (A[origine].decl.has(importeParLeTest)) exporte[origine].add(importeParLeTest);
+      if (analyses[origine].decl.has(importeParLeTest)) exporte[origine].add(importeParLeTest);
   }
 }
 /* Rangement des import : par ordre alphabétique du module d'origine. L'ordre où esbuild exécute les modules en découle
    (build/fabriquer.mjs), sans qu'aucun module ne doive en dépendre. */
-for (const m of MODULES) importe[m].sort(([premier], [second]) => (premier < second ? -1 : premier > second ? 1 : 0));
+for (const module of MODULES)
+  importe[module].sort(([premier], [second]) => Number(premier > second) - Number(premier < second));
 
-const chemin = (de, vers) => {
-  const r = path.posix.relative(path.posix.dirname(de), vers);
-  return r.startsWith(".") ? r : "./" + r;
+const chemin = (depuis, vers) => {
+  const relatif = path.posix.relative(path.posix.dirname(depuis), vers);
+  return relatif.startsWith(".") ? relatif : "./" + relatif;
 };
-const alpha = l => [...l].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "variant" }) || (a < b ? -1 : 1));
+const alpha = liste =>
+  [...liste].sort(
+    (premier, second) => premier.localeCompare(second, "en", { sensitivity: "variant" }) || (premier < second ? -1 : 1)
+  );
 
 /* le texte du module avec ses import / export exacts */
-function attendu(m) {
-  let t = nus[m];
-  const imp = importe[m].map(([o, noms]) => `import { ${alpha(noms).join(", ")} } from "${chemin(m, o)}";\n`).join("");
+function attendu(module) {
+  let texte = nus[module];
+  const imp = importe[module]
+    .map(([origine, noms]) => `import { ${alpha(noms).join(", ")} } from "${chemin(module, origine)}";\n`)
+    .join("");
   if (imp) {
-    if (!t.startsWith("/*")) throw new Error(`src/${m} : le fichier doit commencer par son en-tête (/* … */)`);
-    const finLigne = t.indexOf("\n", t.indexOf("*/") + 2);
-    if (t.slice(t.indexOf("*/") + 2, finLigne).trim())
-      throw new Error(`src/${m} : du code sur la ligne de fin de l'en-tête`);
-    const ou = t[finLigne + 1] === "\n" ? finLigne + 2 : finLigne + 1; // en-tête suivi d'une ligne vide : les import après elle
-    t = t.slice(0, ou) + imp + "\n" + t.slice(ou);
+    if (!texte.startsWith("/*")) throw new Error(`src/${module} : le fichier doit commencer par son en-tête (/* … */)`);
+    const finLigne = texte.indexOf("\n", texte.indexOf("*/") + 2);
+    if (texte.slice(texte.indexOf("*/") + 2, finLigne).trim())
+      throw new Error(`src/${module} : du code sur la ligne de fin de l'en-tête`);
+    const position = texte[finLigne + 1] === "\n" ? finLigne + 2 : finLigne + 1; // en-tête suivi d'une ligne vide : les import après elle
+    texte = texte.slice(0, position) + imp + "\n" + texte.slice(position);
   }
-  const exp = [...exporte[m]].sort((a, b) => A[m].decl.get(a) - A[m].decl.get(b));
-  if (exp.length) t += `\nexport { ${exp.join(", ")} };\n`;
-  return t;
+  const exp = [...exporte[module]].sort(
+    (premier, second) => analyses[module].decl.get(premier) - analyses[module].decl.get(second)
+  );
+  if (exp.length) texte += `\nexport { ${exp.join(", ")} };\n`;
+  return texte;
 }
 
 /* --noms : les noms du premier niveau de chaque module, en JSON ({ nom: [module, réaffecté] }) : build/vitrine.py s'en
    sert pour écrire la vitrine (un nom réaffecté après sa déclaration, comme « let vue », y est lu par un accesseur). */
 if (process.argv.includes("--noms")) {
   const noms = {};
-  for (const m of MODULES) for (const n of A[m].decl.keys()) noms[n] = [m, A[m].reaffectes.has(n)];
+  for (const module of MODULES)
+    for (const nom of analyses[module].decl.keys()) noms[nom] = [module, analyses[module].reaffectes.has(nom)];
   // attendre que tout soit écrit : dans un tuyau (build/vitrine.py), process.exit() couperait la sortie à 64 Ko
   await new Promise(fini => process.stdout.write(JSON.stringify(noms) + "\n", fini));
   process.exit(0);
@@ -129,26 +135,28 @@ if (process.argv.includes("--noms")) {
 const reglages = await prettier.resolveConfig(path.join(RACINE, "src", "coeur", "page.js"));
 const ecrire = process.argv.includes("--ecrire");
 const faux = [];
-for (const m of MODULES) {
-  const fichier = path.join(RACINE, "src", m);
-  const juste = await prettier.format(attendu(m), { ...reglages, filepath: fichier });
-  if (juste === ecrits[m]) continue;
-  faux.push(m);
+for (const module of MODULES) {
+  const fichier = path.join(RACINE, "src", module);
+  const juste = await prettier.format(attendu(module), { ...reglages, filepath: fichier });
+  if (juste === ecrits[module]) continue;
+  faux.push(module);
   if (ecrire) fs.writeFileSync(fichier, juste);
 }
 /* les trois couches */
 const HAUT = new Set(["accompagnement", "demarrage"]),
-  dossierDe = m => m.split("/")[0],
+  dossierDe = module => module.split("/")[0],
   couches = [];
-for (const m of MODULES)
-  for (const [o, noms] of importe[m]) {
-    if (dossierDe(m) === "coeur" && dossierDe(o) !== "coeur")
-      couches.push(`${m} (le socle) importe ${noms.join(", ")} de ${o}`);
-    if (HAUT.has(dossierDe(o)) && !HAUT.has(dossierDe(m)))
-      couches.push(`${m} importe ${noms.join(", ")} de ${o} (accompagnement et démarrage : personne ne les emploie)`);
+for (const module of MODULES)
+  for (const [origine, noms] of importe[module]) {
+    if (dossierDe(module) === "coeur" && dossierDe(origine) !== "coeur")
+      couches.push(`${module} (le socle) importe ${noms.join(", ")} de ${origine}`);
+    if (HAUT.has(dossierDe(origine)) && !HAUT.has(dossierDe(module)))
+      couches.push(
+        `${module} importe ${noms.join(", ")} de ${origine} (accompagnement et démarrage : personne ne les emploie)`
+      );
   }
 
-const offerts = Object.values(exporte).reduce((t, s) => t + s.size, 0);
+const offerts = Object.values(exporte).reduce((total, offertsDuModule) => total + offertsDuModule.size, 0);
 if (ecrire) {
   console.log(`${faux.length} module(s) réécrit(s)${faux.length ? " : " + faux.join(", ") : ""}.`);
 } else if (faux.length) {

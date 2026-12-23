@@ -21,7 +21,7 @@
    Accroches : écoute « tableau:rendu » ; Ctrl+Z et Ctrl+Y au clavier de la page. */
 import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { vue } from "../coeur/vues.js";
 import { EncreTab } from "./encre-tableaux.js";
 import { Geometrie } from "./geometrie.js";
@@ -29,23 +29,80 @@ import { Manip } from "./manipulation.js";
 import { OpsTab } from "./operations.js";
 import { Tableau } from "./tableaux.js";
 
+/** Un état gardé d'un tableau : ses réglages en texte, et l'image de son dessin (undefined tant qu'on n'a pas dessiné).
+ *  @typedef {{etatEnTexte: string | null, image?: string | null}} EtatDePile */
+/** La pile d'un tableau : états d'avant, états d'après, état courant, instant du dernier pas.
+ *  @typedef {{avant: EtatDePile[], apres: EtatDePile[], courant: EtatDePile, depuis: number}} PileDeTableau */
+/** @typedef {import("./tableaux.js").ReglagesDuTableau} ReglagesDuTableau */
+/** Ce qu'un tableau garde (lire), comment le remettre et comment le vider.
+ *  @template Instantane @typedef {{lire: (etat: ReglagesDuTableau) => Instantane, remettre: (ancien: Instantane) => void,
+ *    vider: () => void}} DefinitionDHistorique */
+/** Une opération posée gardée : son étape et ses cases remplies.
+ *  @typedef {{k: number, saisies: [string, string][], verifications: [string, string][]}} OperationGardee */
+/** Les définitions, une par tableau annulable.
+ *  @typedef {{blanc: DefinitionDHistorique<ReglagesDuTableau["blanc"]>,
+ *    lignes: DefinitionDHistorique<{lignes: ReglagesDuTableau["lignes"], e: ReglagesDuTableau["lignesEl"]}>,
+ *    maths: DefinitionDHistorique<ReglagesDuTableau["maths"]>,
+ *    ops: DefinitionDHistorique<{operations: ReglagesDuTableau["ops"], e: (OperationGardee | undefined)[]}>,
+ *    lecture: DefinitionDHistorique<ReglagesDuTableau["lecture"]>}} DefinitionsDHistorique */
+/**
+ * Ce que porte l'historique des tableaux.
+ * @typedef {object} MembresDeHistoTab
+ * @property {Object<string, PileDeTableau>} piles
+ * @property {number} MAX
+ * @property {Map<string, ReturnType<typeof setTimeout>>} attente
+ * @property {Object<string, boolean>} dessinChange
+ * @property {(type: string) => void} marquerDessin
+ * @property {boolean} enCours
+ * @property {number} geste
+ * @property {DefinitionsDHistorique} DEF
+ * @property {(OperationGardee | undefined)[] | null} [_ops] les opérations posées, remises après le rendu
+ * @property {ReturnType<typeof setTimeout>} [_recal]
+ * @property {() => string} type
+ * @property {(type: string) => boolean} geo
+ * @property {(type: string) => string | null} cle
+ * @property {(type: string) => HTMLCanvasElement | null} calque
+ * @property {(type: string) => string | null} image
+ * @property {(type: string) => PileDeTableau} pile
+ * @property {(type?: string) => void} signaler
+ * @property {(type?: string, force?: boolean) => void} verifier
+ * @property {() => void} clore
+ * @property {(type: string) => void} avantTrait
+ * @property {(type: string) => void} apresTrait
+ * @property {(type?: string) => void} recaler
+ * @property {(sens: number, type?: string) => boolean} peut
+ * @property {(sens: number) => void} aller
+ * @property {(type: keyof DefinitionsDHistorique, e: EtatDePile) => void} remettre
+ * @property {() => void} vider
+ * @property {() => string} barreHtml
+ * @property {(conteneur: ElementDePage) => void} brancher
+ * @property {() => void} maj
+ */
 /* réglages d'outil, hors de l'état annulable (ils restent tels quels quand ↶ remet un état) */
+/** @type {Object<string, string[]>} */
 const HISTO_REGLAGES = {
   blanc: ["styleFleche"],
   lignes: ["coulOutils", "remplirPar"],
   maths: ["retourOutils", "paquetForme", "selForme", "zoom", "pinceau", "garderCouleurs"],
 };
-/** Copie les réglages d'un tableau sans ceux qui ne s'annulent pas (ils gardent leur valeur). */
+/** Copie les réglages d'un tableau sans ceux qui ne s'annulent pas (ils gardent leur valeur).
+ *  @template {object} Reglages @param {Reglages | undefined} reglages @param {string} type @returns {Reglages} */
 const histoSans = (reglages, type) => {
-  const copie = { ...(reglages || {}) };
+  const copie = /** @type {Record<string, unknown>} */ ({ ...(reglages || {}) });
   for (const k of HISTO_REGLAGES[type] || []) delete copie[k];
-  return copie;
+  return /** @type {Reglages} */ (/** @type {unknown} */ (copie));
 };
+/** Les réglages d'outil qui restent tels quels. @param {object | undefined} reglages @param {string} type */
 const histoGarde = (reglages, type) =>
   Object.fromEntries(
-    (HISTO_REGLAGES[type] || []).filter(cle => reglages?.[cle] !== undefined).map(cle => [cle, reglages[cle]])
+    (HISTO_REGLAGES[type] || [])
+      .filter(cle => /** @type {Record<string, unknown> | undefined} */ (reglages)?.[cle] !== undefined)
+      .map(cle => [cle, /** @type {Record<string, unknown>} */ (reglages)[cle]])
   );
-/** Annuler, rétablir et tout supprimer, sur chaque tableau : une pile d'états par tableau, le temps de la session. */
+/**
+ * Annuler, rétablir et tout supprimer, sur chaque tableau : une pile d'états par tableau, le temps de la session.
+ * @type {MembresDeHistoTab & ThisType<MembresDeHistoTab>}
+ */
 const HistoTab = {
   piles: {},
   MAX: 40,
@@ -66,7 +123,7 @@ const HistoTab = {
         Tableau.viderSelectionBlanc();
         Tableau.choisirOutilBlanc(null);
         Tableau.regler(etat => {
-          etat.blanc = { ...ancien, ...histoGarde(etat.blanc, "blanc") };
+          etat.blanc = /** @type {ReglagesDuTableau["blanc"]} */ ({ ...ancien, ...histoGarde(etat.blanc, "blanc") });
         });
       },
       /** Efface tout l'écran blanc. */
@@ -112,15 +169,15 @@ const HistoTab = {
       vider: () => {
         Manip.viderSelection();
         Tableau.poserNombre(0);
-        document
-          .querySelectorAll("#tbFond .ligneNumeration:not(.tableauNumerationNombre) input")
-          .forEach(i => (i.value = ""));
+        /** @type {NodeListOf<HTMLInputElement>} */ (
+          document.querySelectorAll("#surfaceDuTableau .ligneNumeration:not(.tableauNumerationNombre) input")
+        ).forEach(i => (i.value = ""));
       },
     },
     ops: {
       /** Lit l'état des opérations posées (réglages et saisies de chaque opération). */
       lire: etat => ({
-        operations: etat.ops || {},
+        operations: etat.ops || /** @type {ReglagesDuTableau["ops"]} */ ({}),
         e: OpsTab.etats.map(
           operation =>
             operation && { k: operation.k, saisies: [...operation.saisies], verifications: [...operation.verif] }
@@ -145,7 +202,7 @@ const HistoTab = {
       },
     },
     lecture: {
-      lire: etat => etat.lecture || {},
+      lire: etat => etat.lecture || /** @type {ReglagesDuTableau["lecture"]} */ ({}),
       remettre: ancien =>
         Tableau.regler(etat => {
           etat.lecture = ancien;
@@ -161,7 +218,7 @@ const HistoTab = {
   },
   /* l'état d'un tableau : texte (pour comparer) et image du dessin (gardée telle quelle d'un état à l'autre tant qu'on ne dessine pas) */
   cle(type) {
-    const definition = this.DEF[type];
+    const definition = this.DEF[/** @type {keyof DefinitionsDHistorique} */ (type)];
     if (!definition) return null;
     try {
       return JSON.stringify(definition.lire(Tableau.prefs()));
@@ -182,24 +239,24 @@ const HistoTab = {
     return (this.piles[type] ||= {
       avant: [],
       apres: [],
-      courant: { etatEnTexte: this.cle(type), img: undefined },
+      courant: { etatEnTexte: this.cle(type), image: undefined },
       depuis: performance.now(),
     });
   },
-  /* un geste vient d'avoir lieu : relire l'état un peu plus tard (une frappe rapide ne fait qu'un pas) */
-  signaler(type = this.type()) {
-    if (this.enCours || !this.DEF[type] || vue !== "tab") return;
+  /** Un geste vient d'avoir lieu : relire l'état un peu plus tard (une frappe rapide ne fait qu'un pas). */
+  signaler(type = HistoTab.type()) {
+    if (this.enCours || !this.DEF[/** @type {keyof DefinitionsDHistorique} */ (type)] || vue !== "tab") return;
     clearTimeout(this.attente.get(type));
     this.attente.set(
       type,
       setTimeout(() => this.verifier(type), 350)
     );
   },
-  /* l'état a-t-il changé ? l'état d'avant rejoint la pile « avant » (sans geste depuis le dernier pas : pas de nouveau pas) */
-  verifier(type = this.type(), force = false) {
+  /** L'état a-t-il changé ? L'état d'avant rejoint la pile « avant » (sans geste depuis le dernier pas : pas de nouveau pas). */
+  verifier(type = HistoTab.type(), force = false) {
     clearTimeout(this.attente.get(type));
     this.attente.delete(type);
-    if (this.enCours || !this.DEF[type]) return;
+    if (this.enCours || !this.DEF[/** @type {keyof DefinitionsDHistorique} */ (type)]) return;
     const pile = this.pile(type),
       cle = this.cle(type),
       dessin = !!this.dessinChange[type];
@@ -208,7 +265,7 @@ const HistoTab = {
       return;
     }
     this.dessinChange[type] = false;
-    const courant = { etatEnTexte: cle, img: dessin ? this.image(type) : pile.courant.img };
+    const courant = { etatEnTexte: cle, image: dessin ? this.image(type) : pile.courant.image };
     if (!force && this.geste <= pile.depuis) {
       pile.courant = courant;
       this.maj();
@@ -228,18 +285,18 @@ const HistoTab = {
   /* un trait commence sur le calque : l'image d'avant (gardée une fois) ; il finit : le dessin a changé */
   avantTrait(type) {
     const pile = this.pile(type);
-    if (pile.courant.img !== undefined) return;
+    if (pile.courant.image !== undefined) return;
     const image = this.image(type);
-    pile.courant.img = image;
-    for (const e of [...pile.avant, ...pile.apres]) if (e.img === undefined) e.img = image;
+    pile.courant.image = image;
+    for (const entree of [...pile.avant, ...pile.apres]) if (entree.image === undefined) entree.image = image;
   },
   apresTrait(type) {
     this.dessinChange[type] = true;
     this.signaler(type);
   },
-  /* après le rendu d'un tableau : ce qu'il a écrit en se dessinant (rangement des éléments…) n'est pas un geste */
-  recaler(type = this.type()) {
-    if (!this.DEF[type]) return;
+  /** Après le rendu d'un tableau : ce qu'il a écrit en se dessinant (rangement des éléments…) n'est pas un geste. */
+  recaler(type = HistoTab.type()) {
+    if (!this.DEF[/** @type {keyof DefinitionsDHistorique} */ (type)]) return;
     const pile = this.pile(type);
     clearTimeout(this._recal);
     this._recal = setTimeout(() => {
@@ -251,24 +308,24 @@ const HistoTab = {
     }, 120);
   },
   /** Dit s'il y a un pas à annuler (sens -1) ou à rétablir (sens 1). */
-  peut(sens, type = this.type()) {
+  peut(sens, type = HistoTab.type()) {
     if (this.geo(type)) return sens < 0 ? Geometrie.annules.length > 0 : Geometrie.retablis.length > 0;
     const pile = this.piles[type];
     return !!pile && (sens < 0 ? pile.avant.length : pile.apres.length) > 0;
   },
   /* ↶ (sens −1) ou ↷ (sens +1) */
   aller(sens) {
-    const type = this.type();
+    const type = HistoTab.type();
     if (this.geo(type)) return Geometrie.historique(sens);
-    if (!this.DEF[type]) return;
+    if (!this.DEF[/** @type {keyof DefinitionsDHistorique} */ (type)]) return;
     this.verifier(type); // un geste pas encore noté passe d'abord
     const pile = this.pile(type),
       origine = sens < 0 ? pile.avant : pile.apres,
       vers = sens < 0 ? pile.apres : pile.avant;
     if (!origine.length) return;
-    const e = origine.pop();
+    const e = /** @type {EtatDePile} */ (origine.pop());
     vers.push(pile.courant);
-    this.remettre(type, e);
+    this.remettre(/** @type {keyof DefinitionsDHistorique} */ (type), e);
     pile.courant = e;
     pile.depuis = performance.now();
     this.maj();
@@ -277,12 +334,12 @@ const HistoTab = {
   remettre(type, e) {
     this.enCours = true;
     try {
-      this.DEF[type].remettre(JSON.parse(e.etatEnTexte));
-      if (e.img !== undefined) {
+      this.DEF[type].remettre(JSON.parse(/** @type {string} */ (e.etatEnTexte)));
+      if (e.image !== undefined) {
         const calque = this.calque(type);
         if (calque) {
-          const contexte = calque.getContext("2d");
-          if (!e.img) contexte.clearRect(0, 0, calque.width, calque.height);
+          const contexte = /** @type {CanvasRenderingContext2D} */ (calque.getContext("2d"));
+          if (!e.image) contexte.clearRect(0, 0, calque.width, calque.height);
           else {
             const image = new Image();
             image.onload = () => {
@@ -292,7 +349,7 @@ const HistoTab = {
               contexte.drawImage(image, 0, 0, calque.width, calque.height);
               contexte.restore();
             };
-            image.src = e.img;
+            image.src = e.image;
           }
         }
       }
@@ -317,9 +374,9 @@ const HistoTab = {
   },
   /* la corbeille : tout supprimer sur ce tableau, sans confirmation ; ↶ remet tout */
   vider() {
-    const type = this.type();
+    const type = HistoTab.type();
     if (this.geo(type)) {
-      const etatGeo = Geometrie.p();
+      const etatGeo = Geometrie.reglages();
       if (etatGeo.figures.length || etatGeo.encre?.length) {
         Geometrie.vider();
         Geometrie.changer(geometrie => {
@@ -331,7 +388,7 @@ const HistoTab = {
       }
       return;
     }
-    const definition = this.DEF[type];
+    const definition = this.DEF[/** @type {keyof DefinitionsDHistorique} */ (type)];
     if (!definition) return;
     this.verifier(type);
     this.avantTrait(type);
@@ -339,7 +396,7 @@ const HistoTab = {
     EncreTab.vider(type);
     const calque = this.calque(type);
     if (calque) {
-      calque.getContext("2d").clearRect(0, 0, calque.width, calque.height);
+      /** @type {CanvasRenderingContext2D} */ (calque.getContext("2d")).clearRect(0, 0, calque.width, calque.height);
       this.dessinChange[type] = true;
     }
     if (type !== "maths") Tableau.fond(Tableau.prefs());
@@ -349,17 +406,18 @@ const HistoTab = {
   },
   /** Le HTML des boutons annuler, rétablir et tout supprimer. */
   barreHtml() {
+    /** @param {string} id @param {string} icone @param {string} titre @param {string} [cls] */
     const boutonHisto = (id, icone, titre, cls = "") =>
-      html`<button class="btn tbHistoB${cls}" id="${id}" type="button" title="${titre}" aria-label="${titre}">${html.brut(svg(icone))}</button>`;
-    return html`<span class="tbHisto" role="group" aria-label="Annuler, rétablir, tout \
+      html`<button class="btn boutonHistoriqueDuTableau${cls}" id="${id}" type="button" title="${titre}" aria-label="${titre}">${svg(icone)}</button>`;
+    return html`<span class="historiqueDuTableau" role="group" aria-label="Annuler, rétablir, tout \
 supprimer">${boutonHisto("tbAnnuler", "annuler", "Annuler (Ctrl+Z)")}${boutonHisto("tbRetablir", "retablir", "Rétablir (Ctrl+Y)")}\
 ${boutonHisto("tbVider", "corbeille", "Tout supprimer sur ce tableau (↶ remet tout)", " tbVider")}</span>`;
   },
   /** Branche les boutons annuler, rétablir et tout supprimer. */
   brancher(conteneur) {
-    $("#tbAnnuler", conteneur).onclick = () => this.aller(-1);
-    $("#tbRetablir", conteneur).onclick = () => this.aller(1);
-    $("#tbVider", conteneur).onclick = () => this.vider();
+    elementExige("#tbAnnuler", conteneur).onclick = () => this.aller(-1);
+    elementExige("#tbRetablir", conteneur).onclick = () => this.aller(1);
+    elementExige("#tbVider", conteneur).onclick = () => this.vider();
     this.maj();
   },
   /** Grise les boutons quand il n'y a rien à annuler ou à rétablir. */
@@ -377,7 +435,12 @@ for (const nom of ["pointerup", "keyup", "input", "change"])
     evenement => {
       if (vue !== "tab") return;
       HistoTab.geste = performance.now();
-      if (evenement.target.closest?.("#tbHisto, .tbHisto, .dlgFond")) return;
+      if (
+        /** @type {Element} */ (evenement.target).closest?.(
+          "#historiqueAnnulerRetablir, .historiqueDuTableau, .fondDeDialogue"
+        )
+      )
+        return;
       HistoTab.signaler();
     },
     true
@@ -386,7 +449,12 @@ for (const nom of ["pointerup", "keyup", "input", "change"])
 document.addEventListener(
   "pointerdown",
   evenement => {
-    if (vue === "tab" && HistoTab.attente.size && !evenement.target.closest?.(".tbHisto, .dlgFond")) HistoTab.clore();
+    if (
+      vue === "tab" &&
+      HistoTab.attente.size &&
+      !(/** @type {Element} */ (evenement.target).closest?.(".historiqueDuTableau, .fondDeDialogue"))
+    )
+      HistoTab.clore();
   },
   true
 );
@@ -401,12 +469,18 @@ document.addEventListener(
       ["Shift", "Control", "Alt", "Meta"].includes(evenement.key)
     )
       return;
-    if (!evenement.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false]),.dlgFond"))
+    if (
+      !(
+        /** @type {Element} */ (evenement.target).closest?.(
+          "input,textarea,select,[contenteditable]:not([contenteditable=false]),.fondDeDialogue"
+        )
+      )
+    )
       HistoTab.clore();
   },
   true
 );
-/* Ctrl+Z : −1 (annuler) ; Ctrl+Maj+Z ou Ctrl+Y : +1 (rétablir) ; une autre touche : 0 */
+/** Ctrl+Z : −1 (annuler) ; Ctrl+Maj+Z ou Ctrl+Y : +1 (rétablir) ; une autre touche : 0. @param {KeyboardEvent} evenement */
 function sensDuRaccourci(evenement) {
   const k = evenement.key?.toLowerCase();
   if (k === "z") return evenement.shiftKey ? 1 : -1;
@@ -419,8 +493,10 @@ document.addEventListener("keydown", evenement => {
   const sens = sensDuRaccourci(evenement);
   if (!sens) return;
   if (
-    evenement.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])") ||
-    document.querySelector(".dlgFond")
+    /** @type {Element} */ (evenement.target).closest?.(
+      "input,textarea,select,[contenteditable]:not([contenteditable=false])"
+    ) ||
+    document.querySelector(".fondDeDialogue")
   )
     return;
   evenement.preventDefault();

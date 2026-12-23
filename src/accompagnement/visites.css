@@ -3,7 +3,7 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
 :root {
-  --vi-jaune: #ffd34d; /* jaune */
+  --vi-jaune: var(--rf-surligne); /* jaune */
   --vi-r-09: 0.9rem;
   --vi-r-11: 1.1rem;
   --vi-r-1: 1rem;
@@ -14,7 +14,7 @@
   z-index: calc(var(--rf-z-aide) + 50);
 }
 /* fenêtre montrée par un tutoriel : à gauche, pour que la bulle ne la recouvre pas (poignée de l'assistant dégagée) */
-body:has(#tourFond) .dlgFond {
+body:has(#tourFond) .fondDeDialogue {
   justify-items: start;
   padding-left: 4rem;
 }
@@ -34,7 +34,7 @@ body:has(#tourFond) .dlgFond {
   border: 3px solid var(--accent);
   border-radius: var(--vi-r-11);
   padding: 1rem 1.2rem;
-  box-shadow: 0 0.8rem 2.4rem rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0.8rem 2.4rem color-mix(in srgb, var(--rf-noir) 40%, transparent);
   transition:
     left 0.45s ease,
     top 0.45s ease;
@@ -71,7 +71,7 @@ body:has(#tourFond) .dlgFond {
   transition:
     left 0.85s cubic-bezier(0.5, 0, 0.3, 1),
     top 0.85s cubic-bezier(0.5, 0, 0.3, 1);
-  filter: drop-shadow(0 0.2rem 0.3rem rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 0.2rem 0.3rem color-mix(in srgb, var(--rf-noir) 45%, transparent));
 }
 .tourMain svg {
   width: 100%;
@@ -110,7 +110,7 @@ body:has(#tourFond) .dlgFond {
     opacity: 0;
   }
 }
-.tvTop {
+.visiteEnTete {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -118,14 +118,14 @@ body:has(#tourFond) .dlgFond {
   margin-bottom: 1rem;
   text-align: center;
 }
-.tvAll {
+.visiteComplete {
   font-size: 1.35rem;
   padding: 0.7rem 1.8rem;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-.tvAll span {
+.visiteComplete span {
   font-size: max(0.9rem, 13px);
   font-weight: 400;
   opacity: 0.9;

@@ -11,13 +11,13 @@ import asyncio
 from playwright.async_api import async_playwright
 from commun import url, lancer, verifier
 
-RANGES = """(() => { const g = $('#wgGrille').getBoundingClientRect(), r = [...document.querySelectorAll('#wgGrille > .widgetDeGrille')].map(w => w.getBoundingClientRect());
+RANGES = """(() => { const g = $('#grilleDesWidgetsAccueil').getBoundingClientRect(), r = [...document.querySelectorAll('#grilleDesWidgetsAccueil > .widgetDeGrille')].map(w => w.getBoundingClientRect());
   const dedans = r.every(x => x.left >= g.left - 1 && x.top >= g.top - 1 && x.right <= g.right + 1 && x.bottom <= g.bottom + 1);
   const croise = r.some((a, i) => r.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
   return dedans && !croise && g.bottom <= innerHeight; })()"""
 # aucune carte du lot ne déborde (en-tête compris) : ce qui ne tient pas défile à l'intérieur
-SANS_DEBORD = """[...document.querySelectorAll('.wgCult')].every(c => c.scrollWidth <= c.clientWidth + 1 && c.scrollHeight <= c.clientHeight + 1
-  && [...c.querySelectorAll('.wgLTete')].every(t => t.scrollWidth <= t.clientWidth + 1))"""
+SANS_DEBORD = """[...document.querySelectorAll('.widgetCulture')].every(c => c.scrollWidth <= c.clientWidth + 1 && c.scrollHeight <= c.clientHeight + 1
+  && [...c.querySelectorAll('.enteteListeWidget')].every(t => t.scrollWidth <= t.clientWidth + 1))"""
 DISPO = """(niv => { ritRegler(r => r.niveau = niv); const p = Store.get('prefs'); p.accueil = {version:1, widgets:[{type:'cejour',x:1,y:1,taille:'moyen'},
   {type:'carte',x:3,y:1,taille:'grand'}, {type:'oeuvre',x:1,y:2,taille:'moyen'}]}; Store.set('prefs', p); Widgets.dessiner(); return Widgets.disposition().map(w => w.type).join(' '); })"""
 
@@ -78,7 +78,7 @@ async def ouvrir_et_verifier_ce_jour(navigateur):
     await onglet.wait_for_timeout(400)
     verifier(await onglet.evaluate(RANGES), "widgets rangés (1920)")
     # Ce jour-là : la date et « il y a N ans » justes
-    texte_du_fait = await onglet.locator(".wg-cejour .wgCjTx").inner_text()
+    texte_du_fait = await onglet.locator("[data-type-widget=cejour] .texteDuFait").inner_text()
     annee = int(
         await onglet.evaluate(
             "WidgetCeJour.faits(maintenant())[WgCulture.choisir('cejour', WidgetCeJour.faits(maintenant()).length)].annee"
@@ -90,13 +90,16 @@ async def ouvrir_et_verifier_ce_jour(navigateur):
         "le fait vient bien du 13 novembre",
     )
     verifier(
-        f"Il y a {2026 - annee} ans" in await onglet.locator(".wg-cejour .wgCjAns").inner_text(),
+        f"Il y a {2026 - annee} ans"
+        in await onglet.locator("[data-type-widget=cejour] .boutonAnneesEcoulees").inner_text(),
         f"il y a {2026 - annee} ans",
     )
-    verifier(await onglet.locator(".wg-cejour .wgCjAns").is_disabled(), "au CP, pas de calcul")
-    texte_ce_jour = await onglet.locator(".wg-cejour").inner_text()
     verifier(
-        await onglet.locator(".wg-cejour .wgCjAutre").count() == 1
+        await onglet.locator("[data-type-widget=cejour] .boutonAnneesEcoulees").is_disabled(), "au CP, pas de calcul"
+    )
+    texte_ce_jour = await onglet.locator("[data-type-widget=cejour]").inner_text()
+    verifier(
+        await onglet.locator("[data-type-widget=cejour] .autreFait").count() == 1
         and ("1 / 2" in texte_ce_jour or "2 / 2" in texte_ce_jour),
         "deux faits ce jour-là, « Autre » proposé",
     )
@@ -107,18 +110,24 @@ async def verifier_stable_au_rechargement(onglet, texte_du_fait):
     """Vérifie que le fait et l'œuvre restent les mêmes après rechargement, puis que « Autre » change le fait."""
     # stable au rechargement
     _, oeuvre0 = (
-        await onglet.locator(".wg-carte .wgCaQ").inner_text(),
-        await onglet.locator(".wg-oeuvre .wgOeTitre").inner_text(),
+        await onglet.locator("[data-type-widget=carte] .questionDeCarte").inner_text(),
+        await onglet.locator("[data-type-widget=oeuvre] .titreOeuvre").inner_text(),
     )
     await onglet.reload()
     await onglet.click("#btnStart")
     await onglet.wait_for_timeout(1000)
-    verifier(await onglet.locator(".wg-cejour .wgCjTx").inner_text() == texte_du_fait, "même fait après rechargement")
-    verifier(await onglet.locator(".wg-oeuvre .wgOeTitre").inner_text() == oeuvre0, "même œuvre après rechargement")
+    verifier(
+        await onglet.locator("[data-type-widget=cejour] .texteDuFait").inner_text() == texte_du_fait,
+        "même fait après rechargement",
+    )
+    verifier(
+        await onglet.locator("[data-type-widget=oeuvre] .titreOeuvre").inner_text() == oeuvre0,
+        "même œuvre après rechargement",
+    )
     # « Autre » : l'autre fait, gardé pour la journée
-    await onglet.click(".wg-cejour .wgCjAutre")
+    await onglet.click("[data-type-widget=cejour] .autreFait")
     await onglet.wait_for_timeout(200)
-    tx2 = await onglet.locator(".wg-cejour .wgCjTx").inner_text()
+    tx2 = await onglet.locator("[data-type-widget=cejour] .texteDuFait").inner_text()
     verifier(
         tx2 != texte_du_fait and tx2.startswith("Le 13 novembre "),
         f"« Autre » : un autre fait du 13 novembre ({tx2[:40]!r})",
@@ -131,11 +140,16 @@ async def verifier_stable_au_rechargement(onglet, texte_du_fait):
     await onglet.reload()
     await onglet.click("#btnStart")
     await onglet.wait_for_timeout(1000)
-    verifier(await onglet.locator(".wg-cejour .wgCjTx").inner_text() == tx2, "« Autre » gardé au rechargement")
+    verifier(
+        await onglet.locator("[data-type-widget=cejour] .texteDuFait").inner_text() == tx2,
+        "« Autre » gardé au rechargement",
+    )
     # Œuvre : « Autre » change d'œuvre
-    await onglet.click(".wg-oeuvre .wgOeAutre")
+    await onglet.click("[data-type-widget=oeuvre] .autreOeuvre")
     await onglet.wait_for_timeout(200)
-    verifier(await onglet.locator(".wg-oeuvre .wgOeTitre").inner_text() != oeuvre0, "œuvre : « Autre »")
+    verifier(
+        await onglet.locator("[data-type-widget=oeuvre] .titreOeuvre").inner_text() != oeuvre0, "œuvre : « Autre »"
+    )
     return tx2
 
 
@@ -145,25 +159,28 @@ async def verifier_calcul_selon_le_niveau(onglet, tx2):
     await onglet.evaluate("ritRegler(r => r.niveau = 'CE1'); Widgets.dessiner()")
     await onglet.wait_for_timeout(200)
     an2 = int(tx2.split(",")[0].split()[-1])
-    await onglet.click(".wg-cejour .wgCjAns")
+    await onglet.click("[data-type-widget=cejour] .boutonAnneesEcoulees")
     await onglet.wait_for_timeout(150)
     verifier(
-        f"2026 − {an2} = {2026 - an2}" in await onglet.locator(".wg-cejour .wgCjAns").inner_text(),
+        f"2026 − {an2} = {2026 - an2}"
+        in await onglet.locator("[data-type-widget=cejour] .boutonAnneesEcoulees").inner_text(),
         "CE1 : la soustraction au clic",
     )
     await onglet.evaluate("ritRegler(r => r.niveau = 'CM2'); WidgetCeJour.calc = false; Widgets.dessiner()")
     await onglet.wait_for_timeout(200)
-    await onglet.click(".wg-cejour .wgCjAns")
+    await onglet.click("[data-type-widget=cejour] .boutonAnneesEcoulees")
     await onglet.wait_for_timeout(150)
     verifier(
-        "XIXe siècle" in (await onglet.locator(".wg-cejour .wgCjAns").inner_text()).replace("\n", "")
-        or "XXe siècle" in (await onglet.locator(".wg-cejour .wgCjAns").inner_text()).replace("\n", ""),
+        "XIXe siècle"
+        in (await onglet.locator("[data-type-widget=cejour] .boutonAnneesEcoulees").inner_text()).replace("\n", "")
+        or "XXe siècle"
+        in (await onglet.locator("[data-type-widget=cejour] .boutonAnneesEcoulees").inner_text()).replace("\n", ""),
         "CM2 : le siècle en chiffres romains",
     )
     # « Mon fait »
-    await onglet.click(".wg-cejour .wgLEcrire")
-    await onglet.fill(".wg-cejour .wgEdTx", "1907 : Paul Cornu fait voler son hélicoptère.")
-    await onglet.click(".wg-cejour .wgEdOk")
+    await onglet.click("[data-type-widget=cejour] .ecrireListeWidget")
+    await onglet.fill("[data-type-widget=cejour] .texteEditionWidget", "1907 : Paul Cornu fait voler son hélicoptère.")
+    await onglet.click("[data-type-widget=cejour] .boutonValiderTexte")
     await onglet.wait_for_timeout(200)
     verifier(
         await onglet.evaluate("Store.get('prefs').accueil.cejour['11-13']")
@@ -171,11 +188,11 @@ async def verifier_calcul_selon_le_niveau(onglet, tx2):
         "mon fait gardé pour le 13 novembre",
     )
     for k in range(3):
-        if "Votre fait" in await onglet.locator(".wg-cejour").inner_text():
+        if "Votre fait" in await onglet.locator("[data-type-widget=cejour]").inner_text():
             break
-        await onglet.click(".wg-cejour .wgCjAutre")
+        await onglet.click("[data-type-widget=cejour] .autreFait")
         await onglet.wait_for_timeout(150)
-    texte_fait_ajoute = await onglet.locator(".wg-cejour").inner_text()
+    texte_fait_ajoute = await onglet.locator("[data-type-widget=cejour]").inner_text()
     verifier(
         "Votre fait" in texte_fait_ajoute
         and "Le 13 novembre 1907, Paul Cornu" in texte_fait_ajoute
@@ -200,8 +217,8 @@ async def verifier_carte_selon_le_niveau(onglet):
         )
         fonds[niv] = fond_obtenu
         verifier(
-            await onglet.locator(".wg-carte svg .wgCaTerre").count() == 1
-            and await onglet.locator(".wg-carte .wgNiv").inner_text() == niv,
+            await onglet.locator("[data-type-widget=carte] svg .terreDeCarte").count() == 1
+            and await onglet.locator("[data-type-widget=carte] .niveauDeWidget").inner_text() == niv,
             f"carte dessinée, niveau {niv}",
         )
     verifier(
@@ -214,29 +231,32 @@ async def verifier_carte_selon_le_niveau(onglet):
     )
     verifier(
         await onglet.evaluate(
-            "WgCarte.cibles(0).every(c => c.fond === 'monde') && WgCarte.cibles(4).some(c => c.type === 'dep' && c.n === 'Moselle') && WgCarte.cibles(5).some(c => c.type === 'capitale' && c.n === 'Rome')"
+            "WgCarte.cibles(0).every(c => c.fond === 'monde') && WgCarte.cibles(4).some(c => c.type === 'dep' && c.nom === 'Moselle') && WgCarte.cibles(5).some(c => c.type === 'capitale' && c.nom === 'Rome')"
         ),
         "lieux : monde au CP, Moselle au CM1, Rome au CM2",
     )
     verifier(
-        await onglet.locator(".wg-carte .wgCaRep").inner_text() == "?"
-        and await onglet.locator(".wg-carte .wgCaNom").count() == 0,
+        await onglet.locator("[data-type-widget=carte] .reponseDeCarte").inner_text() == "?"
+        and await onglet.locator("[data-type-widget=carte] .nomDeLieuCarte").count() == 0,
         "nom caché d'abord",
     )
-    await onglet.click(".wg-carte .wgCaMontrer")
+    await onglet.click("[data-type-widget=carte] .montrerLieuCarte")
     await onglet.wait_for_timeout(200)
     nom = await onglet.evaluate(
-        "(() => { const L = WidgetCarte.liste(); return L[WgCulture.choisir('carte', L.length, ritNiveau())].n; })()"
+        "(() => { const L = WidgetCarte.liste(); return L[WgCulture.choisir('carte', L.length, ritNiveau())].nom; })()"
     )
     verifier(
-        nom in await onglet.locator(".wg-carte .wgCaRep").inner_text()
-        and await onglet.evaluate("$('.wg-carte .wgCaNom').textContent") == nom,
+        nom in await onglet.locator("[data-type-widget=carte] .reponseDeCarte").inner_text()
+        and await onglet.evaluate("$('[data-type-widget=carte] .nomDeLieuCarte').textContent") == nom,
         f"« Montrer » révèle le nom ({nom})",
     )
-    await onglet.click(".wg-carte .wgCaBoite")
+    await onglet.click("[data-type-widget=carte] .boiteDeCarte")
     await onglet.wait_for_timeout(150)
-    verifier(await onglet.locator(".wg-carte .wgCaNom").count() == 0, "un clic sur la carte cache le nom")
-    await onglet.click(".wg-carte .wgCaAutre")
+    verifier(
+        await onglet.locator("[data-type-widget=carte] .nomDeLieuCarte").count() == 0,
+        "un clic sur la carte cache le nom",
+    )
+    await onglet.click("[data-type-widget=carte] .autreLieuCarte")
     await onglet.wait_for_timeout(150)
     verifier(await onglet.evaluate("Store.get('prefs').accueil.culture.decalages.carte") == 1, "carte : « Autre »")
     return niv
@@ -248,19 +268,19 @@ async def verifier_oeuvre_selon_le_niveau(onglet, contexte, errs, niv):
     await onglet.evaluate("ritRegler(r => r.niveau = 'CP'); Widgets.dessiner()")
     await onglet.wait_for_timeout(150)
     ncp, qcp = await onglet.evaluate(
-        "[WidgetOeuvre.liste().length, (() => { const o = WidgetOeuvre.oeuvre(); return o.n <= 1 && $('.wg-oeuvre .wgOeQ li').textContent.replace(/\\u00a0/g, ' ') === o.questions[0]; })()]"
+        "[WidgetOeuvre.liste().length, (() => { const o = WidgetOeuvre.oeuvre(); return o.n <= 1 && $('[data-type-widget=oeuvre] .questionsOeuvre li').textContent.replace(/\\u00a0/g, ' ') === o.questions[0]; })()]"
     )
     await onglet.evaluate("ritRegler(r => r.niveau = 'CM2'); Widgets.dessiner()")
     await onglet.wait_for_timeout(150)
     ncm, qcm = await onglet.evaluate(
-        "[WidgetOeuvre.liste().length, (() => { const o = WidgetOeuvre.oeuvre(); return $('.wg-oeuvre .wgOeQ li').textContent.replace(/\\u00a0/g, ' ') === o.questions[2]; })()]"
+        "[WidgetOeuvre.liste().length, (() => { const o = WidgetOeuvre.oeuvre(); return $('[data-type-widget=oeuvre] .questionsOeuvre li').textContent.replace(/\\u00a0/g, ' ') === o.questions[2]; })()]"
     )
     verifier(
         ncm > ncp and qcp and qcm,
         f"œuvre qui suit le niveau (CP {ncp} œuvres, CM2 {ncm}, questions du cycle {qcp} {qcm})",
     )
-    verifier(await onglet.locator(".wg-oeuvre .wgOeQ li").count() == 2, "deux questions")
-    verifier(await onglet.locator(".wg-oeuvre img").count() == 0, "aucune image intégrée")
+    verifier(await onglet.locator("[data-type-widget=oeuvre] .questionsOeuvre li").count() == 2, "deux questions")
+    verifier(await onglet.locator("[data-type-widget=oeuvre] img").count() == 0, "aucune image intégrée")
     verifier(not errs, errs)
     print("culture :", errs or "aucune")
     # 1366 × 768 : rangé, sans débordement, en moyen et en grand

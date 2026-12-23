@@ -7,7 +7,7 @@
    Couche : fonctions (journee/), données.
    Données : aucune du dossier de la classe ; une liste écrite ici.
    Accroches : aucune. */
-/** Les types d'œuvres (clé → nom). */
+/** Les types d'œuvres (clé → nom). @type {Object<string, string>} */
 const CULTURE_TYPES = {
   peinture: "Peinture",
   estampe: "Estampe",
@@ -18,7 +18,8 @@ const CULTURE_TYPES = {
   photographie: "Photographie",
   tapisserie: "Tapisserie",
 };
-/** Une question générale par type d'œuvre, pour chaque tranche de niveaux (GS-CP, CE1-CE2, CM1-CM2). */
+/** Une question générale par type d'œuvre, pour chaque tranche de niveaux (GS-CP, CE1-CE2, CM1-CM2).
+ *  @type {Object<string, string[]>} */
 const CULTURE_QTYPES = {
   peinture: [
     "Quelles couleurs vois-tu ?",
@@ -61,7 +62,12 @@ const CULTURE_QTYPES = {
     "Combien de temps faut-il, d'après toi, pour tisser une si grande image ?",
   ],
 };
-/** Les œuvres du domaine public du widget « Œuvre » (voir l'en-tête : id, titre, auteur, date, lieu, type, niveau, questions). */
+/** Une œuvre : son identifiant, son titre, son artiste, sa date, son lieu (sauf la musique), son type (k), le premier
+ *  niveau qui la voit (n : 0 GS … 5 CM2) et une question par tranche de niveaux.
+ *  @typedef {{id: string, titre: string, artiste: string, date: string, lieu?: string, k: string, n: number,
+ *    questions: string[]}} OeuvreDuJour */
+/** Les œuvres du domaine public du widget « Œuvre » (voir l'en-tête : id, titre, auteur, date, lieu, type, niveau, questions).
+ *  @type {OeuvreDuJour[]} */
 const CULTURE_OEUVRES = [
   /* ----- peinture ----- */
   {

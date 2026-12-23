@@ -18,7 +18,7 @@ async def verifier(navigateur, nom, dossier):
 
     # 1. Au démarrage : bibliothèque PDF rangée comme texte, pas exécutée
     resultat = await page.evaluate(
-        "[typeof window.pdfjsLib, !!document.getElementById('pdfLib'), !!document.getElementById('pdfWorker')]"
+        "[typeof window.pdfjsLib, !!document.getElementById('bibliothequePdf'), !!document.getElementById('pdfWorker')]"
     )
     assert resultat == ["undefined", True, True], f"démarrage : {resultat}"
 
@@ -27,13 +27,13 @@ async def verifier(navigateur, nom, dossier):
         """async b64 => {
       await FenDoc.ouvrir({type:'doc', nom:'essai.pdf', fichier:new Blob([
         Uint8Array.from(atob(b64), c=>c.charCodeAt(0))], {type:'application/pdf'})});
-      window._f = Object.values(FenDoc.fenetres).find(f => f.d.nom === 'essai.pdf');
+      window._f = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === 'essai.pdf');
     }""",
         base64.b64encode(pdf_pages(3)).decode(),
     )
     await page.wait_for_function("_f.pdf && _f.pdf.numPages === 3", timeout=10000)
     resultat = await page.evaluate(
-        "async () => [typeof window.pdfjsLib, !!document.getElementById('pdfLib'), !!document.getElementById('pdfWorker'), Pdf.pret, await Pdf.charger(), pdfjsLib.version]"
+        "async () => [typeof window.pdfjsLib, !!document.getElementById('bibliothequePdf'), !!document.getElementById('pdfWorker'), Pdf.pret, await Pdf.charger(), pdfjsLib.version]"
     )
     assert resultat == ["object", False, False, True, True, "4.10.38"], f"après ouverture : {resultat}"
     # le lecteur a son propre fil (worker), même ouvert depuis le disque : pas d'erreur « importScripts … blob:null »

@@ -16,7 +16,7 @@ dossier. Le dépôt et les fichiers HTML diffusés ne contiennent **aucune** don
 | **IndexedDB** `glacis` (magasin `kv`) | poignée du dossier choisi (`dossier`), grosses données (`store:themes`, `store:sons`, `store:atelier`), fiche en cours de l'Atelier (`atelier:brouillon`), images des outils personnels, notice du remplaçant | § 4 |
 | **`config/classe.local.json`** (ignoré par Git) | prénoms intégrés à la construction, pour une installation sans dossier | facultatif ; par défaut `config/classe.exemple.json`, vide |
 | **Profil de l'application Windows** | chemin du dossier (`%APPDATA%\fr.glacis-classe.glacis\dossier-glacis.txt`), stockage WebView2 du poste (`%LOCALAPPDATA%\fr.glacis-classe.glacis`) | [`../APPLICATION_WINDOWS.md`](../APPLICATION_WINDOWS.md) |
-| **Édition Remplaçant** (la même page depuis le 12 novembre 2026, `coeur/edition.js`) | dossier choisi par le remplaçant (« Données » dans les textes) ; préfixe navigateur `glremp` au lieu de `glacis` (`MC`) ; choix de l'édition retenu par page : `gl-edition:<chemin>` | aucune donnée de la classe titulaire |
+| **Édition Remplaçant** (la même page depuis le 12 novembre 2026, `coeur/edition.js`) | dossier choisi par le remplaçant (« Données » dans les textes) ; préfixe navigateur `glremp` au lieu de `glacis` (`PREFIXE_DES_CLES`) ; choix de l'édition retenu par page : `gl-edition:<chemin>` | aucune donnée de la classe titulaire |
 | **Classe de démonstration** (12 novembre 2026, `accompagnement/demonstration.js`) | dossier **en mémoire** (`DossierMemoire`), données fictives recréées à chaque ouverture ; préfixe navigateur `gldemo` ; base IndexedDB `gldemo` | rien n'est gardé : tout disparaît avec le cadre |
 | **Version en ligne** (5 décembre 2026, `coeur/en-ligne.js`, `python3 build/construire.py --en-ligne`) | la classe de démonstration, ouverte seule sur le site : mêmes données fictives, même préfixe `gldemo` ; construite sans `config/classe.local.json` | aucun fichier de l'ordinateur n'entre ; rien n'est gardé |
 
@@ -81,7 +81,7 @@ sections qu'elle a changées. Les deux tableaux ci-dessous sont comparés au cod
 |---|---|
 | `accueil` | `journee/widgets.js` |
 | `actions` | `coeur/actions.js` |
-| `applis` | `applis/applis.js` |
+| `applis` | `applis/applis-panneau.js` |
 | `assistant` | `accompagnement/assistant.js` |
 | `balance` | `outils/balance.js` |
 | `boiteOutils` | `outils/outils.js` |
@@ -92,13 +92,13 @@ sections qu'elle a changées. Les deux tableaux ci-dessous sont comparés au cod
 | `conversion` | `outils/conversion.js` |
 | `derniereSauvegarde` | `coeur/sauvegardes.js` |
 | `sauvegardeDocuments` | `coeur/sauvegardes.js` |
-| `docZoom` | `documents/documents.js` |
+| `docZoom` | `documents/visionneuse-lecteur.js` |
 | `dock` | `coeur/lanceur.js` |
-| `dockEpingle` | `tableaux/actions.js` |
+| `dockEpingle` | `tableaux/actions-dock.js` |
 | `droite` | `outils/droite-graduee.js` |
 | `ecriture` | `coeur/ecriture-cursive.js` |
 | `edtChrono` | `preparer/edt-chrono.js` |
-| `edtDecaler` | `preparer/edt-grille-panneau.js` |
+| `edtDecaler` | `preparer/edt-grille-panneau-actions.js` |
 | `edtEcart` | `preparer/edt-horaires.js` |
 | `fractions` | `outils/fractions.js` |
 | `groupes` | `eleves/panneau-eleves.js` |
@@ -131,7 +131,7 @@ sections qu'elle a changées. Les deux tableaux ci-dessous sont comparés au cod
 | `rituels` | `rituels/rituels.js` |
 | `rituelsMasques` | `rituels/rituels.js` |
 | `rituelsMasquesAvantRegroupement` | `rituels/rituels.js` |
-| `syllabes` | `tableaux/lecture.js` |
+| `syllabes` | `tableaux/lecture-corrections.js` |
 | `tabNombres` | `outils/tableau-nombres.js` |
 | `tableau` | `tableaux/tableaux.js` |
 | `tableauPages` | `tableaux/pages-enregistrees.js` |
@@ -240,9 +240,12 @@ de départ : `Atelier.TYPES`, `atelier/atelier-geometrie.js` ; champs du volet :
 
 - **Regroupement** : `Store.set` attend 700 ms puis écrit toutes les clés modifiées (`Store.vider`).
 - **Échec d'écriture** : la clé est gardée dans le navigateur (`glacis:<clé>`) et notée dans `HorsLigne`
-  (`glacis-horsligne`) ; au retour du dossier, elle y est versée **avant toute lecture** (`Store.charger`).
+  (`glacis-horsligne`) ; au retour du dossier, elle y est versée **avant toute lecture** (`Store.charger`). Une clé dont
+  aucune copie ne reste (navigateur plein) sort de la liste et son fichier est lu.
 - **Fermeture de la page** (`pagehide`) : `Store.sauverAvantFermeture` recopie aussitôt dans le navigateur ce qui est en
-  attente ou en cours d'écriture ; versé au démarrage suivant (test `fermeture_rapide`).
+  attente ou en cours d'écriture ; versé au démarrage suivant (test `fermeture_rapide`). Une grosse donnée (`Store.GROS`)
+  qui dépasse la place du stockage local part dans la base du navigateur ; au démarrage, le stockage local, plus récent,
+  passe devant la base (test `dossier_synchronise`).
 - **Lecture refusée** (droits, synchronisation arrêtée) : le dossier est déconnecté par sécurité, rien n'est écrasé
   (test `lecture_dossier`). Dans l'application, un dossier absent n'est **jamais recréé vide**.
 - **Fichier illisible** : message, valeur gardée en mémoire non remplacée par le fichier.
@@ -264,7 +267,7 @@ de départ : `Atelier.TYPES`, `atelier/atelier-geometrie.js` ; champs du volet :
 
 ## 4. Clés du navigateur
 
-### 4.1 `localStorage` (édition Remplaçant : préfixe `glremp` au lieu de `glacis` ; dans le code, `MC + "-…"`)
+### 4.1 `localStorage` (édition Remplaçant : préfixe `glremp` au lieu de `glacis` ; dans le code, `PREFIXE_DES_CLES + "-…"`)
 
 | Clé | Module | Contenu |
 |---|---|---|
@@ -273,8 +276,8 @@ de départ : `Atelier.TYPES`, `atelier/atelier-geometrie.js` ; champs du volet :
 | `glacis-publication` | `coeur/edition.js` | **pas une clé du navigateur** : nom de la balise `<meta name="glacis-publication">` de la page, écrite par la construction (`classe`, ou `en-ligne` pour la version en ligne : `EN_LIGNE`) ; lue, jamais écrite |
 | `glacis-horsligne` | `coeur/stockage.js` | liste des clés à verser dans le dossier |
 | `glacis-dossier` | `coeur/stockage.js` | `"1"` si un dossier a déjà été relié sur ce poste |
-| `glacis-fichiers-vus` | `coeur/stockage.js` | `{nom du dossier: [chemins]}` : fichiers de la classe déjà vus sur ce poste ; au chargement, un fichier vu mais absent est relu avant d'être recréé (dossier synchronisé, 22 novembre 2026) |
-| `glacis-poste`, `glacis-poste-id` | `coeur/stockage.js` | nom et identifiant caché de ce poste |
+| `glacis-fichiers-vus` | `coeur/stockage-fichiers.js` | `{nom du dossier: [chemins]}` : fichiers de la classe déjà vus sur ce poste ; au chargement, un fichier vu mais absent est relu avant d'être recréé (dossier synchronisé, 22 novembre 2026) |
+| `glacis-poste`, `glacis-poste-id` | `coeur/stockage-postes.js` | nom et identifiant caché de ce poste |
 | `glacis-code-attente` | `coeur/code-protection.js` | après des codes faux (audit de sécurité, lot E) : `{series, jusqua}`, nombre de séries de 3 codes faux et fin de l'attente (ms) ; retiré par le bon code |
 | `glacis-erreurs` | `coeur/journal-erreurs.js` | 50 dernières erreurs différentes : `{date, type, message, endroit, version?, pile?, nombre?, premiere?}` (`version` : version de Glacis ; `pile` : fonctions traversées ; une erreur déjà notée monte son `nombre`, garde sa `premiere` date et passe en dernier ; écrites `d`, `t`, `m`, `o`, `n` avant le 4 décembre 2026, converties à la lecture : § 5 bis) |
 | `gl-erreurs-depart` | sentinelle de `src/index.html` (écrit), `coeur/journal-erreurs.js` (reprend et efface) | 10 dernières erreurs survenues avant le chargement du journal des erreurs : `[{date, message, endroit}]` ; le journal les reprend à son chargement, ou au lancement suivant si le programme s'est arrêté avant lui (commune aux éditions) |
@@ -375,9 +378,9 @@ convertie (exception voulue à la règle du § 5).
 
 **Branchements.** Une donnée lue par son propre module (clé du navigateur, séance) l'est par un appel au module qui la
 lit : `coeur/encre.js` (`navigateur:encre`), `atelier/atelier.js` (`navigateur:atelier-brouillon`),
-`tableaux/tableaux.js` (`fichier:seance-tableau`, `Tableau.restaurer`), `preparer/plan-de-classe.js` (`fichier:plan`,
+`tableaux/tableaux-seances.js` (`fichier:seance-tableau`, `Tableau.restaurer`), `preparer/plan-de-classe.js` (`fichier:plan`,
 `Plan.planDuFichier` : « Ouvrir un fichier » de Plan de classe) et `rituels/seances.js` (`fichier:seance-rituels`,
-`RitSeances.lire`, avant la validation). Les fichiers gérés par `Store` le sont dans `coeur/stockage.js`
+`RitSeances.lire`, avant la validation). Les fichiers gérés par `Store` le sont dans `coeur/stockage-fichiers.js`
 (4 décembre 2026) : `Store.charger` passe les textes lus à `ConversionNoms.convertirDossier` (copie, puis réécriture)
 avant de les donner aux modules, et toute valeur tirée d'un `JSON.parse` (copie du navigateur, IndexedDB, fichier d'un
 jour passé, fichier relu après une reprise) passe par `Store.convertir(clé, valeur)`.

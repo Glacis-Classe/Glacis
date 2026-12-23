@@ -7,7 +7,9 @@
     python3 build/verifier.py --installer-garde   active la garde : cette vérification avant chaque « git commit »
 
 Lance l'une après l'autre les vérifications qui existent déjà, et finit par un bilan en français : ce qui va, ce qui ne
-va pas, et quoi faire. Rien n'est modifié dans le dépôt, sauf la page fabriquée (dist/, ignoré par Git).
+va pas, et quoi faire. Rien n'est modifié dans le dépôt, sauf la page fabriquée (dist/, ignoré par Git). La garde avant
+commit (.githooks/pre-commit) resserre d'abord le plafond des fichiers modifiés (plafond collant :
+node build/plafonds.mjs --coller --indexer).
 Code de sortie 0 si tout va bien, 1 sinon. Bibliothèque standard seulement.
 """
 

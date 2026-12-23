@@ -7,10 +7,12 @@
    Couche : socle (coeur/). Emploie les préférences ; employé par les tableaux, les rituels et Préparer (écriture).
    Données : écrit la section « ecriture » des préférences : le seul module qui l'écrit.
    Accroches : annonce « ecriture:chargee » quand la police est prête. */
+import { COULEURS_COMMUNES } from "./coeur-couleurs.js";
 import { Crochets } from "./crochets.js";
 import { esc } from "./page.js";
 import { Prefs } from "./preferences.js";
 
+/** Les majuscules bâtons : la largeur et le tracé de chacune. @type {Record<string, [number, string]>} */
 const MAJ_BATON = {
   A: [8, "M0 10L4 0L8 10M1.45 6.4H6.55"],
   B: [6.2, "M0 10V0H3.3A2.45 2.5 0 0 1 3.3 5H0M3.3 5H3.6A2.6 2.5 0 0 1 3.6 10H0"],
@@ -39,6 +41,7 @@ const MAJ_BATON = {
   Y: [7, "M0 0L3.5 5.2L7 0M3.5 5.2V10"],
   Z: [7, "M0 0H7L0 10H7"],
 };
+/** Les accents des majuscules : la lettre de base et le nom de l'accent. @type {Record<string, [string, string]>} */
 const MAJ_ACCENTS = {
   É: ["E", "aigu"],
   È: ["E", "grave"],
@@ -57,7 +60,26 @@ const MAJ_ACCENTS = {
   Ü: ["U", "trema"],
   Ÿ: ["Y", "trema"],
 };
-/** L'écriture cursive (police Marelle) : chargement à la demande, réglages de la section « ecriture » des préférences. */
+/** Un morceau d'une ligne : texte cursif (t) ou majuscule bâton dessinée (g, avec la marge gl à gauche et l'unité u) ; i :
+ *  premier caractère ; x, w : position et largeur en px.
+ *  @typedef {{i: number, x: number, w: number, texte: string, glyphe?: undefined, margeGauche?: undefined, unite?: undefined}
+ *    | {i: number, x: number, w: number, glyphe: {w: number, trace: string}, margeGauche: number, unite: number, texte?: undefined}} MorceauDeLigne */
+/** La mise en place d'une ligne : ses morceaux, sa largeur, la position du curseur après k caractères.
+ *  @typedef {{parts: MorceauDeLigne[], w: number, caret: (k: number) => number}} DispositionDeLigne */
+/** Ce que l'écriture cursive offre aux autres modules (décrit un par un plus bas). charge : la police est chargée.
+ *  @typedef {{retablir: (etat: object) => void, NIVEAUX: Record<string, string>, niveau: () => string,
+ *    baton: () => boolean, regler: (n: string) => void, contexteDeMesure: ?CanvasRenderingContext2D, charge?: boolean,
+ *    _att?: Promise<unknown>, mesure: (texte: string, taillePolice: number) => number,
+ *    glyphe: (caractere: string) => ?{w: number, trace: string},
+ *    disposer: (texte: string, taillePolice: number, hauteurLettre: number, baton?: boolean) => DispositionDeLigne,
+ *    bloc: (texte: string, taillePolice: number, gras?: boolean) => string,
+ *    largeur: (texte: string, taillePolice: number, hauteurLettre: number) => number,
+ *    couper: (texte: string, taillePolice: number, hauteurLettre: number, largeurMax: number) => string[],
+ *    svg: (texte: string, departX: number, y: number, taillePolice: number, hauteurLettre: number,
+ *      options?: {fill?: string, reste?: number, gras?: boolean}) => string}} MembresDeLEcriture */
+
+/** L'écriture cursive (police Marelle) : chargement à la demande, réglages de la section « ecriture » des préférences.
+ *  @type {MembresDeLEcriture & ThisType<MembresDeLEcriture>} */
 const Ecriture = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
    *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
@@ -65,17 +87,20 @@ const Ecriture = {
     Object.assign(this, etat);
   },
   NIVEAUX: { cp: "CP : majuscules bâtons", ce: "CE1 et + : majuscules cursives" },
+  /** Le niveau d'écriture choisi : « cp » ou « ce ». */
   niveau() {
     return Prefs.lire().ecriture?.niveau || "cp";
   },
+  /** Vrai si les majuscules sont des bâtons (CP). */
   baton() {
     return this.niveau() === "cp";
   },
+  /** Choisit le niveau d'écriture. @param {string} n */
   regler(n) {
     Prefs.ecrire({ ecriture: { ...(Prefs.lire().ecriture || {}), niveau: n } });
   },
-  ctx: null,
-  /** Mesure la largeur d'un texte dans la police cursive. */
+  contexteDeMesure: null,
+  /** Mesure la largeur d'un texte dans la police cursive. @param {string} texte @param {number} taillePolice */
   mesure(texte, taillePolice) {
     /* tant que la police Marelle n'est pas chargée, les mesures sont fausses : on redessine une fois chargée */
     if (!this.charge) {
@@ -86,17 +111,19 @@ const Ecriture = {
           Crochets.annoncer("ecriture:chargee"); // le tableau affiché se redessine avec la police (tableaux/tableaux.js)
         });
     }
-    const contexte = (this.ctx ||= document.createElement("canvas").getContext("2d"));
+    const contexte = /** @type {CanvasRenderingContext2D} */ (
+      this.contexteDeMesure ||= document.createElement("canvas").getContext("2d")
+    );
     contexte.font = `${taillePolice}px Marelle`;
     return contexte.measureText(texte).width;
   },
-  /** Donne le dessin d'une majuscule bâton (avec son accent). */
+  /** Donne le dessin d'une majuscule bâton (avec son accent). @param {string} caractere */
   glyphe(caractere) {
-    if (MAJ_BATON[caractere]) return { w: MAJ_BATON[caractere][0], d: MAJ_BATON[caractere][1] };
+    if (MAJ_BATON[caractere]) return { w: MAJ_BATON[caractere][0], trace: MAJ_BATON[caractere][1] };
     const accent = MAJ_ACCENTS[caractere];
     if (!accent) return null;
-    const [w, descente] = MAJ_BATON[accent[0]],
-      centreX = accent[0] === "C" ? 4.4 : w / 2;
+    const [largeur, trace] = MAJ_BATON[accent[0]],
+      centreX = accent[0] === "C" ? 4.4 : largeur / 2;
     const glypheAccent = {
       aigu: `M${centreX - 0.7} -1.1L${centreX + 0.9} -2.8`,
       grave: `M${centreX - 0.9} -2.8L${centreX + 0.7} -1.1`,
@@ -104,13 +131,11 @@ const Ecriture = {
       trema: `M${centreX - 1.3} -1.9h.01M${centreX + 1.3} -1.9h.01`,
       ced: `M${centreX} 10V11.2Q${centreX + 1.7} 11.3 ${centreX + 0.5} 12.7`,
     }[accent[1]];
-    return { w, d: descente + glypheAccent };
+    return { w: largeur, trace: trace + glypheAccent };
   },
   /** Mise en place d'une ligne : morceaux cursifs et majuscules bâtons, positions en px.
-   *  @typedef {{i: number, x: number, w: number, t?: string, g?: {w: number, d: string}, gl?: number, u?: number}}
-   *    MorceauDeLigne i : premier caractère ; x, w : position et largeur ; t : texte cursif ; g : majuscule bâton
-   *    dessinée (gl : marge à gauche, u : unité) */
-  disposer(texte, taillePolice, hauteurLettre, baton = this.baton()) {
+   *  @param {string} texte @param {number} taillePolice @param {number} hauteurLettre @param {boolean} [baton] */
+  disposer(texte, taillePolice, hauteurLettre, baton = Ecriture.baton()) {
     const unite = 0.3 * hauteurLettre,
       margeGauche = 0.22 * hauteurLettre,
       margeDroite = 0.32 * hauteurLettre,
@@ -123,7 +148,7 @@ const Ecriture = {
     const pousser = () => {
       if (morceauCourant) {
         const w = this.mesure(morceauCourant, taillePolice);
-        parts.push({ t: morceauCourant, i: debutMorceau, x, w });
+        parts.push({ texte: morceauCourant, i: debutMorceau, x, w });
         x += w;
         morceauCourant = "";
       }
@@ -133,7 +158,7 @@ const Ecriture = {
       if (glypheBaton) {
         pousser();
         const w = margeGauche + glypheBaton.w * unite + margeDroite;
-        parts.push({ g: glypheBaton, i, x, w, gl: margeGauche, u: unite });
+        parts.push({ glyphe: glypheBaton, i, x, w, margeGauche, unite });
         x += w;
         debutMorceau = i + 1;
       } else {
@@ -146,19 +171,20 @@ const Ecriture = {
       parts,
       w: x,
       /** Donne la position du curseur après un nombre de caractères. */
-      caret: k => {
+      caret: (/** @type {number} */ k) => {
         for (const morceau of parts) {
-          if (morceau.g) {
+          if (morceau.glyphe) {
             if (k <= morceau.i) return morceau.x;
             if (k === morceau.i + 1) return morceau.x + morceau.w;
-          } else if (k >= morceau.i && k <= morceau.i + morceau.t.length)
-            return morceau.x + this.mesure(morceau.t.slice(0, k - morceau.i), taillePolice);
+          } else if (k >= morceau.i && k <= morceau.i + morceau.texte.length)
+            return morceau.x + this.mesure(morceau.texte.slice(0, k - morceau.i), taillePolice);
         }
         return x;
       },
     };
   },
-  /* bloc de cursive libre (tableau blanc) : lignes séparées par des retours, interligne 2,2 (boucles hautes et basses) */
+  /** Un bloc de cursive libre (tableau blanc) : lignes séparées par des retours, interligne 2,2 (boucles hautes et basses).
+   *  @param {string} texte @param {number} taillePolice @param {boolean} [gras] */
   bloc(texte, taillePolice, gras = false) {
     const hauteurLettre = 0.48 * taillePolice,
       interligne = 2.2 * taillePolice,
@@ -167,22 +193,27 @@ const Ecriture = {
         Math.max(1, ...lignes.map(ligne => this.largeur(ligne, taillePolice, hauteurLettre))) + 0.3 * hauteurLettre
       ),
       hauteurBloc = Math.ceil(lignes.length * interligne);
-    const ligneSvg = (ligne, indice) =>
+    const ligneSvg = (/** @type {string} */ ligne, /** @type {number} */ indice) =>
       this.svg(ligne, 0, indice * interligne + 1.58 * taillePolice, taillePolice, hauteurLettre, { gras });
     return (
-      `<svg class="ecrSvg" width="${largeurBloc}" height="${hauteurBloc}" viewBox="0 0 ${largeurBloc} ${hauteurBloc}" ` +
+      `<svg class="ecritureDessin" width="${largeurBloc}" height="${hauteurBloc}" viewBox="0 0 ${largeurBloc} ${hauteurBloc}" ` +
       `style="overflow:visible;display:block">${lignes.map(ligneSvg).join("")}</svg>`
     );
   },
+  /** La largeur d'un texte en cursive. @param {string} texte @param {number} taillePolice @param {number} hauteurLettre */
   largeur(texte, taillePolice, hauteurLettre) {
     return this.disposer(texte, taillePolice, hauteurLettre).w;
   },
-  /* découpe un texte en lignes qui tiennent dans W */
-  /* les espaces sont gardés (plusieurs espaces, ou en début de ligne : on « avance » dans les carreaux) */
+  /** Découpe un texte en lignes qui tiennent dans la largeur donnée. Les espaces sont gardés (plusieurs espaces, ou en
+   *  début de ligne : on « avance » dans les carreaux).
+   *  @param {string} texte @param {number} taillePolice @param {number} hauteurLettre @param {number} largeurMax */
   couper(texte, taillePolice, hauteurLettre, largeurMax) {
+    /** @type {string[]} */
     const out = [];
+    /** @type {?string} */
     let cour = null;
     for (const mot of String(texte).split(" ")) {
+      /** @type {string} */
       const e = cour == null ? mot : cour + " " + mot;
       if (cour != null && cour.trim() && this.largeur(e, taillePolice, hauteurLettre) > largeurMax) {
         out.push(cour.trimEnd());
@@ -192,21 +223,30 @@ const Ecriture = {
     out.push(cour ?? "");
     return out;
   },
-  /* SVG d'une ligne posée sur la ligne d'écriture y ; reste = nombre de caractères visibles */
-  svg(texte, departX, y, taillePolice, hauteurLettre, { fill = "#1d2733", reste = Infinity, gras = false } = {}) {
+  /** Le SVG d'une ligne posée sur la ligne d'écriture y ; reste = nombre de caractères visibles.
+   *  @param {string} texte @param {number} departX @param {number} y @param {number} taillePolice
+   *  @param {number} hauteurLettre @param {{fill?: string, reste?: number, gras?: boolean}} [options] */
+  svg(
+    texte,
+    departX,
+    y,
+    taillePolice,
+    hauteurLettre,
+    { fill = COULEURS_COMMUNES.encre, reste = Infinity, gras = false } = {}
+  ) {
     const disposition = this.disposer(texte, taillePolice, hauteurLettre);
     let dessin = "";
     for (const morceau of disposition.parts) {
-      if (morceau.g) {
+      if (morceau.glyphe) {
         if (morceau.i < reste)
           dessin +=
-            `<path d="${morceau.g.d}" transform="translate(${departX + morceau.x + morceau.gl} ${y - 10 * morceau.u}) scale(${morceau.u})" ` +
-            `fill="none" stroke="${fill}" stroke-width="${(((gras ? 0.25 : 0.17) * hauteurLettre) / morceau.u).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+            `<path d="${morceau.glyphe.trace}" transform="translate(${departX + morceau.x + morceau.margeGauche} ${y - 10 * morceau.unite}) scale(${morceau.unite})" ` +
+            `fill="none" stroke="${fill}" stroke-width="${(((gras ? 0.25 : 0.17) * hauteurLettre) / morceau.unite).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"/>`;
         continue;
       }
-      const n = Math.max(0, Math.min(morceau.t.length, reste - morceau.i)),
-        vis = morceau.t.slice(0, n),
-        cach = morceau.t.slice(n);
+      const n = Math.max(0, Math.min(morceau.texte.length, reste - morceau.i)),
+        vis = morceau.texte.slice(0, n),
+        cach = morceau.texte.slice(n);
       const cache = cach ? `<tspan fill="transparent">${esc(cach)}</tspan>` : "";
       dessin +=
         `<text x="${departX + morceau.x}" y="${y}" font-family="Marelle" font-size="${taillePolice}" style="white-space:pre">` +

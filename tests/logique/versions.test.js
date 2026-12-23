@@ -6,23 +6,23 @@ import { bloc, egal, exporterPourPython, vrai } from "./verifications.mjs";
 import { VERSION_APPLI } from "../../src/coeur/version.js";
 import { MiseAJour } from "../../src/coeur/mises-a-jour.js";
 
-const c = (a, b) => MiseAJour.comparer(a, b);
+const comparer = (version, autre) => MiseAJour.comparer(version, autre);
 bloc("nombre par nombre : 4.10 > 4.9", () => {
-  egal(c("4.10", "4.9"), 1);
-  egal(c("4.9", "4.10"), -1);
+  egal(comparer("4.10", "4.9"), 1);
+  egal(comparer("4.9", "4.10"), -1);
 });
 bloc("zéros implicites : 6.0 = 6.0.0", () => {
-  egal(c("6.0", "6.0.0"), 0);
-  egal(c("6", "6.0.0"), 0);
+  egal(comparer("6.0", "6.0.0"), 0);
+  egal(comparer("6", "6.0.0"), 0);
 });
 bloc("pré-versions avant la version finale", () => {
-  egal(c("6.0.0-beta.2", "6.0.0-beta.10"), -1);
-  egal(c("6.0.0-beta.10", "6.0.0-rc.1"), -1);
-  egal(c("6.0.0-rc.1", "6.0.0"), -1);
-  egal(c("6.0.0", "6.0.0-rc.9"), 1);
-  egal(c("5.2.9", "6.0.0-beta.1"), -1);
+  egal(comparer("6.0.0-beta.2", "6.0.0-beta.10"), -1);
+  egal(comparer("6.0.0-beta.10", "6.0.0-rc.1"), -1);
+  egal(comparer("6.0.0-rc.1", "6.0.0"), -1);
+  egal(comparer("6.0.0", "6.0.0-rc.9"), 1);
+  egal(comparer("5.2.9", "6.0.0-beta.1"), -1);
 });
-bloc("métadonnées de construction ignorées (+…)", () => egal(c("6.0.0+abc", "6.0.0"), 0));
+bloc("métadonnées de construction ignorées (+…)", () => egal(comparer("6.0.0+abc", "6.0.0"), 0));
 bloc("libellé lisible", () => {
   egal(MiseAJour.libelle("6.0.0-beta.3"), "6.0 · bêta 3");
   egal(MiseAJour.libelle("6.0.0-rc.1"), "6.0 · version candidate 1");
@@ -30,7 +30,7 @@ bloc("libellé lisible", () => {
   egal(MiseAJour.libelle("6.1.2"), "6.1.2");
 });
 bloc("la version de la page se compare à elle-même", () => {
-  egal(c(VERSION_APPLI, VERSION_APPLI), 0);
+  egal(comparer(VERSION_APPLI, VERSION_APPLI), 0);
   vrai(/^\d+\.\d+\.\d+(-[a-z]+\.\d+)?$/.test(VERSION_APPLI), VERSION_APPLI);
 });
 /* comparé par tests/logique.py à build/numeros.py (cle, libelle) : les deux doivent dire la même chose */
@@ -50,5 +50,8 @@ const LISTE = [
 ];
 /* l'ordre et les libellés de Glacis, que tests/logique.py compare avec build/numeros.py */
 exporterPourPython({
-  versions: { triees: [...LISTE].sort(c), libelles: Object.fromEntries(LISTE.map(v => [v, MiseAJour.libelle(v)])) },
+  versions: {
+    triees: [...LISTE].sort(comparer),
+    libelles: Object.fromEntries(LISTE.map(version => [version, MiseAJour.libelle(version)])),
+  },
 });

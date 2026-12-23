@@ -17,8 +17,9 @@
 import { Mouv } from "../coeur/animations.js";
 import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
-import { el, esc } from "../coeur/page.js";
+import { el, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
+import { COULEURS_OUTILS } from "./outils-couleurs.js";
 import { declarerOutils } from "./outils.js";
 
 /** Les bornes du faisceau, en pixels : plus petit et plus grand côté. */
@@ -28,6 +29,11 @@ const TAILLE_MAXIMUM = 900;
 const PAS_DE_TAILLE = 0.12;
 /** Le pas d'un déplacement au clavier (flèches), en pixels. */
 const PAS_DE_DEPLACEMENT = 24;
+/** La section « projecteur » des préférences.
+ *  @typedef {{ forme: string, largeur: number, hauteur: number, obscurite: string }} PreferencesDuProjecteur */
+/** Les éléments du projecteur à l'écran.
+ *  @typedef {{ voile: HTMLElement, faisceau: HTMLElement, poignee: HTMLElement, capsule: HTMLElement,
+ *    fixer: HTMLElement | null }} ElementsDuProjecteur */
 /** Les trois obscurités proposées : identifiant, nom affiché, opacité du voile. */
 const OBSCURITES = [
   ["leger", "Léger", 0.45],
@@ -43,7 +49,8 @@ const FORMES_DU_FAISCEAU = [
 const REGLAGES_DE_DEPART = { forme: "rond", largeur: 260, hauteur: 260, obscurite: "moyen" };
 /** Attente avant d'enregistrer un réglage (molette, poignée) : un seul enregistrement par geste. */
 const DELAI_ENREGISTREMENT = 600;
-/** Les touches de déplacement : sens horizontal et vertical. */
+/** Les touches de déplacement : sens horizontal et vertical.
+ *  @type {Record<string, number[]>} */
 const DEPLACEMENTS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** Une taille ramenée entre les bornes du faisceau. @param {number} valeur @returns {number} */
@@ -69,10 +76,7 @@ const Projecteur = {
   sourisX: /** @type {number | null} */ (null),
   sourisY: /** @type {number | null} */ (null),
   /** Les éléments du projecteur, fabriqués au premier allumage (creer). */
-  elements:
-    /** @type {{ voile: HTMLElement, faisceau: HTMLElement, poignee: HTMLElement, capsule: HTMLElement, fixer: HTMLElement | null } | null} */ (
-      null
-    ),
+  elements: /** @type {ElementsDuProjecteur | null} */ (null),
   /** Le minuteur de l'enregistrement en attente (garderReglages). */
   attenteEnregistrement: 0,
 
@@ -95,10 +99,12 @@ const Projecteur = {
   allumer(auCentre = false) {
     if (!this.elements) this.creer();
     Object.assign(this, this.reglagesGardes());
-    const sansSouris = auCentre || this.sourisX === null;
-    this.placer(sansSouris ? innerWidth / 2 : this.sourisX, sansSouris ? innerHeight / 2 : this.sourisY);
+    const { sourisX, sourisY } = this,
+      sansSouris = auCentre || sourisX === null || sourisY === null;
+    this.placer(sansSouris ? innerWidth / 2 : sourisX, sansSouris ? innerHeight / 2 : sourisY);
     this.allume = true;
-    this.elements.voile.hidden = this.elements.capsule.hidden = false;
+    const elements = /** @type {ElementsDuProjecteur} */ (this.elements);
+    elements.voile.hidden = elements.capsule.hidden = false;
     this.marquerEtat();
     this.animerOuverture();
   },
@@ -107,7 +113,8 @@ const Projecteur = {
   eteindre() {
     if (!this.allume) return;
     this.allume = false;
-    this.elements.voile.hidden = this.elements.capsule.hidden = true;
+    const elements = /** @type {ElementsDuProjecteur} */ (this.elements);
+    elements.voile.hidden = elements.capsule.hidden = true;
     if (this.fixe) this.basculerFixe();
     this.marquerEtat();
   },
@@ -115,10 +122,11 @@ const Projecteur = {
   /** Passe de « suivre la souris » à « fixé », ou l'inverse. */
   basculerFixe() {
     this.fixe = !this.fixe;
-    this.elements.voile.classList.toggle("voileFixe", this.fixe);
-    const bouton = this.elements.fixer;
+    const elements = /** @type {ElementsDuProjecteur} */ (this.elements);
+    elements.voile.classList.toggle("voileFixe", this.fixe);
+    const bouton = /** @type {HTMLElement} */ (elements.fixer);
     bouton.setAttribute("aria-pressed", String(this.fixe));
-    bouton.querySelector("span").textContent = this.fixe ? "Suivre" : "Fixer";
+    /** @type {HTMLSpanElement} */ (bouton.querySelector("span")).textContent = this.fixe ? "Suivre" : "Fixer";
     bouton.title = this.fixe ? "Le faisceau suit de nouveau la souris (touche F)" : "Fixer le faisceau ici (touche F)";
   },
 
@@ -168,11 +176,13 @@ const Projecteur = {
 
   /** Les réglages gardés dans les préférences, vérifiés un à un (un fichier modifié à la main ne casse rien). */
   reglagesGardes() {
-    const gardes = Prefs.lire()?.projecteur || {};
+    const gardes = /** @type {Partial<PreferencesDuProjecteur>} */ (Prefs.lire()?.projecteur || {});
     const forme = FORMES_DU_FAISCEAU.some(([identifiant]) => identifiant === gardes.forme)
       ? gardes.forme
       : REGLAGES_DE_DEPART.forme;
-    const taille = valeur => (Number.isFinite(valeur) ? bornerTaille(valeur) : REGLAGES_DE_DEPART.largeur);
+    /** La valeur gardée, bornée ; la taille de départ si ce n'est pas un nombre. @param {number | undefined} valeur */
+    const taille = valeur =>
+      Number.isFinite(valeur) ? bornerTaille(/** @type {number} */ (valeur)) : REGLAGES_DE_DEPART.largeur;
     const largeur = taille(gardes.largeur);
     const obscurite = OBSCURITES.some(([identifiant]) => identifiant === gardes.obscurite)
       ? gardes.obscurite
@@ -195,21 +205,28 @@ const Projecteur = {
     bouton?.classList.toggle("on", this.allume);
     bouton?.setAttribute("aria-pressed", String(this.allume));
     if (!this.elements) return;
+    const { capsule } = this.elements;
     // allume le choix d'un groupe de la capsule qui correspond à la valeur, éteint les autres
+    /**
+     * @param {string} groupe
+     * @param {string} valeur
+     */
     const marquer = (groupe, valeur) =>
-      this.elements.capsule.querySelectorAll(`#${groupe} [data-valeur]`).forEach(choix => {
+      capsule.querySelectorAll(`#${groupe} [data-valeur]`).forEach(choix => {
         choix.classList.toggle("on", choix.dataset.valeur === valeur);
         choix.setAttribute("aria-pressed", String(choix.dataset.valeur === valeur));
       });
     marquer("pjForme", this.forme);
     marquer("pjObscurite", this.obscurite);
-    const opacite = OBSCURITES.find(([identifiant]) => identifiant === this.obscurite)[2];
+    const opacite = /** @type {(string | number)[]} */ (
+      OBSCURITES.find(([identifiant]) => identifiant === this.obscurite)
+    )[2];
     this.elements.faisceau.style.setProperty("--pjObscurite", String(opacite));
   },
 
   /** À l'allumage, la lumière s'ouvre depuis un point (sauf si les mouvements sont réduits). */
   animerOuverture() {
-    const faisceau = this.elements.faisceau;
+    const { faisceau } = /** @type {ElementsDuProjecteur} */ (this.elements);
     faisceau.classList.remove("allumage");
     if (Mouv.reduit()) return;
     void faisceau.offsetWidth; // relance l'animation même si on rallume aussitôt
@@ -219,32 +236,39 @@ const Projecteur = {
   /* ---------- fabrication et gestes ---------- */
   /** Fabrique le voile, le faisceau, sa poignée et la capsule, une seule fois (au premier allumage). */
   creer() {
-    const voile = el("div", { class: "pjVoile", id: "pjVoile", hidden: "" });
-    const faisceau = el("div", { class: "pjFaisceau", id: "pjFaisceau" });
-    const poignee = el("span", { class: "pjPoignee", title: "Tirer pour changer la taille" });
+    const voile = el("div", { class: "projecteurVoile", id: "projecteurVoileCalque", hidden: "" });
+    const faisceau = el("div", { class: "projecteurFaisceau", id: "pjFaisceau" });
+    const poignee = el("span", { class: "projecteurPoignee", title: "Tirer pour changer la taille" });
     faisceau.append(poignee);
     voile.append(faisceau);
     const capsule = this.creerCapsule();
     document.body.append(voile, capsule);
-    this.elements = { voile, faisceau, poignee, capsule, fixer: capsule.querySelector("#pjFixer") };
+    this.elements = { voile, faisceau, poignee, capsule, fixer: capsule.querySelector("#projecteurFixer") };
     this.brancherVoile();
   },
 
   /** La capsule des commandes : forme, plus petit, plus grand, obscurité, fixer, éteindre. */
   creerCapsule() {
+    /**
+     * @param {string} identifiant
+     * @param {string} nom
+     * @param {ReadonlyArray<ReadonlyArray<string | number>>} valeurs
+     */
     const choix = (identifiant, nom, valeurs) =>
-      `<div class="ppSeg" id="${identifiant}" role="group" aria-label="${esc(nom)}">${valeurs
-        .map(([valeur, texte]) => `<button type="button" data-valeur="${valeur}">${esc(texte)}</button>`)
-        .join("")}</div>`;
+      html`<div class="segmentsDeBoutons" id="${identifiant}" role="group" aria-label="${nom}">${valeurs.map(
+        ([valeur, texte]) => html`<button type="button" data-valeur="${valeur}">${texte}</button>`
+      )}</div>`;
     const capsule = el(
       "nav",
-      { class: "capsule pjCapsule", id: "pjCapsule", "aria-label": "Projecteur", hidden: "" },
-      choix("pjForme", "Forme du faisceau", FORMES_DU_FAISCEAU) +
-        `<button type="button" class="btnIc" id="pjMoins" title="Plus petit (touche moins)">${svg("moins")}</button>` +
-        `<button type="button" class="btnIc" id="pjPlus" title="Plus grand (touche plus)">${svg("ajouter")}</button>` +
-        choix("pjObscurite", "Obscurité autour", OBSCURITES) +
-        `<button type="button" class="btn" id="pjFixer" aria-pressed="false" title="Fixer le faisceau ici (touche F)">${svg("epingle")}<span>Fixer</span></button>` +
-        `<button type="button" class="btnIc fermer" id="pjEteindre" title="Éteindre (Échap)" aria-label="Éteindre le projecteur">${svg("fermer")}</button>`
+      { class: "capsule projecteurCapsule", id: "pjCapsule", "aria-label": "Projecteur", hidden: "" },
+      html`${[
+        choix("pjForme", "Forme du faisceau", FORMES_DU_FAISCEAU),
+        html`<button type="button" class="boutonPictogramme" id="projecteurMoins" title="Plus petit (touche moins)">${svg("moins")}</button>`,
+        html`<button type="button" class="boutonPictogramme" id="projecteurBoutonPlusGrand" title="Plus grand (touche plus)">${svg("ajouter")}</button>`,
+        choix("pjObscurite", "Obscurité autour", OBSCURITES),
+        html`<button type="button" class="btn" id="projecteurFixer" aria-pressed="false" title="Fixer le faisceau ici (touche F)">${svg("epingle")}<span>Fixer</span></button>`,
+        html`<button type="button" class="boutonPictogramme fermer" id="projecteurBoutonEteindre" title="Éteindre (Échap)" aria-label="Éteindre le projecteur">${svg("fermer")}</button>`,
+      ]}`
     );
     this.brancherCapsule(capsule);
     return capsule;
@@ -252,24 +276,33 @@ const Projecteur = {
 
   /** Les clics de la capsule. @param {HTMLElement} capsule */
   brancherCapsule(capsule) {
-    const surClic = (identifiant, geste) => capsule.querySelector("#" + identifiant).addEventListener("click", geste);
+    /**
+     * @param {string} identifiant
+     * @param {(evenement: Event) => void} geste
+     */
+    const surClic = (identifiant, geste) =>
+      /** @type {HTMLElement} */ (capsule.querySelector("#" + identifiant)).addEventListener("click", geste);
     // un clic sur un des choix d'un groupe (forme, obscurité) donne sa valeur au geste
+    /**
+     * @param {string} identifiant
+     * @param {(valeur: string) => void} geste
+     */
     const surChoix = (identifiant, geste) =>
       surClic(identifiant, evenement => {
-        const choix = evenement.target.closest("[data-valeur]");
-        if (choix) geste(choix.dataset.valeur);
+        const choix = /** @type {Element} */ (evenement.target).closest("[data-valeur]");
+        if (choix) geste(/** @type {string} */ (choix.getAttribute("data-valeur")));
       });
     surChoix("pjForme", forme => this.changerForme(forme));
     surChoix("pjObscurite", obscurite => this.changerObscurite(obscurite));
-    surClic("pjMoins", () => this.agrandir(-PAS_DE_TAILLE));
-    surClic("pjPlus", () => this.agrandir(PAS_DE_TAILLE));
-    surClic("pjFixer", () => this.basculerFixe());
-    surClic("pjEteindre", () => this.eteindre());
+    surClic("projecteurMoins", () => this.agrandir(-PAS_DE_TAILLE));
+    surClic("projecteurBoutonPlusGrand", () => this.agrandir(PAS_DE_TAILLE));
+    surClic("projecteurFixer", () => this.basculerFixe());
+    surClic("projecteurBoutonEteindre", () => this.eteindre());
   },
 
   /** Le voile attrape le clic qui fixe et la molette ; fixé, on tire le faisceau par son bord ou par sa poignée. */
   brancherVoile() {
-    const { voile, faisceau, poignee } = this.elements;
+    const { voile, faisceau, poignee } = /** @type {ElementsDuProjecteur} */ (this.elements);
     voile.addEventListener("click", () => {
       if (!this.fixe) this.basculerFixe();
     });
@@ -300,6 +333,7 @@ const Projecteur = {
     const depart = { x: evenement.clientX, y: evenement.clientY, centreX: this.centreX, centreY: this.centreY };
     const tailleDepart = { largeur: this.largeur, hauteur: this.hauteur };
     // pendant le geste : déplacer le centre, ou changer la taille
+    /** @param {PointerEvent} mouvement */
     const suivre = mouvement => {
       const ecartX = mouvement.clientX - depart.x,
         ecartY = mouvement.clientY - depart.y;
@@ -316,7 +350,10 @@ const Projecteur = {
     addEventListener("pointerup", lacher);
   },
 
-  /** La poignée tirée : le faisceau grandit autour de son centre (deux fois l'écart, puisque les deux bords bougent). */
+  /** La poignée tirée : le faisceau grandit autour de son centre (deux fois l'écart, puisque les deux bords bougent).
+   *  @param {{ largeur: number, hauteur: number }} tailleDepart
+   *  @param {number} ecartX
+   *  @param {number} ecartY */
   changerTailleALaMain(tailleDepart, ecartX, ecartY) {
     if (this.forme === "rond") {
       this.largeur = this.hauteur = bornerTaille(tailleDepart.largeur + 2 * Math.max(ecartX, ecartY));
@@ -330,7 +367,11 @@ const Projecteur = {
   /** Les touches du projecteur allumé ; un champ de saisie garde ses touches. @param {KeyboardEvent} evenement */
   toucheAppuyee(evenement) {
     if (!this.allume || evenement.ctrlKey || evenement.metaKey || evenement.altKey) return;
-    if (evenement.target.closest?.("input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable]"))
+    if (
+      /** @type {EventTarget} */ (evenement.target).closest?.(
+        "input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable]"
+      )
+    )
       return;
     const geste = this.gesteDeLaTouche(evenement.key);
     if (!geste) return;
@@ -339,7 +380,7 @@ const Projecteur = {
     geste();
   },
 
-  /** Le geste d'une touche quand le projecteur est allumé, ou null. @param {string} touche @returns {Function|null} */
+  /** Le geste d'une touche quand le projecteur est allumé, ou null. @param {string} touche @returns {(() => void) | null} */
   gesteDeLaTouche(touche) {
     if (touche === "Escape") return () => this.eteindre();
     if (touche === "f" || touche === "F") return () => this.basculerFixe();
@@ -351,17 +392,26 @@ const Projecteur = {
   },
 };
 
+/** Les couleurs de la tuile du projecteur (le faisceau est le jaune commun des outils). */
+const COULEURS_TUILE_PROJECTEUR = Object.freeze({
+  nuitHaut: "#3a4170",
+  nuitBas: "#1d2245",
+  verreAllume: "#fff4c7",
+  corps: "#dde3ea",
+  pied: "#8a95a2",
+});
+
 /* La tuile de la boîte à outils et d'Explorer : un projecteur dans la nuit, son faisceau jaune et le rond de lumière. */
 declarerIconesIllustrees({
   projecteur: {
-    fond: ["#3a4170", "#1d2245"],
+    fond: [COULEURS_TUILE_PROJECTEUR.nuitHaut, COULEURS_TUILE_PROJECTEUR.nuitBas],
     dessin:
-      `<path d="M17 27 54 9v46L17 37Z" fill="#fbc531" fill-opacity=".32"/>` +
-      `<ellipse cx="54" cy="32" rx="6" ry="23" fill="#fff4c7"/>` +
-      `<rect x="5" y="24" width="15" height="16" rx="3.5" fill="#dde3ea"/>` +
-      `<rect x="17" y="25.5" width="4.5" height="13" rx="1.6" fill="#fbc531"/>` +
-      `<rect x="9.5" y="40" width="4" height="13" rx="1.6" fill="#8a95a2"/>` +
-      `<rect x="5" y="51" width="13" height="4" rx="2" fill="#8a95a2"/>`,
+      `<path d="M17 27 54 9v46L17 37Z" fill="${COULEURS_OUTILS.jaune}" fill-opacity=".32"/>` +
+      `<ellipse cx="54" cy="32" rx="6" ry="23" fill="${COULEURS_TUILE_PROJECTEUR.verreAllume}"/>` +
+      `<rect x="5" y="24" width="15" height="16" rx="3.5" fill="${COULEURS_TUILE_PROJECTEUR.corps}"/>` +
+      `<rect x="17" y="25.5" width="4.5" height="13" rx="1.6" fill="${COULEURS_OUTILS.jaune}"/>` +
+      `<rect x="9.5" y="40" width="4" height="13" rx="1.6" fill="${COULEURS_TUILE_PROJECTEUR.pied}"/>` +
+      `<rect x="5" y="51" width="13" height="4" rx="2" fill="${COULEURS_TUILE_PROJECTEUR.pied}"/>`,
   },
 });
 

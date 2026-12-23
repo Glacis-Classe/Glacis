@@ -17,7 +17,7 @@
 }
 
 .boutonLateral:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--rf-blanc) 14%, transparent);
 }
 
 .boutonLateral .badge {
@@ -27,7 +27,7 @@
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 50%;
-  background: #ffd34d;
+  background: var(--rf-surligne);
   box-shadow: 0 0 0 2px var(--accent);
 }
 #side .separateurBarre {

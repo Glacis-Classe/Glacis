@@ -55,15 +55,15 @@ body.projectionContrastee {
   z-index: 4;
   background: linear-gradient(
     140deg,
-    rgba(255, 255, 255, 0.8) 0%,
-    rgba(255, 255, 255, 0.18) 22%,
-    rgba(255, 255, 255, 0) 45%,
-    rgba(255, 255, 255, 0) 62%,
-    rgba(255, 255, 255, 0.4) 100%
+    color-mix(in srgb, var(--rf-blanc) 80%, transparent) 0%,
+    color-mix(in srgb, var(--rf-blanc) 18%, transparent) 22%,
+    transparent 45%,
+    transparent 62%,
+    color-mix(in srgb, var(--rf-blanc) 40%, transparent) 100%
   );
   -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
+    linear-gradient(var(--rf-noir) 0 0) content-box,
+    linear-gradient(var(--rf-noir) 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
@@ -90,7 +90,11 @@ body.projectionContrastee {
   z-index: 0;
   opacity: 0;
   transition: opacity 0.35s;
-  background: radial-gradient(18rem 14rem at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, 0.14), transparent 70%);
+  background: radial-gradient(
+    18rem 14rem at var(--mx, 30%) var(--my, 0%),
+    color-mix(in srgb, var(--rf-blanc) 14%, transparent),
+    transparent 70%
+  );
 }
 .panel.verre:hover::after {
   opacity: 1;
@@ -99,16 +103,16 @@ body.projectionContrastee {
   position: relative;
   z-index: 1;
 }
-.panel.verre > :is(.pgrip, .pbord) {
+.panel.verre > :is(.poigneeDeTaille, .bordDeTaille) {
   position: absolute;
   z-index: 3;
 }
 /* les pièces du canevas qui se posent sur le contenu de la fenêtre (styles/composants.css §§ 8 à 10) : capsule, tiroir, bulles d'aide */
-.panel.verre > :is(.capsule, .tiroirReg, .aideVoile) {
+.panel.verre > :is(.capsule, .tiroirReglages, .aideVoile) {
   position: absolute;
   z-index: calc(var(--rf-z-contenu) + 1);
 }
-.panel.verre > .tiroirReg {
+.panel.verre > .tiroirReglages {
   top: 3.4rem; /* sous l'en-tête : l'écrou, le « ? » et les pastilles restent visibles */
   right: 0.6rem;
   bottom: 0.6rem;
@@ -117,107 +121,38 @@ body.projectionContrastee {
 .panel.verre > .aideVoile {
   z-index: calc(var(--rf-z-contenu) + 3);
 }
-.panel.verre .pgrip {
+.panel.verre .poigneeDeTaille {
   opacity: 0.35;
   filter: grayscale(1) brightness(2);
 }
 
 /* en-tête : posé sur le verre, sans bandeau ni trait */
-.panel.verre .phead {
+.panel.verre .panneauEntete {
   background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 12%, transparent), transparent);
   border-bottom: 0;
 }
-.panel.verre .phead .pt {
+.panel.verre .panneauEntete .titreDuPanneau {
   color: var(--ink);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-.panel.verre
-  .phead
-  button:not([title="Fermer"]):not([title^="Agrandir"]):not(.boutonReduirePanneau):not(.btnIc):not(
-    .boutonEnTetePanneau
-  ) {
-  background: rgba(255, 255, 255, 0.45);
-  color: var(--ink);
-}
-/* l'ombre des boutons d'en-tête : seulement hors des fenêtres minimales, dont les pastilles ont la leur (coeur/fenetres.css) */
-.panel.verre:not(.mini)
-  .phead
-  button:not([title="Fermer"]):not([title^="Agrandir"]):not(.boutonReduirePanneau):not(.btnIc) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
-    0 0.15rem 0.5rem -0.2rem rgba(0, 0, 0, 0.25);
-}
-.panel.verre:not(.mini) .phead button:is([title="Fermer"], [title^="Agrandir"]) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 0 0 0.5px rgba(0, 0, 0, 0.15),
-    0 0.15rem 0.4rem -0.15rem rgba(0, 0, 0, 0.3);
-}
-.panel.verre .phead button.outGear.on {
-  background: var(--rf-sel);
-  color: var(--rf-blanc);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--rf-blanc) 60%, transparent);
 }
 
-/* boutons et contrôles : des gouttes de verre */
-.panel.verre .btn {
-  background: color-mix(in srgb, var(--paper) var(--verre-controle), transparent);
-  color: var(--ink);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
-    0 0.2rem 0.7rem -0.35rem rgba(10, 20, 40, 0.35);
-}
-.panel.verre .btn:hover {
-  background: rgba(255, 255, 255, 0.66);
-}
-.panel.verre .btn.on {
-  background: rgba(255, 255, 255, 0.85);
-  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
-  box-shadow:
-    inset 0 0 0 2px var(--accent),
-    0 0.2rem 0.7rem -0.35rem rgba(10, 20, 40, 0.35);
-}
-.panel.verre .btn.actionPrincipale {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, var(--rf-blanc)), var(--accent));
-  color: var(--rf-blanc);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 0.4rem 1rem -0.4rem color-mix(in srgb, var(--accent) 80%, transparent);
-}
-.panel.verre :is(.boutonsSegmentes, .elTabs) {
-  background: rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
-}
-.panel.verre :is(.boutonsSegmentes, .elTabs) > .btn {
-  background: transparent;
-  box-shadow: none;
-}
-/* le choix d'un sélecteur segmenté ou d'une rangée d'onglets : pastille blanche, comme partout (styles/composants.css) */
-.panel.verre :is(.boutonsSegmentes, .elTabs) > .btn.on {
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--rf-texte);
-  box-shadow:
-    inset 0 1px 0 var(--rf-blanc),
-    0 0.15rem 0.5rem rgba(10, 20, 40, 0.18);
-}
 /* hors du tiroir ⚙ (papier opaque) : là, le champ commun de composants.css */
-/* !important laissé : il bat le style en ligne de #rgRemp (accompagnement/reglages.js) et la règle d'id de #cfClasse (journee/journee.css) */
-.panel.verre :is(input[type="number"], input[type="text"]:not(.celluleNombre), select, textarea):not(.tiroirReg *) {
+/* !important laissé : il bat le style en ligne de #reglagesMotRemplacant (accompagnement/reglages.js) et la règle d'id de #configurationNomClasse (journee/journee.css) */
+.panel.verre
+  :is(input[type="number"], input[type="text"]:not(.celluleNombre), select, textarea):not(.tiroirReglages *) {
   background-color: color-mix(in srgb, var(--paper) var(--verre-champ), transparent);
-  border-color: rgba(255, 255, 255, 0.7) !important;
+  border-color: color-mix(in srgb, var(--rf-blanc) 70%, transparent) !important;
 }
 
 /* grille « Outils » : tuiles de verre */
 .panel.verre .carteOutil:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: color-mix(in srgb, var(--rf-blanc) 30%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 80%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 45%, transparent);
 }
 .panel.verre .carteOutil b {
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--rf-blanc) 55%, transparent);
 }
 .panel.verre .dessinOutil {
   position: relative;
@@ -225,14 +160,14 @@ body.projectionContrastee {
   isolation: isolate;
 }
 /* icônes « verre liquide » : couleur adoucie, reflet bombé, liseré, pictogramme en relief */
-.panel.verre .dessinOutil.outTuile {
+.panel.verre .dessinOutil.tuileDOutil {
   background: linear-gradient(180deg, color-mix(in srgb, var(--g1) 85%, var(--rf-blanc)), var(--g2));
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.4),
-    inset 0 -0.35rem 0.8rem -0.3rem rgba(0, 0, 0, 0.18),
+    inset 0 1.5px 0 color-mix(in srgb, var(--rf-blanc) 75%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 40%, transparent),
+    inset 0 -0.35rem 0.8rem -0.3rem color-mix(in srgb, var(--rf-noir) 18%, transparent),
     0 0.55rem 1.2rem -0.45rem var(--go, var(--g2)),
-    0 0.1rem 0.25rem rgba(0, 0, 0, 0.12);
+    0 0.1rem 0.25rem color-mix(in srgb, var(--rf-noir) 12%, transparent);
 }
 .panel.verre .dessinOutil::before {
   content: "";
@@ -241,32 +176,38 @@ body.projectionContrastee {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(120% 70% at 28% -8%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.12) 48%, transparent 62%),
-    radial-gradient(90% 55% at 80% 115%, rgba(255, 255, 255, 0.28), transparent 60%);
+    radial-gradient(
+      120% 70% at 28% -8%,
+      color-mix(in srgb, var(--rf-blanc) 62%, transparent),
+      color-mix(in srgb, var(--rf-blanc) 12%, transparent) 48%,
+      transparent 62%
+    ),
+    radial-gradient(90% 55% at 80% 115%, color-mix(in srgb, var(--rf-blanc) 28%, transparent), transparent 60%);
 }
-.panel.verre .dessinOutil.outTuile svg {
-  filter: drop-shadow(0 0.06rem 0.05rem rgba(0, 0, 0, 0.22)) drop-shadow(0 0 0.35rem rgba(255, 255, 255, 0.35));
+.panel.verre .dessinOutil.tuileDOutil svg {
+  filter: drop-shadow(0 0.06rem 0.05rem color-mix(in srgb, var(--rf-noir) 22%, transparent))
+    drop-shadow(0 0 0.35rem color-mix(in srgb, var(--rf-blanc) 35%, transparent));
 }
 .panel.verre .dessinOutil.outIllu svg {
   filter: none;
 }
-.panel.verre .dessinOutil:not(.outTuile):not(:empty) {
+.panel.verre .dessinOutil:not(.tuileDOutil):not(:empty) {
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 1.5px 0 color-mix(in srgb, var(--rf-blanc) 65%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 35%, transparent),
     0 0.5rem 1.1rem -0.45rem rgba(10, 20, 40, 0.4);
 }
 .panel.verre .carteOutil.carteNouvelle .dessinOutil {
-  background: rgba(255, 255, 255, 0.3);
+  background: color-mix(in srgb, var(--rf-blanc) 30%, transparent);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
+    inset 0 1.5px 0 color-mix(in srgb, var(--rf-blanc) 90%, transparent),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--rf-blanc) 60%, transparent);
 }
 .panel.verre .boutonModifierOutil {
-  background: rgba(255, 255, 255, 0.75);
+  background: color-mix(in srgb, var(--rf-blanc) 75%, transparent);
   box-shadow:
     inset 0 1px 0 var(--rf-blanc),
-    0 0.15rem 0.4rem rgba(0, 0, 0, 0.2);
+    0 0.15rem 0.4rem color-mix(in srgb, var(--rf-noir) 20%, transparent);
 }
 .panel.verre .carteOutil:active .dessinOutil {
   scale: 0.94;
@@ -280,36 +221,36 @@ body.projectionContrastee {
 /* cases à cocher des outils : pastilles, composant commun (styles/composants.css) */
 
 /* liste des sites (barre du haut) : même verre */
-.sitesPop,
-.rsPop {
+.sitesInternetFenetre,
+.seancesFenetre {
   background: var(--verre-fond);
   -webkit-backdrop-filter: var(--verre-filtre);
   backdrop-filter: var(--verre-filtre);
   box-shadow: var(--verre-ombre);
 }
-.sitesPop .boutonLateral:hover {
-  background: rgba(255, 255, 255, 0.4);
+.sitesInternetFenetre .boutonLateral:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 40%, transparent);
 }
-.sitesPop .boutonLateral.on {
-  background: rgba(255, 255, 255, 0.8);
+.sitesInternetFenetre .boutonLateral.on {
+  background: color-mix(in srgb, var(--rf-blanc) 80%, transparent);
 }
 /* éléments internes des fenêtres qui avaient leur propre fond plein : un voile de verre */
-.panel.verre :is(.tslot, .apAbs, .card) {
+.panel.verre :is(.tirageEmplacement, .appelAbsents, .card) {
   background: color-mix(in srgb, var(--paper) var(--verre-controle), transparent);
 }
-.panel.verre .tirageResultats.vide .tslot {
-  background: rgba(255, 255, 255, 0.35);
+.panel.verre .tirageResultats.vide .tirageEmplacement {
+  background: color-mix(in srgb, var(--rf-blanc) 35%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 90%, transparent),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--rf-blanc) 55%, transparent);
 }
 .panel.verre .tag {
-  background: rgba(255, 255, 255, 0.55);
-  border-color: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--rf-blanc) 55%, transparent);
+  border-color: color-mix(in srgb, var(--rf-blanc) 70%, transparent);
 }
 
 /* barre de droite : voir coeur/navigation.css ; la pastille qui glisse (animations) reste hors du flux */
-#side > :not(.glisG) {
+#side > :not(.fondGlissant) {
   position: relative;
   z-index: 1;
 }

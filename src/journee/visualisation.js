@@ -17,7 +17,7 @@ import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { ouvrirFenetre } from "../coeur/liens-barre.js";
 import { Navigation } from "../coeur/navigation.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
 import { afficherVue, montrerJournee, vue } from "../coeur/vues.js";
 import { etapesConsigne, pictoConsigne } from "../documents/consignes.js";
@@ -30,74 +30,97 @@ import { autresNiveaux, enMemeTemps } from "./edt-modele.js";
 import { SeancesLiees } from "./seances-liees.js";
 import { Minuteur } from "../outils/minuteur.js";
 
+/** @typedef {import("./pieces-jointes.js").Ressource} Ressource */
+/** @typedef {import("./deroule.js").ActiviteDuJour} ActiviteDuJour */
+
 /** les pictogrammes des documents joints : dessinés, comme le reste de l'appli (11 novembre 2026 : plus d'émojis) */
-/** @type {Object<string, string>} */
+/** @type {Object<string, MorceauHtml>} */
 const RESS_IC = { consignes: svg("liste"), doc: svg("fichier"), site: svg("globe") };
-/** pictogramme d'une pièce jointe ; une séance liée prend celui du tableau ou des rituels (journee/seances-liees.js) */
+/** pictogramme d'une pièce jointe ; une séance liée prend celui du tableau ou des rituels (journee/seances-liees.js)
+ *  @param {Ressource} ressource @returns {MorceauHtml} */
 const iconeDeRessourceHtml = ressource => {
   if (ressource.type === "seance") return SeancesLiees.iconeHtml(ressource);
   if (ressource.type === "fiche") return svg("fichePrep");
   return RESS_IC[ressource.type] || RESS_IC.doc;
 };
-/* le facteur de zoom d'un appui sur « + » (1,25) ou « − » (0,8), entre 0,4 et 3 ; « 0 » revient à 1 */
+/** le facteur de zoom d'un appui sur « + » (1,25) ou « − » (0,8), entre 0,4 et 3 ; « 0 » revient à 1
+ *  @param {number} zoom @param {number} sens @returns {number} */
 function zoomApres(zoom, sens) {
   if (!sens) return 1;
   return Math.max(0.4, Math.min(3, zoom * (sens > 0 ? 1.25 : 0.8)));
 }
-/* la pastille d'une activité menée en même temps : « ∥ » en parallèle, sinon son niveau */
+/** la pastille d'une activité menée en même temps : « ∥ » en parallèle, sinon son niveau
+ *  @param {ActiviteDuJour|undefined} origine */
 function pastilleDOrigineHtml(origine) {
   if (!origine) return "";
   const marque = origine.parallele ? "∥" : origine.niveau || "";
   return html`<span class="pastilleNiveau${origine.parallele ? " pastilleParallele" : ""}">${marque}</span> `;
 }
+/** Ce que la visualisation appelle des fiches de préparation (preparer/fiches-preparation.js s'y inscrit).
+ *  @typedef {Pick<import("../preparer/fiches-preparation.js").MembresDeFichesPrep, "trouver"|"ouvrirFenetre">} FichesVisibles */
 /** La visualisation d'une pièce jointe : ouvrir (consignes et documents en fenêtre, site dans sa fenêtre, séance, fiche), libelle, fichier. */
 const Visu = {
   /* les fiches de préparation (preparer/fiches-preparation.js) s'inscrivent ici : titre d'une fiche jointe, l'ouvrir en
      fenêtre (ce module n'importe pas Préparer) */
+  /** @type {?FichesVisibles} */
   fiches: null,
-  /** Les fiches de préparation s'inscrivent. @param {{trouver: function(string): ?object, ouvrirFenetre: function(string): void}} fonction */
+  /** Les fiches de préparation s'inscrivent. @param {FichesVisibles} fonction */
   declarerFiches(fonction) {
     this.fiches = fonction;
   },
+  /** la pièce jointe montrée (avec le titre de son activité) @type {?Ressource} */
   item: null,
-  z: 1,
+  zoom: 1,
+  /** le jeton du dernier dessin d'un PDF : un dessin plus récent arrête celui-ci @type {?object} */
+  _jeton: null,
   /** Crée le bouton des ressources. */
   bouton() {
-    let bouton = $("#sbVisu");
+    let bouton = $("#boutonVisualisationLateral");
     if (bouton) return bouton;
     bouton = el(
       "button",
       {
-        class: "boutonLateral sbVisu hidden",
-        id: "sbVisu",
+        class: "boutonLateral boutonVisualisation hidden",
+        id: "boutonVisualisationLateral",
         "data-act": "visu",
         title: "Visualisation : le document ou les consignes ouverts depuis l'Accueil",
       },
-      html`${html.brut(svg("loupe", "iconeSvg"))}<span>Visualisation</span><i class="fermerVisualisation" title="Fermer la visualisation">✕</i>`
+      html`${svg("loupe", "iconeSvg")}<span>Visualisation</span><i class="fermerVisualisation" title="Fermer la visualisation">✕</i>`
     );
     $('#side [data-act="journee"]')?.after(bouton);
     Navigation.habiller(bouton);
     bouton.onclick = evenement => {
-      if (evenement.target.closest(".fermerVisualisation")) return this.fermer();
+      if (/** @type {Element} */ (evenement.target).closest(".fermerVisualisation")) return this.fermer();
       this.montrer();
     };
     return bouton;
   },
-  /** Donne le libellé d'une ressource. */
+  /** Donne le libellé d'une ressource. @param {Ressource} ressource @returns {string} */
   libelle(ressource) {
     if (ressource.type === "fiche")
-      return this.fiches.trouver(ressource.id)?.titre || ressource.nom || "Fiche de préparation";
+      return (
+        /** @type {NonNullable<typeof Visu.fiches>} */ (this.fiches).trouver(/** @type {string} */ (ressource.id))
+          ?.titre ||
+        ressource.nom ||
+        "Fiche de préparation"
+      );
     if (ressource.type === "consignes") return ressource.titre || "Consignes";
-    if (ressource.type === "site") return ressource.nom || ressource.url;
+    if (ressource.type === "site") return ressource.nom || /** @type {string} */ (ressource.url);
     if (ressource.type === "seance") return ressource.nom || "Séance";
     return (ressource.nom || "Document").replace(/\.[^.]+$/, "");
   },
   /* ouvrir une ressource (r) d'une activité (s) */
-  /* consignes et documents joints s'ouvrent en fenêtre (FenDoc, fenetres.js) ; un site garde sa propre fenêtre du navigateur */
+  /** consignes et documents joints s'ouvrent en fenêtre (FenDoc, fenetres.js) ; un site garde sa propre fenêtre du navigateur
+   *  @param {Ressource} ressource @param {?{titre?: string}} [creneau] */
   async ouvrir(ressource, creneau) {
-    if (ressource.type === "site") return ouvrirFenetre({ nom: ressource.nom || "site", url: ressource.url });
-    if (ressource.type === "seance") return SeancesLiees.ouvrir(ressource);
-    if (ressource.type === "fiche") return this.fiches.ouvrirFenetre(ressource.id); // preparer/fiches-preparation.js
+    if (ressource.type === "site")
+      return ouvrirFenetre({ nom: ressource.nom || "site", url: /** @type {string} */ (ressource.url) });
+    if (ressource.type === "seance")
+      return SeancesLiees.ouvrir(/** @type {Ressource & {outil: string, id: string}} */ (ressource)); // une séance liée
+    if (ressource.type === "fiche")
+      return /** @type {NonNullable<typeof Visu.fiches>} */ (this.fiches).ouvrirFenetre(
+        /** @type {string} */ (ressource.id)
+      ); // preparer/fiches-preparation.js
     return FenDoc.ouvrir({ ...ressource, activite: creneau?.titre || "" });
   },
   montrer() {
@@ -106,99 +129,104 @@ const Visu = {
   /** Ferme la visionneuse. */
   fermer() {
     this.item = null;
-    $("#sbVisu")?.classList.add("hidden");
-    $("#vzZone").innerHTML = "";
-    $("#vzBar").innerHTML = "";
+    $("#boutonVisualisationLateral")?.classList.add("hidden");
+    elementExige("#zoneDeVisualisation").replaceChildren();
+    elementExige("#barreDeVisualisation").replaceChildren();
     if (vue === "visu") montrerJournee();
   },
-  /* un document joint, rangé dans le dossier de la classe */
+  /** un document joint, rangé dans le dossier de la classe @param {string} chemin */
   async fichier(chemin) {
     return lireFichierClasse(chemin);
   },
   /** Dessine la barre d'outils de la visionneuse. */
   barre() {
-    const ressource = this.item,
-      barre = $("#vzBar");
+    const ressource = /** @type {Ressource} */ (this.item),
+      barre = /** @type {ElementDePage} */ ($("#barreDeVisualisation"));
     const iconeHtml = RESS_IC[ressource.type] || RESS_IC.doc;
     const activite = ressource.activite && html` <span class="small">· ${ressource.activite}</span>`;
     const boutonsDeZoom =
       ressource.type === "doc" &&
-      html`<button class="btn" data-zoom="-1" title="Plus petit">${html.brut(svg("zoomMoins"))}</button>\
+      html`<button class="btn" data-zoom="-1" title="Plus petit">${svg("zoomMoins")}</button>\
 <button class="btn" data-zoom="0" title="Toute la largeur">Largeur</button>\
-<button class="btn" data-zoom="1" title="Plus grand">${html.brut(svg("zoomPlus"))}</button>`;
-    barre.innerHTML = html`<span class="titreVisualisation">${html.brut(iconeHtml)} <b>${this.libelle(ressource)}</b>${activite}</span><span style="flex:1"></span>
+<button class="btn" data-zoom="1" title="Plus grand">${svg("zoomPlus")}</button>`;
+    barre.innerHTML = html`<span class="titreVisualisation">${iconeHtml} <b>${this.libelle(ressource)}</b>${activite}</span><span style="flex:1"></span>
       ${boutonsDeZoom}
-      <button class="btn" id="boutonRetourAccueil">${html.brut(svg("precedent"))} Accueil</button>\
-<button class="btn" id="boutonFermerVisualisation" title="Fermer la visualisation">${html.brut(svg("fermer"))} Fermer</button>`;
+      <button class="btn" id="boutonRetourAccueil">${svg("precedent")} Accueil</button>\
+<button class="btn" id="boutonFermerVisualisation" title="Fermer la visualisation">${svg("fermer")} Fermer</button>`;
     barre.querySelectorAll("[data-zoom]").forEach(
-      element =>
+      (/** @type {HTMLElement} */ element) =>
         (element.onclick = () => {
-          const k = +element.dataset.zoom;
-          this.z = zoomApres(this.z, k);
+          const k = +(/** @type {string} */ (element.dataset.zoom));
+          this.zoom = zoomApres(this.zoom, k);
           this.rendre(true);
         })
     );
-    $("#boutonRetourAccueil", barre).onclick = () => montrerJournee();
-    $("#boutonFermerVisualisation", barre).onclick = () => this.fermer();
+    elementExige("#boutonRetourAccueil", barre).onclick = () => montrerJournee();
+    elementExige("#boutonFermerVisualisation", barre).onclick = () => this.fermer();
   },
-  /** Dessine le contenu de la visionneuse. */
+  /** Dessine le contenu de la visionneuse. @param {boolean} [zoom] seulement le zoom a changé */
   async rendre(zoom) {
     const ressource = this.item,
-      zone = $("#vzZone");
+      zone = /** @type {ElementDePage} */ ($("#zoneDeVisualisation"));
     if (!ressource) return;
     this.barre();
     if (ressource.type === "consignes") {
-      const etapes = etapesConsigne(ressource.texte);
+      const etapes = etapesConsigne(/** @type {string} */ (ressource.texte));
       const liste = etapes.length
         ? etapes.map(
             etape =>
-              html`<li><span class="pictoEtapeAutonomie">${html.brut(svg(pictoConsigne(etape)))}</span><span>${etape}</span></li>`
+              html`<li><span class="pictoEtapeAutonomie">${svg(pictoConsigne(etape))}</span><span>${etape}</span></li>`
           )
         : html`<li class="vide">Pas de consigne écrite.</li>`;
       zone.innerHTML = html`<div class="visualisationAutonomie"><ol class="etapesAutonomie">${liste}</ol></div>`;
       return;
     }
     // un document : PDF, Word ou image, lu dans le dossier de la classe
-    if (!zoom) zone.innerHTML = html`<div class="docMsg">Ouverture…</div>`;
+    if (!zoom) zone.innerHTML = html`<div class="documentMessage">Ouverture…</div>`;
     try {
-      const fichier = ressource.fichier instanceof Blob ? ressource.fichier : await this.fichier(ressource.chemin);
-      if (/\.pdf$/i.test(ressource.nom)) return this.pdf(zone, await fichier.arrayBuffer(), zoom);
-      if (/\.docx$/i.test(ressource.nom)) {
+      const fichier =
+        ressource.fichier instanceof Blob
+          ? ressource.fichier
+          : await this.fichier(/** @type {string} */ (ressource.chemin));
+      if (/\.pdf$/i.test(/** @type {string} */ (ressource.nom)))
+        return this.pdf(zone, await fichier.arrayBuffer(), zoom);
+      if (/\.docx$/i.test(/** @type {string} */ (ressource.nom))) {
         if (zoom) {
-          $(".vzWord", zone)?.style.setProperty("--vz", String(this.z));
+          $(".visualisationWord", zone)?.style.setProperty("--vz", String(this.zoom));
           return;
         }
         const documentHtml = await docxHtml(await fichier.arrayBuffer());
-        zone.innerHTML = html`<div class="vzWordF"><div class="vzWord" style="--vz:${this.z}">${html.brut(documentHtml)}</div></div>`;
+        zone.innerHTML = html`<div class="visualisationWordCadre"><div class="visualisationWord" style="--vz:${this.zoom}">${html.brut(documentHtml)}</div></div>`;
         return;
       }
-      if (/\.(png|jpe?g|gif|webp|svg)$/i.test(ressource.nom)) {
+      if (/\.(png|jpe?g|gif|webp|svg)$/i.test(/** @type {string} */ (ressource.nom))) {
         const adresse = URL.createObjectURL(fichier);
-        zone.innerHTML = html`<div class="vzImg"><img src="${adresse}" alt="${ressource.nom}" style="max-width:${100 * this.z}%"></div>`;
+        zone.innerHTML = html`<div class="imageVisionneuse"><img src="${adresse}" alt="${ressource.nom}" style="max-width:${100 * this.zoom}%"></div>`;
         // l'image affichée garde ses pixels : l'adresse blob: est libérée dès qu'elle est chargée (ou refusée)
-        const image = $(".vzImg img", zone);
+        const image = /** @type {HTMLImageElement} */ ($(".imageVisionneuse img", zone));
         image.onload = image.onerror = () => URL.revokeObjectURL(adresse);
         return;
       }
-      zone.innerHTML = html`<div class="docMsg">Ce type de fichier ne peut pas être affiché ici.</div>`;
+      zone.innerHTML = html`<div class="documentMessage">Ce type de fichier ne peut pas être affiché ici.</div>`;
     } catch (e) {
-      zone.innerHTML = html`<div class="docMsg">Document introuvable ou illisible (${ressource.nom || ""}). \
+      zone.innerHTML = html`<div class="documentMessage">Document introuvable ou illisible (${ressource.nom || ""}). \
 Il a peut-être été déplacé du dossier « documents/journee ».</div>`;
     }
   },
-  /* PDF : toutes les pages, l'une sous l'autre, à la largeur de l'écran (× zoom) */
+  /** PDF : toutes les pages, l'une sous l'autre, à la largeur de l'écran (× zoom)
+   *  @param {HTMLElement} zone @param {ArrayBuffer} buf @param {boolean} [zoom] */
   async pdf(zone, buf, zoom) {
     if (!(await Pdf.charger())) throw new Error("lecteur PDF absent");
-    const anc = $(".vzPdf", zone),
+    const anc = $(".visualisationPdf", zone),
       doc = await Pdf.ouvrir(buf),
       defilement = zoom && anc ? anc.scrollTop / Math.max(1, anc.scrollHeight) : 0;
     const pixels =
       zoom && anc && anc.scrollWidth > anc.clientWidth ? (anc.scrollLeft + anc.clientWidth / 2) / anc.scrollWidth : 0.5;
-    const box = el("div", { class: "vzPdf" });
-    zone.innerHTML = "";
+    const box = el("div", { class: "visualisationPdf" });
+    zone.replaceChildren();
     zone.append(box);
     FenDoc.panoramique(box);
-    const largeurCible = Math.max(300, (zone.clientWidth - 60) * this.z),
+    const largeurCible = Math.max(300, (zone.clientWidth - 60) * this.zoom),
       jeton = (this._jeton = {});
     for (let n = 1; n <= Math.min(doc.numPages, 60); n++) {
       if (this._jeton !== jeton) return;
@@ -226,24 +254,29 @@ Il a peut-être été déplacé du dossier « documents/journee ».</div>`;
 /* ceux de l'activité en cours, puis ceux des activités du même moment (en parallèle ∥, autres niveaux) */
 Crochets.sur("journee:rendu", () => {
   const e = etatJournee(),
-    mat = $("#nowMat");
+    mat = /** @type {?ElementDePage} */ ($("#ressourcesMaintenant"));
   if (!mat) return;
   mat.querySelector(".nowRess")?.remove();
   if (e.type !== "cours") return;
-  const creneau = e.sl[e.i];
+  const creneau = e.plan[e.i];
   if (!creneau) return;
   const jourAffiche = e.jour || maintenant();
   const autres = [
     ...enMemeTemps(jourAffiche, creneau),
-    ...(coursDouble() ? autresNiveaux(jourAffiche, creneau.debut, creneau.fin).flatMap(groupe => groupe.sl) : []),
+    ...(coursDouble() ? autresNiveaux(jourAffiche, creneau.debut, creneau.fin).flatMap(groupe => groupe.creneaux) : []),
   ].filter(autre => autre !== creneau && autre.ressources?.length);
   /* la fiche de préparation de l'activité en cours est déjà là : son extrait et son bouton (preparer/fiches-preparation.js) */
+  /** @type {Array<{ressource: Ressource, creneau: ActiviteDuJour, de?: ActiviteDuJour}>} */
   const items = [
-    ...(creneau.ressources || [])
+    .../** @type {Ressource[]} */ (creneau.ressources || [])
       .filter(ressource => ressource.type !== "fiche")
       .map(ressource => ({ ressource: ressource, creneau: creneau })),
     ...autres.flatMap(autre =>
-      autre.ressources.map(ressource => ({ ressource: ressource, creneau: autre, de: autre }))
+      /** @type {Ressource[]} */ (autre.ressources).map(ressource => ({
+        ressource: ressource,
+        creneau: autre,
+        de: autre,
+      }))
     ),
   ];
   if (!items.length) return;
@@ -253,14 +286,14 @@ Crochets.sur("journee:rendu", () => {
     html`${items.map(({ ressource: ressource, de: origine }, indice) => {
       const iconeHtml = iconeDeRessourceHtml(ressource);
       const ouvrir = ressource.type === "site" ? "Ouvrir le site dans sa fenêtre" : "Ouvrir dans une fenêtre";
-      return html`<button class="btn boutonRessourceMaintenant t-${ressource.type}" data-numero-ressource="${indice}" \
-title="${origine ? `${origine.titre} (en même temps) : ` : ""}${ouvrir}">${pastilleDOrigineHtml(origine)}${html.brut(iconeHtml)} ${Visu.libelle(ressource)}</button>`;
+      return html`<button class="btn boutonRessourceMaintenant" data-type-ressource="${ressource.type}" data-numero-ressource="${indice}" \
+title="${origine ? `${origine.titre} (en même temps) : ` : ""}${ouvrir}">${pastilleDOrigineHtml(origine)}${iconeHtml} ${Visu.libelle(ressource)}</button>`;
     })}`
   );
   zone.querySelectorAll("[data-numero-ressource]").forEach(
-    element =>
+    (/** @type {HTMLElement} */ element) =>
       (element.onclick = () => {
-        const item = items[+element.dataset.numeroRessource];
+        const item = items[+(/** @type {string} */ (element.dataset.numeroRessource))];
         Visu.ouvrir(item.ressource, item.creneau);
       })
   );
@@ -281,21 +314,28 @@ Actions.declarer({
   quand() {
     const e = etatJournee(maintenant());
     if (e.type !== "cours" || e.avant) return null; // la vraie journée, jamais l'aperçu d'un autre jour
-    const creneau = e.sl[e.i];
+    const creneau = e.plan[e.i];
     if (!creneau || creneau.type === "pause") return null;
     const gestes = [];
     if (!Minuteur.fin)
       gestes.push({ nom: "Minuteur jusqu’à la fin", icone: "minuteur", faire: () => Minuteur.jusquaFin() });
-    for (const ressource of (creneau.ressources || []).slice(0, 5))
+    for (const ressource of /** @type {Ressource[]} */ ((creneau.ressources || []).slice(0, 5)))
       gestes.push({
         nom: Visu.libelle(ressource),
         icone:
-          { consignes: "notes", site: "globe", seance: "tableau", fiche: "fichePrep" }[ressource.type] || "dossier",
+          /** @type {Object<string, string>} */ ({
+            consignes: "notes",
+            site: "globe",
+            seance: "tableau",
+            fiche: "fichePrep",
+          })[ressource.type] || "dossier",
         faire: () => Visu.ouvrir(ressource, creneau),
       });
     if (
       creneau.type === "rituel" &&
-      !(creneau.ressources || []).some(ressource => ressource.type === "seance" && ressource.outil === "rituels")
+      !(creneau.ressources || []).some(
+        (/** @type {Ressource} */ ressource) => ressource.type === "seance" && ressource.outil === "rituels"
+      )
     )
       gestes.push({ nom: "Ouvrir les rituels", icone: "rituel", faire: () => afficherVue("rit") });
     return gestes.length ? { gestes } : null;

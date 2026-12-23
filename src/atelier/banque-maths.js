@@ -9,11 +9,11 @@ import { AtelierBanque } from "./banque.js";
 
 {
   const {
-    txt: blocTexte,
+    texte: blocTexte,
     sey,
     droiteGraduee,
     tableauNombres,
-    num: blocNumero,
+    tableauDeNumeration: blocNumero,
     bal,
     fig,
     quad,
@@ -25,7 +25,7 @@ import { AtelierBanque } from "./banque.js";
     probleme,
     tab,
     operationPosee,
-    rep: blocReponse,
+    reponse: blocReponse,
     cases,
     bar,
     operations,
@@ -36,7 +36,12 @@ import { AtelierBanque } from "./banque.js";
     graph,
   } = AtelierBanque.O;
   /* une série de calculs en colonnes et son corrigé */
-  const serie = (calculs, nombreColonnes, largeurPage, reglages = {}) => {
+  const serie = (
+    /** @type {[number, string, number][]} */ calculs,
+    /** @type {number} */ nombreColonnes,
+    /** @type {number} */ largeurPage,
+    reglages = {}
+  ) => {
     const resultats = calculs.map(([nombreA, operateur, nombreB]) => calc(nombreA, operateur, nombreB));
     return {
       objets: colonnes(
@@ -51,7 +56,12 @@ import { AtelierBanque } from "./banque.js";
     };
   };
   /* des lignes à compléter (texte libre) en colonnes, et leur corrigé */
-  const lignes = (textes, nombreColonnes, largeurPage, reglages = {}) => ({
+  const lignes = (
+    /** @type {string[][]} */ textes,
+    /** @type {number} */ nombreColonnes,
+    /** @type {number} */ largeurPage,
+    reglages = {}
+  ) => ({
     objets: colonnes(
       0,
       0,
@@ -63,23 +73,27 @@ import { AtelierBanque } from "./banque.js";
     corrige: textes.map(paire => paire[1]).join(" ; "),
   });
   /* collections d'étoiles à compter, une rangée chacune, et une case pour la réponse */
-  const etoiles = (nombres, largeurPage, i = "etoile") =>
+  const etoiles = (/** @type {number[]} */ nombres, /** @type {number} */ largeurPage, i = "etoile") =>
     nombres.flatMap((nombre, rangee) => [
       ...Array.from({ length: nombre }, (_, j) => ico(j * 12, rangee * 16 + 2, i, 8)),
       ico(largeurPage - 16, rangee * 16, "coche", 12),
     ]);
   /* de l'argent à compter : une rangée par bloc (sa hauteur suit les pièces et billets), la réponse à droite */
-  const lignesMonnaie = (sommes, largeurPage, consigne) =>
+  const lignesMonnaie = (
+    /** @type {Array<Array<string | number>>} */ sommes,
+    /** @type {number} */ largeurPage,
+    /** @type {string} */ consigne
+  ) =>
     sommes.map(([valeurs], i) => ({
       ...(i ? {} : { consigne: consigne, i: "compte" }),
       objets: [
-        mon(0, 0, largeurPage - 40, valeurs, { billets: 0.3 }),
+        mon(0, 0, largeurPage - 40, /** @type {string} */ (valeurs), { billets: 0.3 }),
         blocTexte(largeurPage - 36, 6, 36, "........ €", { taille: 15 }),
       ],
       gap: i === sommes.length - 1 ? 8 : 4,
     }));
   /* segments à mesurer : une lettre, le segment, la réponse à droite */
-  const segments = (segmentsListe, largeurPage, unite = "cm") =>
+  const segments = (/** @type {[string, number][]} */ segmentsListe, /** @type {number} */ largeurPage, unite = "cm") =>
     segmentsListe.flatMap(([nom, longueur], i) => [
       blocTexte(0, i * 12, 8, nom, { taille: 14, gras: true }),
       fig(12, i * 12 + 2, longueur, 4, { forme: "segment" }),
@@ -716,12 +730,12 @@ import { AtelierBanque } from "./banque.js";
                 consigne: "Colorie les carrés en bleu et les rectangles en rouge.",
                 objets: flux(
                   [
-                    [20, 20, (x, y) => fig(x, y, 20, 20)],
-                    [36, 16, (x, y) => fig(x, y, 36, 16)],
-                    [12, 12, (x, y) => fig(x, y, 12, 12)],
-                    [28, 20, (x, y) => fig(x, y, 28, 20)],
-                    [24, 24, (x, y) => fig(x, y, 24, 24)],
-                    [40, 12, (x, y) => fig(x, y, 40, 12)],
+                    [20, 20, (/** @type {number} */ x, /** @type {number} */ y) => fig(x, y, 20, 20)],
+                    [36, 16, (/** @type {number} */ x, /** @type {number} */ y) => fig(x, y, 36, 16)],
+                    [12, 12, (/** @type {number} */ x, /** @type {number} */ y) => fig(x, y, 12, 12)],
+                    [28, 20, (/** @type {number} */ x, /** @type {number} */ y) => fig(x, y, 28, 20)],
+                    [24, 24, (/** @type {number} */ x, /** @type {number} */ y) => fig(x, y, 24, 24)],
+                    [40, 12, (/** @type {number} */ x, /** @type {number} */ y) => fig(x, y, 40, 12)],
                   ],
                   largeurPage,
                   8
@@ -796,7 +810,11 @@ import { AtelierBanque } from "./banque.js";
             i: "colorie",
             consigne: "Colorie les ronds en rouge, les carrés en bleu et les triangles en vert.",
             objets: flux(
-              figures.map(([forme, taille]) => [taille, taille, (x, y) => fig(x, y, taille, taille, { forme })]),
+              /** @type {[string, number][]} */ (figures).map(([forme, taille]) => [
+                taille,
+                taille,
+                (/** @type {number} */ x, /** @type {number} */ y) => fig(x, y, taille, taille, { forme }),
+              ]),
               largeurPage,
               12
             ),
@@ -813,7 +831,8 @@ import { AtelierBanque } from "./banque.js";
                       [16, 12, 20, 8].map(taille => [
                         taille,
                         taille,
-                        (x, y) => fig(x, y + 2, taille, taille, { forme: "cercle" }),
+                        (/** @type {number} */ x, /** @type {number} */ y) =>
+                          fig(x, y + 2, taille, taille, { forme: "cercle" }),
                       ]),
                       largeurPage - 24,
                       12
@@ -2112,12 +2131,12 @@ import { AtelierBanque } from "./banque.js";
                 consigne: "Quelle est l'aire de chaque figure ? Compte les carreaux.",
                 objets: [
                   quad(0, 0, 190, 60, 10),
-                  ...[
+                  .../** @type {[number, string][]} */ ([
                     [10, "A"],
                     [60, "B"],
                     [120, "C"],
                     [160, "D"],
-                  ].map(([x, lettre]) => blocTexte(x, 1, 8, lettre, { taille: 12, gras: true })),
+                  ]).map(([abscisse, lettre]) => blocTexte(abscisse, 1, 8, lettre, { taille: 12, gras: true })),
                   fig(10, 10, 30, 20),
                   fig(60, 10, 40, 40),
                   fig(120, 10, 20, 40, { forme: "triangle" }),
@@ -2147,11 +2166,11 @@ import { AtelierBanque } from "./banque.js";
                 consigne: "Quelle est l'aire de chaque figure ? Compte les carreaux.",
                 objets: [
                   quad(0, 0, 120, 50, 10),
-                  ...[
+                  .../** @type {[number, string][]} */ ([
                     [10, "A"],
                     [60, "B"],
                     [100, "C"],
-                  ].map(([x, lettre]) => blocTexte(x, 1, 8, lettre, { taille: 12, gras: true })),
+                  ]).map(([abscisse, lettre]) => blocTexte(abscisse, 1, 8, lettre, { taille: 12, gras: true })),
                   fig(10, 10, 30, 20),
                   fig(60, 10, 30, 30),
                   fig(100, 10, 10, 30),
@@ -2812,7 +2831,11 @@ import { AtelierBanque } from "./banque.js";
       /** Les exercices de la fiche (plus nombreux au format A4). */
       fabriquer: ({ a4: estA4, W: largeurPage }) => {
         /** Fabrique un problème avec deux schémas au choix. */
-        const deux = (enonce, schemaA, schemaB) => [
+        const deux = (
+          /** @type {string} */ enonce,
+          /** @type {import("./banque.js").ReglagesDObjet} */ schemaA,
+          /** @type {import("./banque.js").ReglagesDObjet} */ schemaB
+        ) => [
           {
             consigne: "Entoure le bon schéma, puis résous.",
             i: "entoure",
@@ -3358,19 +3381,21 @@ import { AtelierBanque } from "./banque.js";
       /** Les exercices de la fiche (plus nombreux au format A4). */
       fabriquer: ({ a4: estA4, W: largeurPage }) => {
         // les fractions à lire : modèle (bande ou disque), nombre de parts, parts coloriées ; cinq au format A4, trois au format A5
-        const liste = estA4
-          ? [
-              ["bande", 2, 1],
-              ["disque", 4, 1],
-              ["bande", 3, 2],
-              ["disque", 3, 1],
-              ["bande", 4, 3],
-            ]
-          : [
-              ["bande", 2, 1],
-              ["disque", 4, 1],
-              ["bande", 3, 2],
-            ];
+        const liste = /** @type {[string, number, number][]} */ (
+          estA4
+            ? [
+                ["bande", 2, 1],
+                ["disque", 4, 1],
+                ["bande", 3, 2],
+                ["disque", 3, 1],
+                ["bande", 4, 3],
+              ]
+            : [
+                ["bande", 2, 1],
+                ["disque", 4, 1],
+                ["bande", 3, 2],
+              ]
+        );
         return {
           blocs: [
             // exercice 1 : lire la fraction coloriée et l'écrire à droite ; chaque ligne mesure 24 mm de haut
@@ -3571,10 +3596,11 @@ import { AtelierBanque } from "./banque.js";
             i: "lis",
             consigne: "Observe les polygones.",
             objets: flux(
-              figures.map(([forme, w, h, points, nombre]) => [
-                w + 8,
-                h + 8,
-                (x, y) => fig(x + 4, y + 4, w, h, { forme, points, n: nombre }),
+              figures.map(([forme, largeur, hauteur, points, nombre]) => [
+                largeur + 8,
+                hauteur + 8,
+                (/** @type {number} */ x, /** @type {number} */ y) =>
+                  fig(x + 4, y + 4, largeur, hauteur, { forme, points, n: nombre }),
               ]),
               largeurPage,
               4
@@ -4149,7 +4175,7 @@ import { AtelierBanque } from "./banque.js";
     },
     {
       id: "ma-modele-probleme",
-      nivs: ["CE1", "CE2", "CM1", "CM2"],
+      niveaux: ["CE1", "CE2", "CM1", "CM2"],
       sous: "problemes",
       titre: "Modèle : je résous un problème",
       /** Les exercices de la fiche (plus nombreux au format A4). */

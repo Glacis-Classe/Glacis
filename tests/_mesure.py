@@ -13,17 +13,17 @@ SCRIPT_RELEVE = r"""() => {
   const vis = x => x.checkVisibility ? x.checkVisibility() : x.getClientRects().length > 0;
   const p = [...document.querySelectorAll('.panel')].filter(x => vis(x) && !x.classList.contains('hidden')).pop();
   if (!p) return null;
-  const r = {titre:p.querySelector('.phead')?.innerText.trim().split('\n')[0], cases:[], symboles:[], petits:[]};
+  const r = {titre:p.querySelector('.panneauEntete')?.innerText.trim().split('\n')[0], cases:[], symboles:[], petits:[]};
   for (const c of p.querySelectorAll('input[type=checkbox]')) if (vis(c) && getComputedStyle(c).appearance !== 'none') r.cases.push(c.closest('label')?.innerText.trim() || c.id);
   for (const b of p.querySelectorAll('button,[role=button],label,select,input')) {
-    if (!vis(b) || b.closest('.phead')) continue;
+    if (!vis(b) || b.closest('.panneauEntete')) continue;
     const t = (b.innerText || b.value || '').trim();
     if (SYM.test(t) && (b.tagName === 'BUTTON' || b.getAttribute('role') === 'button')) r.symboles.push(t.slice(0, 20));
     const q = b.getBoundingClientRect();
     if ((q.width < 32 || q.height < 32) && q.width > 0 && !(b.tagName === 'INPUT' && b.type === 'checkbox' && b.closest('label'))) r.petits.push(`${b.tagName.toLowerCase()}${b.className ? '.' + String(b.className).split(' ')[0] : ''} ${Math.round(q.width)}×${Math.round(q.height)} « ${t.slice(0, 12)} »`);
   }
   r.petits = [...new Set(r.petits)].slice(0, 12);
-  const pb = p.querySelector('.pbody'); r.debord = pb ? [pb.scrollHeight - pb.clientHeight, pb.scrollWidth - pb.clientWidth] : null;
+  const pb = p.querySelector('.panneauCorps'); r.debord = pb ? [pb.scrollHeight - pb.clientHeight, pb.scrollWidth - pb.clientWidth] : null;
   return r;
 }"""
 
@@ -40,7 +40,7 @@ async def main():
         res = {}
         for i in ids:
             await page.evaluate(
-                "document.querySelectorAll('.panel[id^=p-]').forEach(x => Panneaux.fermer(x.id.slice(2)))"
+                "document.querySelectorAll('.panel[id^=panneau-]').forEach(x => Panneaux.fermer(cleDuPanneau(x)))"
             )
             await page.wait_for_timeout(200)
             await page.evaluate(f"OUTILS.find(o => o.id === '{i}').ouvrir()")

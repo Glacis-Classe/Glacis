@@ -98,7 +98,7 @@ async def main():
         async def fermer():
             """Ferme les fenêtres et les menus ouverts."""
             await page_evaluer(
-                "[...document.querySelectorAll('[id^=p-]')].forEach(p => { try { Panneaux.fermer(p.id.slice(2)); } catch {} }); document.querySelectorAll('[popover]').forEach(p => { try { p.hidePopover(); } catch {} }); 0"
+                "[...document.querySelectorAll('[id^=panneau-]')].forEach(p => { try { Panneaux.fermer(cleDuPanneau(p)); } catch {} }); document.querySelectorAll('[popover]').forEach(p => { try { p.hidePopover(); } catch {} }); 0"
             )
             await page.wait_for_timeout(300)
 
@@ -111,16 +111,16 @@ async def main():
             await serie(
                 f"{theme} accueil",
                 [
-                    "#bmTitre",
+                    "#barreTitre",
                     "#bmEcran",
                     "#date",
                     "#horlogeBandeau",
                     "#chipPresents b",
-                    ".wgCarte .small",
-                    "#vJournee h2",
-                    ("#vJournee .d", 0),
-                    ("#vJournee .d", 3),
-                    ("#vJournee .rg", 0),
+                    ".carteDeWidget .small",
+                    "#vueJournee h2",
+                    ("#vueJournee .detailDeLigne", 0),
+                    ("#vueJournee .detailDeLigne", 3),
+                    ("#vueJournee .contenuDeReglages", 0),
                 ],
             )
             await page_evaluer("afficherVue('tab'); Tableau.regler(x => x.type = 'lignes'); Tableau.rendre()")
@@ -128,10 +128,10 @@ async def main():
             await serie(
                 f"{theme} tableau",
                 [
-                    ("#top .ppOut:not(.on) span", 0),
-                    "#top .ppOut.on span",
-                    ".pjAct",
-                    ".pjSuite",
+                    ("#top .ongletSegmente:not(.on) span", 0),
+                    "#top .ongletSegmente.on span",
+                    ".pastilleJourActivite",
+                    ".pastilleJourSuite",
                     ("#vueDesTableaux .libelleReglage", 0),
                 ],
             )
@@ -142,12 +142,12 @@ async def main():
                 await serie(
                     f"{theme} réglages (fenêtre)",
                     [
-                        ("#p-reglages .small", 0),
-                        ("#p-reglages .small", 1),
-                        ("#p-reglages .small", 2),
-                        ("#p-reglages h3", 0),
-                        ("#p-reglages .rgNav button:not(.on)", 0),
-                        ("#p-reglages .rgNav button:not(.on)", 5),
+                        ("#panneau-reglages .small", 0),
+                        ("#panneau-reglages .small", 1),
+                        ("#panneau-reglages .small", 2),
+                        ("#panneau-reglages h3", 0),
+                        ("#panneau-reglages .reglagesNavigation button:not(.on)", 0),
+                        ("#panneau-reglages .reglagesNavigation button:not(.on)", 5),
                     ],
                 )
                 await fermer()
@@ -157,9 +157,9 @@ async def main():
                 await serie(
                     f"{theme} élèves (fenêtre)",
                     [
-                        ("#p-tirage .small", 0),
-                        ("#p-tirage button:not(.on):not(.actionPrincipale)", 0),
-                        "#p-tirage .phead",
+                        ("#panneau-tirage .small", 0),
+                        ("#panneau-tirage button:not(.on):not(.actionPrincipale)", 0),
+                        "#panneau-tirage .panneauEntete",
                     ],
                 )
         json.dump(res, open(f"contraste-{tag}.json", "w"), ensure_ascii=False, indent=0)

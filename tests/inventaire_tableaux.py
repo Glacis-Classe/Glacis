@@ -52,16 +52,19 @@ ETAT_TAB = (
     """(() => { """
     + ANCIENS_NOMS
     + """ const t = anciensNoms(Tableau.prefs()), s = x => [...document.querySelectorAll(x)], q = x => document.querySelector(x);
- return { type: t.type, prefs: JSON.stringify(Object.fromEntries(Object.entries(t).filter(([k]) => k !== 'pages'))).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'ID'), posesBlanc: s('#tbFond .tableauBlancElement, #tbFond .tbTxt, #tbFond .tbEti').length,
+ return { type: t.type, prefs: JSON.stringify(Object.fromEntries(Object.entries(t).filter(([k]) => k !== 'pages'))).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'ID'), posesBlanc: s('#surfaceDuTableau .tableauBlancElement, #surfaceDuTableau .tbTxt, #surfaceDuTableau .tbEti').length,
   ops: JSON.stringify((typeof OpsTab !== 'undefined' ? OpsTab.etats : []).map(e => e && { k: e.k, s: [...e.saisies], v: [...e.verif] })),
   opsEtape: s('#vueDesTableaux .poEt.on, #vueDesTableaux .poPas.on').length, titreOps: (q('#vueDesTableaux .poInfo, #vueDesTableaux .tbInfo')?.textContent || '').trim().slice(0, 60),
-  annuler: !q('#tbAnnuler')?.disabled, retablir: !q('#tbRetablir')?.disabled, geoPosees: s('#tbFond [data-geo], #tbFond .geoInst').length,
-  geoSel: s('#tbFond .geoSel, #tbFond [data-sel=\"1\"]').length, texteLecture: (q('#tbFond .lcTexte')?.textContent || '').trim().slice(0, 50),
+  annuler: !q('#tbAnnuler')?.disabled, retablir: !q('#tbRetablir')?.disabled, geoPosees: s('#surfaceDuTableau [data-geo], #surfaceDuTableau .geoInst').length,
+  geoSel: s('#surfaceDuTableau .geoSel, #surfaceDuTableau [data-sel=\"1\"]').length, texteLecture: (q('#surfaceDuTableau .lcTexte')?.textContent || '').trim().slice(0, 50),
   ecriture: JSON.stringify(Store.get('prefs').ecriture ?? null), fichiers: window.__fic || 0,
   seances: (Store.get('prefs').tableau?.pages || []).length }; })()"""
 )
 
-ZONES = ["#vueDesTableaux .tbBar, #vueDesTableaux .tbOpts, #tbBarre, #tbPgDroite", "#tbFond"]
+ZONES = [
+    "#vueDesTableaux .barreDesTableaux, #vueDesTableaux .optionsDuTableau, #tbBarre, #tableauPageDroite",
+    "#surfaceDuTableau",
+]
 
 
 def ecran(titre, type_):
@@ -71,8 +74,8 @@ def ecran(titre, type_):
         "ouvrir": [{"js": f"Tableau.ouvrir('{type_}')", "attendre": 900}],
         "zones": ZONES,
         "hors": [
-            ".ppOut",
-            "#tbGear",
+            ".ongletSegmente",
+            "#boutonChoixDesTableaux",
             "#pastilleJour",
             "#chipRappel",
             "#chipPresents",
@@ -102,8 +105,8 @@ def historique(prep, prep_vider=None):
 NIVEAU = (
     "niveau",
     "Niveau : CP, CE1 et plus",
-    [{"clic": '#vueDesTableaux [data-v="ce"]'}],
-    ["#vueDesTableaux [data-v]"],
+    [{"clic": '#vueDesTableaux [data-valeur-option="ce"]'}],
+    ["#vueDesTableaux [data-valeur-option]"],
 )
 # le sélecteur de fichier n'est pas observable : on compte les demandes de choix d'un fichier
 COMPTER_FICHIERS = {
@@ -277,16 +280,21 @@ F_OPS = [
 ECRAN_GEO = ecran("Géométrie", "geometrie")
 PREP_GEO = [
     {
-        "js": "(() => { Geometrie.ajouterInstrument('regle', 10); Geometrie.selectionner([Geometrie.p().figures.at(-1).id]); })()",
+        "js": "(() => { Geometrie.ajouterInstrument('regle', 10); Geometrie.selectionner([Geometrie.reglages().figures.at(-1).id]); })()",
         "prep": True,
         "attendre": 300,
     }
 ]
 F_GEO = [
-    ("quadrillage", "Quadrillage affiché ou non", [{"clic": "#geoQuad"}], ["#geoQuad"]),
-    ("aimant", "Aimant : les instruments se calent sur le quadrillage", [{"clic": "#geoAimant"}], ["#geoAimant"]),
-    ("tourner", "Tourner l'instrument choisi", [*PREP_GEO, {"clic": "#geoTourner"}], ["#geoTourner"]),
-    ("retirer", "Retirer l'instrument choisi", [*PREP_GEO, {"clic": "#geoSupprimer"}], ["#geoSupprimer"]),
+    ("quadrillage", "Quadrillage affiché ou non", [{"clic": "#geometrieQuadrillage"}], ["#geometrieQuadrillage"]),
+    (
+        "aimant",
+        "Aimant : les instruments se calent sur le quadrillage",
+        [{"clic": "#geometrieAimant"}],
+        ["#geometrieAimant"],
+    ),
+    ("tourner", "Tourner l'instrument choisi", [*PREP_GEO, {"clic": "#geometrieTourner"}], ["#geometrieTourner"]),
+    ("retirer", "Retirer l'instrument choisi", [*PREP_GEO, {"clic": "#geometrieSupprimer"}], ["#geometrieSupprimer"]),
     *historique(PREP_GEO),
 ]
 
@@ -373,8 +381,8 @@ FONCTIONS_TABLEAUX = {
 AIDE_TABLEAU = (
     "bulles",
     "Aide : une bulle par commande (« ? »)",
-    [{"clic": "#tbAide"}],
-    ["#tbAide"],
+    [{"clic": "#boutonAideDuTableau"}],
+    ["#boutonAideDuTableau"],
     "document.querySelectorAll('.bulleAide').length",
 )
 for _cle in FONCTIONS_TABLEAUX:

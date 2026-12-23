@@ -40,7 +40,7 @@ async def verifier_les_bornes_d_une_pause(page):
         f"(() => {{ const l = {TYPE}; return [Creneaux.bornesPause(l, 2), {TEXTE_CRENEAUX}(Creneaux.bougerPause(l, 2, 615, 630) || [])]; }})()"
     )
     verifier(
-        resultat[0] == {"lo": 545, "hi": 655}
+        resultat[0] == {"basse": 545, "haute": 655}
         and resultat[1].startswith(
             "Rituels 08:30-09:00 | Lecture 09:00-10:15 | Récréation 10:15-10:30 | Maths 10:30-11:00"
         ),
@@ -91,7 +91,7 @@ async def verifier_la_bande_glissee(page):
     await page.mouse.move(x, y + dy / 2, steps=4)
     await page.mouse.move(x, y + dy, steps=4)
     resultat = await page.evaluate(
-        "[$('#egType .grilleBande.geste span')?.textContent, document.body.classList.contains('egGesteB')]"
+        "[$('#egType .grilleBande.geste span')?.textContent, document.body.classList.contains('grilleGesteSurBande')]"
     )
     await page.mouse.up()
     await page.wait_for_timeout(900)
@@ -140,7 +140,7 @@ async def verifier_la_bande_trop_loin(page):
     await page.click('#egType .grilleBande[data-bande="1"]')
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "[$('#panneauEdit #grilleTitre')?.value, $('#panneauEdit .egPanH b')?.textContent, !!$('#panneauEdit #grilleDecaler'), $('#panneauEdit [data-retirer-creneau]')?.textContent.trim()]"
+        "[$('#panneauEdit #grilleTitre')?.value, $('#panneauEdit .grillePanneauEntete b')?.textContent, !!$('#panneauEdit #grilleDecaler'), $('#panneauEdit [data-retirer-creneau]')?.textContent.trim()]"
     )
     await page.screenshot(path="pauses_bande.png")
     verifier(
@@ -207,7 +207,7 @@ async def verifier_la_pause_propre_a_un_jour(page):
         "(() => { const e = structuredClone(Store.get('edt')); e.jours.mardi = e.jours.mardi.map(s => s.titre === 'Récréation' && s.debut === '15:00' ? {...s, debut:'14:45', fin:'15:00'} : s.titre === 'EPS' ? {...s, fin:'14:45'} : s); Store.set('edt', e); Preparer.rendre(); })()"
     )
     await page.wait_for_timeout(600)
-    sel = '#egType .grilleJour[data-j="mardi"] .grilleCarte.pz'
+    sel = '#egType .grilleJour[data-jour-semaine="mardi"] .grilleCarte.creneauPause'
     verifier(await page.locator(sel).count() == 1, "la récréation du mardi après-midi, propre à ce jour, est une carte")
     boite = await page.locator(sel).bounding_box()
     x, y = boite["x"] + boite["width"] * 0.4, boite["y"] + min(6, boite["height"] * 0.3)
@@ -232,7 +232,9 @@ async def verifier_la_pause_glissee_dans_le_jour(page):
     # ---------- Le jour : la pause glissée entre deux lignes ----------
     await page.evaluate("Preparer.ouvrir('jour', new Date(2026, 10, 5))")
     await page.wait_for_timeout(700)
-    selecteur_pause = '#apPrep .ligneJour.journeePause:has(.creneauTitre:text-is("Récréation")) [data-poi]'
+    selecteur_pause = (
+        '#apresClassePreparation .ligneJour.journeePause:has(.creneauTitre:text-is("Récréation")) [data-poi]'
+    )
     boite_pause = await page.locator(selecteur_pause).first.bounding_box()
     await page.mouse.move(boite_pause["x"] + boite_pause["width"] / 2, boite_pause["y"] + boite_pause["height"] / 2)
     await page.mouse.down()
@@ -240,7 +242,7 @@ async def verifier_la_pause_glissee_dans_le_jour(page):
         boite_pause["x"] + boite_pause["width"] / 2 + 10, boite_pause["y"] + boite_pause["height"] / 2 - 10, steps=3
     )
     await page.wait_for_timeout(150)
-    boite_insertion = await page.locator('#apPrep [data-ins="1"]').bounding_box()
+    boite_insertion = await page.locator('#apresClassePreparation [data-ins="1"]').bounding_box()
     await page.mouse.move(
         boite_insertion["x"] + boite_insertion["width"] / 2,
         boite_insertion["y"] + boite_insertion["height"] / 2,
@@ -263,7 +265,9 @@ async def verifier_la_pause_glissee_dans_le_jour(page):
 async def verifier_le_panneau_d_une_pause(page, errs, navigateur):
     """Vérifie le panneau d'une pause : ses horaires font suivre ses voisines."""
     # panneau d'une pause (Le jour) : ses horaires font suivre ses voisines
-    await page.click('#apPrep .ligneJour.journeePause:has(.creneauTitre:text-is("Récréation")) .jxPzT')
+    await page.click(
+        '#apresClassePreparation .ligneJour.journeePause:has(.creneauTitre:text-is("Récréation")) .journeePauseTitre'
+    )
     await page.wait_for_timeout(400)
     verifier(
         await page.evaluate("[$('#panneauEdit #grilleTitre')?.value, !!$('#panneauEdit #grilleDecaler')]")

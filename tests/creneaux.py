@@ -101,15 +101,16 @@ async def verifier_l_emploi_du_temps_en_grille(page):
     # emploi du temps (ex-semaine type) : les jours en grille ; lâcher sur une activité ; enregistré tout de suite
     await page.evaluate("Preparer.ouvrir('type')")
     await page.wait_for_timeout(500)
-    carte_jeudi = lambda titre: CARTE("#egType", 'data-j="jeudi"', titre)
+    carte_jeudi = lambda titre: CARTE("#egType", 'data-jour-semaine="jeudi"', titre)
     verifier(
         await page.locator("#egType .grilleJour").count() == 4
-        and await page.locator('#egType .grilleJour[data-j="jeudi"] .grilleCarte:not(.pz)').count() == 4
+        and await page.locator('#egType .grilleJour[data-jour-semaine="jeudi"] .grilleCarte:not(.creneauPause)').count()
+        == 4
         and not await page.locator("#ppType").count(),
         "emploi du temps en grille (sans vue en liste)",
     )
     verifier(
-        await page.evaluate("document.querySelector('#ppTabs [data-onglet-journee=type]').textContent")
+        await page.evaluate("document.querySelector('#preparerOnglets [data-onglet-journee=type]').textContent")
         == "Emploi du temps",
         "onglet renommé",
     )
@@ -123,8 +124,8 @@ async def verifier_l_emploi_du_temps_en_grille(page):
     resultat = await page.evaluate(f"{TEXTE_CRENEAUX}(Store.get('edt').jours.jeudi)")
     verifier("Maths 08:30-09:00 //" in resultat, f"emploi du temps, en même temps (tiers droit) : {resultat}")
     resultat = await page.evaluate(
-        """(() => { const c = [...document.querySelectorAll('#egType .grilleJour[data-j="jeudi"] .grilleCarte')], b = t => c.find(x => x.querySelector('.grilleCarteTitre')?.textContent === t).getBoundingClientRect();
-      return [c.filter(x => x.classList.contains('pll')).length, Math.abs(b('Maths').top - b('Rituels').top) < 2 && b('Maths').left > b('Rituels').left]; })()"""
+        """(() => { const c = [...document.querySelectorAll('#egType .grilleJour[data-jour-semaine="jeudi"] .grilleCarte')], b = t => c.find(x => x.querySelector('.grilleCarteTitre')?.textContent === t).getBoundingClientRect();
+      return [c.filter(x => x.classList.contains('enParallele')).length, Math.abs(b('Maths').top - b('Rituels').top) < 2 && b('Maths').left > b('Rituels').left]; })()"""
     )
     verifier(resultat == [1, True], f"deux activités côte à côte à 8 h 30 : {resultat}")
     await page.screenshot(path="creneaux-type.png")
@@ -176,7 +177,7 @@ async def verifier_le_panneau_d_edition(page, carte_jeudi):
         == ["grilleFin", "09:10"],
         "chiffre après chiffre, le champ garde la main",
     )
-    await page.click("#panneauEdit .egPanH b")
+    await page.click("#panneauEdit .grillePanneauEntete b")
     await page.wait_for_timeout(400)
     verifier(
         await page.evaluate(f"(s => s.debut + '-' + s.fin)(({jeudi_par_titre})('Rituels'))") == "08:20-09:10",
@@ -195,7 +196,7 @@ async def verifier_le_panneau_d_edition(page, carte_jeudi):
     await page.wait_for_timeout(300)
     verifier(await page.evaluate(f"!!({jeudi_par_titre})('Chant du matin')"), "titre changé dans le panneau")
     await page.fill("#panneauEdit #grilleDescription", "Bonjour, date, chant")
-    await page.click("#panneauEdit .egPanH b")
+    await page.click("#panneauEdit .grillePanneauEntete b")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate(f"({jeudi_par_titre})('Chant du matin').detail") == "Bonjour, date, chant",
@@ -209,7 +210,7 @@ async def verifier_le_panneau_d_edition(page, carte_jeudi):
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(f"{TEXTE_CRENEAUX}(Store.get('edt').jours.jeudi)")
     verifier("Atelier écoute 08:20-08:55 //" in resultat, f"∥ En même temps : une activité au même moment : {resultat}")
-    await page.click('#egType .grilleJourEntete[data-j="jeudi"] [data-ajout]')
+    await page.click('#egType .grilleJourEntete[data-jour-semaine="jeudi"] [data-ajout]')
     await page.wait_for_timeout(400)
     await page.keyboard.type("Bilan")
     await page.keyboard.press("Enter")
@@ -233,7 +234,9 @@ async def verifier_ajouter_et_retirer_une_activite(page, nb_avant):
     # le jour : glisser entre deux lignes (la poignée est l'heure)
     await page.evaluate("Preparer.ouvrir('jour', new Date(2026, 10, 5))")
     await page.wait_for_timeout(600)
-    await glisser(page, '#apPrep [data-ci="1"] .h', '#apPrep [data-ins="0"]')
+    await glisser(
+        page, '#apresClassePreparation [data-rang-creneau="1"] .heureDeLigne', '#apresClassePreparation [data-ins="0"]'
+    )
     resultat = await page.evaluate(f"{TEXTE_CRENEAUX}(planDuJour(new Date(2026, 10, 5))?.plan || [])")
     verifier(
         resultat
@@ -248,12 +251,12 @@ async def verifier_ajouter_et_retirer_une_activite(page, nb_avant):
     # la semaine (grille) : lâchée sur le tiers droit d'une activité = en même temps
     await page.evaluate("Preparer.ouvrir('semaine', new Date(2026, 10, 2))")
     await page.wait_for_timeout(500)
-    carte_semaine = lambda titre: CARTE("#egSem", 'data-d="2026-11-02"', titre)
+    carte_semaine = lambda titre: CARTE("#egSem", 'data-date-jour="2026-11-02"', titre)
     await poser(page, carte_semaine("Anglais"), carte_semaine("Lecture"), cote=True)
     resultat = await page.evaluate(f"{TEXTE_CRENEAUX}(planDuJour(new Date(2026, 10, 2))?.plan || [])")
     verifier("Anglais 09:00-10:00 //" in resultat, f"la semaine, en même temps : {resultat}")
     verifier(
-        await page.locator('#egSem .grilleJour[data-d="2026-11-02"] .grilleCarte.pll').count() == 1,
+        await page.locator('#egSem .grilleJour[data-date-jour="2026-11-02"] .grilleCarte.enParallele').count() == 1,
         "deux activités côte à côte (semaine)",
     )
     verifier(

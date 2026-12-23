@@ -10,39 +10,39 @@ async def controler_une_case_par_activite(page):
     await page.click("#btnStart")
     await page.wait_for_timeout(800)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())")
-    creneaux = await page.evaluate("etatJournee().sl.map(s => s.type)")
+    creneaux = await page.evaluate("etatJournee().plan.map(s => s.type)")
     acts = [i for i, type_creneau in enumerate(creneaux) if type_creneau != "pause"]
     pauses = [i for i, type_creneau in enumerate(creneaux) if type_creneau == "pause"]
     verifier(
-        await page.locator("#rows .row .rowCk").count() == len(acts),
+        await page.locator("#rows .row .caseDeLigneFaite").count() == len(acts),
         f"une case par activité ({len(acts)}), pas sur les récréations",
     )
     if pauses:
         verifier(
-            await page.locator(f"#rows .row >> nth={pauses[0]}").locator(".rowCk").count() == 0,
+            await page.locator(f"#rows .row >> nth={pauses[0]}").locator(".caseDeLigneFaite").count() == 0,
             "pas de case sur une récréation",
         )
     # cocher la 1re activité : statut « fait », comme dans le bilan
     premiere_activite, deuxieme_activite, troisieme_activite = acts[0], acts[1], acts[2]
-    await page.locator("#rows .row").nth(premiere_activite).locator(".rowCk").click()
+    await page.locator("#rows .row").nth(premiere_activite).locator(".caseDeLigneFaite").click()
     await page.wait_for_timeout(300)
     verifier(await page.evaluate(f"Deroule.entree({premiere_activite})?.statut") == "fait", "cocher = activité faite")
-    verifier(await page.locator(".menuAct").count() == 0, "cocher n'ouvre pas le menu de l'activité")
+    verifier(await page.locator(".menuActivite").count() == 0, "cocher n'ouvre pas le menu de l'activité")
     verifier(
-        await page.locator("#rows .row").nth(premiere_activite).locator(".rowCk input").is_checked(),
+        await page.locator("#rows .row").nth(premiere_activite).locator(".caseDeLigneFaite input").is_checked(),
         "la case reste cochée après le rendu",
     )
     # décocher
-    await page.locator("#rows .row").nth(premiere_activite).locator(".rowCk").click()
+    await page.locator("#rows .row").nth(premiere_activite).locator(".caseDeLigneFaite").click()
     await page.wait_for_timeout(300)
     verifier(await page.evaluate(f"Deroule.entree({premiere_activite})?.statut") is None, "décocher = plus de statut")
     # statuts posés ailleurs (menu, bilan) : la case les montre
     await page.evaluate(
-        f"(() => {{ const sl = etatJournee().sl; Deroule.statut({premiere_activite}, sl[{premiere_activite}], 'fait'); Deroule.statut({deuxieme_activite}, sl[{deuxieme_activite}], 'partiel'); Deroule.statut({troisieme_activite}, sl[{troisieme_activite}], 'nonfait'); }})()"
+        f"(() => {{ const sl = etatJournee().plan; Deroule.statut({premiere_activite}, sl[{premiere_activite}], 'fait'); Deroule.statut({deuxieme_activite}, sl[{deuxieme_activite}], 'partiel'); Deroule.statut({troisieme_activite}, sl[{troisieme_activite}], 'nonfait'); }})()"
     )
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        f"[{premiere_activite},{deuxieme_activite},{troisieme_activite}].map(i => {{ const c = document.querySelectorAll('#rows > .row')[i].querySelector('.rowCk'); return [c.className, c.querySelector('input').checked, c.querySelector('input').indeterminate]; }})"
+        f"[{premiere_activite},{deuxieme_activite},{troisieme_activite}].map(i => {{ const c = document.querySelectorAll('#rows > .row')[i].querySelector('.caseDeLigneFaite'); return [c.className, c.querySelector('input').checked, c.querySelector('input').indeterminate]; }})"
     )
     verifier(
         resultat[0][1]
@@ -53,7 +53,7 @@ async def controler_une_case_par_activite(page):
         f"cases : faite, en partie, pas faite : {resultat}",
     )
     await page.evaluate(
-        f"(() => {{ const sl = etatJournee().sl; const j = structuredClone(jour()); j.deroule.journal.find(x => x.i === {troisieme_activite}).note = 'Revoir le son [ch]'; Store.set(Store.cleJour(), j); rendreJournee(true); }})()"
+        f"(() => {{ const sl = etatJournee().plan; const j = structuredClone(jour()); j.deroule.journal.find(x => x.i === {troisieme_activite}).note = 'Revoir le son [ch]'; Store.set(Store.cleJour(), j); rendreJournee(true); }})()"
     )
     return acts, deuxieme_activite
 
@@ -61,12 +61,12 @@ async def controler_une_case_par_activite(page):
 async def controler_en_partie_puis_faite(page, acts, deuxieme_activite):
     """Une activité faite en partie : un clic la marque faite."""
     # la case d'une activité en partie : un clic la marque faite
-    await page.locator("#rows .row").nth(deuxieme_activite).locator(".rowCk").click()
+    await page.locator("#rows .row").nth(deuxieme_activite).locator(".caseDeLigneFaite").click()
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate(f"Deroule.entree({deuxieme_activite})?.statut") == "fait", "en partie → faite d'un clic"
     )
-    await page.evaluate(f"Deroule.statut({deuxieme_activite}, etatJournee().sl[{deuxieme_activite}], 'partiel')")
+    await page.evaluate(f"Deroule.statut({deuxieme_activite}, etatJournee().plan[{deuxieme_activite}], 'partiel')")
     await page.wait_for_timeout(200)
     await page.screenshot(path="journee-cases.png")
     # rapport du jour
@@ -86,13 +86,16 @@ async def controler_en_partie_puis_faite(page, acts, deuxieme_activite):
         "à reprendre et notes dans le rapport",
     )
     verifier(
-        await page.locator("#p-rapportjour .rpTxt table tr").count() == n + 1, "tableau des activités dans la fenêtre"
+        await page.locator("#panneau-rapportjour .texteRapport table tr").count() == n + 1,
+        "tableau des activités dans la fenêtre",
     )
     # le rapport suit les cases
-    await page.evaluate(f"document.querySelectorAll('#rows > .row')[{acts[3]}].querySelector('.rowCk input').click()")
+    await page.evaluate(
+        f"document.querySelectorAll('#rows > .row')[{acts[3]}].querySelector('.caseDeLigneFaite input').click()"
+    )
     await page.wait_for_timeout(800)  # la fenêtre du rapport couvre la frise
     verifier(
-        "2 activités faites" in await page.locator("#p-rapportjour .rpTxt").inner_text(),
+        "2 activités faites" in await page.locator("#panneau-rapportjour .texteRapport").inner_text(),
         "le rapport ouvert suit la case cochée",
     )
     await page.screenshot(path="rapport-jour.png")
@@ -105,10 +108,10 @@ async def controler_en_partie_puis_faite(page, acts, deuxieme_activite):
     # aperçu d'un autre jour : pas de case
     await page.evaluate("Apercu.ouvrir(new Date(2026, 10, 6))")
     await page.wait_for_timeout(500)
-    verifier(await page.locator("#rows .rowCk").count() == 0, "pas de case dans l'aperçu d'un autre jour")
+    verifier(await page.locator("#rows .caseDeLigneFaite").count() == 0, "pas de case dans l'aperçu d'un autre jour")
     await page.evaluate("Apercu.fermer()")
     await page.wait_for_timeout(300)
-    verifier(await page.locator("#rows .rowCk").count() == len(acts), "les cases reviennent")
+    verifier(await page.locator("#rows .caseDeLigneFaite").count() == len(acts), "les cases reviennent")
 
 
 async def controler_cases_apres_la_classe(navigateur, errs):
@@ -120,11 +123,12 @@ async def controler_cases_apres_la_classe(navigateur, errs):
     await pg2.click("#btnStart")
     await pg2.wait_for_timeout(800)
     verifier(
-        await pg2.evaluate("etatJournee().type") == "apres" and await pg2.locator("#rows .rowCk").count() > 0,
+        await pg2.evaluate("etatJournee().type") == "apres"
+        and await pg2.locator("#rows .caseDeLigneFaite").count() > 0,
         "cases aussi après la classe (1366 × 768)",
     )
     resultat = await pg2.evaluate(
-        "(() => { const c = document.querySelector('#rows .rowCk').getBoundingClientRect(), h = document.querySelector('#rows .row .h').getBoundingClientRect(); return c.right <= h.right + 1 && c.left >= h.left - 1; })()"
+        "(() => { const c = document.querySelector('#rows .caseDeLigneFaite').getBoundingClientRect(), h = document.querySelector('#rows .row .heureDeLigne').getBoundingClientRect(); return c.right <= h.right + 1 && c.left >= h.left - 1; })()"
     )
     verifier(resultat, "la case tient dans la colonne des heures")
     await pg2.screenshot(path="journee-cases-1366.png")

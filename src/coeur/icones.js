@@ -1,11 +1,13 @@
 /* ---------- Pictogrammes : UNE seule bibliothèque pour tout le logiciel ----------
    Famille du 4 novembre 2026 (dossier de design) : grille 24 × 24, trait seul (currentColor, 1,8),
    extrémités arrondies ; mêmes tracés dans les onglets, les outils et les fenêtres.
-   Ne pas redéfinir une icône dans un autre module (IC.x = … ou Object.assign(IC, …)) : l'ajouter ici.
+   Ne pas redéfinir une icône dans un autre module (ICONES.x = … ou Object.assign(ICONES, …)) : l'ajouter ici.
    Les clés historiques restent (données enregistrées) : ecran = pleinEcran, crayonEdit = crayon, imprimante = imprimer…
-   Couche : socle (coeur/). N'emploie rien ; employé par presque tous les écrans (svg, IC).
+   Couche : socle (coeur/). Emploie page.js (html`…`) ; employé par presque tous les écrans (svg, ICONES).
    Données : aucune.
    Accroches : aucune (d'autres pictogrammes s'ajoutent par declarerIcones). */
+import { html } from "./page.js";
+
 /** Les pictogrammes de Glacis : nom → tracé SVG (24 × 24) ; d'autres s'ajoutent par declarerIcones.
  *  @type {Record<string, string>} */
 const ICONES = {
@@ -225,11 +227,11 @@ const ICONES = {
   fermer: '<path d="M6 6l12 12M18 6 6 18"/>',
   reduire: '<path d="M6 12h12"/>',
   /* pastilles de la fenêtre de l'application (coeur/cadre-fenetre.js) : réduire, agrandir, restaurer, fermer */
-  fenReduire: '<path d="M6.5 12h11"/>',
-  fenAgrandir: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>',
-  fenRestaurer:
+  fenetreReduire: '<path d="M6.5 12h11"/>',
+  fenetreAgrandir: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>',
+  fenetreRestaurer:
     '<rect x="5" y="9" width="10" height="10" rx="1.5"/><path d="M9 6.5A1.5 1.5 0 0 1 10.5 5h7A1.5 1.5 0 0 1 19 6.5v7a1.5 1.5 0 0 1-1.5 1.5"/>',
-  fenFermer: '<path d="M7 7l10 10M17 7 7 17"/>',
+  fenetreFermer: '<path d="M7 7l10 10M17 7 7 17"/>',
   precedent: '<path d="M15 5l-7 7 7 7"/>',
   suivant: '<path d="M9 5l7 7-7 7"/>',
   haut: '<path d="M5 15l7-7 7 7"/>',
@@ -295,9 +297,9 @@ const ICONES = {
     '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/><path d="M10.5 7.8v4.6l4-2.3z" fill="currentColor"/>',
   ecranNoir: '<rect x="3" y="4.5" width="18" height="12" rx="1.5" fill="currentColor"/><path d="M8 20h8M12 16.5V20"/>',
   /* ----- tableaux : formes de sélection, zoom du dock, flèches façon traitement de texte (10 novembre 2026) ----- */
-  selLibre: '<path d="M6.5 15.5C3.5 12 5 6 11.5 5.5s9 3.2 7.6 7.2c-1.3 3.6-6.6 4.6-10 3.6-1.6-.5-2.6.8-2 2.9"/>',
-  selRect: '<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>',
-  selOvale: '<ellipse cx="12" cy="12" rx="8.8" ry="6.2"/>',
+  selectionLibre: '<path d="M6.5 15.5C3.5 12 5 6 11.5 5.5s9 3.2 7.6 7.2c-1.3 3.6-6.6 4.6-10 3.6-1.6-.5-2.6.8-2 2.9"/>',
+  selectionRectangle: '<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>',
+  selectionOvale: '<ellipse cx="12" cy="12" rx="8.8" ry="6.2"/>',
   zoomMoins: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.5 10.5h6"/>',
   /* lexique de l'harmonisation (charte § 14.2, 27 novembre 2026) : un sens chacun */
   mystere:
@@ -314,25 +316,36 @@ const ICONES = {
   flecheCoude: '<path d="M3 18h6.5V6H19M15 2l4 4-4 4"/>',
 };
 /* une clé inconnue ne tombe plus silencieusement sur l'étoile : icône vide, signalée une fois dans la console */
+/** @type {Set<string>} */
 const IC_INCONNUES = new Set();
-/** Le dessin d'un pictogramme (le contenu de son <svg>) ; une clé inconnue donne un dessin vide. @param {string} nom */
-const icone = nom =>
-  ICONES[nom] ?? (IC_INCONNUES.has(nom) || (IC_INCONNUES.add(nom), console.warn("icône inconnue :", nom)), "");
-/** Le SVG d'un pictogramme. @param {string} nom @param {string} [cls] classe CSS (« ic » par défaut) @returns {string} du HTML */
-const svg = (nom, cls = "iconeSvg") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icone(nom)}</svg>`;
-/** Remplace les balises de pictogrammes écrites dans le HTML de la page (data-ic) par leur dessin. @param {ParentNode} [root] */
+/** Le dessin d'un pictogramme (le contenu de son <svg>), prêt à poser dans html`…` ; une clé inconnue donne un dessin
+ *  vide. Seul endroit où un tracé est marqué sûr : ICONES ne contient que des dessins écrits dans le code.
+ *  @param {string} nom @returns {MorceauHtml} */
+const dessinDePictogramme = nom => {
+  if (ICONES[nom] === undefined && !IC_INCONNUES.has(nom)) {
+    IC_INCONNUES.add(nom);
+    console.warn("icône inconnue :", nom);
+  }
+  return html.brut(ICONES[nom]);
+};
+/** Le SVG d'un pictogramme : `html\`<b>${svg("de")}</b>\``. @param {string} nom
+ *  @param {string} [classe] classe CSS (« iconeSvg » par défaut) @returns {MorceauHtml} */
+const svg = (nom, classe = "iconeSvg") =>
+  html`<svg class="${classe}" viewBox="0 0 24 24" aria-hidden="true">${dessinDePictogramme(nom)}</svg>`;
+/** Remplace les balises de pictogrammes écrites dans le HTML de la page (data-icone) par leur dessin. @param {ParentNode} [root] */
 function hydraterIcones(root = document) {
-  root.querySelectorAll("svg[data-i]").forEach(dessin => {
+  root.querySelectorAll("svg[data-icone]").forEach(dessin => {
     dessin.setAttribute("viewBox", "0 0 24 24");
-    dessin.innerHTML = icone(/** @type {string} */ (dessin.dataset.i)); // « svg[data-i] » : data-i est toujours là
+    const nom = /** @type {string} */ (dessin.dataset.icone); // « svg[data-icone] » : data-icone est toujours là
+    dessin.innerHTML = html`${dessinDePictogramme(nom)}`;
     dessin.setAttribute("aria-hidden", "true");
   });
 }
 
-/** Un outil ajoute ses pictogrammes à la bibliothèque (avant, il écrivait dans IC).
+/** Un outil ajoute ses pictogrammes à la bibliothèque (avant, il écrivait dans ICONES).
  *  @param {Object<string, string>} liste nom → dessin SVG (trait 1,8 sur grille 24) */
 function declarerIcones(liste) {
   Object.assign(ICONES, liste);
 }
 
-export { ICONES, icone, svg, hydraterIcones, declarerIcones };
+export { ICONES, dessinDePictogramme, svg, hydraterIcones, declarerIcones };

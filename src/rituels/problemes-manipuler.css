@@ -1,15 +1,15 @@
 /* Problèmes · « Manipuler » (rituels/problemes-manipuler.js) : une barre d'outils et un tapis sous le schéma.
    Les objets, la sélection, les tracés et le panneau « Attention » reprennent les styles du tableau de numération
-   (.manipulationTapis, .pieceManipulable, .mnpCadre, .calqueLasso, .manipulationAnnonce : styles/base.css et tableaux/manipulation.css). */
+   (.manipulationTapis, .pieceManipulable, .manipulationCadre, .calqueLasso, .manipulationAnnonce : styles/base.css et tableaux/manipulation.css). */
 /* le tapis prend la place qui reste sous l'énoncé et le schéma (au moins 14 rem : sinon la carte défile) ; énoncé et schéma
    se font un peu plus petits pour lui laisser de la place */
-.pbCarte:has(.problemeManipulation) {
+.carteProbleme:has(.problemeManipulation) {
   gap: 0.7rem;
 }
-.pbCarte:has(.problemeManipulation) .pbTxt {
+.carteProbleme:has(.problemeManipulation) .problemeTexte {
   font-size: 2.1rem;
 }
-.pbCarte:has(.problemeManipulation) .pbSchemas {
+.carteProbleme:has(.problemeManipulation) .problemeSchemas {
   width: min(100%, 40rem);
 }
 .problemeManipulation {
@@ -20,24 +20,24 @@
   flex-direction: column;
   gap: 0.45rem;
 }
-.pbMpBar {
+.manipulationBarre {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
-.pbMpBar .btn {
+.manipulationBarre .btn {
   min-height: var(--rf-h-m);
   padding: 0.2rem 0.9rem;
   font-size: var(--rf-t-3);
 }
-.pbMpCompte {
+.manipulationCompte {
   font-weight: 700;
   font-size: var(--rf-t-4);
   color: var(--rf-sel);
   margin-left: 0.4rem;
 }
-.pbMpLeg {
+.manipulationLegende {
   margin-left: auto;
   display: flex;
   gap: 0.8rem;
@@ -46,18 +46,18 @@
   font-weight: 600;
   color: var(--rf-texte2);
 }
-.pbMpL {
+.manipulationLegendeEntree {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
 }
-.pbMpL i {
+.manipulationLegendeEntree i {
   width: 0.9rem;
   height: 0.9rem;
   border-radius: 50%;
   flex: none;
 }
-.pbMpZone {
+.manipulationPlateau {
   position: relative;
   flex: 1 1 0;
   min-height: 12rem;
@@ -69,6 +69,6 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.pbMpZone .pieceManipulable svg {
+.manipulationPlateau .pieceManipulable svg {
   overflow: visible;
 }

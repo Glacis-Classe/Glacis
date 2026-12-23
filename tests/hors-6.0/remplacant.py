@@ -34,7 +34,7 @@ async def main():
         print(
             "visibles:",
             await page.evaluate(
-                "['#chipPresents','#chipCantine','#chipRemp','.boutonLateral[data-act=preparer]','#btnRapport','#btnApx','#btnPlan','#btnNvClasse','#btnPrenoms'].map(s=>s+':'+!!document.querySelector(s)?.offsetParent)"
+                "['#chipPresents','#chipCantine','#chipRemp','.boutonLateral[data-act=preparer]','#btnRapport','#boutonApercuJournee','#btnPlan','#btnNvClasse','#btnPrenoms'].map(s=>s+':'+!!document.querySelector(s)?.offsetParent)"
             ),
         )
         print("journée:", await page.evaluate("[$('#nowTitre').textContent, $('#friseTitre').textContent]"))
@@ -42,7 +42,7 @@ async def main():
         await page.screenshot(path="journee.png")
         await page.click("#btnPlan")
         await page.wait_for_timeout(400)
-        print("éditeur:", await page.evaluate("!!$('#p-plan')"))
+        print("éditeur:", await page.evaluate("!!$('#panneau-plan')"))
         await page.evaluate("Panneaux.fermer('plan')")
         await page.evaluate("Tirage.ouvrir()")
         await page.wait_for_timeout(400)

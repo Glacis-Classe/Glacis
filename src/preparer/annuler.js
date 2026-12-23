@@ -29,20 +29,36 @@ import { CahierJournal } from "../journee/cahier-journal.js";
 import { creneaux, EdtDonnees } from "../journee/edt-modele.js";
 import { Preparer } from "./preparer.js";
 
+/** @typedef {{libelle: string, edt: import("../journee/edt-excel.js").EmploiDuTemps | undefined,
+ *    jours: Record<string, ?import("../journee/edt-modele.js").JourPrepare>}} Lot un geste : son libellé et l'état d'avant
+ *  des données touchées */
+/** @typedef {{edt?: boolean, jours?: string[]}} Portee ce qu'une écriture change */
+
 /** Annuler et Rétablir de Préparer : la pile des 20 derniers gestes sur l'emploi du temps et les jours préparés. */
 const Annuler = {
+  /** @type {Lot[]} */
   pile: [],
+  /** @type {Lot[]} */
   refaire: [],
   MAX: 20,
+  /** @type {Lot|null} */
   lotEnCours: null,
-  /** le texte simple d'un message (les messages des gestes sont du HTML déjà protégé) */
+  /** le texte simple d'un message (les messages des gestes sont du HTML déjà protégé)
+   *  @param {string} html @returns {string} */
   texte(html) {
-    return new DOMParser().parseFromString(`<p>${html}</p>`, "text/html").body.textContent.trim();
+    return /** @type {string} */ (
+      new DOMParser().parseFromString(`<p>${html}</p>`, "text/html").body.textContent
+    ).trim();
   },
   /** un geste : fn() écrit ; le libellé dit ce qui s'annule (infobulle du bouton « Annuler »). Le message des gestes n'est
-     plus affiché (10 novembre 2026). Dans un geste déjà ouvert, fn rejoint ce geste. */
+     plus affiché (10 novembre 2026). Dans un geste déjà ouvert, fn rejoint ce geste.
+   *  @template R
+   *  @param {string} libelle @param {() => R} action
+   *  @param {string | ((resultat: Awaited<R>) => string)} [message] le message du geste (n'est plus affiché)
+   *  @returns {Promise<Awaited<R>>} */
   async lot(libelle, action, message) {
-    if (this.lotEnCours) return action();
+    if (this.lotEnCours) return /** @type {Awaited<R>} */ (action());
+    /** @type {Lot} */
     const lot = (this.lotEnCours = { libelle, edt: undefined, jours: {} });
     let resultat;
     try {
@@ -58,13 +74,16 @@ const Annuler = {
     }
     return resultat;
   },
-  /** un ecrire(nv, msg) des colonnes de Préparer et du jour : chaque appel est un geste ; le message en donne le libellé */
+  /** un ecrire(nv, msg) des colonnes de Préparer et du jour : chaque appel est un geste ; le message en donne le libellé
+   *  @template P, R
+   *  @param {(nouveauPlan: P, message: string) => R} ecrire @param {string} quoi
+   *  @returns {(nouveauPlan: P, message?: string) => Promise<Awaited<R>>} */
   envelopper(ecrire, quoi) {
     return (nouveauPlan, message) =>
       this.lot(message ? this.texte(message) : `Modification ${quoi}`.trim(), () => ecrire(nouveauPlan, ""), message);
   },
   /** avant une écriture : l'état d'avant, si un geste est ouvert (le premier état noté compte)
-   *  @param {{edt?: boolean, jours?: string[]}} [portee] ce que l'écriture va changer */
+   *  @param {Portee} [portee] ce que l'écriture va changer */
   noter({ edt, jours } = {}) {
     const lot = this.lotEnCours;
     if (!lot) return;
@@ -74,13 +93,13 @@ const Annuler = {
       if (!(k in lot.jours)) lot.jours[k] = journaux[k] ? structuredClone(journaux[k]) : null;
   },
   /** un fichier vient de remplacer ces données : les changements d'avant qui les touchent ne s'annulent plus
-   *  @param {{edt?: boolean, jours?: string[]}} [portee] ce que le fichier a remplacé */
+   *  @param {Portee} [portee] ce que le fichier a remplacé */
   oublier({ edt, jours } = {}) {
     for (const lot of [...this.pile, ...this.refaire]) {
       if (edt) lot.edt = undefined;
       for (const k of jours || []) delete lot.jours[k];
     }
-    const garde = lot => lot.edt !== undefined || Object.keys(lot.jours).length;
+    const garde = (/** @type {Lot} */ lot) => lot.edt !== undefined || Object.keys(lot.jours).length;
     this.pile = this.pile.filter(garde);
     this.refaire = this.refaire.filter(garde);
     this.maj();
@@ -91,7 +110,8 @@ const Annuler = {
     this.refaire = [];
     this.maj();
   },
-  /* l'état actuel des données que touche le geste l (ce qu'il faudra remettre pour revenir sur un Annuler ou un Rétablir) */
+  /** l'état actuel des données que touche le geste l (ce qu'il faudra remettre pour revenir sur un Annuler ou un Rétablir)
+   * @param {Lot} lot @returns {Lot} */
   etat(lot) {
     const journaux = Store.get("cj").jours || {};
     return {
@@ -102,7 +122,8 @@ const Annuler = {
       ),
     };
   },
-  /* écrit les états notés dans l (sans les noter) ; la Journée, le calendrier et le minuteur suivent (⚓ edt:change) */
+  /** écrit les états notés dans l (sans les noter) ; la Journée, le calendrier et le minuteur suivent (⚓ edt:change)
+   * @param {Lot} lot */
   remettre(lot) {
     const cles = Object.keys(lot.jours),
       avant = Object.fromEntries(cles.map(cle => [cle, creneaux(dateDuTexte(cle))]));
@@ -122,8 +143,10 @@ const Annuler = {
         JournalErreurs.rattrapee(e, "annuler : bilan recalé");
       });
   },
-  /** remet l'état d'avant le dernier geste (ou du geste l, s'il est le dernier) */
-  async annuler(lot = this.pile.at(-1)) {
+  /** remet l'état d'avant le dernier geste (ou du geste l, s'il est le dernier)
+   *  @param {Lot} [lot] @returns {Promise<void>} */
+  async annuler(lot) {
+    lot ??= this.pile.at(-1);
     if (!lot) return toast("Rien à annuler.");
     if (lot !== this.pile.at(-1))
       return toast(
@@ -164,8 +187,15 @@ const Annuler = {
   },
   /** ↶ ↷ ronds, le même composant que sur les Tableaux (tableaux/historique.css) ; l'infobulle dit ce qui s'annule */
   bouton() {
-    const bouton = (id, icone, actif, titre, nom) =>
-      html`<button class="btn tbHistoB" id="${id}" type="button"${actif ? "" : html` disabled`} title="${titre}" aria-label="${nom}">${html.brut(svg(icone))}</button>`;
+    /** un bouton rond (↶ ou ↷) : identifiant, pictogramme, état actif, infobulle et nom pour les lecteurs d'écran */
+    const bouton = (
+      /** @type {string} */ id,
+      /** @type {string} */ icone,
+      /** @type {number} */ actif,
+      /** @type {string} */ titre,
+      /** @type {string} */ nom
+    ) =>
+      html`<button class="btn boutonHistoriqueDuTableau" id="${id}" type="button"${actif ? "" : html` disabled`} title="${titre}" aria-label="${nom}">${svg(icone)}</button>`;
     const annulerHtml = bouton("ppAnnuler", "annuler", this.pile.length, this.titre(), "Annuler le dernier changement");
     const retablirHtml = bouton(
       "ppRetablir",
@@ -174,7 +204,7 @@ const Annuler = {
       this.titreR(),
       "Rétablir le dernier changement annulé"
     );
-    return html`<span class="tbHisto" role="group" aria-label="Annuler, rétablir">${annulerHtml}${retablirHtml}</span>`;
+    return html`<span class="historiqueDuTableau" role="group" aria-label="Annuler, rétablir">${annulerHtml}${retablirHtml}</span>`;
   },
   /** Met à jour les boutons annuler et rétablir. */
   maj() {
@@ -203,8 +233,10 @@ document.addEventListener("keydown", evenement => {
   )
     return;
   if (
-    evenement.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])") ||
-    document.querySelector(".dlgFond, .edPop")
+    /** @type {Element} */ (evenement.target).closest?.(
+      "input,textarea,select,[contenteditable]:not([contenteditable=false])"
+    ) ||
+    document.querySelector(".fondDeDialogue, .fenetreEditionCreneau")
   )
     return;
   evenement.preventDefault();
@@ -214,6 +246,7 @@ document.addEventListener("keydown", evenement => {
 /* les données viennent d'être lues dans le dossier : la pile ne vaut plus. Ordre 10 : après les abonnés qui corrigent
    les données lues (la remise en ordre du cahier journal, journee/cahier-journal.js, notée pour « Annuler ») : ces
    corrections ne sont pas des gestes de l'enseignant à annuler */
-for (const nom of ["dossier:branche", "dossier:recharge"]) Crochets.sur(nom, () => Annuler.vider(), { ordre: 10 });
+for (const nom of /** @type {const} */ (["dossier:branche", "dossier:recharge"]))
+  Crochets.sur(nom, () => Annuler.vider(), { ordre: 10 });
 
 export { Annuler };

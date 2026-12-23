@@ -14,13 +14,23 @@
      du bouton d'impression qu'ils doublent : l'observateur de mutations qui les ajoutait après coup n'existe plus
      (harmonisation, 28 novembre 2026). */
 import { toast } from "../coeur/messages.js";
-import { el, esc } from "../coeur/page.js";
+import { nomDeFichierSur } from "../coeur/noms-de-fichiers.js";
+import { esc } from "../coeur/page.js";
+import { couleurCalculee } from "../coeur/palette.js";
+import { telechargerFichier } from "../coeur/telechargement.js";
+
+/** Le document préparé pour l'imprimante et le titre de la fiche. @typedef {{document?: Document|null, titre?: string}} DocumentCapture */
+/** Une page dessinée en image : pixels compressés, taille en pixels et en points. @typedef {{W: number, H: number, wpt: number, hpt: number, data: Uint8Array}} PageImage */
 
 /** Enregistrer en PDF les fiches de Préparer, dans le dossier choisi, sans Internet. */
 const ExportPdf = {
   K: 2.5, // 96 × 2,5 = 240 points par pouce
-  attente: null, // capture du prochain document d'impression
+  /** La capture du prochain document d'impression, tant qu'elle est attendue. @type {?(info: DocumentCapture) => void} */
+  attente: null,
+  /** Vrai pendant qu'un PDF s'enregistre (un seul à la fois). */
+  _occupe: false,
   /* le bouton d'impression est « cliqué » en mode capture : le document préparé pour l'imprimante est récupéré */
+  /** @param {HTMLElement} bouton @returns {Promise<DocumentCapture>} */
   capturer(bouton) {
     return new Promise((resoudre, rejeter) => {
       const minuterie = setTimeout(() => {
@@ -28,7 +38,7 @@ const ExportPdf = {
         rejeter(new Error("la fiche n'a pas pu être préparée"));
       }, 6000);
       /** Reçoit le document préparé par le bouton d'impression : rend la main à capturer et arrête la minuterie. */
-      this.attente = info => {
+      this.attente = /** @param {DocumentCapture} info */ info => {
         clearTimeout(minuterie);
         this.attente = null;
         resoudre(info);
@@ -37,15 +47,12 @@ const ExportPdf = {
     });
   },
   /** Le nom du fichier PDF d'après un titre : sans caractères interdits, « Fiche » par défaut, extension .pdf. */
+  /** @param {string} [titre] */
   nomFichier(titre) {
-    return (
-      (String(titre || "Fiche")
-        .replace(/[\\/:*?"<>|]+/g, "-")
-        .replace(/\s+/g, " ")
-        .trim() || "Fiche") + ".pdf"
-    );
+    return nomDeFichierSur(titre || "Fiche", "Fiche").replace(/\s+/g, " ") + ".pdf";
   },
   /** Demande à l'utilisateur où enregistrer le PDF (null si le navigateur ne le permet pas). */
+  /** @param {string} nom @returns {Promise<?FileSystemFileHandle>} */
   async choisirFichier(nom) {
     if (!window.showSaveFilePicker) return null;
     return showSaveFilePicker({
@@ -59,51 +66,53 @@ const ExportPdf = {
     if (this._occupe) return;
     this._occupe = true;
     const titre0 = nom || bouton.dataset.pdfNom || "Fiche";
+    /** @type {?FileSystemFileHandle} */
     let h = null;
     try {
       /* d'abord le dossier et le nom (le navigateur ne le permet que juste après le clic) */
       try {
         h = await this.choisirFichier(this.nomFichier(titre0));
       } catch (e) {
-        if (e.name === "AbortError") return;
+        if (/** @type {Error} */ (e).name === "AbortError") return;
         h = null;
       }
       toast("Préparation du PDF…", "", 2500);
       await new Promise(fin => setTimeout(fin, 30));
       const info = await this.capturer(bouton);
-      if (!info.d) return; // le générateur a déjà dit ce qui manque
-      const blob = await this.depuisDocument(info.d);
+      if (!info.document) return; // le générateur a déjà dit ce qui manque
+      const blob = await this.depuisDocument(info.document);
       if (h) {
         const w = await h.createWritable();
         await w.write(blob);
         await w.close();
         toast(`PDF enregistré : <b>${esc(h.name)}</b>`);
       } else {
-        const lien = el("a", { href: URL.createObjectURL(blob), download: this.nomFichier(info.titre || titre0) });
-        document.body.append(lien);
-        lien.click();
-        lien.remove();
-        setTimeout(() => URL.revokeObjectURL(lien.href), 4000);
+        telechargerFichier(blob, this.nomFichier(info.titre || titre0));
         toast("PDF enregistré dans Téléchargements.");
       }
     } catch (e) {
-      toast("PDF impossible : " + esc(e.message || e), "warn");
+      toast("PDF impossible : " + esc(/** @type {Error} */ (e).message || e), "warn");
     } finally {
       this._occupe = false;
     }
   },
   /** chaque page (.pageA4, ou chaque dessin pour les modèles d'écriture) devient une image nette dans le PDF */
+  /** @param {Document} doc */
   async depuisDocument(doc) {
     await (doc.fonts?.ready || Promise.resolve());
-    let pages = [...doc.querySelectorAll(".pageA4")];
+    /** @type {HTMLElement[]} */
+    let pages = [.../** @type {NodeListOf<HTMLElement>} */ (doc.querySelectorAll(".pageA4"))];
     if (!pages.length)
-      pages = [...doc.body.children].filter(element => element.offsetWidth || element.getBoundingClientRect().width);
+      pages = /** @type {HTMLElement[]} */ ([...doc.body.children]).filter(
+        element => element.offsetWidth || element.getBoundingClientRect().width
+      );
     if (!pages.length) throw new Error("aucune page");
     const css = [...doc.querySelectorAll("style")]
       .map(balise => balise.textContent)
       .join("\n")
       .replace(/@page\s*\{[^}]*\}/g, "")
       .replace(/\]\]>/g, "");
+    /** @type {PageImage[]} */
     const images = [];
     for (const page of pages) {
       const rect = page.getBoundingClientRect();
@@ -112,21 +121,25 @@ const ExportPdf = {
     return this.ecrirePdf(images);
   },
   /** Une image (adresse) rendue en adresse « data: », pour qu'elle reste dans la page dessinée. */
+  /** @param {string} src @returns {Promise<string>} */
   async dataUrl(src) {
     const blob = await (await fetch(src)).blob();
-    return new Promise(resoudre => {
-      const lecteur = new FileReader();
-      lecteur.onload = () => resoudre(lecteur.result);
-      lecteur.readAsDataURL(blob);
-    });
+    return new Promise(
+      /** @param {(texte: string) => void} resoudre */ resoudre => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => resoudre(/** @type {string} */ (lecteur.result));
+        lecteur.readAsDataURL(blob);
+      }
+    );
   },
   /** Dessine une page de la fiche en image (via un dessin SVG) ; rend ses pixels compressés et sa taille en points. */
+  /** @param {HTMLElement} elementPage @param {string} css @param {number} w @param {number} h @returns {Promise<PageImage>} */
   async page(elementPage, css, w, h) {
-    const copie = elementPage.cloneNode(true);
+    const copie = /** @type {HTMLElement} */ (elementPage.cloneNode(true));
     for (const image of copie.querySelectorAll("img[src]"))
-      if (!/^data:/.test(image.getAttribute("src")))
+      if (!/^data:/.test(image.getAttribute("src") ?? ""))
         try {
-          image.setAttribute("src", await this.dataUrl(image.src));
+          image.setAttribute("src", await this.dataUrl(/** @type {HTMLImageElement} */ (image).src));
         } catch {
           // image illisible : la page garde son adresse d'origine (l'image manquera dans le PDF)
         }
@@ -140,9 +153,12 @@ const ExportPdf = {
         }
     }
     const html = new XMLSerializer().serializeToString(copie);
+    const blanc = couleurCalculee("blanc");
     const svgTexte =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${w * this.K}" height="${h * this.K}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">` +
-      `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;margin:0;background:#fff"><style><![CDATA[html,body{margin:0}${css}]]></style>${html}</div></foreignObject></svg>`;
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w * this.K}" height="${h * this.K}" viewBox="0 0 ${w} ${h}">` +
+      `<foreignObject x="0" y="0" width="${w}" height="${h}">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;margin:0;background:${blanc}">` +
+      `<style><![CDATA[html,body{margin:0}${css}]]></style>${html}</div></foreignObject></svg>`;
     /* une adresse data: (et non blob:) : une page ouverte depuis un fichier (file://) ne « salit » pas le dessin */
     const adresseSvg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgTexte);
     const image = new Image();
@@ -154,8 +170,8 @@ const ExportPdf = {
       toile = document.createElement("canvas");
     toile.width = largeurPixels;
     toile.height = hauteurPixels;
-    const contexte = toile.getContext("2d");
-    contexte.fillStyle = "#fff";
+    const contexte = /** @type {CanvasRenderingContext2D} */ (toile.getContext("2d"));
+    contexte.fillStyle = blanc;
     contexte.fillRect(0, 0, largeurPixels, hauteurPixels);
     contexte.drawImage(image, 0, 0, largeurPixels, hauteurPixels);
     const pixels = contexte.getImageData(0, 0, largeurPixels, hauteurPixels).data,
@@ -174,25 +190,29 @@ const ExportPdf = {
     };
   },
   /** Compresse des octets (algorithme deflate). */
+  /** @param {Uint8Array} octets */
   async deflate(octets) {
     const compression = new CompressionStream("deflate");
-    const flux = new Blob([octets]).stream().pipeThrough(compression);
+    const flux = new Blob([/** @type {BlobPart} */ (octets)]).stream().pipeThrough(compression);
     return new Uint8Array(await new Response(flux).arrayBuffer());
   },
   /* un PDF minimal : une image par page, à la taille exacte de la page */
+  /** @param {PageImage[]} pages */
   ecrirePdf(pages) {
-    const enc = new TextEncoder(),
-      parts = [],
-      offs = [];
+    const enc = new TextEncoder();
+    /** @type {Array<string|Uint8Array>} */
+    const parts = [];
+    /** @type {number[]} */
+    const offs = [];
     let n = 0;
     /** Ajoute du texte ou des octets au PDF et compte sa taille. */
-    const add = x => {
+    const add = /** @param {string|Uint8Array} x */ x => {
       const morceau = typeof x === "string" ? enc.encode(x) : x;
       parts.push(morceau);
       n += morceau.length;
     };
     /** Écrit un objet PDF numéroté : son en-tête, son contenu (corps), sa fin. */
-    const objet = (i, corps) => {
+    const objet = /** @param {number} i @param {() => void} corps */ (i, corps) => {
       offs[i] = n;
       add(`${i} 0 obj\n`);
       corps();
@@ -233,7 +253,7 @@ const ExportPdf = {
         Array.from({ length: total - 1 }, (_, k) => String(offs[k + 1]).padStart(10, "0") + " 00000 n \n").join("")
     );
     add(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
-    return new Blob(parts, { type: "application/pdf" });
+    return new Blob(/** @type {BlobPart[]} */ (parts), { type: "application/pdf" });
   },
 };
 

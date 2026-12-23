@@ -1,4 +1,4 @@
-// couvre: eleves/appel.js eleves/eleves-et-appel.js eleves/classe.js eleves/tirage.js
+// couvre: eleves/appel.js eleves/appel-statistiques.js eleves/appel-historique.js eleves/eleves-et-appel.js eleves/classe.js eleves/tirage.js
 /* Élèves, compléments (eleves/) : l'appel d'un jour (bascule, absence prévue, correction), les statistiques d'absences
    d'un mois, les fichiers .csv, les changements de la liste de la classe (renommer, retirer, coller une nouvelle liste)
    et le tirage au sort avec une graine fixe. Prénoms fictifs. */
@@ -14,7 +14,9 @@ import {
   erreurDesDatesPrevues,
   joursDeClasseDeLEleve,
 } from "../../src/eleves/eleves-et-appel.js";
-import { apAppelDeLaDemi, apDemisACompter, apPct, Appel, appelDe, apPluriel } from "../../src/eleves/appel.js";
+import { Appel, appelDe } from "../../src/eleves/appel.js";
+import "../../src/eleves/appel-historique.js"; // ajoute à Appel ses statistiques et son historique
+import { apAppelDeLaDemi, apDemisACompter, apPct, apPluriel } from "../../src/eleves/appel-statistiques.js";
 import { Tirage, titreDuBouton } from "../../src/eleves/tirage.js";
 import {
   dateEcrite,
@@ -26,13 +28,13 @@ import {
   prenomsDuTexteColle,
 } from "../../src/eleves/classe.js";
 
-Store.mem.cal = structuredClone(CAL_DEFAUT);
+Store.memoire.cal = structuredClone(CAL_DEFAUT);
 const CLASSE = ["Alice", "Bruno", "Chloé", "David"];
 /* la classe de quatre élèves, un fichier du jour sans absent et un tirage neuf */
 const classe = (extra = {}) => {
-  Store.mem.eleves = { liste: [...CLASSE], ...extra };
-  Store.mem[Store.cleJour()] = { date: "2026-11-05", absents: [] };
-  Store.mem.tirage = {};
+  Store.memoire.eleves = { liste: [...CLASSE], ...extra };
+  Store.memoire[Store.cleJour()] = { date: "2026-11-05", absents: [] };
+  Store.memoire.tirage = {};
   Tirage.prepare = null;
 };
 /* l'appel d'un jour sans aucun absent ni retard, dans sa forme actuelle */
@@ -266,11 +268,11 @@ bloc("statistiques du mois : possibles, absences motivées ou non, retards, demi
   egal(bilan.departs, 0);
 });
 bloc("statistiques : classe vide, mois sans jour de classe, élève parti", () => {
-  Store.mem.eleves = { liste: [] };
+  Store.memoire.eleves = { liste: [] };
   const rien = Appel.stats([], "2026-11-01", "2026-11-30");
   egal([rien.noms, rien.possibles, rien.abs, rien.demis, rien.debutMois, rien.finMois], [[], 0, 0, 0, 0, 0]);
   classe({ dates: { Bruno: { sortie: "2026-11-04" } }, anciens: ["Zoé"] });
-  Store.mem.eleves.dates.Zoé = { sortie: "2026-10-15" };
+  Store.memoire.eleves.dates.Zoé = { sortie: "2026-10-15" };
   const mardi = jourDuRegistre(
     "2026-11-03",
     { matin: { absents: [], valide: 1 }, apm: { absents: ["Bruno"], valide: 1 } },
@@ -367,7 +369,7 @@ bloc("liste de la classe : prénoms nettoyés, collés, sans doublon", () => {
 });
 bloc("élève renommé : liste, hors tirage, anciens et dates suivent", () => {
   classe({ horsTirage: ["Alice"], anciens: ["Alice"], dates: { Alice: { entree: "2026-09-01" } } });
-  const donnees = structuredClone(Store.mem.eleves);
+  const donnees = structuredClone(Store.memoire.eleves);
   prenomChange(donnees, "Alice", "Alicia");
   egal(donnees.liste, ["Alicia", "Bruno", "Chloé", "David"]);
   egal([donnees.horsTirage, donnees.anciens], [["Alicia"], ["Alicia"]]);
@@ -382,7 +384,7 @@ bloc("élève renommé : liste, hors tirage, anciens et dates suivent", () => {
 });
 bloc("élève retiré : ancien élève avec sa date de sortie, historique gardé", () => {
   classe({ horsTirage: ["Bruno"], dates: { Bruno: { entree: "2026-10-01" } } });
-  const donnees = structuredClone(Store.mem.eleves);
+  const donnees = structuredClone(Store.memoire.eleves);
   eleveRetire(donnees, "Bruno", "2026-11-04");
   egal(donnees.liste, ["Alice", "Chloé", "David"]);
   egal(donnees.horsTirage, []);
@@ -395,7 +397,7 @@ bloc("élève retiré : ancien élève avec sa date de sortie, historique gardé
 });
 bloc("nouvelle liste collée : les partants deviennent anciens, les arrivants entrent aujourd'hui", () => {
   classe({ horsTirage: ["Alice", "David"], anciens: ["Zoé"], dates: { Alice: { entree: "2026-09-01" } } });
-  const donnees = structuredClone(Store.mem.eleves);
+  const donnees = structuredClone(Store.memoire.eleves);
   listeRemplacee(donnees, ["Bruno", "Chloé", "Zoé", "Éva"], "2026-11-05");
   egal(donnees.liste, ["Bruno", "Chloé", "Zoé", "Éva"]);
   egal(donnees.horsTirage, [], "Alice et David sont partis");
@@ -408,7 +410,7 @@ bloc("nouvelle liste collée : les partants deviennent anciens, les arrivants en
 });
 bloc("date d'entrée ou de sortie : une sortie effacée retire la date", () => {
   classe({ dates: { Alice: { entree: "2026-09-01", sortie: "2026-11-04" } } });
-  const donnees = structuredClone(Store.mem.eleves);
+  const donnees = structuredClone(Store.memoire.eleves);
   dateEcrite(donnees, "Alice", "sortie", "");
   egal(donnees.dates.Alice, { entree: "2026-09-01" });
   dateEcrite(donnees, "Alice", "entree", "2026-09-07");
@@ -459,7 +461,7 @@ bloc(
     for (let depart = 1; depart <= 100; depart++)
       avecGraine(depart, () => {
         classe({ horsTirage: ["David"] });
-        Store.mem.tirage.nombre = 2;
+        Store.memoire.tirage.nombre = 2;
         Tirage.prepare = "David";
         const premier = Tirage.choisir().choix;
         vrai(
@@ -478,11 +480,11 @@ bloc(
 );
 bloc("tirage : l'état ne garde que les élèves encore dans la classe", () => {
   classe();
-  Store.mem.tirage = { passes: ["Alice", "Parti"], nombre: 2 };
+  Store.memoire.tirage = { passes: ["Alice", "Parti"], nombre: 2 };
   egal(Tirage.etat().passes, ["Alice"]);
   egal(Tirage.etat().nombre, 2);
   Tirage.renommerEleve(liste => listeRenommee(liste, "Alice", "Alicia"));
-  egal(Store.mem.tirage.passes, ["Alicia", "Parti"], "le renommage touche le tour en cours");
+  egal(Store.memoire.tirage.passes, ["Alicia", "Parti"], "le renommage touche le tour en cours");
   egal(titreDuBouton(true, true), "Absent·e (onglet Appel)");
   egal(titreDuBouton(false, true), "Déjà tiré·e dans ce tour");
   egal(titreDuBouton(false, false), "");

@@ -128,8 +128,8 @@ function numeroterPages(out) {
   const resultat = [];
   let numero = 1,
     texteVu = false;
-  for (const x of out) {
-    if (x.saut) {
+  for (const paragraphe of out) {
+    if (paragraphe.saut) {
       if (texteVu) {
         numero++;
         resultat.push({ texte: "", page: numero });
@@ -137,8 +137,8 @@ function numeroterPages(out) {
       }
       continue;
     }
-    resultat.push(x);
-    if (x.texte.trim()) texteVu = true;
+    resultat.push(paragraphe);
+    if (paragraphe.texte.trim()) texteVu = true;
   }
   return resultat;
 }
@@ -151,9 +151,9 @@ async function paragraphesOdt(zip) {
   const doc = new DOMParser().parseFromString(xml, "application/xml"),
     /** @type {Paragraphe[]} */
     out = [];
-  for (const n of doc.getElementsByTagName("*"))
-    if ((n.localName === "p" || n.localName === "h") && n.namespaceURI?.includes("text"))
-      out.push({ texte: textePropre(texteOdt(n)), titre: n.localName === "h" });
+  for (const noeud of doc.getElementsByTagName("*"))
+    if ((noeud.localName === "p" || noeud.localName === "h") && noeud.namespaceURI?.includes("text"))
+      out.push({ texte: textePropre(texteOdt(noeud)), titre: noeud.localName === "h" });
   return out;
 }
 /** Le texte d'un paragraphe LibreOffice : espaces répétées (text:s), tabulations, retours à la ligne.
@@ -171,7 +171,10 @@ function texteOdt(n) {
 }
 
 /* ---------- PDF (40 pages au plus) ---------- */
-/** @param {{ numPages: number, getPage(numero: number): Promise<any>, destroy(): void }} pdf le document ouvert par Pdf.ouvrir
+/** Un morceau de texte d'une page, tel que pdf.js le rend.
+ *  @typedef {{ str?: string | null, transform: number[], hasEOL?: boolean }} MorceauDePdf */
+/** @typedef {{ getTextContent(): Promise<{ items: MorceauDePdf[] }> }} PageDePdf */
+/** @param {{ numPages: number, getPage(numero: number): Promise<PageDePdf>, destroy(): void }} pdf le document ouvert par Pdf.ouvrir
  *  @returns {Promise<Paragraphe[]>} */
 async function paragraphesPdf(pdf) {
   /** @type {Paragraphe[]} */
@@ -201,7 +204,7 @@ async function paragraphesPdf(pdf) {
 }
 /** Les paragraphes d'une page : les morceaux de texte se suivent en lignes ; un écart nettement plus grand que
  *  l'interligne habituel ouvre un paragraphe ; h : la plus grande hauteur de lettre (pour repérer les titres).
- *  @param {{ str?: string | null, transform: number[], hasEOL?: boolean }[]} items les morceaux de texte de pdf.js
+ *  @param {MorceauDePdf[]} items les morceaux de texte de pdf.js
  *  @param {Paragraphe[]} out */
 function paragraphesPagePdf(items, out) {
   let ligne = "",

@@ -20,10 +20,11 @@
    Accroches : se déclare auprès du moteur (Widgets.declarer, declarerGroupesWidgets). */
 import { ajouterJours, Calendrier, VueCal } from "../calendrier/calendrier.js";
 import { svg } from "../coeur/icones.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
-import { declarerGroupesWidgets, Widgets } from "./widgets.js";
+import { declarerGroupesWidgets } from "./widgets-edition.js";
+import { Widgets } from "./widgets.js";
 import { RitMemo } from "../rituels/garder-imprimer.js";
 import { ritCarteCalcul, RitProgression } from "../rituels/progression.js";
 import { RitCalcul } from "../rituels/rituel-calcul.js";
@@ -35,11 +36,15 @@ import {
   ritNiveau,
 } from "../rituels/rituels-multi-niveaux.js";
 
+/** Une question d'un rituel (nombre du jour, calcul) : son HTML, sa réponse, son numéro.
+ *  @typedef {{question: string, reponse: string, numero?: number}} QuestionDuRituel */
+/** Une carte de calcul des rituels (rituels/calculs-cp-bo.js). @typedef {import("../rituels/calculs-cp-bo.js").CarteDeCalcul} CarteDeCalcul */
+/** Les groupes de la galerie que déclarent ces widgets. */
 const WG_NIV_GROUPES = { rituels: "Rituels de tous niveaux", organisation: "Organisation de la classe" };
 declarerGroupesWidgets(WG_NIV_GROUPES);
 /** Le niveau et la période de l'onglet Rituels en petite étiquette, dans l'en-tête d'un widget. @returns {string} du HTML */
 const wgNivBadge = () =>
-  html`<span class="wgNiv" title="Niveau et période de l'onglet Rituels">${ritNiveau()} · P${RitProgression.contexte().periode}</span>`;
+  html`<span class="niveauDeWidget" title="Niveau et période de l'onglet Rituels">${ritNiveau()} · P${RitProgression.contexte().periode}</span>`;
 
 /* ----- Nombre du jour ----- */
 const WidgetNombre = {
@@ -48,16 +53,18 @@ const WidgetNombre = {
   vus: new Set(),
   /** Crée le widget du nombre du jour. */
   creer() {
-    const carte = el("div", { class: "card wgCarte widgetNombreDuJour" });
+    const carte = el("div", { class: "card carteDeWidget widgetNombreDuJour" });
     carte.addEventListener("click", evenement => {
-      const touche = evenement.target.closest("[data-question]");
+      const touche = /** @type {?HTMLElement} */ (
+        /** @type {HTMLElement} */ (evenement.target).closest("[data-question]")
+      );
       if (touche) {
-        const i = +touche.dataset.question;
+        const i = +(/** @type {string} */ (touche.dataset.question));
         this.vus.has(i) ? this.vus.delete(i) : this.vus.add(i);
         this.maj(true);
         return;
       }
-      if (evenement.target.closest(".wgNbAutre")) {
+      if (/** @type {HTMLElement} */ (evenement.target).closest(".autreNombre")) {
         RitMemo.oublier("nombre");
         this.vus.clear();
         this.maj(true);
@@ -65,13 +72,13 @@ const WidgetNombre = {
     });
     return carte;
   },
-  /** Met à jour le widget du nombre du jour. */
+  /** Met à jour le widget du nombre du jour. @param {boolean} [force] @param {boolean} [force] */
   maj(force) {
     const carte = Widgets.types.nombre._el;
     if (!carte?.isConnected) return;
     const contexte = RitProgression.contexte(),
       n = RitNombre.preparer().n,
-      cartes = RitNombre.cartes(n, contexte);
+      cartes = /** @type {QuestionDuRituel[]} */ (RitNombre.cartes(n, contexte));
     const id = JSON.stringify([contexte.niveau, contexte.periode, n]);
     if (id !== this.id) {
       this.id = id;
@@ -81,16 +88,17 @@ const WidgetNombre = {
     if (!force && cle === this.cle) return;
     this.cle = cle;
     const garde = !!RitMemo.verrou("nombre");
-    const autre = html`<button type="button" class="wgPetitB wgNbAutre" title="Tirer un autre nombre (le même que dans l'onglet Rituels)">${html.brut(svg("de"))}<span>Autre nombre</span></button>`;
-    /* une question : sa carte, la réponse une fois la carte cliquée */
-    const question = ({ question: questionHtml, reponse: reponseHtml, num: numero }, i) => {
+    const autre = html`<button type="button" class="petitBoutonWidget autreNombre" \
+title="Tirer un autre nombre (le même que dans l'onglet Rituels)">${svg("de")}<span>Autre nombre</span></button>`;
+    /** Une question : sa carte, la réponse une fois la carte cliquée. @param {QuestionDuRituel} question @param {number} i */
+    const question = ({ question: questionHtml, reponse: reponseHtml, numero }, i) => {
       const debut = html`<button type="button" class="carteQuestion${this.vus.has(i) ? " vu" : ""}" data-question="${i}" \
 style="--lg:${ritCouleurQuestion(numero || i + 1)}" title="Question ${numero || i + 1} : un clic montre la réponse">`;
       return html`${debut}${html.brut(questionHtml)}<b>${this.vus.has(i) ? html.brut(reponseHtml) : "?"}</b></button>`;
     };
-    carte.innerHTML = html`<div class="wgNbTete"><b>Nombre du jour</b>${wgNivBadge()}${garde ? "" : autre}</div>
-      <div class="wgNbCorps"><div class="wgNbN">${nombreALaFrancaise(n)}</div>
-      <div class="wgNbQ lignes">${cartes.map(question)}</div></div>`;
+    carte.innerHTML = html`<div class="enteteDeCarteNiveau"><b>Nombre du jour</b>${wgNivBadge()}${garde ? "" : autre}</div>
+      <div class="corpsNombre"><div class="nombreEnLettres">${nombreALaFrancaise(n)}</div>
+      <div class="questionsNombre lignes">${cartes.map(question)}</div></div>`;
   },
 };
 Widgets.declarer("nombre", 310, {
@@ -110,16 +118,18 @@ const WidgetCalcul = {
   vus: new Set(),
   /** Crée le widget du calcul. */
   creer() {
-    const carte = el("div", { class: "card wgCarte widgetCalculMental" });
+    const carte = el("div", { class: "card carteDeWidget widgetCalculMental" });
     carte.addEventListener("click", evenement => {
-      const touche = evenement.target.closest("[data-question]");
+      const touche = /** @type {?HTMLElement} */ (
+        /** @type {HTMLElement} */ (evenement.target).closest("[data-question]")
+      );
       if (touche) {
-        const i = +touche.dataset.question;
+        const i = +(/** @type {string} */ (touche.dataset.question));
         this.vus.has(i) ? this.vus.delete(i) : this.vus.add(i);
-      } else if (evenement.target.closest(".wgCmTout")) {
+      } else if (/** @type {HTMLElement} */ (evenement.target).closest(".toutMontrerCalcul")) {
         const n = carte.querySelectorAll("[data-question]").length;
         this.vus.size === n ? this.vus.clear() : (this.vus = new Set([...Array(n).keys()]));
-      } else if (evenement.target.closest(".wgCmNouv")) {
+      } else if (/** @type {HTMLElement} */ (evenement.target).closest(".nouvelleSerieCalcul")) {
         RitMemo.oublier("calcul");
         this.vus.clear();
       } else return;
@@ -127,37 +137,39 @@ const WidgetCalcul = {
     });
     return carte;
   },
-  /** Met à jour le widget du calcul. */
+  /** Met à jour le widget du calcul. @param {boolean} [force] @param {boolean} [force] */
   maj(force) {
     const carte = Widgets.types.calcul._el;
     if (!carte?.isConnected) return;
-    const calcul = RitCalcul.preparer(),
+    const calcul = /** @type {?{cartes: CarteDeCalcul[], nom: string}} */ (RitCalcul.preparer()),
       id = calcul ? calcul.cartes.map(carte => carte.question).join("|") : "";
-    if (id !== this.serie) {
-      this.serie = id;
+    if (id !== /** @type {{serie?: string}} */ (this).serie) {
+      /** @type {{serie?: string}} */ (this).serie = id;
       this.vus.clear();
     }
     const cle = JSON.stringify([ritNiveau(), id, [...this.vus]]);
     if (!force && cle === this.cle) return;
     this.cle = cle;
     if (!calcul) {
-      carte.innerHTML = html`<div class="wgNbTete"><b>Calcul mental</b>${wgNivBadge()}</div><div class="wgVide">\
+      carte.innerHTML = html`<div class="enteteDeCarteNiveau"><b>Calcul mental</b>${wgNivBadge()}</div><div class="widgetVide">\
 <span>Aucun calcul pour l'instant : choisissez un objectif dans Rituels › Calcul.</span></div>`;
       return;
     }
-    const cartes = calcul.cartes.map(carte => ritCarteCalcul(carte)),
+    const cartes = /** @type {QuestionDuRituel[]} */ (calcul.cartes.map(carte => ritCarteCalcul(carte))),
       tout = this.vus.size === cartes.length;
-    /* un calcul : sa carte, la réponse une fois la carte cliquée */
+    /** Un calcul : sa carte, la réponse une fois la carte cliquée. @param {QuestionDuRituel} question @param {number} i */
     const question = ({ question: questionHtml, reponse: reponseHtml }, i) => {
       const debut = html`<button type="button" class="carteQuestion${this.vus.has(i) ? " vu" : ""}" data-question="${i}" \
 style="--lg:${ritCouleurLigne(i, RitCalcul.colonnes(cartes.length))}" title="Calcul ${i + 1} : un clic montre la réponse">`;
       return html`${debut}${this.vus.has(i) ? html.brut(reponseHtml) : html.brut(questionHtml)}</button>`;
     };
-    const nouvelle = html`<button type="button" class="wgPetitB wgCmNouv" title="Une autre série (la même que dans l'onglet Rituels)">${html.brut(svg("de"))}<span>Nouvelle série</span></button>`;
-    const toutMontrer = html`<button type="button" class="wgPetitB wgCmTout">${html.brut(svg(tout ? "masque" : "oeil"))}<span>${tout ? "Cacher les réponses" : "Tout montrer"}</span></button></div>`;
-    carte.innerHTML = html`<div class="wgNbTete"><b>Calcul mental</b><span class="wgCmObj" title="Objectif de l'onglet Rituels">${calcul.nom}</span>${wgNivBadge()}</div>
-      <div class="wgCmG lignes">${cartes.map(question)}</div>
-      <div class="wgCmB">${RitMemo.verrou("calcul") ? "" : nouvelle}
+    const nouvelle = html`<button type="button" class="petitBoutonWidget nouvelleSerieCalcul" \
+title="Une autre série (la même que dans l'onglet Rituels)">${svg("de")}<span>Nouvelle série</span></button>`;
+    const toutMontrer = html`<button type="button" class="petitBoutonWidget toutMontrerCalcul">\
+${svg(tout ? "masque" : "oeil")}<span>${tout ? "Cacher les réponses" : "Tout montrer"}</span></button></div>`;
+    carte.innerHTML = html`<div class="enteteDeCarteNiveau"><b>Calcul mental</b><span class="objectifCalcul" title="Objectif de l'onglet Rituels">${calcul.nom}</span>${wgNivBadge()}</div>
+      <div class="grilleCalcul lignes">${cartes.map(question)}</div>
+      <div class="boutonsCalcul">${RitMemo.verrou("calcul") ? "" : nouvelle}
         ${toutMontrer}`;
   },
 };
@@ -174,35 +186,39 @@ Widgets.declarer("calcul", 320, {
 });
 
 /* ----- listes écrites (Devoirs, « J'ai fini ») : affichage en liste, ✎ pour écrire une ligne par élément ----- */
+/** Les lignes non vides d'un texte. @param {unknown} texte */
 const wgListe = texte =>
   String(texte || "")
     .split("\n")
     .map(ligne => ligne.trim())
     .filter(Boolean);
-/* une liste du widget, une ligne par élément ; vide, la phrase qui dit quoi faire */
+/** Une liste du widget, une ligne par élément ; vide, la phrase qui dit quoi faire.
+ *  @param {string[]} liste @param {string} balise @param {string} classe @param {string} phraseSiVide */
 function listeOuVideHtml(liste, balise, classe, phraseSiVide) {
-  if (!liste.length) return html`<div class="wgVide"><span>${phraseSiVide}</span></div>`;
+  if (!liste.length) return html`<div class="widgetVide"><span>${phraseSiVide}</span></div>`;
   const items = liste.map(ligne => html`<li>${ligne}</li>`);
   return balise === "ol" ? html`<ol class="${classe}">${items}</ol>` : html`<ul class="${classe}">${items}</ul>`;
 }
 
-/* quand a lieu un événement, en mots : aujourd'hui, demain, ou « Lun. 3 févr. » */
+/** Quand a lieu un événement, en mots : aujourd'hui, demain, ou « Lun. 3 févr. ». @param {Date} date @param {Date} auj */
 function quandEnMots(date, auj) {
   if (texteDeLaDate(date) === texteDeLaDate(auj)) return "Aujourd'hui";
   if (texteDeLaDate(date) === texteDeLaDate(ajouterJours(auj, 1))) return "Demain";
   return `${majuscule(JOURS[date.getDay()]).slice(0, 3)}. ${date.getDate()} ${WG_MOIS_COURTS[date.getMonth()]}`;
 }
 
-/* les jours d'école avant les vacances, ou le nom des vacances quand elles sont là */
+/** Les jours d'école avant les vacances, ou le nom des vacances quand elles sont là.
+ *  @param {{n: number, vac: {nom: string}}|null|undefined} avantVacances */
 function avantLesVacancesHtml(avantVacances) {
   if (!avantVacances) return "";
-  if (!avantVacances.n) return html`<div class="wgAgVac">${avantVacances.vac.nom}</div>`;
+  if (!avantVacances.n) return html`<div class="vacancesAgenda">${avantVacances.vac.nom}</div>`;
   const jours = avantVacances.n > 1 ? "s" : "";
-  return html`<div class="wgAgVac">Encore <b>${avantVacances.n}</b> jour${jours} d'école avant les ${avantVacances.vac.nom.replace(/^Vacances /, "vacances ")}</div>`;
+  return html`<div class="vacancesAgenda">Encore <b>${avantVacances.n}</b> jour${jours} d'école avant les ${avantVacances.vac.nom.replace(/^Vacances /, "vacances ")}</div>`;
 }
 
 /** Écrit une clé de la section « accueil » des préférences (par Widgets.ecrireAccueil). @param {string} cle
- *  @param {function(*): *} fonction la nouvelle valeur, d'après l'ancienne */
+ *  @template Valeur
+ *  @param {(ancien: Valeur|undefined) => Valeur} fonction la nouvelle valeur, d'après l'ancienne */
 const wgEcrireAccueil = (cle, fonction) => {
   Widgets.ecrireAccueil({ [cle]: fonction(Prefs.lire().accueil?.[cle]) });
 };
@@ -211,15 +227,15 @@ const wgEcrireAccueil = (cle, fonction) => {
  *  @param {HTMLElement} carte @param {string} valeur @param {function(string): void} enregistrer @param {function(): void} fini */
 function wgEditeur(carte, valeur, enregistrer, fini) {
   const zoneTexte = el("textarea", {
-    class: "wgEdTx",
+    class: "texteEditionWidget",
     "aria-label": "Une ligne par élément",
     placeholder: "Une ligne par élément…",
   });
   zoneTexte.value = valeur;
   const boutonOk = el(
     "button",
-    { type: "button", class: "wgPetitB wgEdOk" },
-    html`${html.brut(svg("coche"))}<span>Terminé</span>`
+    { type: "button", class: "petitBoutonWidget boutonValiderTexte" },
+    html`${svg("coche")}<span>Terminé</span>`
   );
   const finir = () => {
     enregistrer(zoneTexte.value);
@@ -232,9 +248,9 @@ function wgEditeur(carte, valeur, enregistrer, fini) {
       finir();
     }
   });
-  $(".wgLEcrire", carte)?.remove();
-  $(".wgLCorps", carte).replaceChildren(zoneTexte);
-  $(".wgLTete", carte).append(boutonOk);
+  $(".ecrireListeWidget", carte)?.remove();
+  elementExige(".corpsListeWidget", carte).replaceChildren(zoneTexte);
+  elementExige(".enteteListeWidget", carte).append(boutonOk);
   zoneTexte.focus();
 }
 
@@ -257,17 +273,17 @@ const WidgetDevoirs = {
   },
   /** Crée le widget des devoirs. */
   creer() {
-    const carte = el("div", { class: "card wgCarte wgListeW wgDev" });
+    const carte = el("div", { class: "card carteDeWidget widgetListe widgetDevoirs" });
     carte.addEventListener("click", evenement => {
-      if (evenement.target.closest(".wgDevAv")) {
+      if (/** @type {HTMLElement} */ (evenement.target).closest(".devoirsPrecedents")) {
         this.decalage--;
         this.edition = false;
         this.maj(true);
-      } else if (evenement.target.closest(".wgDevAp")) {
+      } else if (/** @type {HTMLElement} */ (evenement.target).closest(".devoirsSuivants")) {
         this.decalage++;
         this.edition = false;
         this.maj(true);
-      } else if (evenement.target.closest(".wgLEcrire")) {
+      } else if (/** @type {HTMLElement} */ (evenement.target).closest(".ecrireListeWidget")) {
         this.edition = true;
         const jourIso = texteDeLaDate(this.jourVise());
         wgEditeur(
@@ -283,18 +299,18 @@ const WidgetDevoirs = {
     });
     return carte;
   },
-  /** Enregistre les devoirs d'un jour. */
+  /** Enregistre les devoirs d'un jour. @param {string} jourIso @param {string} valeur */
   ecrire(jourIso, valeur) {
     const limite = texteDeLaDate(ajouterJours(maintenant(), -60));
     wgEcrireAccueil("devoirs", accueil => {
-      const resultat = {};
-      for (const [k, x] of Object.entries(accueil || {})) if (k >= limite) resultat[k] = x;
+      const resultat = /** @type {Object<string, string>} */ ({});
+      for (const [k, devoirs] of Object.entries(accueil || {})) if (k >= limite) resultat[k] = devoirs;
       if (valeur.trim()) resultat[jourIso] = valeur.trim().slice(0, 2000);
       else delete resultat[jourIso];
       return resultat;
     });
   },
-  /** Met à jour le widget des devoirs. */
+  /** Met à jour le widget des devoirs. @param {boolean} [force] @param {boolean} [force] */
   maj(force) {
     const carte = Widgets.types.devoirs._el;
     if (!carte?.isConnected || this.edition) return;
@@ -304,12 +320,12 @@ const WidgetDevoirs = {
     if (!force && cle === this.cle) return;
     this.cle = cle;
     const liste = wgListe(texte);
-    carte.innerHTML = html`<div class="wgLTete">${html.brut(svg("livre"))}<b>Devoirs</b><span class="wgDevJ">
-        <button type="button" class="wgDevAv" title="Jour de classe précédent" aria-label="Jour de classe précédent">‹</button>
+    carte.innerHTML = html`<div class="enteteListeWidget">${svg("livre")}<b>Devoirs</b><span class="jourDesDevoirs">
+        <button type="button" class="devoirsPrecedents" title="Jour de classe précédent" aria-label="Jour de classe précédent">‹</button>
         <span>pour ${JOURS[jourChoisi.getDay()]} ${jourChoisi.getDate()} ${MOIS[jourChoisi.getMonth()]}</span>
-        <button type="button" class="wgDevAp" title="Jour de classe suivant" aria-label="Jour de classe suivant">›</button></span>
-        <button type="button" class="wgPetitB wgLEcrire" title="Écrire les devoirs de ce jour (une ligne par devoir)">${html.brut(svg("crayon"))}<span>Écrire</span></button></div>
-      <div class="wgLCorps">${listeOuVideHtml(liste, "ul", "listeWidget", "Pas de devoirs notés pour ce jour.")}</div>`;
+        <button type="button" class="devoirsSuivants" title="Jour de classe suivant" aria-label="Jour de classe suivant">›</button></span>
+        <button type="button" class="petitBoutonWidget ecrireListeWidget" title="Écrire les devoirs de ce jour (une ligne par devoir)">${svg("crayon")}<span>Écrire</span></button></div>
+      <div class="corpsListeWidget">${listeOuVideHtml(liste, "ul", "listeWidget", "Pas de devoirs notés pour ce jour.")}</div>`;
   },
 };
 Widgets.declarer("devoirs", 330, {
@@ -335,9 +351,9 @@ const WidgetJaiFini = {
   },
   /** Crée le widget « J'ai fini ». */
   creer() {
-    const carte = el("div", { class: "card wgCarte wgListeW wgFini" });
+    const carte = el("div", { class: "card carteDeWidget widgetListe widgetTermine" });
     carte.addEventListener("click", evenement => {
-      if (!evenement.target.closest(".wgLEcrire") || Widgets.restreint()) return;
+      if (!(/** @type {HTMLElement} */ (evenement.target).closest(".ecrireListeWidget")) || Widgets.restreint()) return;
       this.edition = true;
       wgEditeur(
         carte,
@@ -351,7 +367,7 @@ const WidgetJaiFini = {
     });
     return carte;
   },
-  /** Met à jour le widget « J'ai fini ». */
+  /** Met à jour le widget « J'ai fini ». @param {boolean} [force] @param {boolean} [force] */
   maj(force) {
     const carte = Widgets.types.jaifini._el;
     if (!carte?.isConnected || this.edition) return;
@@ -361,9 +377,9 @@ const WidgetJaiFini = {
     if (!force && cle === this.cle) return;
     this.cle = cle;
     const liste = wgListe(texte);
-    const ecrire = html`<button type="button" class="wgPetitB wgLEcrire" title="Écrire la liste (une ligne par activité)">${html.brut(svg("crayon"))}<span>Écrire</span></button>`;
-    carte.innerHTML = html`<div class="wgLTete">${html.brut(svg("coche"))}<b>J'ai fini ? Je peux…</b>${restreint ? "" : ecrire}</div>
-      <div class="wgLCorps">${listeOuVideHtml(liste, "ol", "listeWidget wgLNum", "Liste vide : ✎ pour l'écrire.")}</div>`;
+    const ecrire = html`<button type="button" class="petitBoutonWidget ecrireListeWidget" title="Écrire la liste (une ligne par activité)">${svg("crayon")}<span>Écrire</span></button>`;
+    carte.innerHTML = html`<div class="enteteListeWidget">${svg("coche")}<b>J'ai fini ? Je peux…</b>${restreint ? "" : ecrire}</div>
+      <div class="corpsListeWidget">${listeOuVideHtml(liste, "ol", "listeWidget wgLNum", "Liste vide : ✎ pour l'écrire.")}</div>`;
   },
 };
 Widgets.declarer("jaifini", 340, {
@@ -397,13 +413,13 @@ const WidgetAgenda = {
   /** Crée le widget de l'agenda. */
   creer() {
     const carte = el("div", {
-      class: "card wgCarte widgetAgenda",
+      class: "card carteDeWidget widgetAgenda",
       title: "Agenda de la classe : un clic ouvre le calendrier",
     });
     carte.onclick = () => VueCal.ouvrir();
     return carte;
   },
-  /** Met à jour le widget de l'agenda. */
+  /** Met à jour le widget de l'agenda. @param {boolean} [force] @param {boolean} [force] */
   maj(force) {
     const carte = Widgets.types.agenda._el;
     if (!carte?.isConnected) return;
@@ -418,14 +434,15 @@ const WidgetAgenda = {
     ]);
     if (!force && cle === this.cle) return;
     this.cle = cle;
-    const quand = date => quandEnMots(date, auj);
+    const quand = /** @param {Date} date */ date => quandEnMots(date, auj);
+    /** @param {{date: Date, tags: import("../calendrier/calendrier.js").Etiquette[]}} evenement */
     const ligne = evenement => {
       const etiquettes = evenement.tags.map(texte => Calendrier.tagHtml(texte));
-      return html`<li><span class="wgAgD">${quand(evenement.date)}</span><span class="wgAgT">${etiquettes}</span></li>`;
+      return html`<li><span class="dateAgenda">${quand(evenement.date)}</span><span class="titreAgenda">${etiquettes}</span></li>`;
     };
-    const aucun = html`<div class="wgVide"><span>Aucun événement à venir : ajoutez-en dans le calendrier.</span></div>`;
-    carte.innerHTML = html`<div class="wgLTete">${html.brut(svg("calendrier"))}<b>Agenda de la classe</b></div>
-      ${evenements.length ? html`<ul class="wgAgL">${evenements.map(ligne)}</ul>` : aucun}
+    const aucun = html`<div class="widgetVide"><span>Aucun événement à venir : ajoutez-en dans le calendrier.</span></div>`;
+    carte.innerHTML = html`<div class="enteteListeWidget">${svg("calendrier")}<b>Agenda de la classe</b></div>
+      ${evenements.length ? html`<ul class="listeAgenda">${evenements.map(ligne)}</ul>` : aucun}
       ${avantLesVacancesHtml(avantVacances)}`;
   },
 };

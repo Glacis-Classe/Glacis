@@ -31,12 +31,12 @@ async def main():
         print(
             "boutons frise visibles:",
             await page.evaluate(
-                "[...document.querySelectorAll('#friseJournee .friseB .btn')].filter(x=>x.offsetParent).map(x=>x.textContent)"
+                "[...document.querySelectorAll('#friseJournee .friseBas .btn')].filter(x=>x.offsetParent).map(x=>x.textContent)"
             ),
         )
         await page.locator("#rows .row").nth(8).click()
         await page.wait_for_timeout(200)
-        print("menu:", await page.evaluate("$('.menuAct').innerText.replace(/\\n/g,' | ')"))
+        print("menu:", await page.evaluate("$('.menuActivite').innerText.replace(/\\n/g,' | ')"))
         await page.keyboard.press("Escape")
         await page.mouse.click(5, 1070)
         await page.click("#nowBtns .btn.actionPrincipale")
@@ -47,18 +47,23 @@ async def main():
         print(
             "17:05 journée:",
             await page.evaluate(
-                "[etatJournee().type, $('#vJournee').classList.contains('modeApres'), $('#friseTitre').textContent, $('#nowTitre').textContent, $('#nowHint').textContent]"
+                "[etatJournee().type, $('#vueJournee').classList.contains('modeApres'), $('#friseTitre').textContent, $('#nowTitre').textContent, $('#nowHint').textContent]"
             ),
         )
         await page.screenshot(path="apres_journee.png")
         await page.click('.boutonLateral[data-act="preparer"]')
         await page.wait_for_timeout(600)
-        print("préparer:", await page.evaluate("[$('#apBilan h2')?.textContent, $('#apPrep h2')?.textContent.trim()]"))
-        await page.click("#ppBilanToggle")
-        ligne_du_bilan = page.locator("#apBilan .ligneJour").nth(2)
+        print(
+            "préparer:",
+            await page.evaluate(
+                "[$('#apresClasseBilan h2')?.textContent, $('#apresClassePreparation h2')?.textContent.trim()]"
+            ),
+        )
+        await page.click("#preparerBilanBascule")
+        ligne_du_bilan = page.locator("#apresClasseBilan .ligneJour").nth(2)
         await ligne_du_bilan.locator("[data-statut-seance=partiel]").click()
         await page.wait_for_timeout(400)
-        ligne_du_bilan = page.locator("#apBilan .ligneJour").nth(2)
+        ligne_du_bilan = page.locator("#apresClasseBilan .ligneJour").nth(2)
         await ligne_du_bilan.locator("[data-rep]").click()
         await page.wait_for_timeout(300)
         print(
@@ -67,10 +72,12 @@ async def main():
         )
         await page.click(".fenetreDialogue [data-ok]")
         await page.wait_for_timeout(500)
-        print("après report:", await page.locator("#apBilan .jxRep").count(), await page.evaluate("vue"))
-        await page.click("#apTout")
+        print(
+            "après report:", await page.locator("#apresClasseBilan .journeeReport").count(), await page.evaluate("vue")
+        )
+        await page.click("#apresClasseToutRenseigner")
         await page.wait_for_timeout(400)
-        print("tout fait:", await page.inner_text("#apBilan .journeeEntete .small"))
+        print("tout fait:", await page.inner_text("#apresClasseBilan .journeeEntete .small"))
         await page.screenshot(path="apres_prep.png")
         page, errs = await ouvrir(navigateur, "2026-11-07T10:00")
         toutes_erreurs += errs
@@ -79,7 +86,9 @@ async def main():
         await page.wait_for_timeout(600)
         print(
             "samedi préparer:",
-            await page.evaluate("[$('#apBilan h2')?.textContent, $('#apPrep h2')?.textContent.trim()]"),
+            await page.evaluate(
+                "[$('#apresClasseBilan h2')?.textContent, $('#apresClassePreparation h2')?.textContent.trim()]"
+            ),
         )
         print("erreurs:", toutes_erreurs or "aucune")
         await navigateur.close()

@@ -2,7 +2,7 @@
    FENÊTRES MINIMALES (outils, documents) : pas de bande de titre ;
    une poignée au centre du haut, pastilles « réduire » et « fermer » en haut à droite
    ===================================================================== */
-.panel.mini > .phead {
+.panel.mini > .panneauEntete {
   position: absolute;
   top: 0;
   left: 0;
@@ -21,10 +21,10 @@
   align-items: flex-start;
   cursor: grab;
 }
-.panel.mini > .phead:active {
+.panel.mini > .panneauEntete:active {
   cursor: grabbing;
 }
-.panel.mini > .phead .pt {
+.panel.mini > .panneauEntete .titreDuPanneau {
   position: absolute;
   left: 50%;
   top: 0.2rem;
@@ -36,10 +36,10 @@
   display: block;
   text-shadow: none;
 }
-.panel.mini > .phead .pt > * {
+.panel.mini > .panneauEntete .titreDuPanneau > * {
   display: none;
 }
-.panel.mini > .phead .pt::after {
+.panel.mini > .panneauEntete .titreDuPanneau::after {
   content: "";
   position: absolute;
   left: 0;
@@ -52,56 +52,16 @@
     background 0.2s,
     scale 0.2s;
 }
-.panel.mini:hover > .phead .pt::after {
+.panel.mini:hover > .panneauEntete .titreDuPanneau::after {
   background: color-mix(in srgb, var(--accent) 72%, transparent);
   scale: 1.12 1;
 }
-.panel.mini > .phead button:not(.btnIc) {
-  width: max(1.3rem, 32px);
-  height: max(1.3rem, 32px);
-  min-width: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: max(0.8rem, 13px);
-  font-weight: 900;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  opacity: 0.55;
-  transition:
-    opacity 0.2s,
-    transform 0.15s;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
-  cursor: pointer;
-}
-.panel.mini:hover > .phead button:not(.btnIc),
-.panel.mini > .phead button:not(.btnIc):focus-visible {
-  opacity: 1;
-}
-.panel.mini > .phead button:not(.btnIc):hover {
-  transform: scale(1.14);
-}
-/* pastilles de Glacis (17 novembre 2026, palette propre et plus douce, distincte de celle de macOS) : réduire en miel, fermer en corail ;
-   agrandir en sauge (styles/design.css) ; les mêmes pour la fenêtre de l'application (coeur/cadre-fenetre.css) et les boutons fermer ronds */
-.panel.mini > .phead button.boutonReduirePanneau,
-#cfBoutons [data-action-cadre="reduire"] {
-  background: var(--rf-reduire);
-  color: #6b4500;
-}
-.panel.mini > .phead button.boutonReduirePanneau:hover {
-  background: #e5a232;
-}
-.panel.mini > .phead button[title="Fermer"],
-#cfBoutons [data-action-cadre="fermer"] {
-  background: var(--rf-fermer);
-  color: var(--rf-texte); /* symbole foncé (charte § 14, article 10) */
-}
-.panel.mini:not(.gabarit) > .pbody {
+.panel.mini:not(.gabarit) > .panneauCorps {
   padding-top: max(1.9rem, 40px);
 }
 /* fenêtre d'outil dans le gabarit commun (charte § 14, article 1) : une vraie ligne d'en-tête, la tuile et le nom à
    gauche (fin de la poignée centrée), les modes, puis à droite la corbeille, l'écrou, le « ? » et les pastilles */
-.panel.mini.gabarit > .phead {
+.panel.mini.gabarit > .panneauEntete {
   position: relative;
   height: auto;
   min-height: max(2.9rem, 46px);
@@ -109,7 +69,7 @@
   justify-content: flex-start;
   align-items: center;
 }
-.panel.mini.gabarit > .phead .pt {
+.panel.mini.gabarit > .panneauEntete .titreDuPanneau {
   position: static;
   translate: none;
   width: auto;
@@ -121,10 +81,10 @@
   font-weight: 700;
   white-space: nowrap;
 }
-.panel.mini.gabarit > .phead .pt > * {
+.panel.mini.gabarit > .panneauEntete .titreDuPanneau > * {
   display: revert;
 }
-.panel.mini.gabarit > .phead .pt::after {
+.panel.mini.gabarit > .panneauEntete .titreDuPanneau::after {
   content: none;
 }
 .panel.reduit {
@@ -132,7 +92,7 @@
 }
 
 /* les fenêtres réduites : des pastilles de verre en bas de l'écran, à côté de la barre de droite */
-#fenRed {
+#fenetresReduites {
   position: fixed;
   right: 7.4rem;
   bottom: 0.5rem;
@@ -145,7 +105,7 @@
   flex-wrap: wrap-reverse;
   justify-content: flex-start;
 }
-#fenRed:empty {
+#fenetresReduites:empty {
   display: none;
 }
 .pastilleFenetre {
@@ -173,7 +133,7 @@
 .pastilleFenetre:hover {
   transform: translateY(-3px);
 }
-.fenPI {
+.pastilleIcone {
   width: 1.85rem;
   height: 1.85rem;
   border-radius: 50%;
@@ -182,9 +142,9 @@
   flex: none;
   color: var(--rf-blanc);
   background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 62%, var(--rf-blanc)), var(--accent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 50%, transparent);
 }
-.fenPI svg {
+.pastilleIcone svg {
   width: 1.1rem;
   height: 1.1rem;
   fill: none;
@@ -193,19 +153,19 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.fenPN {
+.pastilleTitre {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fenPX {
+.pastilleFermer {
   position: absolute;
   top: -0.3rem;
   right: -0.25rem;
   width: 1.2rem;
   height: 1.2rem;
   border-radius: 50%;
-  background: #ec6a5c;
+  background: var(--rf-fermer);
   color: var(--rf-blanc);
   font-style: normal;
   font-size: max(0.6rem, 13px);
@@ -214,25 +174,25 @@
   place-items: center;
   opacity: 0;
   transition: opacity 0.15s;
-  box-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0.1rem 0.3rem color-mix(in srgb, var(--rf-noir) 25%, transparent);
 }
-.pastilleFenetre:hover .fenPX {
+.pastilleFenetre:hover .pastilleFermer {
   opacity: 1;
 }
-body.modeImpression #fenRed,
-#start:not(.hidden) ~ #fenRed {
+body.modeImpression #fenetresReduites,
+#start:not(.hidden) ~ #fenetresReduites {
   display: none;
 }
 
 /* document en fenêtre : la zone défile, une petite barre de verre en bas apparaît au survol */
-.panel.mini > .pbody.fenetreDocumentCorps {
+.panel.mini > .panneauCorps.fenetreDocumentCorps {
   padding: 1.9rem 0 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   position: relative;
 }
-.fdZone {
+.fenetreDocumentZone {
   flex: 1;
   min-height: 0;
   position: relative;
@@ -240,54 +200,54 @@ body.modeImpression #fenRed,
   border-radius: 0 0 var(--rf-r-l) var(--rf-r-l);
   overflow: hidden;
 }
-.fdZone .vzPdf {
+.fenetreDocumentZone .visualisationPdf {
   padding: 0.8rem 0.8rem 4rem;
 }
-.fdZone .vzWordF {
+.fenetreDocumentZone .visualisationWordCadre {
   padding: 0.9rem 0.9rem 4rem;
 }
-.fdZone .vzWord {
+.fenetreDocumentZone .visualisationWord {
   max-width: none;
   padding: 1.6rem 2rem;
 }
 /* Word en feuilles : format A4 (une feuille s'allonge si son contenu dépasse), espacées comme dans Word */
-.fdZone .vzPage {
+.fenetreDocumentZone .visualisationPage {
   aspect-ratio: 210/297;
   margin: 0 auto 1.2rem;
   border-radius: 2px;
 }
-.fdZone .vzPage:last-child {
+.fenetreDocumentZone .visualisationPage:last-child {
   margin-bottom: 0;
 }
-.dxSaut {
+.sautDePageWord {
   display: none;
 }
-.fdImg {
+.fenetreDocumentImage {
   position: absolute;
   inset: 0;
   overflow: auto;
   padding: 0.8rem 0.8rem 4rem;
   text-align: center;
 }
-.fdImg img {
+.fenetreDocumentImage img {
   height: auto;
-  box-shadow: 0 0.3rem 1rem -0.3rem rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0.3rem 1rem -0.3rem color-mix(in srgb, var(--rf-noir) 30%, transparent);
   background: var(--rf-blanc);
 }
-.fdCons {
+.fenetreDocumentConsigne {
   position: absolute;
   inset: 0;
   overflow: auto;
   padding: 0.6rem 1.3rem 4rem;
   display: flex;
 }
-.fdCons .etapesAutonomie li {
+.fenetreDocumentConsigne .etapesAutonomie li {
   font-size: calc(2.2rem * var(--vz, 1));
 }
-.fdCons .pictoEtapeAutonomie {
+.fenetreDocumentConsigne .pictoEtapeAutonomie {
   font-size: calc(2.3rem * var(--vz, 1));
 }
-.fdBar {
+.fenetreDocumentBarre {
   position: absolute;
   left: 50%;
   bottom: 0.65rem;
@@ -306,11 +266,11 @@ body.modeImpression #fenRed,
   transition: opacity 0.25s;
   white-space: nowrap;
 }
-.panel:hover .fdBar,
-.fdBar:focus-within {
+.panel:hover .fenetreDocumentBarre,
+.fenetreDocumentBarre:focus-within {
   opacity: 1;
 }
-.fdBar button {
+.fenetreDocumentBarre button {
   border: 0;
   background: transparent;
   min-width: 2rem;
@@ -322,25 +282,25 @@ body.modeImpression #fenRed,
   cursor: pointer;
   padding: 0 0.45rem;
 }
-.fdBar button {
+.fenetreDocumentBarre button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
 }
-.fdBar button svg.iconeSvg {
+.fenetreDocumentBarre button svg.iconeSvg {
   width: 1.1rem;
   height: 1.1rem;
   stroke-width: 1.9;
 }
-.fdBar button:hover {
-  background: rgba(255, 255, 255, 0.75);
+.fenetreDocumentBarre button:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 75%, transparent);
 }
-.fdBar button.on {
+.fenetreDocumentBarre button.on {
   background: var(--accent);
   color: var(--rf-blanc);
 }
-.fdBar .fdPct {
+.fenetreDocumentBarre .fenetreDocumentTailleOrigine {
   font-size: max(0.85rem, 13px);
   font-variant-numeric: tabular-nums;
   min-width: 3.4rem;
@@ -351,7 +311,7 @@ body.modeImpression #fenRed,
   padding: 0 0.25rem;
   color: var(--muted);
 }
-.fdSep {
+.fenetreDocumentSeparateur {
   width: 1px;
   height: 1.2rem;
   background: color-mix(in srgb, var(--ink) 18%, transparent);

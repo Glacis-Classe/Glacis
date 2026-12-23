@@ -8,7 +8,7 @@ fonctionnement d'avant ; « Ensuite » : matériel de l'activité suivante ; sup
 
 import asyncio
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier
+from commun import url, lancer, verifier, ecrire_dans_le_dialogue
 
 
 async def page(navigateur, moment, w=1920, h=1080, vider=True):
@@ -33,7 +33,7 @@ async def ouvrir(onglet, moment, vider=True):
     )
     await onglet.wait_for_timeout(500)
     await onglet.evaluate(
-        "Code.exiger = async () => true; if (!Store.get('eleves').liste?.length) Store.set('eleves', {...Store.get('eleves'), liste:['Alice','Bruno','Chloé','David'], horsTirage:[], niveaux:['CP']}); window.__sansImpression = true; document.querySelectorAll('.dlgFond,.toast').forEach(e => e.remove()), 0"
+        "Code.exiger = async () => true; if (!Store.get('eleves').liste?.length) Store.set('eleves', {...Store.get('eleves'), liste:['Alice','Bruno','Chloé','David'], horsTirage:[], niveaux:['CP']}); window.__sansImpression = true; document.querySelectorAll('.fondDeDialogue,.toast').forEach(e => e.remove()), 0"
     )
     await onglet.wait_for_timeout(300)
 
@@ -55,18 +55,18 @@ async def ouvrir_les_fiches(h, w, navigateur):
     await evaluer("Preparer.ouvrir('jour'), 0")
     await onglet.wait_for_timeout(600)
     resultat = await evaluer(
-        """[document.querySelectorAll('#ppTabs [data-onglet-journee]').length, !!document.querySelector('.ppSous > #ppFiches[data-onglet-journee=fiches]'), !document.querySelector('#ppTabs #ppFiches'),
-      document.querySelector('#ppFiches').textContent.trim(), document.querySelector('.ppSous').getBoundingClientRect().height < 80]"""
+        """[document.querySelectorAll('#preparerOnglets [data-onglet-journee]').length, !!document.querySelector('.preparerSousOnglets > #preparerFiches[data-onglet-journee=fiches]'), !document.querySelector('#preparerOnglets #preparerFiches'),
+      document.querySelector('#preparerFiches').textContent.trim(), document.querySelector('.preparerSousOnglets').getBoundingClientRect().height < 80]"""
     )
     verifier(
         resultat == [3, True, True, "Fiches de préparation", True],
         f"{nom} trois niveaux et le bouton « Fiches de préparation » à part, sur une ligne : {resultat}",
     )
-    await onglet.click("#ppFiches")
+    await onglet.click("#preparerFiches")
     await onglet.wait_for_timeout(500)
     resultat = await evaluer(
-        """[Preparer.onglet, !!document.querySelector('.fpVide'), !document.querySelector('#ppAnnuler'), !document.querySelector('#ppWord'), document.querySelector('#ppFiches').getAttribute('aria-pressed'),
-      !document.querySelector('#ppTabs .on')]"""
+        """[Preparer.onglet, !!document.querySelector('.ficheListeVide'), !document.querySelector('#ppAnnuler'), !document.querySelector('#preparerWord'), document.querySelector('#preparerFiches').getAttribute('aria-pressed'),
+      !document.querySelector('#preparerOnglets .on')]"""
     )
     verifier(
         resultat == ["fiches", True, True, True, "true", True],
@@ -78,22 +78,22 @@ async def ouvrir_les_fiches(h, w, navigateur):
 async def verifier_ecrire_une_fiche(nom, onglet, evaluer, resultat):
     """Vérifie l'éditeur et l'aperçu A4 d'une nouvelle fiche."""
     # ---------- écrire une fiche ----------
-    await onglet.click("#fpNouv2")
+    await onglet.click("#ficheEcrireLaPremiere")
     await onglet.wait_for_timeout(500)
     verifier(
         await evaluer(
-            f"{FICHES}.length === 1 && FichesPrep.courante === {FICHES}[0].id && !!document.querySelector('#fpForm') && !!document.querySelector('#fpApercu .pageA4')"
+            f"{FICHES}.length === 1 && FichesPrep.courante === {FICHES}[0].id && !!document.querySelector('#ficheFormulaire') && !!document.querySelector('#ficheApercu .pageA4')"
         ),
         f"{nom} nouvelle fiche : éditeur et aperçu A4",
     )
-    await onglet.fill("#fpTitre", "Les compléments à 10")
-    await onglet.select_option('#fpForm [data-champ-fiche="type"]', "maths")
-    await onglet.fill('#fpForm [data-champ-fiche="objectif"]', "Connaître les compléments à 10.")
-    await onglet.fill('#fpForm [data-champ-fiche="materiel"]', "Cartes à points, ardoises")
-    await onglet.click("#fpQuatre")
+    await onglet.fill("#ficheTitreChamp", "Les compléments à 10")
+    await onglet.select_option('#ficheFormulaire [data-champ-fiche="type"]', "maths")
+    await onglet.fill('#ficheFormulaire [data-champ-fiche="objectif"]', "Connaître les compléments à 10.")
+    await onglet.fill('#ficheFormulaire [data-champ-fiche="materiel"]', "Cartes à points, ardoises")
+    await onglet.click("#ficheQuatrePhases")
     await onglet.wait_for_timeout(400)
     resultat = await evaluer(
-        f"[{FICHES}[0].titre, {FICHES}[0].type, {FICHES}[0].objectif, {FICHES}[0].phases.map(p => p.nom).join('|'), !document.querySelector('#fpQuatre')]"
+        f"[{FICHES}[0].titre, {FICHES}[0].type, {FICHES}[0].objectif, {FICHES}[0].phases.map(p => p.nom).join('|'), !document.querySelector('#ficheQuatrePhases')]"
     )
     verifier(
         resultat
@@ -122,11 +122,11 @@ async def verifier_ecrire_une_fiche(nom, onglet, evaluer, resultat):
 async def verifier_phases_de_la_fiche(w, nom, onglet, evaluer, resultat):
     """Remplit les phases de la fiche (durée, consigne, rôle)."""
     await onglet.fill('.fichePhase:nth-child(2) [data-champ-phase="role"]', "Passer dans les binômes.")
-    await onglet.locator("#fpTitre").focus()
+    await onglet.locator("#ficheTitreChamp").focus()
     await onglet.wait_for_timeout(500)
     resultat = await evaluer(
-        f"""[{FICHES}[0].phases.map(p => p.duree).join(), {FICHES}[0].phases[1].consigne, {FICHES}[0].phases[1].role, FichesPrep.total({FICHES}[0]), document.querySelector('#fpTotal').textContent,
-      document.querySelectorAll('#fpApercu .fpTab tbody tr').length, document.querySelector('#fpInfo').textContent, document.querySelector('#fpApercu .ficheTete h1').textContent.includes('Les compléments à 10')]"""
+        f"""[{FICHES}[0].phases.map(p => p.duree).join(), {FICHES}[0].phases[1].consigne, {FICHES}[0].phases[1].role, FichesPrep.total({FICHES}[0]), document.querySelector('#ficheDureeTotale').textContent,
+      document.querySelectorAll('#ficheApercu .fichePreparationTableau tbody tr').length, document.querySelector('#ficheInformation').textContent, document.querySelector('#ficheApercu .ficheTete h1').textContent.includes('Les compléments à 10')]"""
     )
     verifier(
         resultat
@@ -147,7 +147,7 @@ async def verifier_phases_de_la_fiche(w, nom, onglet, evaluer, resultat):
     await onglet.wait_for_timeout(250)
     verifier(await evaluer(f"{FICHES}[0].phases[0].nom") == "Manipulation", f"{nom} monter une phase")
     await onglet.click('.fichePhase:nth-child(1) [data-deplacer-phase="1"]')
-    await onglet.click("#fpAddP")
+    await onglet.click("#ficheAjouterPhase")
     await onglet.wait_for_timeout(250)
     verifier(
         await evaluer(f"{FICHES}[0].phases.length === 5 && {FICHES}[0].phases[1].nom === 'Manipulation'"),
@@ -175,7 +175,7 @@ async def verifier_impression_des_fiches(w, nom, onglet, evaluer, resultat):
     resultat = await evaluer(
         f"""(() => {{ const f = structuredClone({FICHES}[0]); f.phases = Array.from({{length:14}}, (_, i) => ({{id:'x' + i, nom:'Phase ' + (i + 1), duree:5, modalite:'Collectif', role:'Mot '.repeat(60), consigne:'Consigne '.repeat(20)}}));
       const p = FichesPrep.pages(f), z = document.createElement('div'); z.style.cssText = 'position:absolute;left:-9999px;top:0'; z.innerHTML = `<style>${{A4.CSS}}${{FichesPrep.CSS}}</style>` + p.join(''); document.body.append(z);
-      const ok = [...z.querySelectorAll('.pageA4')].every(x => x.scrollHeight <= x.clientHeight + 2), n = z.querySelectorAll('.fpTab tbody tr').length, tetes = z.querySelectorAll('.fpTab thead').length; z.remove(); return [p.length > 1, ok, n, tetes === p.filter(x => x.includes('fpTab')).length, p.at(-1).includes('page ' + p.length + ' sur ' + p.length)]; }})()"""
+      const ok = [...z.querySelectorAll('.pageA4')].every(x => x.scrollHeight <= x.clientHeight + 2), n = z.querySelectorAll('.fichePreparationTableau tbody tr').length, tetes = z.querySelectorAll('.fichePreparationTableau thead').length; z.remove(); return [p.length > 1, ok, n, tetes === p.filter(x => x.includes('fichePreparationTableau')).length, p.at(-1).includes('page ' + p.length + ' sur ' + p.length)]; }})()"""
     )
     verifier(
         resultat == [True, True, 14, True, True],
@@ -183,7 +183,7 @@ async def verifier_impression_des_fiches(w, nom, onglet, evaluer, resultat):
     )
 
     # ---------- lier à une activité (Maths, 10 h 30 – 11 h 00, en cours) ----------
-    await onglet.click("#fpLier")
+    await onglet.click("#ficheBoutonLier")
     await onglet.wait_for_timeout(300)
     resultat = await evaluer(
         "[document.querySelector('#ficheLierJour').value, planComplet(maintenant())[+document.querySelector('#ficheLierActivite').value]?.type, document.querySelectorAll('#ficheLierActivite option').length > 5]"
@@ -199,15 +199,15 @@ async def verifier_impression_des_fiches(w, nom, onglet, evaluer, resultat):
     await onglet.wait_for_timeout(600)
     resultat = await evaluer(
         f"""(() => {{ const s = creneaux(maintenant()).find(x => x.debut === '10:30'), u = FichesPrep.usages({FICHES}[0].id);
-      return [s.ressources?.filter(x => x.type === 'fiche').length, s.ressources?.[0]?.id === {FICHES}[0].id, u.length, document.querySelectorAll('#fpForm .fpLien').length, document.querySelector('#fpForm .fpLien')?.textContent.includes('Maths')]; }})()"""
+      return [s.ressources?.filter(x => x.type === 'fiche').length, s.ressources?.[0]?.id === {FICHES}[0].id, u.length, document.querySelectorAll('#ficheFormulaire .ficheLienActivite').length, document.querySelector('#ficheFormulaire .ficheLienActivite')?.textContent.includes('Maths')]; }})()"""
     )
     verifier(
         resultat == [1, True, 1, 1, True], f"{nom} fiche liée à l'activité, lien affiché dans la fiche : {resultat}"
     )
-    await onglet.click("#fpRetour")
+    await onglet.click("#ficheRetourListe")
     await onglet.wait_for_timeout(400)
     resultat = await evaluer(
-        "[document.querySelectorAll('.fpCarte').length, document.querySelector('.fpCarte small.lie')?.textContent.includes('Maths'), document.querySelector('.fpCarte .ficheCarteTitre span').textContent]"
+        "[document.querySelectorAll('.ficheCartePreparation').length, document.querySelector('.ficheCartePreparation small.lie')?.textContent.includes('Maths'), document.querySelector('.ficheCartePreparation .ficheCarteTitre span').textContent]"
     )
     verifier(
         resultat[0] == 1 and resultat[1] and "4 phases" in resultat[2] and "30 min" in resultat[2],
@@ -223,10 +223,10 @@ async def verifier_en_ce_moment(w, nom, onglet, evaluer, resultat):
     await evaluer("afficherVue('journee'); rendreJournee(true), 0")
     await onglet.wait_for_timeout(1300)
     resultat = await evaluer(
-        """(() => { const z = document.querySelector('#nowFiche'); if (!z) return null; const c = document.querySelector('#now .nowCorps').getBoundingClientRect(), p = z.querySelector('.nfPhase').getBoundingClientRect();
-      return [z.querySelector('.nfObj span').textContent, z.querySelectorAll('.ficheMaintenantPhase').length, z.querySelector('.ficheMaintenantPhase.on span').textContent, z.querySelector('.ficheMaintenantPhaseTitre b').textContent, z.querySelector('.nfReste').textContent,
-        z.querySelector('.nfCons span').innerText, z.querySelector('.nfRole').textContent, !!document.querySelector('#nowBtns #nowFicheB'), !z.querySelector('.nfAuto'), p.top >= c.top - 1 && p.bottom <= c.bottom + 1,
-        document.querySelector('#nowBtns').getBoundingClientRect().height < 100, !document.querySelector('.nowRess .t-fiche')]; })()"""
+        """(() => { const z = document.querySelector('#nowFiche'); if (!z) return null; const c = document.querySelector('#now .nowCorps').getBoundingClientRect(), p = z.querySelector('.accueilPhase').getBoundingClientRect();
+      return [z.querySelector('.accueilObjectif span').textContent, z.querySelectorAll('.ficheMaintenantPhase').length, z.querySelector('.ficheMaintenantPhase.on span').textContent, z.querySelector('.ficheMaintenantPhaseTitre b').textContent, z.querySelector('.accueilTempsRestant').textContent,
+        z.querySelector('.accueilConsigne span').innerText, z.querySelector('.accueilRole').textContent, !!document.querySelector('#nowBtns #nowFicheB'), !z.querySelector('.accueilSuivreHoraire'), p.top >= c.top - 1 && p.bottom <= c.bottom + 1,
+        document.querySelector('#nowBtns').getBoundingClientRect().height < 100, !document.querySelector('.nowRess [data-type-ressource=fiche]')]; })()"""
     )
     verifier(
         resultat
@@ -250,7 +250,7 @@ async def verifier_en_ce_moment(w, nom, onglet, evaluer, resultat):
     await onglet.click('#nowFiche .ficheMaintenantPhase[data-aller-phase="3"]')
     await onglet.wait_for_timeout(300)
     resultat = await evaluer(
-        "[document.querySelector('#nowFiche .ficheMaintenantPhase.on span').textContent, document.querySelector('#nowFiche .nfCons span').innerText, !!document.querySelector('#nowFiche .nfAuto'), !document.querySelector('#nowFiche .nfReste')]"
+        "[document.querySelector('#nowFiche .ficheMaintenantPhase.on span').textContent, document.querySelector('#nowFiche .accueilConsigne span').innerText, !!document.querySelector('#nowFiche .accueilSuivreHoraire'), !document.querySelector('#nowFiche .accueilTempsRestant')]"
     )
     verifier(
         resultat == ["Entraînement", "Ouvre ton fichier\nRange ton fichier", True, True],
@@ -266,7 +266,7 @@ async def verifier_en_ce_moment(w, nom, onglet, evaluer, resultat):
     await onglet.click("#nowFicheB")
     await onglet.wait_for_timeout(600)
     resultat = await evaluer(
-        "[!!document.querySelector('#p-fiche .pageA4'), document.querySelector('#p-fiche .ficheTete h1').textContent.includes('Les compléments à 10'), !!document.querySelector('#p-fiche .boutonEnTetePanneau')]"
+        "[!!document.querySelector('#panneau-fiche .pageA4'), document.querySelector('#panneau-fiche .ficheTete h1').textContent.includes('Les compléments à 10'), !!document.querySelector('#panneau-fiche .boutonEnTetePanneau')]"
     )
     verifier(
         resultat == [True, True, True], f"{nom} bouton de la fiche : fenêtre avec la fiche et « Modifier » : {resultat}"
@@ -281,13 +281,13 @@ async def verifier_ecran_consignes(w, nom, onglet, evaluer, resultat):
     await onglet.click('#nowBtns [aria-label="Consignes en grand"]')
     await onglet.wait_for_timeout(500)
     resultat = await evaluer(
-        "[vue, document.querySelector('.autonomiePhase')?.textContent, [...document.querySelectorAll('.etapesAutonomie li span:last-child')].map(x => x.textContent).join('|'), document.querySelector('.auPhN b')?.textContent]"
+        "[vue, document.querySelector('.autonomiePhase')?.textContent, [...document.querySelectorAll('.etapesAutonomie li span:last-child')].map(x => x.textContent).join('|'), document.querySelector('.phasesDeLaSeance b')?.textContent]"
     )
     verifier(
         resultat == ["auto", "Entraînement · Individuel", "Ouvre ton fichier|Range ton fichier", "Phase 4 sur 4"],
         f"{nom} Consignes : la phase choisie dans En ce moment, sa consigne ligne par ligne : {resultat}",
     )
-    await onglet.click('.auPhN [data-aph="2"]')
+    await onglet.click('.phasesDeLaSeance [data-aph="2"]')
     await onglet.wait_for_timeout(300)
     resultat = await evaluer(
         "[document.querySelector('.autonomiePhase').textContent, document.querySelectorAll('.etapesAutonomie li:not(.vide)').length]"
@@ -300,7 +300,7 @@ async def verifier_ecran_consignes(w, nom, onglet, evaluer, resultat):
         await evaluer("document.querySelector('#champTexteDialogue').value") == "Écoute et répète",
         f"{nom} ✎ Consignes : la consigne de la phase de la fiche",
     )
-    await onglet.fill("#champTexteDialogue", "Écoute\nRépète avec moi")
+    await ecrire_dans_le_dialogue(onglet, "Écoute\nRépète avec moi")
     await onglet.click(".fenetreDialogue [data-ok]")
     await onglet.wait_for_timeout(400)
     resultat = await evaluer(
@@ -317,7 +317,7 @@ async def verifier_ecran_consignes(w, nom, onglet, evaluer, resultat):
         == "Institutionnalisation",
         f"{nom} En ce moment suit la phase choisie dans Consignes",
     )
-    await onglet.click("#nowFiche .nfAuto")
+    await onglet.click("#nowFiche .accueilSuivreHoraire")
     await onglet.wait_for_timeout(300)
     verifier(
         await evaluer("document.querySelector('#nowFiche .ficheMaintenantPhase.on span').textContent")
@@ -325,7 +325,7 @@ async def verifier_ecran_consignes(w, nom, onglet, evaluer, resultat):
         f"{nom} « Suivre l'horaire » : retour à la phase prévue",
     )
     # minuteur de la phase : réglé sur ce qui reste (5 min), lancé
-    await onglet.click("#nowFiche .nfMin")
+    await onglet.click("#nowFiche .accueilMinuteur")
     await onglet.wait_for_timeout(400)
     resultat = await evaluer("[Math.round(Minuteur.total / 60000), !!Minuteur.fin, Minuteur.act]")
     verifier(resultat == [5, True, "Manipulation"], f"{nom} minuteur de la phase : {resultat}")
@@ -348,21 +348,21 @@ async def verifier_joindre_une_fiche(nom, onglet, evaluer, resultat, i):
     await onglet.click(f'.ligneJour[data-rang-ligne="{i}"] [data-ressource-joindre="fiche"]')
     await onglet.wait_for_timeout(300)
     verifier(
-        await evaluer("document.querySelectorAll('.fenetreDialogue .fpChL .slChoix').length") == 1,
+        await evaluer("document.querySelectorAll('.fenetreDialogue .ficheChoixListe .seanceLieeChoix').length") == 1,
         f"{nom} joindre : la fiche déjà écrite est proposée",
     )
-    await onglet.click('.fenetreDialogue [data-k="nouvelle"]')
+    await onglet.click('.fenetreDialogue [data-fiche-choisie="nouvelle"]')
     await onglet.wait_for_timeout(800)
     resultat = await evaluer(
         f"""(() => {{ const s = planComplet(maintenant()).find(x => x.debut === '11:00'), f = {FICHES}.find(x => x.id === FichesPrep.courante);
-      return [{FICHES}.length, Preparer.onglet, f?.titre === s.titre, s.ressources?.some(x => x.type === 'fiche' && x.id === f?.id), document.querySelector('#fpTitre')?.value === s.titre]; }})()"""
+      return [{FICHES}.length, Preparer.onglet, f?.titre === s.titre, s.ressources?.some(x => x.type === 'fiche' && x.id === f?.id), document.querySelector('#ficheTitreChamp')?.value === s.titre]; }})()"""
     )
     verifier(
         resultat == [2, "fiches", True, True, True],
         f"{nom} fiche neuve au nom de l'activité, liée, ouverte dans l'éditeur : {resultat}",
     )
-    await onglet.fill('#fpForm [data-champ-fiche="materiel"]', "Ardoises et feutres")
-    await onglet.locator("#fpTitre").focus()
+    await onglet.fill('#ficheFormulaire [data-champ-fiche="materiel"]', "Ardoises et feutres")
+    await onglet.locator("#ficheTitreChamp").focus()
     await onglet.wait_for_timeout(300)
     return resultat
 
@@ -373,13 +373,14 @@ async def verifier_ensuite(nom, onglet, evaluer, resultat):
     await evaluer("afficherVue('journee'); rendreJournee(true), 0")
     await onglet.wait_for_timeout(1300)
     verifier(
-        await evaluer("document.querySelector('#nextMat')?.textContent") == "À sortir : Ardoises et feutres",
-        f"{nom} Ensuite : matériel de la fiche de l'activité suivante : {await evaluer('document.querySelector(`#nextMat`)?.textContent')}",
+        await evaluer("document.querySelector('#accueilMaterielSuivant')?.textContent")
+        == "À sortir : Ardoises et feutres",
+        f"{nom} Ensuite : matériel de la fiche de l'activité suivante : {await evaluer('document.querySelector(`#accueilMaterielSuivant`)?.textContent')}",
     )
-    await evaluer("Deroule.suivante(etatJournee().sl), 0")
+    await evaluer("Deroule.suivante(etatJournee().plan), 0")
     await onglet.wait_for_timeout(1300)
     resultat = await evaluer(
-        "[document.querySelector('#nowTitre').textContent, !!document.querySelector('#nowFiche'), document.querySelectorAll('#nowFiche .ficheMaintenantPhase').length, document.querySelector('#nowFiche .nfMat')?.textContent]"
+        "[document.querySelector('#nowTitre').textContent, !!document.querySelector('#nowFiche'), document.querySelectorAll('#nowFiche .ficheMaintenantPhase').length, document.querySelector('#nowFiche .accueilMaterielDeLaPhase')?.textContent]"
     )
     verifier(
         resultat[1] and resultat[2] == 0 and resultat[3] == "Matériel : Ardoises et feutres",
@@ -389,11 +390,11 @@ async def verifier_ensuite(nom, onglet, evaluer, resultat):
     await onglet.wait_for_timeout(400)
     verifier(
         await evaluer(
-            "!document.querySelector('.autonomiePhase') && !document.querySelector('.auPhN') && document.querySelectorAll('.etapesAutonomie li').length > 0"
+            "!document.querySelector('.autonomiePhase') && !document.querySelector('.phasesDeLaSeance') && document.querySelectorAll('.etapesAutonomie li').length > 0"
         ),
         f"{nom} Consignes sans phase écrite : fonctionnement d'avant",
     )
-    await evaluer("montrerJournee(); Deroule.suivante(etatJournee().sl), 0")
+    await evaluer("montrerJournee(); Deroule.suivante(etatJournee().plan), 0")
     await onglet.wait_for_timeout(1300)
     # l'emploi du temps de départ n'a plus de détail écrit (11 décembre 2026) : on vérifie la zone, pas son texte
     verifier(
@@ -432,7 +433,7 @@ async def verifier_dupliquer_chercher_supprimer(nom, onglet, errs, contexte, eva
     # ---------- dupliquer, chercher, supprimer (les liens sont retirés) ----------
     await evaluer("FichesPrep.courante = null; Preparer.ouvrir('fiches'), 0")
     await onglet.wait_for_timeout(500)
-    await onglet.click(".fpCarte:has-text('compléments') [data-dup]")
+    await onglet.click(".ficheCartePreparation:has-text('compléments') [data-dup]")
     await onglet.wait_for_timeout(400)
     verifier(
         await evaluer(
@@ -442,11 +443,13 @@ async def verifier_dupliquer_chercher_supprimer(nom, onglet, errs, contexte, eva
     )
     await onglet.fill("#ficheRecherche", "copie")
     await onglet.wait_for_timeout(250)
-    verifier(await evaluer("document.querySelectorAll('.fpCarte').length") == 1, f"{nom} chercher une fiche")
+    verifier(
+        await evaluer("document.querySelectorAll('.ficheCartePreparation').length") == 1, f"{nom} chercher une fiche"
+    )
     await onglet.fill("#ficheRecherche", "")
     await onglet.wait_for_timeout(250)
     id0 = await evaluer(f"{FICHES}[0].id")
-    await onglet.click(f'.fpCarte[data-identifiant-fiche="{id0}"] [data-sup]')
+    await onglet.click(f'.ficheCartePreparation[data-identifiant-fiche="{id0}"] [data-sup]')
     await onglet.wait_for_timeout(300)
     verifier(
         "liée à 1 activité" in await evaluer("document.querySelector('.fenetreDialogue').textContent"),
@@ -455,7 +458,7 @@ async def verifier_dupliquer_chercher_supprimer(nom, onglet, errs, contexte, eva
     await onglet.click(".fenetreDialogue [data-ok]")
     await onglet.wait_for_timeout(700)
     resultat = await evaluer(
-        f"[{FICHES}.length, {FICHES}.some(f => f.id === '{id0}'), (creneaux(maintenant()).find(x => x.debut === '10:30').ressources || []).length, document.querySelectorAll('.fpCarte').length]"
+        f"[{FICHES}.length, {FICHES}.some(f => f.id === '{id0}'), (creneaux(maintenant()).find(x => x.debut === '10:30').ressources || []).length, document.querySelectorAll('.ficheCartePreparation').length]"
     )
     verifier(resultat == [2, False, 0, 2], f"{nom} fiche supprimée, lien retiré de l'activité : {resultat}")
     await evaluer("afficherVue('journee'); rendreJournee(true), 0")

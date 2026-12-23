@@ -11,7 +11,7 @@
 
 import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { svg } from "../coeur/icones.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { vue } from "../coeur/vues.js";
 import { ecrireJour, jour } from "../eleves/eleves-et-appel.js";
@@ -23,8 +23,24 @@ import { RIT_SEYES, ritNiveau } from "./rituels-multi-niveaux.js";
 import { ritPrefs, ritRegler } from "./rituels.js";
 import { RitSerie } from "./serie-de-cartes.js";
 
+/** Les couleurs de la réglure Seyès du Mot du jour : lignes fortes et fines, colonnes et marge. */
+const COULEURS_DE_LA_REGLURE = Object.freeze({
+  ligneForte: "rgba(60,100,200,.6)",
+  ligneFine: "rgba(60,100,200,.22)",
+  colonne: "rgba(60,100,200,.14)",
+  marge: "rgba(214,69,80,.55)",
+});
+
+/** @typedef {import("./garder-imprimer.js").ConteneurDeBoutons} ConteneurDeBoutons */
+/** @typedef {import("./onglet-rituels.js").MembresDeRituels} MembresDeRituels */
+/** Les membres que « Mot et phrase du jour » ajoute à l'onglet Rituels.
+ *  @typedef {{couleursSeyes: () => boolean, tempsCopie: () => number, rendreMot: () => void,
+ *    afficherMots: () => Promise<void>, ecrireMots: () => Promise<void>}} MembresDuMot */
+/** Un son d'un mot : sa graphie, et s'il est muet ou doublé. @typedef {{graphie: string, muet?: boolean, double?: boolean}} SonDuMot */
+/** Les membres de la fenêtre des sons étudiés. @typedef {{corps?: ?HTMLElement, ouvrir: () => void, rendre: () => void}} MembresDesSons */
+
 /* ---------- Mot et phrase du jour : un défi par niveau ---------- */
-/** Le défi du mot du jour, par niveau. */
+/** Le défi du mot du jour, par niveau. @type {Record<string, string>} */
 const DEFI_MOT = {
   GS: "Frappe les syllabes du mot.",
   CP: "Épelle-le, puis invente une phrase avec ce mot.",
@@ -33,7 +49,7 @@ const DEFI_MOT = {
   CM1: "Repère son radical, son préfixe ou son suffixe.",
   CM2: "Dans quel registre de langue ? Donne un équivalent familier ou soutenu.",
 };
-/** Le défi de la phrase du jour, par niveau. */
+/** Le défi de la phrase du jour, par niveau. @type {Record<string, string>} */
 const DEFI_PHRASE = {
   GS: "Combien de mots dans la phrase ?",
   CP: "Lis la phrase, puis compte ses mots.",
@@ -49,38 +65,40 @@ Rituels.declarerPartie({
     return RitSerie.brut("mot").couleurs !== false;
   },
   tempsCopie() {
-    const secondes = +RitSerie.brut("mot").copie;
+    const secondes = +(/** @type {number} */ (RitSerie.brut("mot").copie));
     return [60, 120, 180, 300].includes(secondes) ? secondes : 120;
   },
-  /** Dessine le rituel « Mot et phrase du jour » : champs, réglages et zone d'écriture. */
+  /** Dessine le rituel « Mot et phrase du jour » : champs, réglages et zone d'écriture. @this {MembresDeRituels} */
   rendreMot() {
     const prefs = ritPrefs(),
-      options = $("#ritOpts"),
-      zone = $("#ritZone");
+      options = /** @type {HTMLElement} */ ($("#optionsDuRituel")),
+      zone = /** @type {HTMLElement} */ ($("#zoneDuRituel"));
     const rituelJour = jour().rituel || {};
     options.innerHTML = html`<label>Mot <input type="text" id="motDuJourChamp" value="${rituelJour.mot || ""}" style="width:12rem"></label>
       <label>Phrase <input type="text" id="phraseDuJourChamp" value="${rituelJour.phrase || ""}" style="width:26rem"></label>
       <label class="caseACocher"><input type="checkbox" id="motVerifier" ${prefs.verifier ? html`checked` : ""}> vérifier</label>
-      <button class="btn" id="mtSons">Sons étudiés…</button>
-      <label class="caseACocher" title="Couleurs claires de la réglure : ciel pour les lettres qui montent, herbe pour les petites lettres, terre pour celles qui descendent"><input type="checkbox" id="mtCoul" ${Rituels.couleursSeyes() ? html`checked` : ""}> ciel, herbe, terre</label>
+      <button class="btn" id="motSonsEtudies">Sons étudiés…</button>
+      <label class="caseACocher" title="Couleurs claires de la réglure : ciel pour les lettres qui montent, herbe pour les petites lettres, terre pour celles qui descendent"><input type="checkbox" id="motCouleursReglure" ${Rituels.couleursSeyes() ? html`checked` : ""}> ciel, herbe, terre</label>
       <label title="Temps laissé pour copier le mot et la phrase">Copie <select id="motTempsCopie">${[60, 120, 180, 300].map(secondes => html`<option value="${secondes}"${secondes === Rituels.tempsCopie() ? html` selected` : ""}>${secondes / 60} min</option>`)}</select></label>
-      <button class="btn" id="mtCopie" title="Lancer le minuteur de copie">${html.brut(svg("chrono", "iconeSvg iconeDansTexte"))}<span>Copier</span></button>
+      <button class="btn" id="motMinuteurCopie" title="Lancer le minuteur de copie">${svg("chrono", "iconeSvg iconeDansTexte")}<span>Copier</span></button>
       ${RitCommandes.html("grille", "Imprimer le plan à plastifier : des bandes Seyès agrandies, pour copier au feutre", { id: "mtPlan" })}`;
     zone.innerHTML = html`<div class="mots"><div id="motChronometreZone"></div><div class="motBloc" id="motMot"></div><div class="motBloc" id="motPhraseBloc"></div></div>`;
     /* socle commun des rituels (15 novembre 2026) : réglure aux couleurs ciel, herbe, terre, minuteur de copie, plan */
-    $("#mtCoul").onchange = evenement => {
+    elementExige("#motCouleursReglure").onchange = evenement => {
       RitSerie.regler("mot", reglageMot => {
-        reglageMot.couleurs = evenement.target.checked;
+        reglageMot.couleurs = /** @type {HTMLInputElement} */ (evenement.target).checked;
       });
       this.afficherMots();
     };
-    $("#motTempsCopie").onchange = evenement =>
+    elementExige("#motTempsCopie").onchange = evenement =>
       RitSerie.regler("mot", reglageMot => {
-        reglageMot.copie = +evenement.target.value;
+        reglageMot.copie = +(/** @type {HTMLSelectElement} */ (evenement.target).value);
       });
-    $("#mtCopie").onclick = () =>
-      RitChrono.monter($("#motChronometreZone"), this.tempsCopie(), { fin: "Stop ! Crayons posés." });
-    $("#mtPlan").onclick = () =>
+    elementExige("#motMinuteurCopie").onclick = () =>
+      RitChrono.monter(/** @type {HTMLElement} */ ($("#motChronometreZone")), this.tempsCopie(), {
+        fin: "Stop ! Crayons posés.",
+      });
+    elementExige("#mtPlan").onclick = () =>
       ritImprimer(
         RitSerie.planSeyes(
           "Mot et phrase du jour",
@@ -91,23 +109,27 @@ Rituels.declarerPartie({
           this.couleursSeyes()
         )
       );
+    /** Enregistre le mot et la phrase du jour, puis les redessine. */
     const enreg = () => {
-      ecrireMotDuJour({ mot: $("#motDuJourChamp").value.trim(), phrase: $("#phraseDuJourChamp").value.trim() });
+      ecrireMotDuJour({
+        mot: /** @type {HTMLInputElement} */ ($("#motDuJourChamp")).value.trim(),
+        phrase: /** @type {HTMLInputElement} */ ($("#phraseDuJourChamp")).value.trim(),
+      });
       this.afficherMots();
     };
-    $("#motDuJourChamp").onchange = enreg;
-    $("#phraseDuJourChamp").onchange = enreg;
-    $("#motDuJourChamp").onkeydown = $("#phraseDuJourChamp").onkeydown = evenement => {
+    elementExige("#motDuJourChamp").onchange = enreg;
+    elementExige("#phraseDuJourChamp").onchange = enreg;
+    elementExige("#motDuJourChamp").onkeydown = elementExige("#phraseDuJourChamp").onkeydown = evenement => {
       if (evenement.key === "Enter") enreg();
     };
-    $("#motVerifier").onchange = evenement => {
-      ritRegler(x => (x.verifier = evenement.target.checked));
+    elementExige("#motVerifier").onchange = evenement => {
+      ritRegler(x => (x.verifier = /** @type {HTMLInputElement} */ (evenement.target).checked));
       this.afficherMots();
     };
-    $("#mtSons").onclick = () => SonsEtudies.ouvrir();
+    elementExige("#motSonsEtudies").onclick = () => SonsEtudies.ouvrir();
     this.afficherMots();
   },
-  /** Affiche le mot et la phrase du jour avec leur défi du niveau. */
+  /** Affiche le mot et la phrase du jour avec leur défi du niveau. @this {MembresDeRituels} */
   async afficherMots() {
     await this.ecrireMots();
     const niveau = ritNiveau();
@@ -132,15 +154,20 @@ Rituels.declarerPartie({
       // la police n'a pas pu être chargée : le mot s'écrit quand même
     }
     /** Écrit un texte en cursive dans la zone indiquée, ou un message s'il n'y en a pas. */
-    const bloc = (id, texte, titre, interligne) => {
+    const bloc = (
+      /** @type {string} */ id,
+      /** @type {string|undefined} */ texte,
+      /** @type {string} */ titre,
+      /** @type {number} */ interligne
+    ) => {
       const zoneMot = $(id);
       if (!zoneMot) return;
       if (!texte) {
         zoneMot.innerHTML = html`<div class="motVide">${titre} : écrivez-le en haut.</div>`;
         return;
       }
-      zoneMot.innerHTML = html`<div class="motTitre">${titre}</div><div class="motTexteDroit">${texte}</div><div class="motTexteCursive"></div>${prefs.verifier ? html`<div class="motAnalyse">${html.brut(analyseHtml(texte))}</div>` : ""}`;
-      $(".motTexteCursive", zoneMot).append(cursiveSeyes(texte, zoneMot.clientWidth - 30, interligne));
+      zoneMot.innerHTML = html`<div class="motTitre">${titre}</div><div class="motTexteDroit">${texte}</div><div class="motTexteCursive"></div>${prefs.verifier ? html`<div class="motAnalyse">${analyseHtml(texte)}</div>` : ""}`;
+      elementExige(".motTexteCursive", zoneMot).append(cursiveSeyes(texte, zoneMot.clientWidth - 30, interligne));
     };
     bloc("#motMot", rituelJour.mot, "Mot du jour", 26);
     bloc("#motPhraseBloc", rituelJour.phrase, "Phrase du jour", 15);
@@ -160,11 +187,12 @@ function ecrireMotDuJour(rituel) {
  * @param {string} texte
  * @param {number} largeur
  * @param {number} interligne hauteur d'un interligne
- * @param {object} [couleurs] couleurs de la réglure
+ * @param {boolean} [couleurs] avec les couleurs claires de la réglure
  * @returns {HTMLDivElement} le cadre qui contient le SVG
  */
 function cursiveSeyes(texte, largeur, interligne, couleurs = Rituels.couleursSeyes()) {
-  const mesure = (texte, taille) => Ecriture.largeur(texte, taille, taille * 0.48);
+  const mesure = (/** @type {string} */ texte, /** @type {number} */ taille) =>
+    Ecriture.largeur(texte, taille, taille * 0.48);
   let taille = interligne / 0.48;
   const mots = texte.split(/\s+/);
   const lignes = [];
@@ -198,15 +226,16 @@ function cursiveSeyes(texte, largeur, interligne, couleurs = Rituels.couleursSey
     });
   for (let y = interligne; y <= hauteur; y += interligne) {
     const fort = Math.round(y / interligne) % 4 === 0;
-    dessin += `<line x1="0" x2="${largeur}" y1="${y}" y2="${y}" stroke="${fort ? "rgba(60,100,200,.6)" : "rgba(60,100,200,.22)"}" stroke-width="${fort ? 1.6 : 1}"/>`;
+    dessin += `<line x1="0" x2="${largeur}" y1="${y}" y2="${y}" stroke="${fort ? COULEURS_DE_LA_REGLURE.ligneForte : COULEURS_DE_LA_REGLURE.ligneFine}" stroke-width="${fort ? 1.6 : 1}"/>`;
   }
   for (let x = 4 * interligne; x < largeur; x += 4 * interligne)
-    dessin += `<line x1="${x}" x2="${x}" y1="0" y2="${hauteur}" stroke="rgba(60,100,200,.14)" stroke-width="1"/>`;
-  dessin += `<line x1="${2 * interligne}" x2="${2 * interligne}" y1="0" y2="${hauteur}" stroke="rgba(214,69,80,.55)" stroke-width="1.6"/>`;
+    dessin += `<line x1="${x}" x2="${x}" y1="0" y2="${hauteur}" stroke="${COULEURS_DE_LA_REGLURE.colonne}" stroke-width="1"/>`;
+  dessin += `<line x1="${2 * interligne}" x2="${2 * interligne}" y1="0" y2="${hauteur}" stroke="${COULEURS_DE_LA_REGLURE.marge}" stroke-width="1.6"/>`;
   lignes.forEach((ligne, indice) => {
     dessin += Ecriture.svg(ligne, 2.6 * interligne, 4 * interligne + indice * pas, taille, interligne);
   });
-  return el("div", { class: "cadreSeyesCursive" }, dessin + "</svg>");
+  const dessinHtml = dessin + "</svg>";
+  return el("div", { class: "cadreSeyesCursive" }, html.brut(dessinHtml));
 }
 
 /* ---------- vérification « décodable » (indicative) ---------- */
@@ -244,10 +273,10 @@ const TOUS_GR = Object.values(GRAPHEMES)
   .filter(graphe => !graphe.includes("("))
   .sort((premier, autre) => autre.length - premier.length);
 const VOY = "aeiouyéèêàâîïôûùœ";
-/** Découpe un mot en sons (graphèmes) ; indique les lettres muettes. */
+/** Découpe un mot en sons (graphèmes) ; indique les lettres muettes. @param {string} mot @returns {SonDuMot[]} */
 function decouper(mot) {
   const motMin = mot.toLowerCase().replace(/’/g, "'");
-  const out = [];
+  const out = /** @type {SonDuMot[]} */ ([]);
   let i = 0;
   while (i < motMin.length) {
     if (!/[a-zà-ÿœç]/.test(motMin[i])) {
@@ -262,26 +291,37 @@ function decouper(mot) {
 }
 /** Le son lu à la position i d'un mot en minuscules : l'élément noté et le nombre de lettres qu'il prend. Dans l'ordre :
  *  lettre muette finale, lettre qui dépend de sa voisine, graphème de la liste, voyelle accentuée, consonne doublée,
- *  sinon la lettre seule. */
+ *  sinon la lettre seule. @param {string} motMin @param {number} i @returns {{element: SonDuMot, longueur: number}} */
 function sonDuMot(motMin, i) {
   const lettreNotee = lettreMuetteFinale(motMin, i) || lettreSelonSaVoisine(motMin, i);
   if (lettreNotee) return { element: lettreNotee, longueur: 1 };
   const graphe = graphemeA(motMin, i);
   if (graphe) return { element: { graphie: graphe }, longueur: graphe.length };
-  const base = { à: "a", â: "a", î: "i", ï: "i", ô: "o", û: "u", ù: "u", ë: "e" }[motMin[i]];
+  const base = /** @type {Record<string, string>} */ ({
+    à: "a",
+    â: "a",
+    î: "i",
+    ï: "i",
+    ô: "o",
+    û: "u",
+    ù: "u",
+    ë: "e",
+  })[motMin[i]];
   if (base) return { element: { graphie: base }, longueur: 1 };
   if (motMin[i] === motMin[i + 1] && /[bcdfglmnprstz]/.test(motMin[i]))
     return { element: { graphie: motMin[i], double: true }, longueur: 2 };
   return { element: { graphie: motMin[i] }, longueur: 1 };
 }
-/** Une lettre muette en fin de mot de plus de deux lettres : « e », ou s, t, d, x, p, z (sauf « ez ») ; sinon null. */
+/** Une lettre muette en fin de mot de plus de deux lettres : « e », ou s, t, d, x, p, z (sauf « ez ») ; sinon null.
+ *  @param {string} motMin @param {number} i @returns {?SonDuMot} */
 function lettreMuetteFinale(motMin, i) {
   if (i !== motMin.length - 1 || motMin.length <= 2) return null;
   if (motMin[i] === "e") return { graphie: "e", muet: true };
   if ("stdxpz".includes(motMin[i]) && !/(ez)$/.test(motMin)) return { graphie: motMin[i], muet: true };
   return null;
 }
-/** « c » ou « g » devant e, i, y (c = s, g = j), ou « h » qui ne suit pas c ou p ; sinon null. */
+/** « c » ou « g » devant e, i, y (c = s, g = j), ou « h » qui ne suit pas c ou p ; sinon null.
+ *  @param {string} motMin @param {number} i @returns {?SonDuMot} */
 function lettreSelonSaVoisine(motMin, i) {
   const lettre = motMin[i];
   if ((lettre === "c" || lettre === "g") && "eiyéèê".includes(motMin[i + 1] || ""))
@@ -289,7 +329,8 @@ function lettreSelonSaVoisine(motMin, i) {
   if (lettre === "h" && (i === 0 || !"cp".includes(motMin[i - 1]))) return { graphie: "h" };
   return null;
 }
-/** Le graphème de la liste des sons qui commence à la position i (le premier qui convient), ou null. */
+/** Le graphème de la liste des sons qui commence à la position i (le premier qui convient), ou null.
+ *  @param {string} motMin @param {number} i @returns {?string} */
 function graphemeA(motMin, i) {
   const reste = motMin.slice(i);
   for (const graphe of TOUS_GR) {
@@ -307,7 +348,7 @@ function graphemeA(motMin, i) {
 }
 /** Le texte découpé en graphèmes colorés : sons étudiés, mots outils, lettres muettes (vérification « décodable », indicative).
  * @param {string} texte
- * @returns {string} le morceau html coloré
+ * @returns {MorceauHtml} le texte coloré, suivi du résultat de la vérification
  */
 function analyseHtml(texte) {
   const prefs = ritPrefs(),
@@ -316,7 +357,7 @@ function analyseHtml(texte) {
       prefs.motsOutils
         .toLowerCase()
         .split(/[,;\n]+/)
-        .map(mot => mot.trim())
+        .map((/** @type {string} */ mot) => mot.trim())
         .filter(Boolean)
     );
   const manque = new Map();
@@ -336,13 +377,14 @@ function analyseHtml(texte) {
         }
       });
     });
-    return html`<span class="${decodable ? "motDecodable" : "motNonDecodable"}">${tok}</span>`;
+    return html`<span class="${decodable ? "motDecodable" : "motPasDecodable"}">${tok}</span>`;
   });
   const resume = manque.size
     ? html`À vérifier : ${[...manque].map(([graphe, exemple], rang) => html`${rang ? ", " : ""}<b>${graphe}</b> (${exemple})`)}`
     : "Tout semble décodable avec les sons étudiés.";
-  return html`<span class="anTxt">${motsColores}</span><span class="anRes">${resume} <i>· vérification indicative</i></span>`;
+  return html`<span class="analyseTexte">${motsColores}</span><span class="analyseResultat">${resume} <i>· vérification indicative</i></span>`;
 }
+/** La fenêtre des sons étudiés et des mots outils. @type {MembresDesSons & ThisType<MembresDesSons>} */
 const SonsEtudies = {
   /** Ouvre ou ferme la fenêtre « Sons étudiés et mots outils ». */
   ouvrir() {
@@ -359,24 +401,26 @@ const SonsEtudies = {
       vus = new Set(prefs.sonsVus);
     corps.innerHTML = html`<div class="sonsEtudiesContenu">${Object.entries(GRAPHEMES).map(
       ([titre, graphes]) =>
-        html`<h4>${titre}</h4><div class="sonsL">${graphes.map(graphe => html`<button class="tag${vus.has(graphe) ? " vu" : ""}" data-g="${graphe}">${graphe}</button>`)}</div>`
+        html`<h4>${titre}</h4><div class="sonsEtudiesListe">${graphes.map(graphe => html`<button class="tag${vus.has(graphe) ? " vu" : ""}" data-graphie="${graphe}">${graphe}</button>`)}</div>`
     )}
       <h4>Mots outils (séparés par des virgules)</h4><textarea id="sonsMotsOutils" rows="3">${prefs.motsOutils}</textarea>
       <p class="small">Cochez au fur et à mesure les sons étudiés en classe : le mot et la phrase du jour sont vérifiés à partir de cette liste.</p></div>`;
-    corps.querySelectorAll("[data-g]").forEach(
+    /** @type {ConteneurDeBoutons} */ (corps).querySelectorAll("[data-graphie]").forEach(
       element =>
         (element.onclick = () => {
           ritRegler(reglageSons => {
             const sonsVus = new Set(reglageSons.sonsVus);
-            sonsVus.has(element.dataset.g) ? sonsVus.delete(element.dataset.g) : sonsVus.add(element.dataset.g);
+            sonsVus.has(/** @type {string} */ (element.dataset.graphie))
+              ? sonsVus.delete(/** @type {string} */ (element.dataset.graphie))
+              : sonsVus.add(/** @type {string} */ (element.dataset.graphie));
             reglageSons.sonsVus = [...sonsVus];
           });
           this.rendre();
           if (vue === "rit") Rituels.afficherMots();
         })
     );
-    $("#sonsMotsOutils", corps).onchange = evenement => {
-      ritRegler(reglageSons => (reglageSons.motsOutils = evenement.target.value));
+    elementExige("#sonsMotsOutils", corps).onchange = evenement => {
+      ritRegler(reglageSons => (reglageSons.motsOutils = /** @type {HTMLTextAreaElement} */ (evenement.target).value));
       if (vue === "rit") Rituels.afficherMots();
     };
   },

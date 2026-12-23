@@ -11,9 +11,12 @@
 
 import { PROCEDURES_BO } from "./procedures-calcul-bo.js";
 
+/** Le dessin d'une procédure : une boîte de 10 (jetons de départ, ajoutés, retirés) ou des barres de dizaines et des cubes.
+ *  @typedef {{boites?: {rouges: number, bleus?: number, retires?: number}, dizaines?: {dizaines: number, unites: number,
+ *    ajoutees?: number, retirees?: number, unitesRetirees?: number}}} DessinDeProcedure */
 /** Une procédure du calcul mental : ce qu'on regarde, ce qu'on dit, ses étapes `[calcul, mot]` et, au besoin, une
  *  attention, une note, un dessin, une autre façon de faire et son nom.
- *  @typedef {{regarde: string, dire: string, etapes: string[][], attention?: string, note?: string, dessin?: object,
+ *  @typedef {{regarde: string, dire: string, etapes: string[][], attention?: string, note?: string, dessin?: DessinDeProcedure,
  *    autre?: {nom: string, etapes: string[]}, nom?: string}} Procedure */
 /** Les procédures communes à tous les niveaux, par objectif du rituel (GS : voir PROCEDURES_GS).
  *  @type {Record<string, Procedure>} */
@@ -499,7 +502,7 @@ const PROCEDURES_GS = {
 /** La procédure d'un objectif du rituel pour un niveau (celle de la grande section d'abord pour la GS), ou null.
  *  @param {string} id l'objectif (clé de RIT_CALCULS, ou d'une procédure sans objectif)
  *  @param {string} niveau GS, CP, CE1, CE2, CM1 ou CM2
- *  @returns {Object|null} { regarde, dire, etapes: [[calcul, mot]], attention, note, dessin, autre, nom } */
+ *  @returns {Procedure|null} { regarde, dire, etapes: [[calcul, mot]], attention, note, dessin, autre, nom } */
 const procedureDe = (id, niveau) =>
   (niveau === "GS" && PROCEDURES_GS[id]) ||
   PROCEDURES[id] ||

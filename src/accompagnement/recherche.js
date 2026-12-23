@@ -40,7 +40,20 @@ import { Resultats } from "../resultats/resultats.js";
 import { Rituels } from "../rituels/onglet-rituels.js";
 import { Tableau, TYPES_TAB } from "../tableaux/tableaux.js";
 
-/** La recherche commune : declarer une source, chercher(q, {max}), rang (règle mot par mot), reglages (ouvrir une rubrique). */
+/** Un résultat de recherche : de quoi l'afficher et l'ouvrir ; la recherche y ajoute le nom de sa source et son rang.
+ *  @typedef {{cle: string, nom: string, desc?: string, icone?: string, mots?: string, prive?: boolean,
+ *    ouvrir: () => unknown, source?: string, rang?: number}} ElementDeRecherche */
+/** Un outil personnel de l'enseignant. @typedef {{id: string, nom: string, desc?: string, icone: string}} OutilPersonnel */
+/** Une source de recherche. @typedef {{id: string, nom?: string, elements: () => ElementDeRecherche[]}} SourceDeRecherche */
+/** Ce que reçoit chaque morceau de la source « ecrans » pour ajouter un écran. @typedef {(cle: string, nom: string, desc: string,
+ *  icone: string, ouvrir: () => unknown, options?: {mots?: string, prive?: boolean}) => number} AjouterUnEcran */
+/** Les membres de la recherche commune. @typedef {{sources: SourceDeRecherche[], declarer: (source: SourceDeRecherche) => void,
+ *  mots: (requete: string) => string[], rang: (element: ElementDeRecherche, mots: string[]) => number,
+ *  restreint: () => boolean, chercher: (requete: string, options?: {max?: number}) => ElementDeRecherche[],
+ *  reglages: (id: string) => void}} MembresDeLaRecherche */
+
+/** La recherche commune : declarer une source, chercher(q, {max}), rang (règle mot par mot), reglages (ouvrir une rubrique).
+ *  @type {MembresDeLaRecherche & ThisType<MembresDeLaRecherche>} */
 const Recherche = {
   sources: [],
   /** Inscrit une source de recherche (elle doit avoir un id et une fonction elements()). */
@@ -65,10 +78,12 @@ const Recherche = {
    *  bien, sans doublon. */
   chercher(requete, { max = 8 } = {}) {
     const mots = this.mots(requete),
+      /** @type {ElementDeRecherche[]} */
       out = [];
     if (!mots.length) return out;
     const remp = this.restreint();
     for (const source of this.sources) {
+      /** @type {ElementDeRecherche[]} */
       let trouves = [];
       try {
         trouves = source.elements() || [];
@@ -81,7 +96,7 @@ const Recherche = {
         if (rangElement >= 0) out.push({ ...element, source: source.nom, rang: rangElement });
       }
     }
-    out.sort((premier, second) => premier.rang - second.rang); // tri stable : à rang égal, l'ordre des sources puis celui des éléments
+    out.sort((premier, second) => /** @type {number} */ (premier.rang) - /** @type {number} */ (second.rang)); // tri stable : à rang égal, l'ordre des sources puis celui des éléments
     const vus = new Set();
     return out.filter(element => (vus.has(element.cle) ? false : vus.add(element.cle))).slice(0, max);
   },
@@ -95,6 +110,7 @@ const Recherche = {
 /* La source « ecrans » en quatre morceaux (une seule fonction de 154 lignes sinon), dans l'ordre des résultats :
    ajouterEcran(cle, nom, desc, icone, ouvrir, options) ajoute un écran. */
 /* l'Accueil, Explorer, chaque tableau et chaque rituel */
+/** @param {AjouterUnEcran} ajouterEcran */
 function rechercheEcransVues(ajouterEcran) {
   ajouterEcran("accueil", "Accueil", "La journée, les widgets, l’activité en cours", "maison", () => montrerJournee(), {
     mots: "journee programme widgets",
@@ -107,7 +123,7 @@ function rechercheEcransVues(ajouterEcran) {
       "tab:" + k,
       n,
       k === "lecture" ? "Tableaux · texte en syllabes de couleur, fluence" : "Tableaux",
-      ONG_IC[k] || "tableau",
+      /** @type {Object<string, string>} */ (ONG_IC)[k] || "tableau",
       () => Tableau.ouvrir(k),
       { mots: "tableau" }
     );
@@ -119,13 +135,22 @@ function rechercheEcransVues(ajouterEcran) {
     ["mot", "Mot et phrase du jour", "cursive"],
     ["pb", "Problèmes", "probleme enonce"],
   ])
-    ajouterEcran("rit:" + k, n, "Rituels", ONG_IC[k] || "rituel", () => Rituels.ouvrir(k), {
-      mots: "rituel " + motsCles,
-    });
+    ajouterEcran(
+      "rit:" + k,
+      n,
+      "Rituels",
+      /** @type {Object<string, string>} */ (ONG_IC)[k] || "rituel",
+      () => Rituels.ouvrir(k),
+      {
+        mots: "rituel " + motsCles,
+      }
+    );
 }
 /* Préparer (le jour, la semaine, l'emploi du temps, les fiches, chaque outil affiché) et les Résultats */
+/** @param {AjouterUnEcran} ajouterEcran */
 function rechercheEcransPreparer(ajouterEcran) {
   /** Fabrique le geste qui ouvre les Résultats sur une vue donnée. */
+  /** @param {string} nomVue */
   const ouvrirLaVue = nomVue => async () => {
     await Resultats.ouvrir();
     if (vue === "res" && Resultats.vue !== nomVue) {
@@ -181,6 +206,7 @@ function rechercheEcransPreparer(ajouterEcran) {
     ajouterEcran("res:" + nomVue, titre, aide, icone, ouvrirLaVue(nomVue), { prive: true, mots });
 }
 /* la classe : appel, cantine, élèves, rappels, documents, rapports */
+/** @param {AjouterUnEcran} ajouterEcran */
 function rechercheEcransClasse(ajouterEcran) {
   // appel et cantine : données de la classe, donc cachés en remplacement (« prive »)
   ajouterEcran(
@@ -189,7 +215,7 @@ function rechercheEcransClasse(ajouterEcran) {
     "Élèves · absences, retards, absences prévues",
     "eleves",
     () => {
-      const panneau = $("#p-appel");
+      const panneau = $("#panneau-appel");
       if (panneau) Panneaux.devant(panneau);
       else PanneauAppel.ouvrir();
     },
@@ -262,6 +288,7 @@ function rechercheEcransClasse(ajouterEcran) {
   );
 }
 /* chaque rubrique des Réglages, puis le plein écran */
+/** @param {AjouterUnEcran} ajouterEcran */
 function rechercheEcransReglages(ajouterEcran) {
   for (const rubrique of RubriquesReglages.LISTE)
     ajouterEcran(
@@ -295,7 +322,9 @@ Recherche.declarer({
   nom: "Écran",
   /** Les écrans et fenêtres de Glacis que la recherche sait ouvrir. */
   elements() {
+    /** @type {ElementDeRecherche[]} */
     const liste = [],
+      /** @type {AjouterUnEcran} */
       ajouterEcran = (cle, nom, desc, icone, ouvrir, options = {}) =>
         liste.push({ cle: "e:" + cle, nom, desc, icone, ouvrir, ...options });
     rechercheEcransVues(ajouterEcran);
@@ -321,14 +350,16 @@ Recherche.declarer({
         ouvrir: () => outil.ouvrir(),
       })),
       ...OutilsPerso.liste()
-        .filter(outil => !masques.includes("p:" + outil.id))
-        .map(outil => ({
-          cle: "p:" + outil.id,
-          nom: outil.nom,
-          desc: outil.desc || "Outil personnel",
-          icone: outil.icone,
-          ouvrir: () => OutilsPerso.ouvrir(outil.id),
-        })),
+        .filter(/** @param {OutilPersonnel} outil */ outil => !masques.includes("p:" + outil.id))
+        .map(
+          /** @param {OutilPersonnel} outil */ outil => ({
+            cle: "p:" + outil.id,
+            nom: outil.nom,
+            desc: outil.desc || "Outil personnel",
+            icone: outil.icone,
+            ouvrir: () => OutilsPerso.ouvrir(outil.id),
+          })
+        ),
     ];
   },
 });
@@ -350,6 +381,6 @@ Recherche.declarer({
 });
 
 /* Réglages ouverts sur une rubrique : le geste « montrerReglages » du socle (coeur/application.js) */
-Application.declarer({ reglages: id => Recherche.reglages(id) });
+Application.declarer({ reglages: /** @param {string} id */ id => Recherche.reglages(id) });
 
 export { Recherche };

@@ -12,9 +12,10 @@
    Accroches : aucune.
    Pourquoi ainsi : les aides de dessin (illuRond, illuRect…) sont au premier niveau, sans fonction enveloppante. */
 import { svg } from "./icones.js";
-import { esc } from "./page.js";
+import { esc, html } from "./page.js";
 import { maintenant } from "./temps.js";
 
+/** Les couleurs des dessins illustrés, reprises par les images des métiers (eleves/metiers-images.js). */
 const ILLU_K = {
   encre: "#27323d",
   papier: "#fffdf9",
@@ -31,22 +32,31 @@ const ILLU_K = {
   clair: "#dde3ea",
   bois: "#b9763a",
 };
+/** Un rond SVG. @param {number|string} x @param {number|string} y @param {number|string} rayon @param {string} teinte @param {string} [options] */
 const illuRond = (x, y, rayon, teinte, options = "") =>
   `<circle cx="${x}" cy="${y}" r="${rayon}" fill="${teinte}"${options}/>`;
+/** Un rectangle SVG. @param {number|string} x @param {number|string} y @param {number|string} w @param {number|string} h
+ *  @param {number|string} rayon @param {string} teinte @param {string} [options] */
 const illuRect = (x, y, w, h, rayon, teinte, options = "") =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rayon}" fill="${teinte}"${options}/>`;
+/** Un trait SVG. @param {string} trace @param {string} teinte @param {number|string} w @param {string} [options] */
 const illuTrait = (trace, teinte, w, options = "") =>
   `<path d="${trace}" fill="none" stroke="${teinte}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${options}/>`;
+/** Un texte SVG. @param {number|string} x @param {number|string} y @param {number|string} texte @param {number|string} tailleTexte
+ *  @param {string} teinte @param {string} [options] */
 const illuTexte = (x, y, texte, tailleTexte, teinte, options = "") =>
   `<text x="${x}" y="${y}" font-size="${tailleTexte}" font-weight="700" text-anchor="middle" fill="${teinte}"${options}>${esc(texte)}</text>`;
-/* points d'un cadran : n repères entre les rayons r1 et r2 autour de (cx, cy) */
+/** Les points d'un cadran : n repères entre les rayons r1 et r2 autour de (cx, cy).
+ *  @param {number} centreX @param {number} centreY @param {number} rayonInterieur @param {number} rayonExterieur
+ *  @param {number} n @param {string} teinte @param {number|string} w @param {string} [options] */
 const illuReperes = (centreX, centreY, rayonInterieur, rayonExterieur, n, teinte, w, options = "") =>
   illuTrait(
     Array.from({ length: n }, (_, i) => {
       const angle = (i * 2 * Math.PI) / n,
         sinus = Math.sin(angle),
         k = -Math.cos(angle);
-      const point = rayon => `${(centreX + sinus * rayon).toFixed(2)} ${(centreY + k * rayon).toFixed(2)}`;
+      const point = (/** @type {number} */ rayon) =>
+        `${(centreX + sinus * rayon).toFixed(2)} ${(centreY + k * rayon).toFixed(2)}`;
       return `M${point(rayonInterieur)}L${point(rayonExterieur)}`;
     }).join(""),
     teinte,
@@ -56,7 +66,9 @@ const illuReperes = (centreX, centreY, rayonInterieur, rayonExterieur, n, teinte
 const ILLU_VERT_FONCE = "#1f9a58";
 const ILLU_CLAIR = ["#ffffff", "#e9edf2"],
   ILLU_SOMBRE = ["#3d4856", "#222b35"];
-/** Les icônes illustrées des fonctions et des outils (dock, Explorer) : identifiant → {fond: dégradé, dessin: SVG}. */
+/** Une icône illustrée : le dégradé du fond et le dessin SVG (écrit, ou une fonction qui l'écrit). @typedef {{fond: string[], dessin: string|(() => string)}} TuileIllustree */
+/** Les icônes illustrées des fonctions et des outils (dock, Explorer) : identifiant → {fond: dégradé, dessin: SVG}.
+ *  @type {Record<string, TuileIllustree>} */
 const ICONES_ILLUSTREES = {
   /* ---------- fonctions (dock de navigation, Explorer) ---------- */
   /* l'accueil : une maison à toit rouge arrondi sur un ciel
@@ -393,25 +405,27 @@ const ICONES_ILLUSTREES = {
       [14.2, 26, 49.6].map(abscisse => illuRect(abscisse - 3.6, 22, 7.2, 23, 1.6, "#222b35")).join(""),
   },
 };
-/** la tuile illustrée d'une fonction ou d'un outil : fond en dégradé (styles/design.css › .outIllu) et dessin plein cadre */
+/** La tuile illustrée d'une fonction ou d'un outil : fond en dégradé (styles/design.css › .outIllu) et dessin plein cadre.
+ *  @param {TuileIllustree} tuile @param {string} [classe]
+ *  @returns {MorceauHtml} */
 function tuileIllustree(tuile, classe = "") {
-  return (
-    `<span class="dessinOutil outTuile outIllu${classe ? " " + classe : ""}" style="--g1:${tuile.fond[0]};--g2:${tuile.fond[1]}">` +
-    `<svg viewBox="0 0 64 64" aria-hidden="true">${typeof tuile.dessin === "function" ? tuile.dessin() : tuile.dessin}</svg></span>`
-  );
+  const dessinHtml = typeof tuile.dessin === "function" ? tuile.dessin() : tuile.dessin; // un dessin écrit dans le code
+  return html`<span class="dessinOutil tuileDOutil outIllu${classe ? " " + classe : ""}" style="--g1:${tuile.fond[0]};--g2:${tuile.fond[1]}">\
+<svg viewBox="0 0 64 64" aria-hidden="true">${html.brut(dessinHtml)}</svg></span>`;
 }
 
 /** icône d'un outil : sa tuile illustrée s'il en a une (le piano de lecture garde la sienne tant que son pictogramme est
-   le piano), sinon son pictogramme sur une tuile aux couleurs du thème. Rangée ici (avant : outils/outils-permanents.js) : le dock du socle et les outils s'en servent. */
+   le piano), sinon son pictogramme sur une tuile aux couleurs du thème. Rangée ici (avant : outils/outils-permanents.js) : le dock du socle et les outils s'en servent.
+ *  @param {string} id @param {string} iconeSecours @returns {MorceauHtml} */
 function iconeOutil(id, iconeSecours) {
   const tuile =
     ICONES_ILLUSTREES[id] || (iconeSecours === "piano" && String(id).startsWith("p:") ? ICONES_ILLUSTREES.piano : null);
-  return tuile ? tuileIllustree(tuile) : `<span class="dessinOutil">${svg(iconeSecours)}</span>`;
+  return tuile ? tuileIllustree(tuile) : html`<span class="dessinOutil">${svg(iconeSecours)}</span>`;
 }
 
-/** Un outil ajoute ses icônes illustrées (avant, il écrivait dans ICONES_ILLUSTREES). @param {object} liste */
+/** Un outil ajoute ses icônes illustrées (avant, il écrivait dans ICONES_ILLUSTREES). @param {typeof ICONES_ILLUSTREES} liste */
 function declarerIconesIllustrees(liste) {
   Object.assign(ICONES_ILLUSTREES, liste);
 }
 
-export { ICONES_ILLUSTREES, tuileIllustree, iconeOutil, declarerIconesIllustrees };
+export { ILLU_K, ICONES_ILLUSTREES, tuileIllustree, iconeOutil, declarerIconesIllustrees };

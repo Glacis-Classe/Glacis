@@ -81,7 +81,7 @@ async def ouvrir_la_notice(erreurs, playwright):
     await page.click("#btnStart")
     await page.wait_for_timeout(800)
     await evaluer(
-        "document.querySelectorAll('.toast,.dlgFond').forEach(t => t.remove()); DossierRetenu.set('notice-remp', null), 0"
+        "document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()); DossierRetenu.set('notice-remp', null), 0"
     )
     await evaluer(
         "(() => { const p = Store.get('prefs'); p.infosRemplacant = 'Merci de noter les absents.\\nBonne journée !'; Store.set('prefs', p); })(), 0"
@@ -89,15 +89,15 @@ async def ouvrir_la_notice(erreurs, playwright):
 
     # ---------- pour commencer : le mot de l'enseignant ----------
     await evaluer("Remplacant.infos('accueil'), 0")
-    await page.wait_for_selector("#p-remp .motEnseignantRemplacant")
+    await page.wait_for_selector("#panneau-remp .motEnseignantRemplacant")
     verifier(
-        await evaluer("document.querySelector('#p-remp .motEnseignantRemplacant').innerHTML")
+        await evaluer("document.querySelector('#panneau-remp .motEnseignantRemplacant').innerHTML")
         == "Merci de noter les absents.<br>Bonne journée !",
         "mot de l'enseignant, retours à la ligne gardés",
     )
     # ---------- sans notice ----------
-    await page.click("#p-remp [data-aller='notice']")
-    await page.wait_for_function("!document.querySelector('#contenuRemplacant .ntDoc')")
+    await page.click("#panneau-remp [data-aller='notice']")
+    await page.wait_for_function("!document.querySelector('#contenuRemplacant .noticeDocument')")
     verifier(
         "pas encore importé de notice" in await evaluer("document.querySelector('#contenuRemplacant').textContent"),
         "sans notice : message d'attente",
@@ -113,15 +113,15 @@ async def verifier_notice_importee(page, evaluer):
         (await evaluer("Store.get('prefs').notice?.nom")) == "notice.docx",
         "nom de la notice gardé dans les réglages",
     )
-    await page.click("#p-remp [data-onglet='accueil']")
-    await page.click("#p-remp [data-onglet='notice']")
+    await page.click("#panneau-remp [data-onglet='accueil']")
+    await page.click("#panneau-remp [data-onglet='notice']")
     await page.wait_for_selector("#contenuRemplacant details.sectionNotice")
     resultat = await evaluer("""(() => { const c = document.querySelector('#contenuRemplacant');
-          return {alerte:!!c.querySelector('.ntAlerte'), intro:c.querySelector('.ntIntro')?.textContent,
-            sections:[...c.querySelectorAll('details.sectionNotice')].map(d => [d.querySelector('summary').childNodes[0].textContent.trim(), d.open, d.classList.contains('conf'), !!d.querySelector('.ntConf')]),
+          return {alerte:!!c.querySelector('.noteAlerte'), intro:c.querySelector('.noticeIntroduction')?.textContent,
+            sections:[...c.querySelectorAll('details.sectionNotice')].map(d => [d.querySelector('summary').childNodes[0].textContent.trim(), d.open, d.classList.contains('conf'), !!d.querySelector('.noticeConfidentiel')]),
             gras:[...c.querySelectorAll('b')].map(x => x.textContent), ital:[...c.querySelectorAll('i')].map(x => x.textContent),
             liste:[...c.querySelectorAll('ul li')].map(x => x.textContent), h4:[...c.querySelectorAll('h4')].map(x => x.textContent),
-            tableau:[...c.querySelectorAll('table.ntT tr')].map(tr => [...tr.cells].map(td => td.textContent)), encadre:c.querySelector('.ntBox')?.textContent,
+            tableau:[...c.querySelectorAll('table.noteTitre tr')].map(tr => [...tr.cells].map(td => td.textContent)), encadre:c.querySelector('.noticeEncadre')?.textContent,
             para:[...c.querySelectorAll('p')].map(x => x.textContent).find(t => t.startsWith('Le matin')) }; })()""")
     verifier(resultat["alerte"], "avertissement sur les informations confidentielles en tête")
     verifier(
@@ -168,42 +168,42 @@ async def verifier_notice_importee(page, evaluer):
 async def verifier_utiliser_glacis(navigateur, contexte, page, evaluer):
     """Vérifie les consignes « utiliser Glacis » pour le remplaçant."""
     # ---------- utiliser Glacis ----------
-    await page.click("#p-remp [data-onglet='mode']")
-    await page.wait_for_selector("#contenuRemplacant .rmpMode", state="attached")
+    await page.click("#panneau-remp [data-onglet='mode']")
+    await page.wait_for_selector("#contenuRemplacant .remplacantModeEmploi", state="attached")
     verifier(
-        await evaluer("document.querySelectorAll('#contenuRemplacant .rmpMode li').length") >= 6,
+        await evaluer("document.querySelectorAll('#contenuRemplacant .remplacantModeEmploi li').length") >= 6,
         "résumé écrit de l'utilisation",
     )
 
     # ---------- message pour l'enseignant ----------
-    await page.click("#p-remp [data-onglet='message']")
-    await page.wait_for_selector("#rmpMsg")
-    await page.fill("#rmpMsg", "  Dictée non faite.  ")
+    await page.click("#panneau-remp [data-onglet='message']")
+    await page.wait_for_selector("#remplacantMessage")
+    await page.fill("#remplacantMessage", "  Dictée non faite.  ")
     await page.click("#boutonEnregistrerMessage")
     await page.wait_for_timeout(200)
     verifier(
         await evaluer("jour().messageRemplacant") == "Dictée non faite.",
         "message enregistré dans la journée, espaces retirés",
     )
-    verifier(await evaluer("!document.querySelector('#p-remp')"), "la fenêtre se ferme après l'envoi")
+    verifier(await evaluer("!document.querySelector('#panneau-remp')"), "la fenêtre se ferme après l'envoi")
     await evaluer("Remplacant.infos('message'), 0")
-    await page.wait_for_selector("#rmpMsg")
+    await page.wait_for_selector("#remplacantMessage")
     verifier(
         await evaluer(
-            "[document.querySelector('#rmpMsg').value, document.querySelector('#rmpEtat').textContent.includes('déjà enregistré')]"
+            "[document.querySelector('#remplacantMessage').value, document.querySelector('#remplacantEtat').textContent.includes('déjà enregistré')]"
         )
         == ["Dictée non faite.", True],
         "message retrouvé à la réouverture",
     )
     await page.wait_for_timeout(200)  # le curseur est posé 50 ms après l'affichage
-    verifier(await evaluer("document.activeElement?.id") == "rmpMsg", "le curseur est dans le message")
+    verifier(await evaluer("document.activeElement?.id") == "remplacantMessage", "le curseur est dans le message")
     await evaluer("Panneaux.fermer('remp'), 0")
 
     # ---------- fichier illisible ----------
     await evaluer(IMPORTER, [base64.b64encode(b"pas un docx").decode(), "abime.docx"])
     await evaluer("Remplacant.infos('notice'), 0")
     await page.wait_for_function(
-        "document.querySelector('#contenuRemplacant') && !document.querySelector('#contenuRemplacant .ntDoc')?.textContent.startsWith('Chargement')"
+        "document.querySelector('#contenuRemplacant') && !document.querySelector('#contenuRemplacant .noticeDocument')?.textContent.startsWith('Chargement')"
     )
     await page.wait_for_timeout(300)
     texte = await evaluer("document.querySelector('#contenuRemplacant').textContent")

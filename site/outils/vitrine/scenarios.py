@@ -43,25 +43,30 @@ async def ouverture():
     encoder("ouverture")
 
 
+async def carte_de_l_activite(film, titre):
+    """Sélecteur de la carte de la première activité nommée `titre`, dans Préparer › Le jour."""
+    rang = await film.evaluer_js(
+        f"[...document.querySelectorAll('.ligneJour.ligneDePreparation')].find(l=>l.querySelector('.creneauTitre')?.textContent.trim()==='{titre}').dataset.rangCreneau"
+    )
+    return f'.ligneJour.ligneDePreparation[data-rang-creneau="{rang}"]'
+
+
 async def document():
     """Un document joint à une activité dans Préparer : il s'ouvre d'un clic, au bon moment, sur l'Accueil."""
     async with Film("document") as film:
         await film.evaluer_js("Preparer.ouvrir('jour', new Date(2026,10,9)),0")
         await film.avancer(1500)
-        i = await film.evaluer_js(
-            "[...document.querySelectorAll('#apPrep .jxR')].find(r=>r.textContent.replace(/\\s+/g,' ').trim().startsWith('10 h 30 Maths')).dataset.i"
-        )
-        selecteur_de_ligne = f'#apPrep .jxR[data-i="{i}"]'
-        await film.evaluer_js(f"document.querySelector('{selecteur_de_ligne}').scrollIntoView({{block:'center'}}),0")
+        carte = await carte_de_l_activite(film, "Maths")
+        await film.evaluer_js(f"document.querySelector('{carte}').scrollIntoView({{block:'center'}}),0")
         await film.avancer(400)
         film.x, film.y = 640, 560
         await film.attendre(600)
-        await film.fichier(selecteur_de_ligne + ' [data-ra="doc"]', FICHE, 900)
-        await film.evaluer_js(f"document.querySelector('{selecteur_de_ligne}').scrollIntoView({{block:'center'}}),0")
+        await film.fichier(carte + " button:has-text('Document')", FICHE, 900)
+        await film.evaluer_js(f"document.querySelector('{carte}').scrollIntoView({{block:'center'}}),0")
         await film.attendre(1500)
         await film.clic('#side [data-act="journee"]', duree_ms=900, apres=1300)
-        await film.clic("#nowMat .nowRess .rsN", duree_ms=900, apres=2600)
-        await film.clic(".panel[id^=p-doc-] button[title^='Plein cadre']", duree_ms=900, apres=2600)
+        await film.clic("#ressourcesMaintenant .boutonRessourceMaintenant", duree_ms=900, apres=2600)
+        await film.clic(".panel[id^=panneau-doc-] button[title^='Plein cadre']", duree_ms=900, apres=2600)
     encoder("document")
 
 
@@ -73,11 +78,10 @@ async def preparer():
         await film.avancer(1500)
         film.x, film.y = 640, 520
         await film.attendre(1400)
-        await film.clic("#apPrep button:text-is('Le jour'), button:text-is('Le jour')", duree_ms=900, apres=1000)
-        rang = await film.evaluer_js(
-            "[...document.querySelectorAll('.ligneJour.jxPrep')].find(l=>l.querySelector('.creneauTitre')?.textContent.trim()==='Maths').dataset.ci"
+        await film.clic(
+            "#apresClassePreparation button:text-is('Le jour'), button:text-is('Le jour')", duree_ms=900, apres=1000
         )
-        carte = f'.ligneJour.jxPrep[data-ci="{rang}"]'
+        carte = await carte_de_l_activite(film, "Maths")
         await film.evaluer_js(f"document.querySelector('{carte}').scrollIntoView({{block:'center'}}),0")
         await film.avancer(500)
         await film.attendre(400)
@@ -89,7 +93,7 @@ async def preparer():
         await film.fichier(carte + " button:has-text('Document')", FICHE, 800)
         await film.evaluer_js(f"document.querySelector('{carte}').scrollIntoView({{block:'center'}}),0")
         await film.attendre(1300)
-        await film.clic("#apVoir", duree_ms=900, apres=2600)
+        await film.clic("#apresClasseVoir", duree_ms=900, apres=2600)
     encoder("preparer")
 
 
@@ -97,10 +101,7 @@ async def joindre_hors_champ(film, titre, fichiers):
     """Joint des fichiers à l'activité `titre` du lundi 9 novembre, dans Préparer, sans filmer ; revient à l'Accueil."""
     await film.evaluer_js("Preparer.ouvrir('jour', new Date(2026,10,9)),0")
     await film.avancer(1500)
-    rang = await film.evaluer_js(
-        f"[...document.querySelectorAll('.ligneJour.jxPrep')].find(l=>l.querySelector('.creneauTitre')?.textContent.trim()==='{titre}').dataset.ci"
-    )
-    bouton = f".ligneJour.jxPrep[data-ci=\"{rang}\"] button:has-text('Document')"
+    bouton = await carte_de_l_activite(film, titre) + " button:has-text('Document')"
     for fichier in fichiers:
         async with film.page.expect_file_chooser() as choix:
             await film.page.click(bouton)
@@ -126,16 +127,22 @@ async def documents():
         film.x, film.y = 640, 520
         await film.attendre(800)
         await film.clic(":is(button,a,span):text-is('Compléments à 10'):visible >> nth=0", duree_ms=900, apres=1800)
-        await film.clic(".panel[id^=p-doc-]:not(.reduit) .boutonReduirePanneau >> nth=-1", duree_ms=800, apres=900)
+        await film.clic(
+            ".panel[id^=panneau-doc-]:not(.reduit) .boutonReduirePanneau >> nth=-1", duree_ms=800, apres=900
+        )
         await film.clic(
             ":is(button,a,span):text-is('Leçon arc-en-ciel du 10'):visible >> nth=0", duree_ms=900, apres=1800
         )
-        await film.clic(".panel[id^=p-doc-]:not(.reduit) .boutonReduirePanneau >> nth=-1", duree_ms=800, apres=1000)
+        await film.clic(
+            ".panel[id^=panneau-doc-]:not(.reduit) .boutonReduirePanneau >> nth=-1", duree_ms=800, apres=1000
+        )
         await film.clic('#side [data-act="tableau"]', duree_ms=900, apres=1500)
-        await film.clic("#fenRed .pastilleFenetre:has-text('Leçon arc-en-ciel')", duree_ms=900, apres=2600)
-        await film.clic(".panel[id^=p-doc-]:not(.reduit) .boutonReduirePanneau >> nth=-1", duree_ms=800, apres=700)
+        await film.clic("#fenetresReduites .pastilleFenetre:has-text('Leçon arc-en-ciel')", duree_ms=900, apres=2600)
+        await film.clic(
+            ".panel[id^=panneau-doc-]:not(.reduit) .boutonReduirePanneau >> nth=-1", duree_ms=800, apres=700
+        )
         await film.clic('#side [data-act="journee"]', duree_ms=900, apres=900)
-        await film.clic("#fenRed .pastilleFenetre:has-text('Compléments à 10')", duree_ms=900, apres=2400)
+        await film.clic("#fenetresReduites .pastilleFenetre:has-text('Compléments à 10')", duree_ms=900, apres=2400)
     encoder("documents")
 
 
@@ -170,12 +177,12 @@ async def explorer():
             ("documents", "Leçon arc-en-ciel du 10"),
         ):
             if onglet != "applis":
-                await film.clic(f'#appliOnglets [data-o="{onglet}"]', duree_ms=800, apres=1000)
+                await film.clic(f'#appliOnglets [data-onglet-applis="{onglet}"]', duree_ms=800, apres=1000)
             tuile = f".appliTuile:has-text('{nom}')"
             await film.vers(*(await film.centre(tuile)), 800)
             await film.attendre(400)
-            await film.clic(tuile + " .apRuban", duree_ms=500, apres=900)
-        await film.clic('#appliOnglets [data-o="marques"]', duree_ms=800, apres=1600)
+            await film.clic(tuile + " .explorerRuban", duree_ms=500, apres=900)
+        await film.clic('#appliOnglets [data-onglet-applis="marques"]', duree_ms=800, apres=1600)
         await film.clic(".appliTuile:has-text('La dizaine cachée')", duree_ms=900, apres=2200)
         # l'appli est dans son propre cadre : ses boutons se visent par leur place à l'écran (« Oui », puis « Voir »)
         for x, y, apres in ((117, 627, 900), (1089, 629, 2600)):
@@ -215,7 +222,7 @@ async def atelier():
         await film.evaluer_js("document.querySelector('#side [data-act=atelier]').click(),0")
         await film.avancer(1200)
         await film.evaluer_js(
-            "Atelier.charger({id:null,nom:'Nouvelle fiche',format:'a5',grille:true,niveau:Atelier.nivDepart(),"
+            "Atelier.charger({id:null,nom:'Nouvelle fiche',format:'a5',grille:true,niveau:Atelier.niveauDeDepart(),"
             "pages:[{elements:[]}]}),0"
         )  # une fiche vierge A5, comme « Fiches › Fiche vierge A5 »
         await film.avancer(600)
@@ -229,18 +236,22 @@ async def atelier():
         await film.taper("Les nombres jusqu’à 10", 45)
         await film.attendre(300)
         await ecrire_element(film, "Texte", "Les nombres jusqu’à 10")
-        await film.clic("#atRuban button[data-r=gras]", duree_ms=700, apres=300)  # le titre en gras, plus grand
+        await film.clic(
+            "#atelierRubanZone button[data-commande-ruban=gras]", duree_ms=700, apres=300
+        )  # le titre en gras, plus grand
         for _ in range(3):
-            await film.clic("#atRuban button[data-r=plus]", duree_ms=250, apres=150)
+            await film.clic("#atelierRubanZone button[data-commande-ruban=plus]", duree_ms=250, apres=150)
         await ecrire_element(film, "Consigne", "Écris les nombres qui manquent.")
-        await film.clic(".atTuile:has-text('Droite graduée')", duree_ms=800, apres=700)
-        await film.clic("#atProps input[data-k=vides]", duree_ms=800, apres=200)
+        await film.clic(".atelierTuile:has-text('Droite graduée')", duree_ms=800, apres=700)
+        await film.clic("#atelierProprietes input[data-cle-propriete=vides]", duree_ms=800, apres=200)
         await film.taper("3 6 8", 120)
         await film.page.keyboard.press("Tab")
         await film.attendre(900)
         await ecrire_element(film, "Consigne", "Recopie les nombres de 0 à 10.")
-        await film.clic(".atTuile:has-text('Lignes Seyès')", duree_ms=800, apres=600)
-        await film.clic("#atProps input[placeholder=vide] >> nth=0", duree_ms=800, apres=200)  # le modèle, en cursive
+        await film.clic(".atelierTuile:has-text('Lignes Seyès')", duree_ms=800, apres=600)
+        await film.clic(
+            "#atelierProprietes input[placeholder=vide] >> nth=0", duree_ms=800, apres=200
+        )  # le modèle, en cursive
         await film.taper("0 1 2 3", 120)
         await film.page.keyboard.press("Tab")
         await film.attendre(500)
@@ -254,8 +265,8 @@ async def atelier():
 async def ecrire_element(film, tuile, texte):
     """Insère un élément de texte de l'Atelier (tuile « Texte » ou « Consigne ») et y écrit `texte` (le texte de départ,
     tout sélectionné, est remplacé)."""
-    await film.clic(f".atTuile:has-text('{tuile}')", duree_ms=800, apres=400)
-    await film.clic("#atPage .atelierElement >> nth=-1", duree_ms=600, apres=200)
+    await film.clic(f".atelierTuile:has-text('{tuile}')", duree_ms=800, apres=400)
+    await film.clic("#atelierPageEnCours .atelierElement >> nth=-1", duree_ms=600, apres=200)
     await film.taper(texte, 45)
     await film.page.keyboard.press("Escape")
     await film.attendre(500)
@@ -299,18 +310,18 @@ async def accueil():
     """L'Accueil se compose : changer une taille, ajouter des widgets."""
     async with Film("accueil") as film:
         await film.attendre(500)
-        await film.clic("#wgModifier", duree_ms=900, apres=700)
-        await film.clic('.wg-maintenant .wgTailles [data-taille="moyen"]', duree_ms=800, apres=800)
-        await film.clic("#wgAjouter", duree_ms=800, apres=900)
+        await film.clic("#boutonModifierAccueil", duree_ms=900, apres=700)
+        await film.clic('[data-type-widget=maintenant] .taillesDeWidget [data-taille="moyen"]', duree_ms=800, apres=800)
+        await film.clic("#boutonAjouterWidget", duree_ms=800, apres=900)
         for w in ("horloge", "date"):
             await film.evaluer_js(
-                f"document.querySelector('#p-widgets [data-ajout=\"{w}\"]').scrollIntoView({{block:'center'}}),0"
+                f"document.querySelector('#panneau-widgets [data-ajout=\"{w}\"]').scrollIntoView({{block:'center'}}),0"
             )
             await film.pas(4)
-            await film.clic(f'#p-widgets [data-ajout="{w}"]', duree_ms=600, apres=700)
-        await film.clic("#p-widgets .pClose, #p-widgets button[title^=Fermer]", duree_ms=600, apres=600)
-        h = await film.centre(".wg-horloge")
-        centre_de_la_date = await film.centre(".wg-date")
+            await film.clic(f'#panneau-widgets [data-ajout="{w}"]', duree_ms=600, apres=700)
+        await film.clic("#panneau-widgets .pClose, #panneau-widgets button[title^=Fermer]", duree_ms=600, apres=600)
+        h = await film.centre("[data-type-widget=horloge]")
+        centre_de_la_date = await film.centre("[data-type-widget=date]")
         await film.glisser(h, centre_de_la_date, 900)
         await film.attendre(700)
         await film.clic("button:has-text('Terminé')", duree_ms=700, apres=2200)
@@ -322,11 +333,11 @@ async def appel():
     async with Film("appel") as film:
         await film.attendre(500)
         await film.clic("#chipPresents", duree_ms=1000, apres=1100)
-        await film.clic("#p-appel .tag:has-text('Chloé')", duree_ms=800, apres=600)
+        await film.clic("#panneau-appel .tag:has-text('Chloé')", duree_ms=800, apres=600)
         await film.clic("#appelValider", duree_ms=800, apres=1200)
         await film.clic("#chipCantine", duree_ms=900, apres=1200)
         await film.clic(
-            "#p-cantine .tag:has-text('David'), #p-cantine button:has-text('David'), #p-cantine :text-is('David')",
+            "#panneau-cantine .tag:has-text('David'), #panneau-cantine button:has-text('David'), #panneau-cantine :text-is('David')",
             duree_ms=800,
             apres=600,
         )
@@ -341,12 +352,12 @@ async def assistant():
         await film.avancer(1400)
         film.x, film.y = 500, 420
         await film.attendre(500)
-        await film.vers(*(await film.centre("#asPoignee")), 900)
+        await film.vers(*(await film.centre("#assistantPoignee")), 900)
         await film.attendre(1500)
         await film.bas()
         await film.haut()
         await film.attendre(1200)
-        await film.clic("#asGuides :text('Manipuler unités et dizaines')", duree_ms=800, apres=2200)
+        await film.clic("#assistantGuides :text('Manipuler unités et dizaines')", duree_ms=800, apres=2200)
         print(
             "tutoriel :",
             await film.evaluer_js(
@@ -373,17 +384,17 @@ async def problemes():
         print(
             "énoncé :",
             await film.evaluer_js(
-                "document.querySelector('.pbEnonce, .pbTexte, #ritZone')?.textContent.trim().replace(/\\s+/g,' ').slice(0,160)"
+                "document.querySelector('.problemeTexte, #zoneDuRituel')?.textContent.trim().replace(/\\s+/g,' ').slice(0,160)"
             ),
         )
         film.x, film.y = 640, 560
         await film.attendre(700)
-        await film.clic("#pbManip", duree_ms=900, apres=1100)
+        await film.clic("#boutonManipulationProbleme", duree_ms=900, apres=1100)
         zone = await film.evaluer_js(
-            "(()=>{const r=document.querySelector('#pbMpZone').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()"
+            "(()=>{const r=document.querySelector('#zoneDeManipulation').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()"
         )
         j = await film.evaluer_js(
-            "[...document.querySelectorAll('#pbMpZone .pieceManipulable')].map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})"
+            "[...document.querySelectorAll('#zoneDeManipulation .pieceManipulable')].map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})"
         )
         print("zone", zone, "jetons", len(j), j[:4])
         n = min(3, max(1, len(j) - 2))
@@ -393,7 +404,7 @@ async def problemes():
             await film.attendre(250)
         await film.attendre(500)
         await film.clic("button:has-text('Représentation')", duree_ms=900, apres=1400)
-        await film.clic("#pbIllu", duree_ms=700, apres=1500)
+        await film.clic("#boutonIllustrationProbleme", duree_ms=700, apres=1500)
         await film.clic("button:has-text('Correction')", duree_ms=800, apres=2600)
     encoder("problemes")
 
@@ -420,7 +431,7 @@ async def numeration():
         )
         print("unités à entourer", boite)
         zone_du_materiel = await film.page.locator(
-            "#tbFond .manipulationTapis"
+            "#surfaceDuTableau .manipulationTapis"
         ).bounding_box()  # le tracé doit commencer et rester dans la zone du matériel
         marge = 18
         gauche, haut, x1, y1 = (
@@ -450,44 +461,44 @@ async def geometrie():
         # la règle est déjà posée, de biais, en haut du tableau (hors champ : le film commence avec elle)
         await film.page.click("#geo-regle")
         await film.avancer(300)
-        await film.page.click('.geoPalette [data-taille="15"]')
+        await film.page.click('.paletteDeGeometrie [data-taille="15"]')
         await film.avancer(300)
         await film.evaluer_js(
-            "(()=>{const regle=Geometrie.p().figures.at(-1);regle.y-=150;regle.x-=60;Geometrie.tourner(regle,-8);Geometrie.dessiner()})(),0"
+            "(()=>{const regle=Geometrie.reglages().figures.at(-1);regle.y-=150;regle.x-=60;Geometrie.tourner(regle,-8);Geometrie.dessiner()})(),0"
         )
         await film.page.mouse.click(1200, 650)  # rien de sélectionné au départ
         await film.avancer(400)
-        regle = await film.evaluer_js("Geometrie.p().figures.at(-1)")
+        regle = await film.evaluer_js("Geometrie.reglages().figures.at(-1)")
         figure_svg = "Geometrie.svg"
 
         async def point_de(figure, x, y):
             """Point de l'écran du point (x, y) pris dans le repère de la figure (où qu'elle soit maintenant)."""
             monde = await film.evaluer_js(
-                f"(()=>{{const f=Geometrie.p().figures.find(f=>f.id=='{figure['id']}');return Geometrie.monde(f,{{x:{x},y:{y}}})}})()"
+                f"(()=>{{const f=Geometrie.reglages().figures.find(f=>f.id=='{figure['id']}');return Geometrie.monde(f,{{x:{x},y:{y}}})}})()"
             )
             return await film.svgpt(figure_svg, monde["x"], monde["y"])
 
         film.x, film.y = 640, 560
         await film.attendre(600)
         await film.clic("#geoCrayon", duree_ms=800, apres=400)
-        await film.clic('.geoPalette [data-geo-c="#2f6fd6"]', duree_ms=500, apres=400)
+        await film.clic('.paletteDeGeometrie [data-geo-c="#2f6fd6"]', duree_ms=500, apres=400)
         await film.tracer([await point_de(regle, 60, 68), await point_de(regle, 700, 68)], 1300)
         await film.attendre(500)
         # l'équerre, approchée de travers : elle tourne et se colle contre la règle (le crayon reste pris)
         await film.clic("#geo-equerre", duree_ms=800, apres=400)
-        await film.clic('.geoPalette [data-taille="10"]', duree_ms=500, apres=700)
-        equerre = await film.evaluer_js("Geometrie.p().figures.at(-1)")
+        await film.clic('.paletteDeGeometrie [data-taille="10"]', duree_ms=500, apres=700)
+        equerre = await film.evaluer_js("Geometrie.reglages().figures.at(-1)")
         PRISE = (18, 200)  # un point du côté droit de l'équerre, par où on la tient
         depart = await point_de(equerre, *PRISE)
         milieu_vise = await film.evaluer_js(
-            f"(()=>{{const f=Geometrie.p().figures.find(f=>f.id=='{regle['id']}');return Geometrie.monde(f,{{x:420,y:79}})}})()"
+            f"(()=>{{const f=Geometrie.reglages().figures.find(f=>f.id=='{regle['id']}');return Geometrie.monde(f,{{x:420,y:79}})}})()"
         )  # le milieu du grand côté de l'équerre, amené à peine sous la règle
         arrivee = await film.svgpt(figure_svg, milieu_vise["x"] - 250 + PRISE[0], milieu_vise["y"] + PRISE[1])
         await film.glisser(depart, arrivee, 1400)
         await film.attendre(900)
         print(
             "équerre après l'aimant",
-            await film.evaluer_js(f"Geometrie.p().figures.find(f=>f.id=='{equerre['id']}').angle"),
+            await film.evaluer_js(f"Geometrie.reglages().figures.find(f=>f.id=='{equerre['id']}').angle"),
         )
         await film.tracer([await point_de(equerre, -3, -1), await point_de(equerre, -3, 300)], 1200)
         await film.attendre(500)
@@ -509,7 +520,7 @@ async def lignages():
         await film.avancer(1500)
         film.x, film.y = 640, 420
         await film.attendre(700)
-        await film.clic("#tbOpts button:has-text('Cahier A5')", duree_ms=900, apres=1200)
+        await film.clic("#zoneOptionsDuTableau button:has-text('Cahier A5')", duree_ms=900, apres=1200)
         await film.vers(*(await film.centre("#tableauxReglure")), 800)
         await film.attendre(150)
         await film.bas()
@@ -518,7 +529,7 @@ async def lignages():
         await film.attendre(1300)
         # la première ligne de la page : un clic au début, puis la date tapée au clavier
         premiere_ligne = await film.evaluer_js(
-            "(()=>{const fond=document.querySelector('#tbFond'),g=Tableau.geoLignes(Tableau.prefs(),fond),r=fond.getBoundingClientRect();return [r.left+g.departX+8,r.top+g.off+0.75*g.hauteurLigne]})()"
+            "(()=>{const fond=document.querySelector('#surfaceDuTableau'),g=Tableau.geoLignes(Tableau.prefs(),fond),r=fond.getBoundingClientRect();return [r.left+g.departX+8,r.top+g.off+0.75*g.hauteurLigne]})()"
         )
         await film.vers(*premiere_ligne, 900)
         await film.attendre(120)
@@ -538,7 +549,7 @@ async def operations():
         await film.evaluer_js("Store.get('prefs').dockEpingle=true;Tableau.ouvrir('ops'),0")
         await film.avancer(1200)
         await film.evaluer_js(
-            "OpsTab.regler(x=>{x.operation='cas';x.premier='342';x.second='165';x.illus=true;x.explic=false;x.taille=7}),OpsTab.options(document.querySelector('#tbOpts')),OpsTab.rendre(),0"
+            "OpsTab.regler(x=>{x.operation='cas';x.premier='342';x.second='165';x.illus=true;x.explic=false;x.taille=7}),OpsTab.options(document.querySelector('#zoneOptionsDuTableau')),OpsTab.rendre(),0"
         )
         await film.avancer(800)
         n = await film.evaluer_js("OpsTab.plan.etapes.length")
@@ -553,11 +564,11 @@ async def operations():
 
 
 async def ouvrir_outil(film, outil, panneau):
-    """Ouvre le menu Outils, clique la tuile de l'outil `o` ; renvoie la boîte de son panneau."""
+    """Ouvre le menu Outils, clique la tuile de l'outil `outil` ; renvoie la boîte de son panneau."""
     await film.evaluer_js("Outils.ouvrir(),0")
     await film.avancer(900)
     await film.attendre(400)
-    await film.clic(f'#p-outils [data-o="{outil}"]', duree_ms=800, apres=1200)
+    await film.clic(f'#panneau-outils [data-outil-classe="{outil}"]', duree_ms=800, apres=1200)
     return await film.page.locator(panneau).bounding_box()
 
 
@@ -570,12 +581,15 @@ async def minuteur():
     """Le minuteur : une durée, on démarre, on le réduit en bas de l'écran, on le rouvre."""
     async with Film("minuteur") as film:
         film.x, film.y = 640, 520
-        await ouvrir_outil(film, "minuteur", "#p-minuteur")
-        await film.clic("#p-minuteur button:text-is('5 min')", duree_ms=800, apres=700)
+        await ouvrir_outil(film, "minuteur", "#panneau-minuteur")
+        reglages = "#panneau-minuteur button[title='Réglages du minuteur']"
+        await film.clic(reglages, duree_ms=800, apres=700)  # les durées toutes prêtes sont dans le tiroir
+        await film.clic('#panneau-minuteur [data-minutes="5"]', duree_ms=800, apres=700)
+        await film.clic(reglages, duree_ms=500, apres=500)
         await film.clic("#minuteurDepart", duree_ms=700, apres=3400)
-        await reduire(film, "#p-minuteur")
+        await reduire(film, "#panneau-minuteur")
         await film.attendre(1800)
-        await film.clic("#fenRed .fenP", duree_ms=800, apres=2000)
+        await film.clic("#fenetresReduites .pastilleFenetre", duree_ms=800, apres=2000)
     encoder("minuteur")
 
 
@@ -583,11 +597,11 @@ async def balancenb():
     """La balance des nombres : 6 d'un côté, 2 et 4 de l'autre, le fléau revient à l'équilibre."""
     async with Film("balancenb") as film:
         film.x, film.y = 640, 560
-        await ouvrir_outil(film, "balanceNb", "#p-balanceNb")
+        await ouvrir_outil(film, "balanceNb", "#panneau-balanceNb")
 
         async def reserve():
             """Point de la réserve de poids de la balance."""
-            boite_de_la_reserve = await film.page.locator("#p-balanceNb .blRes").bounding_box()
+            boite_de_la_reserve = await film.page.locator("#panneau-balanceNb .balancePoidsReserve").bounding_box()
             return (
                 boite_de_la_reserve["x"] + boite_de_la_reserve["width"] / 2,
                 boite_de_la_reserve["y"] + boite_de_la_reserve["height"] * 0.4,
@@ -596,14 +610,14 @@ async def balancenb():
         async def crochet(k):
             """Point du crochet `k` de la balance, comptés de gauche à droite."""
             points_des_crochets = await film.evaluer_js(
-                "[...document.querySelectorAll('#p-balanceNb .balanceCrochet')].map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height*.7]}).sort((a,b)=>a[0]-b[0])"
+                "[...document.querySelectorAll('#panneau-balanceNb .balanceCrochet')].map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height*.7]}).sort((a,b)=>a[0]-b[0])"
             )
             return tuple(points_des_crochets[k])
 
         for k, pause in ((4, 1700), (11, 1500), (13, 2600)):  # 6 à gauche ; 2 puis 4 à droite
             await film.glisser(await reserve(), await crochet(k), 850)
             await film.attendre(pause)
-        await reduire(film, "#p-balanceNb")
+        await reduire(film, "#panneau-balanceNb")
         await film.attendre(1200)
     encoder("balancenb")
 
@@ -612,12 +626,12 @@ async def droite():
     """La droite graduée : des bonds tracés d'une graduation à l'autre."""
     async with Film("droite") as film:
         film.x, film.y = 640, 560
-        await ouvrir_outil(film, "droite", "#p-droite")
-        await film.clic('#p-droite [data-mode="bonds"]', duree_ms=800, apres=600)
+        await ouvrir_outil(film, "droite", "#panneau-droite")
+        await film.clic('#panneau-droite [data-mode="bonds"]', duree_ms=800, apres=600)
 
         async def grad(n):
             """Point de la graduation `n` de la droite."""
-            boite_du_repere = await film.page.locator("#p-droite .drHit").nth(n).bounding_box()
+            boite_du_repere = await film.page.locator("#panneau-droite .droiteZoneDeClic").nth(n).bounding_box()
             return (
                 boite_du_repere["x"] + boite_du_repere["width"] / 2,
                 boite_du_repere["y"] + boite_du_repere["height"] / 2,
@@ -627,7 +641,7 @@ async def droite():
         await film.attendre(900)
         await film.glisser(await grad(10), await grad(13), 800)
         await film.attendre(1600)
-        await reduire(film, "#p-droite")
+        await reduire(film, "#panneau-droite")
         await film.attendre(1200)
     encoder("droite")
 
@@ -636,13 +650,13 @@ async def fractions():
     """Les fractions : la bande, le disque, puis deux fractions à comparer."""
     async with Film("fractions") as film:
         film.x, film.y = 640, 560
-        await ouvrir_outil(film, "fractions", "#p-fractions")
+        await ouvrir_outil(film, "fractions", "#panneau-fractions")
         await film.attendre(600)
-        await film.clic('#p-fractions [data-mode="disque"]', duree_ms=800, apres=1300)
-        await film.clic('#p-fractions [data-s="-1"]', duree_ms=700, apres=900)
-        await film.clic('#p-fractions [data-mode="bande"]', duree_ms=700, apres=900)
+        await film.clic('#panneau-fractions [data-mode="disque"]', duree_ms=800, apres=1300)
+        await film.clic('#panneau-fractions [data-fraction-pas="-1"]', duree_ms=700, apres=900)
+        await film.clic('#panneau-fractions [data-mode="bande"]', duree_ms=700, apres=900)
         await film.clic("#fractionComparer", duree_ms=700, apres=2400)
-        await reduire(film, "#p-fractions")
+        await reduire(film, "#panneau-fractions")
         await film.attendre(1200)
     encoder("fractions")
 
@@ -651,11 +665,11 @@ async def reglettes():
     """Les réglettes : 10, puis 6 et 4 aimantées dessous ; le calcul s'affiche, puis l'escalier."""
     async with Film("reglettes") as film:
         film.x, film.y = 640, 520
-        await ouvrir_outil(film, "reglettes", "#p-reglettes")
+        await ouvrir_outil(film, "reglettes", "#panneau-reglettes")
 
         async def prendre(valeur):
-            """Point de la réglette `v` dans la pioche."""
-            boite = await film.page.locator(f".rgPioche[data-v='{valeur}'] .rgR").bounding_box()
+            """Point de la réglette `valeur` dans la pioche."""
+            boite = await film.page.locator(f".piocheDeReglettes[data-valeur='{valeur}'] .reglette").bounding_box()
             return (boite["x"] + boite["height"] / 2, boite["y"] + boite["height"] / 2)
 
         async def case(x, y, dx=0.5):
@@ -672,9 +686,9 @@ async def reglettes():
         await film.attendre(400)
         await film.glisser(await prendre(4), await case(7, 3), 900)
         await film.attendre(800)
-        await film.clic("#rgCalc", duree_ms=700, apres=1300)
+        await film.clic("#calculDeTrain", duree_ms=700, apres=1300)
         await film.clic("#rgEsc", duree_ms=600, apres=2600)
-        await reduire(film, "#p-reglettes")
+        await reduire(film, "#panneau-reglettes")
         await film.attendre(1200)
     encoder("reglettes")
 

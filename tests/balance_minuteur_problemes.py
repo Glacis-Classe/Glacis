@@ -30,7 +30,7 @@ async def chute(onglet):
     """un objet lâché sur un plateau tombe et rebondit (balance vivante, 17 novembre 2026) : on attend qu'il soit posé avant de le reprendre"""
     try:
         await onglet.wait_for_function(
-            "[...Balance.g, ...Balance.d].every(x => !x.f)", timeout=30000
+            "[...Balance.gauche, ...Balance.droite].every(x => !x.chute)", timeout=30000
         )  # attente d'un état : l'objet se pose en quelques images sur une machine libre, bien plus lentement sur une machine chargée
     except Exception as e:
         print("ERR objet encore en chute", e)
@@ -47,7 +47,7 @@ async def glisser(onglet, src, x, y):
         await onglet.mouse.move(x_depart + (x - x_depart) * k / 8, y_depart + (y - y_depart) * k / 8)
     await onglet.wait_for_timeout(40)
     pendant_le_glisse = await onglet.evaluate(
-        "[document.querySelector('#p-balance .balanceEnsemble').classList.contains('glisse'), [...document.querySelectorAll('.balZone.cible')].map(z => z.dataset.cote).join(), !!document.querySelector('.balPal.cible'), !!document.querySelector('.balFant')]"
+        "[document.querySelector('#panneau-balance .balanceEnsemble').classList.contains('glisse'), [...document.querySelectorAll('.balanceZone.cible')].map(z => z.dataset.cote).join(), !!document.querySelector('.balancePalette.cible'), !!document.querySelector('.balanceFantome')]"
     )
     await onglet.mouse.up()
     await onglet.wait_for_timeout(120)
@@ -58,85 +58,92 @@ async def balance(onglet):
     """Scénario de la balance : poser des jetons, les déplacer d'un plateau à l'autre, plateau plein."""
     # état de départ : plateaux vides, mode « masses »
     await onglet.evaluate(
-        "Balance.g = []; Balance.d = []; Balance.cote = 'g'; Balance.regler(x => x.mode = 'masses'); Balance.ouvrir()"
+        "Balance.gauche = []; Balance.droite = []; Balance.cote = 'gauche'; Balance.regler(x => x.mode = 'masses'); Balance.ouvrir()"
     )
     await onglet.wait_for_timeout(600)
     verifier(
-        await onglet.locator("#p-balance [data-bc]").count() == 0, "plus de choix « plateau de gauche / de droite »"
+        await onglet.locator("#panneau-balance [data-bc]").count() == 0,
+        "plus de choix « plateau de gauche / de droite »",
     )
-    boite_scene = await onglet.locator("#p-balance .balScene").bounding_box()
+    boite_scene = await onglet.locator("#panneau-balance .balanceScene").bounding_box()
     # les points visés : le plateau de gauche, le plateau de droite, et un point hors de la balance (H)
     plateau_gauche, plateau_droit, hors_balance = (
         (boite_scene["x"] + boite_scene["width"] * 0.25, boite_scene["y"] + boite_scene["height"] * 0.6),
         (boite_scene["x"] + boite_scene["width"] * 0.75, boite_scene["y"] + boite_scene["height"] * 0.6),
         (boite_scene["x"] + boite_scene["width"] * 0.5, boite_scene["y"] + boite_scene["height"] + 50),
     )
-    etat = "JSON.stringify([Balance.g.map(x => x.lab), Balance.d.map(x => x.lab)])"
+    etat = "JSON.stringify([Balance.gauche.map(x => x.etiquette), Balance.droite.map(x => x.etiquette)])"
     # glisser-déposer depuis la réserve vers chaque plateau, puis d'un plateau à l'autre
-    pendant_le_glisse = await glisser(onglet, '#p-balance .balJt[data-balance-jeton="6"]', *plateau_gauche)
+    pendant_le_glisse = await glisser(onglet, '#panneau-balance .balanceJeton[data-balance-jeton="6"]', *plateau_gauche)
     verifier(
-        pendant_le_glisse == [True, "g", False, True],
+        pendant_le_glisse == [True, "gauche", False, True],
         f"pendant le glisser : moitié gauche visée, fantôme : {pendant_le_glisse}",
     )
     verifier(await onglet.evaluate(etat) == '[["100 g"],[]]', "réserve → plateau de gauche")
-    await glisser(onglet, '#p-balance .balJt[data-balance-jeton="3"]', *plateau_droit)
+    await glisser(onglet, '#panneau-balance .balanceJeton[data-balance-jeton="3"]', *plateau_droit)
     verifier(await onglet.evaluate(etat) == '[["100 g"],["10 g"]]', "réserve → plateau de droite")
-    verifier("gauche" in await onglet.locator("#balMsg").inner_text(), "le plateau de gauche est plus lourd")
-    pendant_le_glisse = await glisser(onglet, '#p-balance .balIt[data-cote="g"]', *plateau_droit)
-    verifier(pendant_le_glisse[1] == "d", f"jeton posé tiré vers la droite : {pendant_le_glisse}")
+    verifier(
+        "gauche" in await onglet.locator("#balanceZoneMessage").inner_text(), "le plateau de gauche est plus lourd"
+    )
+    pendant_le_glisse = await glisser(onglet, '#panneau-balance .balanceObjet[data-cote="gauche"]', *plateau_droit)
+    verifier(pendant_le_glisse[1] == "droite", f"jeton posé tiré vers la droite : {pendant_le_glisse}")
     verifier(await onglet.evaluate(etat) == '[[],["10 g","100 g"]]', "d'un plateau à l'autre")
     # lâcher hors de la balance : le jeton retourne à la réserve
-    pendant_le_glisse = await glisser(onglet, '#p-balance .balIt[data-cote="d"]', *hors_balance)
+    pendant_le_glisse = await glisser(onglet, '#panneau-balance .balanceObjet[data-cote="droite"]', *hors_balance)
     verifier(pendant_le_glisse[2], "hors de la balance : la réserve est la cible")
     verifier(await onglet.evaluate(etat) == '[[],["100 g"]]', "lâché hors de la balance : retiré")
-    await glisser(onglet, '#p-balance .balJt[data-balance-jeton="1"]', boite_scene["x"] - 30, boite_scene["y"] - 30)
+    await glisser(
+        onglet, '#panneau-balance .balanceJeton[data-balance-jeton="1"]', boite_scene["x"] - 30, boite_scene["y"] - 30
+    )
     verifier(await onglet.evaluate(etat) == '[[],["100 g"]]', "jeton de la réserve lâché hors de la balance : rien")
     # un clic sur la réserve pose le jeton sur le dernier plateau utilisé, un clic sur un jeton posé le retire ; Entrée pose aussi
-    await onglet.click('#p-balance .balJt[data-balance-jeton="0"]')
+    await onglet.click('#panneau-balance .balanceJeton[data-balance-jeton="0"]')
     await onglet.wait_for_timeout(100)
     verifier(
         await onglet.evaluate(etat) == '[[],["100 g","1 g"]]', "clic sur la réserve : dernier plateau utilisé (droite)"
     )
     await chute(onglet)
-    await onglet.click('#p-balance .balIt[data-cote="d"] rect', force=True)
+    await onglet.click('#panneau-balance .balanceObjet[data-cote="droite"] rect', force=True)
     await onglet.wait_for_timeout(100)
     verifier(await onglet.evaluate(etat) == '[[],["1 g"]]', "clic sur un jeton posé : retiré")
-    await onglet.locator('#p-balance .balJt[data-balance-jeton="0"]').focus()
+    await onglet.locator('#panneau-balance .balanceJeton[data-balance-jeton="0"]').focus()
     await onglet.keyboard.press("Enter")
     await onglet.wait_for_timeout(100)
-    verifier(await onglet.evaluate("Balance.d.length") == 2, "clavier : Entrée pose le jeton")
+    verifier(await onglet.evaluate("Balance.droite.length") == 2, "clavier : Entrée pose le jeton")
     # un plateau plein n'accepte plus de jeton
-    await onglet.evaluate("for (let i = 0; i < 12; i++) Balance.poser({type:'p', valeur:1, lab:'1 g'}, 'd')")
-    await glisser(onglet, '#p-balance .balJt[data-balance-jeton="2"]', *plateau_droit)
-    verifier(await onglet.evaluate("Balance.d.length") == 14, "plateau plein : rien de plus")
+    await onglet.evaluate(
+        "for (let i = 0; i < 12; i++) Balance.poser({type:'masse', valeur:1, etiquette:'1 g'}, 'droite')"
+    )
+    await glisser(onglet, '#panneau-balance .balanceJeton[data-balance-jeton="2"]', *plateau_droit)
+    verifier(await onglet.evaluate("Balance.droite.length") == 14, "plateau plein : rien de plus")
     verifier(
-        await onglet.locator(".balFant").count() == 0
+        await onglet.locator(".balanceFantome").count() == 0
         and not await onglet.evaluate(
-            "document.querySelector('#p-balance .balanceEnsemble').classList.contains('glisse')"
+            "document.querySelector('#panneau-balance .balanceEnsemble').classList.contains('glisse')"
         ),
         "fantôme et cibles retirés",
     )
-    await onglet.evaluate("Balance.g = []; Balance.d = []; Panneaux.fermer('balance')")
+    await onglet.evaluate("Balance.gauche = []; Balance.droite = []; Panneaux.fermer('balance')")
 
 
 async def controler_reglage_de_la_duree(onglet):
     """Réglage de la durée par les boutons (+ 10 s, − 5 min) et en tapant (7:30, 90 s, 1 h 15, texte incompris)."""
     await onglet.click(
-        "#p-minuteur .boutonReglagesPanneau"
+        "#panneau-minuteur .boutonReglagesPanneau"
     )  # durées, ajustement et affichage sont dans le tiroir de l'écrou
     await onglet.wait_for_timeout(300)
     lecture_minuteur = "[Minuteur.total, Minuteur.reste, document.getElementById('minuteurDureeZone').textContent, document.getElementById('minuteurDepassement').textContent]"
-    await onglet.click('#p-minuteur [data-m="5"]')
-    await onglet.click('#p-minuteur [data-minuteur-secondes="10"]')
-    await onglet.click('#p-minuteur [data-minuteur-secondes="10"]')
+    await onglet.click('#panneau-minuteur [data-minutes="5"]')
+    await onglet.click('#panneau-minuteur [data-minuteur-secondes="10"]')
+    await onglet.click('#panneau-minuteur [data-minuteur-secondes="10"]')
     verifier(
         await onglet.evaluate(lecture_minuteur) == [320000, 320000, "5:20", "sur 5 min 20 s"],
         f"+ 10 s deux fois : {await onglet.evaluate(lecture_minuteur)}",
     )
-    await onglet.click('#p-minuteur [data-minuteur-secondes="-300"]')
+    await onglet.click('#panneau-minuteur [data-minuteur-secondes="-300"]')
     verifier(await onglet.evaluate("Minuteur.total") == 30000, "− 5 min : pas sous 30 s")
-    await onglet.click('#p-minuteur [data-minuteur-secondes="300"]')
-    await onglet.click('#p-minuteur [data-minuteur-secondes="-10"]')
+    await onglet.click('#panneau-minuteur [data-minuteur-secondes="300"]')
+    await onglet.click('#panneau-minuteur [data-minuteur-secondes="-10"]')
     verifier(await onglet.evaluate("Minuteur.total") == 320000, "+ 5 min puis − 10 s")
     verifier(
         await onglet.locator("#minuteurCadran .graduationPetite, #minuteurCadran .graduationGrande").count() == 6,
@@ -145,10 +152,10 @@ async def controler_reglage_de_la_duree(onglet):
 
     async def taper(txt, touche="Enter"):
         """Tape une durée dans le minuteur (tiroir des réglages ouvert si besoin) et renvoie la durée enregistrée."""
-        if await onglet.locator("#p-minuteur .tiroirReg.ouvert").count() == 0:
-            await onglet.click("#p-minuteur .boutonReglagesPanneau")
+        if await onglet.locator("#panneau-minuteur .tiroirReglages.ouvert").count() == 0:
+            await onglet.click("#panneau-minuteur .boutonReglagesPanneau")
             await onglet.wait_for_timeout(300)
-        await onglet.click("#mnTaper")
+        await onglet.click("#minuteurBoutonTaper")
         await onglet.wait_for_timeout(50)
         verifier(
             await onglet.locator("#minuteurDureeZone input").count() == 1, "« Taper » : champ à la place des chiffres"
@@ -182,21 +189,22 @@ async def controler_minuteur_en_marche(onglet):
     await onglet.click("#minuteurDepart")
     await onglet.wait_for_timeout(250)
     verifier(
-        await onglet.locator("#p-minuteur .tiroirReg.ouvert").count() == 0
-        and await onglet.locator('#p-minuteur [data-minuteur-minutes="1"]').is_visible(),
+        await onglet.locator("#panneau-minuteur .tiroirReglages.ouvert").count() == 0
+        and await onglet.locator('#panneau-minuteur [data-minuteur-minutes="1"]').is_visible(),
         "en marche : réglages refermés, « + 1 min » visible",
     )
-    await onglet.click("#p-minuteur .boutonReglagesPanneau")
+    await onglet.click("#panneau-minuteur .boutonReglagesPanneau")
     await onglet.wait_for_timeout(300)
     verifier(
-        await onglet.locator("#p-minuteur .tiroirReg.ouvert").count() == 1, "en marche : l'écrou rouvre les réglages"
+        await onglet.locator("#panneau-minuteur .tiroirReglages.ouvert").count() == 1,
+        "en marche : l'écrou rouvre les réglages",
     )
-    await onglet.click("#p-minuteur .boutonReglagesPanneau")
+    await onglet.click("#panneau-minuteur .boutonReglagesPanneau")
     await onglet.wait_for_timeout(300)
     # on compare la fin du décompte avant et après le clic : l'écart est exactement une minute, quelle que soit la lenteur
     # de la machine (la durée écoulée depuis le départ ne compte plus)
     fin_avant = await onglet.evaluate("Minuteur.fin")
-    await onglet.click('#p-minuteur [data-minuteur-minutes="-1"]')
+    await onglet.click('#panneau-minuteur [data-minuteur-minutes="-1"]')
     await onglet.wait_for_function("(fin) => Minuteur.fin !== fin", arg=fin_avant, timeout=30000)
     fin_apres = await onglet.evaluate("Minuteur.fin")
     verifier(fin_avant - fin_apres == 60000, f"en marche : − 1 min (la fin recule de {fin_avant - fin_apres} ms)")
@@ -205,28 +213,32 @@ async def controler_minuteur_en_marche(onglet):
     await onglet.click("#minuteurDepart")
     await onglet.wait_for_timeout(80)
     verifier("Reprendre" in await onglet.locator("#minuteurDepart").inner_text(), "pause : Reprendre")
-    await onglet.click("#p-minuteur .boutonReglagesPanneau")
+    await onglet.click("#panneau-minuteur .boutonReglagesPanneau")
     await onglet.wait_for_timeout(300)
-    await onglet.click("#p-minuteur .boutonReglagesPanneau")
+    await onglet.click("#panneau-minuteur .boutonReglagesPanneau")
     await onglet.wait_for_timeout(300)
-    verifier(await onglet.locator("#p-minuteur .tiroirReg.ouvert").count() == 0, "l'écrou referme les réglages")
+    verifier(
+        await onglet.locator("#panneau-minuteur .tiroirReglages.ouvert").count() == 0, "l'écrou referme les réglages"
+    )
     await onglet.evaluate("Minuteur.deplier()")
     await onglet.wait_for_timeout(300)
-    verifier(await onglet.locator("#p-minuteur .tiroirReg.ouvert").count() == 1, "Minuteur.deplier() (tutoriels)")
+    verifier(
+        await onglet.locator("#panneau-minuteur .tiroirReglages.ouvert").count() == 1, "Minuteur.deplier() (tutoriels)"
+    )
     # cadran 60 min : graduations, part colorée, réglage en tirant
     await onglet.click('[data-cad="60"]')
     await onglet.click(
-        "#p-minuteur .boutonReglagesPanneau"
+        "#panneau-minuteur .boutonReglagesPanneau"
     )  # le tiroir recouvre le cadran : on le referme avant de le tirer
     await onglet.wait_for_timeout(300)
     verifier(
         await onglet.evaluate(
-            "[document.getElementById('mnDisc').classList.contains('cadran'), document.querySelectorAll('#minuteurCadran line').length, document.querySelectorAll('#minuteurCadran .minuteurGraduationNombre').length]"
+            "[document.getElementById('disqueDuMinuteur').classList.contains('cadran'), document.querySelectorAll('#minuteurCadran line').length, document.querySelectorAll('#minuteurCadran .minuteurGraduationNombre').length]"
         )
         == [True, 60, 12],
         "cadran : 60 traits, 12 nombres",
     )
-    boite = await onglet.locator("#mnDisc").bounding_box()
+    boite = await onglet.locator("#disqueDuMinuteur").bounding_box()
     centre_x, centre_y, rayon = boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2, boite["width"] * 0.4
     return rayon, centre_x, centre_y
 
@@ -253,7 +265,10 @@ async def controler_cadran_60_minutes(onglet, rayon, centre_x, centre_y):
     )
     verifier(
         abs(
-            await onglet.evaluate("+getComputedStyle(document.getElementById('mnDisc')).getPropertyValue('--p')") - 0.25
+            await onglet.evaluate(
+                "+getComputedStyle(document.getElementById('disqueDuMinuteur')).getPropertyValue('--p')"
+            )
+            - 0.25
         )
         < 0.001,
         "cadran : la part colorée vaut un quart",
@@ -276,7 +291,7 @@ async def controler_cadran_60_minutes(onglet, rayon, centre_x, centre_y):
         await onglet.evaluate("!!Minuteur.fin && Minuteur.total === 300000"), "en marche, le cadran ne se règle pas"
     )
     await onglet.click("#minuteurDepart")
-    await onglet.click("#p-minuteur .boutonReglagesPanneau")
+    await onglet.click("#panneau-minuteur .boutonReglagesPanneau")
     await onglet.wait_for_timeout(300)
     await onglet.click('[data-cad="plein"]')
 
@@ -285,7 +300,7 @@ async def controler_retour_au_disque(onglet):
     """Retour au disque, puis remise à zéro du minuteur."""
     verifier(
         await onglet.evaluate(
-            "!document.getElementById('mnDisc').classList.contains('cadran') && Minuteur.prefs().cadran === 'plein'"
+            "!document.getElementById('disqueDuMinuteur').classList.contains('cadran') && Minuteur.prefs().cadran === 'plein'"
         ),
         "retour au disque",
     )
@@ -294,9 +309,9 @@ async def controler_retour_au_disque(onglet):
     resultat = await onglet.evaluate(
         """(() => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), m = Panneaux.memoire();
       m.minuteur = {w:24 * rem, h:40 * rem, x:800, y:80}; localStorage.setItem(Panneaux.CLE, JSON.stringify(m)); Minuteur.ouvrir();
-      const a = document.getElementById('p-minuteur').offsetWidth / rem; Panneaux.fermer('minuteur');
+      const a = document.getElementById('panneau-minuteur').offsetWidth / rem; Panneaux.fermer('minuteur');
       const n = Panneaux.memoire(); n.minuteur = {w:20 * rem, h:30 * rem, x:800, y:80}; localStorage.setItem(Panneaux.CLE, JSON.stringify(n)); Minuteur.ouvrir();
-      const b = document.getElementById('p-minuteur').offsetWidth / rem; Panneaux.fermer('minuteur'); return [Math.round(a), Math.round(b)]; })()"""
+      const b = document.getElementById('panneau-minuteur').offsetWidth / rem; Panneaux.fermer('minuteur'); return [Math.round(a), Math.round(b)]; })()"""
     )
     verifier(resultat == [30, 20], f"ancienne taille d'origine agrandie, taille choisie gardée : {resultat}")
 
@@ -308,11 +323,11 @@ async def minuteur(onglet, w, h):
     )
     await onglet.wait_for_timeout(600)
     dehors = await onglet.evaluate(
-        """(() => { const p = document.getElementById('p-minuteur').getBoundingClientRect();
-      return [...document.querySelectorAll('#p-minuteur .minuteurEnsemble button, #p-minuteur .minuteurEnsemble input, #p-minuteur .minuteurEnsemble label, #p-minuteur .capsule button')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > p.bottom + 1 || r.right > p.right + 1 || r.left < p.left - 1 || r.bottom > innerHeight; }).map(e => e.textContent.trim() || e.id); })()"""
+        """(() => { const p = document.getElementById('panneau-minuteur').getBoundingClientRect();
+      return [...document.querySelectorAll('#panneau-minuteur .minuteurEnsemble button, #panneau-minuteur .minuteurEnsemble input, #panneau-minuteur .minuteurEnsemble label, #panneau-minuteur .capsule button')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > p.bottom + 1 || r.right > p.right + 1 || r.left < p.left - 1 || r.bottom > innerHeight; }).map(e => e.textContent.trim() || e.id); })()"""
     )
     verifier(not dehors, f"{w} × {h} : tout le minuteur tient dans la fenêtre ({dehors})")
-    taille = await onglet.evaluate("document.getElementById('mnDisc').getBoundingClientRect().width")
+    taille = await onglet.evaluate("document.getElementById('disqueDuMinuteur').getBoundingClientRect().width")
     verifier(taille >= 150, f"{w} × {h} : disque d'au moins 150 px ({taille:.0f})")
     if w != 1366:
         return
@@ -330,17 +345,19 @@ async def controler_enonce_et_illustrer(onglet):
         "Rituels.changerNiveau('CP'); RitProgression.modifier(c => { c.periode = 3; c.mode = 'entrainer'; c.objectifs = {}; }); ritRegler(r => { r.onglet = 'pb'; r.problemes = {...(r.problemes || {}), illustrer:false}; }); Rituels.rendre();"
     )
     await onglet.wait_for_timeout(400)
-    objets = "document.querySelectorAll('#pbCarte .problemeDessinTexte, #pbCarte .pbPiece').length"
+    objets = "document.querySelectorAll('#emplacementCarteProbleme .problemeDessinTexte, #emplacementCarteProbleme .problemePiece').length"
     await onglet.evaluate("Probleme.fabriquer('tout', 12); Probleme.aides = {}; Probleme.afficher()")
     verifier(
-        await onglet.evaluate("!document.querySelector('.pbSchemas') && !document.getElementById('pbIllu').disabled"),
+        await onglet.evaluate(
+            "!document.querySelector('.problemeSchemas') && !document.getElementById('boutonIllustrationProbleme').disabled"
+        ),
         "énoncé seul ; « Illustrer » disponible",
     )
     # « Illustrer » : un objet dessiné par unité connue
-    await onglet.click("#pbIllu")
+    await onglet.click("#boutonIllustrationProbleme")
     await onglet.wait_for_timeout(80)
     resultat = await onglet.evaluate(
-        f"[!!document.querySelector('.pbSchemas .cadreSchemaProbleme.illu'), {objets}, Probleme.problemeCourant.schemas[0].parties.reduce((t, o) => t + o.valeur, 0), Probleme.prefs().illustrer, document.getElementById('pbIllu').getAttribute('aria-pressed'), document.querySelector('[data-aide=schema]').getAttribute('aria-pressed')]"
+        f"[!!document.querySelector('.problemeSchemas .cadreSchemaProbleme.illu'), {objets}, Probleme.problemeCourant.schemas[0].parties.reduce((t, o) => t + o.valeur, 0), Probleme.prefs().illustrer, document.getElementById('boutonIllustrationProbleme').getAttribute('aria-pressed'), document.querySelector('[data-aide=schema]').getAttribute('aria-pressed')]"
     )
     verifier(
         resultat[0] and resultat[1] == resultat[2] and resultat[3] and resultat[4] == "true" and resultat[5] == "true",
@@ -355,7 +372,7 @@ async def controler_enonce_et_illustrer(onglet):
     await onglet.evaluate("Probleme.fabriquer('compEcart', 12); Probleme.aides = {schema:true}; Probleme.afficher()")
     resultat = await onglet.evaluate(
         f"""[{objets}, Probleme.problemeCourant.resultat + 2 * Math.min(...Probleme.problemeCourant.schemas[0].comparees.map(o => o.valeur)),
-      (() => {{ const y = [...document.querySelectorAll('#pbCarte .problemeDessinTexte')].map(t => +t.getAttribute('x')); const a = Probleme.problemeCourant.schemas[0].comparees[0].valeur; return y.slice(0, a).every((x, i) => Math.abs(x - y[a + i]) < .2); }})()]"""
+      (() => {{ const y = [...document.querySelectorAll('#emplacementCarteProbleme .problemeDessinTexte')].map(t => +t.getAttribute('x')); const a = Probleme.problemeCourant.schemas[0].comparees[0].valeur; return y.slice(0, a).every((x, i) => Math.abs(x - y[a + i]) < .2); }})()]"""
     )
     verifier(
         resultat[0] == resultat[1] and resultat[2],
@@ -363,14 +380,14 @@ async def controler_enonce_et_illustrer(onglet):
     )
     await onglet.evaluate("Probleme.fabriquer('prixReste', 12); Probleme.aides = {schema:true}; Probleme.afficher()")
     resultat = await onglet.evaluate(
-        "[document.querySelectorAll('#pbCarte .pbPiece').length, Probleme.problemeCourant.schemas[0].parties.filter(o => !o.inconnue).reduce((t, o) => t + o.valeur, 0), Probleme.problemeCourant.pictogramme]"
+        "[document.querySelectorAll('#emplacementCarteProbleme .problemePiece').length, Probleme.problemeCourant.schemas[0].parties.filter(o => !o.inconnue).reduce((t, o) => t + o.valeur, 0), Probleme.problemeCourant.pictogramme]"
     )
     verifier(resultat[0] == resultat[1] and resultat[2] == "€", f"prix : pièces de 1 € : {resultat}")
     await onglet.evaluate(
         "Probleme.problemeCourant = {...Probleme.problemeCourant, pictogramme:undefined}; Probleme.afficher()"
     )
     verifier(
-        await onglet.evaluate("document.querySelectorAll('#pbCarte .pbPiece').length") > 0,
+        await onglet.evaluate("document.querySelectorAll('#emplacementCarteProbleme .problemePiece').length") > 0,
         "problème gardé sans objet noté : les euros de l'énoncé",
     )
     await onglet.evaluate(
@@ -383,16 +400,16 @@ async def controler_probleme_sans_schema(onglet, objets):
     """Sans schéma, « Illustrer » est désactivé ; avec un schéma, il est retiré."""
     verifier(
         await onglet.evaluate(
-            "document.getElementById('pbIllu').disabled && document.getElementById('pbIllu').getAttribute('aria-pressed') === 'false'"
+            "document.getElementById('boutonIllustrationProbleme').disabled && document.getElementById('boutonIllustrationProbleme').getAttribute('aria-pressed') === 'false'"
         ),
         "sans schéma : « Illustrer » désactivé",
     )
     await onglet.evaluate("Probleme.fabriquer('tout', 12); Probleme.aides = {schema:true}; Probleme.afficher()")
-    await onglet.click("#pbIllu")
+    await onglet.click("#boutonIllustrationProbleme")
     await onglet.wait_for_timeout(80)
     verifier(
         await onglet.evaluate(
-            f"!Probleme.prefs().illustrer && {objets} === 0 && !!document.querySelector('.pbSchemas .cadreSchemaProbleme:not(.illu)')"
+            f"!Probleme.prefs().illustrer && {objets} === 0 && !!document.querySelector('.problemeSchemas .cadreSchemaProbleme:not(.illu)')"
         ),
         "« Illustrer » retiré : schéma d'origine",
     )
@@ -432,12 +449,12 @@ async def controler_probleme_sans_schema(onglet, objets):
     )
     await onglet.evaluate("Probleme.aides = {correction:true}; Probleme.afficher()")
     verifier(
-        await onglet.evaluate("!!document.querySelector('.pbSchemas .cadreSchemaProbleme.illu.sol')"),
+        await onglet.evaluate("!!document.querySelector('.problemeSchemas .cadreSchemaProbleme.illu.sol')"),
         "correction seule, « Illustrer » choisi : l'illustration complète est montrée",
     )
     await onglet.evaluate("ritRegler(r => r.problemes = {...r.problemes, illustrer:false}); Probleme.afficher()")
     verifier(
-        await onglet.evaluate("!document.querySelector('.pbSchemas')"),
+        await onglet.evaluate("!document.querySelector('.problemeSchemas')"),
         "correction seule, sans « Illustrer » : pas de schéma (aides indépendantes)",
     )
 
@@ -449,7 +466,7 @@ async def controler_barquettes_de_dix(onglet, objets):
         "ritRegler(r => r.problemes = {...r.problemes, illustrer:true}); Probleme.fabriquer('tout', 12); Probleme.problemeCourant = {...Probleme.problemeCourant, schemas:[{k:'pt', tout:{valeur:41, inconnue:true}, parties:[{valeur:21}, {valeur:20}]}]}; Probleme.aides = {schema:true}; Probleme.afficher()"
     )
     resultat = await onglet.evaluate(
-        f"[{objets}, document.querySelectorAll('.cadreSchemaProbleme .pbObj rect[rx=\"4\"]').length]"
+        f"[{objets}, document.querySelectorAll('.cadreSchemaProbleme .problemeObjet rect[rx=\"4\"]').length]"
     )
     verifier(resultat == [41, 4], f"21 et 20 : 4 barquettes de 10 et 1 objet seul (41 dessins) : {resultat}")
 
@@ -457,19 +474,19 @@ async def controler_barquettes_de_dix(onglet, objets):
     await onglet.evaluate(
         "Probleme.problemeCourant = {...Probleme.problemeCourant, schemas:[{k:'pt', tout:{valeur:13, inconnue:true}, parties:[{valeur:8}, {valeur:5}]}]}; Probleme.aides = {}; Probleme.afficher()"
     )
-    await onglet.click("#pbManip")
+    await onglet.click("#boutonManipulationProbleme")
     await onglet.wait_for_timeout(200)
     script_rangs = "PbManip.etat.items.map(i => i.rang).sort().join('')"
     verifier(
         await onglet.evaluate(script_rangs) == "u" * 13
-        and await onglet.locator("#pbMpZone .pieceManipulable").count() == 13,
+        and await onglet.locator("#zoneDeManipulation .pieceManipulable").count() == 13,
         "Manipuler : 8 + 5 = 13 objets sur le tapis",
     )
     verifier(
         await onglet.evaluate("new Set(PbManip.etat.items.map(i => i.numeroGroupe)).size") == 2,
         "deux groupes, chacun dans sa couleur",
     )
-    boite_zone = await onglet.locator("#pbMpZone").bounding_box()
+    boite_zone = await onglet.locator("#zoneDeManipulation").bounding_box()
     await onglet.mouse.move(boite_zone["x"] + 24, boite_zone["y"] + 24)
     await onglet.mouse.down()
     await onglet.mouse.move(
@@ -479,13 +496,13 @@ async def controler_barquettes_de_dix(onglet, objets):
     await onglet.wait_for_timeout(80)
     verifier(
         await onglet.evaluate("PbManip.choisis.size") == 13
-        and "13" in await onglet.locator("#pbMpCompte").inner_text(),
+        and "13" in await onglet.locator("#compteurManipulation").inner_text(),
         "maintenir dans le vide : sélection de zone, « Sélection : 13 »",
     )
-    await onglet.click("#pbMpPaquet")
+    await onglet.click("#manipulationPaquet")
     await onglet.wait_for_timeout(500)
     verifier(
-        await onglet.locator("#pbMpZone .manipulationAnnonce").count() == 1
+        await onglet.locator("#zoneDeManipulation .manipulationAnnonce").count() == 1
         and await onglet.evaluate(script_rangs) == "u" * 13,
         "paquet de 13 : panneau « Attention », rien ne change",
     )
@@ -494,7 +511,7 @@ async def controler_barquettes_de_dix(onglet, objets):
     await onglet.locator(f'.pieceManipulable[data-id="{ids[0]}"]').click()
     for i in ids[1:]:
         await onglet.locator(f'.pieceManipulable[data-id="{i}"]').click(modifiers=["Shift"])
-    await onglet.click("#pbMpPaquet")
+    await onglet.click("#manipulationPaquet")
     await onglet.wait_for_timeout(600)
     verifier(
         await onglet.evaluate(script_rangs) == "duuu",
@@ -505,13 +522,13 @@ async def controler_barquettes_de_dix(onglet, objets):
 
 async def controler_gestes_sur_le_tapis(onglet, script_rangs, boite_zone):
     """Les gestes sur le tapis : double-clic sur une barquette, outil « Casser »."""
-    await onglet.locator("#pbMpZone .pieceManipulable.r-d").dblclick()
+    await onglet.locator("#zoneDeManipulation .pieceManipulable[data-rang-piece=d]").dblclick()
     await onglet.wait_for_timeout(150)
     verifier(await onglet.evaluate(script_rangs) == "u" * 13, "double-clic sur la barquette : 10 objets")
-    await onglet.click("#pbMpCasser")
+    await onglet.click("#manipulationCasser")
     await onglet.wait_for_timeout(50)
     verifier(await onglet.evaluate("PbManip.mode") == "casser", "outil « Casser » pris (aucune barquette sélectionnée)")
-    await onglet.click("#pbMpCasser")
+    await onglet.click("#manipulationCasser")
     premier_id = await onglet.evaluate("PbManip.etat.items[0].id")
     await onglet.locator(f'.pieceManipulable[data-id="{premier_id}"]').click()
     await onglet.keyboard.press("Delete")
@@ -532,13 +549,13 @@ async def controler_gestes_sur_le_tapis(onglet, script_rangs, boite_zone):
         abs(bb2["x"] - boite["x"] - dx) < 3 and abs(bb2["y"] - boite["y"] - 40) < 3,
         f"maintenir sur un objet : il se déplace ({bb2['x'] - boite['x']:.0f}, {bb2['y'] - boite['y']:.0f})",
     )
-    await onglet.click("#pbMpRaz")
+    await onglet.click("#manipulationRemise")
     verifier(await onglet.evaluate("PbManip.etat.items.length") == 13, "« Remettre » : les objets de départ")
     await onglet.click('[data-aide="comprendre"]')
     await onglet.wait_for_timeout(80)
     verifier(
         await onglet.evaluate("PbManip.etat.items.length") == 13
-        and await onglet.locator("#pbMpZone .pieceManipulable").count() == 13,
+        and await onglet.locator("#zoneDeManipulation .pieceManipulable").count() == 13,
         "une autre aide montrée : le tapis garde ses objets",
     )
 
@@ -550,13 +567,16 @@ async def controler_monnaie_du_probleme(onglet, script_rangs):
         "Probleme.fabriquer('prixReste', 12); Probleme.problemeCourant = {...Probleme.problemeCourant, schemas:[{k:'pt', tout:{valeur:12}, parties:[{valeur:3, barre:true}, {valeur:9, inconnue:true}]}]}; Probleme.aides = {manipuler:true}; Probleme.afficher()"
     )
     await onglet.wait_for_timeout(150)
-    verifier(await onglet.locator("#pbMpZone .pbPiece").count() == 12, "prix : 12 pièces de 1 € (le tout donné)")
+    verifier(
+        await onglet.locator("#zoneDeManipulation .problemePiece").count() == 12,
+        "prix : 12 pièces de 1 € (le tout donné)",
+    )
     await onglet.evaluate("PbManip.etat.items.slice(0, 10).forEach(i => PbManip.choisis.add(i.id))")
-    await onglet.click("#pbMpPaquet")
+    await onglet.click("#manipulationPaquet")
     await onglet.wait_for_timeout(600)
     verifier(
-        await onglet.locator("#pbMpZone .pbBillet").count() == 1
-        and await onglet.locator("#pbMpZone .pbPiece").count() == 2,
+        await onglet.locator("#zoneDeManipulation .pbBillet").count() == 1
+        and await onglet.locator("#zoneDeManipulation .problemePiece").count() == 2,
         "10 pièces de 1 € : 1 billet de 10 €",
     )
     await onglet.evaluate(
@@ -571,7 +591,8 @@ async def controler_monnaie_du_probleme(onglet, script_rangs):
         "Probleme.problemeCourant = {...Probleme.problemeCourant, schemas:[]}; Probleme.aides = {}; Probleme.afficher()"
     )
     verifier(
-        await onglet.evaluate("document.getElementById('pbManip').disabled"), "sans schéma : « Manipuler » désactivé"
+        await onglet.evaluate("document.getElementById('boutonManipulationProbleme').disabled"),
+        "sans schéma : « Manipuler » désactivé",
     )
 
 

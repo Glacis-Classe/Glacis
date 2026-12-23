@@ -37,7 +37,7 @@ async def controler_accueil_au_repos(page, cdp):
     await page.evaluate("TableMult.ouvrir()")
     await page.wait_for_timeout(800)
     box = await page.evaluate(
-        "(() => { const r = document.getElementById('p-multiplication').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()"
+        "(() => { const r = document.getElementById('panneau-multiplication').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()"
     )
 
     async def balayer(n=120):
@@ -72,18 +72,18 @@ async def controler_duree_des_balayages(balayer, page):
         duree < 450,
         f"120 mouvements sur une fenêtre : moins de 450 ms de style ({duree:.0f} ; 950 à 1 150 ms avant correction)",
     )
-    maximum = await page.evaluate("document.getElementById('p-multiplication').style.getPropertyValue('--mx')")
+    maximum = await page.evaluate("document.getElementById('panneau-multiplication').style.getPropertyValue('--mx')")
     verifier(maximum.endswith("px"), f"le reflet suit le pointeur (--mx = {maximum!r})")
     herite = await page.evaluate(
-        "getComputedStyle(document.querySelector('#p-multiplication .pbody, #p-multiplication > *:nth-child(2)') || document.getElementById('p-multiplication')).getPropertyValue('--mx')"
+        "getComputedStyle(document.querySelector('#panneau-multiplication .panneauCorps, #panneau-multiplication > *:nth-child(2)') || document.getElementById('panneau-multiplication')).getPropertyValue('--mx')"
     )
     verifier(herite in ("", "30%"), f"--mx ne descend pas dans le contenu de la fenêtre ({herite!r})")
     # mode léger : l'écouteur ne travaille plus
     await page.evaluate(
-        "document.getElementById('p-multiplication').style.removeProperty('--mx'); ModeLeger.regler(true)"
+        "document.getElementById('panneau-multiplication').style.removeProperty('--mx'); ModeLeger.regler(true)"
     )
     await balayer(30)
-    maximum = await page.evaluate("document.getElementById('p-multiplication').style.getPropertyValue('--mx')")
+    maximum = await page.evaluate("document.getElementById('panneau-multiplication').style.getPropertyValue('--mx')")
     verifier(maximum == "", f"mode léger : aucune variable posée ({maximum!r})")
     await page.evaluate("ModeLeger.regler(false); Panneaux.fermer('multiplication')")
     # animations réduites
@@ -91,7 +91,7 @@ async def controler_duree_des_balayages(balayer, page):
     await page.evaluate("TableMult.ouvrir()")
     await page.wait_for_timeout(600)
     await balayer(30)
-    maximum = await page.evaluate("document.getElementById('p-multiplication').style.getPropertyValue('--mx')")
+    maximum = await page.evaluate("document.getElementById('panneau-multiplication').style.getPropertyValue('--mx')")
     verifier(maximum == "", f"animations réduites : aucune variable posée ({maximum!r})")
     await page.evaluate("Panneaux.fermer('multiplication')")
     await page.emulate_media(reduced_motion="no-preference")
@@ -113,9 +113,9 @@ async def controler_chronometre(page):
     verifier(5 <= n <= 40, f"avec dixièmes, environ 10 réécritures par seconde ({n} en 2 s)")
     temps = await page.evaluate("Chrono.ecoule()")
     verifier(1900 < temps < 2600, f"le temps reste exact ({temps:.0f} ms)")
-    await page.click("#p-chrono .boutonReglagesPanneau")  # les dixièmes sont dans le tiroir ⚙
+    await page.click("#panneau-chrono .boutonReglagesPanneau")  # les dixièmes sont dans le tiroir ⚙
     await page.click("#chronometreCaseDixiemes")
-    await page.click("#p-chrono .boutonReglagesPanneau")  # referme le tiroir
+    await page.click("#panneau-chrono .boutonReglagesPanneau")  # referme le tiroir
     await page.evaluate("window.__ch = 0")
     await page.wait_for_timeout(3100)
     n = await page.evaluate("window.__ch")
@@ -123,7 +123,7 @@ async def controler_chronometre(page):
     verifier(1 <= n <= 8, f"sans dixièmes, environ 1 réécriture par seconde ({n} en 3 s)")
     await page.click("#chronometreDepart")
     await page.click("#chRaz")
-    await page.click("#p-chrono .boutonReglagesPanneau")
+    await page.click("#panneau-chrono .boutonReglagesPanneau")
     await page.click("#chronometreCaseDixiemes")
     await page.evaluate("Panneaux.fermer('chrono')")
 
@@ -133,9 +133,9 @@ async def controler_pastille_du_minuteur(page):
     # 4. Minuteur : fenêtre fermée, la pastille de la barre n'est pas recréée à chaque tic
     await page.evaluate("Minuteur.ouvrir()")
     await page.wait_for_timeout(600)
-    await page.click("#p-minuteur .boutonReglagesPanneau")  # les durées sont dans le tiroir de l'écrou
-    await page.click('#p-minuteur [data-m="2"]')
-    await page.click("#p-minuteur .boutonReglagesPanneau")  # le tiroir recouvre « Démarrer » : on le referme
+    await page.click("#panneau-minuteur .boutonReglagesPanneau")  # les durées sont dans le tiroir de l'écrou
+    await page.click('#panneau-minuteur [data-minutes="2"]')
+    await page.click("#panneau-minuteur .boutonReglagesPanneau")  # le tiroir recouvre « Démarrer » : on le referme
     await page.wait_for_timeout(300)
     await page.click("#minuteurDepart")
     await page.wait_for_timeout(300)
@@ -163,28 +163,28 @@ async def controler_pastille_du_minuteur(page):
 async def controler_duree_minimale_du_minuteur(page):
     """Minuteur : durée minimale de 30 secondes."""
     # 5. Minuteur : durée minimale 30 s
-    await page.click("#p-minuteur .boutonReglagesPanneau")
+    await page.click("#panneau-minuteur .boutonReglagesPanneau")
     await page.wait_for_timeout(300)
-    await page.click('#p-minuteur [data-minuteur-millisecondes="30000"]')
+    await page.click('#panneau-minuteur [data-minuteur-millisecondes="30000"]')
     await page.wait_for_timeout(100)
     await page.click(
-        "#p-minuteur .boutonReglagesPanneau"
+        "#panneau-minuteur .boutonReglagesPanneau"
     )  # le tiroir recouvre une partie des commandes : on le referme
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
         "[Minuteur.total, Minuteur.reste, document.getElementById('minuteurDureeZone').textContent]"
     )
     verifier(resultat == [30000, 30000, "0:30"], f"bouton « 30 s » : {resultat}")
-    await page.click('#p-minuteur [data-minuteur-minutes="-1"]')
+    await page.click('#panneau-minuteur [data-minuteur-minutes="-1"]')
     await page.wait_for_timeout(100)
     resultat = await page.evaluate("[Minuteur.total, Minuteur.reste]")
     verifier(resultat == [30000, 30000], f"« − 1 » ne descend pas sous 30 s : {resultat}")
-    await page.click("#p-minuteur .boutonReglagesPanneau")
+    await page.click("#panneau-minuteur .boutonReglagesPanneau")
     await page.wait_for_timeout(300)
-    await page.click('#p-minuteur [data-m="1"]')
-    await page.click("#p-minuteur .boutonReglagesPanneau")
+    await page.click('#panneau-minuteur [data-minutes="1"]')
+    await page.click("#panneau-minuteur .boutonReglagesPanneau")
     await page.wait_for_timeout(300)
-    await page.click('#p-minuteur [data-minuteur-minutes="-1"]')
+    await page.click('#panneau-minuteur [data-minuteur-minutes="-1"]')
     await page.wait_for_timeout(100)
     resultat = await page.evaluate("Minuteur.reste")
     verifier(resultat == 30000, f"1 min − 1 = 30 s : {resultat}")
@@ -231,7 +231,7 @@ async def controler_thermometre(navigateur, errs, page):
         valeurs_thermometre[0] == valeurs_thermometre[1] and valeurs_thermometre[0] > valeurs[0],
         f"molette : valeur enregistrée et montée : {valeurs} → {valeurs_thermometre}",
     )
-    await page.click('#p-thermometre [data-thermometre-sens="1"]')
+    await page.click('#panneau-thermometre [data-thermometre-sens="1"]')
     await page.wait_for_timeout(100)
     verifier(
         await page.evaluate("Store.get('prefs').thermo.valeur === Thermometre.prefs().valeur"),

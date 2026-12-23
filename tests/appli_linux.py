@@ -77,9 +77,9 @@ async def verifier_deb(page):
     )
     assert reponse == [True, "9.99.0", SITE + "Glacis_9.99.0_amd64.deb"], f".deb : {reponse}"
     await page.evaluate("MiseAJour.installer(), 0")
-    question = await page.locator(".dlgFond").last.inner_text()
+    question = await page.locator(".fondDeDialogue").last.inner_text()
     assert "mot de passe d'administrateur" in question, f"question d'installation du .deb : {question}"
-    await page.locator(".dlgFond [data-ok]").click()
+    await page.locator(".fondDeDialogue [data-ok]").click()
     await page.wait_for_timeout(800)
     reponse = await page.evaluate("window.__installe")
     assert reponse == {"taille": 7, "signature": "U0lH", "version": "9.99.0"}, f"installation du .deb : {reponse}"
@@ -111,7 +111,7 @@ async def verifier_sans_format(page, servie):
 async def verifier_textes(page):
     """Réglages : « application Linux » dans les mises à jour, WebKitGTK (pas WebView2) dans les crédits."""
     texte = await page.evaluate(
-        "(() => { const zone = document.createElement('div'); zone.className = 'rg'; document.body.append(zone);"
+        "(() => { const zone = document.createElement('div'); zone.className = 'contenuDeReglages'; document.body.append(zone);"
         " MiseAJour.section(zone); const texte = zone.textContent; zone.remove(); MiseAJour.zone = null; return texte; })()"
     )
     assert "application Linux" in texte and "Windows" not in texte, f"Réglages › Mises à jour : {texte[:300]}"

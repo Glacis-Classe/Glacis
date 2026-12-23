@@ -5,11 +5,24 @@
    Accroches : aucune. */
 import { toast } from "../coeur/messages.js";
 import { $, el, esc, html } from "../coeur/page.js";
+import { couleurDeCharte, feuilleDeCharte } from "../coeur/palette.js";
 import { Prefs } from "../coeur/preferences.js";
 import { ExportPdf } from "./export-pdf.js";
 
+/** Les couleurs de l'en-tête et du pied d'une fiche imprimée. @type {Readonly<Record<string, string>>} */
+const COULEURS_FICHE_A4 = Object.freeze({
+  encre: "#1d2733",
+  sousTitre: "#5a6470",
+  corrige: "#c23b3b",
+  pied: "#9aa3ad",
+});
+
 /** Outils communs aux fiches de Préparer : page A4, aperçu à l'échelle, impression, réglages de chaque outil. */
 const A4 = {
+  /** L'observateur qui ajuste l'aperçu à la taille de la zone. @type {?ResizeObserver} */
+  _ro: null,
+  /** Le dernier document préparé pour l'imprimante (lu par l'export PDF). @type {?Document} */
+  dernier: null,
   /** Les règles @font-face de la page (polices de la classe), à recopier dans le document d'impression. */
   polices() {
     return [...document.styleSheets]
@@ -25,22 +38,22 @@ const A4 = {
       .join("\n");
   },
   CSS: [
-    ".pageA4{width:210mm;height:297mm;box-sizing:border-box;padding:11mm 12mm;position:relative;overflow:hidden;background:#fff;color:#1d2733;" +
+    `.pageA4{width:210mm;height:297mm;box-sizing:border-box;padding:11mm 12mm;position:relative;overflow:hidden;background:${couleurDeCharte("blanc")};color:${COULEURS_FICHE_A4.encre};` +
       "font-family:Glacis Lecture,sans-serif;font-size:13pt;display:flex;flex-direction:column}",
     ".pageA4.paysage{width:297mm;height:210mm}.pageA4.a3{width:297mm;height:420mm}.pageA4.a3.paysage{width:420mm;height:297mm}",
-    ".ficheA4EnTete{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;border-bottom:1.6px solid #1d2733;padding-bottom:2mm;" +
+    `.ficheA4EnTete{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;border-bottom:1.6px solid ${COULEURS_FICHE_A4.encre};padding-bottom:2mm;` +
       "margin-bottom:4mm}",
     ".ficheA4EnTete h1{font-size:19pt;margin:0;line-height:1.1}" +
-      ".ficheA4EnTete h1 small{display:block;font-size:10.5pt;font-weight:400;color:#5a6470;margin-top:.8mm}",
+      `.ficheA4EnTete h1 small{display:block;font-size:10.5pt;font-weight:400;color:${COULEURS_FICHE_A4.sousTitre};margin-top:.8mm}`,
     ".ficheA4EnTete .ficheA4PrenomDate{font-size:12pt;white-space:nowrap;display:block}" +
-      ".ficheA4EnTete .ficheA4PrenomDate span{display:inline-block;width:42mm;border-bottom:1.3px solid #1d2733;margin:0 3mm 0 1.5mm}",
-    ".a4Cor{position:absolute;top:4mm;right:6mm;font-size:9pt;color:#c23b3b;font-weight:700;letter-spacing:.05em}",
-    ".a4Pied{margin-top:auto;font-size:8.5pt;color:#9aa3ad;text-align:right}",
+      `.ficheA4EnTete .ficheA4PrenomDate span{display:inline-block;width:42mm;border-bottom:1.3px solid ${COULEURS_FICHE_A4.encre};margin:0 3mm 0 1.5mm}`,
+    `.coinDeFicheA4{position:absolute;top:4mm;right:6mm;font-size:9pt;color:${COULEURS_FICHE_A4.corrige};font-weight:700;letter-spacing:.05em}`,
+    `.a4Pied{margin-top:auto;font-size:8.5pt;color:${COULEURS_FICHE_A4.pied};text-align:right}`,
   ].join("\n"),
   /** L'en-tête d'une fiche : titre, sous-titre, mention « Corrigé ». @param {string} titreHtml du HTML (échappé par l'appelant)
    *  @param {string} [sousTitreHtml] du HTML aussi @param {boolean} [cor] @returns {string} */
   tete(titreHtml, sousTitreHtml = "", cor = false) {
-    const mention = cor ? html`<div class="a4Cor">CORRIGÉ</div>` : "";
+    const mention = cor ? html`<div class="coinDeFicheA4">CORRIGÉ</div>` : "";
     const prenomDate = cor ? "" : html`<div class="ficheA4PrenomDate">Prénom :<span></span>Date :<span></span></div>`;
     const sousTitre = sousTitreHtml ? html`<small>${html.brut(sousTitreHtml)}</small>` : "";
     // un texte, pas un morceau html`` : les outils de Préparer assemblent leurs pages en chaînes
@@ -54,13 +67,14 @@ const A4 = {
     return String(html`<section class="${classes}">${html.brut(contenuHtml)}</section>`); // un texte, comme tete()
   },
   /** aperçu : pages à l'échelle de la zone */
+  /** @param {HTMLElement} zone @param {Array<string|object>} pages @param {{orient?: string, css?: string}} [options] */
   apercu(zone, pages, { orient = "portrait", css = "" } = {}) {
     zone.classList.add("a4Zone");
     // les pages arrivent en HTML (chaînes ou morceaux html``) ; la feuille de style se pose telle quelle dans <style>
     const pagesHtml = pages.join(""),
       styleHtml = this.CSS + css;
     zone.innerHTML = html`<style>${html.brut(styleHtml)}</style><div class="a4Pile">${html.brut(pagesHtml)}</div>`;
-    const pile = $(".a4Pile", zone),
+    const pile = /** @type {ElementDePage} */ ($(".a4Pile", zone)),
       /** Ajuste le zoom de la pile de pages à la largeur de la zone d'aperçu. */
       ajuster = () => {
         const w = Math.max(
@@ -75,31 +89,33 @@ const A4 = {
     this._ro.observe(zone);
   },
   /** si un PDF est demandé (export-pdf.js), le document est préparé sans partir à l'imprimante, puis remis à ExportPdf */
-  imprimer(titre, ...reste) {
-    if (!ExportPdf.attente) return this.imprimerFiche(titre, ...reste);
+  /** @param {string} titre @param {Array<string|object>} pages @param {{orient?: string, css?: string, taille?: string}} [options] */
+  imprimer(titre, pages, options) {
+    if (!ExportPdf.attente) return this.imprimerFiche(titre, pages, options);
     const avant = window.__sansImpression;
     window.__sansImpression = true;
     try {
-      this.imprimerFiche(titre, ...reste);
+      this.imprimerFiche(titre, pages, options);
     } finally {
       window.__sansImpression = avant;
     }
-    ExportPdf.attente({ d: this.dernier, titre });
+    ExportPdf.attente({ document: this.dernier, titre });
   },
   /** Prépare le document d'impression dans un cadre caché et lance l'impression (sauf en mode PDF). */
+  /** @param {string} titre @param {Array<string|object>} pages @param {{orient?: string, css?: string, taille?: string}} [options] */
   imprimerFiche(titre, pages, { orient = "portrait", css = "", taille = "A4" } = {}) {
-    document.getElementById("a4PrintF")?.remove();
-    const cadre = el("iframe", { id: "a4PrintF", title: "Impression" });
+    document.getElementById("feuilleImpressionFiche")?.remove();
+    const cadre = el("iframe", { id: "feuilleImpressionFiche", title: "Impression" });
     cadre.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
     document.body.append(cadre);
-    const docImprime = cadre.contentDocument;
+    const docImprime = /** @type {Document} */ (cadre.contentDocument);
     docImprime.open();
     const sens = orient === "paysage" ? "landscape" : "portrait";
     const styleDImpression =
       `@page{size:${taille} ${sens};margin:0}html,body{margin:0;padding:0}` +
       ".pageA4{page-break-after:always;break-after:page}.pageA4:last-child{page-break-after:auto;break-after:auto}";
     const pagesHtml = pages.join(""),
-      styleHtml = this.polices() + this.CSS + css + styleDImpression;
+      styleHtml = feuilleDeCharte() + "\n" + this.polices() + this.CSS + css + styleDImpression;
     docImprime.write(
       html`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${titre}</title><style>${html.brut(styleHtml)}</style></head><body>${html.brut(pagesHtml)}</body></html>`
     );
@@ -109,15 +125,17 @@ const A4 = {
     (docImprime.fonts?.ready || Promise.resolve()).then(() =>
       setTimeout(() => {
         try {
-          cadre.contentWindow.focus();
-          cadre.contentWindow.print();
+          const fenetreDuCadre = /** @type {Window} */ (cadre.contentWindow);
+          fenetreDuCadre.focus();
+          fenetreDuCadre.print();
         } catch (e) {
-          toast("Impression impossible : " + esc(e.message), "warn");
+          toast("Impression impossible : " + esc(/** @type {Error} */ (e).message), "warn");
         }
       }, 250)
     );
   },
   /** réglages d'un outil, gardés dans prefs.prep[clé] */
+  /** @param {string} cle @param {() => object} defaut */
   lire(cle, defaut) {
     const reglages = Prefs.lire().prep?.[cle];
     return reglages ? { ...defaut(), ...structuredClone(reglages) } : defaut();
@@ -127,15 +145,18 @@ const A4 = {
     Prefs.ecrire({ prep: { ...(Prefs.lire().prep || {}), [cle]: valeur } });
   },
   /** petits morceaux de formulaire */
+  /** @param {string} cle @param {string|number|boolean} valeurActuelle @param {Array<Array<string|number|boolean>>} options */
   seg(cle, valeurActuelle, options) {
-    const bouton = ([valeur, libelle]) =>
-      html`<button class="btn${String(valeurActuelle) === String(valeur) ? " on" : ""}" data-k="${cle}" data-v="${valeur}">${libelle}</button>`;
+    const bouton = /** @param {Array<string|number|boolean>} option */ ([valeur, libelle]) =>
+      html`<button class="btn${String(valeurActuelle) === String(valeur) ? " on" : ""}" data-cle-reglage="${cle}" data-valeur-reglage="${valeur}">${libelle}</button>`;
     return String(html`<div class="boutonsSegmentes">${options.map(bouton)}</div>`); // un texte, comme tete()
   },
+  /** @param {number} n */
   hasard(n) {
     return Math.floor(Math.random() * n);
   },
   /** Une copie de la liste dans un ordre au hasard. */
+  /** @template T @param {T[]} liste @returns {T[]} */
   melanger(liste) {
     const copie = [...liste];
     for (let i = copie.length - 1; i > 0; i--) {

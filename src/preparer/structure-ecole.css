@@ -1,14 +1,14 @@
 /* ---------- Préparer › Structure d'école ---------- */
 /* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
 :root {
-  --se-vert-texte: #1d7a43; /* vert texte */
+  --se-vert-texte: var(--rf-juste-texte); /* vert texte */
   --se-vert-fond: #e7f5ec; /* vert fond */
   --se-brun: #8a4d00; /* brun */
   --se-creme: #fff3dc; /* creme */
   --se-rouge: #c23b3b; /* rouge */
-  --se-rose-fond: #fdecec; /* rose fond */
+  --se-rose-fond: var(--rf-alerte-fond); /* rose fond */
   --se-rose-trait: #e9a7a7; /* rose trait */
-  --se-blanc: #fff; /* blanc */
+  --se-blanc: var(--rf-blanc); /* blanc */
   --se-r-04: 0.4rem;
   --se-r-06: 0.6rem;
   --se-r-08: 0.8rem;
@@ -80,7 +80,7 @@
   color: var(--se-rouge);
   background: var(--se-rose-fond);
 }
-.seResume {
+.structureResume {
   margin-top: 0.6rem;
   padding: 0.5rem 0.7rem;
   background: var(--soft);
@@ -120,7 +120,7 @@
   align-items: center;
   gap: 0.4rem;
 }
-.seNom {
+.structureNomDeClasse {
   flex: 1;
   font-size: 1.15rem;
   font-weight: 700;
@@ -130,14 +130,14 @@
   background: transparent;
   min-width: 0;
 }
-.seNom:hover,
-.seNom:focus,
-.seEns:hover,
-.seEns:focus {
+.structureNomDeClasse:hover,
+.structureNomDeClasse:focus,
+.structureEnseignant:hover,
+.structureEnseignant:focus {
   border-color: var(--line);
   background: var(--se-blanc);
 }
-.seTot {
+.structureTotalDeClasse {
   font-size: 1.5rem;
   font-weight: 800;
   min-width: 2.6rem;
@@ -145,11 +145,11 @@
   border-radius: var(--se-r-06);
   background: var(--soft);
 }
-.structureClasse.lourd .seTot {
+.structureClasse.lourd .structureTotalDeClasse {
   background: var(--se-rose-fond);
   color: var(--se-rouge);
 }
-.seEns {
+.structureEnseignant {
   font-size: 0.92rem;
   border: 1.5px solid transparent;
   border-radius: var(--se-r-04);
@@ -157,12 +157,12 @@
   background: transparent;
   color: var(--muted);
 }
-.seRep {
+.structureRepartitionChoix {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
 }
-.seRep label {
+.structureRepartitionChoix label {
   display: flex;
   align-items: center;
   gap: 0.2rem;
@@ -172,13 +172,13 @@
   border-radius: var(--se-r-045);
   padding: 0.05rem 0.1rem 0.05rem 0.35rem;
 }
-.seRep label.on {
+.structureRepartitionChoix label.on {
   color: var(--ink);
   font-weight: 700;
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, var(--se-blanc));
 }
-.seRep input {
+.structureRepartitionChoix input {
   width: 2.9rem;
   font-size: 0.95rem;
   padding: 0.05rem 0.2rem;
@@ -192,20 +192,20 @@
   justify-content: flex-end;
 }
 /* propositions automatiques */
-.seVue {
+.structureVue {
   display: flex;
   gap: 0.4rem;
   margin-bottom: 0.55rem;
 }
-.seVue .btn {
+.structureVue .btn {
   font-weight: 700;
 }
-.seVue .btn.on {
+.structureVue .btn.on {
   background: var(--accent);
   color: var(--se-blanc);
   border-color: var(--accent);
 }
-.seGen {
+.structurePropositionsGenerees {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -229,7 +229,7 @@
 .structureGenerationLigne > .structureGenerationTitre:first-child {
   margin-left: 0;
 }
-.seGen input[type="number"] {
+.structurePropositionsGenerees input[type="number"] {
   margin: 0 0.25rem;
 }
 .structureNombreClasses {
@@ -237,22 +237,22 @@
   min-width: 2.2rem;
   text-align: center;
 }
-.seAlerte {
+.structureAlerte {
   color: var(--se-rouge);
   font-weight: 700;
 }
-.seSeuls {
+.structureSeulement {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
 }
-.seSeuls .btn.on {
+.structureSeulement .btn.on {
   background: var(--se-rose-fond);
   border-color: var(--se-rose-trait);
   color: var(--se-rouge);
   font-weight: 700;
 }
-.seProps {
+.structurePropositions {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -262,7 +262,7 @@
   align-content: start;
   padding: 0.1rem;
 }
-.seProp {
+.structureProposition {
   border: 2px solid var(--line);
   border-radius: var(--se-r-08);
   padding: 0.5rem 0.65rem;
@@ -271,7 +271,7 @@
   flex-direction: column;
   gap: 0.3rem;
 }
-.seProp:first-child {
+.structureProposition:first-child {
   border-color: var(--accent);
 }
 .structurePropositionEntete {
@@ -280,12 +280,12 @@
   gap: 0.4rem;
   font-size: 1.1rem;
 }
-.seTags {
+.structureEtiquettes {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
 }
-.seTag {
+.structureEtiquette {
   font-size: max(0.82rem, 13px);
   padding: 0.05rem 0.45rem;
   border-radius: var(--se-r-04);
@@ -293,56 +293,56 @@
   color: var(--se-brun);
   font-weight: 600;
 }
-.seTag.ok {
+.structureEtiquette.ok {
   background: var(--se-vert-fond);
   color: var(--se-vert-texte);
 }
-.seTag.structureTrop {
+.structureEtiquette.structureTrop {
   background: var(--se-rose-fond);
   color: var(--se-rouge);
 }
-.seProp table {
+.structureProposition table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.98rem;
 }
-.seProp td {
+.structureProposition td {
   padding: 0.06rem 0.25rem;
   border-top: 1px solid var(--line);
 }
-.seProp td:first-child {
+.structureProposition td:first-child {
   font-weight: 700;
   white-space: nowrap;
 }
-.seProp td:nth-child(2) {
+.structureProposition td:nth-child(2) {
   color: var(--muted);
   font-size: max(0.88rem, 13px);
 }
-.seProp td.n {
+.structureProposition td.effectifDeClasse {
   text-align: right;
   font-weight: 800;
 }
-.seProp tr.dbl td:first-child {
+.structureProposition tr.dbl td:first-child {
   color: var(--accent);
 }
-.seProp tr.lourd td.n {
+.structureProposition tr.lourd td.effectifDeClasse {
   color: var(--se-rouge);
 }
-.seVide {
+.structureVide {
   grid-column: 1/-1;
   padding: 1rem;
   color: var(--muted);
 }
-.seplus {
+.structureVoirPlus {
   grid-column: 1/-1;
   justify-self: center;
 }
-.seVoulus .btn.on {
+.structureVoulus .btn.on {
   background: var(--se-vert-fond);
   border-color: #8cc9a3;
   color: var(--se-vert-texte);
 }
-.seAvert {
+.structureAvertissement {
   margin: 0 0 0.5rem;
   padding: 0.4rem 0.7rem;
   border-radius: var(--se-r-06);

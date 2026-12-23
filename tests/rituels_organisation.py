@@ -27,7 +27,7 @@ async def controler_masques_des_rituels(page):
     )
     await check(
         page,
-        "ritPrefs().onglet==='calcul' && $('#rcFormat').value==='fluence' && !$('#rpMode')",
+        "ritPrefs().onglet==='calcul' && $('#rcFormat').value==='fluence' && !$('#progressionMode')",
         "migration fluence et contrôles adaptés",
     )
     await check(
@@ -44,11 +44,16 @@ async def controler_masques_des_rituels(page):
         "groupes entièrement masqués conservés",
     )
     await page.evaluate("const pr=Store.get('prefs');pr.rituelsMasques=[];Store.set('prefs',pr);Rituels.rendre();")
-    assert await page.locator('.ppOut[data-o="fluence"],.ppOut[data-o="fleur"],.ppOut[data-o="date"]').count() == 0
+    assert (
+        await page.locator(
+            '.ongletSegmente[data-onglet-rituel="fluence"],.ongletSegmente[data-onglet-rituel="fleur"],.ongletSegmente[data-onglet-rituel="date"]'
+        ).count()
+        == 0
+    )
     # Retrouver exactement la série entre les deux activités de Calcul mental.
     await page.evaluate("RitMemo.verrouiller('fluence',true);window.flu=JSON.stringify(RitCartes.etatSerie.cartes)")
     await page.select_option("#rcFormat", "calcul")
-    await check(page, "!!$('#rpMode') && !!$('.rpFiche')", "calcul réfléchi disponible")
+    await check(page, "!!$('#progressionMode') && !!$('.progressionFiche')", "calcul réfléchi disponible")
     await page.select_option("#rcFormat", "fluence")
     await check(
         page, "JSON.stringify(RitCartes.etatSerie.cartes)===window.flu && !!RitMemo.verrou('fluence')", "fluence gardée"
@@ -63,29 +68,31 @@ async def controler_rituel_de_la_date(remp, largeur, page):
     await page.evaluate("window.serie=RitCartes.etatSerie;window.fin=RitCartes.etatSerie.chrono.fin;")
     await page.evaluate("AccesRapides.ouvrir()")
     await page.click("#date")
-    await expect(page.locator(".rdActivites")).to_be_visible()
+    await expect(page.locator(".rituelDateActivites")).to_be_visible()
     await page.keyboard.press("PageDown")
     await check(
         page,
-        "document.querySelectorAll('.rdCarte.vue').length===1 && RitCartes.etatSerie===window.serie && RitCartes.etatSerie.chrono.fin===window.fin && RitCartes.etatSerie.vus.size===0",
+        "document.querySelectorAll('.rituelDateCarte.carteVue').length===1 && RitCartes.etatSerie===window.serie && RitCartes.etatSerie.chrono.fin===window.fin && RitCartes.etatSerie.vus.size===0",
         "date indépendante du rituel",
     )
-    await page.select_option("#rdNiveau", "CM1")
+    await page.select_option("#rituelDateNiveau", "CM1")
     await check(
-        page, "ritNiveau()==='CP' && document.querySelectorAll('.rdCarte').length>0", "niveau de date indépendant"
+        page,
+        "ritNiveau()==='CP' && document.querySelectorAll('.rituelDateCarte').length>0",
+        "niveau de date indépendant",
     )
     await page.screenshot(path=str(SORTIES / f"organisation-date-{largeur}-{remp}.png"))
     await page.keyboard.press("Escape")
-    await expect(page.locator(".rdActivites")).to_have_count(0)
+    await expect(page.locator(".rituelDateActivites")).to_have_count(0)
     await check(page, "$('#date').getAttribute('aria-expanded')==='false'", "fermeture date")
     await page.evaluate("AccesRapides.ouvrir()")
     await page.locator("#date").focus()
     await page.keyboard.press("Enter")
-    await page.click("#rdCalendrier")
-    await expect(page.locator("#p-calendrier")).to_be_visible()
+    await page.click("#rituelDateCalendrier")
+    await expect(page.locator("#panneau-calendrier")).to_be_visible()
     await check(
         page,
-        "!document.querySelector('.dlgFond') && RitCartes.etatSerie===window.serie",
+        "!document.querySelector('.fondDeDialogue') && RitCartes.etatSerie===window.serie",
         "calendrier depuis les activités de date",
     )
     await page.evaluate("Panneaux.fermer('calendrier')")
@@ -131,11 +138,11 @@ async def controler_migration_de_la_fleur(page):
     await page.locator("#nombreValeur").press("Tab")
     await page.evaluate("window.__sansImpression=true")
     await page.click("#rcImp")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".fondDeDialogue [data-ok]")
     await check(page, "ritImprimer.dernier.body.textContent.includes('8')", "impression cartes")
     await page.select_option("#reVue", "fleur")
     await page.click("#flImp")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".fondDeDialogue [data-ok]")
     await check(page, "!!ritImprimer.dernier.querySelector('.fleurImprimee')", "impression fleur")
 
 
@@ -148,13 +155,13 @@ async def controler_rechargement_d_explorer(remp, largeur, contexte, page, erreu
     await check(page, "$('#reVue').value==='fleur' && RitFleur.x.n===8", "rechargement Explorer")
     # Flash n'est pas imposé au CM, mais son activation est mémorisée pour ce niveau.
     await page.evaluate("Rituels.changerNiveau('CM1')")
-    await check(page, "!document.querySelector('.ppOut[data-o=flash]')", "Flash facultatif au CM")
-    await page.click("#ritGear")
+    await check(page, "!document.querySelector('.ongletSegmente[data-onglet-rituel=flash]')", "Flash facultatif au CM")
+    await page.click("#engrenageRituels")
     await page.check('[data-rituel-visible="flash"]')
-    await page.click(".dlgFond [data-ok]")
-    await check(page, "!!document.querySelector('.ppOut[data-o=flash]')", "activation Flash au CM")
+    await page.click(".fondDeDialogue [data-ok]")
+    await check(page, "!!document.querySelector('.ongletSegmente[data-onglet-rituel=flash]')", "activation Flash au CM")
     await page.evaluate("Rituels.changerNiveau('CP')")
-    await check(page, "!!document.querySelector('.ppOut[data-o=flash]')", "Flash conservé au CP")
+    await check(page, "!!document.querySelector('.ongletSegmente[data-onglet-rituel=flash]')", "Flash conservé au CP")
     await page.evaluate(
         "document.querySelectorAll('.toast').forEach(x=>x.remove());const p=Store.get('prefs');p.themeAuto=false;p.theme='glacis';Store.set('prefs',p);appliquerTheme();"
     )

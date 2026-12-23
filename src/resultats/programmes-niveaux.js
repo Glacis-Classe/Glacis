@@ -11,17 +11,18 @@
      (2026), langues vivantes (2026), EMC (2024), EVAR (2025), arts (2020).
    Les textes de 2026 entrent en vigueur progressivement (CE1, CE2, CM2 : rentrée 2027). Chaque attendu a un
      identifiant stable (ex. « ce1-fr3 ») : ne pas réordonner une liste existante, ajouter à la fin.
-   Couche : données (resultats/). Emploie programme-cp.js (les attendus du CP et l'index) ; employé par resultats.js
-     et resultats-saisie.js.
+   Couche : données (resultats/). Emploie programme-cp.js (les attendus du CP et l'index) et resultats-couleurs.js ;
+     employé par resultats.js et resultats-saisie.js.
    Données : les attendus de la petite section au CM2 (RES_NIV, RES_NIV_NOM, PROG_TOUT), d'après
      build/banque-attendus/*.txt ; rien ne s'écrit.
    Accroches : declarerProgrammes(PROG_TOUT) ajoute les attendus à l'index PROG_PAR_ID au chargement ; chaque attendu
      du CP reçoit le niveau « CP ». */
-import { declarerProgrammes, PROG_CP, RES_DISC } from "./programme-cp.js";
+import { declarerProgrammes, insererDisciplines, PROG_CP, renommerDiscipline } from "./programme-cp.js";
+import { COULEURS_DISCIPLINES } from "./resultats-couleurs.js";
 
 /** Les niveaux de la banque, de la petite section au CM2. */
 const RES_NIV = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2"];
-/** Le nom complet de chaque niveau. */
+/** Le nom complet de chaque niveau. @type {Record<string, string>} */
 const RES_NIV_NOM = {
   PS: "Petite section",
   MS: "Moyenne section",
@@ -33,18 +34,15 @@ const RES_NIV_NOM = {
   CM2: "CM2",
 };
 /* disciplines propres au cycle 3 et à l'éducation à la vie affective */
-RES_DISC.splice(
-  RES_DISC.findIndex(discipline => discipline.k === "qlm") + 1,
-  0,
-  { k: "sciences", n: "Sciences", couleur: "#1f9e89" },
-  { k: "hg", n: "Histoire-géographie", couleur: "#a0522d" }
+insererDisciplines(
+  [
+    { k: "sciences", n: "Sciences", couleur: COULEURS_DISCIPLINES.sciences },
+    { k: "hg", n: "Histoire-géographie", couleur: COULEURS_DISCIPLINES.histoireGeographie },
+  ],
+  { apres: "qlm" }
 );
-RES_DISC.splice(
-  RES_DISC.findIndex(discipline => discipline.k === "autre"),
-  0,
-  { k: "evar", n: "Vie affective", couleur: "#d6577a" }
-);
-/** @type {{n: string}} */ (RES_DISC.find(discipline => discipline.k === "anglais")).n = "Langues vivantes";
+insererDisciplines([{ k: "evar", n: "Vie affective", couleur: COULEURS_DISCIPLINES.evar }], { avant: "autre" });
+renommerDiscipline("anglais", "Langues vivantes");
 /** Les attendus des autres niveaux : [niveau, [[discipline, domaine, [[id, texte], …]], …]].
  *  @type {Array<[string, Array<[string, string, Array<[string, string]>]>]>} */
 const PROG_NIV_SRC = [

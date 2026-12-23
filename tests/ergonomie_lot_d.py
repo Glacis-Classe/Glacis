@@ -31,13 +31,13 @@ async def page(navigateur, largeur, hauteur, remp=False):
     await onglet.wait_for_function("typeof demarre !== 'undefined' && demarre")
     await onglet.wait_for_timeout(700)
     await onglet.evaluate(
-        "document.querySelectorAll('.dlgFond,.rmpBulle,.toast').forEach(e => e.remove()); Panneaux.fermer('remp'); try { localStorage.removeItem(Navigation.CLE); } catch {} Navigation.appliquer(); afficherVue('journee'); document.activeElement?.blur()"
+        "document.querySelectorAll('.fondDeDialogue,.remplacantBulle,.toast').forEach(e => e.remove()); Panneaux.fermer('remp'); try { localStorage.removeItem(Navigation.CLE); } catch {} Navigation.appliquer(); afficherVue('journee'); document.activeElement?.blur()"
     )
     await onglet.wait_for_timeout(300)
     return onglet, errs
 
 
-FERMER = "[...document.querySelectorAll('.panel[id^=p-]')].forEach(p => { try { Panneaux.fermer(p.id.slice(2)); } catch {} }), 0"
+FERMER = "[...document.querySelectorAll('.panel[id^=panneau-]')].forEach(p => { try { Panneaux.fermer(cleDuPanneau(p)); } catch {} }), 0"
 ALPHA = "(s => { const m = getComputedStyle(document.querySelector(s)).backgroundColor.match(/[\\d.]+/g); return m.length > 3 ? +m[3] : 1; })"
 
 
@@ -46,16 +46,16 @@ async def pdf(onglet, nom):
     evaluer = onglet.evaluate
     await evaluer(
         """async b64 => { await FenDoc.ouvrir({type:'doc', nom:'paysage.pdf', fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type:'application/pdf'})});
-      window._f = Object.values(FenDoc.fenetres).find(f => f.d.nom === 'paysage.pdf'); }""",
+      window._f = Object.values(FenDoc.fenetres).find(f => f.documentOuvert.nom === 'paysage.pdf'); }""",
         base64.b64encode(pdf_pages(3, 842, 595)).decode(),
     )
-    await onglet.wait_for_function("_f.pdf && document.querySelector('.fdPdf canvas')", timeout=10000)
+    await onglet.wait_for_function("_f.pdf && document.querySelector('.fenetreDocumentPdf canvas')", timeout=10000)
     # quatre clics sur « + » : le document en paysage devient plus large que sa fenêtre
     for _ in range(4):
-        await onglet.click('[data-fd="plus"]')
+        await onglet.click('[data-commande-document="plus"]')
         await onglet.wait_for_timeout(450)
     resultat = await evaluer(
-        """(() => { const b = document.querySelector('.fdPdf'), c = b.querySelector('canvas'); const milieu = b.scrollLeft;
+        """(() => { const b = document.querySelector('.fenetreDocumentPdf'), c = b.querySelector('canvas'); const milieu = b.scrollLeft;
       b.scrollLeft = 0; const g = c.getBoundingClientRect().left - b.getBoundingClientRect().left;
       b.scrollLeft = b.scrollWidth; const d = b.getBoundingClientRect().right - c.getBoundingClientRect().right;
       b.scrollLeft = milieu; return {large: b.scrollWidth > b.clientWidth * 1.5, gauche: Math.round(g), droite: Math.round(d), centre: milieu > 0, main: b.classList.contains('panoramique')}; })()"""
@@ -69,10 +69,10 @@ async def pdf(onglet, nom):
         f"{nom} PDF paysage zoomé : bords atteignables, centré, main : {resultat}",
     )
     centre = await evaluer(
-        "(() => { const r = document.querySelector('.fdPdf').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()"
+        "(() => { const r = document.querySelector('.fenetreDocumentPdf').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()"
     )
     await evaluer(
-        "document.querySelector('.fdPdf').scrollLeft = 300, document.querySelector('.fdPdf').scrollTop = 200, 0"
+        "document.querySelector('.fenetreDocumentPdf').scrollLeft = 300, document.querySelector('.fenetreDocumentPdf').scrollTop = 200, 0"
     )
     await onglet.mouse.move(*centre)
     await onglet.mouse.down()
@@ -80,7 +80,7 @@ async def pdf(onglet, nom):
     await onglet.mouse.up()
     await onglet.wait_for_timeout(200)
     resultat = await evaluer(
-        "({l: document.querySelector('.fdPdf').scrollLeft, t: document.querySelector('.fdPdf').scrollTop})"
+        "({l: document.querySelector('.fenetreDocumentPdf').scrollLeft, t: document.querySelector('.fenetreDocumentPdf').scrollTop})"
     )
     verifier(
         abs(resultat["l"] - 180) <= 3 and abs(resultat["t"] - 150) <= 3,
@@ -105,11 +105,11 @@ async def numeration(onglet, nom):
     for _ in range(8):
         await evaluer("Tableau.pasRang('u', 1)")
     await onglet.wait_for_timeout(300)
-    COMPTES = "[document.querySelectorAll('#tbFond .pieceManipulable.r-d').length, document.querySelectorAll('#tbFond .pieceManipulable.r-u').length, Tableau.nombre()]"
+    COMPTES = "[document.querySelectorAll('#surfaceDuTableau .pieceManipulable[data-rang-piece=d]').length, document.querySelectorAll('#surfaceDuTableau .pieceManipulable[data-rang-piece=u]').length, Tableau.nombre()]"
     verifier(await evaluer(COMPTES) == [2, 11, 31], f"{nom} départ 2 dizaines et 11 unités : {await evaluer(COMPTES)}")
     # 10 unités sélectionnées, puis « Faire un paquet » : le paquet se fait, sans prendre l'outil
     await evaluer(
-        "Manip.viderSel(); Manip.etat().items.filter(i => i.rang === 'u').slice(0, 10).forEach(i => Manip.choisis.add(i.id)); Manip.rendre(document.querySelector('#tbFond .tableauNumerationZone')), 0"
+        "Manip.viderSel(); Manip.etat().items.filter(i => i.rang === 'u').slice(0, 10).forEach(i => Manip.choisis.add(i.id)); Manip.rendre(document.querySelector('#surfaceDuTableau .tableauNumerationZone')), 0"
     )
     await onglet.click("#acPaquet")
     await onglet.wait_for_timeout(800)
@@ -124,7 +124,7 @@ async def numeration(onglet, nom):
     await onglet.wait_for_timeout(300)
     await onglet.click("#acPaquet")
     await onglet.wait_for_timeout(500)
-    annonce = await evaluer("document.querySelector('#tbFond .manipulationAnnonce')?.textContent || ''")
+    annonce = await evaluer("document.querySelector('#surfaceDuTableau .manipulationAnnonce')?.textContent || ''")
     verifier(
         "Attention" in annonce and await evaluer(COMPTES) == [3, 2, 32] and await evaluer("Manip.mode") is None,
         f"{nom} sélection de 2 unités : attention, rien ne change ({await evaluer(COMPTES)}, {annonce[:40]!r})",
@@ -173,7 +173,7 @@ async def dock(onglet, nom, remp):
     await evaluer("Applis.ouvrir(), 0")
     await onglet.wait_for_timeout(900)
     resultat = await evaluer(
-        "({titre: document.querySelector('#applis .apTitre')?.textContent, ong: [...document.querySelectorAll('#appliOnglets [data-o]')].map(b => b.textContent.trim())})"
+        "({titre: document.querySelector('#applis .explorerTitre')?.textContent, ong: [...document.querySelectorAll('#appliOnglets [data-onglet-applis]')].map(b => b.textContent.trim())})"
     )
     verifier(
         resultat == {"titre": "Explorer", "ong": ["Marque-pages", "Applis", "Outils", "Sites web", "Documents"]},
@@ -196,24 +196,24 @@ async def edition(navigateur):
     await onglet.goto(url() + "?t=2026-11-05T09:20")
     await onglet.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     verifier(
-        await evaluer("[EDITION, MC, document.title, REMPLACANT_DISPONIBLE]")
+        await evaluer("[EDITION, PREFIXE_DES_CLES, document.title, REMPLACANT_DISPONIBLE]")
         == ["classe", "glacis", "Glacis – Ma classe", False],
-        f"page de la classe : {await evaluer('[EDITION, MC, document.title]')}",
+        f"page de la classe : {await evaluer('[EDITION, PREFIXE_DES_CLES, document.title]')}",
     )
     # ancien choix retenu et ancienne donnée d'édition remplaçant : ignorés, gardés
     await evaluer("localStorage.setItem(Edition.cle(), 'remplacant'); localStorage.setItem('glremp:essai', '1'), 0")
     await onglet.goto(url() + "?remplacant&t=2026-11-05T09:20")
     await onglet.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     verifier(
-        await evaluer("[EDITION, MC, localStorage.getItem('glremp:essai')]") == ["classe", "glacis", "1"],
-        f"?remplacant et ancien choix ignorés, données gardées : {await evaluer('[EDITION, MC]')}",
+        await evaluer("[EDITION, PREFIXE_DES_CLES, localStorage.getItem('glremp:essai')]") == ["classe", "glacis", "1"],
+        f"?remplacant et ancien choix ignorés, données gardées : {await evaluer('[EDITION, PREFIXE_DES_CLES]')}",
     )
     # « Je suis remplaçant·e » : directement le mode remplaçant de la classe
     await onglet.click("#btnStartRemp")
     await onglet.wait_for_timeout(900)
     verifier(
         await evaluer(
-            "[document.querySelectorAll('.edChoix').length, Remplacant.actif, !!document.querySelector('#p-remp')]"
+            "[document.querySelectorAll('.editionChoix').length, Remplacant.actif, !!document.querySelector('#panneau-remp')]"
         )
         == [0, True, True],
         "« Je suis remplaçant·e » : mode remplaçant de la classe, sans choix d'édition",
@@ -241,12 +241,14 @@ async def preparer_les_seances(nom, onglet):
     await onglet.wait_for_timeout(900)
     i = await evaluer("etatJournee().i")
     await evaluer(
-        f"document.querySelector('#apPrep .ligneJour.jxPrep[data-rang-ligne=\"{i}\"] [data-ressource-joindre=seance]').click(), 0"
+        f"document.querySelector('#apresClassePreparation .ligneJour.ligneDePreparation[data-rang-ligne=\"{i}\"] [data-ressource-joindre=seance]').click(), 0"
     )
     await onglet.wait_for_timeout(500)
-    resultat = await evaluer("[...document.querySelectorAll('.slChoix')].map(b => b.textContent.trim())")
+    resultat = await evaluer("[...document.querySelectorAll('.seanceLieeChoix')].map(b => b.textContent.trim())")
     verifier(resultat == ["Dizaines du jeudi", "Rituels de la semaine"], f"{nom} choix des séances à lier : {resultat}")
-    await evaluer("[...document.querySelectorAll('.slChoix')].find(b => b.textContent.includes('Dizaines')).click(), 0")
+    await evaluer(
+        "[...document.querySelectorAll('.seanceLieeChoix')].find(b => b.textContent.includes('Dizaines')).click(), 0"
+    )
     await onglet.wait_for_timeout(500)
     resultat = await evaluer(f"(planComplet(maintenant())[{i}].ressources || []).map(x => [x.type, x.outil, x.nom])")
     verifier(
@@ -262,11 +264,13 @@ async def preparer_les_seances(nom, onglet):
     await onglet.wait_for_timeout(700)
     # « En ce moment » : la séance de l'activité en cours, ouverte d'un clic
     verifier(
-        await evaluer("[...document.querySelectorAll('#nowMat .nowRess button')].map(b => b.textContent.trim())")
+        await evaluer(
+            "[...document.querySelectorAll('#ressourcesMaintenant .nowRess button')].map(b => b.textContent.trim())"
+        )
         == ["Dizaines du jeudi"],
         f"{nom} séance liée dans « En ce moment »",
     )
-    await evaluer("document.querySelector('#nowMat .nowRess button').click(), 0")
+    await evaluer("document.querySelector('#ressourcesMaintenant .nowRess button').click(), 0")
     await onglet.wait_for_timeout(900)
     verifier(
         await evaluer("[vue, Tableau.prefs().type]") == ["tab", "maths"],
@@ -281,13 +285,13 @@ async def verifier_boutons_des_pieces_jointes(onglet, nom, evaluer, resultat):
     """Vérifie le bouton au bout des lignes qui ont des pièces jointes et la place de la liste."""
     # widget « Journée » : bouton au bout des lignes qui ont des pièces jointes ; liste dessous, ou dessus en bas de l'écran
     resultat = await evaluer(
-        "[...document.querySelectorAll('#rows .row')].map((x, k) => x.querySelector('.rowPj') ? k : -1).filter(k => k >= 0)"
+        "[...document.querySelectorAll('#rows .row')].map((x, k) => x.querySelector('.boutonPiecesJointes') ? k : -1).filter(k => k >= 0)"
     )
     verifier(len(resultat) == 2, f"{nom} boutons des pièces jointes dans la Journée : lignes {resultat}")
-    await onglet.locator("#rows .row.cours .rowPj").click()
+    await onglet.locator("#rows .row.cours .boutonPiecesJointes").click()
     await onglet.wait_for_timeout(400)
     resultat = await evaluer(
-        "(() => { const p = document.querySelector('#pjPop'), b = document.querySelector('#rows .row.cours .rowPj').getBoundingClientRect(), x = p.getBoundingClientRect(); return {ouvert: p.matches(':popover-open'), cote: p.dataset.cote, n: p.querySelectorAll('.choixPieceJointe').length, colle: x.top >= b.bottom - 1, ecran: x.left >= 0 && x.right <= innerWidth && x.top >= 0 && x.bottom <= innerHeight}; })()"
+        "(() => { const p = document.querySelector('#listePiecesJointes'), b = document.querySelector('#rows .row.cours .boutonPiecesJointes').getBoundingClientRect(), x = p.getBoundingClientRect(); return {ouvert: p.matches(':popover-open'), cote: p.dataset.cote, n: p.querySelectorAll('.choixPieceJointe').length, colle: x.top >= b.bottom - 1, ecran: x.left >= 0 && x.right <= innerWidth && x.top >= 0 && x.bottom <= innerHeight}; })()"
     )
     verifier(
         resultat["ouvert"]
@@ -303,17 +307,17 @@ async def verifier_boutons_des_pieces_jointes(onglet, nom, evaluer, resultat):
         "(() => { const r = [...document.querySelectorAll('#rows .row')].at(-1); r.scrollIntoView({block:'end'}); })(), 0"
     )
     await onglet.wait_for_timeout(200)
-    await onglet.locator("#rows .row .rowPj").last.click()
+    await onglet.locator("#rows .row .boutonPiecesJointes").last.click()
     await onglet.wait_for_timeout(400)
     resultat = await evaluer(
-        "(() => { const p = document.querySelector('#pjPop'), b = [...document.querySelectorAll('#rows .row .rowPj')].at(-1).getBoundingClientRect(), x = p.getBoundingClientRect(); return {cote: p.dataset.cote, place: innerHeight - b.bottom, haut: Math.round(x.height), au_dessus: x.bottom <= b.top + 1, ecran: x.top >= 0 && x.bottom <= innerHeight}; })()"
+        "(() => { const p = document.querySelector('#listePiecesJointes'), b = [...document.querySelectorAll('#rows .row .boutonPiecesJointes')].at(-1).getBoundingClientRect(), x = p.getBoundingClientRect(); return {cote: p.dataset.cote, place: innerHeight - b.bottom, haut: Math.round(x.height), au_dessus: x.bottom <= b.top + 1, ecran: x.top >= 0 && x.bottom <= innerHeight}; })()"
     )
     attendu = "dessus" if resultat["place"] < resultat["haut"] + 14 else "dessous"
     verifier(
         resultat["cote"] == attendu and resultat["ecran"] and (resultat["au_dessus"] or attendu == "dessous"),
         f"{nom} liste de la dernière ligne ({attendu} attendu) : {resultat}",
     )
-    await onglet.locator("#pjPop .choixPieceJointe.t-seance").click()
+    await onglet.locator("#listePiecesJointes .choixPieceJointe[data-type-ressource=seance]").click()
     await onglet.wait_for_timeout(1200)
     verifier(
         await evaluer("vue") == "rit", f"{nom} la séance des rituels s'ouvre dans les Rituels : {await evaluer('vue')}"

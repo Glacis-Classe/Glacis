@@ -7,13 +7,14 @@
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
 import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
-import { $, esc, html } from "../coeur/page.js";
+import { $, elementExige, esc, html } from "../coeur/page.js";
 import { JOURS, maintenant, MOIS } from "../coeur/temps.js";
 import { RitCartes } from "./cartes-des-rituels.js";
 import { ritNiveau, selonPalier } from "./rituels-multi-niveaux.js";
 import { RitSerie } from "./serie-de-cartes.js";
 
 /* ---------- DATE DU JOUR ---------- */
+/** Un nombre en chiffres romains. @param {number} n @returns {string} */
 const ROMAIN = n =>
   /** @type {[number, string][]} */ ([
     [1000, "M"],
@@ -43,7 +44,8 @@ const nomDeLaSaison = jourDeLAnnee => {
   if (jourDeLAnnee < 621) return "le printemps";
   return jourDeLAnnee < 922 ? "l'été" : "l'automne";
 };
-/** Les cartes de la date du jour : chaque question reçoit la date et rend [question, réponse]. */
+/** Les cartes de la date du jour : chaque question reçoit la date et rend [question, réponse] (rien s'il n'y a pas de réponse).
+ *  @type {Record<string, (date: Date) => ?[string, string]>} */
 const DATE_CARTES = {
   hier: date => ["Hier, c'était…", JOURS[ajouterJours(date, -1).getDay()]],
   auj: date => [
@@ -82,9 +84,11 @@ const DATE_CARTES = {
     (x => `${JOURS[x.getDay()]} ${x.getDate()} ${MOIS[x.getMonth()]}`)(ajouterJours(date, 7)),
   ],
   siecle: date => ["Quel siècle ?", `le ${Math.floor((date.getFullYear() - 1) / 100) + 1}<sup>e</sup> siècle`],
+  /** Le rang du jour dans l'année : la différence de deux dates se calcule en millisecondes. */
   jourAn: date => [
     "Le combientième jour de l'année ?",
-    `le ${Math.round((date - +new Date(date.getFullYear(), 0, 1)) / 864e5) + 1}<sup>e</sup>`,
+    // prettier-ignore
+    `le ${Math.round((/** @type {number} */ (/** @type {unknown} */ (date)) - +new Date(date.getFullYear(), 0, 1)) / 864e5) + 1}<sup>e</sup>`,
   ],
   romain: date => [
     "Le siècle en chiffres romains",
@@ -106,6 +110,7 @@ const DATE_CARTES = {
     (x => `${x.getDate()} ${MOIS[x.getMonth()]} ${x.getFullYear()}`)(ajouterJours(date, 30)),
   ],
 };
+/** Les questions de date proposées à chaque niveau. @type {Record<string, string[]>} */
 const DATE_NIV = {
   GS: ["hier", "auj", "dem", "saison"],
   CP: ["hier", "auj", "dem", "rang", "saison"],
@@ -117,11 +122,13 @@ const DATE_NIV = {
 /** Date du jour : ses questions s'ouvrent depuis la date, en haut de l'écran (ActivitesDate, rituels/organisation.js) ;
    socle commun des rituels en cartes (RitSerie) : questions choisies par niveau, couleur et numéro, plan à plastifier.
    (RitDate.rendre, l'ancien onglet, n'est plus affiché : RITUELS ne contient plus « date ».) */
+/** Les cases à remplir de chaque question du plan. @type {Record<string, string[]>} */
 const DATE_CASES = {
   auj: ["jour", "date", "mois", "année"],
   chiffres: ["jour", "mois", "année"],
   mois: ["numéro", "mois"],
 };
+/** Ce que chaque case du plan contient, pour le corrigé. @type {Record<string, (date: Date) => Array<string|number>>} */
 const DATE_REP_CASES = {
   /** La date du jour en entier : jour de la semaine, numéro, mois, année. */
   auj: date => [
@@ -140,35 +147,38 @@ const DATE_REP_CASES = {
 };
 /** Le rituel de la date du jour : questions selon le niveau et le palier, choix, plan à plastifier et corrigé. */
 const RitDate = {
-  /* les questions d'un niveau : celles choisies, sinon celles du niveau */
+  /** Les questions d'un niveau : celles choisies, sinon celles du niveau. @param {string} [niveau] */
   questions(niveau = ritNiveau()) {
     return RitSerie.questions("date", niveau, DATE_NIV[niveau] || DATE_NIV.CP, Object.keys(DATE_CARTES));
   },
-  /** Le texte court d'une question de date (pour la liste des questions à choisir). */
+  /** Le texte court d'une question de date (pour la liste des questions à choisir). @param {string} k */
   libelle(k) {
     return (
       DATE_CARTES[k](new Date(2026, 10, 9))?.[0] ||
-      { rang: "Quel jour d'école ?", vac: "Combien de jours d'école avant les vacances ?" }[k] ||
+      /** @type {Record<string, string>} */ ({
+        rang: "Quel jour d'école ?",
+        vac: "Combien de jours d'école avant les vacances ?",
+      })[k] ||
       k
     );
   },
   /** Dessine le rituel « Date du jour » : la date du jour et une carte par question. */
   rendre() {
     const date = maintenant();
-    $("#ritOpts").innerHTML =
+    elementExige("#optionsDuRituel").innerHTML =
       html`<span class="small">Une question à la fois : les élèves répondent (oral ou ardoise), puis on révèle. Les jours d'école viennent du calendrier.</span>`;
     const cartes = selonPalier(DATE_NIV, 3)
       .map(cle => DATE_CARTES[cle](date))
-      .filter(Boolean)
+      .filter(/** @type {(carte: ?[string, string]) => carte is [string, string]} */ (/** @type {unknown} */ (Boolean)))
       .map(([question, reponse]) => ({ question: question, reponse: reponse }));
-    RitCartes.monter($("#ritZone"), {
+    RitCartes.monter($("#zoneDuRituel"), {
       tete: html`<div class="rituelDateJour">${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}</div>`,
       cartes,
-      cols: cartes.length > 4 ? 3 : 2,
+      colonnes: cartes.length > 4 ? 3 : 2,
       taillePolice: 2,
     });
   },
-  /** Ouvre le choix des questions de date pour un niveau. */
+  /** Ouvre le choix des questions de date pour un niveau. @param {string} [niveau] */
   choisir(niveau = ritNiveau()) {
     const tri = [...new Set([...(DATE_NIV[niveau] || []), ...Object.keys(DATE_CARTES)])];
     return RitSerie.choisirQuestions("date", niveau, {
@@ -180,7 +190,7 @@ const RitDate = {
       apres: () => {},
     });
   },
-  /** Imprime le plan à plastifier des questions de date pour un niveau. */
+  /** Imprime le plan à plastifier des questions de date pour un niveau. @param {string} [niveau] */
   plan(niveau = ritNiveau()) {
     return RitSerie.plan({
       titre: "Date du jour",
@@ -192,7 +202,8 @@ const RitDate = {
       niveau,
     });
   },
-  /* le corrigé du plan, dans la zone z (fenêtre de la date) */
+  /** Le corrigé du plan, dans la zone donnée (fenêtre de la date).
+   *  @param {HTMLElement} zone @param {string} [niveau] @param {() => void} [retour] ce qu'il faut faire en quittant le corrigé */
   corrige(zone, niveau = ritNiveau(), retour) {
     const date = maintenant();
     RitSerie.corrige(
@@ -204,8 +215,8 @@ const RitDate = {
             question: esc(this.libelle(question)),
             cases: DATE_CASES[question],
             large: question === "auj",
-            reps: DATE_REP_CASES[question]?.(date),
-            rep: x ? x[1] : "—",
+            reponses: DATE_REP_CASES[question]?.(date),
+            reponse: x ? x[1] : "—",
           };
         }),
       },

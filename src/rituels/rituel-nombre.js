@@ -9,7 +9,7 @@
 
 import { Calendrier } from "../calendrier/calendrier.js";
 import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
 import { RitCartes } from "./cartes-des-rituels.js";
 import { RitFleur } from "./fleur-des-nombres.js";
@@ -22,7 +22,20 @@ import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
 import { alea, ritPrefs, ritRegler } from "./rituels.js";
 import { RitSerie } from "./serie-de-cartes.js";
 
-/** Les cartes du nombre du jour, par niveau (questions et réponses attendues). */
+/** @typedef {import("./calculs-cp-bo.js").ContexteDeCalcul} ContexteDeCalcul */
+/** @typedef {import("./serie-de-cartes.js").Encadre} Encadre */
+/** Une carte du nombre du jour : sa question, la réponse attendue, son numéro dans la liste des questions et son nom.
+ *  @typedef {{question: string, reponse: string, numero: number, k?: string}} CarteDeNombre */
+/** Les membres du rituel du nombre du jour.
+ *  @typedef {{retablir: (etat: object) => void, n: ?number, cle: ?string, preparer: () => {n: number, decimales?: number},
+ *    cartes: (n: number, contexte?: ContexteDeCalcul) => CarteDeNombre[], questions: (contexte?: ContexteDeCalcul) => string[],
+ *    libelle: (k: string) => string, choisir: () => Promise<void>,
+ *    plan: (contexte?: ContexteDeCalcul, dec?: boolean) => Promise<void>,
+ *    encadres: (contexte: ContexteDeCalcul, dec: boolean, n?: number) => Encadre[],
+ *    corrige: (n: number, contexte?: ContexteDeCalcul) => void, rendre: () => void, rendreCartes: () => void}} MembresDuNombre */
+
+/** Les cartes du nombre du jour, par niveau (questions et réponses attendues).
+ *  @type {Record<string, (n: number) => ?[string, string]>} */
 const NB_CARTES = {
   lettres: n => ["Écris-le en lettres", nombreEnLettres(n)],
   avap: n => ["Le nombre d'avant, le nombre d'après", `${nombreALaFrancaise(n - 1)} et ${nombreALaFrancaise(n + 1)}`],
@@ -32,7 +45,7 @@ const NB_CARTES = {
   ],
   dessin: n => [
     "Dessine-le en barres de dix et en cubes",
-    `<span class="rnDes">${"<i class='b'></i>".repeat(Math.min(10, Math.floor(n / 10)))}${"<i class='u'></i>".repeat(n % 10)}</span>`,
+    `<span class="rituelNombreDessin">${"<i class='barreDizaine'></i>".repeat(Math.min(10, Math.floor(n / 10)))}${"<i class='cubeUnite'></i>".repeat(n % 10)}</span>`,
   ],
   /** Décompose un nombre en milliers, centaines, dizaines et unités : 1 234 = 1 000 + 200 + 30 + 4. */
   decomp: n => {
@@ -76,9 +89,10 @@ const NB_CARTES = {
   ],
   arrMil: n => ["Arrondis-le au million", nombreALaFrancaise(Math.round(n / 1e6) * 1e6)],
 };
-/** Au-delà de ce nombre, la question « Son double » n'est pas posée à ce niveau (pas de limite aux autres niveaux). */
+/** Au-delà de ce nombre, la question « Son double » n'est pas posée à ce niveau (pas de limite aux autres niveaux).
+ *  @type {Record<string, number>} */
 const NOMBRE_MAXIMUM_DU_DOUBLE = { GS: 5, CP: 10, CE1: 49 };
-/** les cases à remplir dans l'encadré d'une question, sur le plan à plastifier */
+/** Les cases à remplir dans l'encadré d'une question, sur le plan à plastifier. @type {Record<string, string[]>} */
 const NB_CASES = {
   avap: ["avant", "après"],
   du: ["dizaines", "unités"],
@@ -92,7 +106,7 @@ const NB_CASES = {
   encC: ["", "", ""],
   pair: ["pair", "impair"],
 };
-/* les réponses des cases, pour le corrigé du plan */
+/** Les réponses des cases, pour le corrigé du plan. @type {Record<string, (n: number) => Array<string|number>>} */
 const NB_REP_CASES = {
   avap: n => [nombreALaFrancaise(n - 1), nombreALaFrancaise(n + 1)],
   du: n => [Math.floor(n / 10), n % 10],
@@ -116,6 +130,7 @@ const NB_REP_CASES = {
   ],
   pair: n => (n % 2 ? ["", "✓"] : ["✓", ""]),
 };
+/** Les questions du nombre du jour proposées à chaque niveau. @type {Record<string, string[]>} */
 const NB_NIV = {
   GS: ["avap", "dessin"],
   CP: ["lettres", "du", "decomp", "avap", "pm10", "dessin"],
@@ -124,7 +139,7 @@ const NB_NIV = {
   CM1: ["lettres", "classes", "decomp", "pm1000", "arrM", "x10", "mult", "moitie"],
   CM2: ["lettres", "classes", "decomp", "arrM", "arrMil", "d10", "mult", "double"],
 };
-/* nombre décimal du jour (CM2 expert) */
+/** Les questions du nombre décimal du jour (CM2 expert). @type {Array<(x: number) => [string, string]>} */
 const NB_DEC = [
   x => [
     "Écris-le en lettres",
@@ -140,7 +155,8 @@ const NB_DEC = [
   x => ["Arrondis-le à l'unité", String(Math.round(x))],
   x => ["× 10 et ÷ 10", `${nombreALaFrancaise(+(x * 10).toFixed(2))} et ${nombreALaFrancaise(+(x / 10).toFixed(3))}`],
 ];
-/** Le rituel du nombre du jour : un nombre, des questions selon le niveau et le palier, cartes, plan et corrigé. */
+/** Le rituel du nombre du jour : un nombre, des questions selon le niveau et le palier, cartes, plan et corrigé.
+ *  @type {MembresDuNombre & ThisType<MembresDuNombre>} */
 const RitNombre = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
    *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
@@ -149,7 +165,7 @@ const RitNombre = {
   },
   n: null,
   cle: null,
-  /** Choisit le nombre du jour (proposé, au jour du mois ou choisi), gardé tant que rien ne change. */
+  /** Choisit le nombre du jour (proposé, au jour du mois ou choisi), gardé tant que rien ne change. @returns {{n: number, decimales?: number}} */
   preparer() {
     const progression = RitProgression,
       contexte = progression.contexte(),
@@ -172,41 +188,45 @@ const RitNombre = {
       return { n };
     });
   },
-  /* les questions du nombre du jour, selon le niveau et la période (onglet Rituels et widget « Nombre du jour » de l'Accueil) */
+  /** Les questions du nombre du jour, selon le niveau et la période (onglet Rituels et widget « Nombre du jour » de l'Accueil).
+   *  @param {number} n @param {ContexteDeCalcul} [contexte] @returns {CarteDeNombre[]} */
   cartes(n, contexte = RitProgression.contexte()) {
-    /* chaque carte garde son numéro (num) dans la liste des questions : même numéro et même couleur que sur le plan, même
+    /* chaque carte garde son numéro (numero) dans la liste des questions : même numéro et même couleur que sur le plan, même
        quand une question ne convient pas à ce nombre (+ 10 et − 10 sous 10…) */
     const ids = this.questions(contexte)
-      .map((question, i) => ({ k: question, num: i + 1 }))
+      .map((question, i) => ({ k: question, numero: i + 1 }))
       .filter(
         ({ k: question }) =>
-          !{
-            pm10: n < 10,
-            pm100: n < 100,
-            pm1000: n < 1000,
-            double: n > (NOMBRE_MAXIMUM_DU_DOUBLE[contexte.niveau] ?? Infinity),
-            moitie: contexte.niveau === "CE1" && n > 100,
-          }[question]
+          !(
+            /** @type {Record<string, boolean>} */ ({
+              pm10: n < 10,
+              pm100: n < 100,
+              pm1000: n < 1000,
+              double: n > (NOMBRE_MAXIMUM_DU_DOUBLE[contexte.niveau] ?? Infinity),
+              moitie: contexte.niveau === "CE1" && n > 100,
+            })[question]
+          )
       );
     if (!Number.isInteger(n))
       return NB_DEC.slice(0, contexte.periode === 2 ? 5 : 7).map((fabrique, i) => {
         const [question, reponse] = fabrique(n);
-        return { question: question, reponse: reponse, num: i + 1 };
+        return { question, reponse, numero: i + 1 };
       });
     return ids
-      .map(({ k: cle, num: numero }) => {
+      .map(({ k: cle, numero }) => {
         const x = NB_CARTES[cle]?.(n);
-        return x ? { question: x[0], reponse: x[1], num: numero, k: cle } : null;
+        return /** @type {?CarteDeNombre} */ (x ? { question: x[0], reponse: x[1], numero, k: cle } : null);
       })
-      .filter(Boolean);
+      .filter(/** @type {(carte: ?CarteDeNombre) => carte is CarteDeNombre} */ (/** @type {unknown} */ (Boolean)));
   },
-  /* les questions du niveau : celles choisies (socle commun), sinon celles de la période */
+  /** Les questions du niveau : celles choisies (socle commun), sinon celles de la période. @param {ContexteDeCalcul} [contexte] */
   questions(contexte = RitProgression.contexte()) {
     const questionsNiveau = RIT_QUESTIONS_NOMBRE[contexte.niveau] || RIT_QUESTIONS_NOMBRE.CP;
     return RitSerie.questions("nombre", contexte.niveau, questionsNiveau.slice(0, contexte.periode).flat(), [
       ...new Set([...questionsNiveau.flat(), ...(NB_NIV[contexte.niveau] || [])]),
     ]);
   },
+  /** Le libellé d'une question (sa consigne, lue sur un exemple). @param {string} k @returns {string} */
   libelle(k) {
     return (NB_CARTES[k]?.(24) || NB_CARTES[k]?.(48) || [k])[0];
   },
@@ -223,7 +243,8 @@ const RitNombre = {
       hors: "pas encore dans la période",
     });
   },
-  /* le plan à plastifier : le nombre du jour au milieu, un encadré numéroté de couleur par question */
+  /** Le plan à plastifier : le nombre du jour au milieu, un encadré numéroté de couleur par question.
+   *  @param {ContexteDeCalcul} [contexte] @param {boolean} [dec] */
   plan(contexte = RitProgression.contexte(), dec = false) {
     return RitSerie.plan({
       titre: "Nombre du jour",
@@ -231,28 +252,34 @@ const RitNombre = {
       centre: "Le nombre du jour",
     });
   },
-  /* les encadrés du plan ; avec un nombre n, les réponses (corrigé) */
+  /** Les encadrés du plan ; avec un nombre n, les réponses (corrigé).
+   *  @param {ContexteDeCalcul} contexte @param {boolean} dec @param {number} [n] @returns {Encadre[]} */
   encadres(contexte, dec, n) {
     if (dec)
       return NB_DEC.slice(0, contexte.periode === 2 ? 5 : 7).map((fabrique, i) => ({
         question: fabrique(12.5)[0],
         large: i === 0,
-        ...(n != null ? { rep: fabrique(n)[1] } : {}),
+        ...(n != null ? { reponse: fabrique(n)[1] } : {}),
       }));
     return this.questions(contexte).map(question => {
-      const x = {
+      const encadre = {
         question: this.libelle(question),
         cases: NB_CASES[question],
         large: ["lettres", "classes"].includes(question),
       };
-      if (n == null) return x;
+      if (n == null) return encadre;
       const carte = NB_CARTES[question]?.(n);
-      if (!carte || { pm10: n < 10, pm100: n < 100, pm1000: n < 1000 }[question])
-        return { ...x, rep: "—", reps: x.cases?.map(() => "—") };
-      return x.cases ? { ...x, reps: NB_REP_CASES[question]?.(n) ?? [] } : { ...x, rep: carte[1] };
+      if (
+        !carte ||
+        /** @type {Record<string, boolean>} */ ({ pm10: n < 10, pm100: n < 100, pm1000: n < 1000 })[question]
+      )
+        return { ...encadre, reponse: "—", reponses: encadre.cases?.map(() => "—") };
+      return encadre.cases
+        ? { ...encadre, reponses: NB_REP_CASES[question]?.(n) ?? [] }
+        : { ...encadre, reponse: carte[1] };
     });
   },
-  /** Les réponses attendues pour la fiche corrigée, avec ou sans le nombre du jour. */
+  /** Les réponses attendues pour la fiche corrigée, avec ou sans le nombre du jour. @param {number} n @param {ContexteDeCalcul} [contexte] */
   corrige(n, contexte = RitProgression.contexte()) {
     RitSerie.corrige({
       titre: "Nombre du jour",
@@ -261,7 +288,7 @@ const RitNombre = {
       valeur: nombreALaFrancaise(n),
     });
   },
-  /* cartes, ou fleur selon la vue choisie (organisation) */
+  /** Dessine le rituel : en cartes, ou en fleur selon la vue choisie (organisation). */
   rendre() {
     RitOrganisation.vueNombre() === "fleur" ? RitFleur.rendre() : this.rendreCartes();
     RitOrganisation.format(
@@ -273,9 +300,9 @@ const RitNombre = {
       RitOrganisation.vueNombre(),
       vueChoisie => RitOrganisation.changerVue(vueChoisie)
     );
-    const chips = $("#ritOpts .flrChips");
+    const chips = $("#optionsDuRituel .fleurPastilles");
     if (chips) {
-      const petales = el("details", { class: "rePetales" }, html`<summary>Pétales</summary>`);
+      const petales = el("details", { class: "fleurPetales" }, html`<summary>Pétales</summary>`);
       chips.before(petales);
       petales.append(chips);
     }
@@ -286,14 +313,14 @@ const RitNombre = {
       contexte = progression.contexte(),
       prefs = ritPrefs(),
       src = prefs.sourceDuNombre || "auto";
-    $("#ritOpts").innerHTML =
+    elementExige("#optionsDuRituel").innerHTML =
       html`<label>Nombre <select id="nombreSource"><option value="auto"${src === "auto" ? html` selected` : ""}>Proposé pour la période</option>${["GS", "CP"].includes(contexte.niveau) ? html`<option value="jours"${src === "jours" ? html` selected` : ""}>Jours d'école</option>` : ""}<option value="choisi"${src === "choisi" ? html` selected` : ""}>Choisi</option></select></label>${src === "choisi" ? html`<input id="nombreValeur" type="text" value="${prefs.nombreChoisi || ""}" aria-label="Nombre choisi" style="width:8rem">` : ""}`;
-    $("#nombreSource").onchange = e => {
-      ritRegler(reglages => (reglages.sourceDuNombre = e.target.value));
+    elementExige("#nombreSource").onchange = e => {
+      ritRegler(reglages => (reglages.sourceDuNombre = /** @type {HTMLSelectElement} */ (e.target).value));
       Rituels.rendre();
     };
     $("#nombreValeur")?.addEventListener("change", e => {
-      ritRegler(reglages => (reglages.nombreChoisi = e.target.value.trim()));
+      ritRegler(reglages => (reglages.nombreChoisi = /** @type {HTMLInputElement} */ (e.target).value.trim()));
       RitMemo.oublier("nombre");
       Rituels.rendre();
     });
@@ -304,7 +331,7 @@ const RitNombre = {
       minuteur = RitSerie.reglages("nombre").minuteur,
       lance = RitSerie.arme("nombre") && minuteur > 0;
     RitSerie.options("nombre", { questions: Number.isInteger(n) ? () => this.choisir() : null });
-    RitCartes.monter($("#ritZone"), {
+    RitCartes.monter(/** @type {HTMLElement} */ ($("#zoneDuRituel")), {
       tete: html`<div class="rituelNombreGrand">${nombreALaFrancaise(n)}</div>`,
       cartes,
       taillePolice: 1.9,

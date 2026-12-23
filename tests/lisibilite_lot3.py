@@ -26,9 +26,9 @@ async def verifier(navigateur, largeur):
     await page.click("#btnStart")
     # Balance : les dix objets sont des dessins, aucun émoji dans la réserve.
     await page.evaluate("OUTILS.find(x => x.id === 'balance').ouvrir()")
-    await page.wait_for_selector(".balJt.to")
-    assert await page.locator(".balJt.to svg.balDes").count() == 10
-    texte = await page.locator(".balJt.to").all_inner_texts()
+    await page.wait_for_selector(".balanceJeton.jetonObjet")
+    assert await page.locator(".balanceJeton.jetonObjet svg.balanceDessinObjet").count() == 10
+    texte = await page.locator(".balanceJeton.jetonObjet").all_inner_texts()
     assert all(not texte_ligne.strip() for texte_ligne in texte), texte
     await page.evaluate("Panneaux.fermer('balance')")
     # Comparer : les deux nombres écrits passent 4,5 : 1 sur le papier.

@@ -27,7 +27,7 @@ async def ouvrir(navigateur, requete, taille=(1920, 1080), demarrer=True):
     return page
 
 
-ETAT = "(()=>{const e=etatJournee();return {type:e.type,i:e.i,ih:e.ih,titre:e.sl?.[e.i]?.titre,debut:e.debut&&e.debut.toTimeString().slice(0,5),etiq:$('#nowEtiq')?.textContent,hint:$('#nowHint')?.textContent,prim:$('#nowBtns .btn.actionPrincipale')?.textContent.trim(),aVal:!!$('#nowBtns .btn.actionPrincipale.aValider')}})()"
+ETAT = "(()=>{const e=etatJournee();return {type:e.type,i:e.i,ih:e.rangHoraire,titre:e.plan?.[e.i]?.titre,debut:e.debut&&e.debut.toTimeString().slice(0,5),etiq:$('#nowEtiq')?.textContent,hint:$('#nowHint')?.textContent,prim:$('#nowBtns .btn.actionPrincipale')?.textContent.trim(),aVal:!!$('#nowBtns .btn.actionPrincipale.aValider')}})()"
 STATUTS = "Object.fromEntries((Deroule.etat().journal||[]).filter(x=>x.statut).map(x=>[x.titre,x.statut]))"
 POSER = "(([i,h,m])=>{const sl=creneaux(maintenant());Deroule.modifier(d=>{d.enCours={i,titre:sl[i].titre,...(sl[i].id?{id:sl[i].id}:{}),depuis:new Date(2026,10,9,h,m).toISOString()}})})"
 PROP = "(async()=>{const s=Assistant.sonde();return (await Actions.proposees(s,{})).filter(o=>o.id==='valider').map(o=>({titre:o.titre,bouton:o.bouton,gestes:(o.gestes||[]).map(g=>g.nom)}))})()"
@@ -67,15 +67,15 @@ async def controler_pointeur_et_validation(page):
         [e, statuts],
     )
     # cocher et décocher des cases du tableau des activités
-    await page.evaluate("document.querySelector('#rows .row.cours .rowCk input').click()")
+    await page.evaluate("document.querySelector('#rows .row.cours .caseDeLigneFaite input').click()")
     await page.wait_for_timeout(300)
     e = await page.evaluate(ETAT)
     verifier("case de l'activité en cours cochée : validée", e["titre"] == "Écriture", e)
-    await page.evaluate("document.querySelector('#rows .row:nth-child(3) .rowCk input').click()")
+    await page.evaluate("document.querySelector('#rows .row:nth-child(3) .caseDeLigneFaite input').click()")
     await page.wait_for_timeout(300)
     e = await page.evaluate(ETAT)
     verifier("décocher l'activité validée : on y revient", e["titre"] == "Lecture" and e["debut"] == "09:00", e)
-    await page.evaluate("document.querySelector('#rows .row:nth-child(6) .rowCk input').click()")
+    await page.evaluate("document.querySelector('#rows .row:nth-child(6) .caseDeLigneFaite input').click()")
     await page.wait_for_timeout(300)
     e = await page.evaluate(ETAT)
     verifier("cocher une autre activité ne déplace pas le pointeur", e["titre"] == "Lecture", e)
@@ -103,7 +103,7 @@ async def controler_temps_depasse(navigateur, e):
         prop,
     )
     n = await page.evaluate(
-        "(async()=>{const s=Assistant.sonde();const o=(await Actions.proposees(s,{})).find(o=>o.id==='valider');const r=await Actions.executer(o,{});return [r&&r.texte, etatJournee().sl[etatJournee().i].titre]})()"
+        "(async()=>{const s=Assistant.sonde();const o=(await Actions.proposees(s,{})).find(o=>o.id==='valider');const r=await Actions.executer(o,{});return [r&&r.texte, etatJournee().plan[etatJournee().i].titre]})()"
     )
     verifier("action de l'assistant : validée", n == ["« Lecture » validée", "Écriture"], n)
     await page.evaluate(
@@ -199,7 +199,7 @@ async def controler_avant_et_apres_la_classe(navigateur, statuts):
     verifier(
         "autre jour (aperçu) : l'horaire",
         await page.evaluate(
-            "(()=>{const e=etatJournee(new Date(2026,10,10,10,40));return e.type==='cours'&&e.sl[e.i].titre==='Maths'&&!e.pointeur})()"
+            "(()=>{const e=etatJournee(new Date(2026,10,10,10,40));return e.type==='cours'&&e.plan[e.i].titre==='Maths'&&!e.pointeur})()"
         ),
     )
 
@@ -222,7 +222,7 @@ async def controler_avant_et_apres_la_classe(navigateur, statuts):
         if attendu == "soir":
             verifier(
                 "démonstration (soir) : bilan à faire",
-                await page.evaluate("document.querySelectorAll('#rows .rowCk:not(.fait)').length") == 3,
+                await page.evaluate("document.querySelectorAll('#rows .caseDeLigneFaite:not(.fait)').length") == 3,
             )
 
 
@@ -232,11 +232,13 @@ async def controler_calcul_mental(navigateur):
     page = await ouvrir(navigateur, "?t=2026-11-09T09:10", (1366, 768))
     await page.evaluate("ritRegler(x=>{x.onglet='calcul'}); afficherVue('rit')")
     await page.wait_for_timeout(800)
-    verifier("Calcul mental : 6 calculs par défaut", await page.locator("#ritZone .rituelCartesCarte").count() == 6)
+    verifier(
+        "Calcul mental : 6 calculs par défaut", await page.locator("#zoneDuRituel .rituelCartesCarte").count() == 6
+    )
     await page.select_option("#rituelNombreCartesChoix", "11")
     await page.wait_for_timeout(600)
     grille = await page.evaluate(
-        "[document.querySelectorAll('#ritZone .rituelCartesCarte').length, $('#ritZone .rituelCartesGrille').style.gridTemplateColumns, [...document.querySelectorAll('#ritZone .rituelCartesCarte')].map(c=>c.style.getPropertyValue('--lg')), [...document.querySelectorAll('#ritZone .rituelCartesNumero')].map(n=>n.textContent).join(',')]"
+        "[document.querySelectorAll('#zoneDuRituel .rituelCartesCarte').length, $('#zoneDuRituel .rituelCartesGrille').style.gridTemplateColumns, [...document.querySelectorAll('#zoneDuRituel .rituelCartesCarte')].map(c=>c.style.getPropertyValue('--lg')), [...document.querySelectorAll('#zoneDuRituel .rituelCartesNumero')].map(n=>n.textContent).join(',')]"
     )
     verifier("11 calculs, 4 colonnes", grille[0] == 11 and grille[1] == "repeat(4, 1fr)", grille)
     verifier(
@@ -248,20 +250,20 @@ async def controler_calcul_mental(navigateur):
         grille[2],
     )
     verifier("calculs numérotés", grille[3] == ",".join(str(i) for i in range(1, 12)), grille[3])
-    verifier("pas de minuteur sans réglage", await page.locator("#ritZone .rituelCartesChrono").count() == 0)
+    verifier("pas de minuteur sans réglage", await page.locator("#zoneDuRituel .rituelCartesChrono").count() == 0)
     await page.select_option("#rituelMinuteurChoix", "90")
     await page.wait_for_timeout(300)
     verifier(
         "le minuteur n'apparaît pas avant la nouvelle série",
-        await page.locator("#ritZone .rituelCartesChrono").count() == 0,
+        await page.locator("#zoneDuRituel .rituelCartesChrono").count() == 0,
     )
     avant = await page.evaluate(
-        "[...document.querySelectorAll('#ritZone .rituelCartesQuestion')].map(x=>x.textContent).join('|')"
+        "[...document.querySelectorAll('#zoneDuRituel .rituelCartesQuestion')].map(x=>x.textContent).join('|')"
     )
     await page.click("#rcNouv")
     await page.wait_for_timeout(1300)
     chrono = await page.evaluate(
-        "[!!$('#ritZone .rituelCartesChrono'), $('#rituelCartesChronoTemps')?.textContent, $('#rituelCartesChronoDemarrer')?.textContent, [...document.querySelectorAll('#ritZone .rituelCartesQuestion')].map(x=>x.textContent).join('|')]"
+        "[!!$('#zoneDuRituel .rituelCartesChrono'), $('#rituelCartesChronoTemps')?.textContent, $('#rituelCartesChronoDemarrer')?.textContent, [...document.querySelectorAll('#zoneDuRituel .rituelCartesQuestion')].map(x=>x.textContent).join('|')]"
     )
     verifier(
         "Nouvelle série : minuteur lancé (1 min 30)",
@@ -288,7 +290,7 @@ async def controler_fin_de_journee(navigateur, page, grille):
     """Dernières vérifications de la journée."""
     await page.wait_for_timeout(800)
     w = await page.evaluate(
-        "[...document.querySelectorAll('.wgCmG .carteQuestion')].map(q=>q.style.getPropertyValue('--lg'))"
+        "[...document.querySelectorAll('.grilleCalcul .carteQuestion')].map(q=>q.style.getPropertyValue('--lg'))"
     )
     verifier(
         "widget de l'Accueil : la même série, mêmes couleurs",

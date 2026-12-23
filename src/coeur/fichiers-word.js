@@ -5,10 +5,8 @@
    · liensWord : les liens du document (images…), par leur identifiant ;
    · attributWord, enfantWord : un attribut Word (w:val…) et le premier enfant d'un nom donné, sans erreur sur un
      nœud absent ;
-   · paquetWord : l'enveloppe d'un .docx à écrire (types, liens, styles, images) ;
-   · telechargerWord : propose le fichier écrit au téléchargement, puis libère son adresse.
-   Couche : socle (coeur/). Emploie la lecture et l'écriture des zip (xlsx-lecture.js : lireZip ; zip.js : Zip) et
-     la page (el).
+   · paquetWord : l'enveloppe d'un .docx à écrire (types, liens, styles, images).
+   Couche : socle (coeur/). Emploie la lecture et l'écriture des zip (xlsx-lecture.js : lireZip ; zip.js : Zip).
    Données : aucune ; des octets en entrée, un arbre XML ou un fichier (Blob) en sortie.
    Accroches : aucune. Employé par la fenêtre des documents (documents/word-html.js), la notice du remplaçant
      (remplacant/notice.js), le cahier journal (journee/cahier-journal-word.js), la sortie Word de l'Atelier
@@ -17,7 +15,6 @@
      chacun garde ici son message d'erreur et sa façon de lire le texte (titres, listes, tableaux, images), qui
      diffèrent selon l'usage. La lecture d'un attribut cherche l'espace de noms de Word puis le nom « w:… » écrit tel
      quel. Le DOMParser du navigateur ne va chercher aucun fichier extérieur nommé dans le document. */
-import { el } from "./page.js";
 import { lireZip } from "./xlsx-lecture.js";
 import { Zip } from "./zip.js";
 
@@ -115,15 +112,4 @@ function paquetWord({ documentXml, stylesXml, liensXml = "", images = null }) {
   });
 }
 
-/** Propose un fichier au téléchargement sous ce nom, puis libère son adresse après 5 s.
- *  @param {Blob} fichier @param {string} nom */
-function telechargerWord(fichier, nom) {
-  const adresse = URL.createObjectURL(fichier),
-    lien = el("a", { href: adresse, download: nom });
-  document.body.append(lien);
-  lien.click();
-  lien.remove();
-  setTimeout(() => URL.revokeObjectURL(adresse), 5000);
-}
-
-export { W_NS, enfantsCorps, ouvrirWord, liensWord, attributWord, enfantWord, paquetWord, telechargerWord };
+export { W_NS, enfantsCorps, ouvrirWord, liensWord, attributWord, enfantWord, paquetWord };

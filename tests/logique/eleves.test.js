@@ -1,4 +1,4 @@
-// couvre: coeur/construction.js coeur/page.js coeur/temps.js coeur/preferences.js calendrier/calendrier.js eleves/eleves-et-appel.js eleves/tirage.js eleves/appel.js eleves/metiers.js journee/rapport.js
+// couvre: coeur/construction.js coeur/page.js coeur/temps.js coeur/preferences.js calendrier/calendrier.js eleves/eleves-et-appel.js eleves/tirage.js eleves/appel.js eleves/metiers.js eleves/metiers-edition.js journee/rapport.js
 /* Élèves (eleves/) : inscriptions, niveaux, tirage au sort équitable, métiers de la semaine. Prénoms fictifs. */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
@@ -19,17 +19,19 @@ import {
 } from "../../src/eleves/eleves-et-appel.js";
 import { Tirage } from "../../src/eleves/tirage.js";
 import { Metiers } from "../../src/eleves/metiers.js";
+import "../../src/eleves/metiers-edition.js"; // ajoute à Metiers l'édition et le complément de la semaine
 
-Store.mem.cal = structuredClone(CAL_DEFAUT);
+Store.memoire.cal = structuredClone(CAL_DEFAUT);
 const CLASSE = ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaëlle", "Hugo"];
-const classe = (x = {}) => {
-  Store.mem.eleves = { liste: [...CLASSE], ...x };
-  Store.mem[Store.cleJour()] = { date: "2026-11-05", absents: [] };
-  Store.mem.tirage = {};
-  Store.mem.metiers = structuredClone(DEFAUTS.metiers);
+/** Repart d'une classe de huit élèves, sans absent, tirage ni métier attribué ; `reglages` s'ajoute aux élèves. */
+const classe = (reglages = {}) => {
+  Store.memoire.eleves = { liste: [...CLASSE], ...reglages };
+  Store.memoire[Store.cleJour()] = { date: "2026-11-05", absents: [] };
+  Store.memoire.tirage = {};
+  Store.memoire.metiers = structuredClone(DEFAUTS.metiers);
   Tirage.prepare = null;
 };
-const manquent = (...n) => (Store.mem[Store.cleJour()].absents = n); // absents notés sur la journée (il est 10 h 20)
+const manquent = (...n) => (Store.memoire[Store.cleJour()].absents = n); // absents notés sur la journée (il est 10 h 20)
 
 bloc("niveaux : classe d'un seul niveau, puis cours double", () => {
   classe();
@@ -55,7 +57,7 @@ bloc("absents du matin, puis de l'après-midi", () => {
   classe();
   manquent("Bruno", "Inconnu");
   egal(absents(), ["Bruno"], "un prénom inconnu est ignoré");
-  Store.mem[Store.cleJour()].appel = { matin: { absents: ["Chloé"] }, apm: { absents: ["David"] } };
+  Store.memoire[Store.cleJour()].appel = { matin: { absents: ["Chloé"] }, apm: { absents: ["David"] } };
   egal(absents(), ["Chloé"], "10 h 20 : le matin");
 });
 bloc("tirage : chacun passe une fois avant que quelqu'un repasse", () => {
@@ -68,11 +70,11 @@ bloc("tirage : chacun passe une fois avant que quelqu'un repasse", () => {
   egal(Tirage.etat().passes, suivant, "nouveau tour");
 });
 bloc("tirage : absents et élèves hors tirage ne sortent jamais au hasard", () => {
-  for (let t = 0; t < 30; t++) {
+  for (let essai = 0; essai < 30; essai++) {
     classe({ horsTirage: ["Alice"] });
     manquent("Bruno");
-    Store.mem.tirage.nombre = 3;
-    for (let i = 0; i < 8; i++) for (const n of Tirage.choisir().choix) vrai(n !== "Alice" && n !== "Bruno", n);
+    Store.memoire.tirage.nombre = 3;
+    for (let i = 0; i < 8; i++) for (const nom of Tirage.choisir().choix) vrai(nom !== "Alice" && nom !== "Bruno", nom);
   }
 });
 bloc("tirage : un élève préparé sort, même hors tirage ; un absent ne se prépare pas", () => {
@@ -88,14 +90,14 @@ bloc("tirage : un élève préparé sort, même hors tirage ; un absent ne se pr
 bloc("tirage : plus d'élèves demandés que de présents", () => {
   classe({ horsTirage: ["Alice", "Bruno"] });
   manquent("Chloé", "David", "Emma", "Farid");
-  Store.mem.tirage.nombre = 6;
+  Store.memoire.tirage.nombre = 6;
   egal(Tirage.choisir().choix.sort(), ["Gaëlle", "Hugo"]);
   manquent(...CLASSE);
   egal(Tirage.choisir().choix, []);
 });
 bloc("tirage en cours double : seulement le niveau choisi", () => {
   classe({ niveaux: ["CP", "CE1"], niveau: { Bruno: "CE1", David: "CE1" } });
-  Store.mem.tirage = { nombre: 2, niveau: "CE1" };
+  Store.memoire.tirage = { nombre: 2, niveau: "CE1" };
   egal(Tirage.choisir().choix.sort(), ["Bruno", "David"]);
 });
 
@@ -105,12 +107,12 @@ bloc("métiers : semaine du lundi", () => {
   egal(lundiDe(new Date(2026, 10, 8)).getDate(), 2, "dimanche");
 });
 bloc("métiers : les élèves sans métier n'en reçoivent jamais, personne n'en a deux", () => {
-  for (let t = 0; t < 30; t++) {
+  for (let essai = 0; essai < 30; essai++) {
     classe();
-    Store.mem.metiers.exclus = ["Alice"];
+    Store.memoire.metiers.exclus = ["Alice"];
     Metiers.attribuer();
-    const s = Metiers.data().semaines["2026-11-02"],
-      tous = Object.values(s).flat();
+    const semaine = Metiers.data().semaines["2026-11-02"],
+      tous = Object.values(semaine).flat();
     vrai(!tous.includes("Alice"), "Alice");
     egal(new Set(tous).size, tous.length, "deux métiers");
     egal(tous.length, 7, "7 élèves pour 10 places");
@@ -119,12 +121,12 @@ bloc("métiers : les élèves sans métier n'en reçoivent jamais, personne n'en
 /* Les postes se remplissent un par un ; plusieurs tirages, on garde celui qui répète le moins (dette du 22 novembre
    2026, réglée le 29 novembre). Ici, 12 élèves pour 9 places. */
 bloc("métiers : rotation, pas deux semaines de suite au même poste", () => {
-  for (let t = 0; t < 40; t++) {
+  for (let essai = 0; essai < 40; essai++) {
     classe();
-    Store.mem.eleves.liste.push("Inès", "Jules", "Karim", "Léa");
-    const m = Store.mem.metiers;
-    m.postes = m.postes.filter(p => p.id !== "date");
-    m.semaines["2026-10-12"] = {
+    Store.memoire.eleves.liste.push("Inès", "Jules", "Karim", "Léa");
+    const metiers = Store.memoire.metiers;
+    metiers.postes = metiers.postes.filter(poste => poste.id !== "date");
+    metiers.semaines["2026-10-12"] = {
       distrib: ["Alice", "Bruno"],
       ramass: ["Chloé", "David"],
       rang: ["Emma", "Farid"],
@@ -132,53 +134,53 @@ bloc("métiers : rotation, pas deux semaines de suite au même poste", () => {
       facteur: ["Hugo"],
     };
     Metiers.attribuer();
-    const s = Metiers.data().semaines["2026-11-02"];
-    for (const [p, ns] of Object.entries(m.semaines["2026-10-12"]))
-      for (const n of ns) vrai(!s[p].includes(n), `${n} reste ${p}`);
+    const semaine = Metiers.data().semaines["2026-11-02"];
+    for (const [poste, noms] of Object.entries(metiers.semaines["2026-10-12"]))
+      for (const nom of noms) vrai(!semaine[poste].includes(nom), `${nom} reste ${poste}`);
   }
 });
 /* Classe serrée : 9 élèves pour 9 places, chacun change de poste chaque semaine (un seul tirage n'y arrivait pas
    toujours : le dernier poste revenait à son titulaire de la semaine d'avant). */
 bloc("métiers : classe serrée, aucun élève ne garde son poste", () => {
-  for (let t = 0; t < 40; t++) {
+  for (let essai = 0; essai < 40; essai++) {
     classe();
-    Store.mem.eleves.liste.push("Inès");
-    const m = Store.mem.metiers;
-    m.postes = m.postes.filter(p => p.id !== "date");
-    m.semaines["2026-10-12"] = {
+    Store.memoire.eleves.liste.push("Inès");
+    const metiers = Store.memoire.metiers;
+    metiers.postes = metiers.postes.filter(poste => poste.id !== "date");
+    metiers.semaines["2026-10-12"] = {
       distrib: ["Alice", "Bruno"],
       ramass: ["Chloé", "David"],
       rang: ["Emma", "Farid"],
       effaceur: ["Gaëlle"],
       facteur: ["Hugo"],
     };
-    const places = m.postes.reduce((s, p) => s + p.nombre, 0);
+    const places = metiers.postes.reduce((total, poste) => total + poste.nombre, 0);
     Metiers.attribuer();
-    const s = Metiers.data().semaines["2026-11-02"];
-    egal(Object.values(s).flat().length, Math.min(places, 9), "toutes les places prises");
-    for (const [p, ns] of Object.entries(m.semaines["2026-10-12"]))
-      for (const n of ns) vrai(!(s[p] || []).includes(n), `${n} reste ${p} (essai ${t})`);
+    const semaine = Metiers.data().semaines["2026-11-02"];
+    egal(Object.values(semaine).flat().length, Math.min(places, 9), "toutes les places prises");
+    for (const [poste, noms] of Object.entries(metiers.semaines["2026-10-12"]))
+      for (const nom of noms) vrai(!(semaine[poste] || []).includes(nom), `${nom} reste ${poste} (essai ${essai})`);
   }
 });
 bloc("métiers : la semaine suit la liste des postes (poste retiré, poste agrandi)", () => {
   classe();
   Metiers.attribuer();
-  const m = structuredClone(Metiers.data());
-  m.postes = m.postes.filter(p => p.id !== "facteur");
-  m.postes.find(p => p.id === "effaceur").nombre = 2;
-  Store.set("metiers", m);
+  const metiers = structuredClone(Metiers.data());
+  metiers.postes = metiers.postes.filter(poste => poste.id !== "facteur");
+  metiers.postes.find(poste => poste.id === "effaceur").nombre = 2;
+  Store.set("metiers", metiers);
   Metiers.completer();
-  const s = Metiers.data().semaines["2026-11-02"],
-    tous = Object.values(s).flat();
-  egal(s.facteur, undefined);
-  egal(s.effaceur.length, 2);
+  const semaine = Metiers.data().semaines["2026-11-02"],
+    tous = Object.values(semaine).flat();
+  egal(semaine.facteur, undefined);
+  egal(semaine.effaceur.length, 2);
   egal(new Set(tous).size, tous.length);
   egal(tous.length, 8, "les 8 élèves, sans doublon");
 });
 bloc("métiers : remplaçant d'un absent, ni absent, ni déjà occupé, ni sans métier", () => {
   classe();
-  Store.mem.metiers.exclus = ["Hugo"];
-  Store.mem.metiers.semaines["2026-11-02"] = { distrib: ["Alice", "Bruno"], ramass: ["Chloé"] };
+  Store.memoire.metiers.exclus = ["Hugo"];
+  Store.memoire.metiers.semaines["2026-11-02"] = { distrib: ["Alice", "Bruno"], ramass: ["Chloé"] };
   manquent("David", "Emma");
   for (let i = 0; i < 20; i++)
     vrai(

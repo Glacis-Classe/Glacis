@@ -92,13 +92,13 @@ async def explorer(navigateur, dest):
     await page.wait_for_timeout(700)
     await page.click('#side [data-act="applis"]')
     await page.wait_for_timeout(700)
-    await page.click('#appliOnglets [data-o="applis"]')
+    await page.click('#appliOnglets [data-onglet-applis="applis"]')
     await page.wait_for_timeout(500)
     return await noms(page), page, erreurs
 
 
 async def ouvrir(page, nom):
-    await page.click(f'#apCorps .appliTuile:has-text("{nom}")')
+    await page.click(f'#explorerContenu .appliTuile:has-text("{nom}")')
     await page.wait_for_timeout(2500)
     return [x for x in page.frames if x != page.main_frame][-1]
 
@@ -125,7 +125,7 @@ async def controler_etat_de_depart(base, navigateur, n, page):
     )
     cadre_appli = await ouvrir(page, "Échecs")
     verifier(
-        await cadre_appli.evaluate("typeof MaClasse === 'object' && !!document.querySelector('#echB')"),
+        await cadre_appli.evaluate("typeof MaClasse === 'object' && !!document.querySelector('#zoneEchiquier')"),
         "l'appli restante s'ouvre dans son cadre",
     )
     verifier(erreurs == [], f"aucune erreur JavaScript après le retrait : {erreurs[:2]}")

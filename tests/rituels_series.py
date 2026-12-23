@@ -20,7 +20,7 @@ def verifier(nom, condition, detail=""):
         ERREURS.append(nom)
 
 
-CARTES = "[...document.querySelectorAll('#ritZone .rituelCartesCarte')].map(c=>({n:c.querySelector('.rituelCartesNumero')?.textContent,lg:c.style.getPropertyValue('--lg'),q:c.querySelector('.rituelCartesQuestion').textContent}))"
+CARTES = "[...document.querySelectorAll('#zoneDuRituel .rituelCartesCarte')].map(c=>({n:c.querySelector('.rituelCartesNumero')?.textContent,lg:c.style.getPropertyValue('--lg'),q:c.querySelector('.rituelCartesQuestion').textContent}))"
 
 
 async def ouvrir_les_series(playwright):
@@ -53,7 +53,7 @@ async def ouvrir_les_series(playwright):
     )
     verifier(
         "Fluence : 6 colonnes, une couleur par ligne",
-        await page.evaluate("$('#ritZone .rituelCartesGrille').style.gridTemplateColumns") == "repeat(6, 1fr)"
+        await page.evaluate("$('#zoneDuRituel .rituelCartesGrille').style.gridTemplateColumns") == "repeat(6, 1fr)"
         and cartes[0]["lg"] == cartes[5]["lg"] != cartes[6]["lg"],
         [x["lg"] for x in cartes[:7]],
     )
@@ -68,7 +68,7 @@ async def verifier_fluence_et_nombre(page, resultat):
     """Vérifie la fluence et les questions du nombre du jour."""
     await page.select_option("#rituelNombreCartesChoix", "12")
     await page.wait_for_timeout(600)
-    verifier("Fluence : 12 égalités", await page.locator("#ritZone .rituelCartesCarte").count() == 12)
+    verifier("Fluence : 12 égalités", await page.locator("#zoneDuRituel .rituelCartesCarte").count() == 12)
     await page.click("#rcNouv")
     await page.wait_for_timeout(900)
     chrono = await page.evaluate(
@@ -76,10 +76,12 @@ async def verifier_fluence_et_nombre(page, resultat):
     )
     verifier("Fluence : nouvelle série, le temps part", "Arrêter" in chrono[0] and decompte(chrono[1], 60), chrono)
     verifier("Fluence : clé de série avec le nombre", await page.evaluate("RitFluence.cle().endsWith('|12')"))
-    await page.evaluate('document.querySelector(\'.rpPal [data-pal="etaye"], .ritPal [data-pal="etaye"]\').click()')
+    await page.evaluate(
+        'document.querySelector(\'.rpPal [data-pal="etaye"], .rituelPalier [data-pal="etaye"]\').click()'
+    )
     await page.wait_for_timeout(600)
-    verifier("Fluence avec aide : la moitié", await page.locator("#ritZone .rituelCartesCarte").count() == 6)
-    await page.evaluate("document.querySelector('.ritPal [data-pal=\"attendu\"]').click()")
+    verifier("Fluence avec aide : la moitié", await page.locator("#zoneDuRituel .rituelCartesCarte").count() == 6)
+    await page.evaluate("document.querySelector('.rituelPalier [data-pal=\"attendu\"]').click()")
     await page.wait_for_timeout(500)
     verifier("Fluence : bouton Plan", await page.locator("#rcPlan").count() == 1)
     # le plan imprimable de la fluence : 24 cases en 6 colonnes, sans prénom
@@ -94,14 +96,14 @@ async def verifier_fluence_et_nombre(page, resultat):
     await page.click("#rcCor")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[[...document.querySelectorAll('.rsCorC b')].map(b=>b.textContent), RitCartes.etatSerie ? 1 : 0]"
+        "[[...document.querySelectorAll('.seanceCorrigeCarte b')].map(b=>b.textContent), RitCartes.etatSerie ? 1 : 0]"
     )
     verifier(
         "Fluence : corrigé, le nombre manquant seul",
         len(resultat[0]) == 12 and all(x.strip().lstrip("-").isdigit() for x in resultat[0]),
         resultat,
     )
-    await page.click("#rsCorX")
+    await page.click("#seanceCorrigeBouton")
     await page.wait_for_timeout(300)
     await page.evaluate("RitProgression.modifier(c=>{c.calcFormat='calcul'})")
     return resultat, resultat_fluence
@@ -168,7 +170,7 @@ async def verifier_minuteur_du_nombre(page, cartes, resultat_fluence):
         "Arrêter" in (await page.evaluate("$('#rituelCartesChronoDemarrer')?.textContent || ''")),
     )
     resultat_fluence = await page.evaluate(
-        "(()=>{window.__sansImpression=true;const ctx=RitProgression.contexte();const e=RitNombre.questions(ctx).map(k=>({question:RitNombre.libelle(k),cases:NB_CASES[k]}));const f=RitSerie.planEncadres('Nombre du jour',e,'Le nombre du jour',false);return [(f.html.match(/class=\"planExercice\"/g)||[]).length, f.html.includes('plCentre'), f.html.includes('>avant<'), /Prénom/.test(f.html), f.page, /undefined/.test(f.html)]})()"
+        "(()=>{window.__sansImpression=true;const ctx=RitProgression.contexte();const e=RitNombre.questions(ctx).map(k=>({question:RitNombre.libelle(k),cases:NB_CASES[k]}));const f=RitSerie.planEncadres('Nombre du jour',e,'Le nombre du jour',false);return [(f.html.match(/class=\"planExercice\"/g)||[]).length, f.html.includes('planCentre'), f.html.includes('>avant<'), /Prénom/.test(f.html), f.page, /undefined/.test(f.html)]})()"
     )
     verifier(
         "Nombre : plan, un encadré par question, la case du nombre",
@@ -189,7 +191,7 @@ async def verifier_minuteur_du_nombre(page, cartes, resultat_fluence):
     await page.click("#rcCor")
     await page.wait_for_timeout(400)
     correction = await page.evaluate(
-        "[$('.rsCorCentre b')?.textContent, [...document.querySelectorAll('.rsCorE')].map(e=>e.innerText.replace(/\\s+/g,' ').trim())]"
+        "[$('.seanceCorrigeCentre b')?.textContent, [...document.querySelectorAll('.seanceCorrigeEnonce')].map(e=>e.innerText.replace(/\\s+/g,' ').trim())]"
     )
     verifier(
         "Nombre : corrigé du plan au tableau, réponses seules",
@@ -200,15 +202,15 @@ async def verifier_minuteur_du_nombre(page, cartes, resultat_fluence):
         and "—" in correction[1][3],
         correction,
     )
-    await page.click("#rsCorX")
+    await page.click("#seanceCorrigeBouton")
     await page.wait_for_timeout(400)
-    verifier("Nombre : retour aux cartes", await page.locator("#ritZone .rituelCartesCarte").count() == 3)
+    verifier("Nombre : retour aux cartes", await page.locator("#zoneDuRituel .rituelCartesCarte").count() == 3)
     await page.evaluate(
         "(() => { const p = Store.get('prefs'); p.accueil = {version:1, widgets:[{type:'nombre', x:1, y:1, taille:'grand'}]}; Store.set('prefs', p); afficherVue('journee'); Widgets.dessiner(); })()"
     )
     await page.wait_for_timeout(800)
     w = await page.evaluate(
-        "[...document.querySelectorAll('.wgNbQ .carteQuestion')].map(q=>q.style.getPropertyValue('--lg'))"
+        "[...document.querySelectorAll('.questionsNombre .carteQuestion')].map(q=>q.style.getPropertyValue('--lg'))"
     )
     verifier(
         "widget Nombre du jour : mêmes couleurs",
@@ -225,7 +227,7 @@ async def verifier_date_du_jour(page, resultat, resultat_fluence, donnees):
     await page.click("#date")
     await page.wait_for_timeout(600)
     donnees = await page.evaluate(
-        "[...document.querySelectorAll('.rdCarte')].map(c=>[c.querySelector('.rituelDateNumero').textContent, c.style.getPropertyValue('--lg')])"
+        "[...document.querySelectorAll('.rituelDateCarte')].map(c=>[c.querySelector('.rituelDateNumero').textContent, c.style.getPropertyValue('--lg')])"
     )
     verifier(
         "Date : questions numérotées, une couleur chacune",
@@ -234,14 +236,14 @@ async def verifier_date_du_jour(page, resultat, resultat_fluence, donnees):
         and len({x[1] for x in donnees}) == 5,
         donnees,
     )
-    await page.click("#rdQuestions")
+    await page.click("#rituelDateQuestions")
     await page.wait_for_timeout(500)
     await page.evaluate(
         "document.querySelectorAll('[data-question-active]').forEach(x=>{x.checked=['auj','chiffres','saison'].includes(x.dataset.questionActive)})"
     )
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(700)
-    donnees = await page.evaluate("[...document.querySelectorAll('.rdCarte span')].map(s=>s.textContent)")
+    donnees = await page.evaluate("[...document.querySelectorAll('.rituelDateCarte span')].map(s=>s.textContent)")
     verifier(
         "Date : questions choisies, la fenêtre se rouvre",
         donnees == ["Aujourd'hui, nous sommes…", "Quelle saison ?", "La date en chiffres"],
@@ -255,20 +257,20 @@ async def verifier_date_du_jour(page, resultat, resultat_fluence, donnees):
         resultat_fluence == [6, True, "A4 portrait", False, False],
         resultat_fluence,
     )
-    verifier("Date : boutons Questions et Plan", await page.locator("#rdPlan").count() == 1)
+    verifier("Date : boutons Questions et Plan", await page.locator("#rituelDatePlan").count() == 1)
     await page.click("#rituelDateCorrige")
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "[...document.querySelectorAll('#rdCartes .rsCorE')].map(e=>e.innerText.replace(/\\s+/g,' ').trim())"
+        "[...document.querySelectorAll('#rituelDateCartes .seanceCorrigeEnonce')].map(e=>e.innerText.replace(/\\s+/g,' ').trim())"
     )
     verifier(
         "Date : corrigé dans la fenêtre",
         len(resultat) == 3 and "lundi" in resultat[0] and "2026" in resultat[0] and "09" in resultat[2],
         resultat,
     )
-    await page.click("#rsCorX")
+    await page.click("#seanceCorrigeBouton")
     await page.wait_for_timeout(300)
-    verifier("Date : retour aux questions", await page.locator(".rdCarte").count() == 3)
+    verifier("Date : retour aux questions", await page.locator(".rituelDateCarte").count() == 3)
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     return resultat, resultat_fluence
@@ -281,14 +283,16 @@ async def verifier_flash_maths(page, resultat, resultat_fluence):
         "ritRegler(x=>{x.onglet='flash'}); afficherVue('rit'); Rituels.rendre(); document.querySelectorAll('.toast').forEach(t=>t.remove())"
     )
     await page.wait_for_timeout(500)
-    verifier("Flash : 8 cartes par défaut", "série de 8 cartes" in await page.locator("#flCarte").inner_text())
+    verifier(
+        "Flash : 8 cartes par défaut", "série de 8 cartes" in await page.locator("#emplacementCarteFlash").inner_text()
+    )
     await page.select_option("#rituelNombreCartesChoix", "6")
     await page.wait_for_timeout(400)
     await page.click("#flSuiv")
     await page.click("#flSuiv")
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[Rituels.flash.rangCarte, Rituels.flash.serie.length, $('#flashCompteur').textContent, $('#flCarte .flNum').textContent, $('#flCarte').style.getPropertyValue('--lg')]"
+        "[Rituels.flash.rangCarte, Rituels.flash.serie.length, $('#flashCompteur').textContent, $('#emplacementCarteFlash .numeroFlash').textContent, $('#emplacementCarteFlash').style.getPropertyValue('--lg')]"
     )
     verifier(
         "Flash : série de 6, carte 2 numérotée, couleur de sa ligne",
@@ -299,7 +303,7 @@ async def verifier_flash_maths(page, resultat, resultat_fluence):
         await page.click("#flSuiv")
         await page.wait_for_timeout(80)
     resultat = await page.evaluate(
-        "[Rituels.flash.phase, [...document.querySelectorAll('#flCarte .rsCorC b')].map(b=>b.textContent), Rituels.flash.serie.map(x=>String(x.n)), $('#flSuiv').textContent]"
+        "[Rituels.flash.phase, [...document.querySelectorAll('#emplacementCarteFlash .seanceCorrigeCarte b')].map(b=>b.textContent), Rituels.flash.serie.map(x=>String(x.n)), $('#flSuiv').textContent]"
     )
     verifier(
         "Flash : fin de série, corrigé des 6 nombres",
@@ -336,7 +340,7 @@ async def verifier_lecture_flash(page, resultat, resultat_fluence):
         await page.click("#lfS")
         await page.wait_for_timeout(80)
     resultat = await page.evaluate(
-        "[RitLecture.phase, document.querySelectorAll('#lectureFlashCarteZone .rsCorC').length, $('#lectureFlashCompteur').textContent]"
+        "[RitLecture.phase, document.querySelectorAll('#lectureFlashCarteZone .seanceCorrigeCarte').length, $('#lectureFlashCompteur').textContent]"
     )
     verifier(
         "Lecture : série de 6 mots, puis toute la série à relire",
@@ -350,7 +354,7 @@ async def verifier_lecture_flash(page, resultat, resultat_fluence):
     await page.click("[data-mot-lu='9']")
     await page.wait_for_timeout(150)
     resultat = await page.evaluate(
-        "[$('#lectureChronoMotsLus').textContent, !!$('.rituelChronoTemps'), document.querySelectorAll('.lectureChronoLigne').length >= 10, document.querySelectorAll('.lectureChronoLigne button.lectureMotLu').length]"
+        "[$('#lectureChronoCompteMots').textContent, !!$('.rituelChronoTemps'), document.querySelectorAll('.lectureChronoLigne').length >= 10, document.querySelectorAll('.lectureChronoLigne button.lectureMotPrononce').length]"
     )
     verifier("Lecture chronométrée : minuteur, mots lus comptés", resultat == ["9 mots lus", True, True, 9], resultat)
     resultat_fluence = await page.evaluate(
@@ -381,15 +385,15 @@ async def verifier_mot_et_phrase_du_jour(navigateur, page, resultat, resultat_fl
         resultat[0] == 3 and resultat[1] == ["#dcebff", "#dbf3e0", "#f3e4d2"],
         resultat,
     )
-    await page.uncheck("#mtCoul")
+    await page.uncheck("#motCouleursReglure")
     await page.wait_for_timeout(700)
     verifier(
         "Mot : sans les couleurs", await page.evaluate("document.querySelectorAll('#motMot svg rect').length") == 0
     )
-    await page.check("#mtCoul")
+    await page.check("#motCouleursReglure")
     await page.wait_for_timeout(500)
     await page.select_option("#motTempsCopie", "60")
-    await page.click("#mtCopie")
+    await page.click("#motMinuteurCopie")
     await page.wait_for_timeout(500)
     verifier(
         "Mot : minuteur de copie",

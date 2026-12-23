@@ -1,4 +1,4 @@
-/* Un propriétaire par donnée (restructuration, lot 4 b ; docs/REGLES_DU_CODE.md § 2).
+/* Un propriétaire par donnée (restructuration ; docs/REGLES_DU_CODE.md § 2).
 
        node build/donnees.mjs              qui écrit quoi : fichiers du dossier, sections des préférences et du jour
        node build/donnees.mjs --verifier   cliquet (lancé par npm run verifier:code, donc par tests/logique.py)
@@ -21,17 +21,12 @@
    sections qu'elle a changées), permis aux seuls modules de RETABLIR. */
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 import estraverse from "estraverse";
 import { sansImportExport } from "./modules-standard.mjs";
+import { RACINE, modulesListes } from "./fichiers-du-depot.mjs";
 
-const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MODULES = fs
-  .readFileSync(path.join(RACINE, "build", "modules.txt"), "utf8")
-  .split("\n")
-  .map(l => l.trim())
-  .filter(l => l.endsWith(".js") && !l.startsWith("#"));
+const MODULES = modulesListes();
 
 /* fichiers déclarés par le socle (coeur/stockage.js : CHEMINS, DEFAUTS) et leur propriétaire */
 const SOCLE = {
@@ -46,33 +41,35 @@ const STORE = "coeur/stockage.js"; // Store lui-même : lit et écrit toutes les
 const RETABLIR = new Set(["accompagnement/visites-guidees.js"]);
 const MODIFIE = /^(push|splice|add|set|delete|unshift|pop|shift|sort|clear|reverse|fill)$/;
 
-const appel = (n, obj, meth) =>
-  n?.type === "CallExpression" &&
-  n.callee.type === "MemberExpression" &&
-  !n.callee.computed &&
-  (obj === null ? true : n.callee.object.type === "Identifier" && n.callee.object.name === obj) &&
-  meth.includes(n.callee.property.name);
+/** Vrai si le nœud appelle « objet.méthode(…) », la méthode étant dans « methodes » (objet null : peu importe). */
+const appel = (noeud, objet, methodes) =>
+  noeud?.type === "CallExpression" &&
+  noeud.callee.type === "MemberExpression" &&
+  !noeud.callee.computed &&
+  (objet === null ? true : noeud.callee.object.type === "Identifier" && noeud.callee.object.name === objet) &&
+  methodes.includes(noeud.callee.property.name);
 
 const proprio = { ...SOCLE };
-const ecritures = []; // {m, cle, ligne}
+const ecritures = []; // {module, cle, ligne}
 const fautes = [];
 const sections = { prefs: {}, jour: {} }; // section → Set(modules)
 const retablissements = [];
 
-for (const m of MODULES) {
-  const code = sansImportExport(fs.readFileSync(path.join(RACINE, "src", m), "utf8"), m);
+for (const module of MODULES) {
+  const code = sansImportExport(fs.readFileSync(path.join(RACINE, "src", module), "utf8"), module);
   const ast = acorn.parse(code, { ecmaVersion: "latest", sourceType: "script", ranges: true, locations: true });
   const parent = new Map();
   estraverse.traverse(ast, {
-    enter(n, p) {
-      parent.set(n, p);
+    enter(noeud, pere) {
+      parent.set(noeud, pere);
     },
     fallback: "iteration",
   });
-  const ligne = n => `${m}:${n.loc.start.line}`;
-  const texte = n =>
+  const ligne = n => `${module}:${n.loc.start.line}`;
+  // le code d'un nœud, raccourci, pour le citer dans un refus
+  const texte = noeud =>
     code
-      .slice(...n.range)
+      .slice(...noeud.range)
       .replace(/\s+/g, " ")
       .slice(0, 70);
   const fonction = n => {
@@ -81,129 +78,136 @@ for (const m of MODULES) {
   };
   /* la déclaration d'une variable vue depuis n : la plus proche, en remontant les fonctions (suffit ici : pas d'ombre) */
   const declaration = (nom, depuis) => {
-    for (let f = fonction(depuis); ; f = fonction(f)) {
+    for (let fonctionCourante = fonction(depuis); ; fonctionCourante = fonction(fonctionCourante)) {
       let trouve = null;
-      estraverse.traverse(f, {
+      estraverse.traverse(fonctionCourante, {
         enter(x) {
-          if (x !== f && /Function/.test(x.type)) return estraverse.VisitorOption.Skip;
+          if (x !== fonctionCourante && /Function/.test(x.type)) return estraverse.VisitorOption.Skip;
           if (x.type === "VariableDeclarator" && x.id.type === "Identifier" && x.id.name === nom) trouve = x;
         },
         fallback: "iteration",
       });
-      if (trouve || f === ast) return trouve;
+      if (trouve || fonctionCourante === ast) return trouve;
     }
   };
   /* la clé de Store désignée par une expression : texte, "jour:" + …, Store.cleJour(…), ou une variable qui en vient */
-  const cle = (a, prof = 0) => {
-    if (!a || prof > 4) return null;
-    if (a.type === "Literal" && typeof a.value === "string") return a.value.startsWith("jour:") ? "jour:" : a.value;
-    if (a.type === "TemplateLiteral") return a.quasis[0].value.cooked.startsWith("jour:") ? "jour:" : null;
-    if (a.type === "BinaryExpression" && a.operator === "+") return cle(a.left, prof + 1) === "jour:" ? "jour:" : null;
-    if (appel(a, "Store", ["cleJour"])) return "jour:";
-    if (a.type === "Identifier") {
-      const d = declaration(a.name, a);
-      return d?.init ? cle(d.init, prof + 1) : null;
+  const cle = (argument, prof = 0) => {
+    if (!argument || prof > 4) return null;
+    if (argument.type === "Literal" && typeof argument.value === "string")
+      return argument.value.startsWith("jour:") ? "jour:" : argument.value;
+    if (argument.type === "TemplateLiteral")
+      return argument.quasis[0].value.cooked.startsWith("jour:") ? "jour:" : null;
+    if (argument.type === "BinaryExpression" && argument.operator === "+")
+      return cle(argument.left, prof + 1) === "jour:" ? "jour:" : null;
+    if (appel(argument, "Store", ["cleJour"])) return "jour:";
+    if (argument.type === "Identifier") {
+      const declarateur = declaration(argument.name, argument);
+      return declarateur?.init ? cle(declarateur.init, prof + 1) : null;
     }
     return null;
   };
   /* la donnée lue par une expression, si elle la désigne elle-même (pas une copie) : Store.get("x"), Store.get("x").a,
      Prefs.lire(), jour(), x || {}, c ? x : y… */
-  const lu = (e, prof = 0) => {
-    if (!e || prof > 6) return null;
-    if (e.type === "AwaitExpression") return lu(e.argument, prof + 1);
-    if (appel(e, "Store", ["get", "lireCle"])) return cle(e.arguments[0]) || "?";
-    if (appel(e, "Prefs", ["lire"])) return "prefs";
+  const donneeLue = (expression, prof = 0) => {
+    if (!expression || prof > 6) return null;
+    if (expression.type === "AwaitExpression") return donneeLue(expression.argument, prof + 1);
+    if (appel(expression, "Store", ["get", "lireCle"])) return cle(expression.arguments[0]) || "?";
+    if (appel(expression, "Prefs", ["lire"])) return "prefs";
     if (
-      e.type === "CallExpression" &&
-      e.callee.type === "Identifier" &&
-      e.callee.name === "jour" &&
-      m !== SOCLE["jour:"]
+      expression.type === "CallExpression" &&
+      expression.callee.type === "Identifier" &&
+      expression.callee.name === "jour" &&
+      module !== SOCLE["jour:"]
     )
       return "jour:";
-    if (e.type === "MemberExpression") return lu(e.object, prof + 1);
-    if (e.type === "LogicalExpression") return lu(e.left, prof + 1) || lu(e.right, prof + 1);
-    if (e.type === "ConditionalExpression") return lu(e.consequent, prof + 1) || lu(e.alternate, prof + 1);
-    if (e.type === "Identifier") {
-      const d = declaration(e.name, e);
-      return d?.init && d.init !== e ? lu(d.init, prof + 1) : null;
+    if (expression.type === "MemberExpression") return donneeLue(expression.object, prof + 1);
+    if (expression.type === "LogicalExpression")
+      return donneeLue(expression.left, prof + 1) || donneeLue(expression.right, prof + 1);
+    if (expression.type === "ConditionalExpression")
+      return donneeLue(expression.consequent, prof + 1) || donneeLue(expression.alternate, prof + 1);
+    if (expression.type === "Identifier") {
+      const declarateur = declaration(expression.name, expression);
+      return declarateur?.init && declarateur.init !== expression ? donneeLue(declarateur.init, prof + 1) : null;
     }
     return null;
   };
   /* n est-il modifié ? (n = la tête d'une chaîne de membres) */
   const modifie = n => {
     let top = n,
-      p = parent.get(n);
-    while (p?.type === "MemberExpression" && p.object === top) {
-      top = p;
-      p = parent.get(p);
+      pere = parent.get(n);
+    while (pere?.type === "MemberExpression" && pere.object === top) {
+      top = pere;
+      pere = parent.get(pere);
     }
     if (top === n) return false;
     if (
-      (p?.type === "AssignmentExpression" && p.left === top) ||
-      (p?.type === "UpdateExpression" && p.argument === top) ||
-      (p?.type === "UnaryExpression" && p.operator === "delete")
+      (pere?.type === "AssignmentExpression" && pere.left === top) ||
+      (pere?.type === "UpdateExpression" && pere.argument === top) ||
+      (pere?.type === "UnaryExpression" && pere.operator === "delete")
     )
       return true;
     return (
-      p?.type === "CallExpression" &&
-      p.callee === top &&
+      pere?.type === "CallExpression" &&
+      pere.callee === top &&
       top.type === "MemberExpression" &&
       !top.computed &&
       MODIFIE.test(top.property.name) &&
       top.object !== n
     );
   };
-  const sectionsDe = (obj, ou) => {
-    if (obj?.type !== "ObjectExpression") {
-      fautes.push(`${ligne(ou)} : sections à écrire en clair dans un objet littéral (${texte(ou)})`);
+  // les sections nommées par l'objet donné à Prefs.ecrire ou à ecrireJour
+  const sectionsDe = (objet, lieu) => {
+    if (objet?.type !== "ObjectExpression") {
+      fautes.push(`${ligne(lieu)} : sections à écrire en clair dans un objet littéral (${texte(lieu)})`);
       return [];
     }
-    const l = [];
-    for (const p of obj.properties) {
-      if (p.type !== "Property" || p.computed)
-        fautes.push(`${ligne(p)} : section calculée ou ajoutée en bloc (${texte(p)})`);
-      else l.push(p.key.name ?? p.key.value);
+    const noms = [];
+    for (const propriete of objet.properties) {
+      if (propriete.type !== "Property" || propriete.computed)
+        fautes.push(`${ligne(propriete)} : section calculée ou ajoutée en bloc (${texte(propriete)})`);
+      else noms.push(propriete.key.name ?? propriete.key.value);
     }
-    return l;
+    return noms;
   };
   estraverse.traverse(ast, {
+    // chaque nœud : déclaration d'une donnée, écritures, puis modifications de ce qui a été lu
     enter(n) {
       if (
         appel(n, null, ["declarerDonnee"]) ||
         (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "declarerDonnee")
       ) {
-        if (m !== STORE) {
+        if (module !== STORE) {
           const k = cle(n.arguments[0]);
-          if (k) proprio[k] = m;
+          if (k) proprio[k] = module;
         }
       }
-      if (m === STORE) return;
+      if (module === STORE) return;
       if (appel(n, "Store", ["set"])) {
         const k = cle(n.arguments[0]);
         if (!k) fautes.push(`${ligne(n)} : clé illisible pour l'analyse (${texte(n.arguments[0])})`);
-        else ecritures.push({ m, cle: k, ligne: ligne(n) });
+        else ecritures.push({ module, cle: k, ligne: ligne(n) });
       }
       if (appel(n, "Prefs", ["ecrire"]))
-        for (const s of sectionsDe(n.arguments[0], n)) (sections.prefs[s] ||= new Set()).add(m);
+        for (const section of sectionsDe(n.arguments[0], n)) (sections.prefs[section] ||= new Set()).add(module);
       if (appel(n, "Prefs", ["retablir"])) {
         retablissements.push(ligne(n));
-        if (!RETABLIR.has(m)) fautes.push(`${ligne(n)} : Prefs.retablir réservé à ${[...RETABLIR].join(", ")}`);
+        if (!RETABLIR.has(module)) fautes.push(`${ligne(n)} : Prefs.retablir réservé à ${[...RETABLIR].join(", ")}`);
       }
       if (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "ecrireJour")
-        for (const s of sectionsDe(n.arguments[0], n)) (sections.jour[s] ||= new Set()).add(m);
+        for (const section of sectionsDe(n.arguments[0], n)) (sections.jour[section] ||= new Set()).add(module);
       /* modifications de ce qui a été lu */
       if (n.type === "Identifier" || n.type === "CallExpression") {
-        const p = parent.get(n);
-        if (p?.type === "MemberExpression" && p.object === n && modifie(n)) {
-          const k = lu(n);
-          if (k && k !== "?" && (proprio[k] ?? SOCLE[k]) !== m)
+        const pere = parent.get(n);
+        if (pere?.type === "MemberExpression" && pere.object === n && modifie(n)) {
+          const k = donneeLue(n);
+          if (k && k !== "?" && (proprio[k] ?? SOCLE[k]) !== module)
             fautes.push(
-              `${ligne(n)} : modifie « ${k} » lu chez le propriétaire (${texte(parent.get(p)?.type === "MemberExpression" ? parent.get(p) : p)})`
+              `${ligne(n)} : modifie « ${k} » lu chez le propriétaire (${texte(parent.get(pere)?.type === "MemberExpression" ? parent.get(pere) : pere)})`
             );
         }
-        if (p?.type === "CallExpression" && p.arguments[0] === n && appel(p, "Object", ["assign"])) {
-          const k = lu(n);
-          if (k && k !== "?" && (proprio[k] ?? SOCLE[k]) !== m)
+        if (pere?.type === "CallExpression" && pere.arguments[0] === n && appel(pere, "Object", ["assign"])) {
+          const k = donneeLue(n);
+          if (k && k !== "?" && (proprio[k] ?? SOCLE[k]) !== module)
             fautes.push(`${ligne(n)} : complète « ${k} » lu chez le propriétaire (Object.assign)`);
         }
       }
@@ -212,47 +216,52 @@ for (const m of MODULES) {
   });
 }
 /* les propriétaires sont connus une fois tous les modules lus (declarerDonnee) : on contrôle les écritures ensuite */
-for (const e of ecritures)
-  if (proprio[e.cle] !== e.m)
-    fautes.push(`${e.ligne} : écrit « ${e.cle} », dont le propriétaire est ${proprio[e.cle] || "inconnu"}`);
-for (const [f, t] of Object.entries(sections))
-  for (const [s, mods] of Object.entries(t))
+for (const ecriture of ecritures)
+  if (proprio[ecriture.cle] !== ecriture.module)
+    fautes.push(
+      `${ecriture.ligne} : écrit « ${ecriture.cle} », dont le propriétaire est ${proprio[ecriture.cle] || "inconnu"}`
+    );
+for (const [fichier, parSection] of Object.entries(sections))
+  for (const [section, mods] of Object.entries(parSection))
     if (mods.size > 1)
       fautes.push(
-        `section « ${s} » ${f === "prefs" ? "des préférences" : "du jour"} écrite par ${mods.size} modules : ${[...mods].join(", ")}`
+        `section « ${section} » ${fichier === "prefs" ? "des préférences" : "du jour"} écrite par ${mods.size} modules : ${[...mods].join(", ")}`
       );
 /* la documentation des sections (docs/reference/DONNEES.md, § 2.1 bis) suit le code : même section, même module */
 {
   const doc = fs.readFileSync(path.join(RACINE, "docs", "reference", "DONNEES.md"), "utf8");
   const bis = doc.split("### 2.1 bis")[1]?.split("\n### ")[0] || "";
+  // un tableau du document, lu en { section: module }
   const tableau = titre => {
-    const t = bis.split(titre)[1]?.split("\n\n**")[0] || "";
-    return Object.fromEntries([...t.matchAll(/^\| `([^`]+)` \| `([^`]+)` \|$/gm)].map(x => [x[1], x[2]]));
+    const lignes = bis.split(titre)[1]?.split("\n\n**")[0] || "";
+    return Object.fromEntries(
+      [...lignes.matchAll(/^\| `([^`]+)` \| `([^`]+)` \|$/gm)].map(trouve => [trouve[1], trouve[2]])
+    );
   };
   const docs = { prefs: tableau("**Préférences**"), jour: tableau("**Fichier du jour**") };
-  for (const f of ["prefs", "jour"]) {
-    const nom = f === "prefs" ? "préférences" : "fichier du jour";
-    for (const [s, mods] of Object.entries(sections[f]))
-      if (docs[f][s] !== [...mods][0])
+  for (const fichier of ["prefs", "jour"]) {
+    const nom = fichier === "prefs" ? "préférences" : "fichier du jour";
+    for (const [section, mods] of Object.entries(sections[fichier]))
+      if (docs[fichier][section] !== [...mods][0])
         fautes.push(
-          `docs/reference/DONNEES.md § 2.1 bis (${nom}) : section « ${s} » écrite par ${[...mods][0]}, documentée ${docs[f][s] ? "par " + docs[f][s] : "nulle part"}`
+          `docs/reference/DONNEES.md § 2.1 bis (${nom}) : section « ${section} » écrite par ${[...mods][0]}, documentée ${docs[fichier][section] ? "par " + docs[fichier][section] : "nulle part"}`
         );
-    for (const s of Object.keys(docs[f]))
-      if (!sections[f][s])
+    for (const section of Object.keys(docs[fichier]))
+      if (!sections[fichier][section])
         fautes.push(
-          `docs/reference/DONNEES.md § 2.1 bis (${nom}) : section « ${s} » documentée mais écrite par aucun module`
+          `docs/reference/DONNEES.md § 2.1 bis (${nom}) : section « ${section} » documentée mais écrite par aucun module`
         );
   }
 }
 /* une modification faite par le propriétaire d'un fichier hors de ses fonctions ne compte pas : seul l'ordre de lecture
    des déclarations change (une écriture analysée avant la déclaration de son propriétaire) */
-const refus = [...new Set(fautes)].filter(f => {
-  const x = /modifie « (.+?) »|complète « (.+?) »/.exec(f);
-  return !x || proprio[x[1] || x[2]] !== f.split(":")[0];
+const refus = [...new Set(fautes)].filter(faute => {
+  const x = /modifie « (.+?) »|complète « (.+?) »/.exec(faute);
+  return !x || proprio[x[1] || x[2]] !== faute.split(":")[0];
 });
 
 const parCle = {};
-for (const e of ecritures) (parCle[e.cle] ||= new Set()).add(e.m);
+for (const ecriture of ecritures) (parCle[ecriture.cle] ||= new Set()).add(ecriture.module);
 if (process.argv.includes("--verifier")) {
   if (refus.length) {
     console.log(
@@ -262,16 +271,18 @@ if (process.argv.includes("--verifier")) {
     process.exit(1);
   }
   console.log(
-    `Données : ${Object.keys(parCle).length} fichiers écrits chacun par leur seul propriétaire ; ${Object.keys(sections.prefs).length} sections des préférences et ${Object.keys(sections.jour).length} du jour, une seule écriture chacune ; ${retablissements.length} rétablissement(s) après visite.`
+    `Données : ${Object.keys(parCle).length} fichiers écrits chacun par leur seul propriétaire ; ${Object.keys(sections.prefs).length} sections des préférences ` +
+      `et ${Object.keys(sections.jour).length} du jour, une seule écriture chacune ; ${retablissements.length} rétablissement(s) après visite.`
   );
   process.exit(0);
 }
 console.log("== Fichiers : propriétaire, modules qui écrivent");
 for (const [k, mods] of Object.entries(parCle).sort())
   console.log(`  ${k.padEnd(10)} ${String(proprio[k]).padEnd(34)} ${[...mods].join(", ")}`);
-for (const [f, t] of Object.entries(sections)) {
-  console.log(`== Sections ${f === "prefs" ? "des préférences (Prefs.ecrire)" : "du jour (ecrireJour)"}`);
-  for (const [s, mods] of Object.entries(t).sort()) console.log(`  ${s.padEnd(32)} ${[...mods].join(", ")}`);
+for (const [fichier, parSection] of Object.entries(sections)) {
+  console.log(`== Sections ${fichier === "prefs" ? "des préférences (Prefs.ecrire)" : "du jour (ecrireJour)"}`);
+  for (const [section, mods] of Object.entries(parSection).sort())
+    console.log(`  ${section.padEnd(32)} ${[...mods].join(", ")}`);
 }
 console.log(`== Refus (${refus.length})`);
-for (const f of refus) console.log("  " + f);
+for (const refusee of refus) console.log("  " + refusee);

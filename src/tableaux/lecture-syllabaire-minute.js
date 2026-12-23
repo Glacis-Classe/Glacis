@@ -9,14 +9,28 @@
      sinon lecture, syllabaire et fluence s'appelleraient en boucle. Décision du 3 décembre 2026
      (le défilé et ce comptage). */
 import { svg } from "../coeur/icones.js";
-import { $, esc, html } from "../coeur/page.js";
+import { $, elementExige, esc, html } from "../coeur/page.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { Tableau } from "./tableaux.js";
 
 /** Le nombre de syllabes de la grille : plus que ce qu'un élève de CP lit en une minute. */
 const SYLLABES_PAR_GRILLE = 48;
 
-/** Le comptage en une minute : la grille, le chronomètre, les erreurs, la dernière syllabe lue, l'enregistrement. */
+/** Une syllabe de la grille : ses lettres, chacune voyelle ou consonne. @typedef {Array<{graphe: string, voyelle: boolean}>} SyllabeDeLaGrille */
+/** Le syllabaire (lecture/syllabaire.js) tel que la minute l'emploie. @typedef {{tirerListe: (nombre: number) => SyllabeDeLaGrille[],
+ *  classesAffichage: () => string, reglages: () => {forme: string}}} SyllabaireDeLaMinute */
+/** La fluence (tableaux/fluence.js) telle que la minute l'emploie. @typedef {{enregistrer: (mesure: import("./fluence.js").MesureALire) => void, resultats: () => unknown}} FluenceDeLaMinute */
+/** Les membres du comptage en une minute. @typedef {{etat: string, eleve: string, grille: SyllabeDeLaGrille[], erreurs: Set<number>,
+ *  derniere: number | null, debut: number, ecoule: number, minuterie: number | null,
+ *  fluence: FluenceDeLaMinute | null, syllabaire: SyllabaireDeLaMinute, declarerFluence: (fluence: FluenceDeLaMinute) => void,
+ *  nouvelleGrille: () => void, rendre: (fond: HTMLElement, syllabaire: SyllabaireDeLaMinute) => void,
+ *  toucherCase: (caseTouchee: HTMLElement | null) => void, majGrille: () => void, formatTemps: (secondes: number) => string,
+ *  compte: () => {lues: number, erreurs: number, secondes: number, parMinute: number}, resultatTexte: () => string,
+ *  commencer: () => void, arreter: () => void, enregistrer: () => void,
+ *  changerDeGrille: () => void, actions: () => object[], touche: (evenement: KeyboardEvent) => boolean}} MembresDeLaMinute */
+
+/** Le comptage en une minute : la grille, le chronomètre, les erreurs, la dernière syllabe lue, l'enregistrement.
+ *  @type {MembresDeLaMinute & ThisType<MembresDeLaMinute>} */
 const Minute = {
   etat: "prep",
   eleve: "",
@@ -27,46 +41,49 @@ const Minute = {
   ecoule: 0,
   minuterie: null,
   fluence: null,
-  syllabaire: null,
+  syllabaire: /** @type {SyllabaireDeLaMinute} */ (/** @type {unknown} */ (null)),
   /** La fluence s'inscrit ici pour recevoir les mesures et montrer les résultats (chacun chez soi).
-   *  @param {{enregistrer: Function, resultats: Function}} fluence */
+   *  @param {FluenceDeLaMinute} fluence */
   declarerFluence(fluence) {
     this.fluence = fluence;
   },
   /** Remet tout à zéro avec une nouvelle grille (même élève). */
   nouvelleGrille() {
-    clearInterval(this.minuterie);
+    clearInterval(/** @type {number} */ (this.minuterie));
     Object.assign(this, { etat: "prep", erreurs: new Set(), derniere: null, ecoule: 0, minuterie: null });
     this.grille = this.syllabaire.tirerListe(SYLLABES_PAR_GRILLE);
   },
   /** Dessine le bandeau (élève, chronomètre, consigne) et la grille dans le fond du tableau.
-   *  @param {HTMLElement} fond @param {object} syllabaire le syllabaire (ses listes et son affichage) */
+   *  @param {HTMLElement} fond @param {SyllabaireDeLaMinute} syllabaire le syllabaire (ses listes et son affichage) */
   rendre(fond, syllabaire) {
     this.syllabaire = syllabaire;
     if (!this.grille.length) this.nouvelleGrille();
     const choix = eleves().map(eleve => html`<option${eleve === this.eleve ? html` selected` : ""}>${eleve}</option>`);
     const cases = this.grille.map((syllabe, rang) => {
       const lettres = syllabe.map(
-        ({ graphe, voyelle }) => html`<span class="${voyelle ? "syVoyelle" : "syConsonne"}">${graphe}</span>`
+        ({ graphe, voyelle }) =>
+          html`<span class="${voyelle ? "syllabaireVoyelle" : "syllabaireConsonne"}">${graphe}</span>`
       );
-      return html`<button type="button" class="syCase" data-rang="${rang}">${lettres}</button>`;
+      return html`<button type="button" class="syllabaireCase" data-rang="${rang}">${lettres}</button>`;
     });
-    fond.innerHTML = html`<div class="syMinute">
-      <div class="syBandeau"><label>Élève <select id="syEleve"><option value="">— qui lit ? —</option>${choix}</select></label>
-        <b class="syChrono" id="syChrono">1:00</b><span class="syConsigne" id="syConsigne"></span></div>
-      <div class="syGrille ${syllabaire.classesAffichage()}" id="syGrille">${cases}</div></div>`;
-    $("#syEleve", fond).onchange = evenement => {
-      this.eleve = evenement.target.value;
+    fond.innerHTML = html`<div class="syllabaireMinute">
+      <div class="syllabaireBandeau"><label>Élève <select id="syllabaireEleve"><option value="">— qui lit ? —</option>${choix}</select></label>
+        <b class="syllabaireChrono" id="syllabaireChrono">1:00</b><span class="syllabaireConsigne" id="syllabaireConsigne"></span></div>
+      <div class="syllabaireGrille ${syllabaire.classesAffichage()}" id="syllabaireGrille">${cases}</div></div>`;
+    elementExige("#syllabaireEleve", fond).onchange = evenement => {
+      this.eleve = /** @type {HTMLInputElement} */ (evenement.target).value;
       Tableau.outils();
     };
-    $("#syGrille", fond).addEventListener("click", evenement => this.toucherCase(evenement.target.closest(".syCase")));
+    elementExige("#syllabaireGrille", fond).addEventListener("click", evenement =>
+      this.toucherCase(/** @type {Element} */ (evenement.target).closest(".syllabaireCase"))
+    );
     this.majGrille();
   },
   /** Une case touchée : pendant le chronomètre, une erreur (ou son retrait) ; après, la dernière syllabe lue.
    *  @param {HTMLElement|null} caseTouchee la case touchée */
   toucherCase(caseTouchee) {
     if (!caseTouchee || Tableau.dessin) return;
-    const rang = +caseTouchee.dataset.rang;
+    const rang = +(/** @type {string} */ (caseTouchee.dataset.rang));
     if (this.etat === "chrono") {
       if (this.erreurs.has(rang)) this.erreurs.delete(rang);
       else this.erreurs.add(rang);
@@ -79,13 +96,13 @@ const Minute = {
   },
   /** Met à jour les marques de la grille (erreurs, syllabes non lues) et la consigne du bandeau. */
   majGrille() {
-    document.querySelectorAll("#syGrille .syCase").forEach(caseTouchee => {
-      const rang = +caseTouchee.dataset.rang;
+    document.querySelectorAll("#syllabaireGrille .syllabaireCase").forEach(caseTouchee => {
+      const rang = +(/** @type {string} */ (caseTouchee.dataset.rang));
       caseTouchee.classList.toggle("erreur", this.erreurs.has(rang));
-      caseTouchee.classList.toggle("nonLue", this.derniere != null && rang > this.derniere);
+      caseTouchee.classList.toggle("syllabaireCaseAVenir", this.derniere != null && rang > this.derniere);
       caseTouchee.classList.toggle("derniere", rang === this.derniere);
     });
-    const consigne = $("#syConsigne");
+    const consigne = $("#syllabaireConsigne");
     if (!consigne) return;
     const textes = {
       prep: this.eleve ? "« Commencer » lance une minute." : "Choisissez l'élève qui lit.",
@@ -93,8 +110,8 @@ const Minute = {
       fin: "Temps écoulé : touchez la dernière syllabe lue.",
       resultat: this.resultatTexte(),
     };
-    consigne.textContent = textes[this.etat];
-    $("#syChrono").textContent = this.formatTemps(60 - this.ecoule);
+    consigne.textContent = /** @type {Object<string, string>} */ (textes)[this.etat];
+    elementExige("#syllabaireChrono").textContent = this.formatTemps(60 - this.ecoule);
   },
   /** Écrit une durée en minutes et secondes (« 0:42 »). @param {number} secondes @returns {string} */
   formatTemps(secondes) {
@@ -119,7 +136,7 @@ const Minute = {
     this.etat = "chrono";
     this.debut = performance.now();
     this.minuterie = setInterval(() => {
-      if (!$("#syGrille")) return this.nouvelleGrille(); // le tableau a changé : le comptage s'arrête
+      if (!$("#syllabaireGrille")) return this.nouvelleGrille(); // le tableau a changé : le comptage s'arrête
       this.ecoule = Math.min(60, (performance.now() - this.debut) / 1000);
       if (this.ecoule >= 60) this.arreter();
       else this.majGrille();
@@ -129,7 +146,7 @@ const Minute = {
   },
   /** Arrête le chronomètre (fin de la minute, ou « Arrêter » quand l'élève a tout lu avant). */
   arreter() {
-    clearInterval(this.minuterie);
+    clearInterval(/** @type {number} */ (this.minuterie));
     this.minuterie = null;
     this.ecoule = Math.min(60, (performance.now() - this.debut) / 1000);
     this.etat = "fin";

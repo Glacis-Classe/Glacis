@@ -17,34 +17,45 @@ import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Store } from "../coeur/stockage.js";
+import { telechargerFichier } from "../coeur/telechargement.js";
 import { dateTexte, heureTexte, maintenant, majuscule, plage, texteDeLaDate } from "../coeur/temps.js";
 import { jour } from "../eleves/eleves-et-appel.js";
 import { Deroule, entreeBilan, etatJournee, STATUTS } from "./deroule.js";
 import { creneaux, planDuJour } from "./edt-modele.js";
 import { hhmm, mdVersHtml, Rapport } from "./rapport.js";
 
+/** @typedef {import("./deroule.js").ActiviteDuJour} ActiviteDuJour */
+/** @typedef {import("./deroule.js").EntreeDuJournal} EntreeDuJournal */
+/** @typedef {import("./edt-modele.js").JourPrepare} JourPrepare */
+/** @typedef {import("../eleves/eleves-et-appel.js").FichierDuJour} FichierDuJour */
+/** @typedef {import("./gestes-du-deroule.js").DerouleAvecGestes} DerouleAvecGestes */
+/** Une activité du rapport avec son entrée du bilan. @typedef {{creneau: ActiviteDuJour, e: ?EntreeDuJournal}} ActiviteDuRapport */
+
 /* la bulle de la case « faite » d'une activité, selon son bilan */
+/** @type {Map<string | undefined, string>} */
 const BULLES_DES_CASES = new Map([
   ["fait", "Faite : cliquer pour décocher"],
   ["partiel", "Faite en partie : cliquer pour la marquer faite"],
   ["nonfait", "Pas faite : cliquer pour la marquer faite"],
   ["passe", "Créneau passé : cliquer pour la marquer faite"],
 ]);
-/* « s » au pluriel */
+/** « s » au pluriel @param {number} nombre */
 function sAuPluriel(nombre) {
   return nombre > 1 ? "s" : "";
 }
-/* la ligne « Plan suivi » du rapport : le plan, le remplaçant, le nombre d'absents */
+/** la ligne « Plan suivi » du rapport : le plan, le remplaçant, le nombre d'absents
+ *  @param {?JourPrepare} planDuJourLu @param {Partial<FichierDuJour>} j le fichier du jour */
 function lignePlanSuivi(planDuJourLu, j) {
   const source = planDuJourLu ? planDuJourLu.source : "emploi du temps type";
   const remplacant = j.remplacant ? " · journée assurée par un·e remplaçant·e" : "";
   const absents = j.absents?.length ? ` · ${j.absents.length} absent${sAuPluriel(j.absents.length)}` : "";
   return `Plan suivi : ${source}${remplacant}${absents}`;
 }
-/* la ligne « Bilan » du rapport ; compter(k) : le nombre d'activités du bilan k (fait, partiel, nonfait, passe, rien) */
+/** la ligne « Bilan » du rapport ; compter(k) : le nombre d'activités du bilan k (fait, partiel, nonfait, passe, rien)
+ *  @param {function(string): number} compter @param {number} faites @param {number} total */
 function ligneDuBilanDuRapport(compter, faites, total) {
   const partiel = compter("partiel") ? ` · ${compter("partiel")} en partie` : "";
   const nonFait = compter("nonfait") ? ` · ${compter("nonfait")} pas faite${sAuPluriel(compter("nonfait"))}` : "";
@@ -57,51 +68,63 @@ function ligneDuBilanDuRapport(compter, faites, total) {
 }
 /** Les cases « faite » de la journée et le rapport du jour (texte, ouvrir, ecrire). */
 const JourneeFaites = {
-  /* la case d'une ligne de la frise */
+  /** le jour du rapport ouvert @type {?Date} */
+  jourOuvert: null,
+  /** le corps du panneau du rapport ouvert @type {?HTMLElement} */
+  corps: null,
+  /** la minuterie qui redessine le rapport ouvert @type {ReturnType<typeof setTimeout> | null} */
+  _minuterie: null,
+  /** la case d'une ligne de la frise @param {string|undefined} statut */
   caseHtml(statut) {
     const texte = BULLES_DES_CASES.get(statut) ?? "Cocher quand l'activité est faite";
-    return html`<label class="rowCk${statut ? " " + statut : ""}" title="${texte}"><input type="checkbox"${statut === "fait" ? html` checked` : ""} aria-label="Activité faite"><i></i></label>`;
+    return html`<label class="caseDeLigneFaite${statut ? " " + statut : ""}" title="${texte}"><input type="checkbox"${statut === "fait" ? html` checked` : ""} \
+      aria-label="Activité faite"><i></i></label>`;
   },
   /** Place la case à cocher sur chaque ligne de la journée. */
   poser() {
     const e = etatJournee();
     if (!["cours", "apres"].includes(e.type) || e.apercu) return $("#rows")?.classList.remove("avecCaseFaite");
     const rows = [...document.querySelectorAll("#rows > .row")],
-      plan = e.sl || [];
+      plan = e.plan || [];
     if (rows.length !== plan.length) return;
-    $("#rows").classList.add("avecCaseFaite");
+    elementExige("#rows").classList.add("avecCaseFaite");
     rows.forEach((ligne, i) => {
       const creneau = plan[i];
-      if (!creneau || creneau.type === "pause" || ligne.querySelector(".rowCk")) return;
+      if (!creneau || creneau.type === "pause" || ligne.querySelector(".caseDeLigneFaite")) return;
       const statutLigne = Deroule.entree(i, creneau)?.statut,
-        h = ligne.querySelector(".h");
-      if (!h) return;
+        colonneHoraire = ligne.querySelector(".heureDeLigne");
+      if (!colonneHoraire) return;
       ligne.classList.add("avecCaseFaite");
-      h.querySelector(".iconeStatutActivite")?.remove();
-      h.insertAdjacentHTML("afterbegin", this.caseHtml(statutLigne));
-      const caseCoche = h.querySelector(".rowCk"),
-        x = caseCoche.querySelector("input");
-      x.indeterminate = statutLigne === "partiel";
+      colonneHoraire.querySelector(".iconeStatutActivite")?.remove();
+      colonneHoraire.insertAdjacentHTML("afterbegin", html`${this.caseHtml(statutLigne)}`);
+      const caseCoche = /** @type {HTMLElement} */ (colonneHoraire.querySelector(".caseDeLigneFaite")),
+        caseAcocher = /** @type {HTMLInputElement} */ (caseCoche.querySelector("input"));
+      caseAcocher.indeterminate = statutLigne === "partiel";
       caseCoche.addEventListener("click", evenement => evenement.stopPropagation());
-      x.addEventListener("change", () => Deroule.statut(i, creneau, x.checked ? "fait" : null));
+      caseAcocher.addEventListener("change", () =>
+        /** @type {DerouleAvecGestes} */ (Deroule).statut(i, creneau, caseAcocher.checked ? "fait" : null)
+      );
     });
   },
   /* ---------- rapport du jour ---------- */
+  /** @param {Date} date @returns {Promise<Partial<FichierDuJour>>} le fichier du jour */
   async donnees(date) {
     return memeJour(date, maintenant()) ? jour() : (await Store.lireCle("jour:" + texteDeLaDate(date))) || {};
   },
-  /** Écrit le texte du rapport du jour. */
+  /** Écrit le texte du rapport du jour. @param {Date} date @returns {Promise<string>} */
   async texte(date) {
     const plan = creneaux(date) || [],
       j = await this.donnees(date),
       journal = j.deroule?.journal || [],
       planDuJourLu = planDuJour(date);
-    const ent = (creneau, i) => entreeBilan(journal, creneau, i);
-    const cell = valeur =>
+    const ent = (/** @type {ActiviteDuJour} */ creneau, /** @type {number} */ i) => entreeBilan(journal, creneau, i);
+    const cell = (/** @type {unknown} */ valeur) =>
       String(valeur || "")
         .replace(/\|/g, "/")
         .replace(/\n/g, " ");
+    /** @type {Object<string, ActiviteDuRapport[]>} */
     const groupes = { fait: [], partiel: [], nonfait: [], passe: [], rien: [] },
+      /** @type {string[]} */
       notes = [],
       lignes = [];
     lignes.push(
@@ -112,22 +135,22 @@ const JourneeFaites = {
       lignePlanSuivi(planDuJourLu, j),
       ""
     );
-    const acts = plan.map((creneau, i) => ({ s: creneau, i })).filter(entree => entree.s.type !== "pause");
-    acts.forEach(({ s: creneau, i }) => {
+    const acts = plan.map((creneau, i) => ({ creneau, i })).filter(entree => entree.creneau.type !== "pause");
+    acts.forEach(({ creneau, i }) => {
       const e = ent(creneau, i),
-        k = e?.statut && STATUTS[e.statut] ? e.statut : "rien";
-      groupes[k].push({ s: creneau, e });
+        k = e?.statut && STATUTS[/** @type {keyof typeof STATUTS} */ (e.statut)] ? e.statut : "rien";
+      groupes[k].push({ creneau, e });
       const n = [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
       if (n) notes.push(`- ${creneau.titre} : ${n}`);
     });
-    const n = k => groupes[k].length,
-      faites = n("fait"),
+    const nombreDe = (/** @type {string} */ k) => groupes[k].length,
+      faites = nombreDe("fait"),
       total = acts.length;
-    lignes.push(ligneDuBilanDuRapport(n, faites, total), "");
+    lignes.push(ligneDuBilanDuRapport(nombreDe, faites, total), "");
     lignes.push("| Prévu | Activité | Contenu prévu | Statut | Réel | Note |", "|---|---|---|---|---|---|");
-    acts.forEach(({ s: creneau, i }) => {
+    acts.forEach(({ creneau, i }) => {
       const e = ent(creneau, i),
-        statutLigne = e?.statut ? STATUTS[e.statut] : null;
+        statutLigne = e?.statut ? STATUTS[/** @type {keyof typeof STATUTS} */ (e.statut)] : null;
       const reel = e?.debut && e?.fin ? `${hhmm(e.debut)} – ${hhmm(e.fin)}` : "",
         note = [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
       const statutTexte = statutLigne ? statutLigne.icone + " " + statutLigne.nom : "? non cochée";
@@ -136,15 +159,15 @@ const JourneeFaites = {
           `| ${statutTexte} | ${reel} | ${cell(note)} |`
       );
     });
-    /** Écrit une liste d'activités sous un titre. */
+    /** Écrit une liste d'activités sous un titre. @param {string} k le bilan @param {string} titre */
     const liste = (k, titre) => {
-      if (n(k))
+      if (nombreDe(k))
         lignes.push(
           "",
           `## ${titre}`,
           "",
           ...groupes[k].map(
-            ({ s: creneau, e: entree }) =>
+            ({ creneau, e: entree }) =>
               `- ${creneau.titre}${creneau.contenu ? " : " + creneau.contenu : ""}${entree?.reporte ? ` (reporté au ${dateTexte(dateDuTexte(entree.reporte.date))})` : ""}`
           )
         );
@@ -158,10 +181,11 @@ const JourneeFaites = {
     if (j.messageRemplacant) lignes.push("", `Message du remplaçant : ${j.messageRemplacant}`);
     return lignes.join("\n") + "\n";
   },
+  /** @param {Date} date @returns {string} */
   nomFichier(date) {
     return `rapports/rapport-du-${texteDeLaDate(date)}.md`;
   },
-  /** Écrit le rapport du jour dans un fichier. */
+  /** Écrit le rapport du jour dans un fichier. @param {Date} date */
   async ecrire(date) {
     if (!Store.dir) return false;
     try {
@@ -177,16 +201,20 @@ const JourneeFaites = {
     if (e.apercu || !["cours", "apres"].includes(e.type)) return null;
     return e.jour || maintenant();
   },
-  /** Ouvre le rapport du jour. */
+  /** Ouvre le rapport du jour. @param {Date} [date] */
   async ouvrir(date) {
     if (!(await Code.exiger("Rapport du jour"))) return;
-    this.d = date || this.jourDefaut() || this.dernierJour();
-    if (!this.d) return toast("Aucun jour de classe à résumer.", "warn");
+    this.jourOuvert = date || this.jourDefaut() || this.dernierJour();
+    if (!this.jourOuvert) return toast("Aucun jour de classe à résumer.", "warn");
     Panneaux.fermer("rapportjour");
-    Panneaux.ouvrir("rapportjour", { titre: "Rapport du jour", icone: "fichier", largeur: 70, h: 46 }, bouton => {
-      this.corps = bouton;
-      this.rendre();
-    });
+    Panneaux.ouvrir(
+      "rapportjour",
+      { titre: "Rapport du jour", icone: "fichier", largeur: 70, h: 46 },
+      (/** @type {HTMLElement} */ bouton) => {
+        this.corps = bouton;
+        this.rendre();
+      }
+    );
   },
   /** Donne le dernier jour de classe passé. */
   dernierJour() {
@@ -202,7 +230,7 @@ const JourneeFaites = {
     const corps = this.corps;
     if (!corps?.isConnected) return;
     // rapport du jour, écrit en texte (markdown) puis affiché
-    const jourRapport = this.d,
+    const jourRapport = /** @type {Date} */ (this.jourOuvert),
       texte = await this.texte(jourRapport);
     // le panneau : date avec flèches, texte du rapport, boutons Copier, Télécharger, Enregistrer
     const ouEstLeRapport = Store.dir
@@ -213,26 +241,26 @@ const JourneeFaites = {
       <div class="enTeteNavigation"><button class="btn" data-saut-jours="-1" title="Jour de classe précédent">‹</button>\
 <b>${majuscule(dateTexte(jourRapport))}</b><button class="btn" data-saut-jours="1" title="Jour de classe suivant">›</button>
         <span style="flex:1"></span><button class="btn mini" id="boutonRapportSemaine" title="Le rapport de toute la semaine">Rapport de la semaine</button></div>
-      <div class="rpTxt">${rapportHtml}</div>
+      <div class="texteRapport">${rapportHtml}</div>
       <div class="rangeeBoutonsBas"><span class="small">${ouEstLeRapport} Cochez ou décochez dans la journée : le rapport suit.</span><span style="flex:1"></span>
         <button class="btn" id="boutonCopierRapportJour">Copier le texte</button><button class="btn" id="boutonTelechargerRapportJour">Télécharger</button>\
 <button class="btn actionPrincipale" id="boutonValiderRapportJour">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
     // flèches : jour de classe précédent ou suivant (les jours sans activité sont sautés, 60 jours au plus)
     corps.querySelectorAll("[data-saut-jours]").forEach(
-      element =>
+      (/** @type {HTMLElement} */ element) =>
         (element.onclick = () => {
-          let y = new Date(jourRapport);
+          let jourVise = new Date(jourRapport);
           for (let k = 0; k < 60; k++) {
-            y = ajouterJours(y, +element.dataset.sautJours);
-            if (creneaux(y)?.length) break;
+            jourVise = ajouterJours(jourVise, +(/** @type {string} */ (element.dataset.sautJours)));
+            if (creneaux(jourVise)?.length) break;
           }
-          this.d = y;
+          this.jourOuvert = jourVise;
           this.rendre();
         })
     );
-    $("#boutonRapportSemaine", corps).onclick = () => Rapport.ouvrir(lundiDe(jourRapport));
+    elementExige("#boutonRapportSemaine", corps).onclick = () => Rapport.ouvrir(lundiDe(jourRapport));
     // copier dans le presse-papiers ; le navigateur peut refuser
-    $("#boutonCopierRapportJour", corps).onclick = async () => {
+    elementExige("#boutonCopierRapportJour", corps).onclick = async () => {
       try {
         await navigator.clipboard.writeText(texte);
         toast("Rapport du jour copié.");
@@ -241,15 +269,11 @@ const JourneeFaites = {
       }
     };
     // télécharger : le fichier est fabriqué sur place à partir du texte
-    $("#boutonTelechargerRapportJour", corps).onclick = () => {
-      const lien = el("a", {
-        href: URL.createObjectURL(new Blob([texte], { type: "text/markdown" })),
-        download: this.nomFichier(jourRapport).split("/")[1],
-      });
-      lien.click();
+    elementExige("#boutonTelechargerRapportJour", corps).onclick = () => {
+      telechargerFichier(new Blob([texte], { type: "text/markdown" }), this.nomFichier(jourRapport).split("/")[1]);
     };
     // Enregistrer écrit le rapport dans le dossier « rapports » (si connecté), puis ferme le panneau
-    $("#boutonValiderRapportJour", corps).onclick = async () => {
+    elementExige("#boutonValiderRapportJour", corps).onclick = async () => {
       if (Store.dir && (await this.ecrire(jourRapport)))
         toast("Rapport du jour enregistré dans le dossier « rapports ».");
       Panneaux.fermer("rapportjour");
@@ -264,27 +288,28 @@ Crochets.sur("journee:rendu", () => {
     console.warn(e);
     JournalErreurs.rattrapee(e, "journée : activités faites");
   }
-  if (JourneeFaites.corps?.isConnected && JourneeFaites.d && memeJour(JourneeFaites.d, maintenant()))
-    (clearTimeout(JourneeFaites._t), (JourneeFaites._t = setTimeout(() => JourneeFaites.rendre(), 300)));
+  if (JourneeFaites.corps?.isConnected && JourneeFaites.jourOuvert && memeJour(JourneeFaites.jourOuvert, maintenant()))
+    (clearTimeout(JourneeFaites._minuterie),
+      (JourneeFaites._minuterie = setTimeout(() => JourneeFaites.rendre(), 300)));
 });
 /* bouton « Rapport du jour » à côté du rapport de la semaine */
 {
   const bouton = $("#btnRapport");
   if (bouton) {
-    bouton.innerHTML = html`${html.brut(svg("semaine"))}<span>Semaine</span>`;
+    bouton.innerHTML = html`${svg("semaine")}<span>Semaine</span>`;
     bouton.setAttribute("aria-label", "Rapport de la semaine");
     bouton.title = "Rapport de la semaine : toutes les activités, faites ou à reprendre";
-    const x = el(
+    const boutonSemaine = el(
       "button",
       {
         class: "btn",
         id: "btnRapportJour",
         title: "Rapport du jour : ce qui est fait, en partie, pas fait, à reprendre",
       },
-      html`${html.brut(svg("notes"))}<span>Rapport du jour</span>`
+      html`${svg("notes")}<span>Rapport du jour</span>`
     );
-    x.onclick = () => JourneeFaites.ouvrir();
-    bouton.before(x);
+    boutonSemaine.onclick = () => JourneeFaites.ouvrir();
+    bouton.before(boutonSemaine);
   }
 }
 
@@ -298,12 +323,14 @@ Actions.declarer({
   niveaux: ["proposer", "auto"],
   description:
     "Quand la journée est finie et que chaque activité a son bilan : écrit le rapport du jour dans le dossier « rapports » (le fichier se réécrit sans risque).",
-  /** Dit quand proposer le rapport du jour. */
+  /** Dit quand proposer le rapport du jour.
+   *  @param {import("../coeur/actions.js").Sujet} semaine @param {import("./rapport.js").ContexteDeFinDeSemaine} contexte */
   async quand(semaine, contexte) {
     if (!semaine.dossier || !contexte.bilanPret || !contexte.bilanDate) return null;
     const jourBilan = contexte.bilanDate,
       cle = "rapport:" + texteDeLaDate(jourBilan);
-    if (Actions.entree(cle) && !Actions.entree(cle).annule) return null;
+    const entree = Actions.entree(cle);
+    if (entree && !entree.annule) return null;
     if ((this._ecrits ||= new Set()).has(cle)) return null;
     if ((await Store.lire(JourneeFaites.nomFichier(jourBilan))) != null) {
       this._ecrits.add(cle);
@@ -319,7 +346,7 @@ Actions.declarer({
       gestes: [{ nom: "Voir le rapport", faire: () => JourneeFaites.ouvrir(jourBilan) }],
     };
   },
-  /** Fait ce que propose le rapport du jour. */
+  /** Fait ce que propose le rapport du jour. @param {{date: string}} options */
   async faire(options) {
     const jourDemande = dateDuTexte(options.date);
     if (!(await JourneeFaites.ecrire(jourDemande))) return null;

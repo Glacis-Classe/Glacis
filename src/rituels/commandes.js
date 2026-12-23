@@ -1,5 +1,5 @@
 /* Commandes communes aux six rituels (harmonisation du 28 novembre 2026 ; charte § 14, articles 2, 3 et 8).
-   Une commande d'action s'écrit comme les autres commandes de Glacis : un bouton-icône (`.btnIc`, composants.css § 6) avec
+   Une commande d'action s'écrit comme les autres commandes de Glacis : un bouton-icône (`.boutonPictogramme`, composants.css § 6) avec
    son nom en infobulle et pour les lecteurs d'écran, ou, pour l'action principale, un `.btn.actionPrincipale` (icône et mot). Les
    pictogrammes viennent tous de la bibliothèque `IC` (coeur/icones.js) : œil et œil barré pour montrer et cacher, verrou et
    verrou ouvert pour garder la série, précédent et suivant, dé pour « au hasard », imprimer et PDF.
@@ -25,14 +25,14 @@ const RitCommandes = {
   html(icone, titre, { id = "", texte = "", classe = "", etat, attrs = "" } = {}) {
     const attributs = html`${id ? html` id="${id}"` : ""} title="${titre}" aria-label="${titre}"${etat === undefined ? "" : html` aria-pressed="${String(!!etat)}"`}${attrs ? html` ${attrs}` : ""}`;
     return texte
-      ? html`<button type="button" class="btn${classe ? " " + classe : ""}"${attributs}>${html.brut(svg(icone, "iconeSvg iconeDansTexte"))}<span>${texte}</span></button>`
-      : html`<button type="button" class="btnIc${classe ? " " + classe : ""}"${attributs}>${html.brut(svg(icone))}</button>`;
+      ? html`<button type="button" class="btn${classe ? " " + classe : ""}"${attributs}>${svg(icone, "iconeSvg iconeDansTexte")}<span>${texte}</span></button>`
+      : html`<button type="button" class="boutonPictogramme${classe ? " " + classe : ""}"${attributs}>${svg(icone)}</button>`;
   },
   /** « Imprimer » suivi de « Enregistrer en PDF » : deux boutons-icônes côte à côte (l'enregistrement en PDF lit le clic de
    *  l'impression voisine : rituels/pdf.js).
    *  @param {string} id identifiant du bouton d'impression @returns {string} */
   imprimer(id) {
-    return html`${this.html("imprimer", "Imprimer", { id })}${this.html("pdf", "Enregistrer en PDF", { classe: "ritPdf" })}`;
+    return html`${this.html("imprimer", "Imprimer", { id })}${this.html("pdf", "Enregistrer en PDF", { classe: "rituelPdf" })}`;
   },
   /** Change l'état d'une commande déjà posée : son pictogramme, son nom, et s'il est allumé.
    *  @param {HTMLElement | null} bouton @param {string} icone @param {string} titre @param {boolean} [etat] */

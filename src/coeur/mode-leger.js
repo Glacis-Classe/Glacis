@@ -6,13 +6,13 @@
    récent et le vieux PC de classe peuvent avoir chacun le leur.
    =====================================================================
    Couche : socle (coeur/). Emploie edition.js ; employé par les Réglages et le verre liquide.
-   Données : clé du navigateur MC + « -leger » (ce poste seulement).
+   Données : clé du navigateur PREFIXE_DES_CLES + « -leger » (ce poste seulement).
    Accroches : aucune. */
-import { MC } from "./edition.js";
+import { PREFIXE_DES_CLES } from "./edition.js";
 
 /** Le mode léger de ce poste (sans flou ni reflets, ombres simplifiées, sans animations) : actif, modeste (PC peu puissant), regler. */
 const ModeLeger = {
-  cle: MC + "-leger",
+  cle: PREFIXE_DES_CLES + "-leger",
   /* PC modeste : 4 cœurs ou moins, ou 4 Go de mémoire ou moins (quand le navigateur le dit) */
   modeste() {
     return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;

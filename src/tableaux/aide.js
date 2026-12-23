@@ -7,15 +7,15 @@
    Accroches : aucune. */
 
 const COMMUN_BAS = [
-  ["#tbPgDroite", "↶ ↷ annulent ou rétablissent le dernier geste ; la corbeille efface tout ce tableau."],
-  ["#tbLevre", "Les outils du tableau : tire la languette pour les ouvrir."],
+  ["#tableauPageDroite", "↶ ↷ annulent ou rétablissent le dernier geste ; la corbeille efface tout ce tableau."],
+  ["#languetteDuDock", "Les outils du tableau : tire la languette pour les ouvrir."],
 ];
 
 /** @type {Record<string, [string, string][]>} */
 const BULLES = {
   blanc: [
     [
-      "#vueDesTableaux [data-v]",
+      "#vueDesTableaux [data-valeur-option]",
       "Le niveau des élèves : les textes et les bulles s'écrivent en bâtons au CP, en cursive ensuite.",
     ],
     ["#tableauxReglureBlanc", "Les lignes du fond : Seyès, lignes simples, petits carreaux ou uni."],
@@ -31,14 +31,14 @@ const BULLES = {
     ["#tableauxReglure", "La réglure : Seyès (trois interlignes au choix), lignes simples, carreaux ou uni."],
     ["#tableauxTailleLignes", "La taille des lignes sur le tableau."],
     ["#tableauxMarge", "La marge rouge, à gauche."],
-    ["#vueDesTableaux [data-v]", "Le niveau des élèves : bâtons au CP, cursive ensuite."],
+    ["#vueDesTableaux [data-valeur-option]", "Le niveau des élèves : bâtons au CP, cursive ensuite."],
     ["#acImg", "Poser une image, ou une page de PDF, sur les lignes."],
   ],
   maths: [
     ["#vueDesTableaux [data-niv]", "Le niveau (CP, CE1, CE2) règle le nombre de rangs affichés."],
     ["#vueDesTableaux [data-aff]", "Ce qui s'affiche : le tableau de numération, la bande numérique, ou les deux."],
-    ["#toNumR", "Les réglages de la bande, de la sélection, du retour d'outil et du clavier."],
-    ["#toAspect", "La représentation : formes et couleurs du matériel."],
+    ["#boutonReglagesNumeration", "Les réglages de la bande, de la sélection, du retour d'outil et du clavier."],
+    ["#boutonAspectNumeration", "La représentation : formes et couleurs du matériel."],
     ["#vueDesTableaux [data-rang-numeration]", "Le nombre : touche + ou − sur chaque rang, ou tape-le au clavier."],
     ["#acCache", "Masque le nombre pour que les élèves le cherchent d'abord ; un second clic le montre."],
     ["#acMyst", "Mystère : un nombre au hasard, caché, à trouver."],
@@ -56,18 +56,18 @@ const BULLES = {
     ["#acPoV", "Vérifie les cases remplies par les élèves."],
   ],
   geometrie: [
-    ["#geoQuad", "Montre ou cache le quadrillage."],
+    ["#geometrieQuadrillage", "Montre ou cache le quadrillage."],
     [
-      "#geoAimant",
+      "#geometrieAimant",
       "Les instruments se calent sur le quadrillage ; l'équerre se colle aussi contre la règle, ou contre une droite" +
         " ou un segment tracé, et glisse le long. Un instrument se prend n'importe où pour le déplacer ; un clic le" +
         " sélectionne ; glisser dans le vide sélectionne une zone.",
     ],
     [
-      "#geoTourner",
+      "#geometrieTourner",
       "Tourne l'instrument choisi, par pas de 15 degrés. À la main : un rond de côté, même crayon en main.",
     ],
-    ["#geoSupprimer", "Retire l'instrument choisi (ou la touche Suppr)."],
+    ["#geometrieSupprimer", "Retire l'instrument choisi (ou la touche Suppr)."],
   ],
   lecture: [
     ["#vueDesTableaux [data-lecture-mode]", "Syllabes écrites, ou syllabes orales (celles que l'on entend)."],

@@ -9,6 +9,9 @@
   ],
   "auteur": "Franck VARAULT",
   "licence": "GPL-3.0-or-later",
+  "donnees": [
+    "donnees.json"
+  ],
   "entree": "index.html",
   "hors_ligne": true
 }

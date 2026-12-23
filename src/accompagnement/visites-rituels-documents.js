@@ -71,7 +71,7 @@ Object.entries({
       },
       {
         avant: () => {
-          if (!$("#p-documents")) Docs.ouvrirPanneau();
+          if (!$("#panneau-documents")) Docs.ouvrirPanneau();
         },
         cible: "@corps.documents",
         clic: true,

@@ -11,7 +11,7 @@ import asyncio
 from playwright.async_api import async_playwright
 from commun import url, lancer, verifier
 
-CLIQUER = """n => { const p = [...document.querySelectorAll('#p-reglages p.small')].find(x => /^Version /.test(x.textContent.trim()));
+CLIQUER = """n => { const p = [...document.querySelectorAll('#panneau-reglages p.small')].find(x => /^Version /.test(x.textContent.trim()));
   for (let i = 0; i < n; i++) p.click(); return 0; }"""
 
 
@@ -20,14 +20,14 @@ async def demarrer(page):
     await page.goto(url() + "?t=2026-11-05T10:20")
     await page.click("#btnStart")
     await page.wait_for_timeout(800)
-    await page.evaluate("document.querySelectorAll('.toast,.dlgFond').forEach(t => t.remove()), 0")
+    await page.evaluate("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()), 0")
 
 
 async def ouvrir_dialogue(page):
     """Ouvre le dialogue de réinitialisation depuis les Réglages, par six clics."""
-    if not await page.evaluate("!!document.querySelector('#p-reglages')"):
+    if not await page.evaluate("!!document.querySelector('#panneau-reglages')"):
         await page.evaluate("ouvrirReglages(), 0")
-    await page.wait_for_selector("#p-reglages p.small")
+    await page.wait_for_selector("#panneau-reglages p.small")
     await page.evaluate(CLIQUER, 7)
     await page.wait_for_selector("#champMotReinitialisation")
 
@@ -36,7 +36,7 @@ async def verifier_le_declenchement(evaluer_js, page):
     """Vérifie le déclenchement de la réinitialisation : six clics, code redemandé, annulation."""
     # ---------- déclenchement ----------
     await evaluer_js("ouvrirReglages(), 0")
-    await page.wait_for_selector("#p-reglages p.small")
+    await page.wait_for_selector("#panneau-reglages p.small")
     await evaluer_js(CLIQUER, 6)
     await page.wait_for_timeout(200)
     verifier(await evaluer_js("!document.querySelector('#champMotReinitialisation')"), "6 clics : rien")
@@ -44,8 +44,8 @@ async def verifier_le_declenchement(evaluer_js, page):
     # ---------- code de protection redemandé ----------
     await evaluer_js("(() => { const p = Store.get('prefs'); p.codeHash = 'essai'; Store.set('prefs', p); })(), 0")
     await evaluer_js(CLIQUER, 7)
-    await page.wait_for_selector(".dlgFond .pinPad")
-    await page.click(".dlgFond [data-annuler]")
+    await page.wait_for_selector(".fondDeDialogue .codeSecretPave")
+    await page.click(".fondDeDialogue [data-annuler]")
     await page.wait_for_timeout(200)
     verifier(
         await evaluer_js("!document.querySelector('#champMotReinitialisation')"),
@@ -57,7 +57,7 @@ async def verifier_le_declenchement(evaluer_js, page):
 
     # ---------- le mot de confirmation ----------
     await evaluer_js(
-        "localStorage.setItem('autre-page', 'gardée'); localStorage.setItem(MC + '-essai', '1'); sessionStorage.setItem('x', '1'); Store.set('prefs', {...Store.get('prefs'), essaiReinit:true}), 0"
+        "localStorage.setItem('autre-page', 'gardée'); localStorage.setItem(PREFIXE_DES_CLES + '-essai', '1'); sessionStorage.setItem('x', '1'); Store.set('prefs', {...Store.get('prefs'), essaiReinit:true}), 0"
     )
     await evaluer_js("Store.vider().then(() => DossierRetenu.set('essai-reinit', 1))")
     await ouvrir_dialogue(page)
@@ -66,23 +66,24 @@ async def verifier_le_declenchement(evaluer_js, page):
         "sans dossier : « Ce navigateur et le dossier » grisé",
     )
     verifier(
-        await evaluer_js("document.querySelector('.dlgFond [data-ok]').disabled"),
+        await evaluer_js("document.querySelector('.fondDeDialogue [data-ok]').disabled"),
         "« Tout effacer » grisé au départ",
     )
     await page.fill("#champMotReinitialisation", "REINITIALISE")
     verifier(
-        await evaluer_js("document.querySelector('.dlgFond [data-ok]').disabled"), "mot incomplet : toujours grisé"
+        await evaluer_js("document.querySelector('.fondDeDialogue [data-ok]').disabled"),
+        "mot incomplet : toujours grisé",
     )
     await page.fill("#champMotReinitialisation", "réinitialiser")
     verifier(
-        not await evaluer_js("document.querySelector('.dlgFond [data-ok]').disabled"),
+        not await evaluer_js("document.querySelector('.fondDeDialogue [data-ok]').disabled"),
         "« réinitialiser » en minuscules accentuées : accepté",
     )
-    await page.click(".dlgFond [data-annuler]")
+    await page.click(".fondDeDialogue [data-annuler]")
     await page.wait_for_timeout(300)
     verifier(
         await evaluer_js(
-            "[localStorage.getItem(MC + '-essai'), sessionStorage.getItem('x'), !!document.querySelector('.dlgFond')]"
+            "[localStorage.getItem(PREFIXE_DES_CLES + '-essai'), sessionStorage.getItem('x'), !!document.querySelector('.fondDeDialogue')]"
         )
         == ["1", "1", False],
         "Annuler : rien n'est effacé",
@@ -99,7 +100,7 @@ async def verifier_ce_navigateur_seulement(page, evaluer_js, contexte, navigateu
     await page.wait_for_selector("#btnStart")
     # au rechargement, Glacis recrée ses réglages par défaut : on vérifie que les anciennes valeurs ont disparu
     resultat = await evaluer_js(
-        """async () => [localStorage.getItem('autre-page'), localStorage.getItem(MC + '-essai'), sessionStorage.getItem('x'),
+        """async () => [localStorage.getItem('autre-page'), localStorage.getItem(PREFIXE_DES_CLES + '-essai'), sessionStorage.getItem('x'),
           !!Store.get('prefs').essaiReinit, await DossierRetenu.get('essai-reinit') ?? null]"""
     )
     verifier(
@@ -114,7 +115,7 @@ async def verifier_ce_navigateur_seulement(page, evaluer_js, contexte, navigateu
     # ---------- avec le dossier : sauvegarde d'abord ----------
     await page.click("#btnStart")
     await page.wait_for_timeout(800)
-    await evaluer_js("document.querySelectorAll('.toast,.dlgFond').forEach(t => t.remove()), 0")
+    await evaluer_js("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()), 0")
     resultat = await evaluer_js("""async () => { const racine = await navigator.storage.getDirectory();
           for await (const n of racine.keys()) await racine.removeEntry(n, {recursive:true});
           await Dossier.brancher(racine); await DossierRetenu.set('essai-reinit', 1); Store.set('prefs', {...Store.get('prefs'), essaiReinit:true}); await Store.vider();
@@ -128,7 +129,7 @@ async def verifier_ce_navigateur_seulement(page, evaluer_js, contexte, navigateu
     await evaluer_js("document.querySelector('[name=rsP][value=tout]').checked = true, 0")
     await page.fill("#champMotReinitialisation", "RÉINITIALISER")
     async with page.expect_navigation(timeout=30000):
-        await page.click(".dlgFond [data-ok]")
+        await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_selector("#btnStart")
     resultat = await evaluer_js("""async () => { const racine = await navigator.storage.getDirectory(), noms = [];
           for await (const n of racine.keys()) noms.push(n);

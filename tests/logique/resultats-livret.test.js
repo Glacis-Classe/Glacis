@@ -1,4 +1,4 @@
-// couvre: resultats/appreciations.js resultats/propositions.js
+// couvre: resultats/appreciations.js resultats/propositions.js resultats/propositions-analyse.js resultats/appreciations-livret.js resultats/appreciations-ecran.js
 /* Résultats, compléments (resultats/) : données du livret, bilan complet d'un élève, pastilles, dates des périodes
    d'après le calendrier, informations manquantes, analyse d'un élève par discipline (points forts, à consolider,
    évolution) et brouillons d'appréciation. Élèves fictifs. */
@@ -9,10 +9,20 @@ import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
 import { LSU_LIM, Resultats } from "../../src/resultats/resultats.js";
 import { Propositions, tranche, TRANCHES } from "../../src/resultats/propositions.js";
 import "../../src/resultats/reglages-resultats.js";
+import "../../src/resultats/resultats-banque.js";
+import "../../src/resultats/resultats-bilan.js";
+import "../../src/resultats/resultats-competence.js";
+import "../../src/resultats/resultats-notation.js";
+import "../../src/resultats/resultats-organiser.js";
+import "../../src/resultats/appreciations-ecran.js";
+import "../../src/resultats/appreciations-livret.js";
+import "../../src/resultats/appreciations-redaction.js";
+import "../../src/resultats/propositions-analyse.js";
+import "../../src/resultats/resultats-excel-lecture.js";
 
 const ELEVES = ["Alice", "Bruno", "Chloé"];
-Store.mem.eleves = { liste: [...ELEVES] }; // la classe de trois élèves (lue par eleves() de eleves/eleves-et-appel.js)
-Store.mem.cal = structuredClone(CAL_DEFAUT);
+Store.memoire.eleves = { liste: [...ELEVES] }; // la classe de trois élèves (lue par eleves() de eleves/eleves-et-appel.js)
+Store.memoire.cal = structuredClone(CAL_DEFAUT);
 /* une compétence du livret : identifiant, discipline, libellé, domaine et périodes où elle compte */
 const competenceDe = (id, disc, lib, dom = "", per = []) => ({ id, disc, lib, dom, per });
 /* pose en mémoire les compétences, les résultats {compétence: {élève: code}} et les réglages du livret */
@@ -56,13 +66,13 @@ bloc("positionnement d'un élève dans le livret : automatique d'après le bilan
     [competenceDe("competenceUne", "maths", "a", "", [1]), competenceDe("competenceDeux", "maths", "b", "", [1])],
     { competenceUne: { Alice: "A" }, competenceDeux: { Alice: "A" } }
   );
-  egal(Resultats.posAuto("Alice", "maths", 1), "A");
-  egal(Resultats.posAuto("Bruno", "maths", 1), "", "rien d'évalué");
-  egal(Resultats.posDe("Alice", "maths", 1), "A");
+  egal(Resultats.positionnementCalcule("Alice", "maths", 1), "A");
+  egal(Resultats.positionnementCalcule("Bruno", "maths", 1), "", "rien d'évalué");
+  egal(Resultats.positionnementRetenu("Alice", "maths", 1), "A");
   Resultats.appr(1, "Alice", true).positionnements.maths = "PA";
-  egal(Resultats.posDe("Alice", "maths", 1), "PA", "le choix de l'enseignant l'emporte");
-  egal(Resultats.posAuto("Alice", "maths", 1), "A", "sans changer le calcul");
-  egal(Resultats.posDe("Alice", "maths", 2), "", "autre période : aucune compétence concernée");
+  egal(Resultats.positionnementRetenu("Alice", "maths", 1), "PA", "le choix de l'enseignant l'emporte");
+  egal(Resultats.positionnementCalcule("Alice", "maths", 1), "A", "sans changer le calcul");
+  egal(Resultats.positionnementRetenu("Alice", "maths", 2), "", "autre période : aucune compétence concernée");
 });
 bloc("disciplines du livret : avec compétences, ou déjà une appréciation ou un positionnement", () => {
   grille([competenceDe("competenceUne", "maths", "a", "", [1])]);
@@ -135,9 +145,9 @@ bloc("pastille d'un élève et compteur de la période : complet, à finir, pas 
   vrai(Resultats.etatEleve("Chloé", 1, disciplines).titre.includes("écrite"), "appréciation écrite");
   vrai(Resultats.etatEleve("Bruno", 1, disciplines).k === "mi");
   const compte = Resultats.compteur(1, disciplines);
-  egal([compte.ok, compte.aFinir, compte.n, compte.txt], [1, 1, 3, "1 / 3 bilans complets · 1 à finir"]);
+  egal([compte.ok, compte.aFinir, compte.n, compte.texte], [1, 1, 3, "1 / 3 bilans complets · 1 à finir"]);
   delete Resultats.appr(1, "Bruno").rappel;
-  egal(Resultats.compteur(1, disciplines).txt, "1 / 3 bilans complets", "rien à finir : rien n'est dit");
+  egal(Resultats.compteur(1, disciplines).texte, "1 / 3 bilans complets", "rien à finir : rien n'est dit");
   vrai(
     String(Resultats.pastille("Alice", 1, disciplines)).includes('class="resultatsEtatAppreciation ok"'),
     Resultats.pastille("Alice", 1, disciplines)
@@ -247,7 +257,7 @@ bloc("analyse d'un élève dans une discipline : points forts, à consolider, ab
   egal(analyse.abs, 1);
   egal(analyse.evol, null, "première période : pas d'évolution");
   egal(
-    analyse.forts.map(fort => [fort.dom, fort.niv]),
+    analyse.forts.map(fort => [fort.dom, fort.niveau]),
     [[true, "D"]],
     "le domaine « nombres » est le point fort"
   );
@@ -256,7 +266,7 @@ bloc("analyse d'un élève dans une discipline : points forts, à consolider, ab
     analyse.forts[0].nom
   );
   egal(analyse.faibles.length, 1);
-  egal(analyse.faibles[0].niv, "NA", "la géométrie est à consolider");
+  egal(analyse.faibles[0].niveau, "NA", "la géométrie est à consolider");
   egal(Propositions.analyse("Chloé", "maths", 1), null, "rien d'évalué : pas d'analyse");
   egal(Propositions.analyse("Alice", "francais", 1), null, "discipline sans compétence");
   const sansDomaine = Propositions.analyse("Bruno", "maths", 1);
@@ -265,7 +275,7 @@ bloc("analyse d'un élève dans une discipline : points forts, à consolider, ab
     [0, 0],
     "tout « atteint » : rien ne se détache du niveau de l'élève"
   );
-  egal(sansDomaine.bilan.pos, "A");
+  egal(sansDomaine.bilan.positionnement, "A");
 });
 bloc("analyse : évolution depuis la période d'avant", () => {
   grilleDeMaths();
@@ -289,7 +299,7 @@ bloc("phrase d'évolution : hausse nette, recul net (plus tôt si les acquis son
 bloc("raisons d'une proposition : ce sur quoi elle s'appuie", () => {
   grilleDeMaths();
   const analyse = Propositions.analyse("Alice", "maths", 1);
-  const raisons = Propositions.raisonsDiscipline(analyse, TRANCHES[tranche(analyse.bilan.pct)], undefined, 1);
+  const raisons = Propositions.raisonsDiscipline(analyse, TRANCHES[tranche(analyse.bilan.pourcentage)], undefined, 1);
   vrai(raisons[0].includes("4 évaluations") && raisons[0].includes("positionnement"), raisons[0]);
   vrai(
     raisons.some(raison => raison.startsWith("Points forts : ")),
@@ -301,7 +311,7 @@ bloc("raisons d'une proposition : ce sur quoi elle s'appuie", () => {
   );
   vrai(raisons.includes("Absences aux évaluations : 1"), raisons.join(" | "));
   vrai(!raisons.some(raison => raison.startsWith("Depuis ")), "pas d'évolution en période 1");
-  const choisi = Propositions.raisonsDiscipline(analyse, TRANCHES[tranche(analyse.bilan.pct)], "NA", 1);
+  const choisi = Propositions.raisonsDiscipline(analyse, TRANCHES[tranche(analyse.bilan.pourcentage)], "NA", 1);
   vrai(choisi[0].includes("choisi"), "le positionnement choisi par l'enseignant est signalé");
   const unSeul = Propositions.raisonsDiscipline(
     { ...analyse, bilan: { ...analyse.bilan, n: 1 }, forts: [], faibles: [], abs: 0, evol: 0.2 },

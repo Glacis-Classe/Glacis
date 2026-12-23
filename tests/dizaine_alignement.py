@@ -12,8 +12,8 @@ POSER = """(liste) => { const ids = []; Manip.ecrire(etat => { etat.items = list
   const id = 'e' + i; ids.push(id); return {id, rang, x, y, ...(plus || {})}; }); });
   Manip.majTotal(); Tableau.rendre(); return ids; }"""
 PAQUET = "(liste) => { Manip.choisis = new Set(liste); Manip.choisir('paquet'); }"
-CASSER = "(id) => { Manip.casser(Manip.etat().items.find(i => i.id === id), document.querySelector('#tbFond .tableauNumerationZone')); }"
-TAILLE = """(id) => (r => [Math.round(r.width), Math.round(r.height)])(document.querySelector(`#tbFond .pieceManipulable[data-id="${id}"]`).getBoundingClientRect())"""
+CASSER = "(id) => { Manip.casser(Manip.etat().items.find(i => i.id === id), document.querySelector('#surfaceDuTableau .tableauNumerationZone')); }"
+TAILLE = """(id) => (r => [Math.round(r.width), Math.round(r.height)])(document.querySelector(`#surfaceDuTableau .pieceManipulable[data-id="${id}"]`).getBoundingClientRect())"""
 COULEURS = [
     "#d23b3b",
     "#2f6fd6",

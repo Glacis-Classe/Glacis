@@ -10,7 +10,7 @@ from commun import url, lancer, verifier
 
 # identifiants portés deux fois ; éléments intérieurs de la fenêtre que getElementById ne trouve pas chez elle
 ETAT = """id => { const vus = {}; document.querySelectorAll('[id]').forEach(e => vus[e.id] = (vus[e.id] || 0) + 1);
-  const doubles = Object.keys(vus).filter(k => vus[k] > 1), p = document.getElementById('p-' + id);
+  const doubles = Object.keys(vus).filter(k => vus[k] > 1), p = document.getElementById('panneau-' + id);
   const ailleurs = p ? [...p.querySelectorAll('[id]')].filter(e => document.getElementById(e.id) !== e).map(e => e.id) : ['(fenêtre absente)'];
   return {doubles, ailleurs, copies:document.querySelectorAll('[data-sortie]').length}; }"""
 
@@ -26,15 +26,15 @@ async def main():
         await page.goto(url() + "?t=2026-11-05T10:20")
         await page.click("#btnStart")
         await page.wait_for_timeout(800)
-        await page.evaluate("document.querySelectorAll('.toast,.dlgFond').forEach(t => t.remove())")
+        await page.evaluate("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove())")
         ids = await page.evaluate("OUTILS.filter(o => typeof o.ouvrir === 'function').map(o => o.id)")
         verifier(len(ids) >= 5, f"outils trouvés : {ids}")
         essayes = 0
         for identifiant in ids:
             ouvert = await page.evaluate(
                 """async o => { const t = OUTILS.find(x => x.id === o); try { t.ouvrir(); } catch (e) { return 'erreur : ' + e.message; }
-              await new Promise(r => setTimeout(r, 250)); const p = document.querySelector('.panel[id^=p-]:not([data-sortie])');
-              return p ? p.id.slice(2) : ''; }""",
+              await new Promise(r => setTimeout(r, 250)); const p = document.querySelector('.panel[id^=panneau-]:not([data-sortie])');
+              return p ? cleDuPanneau(p) : ''; }""",
                 identifiant,
             )
             if not ouvert:

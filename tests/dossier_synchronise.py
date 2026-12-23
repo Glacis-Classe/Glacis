@@ -27,6 +27,61 @@ async def preparer(page):
     )
 
 
+async def copie_au_demarrage(page, apres_copie):
+    """Ferme la page avec des fiches de l'Atelier pas encore écrites (une vieille copie traînant dans la base du
+    navigateur), la rouvre et rend ce que le dossier contient ensuite."""
+    await page.goto(url("Glacis.html", ""))
+    await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
+    await page.evaluate(
+        """async plein => {
+      await Dossier.brancher(await navigator.storage.getDirectory());
+      Store.set('atelier', {fiches: [], essai: 'ancienne'}); await Store.vider();
+      await DossierRetenu.set('store:atelier', {fiches: [], essai: 'perimee'});
+      const garder = Storage.prototype.setItem;
+      if (plein) Storage.prototype.setItem = function(cle, texte){
+        if (cle.endsWith(':atelier')) throw new DOMException('plein', 'QuotaExceededError'); return garder.call(this, cle, texte); };
+      Store.set('atelier', {fiches: [], essai: 'nouvelle'}); Store.sauverAvantFermeture(); Store.geler();
+      Storage.prototype.setItem = garder; await DossierRetenu.get('store:atelier');
+    }""",
+        apres_copie == "base",
+    )
+    await page.reload()
+    await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
+    return await page.evaluate(
+        """async () => { await Dossier.brancher(await navigator.storage.getDirectory()); await Store.charger(['atelier']);
+      return [JSON.parse(await Store.lire(Store.chemin('atelier'))).essai, HorsLigne.liste()]; }"""
+    )
+
+
+async def copies_de_secours(page):
+    """La copie faite à la fermeture revient dans le dossier, qu'elle soit partie dans le stockage local ou, faute de
+    place, dans la base du navigateur ; une clé sans aucune copie ne bloque pas la lecture de son fichier."""
+    for lieu in ("stockage local", "base"):
+        resultat = await copie_au_demarrage(page, lieu)
+        assert resultat == ["nouvelle", []], f"copie de secours ({lieu}) : {resultat}"
+    resultat = await page.evaluate(
+        """async () => { HorsLigne.ajouter('eleves'); delete Store.memoire.eleves;
+      localStorage.removeItem(PREFIXE_DES_CLES + ':eleves');
+      await Store.ecrire(Store.chemin('eleves'), '{"liste": ["Dina"], "horsTirage": []}'); await Store.charger(['eleves']);
+      return [Store.memoire.eleves.liste, HorsLigne.liste()]; }"""
+    )
+    assert resultat == [["Dina"], []], f"clé sans copie : {resultat}"
+    print("copies de secours : la plus récente revient dans le dossier, une clé sans copie ne le masque pas")
+
+
+async def poste_sans_stockage(page):
+    """Navigateur plein ou stockage refusé : le poste garde un nom et un identifiant stable."""
+    resultat = await page.evaluate(
+        """() => { const lire = Storage.prototype.getItem, garder = Storage.prototype.setItem;
+      const refuser = () => { throw new DOMException('refusé', 'SecurityError'); };
+      Storage.prototype.getItem = Storage.prototype.setItem = refuser;
+      try { return [!!Dossier.poste(), !!Dossier.posteId(), Dossier.posteId() === Dossier.posteId()]; }
+      finally { Storage.prototype.getItem = lire; Storage.prototype.setItem = garder; } }"""
+    )
+    assert resultat == [True, True, True], f"poste sans stockage : {resultat}"
+    print("stockage du navigateur refusé : le poste garde son nom et son identifiant")
+
+
 async def main():
     """Vérifie qu'un fichier absent un instant ou à moitié écrit est relu et que la classe reste intacte."""
     async with async_playwright() as playwright:
@@ -40,9 +95,9 @@ async def main():
 
         # 1. fichier absent un instant (la synchronisation le remplace) : relu, jamais recréé vide
         resultat = await page.evaluate(
-            f"""async () => {{ window.reponses = ['absent', 'absent']; Store.mem.eleves = {{liste:[], horsTirage:[]}};
+            f"""async () => {{ window.reponses = ['absent', 'absent']; Store.memoire.eleves = {{liste:[], horsTirage:[]}};
           await Store.charger(['eleves', 'prefs']);
-          return [Store.mem.eleves.liste, JSON.parse(await window._lire.call(Store, Store.chemin('eleves'))).liste, {toasts}]; }}"""
+          return [Store.memoire.eleves.liste, JSON.parse(await window._lire.call(Store, Store.chemin('eleves'))).liste, {toasts}]; }}"""
         )
         assert (
             resultat[0] == ["Alice", "Bruno", "Chloé"]
@@ -53,10 +108,10 @@ async def main():
 
         # 2. fichier à moitié écrit un instant : relu, aucune alerte, aucune copie
         resultat = await page.evaluate(
-            f"""async () => {{ window.reponses = ['{{"liste": ["Ali']; Store.mem.eleves = {{liste:[], horsTirage:[]}};
+            f"""async () => {{ window.reponses = ['{{"liste": ["Ali']; Store.memoire.eleves = {{liste:[], horsTirage:[]}};
           await Store.charger(['eleves', 'prefs']);
           const l = []; for await (const [n] of (await Store.sousDossier(['reglages'], false)).entries()) l.push(n);
-          return [Store.mem.eleves.liste, {toasts}.filter(t => /illisible/.test(t)).length, l.filter(n => /illisible/.test(n))]; }}"""
+          return [Store.memoire.eleves.liste, {toasts}.filter(t => /illisible/.test(t)).length, l.filter(n => /illisible/.test(n))]; }}"""
         )
         assert resultat == [["Alice", "Bruno", "Chloé"], 0, []], f"à moitié écrit un instant : {resultat}"
         print("fichier à moitié écrit un instant : relu, ni alerte ni copie")
@@ -78,12 +133,14 @@ async def main():
         # 4. dossier neuf (fichiers jamais vus par ce poste) : création immédiate, sans attente
         resultat = await page.evaluate(
             """async () => { Store.lire = window._lire; const d = await navigator.storage.getDirectory();
-          for await (const [n] of d.entries()) await d.removeEntry(n, {recursive:true}); localStorage.removeItem(MC + '-fichiers-vus');
+          for await (const [n] of d.entries()) await d.removeEntry(n, {recursive:true}); localStorage.removeItem(PREFIXE_DES_CLES + '-fichiers-vus');
           await Dossier.brancher(d); Store.REPRISES = [3000, 3000, 3000]; const t0 = performance.now();
           await Store.charger(['eleves', 'prefs']); return [Math.round(performance.now() - t0) < 2500, (await Store.lire(Store.chemin('eleves'))) !== null]; }"""
         )
         assert resultat == [True, True], f"dossier neuf : {resultat}"
         print("dossier neuf : fichiers créés tout de suite")
+        await poste_sans_stockage(page)
+        await copies_de_secours(page)
         assert not erreurs, erreurs
         await navigateur.close()
     print("erreurs: aucune")

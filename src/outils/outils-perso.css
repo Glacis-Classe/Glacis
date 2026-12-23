@@ -1,11 +1,11 @@
 /* Outils personnels : grille de cartes, éditeur, dessins.
-   Contient aussi, faute d'avoir un meilleur endroit : à la fin, deux petites règles du remplaçant
-   (.motEnseignantRemplacant, .rmp h3) et une règle d'applis (.appli .btn.mini).
+   Contient aussi, faute d'avoir un meilleur endroit : à la fin, une petite règle du remplaçant
+   (.motEnseignantRemplacant) et une règle d'applis (.appli .btn.mini).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --outils-perso-blanc: #ffffff;
+  --outils-perso-blanc: var(--rf-blanc);
   --outils-perso-rayon-m: var(--rf-r-m);
 }
 .grilleOutils {
@@ -97,6 +97,10 @@
   gap: 0.2rem;
   white-space: nowrap;
 }
+/* « Supprimer l'outil », dans le rouge des retraits (après .btn, que l'identifiant dépasse). */
+#editeurOutilSupprimer {
+  color: var(--rf-alerte-texte);
+}
 .editeurOutilBoutons {
   display: flex;
   gap: 0.6rem;
@@ -118,22 +122,9 @@
   padding: 0.15rem 0.45rem;
 }
 .motEnseignantRemplacant {
-  background: #fff8e1;
-  border: 1px solid #e9c45a;
+  background: var(--rf-avis);
+  border: 1px solid var(--rf-avis-trait);
   border-radius: var(--outils-perso-rayon-m);
   padding: 0.7rem 1rem;
   line-height: 1.45;
-}
-.rmp h3 {
-  margin: 1rem 0 0.4rem;
-  font-size: 1.15rem;
-}
-.rmp ul {
-  margin: 0;
-  padding-left: 1.3rem;
-  line-height: 1.5;
-}
-.rmp textarea {
-  width: 100%;
-  font-family: inherit;
 }

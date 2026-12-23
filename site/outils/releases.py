@@ -53,7 +53,9 @@ def main():
     """Choisit les versions en ligne et télécharge leurs fichiers."""
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    depot = os.environ.get("GITHUB_REPOSITORY") or sys.exit("GITHUB_REPOSITORY absent (nom du dépôt : organisation/nom)")
+    depot = os.environ.get("GITHUB_REPOSITORY") or sys.exit(
+        "GITHUB_REPOSITORY absent (nom du dépôt : organisation/nom)"
+    )
     versions = versions_publiees(depot)
     choix = choisir(versions)
     if "stable" not in choix:

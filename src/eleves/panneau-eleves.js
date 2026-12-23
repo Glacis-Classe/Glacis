@@ -9,7 +9,7 @@
 
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Appel } from "./appel.js";
@@ -39,7 +39,7 @@ const MODES_EL = [
 const PanneauAppel = {
   /** Ouvre la fenêtre de l'appel, ou la ferme si elle est déjà ouverte. */
   ouvrir() {
-    if ($("#p-appel")) {
+    if ($("#panneau-appel")) {
       Panneaux.fermer("appel");
       return;
     }
@@ -52,14 +52,14 @@ const PanneauAppel = {
       }
     );
     /* le « ? » remplace la phrase d'aide sous la liste (charte § 14, article 7) */
-    Panneaux.aide(panneau, [
+    Panneaux.aide(/** @type {HTMLElement} */ (panneau), [
       {
-        sur: "#apNoms",
+        sur: "#appelNoms",
         texte:
           "Un clic sur un prénom : absent, puis présent. Le motif se note tout de suite ou plus tard, dans l'historique.",
       },
-      { sur: "#apPrevoir", texte: "Prévoir une absence connue d'avance (rendez-vous, voyage)." },
-      { sur: "#apHist", texte: "L'historique des absences, avec leurs motifs." },
+      { sur: "#appelPrevoir", texte: "Prévoir une absence connue d'avance (rendez-vous, voyage)." },
+      { sur: "#boutonHistoriqueAppel", texte: "L'historique des absences, avec leurs motifs." },
     ]);
   },
   rendre() {
@@ -77,24 +77,27 @@ function rafraichirEleves() {
 let ongletEleves = "tirage";
 /** Choisit l'onglet des Élèves (« tirage », « groupes », « metiers ») affiché à la prochaine ouverture ou au prochain
  *  rendu ; ne redessine rien. Les autres modules l'appellent au lieu d'écrire ongletEleves. */
-function choisirOngletEleves(onglet) {
+function choisirOngletEleves(/** @type {string} */ onglet) {
   ongletEleves = onglet;
 }
-/** Les commandes de l'en-tête de la fenêtre ouverte (modes, tiroir des règles) ; null quand elle est fermée. */
+/** Les commandes de l'en-tête de la fenêtre ouverte (modes, tiroir des règles).
+ *  @typedef {{modes: {choisir: (id: string) => void}, tiroir: {element: HTMLElement, bouton: HTMLElement,
+ *    ouvrir: () => void, fermer: () => void}}} EnTeteDesEleves */
+/** Les commandes de l'en-tête de la fenêtre ouverte (modes, tiroir des règles) ; null quand elle est fermée.
+ *  @type {?EnTeteDesEleves} */
 let enTete = null;
 /** Monte l'en-tête de la fenêtre Élèves (appelé par Tirage.ouvrir) : les modes en icônes, l'écrou des règles des groupes
  *  (visible avec les groupes seulement) et le « ? » des bulles. @param {HTMLElement} panneau la fenêtre */
 function monterEnTeteEleves(panneau) {
-  const modes = Panneaux.modes(panneau, MODES_EL, ongletEleves, id => {
+  const modes = Panneaux.modes(panneau, MODES_EL, ongletEleves, (/** @type {string} */ id) => {
     ongletEleves = id;
     afficherOngletEleves();
   });
-  const seg = panneau.querySelector(".pModes");
-  seg.id = "elTabs"; // les tutoriels et les tests le visent par ce nom
-  seg.querySelectorAll("[data-mode]").forEach(bouton => (bouton.dataset.e = bouton.dataset.mode));
+  const seg = /** @type {HTMLElement} */ (panneau.querySelector(".panneauModes"));
+  seg.id = "ongletsDeLaClasse"; // les tutoriels et les tests le visent par ce nom
   const tiroir = Panneaux.tiroir(panneau, {
     nom: "Règles des groupes",
-    construire: zoneRegles => Groupes.dessinerRegles(zoneRegles),
+    construire: (/** @type {HTMLElement} */ zoneRegles) => Groupes.dessinerRegles(zoneRegles),
   });
   tiroir.element.dataset.tour = "corps.grRegles";
   Panneaux.aide(panneau, bullesEleves);
@@ -103,7 +106,9 @@ function monterEnTeteEleves(panneau) {
 }
 /** Une bulle d'aide par commande du mode affiché (le « ? » de l'en-tête). */
 function bullesEleves() {
-  const bulles = [{ sur: ".pModes", texte: "Tirage au sort, groupes ou métiers : un seul est affiché à la fois." }];
+  const bulles = [
+    { sur: ".panneauModes", texte: "Tirage au sort, groupes ou métiers : un seul est affiché à la fois." },
+  ];
   // étape 1 : le tirage au sort
   if (ongletEleves === "tirage")
     bulles.push(
@@ -122,7 +127,7 @@ function bullesEleves() {
   // étape 2 : les groupes
   else if (ongletEleves === "groupes")
     bulles.push(
-      { sur: ".grBar", texte: "La taille souhaitée des groupes ; les absents ne sont pas comptés." },
+      { sur: ".groupesBarre", texte: "La taille souhaitée des groupes ; les absents ne sont pas comptés." },
       { sur: "#groupesLancer", texte: "Répartit les présents au hasard, en respectant les règles." },
       {
         sur: ".boutonReglagesPanneau",
@@ -142,8 +147,8 @@ function bullesEleves() {
       },
       { sur: "#metiersRefaireTirage", texte: "Refait le tirage des métiers de cette semaine." },
       { sur: "#metiersModifier", texte: "Créer, renommer ou supprimer les métiers de la classe." },
-      { sur: "#mtHist", texte: "L'historique des métiers, semaine par semaine et élève par élève." },
-      { sur: "#mtSans", texte: "Les élèves qui n'ont pas de métier." }
+      { sur: "#metiersHistorique", texte: "L'historique des métiers, semaine par semaine et élève par élève." },
+      { sur: "#metiersElevesSansMetier", texte: "Les élèves qui n'ont pas de métier." }
     );
   return bulles;
 }
@@ -157,21 +162,29 @@ function afficherOngletEleves() {
     enTete.tiroir.bouton.hidden = ongletEleves !== "groupes";
     if (ongletEleves !== "groupes") enTete.tiroir.fermer();
   }
-  Panneaux.capsule($("#p-tirage"), ""); // chaque mode pose la sienne
+  Panneaux.capsule(/** @type {HTMLElement} */ ($("#panneau-tirage")), ""); // chaque mode pose la sienne
   if (ongletEleves === "tirage") Tirage.construire(zone);
   else if (ongletEleves === "groupes") Groupes.rendre(zone);
   else Metiers.rendre(zone);
 }
 
 /* ---------- Groupes ---------- */
+/** Les réglages des groupes : la taille voulue, les élèves placés à la main (null : ceux « hors tirage »), les couples à
+ *  séparer, le choix « par niveau » en cours double.
+ *  @typedef {{taille: number, exclus: string[], jamais: Array<[string, string]>, parNiveau?: boolean}} ReglagesDesGroupes */
+/** Les groupes du jour : les groupes tirés et les élèves « à placer » à la main.
+ *  @typedef {{groupes: string[][], aPlacer: string[]}} GroupesDuJour */
+/** @type {{taille: number, exclus: ?string[], jamais: Array<[string, string]>}} */
 const GROUPES_DEFAUT = { taille: 3, exclus: null, jamais: [] };
 /* la barre des groupes : un bouton par taille possible (2 à 6), la taille choisie allumée */
+/** @param {number} tailleChoisie @returns {string} HTML */
 function taillesHtml(tailleChoisie) {
-  const bouton = taille =>
-    html`<button class="btn${tailleChoisie === taille ? " on" : ""}" data-t="${taille}">${taille}</button>`;
+  const bouton = (/** @type {number} */ taille) =>
+    html`<button class="btn${tailleChoisie === taille ? " on" : ""}" data-taille-groupe="${taille}">${taille}</button>`;
   return html`${[2, 3, 4, 5, 6].map(bouton)}`;
 }
 /* la barre des groupes, en cours double : « mélangés » ou « par niveau » */
+/** @param {boolean|undefined} parNiveau @returns {string} HTML */
 function melangesOuParNiveauHtml(parNiveau) {
   const melanges = html`<button class="btn${parNiveau ? "" : " on"}" data-groupes-par-niveau="0">mélangés</button>`,
     niveaux = html`<button class="btn${parNiveau ? " on" : ""}" data-groupes-par-niveau="1">par niveau</button>`;
@@ -224,7 +237,7 @@ function groupesParNiveau(liste, taille, niveaux, niveauDeLEleve) {
  *  @param {{groupes: string[][], aPlacer: string[]}} etat @param {{n: string, indexGroupe: number}} choisi le premier prénom
  *  @param {string} autre le second prénom @param {number} indexAutre son groupe */
 function prenomsEchanges(etat, choisi, autre, indexAutre) {
-  const liste = rang => (rang < 0 ? etat.aPlacer : etat.groupes[rang]),
+  const liste = (/** @type {number} */ rang) => (rang < 0 ? etat.aPlacer : etat.groupes[rang]),
     listeChoisi = liste(choisi.indexGroupe),
     listeAutre = liste(indexAutre);
   listeChoisi[listeChoisi.indexOf(choisi.n)] = autre;
@@ -239,8 +252,14 @@ function prenomDeplace(etat, choisi, indexGroupe) {
 }
 /* le tiroir des règles : ce que veut dire « placé à la main » */
 const AIDE_PLACES_A_LA_MAIN = "Ils ne sont pas répartis au hasard : ils apparaissent dans « À placer ».";
+/** Les membres de Groupes. @typedef {{eleveChoisi: ?{n: string, indexGroupe: number}, conteneur?: ?HTMLElement,
+ *    prefs: () => ReglagesDesGroupes, regler: (modification: (prefs: ReglagesDesGroupes) => unknown) => void,
+ *    renommerEleve: (remplacer: (liste: string[]) => string[]) => void, etat: () => ?GroupesDuJour,
+ *    ecrire: (e: GroupesDuJour) => void, faire: () => void, rendre: (zone?: HTMLElement) => void,
+ *    clic: (n: string, indexGroupe: number) => void, deplacer: (indexGroupe: number) => void, regles: () => void,
+ *    fermerRegles: () => void, dessinerRegles: (zoneRegles: HTMLElement) => void}} MembresDesGroupes */
 /** Les groupes de travail : taille, élèves exclus, élèves qui ne vont pas ensemble, groupes du jour. `Groupes.renommerEleve` suit un changement de prénom. */
-const Groupes = {
+const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ ({
   eleveChoisi: null,
   /** Les réglages des groupes (taille, élèves placés à la main, couples à séparer), complétés par les valeurs par
    *  défaut. */
@@ -302,29 +321,29 @@ const Groupes = {
   },
   /** Dessine l'onglet Groupes : taille, mode, groupes du jour et bouton « Faire les groupes ». */
   rendre(zone) {
-    this.conteneur = zone = zone || this.conteneur;
+    this.conteneur = zone = zone || /** @type {HTMLElement} */ (this.conteneur);
     if (!zone?.isConnected) return;
     // les réglages choisis (taille, mélangés ou par niveau) et les groupes déjà tirés aujourd'hui
     const prefsGroupes = this.prefs(),
       e = this.etat();
     // la barre : taille des groupes, et « mélangés / par niveau » seulement s'il y a un cours double
     zone.innerHTML = html`<div class="groupesEcran">
-      <div class="grBar" data-tour="groupes.barre"><span class="boutonsSegmentes">Groupes de ${taillesHtml(prefsGroupes.taille)}</span>
+      <div class="groupesBarre" data-tour="groupes.barre"><span class="boutonsSegmentes">Groupes de ${taillesHtml(prefsGroupes.taille)}</span>
         ${coursDouble() ? melangesOuParNiveauHtml(prefsGroupes.parNiveau) : ""}</div>
-      <div class="grRes" id="groupesResultatZone"></div></div>`;
+      <div class="groupesResultat" id="groupesResultatZone"></div></div>`;
     // le bouton « Faire les groupes » est posé dans la capsule du panneau
     Panneaux.capsule(
-      zone.closest(".panel"),
-      html`<button class="btn actionPrincipale" id="groupesLancer">${html.brut(svg("de"))}${e ? "Refaire les groupes" : "Faire les groupes"}</button>`
+      /** @type {HTMLElement} */ (zone.closest(".panel")),
+      html`<button class="btn actionPrincipale" id="groupesLancer">${svg("de")}${e ? "Refaire les groupes" : "Faire les groupes"}</button>`
     );
-    zone.querySelectorAll("[data-t]").forEach(
+    zone.querySelectorAll("[data-taille-groupe]").forEach(
       bouton =>
         (bouton.onclick = () => {
-          this.regler(x => (x.taille = +bouton.dataset.t));
+          this.regler(x => (x.taille = +(/** @type {string} */ (bouton.dataset.tailleGroupe))));
           this.rendre();
         })
     );
-    $("#groupesLancer").onclick = () => {
+    elementExige("#groupesLancer").onclick = () => {
       this.faire();
       this.rendre();
     };
@@ -335,7 +354,7 @@ const Groupes = {
           this.rendre();
         })
     );
-    const resultat = $("#groupesResultatZone", zone);
+    const resultat = /** @type {HTMLElement} */ ($("#groupesResultatZone", zone));
     // aucun groupe tiré : on invite à en faire
     if (!e) {
       resultat.innerHTML = html`<div class="small"
@@ -344,8 +363,8 @@ const Groupes = {
     }
     // un absent reste dans son groupe, marqué « absent »
     const abs = absents();
-    const chip = (n, indexGroupe) =>
-      html`<button class="tag${this.eleveChoisi?.n === n ? " elementChoisi" : ""}${abs.includes(n) ? " absent" : ""}" data-n="${n}" data-g="${indexGroupe}">${n}${badgeDuNiveau(n)}</button>`;
+    const chip = (/** @type {string} */ n, /** @type {number} */ indexGroupe) =>
+      html`<button class="tag${this.eleveChoisi?.n === n ? " elementChoisi" : ""}${abs.includes(n) ? " absent" : ""}" data-eleve="${n}" data-groupe="${indexGroupe}">${n}${badgeDuNiveau(n)}</button>`;
     // un cadre par groupe, puis « À placer » pour les élèves placés à la main (règles)
     const cadres = e.groupes.map(
       (groupe, i) =>
@@ -357,11 +376,17 @@ const Groupes = {
     resultat.innerHTML = html`${cadres}${aPlacer}`;
     resultat
       // un clic sur un prénom le choisit ou l'échange ; un clic sur le titre d'un groupe y déplace le prénom choisi
-      .querySelectorAll("[data-n]")
-      .forEach(bouton => (bouton.onclick = () => this.clic(bouton.dataset.n, +bouton.dataset.g)));
+      .querySelectorAll("[data-eleve]")
+      .forEach(
+        bouton =>
+          (bouton.onclick = () =>
+            this.clic(/** @type {string} */ (bouton.dataset.eleve), +(/** @type {string} */ (bouton.dataset.groupe))))
+      );
     resultat
       .querySelectorAll("[data-groupe-tirage]")
-      .forEach(bouton => (bouton.onclick = () => this.deplacer(+bouton.dataset.groupeTirage)));
+      .forEach(
+        bouton => (bouton.onclick = () => this.deplacer(+(/** @type {string} */ (bouton.dataset.groupeTirage))))
+      );
   },
   /** Un clic sur un prénom : le choisir, puis un second clic sur un autre prénom échange leurs places. */
   clic(n, indexGroupe) {
@@ -373,7 +398,7 @@ const Groupes = {
       this.eleveChoisi = null;
       return this.rendre();
     }
-    const e = structuredClone(this.etat());
+    const e = structuredClone(/** @type {GroupesDuJour} */ (this.etat()));
     prenomsEchanges(e, this.eleveChoisi, n, indexGroupe);
     this.eleveChoisi = null;
     this.ecrire(e);
@@ -382,7 +407,7 @@ const Groupes = {
   /** Déplace le prénom choisi dans le groupe dont on a cliqué le titre. */
   deplacer(indexGroupe) {
     if (!this.eleveChoisi) return;
-    const e = structuredClone(this.etat());
+    const e = structuredClone(/** @type {GroupesDuJour} */ (this.etat()));
     prenomDeplace(e, this.eleveChoisi, indexGroupe);
     this.eleveChoisi = null;
     this.ecrire(e);
@@ -402,52 +427,55 @@ const Groupes = {
   dessinerRegles(zoneRegles) {
     const prefsGroupes = this.prefs();
     // le tiroir : un bouton par élève pour le placer à la main, les paires à ne jamais mettre ensemble, et une ligne pour en ajouter
-    const regle = ([premier, second], i) => {
-      const retirer = html`<button type="button" class="btnIc" data-r="${i}" title="Retirer cette règle" aria-label="Retirer la règle ${premier} et ${second}">${html.brut(svg("fermer"))}</button>`;
+    const regle = (/** @type {[string, string]} */ [premier, second], /** @type {number} */ i) => {
+      const retirer = html`<button type="button" class="boutonPictogramme" data-rang-regle="${i}" title="Retirer cette règle" aria-label="Retirer la règle ${premier} \
+        et ${second}">${svg("fermer")}</button>`;
       return html`<div class="ligne"><span>${premier} et ${second}</span>${retirer}</div>`;
     };
-    zoneRegles.innerHTML = html`<div class="rg"><h3 class="grpNom">Élèves placés à la main</h3><p class="small" style="margin-top:0">${AIDE_PLACES_A_LA_MAIN}</p>
+    zoneRegles.innerHTML = html`<div class="contenuDeReglages"><h3 class="titreDeGroupe">Élèves placés à la main</h3><p class="small" style="margin-top:0">${AIDE_PLACES_A_LA_MAIN}</p>
           <div class="tags">${eleves().map(
             eleve =>
-              html`<button class="tag${prefsGroupes.exclus.includes(eleve) ? " vu" : ""}" data-x="${eleve}">${eleve}</button>`
+              html`<button class="tag${prefsGroupes.exclus.includes(eleve) ? " vu" : ""}" data-eleve-exclu="${eleve}">${eleve}</button>`
           )}</div>
-          <h3 class="grpNom" style="margin-top:1rem">Ne jamais mettre ensemble</h3>
+          <h3 class="titreDeGroupe" style="margin-top:1rem">Ne jamais mettre ensemble</h3>
           ${prefsGroupes.jamais.length ? prefsGroupes.jamais.map(regle) : html`<p class="small">Aucune règle.</p>`}
-          <div class="ligne"><select id="groupesRegleEleveA">${eleves().map(
+          <div class="ligne"><select id="groupesRegleElevePremier">${eleves().map(
             eleve => html`<option>${eleve}</option>`
-          )}</select> et <select id="groupesRegleEleveB">${eleves().map(
+          )}</select> et <select id="groupesRegleEleveSecond">${eleves().map(
             eleve => html`<option>${eleve}</option>`
-          )}</select><button class="btn" id="groupesRegleAjouter">${html.brut(svg("ajouter"))}Ajouter</button></div></div>`;
+          )}</select><button class="btn" id="groupesRegleAjouter">${svg("ajouter")}Ajouter</button></div></div>`;
     // un clic sur un prénom le met ou le retire des élèves placés à la main
-    zoneRegles.querySelectorAll("[data-x]").forEach(
+    zoneRegles.querySelectorAll("[data-eleve-exclu]").forEach(
       element =>
         (element.onclick = () => {
           this.regler(prefs => {
             const ensemble = new Set(prefs.exclus);
-            ensemble.has(element.dataset.x) ? ensemble.delete(element.dataset.x) : ensemble.add(element.dataset.x);
+            ensemble.has(/** @type {string} */ (element.dataset.eleveExclu))
+              ? ensemble.delete(/** @type {string} */ (element.dataset.eleveExclu))
+              : ensemble.add(/** @type {string} */ (element.dataset.eleveExclu));
             prefs.exclus = [...ensemble];
           });
           this.dessinerRegles(zoneRegles);
         })
     );
     // retirer une règle « ne jamais mettre ensemble »
-    zoneRegles.querySelectorAll("[data-r]").forEach(
+    zoneRegles.querySelectorAll("[data-rang-regle]").forEach(
       element =>
         (element.onclick = () => {
-          this.regler(prefs => prefs.jamais.splice(+element.dataset.r, 1));
+          this.regler(prefs => prefs.jamais.splice(+(/** @type {string} */ (element.dataset.rangRegle)), 1));
           this.dessinerRegles(zoneRegles);
         })
     );
     // ajouter une règle ; refusée si le même prénom est choisi deux fois
-    $("#groupesRegleAjouter", zoneRegles).onclick = () => {
-      const premier = $("#groupesRegleEleveA", zoneRegles).value,
-        second = $("#groupesRegleEleveB", zoneRegles).value;
+    elementExige("#groupesRegleAjouter", zoneRegles).onclick = () => {
+      const premier = /** @type {HTMLSelectElement} */ ($("#groupesRegleElevePremier", zoneRegles)).value,
+        second = /** @type {HTMLSelectElement} */ ($("#groupesRegleEleveSecond", zoneRegles)).value;
       if (premier === second) return;
       this.regler(prefs => prefs.jamais.push([premier, second]));
       this.dessinerRegles(zoneRegles);
     };
   },
-};
+});
 
 export {
   PanneauAppel,

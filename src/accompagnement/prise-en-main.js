@@ -17,14 +17,24 @@ import { Code } from "../coeur/code-protection.js";
 import { DEMO } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { Remplacant } from "../remplacant/mode-remplacant.js";
 
+/** Une étape de la prise en main. @typedef {{id: string, titre: string, texte: string, tuto?: string, rubrique?: string,
+ *  fait?: () => boolean}} EtapeDePriseEnMain */
+/** Ce que la prise en main retient : les étapes cochées à la main, et si le bouton de l'accueil est écarté. @typedef {{faits: string[], ecartee: boolean}} EtatDePriseEnMain */
+/** Les membres de la prise en main. @typedef {{ETAPES: EtapeDePriseEnMain[], corps?: ElementDePage | null,
+ *  etat: () => EtatDePriseEnMain, boutonFaitHtml: (etape: EtapeDePriseEnMain) => string,
+ *  fait: (etape: EtapeDePriseEnMain) => boolean, reste: () => number, cocher: (id: string, oui?: boolean) => void,
+ *  ecarter: () => void, boutonAccueil: () => void, ouvrir: () => void, rendre: () => void,
+ *  montrer: (id: string) => void}} MembresDePriseEnMain */
+
 /* les étapes : titre, ce qu'on y fait, le tutoriel qui le montre, et comment savoir qu'elle est faite */
+/** @type {EtapeDePriseEnMain[]} */
 const ETAPES = [
   {
     id: "dossier",
@@ -82,6 +92,7 @@ const ETAPES = [
 ];
 
 /** La prise en main : `ouvrir()` (la fenêtre), `reste()` (étapes à faire), `boutonAccueil()` (le bouton de l'écran d'accueil). */
+/** @type {MembresDePriseEnMain & ThisType<MembresDePriseEnMain>} */
 const PriseEnMain = {
   ETAPES,
   etat: () => ({ faits: [], ecartee: false, ...(Prefs.lire().priseEnMain || {}) }),
@@ -135,26 +146,29 @@ const PriseEnMain = {
     if (!corps?.isConnected) return;
     const n = ETAPES.length,
       nombreFaits = n - this.reste();
-    corps.innerHTML = html`<div class="pemTete"><b>${nombreFaits} / ${n}</b> étapes faites. Chaque « Me montrer » désigne les vraies commandes, sans rien changer.</div>
-      <ol class="pemListe">${ETAPES.map(
+    corps.innerHTML = html`<div class="priseEnMainTete"><b>${nombreFaits} / ${n}</b> étapes faites. Chaque « Me montrer » désigne les vraies commandes, sans rien changer.</div>
+      <ol class="priseEnMainListe">${ETAPES.map(
         etape => html`<li class="priseEnMainEtape${this.fait(etape) ? " fait" : ""}" data-pem="${etape.id}">
-          <span class="priseEnMainCoche" aria-hidden="true">${this.fait(etape) ? html.brut(svg("coche")) : ""}</span>
+          <span class="priseEnMainCoche" aria-hidden="true">${this.fait(etape) ? svg("coche") : ""}</span>
           <div><b>${etape.titre}</b><p>${etape.texte}</p>
             <div class="priseEnMainBoutons"><button type="button" class="btn"
-              data-pem-voir="${etape.id}">${html.brut(svg("lectureMedia"))} Me montrer</button>${this.boutonFaitHtml(etape)}</div></div></li>`
+              data-pem-voir="${etape.id}">${svg("lectureMedia")} Me montrer</button>${this.boutonFaitHtml(etape)}</div></div></li>`
       )}</ol>
-      <div class="pemPied"><button type="button" class="btn" id="pemEcarter">Ne plus proposer sur l'écran d'accueil</button></div>`;
+      <div class="priseEnMainPied"><button type="button" class="btn" id="priseEnMainEcarter">Ne plus proposer sur l'écran d'accueil</button></div>`;
     corps
       .querySelectorAll("[data-pem-voir]")
-      .forEach(element => (element.onclick = () => this.montrer(element.dataset.pemVoir)));
+      .forEach(element => (element.onclick = () => this.montrer(/** @type {string} */ (element.dataset.pemVoir))));
     corps
       .querySelectorAll("[data-pem-fait]")
       .forEach(
         element =>
           (element.onclick = () =>
-            this.cocher(element.dataset.pemFait, !this.etat().faits.includes(element.dataset.pemFait)))
+            this.cocher(
+              /** @type {string} */ (element.dataset.pemFait),
+              !this.etat().faits.includes(/** @type {string} */ (element.dataset.pemFait))
+            ))
       );
-    $("#pemEcarter", corps).onclick = () => this.ecarter();
+    elementExige("#priseEnMainEcarter", corps).onclick = () => this.ecarter();
   },
   /** Montre une étape : lance son tutoriel ou ouvre la bonne rubrique des réglages. */
   montrer(id) {

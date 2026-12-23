@@ -60,12 +60,12 @@ async def page(navigateur, deco):
 async def controler_pastilles_sur_commencer(onglet):
     """Sur l'écran « Commencer », les pastilles sont au-dessus de l'accueil et la bande du haut déplace la fenêtre."""
     resultat = await onglet.evaluate(
-        "[CadreFenetre.actif, document.documentElement.classList.contains('sansCadre'), document.querySelectorAll('#cfBoutons [data-action-cadre]').length]"
+        "[CadreFenetre.actif, document.documentElement.classList.contains('sansCadre'), document.querySelectorAll('#cadreFenetreBoutons [data-action-cadre]').length]"
     )
     assert resultat == [True, True, 3], f"pastilles : {resultat}"
     # sur l'écran « Commencer » : visibles, au-dessus de l'accueil, et la bande du haut déplace la fenêtre
     vis = await onglet.evaluate(
-        """(() => { const r = document.querySelector('#cfBoutons [data-action-cadre=fermer]').getBoundingClientRect();
+        """(() => { const r = document.querySelector('#cadreFenetreBoutons [data-action-cadre=fermer]').getBoundingClientRect();
               return [r.width > 10, document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-action-cadre]')?.dataset.actionCadre, Math.round(innerWidth - r.right) < 30]; })()"""
     )
     assert vis == [True, "fermer", True], f"pastilles sur l'écran Commencer : {vis}"
@@ -83,15 +83,15 @@ async def controler_pastilles_sur_commencer(onglet):
     await onglet.click("#btnStart")
     await onglet.locator("#start").wait_for(state="hidden")
     await onglet.wait_for_timeout(1000)
-    await onglet.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
+    await onglet.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove())")
     # agrandie au départ : « Restaurer »
     resultat = await onglet.evaluate(
-        "[document.documentElement.classList.contains('fenMax'), document.querySelector('#cfBoutons [data-action-cadre=agrandir]').title, getComputedStyle(document.querySelector('#cfBoutons .cfRest')).display]"
+        "[document.documentElement.classList.contains('fenetreAgrandie'), document.querySelector('#cadreFenetreBoutons [data-action-cadre=agrandir]').title, getComputedStyle(document.querySelector('#cadreFenetreBoutons .cadreIconeRestaurer')).display]"
     )
     assert resultat == [True, "Restaurer", "block"], f"fenêtre agrandie : {resultat}"
     # les trois pastilles
     for commande in ("reduire", "agrandir", "fermer"):
-        await onglet.click(f"#cfBoutons [data-action-cadre={commande}]")
+        await onglet.click(f"#cadreFenetreBoutons [data-action-cadre={commande}]")
     await onglet.wait_for_timeout(100)
     assert await onglet.evaluate("__fen") == [
         "reduire",
@@ -99,7 +99,7 @@ async def controler_pastilles_sur_commencer(onglet):
         "fermer",
     ], f"pastilles : {await onglet.evaluate('__fen')}"
     resultat = await onglet.evaluate(
-        "[document.documentElement.classList.contains('fenMax'), document.querySelector('#cfBoutons [data-action-cadre=agrandir]').title]"
+        "[document.documentElement.classList.contains('fenetreAgrandie'), document.querySelector('#cadreFenetreBoutons [data-action-cadre=agrandir]').title]"
     )
     assert resultat == [False, "Agrandir"], f"après Restaurer : {resultat}"
 
@@ -108,14 +108,14 @@ async def controler_poignee_de_la_barre(onglet):
     """La barre laisse la place aux pastilles ; sa poignée déplace la fenêtre à un endroit libre, jamais sur un bouton, la date ou un onglet."""
     # rien de la barre sous les pastilles : la barre leur laisse la place
     resultat = await onglet.evaluate(
-        """(() => { const g = document.querySelector('#cfBoutons').getBoundingClientRect().left;
+        """(() => { const g = document.querySelector('#cadreFenetreBoutons').getBoundingClientRect().left;
               return [...document.querySelectorAll('#top > *')].filter(x => x.offsetWidth && getComputedStyle(x).visibility !== 'hidden').every(x => x.getBoundingClientRect().right <= g + 1); })()"""
     )
     assert resultat is True, "un élément de la barre passe sous les pastilles"
     # poignée : la barre à un endroit libre déplace ; un bouton, la date, un onglet, jamais ; double-clic : agrandir
     await onglet.evaluate("__fen.length = 0")
     libre = await onglet.evaluate(
-        """(() => { const t = document.querySelector('#top').getBoundingClientRect(), g = document.querySelector('#bmGauche').getBoundingClientRect();
+        """(() => { const t = document.querySelector('#top').getBoundingClientRect(), g = document.querySelector('#barreGauche').getBoundingClientRect();
               return [Math.round(g.right - 20), Math.round(t.top + t.height / 2)]; })()"""
     )
     cible = await onglet.evaluate(
@@ -132,21 +132,23 @@ async def controler_poignee_de_la_barre(onglet):
         await onglet.click(sel)
         await onglet.keyboard.press("Escape")
         await onglet.wait_for_timeout(150)
-    await onglet.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
+    await onglet.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove())")
     assert await onglet.evaluate("__fen") == [], (
         f"un bouton de la barre a déplacé la fenêtre : {await onglet.evaluate('__fen')}"
     )
-    await onglet.evaluate("vue !== 'tab' && document.querySelector('[data-v=tab], [data-vue=tab]')?.click()")
+    await onglet.evaluate(
+        "vue !== 'tab' && document.querySelector('[data-valeur-option=tab], [data-vue=tab]')?.click()"
+    )
     await onglet.evaluate("typeof montrerVue === 'function' && montrerVue('tab')")
     await onglet.wait_for_timeout(500)
-    ong = onglet.locator("#top .tbRang .ppOut").first
+    ong = onglet.locator("#top .rangeeDeBarre .ongletSegmente").first
     if await ong.count():
         await ong.click()
         await onglet.wait_for_timeout(150)
         assert await onglet.evaluate("__fen") == [], "un onglet de la barre a déplacé la fenêtre"
     # au doigt : jamais
     await onglet.evaluate(
-        """(() => { const g = document.querySelector('#bmGauche').getBoundingClientRect(), t = document.querySelector('#top');
+        """(() => { const g = document.querySelector('#barreGauche').getBoundingClientRect(), t = document.querySelector('#top');
               const o = {bubbles:true, button:0, clientX:g.right - 20, clientY:10};
               t.dispatchEvent(new PointerEvent('pointerdown', {...o, pointerType:'touch'})); t.dispatchEvent(new MouseEvent('mousedown', {...o, detail:1})); })()"""
     )
@@ -159,20 +161,20 @@ async def controler_plein_ecran(navigateur, erreurs, contexte, onglet):
     await onglet.evaluate("AppliBureau.pleinEcran(true)")
     await onglet.wait_for_timeout(200)
     resultat = await onglet.evaluate(
-        "[document.documentElement.classList.contains('fenPlein'), getComputedStyle(document.querySelector('#cfBoutons')).display]"
+        "[document.documentElement.classList.contains('fenetrePleinEcran'), getComputedStyle(document.querySelector('#cadreFenetreBoutons')).display]"
     )
     assert resultat == [True, "none"], f"plein écran : {resultat}"
     await onglet.evaluate("AppliBureau.pleinEcran(false)")
     await onglet.wait_for_timeout(200)
-    assert await onglet.evaluate("getComputedStyle(document.querySelector('#cfBoutons')).display") == "flex", (
-        "pastilles revenues après le plein écran"
-    )
+    assert (
+        await onglet.evaluate("getComputedStyle(document.querySelector('#cadreFenetreBoutons')).display") == "flex"
+    ), "pastilles revenues après le plein écran"
     # signes au survol
-    await onglet.hover("#cfBoutons [data-action-cadre=reduire]")
+    await onglet.hover("#cadreFenetreBoutons [data-action-cadre=reduire]")
     await onglet.wait_for_timeout(50)
     assert (
         await onglet.evaluate(
-            "getComputedStyle(document.querySelector('#cfBoutons [data-action-cadre=reduire] svg')).opacity"
+            "getComputedStyle(document.querySelector('#cadreFenetreBoutons [data-action-cadre=reduire] svg')).opacity"
         )
         == "1"
     ), "signe des pastilles au survol"
@@ -184,7 +186,7 @@ async def controler_plein_ecran(navigateur, erreurs, contexte, onglet):
     # ----- coquille d'avant (barre de titre de Windows) : rien ne change
     contexte, onglet, erreurs = await page(navigateur, True)
     resultat = await onglet.evaluate(
-        "[CadreFenetre.actif, document.documentElement.classList.contains('sansCadre'), !!document.querySelector('#cfBoutons')]"
+        "[CadreFenetre.actif, document.documentElement.classList.contains('sansCadre'), !!document.querySelector('#cadreFenetreBoutons')]"
     )
     assert resultat == [False, False, False] and not erreurs, f"coquille avec barre de titre : {resultat} {erreurs}"
     await contexte.close()
@@ -193,7 +195,7 @@ async def controler_plein_ecran(navigateur, erreurs, contexte, onglet):
     onglet = await contexte.new_page()
     await onglet.goto(url() + "?t=2026-11-05T10:20")
     await onglet.wait_for_timeout(500)
-    resultat = await onglet.evaluate("[CadreFenetre.actif, !!document.querySelector('#cfBoutons')]")
+    resultat = await onglet.evaluate("[CadreFenetre.actif, !!document.querySelector('#cadreFenetreBoutons')]")
     assert resultat == [False, False], f"navigateur : {resultat}"
     await contexte.close()
     print("cadre de la fenêtre : coquille d'avant et navigateur inchangés", flush=True)

@@ -79,20 +79,20 @@ const EDITION = (() => {
   })();
   const cle = "gl-edition:" + chemin,
     parametres = new URLSearchParams(location.search);
-  let e = "";
-  if (parametres.has("classe")) e = "classe";
-  if (parametres.has("remplacant")) e = "remplacant";
+  let editionChoisie = "";
+  if (parametres.has("classe")) editionChoisie = "classe";
+  if (parametres.has("remplacant")) editionChoisie = "remplacant";
   try {
-    if (e) localStorage.setItem(cle, e);
-    else e = localStorage.getItem(cle) || "";
+    if (editionChoisie) localStorage.setItem(cle, editionChoisie);
+    else editionChoisie = localStorage.getItem(cle) || "";
   } catch {
     // stockage du navigateur refusé (navigation privée) : l'édition se déduit de l'adresse ci-dessous
   }
-  if (!e && /rempla/i.test(chemin.split("/").pop() || "")) e = "remplacant";
-  return e === "remplacant" ? "remplacant" : "classe";
+  if (!editionChoisie && /rempla/i.test(chemin.split("/").pop() || "")) editionChoisie = "remplacant";
+  return editionChoisie === "remplacant" ? "remplacant" : "classe";
 })();
 /** préfixe des clés du navigateur (données séparées) et nom du dossier dans les textes */
-const MC = (() => {
+const PREFIXE_DES_CLES = (() => {
   if (DEMO) return "gldemo";
   return EDITION === "remplacant" ? "glremp" : "glacis";
 })();
@@ -127,9 +127,9 @@ const Edition = {
 
 /** Le mode remplaçant de la classe (remplacant/mode-remplacant.js) déclare ici s'il est actif (le socle et les écrans le demandent ici, sans connaître le module du mode remplaçant). */
 const ModeRemplacant = {
-  /** @type {?Function} */
+  /** @type {?(() => boolean)} */
   _actif: null,
-  /** @param {Function} fonction vrai pendant le mode remplaçant */
+  /** @param {() => boolean} fonction vrai pendant le mode remplaçant */
   declarer(fonction) {
     this._actif = fonction;
   },
@@ -142,4 +142,14 @@ function modeRestreint() {
   return EDITION === "remplacant" || ModeRemplacant.actif();
 }
 
-export { EN_LIGNE, DEMO, REMPLACANT_DISPONIBLE, EDITION, MC, DOSSIER_NOM, Edition, ModeRemplacant, modeRestreint };
+export {
+  EN_LIGNE,
+  DEMO,
+  REMPLACANT_DISPONIBLE,
+  EDITION,
+  PREFIXE_DES_CLES,
+  DOSSIER_NOM,
+  Edition,
+  ModeRemplacant,
+  modeRestreint,
+};

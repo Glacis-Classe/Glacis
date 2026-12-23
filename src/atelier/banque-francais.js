@@ -9,17 +9,23 @@
    Accroches : AtelierBanque.ajouter("fr", …). */
 import { AtelierBanque } from "./banque.js";
 
+/** @typedef {import("./banque.js").FormatDeBanque} FormatDeBanque */
+/** Les données d'une fiche de code : graphèmes supposés connus, syllabes, mots, phrases, lettres muettes, les mots de
+ *  la phrase à remettre en ordre et sa réponse, les modèles à écrire et la dictée possible.
+ *  @typedef {{ connus: string, syl: string[], mots: string[], phrases: string[], muettes?: string, ordre: string,
+ *    reponse: string, modeles: string[], dictee: string }} DonneesDeCode */
+
 {
   const {
-    txt: blocTexte,
+    texte: blocTexte,
     sey,
     fig,
     ico,
     colonnes,
     M: lignePleine,
     tab,
-    rep: blocReponse,
-    img: blocImage,
+    reponse: blocReponse,
+    image: blocImage,
     rel,
     etq,
     sons,
@@ -27,29 +33,33 @@ import { AtelierBanque } from "./banque.js";
   } = AtelierBanque.O;
   const OUTILS = "le, la, les, un, une, des, il, elle, est, et, à, sur";
   /* phrases à juger : « oui » ou « non » à droite de chaque ligne */
-  const ouiNon = (phrases, largeurPage, corps = 16) =>
-    phrases.flatMap((phrase, i) => [
+  const ouiNon = (/** @type {string[]} */ phrases, /** @type {number} */ largeurPage, corps = 16) =>
+    phrases.flatMap((/** @type {string} */ phrase, /** @type {number} */ i) => [
       blocTexte(0, i * 10, largeurPage - 40, phrase, { taille: corps }),
       blocTexte(largeurPage - 36, i * 10, 36, "oui     non", { taille: corps, gras: true }),
     ]);
   /* une liste à cocher : l'icône « Case » devant chaque ligne */
-  const aCocher = (phrases, largeurPage) =>
-    phrases.flatMap((phrase, i) => [
+  const aCocher = (/** @type {string[]} */ phrases, /** @type {number} */ largeurPage) =>
+    phrases.flatMap((/** @type {string} */ phrase, /** @type {number} */ i) => [
       ico(0, i * 8 + 1, "coche", 5),
       blocTexte(8, i * 8, largeurPage - 8, phrase, { taille: 13 }),
     ]);
   /* lignes de texte (une par ligne), en un seul bloc */
-  const lignes = (textes, largeurPage, corps = 15, dy = 0, interligne = 2) => [
-    blocTexte(0, dy, largeurPage, textes.join("\n"), { taille: corps, interligne: interligne }),
-  ];
+  const lignes = (
+    /** @type {string[]} */ textes,
+    /** @type {number} */ largeurPage,
+    corps = 15,
+    dy = 0,
+    interligne = 2
+  ) => [blocTexte(0, dy, largeurPage, textes.join("\n"), { taille: corps, interligne: interligne })];
   /* une fiche de code CP : syllabes, mots, phrases à lire ; mots à remettre en ordre (A4) ; modèles à écrire */
-  const code = (id, titre, donnees) => ({
+  const code = (/** @type {string} */ id, /** @type {string} */ titre, /** @type {DonneesDeCode} */ donnees) => ({
     id,
     niveau: "CP",
     sous: "code",
     titre,
     /** Les exercices de la fiche (plus nombreux au format A4). */
-    fabriquer: ({ a4: estA4, W: largeurPage }) => [
+    fabriquer: (/** @type {FormatDeBanque} */ { a4: estA4, W: largeurPage }) => [
       {
         i: "lis",
         consigne: "Lis les syllabes.",
@@ -2246,7 +2256,7 @@ import { AtelierBanque } from "./banque.js";
                 largeurPage,
                 [
                   ["", ...verbes],
-                  ["je (j')", ...verbes.map(verbe => mod[verbe])],
+                  ["je (j')", ...verbes.map(verbe => /** @type {Object<string, string>} */ (mod)[verbe])],
                   ...["tu", "il, elle, on", "nous", "vous", "ils, elles"].map(pronom => [
                     pronom,
                     ...verbes.map(() => ""),
@@ -2296,7 +2306,7 @@ import { AtelierBanque } from "./banque.js";
           ? ["je", "tu", "il, elle, on", "nous", "vous", "ils, elles"]
           : ["je", "nous", "ils, elles"];
         /** Fabrique le tableau de conjugaison d'un verbe. */
-        const tableauVerbe = verbe =>
+        const tableauVerbe = (/** @type {string} */ verbe) =>
           tab(
             0,
             0,
@@ -2427,7 +2437,12 @@ import { AtelierBanque } from "./banque.js";
               n,
               estA4 ? 26 : 22,
               {},
-              (k, x, y, pas) => [sons(x + (pas - 31.5) / 2, y, 3)],
+              (
+                /** @type {string} */ k,
+                /** @type {number} */ x,
+                /** @type {number} */ y,
+                /** @type {number} */ pas
+              ) => [sons(x + (pas - 31.5) / 2, y, 3)],
               10
             ),
           },
@@ -2486,8 +2501,13 @@ import { AtelierBanque } from "./banque.js";
                 estA4 ? 24 : 20,
                 {},
                 // la rangée de cases est centrée sous son dessin
-                (k, x, y, pas) => {
-                  const n = syllabes[k],
+                (
+                  /** @type {string} */ k,
+                  /** @type {number} */ x,
+                  /** @type {number} */ y,
+                  /** @type {number} */ pas
+                ) => {
+                  const n = /** @type {Record<string, number>} */ (syllabes)[k],
                     w = n * 9 + (n - 1) * 2.25;
                   return [sons(x + (pas - w) / 2, y, n)];
                 },
@@ -2663,7 +2683,7 @@ import { AtelierBanque } from "./banque.js";
               : []),
           ],
           /** La note pour l'enseignant. */
-          note: ({ a4: estA4 }) =>
+          note: (/** @type {{ a4: boolean }} */ { a4: estA4 }) =>
             "Corrigé : animaux lapin, vache, hibou" +
             (estA4 ? ", abeille" : "") +
             " ; aliments pain, carotte, fromage" +
@@ -2782,7 +2802,7 @@ import { AtelierBanque } from "./banque.js";
     },
     {
       id: "fr-modele-dessin-phrase",
-      nivs: ["CP", "CE1"],
+      niveaux: ["CP", "CE1"],
       sous: "redaction",
       titre: "Modèle : je dessine, j'écris ma phrase",
       fabriquer: ({ a4: estA4, W: largeurPage }) => [
@@ -2793,7 +2813,7 @@ import { AtelierBanque } from "./banque.js";
     },
     {
       id: "fr-modele-lecture",
-      nivs: ["CE1", "CE2", "CM1", "CM2"],
+      niveaux: ["CE1", "CE2", "CM1", "CM2"],
       sous: "comprehension",
       titre: "Modèle : ma fiche de lecture",
       /** Les exercices de la fiche (plus nombreux au format A4). */

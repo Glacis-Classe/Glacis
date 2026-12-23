@@ -1,7 +1,7 @@
 /* =====================================================================
    BARRE DE MENUS, en haut de l'écran. Elle remplace les languettes « Accès rapides » du 4 novembre 2026, leur poignée et leur survol.
    · toujours visible, sur tous les écrans (sauf en plein écran de travail : il ne reste que l'heure) ;
-   · à gauche (#bmGauche) : le nom de l'écran, ou les onglets de l'écran affiché quand il en donne
+   · à gauche (#barreGauche) : le nom de l'écran, ou les onglets de l'écran affiché quand il en donne
      (Tableaux et Rituels : coeur/onglets.js les y pose avec leur menu « Séances ») ;
    · à droite : la pastille « en ce moment → ensuite » (journee/rendu.js), les accès rapides en icônes
      (rappels, présents, cantine, documents, sites ; message et verrou de l'édition remplaçant),
@@ -20,7 +20,15 @@ import { Sites, SitesBarre } from "./liens-barre.js";
 import { $ } from "./page.js";
 import { titreDeVue, vue } from "./vues.js";
 
-/** La barre de menus en haut de l'écran : le nom ou les onglets de l'écran affiché (poser), les accès rapides à droite. */
+/** Ce que la barre de menus offre aux autres modules (décrit un par un plus bas).
+ *  @typedef {{ouvert: boolean, proprio: string|null, _imageAnimation: number, _ro?: ResizeObserver,
+ *    NOMS: Record<string, string>, survolPossible: () => boolean, init: () => void, suivre: (element: Element) => void,
+ *    poser: (rang: HTMLElement, nomVue: string) => void, rang: (nomVue: string) => ?ElementDePage, liberer: () => void,
+ *    ecran: (nomVue: string) => void, demander: () => void, ajuster: () => void, ouvrir: () => void,
+ *    fermerBientot: () => void, fermer: () => void}} MembresDesAccesRapides */
+
+/** La barre de menus en haut de l'écran : le nom ou les onglets de l'écran affiché (poser), les accès rapides à droite.
+ *  @type {MembresDesAccesRapides & ThisType<MembresDesAccesRapides>} */
 const AccesRapides = {
   ouvert: true,
   proprio: null,
@@ -50,45 +58,52 @@ const AccesRapides = {
     /* un bouton qui change de taille (présents, cantine, pastille, date) : la barre se réajuste */
     if (window.ResizeObserver) {
       this._ro = new ResizeObserver(() => this.demander());
-      [...top.children].forEach(enfant => enfant.id !== "bmGauche" && this._ro.observe(enfant));
+      [...top.children].forEach(
+        enfant => enfant.id !== "barreGauche" && /** @type {ResizeObserver} */ (this._ro).observe(enfant)
+      );
     }
     document.fonts?.ready?.then(() => this.demander());
     Crochets.sur("vue:affichee", nomVue => this.ecran(nomVue));
     this.ecran(typeof vue === "string" ? vue : "journee");
   },
-  /* un bouton ajouté après coup dans la barre (la pastille) est suivi lui aussi */
+  /** Un bouton ajouté après coup dans la barre (la pastille) est suivi lui aussi. @param {Element} x */
   suivre(x) {
     this._ro?.observe(x);
     this.demander();
   },
-  /* les onglets d'un écran (v : "vueDesTableaux", "vueRituels", "vPrep" ou "vueResultats") prennent la place du nom de l'écran */
+  /** Les onglets d'un écran (v : "vueDesTableaux", "vueRituels", "vPrep" ou "vueResultats") prennent la place du nom de
+   *  l'écran. @param {HTMLElement} rang @param {string} nomVue */
   poser(rang, nomVue) {
-    const gauche = $("#bmGauche");
+    const gauche = $("#barreGauche");
     if (!gauche) return;
-    gauche.querySelectorAll(":scope > .tbRang").forEach(rang => rang.remove());
+    gauche.querySelectorAll(":scope > .rangeeDeBarre").forEach(rang => rang.remove());
     this.proprio = nomVue;
     gauche.append(rang);
     gauche.classList.add("avecOnglets");
     this._ro?.observe(rang);
     this.ajuster();
   },
-  /* la rangée d'onglets posée par cet écran (null si un autre écran occupe la barre) */
+  /** La rangée d'onglets posée par cet écran (null si un autre écran occupe la barre). @param {string} nomVue */
   rang(nomVue) {
-    return this.proprio === nomVue ? $("#bmGauche > .tbRang") : null;
+    return this.proprio === nomVue ? $("#barreGauche > .rangeeDeBarre") : null;
   },
   /** Libère la place des accès rapides. */
   liberer() {
-    const gauche = $("#bmGauche");
-    gauche?.querySelectorAll(":scope > .tbRang").forEach(rang => rang.remove());
+    const gauche = $("#barreGauche");
+    gauche?.querySelectorAll(":scope > .rangeeDeBarre").forEach(rang => rang.remove());
     gauche?.classList.remove("avecOnglets");
     this.proprio = null;
   },
-  /* après un changement d'écran : son nom, et plus d'onglets s'il n'en a pas */
+  /** Après un changement d'écran : son nom, et plus d'onglets s'il n'en a pas. @param {string} nomVue */
   ecran(nomVue) {
     const attendu =
-      { tab: "vueDesTableaux", rit: "vueRituels", prep: "vuePreparer", res: "vueResultats", appli: "vApplis" }[
-        nomVue
-      ] || null;
+      /** @type {Record<string, string>} */ ({
+        tab: "vueDesTableaux",
+        rit: "vueRituels",
+        prep: "vuePreparer",
+        res: "vueResultats",
+        appli: "vueApplis",
+      })[nomVue] || null;
     if (this.proprio !== attendu) this.liberer();
     const e = $("#bmEcran");
     if (e)
@@ -106,7 +121,7 @@ const AccesRapides = {
   /* la barre se resserre par paliers tant que sa partie gauche déborde */
   ajuster() {
     const top = $("#top"),
-      gauche = $("#bmGauche");
+      gauche = $("#barreGauche");
     if (!top || !gauche) return;
     const deborde = () => gauche.scrollWidth > gauche.clientWidth + 1;
     top.classList.remove("barreResserree", "barreTresResserree");

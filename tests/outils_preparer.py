@@ -40,7 +40,7 @@ async def main():
         await page.wait_for_timeout(500)
         await page.click("#cgVoirC")
         await page.wait_for_timeout(500)
-        await page.locator("#cgZone").screenshot(path="conj_cor.png")
+        await page.locator("#conjugaisonZone").screenshot(path="conj_cor.png")
         # tables de conjugaison pour vérifier le moteur
         conjugaisons = await page.evaluate(
             """() => { const out = []; for (const v of ['commencer','manger','appeler','jeter','acheter','lever','préférer','nettoyer','payer','crier','finir','aller','venir']) for (const t of ['present','imparfait','futur','pc','ps','cond','imperatif']) { const l = []; for (let p=0;p<6;p++){ const f = Conjug.forme(v,t,{personne:p,genre:p===2||p===5?'m':'?'}); if (f) l.push(f.mot + (f.alt ? '/'+f.alt : '')); } out.push(v+' '+t+': '+l.join(', ')); } return out.join('\\n'); }"""
@@ -52,7 +52,7 @@ async def main():
         await page.evaluate(
             "Store.set('eleves', {...Store.get('eleves'), liste:['Alice','Bruno','Chloé','David','Emma','Farid','Gaspard','Hugo','Inès','Jade','Kylian','Lina','Malo','Nora','Oscar','Paul','Rose','Samy','Théo','Ulysse','Victor','Yasmine'], horsTirage:[]}); Plan.modifier(q => { q.regles = [{type:'separer', a:'Bruno', b:'Hugo', force:'obligatoire'}, {type:'zone', a:'Lina', zone:'devant', force:'obligatoire'}, {type:'ensemble', a:'Rose', b:'Emma', force:'souhaitee'}]; })"
         )
-        await page.click("#plAutoB")
+        await page.click("#planPlacementAutomatique")
         await page.wait_for_timeout(2500)
         print(
             "placés:",
@@ -69,7 +69,7 @@ async def main():
         await page.wait_for_timeout(500)
         await page.evaluate("GenGraphisme.regler(x => { x.format = 'demi'; x.lignage='mat1.5'; })")
         await page.wait_for_timeout(500)
-        await page.locator("#grZone").screenshot(path="gr_bandes.png")
+        await page.locator("#graphismeZone").screenshot(path="gr_bandes.png")
         print("erreurs:", errs or "aucune")
         await navigateur.close()
 

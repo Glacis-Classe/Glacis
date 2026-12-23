@@ -3,8 +3,6 @@
    elle. La déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --balance-blanc: #ffffff;
-  --balance-bleu-fonce: #1d2733;
   --balance-bleu-pale: #e8f0fd;
   --balance-brun: #6b4b2a;
   --balance-brun-fonce: #3d2b17;
@@ -14,7 +12,7 @@
   --balance-orange-clair: #f1e2c4;
 }
 /* ---------- Balance ---------- */
-#p-balance > .pbody {
+#panneau-balance > .panneauCorps {
   padding: 0 0.9rem 0.8rem;
 }
 .balanceEnsemble {
@@ -24,7 +22,7 @@
   gap: 0.5rem;
 }
 /* la feuille opaque de la balance (charte § 14, article 1) ; sous elle, les deux bascules d'affichage, puis les jetons */
-.balScene {
+.balanceScene {
   flex: 1;
   min-height: 0;
   position: relative;
@@ -32,16 +30,16 @@
   border: 1px solid var(--rf-trait);
   border-radius: var(--rf-r-l);
 }
-.balVals {
+.balanceValeurs {
   display: flex;
   justify-content: center;
   gap: 0.5rem;
 }
-.balScene svg {
+.balanceScene svg {
   width: 100%;
   height: 100%;
 }
-.balMsg {
+.balanceMessage {
   position: absolute;
   top: 0.5rem;
   left: 0;
@@ -50,10 +48,10 @@
   font-size: 1.3rem;
   pointer-events: none;
 }
-.balMsg .ok {
-  color: #1d7a43;
+.balanceMessage .ok {
+  color: var(--rf-juste-texte);
 }
-.balPal {
+.balancePalette {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -65,7 +63,7 @@
   gap: 0.35rem;
   justify-content: center;
 }
-.balJt {
+.balanceJeton {
   min-width: 3rem;
   height: 2.8rem;
   border: 2px solid var(--balance-orange);
@@ -75,37 +73,37 @@
   font-weight: 700;
   padding: 0 0.5rem;
 }
-.balJt.tn {
+.balanceJeton.jetonNombre {
   background: var(--balance-bleu-pale);
   border-color: var(--rf-sel);
   color: #1d5fd0;
   font-size: 1.3rem;
 }
-.balJt.multiplicationEnsemble {
+.balanceJeton.jetonInconnue {
   background: var(--balance-jaune-pale);
   border-color: var(--balance-jaune);
   color: #8a6500;
   font-size: 1.4rem;
 }
-.balJt.to {
-  background: var(--balance-blanc);
+.balanceJeton.jetonObjet {
+  background: var(--rf-blanc);
   border-color: var(--line);
   border-radius: var(--rf-r-l);
   font-size: 1.5rem;
 }
-.balJt:hover {
+.balanceJeton:hover {
   filter: brightness(0.95);
 }
 /* glisser-déposer : la moitié visée de la scène est le plateau d'arrivée ; la réserve reprend un jeton posé */
-.balJt {
+.balanceJeton {
   touch-action: none;
   cursor: grab;
 }
-.balPal {
+.balancePalette {
   position: relative;
   border-radius: var(--rf-r-m);
 }
-.balZone {
+.balanceZone {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -118,13 +116,13 @@
   border-radius: var(--rf-r-m);
   pointer-events: none;
 }
-.balZone[data-cote="g"] {
+.balanceZone[data-cote="gauche"] {
   left: 0;
 }
-.balZone[data-cote="d"] {
+.balanceZone[data-cote="droite"] {
   right: 0;
 }
-.balZone span {
+.balanceZone span {
   font-weight: 700;
   font-size: var(--rf-t-4);
   color: var(--rf-sel);
@@ -134,20 +132,20 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.balanceEnsemble.glisse .balZone {
+.balanceEnsemble.glisse .balanceZone {
   display: flex;
 }
-.balZone.cible {
+.balanceZone.cible {
   background: color-mix(in srgb, var(--rf-sel) 9%, transparent);
   box-shadow: inset 0 0 0 3px var(--rf-sel);
 }
-.balZone.cible span {
+.balanceZone.cible span {
   opacity: 1;
 }
-.balPal.cible {
+.balancePalette.cible {
   box-shadow: 0 0 0 3px var(--rf-texte2);
 }
-.balPal.cible::after {
+.balancePalette.cible::after {
   content: "Lâcher ici pour retirer le jeton";
   position: absolute;
   inset: 0;
@@ -159,7 +157,7 @@
   color: var(--rf-texte);
   background: color-mix(in srgb, var(--rf-papier) 86%, transparent);
 }
-.balFant {
+.balanceFantome {
   position: fixed;
   z-index: var(--rf-z-dessus);
   pointer-events: none;
@@ -168,82 +166,82 @@
   transform: translate(-50%, -50%) rotate(-4deg);
   box-shadow: var(--rf-ombre-l);
 }
-.balPied {
+.balancePied {
   fill: var(--balance-brun);
 }
-.balMat {
+.balanceTige {
   fill: var(--balance-orange);
 }
-.balPiv {
+.balancePivot {
   fill: var(--balance-brun-fonce);
 }
-.balFl {
+.balanceFleau {
   stroke: var(--balance-brun-fonce);
   stroke-width: 9;
   stroke-linecap: round;
 }
-.balRep {
+.balanceRepere {
   stroke: var(--rf-texte2);
   stroke-width: 2.5;
   stroke-linecap: round;
   fill: none;
 }
-.balAig {
+.balanceAiguille {
   fill: var(--rf-danger);
 }
-.balFil {
+.balanceCorde {
   stroke: #6b7480;
   stroke-width: 2;
   fill: none;
 }
-.balPla {
+.balancePlateau {
   fill: #c9a86a;
   stroke: var(--balance-brun);
   stroke-width: 2;
 }
-.balIt {
+.balanceObjet {
   cursor: grab;
   touch-action: none;
 }
-.balIt.balanceElementLeve {
+.balanceObjet.balanceElementLeve {
   opacity: 0.3;
 }
-.balIt rect {
+.balanceObjet rect {
   fill: var(--balance-orange-clair);
   stroke: var(--balance-orange);
   stroke-width: 1.5;
 }
-.balIt.tn rect {
+.balanceObjet.jetonNombre rect {
   fill: var(--balance-bleu-pale);
   stroke: var(--rf-sel);
 }
-.balIt.multiplicationEnsemble rect {
+.balanceObjet.jetonInconnue rect {
   fill: var(--balance-jaune-pale);
   stroke: var(--balance-jaune);
 }
-.balIt.to rect {
-  fill: var(--balance-blanc);
+.balanceObjet.jetonObjet rect {
+  fill: var(--rf-blanc);
   stroke: #b9bfc6;
 }
-.balLab {
+.balanceEtiquette {
   text-anchor: middle;
   dominant-baseline: central;
   font-weight: 700;
-  fill: var(--balance-bleu-fonce);
+  fill: var(--rf-encre);
 }
-.balEmo {
+.balanceEmoji {
   text-anchor: middle;
   dominant-baseline: central;
 }
-.balSous {
+.balanceValeurObjet {
   text-anchor: middle;
   font-size: 11px;
-  fill: #5b6570;
+  fill: var(--rf-texte-aide);
   font-weight: 700;
 }
-.balTot {
+.balanceTotal {
   text-anchor: middle;
   font-size: 30px;
   font-weight: 700;
-  fill: var(--balance-bleu-fonce);
+  fill: var(--rf-encre);
 }

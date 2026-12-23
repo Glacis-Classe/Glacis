@@ -1,32 +1,31 @@
 /* ---------- Journée : écran Bilan + Préparer ---------- */
 /* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
 :root {
-  --journee-blanc: #fff;
+  --journee-blanc: var(--rf-blanc);
   --journee-orange-clair: #f0c77b;
-  --journee-noir-30: rgba(0, 0, 0, 0.3);
-  --journee-vert: #1d8a4b;
+  --journee-noir-30: color-mix(in srgb, var(--rf-noir) 30%, transparent);
+  --journee-vert: var(--rf-juste);
   --journee-orange: #d88a12;
   --journee-rouge: #c23b3b;
   --journee-ardoise: #56687b;
   --journee-bleu-clair: #8aa6cf;
   --journee-bleu-pale: #eaf1fc;
-  --journee-rouge-2: #b3261e;
+  --journee-rouge-2: var(--rf-retirer);
 }
 #apres {
   display: none;
 }
-#vJournee.modeApres > .colG,
-#vJournee.modeApres > #friseJournee {
+#vueJournee.modeApres > #friseJournee {
   display: none;
 }
-#vJournee.modeApres > #apres {
+#vueJournee.modeApres > #apres {
   display: grid;
   grid-column: 1/-1;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   gap: 1.2rem;
   min-height: 0;
 }
-#vJournee.modeApres > #apres.journeeSeule {
+#vueJournee.modeApres > #apres.journeeSeule {
   grid-template-columns: minmax(0, 1fr);
 }
 #apres > .card {
@@ -54,26 +53,26 @@
   font-size: 1.3rem;
   padding: 0.05rem 0.6rem;
 }
-.jxAide {
+.journeeAide {
   margin: 0.1rem 0 0.5rem;
   background: var(--soft);
   padding: 0.4rem 0.7rem;
   border-radius: var(--rf-r-s);
 }
-.jxSrc {
+.journeeSource {
   margin: 0.1rem 0 0.5rem;
   line-height: 1.5;
 }
-.jxInfo {
+.journeeInformations {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: 0.5rem;
   align-items: center;
 }
-.jxRap {
+.journeeRappel {
   font-size: 0.95rem;
-  background: #fff8d6;
+  background: var(--rf-note);
   border: 1.5px solid #f0d270;
   border-radius: var(--rf-r-s);
   padding: 0.15rem 0.55rem;
@@ -120,7 +119,7 @@
 .journeeTexte b {
   font-size: 1.15rem;
 }
-.jxNote,
+.journeeNote,
 .journeeContenu,
 .journeeMateriel {
   font: inherit;
@@ -133,20 +132,20 @@
   resize: none;
   color: var(--ink);
 }
-.jxNote:hover,
+.journeeNote:hover,
 .journeeContenu:hover,
 .journeeMateriel:hover {
   border-color: var(--line);
   background: var(--journee-blanc);
 }
-.jxNote:focus,
+.journeeNote:focus,
 .journeeContenu:focus,
 .journeeMateriel:focus {
   border-color: var(--accent);
   background: var(--journee-blanc);
   outline: 0;
 }
-.jxNote::placeholder,
+.journeeNote::placeholder,
 .journeeContenu::placeholder,
 .journeeMateriel::placeholder {
   color: #a3abb4;
@@ -189,23 +188,23 @@
   border-color: var(--journee-rouge);
   color: var(--journee-blanc);
 }
-.jxRepB {
+.journeeReportBouton {
   font-size: max(0.9rem, 13px);
   margin: 0.15rem 0 0.1rem 0.4rem;
 }
-.jxRep {
+.journeeReport {
   font-size: max(0.9rem, 13px);
   color: #8a4d00;
   font-weight: 600;
 }
-.jxRemp {
+.journeeRemplacant {
   color: var(--journee-ardoise);
 }
-.ligneJour.jxPrep {
+.ligneJour.ligneDePreparation {
   grid-template-columns: 4rem 2.6rem minmax(0, 1fr);
 }
-.ligneJour.jxPrep .h,
-.ligneJour.journeePause .h {
+.ligneJour.ligneDePreparation .heureDeLigne,
+.ligneJour.journeePause .heureDeLigne {
   font-weight: 700;
   color: var(--muted);
   padding-top: 0.5rem;
@@ -217,51 +216,51 @@
   padding: 0.15rem 0.6rem;
   border-style: dashed;
 }
-.ligneJour.journeePause .h {
+.ligneJour.journeePause .heureDeLigne {
   padding: 0;
 }
-.ligneJour.jxRp {
+.ligneJour.seanceReportee {
   border-color: var(--journee-orange-clair);
 }
-.jxDocs {
+.journeeDocuments {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
 }
-.friseB #btnPrep {
+.friseBas #btnPrep {
   font-weight: 700;
 }
-.ligneJour.jxPrep {
+.ligneJour.ligneDePreparation {
   padding: 0.3rem 0.6rem;
 }
 .journeeMateriel {
   font-size: 0.92rem;
 }
 /* ---------- Réglages : configuration de la classe ---------- */
-.cfNiv .btn {
+.ligneNiveauxConfiguration .btn {
   min-width: 3.4rem;
 }
-.cfNiv .btn.on {
+.ligneNiveauxConfiguration .btn.on {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--journee-blanc);
 }
-.cfNom {
+.nomNiveauConfiguration {
   margin-left: 0.6rem;
   font-size: 1.1rem;
   color: var(--accent);
 }
-#cfClasse {
+#configurationNomClasse {
   font-size: 1rem;
   padding: 0.3rem 0.55rem;
   border: 2px solid var(--line);
   border-radius: var(--rf-r-s);
   width: 12rem;
 }
-.fenetreDialogue.cfDlg {
+.fenetreDialogue.dialogueConfigurationClasse {
   width: min(46rem, 94vw);
 }
-.cfProps {
+.proprietesConfiguration {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -296,10 +295,10 @@
   opacity: 0.55;
   cursor: default;
 }
-#p-appel > .pbody {
+#panneau-appel > .panneauCorps {
   container-type: size;
 }
-.ligneCreneauEditeur:has(.epNiv) {
+.ligneCreneauEditeur:has(.editeurNiveauCreneau) {
   grid-template-columns: 1.3rem 6.4rem 6.4rem 5.4rem 9.5rem 1fr 1.25fr 1fr 2.4rem 2.4rem 2.4rem;
 }
 /* cours double ou triple : créneaux propres à un niveau */
@@ -315,19 +314,13 @@
   color: var(--muted);
   margin-top: 0.15rem;
 }
-.row .d2 .horairePropreActivite {
-  font-style: normal;
-  font-weight: 700;
-  color: var(--muted);
-  font-size: 0.9em;
-}
 
 /* glisser les créneaux : une ligne = les activités qui ont lieu en même temps */
 .listeCreneauxEditeur:has(.rangeeCartesCreneaux),
 .journeeListe:has(.rangeeCartesCreneaux) {
   gap: 0;
 }
-.cgIns {
+.insertionCreneau {
   height: 0.32rem;
   flex: none;
   border-radius: var(--rf-r-s);
@@ -335,10 +328,10 @@
     height 0.15s,
     background 0.15s;
 }
-.glissementEnCours .cgIns {
+.glissementEnCours .insertionCreneau {
   height: 0.75rem;
 }
-.glissementEnCours .cgIns.cgSur {
+.glissementEnCours .insertionCreneau.survolCreneau {
   height: 1.5rem;
   background: repeating-linear-gradient(90deg, var(--accent) 0 10px, transparent 10px 16px) center/100% 4px no-repeat;
 }
@@ -349,17 +342,17 @@
   position: relative;
   flex: none;
 }
-.rangeeCartesCreneaux > [data-ci] {
+.rangeeCartesCreneaux > [data-rang-creneau] {
   flex: 1 1 0;
   min-width: 0;
 }
 .rangeeCartesCreneaux.multi {
   padding: 0.2rem;
   border-radius: var(--rf-r-m);
-  background: rgba(47, 111, 214, 0.06);
-  box-shadow: inset 0 0 0 1.5px rgba(47, 111, 214, 0.25);
+  background: color-mix(in srgb, var(--rf-sel) 6%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rf-sel) 25%, transparent);
 }
-.cgCote {
+.coteEnMemeTemps {
   display: none;
   flex: 0 0 2.4rem;
   border: 2px dashed #9fb6d6;
@@ -369,53 +362,57 @@
   font-weight: 700;
   font-size: 1.2rem;
 }
-.glissementEnCours .cgCote {
+.glissementEnCours .coteEnMemeTemps {
   display: grid;
 }
-.rangeeCartesCreneaux.cgSurCote > .cgCote {
+.rangeeCartesCreneaux.survolCote > .coteEnMemeTemps {
   background: #e6efff;
   border-color: var(--accent);
   color: var(--accent);
   flex-basis: 5rem;
 }
-.cgLib {
+.creneauLibre {
   flex: none;
   border: 2px dashed var(--line);
   border-radius: var(--rf-r-s);
   padding: 0.25rem 0.7rem;
   color: var(--muted);
   font-size: max(0.88rem, 13px);
-  background: repeating-linear-gradient(45deg, transparent 0 8px, rgba(0, 0, 0, 0.025) 8px 16px);
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 8px,
+    color-mix(in srgb, var(--rf-noir) 2.5%, transparent) 8px 16px
+  );
 }
-.cgLib span {
+.creneauLibre span {
   font-weight: 700;
   margin-right: 0.4rem;
 }
-.cgLib.cgSur,
-[data-ci].cgSur {
+.creneauLibre.survolCreneau,
+[data-rang-creneau].survolCreneau {
   outline: 3px solid var(--accent);
   outline-offset: 1px;
 }
-.cgSrc {
+.creneauSource {
   opacity: 0.35;
 }
-.cgFant {
+.fantomeCreneau {
   position: fixed;
   z-index: var(--rf-z-dialogue);
   pointer-events: none;
   opacity: 0.92;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--rf-noir) 22%, transparent);
   transform: rotate(-1deg);
   background: var(--paper);
   border-radius: var(--rf-r-m);
 }
 /* pendant le glisser, le curseur « saisi » couvre tous les éléments (état non montré par les captures) */
-body.cgGlisse,
-body.cgGlisse * {
+body.corpsEnGlissement,
+body.corpsEnGlissement * {
   cursor: grabbing !important;
   user-select: none;
 }
-.cgPoi {
+.poigneeCreneau {
   cursor: grab;
   color: var(--muted);
   font-size: 1.25rem;
@@ -426,7 +423,7 @@ body.cgGlisse * {
   touch-action: none;
   border-radius: var(--rf-r-s);
 }
-.cgPoi:hover {
+.poigneeCreneau:hover {
   background: var(--soft);
   color: var(--ink);
 }
@@ -434,12 +431,8 @@ body.cgGlisse * {
   cursor: grab;
   touch-action: none;
 }
-.ligneJour .h[data-poi]:hover {
+.ligneJour .heureDeLigne[data-poi]:hover {
   color: var(--accent);
-}
-.ppS[data-ci]:not(.pz) {
-  cursor: grab;
-  touch-action: none;
 }
 .rangeeCartesCreneaux.multi > .ligneCreneauEditeur {
   display: flex;
@@ -466,8 +459,8 @@ body.cgGlisse * {
   width: 2.2rem;
 }
 
-.ligneCreneauEditeur.pll,
-.ligneJour.pll {
+.ligneCreneauEditeur.enParallele,
+.ligneJour.enParallele {
   box-shadow: inset 3px 0 0 var(--journee-bleu-clair);
 }
 .pastilleNiveau.pastilleParallele {
@@ -479,13 +472,10 @@ body.cgGlisse * {
   font-size: 1.05rem;
   padding: 0.35rem 0.6rem;
   border-radius: var(--rf-r-s);
-  background: rgba(47, 111, 214, 0.07);
+  background: color-mix(in srgb, var(--rf-sel) 7%, transparent);
 }
 .blocParallele small {
   color: var(--muted);
-}
-.pllD {
-  color: #4d6a91;
 }
 
 /* visualisation (onglet sous « Journée ») */
@@ -498,14 +488,14 @@ body.cgGlisse * {
 #vueVisualisation.hidden {
   display: none;
 }
-.vzBar {
+.visualisationBarre {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   padding: 0.45rem 0.7rem;
   background: var(--paper);
   border-radius: var(--rf-r-m);
-  box-shadow: 0 0.2rem 0.8rem -0.3rem rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0.2rem 0.8rem -0.3rem color-mix(in srgb, var(--rf-noir) 18%, transparent);
   flex: none;
 }
 .titreVisualisation {
@@ -515,7 +505,7 @@ body.cgGlisse * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.vzZone {
+.visualisationZone {
   flex: 1;
   min-height: 0;
   position: relative;
@@ -523,15 +513,9 @@ body.cgGlisse * {
   overflow: hidden;
   background: #e9edf1;
 }
-.vzSite {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: var(--journee-blanc);
-}
 /* pages centrées par leurs marges (et non par align-items:center) : un document zoomé plus large que la fenêtre se parcourt
    alors jusqu'à son bord gauche */
-.vzPdf {
+.visualisationPdf {
   position: absolute;
   inset: 0;
   overflow: auto;
@@ -541,7 +525,7 @@ body.cgGlisse * {
   gap: 1rem;
   padding: 1rem;
 }
-.vzPdf canvas {
+.visualisationPdf canvas {
   background: var(--journee-blanc);
   box-shadow: 0 0.3rem 1rem -0.3rem var(--journee-noir-30);
   flex: none;
@@ -555,13 +539,13 @@ body.cgGlisse * {
   cursor: grabbing;
   user-select: none;
 }
-.vzWordF {
+.visualisationWordCadre {
   position: absolute;
   inset: 0;
   overflow: auto;
   padding: 1.2rem;
 }
-.vzWord {
+.visualisationWord {
   background: var(--journee-blanc);
   max-width: 60rem;
   margin: 0 auto;
@@ -569,33 +553,33 @@ body.cgGlisse * {
   box-shadow: 0 0.3rem 1rem -0.3rem var(--journee-noir-30);
   font-size: calc(1.35rem * var(--vz, 1));
   line-height: 1.45;
-  color: #1d2733;
+  color: var(--rf-encre);
 }
-.vzWord p {
+.visualisationWord p {
   margin: 0.15rem 0;
 }
-.vzWord h1 {
+.visualisationWord h1 {
   font-size: 1.8em;
   margin: 0.4em 0;
 }
-.vzWord h2 {
+.visualisationWord h2 {
   font-size: 1.45em;
   margin: 0.4em 0;
 }
-.vzWord h3 {
+.visualisationWord h3 {
   font-size: 1.2em;
 }
-.vzWord table {
+.visualisationWord table {
   border-collapse: collapse;
   width: 100%;
   margin: 0.5em 0;
 }
-.vzWord td {
-  border: 1px solid #9aa3ad;
+.visualisationWord td {
+  border: 1px solid var(--rf-contour-case);
   padding: 0.25em 0.4em;
   vertical-align: top;
 }
-.vzImg {
+.imageVisionneuse {
   position: absolute;
   inset: 0;
   overflow: auto;
@@ -603,7 +587,7 @@ body.cgGlisse * {
   place-items: center;
   padding: 1rem;
 }
-.vzImg img {
+.imageVisionneuse img {
   box-shadow: 0 0.3rem 1rem -0.3rem var(--journee-noir-30);
 }
 .visualisationAutonomie {
@@ -616,10 +600,10 @@ body.cgGlisse * {
 .visualisationAutonomie .etapesAutonomie {
   flex: 1;
 }
-.sbVisu {
+.boutonVisualisation {
   position: relative;
 }
-.sbVisu .fermerVisualisation {
+.boutonVisualisation .fermerVisualisation {
   position: absolute;
   top: 0.1rem;
   right: 0.2rem;
@@ -630,40 +614,40 @@ body.cgGlisse * {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.25);
+  background: color-mix(in srgb, var(--rf-blanc) 25%, transparent);
   opacity: 0;
   transition: opacity 0.15s;
 }
-.sbVisu:hover .fermerVisualisation,
-.sbVisu.on .fermerVisualisation {
+.boutonVisualisation:hover .fermerVisualisation,
+.boutonVisualisation.on .fermerVisualisation {
   opacity: 1;
 }
-.sbVisu .fermerVisualisation:hover {
-  background: #d23b3b;
+.boutonVisualisation .fermerVisualisation:hover {
+  background: var(--rf-alerte);
   color: var(--journee-blanc);
 }
-.sbVisu span {
+.boutonVisualisation span {
   font-size: max(0.78rem, 13px);
 }
-.jxRess {
+.journeeRessources {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
   align-items: center;
   margin-top: 0.25rem;
 }
-.rsAdd {
+.ressourceAjouter {
   display: inline-flex;
   gap: 0.25rem;
   align-items: center;
   opacity: 0.55;
   transition: opacity 0.15s;
 }
-.ligneJour:hover .rsAdd,
-.rsAdd:focus-within {
+.ligneJour:hover .ressourceAjouter,
+.ressourceAjouter:focus-within {
   opacity: 1;
 }
-.rsChip {
+.ressourcePastille {
   display: inline-flex;
   align-items: stretch;
   border-radius: var(--rf-r-rond);
@@ -671,15 +655,15 @@ body.cgGlisse * {
   border: 1px solid #bcd0f0;
   overflow: hidden;
 }
-.rsChip.t-site {
+.ressourcePastille[data-type-ressource="site"] {
   background: #e9f6ee;
   border-color: #b9dfc6;
 }
-.rsChip.t-consignes {
+.ressourcePastille[data-type-ressource="consignes"] {
   background: #fff6e0;
   border-color: #f0d590;
 }
-.rsChip button {
+.ressourcePastille button {
   border: 0;
   background: transparent;
   font: inherit;
@@ -711,27 +695,8 @@ body.cgGlisse * {
   font-size: 1.05rem;
 }
 
-/* édition directe des créneaux : on clique sur l'heure, l'icône, le niveau, le titre */
 .ligneJour {
   position: relative;
-}
-[data-e] {
-  cursor: pointer;
-  border-radius: var(--rf-r-s);
-  transition:
-    background 0.12s,
-    box-shadow 0.12s;
-}
-.jxPrep [data-e]:hover,
-.journeePause [data-e]:hover,
-.ppS [data-e]:hover {
-  background: rgba(47, 111, 214, 0.1);
-  box-shadow: 0 0 0 2px rgba(47, 111, 214, 0.18);
-}
-.ligneJour .pictoActivite.edPic:hover {
-  background: inherit;
-  filter: brightness(1.1);
-  box-shadow: 0 0 0 3px rgba(47, 111, 214, 0.35);
 }
 .creneauTitre {
   padding: 0 0.1rem;
@@ -739,48 +704,7 @@ body.cgGlisse * {
 .creneauPlage {
   font-weight: 400;
 }
-.pastilleNiveau.edNv {
-  margin-left: 0;
-}
-.pastilleNiveau.tous {
-  background: #eef1f5;
-  color: var(--journee-ardoise);
-}
-.edBtns {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.3rem;
-  display: none;
-  gap: 0.2rem;
-  z-index: 3;
-}
-.ligneJour:hover > .journeeTexte > .edBtns,
-.ligneJour:hover > .edBtns,
-.ppS:hover > .edBtns,
-.edBtns:focus-within {
-  display: inline-flex;
-}
-.creneauEditionBouton {
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--ink);
-  border-radius: var(--rf-r-s);
-  font: inherit;
-  font-size: max(0.82rem, 13px);
-  font-weight: 700;
-  padding: 0.05rem 0.4rem;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-.creneauEditionBouton:hover {
-  background: var(--journee-bleu-pale);
-}
-.creneauEditionBouton.creneauEditionRetirer:hover {
-  background: #fde3e3;
-  color: var(--journee-rouge-2);
-  border-color: #f0b4b4;
-}
-.edAdd {
+.editeurAjouter {
   flex: none;
   margin-top: 0.35rem;
   border: 2px dashed var(--line);
@@ -788,53 +712,26 @@ body.cgGlisse * {
   color: var(--muted);
   font-weight: 700;
 }
-.edAdd:hover {
+.editeurAjouter:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
-.cgLib {
+.creneauLibre {
   cursor: pointer;
 }
-.cgLib:hover {
+.creneauLibre:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
-.cgLib::after {
+.creneauLibre::after {
   content: " · + ajouter une activité";
   font-weight: 700;
   opacity: 0;
 }
-.cgLib:hover::after {
+.creneauLibre:hover::after {
   opacity: 1;
 }
-.ppIc {
-  display: inline-grid;
-  place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: var(--rf-r-s);
-  color: var(--journee-blanc);
-  font-size: 0.95rem;
-  vertical-align: -0.25rem;
-  margin-right: 0.3rem;
-}
-.ppS .edDe {
-  cursor: pointer;
-}
-.ppS .edDe.vide {
-  opacity: 0.55;
-}
-.ppS > .rsPuces {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-  margin-top: 0.15rem;
-}
-.ppS .rsChip button {
-  font-size: max(0.78rem, 13px);
-}
-.edPop {
+.fenetreEditionCreneau {
   position: fixed;
   z-index: calc(var(--rf-z-dialogue) + 1);
   background: var(--paper);
@@ -844,89 +741,31 @@ body.cgGlisse * {
   padding: 0.6rem;
   max-width: min(30rem, 94vw);
 }
-.creneauEditionHoraires,
-.creneauTitre.edPop,
-.edNiv {
+.choixDeLaPieceJointe {
   display: flex;
   gap: 0.4rem;
   align-items: center;
   flex-wrap: wrap;
 }
-.edPop .creneauEditionHoraires label {
-  display: flex;
-  flex-direction: column;
-  font-size: max(0.85rem, 13px);
-  color: var(--muted);
-}
-.edPop input[type="time"],
-.edPop input[type="text"],
-.edPop textarea {
-  font: inherit;
-}
-.edPop .creneauTitre {
-  display: flex;
-  gap: 0.4rem;
-}
-.edPop .creneauTitre input {
-  min-width: 16rem;
-}
-.edPop .creneauEditionZoneTexte {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  min-width: 22rem;
-}
-.creneauEditionTypes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem;
-}
-.edTyB {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 0.95rem;
-  padding: 0.25rem 0.4rem;
-  border-radius: var(--rf-r-s);
-  cursor: pointer;
-  text-align: left;
-}
-.edTyB:hover,
-.edTyB.on {
-  background: var(--soft);
-}
-.edTyB .pictoActivite {
-  width: 1.8rem;
-  height: 1.8rem;
-  border-radius: var(--rf-r-s);
-  display: grid;
-  place-items: center;
-  color: var(--journee-blanc);
-  font-size: 1.1rem;
-  flex: none;
-}
-body.cgGlisse #toasts,
-body.cgGlisse #toasts * {
+body.corpsEnGlissement #toasts,
+body.corpsEnGlissement #toasts * {
   pointer-events: none;
 }
-.rangeeCartesCreneaux.multi .jxPrep .creneauPlage {
+.rangeeCartesCreneaux.multi .ligneDePreparation .creneauPlage {
   display: none;
 }
-.rangeeCartesCreneaux.multi .jxPrep .journeeTitre .creneauTitre {
+.rangeeCartesCreneaux.multi .ligneDePreparation .journeeTitre .creneauTitre {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rangeeCartesCreneaux.multi > .ligneJour.jxPrep {
+.rangeeCartesCreneaux.multi > .ligneJour.ligneDePreparation {
   grid-template-columns: 3.4rem 2.3rem minmax(0, 1fr);
   gap: 0.4rem;
 }
 /* ---------- « Le jour » (Préparer, et l'Accueil après la classe) : les mêmes cartes que la grille : teinte et liseré de la matière (--c), horaire à côté du titre, description de l'emploi du temps,
    « Séance du jour » et « Matériel » à écrire, pauses en bandes rayées ; un clic ouvre le panneau commun ---------- */
-.journeeListe .ligneJour.jxPrep {
+.journeeListe .ligneJour.ligneDePreparation {
   background: color-mix(in srgb, var(--c) 11%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
   border-left: 0.36rem solid var(--c);
@@ -934,14 +773,14 @@ body.cgGlisse #toasts * {
   cursor: pointer;
   transition: box-shadow 0.15s;
 }
-.journeeListe .ligneJour.jxPrep:hover {
+.journeeListe .ligneJour.ligneDePreparation:hover {
   box-shadow: 0 0.35rem 1rem -0.4rem color-mix(in srgb, var(--c) 65%, transparent);
 }
-.journeeListe .ligneJour.jxPrep.pll {
+.journeeListe .ligneJour.ligneDePreparation.enParallele {
   border-left-style: dashed;
   box-shadow: none;
 }
-.journeeListe .ligneJour.jxRp {
+.journeeListe .ligneJour.seanceReportee {
   box-shadow: 0 0 0 2px var(--journee-orange-clair);
 }
 .journeeListe .ligneJour.elementChoisi,
@@ -950,13 +789,13 @@ body.cgGlisse #toasts * {
     0 0 0 2.5px var(--accent),
     0 0.4rem 1.2rem -0.4rem color-mix(in srgb, var(--accent) 60%, transparent);
 }
-.journeeListe .ligneJour.jxPrep .pictoActivite {
+.journeeListe .ligneJour.ligneDePreparation .pictoActivite {
   width: 2.2rem;
   height: 2.2rem;
   border-radius: var(--rf-r-s);
   font-size: 1.2rem;
 }
-.journeeListe .ligneJour.jxPrep .h {
+.journeeListe .ligneJour.ligneDePreparation .heureDeLigne {
   padding-top: 0.3rem;
 }
 .journeeTitre {
@@ -989,19 +828,19 @@ body.cgGlisse #toasts * {
   line-height: 1.3;
   margin: 0.05rem 0 0.15rem;
 }
-.journeeListe .ligneJour.jxPrep .journeeContenu,
-.journeeListe .ligneJour.jxPrep .journeeMateriel {
+.journeeListe .ligneJour.ligneDePreparation .journeeContenu,
+.journeeListe .ligneJour.ligneDePreparation .journeeMateriel {
   background: color-mix(in srgb, var(--paper) 72%, transparent);
   border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
   border-radius: var(--rf-r-s);
   cursor: text;
 }
-.journeeListe .ligneJour.jxPrep .journeeContenu:hover,
-.journeeListe .ligneJour.jxPrep .journeeMateriel:hover {
+.journeeListe .ligneJour.ligneDePreparation .journeeContenu:hover,
+.journeeListe .ligneJour.ligneDePreparation .journeeMateriel:hover {
   background: var(--paper);
 }
-.journeeListe .ligneJour.jxPrep .journeeContenu:focus,
-.journeeListe .ligneJour.jxPrep .journeeMateriel:focus {
+.journeeListe .ligneJour.ligneDePreparation .journeeContenu:focus,
+.journeeListe .ligneJour.ligneDePreparation .journeeMateriel:focus {
   background: var(--paper);
   border-color: var(--accent);
 }
@@ -1019,56 +858,56 @@ body.cgGlisse #toasts * {
     color-mix(in srgb, var(--accent) 3%, var(--paper)) 0.55rem 1.1rem
   );
 }
-.jxPzT {
+.journeePauseTitre {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   color: var(--muted);
 }
-.jxPzT svg {
+.journeePauseTitre svg {
   width: 1rem;
   height: 1rem;
 }
-.jxPzT b {
+.journeePauseTitre b {
   font-weight: 600;
 }
-.jxPzT .creneauPlage {
+.journeePauseTitre .creneauPlage {
   font-size: max(0.85rem, 13px);
   font-variant-numeric: tabular-nums;
 }
-.edAdd svg.iconeSvg {
+.editeurAjouter svg.iconeSvg {
   vertical-align: -0.15em;
 }
-.jxSrcL {
+.journeeSourceLibelle {
   display: block;
 }
-.jxSrc svg.iconeSvg,
-.jxRap svg.iconeSvg,
-.rsChip svg.iconeSvg,
-.rsAdd svg.iconeSvg,
+.journeeSource svg.iconeSvg,
+.journeeRappel svg.iconeSvg,
+.ressourcePastille svg.iconeSvg,
+.ressourceAjouter svg.iconeSvg,
 .titreVisualisation svg.iconeSvg,
 .boutonRessourceMaintenant svg.iconeSvg,
 .grilleDocumentOuvrir svg.iconeSvg,
-.edNiv .btn svg.iconeSvg {
+.choixDeLaPieceJointe .btn svg.iconeSvg {
   vertical-align: -0.15em;
 }
-.rangeeCartesCreneaux.multi .jxPrep .journeeTitre {
+.rangeeCartesCreneaux.multi .ligneDePreparation .journeeTitre {
   flex-wrap: nowrap;
   white-space: nowrap;
   overflow: hidden;
 }
-.jxDocs:empty {
+.journeeDocuments:empty {
   display: none;
 }
 /* reports groupés (Apres.reporterPlusieurs, proposés par l'assistant) : une ligne par reprise, avec son créneau d'arrivée */
-.rpGroupe {
+.reportsGroupe {
   display: grid;
   gap: 0.55rem;
   margin: 0.8rem 0;
   max-height: 55vh;
   overflow-y: auto;
 }
-.rpLigne {
+.reportLigne {
   display: flex;
   gap: 0.7rem;
   align-items: flex-start;
@@ -1077,20 +916,20 @@ body.cgGlisse #toasts * {
   border-radius: var(--rf-r-s);
   cursor: pointer;
 }
-.rpLigne input {
+.reportLigne input {
   flex: none;
   margin-top: 0.25rem;
   width: 1.15rem;
   height: 1.15rem;
 }
-.rpLigne small {
+.reportLigne small {
   display: block;
   margin-top: 0.2rem;
   font-size: var(--rf-t-2);
   line-height: 1.4;
   color: var(--rf-texte2);
 }
-.rpLigne.sans {
+.reportLigne.sans {
   cursor: default;
   opacity: 0.75;
 }

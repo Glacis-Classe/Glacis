@@ -69,6 +69,26 @@ Actions › Publier › Run workflow › `republier-le-site`. Le site est recons
 (le commit doit déjà avoir passé « Vérifier », donc venir de `essai` ou de `main`), avec des clés jetables ; rien n'est
 signé pour de vrai ni mis en ligne.
 
+## 1 bis. Le dépôt de la Forge
+
+Le dépôt de la [Forge des communs numériques éducatifs](https://forge.apps.education.fr/franckvarault/glacis) est une
+copie de ce dépôt : mêmes commits, même branche `main`. Il ne reçoit que les **versions stables**, et rien ne s'y
+envoie tout seul : après la publication d'une version stable, la personne qui tient le projet l'y envoie depuis son
+poste, avec un jeton d'accès de la Forge (Préférences › Jetons d'accès, droit `write_repository`) comme mot de passe :
+
+```
+git clone https://github.com/Glacis-Classe/Glacis.git glacis      # une fois
+cd glacis
+git remote add forge https://forge.apps.education.fr/franckvarault/glacis.git   # une fois
+git fetch origin --tags
+git push forge origin/main:main        # la branche main, telle quelle (jamais de --force)
+git push forge vX.Y.Z                  # l'étiquette de la version, par exemple v6.1.0
+```
+
+Si la Forge refuse l'envoi (`rejected`, `non-fast-forward`), c'est qu'un commit a été fait directement sur la Forge :
+ne pas forcer, le reprendre d'abord dans l'atelier. L'envoi relance la page de présentation (`.gitlab-ci.yml`, GitLab
+Pages). Les pré-versions (`-beta`, `-rc`) et la branche `essai` restent sur GitHub.
+
 ## 2. Ce que contient une Release
 
 | Fichier | Contenu |

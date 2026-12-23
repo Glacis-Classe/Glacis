@@ -21,16 +21,16 @@ async def main():
         )
         await page.click('.boutonLateral[data-act="reglages"]')
         await page.wait_for_timeout(500)
-        h = await page.evaluate("[...document.querySelectorAll('#p-reglages h3')].map(h => h.textContent)")
+        h = await page.evaluate("[...document.querySelectorAll('#panneau-reglages h3')].map(h => h.textContent)")
         verifier("Journée et piano" not in h and not any("Numération" in x for x in h), f"sections : {h}")
         await page.evaluate("RubriquesReglages.montrer(null, 'sites')")
-        await page.click('#rgLiens [data-ico="0"]')
+        await page.click('#reglagesSitesInternet [data-ico="0"]')
         await page.wait_for_timeout(200)
         await page.click('.fenetreDialogue [data-icone-lien="livre"]')
         await page.click('.fenetreDialogue [data-couleur-lien="#e0791a"]')
         await page.click(".fenetreDialogue [data-ok]")
         await page.wait_for_timeout(200)
-        await page.click('#rgLiens [data-ico="1"]')
+        await page.click('#reglagesSitesInternet [data-ico="1"]')
         await page.wait_for_timeout(200)
         await page.fill("#lettresLien", "ENT")
         await page.click(".fenetreDialogue [data-ok]")
@@ -45,11 +45,12 @@ async def main():
         await page.wait_for_timeout(400)
         await page.click("text=Numération")
         await page.wait_for_timeout(300)
-        await page.click("#toNumR")
+        await page.click("#boutonReglagesNumeration")
         await page.wait_for_timeout(300)
         verifier(
-            await page.locator("#p-numR [data-reglage-numeration-touches]").count() == 3
-            and await page.locator("#p-numR [data-niv], #p-numR [data-reglage-numeration-borne]").count() == 4,
+            await page.locator("#panneau-numR [data-reglage-numeration-touches]").count() == 3
+            and await page.locator("#panneau-numR [data-niv], #panneau-numR [data-reglage-numeration-borne]").count()
+            == 4,
             "réglages de numération absents de l'onglet",
         )
         print("erreurs:", errs or "aucune")

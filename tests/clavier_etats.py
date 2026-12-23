@@ -18,24 +18,24 @@ async def verifier(navigateur, largeur):
     await page.click("#btnStart")
     # Classe sans élèves : l'Appel le dit, ne valide pas, et mène à la fenêtre Élèves.
     await page.evaluate("Store.set('eleves',{liste:[],horsTirage:[],niveaux:['CP']});PanneauAppel.ouvrir();")
-    await page.wait_for_selector("#apEleves")
-    assert "Aucun élève" in await page.locator("#p-appel .apAbs h4, .apAbs h4").first.inner_text()
+    await page.wait_for_selector("#appelAjouterEleves")
+    assert "Aucun élève" in await page.locator("#panneau-appel .appelAbsents h4, .appelAbsents h4").first.inner_text()
     assert await page.locator("#appelValider").is_disabled()
     assert "Tout le monde est là" not in await page.locator("body").inner_text()
-    assert await page.locator(".apCpt").count() == 0
+    assert await page.locator(".appelCompteurPresents").count() == 0
     # Le focus est entré dans la fenêtre d'appel : Tab reste dans ses commandes.
     assert await page.evaluate("!!document.activeElement.closest('.panel')")
-    await page.locator("#apEleves").click()
-    await page.wait_for_selector("#p-classe")
-    assert await page.evaluate("!!document.activeElement.closest('#p-classe')")
+    await page.locator("#appelAjouterEleves").click()
+    await page.wait_for_selector("#panneau-classe")
+    assert await page.evaluate("!!document.activeElement.closest('#panneau-classe')")
     # Échap rend le focus à l'origine (comportement existant conservé) ; la fenêtre se ferme.
     await page.keyboard.press("Escape")
-    await page.wait_for_function("!document.getElementById('p-classe')")
+    await page.wait_for_function("!document.getElementById('panneau-classe')")
     # Tirage sans élèves.
     await page.evaluate("Panneaux.fermer('appel')")
     await page.evaluate("Tirage.ouvrir ? Tirage.ouvrir() : afficherOngletEleves('tirage')")
     await page.evaluate("Tirage.tirer()")
-    await page.wait_for_selector("#tAjout")
+    await page.wait_for_selector("#tirageAjouterEleves")
     assert "Aucun élève" in await page.locator("#tirageResultatsZone").inner_text()
     # Anneau de focus d'une case nue.
     await page.evaluate(

@@ -8,6 +8,9 @@ exécuter de code dans Glacis. Dans les deux éditions, à 1366 × 768 :
 - tableau (séance, .tableau.json) : image, largeur, dessin, type, nom de réglage, réglage piégés → fichier refusé,
   réglages du tableau inchangés ; une séance riche fabriquée par l'appli (textes avec < > " ', bulle, étiquette,
   image, flèche, modèle d'écriture, texte de la Lecture) est acceptée telle quelle et ses textes restent du texte ;
+- séance de rituels (.rituels.json) : des balises piégées dans les calculs, la fluence et l'énoncé, le pictogramme et les
+  dessins s'affichent comme du texte (écran et feuille imprimée), les cases à trou et les nombres en gras restent ; un
+  schéma dont une quantité est piégée est refusé, rituels inchangés ;
 - vignette d'un .tableau.json dans les Documents : dessin piégé → pas d'image, dessin intégré → vignette ;
 - titre de fenêtre (prénom, nom de document) : un texte avec < > & " s'affiche tel quel, sans rien exécuter ;
 - plan de classe importé : nombres, types, identifiants et règles recopiés proprement, dessin sans injection ; un
@@ -136,7 +139,7 @@ async def demarrer(navigateur, nom, dossier):
     await page.locator("#start").wait_for(state="hidden")
     await page.wait_for_timeout(600)
     await page.evaluate(
-        "document.querySelectorAll('.dlgFond, .rmpBulle').forEach(d => d.remove()); Panneaux.fermer('remp')"
+        "document.querySelectorAll('.fondDeDialogue, .remplacantBulle').forEach(d => d.remove()); Panneaux.fermer('remp')"
     )
     await page.evaluate("async () => { await Dossier.brancher(await navigator.storage.getDirectory()); }")
     await page.wait_for_timeout(400)
@@ -195,7 +198,7 @@ async def controler_word_sans_injection(nom, page):
     )
     await page.wait_for_timeout(900)
     assert await piege(page) == 0, f"{nom} Word piégé dans la fenêtre des documents"
-    assert await page.evaluate("Object.values(FenDoc.fenetres).some(f => /surlignage/.test(f.p.textContent))"), (
+    assert await page.evaluate("Object.values(FenDoc.fenetres).some(f => /surlignage/.test(f.panneau.textContent))"), (
         f"{nom} Word piégé : fenêtre vide"
     )
 
@@ -234,6 +237,34 @@ def xlsx_noms_pieges():
 
 
 XLSX_NOMS_PIEGES = xlsx_noms_pieges()
+
+
+def xlsx_une_feuille(contenu):
+    """Un classeur d'une feuille dont le corps est donné."""
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("xl/workbook.xml", '<workbook><sheets><sheet name="F"/></sheets></workbook>')
+        archive.writestr("xl/worksheets/sheet1.xml", f"<worksheet>{contenu}</worksheet>")
+    return base64.b64encode(tampon.getvalue()).decode()
+
+
+# des cases placées hors de la feuille (des milliards de lignes à parcourir), puis la dernière case permise
+XLSX_HORS_FEUILLE = [
+    xlsx_une_feuille('<sheetData><row r="4000000000"><c><v>1</v></c></row></sheetData>'),
+    xlsx_une_feuille('<sheetData><row r="1"><c r="ZZZZZZZ1"><v>1</v></c></row></sheetData>'),
+    xlsx_une_feuille('<sheetData/><mergeCells><mergeCell ref="A1:A4000000000"/></mergeCells>'),
+]
+XLSX_DERNIERE_CASE = xlsx_une_feuille('<sheetData><row r="1048576"><c r="XFD1048576"><v>7</v></c></row></sheetData>')
+
+
+async def controler_excel_hors_feuille(nom, page):
+    """Un classeur dont une case sort de la feuille d'Excel est refusé ; la dernière case permise est lue."""
+    lire = """async b64 => { try { const f = await lireXlsx(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer);
+      return f.F[1048575]?.[16383] ?? 'lu'; } catch (e) { return e.message; } }"""
+    for classeur in XLSX_HORS_FEUILLE:
+        message = await page.evaluate(lire, classeur)
+        assert message == "fichier abîmé : son contenu ne se lit pas", f"{nom} Excel hors feuille : {message}"
+    assert await page.evaluate(lire, XLSX_DERNIERE_CASE) == 7, f"{nom} Excel : dernière case de la feuille"
 
 
 async def controler_word_abime(nom, page):
@@ -286,9 +317,9 @@ async def controler_seance_riche_acceptee(nom, page):
     assert await page.evaluate("d => Tableau.restaurer(d)", donnees) is not False, f"{nom} séance riche non rouverte"
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
-        """t => ({n:document.querySelectorAll('#tbFond [data-id], #tbFond .tableauBlancElement').length,
-      texte:[...document.querySelectorAll('#tbFond .tableauBlancElement')].map(e => e.textContent).join(' | '),
-      imgs:[...document.querySelectorAll('#tbFond .tableauBlancElement img')].map(i => i.src.slice(0, 22)), b:document.querySelectorAll('#tbFond .tableauBlancElement b').length,
+        """t => ({n:document.querySelectorAll('#surfaceDuTableau [data-id], #surfaceDuTableau .tableauBlancElement').length,
+      texte:[...document.querySelectorAll('#surfaceDuTableau .tableauBlancElement')].map(e => e.textContent).join(' | '),
+      imgs:[...document.querySelectorAll('#surfaceDuTableau .tableauBlancElement img')].map(i => i.src.slice(0, 22)), b:document.querySelectorAll('#surfaceDuTableau .tableauBlancElement b').length,
       els:(Store.get('prefs').tableau.blanc?.elements || []).length})""",
         TEXTE,
     )
@@ -313,7 +344,7 @@ async def controler_images_et_vignettes_piegees(nom, page):
     )
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
-        "(() => { const i = document.querySelector('#tbFond .tableauBlancElement img'); return i ? {src:i.getAttribute('src'), w:i.style.width, on:[...i.attributes].filter(a => a.name.startsWith('on')).length} : null; })()"
+        "(() => { const i = document.querySelector('#surfaceDuTableau .tableauBlancElement img'); return i ? {src:i.getAttribute('src'), w:i.style.width, on:[...i.attributes].filter(a => a.name.startsWith('on')).length} : null; })()"
     )
     assert (
         resultat
@@ -392,13 +423,86 @@ async def controler_ancien_plan_exporte(nom, contexte, page, erreurs):
     await contexte.close()
 
 
+# Une séance que l'appli vient de tirer, avec un piège dans chaque texte que l'écran pose en HTML.
+FABRIQUER_LA_SEANCE_PIEGEE = """balise => {
+  Rituels.changerNiveau('CP'); RitProgression.periodeChanger(3);
+  RitProgression.modifier(config => { config.mode = 'entrainer'; });
+  const seance = RitSeances.donnees(), { calcul, fluence, pb } = seance.series;
+  for (const carte of [...calcul.cartes, calcul.exemple]) { carte.question += balise; carte.reponse = balise; }
+  for (const carte of fluence) { carte.question += balise; carte.reponse += balise; }
+  pb.texte = '<b class="problemeNombreGras">2</b> billes' + balise;
+  pb.pictogramme = balise; pb.quantites = [[2, balise]];
+  pb.schemas = [{ k: 'pt', tout: { valeur: 5, inconnue: true }, parties: [{ valeur: 2 }, { valeur: 3 }] }];
+  return seance; }"""
+
+# Ouvre la séance rangée dans le dossier, comme un clic dans le menu des séances ; rend l'avertissement affiché
+# (rien si elle s'est ouverte).
+OUVRIR_LA_SEANCE = """async ([nom, texte]) => {
+  await Store.ecrire(RitSeances.chemin(nom + '.rituels.json'), texte);
+  RitSeances.ecrireListe([{ id: nom, fichier: nom + '.rituels.json', nom, couleur: PAGES_COUL[0], niveau: 'CP', periode: 3 }]);
+  document.querySelectorAll('.toast').forEach(message => message.remove());
+  await RitSeances.ouvrir(nom);
+  return [...document.querySelectorAll('.toast')].map(message => message.textContent).join(' | '); }"""
+
+
+async def controler_seance_de_rituels_piegee(nom, page):
+    """Une séance de rituels piégée s'ouvre sans rien exécuter ; un schéma piégé est refusé, rituels inchangés."""
+    # la fenêtre du document Word piégé, restée ouverte, couvrirait les boutons des rituels
+    await page.evaluate(
+        """() => { for (const cle of Object.keys(FenDoc.fenetres)) Panneaux.fermer(FenDoc.fenetres[cle].panneau.id.replace('panneau-', ''));
+      window.__sansImpression = true; afficherVue('rit'); Rituels.rendre(); }"""
+    )
+    balise = '<img src=x onerror="(window.top||window).__piege=1">'
+    seance_piegee = await page.evaluate(FABRIQUER_LA_SEANCE_PIEGEE, balise)
+    message = await page.evaluate(OUVRIR_LA_SEANCE, ["piege", json.dumps(seance_piegee)])
+    assert message == "", f"{nom} séance de rituels piégée : {message}"
+    # calcul mental, puis fluence : à l'écran et sur la feuille imprimée
+    for format_du_calcul in ["calcul", "fluence"]:
+        await page.evaluate(
+            """format => { ritRegler(reglages => { reglages.onglet = 'calcul'; });
+          RitProgression.modifier(config => { config.calcFormat = format; }); Rituels.rendre(); }""",
+            format_du_calcul,
+        )
+        await page.click("#rcImp")
+        await page.click(".fondDeDialogue [data-ok]")
+        affiche = await page.evaluate(
+            """() => ({ images: document.querySelectorAll('#vueRituels .rituelCartes img').length
+            + ritImprimer.dernier.querySelectorAll('img').length,
+          texte: document.querySelector('#vueRituels .rituelCartesCarte').textContent,
+          trous: document.querySelectorAll('#vueRituels .rituelEquationTrou').length })"""
+        )
+        assert affiche["images"] == 0 and "<img" in affiche["texte"], (
+            f"{nom} séance piégée, {format_du_calcul} : {affiche}"
+        )
+        assert format_du_calcul == "calcul" or affiche["trous"] > 0, f"{nom} fluence : cases à trou perdues {affiche}"
+    # le problème, son schéma illustré et sa correction
+    affiche = await page.evaluate(
+        """() => { ritRegler(reglages => { reglages.onglet = 'pb'; });
+      Probleme.regler(reglages => { reglages.illustrer = true; }); Rituels.rendre();
+      Probleme.retablir({ aides: { comprendre: true, schema: true, manipuler: true, correction: true } }); Probleme.afficher();
+      const carte = document.querySelector('#emplacementCarteProbleme');
+      return { images: carte.querySelectorAll('img').length, texte: carte.querySelector('.problemeTexte').textContent,
+        gras: carte.querySelector('.problemeNombreGras')?.textContent, schemas: carte.querySelectorAll('.problemeSchemas svg').length }; }"""
+    )
+    assert (
+        affiche["images"] == 0 and "<img" in affiche["texte"] and affiche["gras"] == "2" and affiche["schemas"] == 1
+    ), f"{nom} séance piégée, problème : {affiche}"
+    assert await piege(page) == 0, f"{nom} séance de rituels piégée : code exécuté"
+    # une quantité de schéma piégée : la séance est refusée, les rituels ne changent pas
+    seance_piegee["series"]["pb"]["schemas"][0]["parties"][0]["valeur"] = balise
+    avant = await page.evaluate("JSON.stringify(ritPrefs())")
+    message = await page.evaluate(OUVRIR_LA_SEANCE, ["schema", json.dumps(seance_piegee)])
+    assert "Ouverture impossible" in message and "Problème incomplet" in message, f"{nom} schéma piégé : {message}"
+    assert await page.evaluate("JSON.stringify(ritPrefs())") == avant and await piege(page) == 0
+
+
 async def controler_titre_de_fenetre_piege(nom, page):
     """Un titre de fenêtre (un prénom, le nom d'un document reçu) est un texte : ses < > & " s'affichent tels quels."""
     titre = '<img src=x onerror="window.__piege=(window.__piege||0)+1">Zoé & Léo'
     titre_lu = await page.evaluate(
         """titre => {
             Panneaux.ouvrir("essaiPiege", { titre, icone: "eleves", largeur: 30, h: 20 }, () => {});
-            const texte = document.querySelector("#p-essaiPiege .pt").textContent;
+            const texte = document.querySelector("#panneau-essaiPiege .titreDuPanneau").textContent;
             Panneaux.fermer("essaiPiege");
             return texte;
         }""",
@@ -414,9 +518,11 @@ async def verifier(navigateur, nom, dossier):
 
     await controler_word_sans_injection(nom, page)
     await controler_word_abime(nom, page)
+    await controler_excel_hors_feuille(nom, page)
     await controler_seance_riche_acceptee(nom, page)
     await controler_images_et_vignettes_piegees(nom, page)
     await controler_titre_de_fenetre_piege(nom, page)
+    await controler_seance_de_rituels_piegee(nom, page)
     await controler_ancien_plan_exporte(nom, contexte, page, erreurs)
 
 
@@ -428,7 +534,7 @@ async def main():
         # édition Remplaçant hors 6.0 (décision du 22 novembre 2026) : la page de la classe seulement
         await navigateur.close()
     print(
-        "Fichiers piégés : Word, tableaux, vignettes, titres de fenêtre et plans sans injection ; séance riche acceptée"
+        "Fichiers piégés : Word, tableaux, rituels, vignettes, titres de fenêtre et plans sans injection ; séance riche acceptée"
     )
     print("erreurs: aucune")
 

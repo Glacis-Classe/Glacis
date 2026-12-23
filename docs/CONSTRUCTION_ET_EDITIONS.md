@@ -103,11 +103,11 @@ a plus de zip ni de LISEZ-MOI pour la clé USB, ni de texte réécrit à la cons
 | 4 | fichier nommé « … Remplaçant.html » (anciennes copies, leurs mises à jour, tests) | remplaçant |
 | 5 | sinon | classe |
 
-Ce qui change selon l'édition, à l'exécution : `EDITION`, `MC` (préfixe des clés du navigateur : `"glremp"` ou
+Ce qui change selon l'édition, à l'exécution : `EDITION`, `PREFIXE_DES_CLES` (préfixe des clés du navigateur : `"glremp"` ou
 `"glacis"`, comme avant, donc les données d'une ancienne copie du remplaçant sont retrouvées), `DOSSIER_NOM` (« Données »
 ou « Glacis » dans les textes), le titre de la page, la mention « remplaçant » de l'accueil, deux astuces
 (`EditionRemp`, `remplacant/edition-remplacant.js`). Conséquences pour le code : une clé du navigateur s'écrit
-`MC + "-…"` (jamais `"glacis-…"` en dur) ; le nom du dossier s'écrit `DOSSIER_NOM`.
+`PREFIXE_DES_CLES + "-…"` (jamais `"glacis-…"` en dur) ; le nom du dossier s'écrit `DOSSIER_NOM`.
 
 **Hors 6.0 depuis le 22 novembre 2026** (`REMPLACANT_DISPONIBLE` dans `coeur/edition.js`, code gardé pour la refonte). Avant : `python build/construire.py --remplacant` écrivait la **même page**, construite sans données de classe, sous l'ancien nom
 `dist/remplacant/Glacis - Remplaçant.html` : publication sous ce nom (mises à jour des anciennes copies du remplaçant,
@@ -147,8 +147,9 @@ entrée qui importe chaque module de la liste, suit les `import` de chacun et re
 suite** (format « iife ») :
 
 - **chaque module garde sa portée** : ce qu'il n'exporte pas reste à lui ; **aucun nom n'est visible de la page**, sauf
-  l'objet figé `window.Glacis` posé par la **vitrine** (`demarrage/vitrine.js`, écrite par `build/vitrine.py`), par où
-  les scénarios et la console atteignent l'application ;
+  l'objet figé `window.Glacis` posé par la **vitrine** (`demarrage/vitrine.js`, qui réunit ses deux parties
+  `vitrine-classe.js` et `vitrine-enseigner.js` ; les trois écrites par `build/vitrine.py`), par où les scénarios et la
+  console atteignent l'application ;
 - **l'ordre d'exécution n'est écrit nulle part, et rien n'en dépend** (depuis le 17 décembre 2026) : esbuild exécute un
   module après ceux qu'il importe, en suivant l'entrée et les blocs d'`import`, tous rangés par **ordre alphabétique**
   (`build/modules.txt` pour les modules JavaScript, `build/imports.mjs` pour les blocs). L'ordre est donc le même d'une

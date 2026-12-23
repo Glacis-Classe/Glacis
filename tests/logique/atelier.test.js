@@ -1,8 +1,6 @@
-// couvre: atelier/texte-riche.js atelier/imagier.js atelier/banque.js atelier/atelier-geometrie.js
-/* Atelier (lot 6) : la logique sans écran. Résultats figés le 25 novembre 2026, au lot 6 de la restructuration : l'Atelier
-   passe d'un fichier de 3 872 lignes fermé dans une fonction à sept fichiers qui complètent un même objet, sans rien changer
-   (opération posée : 17 328 comparaisons ancien / nouveau, 0 écart ; texte mis en forme, imagier et outils de la banque :
-   36 569 comparaisons, 0 écart ; les gabarits HTML des sept fichiers sont identiques, au caractère près, à ceux de l'original). */
+// couvre: atelier/texte-riche.js atelier/imagier.js atelier/banque.js atelier/atelier-geometrie.js atelier/atelier-geometrie-operations.js atelier/atelier-geometrie-mesures.js
+/* Atelier : la logique sans écran. Texte mis en forme, imagier, outils de la banque, place de chaque chiffre d'une
+   opération posée, taille qui découle du contenu et calage sur la grille. */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { TexteRiche } from "../../src/atelier/texte-riche.js";
@@ -10,7 +8,11 @@ import { Imagier } from "../../src/atelier/imagier.js";
 import { AtelierBanque } from "../../src/atelier/banque.js";
 import { Atelier } from "../../src/atelier/atelier.js";
 import "../../src/atelier/atelier-geometrie.js";
+import "../../src/atelier/atelier-geometrie-mesures.js";
+import "../../src/atelier/atelier-geometrie-operations.js";
 import "../../src/atelier/atelier-gestes.js";
+import "../../src/atelier/atelier-gestes-ecriture.js";
+import "../../src/atelier/atelier-gestes-images.js";
 
 bloc("texte mis en forme : seules les formes admises passent", () => {
   egal(
@@ -32,21 +34,24 @@ bloc("texte mis en forme : seules les formes admises passent", () => {
   );
 });
 bloc("texte mis en forme : une forme posée sur une partie du mot, relue, puis remontée au texte", () => {
-  const e = { texte: "Bonjour le monde", taille: 14 };
-  const l = TexteRiche.appliquer(e, 0, 7, "gras", true);
-  egal(l, [{ texte: "Bonjour", gras: true }, { texte: " le monde" }], "le texte est coupé aux positions");
-  TexteRiche.ranger(e, l);
-  egal(e.texte, "Bonjour le monde", "le texte brut ne change pas");
-  egal(e.morceaux, l, "les morceaux sont gardés à côté");
-  egal(TexteRiche.valeur(e, 0, 7, "gras"), true);
-  egal(TexteRiche.valeur(e, 8, 10, "gras"), false);
-  egal(TexteRiche.valeur(e, 0, 10, "gras"), undefined, "une zone qui change n'a pas de valeur commune");
-  const h = TexteRiche.html(e, s => s);
-  vrai(h.includes("font-weight:700") && h.includes('data-m="{"gras":true}"'), "le morceau gras est un span");
-  const t = TexteRiche.appliquer(e, 0, e.texte.length, "gras", true);
-  TexteRiche.ranger(e, t);
-  egal(e.gras, true, "une forme commune à tout le texte devient le réglage du texte");
-  vrai(!("morceaux" in e), "plus de morceaux");
+  const element = { texte: "Bonjour le monde", taille: 14 };
+  const enGras = TexteRiche.appliquer(element, 0, 7, "gras", true);
+  egal(enGras, [{ texte: "Bonjour", gras: true }, { texte: " le monde" }], "le texte est coupé aux positions");
+  TexteRiche.ranger(element, enGras);
+  egal(element.texte, "Bonjour le monde", "le texte brut ne change pas");
+  egal(element.morceaux, enGras, "les morceaux sont gardés à côté");
+  egal(TexteRiche.valeur(element, 0, 7, "gras"), true);
+  egal(TexteRiche.valeur(element, 8, 10, "gras"), false);
+  egal(TexteRiche.valeur(element, 0, 10, "gras"), undefined, "une zone qui change n'a pas de valeur commune");
+  const html = TexteRiche.html(element, texte => texte);
+  vrai(
+    html.includes("font-weight:700") && html.includes('data-forme-du-morceau="{"gras":true}"'),
+    "le morceau gras est un span"
+  );
+  const toutEnGras = TexteRiche.appliquer(element, 0, element.texte.length, "gras", true);
+  TexteRiche.ranger(element, toutEnGras);
+  egal(element.gras, true, "une forme commune à tout le texte devient le réglage du texte");
+  vrai(!("morceaux" in element), "plus de morceaux");
 });
 bloc("texte mis en forme : le mot autour du curseur", () => {
   egal(TexteRiche.mot("l'été dernier", 3), [0, 5], "l'apostrophe fait partie du mot");
@@ -78,15 +83,15 @@ bloc("banque : égalité d'une balance, un thème par niveau, outils d'écriture
   const avant = AtelierBanque.themes.length;
   AtelierBanque.ajouter("zz", [
     { id: "a", niveau: "CP" },
-    { id: "b", nivs: ["CP", "CE1"] },
+    { id: "b", niveaux: ["CP", "CE1"] },
   ]);
   egal(
-    AtelierBanque.themes.slice(avant).map(t => t.id + "/" + t.niveau + "/" + t.domaine),
+    AtelierBanque.themes.slice(avant).map(theme => theme.id + "/" + theme.niveau + "/" + theme.domaine),
     ["a/CP/zz", "b-cp/CP/zz", "b-ce1/CE1/zz"],
     "un modèle donne un thème par niveau"
   );
   egal(AtelierBanque.O.calc(8, "+", 5), ["8 + 5 = ........", "8 + 5 = 13"], "la consigne et le corrigé");
-  egal(AtelierBanque.O.txt(0, 4, 100, "Salut", { taille: 20 }), [
+  egal(AtelierBanque.O.texte(0, 4, 100, "Salut", { taille: 20 }), [
     "texte",
     0,
     4,
@@ -95,37 +100,58 @@ bloc("banque : égalité d'une balance, un thème par niveau, outils d'écriture
     { texte: "Salut", taille: 20 },
   ]);
 });
+/** les cases d'une opération posée, « rangée:colonne=chiffre » */
+const casesEcrites = pose =>
+  pose.C.map(casePosee => `${casePosee.rangee}:${casePosee.colonne}=${casePosee.chiffre}`).join(" ");
 bloc("opération posée : où va chaque chiffre", () => {
-  const cel = g => g.C.map(c => `${c.row}:${c.col}=${c.chiffre}`).join(" ");
-  const p1 = Atelier.poseOp({ operation: "+", premier: "8", second: "5", ret: true, avecResultat: true });
-  egal([p1.cols, p1.rows, p1.rangeesRetenue], [3, 4, 1], "une rangée de retenues sous le signe");
-  egal(cel(p1), "1:2=8 2:2=5 2:0=+ 3:2=3 3:1=1", "13 s'écrit sous le trait, les unités dans la dernière colonne");
-  const p2 = Atelier.poseOp({ operation: "×", premier: "23", second: "4", ret: false, avecResultat: true });
-  egal(cel(p2), "0:3=3 0:2=2 1:3=4 1:0=× 2:3=2 2:2=9", "92 : nombres calés à droite");
-  const p3 = Atelier.poseOp({ operation: "÷", premier: "156", second: "12", ret: false, avecResultat: true });
-  egal([p3.cols, p3.rows, p3.barre], [7, 5, 3.5], "la potence est après le dividende");
-  const p4 = Atelier.poseOp({ operation: "−", premier: "12,5", second: "3,25", ret: false, avecResultat: true });
+  const addition = Atelier.poseOp({ operation: "+", premier: "8", second: "5", ret: true, avecResultat: true });
   egal(
-    p4.V,
-    [
-      { col: 2, row: 0 },
-      { col: 2, row: 1 },
-      { col: 2, row: 2 },
-    ],
-    "les virgules sont alignées"
+    [addition.colonnes, addition.rangees, addition.rangeesRetenue],
+    [3, 4, 1],
+    "une rangée de retenues sous le signe"
   );
   egal(
-    [Atelier.hOp(p1, 6), Atelier.hOp(p2, 6), Atelier.yOp(p1, 6, 0), Atelier.yOp(p1, 6, 2)].map(
-      x => Math.round(x * 100) / 100
-    ),
+    casesEcrites(addition),
+    "1:2=8 2:2=5 2:0=+ 3:2=3 3:1=1",
+    "13 s'écrit sous le trait, les unités dans la dernière colonne"
+  );
+  const multiplication = Atelier.poseOp({ operation: "×", premier: "23", second: "4", ret: false, avecResultat: true });
+  egal(casesEcrites(multiplication), "0:3=3 0:2=2 1:3=4 1:0=× 2:3=2 2:2=9", "92 : nombres calés à droite");
+  egal(
+    [
+      Atelier.hOp(addition, 6),
+      Atelier.hOp(multiplication, 6),
+      Atelier.yOp(addition, 6, 0),
+      Atelier.yOp(addition, 6, 2),
+    ].map(hauteur => Math.round(hauteur * 100) / 100),
     [21.3, 18, 0, 9.3],
     "hauteurs en mm"
   );
 });
+bloc("opération posée : la potence et les virgules", () => {
+  const division = Atelier.poseOp({ operation: "÷", premier: "156", second: "12", ret: false, avecResultat: true });
+  egal([division.colonnes, division.rangees, division.barre], [7, 5, 3.5], "la potence est après le dividende");
+  const soustraction = Atelier.poseOp({
+    operation: "−",
+    premier: "12,5",
+    second: "3,25",
+    ret: false,
+    avecResultat: true,
+  });
+  egal(
+    soustraction.V,
+    [
+      { colonne: 2, rangee: 0 },
+      { colonne: 2, rangee: 1 },
+      { colonne: 2, rangee: 2 },
+    ],
+    "les virgules sont alignées"
+  );
+});
 bloc("taille qui découle du contenu et calage sur la grille", () => {
-  const rep = { type: "reponse", forme: "lignes", n: 3, esp: 10 };
-  Atelier.taille(rep);
-  egal(rep.h, 30, "trois lignes de 10 mm");
+  const reponse = { type: "reponse", forme: "lignes", n: 3, esp: 10 };
+  Atelier.taille(reponse);
+  egal(reponse.h, 30, "trois lignes de 10 mm");
   const bar = { type: "barres", modele: "comparaison" };
   Atelier.taille(bar);
   egal(bar.h, 24);
@@ -138,9 +164,9 @@ bloc("taille qui découle du contenu et calage sur la grille", () => {
   const hor = { type: "horloge", w: 200, numerique: "heure" };
   Atelier.taille(hor);
   egal([hor.w, hor.h], [120, 131], "une horloge carrée, 11 mm de plus pour l'heure en chiffres");
-  const fr = { type: "fraction", modele: "disque", n: 4, partsColoriees: 9, unites: 2, w: 30, h: 5 };
-  Atelier.taille(fr);
-  egal([fr.partsColoriees, fr.h], [4, 30], "un disque est aussi haut que large");
+  const fraction = { type: "fraction", modele: "disque", n: 4, partsColoriees: 9, unites: 2, w: 30, h: 5 };
+  Atelier.taille(fraction);
+  egal([fraction.partsColoriees, fraction.h], [4, 30], "un disque est aussi haut que large");
   egal([Atelier.bornes(15, 4, 12), Atelier.bornes(1, 4, 12)], [12, 4]);
   Atelier.doc = { grille: true, format: "a5", pages: [] };
   egal([Atelier.cran(13, 4), Atelier.cranT(13)], [12, 12], "avec la grille, tout se cale sur des carreaux de 4 mm");

@@ -5,12 +5,12 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* ---------- Outils : engrenage ---------- */
 
-.outReg h4 {
+.outilsReglages h4 {
   margin: 0.8rem 0 0.4rem;
   font-size: 1.05rem;
   color: var(--muted);
 }
-.outRL {
+.listeReglagesOutils {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: 0.4rem;
@@ -41,11 +41,11 @@
 .ligneOutil:has(input:not(:checked)) {
   opacity: 0.55;
 }
-.outRT {
+.texteReglageOutil {
   display: flex;
   flex-direction: column;
 }
-.outMq {
+.outilsMasques {
   margin: 0.8rem 0 0;
   text-align: right;
 }

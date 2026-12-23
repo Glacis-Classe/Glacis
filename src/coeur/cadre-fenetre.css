@@ -4,19 +4,19 @@
    réduire (jaune), agrandir ou restaurer (vert), fermer (rouge). Leurs COULEURS sont celles des fenêtres de l'appli,
    dans les mêmes règles (coeur/fenetres.css pour le jaune et le rouge, styles/design.css pour le vert) : aucune
    couleur en dur ici. Leur signe apparaît au survol du groupe, comme sur le Mac ; au survol d'une pastille, elle
-   grossit comme celles des fenêtres. Plein écran (html.fenPlein) : plus de pastilles.
+   grossit comme celles des fenêtres. Plein écran (html.fenetrePleinEcran) : plus de pastilles.
    ===================================================================== */
 :root {
   --cf-p: max(1.05rem, 16px);
   --cf-l: calc(3 * var(--cf-p) + 2 * 0.6rem + 1.4rem);
 } /* une pastille ; toute la place du groupe */
-html.sansCadre:not(.fenPlein) #top {
+html.sansCadre:not(.fenetrePleinEcran) #top {
   padding-right: calc(var(--cf-l) + 0.3rem);
 }
-html.sansCadre:not(.fenPlein) body.focus #top > #horlogeBandeau {
+html.sansCadre:not(.fenetrePleinEcran) body.focus #top > #horlogeBandeau {
   right: calc(var(--cf-l) + 0.6rem);
 } /* plein écran de travail sans plein écran de la fenêtre : l'heure se pousse */
-#cfBoutons {
+#cadreFenetreBoutons {
   position: fixed;
   top: 0;
   right: 0;
@@ -27,7 +27,7 @@ html.sansCadre:not(.fenPlein) body.focus #top > #horlogeBandeau {
   height: var(--bm-h);
   padding: 0 0.8rem 0 0.6rem;
 }
-#cfBoutons button {
+#cadreFenetreBoutons button {
   position: relative;
   flex: none;
   display: grid;
@@ -43,7 +43,7 @@ html.sansCadre:not(.fenPlein) body.focus #top > #horlogeBandeau {
   transition: transform var(--rf-anim);
 }
 /* zone cliquable : du bord haut de l'écran (le pointeur s'y arrête) à toute la hauteur de la barre, et jusqu'au bord droit pour Fermer */
-#cfBoutons button::before {
+#cadreFenetreBoutons button::before {
   content: "";
   position: absolute;
   left: -0.3rem;
@@ -51,49 +51,49 @@ html.sansCadre:not(.fenPlein) body.focus #top > #horlogeBandeau {
   top: calc((var(--bm-h) - 100%) / -2);
   height: var(--bm-h);
 }
-#cfBoutons button:last-child::before {
+#cadreFenetreBoutons button:last-child::before {
   right: -0.8rem;
 }
-#cfBoutons svg.iconeSvg {
+#cadreFenetreBoutons svg.iconeSvg {
   width: 66%;
   height: 66%;
   stroke-width: 3.2;
   opacity: 0;
   transition: opacity var(--rf-anim);
 }
-#cfBoutons:hover svg.iconeSvg,
-#cfBoutons:focus-within svg.iconeSvg {
+#cadreFenetreBoutons:hover svg.iconeSvg,
+#cadreFenetreBoutons:focus-within svg.iconeSvg {
   opacity: 1;
 }
-#cfBoutons button:hover {
+#cadreFenetreBoutons button:hover {
   transform: scale(1.14);
 }
-#cfBoutons button:focus-visible {
+#cadreFenetreBoutons button:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
-#cfBoutons [data-action-cadre="agrandir"] {
+#cadreFenetreBoutons [data-action-cadre="agrandir"] {
   color: var(--rf-texte); /* symbole foncé (charte § 14, article 10) */
 }
-#cfBoutons svg.cfRest,
-html.fenMax #cfBoutons [data-action-cadre="agrandir"] svg:not(.cfRest) {
+#cadreFenetreBoutons svg.cadreIconeRestaurer,
+html.fenetreAgrandie #cadreFenetreBoutons [data-action-cadre="agrandir"] svg:not(.cadreIconeRestaurer) {
   display: none;
 }
-html.fenMax #cfBoutons svg.cfRest {
+html.fenetreAgrandie #cadreFenetreBoutons svg.cadreIconeRestaurer {
   display: block;
 }
-html.fenPlein #cfBoutons,
-body.modeImpression #cfBoutons {
+html.fenetrePleinEcran #cadreFenetreBoutons,
+body.modeImpression #cadreFenetreBoutons {
   display: none;
 }
-body.leger #cfBoutons :is(button, svg.iconeSvg) {
+body.leger #cadreFenetreBoutons :is(button, svg.iconeSvg) {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  #cfBoutons :is(button, svg.iconeSvg) {
+  #cadreFenetreBoutons :is(button, svg.iconeSvg) {
     transition: none;
   }
-  #cfBoutons button:hover {
+  #cadreFenetreBoutons button:hover {
     transform: none;
   }
 }

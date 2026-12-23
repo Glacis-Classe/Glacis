@@ -7,8 +7,33 @@
 /** Ce que Glacis emploie de pdf.js ; le reste de la bibliothèque n'est pas décrit. */
 interface BibliothequePdf {
   GlobalWorkerOptions: { workerSrc: string; workerPort?: Worker };
-  getDocument(source: object): { promise: Promise<any> };
-  [autre: string]: any;
+  getDocument(source: object): { promise: Promise<DocumentPdf> };
+}
+
+/** Un PDF ouvert par pdf.js. */
+interface DocumentPdf {
+  numPages: number;
+  getPage(numero: number): Promise<PagePdf>;
+  destroy(): unknown;
+}
+
+/** Une page vue à une échelle : sa taille en pixels. */
+interface VuePdf {
+  width: number;
+  height: number;
+}
+
+/** Un dessin de page en cours : sa fin, et de quoi l'arrêter. */
+interface RenduPdf {
+  promise: Promise<void>;
+  cancel(): void;
+}
+
+/** Une page d'un PDF : sa vue à une échelle, son dessin, son texte (position de chaque morceau). */
+interface PagePdf {
+  getViewport(options: { scale: number }): VuePdf;
+  render(options: { canvasContext: CanvasRenderingContext2D | null; viewport: VuePdf }): RenduPdf;
+  getTextContent(): Promise<{ items: Array<{ str: string; transform: number[]; hasEOL?: boolean; width: number }> }>;
 }
 
 interface Window {

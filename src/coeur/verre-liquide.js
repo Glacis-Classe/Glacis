@@ -26,7 +26,7 @@ const Verre = {
     "balance",
     "multiplication",
     "numeration",
-    "outilEd",
+    "editionOutilPerso",
   ]),
   /** Vrai si la fenêtre volante reçoit le verre : toutes le reçoivent. @type {(id?: string) => boolean} */
   est() {

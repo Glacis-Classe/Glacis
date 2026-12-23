@@ -17,7 +17,7 @@
   align-items: stretch;
   min-height: 9rem;
 }
-.tslot {
+.tirageEmplacement {
   flex: 1;
   max-width: 24rem;
   border-radius: var(--rf-r-m);
@@ -29,16 +29,16 @@
   padding: 0.5rem;
   line-height: 1.05;
 }
-.tslot.tirageEmplacementTourne {
+.tirageEmplacement.tirageEmplacementTourne {
   color: var(--muted);
 }
-.tslot.tirageEmplacementApparu {
+.tirageEmplacement.tirageEmplacementApparu {
   animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
   background: var(--paper);
   border-color: var(--accent);
   color: var(--accent);
 }
-.tirageResultats.vide .tslot {
+.tirageResultats.vide .tirageEmplacement {
   color: var(--muted);
   font-size: 1.6rem;
   font-weight: 400;
@@ -51,7 +51,7 @@
     transform: scale(1);
   }
 }
-.tctrl {
+.tirageReglages {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -107,9 +107,9 @@
   background: currentColor;
   opacity: 0.3;
 }
-#p-tirage .colonnePleineHauteur {
+#panneau-tirage .colonnePleineHauteur {
   --tfs: clamp(2.4rem, 5.6cqw, 8rem);
 }
-#p-tirage .tirageResultats {
+#panneau-tirage .tirageResultats {
   min-height: clamp(9rem, 30cqh, 26rem);
 }

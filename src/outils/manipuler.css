@@ -1,38 +1,38 @@
 /* Outils à manipuler (outils/manipuler.js, balance-nombres.js, triangle-operations.js) : boîtes de 10, balance des nombres,
    triangle des opérations, chacun dans sa fenêtre. Couleurs des jetons, des poids et des sommets : posées par le script
    (--j, --tc) ; ≠ en rouge : --cd (posée sur la fenêtre) ; le reste vient de la charte. */
-.pbody.mpCorps {
+.panneauCorps.manipulerCorps {
   display: flex;
   flex-direction: column;
   padding: 0 0 4.6rem;
   overflow: hidden;
 }
 /* dans le tiroir ⚙ : un groupe nommé par réglage, les choix dessous */
-.tiroirReg .numerationGroupeReglage {
+.tiroirReglages .numerationGroupeReglage {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.4rem;
 }
-.tiroirReg .libelleReglage {
+.tiroirReglages .libelleReglage {
   font-size: var(--rf-t-2);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
   color: var(--accent);
 }
-.tiroirReg .mpCoul,
-.tiroirReg .rgVoir {
+.tiroirReglages .manipulerCouleurs,
+.tiroirReglages .reglettesVoir {
   flex-wrap: wrap;
 }
-.mpFond {
+.manipulerFond {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
   background: var(--rf-papier);
 }
-.mpVol {
+.manipulerCopieFlottante {
   position: fixed;
   left: 0;
   top: 0;
@@ -40,12 +40,12 @@
   pointer-events: none;
   will-change: transform;
 }
-.mpVol > * {
+.manipulerCopieFlottante > * {
   display: block;
   width: 100%;
   height: 100%;
 }
-.mpVol .trVol {
+.manipulerCopieFlottante .triangleCopieFlottante {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -65,7 +65,7 @@
   gap: 1rem;
   padding: 1rem;
 }
-.mpRes {
+.manipulerReserve {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -77,12 +77,12 @@
   box-shadow: var(--rf-ombre-l);
   align-self: center;
 }
-.mpResN {
+.manipulerReserveNom {
   font-size: var(--rf-t-1);
   font-weight: 700;
   color: var(--rf-texte2);
 }
-.mpPile {
+.manipulerPile {
   position: relative;
   width: calc(var(--mpC, 48px) * 1.15);
   height: calc(var(--mpC, 48px) * 1.15);
@@ -92,7 +92,7 @@
   touch-action: none;
   padding: 0;
 }
-.mpPile .manipulerJeton {
+.manipulerPile .manipulerJeton {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -100,19 +100,19 @@
   height: calc(var(--mpC, 48px) * 0.8);
   margin: calc(var(--mpC, 48px) * -0.4) 0 0 calc(var(--mpC, 48px) * -0.4);
 }
-.mpPile .manipulerJeton:nth-child(1) {
+.manipulerPile .manipulerJeton:nth-child(1) {
   translate: -4px 5px;
 }
-.mpPile .manipulerJeton:nth-child(2) {
+.manipulerPile .manipulerJeton:nth-child(2) {
   translate: 3px 1px;
 }
-.mpPile .manipulerJeton:nth-child(3) {
+.manipulerPile .manipulerJeton:nth-child(3) {
   translate: -1px -4px;
 }
-.mpPile:hover .manipulerJeton:nth-child(3) {
+.manipulerPile:hover .manipulerJeton:nth-child(3) {
   translate: -1px -8px;
 }
-.mpPile:focus-visible {
+.manipulerPile:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
   border-radius: var(--rf-r-rond);
@@ -130,7 +130,7 @@
     inset 0 -2px 3px color-mix(in srgb, var(--j) 60%, black),
     0 2px 4px -1px var(--rf-trait-fort);
 }
-.mpScene {
+.manipulerScene {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -139,31 +139,31 @@
   justify-content: center;
   gap: 1rem;
 }
-.mpBoites {
+.manipulerRangeeDeBoites {
   display: grid;
   gap: calc(var(--mpC, 48px) * 0.9) calc(var(--mpC, 48px) * 0.9);
   justify-content: center;
   align-content: center;
 }
-.mpBoite {
+.manipulerBoite {
   display: grid;
   padding: calc(var(--mpC, 48px) * 0.08);
   border-radius: var(--rf-r-s);
   background: var(--rf-texte);
   gap: calc(var(--mpC, 48px) * 0.06);
 }
-.mpBoites.ligne .mpBoite {
+.manipulerRangeeDeBoites.ligne .manipulerBoite {
   grid-template-columns: repeat(5, var(--mpC, 48px)) calc(var(--mpC, 48px) * 0.1) repeat(5, var(--mpC, 48px));
 }
-.mpBoites.ligne .mpCase:nth-child(6) {
+.manipulerRangeeDeBoites.ligne .manipulerCase:nth-child(6) {
   grid-column: 7;
 }
-.mpBoites.colonnes .mpBoite {
+.manipulerRangeeDeBoites.colonnes .manipulerBoite {
   grid-template-columns: repeat(2, var(--mpC, 48px));
   grid-template-rows: repeat(5, var(--mpC, 48px));
   grid-auto-flow: column;
 }
-.mpCase {
+.manipulerCase {
   width: var(--mpC, 48px);
   height: var(--mpC, 48px);
   border-radius: calc(var(--mpC, 48px) * 0.12);
@@ -172,14 +172,14 @@
   align-items: center;
   justify-content: center;
 }
-.mpCase .manipulerJeton,
+.manipulerCase .manipulerJeton,
 .manipulerJeton.libre {
   width: calc(var(--mpC, 48px) * 0.8);
   height: calc(var(--mpC, 48px) * 0.8);
   cursor: grab;
   touch-action: none;
 }
-.mpLibres {
+.manipulerLibres {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -189,10 +189,10 @@
   margin: calc(var(--mpC, 48px) * -0.4) 0 0 calc(var(--mpC, 48px) * -0.4);
   pointer-events: auto;
 }
-.manipulerJeton.pris {
+.manipulerJeton.tenuEnMain {
   opacity: 0.25;
 }
-.mpTotal {
+.manipulerTotal {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -205,14 +205,14 @@
   font-size: var(--rf-t-4);
   color: var(--rf-texte2);
 }
-.mpTotal b {
+.manipulerTotal b {
   font-size: var(--rf-t-6);
   color: var(--rf-texte);
 }
-.mpTotal.cache {
+.manipulerTotal.cache {
   visibility: hidden;
 }
-.mpTotS {
+.manipulerTotalDesBoites {
   flex-basis: 100%;
   text-align: center;
   font-size: var(--rf-t-3);
@@ -222,7 +222,7 @@
   min-width: 1.6rem;
   text-align: center;
 }
-.mpCoul {
+.manipulerCouleurs {
   display: inline-flex;
   gap: 0.35rem;
 }
@@ -244,7 +244,7 @@
 }
 
 /* ---------- Balance ---------- */
-.blZone {
+.balancePoidsZone {
   position: absolute;
   inset: 0;
   display: flex;
@@ -252,7 +252,7 @@
   align-items: center;
   padding: 0.6rem 1rem 1rem;
 }
-.blSvg {
+.balancePoidsDessin {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
@@ -275,16 +275,16 @@
 .balanceEgalite.cache {
   visibility: hidden;
 }
-.blRel {
+.balancePoidsRelation {
   min-width: 2.4rem;
   text-align: center;
   color: var(--rf-texte2);
 }
-.blRel.signeEgal {
+.balancePoidsRelation.signeEgal {
   color: var(--rf-sel);
 }
-.blBarre {
-  fill: url(#blBois);
+.balancePoidsBarre {
+  fill: url(#balancePoidsBois);
   stroke: var(--rf-texte);
   stroke-width: 2;
 }
@@ -301,78 +301,78 @@
   fill: var(--rf-sel-doux);
   fill-opacity: 0.35;
 }
-.blCrochet {
+.balancePoidsCrochet {
   stroke: var(--rf-texte);
   stroke-width: 3;
   stroke-linecap: round;
 }
-.blAxe {
+.balancePoidsPivotCercle {
   fill: var(--rf-papier);
   stroke: var(--rf-texte);
   stroke-width: 3;
 }
-.blVis {
+.balancePoidsBoulon {
   fill: var(--rf-texte);
 }
-.blPied,
-.blSocle {
+.balancePoidsPied,
+.balancePoidsSocle {
   fill: var(--rf-texte2);
 }
-.blCadran {
+.balancePoidsCadran {
   fill: none;
   stroke: var(--rf-trait-fort);
   stroke-width: 3;
   stroke-dasharray: 2 10;
   stroke-linecap: round;
 }
-.blRepere {
+.balancePoidsRepere {
   stroke: var(--rf-texte2);
   stroke-width: 3;
   stroke-linecap: round;
 }
-.blAiguille {
+.balancePoidsAiguille {
   fill: var(--rf-sel);
 }
-.blCales path {
+.balancePoidsCales path {
   fill: var(--rf-texte2);
   opacity: 0;
   transition: opacity var(--rf-anim);
 }
-.blSvg.balanceCale .blCales path {
+.balancePoidsDessin.balanceCale .balancePoidsCales path {
   opacity: 0.85;
 }
-.blFil {
+.balancePoidsCorde {
   stroke: var(--rf-texte2);
   stroke-width: 2;
 }
-.blPoids {
+.balancePoidsMasse {
   cursor: grab;
   touch-action: none;
 }
-.blRes {
+.balancePoidsReserve {
   cursor: grab;
   touch-action: none;
 }
-.blResF {
+.balancePoidsReserveFond {
   fill: var(--rf-verre-fort);
   stroke: var(--rf-trait-fort);
   stroke-width: 1.5;
 }
-.blResN {
+.balancePoidsReserveNom {
   font-size: 15px;
   font-weight: 700;
   fill: var(--rf-texte2);
 }
 
 /* ---------- Triangle des opérations ---------- */
-.trZone {
+.triangleZone {
   position: absolute;
   inset: 0;
   display: flex;
   gap: 1rem;
   padding: 1rem;
 }
-.trRes {
+.triangleReserve {
   flex: 0 0 auto;
   align-self: center;
   display: grid;
@@ -383,7 +383,7 @@
   background: var(--rf-verre-fort);
   box-shadow: var(--rf-ombre-l);
 }
-.trTuile {
+.triangleTuile {
   height: 3.1rem;
   border: 0;
   border-radius: var(--rf-r-s);
@@ -397,15 +397,15 @@
   cursor: grab;
   touch-action: none;
 }
-.trTuile.autre {
+.triangleTuile.autre {
   grid-column: span 3;
   color: var(--rf-sel);
 }
-.trTuile.vide {
+.triangleTuile.vide {
   color: var(--rf-texte2);
   cursor: default;
 }
-.trScene {
+.triangleScene {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -414,33 +414,33 @@
   justify-content: center;
   gap: 0.4rem;
 }
-.trSvg {
+.triangleDessin {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
   touch-action: none;
   user-select: none;
 }
-.trSol path {
+.triangleSupport path {
   stroke: var(--rf-trait-fort);
   stroke-width: 3;
   stroke-linecap: round;
 }
-.trSol .trStrie {
+.triangleSupport .triangleStrie {
   stroke-width: 2;
 }
-.trFond {
+.triangleFond {
   fill: var(--rf-verre-fort);
   stroke: var(--rf-texte);
   stroke-width: 5;
   stroke-linejoin: round;
   cursor: ew-resize;
 }
-.trCorps {
+.triangleCorps {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
-.trLecture {
+.triangleLecture {
   fill: none;
   stroke: var(--rf-texte2);
   stroke-width: 2.5;
@@ -449,46 +449,46 @@
   opacity: 0.45;
   transition: opacity var(--rf-anim);
 }
-.trSigIn {
+.triangleSigneInterieur {
   transform-box: fill-box;
   transform-origin: center;
 }
-.trSig circle {
+.triangleSigneOperation circle {
   fill: var(--rf-papier);
   stroke: var(--rf-texte);
   stroke-width: 3;
 }
-.trSig text {
+.triangleSigneOperation text {
   text-anchor: middle;
   font-size: 32px;
   font-weight: 800;
   fill: var(--rf-texte);
 }
-.trSig.signeEgal circle {
+.triangleSigneOperation.signeEgal circle {
   stroke: var(--rf-sel);
 }
-.trSig.signeEgal text {
+.triangleSigneOperation.signeEgal text {
   fill: var(--rf-sel);
 }
-.trSig.faux circle {
+.triangleSigneOperation.faux circle {
   stroke: var(--cd);
 }
-.trSig.faux text {
+.triangleSigneOperation.faux text {
   fill: var(--cd);
 }
-.trSig {
+.triangleSigneOperation {
   transition: opacity 160ms ease-out;
 }
-.trSom {
+.triangleSommet {
   cursor: grab;
   touch-action: none;
 }
-.trRond {
+.triangleRond {
   fill: var(--rf-papier);
   stroke: var(--tc);
   stroke-width: 7;
 }
-.trAnneau {
+.triangleAnneau {
   fill: none;
   stroke: var(--tc);
   stroke-width: 3;
@@ -502,23 +502,23 @@
   transform-origin: center;
   pointer-events: none;
 }
-.trSom.vide .trRond {
+.triangleSommet.vide .triangleRond {
   stroke-dasharray: 10 9;
   fill: var(--rf-verre);
 }
-.trSom.choisi .trRond {
+.triangleSommet.choisi .triangleRond {
   fill: var(--rf-sel-doux);
 }
-.trSom.cachee .triangleNombre {
+.triangleSommet.cachee .triangleNombre {
   fill: var(--rf-texte2);
 }
-.trSom.pris .triangleNombre {
+.triangleSommet.tenuEnMain .triangleNombre {
   opacity: 0.25;
 }
-.trSom:focus-visible {
+.triangleSommet:focus-visible {
   outline: none;
 }
-.trSom:focus-visible .trRond {
+.triangleSommet:focus-visible .triangleRond {
   stroke-width: 10;
 }
 .triangleEgalite {
@@ -547,7 +547,7 @@
 .triangleSigne.faux {
   color: var(--cd);
 }
-.trAutre input {
+.triangleAutre input {
   width: 4.5rem;
   text-align: center;
 }
@@ -556,8 +556,8 @@ body.leger .manipulerJeton {
 }
 /* au doigt (iPad, écran tactile) : pas de sélection de texte ni de menu sur un appui long pendant qu'on glisse */
 .manipulerBoites,
-.blZone,
-.trZone {
+.balancePoidsZone,
+.triangleZone {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

@@ -14,8 +14,14 @@ interface TauriDeGlacis {
     convertFileSrc(chemin: string, protocole?: string): string;
   };
   event?: { listen(nom: string, ecouteur: (evenement: { payload: any }) => void): Promise<() => void> };
-  [autre: string]: any;
+  window?: { getCurrentWindow?(): FenetreTauri };
 }
+
+/** Ce que Glacis demande à la fenêtre de l'application (coeur/cadre-fenetre.js) : chaque demande rend une promesse. */
+type FenetreTauri = Record<
+  "minimize" | "toggleMaximize" | "close" | "isDecorated" | "isMaximized" | "isFullscreen" | "startDragging",
+  () => Promise<unknown>
+>;
 
 /** La sentinelle de l'écran d'accueil (src/index.html) : elle garde les erreurs survenues avant le programme. */
 interface SentinelleDuDepart {
@@ -55,11 +61,23 @@ interface Navigator {
   deviceMemory?: number;
 }
 
+interface FileSystemHandle {
+  /* la permission de lire ou d'écrire, à redemander d'une séance à l'autre (Chrome et Edge) */
+  queryPermission(options?: { mode?: "read" | "readwrite" }): Promise<PermissionState>;
+  requestPermission(options?: { mode?: "read" | "readwrite" }): Promise<PermissionState>;
+}
+
 interface FileSystemDirectoryHandle {
+  keys(): AsyncIterableIterator<string>;
   entries(): AsyncIterableIterator<[string, FileSystemDirectoryHandle | FileSystemFileHandle]>;
   values(): AsyncIterableIterator<FileSystemDirectoryHandle | FileSystemFileHandle>;
   [Symbol.asyncIterator](): AsyncIterableIterator<[string, FileSystemDirectoryHandle | FileSystemFileHandle]>;
 }
+
+/* arrêter une minuterie, une répétition ou une image qui n'a pas été lancée (null) : le navigateur l'accepte, sans rien
+   faire ; les descriptions standard ne connaissent que « undefined » */
+declare function clearTimeout(minuterie: ReturnType<typeof setTimeout> | null | undefined): void;
+declare function clearInterval(repetition: ReturnType<typeof setInterval> | null | undefined): void;
 
 declare function showSaveFilePicker(options?: ChoixDEnregistrement): Promise<FileSystemFileHandle>;
 
@@ -109,10 +127,16 @@ type ElementDePage = HTMLElement &
     >
   > & {
     /* les souvenirs que le code pose sur un élément pour s'en servir au tour suivant (un par ligne) */
-    _depuis?: any;
-    _html?: any;
-    _rendre?: any;
-    _t?: any;
+    /** le bouton qui a ouvert cette fenêtre (elle lui rend le focus) */
+    _depuis?: HTMLElement;
+    /** le HTML posé la dernière fois : le même n'est pas posé de nouveau */
+    _html?: string;
+    /** redessine la fenêtre des Réglages */
+    _rendre?: () => void;
+    /** la minuterie du message affiché */
+    _t?: ReturnType<typeof setTimeout>;
   };
 
-declare const Geo: { geoArea(objet: object): number; [autre: string]: any };
+/** Les bibliothèques des cartes (d3-geo et topojson, vendor/geo/geo.min.js) : les cartes disent elles-mêmes, chacune
+ *  dans son dossier, les fonctions qu'elles y prennent et ce qu'elles en reçoivent (d'où « any » ici). */
+declare const Geo: { geoArea(forme: object): number; [autre: string]: any };

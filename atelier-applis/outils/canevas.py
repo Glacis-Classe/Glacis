@@ -4,7 +4,7 @@
     python outils/canevas.py mon-appli/index.html      # une page
     python outils/canevas.py --verifier mon-appli/index.html
 
-La page porte deux marqueurs (le modèle _modele/index.html les a déjà) :
+La page porte deux marqueurs :
     /* @canevas-css début */ … /* @canevas-css fin */   dans son <style> : police Glacis Lecture et styles du canevas
     /* @canevas-js début */ … /* @canevas-js fin */     dans son <script> : l'objet Canevas
 Tout ce qui est entre les marqueurs est remplacé ; le reste de la page n'est pas touché.

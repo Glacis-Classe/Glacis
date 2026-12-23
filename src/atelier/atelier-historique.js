@@ -11,46 +11,68 @@
 import { Atelier } from "./atelier.js";
 import { $ } from "../coeur/page.js";
 
-Atelier.declarerPartie({
+/** Une photo de la fiche : son contenu, la page et l'élément choisis, son empreinte.
+ *  @typedef {{ doc: import("./atelier.js").FicheAtelier, pageCourante: number, elementChoisi: ?string, sig: string }} InstantaneDeFiche */
+/** L'historique d'annulation (voir histo).
+ *  @typedef {{ avant: InstantaneDeFiche[], apres: InstantaneDeFiche[], base: ?InstantaneDeFiche, cle: string,
+ *    instant: number, coupe: boolean }} HistoriqueDeLaFiche */
+
+const PARTIE_HISTORIQUE_DE_L_ATELIER = {
   HISTO_MAX: 60,
   /* avant : les états à rétablir par « Annuler » ; apres : par « Rétablir » ; base : l'état actuel, déjà noté ;
      cle et t : le geste en cours et son heure (regroupement) ; coupe : le mot est fini (espace, entrée) */
+  /** @type {HistoriqueDeLaFiche} */
   histo: { avant: [], apres: [], base: null, cle: "", instant: 0, coupe: false },
 
   /* copie profonde des objets et des listes ; les chaînes (images comprises) sont partagées, pas recopiées */
+  /** @template T @param {T} fiche @returns {T} */
   copieFiche: fiche => {
-    if (Array.isArray(fiche)) return fiche.map(Atelier.copieFiche);
+    if (Array.isArray(fiche)) return /** @type {typeof fiche} */ (fiche.map(Atelier.copieFiche));
     if (!fiche || typeof fiche !== "object") return fiche;
-    return Object.fromEntries(Object.entries(fiche).map(([cle, x]) => [cle, Atelier.copieFiche(x)]));
+    return /** @type {typeof fiche} */ (
+      Object.fromEntries(Object.entries(fiche).map(([cle, valeur]) => [cle, Atelier.copieFiche(valeur)]))
+    );
   },
 
   /* l'empreinte du contenu : ni l'identifiant de la fiche (l'enregistrer n'est pas un changement), ni ceux des éléments */
+  /** @returns {string} */
   empreinteHisto: () => JSON.stringify({ ...Atelier.doc, id: null, modifiee: null }, Atelier.resumerPourLEmpreinte),
 
   /* une image se résume à sa longueur et sa fin ; les identifiants sont oubliés */
-  resumerPourLEmpreinte: (k, valeur) => {
+  /** @returns {unknown} */
+  resumerPourLEmpreinte: (/** @type {string} */ k, /** @type {unknown} */ valeur) => {
     if (k === "src") return String(valeur).length + String(valeur).slice(-24);
     return k === "id" ? undefined : valeur;
   },
 
-  /** Prend une photo de la fiche (contenu, page, sélection). */
+  /** Prend une photo de la fiche (contenu, page, sélection). @returns {InstantaneDeFiche} */
   instantane: () => ({
     doc: Atelier.copieFiche(Atelier.doc),
-    cur: Atelier.cur,
+    pageCourante: Atelier.pageCourante,
     elementChoisi: Atelier.elementChoisi,
     sig: Atelier.empreinteHisto(),
   }),
 
   /* la nature du geste : la frappe dans un même texte, ou un même champ du ruban ou des réglages, se regroupent */
+  /** @returns {string} */
   cleGeste() {
     if (Atelier.edition) return "t" + Atelier.edition.id;
     const actif = /** @type {HTMLInputElement | null} */ (document.activeElement);
-    if (actif?.closest?.("#vAtelier") && actif.matches("input, select, textarea"))
-      return "c" + (actif.id || actif.dataset.r || actif.dataset.k || actif.dataset.cl || actif.name || "");
+    if (actif?.closest?.("#vueAtelier") && actif.matches("input, select, textarea"))
+      return (
+        "c" +
+        (actif.id ||
+          actif.dataset.commandeRuban ||
+          actif.dataset.clePropriete ||
+          actif.dataset.reglageDocument ||
+          actif.name ||
+          "")
+      );
     return "";
   },
 
   /* après chaque changement (Atelier.garder) : l'état d'avant part dans « Annuler », sauf s'il continue le même geste */
+  /** @returns {void} */
   noterHisto() {
     const h = Atelier.histo;
     if (!h.base) {
@@ -62,7 +84,7 @@ Atelier.declarerPartie({
     const cle = Atelier.cleGeste(),
       instant = Date.now();
     if (!cle || cle !== h.cle || instant - h.instant > 1500 || h.coupe) {
-      h.avant.push({ ...h.base, cur: Atelier.cur });
+      h.avant.push({ ...h.base, pageCourante: Atelier.pageCourante });
       if (h.avant.length > Atelier.HISTO_MAX) h.avant.shift();
     }
     h.apres = [];
@@ -89,7 +111,7 @@ Atelier.declarerPartie({
     Atelier.allerHisto(1);
   },
   /** Recule ou avance d'un cran dans l'historique. */
-  allerHisto(sens) {
+  allerHisto(/** @type {number} */ sens) {
     Atelier.validerTexte();
     Atelier.validerLigne();
     Atelier.noterHisto();
@@ -97,11 +119,11 @@ Atelier.declarerPartie({
       pile = sens < 0 ? h.avant : h.apres,
       vers = sens < 0 ? h.apres : h.avant;
     if (!pile.length) return;
-    const x = pile.pop();
-    vers.push({ ...Atelier.instantane(), cur: x.cur });
+    const x = /** @type {InstantaneDeFiche} */ (pile.pop());
+    vers.push({ ...Atelier.instantane(), pageCourante: x.pageCourante });
     Atelier.doc = { ...Atelier.copieFiche(x.doc), id: Atelier.doc.id };
-    Atelier.cur = Math.max(0, Math.min(x.cur, Atelier.doc.pages.length - 1));
-    Atelier.elementChoisi = x.elementChoisi && Atelier.elt(x.elementChoisi) ? x.elementChoisi : null;
+    Atelier.pageCourante = Math.max(0, Math.min(x.pageCourante, Atelier.doc.pages.length - 1));
+    Atelier.elementChoisi = x.elementChoisi && Atelier.element(x.elementChoisi) ? x.elementChoisi : null;
     Atelier.edition = null;
     Atelier.caseAct = null;
     h.base = Atelier.instantane();
@@ -112,15 +134,16 @@ Atelier.declarerPartie({
 
   /* ↶ ↷ de la barre : inactifs quand il n'y a rien à annuler ou à rétablir */
   majHisto() {
-    const ecran = $("#vAtelier"),
-      boutonAnnuler = ecran && $("#atAnnuler", ecran),
-      boutonRetablir = ecran && $("#atRetablir", ecran);
+    const ecran = $("#vueAtelier"),
+      boutonAnnuler = ecran && $("#atelierAnnuler", ecran),
+      boutonRetablir = ecran && $("#atelierRetablir", ecran);
     if (boutonAnnuler) boutonAnnuler.disabled = !Atelier.histo.avant.length;
     if (boutonRetablir) boutonRetablir.disabled = !Atelier.histo.apres.length;
   },
 
   /* Ctrl (ou Cmd) + Z : annuler ; Ctrl + Y ou Ctrl + Maj + Z : rétablir. Renvoie vrai si la touche est prise. */
-  toucheHisto(evenement) {
+  /** @returns {boolean} */
+  toucheHisto(/** @type {KeyboardEvent} */ evenement) {
     if (!(evenement.ctrlKey || evenement.metaKey) || evenement.altKey) return false;
     const k = evenement.key.toLowerCase();
     if (k !== "z" && k !== "y") return false;
@@ -129,4 +152,6 @@ Atelier.declarerPartie({
     else Atelier.annuler();
     return true;
   },
-});
+};
+Atelier.declarerPartie(PARTIE_HISTORIQUE_DE_L_ATELIER);
+/** Les membres de l'historique (« Atelier » entier : atelier.js). @typedef {typeof PARTIE_HISTORIQUE_DE_L_ATELIER} MembresDeLHistorique */

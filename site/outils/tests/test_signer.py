@@ -90,7 +90,7 @@ class PolitiqueDeGlacis(unittest.TestCase):
         appli = '<script src="/_ma-classe/pont.js"></script><script>jouer()</script>'
         code = base64.b64encode(gzip.compress(appli.encode("utf-8"))).decode()
         return (
-            '<script>demarrer()</script><script type="text/plain" id="pdfLib">pdf()</script>'
+            '<script>demarrer()</script><script type="text/plain" id="bibliothequePdf">pdf()</script>'
             '<script type="text/plain" id="pontApplis">pont()</script>'
             f'<script>const APPLIS = [{{id: "jeu", {annoncee}}}];</script>'
             f'<script type="text/plain" id="paquet-appli-jeu" data-paquet="gzip">{code}</script>'

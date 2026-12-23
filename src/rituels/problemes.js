@@ -13,7 +13,7 @@
      problemes-dessins.js ; l'onglet Rituels, le Flash Maths et le mot et la phrase du jour, qui étaient
      ici, ont leur fichier (onglet-rituels.js, rituel-flash.js, rituel-mot.js).
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
-import { $, esc, html } from "../coeur/page.js";
+import { $, elementExige, esc, html } from "../coeur/page.js";
 import { eleves, horsTirage } from "../eleves/eleves-et-appel.js";
 import { RitCommandes } from "./commandes.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
@@ -24,14 +24,44 @@ import { RitProgression } from "./progression.js";
 import { nombreALaFrancaise, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
 import { choix, PB_DEFAUT, pbPrefs, ritRegler } from "./rituels.js";
 
+/** @typedef {import("./garder-imprimer.js").ConteneurDeBoutons} ConteneurDeBoutons */
+/** @typedef {import("./rituels.js").ReglagesDesProblemes} ReglagesDesProblemes */
+/** @typedef {import("./progression.js").ConfigDeProgression} ConfigDeProgression */
+/** @typedef {import("./progression-problemes.js").MembresDuTirage} MembresDuTirage */
+/** @typedef {import("./problemes-dessins.js").SchemaDeProbleme} SchemaDeProbleme */
+/** Un problème affiché : l'énoncé fabriqué (Enonce) ou tiré (ProblemePose), avec son type, sa catégorie et son objectif.
+ *  @typedef {Partial<import("./progression-problemes.js").ProblemePose> & Partial<import("./problemes-enonces-outils.js").Enonce>
+ *    & {texte: string, reponse: string, typeProbleme?: string, categorie?: string, objectif?: string}} ProblemeAffiche */
+/** Les aides ouvertes du problème affiché : comprendre, schema, manipuler, correction. @typedef {Record<string, boolean|undefined>} AidesOuvertes */
+/** Ce que les problèmes appellent sans l'importer : le tirage et la manipulation (voir « inscrits »).
+ *  @typedef {{tirage: MembresDuTirage, manipulation: {groupes: (probleme: ProblemeAffiche) => object[],
+ *    monter: (zone: ?HTMLElement, probleme: ProblemeAffiche) => void}}} ProblemesInscrits */
+/** Les membres du rituel de problèmes ; ceux que problemes-dessins.js ajoute par declarerPartie y sont déclarés
+ *  aussi.
+ *  @typedef {{declarerPartie: (partie: object) => void, retablir: (etat: object) => void,
+ *    inscrits: ProblemesInscrits, inscrire: <N extends "tirage"|"manipulation">(nom: N, valeur: ProblemesInscrits[N]) => void,
+ *    tirerPourObjectifs: (ids: string[]) => ProblemeAffiche|undefined,
+ *    problemeGardeHorsAffichage: (ids: string[]) => ProblemeAffiche|undefined,
+ *    problemeCourant: ?ProblemeAffiche|undefined, phase: number, nombreTires: number, aides?: AidesOuvertes,
+ *    progressionCle?: string, prefs: () => ReglagesDesProblemes,
+ *    regler: (modification: (prefs: Partial<ReglagesDesProblemes>) => void) => void,
+ *    prenoms: (n: number) => string[], generer: () => void, fabriquer: (typeForce?: ?string, maxForce?: ?number) => void,
+ *    rendre: () => void, afficher: () => void,
+ *    etapesHtml: (contexte: {aides: AidesOuvertes, ill: boolean, illOn: boolean, man: boolean}) => string,
+ *    schemasHtml: (contexte: {probleme: ProblemeAffiche, illOn: boolean, sol: boolean}) => string,
+ *    correctionHtml: (probleme: ProblemeAffiche) => string,
+ *    carteHtml: (contexte: {probleme: ProblemeAffiche, aides: AidesOuvertes, config: ConfigDeProgression,
+ *      illOn: boolean, man: boolean}) => string,
+ *    suivant: () => void, precedent: () => void} & import("./problemes-dessins.js").MembresDuDessin} MembresDeProbleme */
+
 /** Le rituel de problèmes : fabrication d'un énoncé, schéma en barres, démarche en quatre phases (comprendre, modéliser, calculer, répondre), affichage. */
-const Probleme = {
+const Probleme = /** @type {MembresDeProbleme & ThisType<MembresDeProbleme>} */ ({
   /** Le dessin des problèmes est écrit dans rituels/problemes-dessins.js : il ajoute ses membres ici, sans en remplacer un. @param {object} partie */
   declarerPartie(partie) {
     for (const k of Object.keys(partie)) {
       if (Object.hasOwn(this, k))
         throw new Error(`Probleme.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
-      this[k] = partie[k];
+      /** @type {Record<string, unknown>} */ (this)[k] = /** @type {Record<string, unknown>} */ (partie)[k];
     }
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -42,8 +72,9 @@ const Probleme = {
   /** Ce que les problèmes appellent sans l'importer, inscrit au chargement par ceux qui les importent (sinon, boucle) :
    *  tirage (le tirage d'un problème selon l'objectif : progression-problemes.js), manipulation (les objets à manipuler :
    *  problemes-manipuler.js). */
-  inscrits: { tirage: null, manipulation: null },
-  /** Inscrit ce que les problèmes appellent. @param {"tirage"|"manipulation"} nom @param {object} valeur */
+  inscrits: /** @type {ProblemesInscrits} */ (/** @type {unknown} */ ({ tirage: null, manipulation: null })),
+  /** Inscrit ce que les problèmes appellent.
+   *  @template {"tirage"|"manipulation"} N @param {N} nom @param {ProblemesInscrits[N]} valeur */
   inscrire(nom, valeur) {
     this.inscrits[nom] = valeur;
   },
@@ -65,17 +96,19 @@ const Probleme = {
   problemeCourant: null,
   phase: 0,
   nombreTires: 0,
+  /** Les réglages des problèmes. */
   prefs() {
     return pbPrefs();
   },
-  /** Modifie les réglages des problèmes (sauvegardés avec ceux des rituels). */
+  /** Modifie les réglages des problèmes (sauvegardés avec ceux des rituels).
+   *  @param {(prefs: Partial<ReglagesDesProblemes>) => void} modification */
   regler(modification) {
     ritRegler(prefs => {
       prefs.problemes = { ...PB_DEFAUT, ...(prefs.problemes || {}) };
       modification(prefs.problemes);
     });
   },
-  /** Tire n prénoms au hasard : ceux de la classe (hors absents tirés) ou une liste de secours. */
+  /** Tire n prénoms au hasard : ceux de la classe (hors absents tirés) ou une liste de secours. @param {number} n */
   prenoms(n) {
     const classe = this.prefs().prenoms ? eleves().filter(eleve => !horsTirage().includes(eleve)) : [];
     const base = classe.length >= n ? classe : ["Tom", "Lila", "Sami", "Inès", "Noé", "Jade"];
@@ -97,12 +130,12 @@ const Probleme = {
     RitMemo.poser("pb", RitProgression.scope("pb"), this.problemeCourant);
   },
   /* génération d'origine : un type (choisi ou au hasard) et une limite des nombres ; les énoncés sont écrits dans
-     problemes-enonces.js, un par type */
+     problemes-enonces.js, un par type. @param {?string} [typeForce] @param {?number} [maxForce] */
   fabriquer(typeForce = null, maxForce = null) {
     const reglagesProbleme = this.prefs(),
-      cats = reglagesProbleme.cats.filter(categorie => PB_CATS[categorie]);
+      cats = reglagesProbleme.cats.filter((/** @type {string} */ categorie) => PB_CATS[categorie]);
     if (!cats.length) cats.push("pt");
-    const types = cats.flatMap(categorie => PB_CATS[categorie].types);
+    const types = cats.flatMap((/** @type {string} */ categorie) => PB_CATS[categorie].types);
     let type,
       ess = 0;
     if (typeForce && PB_NOMS_TYPES[typeForce]) type = typeForce;
@@ -121,17 +154,18 @@ const Probleme = {
       ...probleme,
       pictogramme: probleme.pictogramme || (type.startsWith("prix") ? "€" : objet.pictogramme),
       typeProbleme: type,
-      categorie: cats.find(categorie => PB_CATS[categorie].types.includes(type)),
+      categorie: cats.find((/** @type {string} */ categorie) => PB_CATS[categorie].types.includes(type)),
     };
     this.phase = 0;
     this.nombreTires++;
   },
   /* ---------- affichage ---------- */
+  /** Dessine le rituel : le choix des objectifs, la zone du problème et ses commandes. */
   rendre() {
     const progression = RitProgression,
       config = progression.config(),
       ids = progression.candidats("problemes");
-    $("#ritOpts").innerHTML = progression.selectObjectif("problemes");
+    elementExige("#optionsDuRituel").innerHTML = html`${progression.selectObjectif("problemes")}`;
     progression.brancherObjectif("problemes");
     if (!ids.length) {
       progression.vide("problemes");
@@ -145,8 +179,8 @@ const Probleme = {
       this.aides = {};
     }
     // la zone : la carte du problème, ses étapes, puis les commandes (imprimer, nouveau problème)
-    $("#ritZone").innerHTML =
-      html`<div class="problemesEcran"><div class="pbCarte" id="pbCarte"></div><div class="pbBas"><div class="pbEtapes" id="pbEtapes"></div><span style="flex:1"></span><span id="pbGarder"></span>${RitCommandes.imprimer("pbImprimer")}${RitCommandes.html(
+    elementExige("#zoneDuRituel").innerHTML =
+      html`<div class="problemesEcran"><div class="carteProbleme" id="emplacementCarteProbleme"></div><div class="problemesBas"><div class="problemesEtapes" id="problemeEtapesZone"></div><span style="flex:1"></span><span id="problemeGarderZone"></span>${RitCommandes.imprimer("pbImprimer")}${RitCommandes.html(
         "de",
         "Nouveau problème",
         {
@@ -155,28 +189,33 @@ const Probleme = {
           classe: "actionPrincipale",
         }
       )}</div></div>`;
-    $("#pbSuiv").onclick = () => {
+    elementExige("#pbSuiv").onclick = () => {
       if (RitMemo.verrou("pb")) return;
       this.generer();
       this.afficher();
     };
-    $("#pbGarder").innerHTML = RitMemo.boutons("pb");
-    RitMemo.brancher($("#pbGarder"), "pb", () => Rituels.rendre());
-    $("#pbSuiv").disabled = !!RitMemo.verrou("pb");
-    $("#pbImprimer").onclick = () =>
+    elementExige("#problemeGarderZone").innerHTML = html`${RitMemo.boutons("pb")}`;
+    RitMemo.brancher(/** @type {HTMLElement} */ ($("#problemeGarderZone")), "pb", () => Rituels.rendre());
+    /** @type {HTMLButtonElement} */ ($("#pbSuiv")).disabled = !!RitMemo.verrou("pb");
+    elementExige("#pbImprimer").onclick = () =>
       ritImprimerCartes({
         titre: "Problème · " + ritNiveau() + " · période " + config.periode,
         consigne: "Cherche, puis vérifie ta réponse.",
-        cartes: [{ question: this.problemeCourant.texte, reponse: esc(this.problemeCourant.reponse) }],
+        cartes: [
+          {
+            question: /** @type {ProblemeAffiche} */ (this.problemeCourant).texte,
+            reponse: esc(/** @type {ProblemeAffiche} */ (this.problemeCourant).reponse),
+          },
+        ],
       });
     this.afficher();
     progression.fiche("problemes");
   },
   /** Affiche le problème : énoncé, boutons d'aide (comprendre, schéma, manipuler, correction) et schéma éventuel. */
   afficher() {
-    if (!$("#pbCarte") || !this.problemeCourant) return;
+    if (!$("#emplacementCarteProbleme") || !this.problemeCourant) return;
     const probleme = this.problemeCourant,
-      aides = this.aides || {},
+      aides = /** @type {AidesOuvertes} */ (this.aides || {}),
       config = RitProgression.config();
     /* « Illustrer » : une option des schémas (gardée d'un problème à l'autre), qui montre aussi la représentation ;
        « Manipuler » : les objets de l'illustration sur un tapis (rituels/problemes-manipuler.js), pour ce problème ;
@@ -184,18 +223,19 @@ const Probleme = {
     const ill = this.illustrable(probleme),
       illOn = ill && !!this.prefs().illustrer,
       man = ill && this.inscrits.manipulation.groupes(probleme).length > 0;
-    $("#pbEtapes").innerHTML = this.etapesHtml({ aides, ill, illOn, man });
-    $("#pbEtapes")
-      .querySelectorAll("[data-aide]")
-      .forEach(
-        bouton =>
-          (bouton.onclick = () => {
-            this.aides = { ...aides, [bouton.dataset.aide]: !aides[bouton.dataset.aide] };
-            this.phase = +bouton.dataset.phaseProbleme;
-            this.afficher();
-          })
-      );
-    $("#pbIllu").onclick = () => {
+    elementExige("#problemeEtapesZone").innerHTML = html`${this.etapesHtml({ aides, ill, illOn, man })}`;
+    /** @type {ConteneurDeBoutons} */ ($("#problemeEtapesZone")).querySelectorAll("[data-aide]").forEach(
+      bouton =>
+        (bouton.onclick = () => {
+          this.aides = {
+            ...aides,
+            [/** @type {string} */ (bouton.dataset.aide)]: !aides[/** @type {string} */ (bouton.dataset.aide)],
+          };
+          this.phase = +(/** @type {string} */ (bouton.dataset.phaseProbleme));
+          this.afficher();
+        })
+    );
+    elementExige("#boutonIllustrationProbleme").onclick = () => {
       const voir = !(illOn && aides.schema);
       this.regler(prefs => (prefs.illustrer = voir));
       if (voir && !aides.schema) {
@@ -204,55 +244,58 @@ const Probleme = {
       }
       this.afficher();
     };
-    $("#pbManip").onclick = () => {
+    elementExige("#boutonManipulationProbleme").onclick = () => {
       this.aides = { ...aides, manipuler: !aides.manipuler };
       this.afficher();
     };
-    $("#pbCarte").innerHTML = this.carteHtml({ probleme, aides, config, illOn, man });
+    elementExige("#emplacementCarteProbleme").innerHTML =
+      html`${this.carteHtml({ probleme, aides, config, illOn, man })}`;
     if (man && aides.manipuler) this.inscrits.manipulation.monter($("#problemeManipulationZone"), probleme);
   },
   /** Les boutons d'étapes : aide, représentation, illustrer, manipuler, correction.
-   *  @param {{aides: object, ill: boolean, illOn: boolean, man: boolean}} contexte `ill` : le problème a une illustration ;
+   *  @param {{aides: AidesOuvertes, ill: boolean, illOn: boolean, man: boolean}} contexte `ill` : le problème a une illustration ;
    *    `illOn` : l'option « Illustrer » est choisie ; `man` : il y a des objets à manipuler
    *  @returns {string} un morceau html`…` */
   etapesHtml({ aides, ill, illOn, man }) {
-    const etape = ([cle, nom], rang) =>
+    const etape = (/** @type {[string, string]} */ [cle, nom], /** @type {number} */ rang) =>
       html`<button class="btn${aides[cle] ? " on" : ""}" data-phase-probleme="${rang + 1}" data-aide="${cle}" aria-pressed="${!!aides[cle]}">${nom}</button>`;
-    return html`${etape(["comprendre", "Aide"], 0)}${etape(["schema", "Représentation"], 1)}<button class="btn${illOn && aides.schema ? " on" : ""}" id="pbIllu" aria-pressed="${illOn && !!aides.schema}"${ill ? "" : html` disabled`} title="${ill ? "Dessiner les objets de l’énoncé dans les barres du schéma (les quantités connues)" : "Pas d’illustration pour ce problème"}">Illustrer</button><button class="btn${man && aides.manipuler ? " on" : ""}" id="pbManip" aria-pressed="${man && !!aides.manipuler}"${man ? "" : html` disabled`} title="${man ? "Manipuler les objets de l’énoncé : déplacer, faire des paquets de 10, casser" : "Pas d’objets à manipuler pour ce problème"}">Manipuler</button>${etape(["correction", "Correction"], 2)}`;
+    return html`${etape(["comprendre", "Aide"], 0)}${etape(["schema", "Représentation"], 1)}<button class="btn${illOn && aides.schema ? " on" : ""}" id="boutonIllustrationProbleme" aria-pressed="${illOn && !!aides.schema}"${ill ? "" : html` disabled`} title="${ill ? "Dessiner les objets de l’énoncé dans les barres du schéma (les quantités connues)" : "Pas d’illustration pour ce problème"}">Illustrer</button><button class="btn${man && aides.manipuler ? " on" : ""}" id="boutonManipulationProbleme" aria-pressed="${man && !!aides.manipuler}"${man ? "" : html` disabled`} title="${man ? "Manipuler les objets de l’énoncé : déplacer, faire des paquets de 10, casser" : "Pas d’objets à manipuler pour ce problème"}">Manipuler</button>${etape(["correction", "Correction"], 2)}`;
   },
   /** Les schémas du problème (ou, à défaut, la consigne de représentation) et, avec la correction, le dessin des quantités.
-   *  @param {{probleme: object, illOn: boolean, sol: boolean}} contexte @returns {string} un morceau html`…` */
+   *  @param {{probleme: ProblemeAffiche, illOn: boolean, sol: boolean}} contexte @returns {string} un morceau html`…` */
   schemasHtml({ probleme, illOn, sol }) {
     if (!probleme.schemas?.length)
-      return html`<div class="rpRepresentation">${probleme.representation || "Propose un dessin ou un schéma qui rend visibles les relations."}</div>`;
+      return html`<div class="progressionRepresentation">${probleme.representation || "Propose un dessin ou un schéma qui rend visibles les relations."}</div>`;
     const schemasHtml = probleme.schemas
-      .map(schema => this.schema(schema, illOn ? this.illu(probleme) : "", sol))
+      .map(schema => this.schema(/** @type {SchemaDeProbleme} */ (schema), illOn ? this.illu(probleme) : "", sol))
       .join("");
     return html.brut(schemasHtml);
   },
   /** Les calculs, la réponse et la vérification de la correction.
-   *  @param {object} probleme @returns {string} un morceau html`…` */
+   *  @param {ProblemeAffiche} probleme @returns {string} un morceau html`…` */
   correctionHtml(probleme) {
     const calculs =
       probleme.calcSol ||
-      probleme.calculs?.map(calcul => calcul.replaceAll("?", nombreALaFrancaise(probleme.resultat))) ||
+      probleme.calculs?.map((/** @type {string} */ calcul) =>
+        calcul.replaceAll("?", nombreALaFrancaise(/** @type {number} */ (probleme.resultat)))
+      ) ||
       [];
-    return html`<div class="pbCalc">${calculs.map((calcul, rang) => html`${rang ? html`<i>puis / ou</i>` : ""}<span>${calcul}</span>`)}</div><div class="pbRep">${probleme.reponse}</div><div class="pbReg">${probleme.verification || "Que représente le résultat ? Vérifie les calculs et conserve les unités."}</div><p class="small">Une démarche possible ; d'autres procédures correctes peuvent être discutées.</p>`;
+    return html`<div class="problemeCalculs">${calculs.map((/** @type {string} */ calcul, /** @type {number} */ rang) => html`${rang ? html`<i>puis / ou</i>` : ""}<span>${calcul}</span>`)}</div><div class="problemeReponse">${probleme.reponse}</div><div class="problemeVerification">${probleme.verification || "Que représente le résultat ? Vérifie les calculs et conserve les unités."}</div><p class="small">Une démarche possible ; d'autres procédures correctes peuvent être discutées.</p>`;
   },
   /** La carte du problème : énoncé, aide, schémas, zone de manipulation, correction et consignes du mode.
-   *  @param {{probleme: object, aides: object, config: object, illOn: boolean, man: boolean}} contexte
+   *  @param {{probleme: ProblemeAffiche, aides: AidesOuvertes, config: ConfigDeProgression, illOn: boolean, man: boolean}} contexte
    *  @returns {string} un morceau html`…` */
   carteHtml({ probleme, aides, config, illOn, man }) {
     const voirSch = aides.schema || (aides.correction && illOn);
     // l'énoncé est déjà du HTML : ses nombres sont en gras (rituels/problemes-enonces.js)
     const enonceHtml = probleme.texte;
-    return html`<div class="pbTxt">${html.brut(enonceHtml)}</div>
-      ${aides.comprendre ? html`<div class="pbAide">${probleme.aide || "Raconte la situation. Quelles quantités connais-tu ? Quelle quantité cherches-tu ?"}</div>` : ""}
-      ${voirSch ? html`<div class="pbSchemas">${this.schemasHtml({ probleme, illOn, sol: !!aides.correction })}</div>` : ""}
+    return html`<div class="problemeTexte">${html.brut(enonceHtml)}</div>
+      ${aides.comprendre ? html`<div class="problemeAide">${probleme.aide || "Raconte la situation. Quelles quantités connais-tu ? Quelle quantité cherches-tu ?"}</div>` : ""}
+      ${voirSch ? html`<div class="problemeSchemas">${this.schemasHtml({ probleme, illOn, sol: !!aides.correction })}</div>` : ""}
       ${man && aides.manipuler ? html`<div class="problemeManipulation" id="problemeManipulationZone"></div>` : ""}
       ${aides.correction ? this.correctionHtml(probleme) : ""}
       ${config.mode === "apprendre" ? html`<p class="small">Cherchons ensemble. Les aides restent à dévoiler selon les besoins.</p>` : ""}
-      ${ritPalier() === "expert" ? html`<div class="rpAppui">Explique pourquoi ta réponse convient. Peux-tu vérifier autrement ?</div>` : ""}`;
+      ${ritPalier() === "expert" ? html`<div class="progressionAppui">Explique pourquoi ta réponse convient. Peux-tu vérifier autrement ?</div>` : ""}`;
   },
   /** Passe à l'étape suivante du problème, ou à un nouveau problème après la correction. */
   suivant() {
@@ -276,6 +319,6 @@ const Probleme = {
     }
     this.afficher();
   },
-};
+});
 
 export { Probleme };

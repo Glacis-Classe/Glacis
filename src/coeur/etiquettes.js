@@ -8,7 +8,7 @@
    · Le texte est le title du bouton (sinon son aria-label). Pendant le survol, le title est mis de côté pour que
      l'infobulle du système ne double pas l'étiquette ; il est rendu à la sortie. Si le code change le title pendant
      ce temps (un bouton à bascule), l'étiquette suit et c'est le nouveau texte qui est rendu.
-   · Non concernés : les boutons qui ont déjà un texte, les pastilles des fenêtres (.phead : leur style se repère
+   · Non concernés : les boutons qui ont déjà un texte, les pastilles des fenêtres (.panneauEntete : leur style se repère
      par leur title ; les boutons-icônes de l'en-tête, modes, écrou et ?, ont leur étiquette), les tuiles du dock (elles ont leur propre nom, coeur/navigation.css) et le robot de l'assistant,
      et les boutons d'un menu ouvert en couche du dessus (popover, dialog).
    Style : coeur/etiquettes.css.
@@ -21,6 +21,14 @@
    Accroches : aucune. */
 import { el } from "./page.js";
 
+/** Ce que les étiquettes de survol gardent et savent faire (décrit un par un plus bas). cible : le bouton survolé ;
+ *  garde : son title mis de côté ; bulle : l'étiquette affichée.
+ *  @typedef {{DELAI: number, _minuterie: number, cible: ?HTMLElement, garde: ?string, ariaPose: boolean,
+ *    bulle: ?HTMLElement, bouton: (e: ?EventTarget) => ?HTMLElement, texte: (bouton: HTMLElement) => string,
+ *    prendre: (bouton: HTMLElement) => void, suivre: (bouton: HTMLElement) => void, rendre: () => void,
+ *    montrer: () => void, placer: () => void, init: () => void}} MembresDesEtiquettes */
+
+/** @type {MembresDesEtiquettes & ThisType<MembresDesEtiquettes>} */
 const Etiquettes = {
   DELAI: 350,
   _minuterie: 0,
@@ -28,21 +36,21 @@ const Etiquettes = {
   garde: null,
   ariaPose: false,
   bulle: null,
-  /* le bouton-pictogramme sous le pointeur, ou null */
+  /** Le bouton-pictogramme sous le pointeur, ou null. @param {?EventTarget} e */
   bouton(e) {
-    const bouton = e?.closest?.("button,[role=button],summary,a[href]");
+    const bouton = /** @type {?HTMLButtonElement} */ (e?.closest?.("button,[role=button],summary,a[href]"));
     if (
       !bouton ||
       bouton.disabled ||
-      (bouton.closest(".phead") && !bouton.matches(".btnIc")) ||
-      bouton.matches("#side .boutonLateral, #asPoignee, .pastilleFenetre")
+      (bouton.closest(".panneauEntete") && !bouton.matches(".boutonPictogramme")) ||
+      bouton.matches("#side .boutonLateral, #assistantPoignee, .pastilleFenetre")
     )
       return null;
     if (bouton.closest(":popover-open, dialog[open]")) return null; // couche du dessus du navigateur : l'étiquette passerait dessous, on laisse l'infobulle
     if (!(bouton.getAttribute("title") || bouton.getAttribute("aria-label") || bouton === this.cible)) return null;
     return /\p{L}{2,}/u.test(bouton.innerText || "") ? null : bouton; // un mot visible : le bouton se nomme déjà
   },
-  /** Donne le texte de l'étiquette d'un bouton. */
+  /** Donne le texte de l'étiquette d'un bouton. @param {HTMLElement} bouton */
   texte(bouton) {
     return (
       bouton === this.cible && this.garde != null
@@ -50,7 +58,7 @@ const Etiquettes = {
         : bouton.getAttribute("title") || bouton.getAttribute("aria-label") || ""
     ).trim();
   },
-  /* met le title de côté (et garde un nom pour les lecteurs d'écran) */
+  /** Met le title de côté (et garde un nom pour les lecteurs d'écran). @param {HTMLElement} bouton */
   prendre(bouton) {
     this.rendre();
     this.cible = bouton;
@@ -67,11 +75,11 @@ const Etiquettes = {
       this.suivre(bouton);
     }
   },
-  /* pendant le survol, un title réécrit par le code met l'étiquette à jour (et le title reste de côté) */
+  /** Pendant le survol, un title réécrit par le code met l'étiquette à jour (et le title reste de côté). @param {HTMLElement} bouton */
   suivre(bouton) {
     const poser = Element.prototype.setAttribute,
       /** Suit un changement du titre du bouton. */
-      changer = n => {
+      changer = (/** @type {string} */ n) => {
         this.garde = n;
         if (this.ariaPose) poser.call(bouton, "aria-label", n);
         if (this.bulle?.isConnected) {
@@ -82,19 +90,19 @@ const Etiquettes = {
     Object.defineProperty(bouton, "title", {
       configurable: true,
       get: () => this.garde ?? "",
-      set: valeur => changer(String(valeur)),
+      set: (/** @type {unknown} */ valeur) => changer(String(valeur)),
     });
-    bouton.setAttribute = (nom, valeur) =>
+    bouton.setAttribute = (/** @type {string} */ nom, /** @type {string} */ valeur) =>
       String(nom).toLowerCase() === "title" ? changer(String(valeur)) : poser.call(bouton, nom, valeur);
   },
-  /* rend le title (sauf si le code en a posé un autre entre-temps) et retire l'étiquette */
+  /** Rend le title (sauf si le code en a posé un autre entre-temps) et retire l'étiquette. */
   rendre() {
     clearTimeout(this._minuterie);
     this.bulle?.remove();
     const bouton = this.cible;
     if (!bouton) return;
-    delete bouton.title;
-    delete bouton.setAttribute;
+    delete (/** @type {Partial<HTMLElement>} */ (bouton).title);
+    delete (/** @type {Partial<HTMLElement>} */ (bouton).setAttribute);
     if (this.garde != null && !bouton.hasAttribute("title")) bouton.setAttribute("title", this.garde);
     if (this.ariaPose) bouton.removeAttribute("aria-label");
     this.cible = null;
@@ -111,7 +119,7 @@ const Etiquettes = {
     document.body.append(e);
     this.placer();
   },
-  /* sous le bouton dans la barre de menus, à sa gauche dans le dock, au-dessus ailleurs ; toujours dans l'écran */
+  /** Place l'étiquette : sous le bouton dans la barre de menus, à sa gauche dans le dock, au-dessus ailleurs ; toujours dans l'écran. */
   placer() {
     const bouton = this.cible,
       e = this.bulle;
@@ -141,7 +149,11 @@ const Etiquettes = {
       this._minuterie = setTimeout(() => this.montrer(), this.DELAI);
     });
     document.addEventListener("pointerout", evenement => {
-      if (this.cible && evenement.pointerType === "mouse" && !this.cible.contains(evenement.relatedTarget))
+      if (
+        this.cible &&
+        evenement.pointerType === "mouse" &&
+        !this.cible.contains(/** @type {?Node} */ (evenement.relatedTarget))
+      )
         this.rendre();
     });
     document.addEventListener("focusin", evenement => {

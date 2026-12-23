@@ -10,39 +10,41 @@ async def ouvrir_le_menu_des_rituels(page, remp, reduit):
     await page.click("#btnStart")
     await page.wait_for_selector("#start.hidden", state="attached")
     await page.evaluate("""async()=>{
-      Store.dir=await navigator.storage.getDirectory();Store.mem.eleves={liste:['Alice','Bruno'],niveaux:['CP'],horsTirage:[]};
+      Store.dir=await navigator.storage.getDirectory();Store.memoire.eleves={liste:['Alice','Bruno'],niveaux:['CP'],horsTirage:[]};
       const p=Store.get('prefs');p.themeAuto=false;p.theme='glacis';p.rituelSeances=[];Store.set('prefs',p);appliquerTheme();
       ritRegler(r=>{r.niveau='CP';r.onglet='calcul';r.optionsRepliees=false;});afficherVue('rit');Rituels.rendre();
       window._cartes=JSON.stringify(RitCartes.etatSerie.cartes);
     }""")
-    assert await page.locator(".ritReplier").inner_text() == ""
+    assert await page.locator(".rituelReglagesReplier").inner_text() == ""
     assert await page.evaluate("""()=>{
-      const r=['[data-o="pb"]','#rsMenuB','#rsSauver','#ritGear'].map(s=>$(s).getBoundingClientRect());
+      const r=['[data-onglet-rituel="pb"]','#boutonMenuSeances','#seancesSauver','#engrenageRituels'].map(s=>$(s).getBoundingClientRect());
       return Math.max(...r.map(x=>x.y+x.height/2))-Math.min(...r.map(x=>x.y+x.height/2))<3 && document.documentElement.scrollWidth<=innerWidth+1;
     }""")
     # État vide utile, fermeture par clic extérieur et touche Échap.
-    await page.click("#rsMenuB")
+    await page.click("#boutonMenuSeances")
     await expect(page.locator("#rsSeances")).to_be_visible()
     assert "Aucune séance" in await page.locator("#rsSeances").inner_text()
-    await page.click(".ritRegCadre", position={"x": 3, "y": 3})
+    await page.click(".rituelReglagesCadre", position={"x": 3, "y": 3})
     await page.wait_for_function("!$('#rsSeances').matches(':popover-open')")
-    await page.click("#rsSauver")
+    await page.click("#seancesSauver")
     await page.fill("#seanceNomChamp", "Lundi · calcul mental")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_function("RitSeances.liste().length===1")
-    await page.click("#rsSauver")
+    await page.click("#seancesSauver")
     await page.fill("#seanceNomChamp", "Mardi · les nombres")
-    await page.click(".dlgFond [data-ok]")
+    await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_function("RitSeances.liste().length===2")
-    await page.click("#rsMenuB")
-    await expect(page.locator("#rsSeances [data-rs]")).to_have_count(2)
-    assert await page.locator("#rsSauver").inner_text() == ""
-    assert await page.locator("#rsSeances [data-rss]").count() == 2
+    await page.click("#boutonMenuSeances")
+    await expect(page.locator("#rsSeances [data-ouvrir-seance]")).to_have_count(2)
+    assert await page.locator("#seancesSauver").inner_text() == ""
+    assert await page.locator("#rsSeances [data-supprimer-seance]").count() == 2
     await page.wait_for_function("!$('#rsSeances').getAnimations().length")
     await page.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())")
     await page.screenshot(path=str(SORTIES / f"menu-seances-{remp}-{reduit}.png"))
     await page.keyboard.press("Escape")
-    await page.wait_for_function("document.activeElement===$('#rsMenuB') && !$('#rsSeances').matches(':popover-open')")
+    await page.wait_for_function(
+        "document.activeElement===$('#boutonMenuSeances') && !$('#rsSeances').matches(':popover-open')"
+    )
 
 
 async def verifier_le_clavier_dans_le_menu(page):
@@ -50,56 +52,58 @@ async def verifier_le_clavier_dans_le_menu(page):
     # Le clavier reste dans les commandes du menu, sans révéler les réponses derrière.
     await page.keyboard.press("ArrowDown")
     await page.keyboard.press("ArrowDown")
-    assert await page.evaluate("document.activeElement.hasAttribute('data-rse')")
+    assert await page.evaluate("document.activeElement.hasAttribute('data-modifier-seance')")
     await page.keyboard.press("Home")
-    assert await page.evaluate("document.activeElement.hasAttribute('data-rs')")
+    assert await page.evaluate("document.activeElement.hasAttribute('data-ouvrir-seance')")
     await page.keyboard.press("Space")
-    await page.wait_for_function("!$('#rsSeances').matches(':popover-open') && !document.querySelector('.dlgFond')")
+    await page.wait_for_function(
+        "!$('#rsSeances').matches(':popover-open') && !document.querySelector('.fondDeDialogue')"
+    )
     await page.wait_for_function("JSON.stringify(RitCartes.etatSerie.cartes)===_cartes")
     assert await page.evaluate("RitCartes.etatSerie.vus.size===0")
     # Suppression annulée : les boutons et le fichier sont encore présents.
-    await page.click("#rsMenuB")
-    await page.locator("[data-rss]").first.click()
-    await expect(page.locator(".dlgFond")).to_be_visible()
-    await page.click(".dlgFond [data-annuler]")
+    await page.click("#boutonMenuSeances")
+    await page.locator("[data-supprimer-seance]").first.click()
+    await expect(page.locator(".fondDeDialogue")).to_be_visible()
+    await page.click(".fondDeDialogue [data-annuler]")
     assert await page.evaluate("RitSeances.liste().length===2")
     assert await page.evaluate("async()=>!!await Store.lire(RitSeances.chemin(RitSeances.liste()[0].fichier))")
     # Suppression validée depuis le menu : fichier supprimé et liste actualisée.
     await page.evaluate("window._fichier=RitSeances.liste()[0].fichier")
-    await page.click("#rsMenuB")
-    await page.locator("[data-rss]").first.click()
-    await page.click(".dlgFond [data-ok]")
+    await page.click("#boutonMenuSeances")
+    await page.locator("[data-supprimer-seance]").first.click()
+    await page.click(".fondDeDialogue [data-ok]")
     await page.wait_for_function("RitSeances.liste().length===1")
     await page.wait_for_function("$('#rsSeances').matches(':popover-open')")
-    assert await page.locator("#rsSeances [data-rs]").count() == 1
+    assert await page.locator("#rsSeances [data-ouvrir-seance]").count() == 1
     assert await page.evaluate("async()=>await Store.lire(RitSeances.chemin(_fichier))===null")
     await page.keyboard.press("Escape")
     # Le menu reste borné même avec une grande liste ; la suppression ne masque pas l'édition.
     await page.evaluate(
         "()=>{RitSeances.ecrireListe(Array.from({length:18},(_,i)=>({id:'r'+i,nom:'Séance de révision '+i,couleur:PAGES_COUL[i%8],niveau:'CP',periode:3})));RitSeances.rendre()}"
     )
-    await page.click("#rsMenuB")
+    await page.click("#boutonMenuSeances")
     assert await page.evaluate(
         "()=>{const z=$('#rsSeances'),r=z.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&z.scrollHeight>z.clientHeight;}"
     )
     await page.keyboard.press("ArrowDown")
     await page.keyboard.press("End")
-    assert await page.evaluate("document.activeElement.hasAttribute('data-rss')")
+    assert await page.evaluate("document.activeElement.hasAttribute('data-supprimer-seance')")
     await page.keyboard.press("Escape")
 
 
 async def verifier_les_hauteurs_intermediaires(page, reduit):
     """Vérifie qu'à des hauteurs intermédiaires le repli déplace réellement le contenu."""
     # Mesurer des hauteurs intermédiaires : le repli déplace réellement le contenu.
-    avant = await page.locator(".ritRegCorps").evaluate("e=>e.getBoundingClientRect().height")
+    avant = await page.locator(".rituelReglagesCorps").evaluate("e=>e.getBoundingClientRect().height")
     if reduit:
-        await page.locator(".ritReplier").dispatch_event("click")
+        await page.locator(".rituelReglagesReplier").dispatch_event("click")
         await expect(page.locator("#ritReglages")).to_be_hidden()
-        assert await page.locator(".ritRegCorps").evaluate("e=>e.getAnimations().length") == 0
+        assert await page.locator(".rituelReglagesCorps").evaluate("e=>e.getAnimations().length") == 0
     else:
         # Mesurer à mi-parcours sans dépendre du délai de rendu du navigateur.
         inter = await page.evaluate("""()=>{
-          $('.ritReplier').click();const c=$('.ritRegCorps'),a=c.getAnimations()[0];
+          $('.rituelReglagesReplier').click();const c=$('.rituelReglagesCorps'),a=c.getAnimations()[0];
           if(!a)throw new Error('Animation de repli absente');
           a.pause();a.currentTime=a.effect.getTiming().duration/2;
           const h=c.getBoundingClientRect().height;a.play();return h;
@@ -107,11 +111,11 @@ async def verifier_les_hauteurs_intermediaires(page, reduit):
         assert 0 < inter < avant, (inter, avant)
         await expect(page.locator("#ritReglages")).to_be_hidden()
     if reduit:
-        await page.locator(".ritReplier").dispatch_event("click")
+        await page.locator(".rituelReglagesReplier").dispatch_event("click")
     else:
         # Le dernier état animé doit avoir exactement la même géométrie que l'état naturel.
         fin = await page.evaluate("""async()=>{
-          $('.ritReplier').click();const c=$('.ritRegCorps'),k=$('.ritRegCadre'),b=$('#ritReglages'),a=c.getAnimations()[0];
+          $('.rituelReglagesReplier').click();const c=$('.rituelReglagesCorps'),k=$('.rituelReglagesCadre'),b=$('#ritReglages'),a=c.getAnimations()[0];
           a.pause();a.currentTime=a.effect.getTiming().duration;
           const avant={cadre:k.getBoundingClientRect().height,barre:b.getBoundingClientRect().height,y:b.getBoundingClientRect().y};
           const fini=a.finished;a.finish();await fini;await new Promise(requestAnimationFrame);
@@ -120,16 +124,16 @@ async def verifier_les_hauteurs_intermediaires(page, reduit):
         assert max(abs(fin["avant"][k] - fin["apres"][k]) for k in ["cadre", "barre", "y"]) < 0.5, fin
         assert fin["ombre"] == "none", fin
     await expect(page.locator("#ritReglages")).to_be_visible()
-    await page.wait_for_function("!document.querySelector('.ritRegCorps').getAnimations().length")
+    await page.wait_for_function("!document.querySelector('.rituelReglagesCorps').getAnimations().length")
 
 
 async def verifier_l_inversion_rapide(page, erreurs, contexte):
     """Vérifie qu'inverser vite la direction puis terminer ouvert ne laisse aucune hauteur bloquée."""
     # Inverser rapidement la direction puis terminer ouvert ne laisse aucune hauteur bloquée.
-    await page.locator(".ritReplier").dispatch_event("click")
+    await page.locator(".rituelReglagesReplier").dispatch_event("click")
     await page.wait_for_timeout(45)
-    await page.locator(".ritReplier").dispatch_event("click")
-    await page.wait_for_function("!document.querySelector('.ritRegCorps').getAnimations().length")
+    await page.locator(".rituelReglagesReplier").dispatch_event("click")
+    await page.wait_for_function("!document.querySelector('.rituelReglagesCorps').getAnimations().length")
     await expect(page.locator("#ritReglages")).to_be_visible()
     assert await page.evaluate("!$('#ritReglages').inert && JSON.stringify(RitCartes.etatSerie.cartes)===_cartes")
     await page.mouse.move(2, 700)

@@ -7,7 +7,7 @@ Prénoms fictifs. La logique pure (coût, règles, tirage, plan importé) est da
 
 import asyncio, json
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier, ctr, glisser_points
+from commun import url, lancer, verifier, centre, ctr, ecrire_dans_le_dialogue, glisser_points
 
 # couvre: preparer/plan-de-classe.js preparer/plan-de-classe-formulaire.js preparer/plan-de-classe-placement.js preparer/plan-de-classe-sorties.js
 ADRESSE = url()
@@ -56,17 +56,19 @@ async def verifier_le_formulaire(onglet):
     premier = await plan(onglet)
     verifier(premier["nom"] == "Mon plan de classe", f"premier plan créé à l'ouverture : {premier['nom']}")
     sections = await onglet.evaluate(
-        "[...document.querySelectorAll('#plForm h3')].map(t => t.textContent.replace(/\\s+/g, ' ').trim())"
+        "[...document.querySelectorAll('#planClasseFormulaire h3')].map(t => t.textContent.replace(/\\s+/g, ' ').trim())"
     )
     verifier(sections == ["La salle", "Les élèves (8)", "Les règles"], f"sections du formulaire : {sections}")
     verifier(await onglet.input_value("#planLargeur") == "9", "salle de 9 m de large au départ")
     verifier(
-        await onglet.evaluate("document.querySelector('.plAuto').textContent.includes('Enregistré automatiquement')"),
+        await onglet.evaluate(
+            "document.querySelector('.planEnregistrementAuto').textContent.includes('Enregistré automatiquement')"
+        ),
         "mention d'enregistrement automatique",
     )
     verifier(
         await onglet.evaluate(
-            "document.querySelector('.plBar').textContent.includes('0 élève placés · 8 places libres')"
+            "document.querySelector('.planBarreOutils').textContent.includes('0 élève placés · 8 places libres')"
         ),
         "compte des places : la disposition de départ offre huit places",
     )
@@ -79,15 +81,15 @@ async def verifier_le_formulaire(onglet):
         "disposition « Rangées de tables doubles » pour 8 élèves : quatre tables doubles",
     )
     verifier(
-        await onglet.evaluate("document.querySelector('.plBar .small:last-child').textContent")
+        await onglet.evaluate("document.querySelector('.planBarreOutils .small:last-child').textContent")
         == "0 élève placés · 8 places libres",
         "compte des places : huit places libres",
     )
     # remplacer une disposition déjà posée (plus de 4 meubles) demande confirmation ; annuler ne change rien
     await onglet.select_option("#planDisposition", "ilots")
     await onglet.wait_for_timeout(200)
-    verifier(await onglet.locator(".dlgFond").count() == 1, "remplacer la disposition : confirmation demandée")
-    await onglet.click(".dlgFond [data-annuler]")
+    verifier(await onglet.locator(".fondDeDialogue").count() == 1, "remplacer la disposition : confirmation demandée")
+    await onglet.click(".fondDeDialogue [data-annuler]")
     await onglet.wait_for_timeout(200)
     verifier(
         sum(1 for meuble in (await plan(onglet))["meubles"] if meuble["type"] == "double") == 4
@@ -95,12 +97,12 @@ async def verifier_le_formulaire(onglet):
         "confirmation refusée : disposition gardée, choix remis à zéro",
     )
     await onglet.select_option("#planDisposition", "ilots")
-    await onglet.click(".dlgFond [data-ok]")
+    await onglet.click(".fondDeDialogue [data-ok]")
     await onglet.wait_for_timeout(300)
     types = [meuble["type"] for meuble in (await plan(onglet))["meubles"]]
     verifier(types.count("ilot4") == 2 and "double" not in types, f"disposition en îlots de 4 acceptée : {types}")
     await onglet.select_option("#planDisposition", "doubles")
-    await onglet.click(".dlgFond [data-ok]")
+    await onglet.click(".fondDeDialogue [data-ok]")
     await onglet.wait_for_timeout(300)
     # dimensions de la salle : en mètres, bornées entre 3 et 20
     await onglet.fill("#planLargeur", "12")
@@ -129,12 +131,12 @@ async def verifier_les_meubles(onglet):
     barre = await onglet.evaluate("document.querySelector('#planBarre').textContent.replace(/\\s+/g, ' ')")
     verifier(all(mot in barre for mot in ["Table ronde", "Tourner", "45°", "Dupliquer", "Supprimer"]), barre)
     avant = await onglet.evaluate("Plan.courant().meubles.find(m => m.id === Plan.meubleChoisi)")
-    await onglet.click('[data-a="rot"]')
-    await onglet.click('[data-a="rot45"]')
+    await onglet.click('[data-action-meuble="rot"]')
+    await onglet.click('[data-action-meuble="rot45"]')
     tourne = await onglet.evaluate("Plan.courant().meubles.find(m => m.id === Plan.meubleChoisi).rotation")
     verifier(tourne == 135, f"un quart de tour puis 45° : {tourne}")
     # tirer le meuble : position arrondie à 5 cm, retenue dans la salle
-    depart = await ctr(onglet, f'.plM[data-meuble="{avant["id"]}"]')
+    depart = await ctr(onglet, f'.planMeuble[data-meuble="{avant["id"]}"]')
     await glisser_points(onglet, depart, (depart[0] + 60, depart[1] + 40), 6)
     await onglet.wait_for_timeout(300)
     deplace = await onglet.evaluate("Plan.courant().meubles.find(m => m.id === Plan.meubleChoisi)")
@@ -142,7 +144,7 @@ async def verifier_les_meubles(onglet):
         deplace["x"] % 5 == 0 and deplace["y"] % 5 == 0 and deplace["x"] > avant["x"] and deplace["y"] > avant["y"],
         f"meuble tiré vers le bas et la droite : {avant['x'], avant['y']} → {deplace['x'], deplace['y']}",
     )
-    centre_dessin = await ctr(onglet, f'.plM[data-meuble="{avant["id"]}"]')
+    centre_dessin = await ctr(onglet, f'.planMeuble[data-meuble="{avant["id"]}"]')
     await glisser_points(onglet, centre_dessin, (centre_dessin[0] - 3000, centre_dessin[1]), 4)
     await onglet.wait_for_timeout(300)
     verifier(
@@ -151,13 +153,13 @@ async def verifier_les_meubles(onglet):
     )
     # un simple clic choisit le meuble sans le bouger
     await onglet.evaluate("Plan.meubleChoisi = null; Plan.barre()")
-    cible = await ctr(onglet, '.plM[data-meuble="' + avant["id"] + '"]')
+    cible = await ctr(onglet, '.planMeuble[data-meuble="' + avant["id"] + '"]')
     await onglet.mouse.click(*cible)
     await onglet.wait_for_timeout(200)
     verifier(await onglet.evaluate("Plan.meubleChoisi") == avant["id"], "clic sur un meuble : il est choisi")
     # dupliquer : la copie est décalée de 40, choisie, sans prénom
     nombre = len((await plan(onglet))["meubles"])
-    await onglet.click('[data-a="dup"]')
+    await onglet.click('[data-action-meuble="dup"]')
     copie = await onglet.evaluate("Plan.courant().meubles.find(m => m.id === Plan.meubleChoisi)")
     verifier(
         len((await plan(onglet))["meubles"]) == nombre + 1 and copie["id"] != avant["id"], "meuble dupliqué et choisi"
@@ -185,21 +187,21 @@ async def verifier_le_renommage_des_meubles(onglet):
     """Renommer un meuble sans place (le tableau), annuler, le supprimer, revenir au mode des élèves."""
     # renommer un meuble sans place (le tableau) par la fenêtre de saisie ; annuler ne change rien
     await onglet.evaluate("Plan.meubleChoisi = Plan.courant().meubles.find(m => m.type === 'tableau').id; Plan.barre()")
-    await onglet.click('[data-a="nom"]')
-    await onglet.fill("#champTexteDialogue", "Tableau blanc")
-    await onglet.click(".dlgFond [data-ok]")
+    await onglet.click('[data-action-meuble="nom"]')
+    await ecrire_dans_le_dialogue(onglet, "Tableau blanc")
+    await onglet.click(".fondDeDialogue [data-ok]")
     await onglet.wait_for_timeout(250)
     verifier(
         await onglet.evaluate("Plan.courant().meubles.find(m => m.type === 'tableau').label") == "Tableau blanc",
         "meuble renommé",
     )
-    await onglet.click('[data-a="nom"]')
-    await onglet.click(".dlgFond [data-annuler]")
+    await onglet.click('[data-action-meuble="nom"]')
+    await onglet.click(".fondDeDialogue [data-annuler]")
     verifier(
         await onglet.evaluate("Plan.courant().meubles.find(m => m.type === 'tableau').label") == "Tableau blanc",
         "renommage annulé : nom gardé",
     )
-    await onglet.click('[data-a="sup"]')
+    await onglet.click('[data-action-meuble="sup"]')
     verifier(
         await onglet.evaluate("Plan.courant().meubles.every(m => m.type !== 'tableau')"),
         "bouton Supprimer : le tableau est retiré",
@@ -214,39 +216,39 @@ async def verifier_les_eleves(onglet):
     """Tirer un prénom sur une place, échanger deux élèves, rendre une place, ne pas poser sur une place vide hors liste."""
     await onglet.evaluate("Plan.modifier(p => { p.meubles.forEach(m => { m.places = m.places.map(() => null); }); })")
     await onglet.wait_for_timeout(300)
-    verifier(await onglet.locator(".plChip").count() == 8, "huit prénoms à placer")
+    verifier(await onglet.locator(".planPastilleEleve").count() == 8, "huit prénoms à placer")
     premiere = onglet.locator(".planPlace").nth(0)
     seconde = onglet.locator(".planPlace").nth(1)
     # un prénom de la liste vers la première place
-    prenom = onglet.locator('.plChip[data-eleve-plan="Alice"]')
-    depart = await ctr(onglet, '.plChip[data-eleve-plan="Alice"]')
-    await glisser_points(onglet, depart, centre_de(await premiere.bounding_box()), 5)
+    prenom = onglet.locator('.planPastilleEleve[data-eleve-plan="Alice"]')
+    depart = await ctr(onglet, '.planPastilleEleve[data-eleve-plan="Alice"]')
+    await glisser_points(onglet, depart, centre(await premiere.bounding_box()), 5)
     await onglet.wait_for_timeout(300)
-    verifier(await onglet.locator(".plFant").count() == 0, "le prénom fantôme disparaît au lâcher")
+    verifier(await onglet.locator(".planFantome").count() == 0, "le prénom fantôme disparaît au lâcher")
     verifier(
         await onglet.evaluate("Plan.places(Plan.courant())[0].nom") == "Alice"
-        and await onglet.locator(".plChip").count() == 7,
+        and await onglet.locator(".planPastilleEleve").count() == 7,
         "Alice placée, sept prénoms restent",
     )
     verifier(await prenom.count() == 0, "Alice n'est plus dans la liste")
     # un second prénom
-    depart = await ctr(onglet, '.plChip[data-eleve-plan="Bruno"]')
-    await glisser_points(onglet, depart, centre_de(await seconde.bounding_box()), 5)
+    depart = await ctr(onglet, '.planPastilleEleve[data-eleve-plan="Bruno"]')
+    await glisser_points(onglet, depart, centre(await seconde.bounding_box()), 5)
     await onglet.wait_for_timeout(300)
     verifier(
         await onglet.evaluate("Plan.places(Plan.courant()).slice(0, 2).map(s => s.nom)") == ["Alice", "Bruno"],
         "Bruno placé à côté d'Alice",
     )
     # un prénom de la liste sur une place occupée : le premier occupant est remplacé (il retourne dans la liste)
-    depart = await ctr(onglet, '.plChip[data-eleve-plan="Chloé"]')
-    await glisser_points(onglet, depart, centre_de(await premiere.bounding_box()), 5)
+    depart = await ctr(onglet, '.planPastilleEleve[data-eleve-plan="Chloé"]')
+    await glisser_points(onglet, depart, centre(await premiere.bounding_box()), 5)
     await onglet.wait_for_timeout(300)
     verifier(
         await onglet.evaluate("Plan.places(Plan.courant()).slice(0, 2).map(s => s.nom)") == ["Chloé", "Bruno"],
         "Chloé prend la place d'Alice",
     )
     # échanger deux élèves : tirer une place occupée sur une autre
-    await glisser_points(onglet, centre_de(await premiere.bounding_box()), centre_de(await seconde.bounding_box()), 5)
+    await glisser_points(onglet, centre(await premiere.bounding_box()), centre(await seconde.bounding_box()), 5)
     await onglet.wait_for_timeout(300)
     verifier(
         await onglet.evaluate("Plan.places(Plan.courant()).slice(0, 2).map(s => s.nom)") == ["Bruno", "Chloé"],
@@ -254,27 +256,27 @@ async def verifier_les_eleves(onglet):
     )
     # poser un élève sur sa propre place : rien ne change
     avant = await plan(onglet)
-    await glisser_points(onglet, centre_de(await premiere.bounding_box()), centre_de(await premiere.bounding_box()), 2)
+    await glisser_points(onglet, centre(await premiere.bounding_box()), centre(await premiere.bounding_box()), 2)
     verifier((await plan(onglet))["maj"] == avant["maj"], "lâcher sur sa propre place : aucun changement")
     # rendre une place : tirer l'élève vers la liste des prénoms à placer
-    liste = await ctr(onglet, "#planElevesNonPlaces")
-    await glisser_points(onglet, centre_de(await seconde.bounding_box()), liste, 5)
+    liste = await ctr(onglet, "#planElevesSansPlace")
+    await glisser_points(onglet, centre(await seconde.bounding_box()), liste, 5)
     await onglet.wait_for_timeout(300)
     verifier(
         await onglet.evaluate("Plan.places(Plan.courant()).slice(0, 2).map(s => s.nom)") == ["Bruno", None],
         "Chloé rendue à la liste",
     )
-    verifier(await onglet.locator(".plChip").count() == 7, "sept prénoms à placer")
+    verifier(await onglet.locator(".planPastilleEleve").count() == 7, "sept prénoms à placer")
     # lâcher ailleurs que sur une place ou la liste : rien ne bouge ; une place vide ne se saisit pas
     avant = await plan(onglet)
-    depart = await ctr(onglet, '.plChip[data-eleve-plan="David"]')
+    depart = await ctr(onglet, '.planPastilleEleve[data-eleve-plan="David"]')
     await glisser_points(onglet, depart, (depart[0], depart[1] + 400), 4)
-    await glisser_points(onglet, centre_de(await seconde.bounding_box()), (depart[0] + 5, depart[1] + 400), 4)
+    await glisser_points(onglet, centre(await seconde.bounding_box()), (depart[0] + 5, depart[1] + 400), 4)
     verifier((await plan(onglet))["maj"] == avant["maj"], "lâcher dans le vide : aucun changement")
     # en mode des meubles, un prénom de la liste ne se tire plus d'une place : l'élève reste
     await onglet.click('[data-mode-plan="meubles"]')
     avant = await plan(onglet)
-    await glisser_points(onglet, centre_de(await premiere.bounding_box()), liste, 4)
+    await glisser_points(onglet, centre(await premiere.bounding_box()), liste, 4)
     verifier(
         await onglet.evaluate("Plan.places(Plan.courant())[0].nom") == "Bruno",
         "mode des meubles : une place ne livre pas son élève",
@@ -290,7 +292,7 @@ async def verifier_les_gauchers(onglet):
     await onglet.wait_for_timeout(200)
     verifier((await plan(onglet))["gauchers"] == ["Bruno"], "Bruno coché gaucher")
     verifier(
-        await onglet.evaluate("document.querySelector('#plZone svg').innerHTML.includes('>G</text>')"),
+        await onglet.evaluate("document.querySelector('#planClasseZone svg').innerHTML.includes('>G</text>')"),
         "la marque « G » à l'écran",
     )
     await onglet.evaluate("document.querySelector('.planGauchers').open = true")
@@ -300,28 +302,22 @@ async def verifier_les_gauchers(onglet):
     await onglet.click('label.pastilleChoix:has([data-gaucher="Bruno"])')
     await onglet.wait_for_timeout(200)
     verifier((await plan(onglet))["gauchers"] == ["Hugo"], "Bruno décoché, Hugo coché")
-    await onglet.click('[data-k="police"][data-v="cursive"]')
+    await onglet.click('[data-cle-reglage="police"][data-valeur-reglage="cursive"]')
     await onglet.wait_for_timeout(200)
     verifier((await plan(onglet))["police"] == "cursive", "écriture cursive")
     verifier(
-        await onglet.evaluate("document.querySelector('#plZone svg').getAttribute('font-family')") == "Marelle",
+        await onglet.evaluate("document.querySelector('#planClasseZone svg').getAttribute('font-family')") == "Marelle",
         "le dessin suit l'écriture",
     )
-    await onglet.click('[data-k="police"][data-v="script"]')
+    await onglet.click('[data-cle-reglage="police"][data-valeur-reglage="script"]')
 
 
-def centre_de(boite):
-    """Le centre (x, y) d'une boîte rendue par bounding_box()."""
-    return (boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2)
-
-
-async def verifier_les_regles(onglet):
-    """Ajouter, lire et retirer des règles ; le placement automatique ; vider les places."""
-    # le champ du second prénom et celui de la zone suivent le type de règle
+async def verifier_les_champs_de_regle(onglet):
+    """Le champ du second prénom et celui de la zone suivent le type de règle choisi."""
     await onglet.select_option("#planRegleType", "seul")
     verifier(
         await onglet.evaluate(
-            "[document.querySelector('#planRegleEleveB').classList.contains('hidden'), document.querySelector('#planRegleZone').classList.contains('hidden')]"
+            "[document.querySelector('#planRegleEleveDeux').classList.contains('hidden'), document.querySelector('#planRegleZone').classList.contains('hidden')]"
         )
         == [True, True],
         "« seul » : ni second prénom ni zone",
@@ -331,25 +327,30 @@ async def verifier_les_regles(onglet):
         await onglet.evaluate("document.querySelector('#planRegleZone').classList.contains('hidden')") is False,
         "« zone » : la zone est proposée",
     )
+
+
+async def verifier_les_regles(onglet):
+    """Ajouter, lire et retirer des règles ; le placement automatique ; vider les places."""
+    await verifier_les_champs_de_regle(onglet)
     await onglet.select_option("#planRegleType", "separer")
     # deux fois le même élève : refusé avec un message
-    await onglet.select_option("#planRegleEleveA", "Alice")
-    await onglet.select_option("#planRegleEleveB", "Alice")
-    await onglet.click("#plRAdd")
+    await onglet.select_option("#planRegleEleveUn", "Alice")
+    await onglet.select_option("#planRegleEleveDeux", "Alice")
+    await onglet.click("#planAjouterRegle")
     verifier(
         any("Choisissez deux élèves différents." in texte for texte in await messages(onglet)),
         "règle « séparer » entre un élève et lui-même refusée",
     )
     verifier((await plan(onglet))["regles"] == [], "aucune règle ajoutée")
-    await onglet.select_option("#planRegleEleveB", "Bruno")
+    await onglet.select_option("#planRegleEleveDeux", "Bruno")
     await onglet.select_option("#planRegleForce", "obligatoire")
-    await onglet.click("#plRAdd")
+    await onglet.click("#planAjouterRegle")
     await onglet.wait_for_timeout(200)
     await onglet.select_option("#planRegleType", "zone")
-    await onglet.select_option("#planRegleEleveA", "Chloé")
+    await onglet.select_option("#planRegleEleveUn", "Chloé")
     await onglet.select_option("#planRegleZone", "devant")
     await onglet.select_option("#planRegleForce", "souhaitee")
-    await onglet.click("#plRAdd")
+    await onglet.click("#planAjouterRegle")
     await onglet.wait_for_timeout(200)
     regles = (await plan(onglet))["regles"]
     verifier(
@@ -358,7 +359,7 @@ async def verifier_les_regles(onglet):
         f"deux règles ajoutées : {regles}",
     )
     phrases = await onglet.evaluate(
-        "[...document.querySelectorAll('.planRegles .plR')].map(r => r.textContent.replace(/\\s+/g, ' ').trim())"
+        "[...document.querySelectorAll('.planRegles .reglePlanDeClasse')].map(r => r.textContent.replace(/\\s+/g, ' ').trim())"
     )
     verifier(
         phrases[0].startswith("Séparer Alice et Bruno")
@@ -367,23 +368,26 @@ async def verifier_les_regles(onglet):
         and "souhaitée" in phrases[1],
         f"phrases des règles : {phrases}",
     )
-    verifier(await onglet.locator(".planRegles .plR.ob").count() == 1, "la règle obligatoire est marquée")
+    verifier(
+        await onglet.locator(".planRegles .reglePlanDeClasse.regleObligatoire").count() == 1,
+        "la règle obligatoire est marquée",
+    )
     # « place fixe » : refusée si l'élève n'est pas encore placé, acceptée sinon
     await onglet.select_option("#planRegleType", "fixe")
-    await onglet.select_option("#planRegleEleveA", "Gaëlle")
-    await onglet.click("#plRAdd")
+    await onglet.select_option("#planRegleEleveUn", "Gaëlle")
+    await onglet.click("#planAjouterRegle")
     verifier(
         any("Placez d'abord Gaëlle" in texte for texte in await messages(onglet)),
         "place fixe d'un élève non placé : message",
     )
-    await onglet.select_option("#planRegleEleveA", "Bruno")
-    await onglet.click("#plRAdd")
+    await onglet.select_option("#planRegleEleveUn", "Bruno")
+    await onglet.click("#planAjouterRegle")
     await onglet.wait_for_timeout(200)
     fixe = (await plan(onglet))["regles"][-1]
     verifier(fixe["type"] == "fixe" and fixe["rang"] == 0 and fixe["meuble"], f"place fixe de Bruno : {fixe}")
     verifier(
         await onglet.evaluate(
-            "[...document.querySelectorAll('.planRegles .plR')].at(-1).textContent.includes('garde sa place')"
+            "[...document.querySelectorAll('.planRegles .reglePlanDeClasse')].at(-1).textContent.includes('garde sa place')"
         ),
         "phrase « garde sa place »",
     )
@@ -401,23 +405,23 @@ async def verifier_le_placement_automatique(onglet):
     fixe = next(regle for regle in (await plan(onglet))["regles"] if regle["type"] == "fixe")
     # ajouter une règle « seul » (sans second prénom) pour Emma, puis lancer le placement automatique
     await onglet.select_option("#planRegleType", "seul")
-    await onglet.select_option("#planRegleEleveA", "Emma")
-    await onglet.click("#plRAdd")
+    await onglet.select_option("#planRegleEleveUn", "Emma")
+    await onglet.click("#planAjouterRegle")
     await onglet.wait_for_timeout(200)
-    await onglet.click("#plAutoB")
+    await onglet.click("#planPlacementAutomatique")
     await onglet.wait_for_timeout(2500)
     placement = await onglet.evaluate("Plan.places(Plan.courant()).map(s => s.nom)")
     verifier(
         sorted(prenom for prenom in placement if prenom) == sorted(CLASSE), f"les huit élèves sont placés : {placement}"
     )
     verifier(
-        await onglet.evaluate("document.querySelector('.plBar .small:last-child').textContent")
+        await onglet.evaluate("document.querySelector('.planBarreOutils .small:last-child').textContent")
         == "8 élèves placés · 4 places libres",
         "compte des places après le placement automatique (douze places : la table ronde reste)",
     )
     verifier(
         await onglet.evaluate(
-            "document.querySelector('#planElevesNonPlaces').textContent.includes('Tout le monde est placé.')"
+            "document.querySelector('#planElevesSansPlace').textContent.includes('Tout le monde est placé.')"
         ),
         "« Tout le monde est placé. »",
     )
@@ -434,11 +438,11 @@ async def verifier_le_placement_automatique(onglet):
     )
     verifier(voisins["id"] == (await plan(onglet))["id"], "le plan courant ne change pas")
     # vider les places
-    await onglet.click("#plVide")
+    await onglet.click("#planViderLesPlaces")
     await onglet.wait_for_timeout(300)
     verifier(
         await onglet.evaluate("Plan.places(Plan.courant()).every(s => !s.nom)")
-        and await onglet.locator(".plChip").count() == 8,
+        and await onglet.locator(".planPastilleEleve").count() == 8,
         "« Vider les places » : plus personne n'est placé",
     )
 
@@ -450,7 +454,7 @@ async def verifier_les_regles_impossibles(onglet):
     await onglet.evaluate(
         "Plan.modifier(p => { p.meubles = p.meubles.filter(m => m.type === 'double').slice(0, 1); p.regles = [{type:'separer', eleve:'Alice', autreEleve:'Bruno', force:'obligatoire'}]; })"
     )
-    await onglet.click("#plAutoB")
+    await onglet.click("#planPlacementAutomatique")
     await onglet.wait_for_timeout(2500)
     texte = " ".join(await messages(onglet))
     verifier(
@@ -466,12 +470,12 @@ async def verifier_les_plans(onglet):
     premier = (await plan(onglet))["id"]
     # nouveau plan : annulé ne crée rien, nommé devient le plan courant ; puis copie, renommage, choix et suppression
     await onglet.click("#planNouveau")
-    await onglet.click(".dlgFond [data-annuler]")
+    await onglet.click(".fondDeDialogue [data-annuler]")
     await onglet.wait_for_timeout(200)
     verifier(await onglet.evaluate("Store.get('plans').plans.length") == 1, "nouveau plan annulé : rien créé")
     await onglet.click("#planNouveau")
-    await onglet.fill("#champTexteDialogue", "Plan en U")
-    await onglet.click(".dlgFond [data-ok]")
+    await ecrire_dans_le_dialogue(onglet, "Plan en U")
+    await onglet.click(".fondDeDialogue [data-ok]")
     await onglet.wait_for_timeout(300)
     courant = await plan(onglet)
     verifier(
@@ -483,13 +487,13 @@ async def verifier_les_plans(onglet):
     copie = await plan(onglet)
     verifier(copie["nom"] == "Plan en U (copie)" and copie["id"] != courant["id"], f"plan dupliqué : {copie['nom']}")
     await onglet.click("#planRenommer")
-    await onglet.fill("#champTexteDialogue", "  ")
-    await onglet.click(".dlgFond [data-ok]")
+    await ecrire_dans_le_dialogue(onglet, "  ")
+    await onglet.click(".fondDeDialogue [data-ok]")
     await onglet.wait_for_timeout(200)
     verifier((await plan(onglet))["nom"] == "Plan en U (copie)", "nom vide refusé au renommage")
     await onglet.click("#planRenommer")
-    await onglet.fill("#champTexteDialogue", "Évaluation")
-    await onglet.click(".dlgFond [data-ok]")
+    await ecrire_dans_le_dialogue(onglet, "Évaluation")
+    await onglet.click(".fondDeDialogue [data-ok]")
     await onglet.wait_for_timeout(200)
     verifier((await plan(onglet))["nom"] == "Évaluation", "plan renommé")
     await onglet.select_option("#planChoisir", premier)
@@ -501,11 +505,11 @@ async def verifier_les_plans(onglet):
     await onglet.select_option("#planChoisir", copie["id"])
     await onglet.wait_for_timeout(300)
     await onglet.click("#planSupprimer")
-    await onglet.click(".dlgFond [data-annuler]")
+    await onglet.click(".fondDeDialogue [data-annuler]")
     await onglet.wait_for_timeout(200)
     verifier(await onglet.evaluate("Store.get('plans').plans.length") == 3, "suppression annulée : trois plans")
     await onglet.click("#planSupprimer")
-    await onglet.click(".dlgFond [data-ok]")
+    await onglet.click(".fondDeDialogue [data-ok]")
     await onglet.wait_for_timeout(300)
     verifier(
         await onglet.evaluate("Store.get('plans').plans.length") == 2 and (await plan(onglet))["id"] == premier,
@@ -598,7 +602,7 @@ async def verifier_le_fichier_du_plan(onglet, contenu):
     )
     verifier(
         await onglet.evaluate(
-            "document.querySelector('#plForm').textContent.includes('Aucun élève : ajoutez-les dans Réglages')"
+            "document.querySelector('#planClasseFormulaire').textContent.includes('Aucun élève : ajoutez-les dans Réglages')"
         ),
         "formulaire sans élève : renvoi vers les Réglages",
     )

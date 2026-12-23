@@ -22,10 +22,12 @@
   ); /* cadres des écrans de travail : translucides mais SANS flou */
   --vr-flou: blur(22px) saturate(1.7);
   --vr-arete:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.38),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 85%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 38%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--rf-blanc) 25%, transparent);
   --vr-ombre:
-    0 1px 2px rgba(30, 25, 20, 0.08), 0 14px 34px -14px color-mix(in srgb, var(--accent) 38%, rgba(30, 25, 20, 0.35));
+    0 1px 2px color-mix(in srgb, var(--rf-ombre-brune) 8%, transparent),
+    0 14px 34px -14px color-mix(in srgb, var(--accent) 38%, color-mix(in srgb, var(--rf-ombre-brune) 35%, transparent));
 }
 
 /* ---------- le fond d'écran du thème : dégradés de ses couleurs, et ses formes (#decoFond, themes/themes-de-base.js) ---------- */
@@ -78,7 +80,7 @@ body.thSeyes #decoFond svg {
 }
 
 /* ---------- les cartes de l'Accueil : du verre dépoli, le fond d'écran se devine ---------- */
-#vJournee .card:not(.seyes) {
+#vueJournee .card:not(.seyes) {
   background: var(--vr-verre-fort);
   box-shadow: var(--vr-arete), var(--vr-ombre);
   -webkit-backdrop-filter: var(--vr-flou);
@@ -86,136 +88,130 @@ body.thSeyes #decoFond svg {
 }
 /* les cadres des écrans (Tableaux, Rituels, Préparer, Résultats…) : translucides, mais sans flou. Un écran de travail se
    redessine à chaque trait : un flou d'arrière-plan sur tout l'écran ralentirait les tracés, surtout sur un vieux PC. */
-#main > .view:not(#vJournee) {
+#main > .view:not(#vueJournee) {
   inset: 0.15rem 1.1rem 0.15rem;
   background: var(--vr-cadre);
   box-shadow: var(--vr-arete), var(--vr-ombre);
 }
-.view .tbBar.tbBar2 {
-  background: rgba(255, 255, 255, 0.5);
+.view .barreDesTableaux.barreDOptions {
+  background: color-mix(in srgb, var(--rf-blanc) 50%, transparent);
   box-shadow:
     var(--vr-arete),
-    0 4px 14px -8px rgba(30, 25, 20, 0.3);
+    0 4px 14px -8px color-mix(in srgb, var(--rf-ombre-brune) 30%, transparent);
 }
-body.focus #main > .view:not(#vJournee) {
+body.focus #main > .view:not(#vueJournee) {
   background: var(--rf-papier);
   box-shadow: none;
 }
 
 /* ---------- le dock des tableaux et sa languette : même verre ; épinglé, il survole le tableau (tableaux/dock.css) ---------- */
-.tbOutils.tbDock,
-.tbLevre {
+.dockOutils.dockDesTableaux,
+.languetteDeDock {
   background: var(--vr-verre);
   box-shadow: var(--vr-arete), var(--vr-ombre);
   -webkit-backdrop-filter: var(--vr-flou) brightness(1.06);
   backdrop-filter: var(--vr-flou) brightness(1.06);
 }
-.tbLevre {
+.languetteDeDock {
   box-shadow:
     var(--vr-arete),
-    0 -4px 14px -6px rgba(60, 40, 20, 0.38);
+    0 -4px 14px -6px color-mix(in srgb, var(--rf-ombre-chaude) 38%, transparent);
 }
 
 /* ---------- l'assistant : la tête de robot dans une goutte de verre, la bulle en verre liquide ---------- */
-#asPoignee,
-#boPoignee {
+#assistantPoignee,
+#boiteOutilsPoignee {
   border: 0;
   background: var(--vr-verre);
   box-shadow: var(--vr-arete);
   -webkit-backdrop-filter: var(--vr-flou) brightness(1.06);
   backdrop-filter: var(--vr-flou) brightness(1.06);
 }
-#asPoignee:hover,
-body.asOuvert #asPoignee {
-  background: rgba(255, 255, 255, 0.72);
+#assistantPoignee:hover,
+body.assistantOuvert #assistantPoignee {
+  background: color-mix(in srgb, var(--rf-blanc) 72%, transparent);
   color: var(--rf-sel);
 }
-.asVolet {
+.assistantVolet {
   border: 0;
   border-radius: var(--rf-r-xl);
   background: var(--vr-verre-dense);
   box-shadow:
     var(--vr-arete),
-    0 2px 4px rgba(30, 25, 20, 0.08),
-    0 26px 60px -18px color-mix(in srgb, var(--accent) 40%, rgba(30, 25, 20, 0.5));
+    0 2px 4px color-mix(in srgb, var(--rf-ombre-brune) 8%, transparent),
+    0 26px 60px -18px color-mix(in srgb, var(--accent) 40%, color-mix(in srgb, var(--rf-ombre-brune) 50%, transparent));
   -webkit-backdrop-filter: blur(28px) saturate(1.8) brightness(1.05);
   backdrop-filter: blur(28px) saturate(1.8) brightness(1.05);
 }
-.asVolet::before {
+.assistantVolet::before {
   display: none;
 } /* plus de pointe : la bulle flotte à côté du robot */
-.asEntete h2 {
+.assistantEntete h2 {
   font-weight: 800;
   letter-spacing: -0.01em;
 }
-.asCommandes .btn {
+.assistantCommandes .btn {
   border-radius: 50%;
 }
-.asCommandes .btn:hover {
-  background: rgba(255, 255, 255, 0.6);
+.assistantCommandes .btn:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 60%, transparent);
 }
 /* contrôles segmentés : piste de verre sombre, choix affiché en goutte claire */
-.asOnglets {
+.assistantOnglets {
   border-radius: var(--rf-r-rond);
-  background: rgba(32, 43, 55, 0.07);
-  box-shadow: inset 0 1px 2px rgba(30, 25, 20, 0.08);
+  background: color-mix(in srgb, var(--rf-texte) 7%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--rf-ombre-brune) 8%, transparent);
 }
-.asOnglets > .btn {
-  border-radius: var(--rf-r-rond);
-}
-.asOnglets > .btn.on {
-  background: rgba(255, 255, 255, 0.88);
+.assistantOnglets > .btn.on {
+  background: color-mix(in srgb, var(--rf-blanc) 88%, transparent);
   color: var(--rf-texte);
   box-shadow:
     inset 0 1px 0 var(--rf-blanc),
-    0 2px 8px -3px rgba(30, 25, 20, 0.3);
+    0 2px 8px -3px color-mix(in srgb, var(--rf-ombre-brune) 30%, transparent);
 }
-.asFiltres > .btn {
-  border-radius: var(--rf-r-rond);
-}
-.asFiltres > .btn.on {
-  background: color-mix(in srgb, var(--rf-sel) 14%, rgba(255, 255, 255, 0.6));
+.assistantFiltres > .btn.on {
+  background: color-mix(in srgb, var(--rf-sel) 14%, color-mix(in srgb, var(--rf-blanc) 60%, transparent));
   color: var(--rf-sel);
   box-shadow: var(--vr-arete);
 }
-.asRecherche input,
-.asCategorie select {
+.assistantChampRecherche input,
+.assistantChoixRubrique select {
   border: 0;
   border-radius: var(--rf-r-rond);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--rf-blanc) 62%, transparent);
   box-shadow:
-    inset 0 1px 2px rgba(30, 25, 20, 0.1),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+    inset 0 1px 2px color-mix(in srgb, var(--rf-ombre-brune) 10%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--rf-blanc) 60%, transparent);
   padding: 0.55rem 1rem;
 }
 /* les cartes : des plaques de verre clair, sans contour gris */
-.asGuide {
+.assistantGuide {
   border: 0;
   border-radius: var(--rf-r-l);
-  background: rgba(255, 255, 255, 0.6);
+  background: color-mix(in srgb, var(--rf-blanc) 60%, transparent);
   box-shadow:
     var(--vr-arete),
-    0 4px 12px -8px rgba(30, 25, 20, 0.3);
+    0 4px 12px -8px color-mix(in srgb, var(--rf-ombre-brune) 30%, transparent);
 }
-.asGuide:hover {
-  background: color-mix(in srgb, var(--rf-sel) 10%, rgba(255, 255, 255, 0.78));
+.assistantGuide:hover {
+  background: color-mix(in srgb, var(--rf-sel) 10%, color-mix(in srgb, var(--rf-blanc) 78%, transparent));
   border: 0;
 }
-.asGuide > .iconeSvg {
+.assistantGuide > .iconeSvg {
   border-radius: var(--rf-r-s);
   color: var(--rf-blanc);
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, var(--rf-blanc)), var(--accent));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 45%, transparent),
     0 3px 7px -3px color-mix(in srgb, var(--accent) 70%, transparent);
 }
-.asCarte,
-.asVide {
+.assistantCarte,
+.assistantVide {
   border-radius: var(--rf-r-l);
-  background: rgba(255, 255, 255, 0.6);
+  background: color-mix(in srgb, var(--rf-blanc) 60%, transparent);
   box-shadow:
     var(--vr-arete),
-    0 4px 12px -8px rgba(30, 25, 20, 0.3);
+    0 4px 12px -8px color-mix(in srgb, var(--rf-ombre-brune) 30%, transparent);
 }
 .tourBulle.tourDetail {
   border: 0;
@@ -261,13 +257,13 @@ body.asOuvert #asPoignee {
 
 /* ---------- mode léger et projection contrastée : pas de flou, des verres opaques ; l'impression n'a pas de fond ---------- */
 body.leger {
-  --vr-verre: rgba(255, 255, 255, 0.9);
+  --vr-verre: color-mix(in srgb, var(--rf-blanc) 90%, transparent);
   --vr-verre-fort: var(--rf-papier);
   --vr-verre-dense: var(--rf-papier);
   --vr-cadre: var(--rf-papier);
   --vr-flou: none;
 }
-body.leger :is(.asGuide, .asCarte, .asVide) {
+body.leger :is(.assistantGuide, .assistantCarte, .assistantVide) {
   background: var(--rf-blanc);
 }
 body.projectionContrastee {
@@ -275,12 +271,12 @@ body.projectionContrastee {
   --vr-verre-dense: var(--rf-papier);
   --vr-cadre: var(--rf-papier);
 }
-body.projectionContrastee :is(.asGuide, .asCarte, .asVide) {
+body.projectionContrastee :is(.assistantGuide, .assistantCarte, .assistantVide) {
   background: var(--rf-blanc);
 }
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --vr-verre: rgba(255, 255, 255, 0.92);
+    --vr-verre: color-mix(in srgb, var(--rf-blanc) 92%, transparent);
     --vr-verre-fort: var(--rf-papier);
     --vr-verre-dense: var(--rf-papier);
     --vr-cadre: var(--rf-papier);

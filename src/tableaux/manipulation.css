@@ -1,26 +1,26 @@
 /* Tableau Numération : tracés de la sélection de zone (ovale inscrit dans le rectangle tracé, forme libre refermée),
    rangées de couleurs du panneau « Aspect des éléments », bouton « Formes et couleurs » mis en valeur.
    La palette au-dessus de « Faire un paquet » et le zoom du dock sont communs aux tableaux (tableaux/dock.css) ;
-   les autres styles de la manipulation (.manipulationTapis, .pieceManipulable, .mnpCadre…) restent dans styles/base.css. */
+   les autres styles de la manipulation (.manipulationTapis, .pieceManipulable, .manipulationCadre…) restent dans styles/base.css. */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
   --manipulation-jaune-pale: #efece5;
 }
-.mnpCadre.ovale {
+.manipulationCadre.ovale {
   border-radius: 50%;
 }
-.mnpLibre {
+.manipulationLibre {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: var(--rf-z-objet);
 }
-.mnpLibre svg {
+.manipulationLibre svg {
   display: block;
   overflow: visible;
 }
-.mnpLibre path {
-  fill: rgba(47, 111, 214, 0.08);
+.manipulationLibre path {
+  fill: color-mix(in srgb, var(--rf-sel) 8%, transparent);
   stroke: var(--rf-sel);
   stroke-width: 2;
   stroke-dasharray: 7 5;
@@ -28,22 +28,22 @@
   stroke-linecap: round;
 }
 /* maintenir le clic dans le vide trace une sélection de zone ; un élément se prend à la main */
-.manipulationTapis:not(.lasso):not(.m-casser):not(.m-colorier) {
+.manipulationTapis:not(.lasso):not([data-outil-manipulation="casser"]):not([data-outil-manipulation="colorier"]) {
   cursor: default;
 }
 /* outil « Colorier » : un clic ou un glisser sur les éléments, une zone tracée dans le vide */
-.manipulationTapis.m-colorier {
+.manipulationTapis[data-outil-manipulation="colorier"] {
   cursor: crosshair;
 }
-.manipulationTapis.m-colorier .pieceManipulable {
+.manipulationTapis[data-outil-manipulation="colorier"] .pieceManipulable {
   cursor: pointer;
 }
-.manipulationTapis.m-colorier .pieceManipulable:hover {
+.manipulationTapis[data-outil-manipulation="colorier"] .pieceManipulable:hover {
   filter: drop-shadow(0 0 0.35rem var(--rf-sel));
 }
 
 /* Réglages de la Numération : forme de la sélection de zone */
-.rnFormes {
+.formesDeTrace {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.15rem;
@@ -51,7 +51,7 @@
   border-radius: var(--rf-r-rond);
   background: var(--manipulation-jaune-pale);
 }
-.rnFormes button {
+.formesDeTrace button {
   display: flex;
   align-items: center;
   gap: 0.3rem;
@@ -65,24 +65,24 @@
   color: var(--rf-texte);
   cursor: pointer;
 }
-.rnFormes button svg {
+.formesDeTrace button svg {
   width: 1.2rem;
   height: 1.2rem;
   color: var(--rf-sel);
 }
-.rnFormes button.on {
-  background: #fff;
+.formesDeTrace button.on {
+  background: var(--rf-blanc);
   box-shadow:
     0 1px 3px var(--rf-trait-fort),
     0 0 0 2px var(--rf-sel);
 }
-.rnFormes button:focus-visible {
+.formesDeTrace button:focus-visible {
   outline: 2px solid var(--rf-sel);
   outline-offset: 2px;
 }
 
 /* panneau « Aspect des éléments » : une rangée de couleurs par rang, « Autre » ouvre le sélecteur du système */
-.aspCR {
+.aspectCouleursParRang {
   display: grid;
   gap: 0.35rem;
 }
@@ -120,7 +120,7 @@
   cursor: pointer;
 }
 .dizainesAspectPerso.on {
-  box-shadow: 0 0 0 2px var(--ink, #1d2733);
+  box-shadow: 0 0 0 2px var(--ink, var(--rf-encre));
 }
 .dizainesAspectPerso input {
   width: 1.5rem;
@@ -131,7 +131,7 @@
   background: none;
   cursor: pointer;
 }
-.aspRap {
+.aspectRaccourcis {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -148,15 +148,15 @@
 }
 
 /* « Formes et couleurs », dans la barre du tableau : un dégradé pastel qui signale l'option sans crier */
-.tbOpts .btn.nmAspect {
+.optionsDuTableau .btn.numerationAspect {
   background: linear-gradient(120deg, #fff4e2 0%, #fdebf1 55%, #eaf1ff 100%);
   box-shadow: inset 0 0 0 1.5px rgba(214, 126, 60, 0.32);
   color: #3a2a1c;
 }
-.tbOpts .btn.nmAspect svg {
+.optionsDuTableau .btn.numerationAspect svg {
   color: #d2652a;
 }
-.tbOpts .btn.nmAspect:hover {
+.optionsDuTableau .btn.numerationAspect:hover {
   background: linear-gradient(120deg, #ffecd0 0%, #fbdfe9 55%, #dde9ff 100%);
   box-shadow: inset 0 0 0 1.5px rgba(214, 126, 60, 0.5);
 }

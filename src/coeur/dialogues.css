@@ -1,11 +1,11 @@
 /* Fenêtres de dialogue, code de protection, pastilles de l'en-tête.
-   Contient aussi, faute d'avoir un meilleur endroit : les pastilles de l'en-tête (.chipX, #chipRemp) et deux
+   Contient aussi, faute d'avoir un meilleur endroit : les pastilles de l'en-tête (.pastilleEtat, #chipRemp) et deux
    règles de la barre latérale (#side, .boutonLateral), qui iraient dans entete/ et coeur/barre-laterale-
    socle.css.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* ---------- v2 : dialogues, code ---------- */
-.dlgFond {
+.fondDeDialogue {
   position: fixed;
   inset: 0;
   z-index: calc(var(--rf-z-incrustation) + 200);
@@ -39,35 +39,35 @@
   margin-top: 1rem;
 }
 .btn.danger {
-  border-color: #b02a2a;
+  border-color: var(--rf-danger-fort);
 }
-.pinPts {
+.codeSecretPoints {
   display: flex;
   gap: 1rem;
   justify-content: center;
   margin: 0.8rem 0 1rem;
 }
-.pinPts i {
+.codeSecretPoints i {
   width: 1.3rem;
   height: 1.3rem;
   border-radius: 50%;
   border: 3px solid var(--accent);
 }
-.pinPts i.on {
+.codeSecretPoints i.on {
   background: var(--accent);
 }
-.pinPad {
+.codeSecretPave {
   display: grid;
   grid-template-columns: repeat(3, 5rem);
   gap: 0.6rem;
   justify-content: center;
 }
-.pinPad .btn {
+.codeSecretPave .btn {
   height: 4.2rem;
   font-size: 1.8rem;
   font-weight: 700;
 }
-.chipX {
+.pastilleEtat {
   position: relative;
   border: 2px solid var(--line);
   background: var(--paper);
@@ -78,7 +78,7 @@
 }
 #chipRemp {
   background: #fff3cd;
-  border-color: #e9c45a;
+  border-color: var(--rf-avis-trait);
   font-weight: 700;
 }
 #side {

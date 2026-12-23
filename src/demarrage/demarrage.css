@@ -1,6 +1,6 @@
 /* Écran de démarrage : fond, thèmes enrichis, mascotte, messages qui s'affichent.
    Contient aussi, faute d'avoir un meilleur endroit : les messages qui s'affichent un instant (#toasts, .toast)
-   et les bandeaux de thème (#top, #side, .thBandeau).
+   et les bandeaux de thème (#top, #side, .bandeauDeTheme).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Écran de démarrage, messages */
@@ -22,11 +22,6 @@
 #start .dateAccueil {
   font-size: 2rem;
 }
-#start .btn.actionPrincipale {
-  font-size: 2rem;
-  padding: 0.8rem 3rem;
-  border-radius: var(--rf-r-l);
-}
 #start .note {
   max-width: 52rem;
   font-size: 1.05rem;
@@ -45,24 +40,24 @@
   color: var(--muted);
 }
 /* thèmes enrichis : fond, illustration de l'accueil, mascotte */
-.thFond {
+.fondDeTheme {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
 }
-#start > .thFond {
+#start > .fondDeTheme {
   position: absolute;
   z-index: 0;
 }
-.thFond svg,
-.thScene svg,
-.thMasc svg {
+.fondDeTheme svg,
+.themeScene svg,
+.themeMascotte svg {
   width: 100%;
   height: 100%;
   display: block;
 }
-.thScene {
+.themeScene {
   position: absolute;
   right: 2vw;
   bottom: 0;
@@ -88,21 +83,21 @@
 #side {
   isolation: isolate;
 }
-.thFente {
+.themeFente {
   position: absolute;
   z-index: -1;
   pointer-events: none;
 }
-.thFente .diapositiveTheme {
+.themeFente .diapositiveTheme {
   position: absolute;
   inset: 0;
   opacity: 0;
   transition: opacity 2.6s ease;
 }
-.thFente .diapositiveTheme.on {
+.themeFente .diapositiveTheme.on {
   opacity: 1;
 }
-.thFente svg {
+.themeFente svg {
   width: 100%;
   height: 100%;
   display: block;
@@ -113,33 +108,33 @@
   align-self: stretch;
   min-width: 0;
 }
-.thBandeau {
+.bandeauDeTheme {
   top: 0;
   bottom: 0;
   left: -1rem;
   right: -1rem;
 }
-.thColonne {
+.colonneDeTheme {
   inset: -0.2rem -0.5rem;
 }
 
-.thScene .diapositiveTheme {
+.themeScene .diapositiveTheme {
   position: absolute;
   inset: 0;
   opacity: 0;
   transition: opacity 2.6s ease;
 }
-.thScene .diapositiveTheme.on {
+.themeScene .diapositiveTheme.on {
   opacity: 1;
 }
-.thScene.droite {
+.themeScene.droite {
   right: 0;
   top: 0;
   bottom: 0;
   width: 56vw;
   height: 100%;
 }
-.thScene.droite .diapositiveTheme.on svg {
+.themeScene.droite .diapositiveTheme.on svg {
   animation: thKB 14s ease-out both;
 }
 @keyframes thKB {
@@ -161,7 +156,7 @@
 #now {
   isolation: isolate;
 }
-.thMasc {
+.themeMascotte {
   position: absolute;
   right: 0.6rem;
   bottom: 0.3rem;
@@ -187,12 +182,12 @@ body.themeRiche #start .calqueDecor svg {
 }
 .toast {
   background: var(--ink);
-  color: #fff;
+  color: var(--rf-blanc);
   padding: 0.7rem 1.2rem;
   border-radius: var(--rf-r-m);
   font-size: 1.05rem;
   max-width: 60rem;
-  box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0.4rem 1.2rem color-mix(in srgb, var(--rf-noir) 25%, transparent);
   display: flex;
   gap: 1rem;
   align-items: center;
@@ -202,8 +197,8 @@ body.themeRiche #start .calqueDecor svg {
 }
 .toast button {
   border: 0;
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
+  background: color-mix(in srgb, var(--rf-blanc) 20%, transparent);
+  color: var(--rf-blanc);
   border-radius: var(--rf-r-s);
   padding: 0.2rem 0.6rem;
 }

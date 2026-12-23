@@ -15,6 +15,7 @@ repérer les lettres muettes, et dit quels graphèmes (lettres ou groupes de let
 | Module | Rôle |
 |---|---|
 | `syllabes.js` | le calcul : découpage et lettres muettes |
+| `syllabes-unites.js` | le calcul, les unités d'un mot (partie de `Syllabes`, par `declarerPartie`) |
 | `syllabes-donnees.js` | les listes qu'il emploie : mots irréguliers, lettres finales, voyelles nasales (données seulement) |
 | `syllabaire-donnees.js` | les graphèmes (attaques, voyelles, finales), les règles et l'ordre d'une progression ; le tirage au hasard évite les rencontres que les élèves ne savent pas encore lire |
 | `graphemes-etudies.js` | ce que la classe a déjà étudié |

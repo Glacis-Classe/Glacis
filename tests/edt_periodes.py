@@ -20,13 +20,13 @@ async def nouvelle(page, nom, date_debut, date_fin, jour, journee=False):
     """Crée une période dans l'emploi du temps : nom, dates, jour de la semaine (ou toute la journée)."""
     await page.click("[data-per-nv]")
     await page.wait_for_timeout(300)
-    await page.fill("#edtPeriodeNom", nom)
-    await page.fill("#edtPeriodeDebut", date_debut)
-    await page.fill("#edtPeriodeFin", date_fin)
-    await page.click(f'#edtPeriodeJour [data-jour-periode="{jour}"]')
+    await page.fill("#periodeNomChamp", nom)
+    await page.fill("#periodeDateDebut", date_debut)
+    await page.fill("#periodeDateFin", date_fin)
+    await page.click(f'#choixJourDePeriode [data-jour-periode="{jour}"]')
     if journee:
-        await page.click('#edtPeriodePortee [data-portee-periode="journee"]')
-    await page.click(".epDlg [data-ok]")
+        await page.click('#choixPorteeDePeriode [data-portee-periode="journee"]')
+    await page.click(".periodesDialogue [data-ok]")
     await page.wait_for_timeout(700)
 
 
@@ -49,7 +49,7 @@ async def controler_sans_periode(page):
     await page.evaluate("Preparer.ouvrir('type')")
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#egType .grilleJour').length, [...document.querySelectorAll('.egPers [data-per]')].map(b => b.textContent.trim()), $('.egPers [data-per=\"\"]').classList.contains('on')]"
+        "[document.querySelectorAll('#egType .grilleJour').length, [...document.querySelectorAll('.grillePeriodeParticuliere [data-per]')].map(b => b.textContent.trim()), $('.grillePeriodeParticuliere [data-per=\"\"]').classList.contains('on')]"
     )
     verifier(
         resultat == [4, ["Toute l'année"], True],
@@ -67,14 +67,14 @@ async def controler_sans_periode(page):
         f"période créée et affichée : {resultat}",
     )
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#egType .grilleJour').length, !!$('#egType.edtUnique'), document.querySelectorAll('#egType .grilleCarte.fond').length, document.querySelectorAll('#egType .grilleCarte:not(.fond)').length]"
+        "[document.querySelectorAll('#egType .grilleJour').length, !!$('#egType.activiteSeule'), document.querySelectorAll('#egType .grilleCarte.carteDeFond').length, document.querySelectorAll('#egType .grilleCarte:not(.carteDeFond)').length]"
     )
     verifier(
         resultat[0] == 1 and resultat[1] and resultat[2] > 10 and resultat[3] == 0,
         f"la grille de la période : une colonne, l'année en fond : {resultat}",
     )
     await page.screenshot(path="edt_periodes_vide.png")
-    await page.click('#egType .grilleCarte.fond:has(.grilleCarteTitre:text-is("EPS — fil A"))')
+    await page.click('#egType .grilleCarte.carteDeFond:has(.grilleCarteTitre:text-is("EPS — fil A"))')
     await page.wait_for_timeout(500)
     verifier(
         await page.evaluate(
@@ -115,7 +115,7 @@ async def controler_periode_piscine(page, heure_depart):
         "l'activité reprise ne garde ni la description ni les documents de celle qu'elle remplace",
     )
     titres = await page.evaluate(
-        "[...document.querySelectorAll('#egType .grilleCarte.fond .grilleCarteTitre')].map(x => x.textContent)"
+        "[...document.querySelectorAll('#egType .grilleCarte.carteDeFond .grilleCarteTitre')].map(x => x.textContent)"
     )
     verifier(
         "Sciences et technologie" not in titres and "EPS — fil A" not in titres and "Mathématiques" in titres,
@@ -149,7 +149,7 @@ async def controler_periode_terminee(page):
     )
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[[...document.querySelectorAll('.egPers [data-per]')].map(b => b.firstChild.textContent.trim()), (creneaux(new Date(2026,9,5)) || []).some(s => s.titre === 'Sortie'), $('[data-per-finies]')?.textContent]"
+        "[[...document.querySelectorAll('.grillePeriodeParticuliere [data-per]')].map(b => b.firstChild.textContent.trim()), (creneaux(new Date(2026,9,5)) || []).some(s => s.titre === 'Sortie'), $('[data-per-finies]')?.textContent]"
     )
     verifier(
         resultat == [["Toute l'année", "Piscine"], True, "Terminées (1)"],
@@ -158,7 +158,7 @@ async def controler_periode_terminee(page):
     # une période terminée reste modifiable dans l'appli
     await page.click("[data-per-finies]")
     await page.wait_for_timeout(400)
-    await page.click('.egPers [data-per].fini:has-text("Ancienne sortie")')
+    await page.click('.grillePeriodeParticuliere [data-per].fini:has-text("Ancienne sortie")')
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
         "[EdtPeriodes.periodeAffichee, document.querySelectorAll('#egType .grilleCarte.var').length, !!$('[data-per-mod]')]"
@@ -178,8 +178,8 @@ async def controler_periode_terminee(page):
     await page.keyboard.press("Escape")
     await page.click("[data-per-mod]")
     await page.wait_for_timeout(300)
-    await page.fill("#edtPeriodeNom", "Sortie de rentrée")
-    await page.click(".epDlg [data-ok]")
+    await page.fill("#periodeNomChamp", "Sortie de rentrée")
+    await page.click(".periodesDialogue [data-ok]")
     await page.wait_for_timeout(600)
     resultat = await page.evaluate(
         f"(v => v && [v.au, v.creneaux[0].titre, (creneaux(new Date(2026,9,5)) || []).some(s => s.titre === 'Sortie au parc')])(({PER})('Sortie de rentrée'))"
@@ -199,7 +199,7 @@ async def controler_periode_terminee(page):
 
 async def controler_semaine_et_calendrier(page):
     """La semaine et le calendrier."""
-    await page.click('.egPers [data-per=""]')
+    await page.click('.grillePeriodeParticuliere [data-per=""]')
     await page.click("[data-per-finies]")
     await page.wait_for_timeout(400)
 
@@ -207,8 +207,8 @@ async def controler_semaine_et_calendrier(page):
     await page.evaluate("Preparer.ouvrir('semaine', new Date(2026, 10, 16))")
     await page.wait_for_timeout(600)
     resultat = await page.evaluate(
-        """[[...document.querySelectorAll('#egSem .grilleCarte.var')].map(c => [c.closest('.grilleJour').dataset.d, c.querySelector('.grilleCarteTitre').textContent, c.querySelector('.egVar')?.textContent]),
-      [...document.querySelectorAll('#egSem .grilleJourEntete .tgPer')].map(t => [t.closest('.grilleJourEntete').dataset.d, t.textContent])]"""
+        """[[...document.querySelectorAll('#egSem .grilleCarte.var')].map(c => [c.closest('.grilleJour').dataset.dateJour, c.querySelector('.grilleCarteTitre').textContent, c.querySelector('.grilleVariante')?.textContent]),
+      [...document.querySelectorAll('#egSem .grilleJourEntete .etiquettePeriode')].map(t => [t.closest('.grilleJourEntete').dataset.dateJour, t.textContent])]"""
     )
     verifier(
         resultat == [[["2026-11-19", "Piscine", "Piscine"]], [["2026-11-19", "Piscine"]]],
@@ -219,7 +219,7 @@ async def controler_semaine_et_calendrier(page):
     await page.evaluate("VueCal.mois = new Date(2026, 10, 1); VueCal.rendre()")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "[!!document.querySelector('#calendrierVue .calendrierJour[data-date-jour=\"2026-11-19\"] .tgPer'), !!document.querySelector('#calendrierVue .calendrierJour[data-date-jour=\"2026-11-12\"] .tgPer'), !!document.querySelector('#calendrierVue .calendrierJour[data-date-jour=\"2026-11-26\"] .tgPer')]"
+        "[!!document.querySelector('#calendrierVue .calendrierJour[data-date-jour=\"2026-11-19\"] .etiquettePeriode'), !!document.querySelector('#calendrierVue .calendrierJour[data-date-jour=\"2026-11-12\"] .etiquettePeriode'), !!document.querySelector('#calendrierVue .calendrierJour[data-date-jour=\"2026-11-26\"] .etiquettePeriode')]"
     )
     verifier(resultat == [True, False, True], f"calendrier : étiquette les jeudis de la période : {resultat}")
     await page.evaluate("Panneaux.fermer('calendrier')")
@@ -234,7 +234,7 @@ async def controler_toute_la_journee_et_annuler(page):
     await nouvelle(page, "Sortie au musée", "2026-11-24", "2026-11-24", "mardi", journee=True)
     resultat = await page.evaluate(
         f"""(() => {{ const v = ({PER})('Sortie au musée'), m = Store.get('edt').jours.mardi; return [v.portee, v.creneaux.map(s => s.titre).join() === m.map(s => s.titre).join(), v.creneaux.some(s => m.some(x => x.id === s.id)),
-      document.querySelectorAll('#egType .grilleCarte.fond').length, document.querySelectorAll('#egType .grilleCarte.var').length === m.length]; }})()"""
+      document.querySelectorAll('#egType .grilleCarte.carteDeFond').length, document.querySelectorAll('#egType .grilleCarte.var').length === m.length]; }})()"""
     )
     verifier(
         resultat == ["journee", True, False, 0, True],
@@ -250,18 +250,18 @@ async def controler_toute_la_journee_et_annuler(page):
         f"[({CRENEAUX_DU_JOUR})(new Date(2026,10,24)).some(x => x.startsWith('Musée 14:00')), ({CRENEAUX_DU_JOUR})(new Date(2026,10,17)).some(x => x.startsWith('Musée'))]"
     )
     verifier(resultat == [True, False], f"la sortie du mardi 24 seulement : {resultat}")
-    await page.click('.egPers [data-per]:has-text("Piscine")')
+    await page.click('.grillePeriodeParticuliere [data-per]:has-text("Piscine")')
     await page.wait_for_timeout(400)
     await page.click("[data-per-mod]")
     await page.wait_for_timeout(300)
-    await page.fill("#edtPeriodeFin", "2027-01-28")
-    await page.click(".epDlg [data-ok]")
+    await page.fill("#periodeDateFin", "2027-01-28")
+    await page.click(".periodesDialogue [data-ok]")
     await page.wait_for_timeout(600)
     resultat = await page.evaluate(
         f"[({PER})('Piscine').au, ({PER})('Piscine').creneaux.length, ({CRENEAUX_DU_JOUR})(new Date(2027,0,7)).some(x => x.startsWith('Piscine'))]"
     )
     verifier(resultat == ["2027-01-28", 1, True], f"modifier : la piscine continue jusqu'au 28 janvier : {resultat}")
-    await page.click('.egPers [data-per]:has-text("Sortie au musée")')
+    await page.click('.grillePeriodeParticuliere [data-per]:has-text("Sortie au musée")')
     await page.wait_for_timeout(400)
     await page.click("[data-per-x]")
     await page.wait_for_timeout(600)
@@ -303,7 +303,7 @@ async def controler_journee_commencee(navigateur, page, errs):
     await page.evaluate("Preparer.rendre()")
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[document.scrollingElement.scrollWidth <= innerWidth, $('.egPers').getBoundingClientRect().height < 90]"
+        "[document.scrollingElement.scrollWidth <= innerWidth, $('.grillePeriodeParticuliere').getBoundingClientRect().height < 90]"
     )
     verifier(resultat == [True, True], f"1366 × 768 : la barre des périodes tient : {resultat}")
     await page.screenshot(path="edt_periodes_1366.png")

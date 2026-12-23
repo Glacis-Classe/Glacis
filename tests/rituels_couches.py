@@ -15,12 +15,12 @@ async def verifier_les_rituels_de_calcul(page):
         "ritRegler(r => { r.onglet = 'calcul'; r.niveau = 'CP'; }); afficherVue('rit'); Rituels.rendre()"
     )
     resultat = await page.evaluate(
-        "[!!$('#ritZone .rituelCartesGrille'), !!$('#rcImp'), !!$('#ritZone .rituelCartesBarre [data-garder], #ritZone .rituelCartesBarre .btn[title*=\"arde\"]'), document.querySelectorAll('.rpFiche').length]"
+        "[!!$('#zoneDuRituel .rituelCartesGrille'), !!$('#rcImp'), !!$('#zoneDuRituel .rituelCartesBarre [data-garder], #zoneDuRituel .rituelCartesBarre .btn[title*=\"arde\"]'), document.querySelectorAll('.progressionFiche').length]"
     )
     assert resultat[0] and resultat[1] and resultat[3] == 1, f"cartes de calcul : {resultat}"
-    await page.evaluate("$('.rpFiche').open = true; RitCartes.dessiner()")
+    await page.evaluate("$('.progressionFiche').open = true; RitCartes.dessiner()")
     resultat = await page.evaluate(
-        "[document.querySelectorAll('.rpFiche').length, $('.rpFiche').open, document.querySelectorAll('#rcImp').length]"
+        "[document.querySelectorAll('.progressionFiche').length, $('.progressionFiche').open, document.querySelectorAll('#rcImp').length]"
     )
     assert resultat == [1, True, 1], f"redessin des cartes : {resultat}"
 
@@ -40,7 +40,7 @@ async def verifier_les_rituels_de_calcul(page):
         "ritRegler(r => r.onglet = 'pb'); RitProgression.modifier(c => c.limite = 10); RitMemo.oublier('pb'); Probleme.problemeCourant = null; Rituels.rendre()"
     )
     resultat = await page.evaluate(
-        "[!!Probleme.problemeCourant, !!$('#pbGarder'), !!$('#pbImprimer'), RitProgression.nombresDe(Probleme.problemeCourant.texte + ' ' + Probleme.problemeCourant.reponse).every(v => v <= 10), typeof Probleme.fabriquer]"
+        "[!!Probleme.problemeCourant, !!$('#problemeGarderZone'), !!$('#pbImprimer'), RitProgression.nombresDe(Probleme.problemeCourant.texte + ' ' + Probleme.problemeCourant.reponse).every(v => v <= 10), typeof Probleme.fabriquer]"
     )
     assert resultat == [True, True, True, True, "function"], f"problèmes : {resultat}"
     await page.evaluate("Probleme.suivant(); Probleme.suivant()")

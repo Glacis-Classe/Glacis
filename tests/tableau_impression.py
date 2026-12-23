@@ -12,7 +12,7 @@ from commun import url, lancer, verifier
 PAGE = ((297 - 12) * 96 / 25.4, (210 - 12) * 96 / 25.4)
 # ce qui s'imprime : le cadre de la page (body), et ce qui est masqué
 MESURE = """(() => { const z = document.body.getBoundingClientRect(), vis = s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; };
-  return {l:z.width, h:z.height, x:z.left, y:z.top, side:vis('#side'), barre:vis('#top'), dock:vis('#tbOutils'), opts:vis('.tbBar'), cases:[...document.querySelectorAll('#tbFond .tableauNumerationNombre input')].map(i => i.value).join(''),
+  return {l:z.width, h:z.height, x:z.left, y:z.top, side:vis('#side'), barre:vis('#top'), dock:vis('#dockDesOutils'), opts:vis('.barreDesTableaux'), cases:[...document.querySelectorAll('#surfaceDuTableau .tableauNumerationNombre input')].map(i => i.value).join(''),
     rem:getComputedStyle(document.documentElement).fontSize}; })()"""
 
 
@@ -38,9 +38,11 @@ async def ouvrir_le_tableau(playwright):
     await page.evaluate("Tableau.poserNombre(34)")
     await page.wait_for_timeout(300)
     rem = await page.evaluate("getComputedStyle(document.documentElement).fontSize")
-    verifier(await page.locator("#tbImprimer").count() == 1, "le bouton Imprimer ou PDF est dans la barre de menus")
     verifier(
-        await page.evaluate("$('#tbImprimer').closest('#tbPgActions') !== null"),
+        await page.locator("#imprimerLeTableau").count() == 1, "le bouton Imprimer ou PDF est dans la barre de menus"
+    )
+    verifier(
+        await page.evaluate("$('#imprimerLeTableau').closest('#tableauPageActions') !== null"),
         "à côté de l'enregistrement de la séance",
     )
     return navigateur, page, errs, rem
@@ -50,10 +52,10 @@ async def verifier_impression_demandee(page, rem):
     """Vérifie que l'impression est demandée et que la page reste dans son état d'impression."""
     # l'impression : la fenêtre du système est remplacée, la page reste dans son état d'impression
     await page.evaluate("window.__imprime = 0; window.print = () => { window.__imprime++; }, 0")
-    await page.click("#tbImprimer")
+    await page.click("#imprimerLeTableau")
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[window.__imprime, document.documentElement.classList.contains('impTab'), +getComputedStyle(document.documentElement).getPropertyValue('--impK')]"
+        "[window.__imprime, document.documentElement.classList.contains('impressionTableau'), +getComputedStyle(document.documentElement).getPropertyValue('--impK')]"
     )
     verifier(
         resultat[0] == 1 and resultat[1] and 0 < resultat[2] <= 3,
@@ -85,7 +87,7 @@ async def verifier_impression_demandee(page, rem):
     await page.evaluate("dispatchEvent(new Event('afterprint'))")
     await page.wait_for_timeout(200)
     verifier(
-        not await page.evaluate("document.documentElement.classList.contains('impTab')"),
+        not await page.evaluate("document.documentElement.classList.contains('impressionTableau')"),
         "après l'impression, la page revient comme avant",
     )
     verifier(
@@ -102,10 +104,10 @@ async def verifier_texte_seul_du_tableau_blanc(page, resultat, mesures):
         "Tableau.regler(x => x.type = 'blanc'); Tableau.rendre(); Tableau.regBlanc(l => { l.push({id:'e1', kind:'texte', police:'script', texte:'Bonjour la classe', taille:3.2, x:.35, y:.4}); }), 0"
     )
     await page.wait_for_timeout(500)
-    await page.click("#tbImprimer")
+    await page.click("#imprimerLeTableau")
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[Tableau._imp.cadre, document.querySelector('#tbZone').getBoundingClientRect().width, Tableau._imp.k]"
+        "[Tableau._imp.cadre, document.querySelector('#tableauZone').getBoundingClientRect().width, Tableau._imp.k]"
     )
     verifier(
         resultat[0]["w"] < resultat[1] * 0.5 and resultat[2] > 1.2,
@@ -122,7 +124,7 @@ async def verifier_texte_seul_du_tableau_blanc(page, resultat, mesures):
     resultat = await page.evaluate(
         """(() => { const c = Tableau.calques.blanc, x = c.getContext('2d'); x.strokeStyle = '#d23b3b'; x.lineWidth = 8;
       x.beginPath(); x.moveTo(c.width * .8, c.height * .8); x.lineTo(c.width * .85, c.height * .85); x.stroke();
-      const z = document.querySelector('#tbZone').getBoundingClientRect(), k = Tableau.cadreContenu(document.querySelector('#tbZone'));
+      const z = document.querySelector('#tableauZone').getBoundingClientRect(), k = Tableau.cadreContenu(document.querySelector('#tableauZone'));
       return [k.x + k.w >= z.width * .84, k.y + k.h >= z.height * .84, k.x < z.width * .4]; })()"""
     )
     verifier(resultat == [True, True, True], f"le dessin compte dans le cadre imprimé : {resultat}")
@@ -134,7 +136,7 @@ async def verifier_lignages_sur_a4(navigateur, page, errs, mesures, pdf):
     # ---------- tableau avec lignages sur une feuille A4 : page en portrait, la feuille la remplit ----------
     await page.evaluate("Tableau.regler(x => { x.type = 'lignes'; x.lignes.feuille = 'A4'; }); Tableau.rendre(), 0")
     await page.wait_for_timeout(600)
-    await page.click("#tbImprimer")
+    await page.click("#imprimerLeTableau")
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate(

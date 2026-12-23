@@ -1,10 +1,10 @@
 /* Journée : case « faite » devant chaque activité */
 /* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
 :root {
-  --faites-blanc: #fff;
+  --faites-blanc: var(--rf-blanc);
   --faites-vert: #2e9e5b;
   --faites-orange: #d9891f;
-  --faites-rouge: #c0392b;
+  --faites-rouge: var(--rf-manque);
   --faites-gris: #7a838e;
 }
 #rows.avecCaseFaite .row {
@@ -13,15 +13,15 @@
 #rows.avecCaseFaite .row.multi {
   grid-template-columns: 7.4rem minmax(0, 1fr);
 }
-#rows.avecCaseFaite .row.pause .h {
+#rows.avecCaseFaite .row.pause .heureDeLigne {
   padding-left: 2.1rem;
 }
-.row.avecCaseFaite .h {
+.row.avecCaseFaite .heureDeLigne {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
-.rowCk {
+.caseDeLigneFaite {
   position: relative;
   flex: none;
   width: 1.65rem;
@@ -30,14 +30,14 @@
   display: inline-grid;
   place-items: center;
 }
-.rowCk input {
+.caseDeLigneFaite input {
   position: absolute;
   inset: 0;
   opacity: 0;
   margin: 0;
   cursor: pointer;
 }
-.rowCk i {
+.caseDeLigneFaite i {
   width: 1.45rem;
   height: 1.45rem;
   border-radius: var(--rf-r-s);
@@ -54,44 +54,44 @@
     border-color 0.15s,
     transform 0.15s;
 }
-.rowCk:hover i {
+.caseDeLigneFaite:hover i {
   border-color: var(--accent);
   transform: scale(1.06);
 }
-.rowCk input:focus-visible {
+.caseDeLigneFaite input:focus-visible {
   outline: none; /* la case native est invisible : l'anneau est sur le carré dessiné */
 }
-.rowCk input:focus-visible + i {
+.caseDeLigneFaite input:focus-visible + i {
   outline: 2px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.rowCk.fait i,
-.rowCk input:checked + i {
+.caseDeLigneFaite.fait i,
+.caseDeLigneFaite input:checked + i {
   background: var(--faites-vert);
   border-color: var(--faites-vert);
 }
-.rowCk input:checked + i::before {
+.caseDeLigneFaite input:checked + i::before {
   content: "✓";
 }
-.rowCk.partiel i {
-  background: #fff4e0;
+.caseDeLigneFaite.partiel i {
+  background: var(--rf-repere-fond);
   border-color: var(--faites-orange);
   color: var(--faites-orange);
 }
-.rowCk.partiel i::before {
+.caseDeLigneFaite.partiel i::before {
   content: "½";
 }
-.rowCk.nonfait i {
+.caseDeLigneFaite.nonfait i {
   border-color: var(--faites-rouge);
   color: var(--faites-rouge);
 }
-.rowCk.nonfait i::before {
+.caseDeLigneFaite.nonfait i::before {
   content: "✕";
 }
-.rowCk.passe i {
+.caseDeLigneFaite.passe i {
   border-color: var(--faites-gris);
   color: var(--faites-gris);
 }
-.rowCk.passe i::before {
+.caseDeLigneFaite.passe i::before {
   content: "↷";
 }

@@ -5,11 +5,20 @@
    Accroches : aucune.
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { RIT_CALCULS_BO, ritCalc, ritComplement } from "./calculs-cp-bo.js";
+import { RIT_CALCULS_TABLES } from "./calculs-tables-decimaux.js";
 import { Rituels } from "./onglet-rituels.js";
-import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
 import { alea, choix } from "./rituels.js";
 
-/** La progression proposée par niveau (GS → CM2) : plus grands nombres, calculs et problèmes de chaque période. */
+/** @typedef {import("./calculs-cp-bo.js").ContexteDeCalcul} ContexteDeCalcul */
+/** @typedef {import("./calculs-cp-bo.js").ObjectifDeCalcul} ObjectifDeCalcul */
+
+/** La progression d'un niveau : pour chacune des cinq périodes, le plus grand nombre, le plus grand nombre des problèmes,
+ *  les objectifs de calcul et les objectifs de problèmes proposés.
+ *  @typedef {{n: number[], pb: number[], calcul: string[][], problemes: string[][]}} AnneeDeProgression */
+/** Les deux domaines de la progression. @typedef {"calcul"|"problemes"} DomaineDeProgression */
+
+/** La progression proposée par niveau (GS → CM2) : plus grands nombres, calculs et problèmes de chaque période.
+ *  @type {Record<string, AnneeDeProgression>} */
 const RIT_ANNEE = {
   GS: {
     n: [5, 6, 8, 10, 10],
@@ -108,7 +117,8 @@ const RIT_ANNEE = {
     ],
   },
 };
-/** Les questions du nombre du jour, par niveau et par période. */
+/** Les questions du nombre du jour, par niveau et par période.
+ *  @type {Record<string, string[][]>} */
 const RIT_QUESTIONS_NOMBRE = {
   GS: [["lettres"], ["avap"], ["dessin"], ["double"], []],
   CP: [["lettres", "avap"], ["decomp", "double"], ["du", "dessin"], ["pm10"], ["encD"]],
@@ -129,13 +139,8 @@ const RIT_QUESTIONS_NOMBRE = {
   CM1: [["lettres", "classes", "decomp"], ["nbCent"], ["pm1000"], ["x10", "mult"], ["moitie"]],
   CM2: [["lettres", "classes", "decomp"], ["arrM"], ["d10"], ["mult", "double"], ["arrMil"]],
 };
-/** Fabrique le tirage d'une table de multiplication (celle donnée, sinon une table au hasard). */
-const ritTable = table => contexte => {
-  const facteur = table || choix(contexte.tables),
-    multiplicateur = alea(0, 10);
-  return ritCalc(`${facteur} × ${multiplicateur}`, facteur * multiplicateur, `${multiplicateur} groupes de ${facteur}`);
-};
-/** La banque des objectifs de calcul mental : nom, prérequis, conseil de relance et générateur de cartes (g). */
+/** La banque des objectifs de calcul mental : nom, prérequis, conseil de relance et générateur de cartes (g).
+ *  @type {Record<string, ObjectifDeCalcul>} */
 const RIT_CALCULS = {
   petitplus: {
     nom: "Ajouter de petites quantités",
@@ -268,173 +273,7 @@ const RIT_CALCULS = {
     pre: "Compléments à 10 et dizaines jusqu'à 100.",
     generateur: () => ritComplement(alea(11, 99), 100),
   },
-  table2: {
-    nom: "Mémoriser la table de 2",
-    pre: "Sens des groupes égaux et doubles.",
-    fait: true,
-    generateur: ritTable(2),
-  },
-  table3: {
-    nom: "Mémoriser la table de 3",
-    pre: "Construire la table de 3 à partir de groupes.",
-    fait: true,
-    generateur: ritTable(3),
-  },
-  table5: { nom: "Mémoriser la table de 5", pre: "Construire la table de 5.", fait: true, generateur: ritTable(5) },
-  table10: { nom: "Mémoriser la table de 10", pre: "Comprendre les dizaines.", fait: true, generateur: ritTable(10) },
-  tables: {
-    nom: "Réviser les tables enseignées",
-    pre: "Avoir construit les tables sélectionnées dans les réglages.",
-    fait: true,
-    generateur: ritTable(null),
-  },
-  fois10: {
-    nom: "Multiplier par 10",
-    pre: "Valeur positionnelle des chiffres.",
-    generateur: contexte => {
-      const nombre = alea(2, Math.min(99, Math.max(2, Math.floor(contexte.max / 10))));
-      return ritCalc(`${nombre} × 10`, nombre * 10, `${nombre} dizaines.`);
-    },
-  },
-  fois4: {
-    nom: "Multiplier par 4",
-    pre: "Doubler deux fois.",
-    generateur: contexte => {
-      const nombre = alea(2, Math.min(60, Math.floor(contexte.max / 4)));
-      return ritCalc(`${nombre} × 4`, nombre * 4, `${nombre} → ${nombre * 2} → ${nombre * 4}`);
-    },
-  },
-  fois8: {
-    nom: "Multiplier par 8",
-    pre: "Doubler trois fois.",
-    generateur: () => {
-      const nombre = alea(2, 30);
-      return ritCalc(`${nombre} × 8`, nombre * 8, `${nombre} → ${nombre * 2} → ${nombre * 4} → ${nombre * 8}`);
-    },
-  },
-  fois5: {
-    nom: "Multiplier par 5",
-    pre: "Multiplier par 10 et prendre la moitié d'un pair.",
-    generateur: () => {
-      const nombre = alea(2, 35) * 2;
-      return ritCalc(`${nombre} × 5`, nombre * 5, `${nombre} × 10 = ${nombre * 10}, puis la moitié.`);
-    },
-  },
-  distributivite: {
-    nom: "Décomposer pour multiplier",
-    pre: "Tables et décomposition en dizaines/unités.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
-    generateur: () => {
-      const nombre = alea(12, 49),
-        autre = alea(2, 9),
-        partDizaines = Math.floor(nombre / 10) * 10,
-        unites = nombre % 10;
-      return ritCalc(
-        `${nombre} × ${autre}`,
-        nombre * autre,
-        `${partDizaines} × ${autre} + ${unites} × ${autre} = ${partDizaines * autre} + ${unites * autre}`
-      );
-    },
-  },
-  ecart: {
-    nom: "Soustraire en cherchant l'écart",
-    pre: "Relation entre addition à trou et soustraction.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
-    generateur: () => {
-      const petit = alea(21, 85),
-        grand = petit + alea(2, 9);
-      return ritCalc(
-        `${grand} − ${petit}`,
-        grand - petit,
-        `De ${petit} à ${grand} : ${grand - petit}. Vérifier ${petit} + ${grand - petit} = ${grand}.`
-      );
-    },
-  },
-  soustractionPassage: {
-    nom: "Soustraire en passant par une dizaine",
-    pre: "Décomposer le nombre à retirer.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
-    generateur: () => {
-      const partDizaines = alea(2, 9) * 10,
-        unites = alea(1, 7),
-        autre = alea(unites + 1, 9),
-        nombre = partDizaines + unites;
-      return ritCalc(
-        `${nombre} − ${autre}`,
-        nombre - autre,
-        `${nombre} − ${unites} − ${autre - unites} = ${partDizaines} − ${autre - unites}`
-      );
-    },
-  },
-  complements1000: {
-    nom: "Compléter à 1 000",
-    pre: "Compléments à la centaine et à 1 000.",
-    generateur: () => ritComplement(alea(11, 99) * 10, 1000),
-  },
-  fois25: {
-    nom: "Multiplier par 25",
-    pre: "Quatre fois 25 font 100 ; regrouper des facteurs.",
-    generateur: () => {
-      const nombre = alea(2, 12) * 4;
-      return ritCalc(`${nombre} × 25`, nombre * 25, `${nombre / 4} × (4 × 25) = ${nombre / 4} × 100`);
-    },
-  },
-  fractionUnite: {
-    nom: "Compléter une fraction à l'unité",
-    pre: "Parts égales d'une même unité, dénominateur commun.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
-    generateur: () => {
-      const denominateur = choix([2, 4, 5, 8, 10]),
-        numerateur = alea(1, denominateur - 1);
-      return ritCalc(
-        `${numerateur}/${denominateur} + … = 1`,
-        `${denominateur - numerateur}/${denominateur}`,
-        `Une unité vaut ${denominateur}/${denominateur}. Il manque ${denominateur - numerateur} parts de taille 1/${denominateur}.`,
-        { trou: true }
-      );
-    },
-  },
-  decimalPlus: {
-    nom: "Additionner des dixièmes",
-    pre: "Unités, dixièmes et égalité 10 dixièmes = 1 unité.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
-    generateur: () => {
-      const nombre = alea(11, 89),
-        autre = alea(1, 19);
-      return ritCalc(
-        `${nombreALaFrancaise(nombre / 10)} + ${nombreALaFrancaise(autre / 10)}`,
-        (nombre + autre) / 10,
-        `${nombre} dixièmes + ${autre} dixièmes = ${nombre + autre} dixièmes.`
-      );
-    },
-  },
-  decimalComplement: {
-    nom: "Compléter un décimal à l'unité",
-    pre: "Dixièmes et centièmes d'une même unité.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
-    generateur: () => {
-      const nombre = alea(1, 99);
-      return ritCalc(
-        `${nombreALaFrancaise(nombre / 100)} + … = 1`,
-        (100 - nombre) / 100,
-        `${nombre} centièmes + ${100 - nombre} centièmes = 100 centièmes.`,
-        { trou: true }
-      );
-    },
-  },
-  decimalFois10: {
-    nom: "Multiplier un décimal par 10",
-    pre: "Valeur des chiffres dans les unités de numération.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
-    generateur: () => {
-      const nombre = alea(11, 999);
-      return ritCalc(
-        `${nombreALaFrancaise(nombre / 100)} × 10`,
-        nombre / 10,
-        `Chaque centième devient un dixième : ${nombre} dixièmes.`
-      );
-    },
-  },
+  ...RIT_CALCULS_TABLES,
   ...RIT_CALCULS_BO,
   strategie: {
     nom: "Choisir et comparer des stratégies",
@@ -442,14 +281,15 @@ const RIT_CALCULS = {
     conseil: "Laisser chercher sans annoncer de méthode. Comparer ensuite deux démarches et vérifier leur égalité.",
     /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
     generateur: contexte => {
-      const valides = ids => ids.filter(cle => cle !== "strategie" && !RIT_CALCULS[cle].fait),
+      const valides = (/** @type {string[]} */ ids) => ids.filter(cle => cle !== "strategie" && !RIT_CALCULS[cle].fait),
         enseignes = valides(Rituels.inscrits.progression.enseignements("calcul")),
         proposes = valides((RIT_ANNEE[contexte.niveau] || RIT_ANNEE.CP).calcul.slice(0, contexte.periode).flat());
       return RIT_CALCULS[choix(enseignes.length ? enseignes : proposes)].generateur(contexte);
     },
   },
 };
-/** La banque des objectifs de problèmes : nom et prérequis de chacun. */
+/** La banque des objectifs de problèmes : nom et prérequis de chacun.
+ *  @type {Record<string, {nom: string, pre: string}>} */
 const RIT_PROBLEMES = {
   tout: { nom: "Chercher le tout", pre: "Réunir deux parties." },
   partie: { nom: "Chercher une partie", pre: "Comprendre le tout et ses parties." },

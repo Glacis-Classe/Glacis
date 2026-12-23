@@ -45,7 +45,7 @@ async def verifier(navigateur, nom, dossier):
     assert resultat == [[], 0, ["glacis"], ["base"]], f"thèmes livrés : {resultat}"
 
     # ----- une classe qui avait choisi un thème retiré retrouve Glacis, même après rechargement
-    accent_glacis = await page.evaluate("Themes.def('glacis').accent.toLowerCase()")
+    accent_glacis = await page.evaluate("Themes.definition('glacis').accent.toLowerCase()")
     await page.evaluate(
         f"(() => {{ const p = Store.get('prefs'); p.theme = '{ANCIEN_THEME}'; Store.set('prefs', p); appliquerTheme(); }})()"
     )
@@ -60,7 +60,7 @@ async def verifier(navigateur, nom, dossier):
     resultat = await page.evaluate(
         """async p => { await Themes.importer([new File([JSON.stringify(p)], 'perso.json')]);
       const ids = Object.keys(Themes.importes()), id = ids[0] + '/vert'; Themes.choisir(id);
-      return [ids.length, !!Themes.def(id), themeCourant() === id,
+      return [ids.length, !!Themes.definition(id), themeCourant() === id,
               getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toLowerCase()]; }""",
         PERSO,
     )

@@ -16,7 +16,7 @@ import { Crochets } from "./crochets.js";
 /** Les gestes de l'utilisateur après lesquels un écran peut avoir changé. */
 const GESTES = ["click", "pointerup", "keyup", "input", "change"];
 /** Les accroches qui annoncent un nouveau dessin. */
-const DESSINS = [
+const DESSINS = /** @type {const} */ ([
   "vue:affichee",
   "panneau:ouvert",
   "panneau:fermeture",
@@ -24,18 +24,18 @@ const DESSINS = [
   "rituels:rendu",
   "journee:rendu",
   "rafraichir",
-];
+]);
 /** Le prochain dessin, puis ces délais (ms) : un écran peut se redessiner après un enregistrement. */
 const DELAIS = [80, 200, 450];
 
 /** Le registre des travaux à refaire après un geste : sur(f) inscrit f ; regarder() la fait refaire (au prochain dessin, puis plus tard). */
 const ApresGeste = {
-  /** @type {Function[]} */
+  /** @type {(() => unknown)[]} */
   travaux: [],
   _image: 0,
   /** @type {number[]} */
   _minuteries: [],
-  /** Inscrit un travail, refait après chaque geste et chaque nouveau dessin. @param {Function} travail le travail (idempotent) */
+  /** Inscrit un travail, refait après chaque geste et chaque nouveau dessin. @param {() => unknown} travail le travail (idempotent) */
   sur(travail) {
     this.travaux.push(travail);
   },

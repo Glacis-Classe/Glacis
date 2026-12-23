@@ -1,4 +1,5 @@
-/* Tutoriels de l'assistant, catalogue : les tableaux (tableau blanc, lignages, numération, opérations, lecture, géométrie) et les séances enregistrées.
+/* Tutoriels de l'assistant, catalogue : les tableaux (tableau blanc, lignages, numération, opérations, lecture,
+   géométrie) et les séances enregistrées.
    Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (AjouterTutoriel),
      tutoriels-accueil.js (tutoTableau) et les tableaux.
    Données : aucune lue au chargement : chaque tutoriel est une liste d'étapes (repère, titre, texte, geste, préparation),
@@ -10,27 +11,28 @@
 
 import { AjouterTutoriel } from "./assistant-tutoriels.js";
 import { tutoTableau } from "./tutoriels-accueil.js";
-import { Tour } from "./visites-guidees.js";
-import { Fenetres } from "../coeur/fenetres.js";
 import { ONG_IC } from "../coeur/onglets.js";
-import { $ } from "../coeur/page.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { maintenant, MOIS } from "../coeur/temps.js";
-import { vue } from "../coeur/vues.js";
 import { BANQUE_CP, BanqueImages } from "../tableaux/banque-images.js";
-import { Geometrie } from "../tableaux/geometrie.js";
-import { Lecture } from "../tableaux/lecture.js";
-import { Manip } from "../tableaux/manipulation.js";
-import { PAGES_COUL, PagesTab } from "../tableaux/pages-enregistrees.js";
-import { ReglagesNum } from "../tableaux/reglages-numeration.js";
-import { Tableau, TYPES_TAB } from "../tableaux/tableaux.js";
+import { COULEURS_TABLEAUX } from "../tableaux/tableaux-couleurs.js";
+import { Tableau } from "../tableaux/tableaux.js";
+
+/** @typedef {import("./assistant-tutoriels.js").LigneDeTutoriel} LigneDeTutoriel */
 
 /** La façon d'ajouter le tutoriel d'un tableau (catégorie Tableaux, contexte « tab:type ») dans une partie du
  *  catalogue : celle des tableaux ici (tutoTab) ; un autre module de tutoriels donne la sienne.
- *  @param {function(string, string, string, string, string, string[], function(): *, Array[]): void} ajouter
- *  @returns {function(string, string, string, string, Array[]): void} (id, nom, description, type, lignes) */
+ *  @param {import("./assistant-tutoriels.js").AjouterUnTutoriel} ajouter
+ *  @returns {(id: string, nom: string, description: string, type: string, lignes: LigneDeTutoriel[]) => void} */
 const tutoTabDans = ajouter => (id, nom, description, type, lignes) =>
-  ajouter(id, nom, description, "tableaux", ONG_IC[type] || "tableau", ["tab:" + type], tutoTableau(type), lignes);
+  ajouter(
+    id,
+    nom,
+    description,
+    "tableaux",
+    /** @type {Object<string, string>} */ (ONG_IC)[type] || "tableau",
+    ["tab:" + type],
+    tutoTableau(type),
+    lignes
+  );
 const tutoTab = tutoTabDans(AjouterTutoriel.tableaux);
 tutoTab(
   "blanc-bulles",
@@ -46,7 +48,7 @@ tutoTab(
         " (majuscules bâtons au CP) valent pour toutes les bulles, comme sur le tableau avec lignages.",
     ],
     [
-      '#tbFond [data-element="tuto-bulle"]',
+      '#surfaceDuTableau [data-element="tuto-bulle"]',
       "Écrire sur une ligne",
       "Une bulle d’exemple est affichée ; elle disparaît à la fin du tutoriel. Un clic sur une ligne ouvre la saisie" +
         " : le texte s’écrit en cursive. Entrée ou ↓ passe à la ligne suivante (une ligne s’ajoute après la dernière)," +
@@ -70,7 +72,7 @@ tutoTab(
       },
     ],
     [
-      '#tbFond [data-element="tuto-bulle"]',
+      '#surfaceDuTableau [data-element="tuto-bulle"]',
       "Déplacer, agrandir, fermer",
       "La barre du haut déplace la bulle ; A− et A+ changent la taille de l’écriture ; le coin en bas à droite règle sa largeur et son nombre de lignes. La petite croix ferme la bulle ; ↶ la remet.",
       [95, 25],
@@ -92,7 +94,7 @@ tutoTab(
       },
     ],
     [
-      "#tbPgSauver|#tbPgBarre",
+      "#sauverLaPageDuTableau|#tbPgBarre",
       "Conserver le support",
       "L’icône d’enregistrement, en haut à droite, garde les bulles avec les autres objets du tableau ; la séance" +
         " rejoint ensuite le menu « Séances ». Donnez-lui un nom parlant. Le dossier de la classe doit" +
@@ -123,7 +125,7 @@ tutoTab(
       },
     ],
     [
-      '#tbFond [data-element="tuto-image"]',
+      '#surfaceDuTableau [data-element="tuto-image"]',
       "Disposer les éléments",
       "Une image et son mot d’exemple sont affichés jusqu’à la fin du tutoriel. L’image se déplace en la faisant" +
         " glisser ; sélectionnée, elle montre − et + pour changer sa taille. Le mot est un objet distinct, à" +
@@ -146,7 +148,7 @@ tutoTab(
       },
     ],
     [
-      "#tbFond",
+      "#surfaceDuTableau",
       "Préparer une collection",
       "Sans outil, un clic maintenu dans un espace vide trace un cadre qui sélectionne plusieurs images ou étiquettes" +
         " ; on les déplace ensuite ensemble. Les séances enregistrées conservent leur disposition.",
@@ -182,7 +184,7 @@ tutoTab(
       },
     ],
     [
-      "#tbFond",
+      "#surfaceDuTableau",
       "Ajuster la flèche",
       "Une flèche courbe d’exemple est sélectionnée jusqu’à la fin du tutoriel. Prenez-la par son trait pour la" +
         " déplacer ; chaque rond d’extrémité bouge seul, et le losange jaune règle la courbure (ou la place du coude)." +
@@ -195,7 +197,7 @@ tutoTab(
               id: "tuto-fleche",
               kind: "fleche",
               forme: "courbe",
-              couleur: "#2f6fd6",
+              couleur: COULEURS_TABLEAUX.bleu,
               trait: 6,
               x: 0.3,
               y: 0.4,
@@ -212,7 +214,7 @@ tutoTab(
       },
     ],
     [
-      "#tbFond",
+      "#surfaceDuTableau",
       "Corriger sans tout recommencer",
       "Sélectionnée, la flèche montre sa croix × qui la retire. Suppr retire toute la sélection ; ↶ la remet si l’on s’est trompé.",
       null,
@@ -223,7 +225,7 @@ tutoTab(
               id: "tuto-fleche",
               kind: "fleche",
               forme: "courbe",
-              couleur: "#2f6fd6",
+              couleur: COULEURS_TABLEAUX.bleu,
               trait: 6,
               x: 0.3,
               y: 0.4,
@@ -248,7 +250,7 @@ tutoTab(
   "blanc",
   [
     [
-      "#tbFond",
+      "#surfaceDuTableau",
       "Sélectionner sans outil",
       "Des objets d’exemple sont affichés jusqu’à la fin du tutoriel. Un clic court sur un objet le sélectionne ; Maj" +
         " ou Ctrl en ajoute d’autres. Maintenir le clic dans un espace vide trace un" +
@@ -281,7 +283,7 @@ tutoTab(
         })(false),
     ],
     [
-      "#tbFond",
+      "#surfaceDuTableau",
       "Déplacer ensemble",
       "Les trois objets d’exemple sont sélectionnés : maintenir le clic sur l’un d’eux déplace tout le groupe, qui" +
         " garde sa disposition. Les anciens dessins à main levée restent sur" +
@@ -314,7 +316,7 @@ tutoTab(
         })(true),
     ],
     [
-      "#tbFond",
+      "#surfaceDuTableau",
       "Retirer ou vider",
       "Suppr retire les objets sélectionnés ; ↶ ou Ctrl+Z les remet. Échap vide la sélection, comme un clic dans le vide. Les bulles et les flèches se sélectionnent de la même façon.",
       null,
@@ -349,615 +351,6 @@ tutoTab(
       "Revenir en arrière",
       "En haut à droite de chaque tableau : ↶ annule le dernier geste, ↷ le rétablit (aussi Ctrl+Z et Ctrl+Y). La" +
         " corbeille rouge supprime tout ce qui est sur le tableau, sans confirmation : ↶ remet tout.",
-    ],
-  ]
-);
-tutoTab(
-  "lignes-modele",
-  "Préparer un modèle d’écriture",
-  "Choisir une réglure, le niveau et un modèle lisible.",
-  "lignes",
-  [
-    [
-      "#tableauxReglure",
-      "Choisir la réglure",
-      "« Réglure » choisit le lignage : Seyès, lignes simples, petits carreaux ou uni. « Support » (« Cahier A5 », « Feuille A4 ») et « marge » rapprochent le tableau du cahier des élèves.",
-    ],
-    [
-      "#tableauxNiveauEcriture",
-      "Adapter l’écriture au niveau",
-      "Le réglage de niveau adapte la cursive ; au CP, les majuscules restent en bâtons. Gardez une taille suffisante pour que les élèves voient les points de départ.",
-    ],
-    [
-      "#tbFond",
-      "Écrire le modèle",
-      "Un modèle d’exemple est écrit jusqu’à la fin du tutoriel. Cliquez sur une ligne pour y écrire en cursive. En" +
-        " haut, « Lettres à repasser » met le modèle en gris et « Lettre par lettre »" +
-        " le fait apparaître lettre après lettre.",
-      null,
-      () => {
-        if (!Tableau.texteModele(Tableau.prefs().lignes.modele))
-          Tableau.regModele(modele => {
-            modele.lignes = { 0: "le chat dort" };
-            modele.marge = {};
-            modele.pas = null;
-            modele.gris = false;
-          });
-      },
-    ],
-    [
-      "#tbPgSauver|#tbPgBarre",
-      "Garder la séance",
-      "L’icône d’enregistrement, en haut à droite, garde le modèle comme séance avant de réutiliser le tableau. La" +
-        " corbeille rouge, à côté de ↶ et ↷, retire tout d’un coup (modèle, ajouts des outils," +
-        " images), sans confirmation ; ↶ remet tout.",
-    ],
-  ]
-);
-tutoTab(
-  "lignes-outils",
-  "Surligner et colorier les interlignes",
-  "Surligneur, règle, remplissage, gomme et annulation.",
-  "lignes",
-  [
-    [
-      "#lgSurl|#tbActG",
-      "Prendre le surligneur",
-      "Un clic sur « Surligneur » le prend et ouvre sa palette de couleurs juste au-dessus ; un second clic le" +
-        " repose. Une couleur légère garde l’écriture lisible : le surlignage sert de" +
-        " repère, pas de nouvelle ligne de texte.",
-    ],
-    [
-      "#lgRegle|#tbActG",
-      "Utiliser la règle",
-      "« Règle » trace un trait droit et fin pour souligner ou barrer ; il se cale tout seul à l’horizontale ou à la verticale. Sa palette de couleurs s’ouvre au-dessus une fois l’outil pris.",
-    ],
-    [
-      "#lgRemp|#tbActG",
-      "Remplir la bonne zone",
-      "« Remplir » colore l’interligne cliqué ou tout son carreau : ce choix apparaît dans sa palette, une fois" +
-        " l’outil pris. Dans la marge, seule la marge est colorée ; un second clic efface la couleur.",
-    ],
-    [
-      "#tbOutils",
-      "Corriger un ajout",
-      "« Gomme » efface localement les surlignages, traits et remplissages sous la souris. En haut à droite, ↶ et ↷" +
-        " annulent ou rétablissent le dernier geste (aussi Ctrl+Z et Ctrl+Y) ; la" +
-        " corbeille rouge supprime tout, et ↶ remet tout.",
-    ],
-  ]
-);
-tutoTab(
-  "numeration-manipuler",
-  "Manipuler unités et dizaines",
-  "Sélectionner, faire un paquet, casser, colorier et zoomer sur le matériel.",
-  "maths",
-  [
-    [
-      "@corps.numR",
-      "Adapter le matériel",
-      "« Réglages » ouvre cette fenêtre : « Niveau », « Bande numérique », « Représentation et couleurs », «" +
-        " Sélection et outils du dock » et « Clavier ». Le tableau, la bande et le matériel" +
-        " montrent toujours un seul et même nombre.",
-      null,
-      () => {
-        const panneau = $("#p-numR");
-        if (panneau) {
-          if (panneau.classList.contains("reduit")) Fenetres.restaurer("numR");
-          else Panneaux.devant(panneau);
-        } else ReglagesNum.ouvrir();
-      },
-    ],
-    [
-      "#acPaquet",
-      "Faire un paquet",
-      "Exemple affiché jusqu’à la fin du tutoriel : une dizaine a été cassée en 10 unités. Avec « Faire un paquet »," +
-        " entourez exactement 10 éléments identiques (forme libre, rectangle ou ovale, au choix dans la palette" +
-        " au-dessus de l’outil pris) : ils redeviennent 1 élément du rang supérieur.",
-      null,
-      () => {
-        if (!Tour.origine?.panneaux.has("p-numR")) Panneaux.fermer("numR");
-        const zone = $("#tbFond .tableauNumerationZone");
-        if (!zone || Manip.etat().items.filter(i => i.rang === "u").length >= 10) return;
-        let dizaine = Manip.etat()
-          .items.filter(i => i.rang === "d")
-          .at(-1);
-        if (!dizaine) {
-          Tableau.poserNombre(20);
-          dizaine = Manip.etat()
-            .items.filter(i => i.rang === "d")
-            .at(-1);
-        }
-        if (dizaine) Manip.casser(dizaine, zone);
-      },
-    ],
-    [
-      "#acCasser",
-      "Décomposer un paquet",
-      "« Casser » fait l’échange inverse : avec l’outil, un clic sur une dizaine (ou une centaine) la change en 10" +
-        " éléments du rang inférieur ; le double-clic le fait aussi. Utile pour une décomposition ou une soustraction.",
-    ],
-    [
-      "#acColorier",
-      "Colorier le matériel",
-      "« Colorier » donne une couleur aux éléments : choisissez-la au-dessus de l’outil, puis cliquez sur les" +
-        " éléments, glissez dessus ou tracez une zone autour. Un paquet garde ensuite les couleurs de ses éléments," +
-        " dans l’ordre où ils étaient, et « Casser » les rend (réglage dans « Réglages »).",
-    ],
-    [
-      "#tbFond",
-      "Sélectionner le matériel",
-      "Sans outil : un clic sur un élément le sélectionne ; maintenir le clic dans un espace vide trace une zone qui" +
-        " prend tout ce qu’elle entoure (rectangle, ovale ou forme libre, au choix dans « Réglages ») ; maintenir le" +
-        " clic sur la sélection la déplace. Suppr la retire du tableau, ↶ la remet.",
-      [100, 45],
-    ],
-    [
-      "#mnpZv|#tbOutils",
-      "Agrandir le matériel",
-      "Les loupes − et + du dock rapetissent ou agrandissent le matériel, quel que soit le niveau (de 50 % à 300 %) ;" +
-        " il se range alors à sa nouvelle taille. Un clic sur le pourcentage revient à 100 %.",
-    ],
-  ]
-);
-tutoTab(
-  "operations",
-  "Expliquer une opération posée",
-  "Régler les colonnes, saisir les nombres et révéler les étapes.",
-  "ops",
-  [
-    [
-      "#operationPoseeType",
-      "Choisir l’opération",
-      "Le menu choisit addition, les méthodes de soustraction, multiplication ou division. Choisissez d’abord la procédure que vous souhaitez faire expliquer.",
-    ],
-    [
-      "#operationPoseePremier",
-      "Saisir les nombres",
-      "Écrivez les deux nombres puis utilisez Poser. Au hasard peut générer un exemple selon le nombre de chiffres choisi. Le tutoriel ne pose ni ne remplace votre opération.",
-    ],
-    [
-      "#acPoS|#tbActG",
-      "Avancer par étapes",
-      "Étape suivante, espace ou flèche droite révèle la suite du calcul. La flèche gauche revient en arrière. Les" +
-        " explications et l’illustration peuvent accompagner la procédure ; laissez la classe justifier chaque étape.",
-    ],
-    [
-      "#acPoV|#tbActG",
-      "Vérifier puis réutiliser",
-      "Vérifier contrôle les cases remplies. Effacer revient à l’opération posée et ses cases vides ; Tout montre toutes les étapes. Enregistrez une séance pour garder l’exemple.",
-    ],
-  ]
-);
-tutoTab(
-  "lecture",
-  "Afficher un texte et ses aides de lecture",
-  "Choisir un support, régler les couleurs et la lisibilité.",
-  "lecture",
-  [
-    [
-      "#lectureOuvrir|#acLOuv",
-      "Choisir le support",
-      "« Choisir un document » ouvre un Word, PDF ou texte du dossier de la classe ou de l’ordinateur ; « Taper ou" +
-        " coller un texte » convient à une courte lecture. Ensuite, « Document… » et «" +
-        " Texte… », en haut, changent de support.",
-      null,
-      () => {
-        const reglagesLecture = Lecture.p();
-        if (
-          reglagesLecture.source?.type === "texte" &&
-          reglagesLecture.texte === "Léo a vu la lune.\nElle brille dans le ciel."
-        ) {
-          Tableau.regler(etat => {
-            etat.lecture.source = null;
-          });
-          Tableau.rendre();
-        }
-      },
-    ],
-    [
-      "#tbFond",
-      "Colorer les syllabes",
-      "Si aucun support n’était ouvert, un court texte d’exemple est affiché jusqu’à la fin du tutoriel. En haut, «" +
-        " Couleurs » alterne deux ou trois couleurs de syllabes ; « sans couleur » revient à une lecture ordinaire.",
-      null,
-      () => {
-        if (!Lecture.p().source) {
-          Tableau.regler(etat => {
-            etat.lecture.source = { type: "texte" };
-            etat.lecture.texte = "Léo a vu la lune.\nElle brille dans le ciel.";
-          });
-          Tableau.rendre();
-        }
-      },
-    ],
-    [
-      "#lecturePonts|#tbOpts",
-      "Ponts et lettres muettes",
-      "Les ponts montrent les syllabes. Les lettres muettes et le e final peuvent être grisés. Ces aides se règlent séparément pour rester lisibles.",
-    ],
-    [
-      "#lectureTaille|#tbOpts",
-      "Adapter la projection",
-      "« Taille », « Police » et « Interligne » changent la présentation, pas le document d’origine ; vérifiez depuis" +
-        " le fond de la salle. En bas, « Sommaire » liste les titres ; pour un document de plusieurs" +
-        " pages, les flèches de pages s’y ajoutent.",
-    ],
-  ]
-);
-tutoTab(
-  "geometrie-instruments",
-  "Placer la règle, l’équerre et le compas",
-  "Choisir une longueur ou un écartement, déplacer et orienter un instrument, même crayon en main.",
-  "geometrie",
-  [
-    [
-      "@geo.instrument",
-      "Choisir la longueur",
-      "« Règle » et « Équerre » ouvrent cette palette au-dessus du dock : « 10 cm », « 15 cm » ou « 20 cm » pose" +
-        " l’instrument au milieu du tableau. Graduations de 0,5 en 0,5 cm, entiers écrits, à l’échelle du tableau" +
-        " et non de l’écran. Ici, rien n’est posé.",
-      null,
-      () => {
-        if (Geometrie.menu !== "regle") Geometrie.ouvrirMenu("regle");
-      },
-    ],
-    [
-      '#tbFond [data-figure="tuto-regle"]',
-      "Déplacer, même crayon en main",
-      "Une règle d’exemple est posée jusqu’à la fin du tutoriel. Prenez-la n’importe où sur son dessin pour la" +
-        " déplacer, quel que soit l’outil pris : le crayon peut rester en main. Un trait commencé à" +
-        " côté longe son bord sans jamais l’emporter.",
-      [95, 15],
-      () => {
-        if (!Geometrie.p().figures.some(figure => figure.id === "tuto-regle"))
-          Tableau.regler(etat =>
-            etat.geometrie.figures.push({
-              id: "tuto-regle",
-              type: "regle",
-              x: 300,
-              y: 260,
-              w: 0,
-              h: 0,
-              longueur: 400,
-              rayon: 400,
-              angle: -8,
-              couleur: "#1f4e8c",
-            })
-          );
-        Geometrie.retablir({ menu: null });
-        Tableau.outils();
-        Geometrie.dessiner();
-      },
-    ],
-    [
-      '#tbFond [data-figure="tuto-regle"]',
-      "Tourner par un rond de côté",
-      "Les ronds des deux bouts font tourner l’instrument autour de son centre, eux aussi avec n’importe quel outil." +
-        " Alignez d’abord le bord utile sur le repère de construction. La croix rouge retire" +
-        " l’instrument ; Annuler, en haut, le fait revenir.",
-      null,
-      () => {
-        if (!Geometrie.p().figures.some(figure => figure.id === "tuto-regle"))
-          Tableau.regler(etat =>
-            etat.geometrie.figures.push({
-              id: "tuto-regle",
-              type: "regle",
-              x: 300,
-              y: 260,
-              w: 0,
-              h: 0,
-              longueur: 400,
-              rayon: 400,
-              angle: -8,
-              couleur: "#1f4e8c",
-            })
-          );
-        Geometrie.retablir({ menu: null });
-        Tableau.outils();
-        Geometrie.dessiner();
-      },
-    ],
-    [
-      "@geo.instrument",
-      "Régler l’écartement du compas",
-      "« Compas » ouvre cette palette : l’écartement va de 1 à 10 cm, par demi-centimètre (− et +, ou une valeur" +
-        " tapée). « Poser un compas » le place ; si un compas est sélectionné, la valeur change" +
-        " aussi son écartement. Ici, rien n’est posé.",
-      null,
-      () => {
-        if (Geometrie.menu !== "compas") Geometrie.ouvrirMenu("compas");
-      },
-    ],
-    [
-      "#tbAnnuler",
-      "Reprendre une construction",
-      "↶ et ↷, en haut à droite, retrouvent les étapes (aussi Ctrl+Z et Ctrl+Y). La corbeille rouge efface toutes les" +
-        " figures et tous les traits sans confirmation ; ↶ les remet. Enregistrer une séance" +
-        " conserve les instruments et les figures.",
-    ],
-  ]
-);
-tutoTab(
-  "geometrie-tracer",
-  "Tracer avec un instrument",
-  "Crayon gris ou de couleur, guidage des bords et arcs de compas.",
-  "geometrie",
-  [
-    [
-      "@geo.palette",
-      "Choisir la mine du crayon",
-      "« Crayon » est pris pour l’exemple : sa palette s’ouvre au-dessus du dock. Le gris crayonné, en premier, trace" +
-        " comme un crayon de papier ; les autres pastilles et « Autre couleur » donnent un trait de couleur, et « Trait" +
-        " » règle l’épaisseur. Recliquer sur « Crayon » le repose ; les instruments se prennent de toute façon.",
-      null,
-      () => {
-        if (Geometrie.outil !== "dessin") Geometrie.choisirCrayon();
-      },
-    ],
-    [
-      "#tbFond",
-      "Suivre un bord droit",
-      "Exemple jusqu’à la fin du tutoriel : un trait commencé librement rejoint le bord de la règle et le suit sans" +
-        " traverser l’instrument. Il reste juste à l’extérieur du bord ;" +
-        " éloignez-vous du bord pour poursuivre librement.",
-      [140, 0],
-      () => {
-        if (Geometrie.outil !== "selection") {
-          Geometrie.retablir({ outil: "selection" });
-          Tableau.outils();
-        }
-        // les exemples sont de vraies figures du tableau, repérées par leur identifiant « tuto-… »
-        Tableau.regler(etat => {
-          // retirer les exemples des autres étapes, garder les figures de l'enseignant
-          etat.geometrie.figures = etat.geometrie.figures.filter(
-            figure => !String(figure.id).startsWith("tuto-") || figure.id === "tuto-bord" || figure.id === "tuto-trait"
-          );
-          // poser la règle et le trait une seule fois, même si l'on revient sur l'étape
-          if (!etat.geometrie.figures.some(figure => figure.id === "tuto-bord"))
-            etat.geometrie.figures.push(
-              {
-                id: "tuto-bord",
-                type: "regle",
-                x: 280,
-                y: 300,
-                w: 0,
-                h: 0,
-                longueur: 450,
-                rayon: 450,
-                angle: 0,
-                couleur: "#1f4e8c",
-              },
-              {
-                id: "tuto-trait",
-                type: "trace",
-                x: 0,
-                y: 0,
-                angle: 0,
-                points: [
-                  [200, 235],
-                  [240, 262],
-                  [290, 296.5],
-                  [650, 296.5],
-                ],
-                couleur: "#555555",
-                epaisseur: 2,
-                mine: "crayon",
-              }
-            );
-        });
-        Geometrie.dessiner();
-      },
-    ],
-    [
-      "#tbFond",
-      "Tracer un arc",
-      "Un compas et un arc d’exemple sont affichés : la pointe est au centre du cercle pointillé, à l’écartement choisi. Avec le crayon, suivez ce cercle : le trait se cale dessus et forme un arc.",
-      null,
-      () => {
-        if (Geometrie.outil !== "selection") {
-          Geometrie.retablir({ outil: "selection" });
-          Tableau.outils();
-        }
-        // les exemples sont de vraies figures du tableau, repérées par leur identifiant « tuto-… »
-        Tableau.regler(etat => {
-          // retirer les exemples des autres étapes, garder les figures de l'enseignant
-          etat.geometrie.figures = etat.geometrie.figures.filter(
-            figure => !String(figure.id).startsWith("tuto-") || figure.id === "tuto-compas" || figure.id === "tuto-arc"
-          );
-          // poser le compas et l'arc une seule fois, même si l'on revient sur l'étape
-          if (!etat.geometrie.figures.some(figure => figure.id === "tuto-compas"))
-            etat.geometrie.figures.push(
-              {
-                id: "tuto-compas",
-                type: "compas",
-                x: 500,
-                y: 360,
-                w: 0,
-                h: 0,
-                longueur: 100,
-                rayon: 100,
-                angle: 0,
-                couleur: "#1f4e8c",
-              },
-              {
-                id: "tuto-arc",
-                type: "trace",
-                x: 0,
-                y: 0,
-                angle: 0,
-                points: Array.from({ length: 25 }, (_, k) => {
-                  const angle = ((200 + k * 5) * Math.PI) / 180;
-                  return [+(500 + 100 * Math.cos(angle)).toFixed(1), +(360 + 100 * Math.sin(angle)).toFixed(1)];
-                }),
-                couleur: "#555555",
-                epaisseur: 2,
-                mine: "crayon",
-              }
-            );
-        });
-        Geometrie.dessiner();
-      },
-    ],
-    [
-      "#geoGomme",
-      "Effacer le trait voulu",
-      "« Gomme » efface seulement la zone parcourue sous la souris, sur les traits et les figures ; les instruments" +
-        " ne sont pas gommés et se prennent toujours, gomme en main. « Annuler »," +
-        " en haut, revient sur la dernière action.",
-    ],
-  ]
-);
-tutoTab(
-  "geometrie-figures",
-  "Créer et ajuster une figure mesurée",
-  "Dimensions, rotation, sélection, retrait et zoom sans perdre les mesures.",
-  "geometrie",
-  [
-    [
-      "#geoFigure",
-      "Ouvrir le générateur de figures",
-      "« Figures », dans le dock, ouvre le générateur : point, segment, droite, cercle, carré, rectangle et trois" +
-        " sortes de triangles. L’étape suivante montre sa fenêtre ; le tutoriel ne crée aucune figure.",
-    ],
-    [
-      "@dialogue",
-      "Régler des mesures cohérentes",
-      "La fenêtre « Figures aux mesures précises » est ouverte : choisissez la « Figure », puis ses mesures en cm («" +
-        " Longueur » et « Largeur » pour un rectangle). Elles suivent l’échelle des" +
-        " instruments, pas les centimètres de l’écran.",
-      null,
-      () => {
-        if (!document.querySelector("#geoFigureType")) Geometrie.genererFigure();
-      },
-    ],
-    [
-      "@dialogue",
-      "Relire l’aperçu avant de créer",
-      "« Couleur », « Remplir » et « Afficher les mesures » se règlent avant « Créer la figure » ; l’aperçu montre le" +
-        " résultat. Des longueurs impossibles pour un triangle sont refusées. Le" +
-        " tutoriel referme la fenêtre sans rien ajouter.",
-      null,
-      () => {
-        if (!document.querySelector("#geoFigureType")) Geometrie.genererFigure();
-      },
-    ],
-    [
-      '#tbFond [data-figure="tuto-figure"]',
-      "Déplacer et orienter la figure",
-      "Un rectangle d’exemple est sélectionné jusqu’à la fin du tutoriel. Prenez-le par son dessin pour le déplacer ;" +
-        " les ronds près de ses sommets le font tourner autour de son centre. Mesures et découpes" +
-        " de gomme restent attachées à la figure.",
-      null,
-      () => {
-        if (!Geometrie.p().figures.some(figure => figure.id === "tuto-figure")) {
-          const rectangle = Geometrie.figureMesuree({
-              type: "rectangle",
-              a: 4,
-              b: 3,
-              c: 5,
-              couleur: "#2f6fd6",
-              plein: true,
-              mesures: true,
-            }),
-            limites = Geometrie.bornes(rectangle);
-          rectangle.id = "tuto-figure";
-          rectangle.x = (1000 - limites.w) / 2 - limites.x;
-          rectangle.y = (600 - limites.h) / 2 - limites.y;
-          rectangle.angle = 12;
-          Tableau.regler(etat => etat.geometrie.figures.push(rectangle));
-        }
-        Geometrie.retablir({ outil: "selection" });
-        Geometrie.retablir({ selection: "tuto-figure" });
-        Geometrie.dessiner();
-        Tableau.outils();
-      },
-    ],
-    [
-      "#tbAnnuler",
-      "Retirer puis retrouver",
-      "La petite croix rouge retire une figure sans sélection préalable ; Suppr retire toute la sélection (un clic" +
-        " maintenu dans le vide en trace une). ↶ et ↷, en haut à droite, reprennent ce retrait ; la séance enregistrée" +
-        " conserve les figures, leurs rotations et leurs mesures.",
-    ],
-    [
-      "#geoZv|#tbOutils",
-      "Zoomer sur la construction",
-      "Les loupes − et + du dock agrandissent la vue de 50 % à 300 % ; un clic sur le pourcentage revient à 100 %." +
-        " Vue agrandie, la molette ou le bouton du milieu la déplace ; Ctrl et la molette zooment sous la souris.",
-    ],
-  ]
-);
-AjouterTutoriel.tableaux(
-  "seances",
-  "Enregistrer et rouvrir une séance de tableau",
-  "Garder un support nommé et retrouver le bon tableau.",
-  "tableaux",
-  "tableau",
-  ["tab"],
-  () => {
-    if (vue !== "tab") Tableau.ouvrir();
-  },
-  [
-    [
-      "@dialogue",
-      "Nommer le support",
-      "L’icône d’enregistrement, en haut à droite, ouvre cette fenêtre : « Nom de la séance » et « Couleur du bouton" +
-        " ». Choisissez un nom qui distingue la séance, le niveau et la progression. Le dossier de la classe doit" +
-        " être relié ; ici, rien n’est enregistré.",
-      null,
-      () => {
-        if (!document.querySelector("#nomSeanceEnregistree"))
-          PagesTab.fenetre({
-            titre: "Enregistrer cette séance",
-            nom: `${TYPES_TAB[Tableau.prefs().type] || "Tableau"} ${maintenant().getDate()} ${MOIS[maintenant().getMonth()]}`,
-            couleur: PAGES_COUL[0],
-            existe: false,
-          });
-      },
-    ],
-    [
-      "#tbPgPop",
-      "Retrouver une séance",
-      "Le menu « Séances » réunit les séances de tous les tableaux, rangées par tableau, celui affiché en tête ; un" +
-        " clic sur un nom la rouvre telle quelle, dans son tableau. Si une séance" +
-        " semble absente, vérifiez le dossier relié.",
-      null,
-      () => {
-        const menu = $("#tbPgPop");
-        if (!menu || menu.matches(":popover-open")) return;
-        PagesTab.placerMenu();
-        menu.showPopover();
-        menu.inert = true;
-        /** Quand le menu se ferme, le rend de nouveau cliquable et cesse d'écouter. */
-        const surBascule = e => {
-          if (e.newState === "closed") {
-            menu.inert = false;
-            menu.removeEventListener("toggle", surBascule);
-          }
-        };
-        menu.addEventListener("toggle", surBascule);
-        const i = Tour.i,
-          minuteur = setInterval(() => {
-            if (!Tour.actif || Tour.i !== i) {
-              clearInterval(minuteur);
-              PagesTab.fermerMenu();
-            }
-          }, 200);
-      },
-    ],
-    [
-      "@dialogue",
-      "Distinguer ouvrir et enregistrer",
-      "Le crayon d’une séance du menu ouvre cette fenêtre (exemple fictif) : « Remplacer par le tableau affiché »" +
-        " écrase la séance, « Supprimer » la retire. Pour garder une variante, enregistrez-la plutôt sous" +
-        " un nouveau nom. Rien n’est modifié ici.",
-      null,
-      () => {
-        PagesTab.fermerMenu();
-        if (!document.querySelector("#nomSeanceEnregistree"))
-          PagesTab.fenetre({ titre: "Séance enregistrée", nom: "Exemple", couleur: PAGES_COUL[0], existe: true });
-      },
     ],
   ]
 );

@@ -1,4 +1,4 @@
-/* Fabrication du programme de la page par esbuild (restructuration, lot 13, 26 novembre 2026 ; ordre libre depuis le
+/* Fabrication du programme de la page par esbuild (restructuration du 26 novembre 2026 ; ordre libre depuis le
    17 décembre 2026).
 
        node build/fabriquer.mjs DEMANDE.json   appelé par build/construire.py (pas fait pour être lancé seul)
@@ -43,24 +43,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
+import { RACINE, modulesListes } from "./fichiers-du-depot.mjs";
 
 /* --racine DOSSIER : un autre dépôt (tests/logique.py : dépôts minuscules qui vérifient le rangement de la liste) */
-const iRacine = process.argv.indexOf("--racine");
-const RACINE =
-  iRacine > 0
-    ? path.resolve(process.argv[iRacine + 1])
-    : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(RACINE, "src");
 const MODULE_FABRIQUE = path.join(SRC, "coeur", "construction.js");
-
-/** Les modules JavaScript de build/modules.txt. */
-function modulesListes() {
-  return fs
-    .readFileSync(path.join(RACINE, "build", "modules.txt"), "utf8")
-    .split("\n")
-    .map(l => l.trim())
-    .filter(l => l.endsWith(".js") && !l.startsWith("#"));
-}
 
 /** L'entrée donnée à esbuild : un import par module de la liste. */
 function entreePour(modules) {
@@ -70,7 +57,7 @@ function entreePour(modules) {
 /** Fabrique le programme : rend { code, carte } (le programme et sa carte des sources), réduit sauf si lisible. */
 async function fabriquer(modules, construction, lisible = false) {
   const entree = entreePour(modules);
-  const r = await esbuild.build({
+  const resultat = await esbuild.build({
     outfile: path.join(RACINE, "dist", "programme.js"), // nom seulement : rien n'est écrit par esbuild (write: false)
     nodePaths: [path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "node_modules")],
     absWorkingDir: RACINE, // chemins des repères de module (« // src/… ») et de la carte des sources pris depuis la racine
@@ -89,21 +76,24 @@ async function fabriquer(modules, construction, lisible = false) {
     plugins: [
       {
         name: "construction",
-        setup(b) {
+        // remplace le modèle vide de coeur/construction.js par le module fabriqué
+        setup(fabrique) {
           // le modèle vide de src/coeur/construction.js est remplacé par le module fabriqué (vraies valeurs)
-          b.onLoad({ filter: /[\\/]coeur[\\/]construction\.js$/ }, a =>
-            a.path === MODULE_FABRIQUE && construction !== null ? { contents: construction, loader: "js" } : undefined
+          fabrique.onLoad({ filter: /[\\/]coeur[\\/]construction\.js$/ }, chargement =>
+            chargement.path === MODULE_FABRIQUE && construction !== null
+              ? { contents: construction, loader: "js" }
+              : undefined
           );
         },
       },
     ],
   });
-  if (r.warnings.length) {
-    const t = await esbuild.formatMessages(r.warnings, { kind: "warning" });
-    throw new Error("esbuild signale :\n" + t.join("\n"));
+  if (resultat.warnings.length) {
+    const messages = await esbuild.formatMessages(resultat.warnings, { kind: "warning" });
+    throw new Error("esbuild signale :\n" + messages.join("\n"));
   }
-  const code = r.outputFiles.find(f => f.path.endsWith(".js")).text;
-  const carte = r.outputFiles.find(f => f.path.endsWith(".map")).text;
+  const code = resultat.outputFiles.find(fichier => fichier.path.endsWith(".js")).text;
+  const carte = resultat.outputFiles.find(fichier => fichier.path.endsWith(".map")).text;
   return { code, carte };
 }
 
@@ -113,7 +103,9 @@ function horsDeLOrdreAlphabetique(modules) {
   return modules.filter((module, i) => module !== dansLOrdre[i]);
 }
 
-const args = process.argv.slice(2).filter((a, i, l) => a !== "--racine" && l[i - 1] !== "--racine");
+const args = process.argv
+  .slice(2)
+  .filter((argument, i, liste) => argument !== "--racine" && liste[i - 1] !== "--racine");
 try {
   if (args[0] === "--verifier") {
     const modules = modulesListes();

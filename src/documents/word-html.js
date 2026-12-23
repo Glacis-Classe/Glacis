@@ -6,8 +6,8 @@
      un scénario de test (tests/fichiers_pieges.py) appellent docxHtml.
    Pourquoi ainsi : le document peut venir d'un collègue : seules des valeurs sûres passent dans le HTML (couleur en
      hexadécimal, surlignage parmi les noms de Word, fusion en nombre entier, taille en nombre) ; le reste est ignoré.
-     Les sauts de page sont gardés comme repères invisibles <i class="dxSaut" data-t> : « r » = saut noté par Word au
-     dernier enregistrement, « a » = saut avant le paragraphe, « p » = saut de page forcé ; la fenêtre des documents s'en
+     Les sauts de page sont gardés comme repères invisibles <i class="sautDePageWord" data-type-saut> : « enregistre » = saut noté par Word au
+     dernier enregistrement, « avant » = saut avant le paragraphe, « force » = saut de page forcé ; la fenêtre des documents s'en
      sert pour découper en pages (FenDoc.paginerWord). Restructuration : la lecture était une seule fonction de
      156 lignes dans journee/visualisation.js ; chaque partie du document (image, texte, paragraphe, tableau) a sa
      fonction, qui reçoit le fichier ouvert (W : le zip et les liens des images). */
@@ -15,7 +15,8 @@ import { attributWord, enfantsCorps, enfantWord, liensWord, ouvrirWord } from ".
 import { esc } from "../coeur/page.js";
 
 const WORD_R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-const WORD_SURLIGNAGE = {
+/** @type {Readonly<Record<string, string>>} les noms de surlignage de Word et leur couleur */
+const WORD_SURLIGNAGE = Object.freeze({
   yellow: "#ffff00",
   green: "#00ff00",
   cyan: "#00ffff",
@@ -32,7 +33,7 @@ const WORD_SURLIGNAGE = {
   lightGray: "#c0c0c0",
   black: "#000000",
   white: "#ffffff",
-};
+});
 
 /** Le contenu d'un fichier en adresse « data: » (lue par le navigateur). @param {Blob} fichier @returns {Promise<string>} */
 function adresseData(fichier) {
@@ -43,7 +44,11 @@ function adresseData(fichier) {
     lecteur.readAsDataURL(fichier);
   });
 }
-/** L'image d'un dessin Word : retrouvée dans le fichier .docx, rendue en balise <img> (ou rien si elle manque). */
+/** Le fichier Word ouvert : son archive et les adresses des images (identifiant de lien -> chemin dans l'archive).
+ *  @typedef {{ zip: import("../coeur/xlsx-lecture.js").ArchiveZip, rels: Object<string, string> }} ContexteWord */
+
+/** L'image d'un dessin Word : retrouvée dans le fichier .docx, rendue en balise <img> (ou rien si elle manque).
+ *  @param {ContexteWord} contexte @param {Element} dessin @returns {Promise<string>} */
 async function wordImage(contexte, dessin) {
   const blip = dessin.getElementsByTagNameNS("*", "blip")[0],
     id = blip && blip.getAttributeNS(WORD_R_NS, "embed"),
@@ -51,77 +56,89 @@ async function wordImage(contexte, dessin) {
   if (!cible) return "";
   const octets = await contexte.zip.octets(("word/" + cible).replace(/word\/\.\.\//, ""));
   if (!octets) return "";
-  const ext = dessin.getElementsByTagNameNS("*", "extent")[0],
-    w = ext ? Math.round(+ext.getAttribute("cx") / 9525) : null;
+  const etendue = dessin.getElementsByTagNameNS("*", "extent")[0],
+    largeurEnPixels = etendue ? Math.round(Number(etendue.getAttribute("cx")) / 9525) : 0;
   let type = "image/jpeg";
   if (/\.png$/i.test(cible)) type = "image/png";
   else if (/\.gif$/i.test(cible)) type = "image/gif";
   else if (/\.svg$/i.test(cible)) type = "image/svg+xml";
-  const largeur = w > 0 && w < 1e5 ? ` style="width:${w}px;max-width:100%"` : "";
+  const largeur =
+    largeurEnPixels > 0 && largeurEnPixels < 1e5 ? ` style="width:${largeurEnPixels}px;max-width:100%"` : "";
   // adresse « data: » et non « blob: » : une adresse blob: n'est jamais libérée tant que la page reste ouverte (fuite de
   // mémoire à chaque document Word affiché) ; une adresse data: disparaît avec l'image
-  return `<img src="${await adresseData(new Blob([octets], { type }))}"${largeur} alt="">`;
+  return `<img src="${await adresseData(new Blob([/** @type {BlobPart} */ (octets)], { type }))}"${largeur} alt="">`;
 }
-/* la mise en forme d'un morceau de texte (w:rPr) : taille, couleur, surlignage, gras, italique, souligné, barré */
-function wordMiseEnForme(proprietes, h) {
+/** La mise en forme d'un morceau de texte (w:rPr) : taille, couleur, surlignage, gras, italique, souligné, barré.
+ *  @param {Element} proprietes @param {string} texteHtml le texte déjà en HTML @returns {string} */
+function wordMiseEnForme(proprietes, texteHtml) {
+  let contenuHtml = texteHtml;
   const styles = [],
     taille = attributWord(enfantWord(proprietes, "sz"), "val"),
-    colonne = attributWord(enfantWord(proprietes, "color"), "val"),
+    couleur = attributWord(enfantWord(proprietes, "color"), "val"),
     surlignage = attributWord(enfantWord(proprietes, "highlight"), "val");
-  if (+taille > 0 && +taille < 4000) styles.push(`font-size:${(+taille / 2 / 12).toFixed(2)}em`);
-  if (/^[0-9a-f]{6}$/i.test(colonne || "")) styles.push(`color:#${colonne}`);
-  if (Object.hasOwn(WORD_SURLIGNAGE, surlignage || "")) styles.push(`background:${WORD_SURLIGNAGE[surlignage]}`);
-  const actif = k => {
-    const e = enfantWord(proprietes, k);
-    return e && !["0", "false"].includes(attributWord(e, "val"));
+  if (Number(taille) > 0 && Number(taille) < 4000) styles.push(`font-size:${(Number(taille) / 2 / 12).toFixed(2)}em`);
+  if (/^[0-9a-f]{6}$/i.test(couleur || "")) styles.push(`color:#${couleur}`);
+  if (Object.hasOwn(WORD_SURLIGNAGE, surlignage || "")) styles.push(`background:${WORD_SURLIGNAGE[surlignage || ""]}`);
+  /** Vrai si la propriété est présente et pas désactivée (« 0 » ou « false »). @param {string} nomPropriete */
+  const actif = nomPropriete => {
+    const propriete = enfantWord(proprietes, nomPropriete);
+    return !!propriete && !["0", "false"].includes(attributWord(propriete, "val") ?? "");
   };
-  if (actif("b")) h = `<b>${h}</b>`;
-  if (actif("i")) h = `<i>${h}</i>`;
-  if (enfantWord(proprietes, "u") && attributWord(enfantWord(proprietes, "u"), "val") !== "none") h = `<u>${h}</u>`;
-  if (actif("strike")) h = `<s>${h}</s>`;
-  return styles.length ? `<span style="${styles.join(";")}">${h}</span>` : h;
+  if (actif("b")) contenuHtml = `<b>${contenuHtml}</b>`;
+  if (actif("i")) contenuHtml = `<i>${contenuHtml}</i>`;
+  if (enfantWord(proprietes, "u") && attributWord(enfantWord(proprietes, "u"), "val") !== "none")
+    contenuHtml = `<u>${contenuHtml}</u>`;
+  if (actif("strike")) contenuHtml = `<s>${contenuHtml}</s>`;
+  return styles.length ? `<span style="${styles.join(";")}">${contenuHtml}</span>` : contenuHtml;
 }
-/* un morceau de texte (w:r) : texte, tabulations, sauts, images */
+/** Un morceau de texte (w:r) : texte, tabulations, sauts, images. @param {ContexteWord} contexte @param {Element} morceau
+ *  @returns {Promise<string>} */
 async function wordMorceau(contexte, morceau) {
   const proprietes = enfantWord(morceau, "rPr");
-  let h = "";
+  let contenuHtml = "";
   for (const enfant of morceau.children) {
-    const k = enfant.localName;
-    if (k === "t") h += esc(enfant.textContent);
-    else if (k === "tab") h += "&emsp;";
-    else if (k === "br" && attributWord(enfant, "type") === "page") h += '<i class="dxSaut" data-t="p"></i>';
-    else if (k === "lastRenderedPageBreak") h += '<i class="dxSaut" data-t="r"></i>';
-    else if (k === "br" || k === "cr") h += "<br>";
-    else if (k === "drawing" || k === "pict" || k === "object") h += await wordImage(contexte, enfant);
+    const nomLocal = enfant.localName;
+    if (nomLocal === "t") contenuHtml += esc(enfant.textContent);
+    else if (nomLocal === "tab") contenuHtml += "&emsp;";
+    else if (nomLocal === "br" && attributWord(enfant, "type") === "page")
+      contenuHtml += '<i class="sautDePageWord" data-type-saut="force"></i>';
+    else if (nomLocal === "lastRenderedPageBreak")
+      contenuHtml += '<i class="sautDePageWord" data-type-saut="enregistre"></i>';
+    else if (nomLocal === "br" || nomLocal === "cr") contenuHtml += "<br>";
+    else if (["drawing", "pict", "object"].includes(nomLocal)) contenuHtml += await wordImage(contexte, enfant);
   }
-  if (!h || !proprietes) return h;
-  return wordMiseEnForme(proprietes, h);
+  if (!contenuHtml || !proprietes) return contenuHtml;
+  return wordMiseEnForme(proprietes, contenuHtml);
 }
-/** Le contenu d'un paragraphe : ses morceaux de texte, ses liens et ses champs. */
-async function wordContenu(contexte, n) {
-  let h = "";
-  for (const enfant of n.children) {
-    const k = enfant.localName;
-    if (k === "r") h += await wordMorceau(contexte, enfant);
-    else if (["hyperlink", "ins", "smartTag", "fldSimple", "sdtContent"].includes(k))
-      h += await wordContenu(contexte, enfant);
-    else if (k === "sdt") h += await wordContenu(contexte, enfantWord(enfant, "sdtContent") || enfant);
+/** Le contenu d'un paragraphe : ses morceaux de texte, ses liens et ses champs.
+ *  @param {ContexteWord} contexte @param {Element} noeud @returns {Promise<string>} */
+async function wordContenu(contexte, noeud) {
+  let contenuHtml = "";
+  for (const enfant of noeud.children) {
+    const nomLocal = enfant.localName;
+    if (nomLocal === "r") contenuHtml += await wordMorceau(contexte, enfant);
+    else if (["hyperlink", "ins", "smartTag", "fldSimple", "sdtContent"].includes(nomLocal))
+      contenuHtml += await wordContenu(contexte, enfant);
+    else if (nomLocal === "sdt") contenuHtml += await wordContenu(contexte, enfantWord(enfant, "sdtContent") || enfant);
   }
-  return h;
+  return contenuHtml;
 }
-/* l'alignement d'un paragraphe (w:jc) en CSS : centré, à droite, justifié, ou rien (à gauche) */
+/** L'alignement d'un paragraphe (w:jc) en CSS : centré, à droite, justifié, ou rien (à gauche).
+ *  @param {string | null | undefined} justification @returns {string} */
 function wordAlignement(justification) {
   if (justification === "center") return "center";
   if (justification === "right" || justification === "end") return "right";
   return justification === "both" ? "justify" : "";
 }
-/* le niveau de titre d'un style de paragraphe (« Titre 1 », « Heading 2 », « Subtitle »…), 0 pour un paragraphe */
+/** Le niveau de titre d'un style de paragraphe (« Titre 1 », « Heading 2 », « Subtitle »…), 0 pour un paragraphe.
+ *  @param {string} style @returns {number} */
 function wordNiveauDeTitre(style) {
   if (/^(titre|heading)\s*1$|^title$|^titre$/i.test(style)) return 1;
   if (/^(titre|heading)\s*2$|^subtitle$/i.test(style)) return 2;
   return /^(titre|heading)\s*[3-9]$/i.test(style) ? 3 : 0;
 }
-/** Un paragraphe Word en HTML : titre, élément de liste ou paragraphe, avec son alignement. */
+/** Un paragraphe Word en HTML : titre, élément de liste ou paragraphe, avec son alignement.
+ *  @param {ContexteWord} contexte @param {Element} paragraphe @returns {Promise<string>} */
 async function wordParagraphe(contexte, paragraphe) {
   const proprietesPar = enfantWord(paragraphe, "pPr"),
     style = String(attributWord(enfantWord(proprietesPar, "pStyle"), "val") || ""),
@@ -130,62 +147,68 @@ async function wordParagraphe(contexte, paragraphe) {
   // un saut de page demandé avant le paragraphe (w:pageBreakBefore)
   const sautAvant = enfantWord(proprietesPar, "pageBreakBefore");
   const saut =
-    sautAvant && !["0", "false"].includes(attributWord(sautAvant, "val")) ? '<i class="dxSaut" data-t="a"></i>' : "";
-  const h = saut + (await wordContenu(contexte, paragraphe)),
+    sautAvant && !["0", "false"].includes(attributWord(sautAvant, "val") ?? "")
+      ? '<i class="sautDePageWord" data-type-saut="avant"></i>'
+      : "";
+  const contenuHtml = saut + (await wordContenu(contexte, paragraphe)),
     alignement = wordAlignement(justification);
   const niveau = wordNiveauDeTitre(style);
-  let tag = liste ? "li" : "p";
-  if (niveau) tag = "h" + niveau;
-  return `<${tag}${alignement ? ` style="text-align:${alignement}"` : ""}>${h || (tag === "p" ? "&nbsp;" : "")}</${tag}>`;
+  let balise = liste ? "li" : "p";
+  if (niveau) balise = "h" + niveau;
+  const vide = balise === "p" ? "&nbsp;" : "";
+  return `<${balise}${alignement ? ` style="text-align:${alignement}"` : ""}>${contenuHtml || vide}</${balise}>`;
 }
-/** Un tableau Word en HTML : lignes, cellules et fusion de colonnes. */
+/** Un tableau Word en HTML : lignes, cellules et fusion de colonnes.
+ *  @param {ContexteWord} contexte @param {Element} tableau @returns {Promise<string>} */
 async function wordTableau(contexte, tableau) {
-  let h = "<table>";
+  let tableauHtml = "<table>";
   for (const ligne of tableau.children) {
     if (ligne.localName !== "tr") continue;
-    h += "<tr>";
+    tableauHtml += "<tr>";
     for (const cellule of ligne.children) {
       if (cellule.localName !== "tc") continue;
-      const span = parseInt(attributWord(enfantWord(enfantWord(cellule, "tcPr"), "gridSpan"), "val"), 10);
-      h += `<td${span > 1 && span <= 63 ? ` colspan="${span}"` : ""}>${await wordBloc(contexte, cellule)}</td>`;
+      const fusion = parseInt(attributWord(enfantWord(enfantWord(cellule, "tcPr"), "gridSpan"), "val") ?? "", 10);
+      const colonnesFusionnees = fusion > 1 && fusion <= 63 ? ` colspan="${fusion}"` : "";
+      tableauHtml += `<td${colonnesFusionnees}>${await wordBloc(contexte, cellule)}</td>`;
     }
-    h += "</tr>";
+    tableauHtml += "</tr>";
   }
-  return h + "</table>";
+  return tableauHtml + "</table>";
 }
-/* le corps du document ou d'une case : paragraphes (les éléments de liste réunis dans <ul>) et tableaux */
-async function wordBloc(contexte, n) {
-  let h = "",
+/** Le corps du document ou d'une case : paragraphes (les éléments de liste réunis dans <ul>) et tableaux.
+ *  @param {ContexteWord} contexte @param {Element} noeud @returns {Promise<string>} */
+async function wordBloc(contexte, noeud) {
+  let blocHtml = "",
     dansListe = false;
-  for (const enfant of enfantsCorps(n)) {
-    const k = enfant.localName;
-    if (k === "p") {
-      const x = await wordParagraphe(contexte, enfant);
-      if (x.startsWith("<li")) {
+  for (const enfant of enfantsCorps(noeud)) {
+    const nomLocal = enfant.localName;
+    if (nomLocal === "p") {
+      const paragrapheHtml = await wordParagraphe(contexte, enfant);
+      if (paragrapheHtml.startsWith("<li")) {
         if (!dansListe) {
-          h += "<ul>";
+          blocHtml += "<ul>";
           dansListe = true;
         }
       } else if (dansListe) {
-        h += "</ul>";
+        blocHtml += "</ul>";
         dansListe = false;
       }
-      h += x;
+      blocHtml += paragrapheHtml;
     } else {
       if (dansListe) {
-        h += "</ul>";
+        blocHtml += "</ul>";
         dansListe = false;
       }
-      if (k === "tbl") h += await wordTableau(contexte, enfant);
+      if (nomLocal === "tbl") blocHtml += await wordTableau(contexte, enfant);
     }
   }
-  return h + (dansListe ? "</ul>" : "");
+  return blocHtml + (dansListe ? "</ul>" : "");
 }
 /** Le HTML d'un document Word (titres, mise en forme, listes, tableaux, images ; repères des sauts de page).
- *  @param {ArrayBuffer} buf les octets du fichier .docx
+ *  @param {ArrayBuffer} octets les octets du fichier .docx
  *  @returns {Promise<string>} le HTML (rejeté si le document est illisible) */
-async function docxHtml(buf) {
-  const { zip, corps } = await ouvrirWord(buf);
+async function docxHtml(octets) {
+  const { zip, corps } = await ouvrirWord(octets);
   return wordBloc({ zip, rels: await liensWord(zip) }, corps);
 }
 

@@ -17,9 +17,9 @@ Les objets propres à un domaine (Résultats, Plan de classe…) sont décrits p
 | `JOURS`, `MOIS` | noms en français (`JOURS[0]` = dimanche) |
 | `minutesDepuisMinuit("08:30")` → 510 ; `heureTexte(510)` → « 8 h 30 » ; `plage(s)` → « 8 h 30 – 8 h 45 » | heures en minutes |
 | `$(sélecteur, racine?)` | `querySelector` |
-| `el(tag, attrs, html)` | crée un élément ; `class` → `className`, `onxxx` → écouteur, le reste en attributs |
+| `el(tag, attrs, html)` | crée un élément ; `class` → `className`, `onxxx` → écouteur, le reste en attributs ; `html` : un morceau ``html`…` `` (`MorceauHtml`) ; un autre texte est refusé par la vérification des types |
 | `esc(texte)` | échappe `& < > "` : **obligatoire** pour tout texte de données dans un gabarit HTML ordinaire |
-| ``html`…` `` | gabarit qui **échappe seul** chaque valeur insérée selon l'endroit (texte, attribut, adresse : `javascript:` → `about:blank`) ; un morceau ``html`…` `` ou une liste de morceaux est posé tel quel ; rend un morceau utilisable partout où une chaîne l'est (`innerHTML`, `el()`) ; **obligatoire pour tout nouveau code** qui fabrique du HTML (`REGLES_DU_CODE.md` § 3) |
+| ``html`…` `` | gabarit qui **échappe seul** chaque valeur insérée selon l'endroit (texte, attribut, adresse : `javascript:` → `about:blank`) ; un morceau ``html`…` `` ou une liste de morceaux est posé tel quel ; rend un morceau (type `MorceauHtml`, `coeur/morceau-html.d.ts`) utilisable partout où une chaîne l'est (`innerHTML`, `el()`) et seul accepté là (contrôle « HTML tamponné » de `build/typage.mjs`) ; **obligatoire pour tout nouveau code** qui fabrique du HTML (`REGLES_DU_CODE.md` § 3) |
 | `html.brut(texteHtml)` | marque comme sûr un HTML **écrit dans le code** (constante, `svg(…)`, nom en `…Html`) pour le poser tel quel dans ``html`…` `` ; jamais un texte des données (`build/echappement.mjs` le compte) |
 | `imageIntegree(s)` | `s` si c'est une image intégrée en base64 (`data:image/png`, `jpeg`, `gif`, `webp`, `svg+xml`), sinon `""` : pour tout `src` lu dans un fichier qui a pu venir d'ailleurs (séance de tableau, `.tableau.json`) ; poser le `src` par le DOM, pas dans un gabarit |
 
@@ -141,9 +141,9 @@ erreur est notée sans arrêter les autres tâches. `Cadence.demarrer()` est app
 
 - `Panneaux.action(p, {icone, nom, clic, …attributs})` : action propre à la fenêtre, à gauche du titre (bouton rond `.boutonEnTetePanneau`).
 - `Etiquettes` (`coeur/etiquettes.js`) : étiquette de survol des boutons-pictogrammes ; rien à appeler, il suffit d'un `title` ou d'un `aria-label`.
-- `Themes.tonBarre(t)` : texte clair et voile de la barre de menus selon le fond du thème (`body.bmClair`, `body.bmVoile`, `--bm-voile`).
+- `adapterLaBarre(theme)` (`themes/contraste-barre.js`, appelée par `poserLeStyle`) : texte clair et voile de la barre de menus selon le fond du thème (`body.barreTexteClair`, `body.barreVoile`, `--bm-voile`).
 - `Navigation.noms()` : noms sous les tuiles du dock épinglé (`body.navNoms`), s'il tient en hauteur.
-- `Panneaux.ouvrir(id, {titre, icone, x, y, l, h, agrandir}, construire(corps))` : fenêtre `#p-<id>` (largeur `l` et
+- `Panneaux.ouvrir(id, {titre, icone, x, y, l, h, agrandir}, construire(corps))` : fenêtre `#panneau-<id>` (largeur `l` et
   hauteur `h` en rem, centrée sinon), déplaçable, redimensionnable ; place et taille retenues sur ce poste
   (`gl-panneaux`) ; double-clic sur l'en-tête : place d'origine. Si elle existe déjà : mise au premier plan.
   `agrandir` vaut `true` par défaut (pastille verte) ; les fenêtres minimales la remplacent par « réduire ».
@@ -176,7 +176,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
 
 - `ICONES` (`coeur/icones.js`) : `{nom: "<tracés SVG>"}` ; `svg(nom)` → `<svg class="ic" aria-hidden>` prêt à poser dans un
   bouton ; `icone(nom)` → tracés (avertit une fois pour un nom inconnu) ; `hydraterIcones()` remplit les
-  `<svg data-i="…">` de `index.html`.
+  `<svg data-icone="…">` de `index.html`.
 - `ICONES_ILLUSTREES`, `tuileIllustree(d)` (`coeur/icones-illustrees.js`) : icônes illustrées des outils et des fonctions ; `iconeOutil(id, ic)` choisit la tuile d'un outil. `tuileOutil(d)`, `DOCK_ICONES` (`coeur/icones-outils.js`) : tuiles mates du dock des Tableaux.
 - `Lanceur` (`coeur/lanceur.js`) : `element(clé)`, `noter(clé)` (vient de s'ouvrir), `epingle(clé)`, `basculerEpingle(clé)`, `menu(cible, clé)`, `fonctions()`, `rendre()` : partie variable du dock de navigation.
 - `Mouv.reduit()` (mouvement réduit **ou** mode léger), `Mouv.ressort`, `Mouv.doux` (courbes), `Glis` (pastille qui
@@ -193,7 +193,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
   `ouvrir()`, `fermer()`, `survolPossible()`.
 - **`AccesRapides.poser(rang, idVue)`**, `rang(idVue)`, `liberer()` : onglets d'un écran dans la barre de menus (`vueDesTableaux`,
   `vRit`, et depuis le 12 novembre 2026 `vPrep`, `vRes`) ; **`ongletsDansLaBarre(idVue, nav, {suite, courts, cle})`**
-  (`coeur/onglets.js`) y pose une rangée `.ppOuts` déjà branchée, suivie de boutons (`suite`), avec des noms courts
+  (`coeur/onglets.js`) y pose une rangée `.ongletsSegmentes` déjà branchée, suivie de boutons (`suite`), avec des noms courts
   (`courts`, par valeur de `data-<cle>`) pour le palier `.barreResserree`. **`Preparer.COURTS`** : noms courts des outils.
 - **`RubriquesReglages`** (`accompagnement/reglages.js`) : `LISTE` (rubriques et titres `h3` qu'elles rangent), `montrer(null, id)`.
 
@@ -267,7 +267,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
 - **`MiseAJour`** (`coeur/mises-a-jour.js`) : `ADRESSE` (fiche du site public), `CLES` (clé publique Ed25519), `prefs()`
   (`{auto, essais, adresse, derniere, annoncee}` dans `prefs.maj` ; `essais` vrai seulement si la case est cochée,
   l'ancien `canal` est ignoré), `canaux()` (`["stable"]` ou `["stable", "essai"]`), `choisir(c)` (la version stable plus
-  récente d'abord), `verifier({silencieux, accueil})`, `ouverture()` (proposition sur l'écran d'accueil, `#startMaj`),
+  récente d'abord), `verifier({silencieux, accueil})`, `ouverture()` (proposition sur l'écran d'accueil, `#accueilMiseAJour`),
   `installer({direct})`, `comparer(a, b)` (nombre par nombre),
   `section(z)` (Réglages › Mises à jour), `edition()`.
 - **`AppliBureau`** (`coeur/appli-bureau.js`) : `actif`, `appeler(cmd, args, opts)` (commande Rust), `choisirDossier()`,
@@ -275,7 +275,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
   imitent `FileSystemDirectoryHandle`/`FileSystemFileHandle` (`getDirectoryHandle`, `getFileHandle`, `entries`,
   `getFile`, `createWritable`, `removeEntry`). Détail : [`../APPLICATION_WINDOWS.md`](../APPLICATION_WINDOWS.md).
 - **`EDITION`** (`remplacant/edition-remplacant.js`) : `"classe"` ou `"remplacant"` ; `EditionRemp.actif`.
-- **`DEMO`** (`coeur/edition.js`) : vrai dans la classe de démonstration (`?classe-demo`) ; `MC` vaut alors `"gldemo"`,
+- **`DEMO`** (`coeur/edition.js`) : vrai dans la classe de démonstration (`?classe-demo`) ; `PREFIXE_DES_CLES` vaut alors `"gldemo"`,
   `AppliBureau.actif` est faux, `Dossier.choisir()` refuse, `MisesAJour.auto()` ne fait rien.
   Elle démarre seule ; avec `&depart` (`?classe-demo&depart`, films de la page de présentation), l'écran d'accueil reste
   affiché jusqu'à « Commencer » (`Depart.fini` : promesse tenue à la fin de `demarrer()`).
@@ -383,9 +383,9 @@ moment ("sansClasse" | "avant" | "classe" | "pause" | "apres"), jour:{date, aujo
 periodes, ailleurs:[{titre, debut, lieu, intervenant}]}, rappels, etat?:{inscrits, demi, appel:{matin:{valide, absents},
 apm}, cantine:{valide, repas} | null}}` ; `jour` est aujourd’hui, ou le prochain jour de classe ; `etat` seulement pour
 la classe (ni remplacement ni aperçu), un jour de classe, dossier relié.
-`Assistant.dessinerPoint(c)` écrit « Le point du jour » (`#asPoint`) d’après `c.sonde`.
+`Assistant.dessinerPoint(c)` écrit « Le point du jour » (`#assistantPointSection`) d’après `c.sonde`.
 `Assistant.disponibles(liste)` retire les conseils masqués ou remis à plus tard ; `Assistant.poserPastille(liste)` compte
-ceux de priorité ≥ `Assistant.PASTILLE` (55) → `#asPoignee[data-signal]`, `aria-label`, `Assistant.signal` et le nombre de
+ceux de priorité ≥ `Assistant.PASTILLE` (55) → `#assistantPoignee[data-signal]`, `aria-label`, `Assistant.signal` et le nombre de
 l’onglet Conseils (`marquerOnglet`). `Assistant.signaler()` recalcule panneau fermé (page visible, une fois à la fois) ;
 `signalerBientot()` regroupe les appels (400 ms). `Assistant.voirTout` : tous les conseils au lieu des trois premiers.
 `AideAssistant.contexte()` rend aussi `{cle:"site", nom}` (nom du site), `{cle:"auto"}` et `{cle:"preparer:<outil>", nom}`.

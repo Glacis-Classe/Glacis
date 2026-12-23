@@ -4,83 +4,82 @@
    cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --droite-graduee-bleu-fonce: #1d2733;
   --droite-graduee-orange: #e0761e;
 }
 /* =====================================================================
    DROITE GRADUÉE, partie « vivante » (outils « vivants », 17 novembre 2026) : pion, bonds au doigt, étiquettes.
    Le reste de la droite (barre, fond, graduations, points, bonds) suit, plus bas dans cette feuille.
    ===================================================================== */
-#p-droite .drSvg {
+#panneau-droite .droiteDessin {
   touch-action: none;
 }
-#p-droite .drPionP {
+#panneau-droite .droitePionGroupe {
   pointer-events: auto;
   cursor: grab;
 }
-#p-droite .drPionP.pris {
+#panneau-droite .droitePionGroupe.tenuEnMain {
   cursor: grabbing;
 }
-#p-droite .drPionHit {
+#panneau-droite .droitePionZoneDeClic {
   fill: transparent;
 }
-.drPionCorps {
+.droitePionCorps {
   stroke-width: 2.5;
 }
-.drPionTete,
-.drPionPied {
+.droitePionTete,
+.droitePionPied {
   fill: var(--rf-texte);
 }
-.drPionAile {
+.droitePionAile {
   stroke: var(--rf-texte);
   stroke-width: 2.2;
   fill: none;
   stroke-linecap: round;
 }
-.drPionTache {
+.droitePionTache {
   fill: var(--rf-texte);
 }
-.drPionOeil {
+.droitePionOeil {
   fill: var(--rf-papier);
 }
-.drBulleF {
+.droiteBulleFond {
   fill: var(--rf-papier);
   stroke: var(--rf-sel);
   stroke-width: 2.5;
 }
-.drBulleT {
+.droiteBulleTexte {
   text-anchor: middle;
   font-size: 24px;
   font-weight: 800;
   fill: var(--rf-texte);
   font-variant-numeric: tabular-nums;
 }
-.drAim {
+.droiteViseeCercle {
   fill: none;
   stroke: var(--rf-sel);
   stroke-width: 3;
   stroke-dasharray: 5 4;
 }
-#p-droite #drPionG {
+#panneau-droite #droitePionCalque {
   pointer-events: none;
 }
-.drApercu {
+.droiteApercu {
   stroke-dasharray: 8 7;
   opacity: 0.85;
 }
-text.drApercu {
+text.droiteApercu {
   stroke-dasharray: none;
 }
-.droiteGraduation.vise .drCache {
+.droiteGraduation.cibleDuGlisser .droiteCache {
   stroke: var(--rf-sel);
   stroke-width: 3;
   fill: var(--rf-sel-doux);
 }
-.drCache.place {
+.droiteCache.place {
   stroke: var(--rf-sel);
   stroke-dasharray: 4 3;
 }
-.drRes {
+.droiteReserveEtiquettes {
   flex: none;
   display: flex;
   flex-wrap: wrap;
@@ -92,10 +91,10 @@ text.drApercu {
   border-radius: var(--rf-r-m);
   background: var(--rf-sel-doux);
 }
-.drRes[hidden] {
+.droiteReserveEtiquettes[hidden] {
   display: none;
 }
-.drResN {
+.droiteReserveNom {
   font-size: var(--rf-t-2);
   font-weight: 700;
   color: var(--rf-texte2);
@@ -120,17 +119,17 @@ text.drApercu {
   touch-action: none;
   user-select: none;
 }
-.droiteEtiquette.pris {
+.droiteEtiquette.tenuEnMain {
   opacity: 0.25;
 }
-.mpVol .droiteEtiquette {
+.manipulerCopieFlottante .droiteEtiquette {
   width: 100%;
   height: 100%;
   box-shadow: var(--rf-ombre);
 }
 
 /* ---------- Droite graduée ---------- */
-#p-droite > .pbody {
+#panneau-droite > .panneauCorps {
   padding: 0 0.9rem 0.9rem;
 }
 .droiteEnsemble {
@@ -141,7 +140,7 @@ text.drApercu {
   padding-bottom: 4.2rem; /* la place de la capsule (Panneaux.capsule) */
 }
 /* la feuille opaque où l'on agit (charte § 14, article 1), le début et le pas posés dessus (article 4) */
-.drZone {
+.droiteZone {
   position: relative;
   flex: 1;
   min-height: 0;
@@ -149,7 +148,7 @@ text.drApercu {
   border-radius: var(--rf-r-l);
   border: 1px solid var(--rf-trait);
 }
-.drVals {
+.droiteValeurs {
   position: absolute;
   left: 0.7rem;
   top: 0.6rem;
@@ -157,30 +156,30 @@ text.drApercu {
   align-items: center;
   gap: 0.5rem;
 }
-.drVals .valeur b {
+.droiteValeurs .valeur b {
   font-weight: 800;
 }
-.drVals .pasApas {
+.droiteValeurs .pasApas {
   padding-left: 0.75rem;
 }
-.drDvIn {
+.droiteDebutSaisie {
   width: 6.5rem;
 }
-.drSvg {
+.droiteDessin {
   width: 100%;
   height: 100%;
   cursor: pointer;
   user-select: none;
 }
 .droiteLigne {
-  stroke: var(--droite-graduee-bleu-fonce);
+  stroke: var(--rf-encre);
   stroke-width: 3;
 }
 .droiteFleche {
-  fill: var(--droite-graduee-bleu-fonce);
+  fill: var(--rf-encre);
 }
 .traitGraduation {
-  stroke: var(--droite-graduee-bleu-fonce);
+  stroke: var(--rf-encre);
   stroke-width: 2;
 }
 .traitGraduation.traitFort {
@@ -189,13 +188,13 @@ text.drApercu {
 .droiteNombre {
   text-anchor: middle;
   font-weight: 700;
-  fill: var(--droite-graduee-bleu-fonce);
+  fill: var(--rf-encre);
 }
-.drCache {
-  fill: #e6e9ed;
-  stroke: #b9bfc6;
+.droiteCache {
+  fill: var(--rf-hachure);
+  stroke: var(--rf-texte-cache);
 }
-.drHit {
+.droiteZoneDeClic {
   fill: transparent;
 }
 .droiteBond {
@@ -210,7 +209,7 @@ text.drApercu {
   font-weight: 700;
   fill: var(--droite-graduee-orange);
 }
-.drDep {
+.droiteDepart {
   fill: none;
   stroke: var(--droite-graduee-orange);
   stroke-width: 3;
@@ -218,18 +217,18 @@ text.drApercu {
 .droitePoint {
   fill: var(--rf-sel);
 }
-.drPtL {
+.droitePointLettre {
   text-anchor: middle;
   font-size: 24px;
   font-weight: 700;
   fill: var(--rf-sel);
 }
 .droiteMystere {
-  fill: #f2b705;
-  stroke: var(--droite-graduee-bleu-fonce);
+  fill: var(--rf-case-designee);
+  stroke: var(--rf-encre);
   stroke-width: 2;
 }
-.drMyL {
+.droiteMystereInterrogation {
   text-anchor: middle;
   font-size: 30px;
   font-weight: 700;

@@ -28,10 +28,29 @@ npx eslint -c atelier-applis/eslint.config.js atelier-applis
 ```
 
 Aucune erreur attendue : pas de variable ou de nom non déclaré, pas de bloc vide, pas de condition « ? : » dans une autre,
-fonctions peu ramifiées (complexité 15 au plus, imbrication 4 au plus). Les noms offerts d'un fichier à l'autre (`Canevas`,
-`Moteur`, `chercherCoup`, `NIVEAUX_BOT`, `DONNEES_SONS`, `IMAGES_SONS`) sont déclarés dans ce fichier. Dans les Échecs,
-`chercherCoup` et `fabriqueMoteur` sont recopiés tels quels dans un Worker : tout ce dont ils ont besoin doit rester écrit
-à l'intérieur de ces deux fonctions.
+fonctions peu ramifiées (complexité 15 au plus, imbrication 4 au plus). Les fichiers d'une même appli forment UN seul
+script (`construire.py` les pose dans l'ordre de sa liste `PARTIES`) : `eslint.config.js` lit lui-même les noms de premier
+niveau de chaque fichier et les offre aux autres fichiers de l'appli. Seuls `Canevas`, `DONNEES_SONS` et `IMAGES_SONS`
+(posés par la fabrication) sont déclarés à la main dans ce fichier. Dans les Échecs, `chercherCoup` et `fabriqueMoteur`
+sont recopiés tels quels dans un Worker : tout ce dont ils ont besoin doit rester écrit à l'intérieur de ces deux
+fonctions.
+
+Un fichier de plus de 400 lignes de code se coupe en fichiers par sujet (les Échecs, le Labo, la dizaine et Les sons le
+sont déjà) ; le plafond de `build/plafonds.json` ne se relève pas.
+
+## Écrire du HTML dans une appli
+
+Les applis prennent leurs petits outils dans le canevas : `const { chercher, html, poser, toast, Dialogue } = Canevas;`
+(la liste complète est en tête de `_canevas/canevas.js`).
+
+- `html` : un gabarit étiquette qui échappe CHAQUE valeur écrite dans `${…}` (un texte saisi ne devient jamais du code) ;
+  `html.brut("…")` ne se permet que pour un HTML écrit dans le code (un littéral, une constante en capitales).
+- `poser(element, morceau)`, `poserAvant`, `poserALaFin` : la seule écriture de HTML de l'atelier (jamais `innerHTML =`
+  dans une appli : le cliquet `html-brut` de `build/echappement.mjs` le compte).
+- `toast(texte)` : un message bref, en texte brut. `Dialogue.saisir` et `Dialogue.confirmer` : les fenêtres de saisie et
+  de confirmation (classes `fenetreDialogue`, `corpsDialogue`, `basDialogue`, `messageBref` du canevas).
+- Les couleurs se prennent dans les variables des feuilles (`var(--cv-blanc)` du canevas pour le blanc) : une couleur
+  répétée dans une feuille a sa variable, qui ne compte qu'une fois pour la mesure `couleur-en-dur`.
 
 ## Mettre à jour une appli intégrée dans Glacis
 

@@ -69,8 +69,8 @@ Windows, ce code aurait les mêmes droits que la page). Règles, tenues par le s
 | Vignette d'un `.tableau.json` | `documents/documents.js` | image intégrée seulement (`imageIntegree`), posée par le DOM |
 | Image posée sur un tableau | `tableaux/actions.js` | `src` passé par `imageIntegree`, largeur en nombre, posés par le DOM (défense même si les réglages ont été modifiés) |
 | Plan de classe (« Ouvrir un fichier ») | `Plan.planImporte` (`preparer/plan-de-classe.js`) | plan recopié champ par champ : nombres bornés, meubles, règles et zones pris dans les listes de l'appli, identifiants refaits |
-| Séance de rituels | `RitSeances.valider` (`rituels/seances.js`) | validation complète, déjà en place |
-| Thème importé | `Themes.nettoyerForme` (`themes/themes-importes.js`) | dessin filtré par liste blanche, déjà en place |
+| Séance de rituels (`.rituels.json`) | `RitSeances.valider` (`rituels/seances.js`), à la lecture et à la reprise | types, listes de valeurs et nombres contrôlés (quantités des schémas comprises), fichier refusé avec un message sinon ; les textes posés en HTML (calculs, fluence, énoncé du problème) passent par `filtrerMiseEnForme` (`rituels/seances-controles.js`) : seules les balises que Glacis y écrit (`<b>`, `<i>` et leurs deux classes) restent, toute autre s'affiche comme du texte ; pictogrammes et quantités échappés au dessin |
+| Thème importé | `nettoyerForme` (`themes/nettoyage-dessins.js`) | dessin filtré par liste blanche, déjà en place |
 | Emploi du temps et configuration Excel | `journee/edt-excel.js`, `journee/configuration-classe.js` | couleurs et icônes vérifiées, textes échappés, déjà en place |
 
 Règle pour tout nouveau format de fichier : **valider à l'entrée** (types, listes de valeurs, nombres bornés), **échapper

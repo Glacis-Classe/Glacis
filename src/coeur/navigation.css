@@ -24,7 +24,7 @@
     visibility 0s;
 }
 body.thBarre #side {
-  background: color-mix(in srgb, var(--thBarre) 22%, rgba(255, 255, 255, 0.4));
+  background: color-mix(in srgb, var(--thBarre) 22%, color-mix(in srgb, var(--rf-blanc) 40%, transparent));
 } /* thème importé : une teinte légère */
 #side .boutonLateral {
   position: relative;
@@ -56,7 +56,7 @@ body.thBarre #side {
   height: 100%;
   font-size: 1.5rem;
 }
-#side .boutonLateral .tuileBoutonLateral > :is(.navLettres, .navImg) {
+#side .boutonLateral .tuileBoutonLateral > :is(.navLettres, .navigationImage) {
   display: grid;
   place-items: center;
   width: 100%;
@@ -72,20 +72,20 @@ body.thBarre #side {
   object-fit: cover;
 }
 /* un site ou un document gardé dans le dock (coeur/lanceur.js) : la tuile d'Explorer en petit (couleurs : applis/applis.css) */
-#side .boutonLateral .tuileBoutonLateral > :is(.navSite, .navDoc) {
+#side .boutonLateral .tuileBoutonLateral > :is(.navSite, .navigationDocument) {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
 }
-#side .boutonLateral .tuileBoutonLateral > .navDoc b {
+#side .boutonLateral .tuileBoutonLateral > .navigationDocument b {
   font-size: 0.78rem;
   letter-spacing: 0;
 }
-#side .boutonLateral .tuileBoutonLateral > .navDoc.word b {
+#side .boutonLateral .tuileBoutonLateral > .navigationDocument.word b {
   font-size: 1.15rem;
 }
-#side .boutonLateral .tuileBoutonLateral > .navDoc svg.iconeSvg {
+#side .boutonLateral .tuileBoutonLateral > .navigationDocument svg.iconeSvg {
   font-size: 1.45rem;
   stroke-width: 1.8;
 }
@@ -193,10 +193,10 @@ body.navNoms #side .boutonLateral:is(.on, .navVivante)::after {
     [data-act="sites"],
     .navVue
   ) {
-  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in srgb, var(--rf-blanc) 72%, transparent);
   box-shadow:
     inset 0 1px 0 var(--rf-blanc),
-    0 2px 8px -3px rgba(30, 25, 20, 0.35);
+    0 2px 8px -3px color-mix(in srgb, var(--rf-ombre-brune) 35%, transparent);
 }
 /* l'écran affiché ou une fenêtre ouverte (outils, élèves, documents) : un point au bord du dock */
 #side .boutonLateral:is(.on, .navVivante)::after {
@@ -212,7 +212,7 @@ body.navNoms #side .boutonLateral:is(.on, .navVivante)::after {
   opacity: 0.75;
 } /* navVivante : une appli ouverte qui attend derrière (coeur/lanceur.js) */
 /* la zone qui change : les deux derniers ouverts, puis les épinglés (coeur/lanceur.js) ; ses boutons se rangent avec les autres */
-#side .sideDyn {
+#side .lanceursLateraux {
   display: contents;
 }
 /* trop de boutons pour la hauteur de l'écran : des tuiles plus petites, le dock garde sa place */
@@ -275,7 +275,7 @@ body.leger .navMenu {
   width: 2.2rem;
   height: 1px;
   margin: 0.1rem auto;
-  background: rgba(32, 43, 55, 0.2);
+  background: color-mix(in srgb, var(--rf-texte) 20%, transparent);
 }
 /* l'ancienne zone d'illustration du thème : un simple trait (le thème vit désormais sur le fond d'écran) */
 #side .sideMilieu {
@@ -284,7 +284,7 @@ body.leger .navMenu {
   height: 1px;
   width: 2.2rem;
   margin: 0.1rem auto;
-  background: rgba(32, 43, 55, 0.2);
+  background: color-mix(in srgb, var(--rf-texte) 20%, transparent);
 }
 #side .sideMilieu > * {
   display: none;
@@ -316,7 +316,7 @@ body.leger .navMenu {
 }
 .navEpingle:hover {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.5);
+  background: color-mix(in srgb, var(--rf-blanc) 50%, transparent);
 }
 .navEpingle.on {
   opacity: 1;

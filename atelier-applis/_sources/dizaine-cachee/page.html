@@ -17,24 +17,24 @@
 <div class="app">
   <!-- canevas commun des applis de Glacis : l'en-tête n'est montré que si l'appli est ouverte seule (dans Glacis, il est
        dans la barre de menus) ; la ligne d'options porte les options du mode affiché -->
-  <header class="cvTete"></header>
-  <div class="cvLigne" id="ligne">
-    <div class="cvOpts" id="opts"></div>
-    <div class="cvDroite" id="droite"></div>
+  <header class="canevasEntete"></header>
+  <div class="canevasLigneOptions" id="ligne">
+    <div class="canevasOptions" id="optionsDuMode"></div>
+    <div class="canevasActionsDroite" id="droite"></div>
   </div>
 
-  <main class="cadre">
+  <main class="cadrePrincipal">
     <div class="consigne">
-      <div><div class="q" id="q"></div><div class="sq" id="sq"></div></div>
+      <div><div class="question" id="texteQuestion"></div><div class="sousQuestion" id="texteSousQuestion"></div></div>
     </div>
-    <div class="table"><div class="scene" id="scene"></div></div>
-    <div class="bas">
-      <div id="choix"></div>
-      <div class="retour">
-        <div class="msg" id="msg"></div>
+    <div class="tableDeTravail"><div class="scenePrincipale" id="zoneScene"></div></div>
+    <div class="partieBasse">
+      <div id="zoneDesChoix"></div>
+      <div class="blocRetour">
+        <div class="messageRetour" id="texteMessageRetour"></div>
         <div class="actions">
-          <button class="rond" id="btnRejouer" title="Revoir le rangement (R)" aria-label="Revoir le rangement" hidden>
-            <svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/></svg>
+          <button class="boutonRond" id="btnRejouer" title="Revoir le rangement (R)" aria-label="Revoir le rangement" hidden>
+            <svg class="iconeInterface" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/></svg>
           </button>
           <button class="btn" id="btnVoir" title="Espace">
             <svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Voir

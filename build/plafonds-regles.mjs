@@ -15,6 +15,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import globals from "globals";
+import { fichiersDe } from "./fichiers-du-depot.mjs";
 
 /** Les seuils standard. */
 const SEUILS = { "max-lines": 400, complexity: 15, "max-depth": 4 };
@@ -29,22 +31,13 @@ const ENTETE_DONNEES = /^\s*Couche : [^\n]*, données\b/m;
 /** Les fichiers de src/ dont l'en-tête (le premier commentaire) dit « …, données » : exemptés de « max-lines » sans liste à tenir. */
 function fichiersDeDonnees() {
   const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  const trouves = {};
-  /** Descend dans un dossier et note chaque fichier .js dont l'en-tête dit « …, données ». */
-  const parcourir = dossier => {
-    for (const entree of fs.readdirSync(dossier, { withFileTypes: true })) {
-      const chemin = path.join(dossier, entree.name);
-      if (entree.isDirectory()) parcourir(chemin);
-      else if (entree.name.endsWith(".js")) {
-        const entete = /^\s*\/\*[\s\S]*?\*\//.exec(fs.readFileSync(chemin, "utf8").slice(0, 3000));
-        if (entete && ENTETE_DONNEES.test(entete[0]))
-          trouves[path.relative(racine, chemin).split(path.sep).join("/")] =
-            "fichier de données (en-tête « Couche : …, données »)";
-      }
-    }
+  // garde chaque fichier .js dont l'en-tête dit « …, données »
+  const deDonnees = chemin => {
+    const entete = /^\s*\/\*[\s\S]*?\*\//.exec(fs.readFileSync(path.join(racine, chemin), "utf8").slice(0, 3000));
+    return entete && ENTETE_DONNEES.test(entete[0]);
   };
-  parcourir(path.join(racine, "src"));
-  return trouves;
+  const fichiers = fichiersDe(racine, "src", nom => nom.endsWith(".js")).filter(deDonnees);
+  return Object.fromEntries(fichiers.map(chemin => [chemin, "fichier de données (en-tête « Couche : …, données »)"]));
 }
 
 /** Fichiers de données : exemptés de « max-lines » pour de bon (des données, pas de la logique). Les trois banques
@@ -55,6 +48,22 @@ const EXEMPTES_MAX_LINES = {
   "src/resultats/programmes-niveaux.js": "banque de données : programmes officiels par niveau",
   "src/atelier/banque-francais.js": "banque de données : exercices de français",
 };
+
+/** Le dossier de l'atelier des applis intégrées : il suit les mêmes règles de taille que src/ (garde-fou G6). */
+const PREFIXE_ATELIER = "atelier-applis/";
+
+/** Langage des fichiers de l'atelier : des scripts (pas des modules), posés tels quels dans la page d'une appli, avec les
+ *  noms du navigateur. Les autres noms qu'ils reçoivent (Canevas, MaClasse…) ne comptent pas ici : seules les règles de
+ *  taille sont lues, pas « no-undef » (atelier-applis/eslint.config.js les connaît pour son propre contrôle). */
+const optionsDeLangageAtelier = { ecmaVersion: "latest", sourceType: "script", globals: { ...globals.browser } };
+
+/** Fichiers de l'atelier qu'ESLint ne lit pas : bibliothèques, polices, images, et sa propre configuration (un module). */
+const fichiersIgnoresAtelier = [
+  "**/node_modules/**",
+  "**/polices/**",
+  "**/images/**",
+  "atelier-applis/eslint.config.js",
+];
 
 /** Les règles strictes, communes à tous les fichiers de src/ (seuils standard, en erreur). */
 const reglesStrictes = {
@@ -84,4 +93,13 @@ function blocsDesFichiersAnciens(plafonds) {
   return blocs;
 }
 
-export { SEUILS, REGLES_COMPTEES, EXEMPTES_MAX_LINES, reglesStrictes, blocsDesFichiersAnciens };
+export {
+  SEUILS,
+  REGLES_COMPTEES,
+  EXEMPTES_MAX_LINES,
+  PREFIXE_ATELIER,
+  optionsDeLangageAtelier,
+  fichiersIgnoresAtelier,
+  reglesStrictes,
+  blocsDesFichiersAnciens,
+};

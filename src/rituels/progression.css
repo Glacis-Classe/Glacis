@@ -1,5 +1,5 @@
-/* Rituels, progression et cartes de réglage (rituels/progression.js, rituels-multi-niveaux.js, rituel-lecture.js) : fiche de progression (.rp…), corrigés (.rsCor…), zone progressive (.ritZone). */
-.rpFiche {
+/* Rituels, progression et cartes de réglage (rituels/progression.js, rituels-multi-niveaux.js, rituel-lecture.js) : fiche de progression (.rp…), corrigés (.seanceCorrige…), zone progressive (.rituelZone). */
+.progressionFiche {
   flex: none;
   margin: 0.35rem 0.7rem;
   padding: 0.35rem 0.8rem;
@@ -10,35 +10,35 @@
   max-height: 35vh;
   overflow: auto;
 }
-.rpFiche summary {
+.progressionFiche summary {
   cursor: pointer;
   font-weight: 700;
   color: var(--accent);
   min-height: 1.7rem;
   display: list-item;
 }
-.rpFiche p {
+.progressionFiche p {
   margin: 0.5rem 0;
 }
-.rpEnseignes {
+.progressionDejaEnseignes {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
-.rpEnseignes > b {
+.progressionDejaEnseignes > b {
   flex-basis: 100%;
 }
-.rpTables {
+.progressionTables {
   margin: 0.6rem 0;
   border: 0;
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
-.rpTables legend {
+.progressionTables legend {
   font-weight: 700;
 }
-.rpBilan {
+.progressionBilan {
   flex: none;
   display: flex;
   align-items: center;
@@ -48,81 +48,81 @@
   margin: 0.2rem 0.5rem 0.4rem;
   font-size: max(0.85rem, 13px);
 }
-.rpBilan > span:first-child {
+.progressionBilan > span:first-child {
   max-width: 35%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rpAppui {
+.progressionAppui {
   font-size: 1rem;
   padding: 0.45rem 0.8rem;
   border-radius: var(--rf-r-m);
   background: var(--soft);
   margin-top: 0.3rem;
 }
-.rpModele {
+.progressionModele {
   font-size: 1.1rem;
   margin-top: 0.4rem;
 }
-.rpModele summary {
+.progressionModele summary {
   cursor: pointer;
   color: var(--accent);
 }
-.rpModele small {
+.progressionModele small {
   display: block;
 }
-.rpRepresentation {
+.progressionRepresentation {
   font-size: 1.5rem;
   line-height: 1.5;
   padding: 1rem;
 }
-#rpObjectif {
+#progressionObjectif {
   max-width: min(27rem, 43vw);
 }
-#ritOpts {
+#optionsDuRituel {
   align-content: flex-start;
 }
-.pbCarte {
+.carteProbleme {
   overflow: auto;
 }
-.pbEtapes {
+.problemesEtapes {
   flex-wrap: wrap;
 }
-.pbBas {
+.problemesBas {
   flex-wrap: wrap;
 }
 @media (max-width: 1400px) {
-  .rpBilan {
+  .progressionBilan {
     font-size: max(0.8rem, 13px);
   }
-  .rpBilan > span:first-child {
+  .progressionBilan > span:first-child {
     max-width: 24%;
   }
-  .rpFiche {
+  .progressionFiche {
     font-size: max(0.85rem, 13px);
   }
-  #rpObjectif {
+  #progressionObjectif {
     max-width: 21rem;
   }
 }
-.ritZone.progressif {
+.rituelZone.progressif {
   display: flex;
   flex-direction: column;
 }
-.ritZone.progressif > .rituelCartes,
-.ritZone.progressif > .problemesEcran {
+.rituelZone.progressif > .rituelCartes,
+.rituelZone.progressif > .problemesEcran {
   position: relative;
   inset: auto;
   flex: 1;
   min-height: 0;
 }
-.ritZone.progressif > .flVide {
+.rituelZone.progressif > .messageSansObjectif {
   flex: 1;
   padding: 1rem;
   font-size: 1.8rem;
 }
-.rpJetons {
+.progressionJetons {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
@@ -130,14 +130,14 @@
   margin-top: 0.4rem;
   max-width: 15rem;
 }
-.rpJetons i {
+.progressionJetons i {
   display: block;
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
   background: var(--accent);
 }
-.rpJetons .groupe {
+.progressionJetons .groupe {
   margin-left: 0.35rem;
 }
 /* Calcul mental : lignes de couleurs claires (--lg, RIT_LIGNES de rituels-multi-niveaux.js), calculs numérotés comme sur le plan à plastifier */
@@ -169,28 +169,28 @@
   margin: 0.4rem 0;
 }
 /* corrigé du plan au tableau (RitSerie.corrige) : la disposition du plan, avec seulement les réponses */
-.rsCor {
+.seanceCorrige {
   height: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
   min-height: 0;
 }
-.rsCorT {
+.seanceCorrigeTitre {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   font-size: 1.15rem;
 }
-.rsCorG {
+.seanceCorrigeGrille {
   flex: 1;
   display: grid;
   gap: 0.6rem;
   min-height: 0;
 }
-.rsCorC,
-.rsCorE,
-.rsCorCentre {
+.seanceCorrigeCarte,
+.seanceCorrigeEnonce,
+.seanceCorrigeCentre {
   position: relative;
   background: var(--lg, var(--paper));
   border-radius: var(--rf-r-m);
@@ -199,12 +199,12 @@
   overflow: hidden;
   color: var(--ink);
 }
-.rsCorC {
+.seanceCorrigeCarte {
   align-items: center;
   justify-content: center;
   font-size: 2.4rem;
 }
-.rsCorN {
+.seanceCorrigeNumero {
   position: absolute;
   top: 0.3rem;
   left: 0.6rem;
@@ -212,19 +212,19 @@
   font-weight: 700;
   color: var(--muted);
 }
-.rsCorE {
+.seanceCorrigeEnonce {
   flex-direction: column;
   gap: 0.4rem;
   padding: 0.5rem 0.7rem;
 }
-.rsCorQ {
+.seanceCorrigeQuestion {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   font-weight: 700;
   font-size: 1.05rem;
 }
-.rsCorQ i {
+.seanceCorrigeQuestion i {
   font-style: normal;
   flex: none;
   width: 1.7rem;
@@ -237,8 +237,8 @@
   justify-content: center;
   font-size: max(0.9rem, 13px);
 }
-.rsCorR,
-.rsCorCs > span {
+.seanceCorrigeReponse,
+.seanceCorrigeCases > span {
   flex: 1;
   background: var(--paper);
   border-radius: var(--rf-r-s);
@@ -251,25 +251,25 @@
   padding: 0.3rem;
   min-height: 0;
 }
-.rsCorCs {
+.seanceCorrigeCases {
   flex: 1;
   display: flex;
   gap: 0.5rem;
   min-height: 0;
 }
-.rsCorCs > span {
+.seanceCorrigeCases > span {
   flex-direction: column;
   gap: 0.2rem;
   min-width: 0;
   font-size: 1.55rem;
   overflow-wrap: anywhere;
 }
-.rsCorCs small {
+.seanceCorrigeCases small {
   font-size: max(0.85rem, 13px);
   font-weight: 400;
   color: var(--muted);
 }
-.rsCorCentre {
+.seanceCorrigeCentre {
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -277,25 +277,25 @@
   background: var(--paper);
   border: 3px solid var(--ink);
 }
-.rsCorCentre small {
+.seanceCorrigeCentre small {
   font-weight: 700;
   font-size: 1.05rem;
 }
-.rsCorCentre b {
+.seanceCorrigeCentre b {
   font-size: 3.4rem;
 }
-#rdCartes.corrige {
+#rituelDateCartes.corrige {
   display: block;
   height: min(62vh, 40rem);
 }
 /* Flash Maths : chaque carte de la série a son numéro et la couleur de sa ligne sur le plan ; à la fin, le corrigé */
-#flCarte {
+#emplacementCarteFlash {
   position: relative;
 }
-#flCarte.lignes {
+#emplacementCarteFlash.lignes {
   background: var(--lg);
 }
-.flNum {
+.numeroFlash {
   position: absolute;
   top: 0.7rem;
   left: 1rem;
@@ -312,7 +312,7 @@
   font-weight: 700;
   color: var(--ink);
 }
-#flCarte.fin {
+#emplacementCarteFlash.fin {
   display: block;
   padding: 1rem;
   border-color: var(--line);
@@ -380,7 +380,7 @@
   padding: 0.15rem 0.3rem;
   cursor: pointer;
 }
-.lectureChronoLigne > button.lectureMotLu {
+.lectureChronoLigne > button.lectureMotPrononce {
   border-color: var(--accent);
   background: var(--paper);
 }

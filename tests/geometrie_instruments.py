@@ -37,9 +37,11 @@ async def ouvrir_la_geometrie(dossier, nom, hauteur, navigateur, largeur):
     # Un seul Crayon (plus de stylo) : sa palette s'ouvre au-dessus, le gris crayonné d'abord, puis les couleurs.
     assert await page.locator("#geoStylo").count() == 0
     await page.locator("#geoCrayon").click()
-    crayon = await page.locator(".geoSurface").evaluate("(s)=>getComputedStyle(s).cursor")
-    assert "url(" in crayon and await page.locator(".geoPalette").count() == 1
-    assert await page.locator(".geoPalette .echantillonCouleur").evaluate_all("(b)=>b.map(x=>x.dataset.geoC)") == [
+    crayon = await page.locator(".geometrieSurface").evaluate("(s)=>getComputedStyle(s).cursor")
+    assert "url(" in crayon and await page.locator(".paletteDeGeometrie").count() == 1
+    assert await page.locator(".paletteDeGeometrie .echantillonCouleur").evaluate_all(
+        "(b)=>b.map(x=>x.dataset.geoC)"
+    ) == [
         "crayon",
         "#1d2733",
         "#d23b3b",
@@ -48,21 +50,21 @@ async def ouvrir_la_geometrie(dossier, nom, hauteur, navigateur, largeur):
         "#e0761e",
         "#7048c2",
     ]
-    assert await page.locator(".geoPalette .swGraphite").evaluate(
+    assert await page.locator(".paletteDeGeometrie .swGraphite").evaluate(
         '(e)=>getComputedStyle(e).backgroundImage.includes("gradient") && e.getBoundingClientRect().width>e.getBoundingClientRect().height+4'
     )
     await page.locator('[data-geo-c="#d23b3b"]').click()
-    assert await page.evaluate("[Geometrie.p().mine,Geometrie.p().couleur]") == ["stylo", "#d23b3b"]
-    rouge = await page.locator(".geoSurface").evaluate("(s)=>getComputedStyle(s).cursor")
+    assert await page.evaluate("[Geometrie.reglages().mine,Geometrie.reglages().couleur]") == ["stylo", "#d23b3b"]
+    rouge = await page.locator(".geometrieSurface").evaluate("(s)=>getComputedStyle(s).cursor")
     assert "url(" in rouge and rouge != crayon
-    p = await page.locator(".geoPalette").bounding_box()
+    p = await page.locator(".paletteDeGeometrie").bounding_box()
     boite_crayon = await page.locator("#geoCrayon").bounding_box()
     assert (
         p["y"] + p["height"] <= boite_crayon["y"]
         and abs(p["x"] + p["width"] / 2 - boite_crayon["x"] - boite_crayon["width"] / 2) < 3
     ), (p, boite_crayon)
     await page.locator('[data-geo-c="crayon"]').click()
-    assert await page.evaluate("Geometrie.p().mine") == "crayon"
+    assert await page.evaluate("Geometrie.reglages().mine") == "crayon"
     return contexte, page, erreurs, pos, tracer, p
 
 
@@ -71,46 +73,46 @@ async def verifier_regle_equerre_compas(page):
     # Règle et équerre : palette 10, 15 ou 20 cm ; compas : écartement de 1 à 10 cm par demi-centimètre. Le crayon reste en main.
     for k in ["regle", "equerre"]:
         await page.locator("#geo-" + k).click()
-        assert await page.locator(".geoPalette [data-taille]").evaluate_all("(b)=>b.map(x=>x.textContent)") == [
+        assert await page.locator(".paletteDeGeometrie [data-taille]").evaluate_all("(b)=>b.map(x=>x.textContent)") == [
             "10 cm",
             "15 cm",
             "20 cm",
         ]
-        await page.locator('.geoPalette [data-taille="15"]').click()
+        await page.locator('.paletteDeGeometrie [data-taille="15"]').click()
         assert await page.evaluate(
-            "Geometrie.outil==='dessin' && Geometrie.p().figures.at(-1).longueur===750 && !document.querySelector('.geoPalette [data-taille]')"
+            "Geometrie.outil==='dessin' && Geometrie.reglages().figures.at(-1).longueur===750 && !document.querySelector('.paletteDeGeometrie [data-taille]')"
         )
     await page.locator("#geo-compas").click()
     for valeur, attendu in [("0", "1"), ("12", "10"), ("3.3", "3.5")]:
-        await page.locator("#geoEcart").fill(valeur)
-        await page.locator("#geoEcart").dispatch_event("change")
-        assert await page.locator("#geoEcart").input_value() == attendu, (valeur, attendu)
-    await page.locator('.geoPalette [data-geometrie-ecartement="-1"]').click()
-    assert await page.locator("#geoEcart").input_value() == "3"
-    await page.locator("#geoPoser").click()
+        await page.locator("#geometrieEcart").fill(valeur)
+        await page.locator("#geometrieEcart").dispatch_event("change")
+        assert await page.locator("#geometrieEcart").input_value() == attendu, (valeur, attendu)
+    await page.locator('.paletteDeGeometrie [data-geometrie-ecartement="-1"]').click()
+    assert await page.locator("#geometrieEcart").input_value() == "3"
+    await page.locator("#geometriePoser").click()
     assert await page.evaluate(
-        "Geometrie.p().figures.at(-1).type==='compas' && Geometrie.p().figures.at(-1).rayon===150"
+        "Geometrie.reglages().figures.at(-1).type==='compas' && Geometrie.reglages().figures.at(-1).rayon===150"
     )
     # Compas sélectionné : la palette règle son écartement, sans en poser un autre.
     await page.locator("#geo-compas").click()
-    assert "compas" in await page.locator(".geoPalette label").first.inner_text()
-    await page.locator('.geoPalette [data-geometrie-ecartement="1"]').click()
-    assert await page.evaluate("Geometrie.p().figures.filter(f=>f.type==='compas').map(f=>f.rayon)") == [175]
+    assert "compas" in await page.locator(".paletteDeGeometrie label").first.inner_text()
+    await page.locator('.paletteDeGeometrie [data-geometrie-ecartement="1"]').click()
+    assert await page.evaluate("Geometrie.reglages().figures.filter(f=>f.type==='compas').map(f=>f.rayon)") == [175]
     await page.locator("#geo-compas").click()
-    assert await page.locator(".geoPalette").count() == 1 and await page.locator("#geoEcart").count() == 0
+    assert await page.locator(".paletteDeGeometrie").count() == 1 and await page.locator("#geometrieEcart").count() == 0
     assert await page.locator("[data-retirer]").count() == 3
     # Graduations de 0,5 en 0,5 cm, seuls les entiers écrits (règle de 15 cm : 31 traits, 16 nombres).
     resultat = await page.evaluate(
-        "(()=>{const g=document.querySelector('[data-figure=\"'+Geometrie.p().figures.find(f=>f.type==='regle').id+'\"]');return [g.querySelectorAll('path')[0].getAttribute('d').split('M').length-1,[...g.querySelectorAll('text')].map(t=>t.textContent).join(' ')]})()"
+        "(()=>{const g=document.querySelector('[data-figure=\"'+Geometrie.reglages().figures.find(f=>f.type==='regle').id+'\"]');return [g.querySelectorAll('path')[0].getAttribute('d').split('M').length-1,[...g.querySelectorAll('text')].map(t=>t.textContent).join(' ')]})()"
     )
     assert resultat == [31, " ".join(str(i) for i in range(16))], resultat
     # Ronds de rotation toujours là, crayon en main ; plus de prise centrale.
     assert (
         await page.evaluate("Geometrie.outil") == "dessin" and await page.locator(".geoCentre,.geoMilieu").count() == 0
     )
-    resultat = await page.locator(".geoPoignee").first.evaluate('(e)=>+e.getAttribute("r")')
+    resultat = await page.locator(".geometriePoignee").first.evaluate('(e)=>+e.getAttribute("r")')
     assert resultat <= 8, resultat
-    assert await page.locator("[data-figure] .geoTourne").count() >= 5
+    assert await page.locator("[data-figure] .geometrieTourne").count() >= 5
     return k, valeur, resultat
 
 
@@ -132,23 +134,23 @@ async def verifier_retirer_au_clavier(dossier, largeur, page, pos, tracer, p, re
     # Le crayon est resté en main depuis la palette : pas besoin de le reprendre.
     assert await page.evaluate("Geometrie.outil") == "dessin"
     await tracer([(100, 100), (500, 450)])
-    points = await page.evaluate("Geometrie.p().figures.at(-1).points")
+    points = await page.evaluate("Geometrie.reglages().figures.at(-1).points")
     assert len(points) >= 3 and points[-1][1] < 247 and points[-1][0] >= 470, points
     assert all(not (180 < x < 480 and 250 < y < 315) for x, y in points), points
     # Reprendre de l'espace au-dessus de la règle libère le trait, sans lever le crayon.
     await tracer([(100, 150), (350, 300), (400, 100)], steps=4)
-    points = await page.evaluate("Geometrie.p().figures.at(-1).points")
+    points = await page.evaluate("Geometrie.reglages().figures.at(-1).points")
     assert points[-1][1] == 100, points
     # Même contact avec une règle tournée ; les points sont vérifiés dans son repère local.
     await page.evaluate(
         "Geometrie.changer(g=>{g.figures=g.figures.filter(f=>f.type==='regle');Object.assign(g.figures[0],{x:300,y:250,angle:25});})"
     )
     points_monde = await page.evaluate(
-        "[[100,-100],[200,160]].map(([x,y])=>{const p=Geometrie.monde(Geometrie.p().figures[0],{x,y});return [p.x,p.y]})"
+        "[[100,-100],[200,160]].map(([x,y])=>{const p=Geometrie.monde(Geometrie.reglages().figures[0],{x,y});return [p.x,p.y]})"
     )
     await tracer(points_monde)
     points = await page.evaluate(
-        "Geometrie.p().figures.at(-1).points.map(([x,y])=>Geometrie.local(Geometrie.p().figures[0],{x,y}))"
+        "Geometrie.reglages().figures.at(-1).points.map(([x,y])=>Geometrie.local(Geometrie.reglages().figures[0],{x,y}))"
     )
     assert len(points) >= 3 and all(p["y"] < 0 for p in points), points
     # Une équerre attrape elle aussi le trait en cours, sans départ sur le bord.
@@ -156,18 +158,18 @@ async def verifier_retirer_au_clavier(dossier, largeur, page, pos, tracer, p, re
         "Geometrie.changer(g=>g.figures=[{id:'e',type:'equerre',x:180,y:250,longueur:300,angle:0,couleur:'#1f4e8c'}])"
     )
     await tracer([(300, 100), (350, 420)])
-    assert await page.evaluate("Geometrie.p().figures.at(-1).points.at(-1)[1]<247")
+    assert await page.evaluate("Geometrie.reglages().figures.at(-1).points.at(-1)[1]<247")
     await page.screenshot(path=str(SORTIES / f"instruments-contact-{largeur}-{dossier or 'classe'}.png"))
     # Rayon réel de la gomme : 14 unités SVG ; le halo suit la souris et ne bloque aucun événement.
     await page.locator("#geoGomme").click()
     a = await pos(700, 100)
     await page.mouse.move(*a)
-    resultat = await page.locator("#tbGommeZone").bounding_box()
+    resultat = await page.locator("#tableauGommeZone").bounding_box()
     scale = await page.evaluate("Math.hypot(Geometrie.svg.getScreenCTM().a,Geometrie.svg.getScreenCTM().b)")
     assert abs(resultat["width"] - 28 * scale) < 1 and abs(resultat["x"] + resultat["width"] / 2 - a[0]) < 1, resultat
-    assert await page.locator("#tbGommeZone").evaluate("(e)=>getComputedStyle(e).pointerEvents") == "none"
+    assert await page.locator("#tableauGommeZone").evaluate("(e)=>getComputedStyle(e).pointerEvents") == "none"
     await page.locator("#geoCrayon").click()
-    assert await page.locator("#tbGommeZone").count() == 0
+    assert await page.locator("#tableauGommeZone").count() == 0
     return resultat, points, a
 
 
@@ -191,7 +193,7 @@ def verifier_tourner_les_figures(page, pos, k, valeur, resultat, a):
         ]
         avant = figure
         for ajout in [60, 30]:
-            prise = page.locator('[data-figure="' + figure["id"] + '"] .geoTourne .geoPrise').first
+            prise = page.locator('[data-figure="' + figure["id"] + '"] .geometrieTourne .geometriePrise').first
             debut = await prise.evaluate(
                 '(e)=>{const p=new DOMPoint(+e.getAttribute("cx"),+e.getAttribute("cy")).matrixTransform(e.getScreenCTM());return [p.x,p.y]}'
             )
@@ -206,7 +208,7 @@ def verifier_tourner_les_figures(page, pos, k, valeur, resultat, a):
             await page.mouse.down()
             await page.mouse.move(*fin, steps=8)
             await page.mouse.up()
-            actuel = await page.evaluate("id=>Geometrie.p().figures.find(f=>f.id===id)", figure["id"])
+            actuel = await page.evaluate("id=>Geometrie.reglages().figures.find(f=>f.id===id)", figure["id"])
             assert abs((actuel["angle"] - avant.get("angle", 0) - ajout + 180) % 360 - 180) < 1.5, (avant, actuel)
             a = math.radians(actuel["angle"])
             assert (
@@ -224,10 +226,10 @@ def verifier_tourner_les_figures(page, pos, k, valeur, resultat, a):
             }
             avant = actuel
         await page.locator("#tbAnnuler").click()
-        resultat = await page.evaluate("id=>Geometrie.p().figures.find(f=>f.id===id)", figure["id"])
+        resultat = await page.evaluate("id=>Geometrie.reglages().figures.find(f=>f.id===id)", figure["id"])
         assert abs((resultat["angle"] - 60 - figure.get("angle", 0) + 180) % 360 - 180) < 1.5
         await page.locator("#tbRetablir").click()
-        resultat = await page.evaluate("id=>Geometrie.p().figures.find(f=>f.id===id)", figure["id"])
+        resultat = await page.evaluate("id=>Geometrie.reglages().figures.find(f=>f.id===id)", figure["id"])
         assert resultat == avant
 
     return tourner_figure
@@ -238,7 +240,7 @@ async def verifier_ajouter_des_figures(page, valeur, points, tourner_figure):
 
     async def retirer_figure(figure, clavier=False):
         """Retire une figure par sa croix (à la souris ou au clavier) et vérifie qu'elle a disparu."""
-        figures = await page.evaluate("Geometrie.p().figures")
+        figures = await page.evaluate("Geometrie.reglages().figures")
         croix = page.locator('[data-retirer="' + figure["id"] + '"]')
         if clavier:
             await croix.focus()
@@ -246,13 +248,13 @@ async def verifier_ajouter_des_figures(page, valeur, points, tourner_figure):
         else:
             await croix.click()
         assert await page.locator('[data-figure="' + figure["id"] + '"]').count() == 0
-        assert await page.evaluate("Geometrie.p().figures.length") == len(figures) - 1
+        assert await page.evaluate("Geometrie.reglages().figures.length") == len(figures) - 1
         await page.locator("#tbAnnuler").click()
-        assert await page.evaluate("Geometrie.p().figures") == figures
+        assert await page.evaluate("Geometrie.reglages().figures") == figures
         await page.locator("#tbRetablir").click()
         assert await page.locator('[data-figure="' + figure["id"] + '"]').count() == 0
         await page.locator("#tbAnnuler").click()
-        assert await page.evaluate("Geometrie.p().figures") == figures
+        assert await page.evaluate("Geometrie.reglages().figures") == figures
 
     # Chaque longueur est exprimée dans la même échelle que les graduations : 50 unités/cm.
     cas = [
@@ -269,11 +271,11 @@ async def verifier_ajouter_des_figures(page, valeur, points, tourner_figure):
     await page.evaluate("Geometrie.changer(g=>g.figures=[])")
     for type, mesures in cas:
         await page.locator("#geoFigure").click()
-        await page.locator("#geoFigureType").select_option(type)
+        await page.locator("#geometrieFigureType").select_option(type)
         for i, valeur in enumerate(mesures, 1):
             await page.locator("#geoMesure" + str(i)).fill(str(valeur))
         await page.locator("[data-ok]").click()
-        figure = await page.evaluate("Geometrie.p().figures.at(-1)")
+        figure = await page.evaluate("Geometrie.reglages().figures.at(-1)")
         assert await page.evaluate("Geometrie.outil==='selection'")
         if type in ["segment", "droite", "cercle", "carre", "rectangle"]:
             assert abs(figure["w"] - 50 * mesures[0]) < 0.001, figure
@@ -299,24 +301,27 @@ async def verifier_ajouter_des_figures(page, valeur, points, tourner_figure):
 async def verifier_inegalite_triangulaire(dossier, largeur, page, valeur, cas, i):
     """Vérifie qu'aucune figure n'est ajoutée quand la mesure du triangle est impossible."""
     # Inégalité triangulaire : aucun ajout quand la mesure est impossible.
-    avant = await page.evaluate("Geometrie.p().figures.length")
+    avant = await page.evaluate("Geometrie.reglages().figures.length")
     await page.locator("#geoFigure").click()
-    await page.locator("#geoFigureType").select_option("triangleCotes")
+    await page.locator("#geometrieFigureType").select_option("triangleCotes")
     for i, valeur in enumerate([1, 1, 3], 1):
         await page.locator("#geoMesure" + str(i)).fill(str(valeur))
     await page.locator("[data-ok]").click()
-    assert await page.locator(".dlgFond").count() == 1 and await page.evaluate("Geometrie.p().figures.length") == avant
-    assert "triangle" in await page.locator("#geoFigureErreur").inner_text()
+    assert (
+        await page.locator(".fondDeDialogue").count() == 1
+        and await page.evaluate("Geometrie.reglages().figures.length") == avant
+    )
+    assert "triangle" in await page.locator("#geometrieFigureErreur").inner_text()
     await page.keyboard.press("Escape")
-    figures = await page.evaluate("Geometrie.p().figures")
+    figures = await page.evaluate("Geometrie.reglages().figures")
     data = await page.evaluate("PagesTab.donnees()")
     await page.evaluate("d=>Tableau.restaurer(d)", data)
-    assert await page.evaluate("Geometrie.p().figures") == figures
-    assert await page.evaluate("Geometrie.p().figures.length") == len(cas)
-    assert await page.evaluate("Geometrie.p().figures.at(-1).sommets.length") == 3
+    assert await page.evaluate("Geometrie.reglages().figures") == figures
+    assert await page.evaluate("Geometrie.reglages().figures.length") == len(cas)
+    assert await page.evaluate("Geometrie.reglages().figures.at(-1).sommets.length") == 3
     await page.locator("#geoFigure").click()
-    await page.locator("#geoFigureType").select_option("rectangle")
-    assert await page.locator(".geoFigureApercu [data-retirer]").count() == 0
+    await page.locator("#geometrieFigureType").select_option("rectangle")
+    assert await page.locator(".geometrieFigureApercu [data-retirer]").count() == 0
     await page.screenshot(path=str(SORTIES / f"figures-mesures-{largeur}-{dossier or 'classe'}.png"))
     await page.keyboard.press("Escape")
 
@@ -351,22 +356,22 @@ async def verifier_anciennes_figures(page, tourner_figure, retirer_figure, large
 async def verifier_halo_de_la_gomme(page, contexte, erreurs):
     """Les deux autres moteurs de dessin montrent le même halo de gomme, puis aucun hors des Tableaux ; ferme l'onglet."""
     # Les deux autres moteurs de dessin montrent le même halo, de 40 pixels de diamètre.
-    await page.locator("[data-tt=lignes]").click()
+    await page.locator("[data-onglet-tableau=lignes]").click()
     await page.locator("#lgGomme").click()
-    fond = await page.locator("#tbFond").bounding_box()
+    fond = await page.locator("#surfaceDuTableau").bounding_box()
     await page.mouse.move(fond["x"] + 250, fond["y"] + 150)
-    resultat = await page.locator("#tbGommeZone").bounding_box()
+    resultat = await page.locator("#tableauGommeZone").bounding_box()
     assert abs(resultat["width"] - 40) < 1
     await page.locator("#lgRegle").click()
-    assert await page.locator("#tbGommeZone").count() == 0
-    await page.locator("[data-tt=ops]").click()
+    assert await page.locator("#tableauGommeZone").count() == 0
+    await page.locator("[data-onglet-tableau=ops]").click()
     await page.locator("#tbDes").click()
-    await page.locator("[data-o=gomme]").click()
-    fond = await page.locator(".tbCalque").bounding_box()
+    await page.locator("[data-outil-dessin=gomme]").click()
+    fond = await page.locator(".tableauCalque").bounding_box()
     await page.mouse.move(fond["x"] + 250, fond["y"] + 150)
-    assert abs((await page.locator("#tbGommeZone").bounding_box())["width"] - 40) < 1
+    assert abs((await page.locator("#tableauGommeZone").bounding_box())["width"] - 40) < 1
     await page.evaluate("afficherVue('journee')")
-    assert await page.locator("#tbGommeZone").count() == 0
+    assert await page.locator("#tableauGommeZone").count() == 0
     assert not erreurs, erreurs
     await contexte.close()
 
@@ -408,7 +413,7 @@ async def equerre_aimantee(navigateur):
     async def glisser_equerre(dx, dy):
         """Glisse l'équerre de la distance donnée et rend l'angle et la position où elle s'arrête."""
         mesure = await page.evaluate(
-            "(()=>{const f=Geometrie.p().figures.find(f=>f.type==='equerre'),q=Geometrie.monde(f,{x:14,y:14}),p=new DOMPoint(q.x,q.y).matrixTransform(Geometrie.svg.getScreenCTM());return [p.x,p.y]})()"
+            "(()=>{const f=Geometrie.reglages().figures.find(f=>f.type==='equerre'),q=Geometrie.monde(f,{x:14,y:14}),p=new DOMPoint(q.x,q.y).matrixTransform(Geometrie.svg.getScreenCTM());return [p.x,p.y]})()"
         )
         k = await page.evaluate("Geometrie.svg.getScreenCTM().a")
         await page.mouse.move(*mesure)
@@ -418,7 +423,7 @@ async def equerre_aimantee(navigateur):
         await page.mouse.up()
         await page.wait_for_timeout(150)
         return await page.evaluate(
-            "(()=>{const f=Geometrie.p().figures.find(f=>f.type==='equerre'),A=Geometrie.monde(f,{x:0,y:0}),B=Geometrie.monde(f,{x:f.longueur||500,y:0});return [((f.angle%360)+360)%360, A.y, B.y, A.x]})()"
+            "(()=>{const f=Geometrie.reglages().figures.find(f=>f.type==='equerre'),A=Geometrie.monde(f,{x:0,y:0}),B=Geometrie.monde(f,{x:f.longueur||500,y:0});return [((f.angle%360)+360)%360, A.y, B.y, A.x]})()"
         )
 
     regle = {"id": "r", "type": "regle", "x": 100, "y": 200, "angle": 0, "longueur": 750}

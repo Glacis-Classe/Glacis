@@ -56,7 +56,7 @@ Une phrase qui dit à quoi sert l'écran, en mots d'enseignant.
 ```json
 "accueil-en-ce-moment": {
   "ouvrir": "afficherVue('journee')",
-  "zone": "#wgGrille > .wg[data-wg=\"maintenant\"]",
+  "zone": "#grilleDesWidgetsAccueil > .wg[data-wg=\"maintenant\"]",
   "marge": 20,
   "taille": [1366, 768],
   "attente": 0.8,

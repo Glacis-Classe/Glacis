@@ -35,11 +35,11 @@ async def ouvrir_en_mode_leger(nom, dossier, prefixe, navigateur):
         await page.evaluate("Panneaux.fermer('remp')")
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove()); ouvrirReglages()")
     await page.wait_for_timeout(500)
-    assert "Conseillé ici" in await page.inner_text("#p-reglages"), "conseil absent"
-    await page.check("#rgLeger")
+    assert "Conseillé ici" in await page.inner_text("#panneau-reglages"), "conseil absent"
+    await page.check("#reglagesLeger")
     await page.wait_for_timeout(150)
     resultat = await page.evaluate(f"""() => {{
-      const p = document.querySelector('#p-reglages'), s = getComputedStyle(p);
+      const p = document.querySelector('#panneau-reglages'), s = getComputedStyle(p);
       const a = document.body.animate([{{opacity:1}}, {{opacity:1}}], {{duration:800, delay:300}});
       const sig = document.createElement('span'); sig.className = 'minuteurDisque alerte'; document.body.append(sig);
       const r = [document.body.classList.contains('leger'), localStorage.getItem('{prefixe}-leger'), s.backdropFilter, s.transitionDuration,
@@ -68,7 +68,7 @@ async def verifier_fermeture_et_rechargement(page, contexte, erreurs, prefixe):
     # une fenêtre s'ouvre et se ferme normalement
     await page.evaluate("Panneaux.fermer('reglages')")
     await page.wait_for_timeout(200)
-    assert await page.locator("#p-reglages").count() == 0, "fermeture des Réglages"
+    assert await page.locator("#panneau-reglages").count() == 0, "fermeture des Réglages"
 
     # 3. Gardé après rechargement, appliqué dès le chargement, puis désactivable
     await page.reload()
@@ -80,10 +80,10 @@ async def verifier_fermeture_et_rechargement(page, contexte, erreurs, prefixe):
     assert not any("mode léger" in toast for toast in toasts), "proposition répétée"
     await page.evaluate("ouvrirReglages()")
     await page.wait_for_timeout(500)
-    await page.uncheck("#rgLeger")
+    await page.uncheck("#reglagesLeger")
     await page.wait_for_timeout(150)
     resultat = await page.evaluate(
-        f"[document.body.classList.contains('leger'), localStorage.getItem('{prefixe}-leger'), getComputedStyle(document.querySelector('#p-reglages')).backdropFilter]"
+        f"[document.body.classList.contains('leger'), localStorage.getItem('{prefixe}-leger'), getComputedStyle(document.querySelector('#panneau-reglages')).backdropFilter]"
     )
     assert resultat[0] is False and resultat[1] == "0" and resultat[2] != "none", f"désactivation : {resultat}"
     assert not erreurs, erreurs

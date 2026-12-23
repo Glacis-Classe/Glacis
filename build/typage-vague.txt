@@ -1,0 +1,23 @@
+# Types « n'importe quoi » (*, any, Function, Object) par fichier de src/ (build/types-vagues.mjs) : « fichier mesure
+# nombre », des nombres qui ne font que BAISSER (« node build/typage.mjs --abaisser-vagues ») ; en monter un, ou en
+# donner un à un fichier qui n'en a pas (« --semer »), demande l'accord du responsable du projet.
+src/applis/pont-applis.js type-vague 2
+src/atelier/atelier-fiches.js type-vague 2
+src/atelier/texte-riche.js type-vague 1
+src/coeur/actions.js type-vague 10
+src/coeur/appli-bureau.js type-vague 2
+src/coeur/conversion-noms.js type-vague 2
+src/coeur/crochets.js type-vague 1
+src/coeur/dialogues.js type-vague 3
+src/coeur/encre.js type-vague 1
+src/coeur/fiche-de-versions.js type-vague 1
+src/coeur/geo-donnees.js type-vague 1
+src/coeur/navigateur.d.ts type-vague 3
+src/coeur/preferences.js type-vague 1
+src/coeur/stockage-fichiers.js type-vague 1
+src/coeur/stockage-format.js type-vague 1
+src/coeur/stockage.js type-vague 7
+src/coeur/vues.js type-vague 2
+src/preparer/plan-de-classe-import.js type-vague 1
+src/rituels/garder-imprimer.js type-vague 1
+src/rituels/seances-controles.js type-vague 1

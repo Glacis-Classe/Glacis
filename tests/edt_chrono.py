@@ -72,7 +72,7 @@ async def verifier_compte_en(page, resultat):
     await page.evaluate("Preparer.ouvrir('type')")
     await page.wait_for_timeout(700)
     await page.click(
-        '#egType .grilleJour[data-j="lundi"] .grilleCarte:has(.grilleCarteTitre:text-is("Questionner le monde"))'
+        '#egType .grilleJour[data-jour-semaine="lundi"] .grilleCarte:has(.grilleCarteTitre:text-is("Questionner le monde"))'
     )
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
@@ -95,7 +95,9 @@ async def verifier_compte_en(page, resultat):
     )
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(200)
-    await page.click('#egType .grilleJour[data-j="lundi"] .grilleCarte:has(.grilleCarteTitre:text-is("Lecture"))')
+    await page.click(
+        '#egType .grilleJour[data-jour-semaine="lundi"] .grilleCarte:has(.grilleCarteTitre:text-is("Lecture"))'
+    )
     await page.wait_for_timeout(300)
     verifier(
         await page.locator("#panneauEdit [data-dom]").count() == 0,
@@ -106,10 +108,10 @@ async def verifier_compte_en(page, resultat):
     # la comparaison : une ligne Total
     await page.evaluate("const q = Store.get('prefs'); q.edtEcart = true; Store.set('prefs', q); Preparer.rendre()")
     await page.wait_for_timeout(500)
-    await page.click("#edtSemaineVolume")
+    await page.click("#semaineVolumeHoraire")
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[...document.querySelectorAll('.fenetreDialogue .ehTot td')].map(x => x.textContent.trim())"
+        "[...document.querySelectorAll('.fenetreDialogue .horairesTotal td')].map(x => x.textContent.trim())"
     )
     verifier(
         len(resultat) == 5 and resultat[0].startswith("Total") and resultat[3] == "24 h",
@@ -127,18 +129,18 @@ async def verifier_chronobiologie(page, resultat):
     # ---------- chronobiologie ----------
     verifier(
         await page.evaluate(
-            "[!!Store.get('prefs').edtChrono, document.querySelectorAll('.egChr').length, !!$('#edtChronoBande')]"
+            "[!!Store.get('prefs').edtChrono, document.querySelectorAll('.grilleChronobiologie').length, !!$('#chronobiologieBandeVigilance')]"
         )
         == [False, 0, False],
         "calque désactivé par défaut",
     )
-    await page.click("#ehBande [data-chr]")
+    await page.click("#horairesBandeZone [data-chr]")
     await page.wait_for_timeout(600)
     resultat = await page.evaluate(
-        "[!!Store.get('prefs').edtChrono, document.querySelectorAll('#egType .grilleJour .egChr').length, document.querySelectorAll('#egType .grilleJour').length, !!$('#edtChronoBande'), EdtChrono.cleProfil()]"
+        "[!!Store.get('prefs').edtChrono, document.querySelectorAll('#egType .grilleJour .grilleChronobiologie').length, document.querySelectorAll('#egType .grilleJour').length, !!$('#chronobiologieBandeVigilance'), EdtChrono.cleProfil()]"
     )
     verifier(
-        resultat[0] and resultat[1] == resultat[2] == 4 and resultat[3] and resultat[4] == "cp",
+        resultat[0] and resultat[1] == resultat[2] == 4 and resultat[3] and resultat[4] == "CP",
         f"une jauge par jour, la légende, profil CP-CE1 : {resultat}",
     )
     resultat = await page.evaluate(
@@ -149,9 +151,9 @@ async def verifier_chronobiologie(page, resultat):
         f"vigilance : 10 h forte, 14 h faible, 9 h 30 moyenne le lundi et le mardi, forte le jeudi ; 11 h 30 faible, 15 h 30 forte, 8 h 30 faible : {resultat}",
     )
     resultat = await page.evaluate(
-        """(() => { const j = document.querySelector('#egType .grilleJour[data-j="mardi"] .egChr'), e = [...j.children];
-      const c = document.querySelector('#egType .grilleJour[data-j="mardi"] .grilleCarte').getBoundingClientRect(), jr = j.getBoundingClientRect();
-      return [e.some(x => x.classList.contains('edtChronoDegre3')), e.some(x => x.classList.contains('edtChronoDegre1')), e.every(x => x.title.includes('vigilance')), c.left >= jr.right]; })()"""
+        """(() => { const j = document.querySelector('#egType .grilleJour[data-jour-semaine="mardi"] .grilleChronobiologie'), e = [...j.children];
+      const c = document.querySelector('#egType .grilleJour[data-jour-semaine="mardi"] .grilleCarte').getBoundingClientRect(), jr = j.getBoundingClientRect();
+      return [e.some(x => x.classList.contains('chronoDegre3')), e.some(x => x.classList.contains('chronoDegre1')), e.every(x => x.title.includes('vigilance')), c.left >= jr.right]; })()"""
     )
     verifier(
         resultat == [True, True, True, True],
@@ -159,7 +161,7 @@ async def verifier_chronobiologie(page, resultat):
     )
     await page.evaluate("Store.set('eleves', {...Store.get('eleves'), niveaux:['CM2']})")
     resultat = await page.evaluate("[EdtChrono.cleProfil(), EdtChrono.niveau(840, 2)]")
-    verifier(resultat == ["cm", 2], f"CM2 : le creux du début d'après-midi s'atténue : {resultat}")
+    verifier(resultat == ["CM", 2], f"CM2 : le creux du début d'après-midi s'atténue : {resultat}")
     await page.evaluate(
         "Store.set('eleves', {...Store.get('eleves'), niveaux:['GS','CP'], niveau:{Alice:'GS', Bruno:'GS', 'Chloé':'GS', David:'CP'}})"
     )
@@ -169,12 +171,12 @@ async def verifier_chronobiologie(page, resultat):
 async def verifier_niveau_des_eleves(navigateur, page, errs, resultat):
     """Vérifie que le volume dépend du niveau de chaque élève (trois en GS, un au CP)."""
     verifier(
-        await page.evaluate("EdtChrono.cleProfil()") == "gs",
+        await page.evaluate("EdtChrono.cleProfil()") == "GS",
         "âge moyen d'après le niveau de chaque élève (trois en GS, un au CP)",
     )
     await page.evaluate("Store.set('eleves', {...Store.get('eleves'), niveaux:['CP'], niveau:{}}); Preparer.rendre()")
     await page.wait_for_timeout(500)
-    await page.click("#edtChronoBande [data-chr-aide]")
+    await page.click("#chronobiologieBandeVigilance [data-chr-aide]")
     await page.wait_for_timeout(400)
     verifier(
         await page.evaluate(
@@ -189,13 +191,13 @@ async def verifier_niveau_des_eleves(navigateur, page, errs, resultat):
     await page.evaluate("Preparer.onglet = 'semaine'; Preparer.rendre()")
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#egSem .egChr').length > 0, !!$('#edtChronoBande'), !!document.querySelector('#vuePreparer [data-chr].on')]"
+        "[document.querySelectorAll('#egSem .grilleChronobiologie').length > 0, !!$('#chronobiologieBandeVigilance'), !!document.querySelector('#vuePreparer [data-chr].on')]"
     )
     verifier(resultat == [True, True, True], f"La semaine : jauges, légende, bouton allumé : {resultat}")
     await page.evaluate("Preparer.onglet = 'jour'; Preparer.rendre()")
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
-        "[document.querySelectorAll('#vuePreparer .ligneJour .edtChronoPastille').length, document.querySelectorAll('#vuePreparer .ligneJour.jxPrep').length]"
+        "[document.querySelectorAll('#vuePreparer .ligneJour .chronoPastille').length, document.querySelectorAll('#vuePreparer .ligneJour.ligneDePreparation').length]"
     )
     verifier(
         resultat[0] > 0 and resultat[0] == resultat[1],
@@ -206,7 +208,9 @@ async def verifier_niveau_des_eleves(navigateur, page, errs, resultat):
     await page.click("#vuePreparer [data-chr]")
     await page.wait_for_timeout(500)
     verifier(
-        await page.evaluate("[!!Store.get('prefs').edtChrono, document.querySelectorAll('.egChr').length]")
+        await page.evaluate(
+            "[!!Store.get('prefs').edtChrono, document.querySelectorAll('.grilleChronobiologie').length]"
+        )
         == [False, 0],
         "le calque se masque",
     )

@@ -11,7 +11,7 @@
 import { VueCal } from "../calendrier/calendrier.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { toast } from "../coeur/messages.js";
-import { $, esc, html } from "../coeur/page.js";
+import { $, elementExige, esc, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { pleinEcran } from "../coeur/son-et-ecran.js";
 import { montrerJournee } from "../coeur/vues.js";
@@ -24,12 +24,14 @@ import { Rituels } from "../rituels/onglet-rituels.js";
 import { Tableau } from "../tableaux/tableaux.js";
 
 /* la ou les touches d'une action (« — » si elle n'en a pas) */
+/** @param {string} lettre @param {string} [lettreAutre] @returns {string} */
 function touchesAffichees(lettre, lettreAutre) {
   if (!lettre) return "—";
   return lettre + (lettreAutre ? " ou " + lettreAutre : "");
 }
 
 /* le message après un changement de touche ; l'action qui la cède prend l'ancienne touche */
+/** @param {string} k @param {ActionDeRaccourci} action @param {ActionDeRaccourci | null} cede @param {string | undefined} ancienne @returns {string} */
 function messageDeTouche(k, action, cede, ancienne) {
   if (!cede) return `Touche ${k} : « ${esc(action.nom)} ».`;
   return `Touche ${k} : « ${esc(action.nom)} ». « ${esc(cede.nom)} » prend ${ancienne ? "la touche " + ancienne : "aucune touche"}.`;
@@ -42,6 +44,17 @@ function messageDeTouche(k, action, cede, ancienne) {
    Touches modifiables : Réglages › Aide et raccourcis, un clic sur la touche puis la nouvelle lettre (A à Z) ; Suppr : aucune
    touche ; Échap : annuler. Une lettre déjà prise est échangée avec l'action qui l'avait. Les touches choisies sont dans
    prefs.raccourcis ({id: "K"}, "" = aucune touche ; seules les touches changées y sont), avec la classe (dossier). */
+/** Une action du clavier : sa touche d'origine, son nom, son bouton du dock (act) ou sa fonction (ouvrir). @typedef {{id: string, lettre: string, autre?: string,
+ *  nom: string, act?: string, ouvrir?: () => unknown}} ActionDeRaccourci */
+/** Les membres des raccourcis clavier. @typedef {{LISTE: ActionDeRaccourci[], perso: () => Object<string, string>,
+ *  touche: (action: ActionDeRaccourci) => string, autre: (action: ActionDeRaccourci) => string,
+ *  pour: (k: string) => ActionDeRaccourci | null, lancer: (action: ActionDeRaccourci) => unknown,
+ *  regler: (id: string, lettre: string) => ActionDeRaccourci | null, retablir: () => void, marquer: () => void,
+ *  aide: () => MorceauHtml, brancher: (conteneur: ElementDePage, rendre: () => void) => void,
+ *  capter: (bouton: ElementDePage, rendre: () => void) => void,
+ *  _capte?: ((annule?: boolean) => unknown) | null}} MembresDesRaccourcis */
+
+/** @type {MembresDesRaccourcis & ThisType<MembresDesRaccourcis>} */
 const Raccourcis = {
   LISTE: [
     { id: "journee", lettre: "J", nom: "Accueil", act: "journee", ouvrir: () => montrerJournee() },
@@ -69,11 +82,13 @@ const Raccourcis = {
         )
       : {};
   },
+  /** @param {ActionDeRaccourci} action */
   touche(action) {
     const choisies = this.perso();
     return action.id in choisies ? choisies[action.id] : action.lettre;
   },
   /* l'autre touche (A pour la boîte à outils) ne vaut que tant que sa touche d'origine est gardée et qu'aucune action ne la prend */
+  /** @param {ActionDeRaccourci} action */
   autre(action) {
     return !action.autre ||
       this.touche(action) !== action.lettre ||
@@ -82,6 +97,7 @@ const Raccourcis = {
       : action.autre;
   },
   /** Trouve l'action liée à une touche (sa touche, ou son autre touche) ; null si aucune. */
+  /** @param {string} k */
   pour(k) {
     const lettre = String(k).toUpperCase();
     if (!/^[A-Z]$/.test(lettre)) return null;
@@ -92,14 +108,16 @@ const Raccourcis = {
     );
   },
   /** Lance une action : sa fonction, ou le clic sur son bouton du dock, ou l'ouverture de son outil. */
+  /** @param {ActionDeRaccourci} action */
   lancer(action) {
     if (action.ouvrir) return action.ouvrir();
     const bouton = document.querySelector(`#side .boutonLateral[data-act="${action.act}"]`);
     if (bouton?.getClientRects().length) bouton.click();
-    else Lanceur.parAct(action.act)?.ouvrir(); // fonction retirée du dock (coeur/lanceur.js)
+    else Lanceur.parAct(/** @type {string} */ (action.act))?.ouvrir(); // fonction retirée du dock (coeur/lanceur.js)
   },
   /* changer la touche d'une action (lettre : "A" à "Z", ou "" pour aucune) ; la lettre prise ailleurs est échangée :
      l'autre action reçoit l'ancienne touche de celle-ci. Renvoie l'action qui a cédé sa lettre (ou null). */
+  /** @param {string} id @param {string} lettre */
   regler(id, lettre) {
     const action = this.LISTE.find(raccourci => raccourci.id === id);
     if (!action || !(lettre === "" || /^[A-Z]$/.test(lettre))) return null;
@@ -154,7 +172,7 @@ const Raccourcis = {
       const lettre = this.touche(action),
         lettreAutre = this.autre(action),
         perso = action.id in this.perso();
-      return html`<button type="button" class="rgTouche${perso ? " perso" : ""}" data-rac="${action.id}" title="Changer \
+      return html`<button type="button" class="reglagesTouche${perso ? " perso" : ""}" data-rac="${action.id}" title="Changer \
 la touche de « ${action.nom} »" aria-label="${action.nom} \
 : ${lettre ? "touche " + lettre : "aucune touche"}${lettreAutre ? " ou " + lettreAutre : ""}. Changer la \
 touche">\
@@ -163,31 +181,34 @@ touche">\
     });
     return html`<p class="small" style="margin-top:0">Un clic sur une touche, puis la nouvelle lettre (de A à Z). \
 Suppr : aucune touche ; Échap : annuler. Une lettre déjà prise est échangée avec l'autre action.</p>
-      <div class="rgTouches" data-tour="reglages.raccourcis">${modif}<p class="rgTFixes">Touches \
+      <div class="reglagesTouches" data-tour="reglages.raccourcis">${modif}<p class="reglagesTouchesFixes">Touches \
 fixes</p>${fixes.map(([touches, fixe]) => html`<kbd>${touches}</kbd><span>${fixe}</span>`)}</div>
-      <div class="ligne"><button class="btn" id="rgRacX"${Object.keys(this.perso()).length ? "" : html` disabled`}>Revenir aux touches d'origine</button></div>`;
+      <div class="ligne"><button class="btn" id="reglagesRaccourcisInitiaux"${Object.keys(this.perso()).length ? "" : html` disabled`}>Revenir aux touches d'origine</button></div>`;
   },
   /* brancher l'aide (Réglages) ; rendre : redessiner les Réglages */
+  /** @param {ElementDePage} conteneur @param {() => void} rendre */
   brancher(conteneur, rendre) {
     conteneur.querySelectorAll("[data-rac]").forEach(element => (element.onclick = () => this.capter(element, rendre)));
-    $("#rgRacX", conteneur)?.addEventListener("click", () => {
+    $("#reglagesRaccourcisInitiaux", conteneur)?.addEventListener("click", () => {
       this.retablir();
       toast("Touches d'origine remises.");
       rendre();
     });
   },
   /* attendre la nouvelle touche : la frappe ne part ni dans les autres raccourcis ni dans la fenêtre (Échap ne la ferme pas) */
+  /** @param {ElementDePage} bouton @param {() => void} rendre */
   capter(bouton, rendre) {
     this._capte?.(true);
-    const id = bouton.dataset.rac,
+    const id = /** @type {string} */ (bouton.dataset.rac),
       action = this.LISTE.find(raccourci => raccourci.id === id);
     if (!action) return;
     const avant = { enfants: [...bouton.childNodes].map(noeud => noeud.cloneNode(true)), title: bouton.title };
     bouton.classList.add("ecoute");
     bouton.setAttribute("aria-pressed", "true");
-    $("kbd", bouton).textContent = "…";
+    elementExige("kbd", bouton).textContent = "…";
     bouton.title = "Appuyez sur une lettre (Échap : annuler, Suppr : aucune touche)";
     /* annulé : la touche reprend son allure, sans redessiner les Réglages (un clic sur une autre touche agit tout de suite) */
+    /** @param {boolean} [annule] */
     const fin = annule => {
       removeEventListener("keydown", ecoute, true);
       removeEventListener("pointerdown", ailleurs, true);
@@ -199,7 +220,7 @@ fixes</p>${fixes.map(([touches, fixe]) => html`<kbd>${touches}</kbd><span>${fixe
       bouton.title = avant.title;
     };
     /** Reçoit la frappe attendue : une lettre devient la nouvelle touche, Suppr l'enlève, Échap annule. */
-    const ecoute = evenement => {
+    const ecoute = (/** @type {KeyboardEvent} */ evenement) => {
       if (["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph", "Tab"].includes(evenement.key)) return;
       evenement.preventDefault();
       evenement.stopImmediatePropagation();
@@ -217,8 +238,8 @@ fixes</p>${fixes.map(([touches, fixe]) => html`<kbd>${touches}</kbd><span>${fixe
       toast(messageDeTouche(k, action, cede, ancienne));
       fin();
     };
-    const ailleurs = evenement => {
-      if (!bouton.contains(evenement.target)) fin(true);
+    const ailleurs = (/** @type {Event} */ evenement) => {
+      if (!bouton.contains(/** @type {Node} */ (evenement.target))) fin(true);
     };
     addEventListener("keydown", ecoute, true);
     addEventListener("pointerdown", ailleurs, true);

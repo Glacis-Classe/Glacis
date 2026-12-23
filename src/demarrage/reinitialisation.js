@@ -5,20 +5,21 @@
      si le dossier est effacé, une sauvegarde complète est faite juste avant
    =====================================================================
    Couche : haut (demarrage/). Emploie le stockage, les sauvegardes, les dialogues et le code ; personne ne l'emploie.
-   Données : efface les clés du navigateur MC + …, la base IndexedDB et, sur demande, le dossier de la classe (après une sauvegarde).
+   Données : efface les clés du navigateur PREFIXE_DES_CLES + …, la base IndexedDB et, sur demande, le dossier de la classe (après une sauvegarde).
    Accroches : aucune. */
 import { Code } from "../coeur/code-protection.js";
 import { Dialogue } from "../coeur/dialogues.js";
-import { DOSSIER_NOM, MC } from "../coeur/edition.js";
+import { DOSSIER_NOM, PREFIXE_DES_CLES } from "../coeur/edition.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { $, esc } from "../coeur/page.js";
+import { $, elementExige, esc } from "../coeur/page.js";
 import { Sauvegarde } from "../coeur/sauvegardes.js";
 import { Dossier, DossierRetenu, Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 
 /** La réinitialisation cachée (Réglages, protégée par le code) : effacer le poste ou le dossier, après une sauvegarde. */
 const Reinit = {
+  /** Les heures (ms) des derniers clics sur la ligne « Version ». @type {number[]} */
   clics: [],
   /** Demande le code, puis ce qu'il faut effacer (ce navigateur, ou le navigateur et le dossier) et le mot «
    *  RÉINITIALISER », avant d'effacer. */
@@ -35,25 +36,27 @@ const Reinit = {
     const portee = await Dialogue.ouvrir(
       `<h3>⚠ Réinitialiser Glacis</h3>
       <p class="small">Fonction de maintenance, pour remettre à zéro une copie de démonstration ou de test.</p>
-      <label class="caseACocher rsOpt"><input type="radio" name="rsP" value="nav" checked> <span><b>Ce navigateur seulement</b><br>` +
+      <label class="caseACocher reinitialisationOption"><input type="radio" name="rsP" value="nav" checked> <span><b>Ce navigateur seulement</b><br>` +
         `<span class="small">Efface les données gardées dans ce navigateur et oublie le dossier. ` +
         `Les fichiers du dossier « ${DOSSIER_NOM} » (Nuage, clé USB…) ne sont pas touchés.</span></span></label>
-      <label class="caseACocher rsOpt${dossier ? "" : " off"}"><input type="radio" name="rsP" value="tout"${dossier ? "" : " disabled"}> ` +
+      <label class="caseACocher reinitialisationOption${dossier ? "" : " off"}"><input type="radio" name="rsP" value="tout"${dossier ? "" : " disabled"}> ` +
         `<span><b>Ce navigateur et le dossier « ${esc(Dossier.nom || "Glacis")} »</b><br><span class="small">${aideDuDossierHtml}</span></span></label>
       <p>Pour confirmer, tapez <b>RÉINITIALISER</b> :</p><input type="text" id="champMotReinitialisation" autocomplete="off" spellcheck="false">
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale danger" data-ok disabled>Tout effacer</button></div>`,
+      /** @param {HTMLElement} dialogue @param {(valeur: ?string) => void} fermer */
       (dialogue, fermer) => {
-        const champ = $("#champMotReinitialisation", dialogue),
-          boutonEffacer = $("[data-ok]", dialogue),
-          motJuste = () => texteDeRecherche(champ.value) === "reinitialiser";
+        const champ = /** @type {ElementDePage} */ ($("#champMotReinitialisation", dialogue)),
+          boutonEffacer = /** @type {HTMLButtonElement} */ ($("[data-ok]", dialogue)),
+          motJuste = () => texteDeRecherche(champ.value ?? "") === "reinitialiser";
         champ.addEventListener("input", () => (boutonEffacer.disabled = !motJuste()));
         champ.addEventListener("keydown", evenement => {
           evenement.stopPropagation();
           if (evenement.key === "Enter" && motJuste()) boutonEffacer.click();
         });
         setTimeout(() => champ.focus(), 30);
-        $("[data-annuler]", dialogue).onclick = () => fermer(null);
-        boutonEffacer.onclick = () => fermer(dialogue.querySelector("[name=rsP]:checked").value);
+        elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
+        boutonEffacer.onclick = () =>
+          fermer(/** @type {HTMLInputElement} */ (dialogue.querySelector("[name=rsP]:checked")).value);
       }
     );
     if (!portee) return;
@@ -61,7 +64,7 @@ const Reinit = {
   },
   /** Efface tout : sauvegarde du dossier d'abord (si elle échoue, rien n'est effacé), puis le dossier, les réglages
    *  du navigateur et sa base ; la page est rechargée. */
-  async effacer(dossier) {
+  async effacer(/** @type {boolean} */ dossier) {
     toast("Réinitialisation en cours…", "", 20000);
     if (dossier && Store.dir) {
       if (
@@ -79,7 +82,7 @@ const Reinit = {
     }
     /* plus aucune écriture à partir d'ici */
     Store.geler();
-    clearInterval(Dossier._minuterieVerrou);
+    clearInterval(/** @type {import("../coeur/stockage.js").VerrouDuPoste} */ (Dossier)._minuterieVerrou);
     if (dossier && Store.dir) {
       for (const sousDossier of ["reglages", "calendrier", "cahier-journal", "suivi", "rapports"]) {
         try {
@@ -91,7 +94,8 @@ const Reinit = {
       }
     }
     try {
-      for (const cle of Object.keys(localStorage)) if (cle.startsWith(MC + "")) localStorage.removeItem(cle);
+      for (const cle of Object.keys(localStorage))
+        if (cle.startsWith(PREFIXE_DES_CLES + "")) localStorage.removeItem(cle);
     } catch {
       // stockage inaccessible : rien à effacer
     }
@@ -107,7 +111,7 @@ const Reinit = {
           const transaction = base.transaction("kv", "readwrite"),
             rangement = transaction.objectStore("kv");
           rangement.openCursor().onsuccess = evenement => {
-            const curseur = evenement.target.result;
+            const curseur = /** @type {IDBRequest} */ (evenement.target).result;
             if (!curseur) return;
             if (curseur.key !== "dossier") curseur.delete();
             curseur.continue();
@@ -118,7 +122,7 @@ const Reinit = {
       } else {
         DossierRetenu.base?.close();
         await new Promise(finir => {
-          const demande = indexedDB.deleteDatabase(MC + "");
+          const demande = indexedDB.deleteDatabase(PREFIXE_DES_CLES + "");
           demande.onsuccess = demande.onerror = demande.onblocked = finir;
         });
       }
@@ -130,7 +134,7 @@ const Reinit = {
   },
 };
 document.addEventListener("click", evenement => {
-  const ligneVersion = evenement.target.closest?.("#p-reglages p.small");
+  const ligneVersion = evenement.target?.closest?.("#panneau-reglages p.small");
   if (!ligneVersion || !/^Version /.test(ligneVersion.textContent.trim())) return;
   const instant = Date.now();
   Reinit.clics = [...Reinit.clics.filter(clic => instant - clic < 3000), instant];

@@ -4,7 +4,8 @@
    Accroches : aucune.
    Pourquoi ainsi : sorties de problemes.js pour que le fichier des problèmes ne mêle plus listes et calcul ; les noms
      commencent par PB_ parce que tous les modules partagent une seule portée une fois la page construite. */
-/** Les catégories de problèmes proposées dans les réglages : un nom et les types d'énoncés de chacune. */
+/** Les catégories de problèmes proposées dans les réglages : un nom et les types d'énoncés de chacune.
+ *  @type {Record<string, {nom: string, types: string[]}>} */
 const PB_CATS = {
   pt: { nom: "Parties et tout", types: ["tout", "partie"] },
   transfo: { nom: "Ajout et retrait", types: ["ajout", "retrait", "ajoutQ", "retraitQ", "debut"] },
@@ -13,7 +14,7 @@ const PB_CATS = {
   deux: { nom: "Deux étapes", types: ["deuxAR", "deuxTout", "trois"] },
   prix: { nom: "Monnaie", types: ["prixReste", "prixTotal"] },
 };
-/** Le nom de chaque type d'énoncé (liste des objectifs, étiquette du schéma). */
+/** Le nom de chaque type d'énoncé (liste des objectifs, étiquette du schéma). @type {Record<string, string>} */
 const PB_NOMS_TYPES = {
   tout: "Parties-tout : chercher le tout",
   partie: "Parties-tout : chercher une partie",

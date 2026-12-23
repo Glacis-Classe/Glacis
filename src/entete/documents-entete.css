@@ -28,7 +28,7 @@
 }
 .documentVignetteTexte b {
   font-size: 1rem;
-  color: #fff;
+  color: var(--rf-blanc);
   background: #2b5797;
   border-radius: var(--rf-r-s);
   padding: 0 0.4rem;
@@ -37,10 +37,10 @@
   font-style: normal;
   font-weight: 700;
 }
-.documentVignetteTexte i.c0 {
+.documentVignetteTexte i.syllabeRouge {
   color: #d0312d;
 }
-.documentVignetteTexte i.c1 {
+.documentVignetteTexte i.syllabeBleue {
   color: #1d5fd0;
 }
 .documentVignetteTexte {

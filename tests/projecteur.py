@@ -20,7 +20,7 @@ async def allumer_suivre_fixer(page, demander):
     await page.keyboard.press("p")
     await page.wait_for_timeout(450)
     etat = await demander(
-        "[Projecteur.allume, !document.querySelector('#pjVoile').hidden, document.querySelector('#chipProjecteur').classList.contains('on'), !document.querySelector('#pjCapsule').hidden]"
+        "[Projecteur.allume, !document.querySelector('#projecteurVoileCalque').hidden, document.querySelector('#chipProjecteur').classList.contains('on'), !document.querySelector('#pjCapsule').hidden]"
     )
     verifier(etat == [True, True, True, True], f"P allume : voile, icône allumée, capsule ({etat})")
     await page.mouse.move(640, 360)
@@ -28,7 +28,9 @@ async def allumer_suivre_fixer(page, demander):
     verifier(await centre_du_faisceau(page) == [640, 360], "le faisceau suit la souris")
     await page.mouse.click(640, 360)
     await page.wait_for_timeout(150)
-    etat = await demander("[Projecteur.fixe, getComputedStyle(document.querySelector('#pjVoile')).pointerEvents]")
+    etat = await demander(
+        "[Projecteur.fixe, getComputedStyle(document.querySelector('#projecteurVoileCalque')).pointerEvents]"
+    )
     verifier(etat == [True, "none"], f"un clic fixe le faisceau, les clics passent dessous ({etat})")
     await page.mouse.move(300, 300)
     await page.wait_for_timeout(120)
@@ -38,7 +40,7 @@ async def allumer_suivre_fixer(page, demander):
     await page.mouse.click(boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2)
     await page.wait_for_timeout(500)
     verifier(
-        await demander("!!document.querySelector('#p-documents')"),
+        await demander("!!document.querySelector('#panneau-documents')"),
         "fixé, un clic atteint ce qui est dessous (Documents)",
     )
     await demander("Panneaux.fermer('documents')")
@@ -64,7 +66,7 @@ async def taille_forme_obscurite(page, demander):
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(200)
     etat = await demander(
-        "[Projecteur.allume, Projecteur.fixe, document.querySelector('#pjVoile').hidden, document.querySelector('#chipProjecteur').getAttribute('aria-pressed')]"
+        "[Projecteur.allume, Projecteur.fixe, document.querySelector('#projecteurVoileCalque').hidden, document.querySelector('#chipProjecteur').getAttribute('aria-pressed')]"
     )
     verifier(etat == [False, False, True, "false"], f"Échap éteint et libère le faisceau ({etat})")
 

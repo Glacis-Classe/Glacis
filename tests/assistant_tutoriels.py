@@ -25,7 +25,7 @@ async def page(navigateur, largeur=1366, remp=False):
     await onglet.click("#btnStart")
     await onglet.wait_for_timeout(900)
     await onglet.evaluate(
-        "document.querySelectorAll('.dlgFond,.rmpBulle,.toast').forEach(e=>e.remove());Panneaux.fermer('remp')"
+        "document.querySelectorAll('.fondDeDialogue,.remplacantBulle,.toast').forEach(e=>e.remove());Panneaux.fermer('remp')"
     )
     return contexte, onglet, erreurs
 
@@ -33,43 +33,43 @@ async def page(navigateur, largeur=1366, remp=False):
 async def volet(navigateur, largeur, remp):
     """Le volet de l'assistant n'existe pas dans cette édition : ni fenêtre ni pastille."""
     contexte, onglet, erreurs = await page(navigateur, largeur, remp)
-    assert await onglet.locator("#p-assistant").count() == 0
+    assert await onglet.locator("#panneau-assistant").count() == 0
     assert await onglet.locator("#chipAssistant").count() == 0
-    box = await onglet.locator("#asPoignee").bounding_box()
+    box = await onglet.locator("#assistantPoignee").bounding_box()
     assert box["x"] <= 0 and box["x"] + box["width"] >= 30
-    await onglet.locator("#asPoignee").click()
-    assert await onglet.evaluate("document.activeElement.id") == "asRecherche"
-    assert await onglet.locator("#asApprendre").is_visible()
-    assert await onglet.locator("#asSuivi").is_hidden()
-    await onglet.locator("#asRecherche").fill("géométrie")
+    await onglet.locator("#assistantPoignee").click()
+    assert await onglet.evaluate("document.activeElement.id") == "assistantRecherche"
+    assert await onglet.locator("#assistantApprendreSection").is_visible()
+    assert await onglet.locator("#assistantSuivi").is_hidden()
+    await onglet.locator("#assistantRecherche").fill("géométrie")
     assert await onglet.locator("[data-as-guide=geometrie-instruments]").count() == 1
-    await onglet.locator("#asRecherche").fill("bulle")
+    await onglet.locator("#assistantRecherche").fill("bulle")
     assert await onglet.locator("[data-as-guide=blanc-bulles]").count() == 1
-    await onglet.locator("#asRecherche").fill("")
+    await onglet.locator("#assistantRecherche").fill("")
     await onglet.evaluate("Tableau.ouvrir('geometrie')")
-    await onglet.wait_for_function("document.querySelector('#asSituation').textContent.includes('Géométrie')")
+    await onglet.wait_for_function("document.querySelector('#assistantSituation').textContent.includes('Géométrie')")
     assert await onglet.locator("[data-as-guide=geometrie-tracer]").count() == 1
     assert await onglet.locator("[data-as-guide=blanc-bulles]").count() == 0
     await onglet.evaluate("Horloge.ouvrir()")
-    await onglet.wait_for_function("document.querySelector('#asSituation').textContent.includes('Horloge')")
+    await onglet.wait_for_function("document.querySelector('#assistantSituation').textContent.includes('Horloge')")
     await onglet.evaluate("Panneaux.fermer('horloge')")
-    await onglet.wait_for_function("document.querySelector('#asSituation').textContent.includes('Géométrie')")
+    await onglet.wait_for_function("document.querySelector('#assistantSituation').textContent.includes('Géométrie')")
     await onglet.screenshot(path=str(SORTIES / f"assistant-volet-{largeur}-{remp}.png"))
-    assert await onglet.locator("#p-assistant").evaluate(
+    assert await onglet.locator("#panneau-assistant").evaluate(
         "e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().bottom<=innerHeight"
     )
     await onglet.locator("[data-as-guide=geometrie-instruments]").click()
     await onglet.wait_for_selector("#tourBulle h3")
-    assert await onglet.locator("#p-assistant").count() == 0
+    assert await onglet.locator("#panneau-assistant").count() == 0
     assert await onglet.locator("#tourTrou").is_visible()
     await onglet.screenshot(path=str(SORTIES / f"assistant-tutoriel-{largeur}-{remp}.png"))
     await onglet.keyboard.press("Tab")
     assert await onglet.evaluate("!!document.activeElement.closest('#tourBulle')")
     await onglet.keyboard.press("Escape")
-    assert await onglet.locator("#p-assistant").count() == 1
+    assert await onglet.locator("#panneau-assistant").count() == 1
     assert await onglet.evaluate("vue==='tab' && Tableau.prefs().type==='geometrie'")
     await onglet.keyboard.press("Escape")
-    assert await onglet.evaluate("document.activeElement.id") == "asPoignee"
+    assert await onglet.evaluate("document.activeElement.id") == "assistantPoignee"
     # Une fermeture pendant l'attente de dessin ne recrée pas une bulle après coup.
     await onglet.evaluate(
         "Tour.lancer({titre:'Annulation',etapes:[{cible:'#vueDesTableaux',titre:'Repère',texte:'Test'}]});Tour.fin(false)"
@@ -82,12 +82,12 @@ async def volet(navigateur, largeur, remp):
     await contexte.close()
 
 
-# Attendre l'affichage de l'étape suivante (compteur #tourBulle[data-vu] du moteur), sans délai fixe.
+# Attendre l'affichage de l'étape suivante (compteur #tourBulle[data-etapes-vues] du moteur), sans délai fixe.
 ATTENTE = """async (vu) => { const t0 = performance.now(); while (performance.now() - t0 < 5000){
-  if (!Tour.actif) return 'fin'; const b = document.querySelector('#tourBulle'); if (b && +b.dataset.vu > vu) return 'ok';
+  if (!Tour.actif) return 'fin'; const b = document.querySelector('#tourBulle'); if (b && +b.dataset.etapesVues > vu) return 'ok';
   await new Promise(r => setTimeout(r, 30)); } return 'delai'; }"""
 ETAPE = """() => { const b = document.querySelector('#tourBulle'), r = b.getBoundingClientRect(), et = Tour.etapes[Tour.i], t = document.querySelector('#tourTrou');
-  return {vu:+b.dataset.vu, titre:b.querySelector('h3')?.textContent, cible:typeof et.cible === 'string' ? et.cible : '(fonction)', trace:Tour.trace,
+  return {vu:+b.dataset.etapesVues, titre:b.querySelector('h3')?.textContent, cible:typeof et.cible === 'string' ? et.cible : '(fonction)', trace:Tour.trace,
     valide:Reperes.valide(et.cible), trou:t?.style.display !== 'none',
     dehors:r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1,
     repli:!!b.querySelector('.tourRepli,.tourIndisponible'), absents:citesAbsents(), sansPicto:sansPicto()};
@@ -177,7 +177,7 @@ async def onglets_eleves(onglet, donnees):
         ("cantine", "appel"),
     ]:
         await onglet.evaluate("id=>AideAssistant.lancer(id)", ident)
-        await onglet.wait_for_function("Tour.actif && !!document.querySelector('#tourBulle[data-vu]')")
+        await onglet.wait_for_function("Tour.actif && !!document.querySelector('#tourBulle[data-etapes-vues]')")
         assert await onglet.evaluate("Cantine.onglet" if ident == "cantine" else "ongletEleves") == attendu, ident
         await onglet.evaluate("Tour.fin()")
         assert await onglet.evaluate("ongletEleves==='groupes' && Cantine.onglet==='historique'")
@@ -271,7 +271,7 @@ async def parcourir_tutoriels_reperes_et_metiers(largeur, contexte, onglet, erre
         )
         assert avant == apres, (ident, "état non restauré", avant, apres)
         assert donnees_avant == await onglet.evaluate(DONNEES), (ident, "données de classe modifiées")
-        assert await onglet.locator("#p-temoin").count() == 1, ident
+        assert await onglet.locator("#panneau-temoin").count() == 1, ident
         assert not await onglet.evaluate("Fluence.actif || Applis.ouvert"), (
             ident,
             "fluence ou Explorer laissés ouverts",
@@ -280,14 +280,14 @@ async def parcourir_tutoriels_reperes_et_metiers(largeur, contexte, onglet, erre
         print("parcours", largeur, ident, flush=True)
     assert not ecarts, ecarts
     assert await onglet.evaluate("Minuteur.fin") == fin_minuteur
-    assert await onglet.locator("#p-minuteur").count() == 1
+    assert await onglet.locator("#panneau-minuteur").count() == 1
     assert not erreurs, erreurs
     if largeur == 1920:
         # Le code protège aussi le lancement d'une explication de Résultats.
         await onglet.evaluate(
             "Store.set('prefs',{...Store.get('prefs'),codeHash:'non-valide'});Assistant.ouvrir();AideAssistant.lancer('resultats');0"
         )
-        await onglet.wait_for_selector(".dlgFond")
+        await onglet.wait_for_selector(".fondDeDialogue")
         assert not await onglet.evaluate("Tour.actif")
         await onglet.keyboard.press("Escape")
     await contexte.close()

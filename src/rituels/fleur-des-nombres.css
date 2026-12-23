@@ -1,28 +1,18 @@
 /* Couleurs de la fleur employées à plusieurs endroits : écrites une seule fois, ici */
 :root {
-  --fl-encre: #1d2733; /* encre : contours de la fleur, du cœur et des pétales */
-  --fl-rouge: #d23b3b; /* rouge : repère et trait de marge */
-  --fl-blanc: #fff; /* blanc : fond des pétales et du cœur */
-}
-/* ---------- Rituels : série gardée ---------- */
-.ritVer {
-  font-size: 0.95rem;
-  padding: 0.25rem 0.65rem;
-  border-radius: var(--rf-r-m);
-  background: #fff3cd;
-  border: 1.5px solid #e0b400;
-  white-space: nowrap;
-  align-self: center;
+  --fl-encre: var(--rf-encre); /* encre : contours de la fleur, du cœur et des pétales */
+  --fl-rouge: var(--rf-alerte); /* rouge : repère et trait de marge */
+  --fl-blanc: var(--rf-blanc); /* blanc : fond des pétales et du cœur */
 }
 /* ---------- Fleur des nombres ---------- */
-.flrZone {
+.fleurFicheZone {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
   gap: 0.4rem;
 }
-.flrBox {
+.fleurFicheBoite {
   position: relative;
   flex: 1;
   min-height: 0;
@@ -31,7 +21,7 @@
   margin: 0 auto;
   container-type: size;
 }
-.flrTige {
+.fleurFicheTige {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -76,7 +66,7 @@
 .fleurPetaleTitre {
   font-size: 2.2cqmin;
   font-weight: 700;
-  color: #5b6570;
+  color: var(--rf-texte-aide);
   line-height: 1.1;
 }
 .fleurPetaleValeur {
@@ -104,70 +94,70 @@
     transform: none;
   }
 }
-.flrTx {
+.fleurFicheTexte {
   font-size: 3cqmin;
 }
-.flrTx.gros {
+.fleurFicheTexte.gros {
   font-size: 4.4cqmin;
   font-weight: 700;
 }
-.flrSvg {
+.fleurDessin {
   width: 100%;
   height: auto;
   max-height: 14cqmin;
 }
-.flrDt {
+.fleurTexteDroite {
   text-anchor: middle;
   font-family: "Glacis Lecture", sans-serif;
   fill: var(--fl-encre);
 }
-.flrDt.rouge {
+.fleurTexteDroite.rouge {
   fill: var(--fl-rouge);
   font-weight: 700;
 }
-.flrTab {
+.fleurTableau {
   border-collapse: collapse;
   margin: auto;
 }
-.flrTab th {
+.fleurTableau th {
   font-size: 1.7cqmin;
   font-weight: 700;
   border: 0.3cqmin solid var(--fl-encre);
   padding: 0.2cqmin 0.6cqmin;
-  background: #f3f5f8;
+  background: var(--rf-fond-calme);
 }
-.flrTab td {
+.fleurTableau td {
   font-size: 4cqmin;
   font-weight: 700;
   border: 0.3cqmin solid var(--fl-encre);
   padding: 0 0.9cqmin;
   background: var(--fl-blanc);
 }
-.flrTab th.k-u {
+.fleurTableau th[data-rang-colonne="u"] {
   background: #dbe8fd;
 }
-.flrTab th.k-d {
+.fleurTableau th[data-rang-colonne="d"] {
   background: #fde0e0;
 }
-.flrTab th.k-c {
+.fleurTableau th[data-rang-colonne="c"] {
   background: #dff3e5;
 }
-.flrTab th.k-x {
+.fleurTableau th[data-rang-colonne="x"] {
   background: #fff1c9;
 }
-.flrTab td.k-u {
+.fleurTableau td[data-rang-colonne="u"] {
   color: var(--rf-sel);
 }
-.flrTab td.k-d {
+.fleurTableau td[data-rang-colonne="d"] {
   color: var(--fl-rouge);
 }
-.flrTab td.k-c {
-  color: #1d8a4b;
+.fleurTableau td[data-rang-colonne="c"] {
+  color: var(--rf-juste);
 }
-.flrTab .virg {
+.fleurTableau .virgule {
   border-right: 0.6cqmin solid var(--fl-rouge);
 }
-.flrFr {
+.fleurFraction {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -175,7 +165,7 @@
   line-height: 1;
   margin: 0 0.3em;
 }
-.flrFr i {
+.fleurFraction i {
   display: block;
   width: 100%;
   min-width: 1.2em;
@@ -183,7 +173,7 @@
   background: currentColor;
   margin: 0.08em 0;
 }
-.flrRep {
+.fleurRepresentation {
   display: flex;
   gap: 0.6cqmin;
   justify-content: center;
@@ -191,14 +181,14 @@
   max-width: 100%;
   flex-wrap: wrap;
 }
-.flrRep svg {
+.fleurRepresentation svg {
   height: 10cqmin;
   width: auto;
 }
-.flrBande {
+.fleurFicheBande {
   display: flex;
 }
-.flrBande span {
+.fleurFicheBande span {
   min-width: 4.6cqmin;
   border: 0.25cqmin solid var(--fl-encre);
   margin-left: -0.25cqmin;
@@ -207,26 +197,26 @@
   background: var(--fl-blanc);
   text-align: center;
 }
-.flrBande span.on {
+.fleurFicheBande span.on {
   background: #ffe066;
   font-weight: 800;
 }
-.flrMon {
+.fleurMonnaie {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   row-gap: 0.3em;
 }
-.flrMon img {
+.fleurMonnaie img {
   filter: drop-shadow(0 0.1em 0.15em rgba(0, 0, 0, 0.35));
 }
-.flrMon img.b {
+.fleurMonnaie img.b {
   width: auto;
 }
-.flrMon img.p {
+.fleurMonnaie img.p {
   height: auto;
 }
-.flrCoeur {
+.fleurFicheCoeur {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -245,10 +235,10 @@
   font-family: inherit;
   box-shadow: 0 0.5cqmin 1.5cqmin rgba(0, 0, 0, 0.18);
 }
-.flrCoeur.cache {
+.fleurFicheCoeur.cache {
   color: rgba(29, 39, 51, 0.3);
 }
-.flrNom {
+.fleurFicheNom {
   position: absolute;
   right: 1cqmin;
   bottom: 1cqmin;
@@ -257,54 +247,54 @@
   font-style: italic;
   font-weight: 700;
 }
-.flrChips {
+.fleurPastilles {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.25rem;
 }
-.flrChips .btn {
+.fleurPastilles .btn {
   opacity: 0.55;
 }
-.flrChips .btn.on {
+.fleurPastilles .btn.on {
   opacity: 1;
 }
-.flrRep .fleurDe,
-.flrRep .rMain,
-.flrRep .fleurBatons {
+.fleurRepresentation .fleurDe,
+.fleurRepresentation .dessinDeMain,
+.fleurRepresentation .fleurBatons {
   height: 11cqmin;
   width: auto;
   max-width: none;
 }
-.flrRep .fleurPointsColonne {
+.fleurRepresentation .fleurPointsColonne {
   width: 22cqmin;
   height: auto;
 }
 
-.flrTx.fleurTexteUneLigne {
+.fleurFicheTexte.fleurLigneUnique {
   white-space: nowrap;
   font-size: 3.6cqmin;
 }
-.flrDt {
+.fleurTexteDroite {
   font-size: 16px;
 }
-.flrMon {
+.fleurMonnaie {
   flex-direction: column;
   align-items: center;
   gap: 0.35em;
   font-size: 2.3cqmin;
   max-width: 24cqmin;
 }
-.flrMon .g {
+.fleurMonnaie .groupeDeMonnaie {
   display: flex;
   gap: 0.5em;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
 }
-.flrMon .fleurLot {
+.fleurMonnaie .fleurPaquetDeMonnaie {
   display: inline-flex;
   align-items: center;
 }
-.flrMon img.b {
+.fleurMonnaie img.b {
   height: auto;
 }

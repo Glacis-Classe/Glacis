@@ -38,12 +38,12 @@ async def ouvrir_sans_le_dossier(page, instant):
     await page.wait_for_timeout(2000)
     etat = await page.evaluate(
         "({ relie: !!Store.dir, attente: Dossier.enAttente(), aVerser: HorsLigne.liste(),"
-        " carte: document.querySelector('.wgVide')?.textContent || '' })"
+        " carte: document.querySelector('.widgetVide')?.textContent || '' })"
     )
     verifier(not etat["relie"] and etat["attente"], f"dossier pas encore lu à l'ouverture ({etat})")
     verifier("metiers" not in etat["aVerser"], f"rien n'est tiré sans le dossier ({etat['aVerser']})")
     verifier("pas encore relié" in etat["carte"], f"la carte « Métiers » l'explique ({etat['carte']})")
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(fond => fond.remove()), 0")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(fond => fond.remove()), 0")
     await page.evaluate(BRANCHER)
     verifier(not await page.evaluate("Dossier.enAttente()"), "dossier relié : plus d'attente")
     await page.wait_for_timeout(1500)  # la carte se redessine, puis l'écriture groupée part (700 ms)

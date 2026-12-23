@@ -26,14 +26,14 @@ import { metiersParEleve, semainesJusquaCourante } from "../../src/eleves/metier
 /* les messages montrés à l'enseignant (coeur/messages.js : toast les annonce par l'accroche « message ») */
 const messages = [];
 Crochets.sur("message", texte => messages.push(texte));
-Store.mem.cal = structuredClone(CAL_DEFAUT);
+Store.memoire.cal = structuredClone(CAL_DEFAUT);
 const CLASSE = ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaëlle", "Hugo"];
 /* la classe de huit élèves, un fichier du jour sans absent, des métiers neufs et aucun message */
 const classe = (extra = {}) => {
-  Store.mem.eleves = { liste: [...CLASSE], ...extra };
-  Store.mem[Store.cleJour()] = { date: "2026-11-05", absents: [] };
-  Store.mem.prefs = {};
-  Store.mem.metiers = structuredClone(DEFAUTS.metiers);
+  Store.memoire.eleves = { liste: [...CLASSE], ...extra };
+  Store.memoire[Store.cleJour()] = { date: "2026-11-05", absents: [] };
+  Store.memoire.prefs = {};
+  Store.memoire.metiers = structuredClone(DEFAUTS.metiers);
   messages.length = 0;
 };
 /* un générateur de nombres au hasard à graine fixe (mulberry32) : même graine, même tirage */
@@ -192,7 +192,7 @@ bloc("faire les groupes du jour : absents écartés, élèves exclus « à place
   for (let depart = 1; depart <= 40; depart++)
     avecGraine(depart, () => {
       classe({ horsTirage: ["Hugo"] });
-      Store.mem[Store.cleJour()].absents = ["Bruno", "Emma"];
+      Store.memoire[Store.cleJour()].absents = ["Bruno", "Emma"];
       Prefs.ecrire({ groupes: { taille: 2, exclus: ["Hugo"], jamais: [["Alice", "Chloé"]] } });
       Groupes.faire();
       const etat = Groupes.etat();
@@ -271,10 +271,10 @@ bloc("métiers : élèves sans métier, élève parti, élève renommé", () => 
   egal(Metiers.data().semaines[lundi], { distrib: ["Chloé"], ramass: ["David"] }, "retiré des métiers de la semaine");
   egal(Metiers.data().semaines["2026-10-26"], { distrib: ["Alice"] }, "l'historique des semaines passées est gardé");
   egal(Metiers.data().exclus.includes("Alice"), false);
-  Store.mem[Store.cleJour()].remplacements = { Chloé: "David", David: "Chloé" };
+  Store.memoire[Store.cleJour()].remplacements = { Chloé: "David", David: "Chloé" };
   Metiers.renommerEleve(liste => listeRenommee(liste, "Chloé", "Chloé B"), "Chloé", "Chloé B");
   egal(Metiers.data().semaines[lundi], { distrib: ["Chloé B"], ramass: ["David"] });
-  egal(Store.mem[Store.cleJour()].remplacements, { "Chloé B": "David", David: "Chloé B" });
+  egal(Store.memoire[Store.cleJour()].remplacements, { "Chloé B": "David", David: "Chloé B" });
 });
 bloc("historique des métiers : semaines passées et en cours seulement, de la plus récente à la plus ancienne", () => {
   const donnees = { semaines: { "2026-11-09": {}, "2026-10-26": {}, "2026-11-02": {}, "2026-09-07": {} } };

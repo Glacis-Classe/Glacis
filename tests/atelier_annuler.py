@@ -15,7 +15,7 @@ from playwright.async_api import async_playwright
 from commun import url, lancer, verifier
 
 ETAT = """(() => ({ els: Atelier.P().elements.length, pages: Atelier.doc.pages.length,
-  a: !document.querySelector('#atAnnuler').disabled, r: !document.querySelector('#atRetablir').disabled }))()"""
+  a: !document.querySelector('#atelierAnnuler').disabled, r: !document.querySelector('#atelierRetablir').disabled }))()"""
 TEXTE = "Atelier.P().elements.find(x => x.type === 'texte').texte"
 
 
@@ -37,13 +37,13 @@ async def ouvrir_l_atelier_et_annuler_les_objets(playwright):
     verifier(not etat0["a"] and not etat0["r"], f"au départ, ↶ ↷ inactifs : {etat0}")
 
     # ---------- objets ----------
-    await page.click('#atBoite [data-t="texte"]')
+    await page.click('#atelierBoiteZone [data-type-element="texte"]')
     await page.wait_for_timeout(250)
-    await page.click('#atBoite [data-t="balance"]')
+    await page.click('#atelierBoiteZone [data-type-element="balance"]')
     await page.wait_for_timeout(250)
     etat1 = await evaluer(ETAT)
     verifier(etat1["els"] == etat0["els"] + 2 and etat1["a"] and not etat1["r"], f"deux éléments insérés : {etat1}")
-    await page.click("#atAnnuler")
+    await page.click("#atelierAnnuler")
     await page.wait_for_timeout(250)
     await page.keyboard.press("Control+z")
     await page.wait_for_timeout(250)
@@ -60,10 +60,10 @@ async def ouvrir_l_atelier_et_annuler_les_objets(playwright):
     verifier(etat3["els"] == etat0["els"] + 2 and not etat3["r"], f"Ctrl + Y et Ctrl + Maj + Z : rétablis : {etat3}")
     await page.click("#atelierZoomPlus")
     await page.wait_for_timeout(250)
-    await page.click("#atAnnuler")
+    await page.click("#atelierAnnuler")
     await page.wait_for_timeout(250)
     verifier((await evaluer(ETAT))["els"] == etat0["els"] + 1, "un zoom n'est pas un changement : ↶ retire la balance")
-    await page.click('#atBoite [data-t="frise"]')
+    await page.click('#atelierBoiteZone [data-type-element="frise"]')
     await page.wait_for_timeout(250)
     verifier(not (await evaluer(ETAT))["r"], "un nouveau changement efface « Rétablir »")
     return navigateur, page, errs, evaluer
@@ -73,7 +73,7 @@ async def verifier_element_glisse_et_page_ajoutee(page, evaluer):
     """Vérifie qu'un élément glissé revient à sa place et qu'une page ajoutée disparaît."""
     # un élément glissé revient à sa place
     await evaluer("Atelier.elementChoisi = null, Atelier.dessiner(), 0")
-    boite = await page.locator("#atPage .atelierElement").nth(2).bounding_box()
+    boite = await page.locator("#atelierPageEnCours .atelierElement").nth(2).bounding_box()
     avant = await evaluer("JSON.stringify(Atelier.P().elements.map(e => [e.x, e.y]))")
     x, y = boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2
     await page.mouse.move(x, y)
@@ -82,18 +82,18 @@ async def verifier_element_glisse_et_page_ajoutee(page, evaluer):
     await page.mouse.up()
     await page.wait_for_timeout(300)
     bouge = await evaluer("JSON.stringify(Atelier.P().elements.map(e => [e.x, e.y]))")
-    await page.click("#atAnnuler")
+    await page.click("#atelierAnnuler")
     await page.wait_for_timeout(250)
     apres = await evaluer("JSON.stringify(Atelier.P().elements.map(e => [e.x, e.y]))")
     verifier(bouge != avant and apres == avant, "un élément glissé revient à sa place")
 
     # une page ajoutée disparaît
-    await page.click("#atPgPlus")
+    await page.click("#atelierPageAjouter")
     await page.wait_for_timeout(250)
     nombre_pages = (await evaluer(ETAT))["pages"]
-    await page.click("#atAnnuler")
+    await page.click("#atelierAnnuler")
     await page.wait_for_timeout(250)
-    pages_et_courante = await evaluer("[Atelier.doc.pages.length, Atelier.cur]")
+    pages_et_courante = await evaluer("[Atelier.doc.pages.length, Atelier.pageCourante]")
     verifier(
         nombre_pages == 2 and pages_et_courante == [1, 0],
         f"page ajoutée puis annulée : {nombre_pages}, {pages_et_courante}",
@@ -102,10 +102,10 @@ async def verifier_element_glisse_et_page_ajoutee(page, evaluer):
     # ---------- mise en forme ----------
     await evaluer("Atelier.choisir(Atelier.P().elements.find(e => e.type === 'consigne').id), 0")
     await page.wait_for_timeout(250)
-    gras0 = await evaluer("!!Atelier.elt(Atelier.elementChoisi).gras")
-    await page.click('#atRuban [data-r="gras"]')
+    gras0 = await evaluer("!!Atelier.element(Atelier.elementChoisi).gras")
+    await page.click('#atelierRubanZone [data-commande-ruban="gras"]')
     await page.wait_for_timeout(250)
-    gras1 = await evaluer("!!Atelier.elt(Atelier.elementChoisi).gras")
+    gras1 = await evaluer("!!Atelier.element(Atelier.elementChoisi).gras")
     await page.keyboard.press("Control+z")
     await page.wait_for_timeout(250)
     gras2 = await evaluer("!!Atelier.P().elements.find(e => e.type === 'consigne').gras")
@@ -126,7 +126,7 @@ async def verifier_gras_et_frappe(page, evaluer):
     await page.wait_for_timeout(250)
     texte1 = await evaluer(TEXTE)
     ecrit = await evaluer(
-        '!!document.querySelector(\'#atPage .atelierElement[contenteditable="true"], #atPage .atelierElement[contenteditable="plaintext-only"]\')'
+        '!!document.querySelector(\'#atelierPageEnCours .atelierElement[contenteditable="true"], #atelierPageEnCours .atelierElement[contenteditable="plaintext-only"]\')'
     )
     await page.keyboard.press("Control+z")
     await page.wait_for_timeout(250)
@@ -138,9 +138,9 @@ async def verifier_gras_et_frappe(page, evaluer):
 
     # ---------- enregistrer n'est pas un changement ; une autre fiche repart de zéro ----------
     n = await evaluer("Atelier.histo.avant.length")
-    await page.click("#atEnreg")
+    await page.click("#atelierEnregistrer")
     await page.wait_for_timeout(400)
-    etat = await evaluer("[Atelier.histo.avant.length, document.querySelector('#atEtat').textContent]")
+    etat = await evaluer("[Atelier.histo.avant.length, document.querySelector('#atelierEtatTexte').textContent]")
     verifier(etat == [n, "enregistrée"], f"enregistrer ne s'annule pas : {n}, {etat}")
     await evaluer("Atelier.charger(Atelier.fiches()[0]), 0")
     await page.wait_for_timeout(300)
@@ -152,15 +152,15 @@ async def verifier_enregistrer_et_aide(navigateur, page, errs, evaluer):
     """Vérifie qu'enregistrer n'est pas un changement, qu'une autre fiche repart de zéro et que le « ? » pose des bulles sans recouvrement."""
     # ---------- le « ? » ----------
     verifier(
-        await evaluer("document.querySelectorAll('#vAtelier .atVolet .atAide').length") == 2,
+        await evaluer("document.querySelectorAll('#vueAtelier .atelierVolet .atelierAide').length") == 2,
         "volet de la page : seules les phrases d'information (format, grille) restent",
     )
-    await page.click("#atAide")
+    await page.click("#atelierAideBouton")
     await page.wait_for_timeout(400)
     resultat = await evaluer(
         """(() => { const b = [...document.querySelectorAll('.bulleAide')].map(x => x.getBoundingClientRect());
             const croise = b.some((x, i) => b.some((y, j) => j > i && x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom));
-            return [b.length, croise, document.querySelector('#atAide').getAttribute('aria-pressed')]; })()"""
+            return [b.length, croise, document.querySelector('#atelierAideBouton').getAttribute('aria-pressed')]; })()"""
     )
     verifier(
         resultat[0] >= 9 and not resultat[1] and resultat[2] == "true",
@@ -170,7 +170,7 @@ async def verifier_enregistrer_et_aide(navigateur, page, errs, evaluer):
     await page.wait_for_timeout(300)
     verifier(
         await evaluer(
-            "[document.querySelectorAll('.bulleAide').length, document.querySelector('#atAide').getAttribute('aria-pressed')]"
+            "[document.querySelectorAll('.bulleAide').length, document.querySelector('#atelierAideBouton').getAttribute('aria-pressed')]"
         )
         == [0, "false"],
         "Échap retire les bulles et relâche le « ? »",

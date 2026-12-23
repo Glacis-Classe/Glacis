@@ -9,16 +9,16 @@
    ===================================================================== */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --dock-blanc: #ffffff;
-  --dock-blanc-97: rgba(255, 253, 248, 0.97);
-  --dock-bleu-fonce-10: rgba(32, 43, 55, 0.1);
-  --dock-bleu-fonce-12: rgba(32, 43, 55, 0.12);
+  --dock-blanc: var(--rf-blanc);
+  --dock-blanc-97: color-mix(in srgb, var(--rf-papier) 97%, transparent);
+  --dock-bleu-fonce-10: color-mix(in srgb, var(--rf-texte) 10%, transparent);
+  --dock-bleu-fonce-12: color-mix(in srgb, var(--rf-texte) 12%, transparent);
   --dock-jaune-pale: #efece5;
   --dock-rayon-12px: 12px;
 }
 /* caché tout en bas de l'écran : seule une lèvre de verre dépasse ; au passage de la souris,
    le dock en jaillit (il passe par-dessus la barre d'état et le bas du tableau, le temps de choisir). */
-.tbOutils.tbDock {
+.dockOutils.dockDesTableaux {
   position: fixed;
   left: var(--cx, 50%);
   bottom: 1.15rem;
@@ -44,7 +44,7 @@
     filter 0.2s;
 }
 /* rentré dans la lèvre */
-.tbOutils.tbDock:not(.ouvert) {
+.dockOutils.dockDesTableaux:not(.ouvert) {
   opacity: 0;
   translate: 0 40%;
   scale: 0.9;
@@ -55,7 +55,7 @@
     scale 0.2s cubic-bezier(0.5, 0, 0.75, 0);
 }
 /* la languette du bas : un petit onglet ivoire qui dépasse du bas de l'écran */
-.tbLevre {
+.languetteDeDock {
   position: fixed;
   left: var(--cx, 50%);
   bottom: 0;
@@ -72,7 +72,7 @@
     box-shadow 0.2s;
 }
 /* zone de survol plus large que la lèvre, pour l'attraper facilement */
-.tbLevre::before {
+.languetteDeDock::before {
   content: "";
   position: absolute;
   left: -1.5rem;
@@ -81,7 +81,7 @@
   height: 1.5rem;
 }
 /* petite poignée */
-.tbLevre::after {
+.languetteDeDock::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -93,34 +93,34 @@
   opacity: 0.55;
   transform: translateX(-50%);
 }
-.tbLevre {
+.languetteDeDock {
   border: 0;
   padding: 0;
   min-height: 28px;
 }
-.tbLevre:focus-visible,
-.tbDock button:focus-visible {
+.languetteDeDock:focus-visible,
+.dockDesTableaux button:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 3px;
 }
-.tbLevre:hover,
-.tbLevre.ouvert {
+.languetteDeDock:hover,
+.languetteDeDock.ouvert {
   height: 0.95rem;
   width: 9.5rem;
 }
 /* un outil est allumé (pointeur, cache, dessin) : la poignée de la languette passe en bleu */
-.tbLevre.actif::after {
+.languetteDeDock.actif::after {
   background: var(--rf-sel);
   opacity: 1;
 }
-body.modeImpression .tbLevre,
-body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
+body.modeImpression .languetteDeDock,
+body:not(.vueTab) :is(#dockDesOutils.dockDesTableaux, #languetteDuDock) {
   display: none;
 }
-.tbOutils.tbDock.dkAnim {
+.dockOutils.dockDesTableaux.dockAnim {
   overflow: hidden;
 }
-.tbOutils.tbDock .separateurBarre {
+.dockOutils.dockDesTableaux .separateurBarre {
   display: none;
 }
 
@@ -143,7 +143,7 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   cursor: pointer;
 }
 .dockOutil:hover {
-  background: rgba(32, 43, 55, 0.05);
+  background: color-mix(in srgb, var(--rf-texte) 5%, transparent);
 }
 /* les tuiles d'outil du dock : forme, fond et ombre propres (plus précis que la tuile commune de styles/design.css) */
 .dockOutil .dessinOutil {
@@ -152,11 +152,11 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   height: 3.1rem;
   border-radius: var(--rf-r-m);
 }
-.dockOutil .dessinOutil.outTuile {
+.dockOutil .dessinOutil.tuileDOutil {
   background: var(--g2);
   box-shadow: none;
 }
-.dockOutil .dessinOutil.outTuile svg {
+.dockOutil .dessinOutil.tuileDOutil svg {
   width: 58%;
   height: 58%;
 }
@@ -189,14 +189,14 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
 .dockOutil:active .dessinOutil {
   scale: 0.96;
 }
-.dkSep {
+.separateurDuDock {
   align-self: stretch;
   width: 1px;
   margin: 0.35rem 0.3rem 0.9rem;
   background: var(--dock-bleu-fonce-12);
 }
 /* l'épingle : un pictogramme seul (nom dans l'infobulle), bleu quand le dock reste affiché */
-.dkEpingle {
+.dockBoutonEpingle {
   align-self: center;
   display: grid;
   place-items: center;
@@ -210,48 +210,48 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   color: var(--rf-texte2);
   cursor: pointer;
 }
-.dkEpingle:hover {
-  background: rgba(32, 43, 55, 0.06);
+.dockBoutonEpingle:hover {
+  background: color-mix(in srgb, var(--rf-texte) 6%, transparent);
   color: var(--rf-texte);
 }
-.dkEpingle[aria-pressed="true"] {
+.dockBoutonEpingle[aria-pressed="true"] {
   background: var(--rf-sel);
   color: var(--dock-blanc);
 }
-.dkEpingle svg {
+.dockBoutonEpingle svg {
   width: 1.45rem;
   height: 1.45rem;
 }
 /* épinglé, le dock reste affiché mais SURVOLE le tableau : il ne réduit plus sa zone utile (demande du 11 novembre 2026) */
-body.dockEpingle .tbLevre {
+body.dockEpingle .languetteDeDock {
   visibility: hidden;
 }
 /* La palette garde sa propre rangée, au-dessus des outils et des actions : le dock prend la largeur de la plus longue des deux. */
-.dkRang {
+.dockRang {
   display: flex;
   align-items: flex-end;
   gap: 0.35rem;
 }
-.tbDock.dessin {
+.dockDesTableaux.dessin {
   flex-direction: column;
   align-items: center;
   flex-wrap: nowrap;
   width: max-content;
 }
-.tbDock.dessin .dkPal {
+.dockDesTableaux.dessin .dockPalette {
   justify-content: center;
   max-width: 100%;
   margin: 0 0 0.5rem;
 }
-.tbDock .dockBouton,
-.tbDock .echantillonCouleur {
+.dockDesTableaux .dockBouton,
+.dockDesTableaux .echantillonCouleur {
   min-width: 34px;
   min-height: 34px;
   flex-shrink: 0;
 }
 
 /* ---- palette de dessin, dans le dock ---- */
-.dkPal {
+.dockPalette {
   display: flex;
   align-items: center;
   gap: 0.3rem;
@@ -305,12 +305,12 @@ body.dockEpingle .tbLevre {
   background: var(--rf-sel);
   box-shadow: none;
 }
-.dockBouton.ep i {
+.dockBouton.boutonEpaisseur i {
   display: block;
   border-radius: 50%;
   background: currentColor;
 }
-.tbDock .echantillonCouleur {
+.dockDesTableaux .echantillonCouleur {
   width: 2rem;
   height: 2rem;
   padding: 0;
@@ -322,7 +322,7 @@ body.dockEpingle .tbLevre {
     0 0 0 2px var(--dock-blanc),
     0 0 0 3px var(--dock-bleu-fonce-12);
 }
-.tbDock .echantillonCouleur.on {
+.dockDesTableaux .echantillonCouleur.on {
   box-shadow:
     0 0 0 2px var(--dock-blanc),
     0 0 0 4.5px var(--rf-texte);
@@ -330,7 +330,7 @@ body.dockEpingle .tbLevre {
 
 /* ---- petite palette au-dessus de l'outil pris (formes du paquet, flèches, crayon et instruments de la Géométrie),
    comme celles des outils des Lignages ; placée par le module qui l'ouvre (left = milieu de la tuile) ---- */
-.dkMenu {
+.menuDuDock {
   position: absolute;
   bottom: calc(100% + 0.55rem);
   transform: translateX(-50%);
@@ -347,7 +347,7 @@ body.dockEpingle .tbLevre {
     0 8px 22px var(--rf-trait-fort);
   animation: dkMenuIn 0.18s ease-out;
 }
-.dkMenu::after {
+.menuDuDock::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -356,7 +356,7 @@ body.dockEpingle .tbLevre {
   border: 7px solid transparent;
   border-top-color: var(--dock-blanc-97);
 }
-.dkMenu button:not(.echantillonCouleur) {
+.menuDuDock button:not(.echantillonCouleur) {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -371,39 +371,39 @@ body.dockEpingle .tbLevre {
   color: var(--rf-texte);
   cursor: pointer;
 }
-.dkMenu button svg {
+.menuDuDock button svg {
   width: 1.35rem;
   height: 1.35rem;
   color: var(--rf-sel);
 }
-.dkMenu button:not(.echantillonCouleur).on {
+.menuDuDock button:not(.echantillonCouleur).on {
   background: var(--dock-blanc);
   box-shadow:
     0 1px 3px var(--rf-trait-fort),
     0 0 0 2px var(--rf-sel);
 }
-.dkMenu button:not(.echantillonCouleur):hover:not(.on) {
+.menuDuDock button:not(.echantillonCouleur):hover:not(.on) {
   background: var(--dock-jaune-pale);
 }
-.dkMenu button:focus-visible,
-.dkMenu input:focus-visible,
-.dkMenu select:focus-visible {
+.menuDuDock button:focus-visible,
+.menuDuDock input:focus-visible,
+.menuDuDock select:focus-visible {
   outline: 2px solid var(--rf-sel);
   outline-offset: 2px;
 }
-.tbDock .dkMenu .echantillonCouleur {
+.dockDesTableaux .menuDuDock .echantillonCouleur {
   width: 1.75rem;
   height: 1.75rem;
   min-width: 0;
   min-height: 0;
 }
-.dkMenuSep {
+.separateurMenuDuDock {
   width: 1px;
   height: 1.6rem;
   margin: 0 0.2rem;
   background: rgba(10, 20, 40, 0.14);
 }
-.dkMenu label {
+.menuDuDock label {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -411,7 +411,7 @@ body.dockEpingle .tbLevre {
   font-weight: 700;
   color: var(--rf-texte);
 }
-.dkMenu input[type="color"] {
+.menuDuDock input[type="color"] {
   width: 1.9rem;
   height: 1.9rem;
   padding: 0;
@@ -420,7 +420,7 @@ body.dockEpingle .tbLevre {
   background: none;
   cursor: pointer;
 }
-.dkMenu select {
+.menuDuDock select {
   font: inherit;
   font-size: max(0.85rem, 13px);
   padding: 0.2rem 0.3rem;
@@ -436,7 +436,7 @@ body.dockEpingle .tbLevre {
 }
 
 /* ---- zoom du tableau (Numération, Géométrie) : − 100 % +, avec son nom sous les boutons comme les outils ---- */
-.dkZoom {
+.dockZoom {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -448,11 +448,11 @@ body.dockEpingle .tbLevre {
   align-items: center;
   gap: 0.2rem;
 }
-.tbDock .dkZoom .dockBouton {
+.dockDesTableaux .dockZoom .dockBouton {
   width: 2.3rem;
   height: 2.3rem;
 }
-.tbDock .dkZoom .dockBouton:disabled {
+.dockDesTableaux .dockZoom .dockBouton:disabled {
   opacity: 0.35;
   cursor: default;
   background: transparent;
@@ -476,68 +476,68 @@ body.dockEpingle .tbLevre {
 }
 
 /* ---- options du haut : les actions du tableau (Montrer, Mystère…) suivent directement les réglages ---- */
-.tbActs {
+.actionsDuTableau {
   margin-left: 0.2rem;
   padding-left: 0.8rem;
   border-left: 1px solid var(--trait);
   align-items: center;
 }
 @media (max-height: 820px) {
-  .tbDock .dockOutil {
+  .dockDesTableaux .dockOutil {
     min-width: 3.9rem;
   }
-  .tbDock .dockOutil .dessinOutil {
+  .dockDesTableaux .dockOutil .dessinOutil {
     width: 2.6rem;
     height: 2.6rem;
   }
   .dockLibelle {
     font-size: max(0.72rem, 13px);
   }
-  .tbOutils.tbDock {
+  .dockOutils.dockDesTableaux {
     padding: 0.4rem 0.7rem 0.3rem;
   }
   .dockBouton {
     width: 2.2rem;
     height: 2.2rem;
   }
-  .tbDock .echantillonCouleur {
+  .dockDesTableaux .echantillonCouleur {
     width: 1.7rem;
     height: 1.7rem;
   }
-  .dkPal {
+  .dockPalette {
     margin-bottom: 0.9rem;
   }
 }
 /* mouvement réduit : coupe les transitions du dock, plus précises ailleurs (styles/verre.css) ; seul !important les bat */
 @media (prefers-reduced-motion: reduce) {
-  .tbLevre,
-  .tbDock,
+  .languetteDeDock,
+  .dockDesTableaux,
   .dockOutil,
   .dockOutil .dessinOutil,
   .dockLibelle,
-  .dkPal,
+  .dockPalette,
   .dockBouton,
-  .tbDock .echantillonCouleur {
+  .dockDesTableaux .echantillonCouleur {
     transition: none !important;
   }
-  .dkMenu {
+  .menuDuDock {
     animation: none;
   }
 }
-body.leger :is(.tbLevre, .tbOutils.tbDock) {
+body.leger :is(.languetteDeDock, .dockOutils.dockDesTableaux) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
 /* ---- la bande numérique descend (elle laissait la place de l'ancienne palette),
    et les cases du tableau de numération se resserrent si la place manque ---- */
-#vueDesTableaux .tbZone {
+#vueDesTableaux .tableauZone {
   container-type: size;
 }
 #vueDesTableaux .bande {
   bottom: 1rem;
 }
-#vueDesTableaux .tbFond:has(.bande) .ligneNumeration .celluleNombre {
+#vueDesTableaux .fondDuTableau:has(.bande) .ligneNumeration .celluleNombre {
   height: clamp(3rem, calc((100cqh - 11.6rem) / 3), 6rem);
   font-size: clamp(2.2rem, calc((100cqh - 11.6rem) / 3 * 0.72), 4.4rem);
 }
@@ -547,13 +547,13 @@ body.leger :is(.tbLevre, .tbOutils.tbDock) {
 body.dockEpingle #vueDesTableaux .bande {
   bottom: 7.2rem;
 }
-body.dockEpingle #vueDesTableaux .tbFond:has(.bande) .ligneNumeration .celluleNombre {
+body.dockEpingle #vueDesTableaux .fondDuTableau:has(.bande) .ligneNumeration .celluleNombre {
   height: clamp(2.6rem, calc((100cqh - 17.8rem) / 3), 6rem);
   font-size: clamp(1.9rem, calc((100cqh - 17.8rem) / 3 * 0.72), 4.4rem);
 }
 
 /* Empreinte réelle de la gomme, au-dessus du tableau et sans intercepter la souris. */
-.tbGommeZone {
+.tableauGommeZone {
   position: fixed;
   z-index: calc(var(--rf-z-objet) + 20);
   pointer-events: none;
@@ -564,6 +564,6 @@ body.dockEpingle #vueDesTableaux .tbFond:has(.bande) .ligneNumeration .celluleNo
   opacity: 0.5;
   box-sizing: border-box;
 }
-body:not(.vueTab) .tbGommeZone {
+body:not(.vueTab) .tableauGommeZone {
   display: none;
 }

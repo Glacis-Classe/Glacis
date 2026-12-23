@@ -55,7 +55,7 @@ async def verifier_les_horaires_officiels(onglet):
 
     # ---------- le fichier du projet : volume par domaine, récréations comprises ----------
     resultat = await onglet.evaluate(
-        "(c => [c.g, c.par.ma, c.par.eps, c.par.lv, c.par.art, c.total, c.recre, Math.round(c.total + c.recre), Math.round(Object.values(c.imp).reduce((a, b) => a + b, 0) + Object.values(c.sans).reduce((a, b) => a + b, 0) * (c.total + c.recre) / c.total)])(EdtHoraires.calcul('CP', EdtHoraires.jours()))"
+        "(c => [c.grille, c.par.ma, c.par.eps, c.par.lv, c.par.art, c.total, c.recre, Math.round(c.total + c.recre), Math.round(Object.values(c.imp).reduce((a, b) => a + b, 0) + Object.values(c.sans).reduce((a, b) => a + b, 0) * (c.total + c.recre) / c.total)])(EdtHoraires.calcul('CP', EdtHoraires.jours()))"
     )
     verifier(
         resultat == ["c2_2026", 280, 180, 75, 95, 1320, 120, 1440, 1440],
@@ -66,33 +66,33 @@ async def verifier_les_horaires_officiels(onglet):
     await onglet.evaluate("Preparer.ouvrir('type')")
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        "[!!$('#ehBande'), document.querySelectorAll('#ehBande .edtHorairesMatiere').length > 5, document.querySelectorAll('#ehBande .edtHorairesEcart').length, $('#edtSemaineVolume').textContent.includes('22 h'), !!Store.get('prefs').edtEcart]"
+        "[!!$('#horairesBandeZone'), document.querySelectorAll('#horairesBandeZone .horairesMatiere').length > 5, document.querySelectorAll('#horairesBandeZone .horairesEcart').length, $('#semaineVolumeHoraire').textContent.includes('22 h'), !!Store.get('prefs').edtEcart]"
     )
     verifier(
         resultat == [True, True, 0, True, False],
         f"bande sous la grille : volume par matière, pas d'écart (D4) : {resultat}",
     )
     resultat = await onglet.evaluate(
-        "[$('#egType').getBoundingClientRect().bottom <= $('#ehBande').getBoundingClientRect().top, $('#ehBande').getBoundingClientRect().bottom <= innerHeight]"
+        "[$('#egType').getBoundingClientRect().bottom <= $('#horairesBandeZone').getBoundingClientRect().top, $('#horairesBandeZone').getBoundingClientRect().bottom <= innerHeight]"
     )
     verifier(resultat == [True, True], f"la bande tient sous la grille, dans l'écran : {resultat}")
-    await onglet.click("#ehBande [data-ecart-horaires]")
+    await onglet.click("#horairesBandeZone [data-ecart-horaires]")
     await onglet.wait_for_timeout(600)
     resultat = await onglet.evaluate(
-        "[...document.querySelectorAll('#ehBande .edtHorairesEcart')].map(x => x.dataset.domaineHoraire + (x.classList.contains('ok') ? '=' : '!'))"
+        "[...document.querySelectorAll('#horairesBandeZone .horairesEcart')].map(x => x.dataset.domaineHoraire + (x.classList.contains('ok') ? '=' : '!'))"
     )
     verifier(
         len(resultat) == 7 and "ma=" in resultat and "fr!" in resultat,
         f"écart à la demande : sept domaines de la grille 2026, maths juste, français en dessous : {resultat}",
     )
-    await onglet.click("#edtSemaineVolume")
+    await onglet.click("#semaineVolumeHoraire")
     await onglet.wait_for_timeout(500)
     verifier(
-        await onglet.locator(".fenetreDialogue .edtHorairesTableau tbody tr[data-domaine-horaire]").count() == 7,
+        await onglet.locator(".fenetreDialogue .horairesTableau tbody tr[data-domaine-horaire]").count() == 7,
         "fenêtre : le tableau de comparaison",
     )
-    await onglet.fill('.fenetreDialogue .edtHorairesCibleSaisie[data-domaine-horaire="fr"]', "9 h 30")
-    await onglet.press('.fenetreDialogue .edtHorairesCibleSaisie[data-domaine-horaire="fr"]', "Tab")
+    await onglet.fill('.fenetreDialogue .horairesCibleSaisie[data-domaine-horaire="fr"]', "9 h 30")
+    await onglet.press('.fenetreDialogue .horairesCibleSaisie[data-domaine-horaire="fr"]', "Tab")
     await onglet.wait_for_timeout(900)
     verifier(
         await onglet.evaluate("Store.get('edt').cibles?.CP?.fr") == 570,
@@ -113,7 +113,7 @@ async def verifier_la_bande_et_le_cours_double(onglet):
     """Vérifie la bande sous la grille, les cibles, le cours double, le lieu et l'intervenant."""
     verifier(
         await onglet.evaluate(
-            "[!!Store.get('prefs').edtEcart, document.querySelectorAll('#ehBande .edtHorairesEcart').length]"
+            "[!!Store.get('prefs').edtEcart, document.querySelectorAll('#horairesBandeZone .horairesEcart').length]"
         )
         == [False, 0],
         "écart masqué à nouveau",
@@ -126,7 +126,7 @@ async def verifier_la_bande_et_le_cours_double(onglet):
     )
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        "[...document.querySelectorAll('#ehBande .edtHorairesLigneNiveau[data-niv]')].map(l => l.dataset.niv + ':' + [...l.querySelectorAll('.edtHorairesEcart')].map(x => x.dataset.domaineHoraire).join(','))"
+        "[...document.querySelectorAll('#horairesBandeZone .horairesLigneNiveau[data-niv]')].map(l => l.dataset.niv + ':' + [...l.querySelectorAll('.horairesEcart')].map(x => x.dataset.domaineHoraire).join(','))"
     )
     verifier(
         resultat == ["CP:fr,ma,lv,eps,sci,art,hge", "CE1:fr,ma,lv,eps,art,qlm"],
@@ -139,7 +139,7 @@ async def verifier_la_bande_et_le_cours_double(onglet):
 
     # ---------- lieu et intervenant ----------
     await onglet.click(
-        '#egType .grilleJour[data-j="jeudi"] .grilleCarte:has(.grilleCarteTitre:text-is("Mathématiques"))'
+        '#egType .grilleJour[data-jour-semaine="jeudi"] .grilleCarte:has(.grilleCarteTitre:text-is("Mathématiques"))'
     )
     await onglet.wait_for_timeout(300)
     await onglet.fill("#panneauEdit #grilleLieu", "Salle info")
@@ -189,7 +189,7 @@ async def verifier_la_fin_d_activite_annoncee(onglet):
     )
     await onglet.click("#nowMin")
     await onglet.wait_for_timeout(500)
-    resultat = await onglet.evaluate("[!!Minuteur.fin, Math.round(Minuteur.total / 60000), !!$('#p-minuteur')]")
+    resultat = await onglet.evaluate("[!!Minuteur.fin, Math.round(Minuteur.total / 60000), !!$('#panneau-minuteur')]")
     verifier(
         resultat[0] and 19 <= resultat[1] <= 21 and resultat[2],
         f"minuteur jusqu'à la fin de l'activité, lancé : {resultat}",
@@ -209,18 +209,25 @@ async def verifier_l_impression_a4_paysage(onglet):
     # ---------- impression A4 paysage : deux versions, une page ----------
     await onglet.evaluate("Preparer.ouvrir('type')")
     await onglet.wait_for_timeout(500)
-    await onglet.click("#edtImp")
+    await onglet.click("#impressionEmploiDuTemps")
     await onglet.wait_for_timeout(300)
     verifier(
-        await onglet.locator(".eiDlg #edtImpressionVersion [data-version-impression]").count() == 2,
+        await onglet.locator(
+            ".impressionEmploiDuTempsDialogue #impressionEmploiDuTempsVersion [data-version-impression]"
+        ).count()
+        == 2,
         "fenêtre d'impression : deux versions",
     )
     for version in ("classe", "detail"):
-        await onglet.click(f'.eiDlg #edtImpressionVersion [data-version-impression="{version}"]')
-        await onglet.evaluate("window.__sansImpression = true; $('.eiDlg [data-imp]').click(), 0")
+        await onglet.click(
+            f'.impressionEmploiDuTempsDialogue #impressionEmploiDuTempsVersion [data-version-impression="{version}"]'
+        )
+        await onglet.evaluate(
+            "window.__sansImpression = true; $('.impressionEmploiDuTempsDialogue [data-imp]').click(), 0"
+        )
         await onglet.wait_for_timeout(500)
         resultat = await onglet.evaluate(
-            "(() => { const d = A4.dernier, p = d.querySelectorAll('.pageA4'); return [p.length, p[0].scrollHeight <= p[0].clientHeight + 1, p[0].scrollWidth <= p[0].clientWidth + 1, d.querySelectorAll('.eiC').length, d.querySelectorAll('.edtImpressionIcone svg').length > 0, d.body.textContent.includes('Salle info')]; })()"
+            "(() => { const d = A4.dernier, p = d.querySelectorAll('.pageA4'); return [p.length, p[0].scrollHeight <= p[0].clientHeight + 1, p[0].scrollWidth <= p[0].clientWidth + 1, d.querySelectorAll('.creneauImpressionEmploiDuTemps').length, d.querySelectorAll('.iconeImpressionEmploiDuTemps svg').length > 0, d.body.textContent.includes('Salle info')]; })()"
         )
         verifier(
             resultat[0] == 1
@@ -252,7 +259,7 @@ async def verifier_les_semaines_a_b(onglet, errs, navigateur):
     await onglet.wait_for_timeout(600)
     await onglet.evaluate("RubriquesReglages.montrer(null, 'classe')")
     await onglet.wait_for_timeout(500)
-    await onglet.click("#caseSemainesAetB")
+    await onglet.click("#caseAlternanceSemaines")
     await onglet.wait_for_timeout(900)
     resultat = await onglet.evaluate(
         "[Store.get('edt').alternance, semaineAB(new Date(2026,10,12)), semaineAB(new Date(2026,10,17)), semaineAB(new Date(2026,9,20)), semaineAB(new Date(2026,8,8))]"
@@ -266,7 +273,7 @@ async def verifier_les_semaines_a_b(onglet, errs, navigateur):
     await onglet.evaluate("Preparer.ouvrir('type')")
     await onglet.wait_for_timeout(500)
     await onglet.click(
-        '#egType .grilleJour[data-j="mardi"] .grilleCarte:has(.grilleCarteTitre:text-is("Espace et temps"))'
+        '#egType .grilleJour[data-jour-semaine="mardi"] .grilleCarte:has(.grilleCarteTitre:text-is("Espace et temps"))'
     )
     await onglet.wait_for_timeout(300)
     await onglet.check("#panneauEdit #grilleSemaineBActive")
@@ -286,7 +293,7 @@ async def verifier_les_semaines_a_b(onglet, errs, navigateur):
     )
     verifier(
         await onglet.locator(
-            '#egType .grilleCarte:has(.grilleCarteTitre:has-text("Espace et temps")) .grilleSemaineAB'
+            '#egType .grilleCarte:has(.grilleCarteTitre:has-text("Espace et temps")) .grilleBadgeSemainesAlternees'
         ).count()
         == 1,
         "la grille marque l'activité A/B",
@@ -295,7 +302,10 @@ async def verifier_les_semaines_a_b(onglet, errs, navigateur):
     verifier(resultat == [57.5, 57.5], f"volume : 25 min réparties pour moitié entre les deux matières : {resultat}")
     await onglet.evaluate("Preparer.ouvrir('semaine', new Date(2026,10,16))")
     await onglet.wait_for_timeout(500)
-    verifier(await onglet.evaluate("$('.ehSemAB')?.textContent") == "Semaine B", "La semaine : « Semaine B »")
+    verifier(
+        await onglet.evaluate("$('.journeeSemainesAlternees')?.textContent") == "Semaine B",
+        "La semaine : « Semaine B »",
+    )
     resultat = await onglet.evaluate(
         "(async () => { const b = await EdtXlsx.classeur(), {e} = EdtXlsx.rapprocher(EdtXlsx.analyser(await lireXlsx(await b.arrayBuffer()))); return [e.alternance?.actif, e.jours.mardi.find(s => s.titre === 'Espace et temps')?.enSemaineB?.titre]; })()"
     )

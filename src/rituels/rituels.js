@@ -6,6 +6,29 @@
 import { Prefs } from "../coeur/preferences.js";
 import { dessinDuDe, flrBatons, flrCollection, flrDoigts } from "../outils/fleur-dessins.js";
 
+/** Les réglages du Flash Maths : plus petit et plus grand nombre, représentations, durée d'affichage (secondes).
+ *  @typedef {{min: number, max: number, representations: string[], duree: number}} ReglagesDuFlash */
+/** Les réglages des problèmes : catégories, plus grand nombre, prénoms de la classe, dessins, étiquette, illustration.
+ *  @typedef {{cats: string[], max: number, prenoms: boolean, dessins: boolean, etiquette: boolean,
+ *    illustrer: boolean}} ReglagesDesProblemes */
+/** Les réglages gardés d'une série de cartes : nombre d'éléments, minuteur (secondes), questions choisies par niveau,
+ *  et ceux propres au mot du jour (couleurs, temps de copie) ou à la lecture flash (durée d'affichage).
+ *  @typedef {{n?: number, minuteur?: number, questions?: Record<string, string[]>, couleurs?: boolean, copie?: number,
+ *    duree?: number}} ReglagesGardesDeSerie */
+/** Les réglages que la progression met de côté, puis remet, quand la période ou le niveau change.
+ *  @typedef {{flash: ReglagesDuFlash, sourceDuNombre?: string, nombreChoisi?: string, sourceDeLaFleur?: string,
+ *    nombreChoisiPourLaFleur?: string, verifier?: boolean}} ReglagesMisDeCote */
+/** Les réglages des rituels (section « rituels » des préférences) : ce que chaque rituel y garde.
+ *  @typedef {{onglet: string, flash: ReglagesDuFlash, sonsVus: string[], motsOutils: string, verifier: boolean,
+ *    problemes?: Partial<ReglagesDesProblemes>, calcul?: ReglagesGardesDeSerie,
+ *    series?: Record<string, ReglagesGardesDeSerie>, niveau?: string, palier?: string, optionsRepliees?: boolean,
+ *    regroupementV1?: boolean, flashNiveaux?: Record<string, boolean>, flCoeur?: boolean,
+ *    flOff?: Record<string, string[]>, lfListes?: Record<string, string>, sourceDuNombre?: string,
+ *    nombreChoisi?: string, sourceDeLaFleur?: string, nombreChoisiPourLaFleur?: string,
+ *    verrous?: Record<string, import("./garder-imprimer.js").SerieGardee>,
+ *    progression?: Record<string, import("./progression.js").ConfigDeProgression>, progressionActive?: string,
+ *    progressionAvant?: ReglagesMisDeCote & {niveau: string},
+ *    progressionReglages?: Record<string, ReglagesMisDeCote>}} ReglagesDesRituels */
 /** Les réglages des rituels avant tout choix : onglet, Flash Maths, sons étudiés, mots outils, vérification des textes. */
 const RIT_DEFAUT = {
   onglet: "flash",
@@ -15,7 +38,7 @@ const RIT_DEFAUT = {
   verifier: true,
 };
 /** Les réglages des rituels (section « rituels » des préférences) complétés par les valeurs par défaut.
- * @returns {Record<string, any>}
+ * @returns {ReglagesDesRituels}
  */
 function ritPrefs() {
   const prefsRituels = Prefs.lire().rituels || {};
@@ -37,7 +60,7 @@ const PB_DEFAUT = {
   illustrer: false,
 };
 /** Les réglages des problèmes complétés par les valeurs par défaut.
- * @returns {Record<string, any>}
+ * @returns {ReglagesDesProblemes}
  */
 function pbPrefs() {
   return { ...PB_DEFAUT, ...(ritPrefs().problemes || {}) };
@@ -46,14 +69,14 @@ function pbPrefs() {
    qu'ici : les séances, les profils du cours double et la configuration de la classe passent
    par ritRegler, ritRemplacer et ritMasquer. */
 /** Modifie les réglages des rituels : la fonction reçoit la section « rituels » et la modifie en place, puis elle est enregistrée.
- * @param {function(object): void} modification
+ * @param {(reglages: ReglagesDesRituels) => unknown} modification
  */
 function ritRegler(modification) {
   const prefs = ritPrefs();
   modification(prefs);
   ritRemplacer(prefs);
 }
-/** Remplace tous les réglages des rituels (une séance reprise). @param {object} prefs */
+/** Remplace tous les réglages des rituels (une séance reprise). @param {ReglagesDesRituels} prefs */
 function ritRemplacer(prefs) {
   Prefs.ecrire({ rituels: prefs });
 }
@@ -67,15 +90,16 @@ function ritMasquer(masques, avant) {
 /** Une représentation d'un nombre : son nom, le plus grand nombre montrable, son dessin (null : dessiné ailleurs) et,
  *  au besoin, le test des nombres qu'elle sait montrer. @typedef {{nom: string, max: number,
  *  html: ((n: number) => string) | null, ok?: (n: number) => boolean}} Representation */
+/** Une représentation toujours dessinée par son propre dessin. @typedef {{nom: string, max: number, html: (n: number) => string}} RepresentationDessinee */
 /** Les représentations d'un nombre du Flash Maths (dé, doigts, dizaines, collection, bâtons…) : nom, plus grand nombre montrable et dessin.
- *  @type {Record<string, Representation>} */
+ *  @type {Record<string, Representation> & Record<"de" | "doigts" | "collection" | "batons", RepresentationDessinee>} */
 const REPS = {
   de: { nom: "Dé", max: 12, html: n => dessinDuDe(n) },
   doigts: { nom: "Doigts", max: 10, html: n => flrDoigts(n) },
   boite: { nom: "Dizaines", max: 59, html: null },
   collection: { nom: "Collection", max: 12, html: n => flrCollection(n) },
   batons: { nom: "Bâtons", max: 20, html: n => flrBatons(n) },
-  chiffre: { nom: "Chiffres", max: 1000, html: n => `<div class="rChif">${n}</div>` },
+  chiffre: { nom: "Chiffres", max: 1000, html: n => `<div class="carteChiffres">${n}</div>` },
 };
 
 /** D'autres représentations d'un nombre s'ajoutent (rituels/rituels-multi-niveaux.js ; avant, écrites dans

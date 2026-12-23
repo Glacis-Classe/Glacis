@@ -155,7 +155,7 @@ async def verifier_lecture_de_la_grille(page, resultat):
     # autres grilles : heures de début seules, case fusionnée sur plusieurs jours ; heures Excel en deux colonnes « Début », « Fin »
     resultat = await page.evaluate(
         """(() => { const l = [["", "Lundi", "Mardi"], ["8h30", "Accueil", "Accueil"], ["9h", "Lecture", "Lecture"], ["10h", "Récréation", ""], ["10h15", "Maths", "Maths"], ["11h30", "", ""]];
-      l.fusions = [{r1:3, c1:1, r2:3, c2:2}]; const g = [["Début", "Fin", "LUNDI", "MARDI"], [0.3541666667, 0.375, "Rituels", "Rituels"], [0.5625, 0.6041666667, "EPS", "EPS"]];
+      l.fusions = [{ligneDebut:3, colonneDebut:1, ligneFin:3, colonneFin:2}]; const g = [["Début", "Fin", "LUNDI", "MARDI"], [0.3541666667, 0.375, "Rituels", "Rituels"], [0.5625, 0.6041666667, "EPS", "EPS"]];
       const t = l => l.map(s => s.debut + '-' + s.fin + ' ' + s.titre); return [t(EdtXlsx.analyser({EDT:l}).jours.mardi), t(EdtXlsx.analyser({X:g}).jours.lundi)]; })()"""
     )
     verifier(
@@ -175,7 +175,7 @@ async def verifier_apercu_et_annuler(page, avant):
     await page.evaluate(f"window._imp = EdtXlsx.importer({FICHIER}), 0")
     await page.wait_for_timeout(500)
     dialogue = await page.evaluate(
-        """(() => { const d = document.querySelector('.fenetreDialogue.edtAp'); return d && {titres:[...d.querySelectorAll('.edtApJ h4')].map(h => h.textContent.trim()), devines:d.querySelectorAll('.edtDev').length,
+        """(() => { const d = document.querySelector('.fenetreDialogue.dialogueApercuImport'); return d && {titres:[...d.querySelectorAll('.jourApercuImport h4')].map(h => h.textContent.trim()), devines:d.querySelectorAll('.devinetteImport').length,
       ok:d.querySelector('[data-ok]')?.textContent, texte:d.textContent}; })()"""
     )
     verifier(
@@ -196,7 +196,7 @@ async def verifier_apercu_et_annuler(page, avant):
         "aperçu : activité ajoutée et titre modifié",
     )
     await page.screenshot(path="edt_excel_apercu.png")
-    await page.click(".fenetreDialogue.edtAp [data-annuler]")
+    await page.click(".fenetreDialogue.dialogueApercuImport [data-annuler]")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate("window._imp") is False and await page.evaluate(SIG) == avant,
@@ -210,7 +210,7 @@ async def verifier_import_applique(page, id_lecture, resultat):
     await page.evaluate(f"window._imp = EdtXlsx.importer({FICHIER}), 0")
     await page.wait_for_timeout(500)
     k = await page.evaluate(
-        "[...document.querySelectorAll('.fenetreDialogue.edtAp .edtApJ li.aj')].find(li => /Éducation musicale/.test(li.textContent))?.querySelector('[data-matiere-devinee]')?.dataset.matiereDevinee"
+        "[...document.querySelectorAll('.fenetreDialogue.dialogueApercuImport .jourApercuImport li.aj')].find(li => /Éducation musicale/.test(li.textContent))?.querySelector('[data-matiere-devinee]')?.dataset.matiereDevinee"
     )
     verifier(k is not None, "« Éducation musicale » ajoutée, matière devinée à confirmer")
     if k is not None:
@@ -218,13 +218,13 @@ async def verifier_import_applique(page, id_lecture, resultat):
             await page.evaluate(f"document.querySelector('[data-dv-sel=\"{k}\"]').value") == "musique",
             "matière devinée : Musique",
         )
-        await page.click(f'.fenetreDialogue.edtAp [data-dv-ok="{k}"]')
+        await page.click(f'.fenetreDialogue.dialogueApercuImport [data-dv-ok="{k}"]')
         await page.wait_for_timeout(100)
         verifier(
             await page.evaluate(f"document.querySelector('[data-matiere-devinee=\"{k}\"]').classList.contains('ok')"),
             "un clic confirme la matière",
         )
-    await page.click(".fenetreDialogue.edtAp [data-ok]")
+    await page.click(".fenetreDialogue.dialogueApercuImport [data-ok]")
     await page.wait_for_timeout(800)
     verifier(await page.evaluate("window._imp") is True, "import appliqué")
     resultat = await page.evaluate(
@@ -339,16 +339,18 @@ async def verifier_export_excel(page, avant, resultat):
     await page.click("#journeeExcelExport [data-edt-imp]")
     await page.wait_for_timeout(400)
     verifier(
-        await page.evaluate("!!$('.fenetreDialogue .edtSrc [data-fichier-dossier]')"),
+        await page.evaluate("!!$('.fenetreDialogue .sourceFichierImport [data-fichier-dossier]')"),
         "importer : le fichier du dossier est proposé",
     )
-    await page.click(".fenetreDialogue .edtSrc [data-fichier-dossier]")
+    await page.click(".fenetreDialogue .sourceFichierImport [data-fichier-dossier]")
     await page.wait_for_timeout(700)
     verifier(
-        await page.evaluate("!!$('.fenetreDialogue.edtAp .edtApVide') && !$('.fenetreDialogue.edtAp [data-ok]')"),
+        await page.evaluate(
+            "!!$('.fenetreDialogue.dialogueApercuImport .apercuImportVide') && !$('.fenetreDialogue.dialogueApercuImport [data-ok]')"
+        ),
         "export puis réimport : l'aperçu n'annonce aucune différence",
     )
-    await page.click(".fenetreDialogue.edtAp [data-annuler]")
+    await page.click(".fenetreDialogue.dialogueApercuImport [data-annuler]")
     await page.wait_for_timeout(300)
     verifier(await page.evaluate(SIG) == avant, "rien n'a changé")
 
@@ -371,7 +373,7 @@ async def verifier_cours_double(navigateur, page, errs, resultat):
     # ---------- modèle de Glacis : matière absente devinée et signalée ; « Éducation musicale » reconnue ----------
     resultat = await page.evaluate(
         """(() => { const f = {"Semaine type":[["Jour","Début","Fin","Activité","Type","Icône","Détail"], ["lundi","13:45","14:00","Éducation musicale","","",""], ["lundi","14:00","14:30","Chant","Éducation musicale","",""]]};
-      const res = EdtXlsx.analyser(f), {e, diff} = EdtXlsx.rapprocher(res, {jours:{}}); return [res.format, e.jours.lundi.map(s => s.type), diff.devines.map(x => x.s.titre), res.alertes.length]; })()"""
+      const res = EdtXlsx.analyser(f), {e, diff} = EdtXlsx.rapprocher(res, {jours:{}}); return [res.format, e.jours.lundi.map(s => s.type), diff.devines.map(x => x.activite.titre), res.alertes.length]; })()"""
     )
     verifier(
         resultat == ["liste", ["musique", "musique"], ["Éducation musicale"], 0],

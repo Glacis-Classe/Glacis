@@ -9,8 +9,13 @@
    Données : aucune.
    Accroches : aucune (les visites s'y déclarent). */
 
+/** Une étape de visite : ce qu'elle montre (cible : un repère, plusieurs séparés par « | », ou un sélecteur ; rien : une
+ *  bulle au milieu de l'écran), son titre et son texte, de quoi amener le bon écran (avant) et le préparer (prep), la
+ *  condition pour la montrer (si), le geste à montrer sur la cible (clic). Une étape sans titre ne fait que son « avant ».
+ *  @typedef {{cible?: string, titre?: string, texte?: string, avant?: () => unknown, prep?: () => unknown,
+ *    si?: () => boolean, clic?: boolean}} EtapeDeVisite */
 /** Une visite guidée : son titre, son pictogramme, la condition pour la proposer et ses étapes.
- *  @typedef {{titre: string, icone: string, si?: Function, etapes: Array<*>}} Visite */
+ *  @typedef {{titre: string, icone: string, si?: () => unknown, etapes: EtapeDeVisite[]}} Visite */
 /** Les visites guidées déclarées (identifiant → visite). @type {Record<string, Visite>} */
 const VISITES = {};
 /** L'ordre des visites guidées. @type {string[]} */
@@ -57,11 +62,13 @@ function retirerVisite(id) {
   recalculerOrdreVisites();
 }
 
+/** Ce que le moteur des visites répond : une visite est-elle affichée ? et le menu des visites, dessiné dans une zone.
+ *  @typedef {{enCours: () => boolean, menu: (zone: HTMLElement, retour?: () => unknown) => void}} MoteurDesVisites */
 /** Le registre des visites guidées : declarer, et deux questions au tour (en cours, à proposer). */
 const Visites = {
-  /** @type {{enCours: Function, menu: Function} | null} */
+  /** @type {?MoteurDesVisites} */
   _moteur: null,
-  /** Le moteur des visites déclare ce qu'on peut lui demander. @param {{enCours: Function, menu: Function}} moteur */
+  /** Le moteur des visites déclare ce qu'on peut lui demander. @param {MoteurDesVisites} moteur */
   declarerMoteur(moteur) {
     this._moteur = moteur;
   },
@@ -70,7 +77,7 @@ const Visites = {
     return this._moteur?.enCours();
   },
   /** Dessine le menu des visites dans une zone ; retour : ce que fait le bouton de retour.
-   *  @param {HTMLElement} zone @param {Function} [retour] */
+   *  @param {HTMLElement} zone @param {() => unknown} [retour] */
   menu(zone, retour) {
     return this._moteur?.menu(zone, retour);
   },

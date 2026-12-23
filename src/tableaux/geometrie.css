@@ -1,10 +1,10 @@
-/* Tableau Géométrie (tableaux/geometrie-gestes.js) : surface de dessin (.geoSurface), palette, dimensions, figures et leurs aperçus (.geo…). */
-.tbFond.geoFond {
+/* Tableau Géométrie (tableaux/geometrie-gestes.js) : surface de dessin (.geometrieSurface), palette, dimensions, figures et leurs aperçus (.geo…). */
+.fondDuTableau.geometrieFond {
   padding: 0;
   overflow: hidden;
-  background: var(--rf-fond, #fffaf1);
+  background: var(--rf-fond);
 }
-.geoSurface {
+.geometrieSurface {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -13,40 +13,40 @@
   user-select: none;
   z-index: 2;
 }
-.geoSurface [data-figure] {
+.geometrieSurface [data-figure] {
   cursor: grab;
   pointer-events: visiblePainted;
 }
-.geoSurface [data-figure] path,
-.geoSurface [data-figure] circle {
+.geometrieSurface [data-figure] path,
+.geometrieSurface [data-figure] circle {
   pointer-events: all;
 }
 /* le cercle pointillé du compas ne prend pas la souris (on trace dessus) ; les traits fins ont une prise plus large, sans outil */
-.geoSurface [data-figure] .geoCercleGuide {
+.geometrieSurface [data-figure] .geometrieCercleGuide {
   pointer-events: none;
 }
-.geoSurface [data-figure] .geoPrendre {
+.geometrieSurface [data-figure] .geometriePrendre {
   stroke: transparent;
   stroke-width: 14px;
   pointer-events: stroke;
   fill: none;
 }
-.geoDessine [data-figure] .geoPrendre,
-.geoDessine .geoTrace,
-.geoDessine .geoTrace * {
+.geometrieDessine [data-figure] .geometriePrendre,
+.geometrieDessine .geometrieTrace,
+.geometrieDessine .geometrieTrace * {
   pointer-events: none;
 }
-.geoSelection {
+.geometrieSelection {
   filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--rf-sel) 20%, transparent));
 }
-.geoSurface .geoPrise {
+.geometrieSurface .geometriePrise {
   fill: transparent;
   stroke: none;
   cursor: inherit;
 }
 /* ronds de côté (rotation) : toujours visibles, discrets ; le reste de l'instrument se prend pour le déplacer,
    même avec le crayon ou la gomme en main */
-.geoSurface .geoPoignee {
+.geometrieSurface .geometriePoignee {
   fill: var(--rf-papier);
   fill-opacity: 0.55;
   stroke: currentColor;
@@ -54,54 +54,54 @@
   stroke-width: 1.4;
   pointer-events: none;
 }
-.geoSurface [data-figure]:hover .geoPoignee {
+.geometrieSurface [data-figure]:hover .geometriePoignee {
   stroke-opacity: 0.85;
   fill-opacity: 0.85;
 }
-.geoSurface .geoZone {
-  fill: rgba(47, 111, 214, 0.08);
+.geometrieSurface .geometrieZone {
+  fill: color-mix(in srgb, var(--rf-sel) 8%, transparent);
   stroke: var(--rf-sel);
   stroke-width: 1.5;
   stroke-dasharray: 6 5;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
-.geoSurface .geoRetirer {
+.geometrieSurface .geometrieRetirer {
   color: var(--rf-danger);
   cursor: pointer;
   opacity: 0.65;
 }
-.geoSurface .geoRetirer path {
+.geometrieSurface .geometrieRetirer path {
   stroke: currentColor;
   stroke-width: 2.4;
   stroke-linecap: round;
 }
-.geoRetirer:hover,
-.geoRetirer:focus-visible {
+.geometrieRetirer:hover,
+.geometrieRetirer:focus-visible {
   opacity: 1;
   outline: none;
 }
-.geoRetirer:focus-visible .geoPrise {
+.geometrieRetirer:focus-visible .geometriePrise {
   stroke: var(--rf-sel);
   stroke-width: 1;
 }
-.geoDessine [data-figure]:not(.geoInstrument),
-.geoDessine [data-figure]:not(.geoInstrument) * {
+.geometrieDessine [data-figure]:not(.geometrieInstrument),
+.geometrieDessine [data-figure]:not(.geometrieInstrument) * {
   cursor: inherit;
 }
-.geoDessine .geoRetirer,
-.geoDessine .geoRetirer * {
+.geometrieDessine .geometrieRetirer,
+.geometrieDessine .geometrieRetirer * {
   cursor: pointer;
 }
-.geoSurface .geoCercleGuide {
+.geometrieSurface .geometrieCercleGuide {
   pointer-events: none;
   opacity: 0.35;
 }
-/* palettes du dock (style commun .dkMenu, tableaux/dock.css) : crayon, longueurs des instruments, écartement du compas */
-.geoPalette select {
+/* palettes du dock (style commun .menuDuDock, tableaux/dock.css) : crayon, longueurs des instruments, écartement du compas */
+.paletteDeGeometrie select {
   max-width: 4rem;
 }
-.tbDock .geoPalette .echantillonCouleur.swGraphite {
+.dockDesTableaux .paletteDeGeometrie .echantillonCouleur.swGraphite {
   width: 2.6rem;
   border-radius: var(--rf-r-rond);
   background: repeating-linear-gradient(
@@ -112,13 +112,13 @@
     #9a9a9a 4px 4.8px
   );
 }
-.geoPalette .geoPas {
+.paletteDeGeometrie .geometrieEcartementBouton {
   min-width: 2rem;
   justify-content: center;
   padding: 0.3rem 0.5rem;
   font-size: 1.1rem;
 }
-.geoPalette #geoEcart {
+.paletteDeGeometrie #geometrieEcart {
   width: 4.2rem;
   padding: 0.25rem 0.35rem;
   border: 1px solid var(--rf-trait-fort);
@@ -127,42 +127,42 @@
   font-size: 0.95rem;
   font-weight: 700;
   text-align: center;
-  background: #fff;
+  background: var(--rf-blanc);
 }
-.geoPalette .geoCm {
+.paletteDeGeometrie .geometrieCentimetres {
   font-size: max(0.85rem, 13px);
   font-weight: 700;
   color: var(--rf-texte2);
   margin-left: -0.1rem;
 }
-.geoPalette #geoPoser .iconeSvg {
+.paletteDeGeometrie #geometriePoser .iconeSvg {
   width: 1.1rem;
   height: 1.1rem;
 }
-.geoFigureDialogue {
+.geometrieFigureDialogue {
   width: min(48rem, 92vw);
   min-width: 0;
   max-width: 92vw;
 }
-.geoFigureDialogue > label,
-.geoDimensions label {
+.geometrieFigureDialogue > label,
+.geometrieDimensions label {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   margin: 0.6rem 0;
 }
-.geoDimensions {
+.geometrieDimensions {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
 }
-.geoDimensions label[hidden] {
+.geometrieDimensions label[hidden] {
   display: none;
 }
-.geoDimensions input {
+.geometrieDimensions input {
   width: 5rem;
 }
-.geoFigureDialogue :is(select, input[type="number"]) {
+.geometrieFigureDialogue :is(select, input[type="number"]) {
   font: inherit;
   font-size: 1rem;
   padding: 0.3rem 0.5rem;
@@ -170,33 +170,33 @@
   border-radius: var(--rf-r-s);
   background: var(--rf-papier);
 }
-.geoFigureDialogue input[type="color"] {
+.geometrieFigureDialogue input[type="color"] {
   width: 2.8rem;
   height: 2.4rem;
   padding: 0.15rem;
   border: 1px solid var(--rf-trait);
   border-radius: var(--rf-r-s);
 }
-.geoFigureDialogue input[type="checkbox"] {
+.geometrieFigureDialogue input[type="checkbox"] {
   width: 1.1rem;
   height: 1.1rem;
   accent-color: var(--rf-sel);
 }
-.geoFigureApercu {
+.geometrieFigureApercu {
   height: 10rem;
   overflow: hidden;
   background: var(--rf-papier);
   border-radius: var(--rf-r-m);
   margin-top: 0.7rem;
 }
-.geoFigureApercu svg {
+.geometrieFigureApercu svg {
   width: 100%;
   height: 100%;
 }
-.geoFigureDialogue #geoFigureErreur {
-  color: #b3261e;
+.geometrieFigureDialogue #geometrieFigureErreur {
+  color: var(--rf-retirer);
 }
-.geoMesureTexte {
+.geometrieMesureTexte {
   font-family:
     Glacis Lecture,
     sans-serif;
@@ -205,18 +205,18 @@
 }
 /* curseurs (à la fin : ils l'emportent) : un instrument se prend à la main, ses ronds tournent, la croix retire,
    même avec le crayon ou la gomme en main */
-.geoSurface .geoInstrument,
-.geoSurface .geoInstrument * {
+.geometrieSurface .geometrieInstrument,
+.geometrieSurface .geometrieInstrument * {
   cursor: grab;
 }
-.geoSurface [data-figure] .geoTourne,
-.geoSurface [data-figure] .geoTourne * {
+.geometrieSurface [data-figure] .geometrieTourne,
+.geometrieSurface [data-figure] .geometrieTourne * {
   cursor:
     url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2728%27 height=%2728%27 viewBox=%270 0 28 28%27%3E%3Cg fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M21 9.5A8.5 8.5 0 1 0 22 16%27 stroke=%27%23fff%27 stroke-width=%275%27/%3E%3Cpath d=%27M21 3.5v6h-6%27 stroke=%27%23fff%27 stroke-width=%275%27/%3E%3Cpath d=%27M21 9.5A8.5 8.5 0 1 0 22 16%27 stroke=%27%231d2733%27 stroke-width=%272.2%27/%3E%3Cpath d=%27M21 3.5v6h-6%27 stroke=%27%231d2733%27 stroke-width=%272.2%27/%3E%3C/g%3E%3C/svg%3E")
       14 14,
     alias;
 }
-.geoSurface [data-figure] .geoRetirer,
-.geoSurface [data-figure] .geoRetirer * {
+.geometrieSurface [data-figure] .geometrieRetirer,
+.geometrieSurface [data-figure] .geometrieRetirer * {
   cursor: pointer;
 }

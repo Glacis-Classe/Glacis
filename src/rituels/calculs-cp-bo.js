@@ -10,10 +10,22 @@
      que la banque (qui réunit tout dans RIT_CALCULS) les importe sans cycle. Les textes affichés sont dans procedures-calcul-bo.js. */
 import { alea } from "./rituels.js";
 
+/** Une carte de calcul : la question, la réponse et l'explication (plus, au besoin, `trou: true` pour un « … », et
+ *  l'objectif d'où elle vient). @typedef {{question: string, reponse: number|string, explication: string, trou?: boolean,
+ *  objectif?: string}} CarteDeCalcul */
+/** Le contexte d'une période pour tirer des calculs : niveau, plus grand nombre, tables, aide.
+ *  @typedef {{niveau: string, periode: number, max: number, pbMax: number, limite?: ?number, tables: number[],
+ *  aide: boolean}} ContexteDeCalcul */
+/** Un objectif de calcul de la banque : nom, prérequis, conseil de relance et générateur de cartes (`fait` : acquis par
+ *  les tables, jamais proposé en « choisir une stratégie »). @typedef {{nom: string, pre: string, conseil?: string,
+ *  fait?: boolean, generateur: (contexte: ContexteDeCalcul) => CarteDeCalcul}} ObjectifDeCalcul */
+
 /** Une carte de calcul : la question, la réponse et l'explication (plus, au besoin, `trou: true` pour un « … »).
- *  @param {string} question @param {number | string} reponse @param {string} explication @param {object} [extra] */
+ *  @param {string} question @param {number | string} reponse @param {string} explication @param {object} [extra]
+ *  @returns {CarteDeCalcul} */
 const ritCalc = (question, reponse, explication, extra = {}) => ({ question, reponse, explication, ...extra });
-/** Une carte « terme + … = somme » : la réponse est ce qui manque. @param {number} terme @param {number} somme */
+/** Une carte « terme + … = somme » : la réponse est ce qui manque. @param {number} terme @param {number} somme
+ *  @returns {CarteDeCalcul} */
 const ritComplement = (terme, somme) =>
   ritCalc(`${terme} + … = ${somme}`, somme - terme, `${terme} + ${somme - terme} = ${somme}`, { trou: true });
 

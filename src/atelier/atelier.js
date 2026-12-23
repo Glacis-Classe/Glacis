@@ -1,11 +1,13 @@
 /* Atelier : composer des fiches d'exercices à taille réelle (A5, A4), les enregistrer, les imprimer ou en faire un PDF.
    Couche : fonctions (atelier/). Emploie coeur/ (temps, stockage, vues, lanceur, journal-erreurs). L'objet Atelier est
-     écrit en sept fichiers (declarerPartie : une partie ajoute des membres, elle n'en remplace aucun) : ce fichier (le
-     socle : constantes, état, calage sur la grille, ouverture et reprise du brouillon), atelier-geometrie.js (types
-     d'éléments, opération posée, mesures), atelier-dessins.js (le dessin de chaque élément), atelier-ecran.js (écran,
-     pages, ruban), atelier-reglages.js (réglages de l'élément choisi), atelier-gestes.js (toucher, glisser, écrire,
-     images) et atelier-fiches.js (fiches enregistrées, banque, impression). Les fiches de la banque sont dans banque*.js,
-     le texte mis en forme dans texte-riche.js, les dessins dans imagier*.js.
+     écrit en plusieurs fichiers (declarerPartie : une partie ajoute des membres, elle n'en remplace aucun) : ce fichier (le
+     socle : constantes, état, calage sur la grille, ouverture et reprise du brouillon), atelier-geometrie*.js (types
+     d'éléments, opération posée, mesures), atelier-dessins*.js (le dessin de chaque élément), atelier-ecran.js (écran,
+     pages), atelier-ruban.js et atelier-mise-en-forme.js (ruban et mise en forme), atelier-reglages*.js (réglages de
+     l'élément choisi et leurs champs), atelier-gestes*.js (toucher, glisser, écrire, images), atelier-fiches*.js (fiches
+     enregistrées, fiches de la banque, fenêtre des fiches) et atelier-impression.js. Les fiches de la banque sont dans
+     banque*.js, le texte mis en forme dans texte-riche.js, les dessins dans imagier*.js, les couleurs des fiches dans
+     atelier-couleurs.js.
    Données : lit les fiches enregistrées (donnée « atelier », déclarée et écrite par atelier-fiches.js) ; lit le brouillon
      de la fiche en cours, dans IndexedDB (clé « atelier:brouillon », écrit par atelier-fiches.js), repris à l'ouverture
      suivante, après conversion des anciens noms courts (coeur/conversion-noms.js, source « navigateur:atelier-brouillon »).
@@ -17,6 +19,7 @@
      atelier-reglages.js) servent dès le chargement : ces modules importent Atelier, qui se charge donc avant eux. Les
      fiches de la banque (banque) sont calculées au premier emploi, quand tous les modules banque-*.js ont ajouté leurs
      thèmes, quel que soit l'ordre où ils se chargent. */
+import { COULEURS_ATELIER } from "./atelier-couleurs.js";
 import { AtelierBanque } from "./banque.js";
 import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { EnLigne } from "../coeur/en-ligne.js";
@@ -26,42 +29,134 @@ import { $ } from "../coeur/page.js";
 import { DossierRetenu, Store } from "../coeur/stockage.js";
 import { afficherVue, declarerVue } from "../coeur/vues.js";
 
-/** L'Atelier de fiches : le document en cours (pages d'éléments posés en millimètres), son état (page, élément choisi,
- *  zoom) et toutes les opérations qui le composent, le dessinent, l'enregistrent et l'impriment.
- *  Les parties d'Atelier s'ajoutent par `declarerPartie` (une clé déjà présente est refusée). */
-const Atelier = {
+/** Un élément posé sur une page de fiche (texte, tableau, figure, image…) : sa place en millimètres et ses réglages.
+ *  @typedef {{ id: string, type: string, x: number, y: number, w: number, h: number } & ReglagesDElement} ElementAtelier */
+
+/** Un tableau : son nombre de rangées et le contenu de ses cases.
+ *  @typedef {ElementAtelier & { lignes: number, cases: (?string[])[] }} ElementTableau */
+/** Un lignage Seyès et les lignes qu'on y écrit.
+ *  @typedef {ElementAtelier & { lignes: LigneDEcriture[] }} ElementLignage */
+
+/** Une ligne d'écriture d'un lignage Seyès : son texte et sa sorte (plein, clair, pointillé ; « » : celle du lignage).
+ *  @typedef {{ texte: string, style: string }} LigneDEcriture */
+
+/** Les réglages d'un élément. Un élément porte ceux de son type (Atelier.TYPES, atelier-geometrie.js, les pose à la
+ *  création) et une fonction ne lit que ceux des types qu'elle traite ; les réglages notés « ? » manquent vraiment
+ *  parfois, même pour leur type. Deux noms servent à deux choses : « lignes » est le nombre de rangées (tableau,
+ *  numération, tableau des nombres) ou les lignes écrites d'un lignage ; « cases », le contenu d'un tableau ou la liste
+ *  « a ; b » d'une frise.
+ *  @typedef {{
+ *    texte: string, morceaux?: import("./texte-riche.js").MorceauDeTexte[], police?: string, couleur: string,
+ *    alignement?: string, taille: number, interligne: number, gras: boolean, italique: boolean, souligne: boolean,
+ *    numero: number, attache?: ?string,
+ *    pas: number, style: string, vert: boolean, lignes: number | LigneDEcriture[],
+ *    de: number, jusqua: number, etiq: number, vides: string, rangs: string, couleurs: boolean,
+ *    gauche: string, droite: string, etat: string, forme: string, cotes: boolean, points?: string, centre?: boolean,
+ *    angles?: boolean, axe?: string,
+ *    src: string, ratio: number, prop: boolean, enNoirEtBlanc: boolean,
+ *    colonnes: number, entete: boolean, titres1: boolean, largeurPremiereColonne: number, aligne: string,
+ *    cases: (?string[])[] | string, fonds?: Record<string, string>, als?: Record<string, string>,
+ *    operation: string, premier: string, second: string, tailleCase: number, ret: boolean, grille: boolean,
+ *    avecResultat: boolean,
+ *    label: string, n: number, esp: number, nbc: number,
+ *    modele: string, parts: string, total: string, haut: string, bas: string, ecart: string, nbp: number, part: string,
+ *    centaines: number, dizaines: number, unites: number, cote: number,
+ *    heure: string, aiguilles: boolean, chiffres: boolean, minutes: boolean, numerique: string,
+ *    valeurs: string, billets: number, partsColoriees: number,
+ *    nom: string, mot: string, cadre: boolean, dessinsAGauche: boolean, dessinsADroite: boolean, mots: string,
+ *    bornes: string, evenements: string, donnees: string, max: number, titre: string, caseColoriee: number,
+ *    i: string }} ReglagesDElement */
+
+/** Une feuille : son nom (« A5 », « A4 ») et ses dimensions en millimètres.
+ *  @typedef {{ nom: string, w: number, h: number }} FormatDeFeuille */
+
+/** L'état de l'Atelier en un coup d'œil (etat), pour les scénarios.
+ *  @typedef {{ doc: FicheAtelier, pageCourante: number, elementChoisi: ?string, enr: boolean, ratioX: number }} EtatDeLAtelier */
+
+/** Un champ du volet de réglage : sa clé dans l'élément, son libellé, sa sorte (txt, num, sel, chk…) et, selon la sorte, ses
+ *  choix ([valeur, libellé]) ou son aide.
+ *  @typedef {[string, string, string?, (string | Array<[string | number, string]>)?]} ChampDeReglage */
+
+/** Les champs de réglage d'un type d'élément : toujours les mêmes, ou calculés d'après l'élément choisi.
+ *  @typedef {ChampDeReglage[] | ((e: ElementAtelier) => ChampDeReglage[])} ChampsDUnType */
+
+/** Une fiche : son nom, son format (« a5 » ou « a4 »), ses pages, et ses réglages de rangement.
+ *  @typedef {{ id: ?string, nom: string, format: string, grille: boolean, pages: PageAtelier[], niveau?: string,
+ *    domaine?: string, sous?: string, note?: string, modifiee?: string }} FicheAtelier */
+
+/** Une page de fiche : la liste de ses éléments, du fond vers le dessus.
+ *  @typedef {{ elements: ElementAtelier[] }} PageAtelier */
+
+/** La mise en place d'une opération posée : son nombre de rangées et de colonnes, ses rangées de retenues, etc. (voir
+ *  atelier-geometrie.js).
+ *  @typedef {{ C: ChiffrePose[], T: TraitPose[], V: VirgulePose[], rangeesRetenue: number, rangees: number, colonnes: number,
+ *    de: number, barre?: number }} PoseAtelier */
+
+/** La pose en cours de calcul : en plus de la mise en place, les nombres et les gestes pour écrire les chiffres.
+ *  @typedef {PoseAtelier & { operation: string, premier: NombrePose, second: NombrePose,
+ *    put: (colonne: number, rangee: number, chiffre: string, gris?: boolean) => void,
+ *    ecrire: (nombre: NombrePose, rangee: number, colonneUnites: number) => void }} PoseEnCours */
+
+/** Un nombre écrit en chiffres : sa partie entière et sa partie décimale.
+ *  @typedef {{ i: string, decimales: string }} NombrePose */
+/** Un chiffre posé dans une case ; gris : un zéro de décalage d'un produit partiel.
+ *  @typedef {{ colonne: number, rangee: number, chiffre: string, gris: boolean }} ChiffrePose */
+/** Une virgule posée à droite d'une colonne.
+ *  @typedef {{ colonne: number, rangee: number }} VirgulePose */
+/** Un trait horizontal (barre de fraction, de soustraction) d'une rangée à l'autre.
+ *  @typedef {{ rangee: number, debutX: number, finX: number }} TraitPose */
+
+/** Le socle de l'Atelier : constantes, état et ouverture. */
+const SOCLE_DE_L_ATELIER = {
   /** Ajoute une partie de l'Atelier (ses fonctions rejoignent l'objet commun). */
-  declarerPartie(partie) {
-    for (const k of Object.keys(partie)) {
-      if (Object.hasOwn(this, k)) throw new Error(`Atelier.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
-      this[k] = partie[k];
+  declarerPartie(/** @type {object} */ partie) {
+    for (const [cle, membre] of Object.entries(partie)) {
+      if (Object.hasOwn(this, cle))
+        throw new Error(`Atelier.${cle} existe déjà : une partie ajoute, elle ne remplace pas`);
+      /** @type {Record<string, unknown>} */ (this)[cle] = membre;
     }
   },
 
   /** Les fiches de la banque, chaque thème de AtelierBanque à chaque format (A5 puis A4) : calculées une fois, au
-   *  premier emploi (les modules banque-*.js ont alors tous ajouté leurs thèmes). */
+   *  premier emploi (les modules banque-*.js ont alors tous ajouté leurs thèmes).
+   *  @returns {import('./atelier-fiches-liste.js').ModeleDeLaBanque[]} */
   banque() {
     Atelier.fichesDeLaBanque ??= AtelierBanque.themes.flatMap(theme =>
       ["a5", "a4"].map(fmt => Atelier.ficheDeLaBanque(theme, fmt))
     );
     return Atelier.fichesDeLaBanque;
   },
-  /** @type {?Array<object>} les fiches de la banque une fois calculées (banque) */
+  /** @type {?Array<import('./atelier-fiches-liste.js').ModeleDeLaBanque>} les fiches de la banque une fois calculées
+   *  (banque) */
   fichesDeLaBanque: null,
   PX: 96 / 25.4,
   G: 4,
   BROUILLON: "atelier:brouillon",
 
-  tousLes: (selecteur, racine = document) => [...racine.querySelectorAll(selecteur)],
-  dansAtelier: selecteur => $(selecteur, $("#vAtelier")),
+  /** Tous les éléments qui répondent au sélecteur, dans la page ou dans une partie de la page.
+   *  @param {string} selecteur @param {ParentNode} [racine] @returns {HTMLElement[]} */
+  tousLes: (selecteur, racine = document) => /** @type {HTMLElement[]} */ ([...racine.querySelectorAll(selecteur)]),
+  /** Le premier élément de l'écran de l'Atelier qui répond au sélecteur (l'écran est construit avant tout appel).
+   *  @param {string} selecteur @returns {HTMLElement} */
+  dansAtelier: selecteur => /** @type {HTMLElement} */ ($(selecteur, /** @type {ParentNode} */ ($("#vueAtelier")))),
 
-  FORMATS: { a5: { nom: "A5", w: 148, h: 210 }, a4: { nom: "A4", w: 210, h: 297 } },
+  FORMATS: /** @type {Record<string, FormatDeFeuille>} */ ({
+    a5: { nom: "A5", w: 148, h: 210 },
+    a4: { nom: "A4", w: 210, h: 297 },
+  }),
 
-  COUL: ["#111111", "#2f4fa8", "#d23b3b", "#2a8f51", "#e07a26", "#7048c2"],
-  GRIS: "#596575",
+  COUL: [
+    COULEURS_ATELIER.encreNoire,
+    COULEURS_ATELIER.encreBleue,
+    COULEURS_ATELIER.encreRouge,
+    COULEURS_ATELIER.encreVerte,
+    COULEURS_ATELIER.encreOrange,
+    COULEURS_ATELIER.encreViolette,
+  ],
+  GRIS: COULEURS_ATELIER.encreGrise,
 
   /* petites icônes de consigne (dessin au trait, propre aux fiches : imprimées en noir) */
-  ICO: {
+  ICO: /** @type {Record<string, string>} */ ({
     ecris: '<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
     entoure: '<ellipse cx="12" cy="12" rx="9" ry="6"/><path d="M9 12h6"/>',
     relie: '<circle cx="5" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M7 8l10 8"/>',
@@ -78,9 +173,9 @@ const Atelier = {
     etoile: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.900-.900z"/>',
     fleche: '<path d="M4 12h15M14 7l5 5-5 5"/>',
     sourire: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 9.5v.5M15 9.5v.5"/>',
-  },
+  }),
 
-  ICONOM: {
+  ICONOM: /** @type {Record<string, string>} */ ({
     ecris: "Écris",
     entoure: "Entoure",
     relie: "Relie",
@@ -97,60 +192,80 @@ const Atelier = {
     etoile: "Étoile",
     fleche: "Flèche",
     sourire: "Sourire",
-  },
+  }),
 
-  ico: (k, couleurTrait = "#111") =>
+  /** @returns {string} */
+  ico: (/** @type {string} */ k, /** @type {string} */ couleurTrait = COULEURS_ATELIER.noir) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="${couleurTrait}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${Atelier.ICO[k] || Atelier.ICO.ecris}</svg>`,
 
-  doc: { id: null, nom: "Nouvelle fiche", format: "a5", grille: true, pages: [{ elements: [] }] },
-  cur: 0,
-  elementChoisi: null,
+  doc: /** @type {import("./atelier.js").FicheAtelier} */ ({
+    id: null,
+    nom: "Nouvelle fiche",
+    format: "a5",
+    grille: true,
+    pages: [{ elements: [] }],
+  }),
+  pageCourante: 0,
+  elementChoisi: /** @type {?string} */ (null),
   zoom: 0,
   ratioX: 0.485,
   compteur: 1,
   enr: "",
   monte: false,
   tGarde: 0,
-  ouImage: null,
+  ouImage: /** @type {?PointXY} */ (null),
 
   /* texte en cours d'écriture {id, debut, fin : sélection} ; case touchée d'un tableau ou d'une opération {id, rangee, colonne} */
-  edition: null,
-  caseAct: null,
+  edition: /** @type {?{ id: string, debut: number, fin: number }} */ (null),
+  caseAct: /** @type {?import("./atelier-gestes.js").CaseTouchee} */ (null),
 
+  /** @returns {FormatDeFeuille} */
   F: () => Atelier.FORMATS[Atelier.doc.format],
-  P: () => Atelier.doc.pages[Atelier.cur],
-  elt: id => Atelier.P().elements.find(element => element.id === id),
+  /** @returns {PageAtelier} */
+  P: () => Atelier.doc.pages[Atelier.pageCourante],
+  /** @returns {ElementAtelier | undefined} */
+  element: (/** @type {string | null | undefined} */ id) => Atelier.P().elements.find(element => element.id === id),
 
-  /** Extrait les nombres d'un texte. */
-  nombres: texte =>
+  /** Extrait les nombres d'un texte. @returns {number[]} */
+  nombres: (/** @type {string} */ texte) =>
     String(texte || "")
       .split(/[^0-9]+/)
       .filter(Boolean)
       .map(Number),
-  nombreEcrit: valeur =>
+  /** @returns {string} */
+  nombreEcrit: (/** @type {number} */ valeur) =>
     Math.abs(valeur) >= 1000 || !Number.isInteger(valeur)
       ? valeur.toLocaleString("fr-FR", { maximumFractionDigits: 3 })
       : String(valeur),
 
-  /* fiches enregistrées, contrôlées à la lecture (Atelier.fichesPropres, atelier-fiches.js : audit de sécurité, lot E) */
+  /* fiches enregistrées, contrôlées à la lecture (Atelier.fichesPropres, atelier-fiches.js : un fichier modifié à la main ne doit rien glisser dans la page) */
+  /** @returns {FicheAtelier[]} */
   fiches: () => Atelier.fichesPropres(Store.get("atelier").fiches),
 
   /* ---------- le socle : des carreaux de 8 mm centrés dans la page, calage au demi-carreau ---------- */
-  socle: (fmt = Atelier.doc.format) => {
-    const format = Atelier.FORMATS[fmt],
+  /** @type {(fmt?: string) => import('./atelier-fiches-banque.js').SocleDePage} le format demandé, sinon celui de la
+   *  fiche (pas de valeur par défaut : TypeScript ne saurait pas typer l'Atelier, qui la lirait en se typant) */
+  socle: fmt => {
+    const format = Atelier.FORMATS[fmt ?? Atelier.doc.format],
       colonnes = Math.floor((format.w - 16) / 8),
       rangees = Math.floor((format.h - 16) / 8);
     return { x: (format.w - colonnes * 8) / 2, y: (format.h - rangees * 8) / 2, W: colonnes * 8, H: rangees * 8 };
   },
 
-  cran: (valeur, origine) =>
+  /** @returns {number} */
+  cran: (/** @type {number} */ valeur, /** @type {number} */ origine) =>
     Atelier.doc.grille ? origine + Math.round((valeur - origine) / Atelier.G) * Atelier.G : Math.round(valeur),
-  cranT: valeur => (Atelier.doc.grille ? Math.round(valeur / Atelier.G) * Atelier.G : Math.round(valeur)),
+  /** @returns {number} */
+  cranT: (/** @type {number} */ valeur) =>
+    Atelier.doc.grille ? Math.round(valeur / Atelier.G) * Atelier.G : Math.round(valeur),
 
   /* ---------- dessins (unités : millimètres, taille réelle) ---------- */
-  svgmm: (e, corps) => `<svg viewBox="0 0 ${e.w} ${e.h}" xmlns="http://www.w3.org/2000/svg">${corps}</svg>`,
+  /** @returns {string} */
+  svgmm: (/** @type {{ w: number, h: number }} */ e, /** @type {string} */ corps) =>
+    `<svg viewBox="0 0 ${e.w} ${e.h}" xmlns="http://www.w3.org/2000/svg">${corps}</svg>`,
 
-  /* interligne d'un texte : simple pour lire, plus large pour écrire sur les pointillés */
+  /** Interligne d'un texte : simple pour lire, plus large pour écrire sur les pointillés.
+   *  @type {Array<[number, string]>} */
   INTERLIGNES: [
     [1.25, "simple"],
     [1.6, "1,5"],
@@ -158,15 +273,19 @@ const Atelier = {
     [2.5, "très large"],
   ],
 
-  STYLES: { plein: "modèle", clair: "très claire", pointille: "pointillés" },
-  nbLignes: e => Math.max(1, Math.round(e.h / (4 * e.pas))),
+  STYLES: /** @type {Record<string, string>} */ ({ plein: "modèle", clair: "très claire", pointille: "pointillés" }),
+  /** @returns {number} */
+  nombreDeLignes: (/** @type {ElementAtelier} */ e) => Math.max(1, Math.round(e.h / (4 * e.pas))),
 
-  bornes: (valeur, minimum, maximum) => Math.max(minimum, Math.min(maximum, valeur)),
+  /** @returns {number} */
+  bornes: (/** @type {number} */ valeur, /** @type {number} */ minimum, /** @type {number} */ maximum) =>
+    Math.max(minimum, Math.min(maximum, valeur)),
 
   /* ---------- ouverture ---------- */
-  pret: null,
+  pret: /** @type {?Promise<void>} */ (null),
 
   /* première ouverture : la hauteur d'x de la cursive (le corps des lettres fait juste un interligne), puis le brouillon gardé */
+  /** @returns {Promise<void>} */
   preparer() {
     return (Atelier.pret ||= (async () => {
       try {
@@ -175,7 +294,7 @@ const Atelier = {
           document.fonts.load('16px "Glacis Lecture"'),
           document.fonts.load('700 16px "Glacis Lecture"'),
         ]);
-        const contexte = document.createElement("canvas").getContext("2d");
+        const contexte = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"));
         contexte.font = '200px "Marelle"';
         const mesure = contexte.measureText("x").actualBoundingBoxAscent;
         if (mesure > 20) Atelier.ratioX = mesure / 200;
@@ -190,12 +309,15 @@ const Atelier = {
       const brouillon = ConversionNoms.convertir("navigateur:atelier-brouillon", brouillonLu).valeur;
       if (brouillon?.doc?.pages?.length) {
         Atelier.charger(brouillon.doc);
-        Atelier.cur = Math.min(brouillon.pageCourante || 0, Atelier.doc.pages.length - 1);
+        Atelier.pageCourante = Math.min(brouillon.pageCourante || 0, Atelier.doc.pages.length - 1);
         if (typeof brouillon.signatureEnregistree === "string") Atelier.enr = brouillon.signatureEnregistree;
         Atelier.dessiner();
       } else {
         const x =
-          Atelier.banque().find(modele => modele.id === Atelier.DEPART && modele.fmt === "a5") || Atelier.banque()[0];
+          Atelier.banque().find(
+            (/** @type {import("./atelier-fiches-liste.js").ModeleDeLaBanque} */ modele) =>
+              modele.id === Atelier.DEPART && modele.fmt === "a5"
+          ) || Atelier.banque()[0];
         Atelier.charger({
           id: null,
           nom: x.titre,
@@ -215,26 +337,57 @@ const Atelier = {
     if (EnLigne.reservee("atelier")) return; // version en ligne : les fiches vivent dans le dossier de la classe
     afficherVue("atelier");
   },
+  /** @returns {Promise<void>} */
   rendre() {
     Atelier.monter();
     return Atelier.preparer().then(() => Atelier.dessiner());
   },
   /* L'état de l'Atelier en un coup d'œil (fiche, page, élément choisi, enregistrée ou non), pour les scénarios. */
+  /** @returns {EtatDeLAtelier} */
   etat() {
     return {
       doc: Atelier.doc,
-      cur: Atelier.cur,
+      pageCourante: Atelier.pageCourante,
       elementChoisi: Atelier.elementChoisi,
       enr: !Atelier.sale(),
       ratioX: Atelier.ratioX,
     };
   },
-  choisir(id) {
+  choisir(/** @type {string} */ id) {
     Atelier.elementChoisi = id;
     Atelier.dessiner();
   },
-  element: id => Atelier.elt(id),
 };
+
+/** Tout l'Atelier, tel que ses parties et les autres modules le voient : le socle écrit ici, puis chaque partie que
+ *  declarerPartie lui ajoute au chargement.
+ *  @typedef {typeof SOCLE_DE_L_ATELIER
+ *    & import("./atelier-aide.js").MembresDeLAide
+ *    & import("./atelier-word.js").MembresDeLaSortieWord
+ *    & import("./atelier-gestes-images.js").MembresDesImages
+ *    & import("./atelier-historique.js").MembresDeLHistorique
+ *    & import("./atelier-dessins-figures.js").MembresDesDessinsDeFigures
+ *    & import("./atelier-impression.js").MembresDeLImpression
+ *    & import("./atelier-fiches-liste.js").MembresDeLaListeDesFiches
+ *    & import("./atelier-ecran.js").MembresDeLEcran
+ *    & import("./atelier-geometrie-operations.js").MembresDeLaGeometrieDesOperations
+ *    & import("./atelier-dessins.js").MembresDesDessins
+ *    & import("./atelier-mise-en-forme.js").MembresDeLaMiseEnForme
+ *    & import("./atelier-geometrie.js").MembresDeLaGeometrie
+ *    & import("./atelier-fiches-fenetre.js").MembresDeLaFenetreDesFiches
+ *    & import("./atelier-dessins-nombres.js").MembresDesDessinsDeNombres
+ *    & import("./atelier-fiches-banque.js").MembresDesFichesDeLaBanque
+ *    & import("./atelier-fiches.js").MembresDesFiches
+ *    & import("./atelier-ruban.js").MembresDuRuban
+ *    & import("./atelier-gestes-ecriture.js").MembresDeLEcriture
+ *    & import("./atelier-reglages.js").MembresDesReglages
+ *    & import("./atelier-gestes.js").MembresDesGestes
+ *    & import("./atelier-geometrie-mesures.js").MembresDesMesures} AtelierEntier */
+
+/** L'Atelier de fiches : le document en cours (pages d'éléments posés en millimètres), son état (page, élément choisi,
+ *  zoom) et toutes les opérations qui le composent, le dessinent, l'enregistrent et l'impriment.
+ *  Les parties d'Atelier s'ajoutent par `declarerPartie` (une clé déjà présente est refusée). */
+const Atelier = /** @type {AtelierEntier} */ (SOCLE_DE_L_ATELIER);
 
 declarerVue("atelier", { rendre: () => Atelier.rendre() });
 

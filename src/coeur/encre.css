@@ -11,15 +11,15 @@
   pointer-events: none;
   z-index: 8;
 }
-.enToile.enVif {
+.enToile.enVivant {
   z-index: 9;
 }
-.enToile.enVif.prend {
+.enToile.enVivant.prend {
   pointer-events: auto;
   touch-action: none;
   cursor: crosshair;
 }
-.enToile.enVif.prend[data-outil="gomme"] {
+.enToile.enVivant.prend[data-outil="gomme"] {
   cursor: none;
 }
 .enGommeVue {
@@ -38,7 +38,7 @@
 }
 
 /* ---- palettes (au-dessus de l'outil pris) : épaisseurs et tailles de gomme en pastilles rondes ---- */
-.dkMenu button.enTaille {
+.menuDuDock button.enTaille {
   justify-content: center;
   min-width: 2.2rem;
   padding: 0;
@@ -48,31 +48,31 @@
   border-radius: 50%;
   background: currentColor;
 }
-.dkMenu.enPal {
+.menuDuDock.encrePalette {
   max-width: min(46rem, calc(100vw - 2rem));
 }
 
 /* ---- dans les Tableaux : le groupe « Écrire, Effacer » en tête du dock (mode TBI seulement) ---- */
-.tbDock .enGroupe {
+.dockDesTableaux .enGroupe {
   display: flex;
   align-items: flex-end;
   gap: 0.15rem;
 }
-.tbDock .dockOutil[data-encre] .dessinOutil {
+.dockDesTableaux .dockOutil[data-encre] .dessinOutil {
   box-shadow: none;
 }
 
 /* ---- la surcouche : une feuille transparente sur tout l'écran, la barre en bas ---- */
-.scCouche {
+.surcoucheCouche {
   position: fixed;
   inset: 0;
   z-index: calc(var(--rf-z-dessus) + 1);
   pointer-events: none;
 }
-.scCouche .enToile.enVif.prend {
+.surcoucheCouche .enToile.enVivant.prend {
   pointer-events: auto;
 }
-.scBarre {
+.surcoucheBarre {
   position: absolute;
   z-index: 9;
   bottom: 1.15rem;
@@ -89,45 +89,31 @@
   -webkit-backdrop-filter: var(--vr-flou) brightness(1.06);
   backdrop-filter: var(--vr-flou) brightness(1.06);
 }
-.scBarre[data-place="gauche"] {
+.surcoucheBarre[data-place="gauche"] {
   left: 1.2rem;
   translate: 0 0;
 }
-.scBarre[data-place="droite"] {
+.surcoucheBarre[data-place="droite"] {
   left: auto;
   right: calc(var(--rf-nav) + 0.6rem);
   translate: 0 0;
 }
-.scBarre .surcoucheBouton {
+.surcoucheBarre .surcoucheBouton {
   align-self: center;
 }
-.scBarre .scSep {
+.surcoucheBarre .surcoucheSeparateur {
   width: 1px;
   align-self: stretch;
   margin: 0.35rem 0.2rem 1rem;
   background: var(--rf-trait-fort);
 }
-.scBarre .dockBouton:disabled {
+.surcoucheBarre .dockBouton:disabled {
   opacity: 0.35;
   cursor: default;
 }
-.scTitre {
-  position: absolute;
-  left: 50%;
-  top: 0.8rem;
-  translate: -50% 0;
-  padding: 0.25rem 0.8rem;
-  border-radius: var(--rf-r-rond);
-  font-size: var(--rf-t-2);
-  font-weight: 700;
-  color: var(--rf-texte);
-  pointer-events: none;
-  background: var(--vr-verre);
-  box-shadow: var(--vr-arete);
-}
 
 /* ---- la pastille « Écrire » : en bas à gauche, à portée de main au tableau (mode TBI seulement) ---- */
-.scPastille {
+.surcouchePastille {
   position: fixed;
   left: 0.9rem;
   bottom: 0.9rem;
@@ -146,31 +132,31 @@
   -webkit-backdrop-filter: var(--vr-flou);
   backdrop-filter: var(--vr-flou);
 }
-.scPastille svg {
+.surcouchePastille svg {
   width: 55%;
   height: 55%;
 }
-.scPastille:focus-visible,
-.scBarre button:focus-visible {
+.surcouchePastille:focus-visible,
+.surcoucheBarre button:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 3px;
 }
-body.pageModeTbi .scPastille {
+body.pageModeTableauInteractif .surcouchePastille {
   display: grid;
 }
 /* sur les Tableaux, « Écrire » est dans le dock (et le stylo de la barre de menus) : la pastille ne cache pas le coin du tableau */
-body.pageModeTbi.scOuverte .scPastille,
-body.pageModeTbi.modeImpression .scPastille,
-body.pageModeTbi.vueTab .scPastille {
+body.pageModeTableauInteractif.surcoucheOuverte .surcouchePastille,
+body.pageModeTableauInteractif.modeImpression .surcouchePastille,
+body.pageModeTableauInteractif.vueTab .surcouchePastille {
   display: none;
 }
-body.leger :is(.scBarre, .scPastille) {
+body.leger :is(.surcoucheBarre, .surcouchePastille) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 @media print {
-  .scCouche,
-  .scPastille {
+  .surcoucheCouche,
+  .surcouchePastille {
     display: none;
   }
 }

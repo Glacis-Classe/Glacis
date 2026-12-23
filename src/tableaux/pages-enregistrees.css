@@ -1,7 +1,7 @@
 /* Tableaux : menu « Séances » à la suite des onglets, dans la barre de menus (coeur/acces-rapides.css) ; icône d'enregistrement
-   au bout de la ligne d'options (tableaux/historique.css). Même présentation que celui des rituels (classes communes rsBarre,
-   rsActions, rsPop… de rituels/seances.css) */
-#tbPgMenu {
+   au bout de la ligne d'options (tableaux/historique.css). Même présentation que celui des rituels (classes communes seancesBarre,
+   seancesActions, seancesFenetre… de rituels/seances.css) */
+#tableauPageMenu {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -9,14 +9,14 @@
   font-size: 0.95rem;
   color: var(--ink);
 }
-#tbPgMenu svg.iconeSvg {
+#tableauPageMenu svg.iconeSvg {
   width: 1.15rem;
   height: 1.15rem;
 }
-#tbPgMenu[aria-expanded="true"] .rsChevron {
+#tableauPageMenu[aria-expanded="true"] .seancesChevron {
   transform: rotate(180deg);
 }
-:is(#tbPgSauver, #tbImprimer) {
+:is(#sauverLaPageDuTableau, #imprimerLeTableau) {
   display: grid;
   place-items: center;
   flex: none;
@@ -28,18 +28,18 @@
   border-radius: var(--rf-r-s);
   cursor: pointer;
 }
-:is(#tbPgSauver, #tbImprimer) .outTuile {
+:is(#sauverLaPageDuTableau, #imprimerLeTableau) .tuileDOutil {
   width: 2.35rem;
   height: 2.35rem;
 }
-:is(#tbPgSauver, #tbImprimer) .outTuile svg {
+:is(#sauverLaPageDuTableau, #imprimerLeTableau) .tuileDOutil svg {
   width: 1.8rem;
   height: 1.8rem;
 }
-:is(#tbPgSauver, #tbImprimer):hover {
+:is(#sauverLaPageDuTableau, #imprimerLeTableau):hover {
   background: var(--soft);
 }
-#tbPgActions .ppGear {
+#tableauPageActions .rouageDeVue {
   margin: 0;
   align-self: center;
   display: grid;
@@ -53,15 +53,15 @@
   color: var(--muted);
   cursor: pointer;
 }
-#tbPgActions .ppGear svg {
+#tableauPageActions .rouageDeVue svg {
   width: 1.55rem;
   height: 1.55rem;
 }
-#tbPgActions .ppGear:hover {
+#tableauPageActions .rouageDeVue:hover {
   background: var(--soft);
   color: var(--ink);
 }
-:is(#tbPgSauver, #tbImprimer, #tbPgActions .ppGear):focus-visible {
+:is(#sauverLaPageDuTableau, #imprimerLeTableau, #tableauPageActions .rouageDeVue):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

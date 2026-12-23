@@ -1,8 +1,8 @@
 /* Tableaux : ↶ ↷ et la corbeille rouge (tout supprimer), seuls sur le tableau, en haut à droite, au bout de la ligne d'options
-   (#tbPgDroite, placé par tableaux/pages-enregistrees.js). L'enregistrement et le choix des onglets sont dans la barre de menus,
+   (#tableauPageDroite, placé par tableaux/pages-enregistrees.js). L'enregistrement et le choix des onglets sont dans la barre de menus,
    à côté de « Séances ». Mêmes boutons ronds sur chaque tableau ; ils ne passent
    jamais à la ligne. */
-.tbBar2 .tbPgDroite {
+.barreDOptions .tableauPageDroite {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -11,7 +11,7 @@
   margin-left: auto;
   padding-left: 0.75rem;
 }
-.tbPgDroite .tbHisto {
+.tableauPageDroite .historiqueDuTableau {
   display: inline-flex;
   align-items: center;
   gap: max(
@@ -20,7 +20,7 @@
   ); /* écart : deux cibles de 44 px côte à côte (styles/composants.css, section 11) */
   flex: none;
 }
-.tbHisto .btn.tbHistoB {
+.historiqueDuTableau .btn.boutonHistoriqueDuTableau {
   display: inline-grid;
   place-items: center;
   width: 2.15rem;
@@ -29,22 +29,22 @@
   padding: 0;
   border-radius: 50%;
 }
-.tbHisto .btn.tbHistoB .iconeSvg {
+.historiqueDuTableau .btn.boutonHistoriqueDuTableau .iconeSvg {
   width: 1.15rem;
   height: 1.15rem;
 }
-.tbHisto .btn.tbHistoB:disabled {
+.historiqueDuTableau .btn.boutonHistoriqueDuTableau:disabled {
   opacity: 0.4;
   cursor: default;
 }
-.tbHisto .btn.tbHistoB.tbVider {
+.historiqueDuTableau .btn.boutonHistoriqueDuTableau.tbVider {
   color: var(--rf-danger);
 }
-.tbHisto .btn.tbHistoB.tbVider:hover {
+.historiqueDuTableau .btn.boutonHistoriqueDuTableau.tbVider:hover {
   background: #fdecea;
-  color: #b3261e;
+  color: var(--rf-retirer);
 }
-.tbHisto .btn.tbHistoB:focus-visible {
+.historiqueDuTableau .btn.boutonHistoriqueDuTableau:focus-visible {
   outline: 2px solid var(--rf-sel, var(--rf-sel));
   outline-offset: 2px;
 }

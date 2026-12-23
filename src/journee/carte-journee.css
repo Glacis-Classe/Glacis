@@ -2,24 +2,24 @@
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* journée : en-tête de la liste, carte */
-.friseH {
+.friseHaut {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   margin: 0 0 0.6rem 0.3rem;
 }
-.friseH #friseTitre {
+.friseHaut #friseTitre {
   flex: 1;
   margin: 0;
 }
-.friseB {
+.friseBas {
   display: flex;
 }
 
 #nowDetail .detailCreneauEnCours {
   display: block;
 }
-.lgSonde {
+.sondeLigneDeBase {
   display: inline-block;
   width: 0;
   height: 0;
@@ -53,7 +53,7 @@
 #now.momentDouble #nowTitre {
   font-size: 3.6rem;
 }
-#now.momentDouble .bigic {
+#now.momentDouble .grandeIcone {
   width: 5.2rem;
   height: 5.2rem;
   font-size: 3rem;
@@ -91,14 +91,14 @@
 #now .progressionActivite {
   margin-top: 0;
 }
-#nowMat {
+#ressourcesMaintenant {
   font-size: 1.05rem;
   color: var(--muted);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
 }
-#nowMat b {
+#ressourcesMaintenant b {
   color: var(--ink);
 }
 .nowDocs {
@@ -113,7 +113,7 @@
   gap: 0.4rem;
   border-color: var(--accent);
 }
-#nowMat details summary {
+#ressourcesMaintenant details summary {
   cursor: pointer;
   color: var(--accent);
   font-weight: 700;

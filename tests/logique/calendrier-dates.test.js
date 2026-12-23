@@ -19,7 +19,7 @@ import {
 
 const dateDe = texte => dateDuTexte(texte);
 const jour = date => texteDeLaDate(date);
-const remettre = () => (Store.mem.cal = structuredClone(CAL_DEFAUT));
+const remettre = () => (Store.memoire.cal = structuredClone(CAL_DEFAUT));
 remettre();
 
 bloc("date décalée : fins de mois et d'année, année bissextile, retour en arrière, sans modifier l'original", () => {
@@ -150,7 +150,7 @@ bloc("jours d'école avant les vacances : pendant les vacances, ponts ignorés, 
   Calendrier.modifier(dateDe("2026-12-17"), j => (j.ecole = false));
   egal(Calendrier.avantVacances(dateDe("2026-12-17")).n, 1, "un jour retiré du calendrier n'est pas compté");
   remettre();
-  Store.mem.cal.vacances = [];
+  Store.memoire.cal.vacances = [];
   egal(Calendrier.avantVacances(dateDe("2026-11-02")), null, "plus aucune vacance connue");
   remettre();
 });
@@ -167,7 +167,7 @@ bloc("rang du jour d'école : un jour ajouté compte, un jour retiré non", () =
 });
 bloc("calendrier d'une autre année : remplacé par celui de l'année, types gardés", () => {
   remettre();
-  Store.mem.cal = {
+  Store.memoire.cal = {
     annee: "2019-2020",
     types: [{ id: "mien", nom: "Mon type", icone: "etoile", couleur: "#000" }],
     jours: { "2019-10-10": { coche: true } },
@@ -180,10 +180,10 @@ bloc("calendrier d'une autre année : remplacé par celui de l'année, types gar
     "les types choisis restent"
   );
   egal(donnees.jours, {}, "les jours marqués d'une autre année ne passent pas à la suivante");
-  Store.mem.cal = { annee: "2019-2020", jours: {} };
+  Store.memoire.cal = { annee: "2019-2020", jours: {} };
   egal(Calendrier.data().types.length, 12, "sans types : ceux par défaut");
-  Store.mem.cal = { ...structuredClone(CAL_DEFAUT), types: [] };
-  delete Store.mem.cal.jours;
+  Store.memoire.cal = { ...structuredClone(CAL_DEFAUT), types: [] };
+  delete Store.memoire.cal.jours;
   egal(Calendrier.data().jours, {}, "jours manquants : créés");
   egal(Calendrier.data().types.length, 12, "liste de types vide : ceux par défaut");
   remettre();

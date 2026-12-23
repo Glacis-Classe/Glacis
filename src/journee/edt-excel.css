@@ -1,26 +1,26 @@
 /* Emploi du temps et Excel (edt-excel.js, edt-reglages.js) : boutons Importer / Exporter, choix du fichier, aperçu des différences */
 /* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
 :root {
-  --excel-blanc: #fff;
+  --excel-blanc: var(--rf-blanc);
   --excel-vert-fonce: #1d6b3b;
   --excel-rouge: #a42a2a;
 }
 .journeeExcel,
-.edtXlB {
+.ligneBoutonsClasseurExcel {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
 }
 .journeeExcel .btn,
-.edtXlB .btn {
+.ligneBoutonsClasseurExcel .btn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
 .journeeExcel .btn svg,
-.edtXlB .btn svg,
-.edtSrc .btn svg {
+.ligneBoutonsClasseurExcel .btn svg,
+.sourceFichierImport .btn svg {
   width: 1.15rem;
   height: 1.15rem;
   flex: none;
@@ -28,13 +28,13 @@
 .journeeExcel > .small {
   color: var(--muted);
 }
-.edtSrc {
+.sourceFichierImport {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
   margin: 0.7rem 0 0.4rem;
 }
-.edtSrc .btn {
+.sourceFichierImport .btn {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -42,30 +42,30 @@
   padding: 0.65rem 0.9rem;
   border-radius: var(--rf-r-m);
 }
-.edtSrc .btn span {
+.sourceFichierImport .btn span {
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
 }
-.edtSrc .btn small {
+.sourceFichierImport .btn small {
   font-weight: 400;
   font-size: max(0.85rem, 13px);
   opacity: 0.8;
 }
-.fenetreDialogue.edtAp {
+.fenetreDialogue.dialogueApercuImport {
   min-width: min(44rem, 94vw);
   max-width: min(62rem, 96vw);
 }
-.edtApCorps {
+.corpsApercuImport {
   max-height: 58vh;
   overflow: auto;
   margin: 0.5rem 0 0.7rem;
   padding-right: 0.4rem;
 }
-.edtApJ {
+.jourApercuImport {
   margin: 0.2rem 0 0.9rem;
 }
-.edtApJ h4 {
+.jourApercuImport h4 {
   margin: 0 0 0.35rem;
   font-size: 1.08rem;
   display: flex;
@@ -73,11 +73,11 @@
   gap: 0.6rem;
   align-items: baseline;
 }
-.edtApJ h4 .small {
+.jourApercuImport h4 .small {
   font-weight: 500;
   color: var(--muted);
 }
-.edtApJ ul {
+.jourApercuImport ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -85,7 +85,7 @@
   flex-direction: column;
   gap: 0.22rem;
 }
-.edtApJ li {
+.jourApercuImport li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -94,79 +94,79 @@
   border-radius: var(--rf-r-s);
   border: 1px solid var(--rf-trait);
 }
-.edtApJ li > b:first-child {
+.jourApercuImport li > b:first-child {
   width: 1rem;
   text-align: center;
   font-size: 1.05rem;
 }
-.edtApJ li.aj {
+.jourApercuImport li.aj {
   background: color-mix(in srgb, #2a8f51 9%, var(--excel-blanc));
 }
-.edtApJ li.aj > b:first-child {
+.jourApercuImport li.aj > b:first-child {
   color: var(--excel-vert-fonce);
 }
-.edtApJ li.re {
-  background: color-mix(in srgb, #d23b3b 8%, var(--excel-blanc));
+.jourApercuImport li.re {
+  background: color-mix(in srgb, var(--rf-alerte) 8%, var(--excel-blanc));
 }
-.edtApJ li.re > b:first-child {
+.jourApercuImport li.re > b:first-child {
   color: var(--excel-rouge);
 }
-.edtApJ li.re .edtApT {
+.jourApercuImport li.re .titreApercuImport {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--excel-rouge) 55%, transparent);
 }
-.edtApJ li.mo {
+.jourApercuImport li.mo {
   background: color-mix(in srgb, #d9601f 8%, var(--excel-blanc));
 }
-.edtApJ li.mo > b:first-child {
+.jourApercuImport li.mo > b:first-child {
   color: #a2470f;
 }
-.edtApH {
+.horairesApercuImport {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   min-width: 7.6rem;
 }
-.edtApT {
+.titreApercuImport {
   font-weight: 600;
 }
-.edtApJ small {
+.jourApercuImport small {
   color: var(--muted);
   flex-basis: 100%;
   padding-left: 1.25rem;
 }
-.edtApC {
+.couleurApercuImport {
   display: inline-block;
   width: 0.9rem;
   height: 0.9rem;
   border-radius: var(--rf-r-s);
   vertical-align: middle;
 }
-.edtApRien {
+.aucunChangementApercuImport {
   margin: 0.15rem 0;
   color: var(--muted);
 }
-.edtApVide {
+.apercuImportVide {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   font-size: 1.1rem;
   margin: 0.6rem 0;
 }
-.edtApVide svg {
+.apercuImportVide svg {
   width: 1.3rem;
   height: 1.3rem;
   color: var(--excel-vert-fonce);
 }
-.edtApDev {
+.matieresDevineesApercu {
   margin: 0.3rem 0;
 }
-.edtApAl {
+.alerteApercuImport {
   margin: 0.4rem 0;
 }
-.edtApAl summary {
+.alerteApercuImport summary {
   cursor: pointer;
 }
-.edtDev {
+.devinetteImport {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -176,25 +176,25 @@
   padding: 0.1rem 0.3rem;
   background: #fffaf0;
 }
-.edtDev.ok {
+.devinetteImport.ok {
   border-style: solid;
   border-color: var(--rf-trait);
   background: transparent;
 }
-.edtDev.ok [data-dv-ok] {
+.devinetteImport.ok [data-dv-ok] {
   display: none;
 }
-.edtDev select {
+.devinetteImport select {
   font-size: 0.92rem;
   border: 0;
   background: transparent;
   font-family: inherit;
 }
-.edtDev .btn.mini {
+.devinetteImport .btn.mini {
   padding: 0.1rem 0.35rem;
   min-height: 0;
 }
-.edtDev .btn.mini svg {
+.devinetteImport .btn.mini svg {
   width: 1rem;
   height: 1rem;
 }

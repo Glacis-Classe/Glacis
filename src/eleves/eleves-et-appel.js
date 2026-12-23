@@ -15,6 +15,11 @@ import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 
+/** Les données des élèves (reglages/eleves.json) : la liste dans l'ordre de l'appel, les « hors tirage », les niveaux de la
+ *  classe et de chaque élève, les dates d'entrée et de sortie, les élèves partis.
+ *  @typedef {{liste: string[], horsTirage?: string[], niveaux?: string[], niveau?: Object<string, string>,
+ *    dates?: Object<string, {entree?: string, sortie?: string|null}>, anciens?: string[]}} DonneesDesEleves */
+
 /** La liste des élèves de la classe, dans l'ordre de l'appel.
  * @returns {string[]} */
 const eleves = () => Store.get("eleves").liste || [];
@@ -66,7 +71,7 @@ const badgeDuNiveau = n => {
 };
 /** Garde les élèves d'un niveau.
  * @param {string[]} liste les prénoms
- * @param {string} [niveau] un niveau ; vide ou « tous » : la liste entière
+ * @param {?string} [niveau] un niveau ; vide ou « tous » : la liste entière
  * @returns {string[]} */
 const duNiveau = (liste, niveau) =>
   !niveau || niveau === "tous" ? liste : liste.filter(eleve => niveauDe(eleve) === niveau);
@@ -98,15 +103,22 @@ function elevesEntre(debut, fin) {
     return x.entree <= fin && (!x.sortie || x.sortie >= debut);
   });
 }
+/** Le nom d'une demi-journée : « matin » ou « apm » (l'après-midi). @typedef {"matin"|"apm"} NomDeDemi */
 /** Une demi-journée de l'appel : ses absents, et l'heure de sa validation (null tant qu'elle reste à valider).
  * @typedef {{absents: string[], valide: string|null}} DemiAppel */
 /** L'appel d'un jour (section « appel » du fichier du jour) : le matin, l'après-midi s'il diffère, les retards de
  *  chaque demi-journée et le motif (et la note) de chaque absence.
  * @typedef {{matin: DemiAppel, apm?: DemiAppel|null, retards: {matin: string[], apm: string[]},
  *   motifs: Object<string, {motif: string, note?: string}>}} AppelDuJour */
-/** Le fichier d'un jour (suivi/AAAA-MM-JJ.json) : sa date, ses absents, son appel ; les autres sections y sont
- *  écrites par leurs modules (ecrireJour).
- * @typedef {{date: string, absents: string[], appel?: AppelDuJour} & Object<string, any>} FichierDuJour */
+/** Le fichier d'un jour (suivi/AAAA-MM-JJ.json) : sa date, puis une section par module (ecrireJour) : l'appel et les
+ *  absents, le déroulé (journee/deroule.js), la cantine, les consignes du jour (par rang d'activité puis par niveau),
+ *  les groupes tirés, les remplacements des métiers, le mot et la phrase des rituels, la venue d'un·e remplaçant·e et
+ *  son message.
+ * @typedef {{date: string, absents: string[], appel?: AppelDuJour,
+ *   deroule?: import("../journee/deroule.js").SuiviDuJour, cantine?: import("./cantine.js").CantineDuJour,
+ *   consignes?: Object<string, Object<string, string>>, groupes?: import("./panneau-eleves.js").GroupesDuJour,
+ *   remplacements?: Object<string, string>, rituel?: {mot?: string, phrase?: string}, remplacant?: boolean,
+ *   messageRemplacant?: string}} FichierDuJour */
 /** Le fichier du jour (suivi/AAAA-MM-JJ.json), avec sa liste d'absents.
  * @returns {FichierDuJour} */
 function jour() {
@@ -123,14 +135,15 @@ function jour() {
  *  @param {Date} date le jour (aujourd'hui par défaut) */
 function ecrireJour(sections, date = maintenant()) {
   const k = Store.cleJour(date);
+  /** @type {FichierDuJour} */
   const j = structuredClone(
     texteDeLaDate(date) === texteDeLaDate(maintenant())
       ? jour()
-      : Store.get(k, { date: texteDeLaDate(date), absents: [] })
+      : Store.get(k, /** @type {FichierDuJour} */ ({ date: texteDeLaDate(date), absents: [] }))
   );
   for (const [section, valeur] of Object.entries(sections)) {
-    if (valeur === undefined) delete j[section];
-    else j[section] = valeur;
+    if (valeur === undefined) delete (/** @type {Record<string, unknown>} */ (j)[section]);
+    else /** @type {Record<string, unknown>} */ (j)[section] = valeur; // la section d'un autre module, recopiée
   }
   Store.set(k, j);
 }
@@ -184,9 +197,11 @@ function joursDeClasseDeLEleve(nom, debut, fin) {
     if (Calendrier.estEcole(date) && inscritLe(nom, texteDeLaDate(date))) dates.push(texteDeLaDate(date));
   return dates;
 }
+/** Une absence annoncée : l'élève, la demi-journée ou le jour, le motif.
+ *  @typedef {{nom: string, demi: "matin"|"apm"|"jour", motif: string, note?: string}} AbsencePrevue */
 /** Une copie de l'appel du jour avec l'absence prévue `{nom, demi, motif, note?}` : l'après-midi est d'abord figé
  *  (une absence du matin seul ne déborde pas), l'élève n'est plus en retard, l'appel est à valider de nouveau.
- *  @param {AppelDuJour} appelJour @param {{nom: string, demi: "matin"|"apm"|"jour", motif: string, note?: string}} absence
+ *  @param {AppelDuJour} appelJour @param {AbsencePrevue} absence
  *  @returns {AppelDuJour} */
 function appelAvecAbsencePrevue(appelJour, absence) {
   const suite = structuredClone(appelJour);

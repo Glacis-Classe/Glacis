@@ -18,8 +18,8 @@ import "../../src/rituels/problemes-dessins.js";
 import { RitSeances } from "../../src/rituels/seances.js";
 
 /* un calcul écrit en toutes lettres (× ÷ :, moitié, double) traduit en opérations de JavaScript */
-const lire = t =>
-  String(t)
+const lire = texte =>
+  String(texte)
     .replace(/(\d)\s(?=\d{3}\b)/g, "$1")
     .replace(/(\d),(\d)/g, "$1.$2")
     .replace(/×/g, "*")
@@ -27,25 +27,27 @@ const lire = t =>
     .replace(/÷|:/g, "/")
     .replace(/moitié de (\d+(?:\.\d+)?)/g, "($1/2)")
     .replace(/double de (\d+(?:\.\d+)?)/g, "($1*2)");
-const calc = t => {
-  const e = lire(t);
-  if (!/^[\d.\s+\-*/()]+$/.test(e)) throw new Error("calcul illisible : " + t);
-  return Function(`return (${e})`)();
+/** Résultat d'un calcul écrit (signes de l'écran compris) ; refuse ce qui n'est pas un calcul. */
+const calc = texte => {
+  const operation = lire(texte);
+  if (!/^[\d.\s+\-*/()]+$/.test(operation)) throw new Error("calcul illisible : " + texte);
+  return Function(`return (${operation})`)();
 };
-const proche = (a, b) => Math.abs(a - b) < 1e-9;
-const propre = r => typeof r !== "number" || Number.isInteger(r) || String(r).split(".")[1].length <= 3; // ni 0.06000000000000005, ni NaN
-const reglerNiveau = (niv, periode) => {
-  Store.mem.prefs = { rituels: { niveau: niv, progression: { [niv]: { periodeFixe: true, periode } } } };
+const proche = (premier, second) => Math.abs(premier - second) < 1e-9;
+const propre = reponse =>
+  typeof reponse !== "number" || Number.isInteger(reponse) || String(reponse).split(".")[1].length <= 3; // ni 0.06000000000000005, ni NaN
+const reglerNiveau = (niveau, periode) => {
+  Store.memoire.prefs = { rituels: { niveau: niveau, progression: { [niveau]: { periodeFixe: true, periode } } } };
 };
-const tous = f => {
-  for (const [niv, a] of Object.entries(RIT_ANNEE)) for (let k = 0; k < 5; k++) f(niv, k + 1, a);
+const tous = essayer => {
+  for (const [niveau, annee] of Object.entries(RIT_ANNEE)) for (let k = 0; k < 5; k++) essayer(niveau, k + 1, annee);
 };
 
 bloc("progressions : chaque objectif conseillé existe, pour chaque niveau et chaque période", () => {
-  tous((niv, p, a) => {
-    for (const id of a.calcul[p - 1]) vrai(RIT_CALCULS[id], `${niv} P${p} calcul ${id}`);
-    for (const id of a.problemes[p - 1]) vrai(RIT_PROBLEMES[id], `${niv} P${p} problème ${id}`);
-    vrai(a.n[p - 1] >= a.n[Math.max(0, p - 2)], `${niv} : nombres croissants`);
+  tous((niveau, periode, annee) => {
+    for (const id of annee.calcul[periode - 1]) vrai(RIT_CALCULS[id], `${niveau} P${periode} calcul ${id}`);
+    for (const id of annee.problemes[periode - 1]) vrai(RIT_PROBLEMES[id], `${niveau} P${periode} problème ${id}`);
+    vrai(annee.n[periode - 1] >= annee.n[Math.max(0, periode - 2)], `${niveau} : nombres croissants`);
   });
 });
 bloc("niveau et période d'après les réglages des rituels", () => {
@@ -53,8 +55,8 @@ bloc("niveau et période d'après les réglages des rituels", () => {
   egal(ritNiveau(), "CE1");
   egal(RitProgression.config().periode, 3);
   egal(RitProgression.contexte().max, RIT_ANNEE.CE1.n[2]);
-  Store.mem.prefs = {};
-  Store.mem.cal = {
+  Store.memoire.prefs = {};
+  Store.memoire.cal = {
     vacances: [
       { nom: "Vacances de la Toussaint", debut: "2026-10-17" },
       { nom: "Vacances de Noël", debut: "2026-12-19" },
@@ -63,100 +65,113 @@ bloc("niveau et période d'après les réglages des rituels", () => {
   egal(ritNiveau(), "CP", "par défaut : le niveau de la classe");
   egal(RitProgression.config().periode, 2, "5 novembre : période 2 d'après le calendrier");
 });
+/** La carte a une question et une réponse, sans valeur manquante. */
+const carteComplete = ({ question, reponse, explication }) =>
+  typeof question === "string" &&
+  reponse !== undefined &&
+  reponse !== "" &&
+  !/undefined|NaN/.test(question + reponse + explication);
+/** La réponse est juste ; dans une carte à trou, elle est remise dans le trou et l'égalité est vérifiée. */
+const reponseJuste = (question, reponse) => {
+  if (!question.includes("…")) return proche(calc(question), reponse);
+  const [gauche, droite] = question.split("=");
+  return proche(calc(gauche.replace("…", `(${reponse})`)), calc(droite));
+};
+/** Ce qui ne va pas dans une carte complète ; `max` : le plus grand nombre permis (rien pour un objectif d'une autre période). */
+const defautsDeLaCarte = (carte, max = Infinity) => {
+  const defauts = [],
+    reponse = typeof carte.reponse === "string" ? calc(carte.reponse) : carte.reponse,
+    nombres = (lire(carte.question).match(/\d+(\.\d+)?/g) || []).map(Number).concat([reponse]);
+  if (!propre(carte.reponse)) defauts.push("nombre mal arrondi");
+  if (!reponseJuste(carte.question, reponse)) defauts.push("faux");
+  if (reponse < 0) defauts.push("négatif");
+  if (nombres.some(nombre => nombre > max)) defauts.push("au-delà de " + max);
+  return defauts;
+};
 bloc(
   "cartes de calcul : réponse juste, nombre propre, dans les nombres de la période (tous niveaux, 200 cartes par objectif)",
   () => {
-    // pour chaque niveau et chaque période, 200 cartes par objectif sont tirées ; chaque défaut est noté dans « ennuis »
     const ennuis = [];
     let verifiees = 0,
       trous = 0;
-    tous((niv, p, a) => {
+    /** Tire une carte et note ses défauts. */
+    const essayer = (id, contexte, max) => {
+      const carte = RIT_CALCULS[id].generateur(contexte),
+        dit = `${contexte.niveau} P${contexte.periode} ${id} : ${carte.question} → ${carte.reponse}`;
+      if (!carteComplete(carte)) {
+        ennuis.push("incomplet " + dit);
+        return;
+      }
+      verifiees++;
+      if (carte.question.includes("…")) trous++;
+      try {
+        ennuis.push(...defautsDeLaCarte(carte, max).map(defaut => `${defaut} ${dit}`));
+      } catch (e) {
+        ennuis.push(e.message + " · " + dit);
+      }
+    };
+    tous((niveau, periode, annee) => {
       // le contexte de la période : nombres maximum, tables de 2 à 10, pas de limite choisie
-      const c = {
-        niveau: niv,
-        periode: p,
-        max: a.n[p - 1],
-        pbMax: a.pb[p - 1],
+      const contexte = {
+        niveau,
+        periode,
+        max: annee.n[periode - 1],
+        pbMax: annee.pb[periode - 1],
         tables: [2, 3, 4, 5, 6, 7, 8, 9, 10],
         limite: null,
       };
-      for (const id of new Set(a.calcul.flat()))
-        for (let i = 0; i < 200; i++) {
-          const x = RIT_CALCULS[id].generateur(c),
-            dit = `${niv} P${p} ${id} : ${x.question} → ${x.reponse}`;
-          // une carte doit être complète, avec un nombre propre, puis juste
-          try {
-            if (
-              typeof x.question !== "string" ||
-              x.reponse === undefined ||
-              x.reponse === "" ||
-              /undefined|NaN/.test(x.question + x.reponse + x.explication)
-            ) {
-              ennuis.push("incomplet " + dit);
-              continue;
-            }
-            if (!propre(x.reponse)) ennuis.push("nombre mal arrondi " + dit);
-            const r = typeof x.reponse === "string" ? calc(x.reponse) : x.reponse;
-            // carte à trou : la réponse est remise dans le trou et l'égalité est vérifiée
-            if (x.question.includes("…")) {
-              const [g, d] = x.question.split("=");
-              trous++;
-              if (!proche(calc(g.replace("…", `(${r})`)), calc(d))) ennuis.push("faux " + dit);
-            } else if (!proche(calc(x.question), r)) ennuis.push("faux " + dit);
-            verifiees++;
-            // pas de résultat négatif ; pour les objectifs de la période, les nombres de la question et la réponse restent sous le maximum
-            if (r < 0) ennuis.push("négatif " + dit);
-            if (
-              a.calcul[p - 1].includes(id) &&
-              (lire(x.question).match(/\d+(\.\d+)?/g) || [])
-                .map(Number)
-                .concat([r])
-                .some(v => v > c.max)
-            )
-              ennuis.push("au-delà de " + c.max + " " + dit);
-          } catch (e) {
-            ennuis.push(e.message + " · " + dit);
-          }
-        }
+      for (const id of new Set(annee.calcul.flat())) {
+        const max = annee.calcul[periode - 1].includes(id) ? contexte.max : undefined;
+        for (let i = 0; i < 200; i++) essayer(id, contexte, max);
+      }
     });
     egal(ennuis.slice(0, 6), [], `${ennuis.length} carte(s) en défaut`);
     vrai(verifiees > 20000 && trous > 2000, `${verifiees} cartes, ${trous} à trou`);
   }
 );
+/** Les deux membres calculés d'une égalité de la solution ; null si c'est autre chose (un calcul écrit en mots). */
+const membresCalcules = solution => {
+  const membres = String(solution).split("=");
+  if (membres.length !== 2) return null;
+  try {
+    return membres.map(calc);
+  } catch {
+    return null;
+  }
+};
+/** Ce qui ne va pas dans l'énoncé ou la réponse d'un problème. */
+const defautsDuProbleme = ({ texte, reponse, resultat }) => {
+  const defauts = [];
+  if (typeof texte !== "string" || !texte.trim() || /undefined|NaN|null/.test(texte + reponse))
+    defauts.push("incomplet");
+  if (typeof resultat === "number" && (!(resultat >= 0) || !propre(resultat))) defauts.push("réponse " + resultat);
+  return defauts;
+};
 bloc(
   "problèmes : calculs de la solution justes, réponse donnée, nombres de la période (tous niveaux, 40 par objectif)",
   () => {
     const ennuis = [];
     let n = 0,
       egalites = 0;
-    tous((niv, p, a) => {
-      reglerNiveau(niv, p);
-      for (const id of a.problemes[p - 1])
-        for (let i = 0; i < 40; i++) {
-          const x = RitProblemes.tirer(id);
-          if (!x) {
-            ennuis.push(`${niv} P${p} ${id} : rien`);
-            continue;
-          }
-          n++;
-          const dit = `${niv} P${p} ${id} : ${x.texte} → ${x.reponse}`;
-          if (typeof x.texte !== "string" || !x.texte.trim() || /undefined|NaN|null/.test(x.texte + x.reponse))
-            ennuis.push("incomplet " + dit);
-          if (typeof x.resultat === "number" && (!(x.resultat >= 0) || !propre(x.resultat)))
-            ennuis.push("réponse " + x.resultat + " " + dit);
-          for (const s of x.calcSol || []) {
-            const m = String(s).split("=");
-            if (m.length !== 2) continue;
-            try {
-              const g = calc(m[0]),
-                d = calc(m[1]);
-              egalites++;
-              if (!proche(g, d)) ennuis.push(`faux : ${s} · ${dit}`);
-            } catch {
-              /* calcul écrit en mots : non vérifié */
-            }
-          }
-        }
+    /** Tire un problème de l'objectif et note ses défauts ; `origine` : le niveau, la période et l'objectif. */
+    const essayer = (id, origine) => {
+      const probleme = RitProblemes.tirer(id);
+      if (!probleme) {
+        ennuis.push(`${origine} : rien`);
+        return;
+      }
+      n++;
+      const dit = `${origine} : ${probleme.texte} → ${probleme.reponse}`,
+        calculs = (probleme.calcSol || []).map(membresCalcules).filter(Boolean),
+        defauts = defautsDuProbleme(probleme);
+      egalites += calculs.length;
+      for (const [gauche, droite] of calculs) if (!proche(gauche, droite)) defauts.push(`faux (${gauche} = ${droite})`);
+      ennuis.push(...defauts.map(defaut => `${defaut} ${dit}`));
+    };
+    tous((niveau, periode, annee) => {
+      reglerNiveau(niveau, periode);
+      for (const id of annee.problemes[periode - 1])
+        for (let i = 0; i < 40; i++) essayer(id, `${niveau} P${periode} ${id}`);
     });
     egal(ennuis.slice(0, 6), [], `${ennuis.length} problème(s) en défaut`);
     vrai(n > 1000, `${n} problèmes`);
@@ -181,11 +196,12 @@ const seance = () => ({
   flash: { n: null, representation: "de", phase: "vide", cartesMontrees: 0 },
   mot: { mot: "", phrase: "" },
 });
+/** Une séance modifiée par `muter` doit être refusée, avec un message qui répond au motif. */
 const refusee = (muter, motif) => {
-  const d = seance();
-  muter(d);
+  const brouillon = seance();
+  muter(brouillon);
   try {
-    RitSeances.valider(d);
+    RitSeances.valider(brouillon);
   } catch (e) {
     vrai(motif.test(e.message), e.message);
     return;
@@ -193,78 +209,157 @@ const refusee = (muter, motif) => {
   throw new Error("séance acceptée à tort");
 };
 bloc("séance enregistrée : reprise telle quelle si elle est complète", () => {
-  const d = seance();
-  egal(RitSeances.valider(d), seance());
+  const brouillon = seance();
+  egal(RitSeances.valider(brouillon), seance());
 });
 bloc("séance enregistrée : fichier abîmé ou d'un autre format refusé", () => {
-  refusee(d => (d.format = "autre"), /incompatible/);
-  refusee(d => (d.niveau = "6e"), /incompatible/);
-  refusee(d => (d.visibles = ["inconnu"]), /incompatible/);
-  refusee(d => (d.configuration.tables = [1, 11]), /progression invalides/);
-  refusee(d => (d.configuration.mode = "jouer"), /progression invalides/);
-  refusee(d => (d.series.calcul.cartes = [{ question: 3, reponse: 7 }]), /Calculs incomplets/);
-  refusee(d => delete d.series.fluence, /manquants/);
-  refusee(d => (d.reglages.flash.representations = ["tambour"]), /Flash invalides/);
-  refusee(d => (d.reglages.flash.max = -1), /Flash invalides/);
-  refusee(d => (d.reglages.palier = "inconnu"), /Palier invalide/);
-  refusee(d => (d.flash.phase = "ailleurs"), /Carte Flash invalide/);
-  refusee(d => (d.mot.mot = 3), /Mot ou phrase/);
+  refusee(brouillon => (brouillon.format = "autre"), /incompatible/);
+  refusee(brouillon => (brouillon.niveau = "6e"), /incompatible/);
+  refusee(brouillon => (brouillon.visibles = ["inconnu"]), /incompatible/);
+  refusee(brouillon => (brouillon.configuration.tables = [1, 11]), /progression invalides/);
+  refusee(brouillon => (brouillon.configuration.mode = "jouer"), /progression invalides/);
+  refusee(brouillon => (brouillon.series.calcul.cartes = [{ question: 3, reponse: 7 }]), /Calculs incomplets/);
+  refusee(brouillon => delete brouillon.series.fluence, /manquants/);
+  refusee(brouillon => (brouillon.reglages.flash.representations = ["tambour"]), /Flash invalides/);
+  refusee(brouillon => (brouillon.reglages.flash.max = -1), /Flash invalides/);
+  refusee(brouillon => (brouillon.reglages.palier = "inconnu"), /Palier invalide/);
+  refusee(brouillon => (brouillon.flash.phase = "ailleurs"), /Carte Flash invalide/);
+  refusee(brouillon => (brouillon.mot.mot = 3), /Mot ou phrase/);
+});
+/* un piège sans danger : s'il devenait une balise, il laisserait une trace */
+const PIEGE = `<img src=x onerror="window.__piege=1">`,
+  PIEGE_EN_TEXTE = `&lt;img src=x onerror="window.__piege=1"&gt;`;
+bloc("séance reçue d'un collègue : une balise étrangère devient du texte, la mise en forme de Glacis reste", () => {
+  const recue = seance();
+  recue.series.calcul.cartes[0] = { question: PIEGE, reponse: PIEGE };
+  recue.series.calcul.exemple = { question: PIEGE, reponse: 4 };
+  recue.series.fluence = [
+    { question: `5 + <i class='rituelEquationTrou'>…</i> = 10${PIEGE}`, reponse: `5 + <b>5</b> = 10` },
+    { question: `<i class="eqT">…</i>`, reponse: `<b onclick="x()">1</b><script>x()</script><b class="autre">2</b>` },
+  ];
+  recue.series.pb = { texte: `<b class="pbN">3</b> < 5 ${PIEGE}<svg/onload=x()>`, reponse: "Il en reste 2." };
+  const { calcul, fluence, pb: probleme } = RitSeances.valider(recue).series;
+  egal(calcul.cartes[0], { question: PIEGE_EN_TEXTE, reponse: PIEGE_EN_TEXTE });
+  egal(calcul.exemple, { question: PIEGE_EN_TEXTE, reponse: 4 });
+  egal(fluence[0].question, `5 + <i class='rituelEquationTrou'>…</i> = 10${PIEGE_EN_TEXTE}`);
+  egal(fluence[0].reponse, "5 + <b>5</b> = 10");
+  egal(fluence[1].question, `<i class="rituelEquationTrou">…</i>`);
+  egal(fluence[1].reponse, `&lt;b onclick="x()"&gt;1</b>&lt;script&gt;x()&lt;/script&gt;<b>2</b>`);
+  egal(probleme.texte, `<b class="problemeNombreGras">3</b> &lt; 5 ${PIEGE_EN_TEXTE}&lt;svg/onload=x()&gt;`);
+  // une séance est filtrée à la lecture, puis à la reprise : la seconde fois ne change plus rien
+  const filtree = JSON.stringify(recue);
+  egal(JSON.stringify(RitSeances.valider(recue)), filtree);
+});
+bloc("séance reçue d'un collègue : un schéma sans vrais nombres est refusé", () => {
+  const partie = { valeur: 2 };
+  const avecSchema = schema => recue =>
+    (recue.series.pb = { texte: "Un problème.", reponse: "Une réponse.", schemas: [schema] });
+  for (const schema of [
+    "schéma",
+    { k: "autre", tout: partie },
+    { k: "pt", tout: { valeur: PIEGE }, parties: [partie] },
+    { k: "pt", tout: partie, parties: [{ valeur: PIEGE }] },
+    { k: "comp", comparees: [partie], ecart: partie },
+    { k: "comp", comparees: [partie, partie], ecart: { valeur: PIEGE } },
+    { k: "mult", n: PIEGE, part: partie, tout: partie },
+    { k: "mult", n: 1e9, part: partie, tout: partie },
+  ])
+    refusee(avecSchema(schema), /Problème incomplet/);
+});
+bloc("séance enregistrée : tout ce que tirent les rituels est repris sans une retouche, à chaque niveau", () => {
+  graine(2029);
+  tous((niveau, periode, annee) => {
+    reglerNiveau(niveau, periode);
+    const recue = seance();
+    /** Reprend la séance et compare ses séries à celles d'avant. */
+    const intacte = motif => {
+      const avant = JSON.stringify(recue.series);
+      egal(JSON.stringify(RitSeances.valider(recue).series), avant, `${niveau} P${periode} ${motif}`);
+    };
+    for (const id of annee.calcul[periode - 1]) {
+      const cartes = Array.from({ length: 6 }, () => RIT_CALCULS[id].generateur(RitProgression.contexte()));
+      recue.series.calcul = { cartes, exemple: cartes[0] };
+      intacte(id);
+    }
+    for (const id of annee.problemes[periode - 1])
+      for (let i = 0; i < 4; i++) {
+        recue.series.pb = RitProblemes.tirerUn(id);
+        intacte(id);
+      }
+    recue.series.fluence = RitFluence.preparer();
+    intacte("fluence");
+  });
+  for (const type of Object.keys(PB_NOMS_TYPES))
+    for (const max of [5, 20, 100]) {
+      Probleme.fabriquer(type, max);
+      const recue = seance();
+      recue.series.pb = Probleme.problemeCourant;
+      const avant = JSON.stringify(recue.series);
+      egal(JSON.stringify(RitSeances.valider(recue).series), avant, type);
+    }
+  Store.memoire.prefs = {};
+});
+bloc("dessin d'un problème : le pictogramme et les quantités sont posés comme du texte", () => {
+  const schema = { k: "pt", tout: { valeur: 3 }, parties: [{ valeur: 1 }, { valeur: PIEGE }] };
+  vrai(!Probleme.schema(schema, PIEGE, true).includes("<img"), "schéma illustré");
+  vrai(!Probleme.dessins([[2, PIEGE]]).includes("<img"), "petits dessins");
 });
 bloc("ancienne séance : « Mon rituel de Maths / de Français » retirés sans bloquer le reste", () => {
-  const d = seance();
-  d.visibles.push("p2maths");
-  d.series.p2maths = { x: 1 };
-  d.verrous.p2maths = null;
-  const r = RitSeances.valider(d);
-  egal(r.visibles, ["flash", "calcul"]);
-  egal("p2maths" in r.series, false);
+  const brouillon = seance();
+  brouillon.visibles.push("p2maths");
+  brouillon.series.p2maths = { x: 1 };
+  brouillon.verrous.p2maths = null;
+  const reprise = RitSeances.valider(brouillon);
+  egal(reprise.visibles, ["flash", "calcul"]);
+  egal("p2maths" in reprise.series, false);
   refusee(x => {
     x.visibles = ["p2maths"];
   }, /ne contenait que Mon rituel/);
 });
 bloc("nom de fichier d'une séance : sans chemin ni caractère spécial", () => {
   egal(RitSeances.chemin("lundi-matin.rituels.json"), "documents/rituels/lundi-matin.rituels.json");
-  for (const f of ["../prefs.rituels.json", "a/b.rituels.json", "x.json", "", null]) {
-    let ok = false;
+  for (const nom of ["../prefs.rituels.json", "a/b.rituels.json", "x.json", "", null]) {
+    let refuse = false;
     try {
-      RitSeances.chemin(f);
+      RitSeances.chemin(nom);
     } catch {
-      ok = true;
+      refuse = true;
     }
-    vrai(ok, String(f));
+    vrai(refuse, String(nom));
   }
 });
 
 /* ---------- rituels/ découpé en modules (énoncés, dessins, un fichier par rituel, registre) ---------- */
 /* un tirage à graine fixe : les mêmes nombres sortent dans le même ordre qu'avant la découpe (les empreintes ont été relevées sur l'ancien code) */
 const graine = n => {
-  let s = n >>> 0;
-  Math.random = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  let etat = n >>> 0;
+  Math.random = () => (etat = (Math.imul(etat, 1664525) + 1013904223) >>> 0) / 4294967296;
 };
-const empreinte = s => {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
+/** Empreinte d'un texte (FNV-1a sur 32 bits) : une longue suite de tirages se compare en un nombre. */
+const empreinte = texte => {
+  let empreinteCourante = 2166136261;
+  for (let i = 0; i < texte.length; i++) {
+    empreinteCourante ^= texte.charCodeAt(i);
+    empreinteCourante = Math.imul(empreinteCourante, 16777619) >>> 0;
   }
-  return h >>> 0;
+  return empreinteCourante >>> 0;
 };
 bloc(
   "énoncés : un générateur par type ; un type imposé inconnu est ignoré, un nom hérité de Object tombe sur « prixTotal »",
   () => {
     egal(Object.keys(ENONCES).sort(), Object.keys(PB_NOMS_TYPES).sort(), "chaque type nommé a son énoncé");
-    for (const t of ["inconnu", null]) {
-      Probleme.fabriquer(t, 10);
+    for (const type of ["inconnu", null]) {
+      Probleme.fabriquer(type, 10);
       vrai(
         PB_NOMS_TYPES[Probleme.problemeCourant.typeProbleme] &&
           Object.hasOwn(PB_NOMS_TYPES, Probleme.problemeCourant.typeProbleme),
-        `${t} : ${Probleme.problemeCourant.typeProbleme}`
+        `${type} : ${Probleme.problemeCourant.typeProbleme}`
       );
     }
-    for (const t of ["toString", "constructor"]) {
-      Probleme.fabriquer(t, 10);
-      egal(Probleme.problemeCourant.typeProbleme, "prixTotal", t);
-      vrai(Probleme.problemeCourant.texte && Probleme.problemeCourant.resultat >= 2, t);
+    for (const type of ["toString", "constructor"]) {
+      Probleme.fabriquer(type, 10);
+      egal(Probleme.problemeCourant.typeProbleme, "prixTotal", type);
+      vrai(Probleme.problemeCourant.texte && Probleme.problemeCourant.resultat >= 2, type);
     }
   }
 );
@@ -288,14 +383,13 @@ const ANCIENS_NOMS_PROBLEME = {
   inconnue: "q",
 };
 /** La même valeur, avec les anciens noms de propriétés à la place des nouveaux (copie, ordre des clés gardé). */
-const enAnciensNoms = valeur =>
-  Array.isArray(valeur)
-    ? valeur.map(enAnciensNoms)
-    : valeur && typeof valeur === "object"
-      ? Object.fromEntries(
-          Object.entries(valeur).map(([nom, x]) => [ANCIENS_NOMS_PROBLEME[nom] ?? nom, enAnciensNoms(x)])
-        )
-      : valeur;
+const enAnciensNoms = valeur => {
+  if (Array.isArray(valeur)) return valeur.map(enAnciensNoms);
+  if (!valeur || typeof valeur !== "object") return valeur;
+  return Object.fromEntries(
+    Object.entries(valeur).map(([nom, contenu]) => [ANCIENS_NOMS_PROBLEME[nom] ?? nom, enAnciensNoms(contenu)])
+  );
+};
 /** Le même texte, avec les anciens noms de classes à la place des nouveaux : les empreintes datent d'avant le renommage. */
 const enAnciennesClasses = texte =>
   texte
@@ -303,14 +397,17 @@ const enAnciennesClasses = texte =>
     .replaceAll("problemeDessinLibelle", "pbL")
     .replaceAll("problemeDessinTexte", "pbE")
     .replaceAll("problemeQuantitesDessin", "pbD")
-    .replaceAll("problemeGroupeSymboles", "pbG");
+    .replaceAll("problemeGroupeSymboles", "pbG")
+    .replaceAll("problemeNomPartie", "pbNom")
+    .replaceAll("problemeObjet", "pbObj")
+    .replaceAll("problemePiece", "pbPiece");
 bloc("énoncés : tirage à graine fixe identique à celui d'avant la découpe (ordre des nombres au hasard)", () => {
   graine(2026);
   let acc = "";
-  for (const t of Object.keys(PB_NOMS_TYPES))
+  for (const type of Object.keys(PB_NOMS_TYPES))
     for (const max of [5, 10, 20, 100])
       for (let k = 0; k < 5; k++) {
-        Probleme.fabriquer(t, max);
+        Probleme.fabriquer(type, max);
         acc += enAnciennesClasses(JSON.stringify(enAnciensNoms(Probleme.problemeCourant)));
       }
   egal(empreinte(acc), 480340590);
@@ -328,16 +425,16 @@ bloc(
   () => {
     graine(2028);
     let acc = "";
-    for (const t of Object.keys(PB_NOMS_TYPES)) {
-      Probleme.fabriquer(t, 30);
-      for (const s of Probleme.problemeCourant.schemas)
-        for (const e of ["", "🍎"])
-          for (const sol of [false, true]) {
-            const v = Probleme.schema(s, e, sol);
-            vrai(v.startsWith("<svg") && v.endsWith("</svg>"), `${t} ${e} ${sol}`);
+    for (const type of Object.keys(PB_NOMS_TYPES)) {
+      Probleme.fabriquer(type, 30);
+      for (const schema of Probleme.problemeCourant.schemas)
+        for (const symbole of ["", "🍎"])
+          for (const corrige of [false, true]) {
+            const dessin = Probleme.schema(schema, symbole, corrige);
+            vrai(dessin.startsWith("<svg") && dessin.endsWith("</svg>"), `${type} ${symbole} ${corrige}`);
             // l'empreinte date d'avant le renommage des classes : on remet les anciens noms (pbS, pbT, pbL, pbE, pbD, pbG) pour la garder
             acc += enAnciennesClasses(
-              v.replaceAll("cadreSchemaProbleme", "pbS").replaceAll("etiquetteSchemaProbleme", "pbT")
+              dessin.replaceAll("cadreSchemaProbleme", "pbS").replaceAll("etiquetteSchemaProbleme", "pbT")
             );
           }
     }
@@ -346,31 +443,31 @@ bloc(
 );
 bloc("registre des rituels : les six onglets, dans l'ordre", () => {
   egal(
-    RITUELS.map(x => x.id),
+    RITUELS.map(rituel => rituel.id),
     ["calcul", "flash", "nombre", "lecture", "mot", "pb"]
   );
 });
 bloc("alea et choix : bornes comprises, et la borne basse si l'intervalle est vide", () => {
   graine(7);
   for (let k = 0; k < 500; k++) {
-    const a = alea(3, 6);
-    vrai(a >= 3 && a <= 6 && Number.isInteger(a), String(a));
+    const tirage = alea(3, 6);
+    vrai(tirage >= 3 && tirage <= 6 && Number.isInteger(tirage), String(tirage));
   }
   egal(alea(5, 2), 5);
   egal(alea(4, 4), 4);
-  const l = ["a", "b", "c"];
-  for (let k = 0; k < 50; k++) vrai(l.includes(choix(l)));
+  const lettres = ["a", "b", "c"];
+  for (let k = 0; k < 50; k++) vrai(lettres.includes(choix(lettres)));
 });
 bloc("fluence : le pied de la série (repère de fin d'année, tables choisies, procédure, maternelle)", () => {
-  const c = { tables: [2, 3, 4, 5, 6, 7, 8, 9, 10] };
+  const configuration = { tables: [2, 3, 4, 5, 6, 7, 8, 9, 10] };
   vrai(
-    RitFluence.pied({ niveau: "CE1", periode: 3 }, c, "addition", 60).includes(
+    RitFluence.pied({ niveau: "CE1", periode: 3 }, configuration, "addition", 60).includes(
       "Repère de fin de CE1 : 12 faits justes en 1 minute"
     ),
     "repère CE1"
   );
   vrai(
-    !RitFluence.pied({ niveau: "CP", periode: 2 }, c, "addition", 60).includes("Repère de fin"),
+    !RitFluence.pied({ niveau: "CP", periode: 2 }, configuration, "addition", 60).includes("Repère de fin"),
     "pas de repère au début de CP"
   );
   vrai(
@@ -379,29 +476,35 @@ bloc("fluence : le pied de la série (repère de fin d'année, tables choisies, 
     ),
     "tables choisies"
   );
-  vrai(RitFluence.pied({ niveau: "CE2", periode: 3 }, c, "procedure", 180).includes("protocole national"), "procédure");
-  vrai(RitFluence.pied({ niveau: "GS", periode: 3 }, c, "addition", 0).startsWith("Jeu de quantités"), "maternelle");
+  vrai(
+    RitFluence.pied({ niveau: "CE2", periode: 3 }, configuration, "procedure", 180).includes("protocole national"),
+    "procédure"
+  );
+  vrai(
+    RitFluence.pied({ niveau: "GS", periode: 3 }, configuration, "addition", 0).startsWith("Jeu de quantités"),
+    "maternelle"
+  );
 });
 bloc(
   "séance enregistrée : les contrôles se font dans l'ordre (format, puis séries, puis réglages, puis affichage)",
   () => {
-    refusee(d => {
-      d.format = "autre";
-      d.series.calcul.cartes = [{ question: 3, reponse: 7 }];
-      d.reglages.flash.max = -1;
-      d.mot.mot = 3;
+    refusee(brouillon => {
+      brouillon.format = "autre";
+      brouillon.series.calcul.cartes = [{ question: 3, reponse: 7 }];
+      brouillon.reglages.flash.max = -1;
+      brouillon.mot.mot = 3;
     }, /incompatible/);
-    refusee(d => {
-      d.series.calcul.cartes = [{ question: 3, reponse: 7 }];
-      d.reglages.flash.max = -1;
-      d.mot.mot = 3;
+    refusee(brouillon => {
+      brouillon.series.calcul.cartes = [{ question: 3, reponse: 7 }];
+      brouillon.reglages.flash.max = -1;
+      brouillon.mot.mot = 3;
     }, /Calculs incomplets/);
-    refusee(d => {
-      d.reglages.flash.max = -1;
-      d.mot.mot = 3;
+    refusee(brouillon => {
+      brouillon.reglages.flash.max = -1;
+      brouillon.mot.mot = 3;
     }, /Flash invalides/);
-    refusee(d => {
-      d.mot.mot = 3;
+    refusee(brouillon => {
+      brouillon.mot.mot = 3;
     }, /Mot ou phrase/);
   }
 );

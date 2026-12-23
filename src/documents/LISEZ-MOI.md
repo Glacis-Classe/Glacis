@@ -8,7 +8,8 @@ enregistrement en PDF).
 
 1. `documents.js` : le panneau « Documents » (le dossier `documents` de la classe, sur trois niveaux), le lecteur PDF
    (pdf.js, chargé seulement à la première ouverture d'un PDF) et la visionneuse.
-2. `fenetre-document.js` : ouvrir un PDF, un Word, une image ou des consignes dans une fenêtre déplaçable.
+2. `fenetre-document.js` : ouvrir un PDF, un Word, une image ou des consignes dans une fenêtre déplaçable ; `fenetre-document-rendu.js`
+   écrit le rendu du PDF, du Word et de l'image (partie de `FenDoc`, par `declarerPartie`).
 3. `fiche-a4.js` : les outils communs aux générateurs de fiches (page A4, aperçu, impression).
 
 ## Les modules
@@ -16,7 +17,10 @@ enregistrement en PDF).
 | Module | Rôle |
 |---|---|
 | `documents.js` | le panneau « Documents », la visionneuse, l'index des fichiers (le « Matériel » des séances) |
+| `documents-tuiles.js` | la liste du panneau : lecture du dossier, tuiles, vignettes (partie de `Docs`) |
+| `visionneuse-lecteur.js` | le lecteur : échelle, zoom, pas à pas, page de PDF (partie de `Visionneuse`) |
 | `fenetre-document.js` | un document en fenêtre (`FenDoc`) |
+| `fenetre-document-rendu.js` | son rendu : PDF, Word, image (partie de `FenDoc`) |
 | `word-html.js` | affiche un `.docx` tel quel : titres, gras, listes, tableaux, images |
 | `presentation.js`, `presentation.css` | mode présentation : un PDF se projette page par page, en plein écran, sur fond noir |
 | `consignes.js` | une consigne par ligne, chacune avec un pictogramme deviné d'après ses mots |

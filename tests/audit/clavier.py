@@ -24,7 +24,7 @@ async def main(html):
         await page.wait_for_timeout(800)
         page_evaluer = page.evaluate
         FOC = """(() => { const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e), r = e.getBoundingClientRect();
-          return {el:(e.id ? '#' + e.id : e.className?.toString().slice(0, 20)) + '«' + (e.getAttribute('aria-label') || e.title || e.textContent || '').trim().slice(0, 18) + '»', outline:s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 ? s.outlineWidth + ' ' + s.outlineColor : '', ombre:s.boxShadow !== 'none', visible:r.width > 0 && r.top >= 0 && r.bottom <= innerHeight, zone:e.closest('#top') ? 'barre' : e.closest('#side') ? 'nav' : e.closest('[id^=p-]') ? 'fenêtre' : e.closest('.view') ? 'écran' : 'autre'}; })()"""
+          return {el:(e.id ? '#' + e.id : e.className?.toString().slice(0, 20)) + '«' + (e.getAttribute('aria-label') || e.title || e.textContent || '').trim().slice(0, 18) + '»', outline:s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 ? s.outlineWidth + ' ' + s.outlineColor : '', ombre:s.boxShadow !== 'none', visible:r.width > 0 && r.top >= 0 && r.bottom <= innerHeight, zone:e.closest('#top') ? 'barre' : e.closest('#side') ? 'nav' : e.closest('[id^=panneau-]') ? 'fenêtre' : e.closest('.view') ? 'écran' : 'autre'}; })()"""
         out = {}
         for vue, script in [
             ("accueil", "afficherVue('journee')"),
@@ -50,11 +50,11 @@ async def main(html):
             ("b", "vue"),
             ("r", "vue"),
             ("j", "vue"),
-            ("o", "!!document.querySelector('#p-outils')"),
-            ("t", "!!document.querySelector('#p-tirage')"),
-            ("m", "!!document.querySelector('#p-minuteur')"),
-            ("d", "!!document.querySelector('#p-documents')"),
-            ("c", "vue + '/' + !!document.querySelector('#p-calendrier, #p-cal')"),
+            ("o", "!!document.querySelector('#panneau-outils')"),
+            ("t", "!!document.querySelector('#panneau-tirage')"),
+            ("m", "!!document.querySelector('#panneau-minuteur')"),
+            ("d", "!!document.querySelector('#panneau-documents')"),
+            ("c", "vue + '/' + !!document.querySelector('#panneau-calendrier, #panneau-cal')"),
         ]:
             await page_evaluer("document.activeElement?.blur()")
             await page.keyboard.press(k)
@@ -62,14 +62,14 @@ async def main(html):
             res[k] = await page_evaluer(test)
         out["raccourcis"] = res
         # Échap ferme-t-il les fenêtres ouvertes ?
-        fenetres_avant = await page_evaluer("document.querySelectorAll('[id^=p-]').length")
+        fenetres_avant = await page_evaluer("document.querySelectorAll('[id^=panneau-]').length")
         for i in range(6):
             await page.keyboard.press("Escape")
             await page.wait_for_timeout(250)
         out["echap"] = [
             fenetres_avant,
-            await page_evaluer("document.querySelectorAll('[id^=p-]').length"),
-            await page_evaluer("[...document.querySelectorAll('[id^=p-]')].map(p => p.id)"),
+            await page_evaluer("document.querySelectorAll('[id^=panneau-]').length"),
+            await page_evaluer("[...document.querySelectorAll('[id^=panneau-]')].map(p => p.id)"),
         ]
         print(json.dumps(out, ensure_ascii=False, indent=0))
         await navigateur.close()

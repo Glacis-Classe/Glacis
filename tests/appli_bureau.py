@@ -63,7 +63,7 @@ async def demarrer(page):
     await page.click("#btnStart")
     await page.locator("#start").wait_for(state="hidden")
     await page.wait_for_timeout(1200)
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove())")
 
 
 async def verifier_le_choix_du_dossier(contexte):
@@ -175,7 +175,7 @@ async def verifier_le_dossier_deja_retenu(page):
         "https://glacis-classe.fr/appli/Glacis_9.99.0_x64-setup.exe",
     ], f"vérification : {resultat}"
     await page.evaluate("MiseAJour.installer(), 0")
-    await page.locator(".dlgFond [data-ok]").click()
+    await page.locator(".fondDeDialogue [data-ok]").click()
     await page.wait_for_timeout(800)
     resultat = await page.evaluate("window.__installe")
     assert resultat == {"taille": 5, "signature": "U0lH", "version": "9.99.0"}, f"installation : {resultat}"
@@ -194,7 +194,7 @@ async def verifier_les_versions_d_essai(contexte, page):
         ),
     )
     resultat = await page.evaluate(
-        "(() => { const d = document.createElement('div'); d.className = 'rg'; document.body.append(d); MiseAJour.section(d); const r = [!!d.querySelector('#majEssais')?.offsetParent, !d.querySelector('#majEssais').checked, !d.querySelector('#majImp')?.offsetParent]; d.remove(); MiseAJour.zone = null; return r; })()"
+        "(() => { const d = document.createElement('div'); d.className = 'contenuDeReglages'; document.body.append(d); MiseAJour.section(d); const r = [!!d.querySelector('#miseAJourEssais')?.offsetParent, !d.querySelector('#miseAJourEssais').checked, !d.querySelector('#miseAJourImporter')?.offsetParent]; d.remove(); MiseAJour.zone = null; return r; })()"
     )
     assert resultat == [
         True,

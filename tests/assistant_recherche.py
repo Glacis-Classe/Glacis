@@ -6,7 +6,7 @@ from commun import url, lancer, SORTIES
 
 
 async def chercher(page, recherche):
-    await page.locator("#asRecherche").fill(recherche)
+    await page.locator("#assistantRecherche").fill(recherche)
     return await page.evaluate("AideAssistant.acces.map(r => [r.source, r.nom])")
 
 
@@ -15,7 +15,7 @@ async def controler_moteur_de_recherche(largeur, page):
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.locator("#btnStart").click()
     await page.wait_for_timeout(900)
-    await page.evaluate("document.querySelectorAll('.dlgFond').forEach(x=>x.remove())")
+    await page.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(x=>x.remove())")
     await page.evaluate(
         "Store.set('eleves', {liste:['Alice','Bruno'], horsTirage:[]}); Store.set('prefs', {...Store.get('prefs'), liens:[{nom:'Site fictif', url:'https://exemple.invalid/'}]}); toutRafraichir()"
     )
@@ -33,25 +33,25 @@ async def controler_moteur_de_recherche(largeur, page):
     # Ctrl+K ouvre l'assistant sur la recherche, depuis un autre écran.
     await page.evaluate("Tableau.ouvrir('blanc')")
     await page.keyboard.press("Control+k")
-    await page.locator("#p-assistant").wait_for(state="visible")
+    await page.locator("#panneau-assistant").wait_for(state="visible")
     assert (
-        await page.evaluate("document.activeElement.id") == "asRecherche"
-        and await page.locator("#asApprendre").is_visible()
+        await page.evaluate("document.activeElement.id") == "assistantRecherche"
+        and await page.locator("#assistantApprendreSection").is_visible()
     )
 
     # « où est le plan de classe ? » : accès direct en tête, tutoriel dessous ; Entrée ouvre l'écran.
     resultat = await chercher(page, "plan")
     assert resultat[0] == ["Écran", "Plan de classe"], resultat
     assert await page.locator("[data-as-guide=prep-plan]").count() == 1
-    assert "accès direct" in await page.locator("#asNombre").inner_text()
+    assert "accès direct" in await page.locator("#assistantNombreTexte").inner_text()
     assert (await chercher(page, "classe plan"))[0] == ["Écran", "Plan de classe"]  # ordre des mots libre
     await page.screenshot(path=str(SORTIES / f"assistant-recherche-{largeur}.png"))
-    assert await page.locator("#p-assistant").evaluate(
+    assert await page.locator("#panneau-assistant").evaluate(
         "e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().bottom<=innerHeight"
     )
     await page.keyboard.press("Enter")
     await page.wait_for_function("vue === 'prep' && Preparer.outil === 'plan'")
-    assert await page.locator("#p-assistant").count() == 0
+    assert await page.locator("#panneau-assistant").count() == 0
 
 
 async def controler_recherche_outils_reglages_sites(page):
@@ -69,23 +69,23 @@ async def controler_recherche_outils_reglages_sites(page):
     assert resultat[0] == ["Écran", "Métiers"] and ["Assistant", "Métiers de la semaine"] in resultat, resultat
     # une action du registre mène aux conseils de l'assistant
     await page.locator("[data-as-acces]", has_text="Métiers de la semaine").click()
-    await page.wait_for_function("!!document.querySelector('#p-assistant') && Assistant.onglet === 'conseils'")
+    await page.wait_for_function("!!document.querySelector('#panneau-assistant') && Assistant.onglet === 'conseils'")
     await page.keyboard.press("Control+k")
     assert await page.evaluate("Assistant.onglet") == "apprendre"
     await chercher(page, "minuteur")
     await page.locator("[data-as-acces]", has_text="Minuteur").first.click()
-    await page.locator("#p-minuteur").wait_for(state="visible")
-    assert await page.locator("#p-assistant").count() == 0
+    await page.locator("#panneau-minuteur").wait_for(state="visible")
+    assert await page.locator("#panneau-assistant").count() == 0
     await page.evaluate("Panneaux.fermer('minuteur')")
 
     # Rien : le message le dit ; la recherche vidée retrouve les tutoriels de l'écran.
     await page.keyboard.press("Control+k")
     assert await chercher(page, "zzzz") == []
-    assert "Rien ne correspond" in await page.locator("#asGuides").inner_text()
-    await page.locator("#asRecherche").fill("")
+    assert "Rien ne correspond" in await page.locator("#assistantGuides").inner_text()
+    await page.locator("#assistantRecherche").fill("")
     assert (
         await page.locator("[data-as-acces]").count() == 0
-        and "pour cet écran" in await page.locator("#asNombre").inner_text()
+        and "pour cet écran" in await page.locator("#assistantNombreTexte").inner_text()
     )
 
     # Remplacement : ni Préparer, ni Résultats, ni Réglages, ni actions de la classe ; les outils restent.
@@ -111,7 +111,7 @@ async def controler_raccourci_pendant_un_dialogue(ctx, page, erreurs):
     )
     await page.evaluate("Dialogue.confirmer('Test', {}), 0")
     await page.keyboard.press("Control+k")
-    assert await page.locator("#p-assistant").count() == 0
+    assert await page.locator("#panneau-assistant").count() == 0
     await page.evaluate("Dialogue.fermer(null)")
     assert not erreurs, erreurs
     await ctx.close()

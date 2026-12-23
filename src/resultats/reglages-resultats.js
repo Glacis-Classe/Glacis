@@ -13,12 +13,43 @@
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { LSU_DECOUPE } from "./appreciations.js";
-import { RES_COUL, RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
+import { COULEURS_CODES_RESULTAT } from "./resultats-couleurs.js";
+import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
 
-/* un champ d'une ligne de code (sigle, libellé, couleur, valeur, aperçu) dans la fenêtre des réglages */
-const rgChamp = (boite, code, classeCss) => $(`tr[data-code-reglage="${code}"] .${classeCss}`, boite);
+/** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
+/** @typedef {import("./resultats.js").ReglagesDeNotation} ReglagesDeNotation */
+/** @typedef {import("./resultats.js").LivretLsu} LivretLsu */
+/** @typedef {import("./resultats.js").ModeleDeNotation} ModeleDeNotation */
+/** Les dates de chaque période du livret. @typedef {Array<{debut?: string, fin?: string}>} DatesDesPeriodes */
+/** Une case où la page écrit un nombre : le navigateur le change en texte. @typedef {{value: number|string}} SaisieDeNombre */
+/** Ce qui change pendant que la fenêtre est ouverte : découpage du livret, dates des périodes, note.
+ *  @typedef {{nombrePeriodes: number, dates: DatesDesPeriodes, note: number}} EtatDesReglages */
+/** Ce que la fenêtre rend à sa fermeture : les réglages, la note, le découpage et les dates.
+ *  @typedef {ReglagesDeNotation & {note: number, nombrePeriodes: number, dates: DatesDesPeriodes}} ReponseDesReglages */
+/** Ce que ces membres ajoutent à Resultats (voir resultats.js). @typedef {{
+ *    reglerResultats: () => Promise<void>,
+ *    datesPour: (livret: LivretLsu, n: number) => Array<{debut: string, fin: string}>,
+ *    periodesHtml: (n: number, dates?: DatesDesPeriodes) => string,
+ *    chipX: (code: string, x: ReglagesDeNotation) => string,
+ *    gabaritReglages: (reglagesAvant: ReglagesDeNotation, codes: string[], etat: EtatDesReglages) => string,
+ *    reglagesNotationHtml: (reglagesAvant: ReglagesDeNotation, codes: string[]) => string,
+ *    ligneDeCodeHtml: (code: string, reglagesAvant: ReglagesDeNotation) => string,
+ *    reglagesNiveauHtml: (reglagesAvant: ReglagesDeNotation) => string,
+ *    reglagesCoefficientsHtml: (reglagesAvant: ReglagesDeNotation) => string,
+ *    reglagesNoteHtml: (etat: EtatDesReglages) => string,
+ *    reglagesPeriodesHtml: (reglagesAvant: ReglagesDeNotation, etat: EtatDesReglages) => string,
+ *    lireReglages: (boite: ElementDePage, codes: string[]) => ReglagesDeNotation,
+ *    erreurReglages: (boite: ElementDePage, codes: string[], x: ReglagesDeNotation) => string,
+ *    exemplesReglages: (boite: ElementDePage, codes: string[], etat: EtatDesReglages) => void,
+ *    brancherReglages: (boite: ElementDePage, fermer: (reponse: ReponseDesReglages | null) => void, codes: string[],
+ *      etat: EtatDesReglages, livret: LivretLsu) => void}} MembresDesReglages */
+
+/** Un champ d'une ligne de code (sigle, libellé, couleur, valeur, aperçu) dans la fenêtre des réglages.
+ *  @param {ElementDePage} boite @param {string} code @param {string} classeCss @returns {HTMLInputElement} */
+const rgChamp = (boite, code, classeCss) =>
+  /** @type {HTMLInputElement} */ ($(`tr[data-code-reglage="${code}"] .${classeCss}`, boite));
 /** Le bouton qui remplit les dates des périodes d'après le calendrier de l'appli. */
 const BOUTON_DATES_DU_CALENDRIER = html`<button class="btn mini" id="livretDatesCalendrier">Dates d'après le calendrier</button>`;
 /** Le pied de la fenêtre des réglages : valeurs par défaut, annuler, enregistrer. */
@@ -27,7 +58,7 @@ const BOUTONS_DES_REGLAGES = html`<div class="boutonsDialogue"><button class="bt
   data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
 /** Ce qui ne va pas dans des réglages de notation : un sigle vide ou en double, des seuils ou des valeurs qui ne montent
  *  pas (le « dépassé » seulement s'il est utilisé).
- *  @param {{sigles: Object<string, string>, seuils: object, valeurs: object, avecD: boolean}} reglages
+ *  @param {{sigles: Object<string, string>, seuils: Record<string, number>, valeurs: Record<string, number>, avecD: boolean}} reglages
  *  @param {string[]} codes les codes réglables (NA, PA, A, D ; « Abs » s'y ajoute pour les sigles)
  *  @param {boolean} unSigleEstVide vrai si l'un des champs de sigle est laissé vide
  *  @returns {string} le message à montrer, vide quand tout est cohérent */
@@ -50,7 +81,8 @@ function erreurDesReglages(reglages, codes, unSigleEstVide) {
  *  @returns {number} de 0 à 1 */
 const moyenneDesCodes = (combinaison, valeurs) =>
   combinaison.reduce((cumul, code) => cumul + valeurs[code], 0) / combinaison.length / 100;
-Resultats.declarerPartie({
+/** @type {MembresDesReglages & ThisType<ResultatsComplet>} */
+const membresDesReglages = {
   /* ---------- ⚙ RÉGLAGES DES RÉSULTATS : notation, niveau, coefficients, note, périodes ---------- */
   async reglerResultats() {
     const donnees = this.donnees(),
@@ -62,8 +94,10 @@ Resultats.declarerPartie({
         dates: livret.dates.length ? livret.dates.map(date => ({ ...date })) : this.datesCal(),
         note: donnees.note || 0,
       };
-    const reponse = await Dialogue.ouvrir(this.gabaritReglages(reglagesAvant, codes, etat), (boite, fermer) =>
-      this.brancherReglages(boite, fermer, codes, etat, livret)
+    const reponse = await Dialogue.ouvrir(
+      this.gabaritReglages(reglagesAvant, codes, etat),
+      (/** @type {ElementDePage} */ boite, /** @type {(reponse: ReponseDesReglages | null) => void} */ fermer) =>
+        this.brancherReglages(boite, fermer, codes, etat, livret)
     );
     if (!reponse) return;
     if (
@@ -100,20 +134,20 @@ Resultats.declarerPartie({
   },
   /* une ligne de dates (début, fin) par période du découpage choisi */
   periodesHtml(n, dates) {
-    return html`${LSU_DECOUPE[n].periodes.map((_, indice) => {
+    return html`${LSU_DECOUPE[n].periodes.map((/** @type {unknown} */ _, /** @type {number} */ indice) => {
       const nomHtml = html`${LSU_DECOUPE[n].lettre}${indice + 1} <small>P${LSU_DECOUPE[n].periodes[indice].join(", P")} de l'appli</small>`;
       const debut = html`<input type="date" data-decoupage-debut="${indice}" value="${dates?.[indice]?.debut || ""}">`,
         fin = html`<input type="date" data-decoupage-fin="${indice}" value="${dates?.[indice]?.fin || ""}">`;
-      return html`<label class="resultatsChamp"><span>${nomHtml}</span><span class="rsDates">${debut} au ${fin}</span></label>`;
+      return html`<label class="resultatsChamp"><span>${nomHtml}</span><span class="resultatsDates">${debut} au ${fin}</span></label>`;
     })}`;
   },
   /* la pastille d'un code (sigle, libellé et couleur d'après les réglages x) */
   chipX(code, x) {
-    return html`<b class="resultatsPastille" style="${this.styleCode(x.couleurs[code] || RES_COUL[code])}" title="${x.libelles[code] || RES_LIB[code]}">${x.sigles[code] || code}</b>`;
+    return html`<b class="resultatsPastille" style="${this.styleCode(x.couleurs[code] || COULEURS_CODES_RESULTAT[code])}" title="${x.libelles[code] || RES_LIB[code]}">${x.sigles[code] || code}</b>`;
   },
   /* le contenu de la fenêtre des réglages : notation, niveau, coefficients, note, périodes du livret */
   gabaritReglages(reglagesAvant, codes, etat) {
-    return html`<h3 class="rsRegH">${html.brut(svg("rouage"))} Réglages des résultats</h3>
+    return html`<h3 class="resultatsReglagesTitre">${svg("rouage")} Réglages des résultats</h3>
       ${this.reglagesNotationHtml(reglagesAvant, codes)}
       ${this.reglagesNiveauHtml(reglagesAvant)}
       ${this.reglagesCoefficientsHtml(reglagesAvant)}
@@ -132,48 +166,48 @@ Resultats.declarerPartie({
     const clavier =
       "Clavier de la grille : 1 à 4, X (ou 0) pour absent, et l'initiale de chaque sigle quand elles sont toutes différentes.";
     return html`<fieldset class="resultatsGroupeChamps"><legend>Notation</legend>
-        <div class="rsModeles"><span class="small">Partir d'un modèle :</span>${modeles}</div>
+        <div class="resultatsModeles"><span class="small">Partir d'un modèle :</span>${modeles}</div>
         <p class="small">${explication}</p>
-        <table class="rsRegT"><thead><tr><th>Aperçu</th><th>Sigle</th><th>Libellé</th><th>Couleur</th><th>Valeur</th><th></th></tr></thead><tbody>
+        <table class="resultatsReglagesTableau"><thead><tr><th>Aperçu</th><th>Sigle</th><th>Libellé</th><th>Couleur</th><th>Valeur</th><th></th></tr></thead><tbody>
         ${[...codes, "Abs"].map(code => this.ligneDeCodeHtml(code, reglagesAvant))}</tbody></table>
         <p class="small">${clavier}</p></fieldset>`;
   },
   /* une ligne du tableau de notation : aperçu, sigle, libellé, couleur, valeur (« Abs » n'en a pas), case « utilisé » pour D */
   ligneDeCodeHtml(code, reglagesAvant) {
-    const champDuSigle = html`<input class="rgSig" value="${this.sig(code)}" maxlength="4">`,
-      champDuLibelle = html`<input class="rgLib" value="${this.lib(code)}" maxlength="40">`;
+    const champDuSigle = html`<input class="reglageSigle" value="${this.sig(code)}" maxlength="4">`,
+      champDuLibelle = html`<input class="reglageLibelle" value="${this.lib(code)}" maxlength="40">`;
     const valeur =
       code === "Abs"
         ? html`<span class="small">non compté</span>`
-        : html`<input class="rgVal" type="number" min="0" max="100" step="1" value="${reglagesAvant.valeurs[code]}"> %`;
-    const caseD = html`<input type="checkbox" id="resultatsReglagesAvecD"${reglagesAvant.avecD ? html` checked` : ""}>`;
-    return html`<tr data-code-reglage="${code}"><td class="rgApe"></td><td>${champDuSigle}</td><td>${champDuLibelle}</td>
-          <td><input class="rgCoul" type="color" value="${reglagesAvant.couleurs[code] || RES_COUL[code]}"></td>
+        : html`<input class="reglageValeur" type="number" min="0" max="100" step="1" value="${reglagesAvant.valeurs[code]}"> %`;
+    const caseD = html`<input type="checkbox" id="resultatsReglagesAvecDepasse"${reglagesAvant.avecD ? html` checked` : ""}>`;
+    return html`<tr data-code-reglage="${code}"><td class="reglageApercu"></td><td>${champDuSigle}</td><td>${champDuLibelle}</td>
+          <td><input class="reglageCouleur" type="color" value="${reglagesAvant.couleurs[code] || COULEURS_CODES_RESULTAT[code]}"></td>
           <td>${valeur}</td>
-          <td>${code === "D" ? html`<label class="rsChk">${caseD} utilisé</label>` : ""}</td></tr>`;
+          <td>${code === "D" ? html`<label class="resultatsChampCoche">${caseD} utilisé</label>` : ""}</td></tr>`;
   },
   /* réglages, partie « Niveau de l'élève » : un seuil de réussite par positionnement */
   reglagesNiveauHtml(reglagesAvant) {
-    const seuil = (code, max) =>
+    const seuil = (/** @type {string} */ code, /** @type {number} */ max) =>
       html`<span data-code-validation="${code}"></span> à partir de <input id="resultatsSeuil${code}" type="number" min="1" max="${max}" value="${reglagesAvant.seuils[code]}"> %`;
     const explication =
       "Le niveau (le positionnement du livret) découle de la réussite : il reste toujours cohérent avec le pourcentage affiché.";
     return html`<fieldset class="resultatsGroupeChamps"><legend>Niveau de l'élève</legend><p class="small">${explication}</p>
-        <div class="rsSeuils"><label>${seuil("PA", 99)}</label>
+        <div class="resultatsSeuils"><label>${seuil("PA", 99)}</label>
           <label>${seuil("A", 99)}</label>
           <label id="resultatsSeuilDEtiquette">${seuil("D", 100)}</label></div>
-        <div class="resultatsExemples" id="resultatsReglagesExemples"></div><p class="rsLsuM hidden" id="resultatsReglagesErreur"></p></fieldset>`;
+        <div class="resultatsExemples" id="resultatsReglagesExemples"></div><p class="resultatsLivretManque hidden" id="resultatsReglagesErreur"></p></fieldset>`;
   },
   /* réglages, partie « Coefficients » : une seule case à cocher */
   reglagesCoefficientsHtml(reglagesAvant) {
     const caseCoefficients = html`<input type="checkbox" id="resultatsReglagesCoefficients"${reglagesAvant.coef ? html` checked` : ""}>`;
     const precision = "(1 par défaut ; il se règle dans la fenêtre de la compétence ou dans « Organiser »)";
     const libelleHtml = html`${caseCoefficients} Pondérer chaque compétence par un coefficient <span class="small">${precision}</span>`;
-    return html`<fieldset class="resultatsGroupeChamps"><legend>Coefficients</legend><label class="rsChk">${libelleHtml}</label></fieldset>`;
+    return html`<fieldset class="resultatsGroupeChamps"><legend>Coefficients</legend><label class="resultatsChampCoche">${libelleHtml}</label></fieldset>`;
   },
   /* réglages, partie « Note » : aucune, sur 10 ou sur 20 */
   reglagesNoteHtml(etat) {
-    return html`<fieldset class="resultatsGroupeChamps"><legend>Note</legend><div class="ppSeg" id="rgNote">${[
+    return html`<fieldset class="resultatsGroupeChamps"><legend>Note</legend><div class="segmentsDeBoutons" id="reglageNote">${[
       [0, "aucune"],
       [10, "sur 10"],
       [20, "sur 20"],
@@ -195,39 +229,43 @@ Resultats.declarerPartie({
       );
     const caseCalquer = html`<input type="checkbox" id="resultatsReglagesCalquer"${reglagesAvant.calquer ? html` checked` : ""}>`;
     return html`<fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">${explication}</p>
-        <div class="ppSeg" id="livretNombrePeriodes">${decoupages}</div>
-        <div id="livretPeriodesListe" class="rsPerD">${this.periodesHtml(etat.nombrePeriodes, etat.dates)}</div>${BOUTON_DATES_DU_CALENDRIER}
-        <label class="rsChk" id="rgCalW">${caseCalquer} Utiliser aussi ces périodes dans la Saisie et le Bilan <span class="small">(T1, T2… au lieu de P1 à P5)</span></label></fieldset>`;
+        <div class="segmentsDeBoutons" id="livretNombrePeriodes">${decoupages}</div>
+        <div id="livretPeriodesListe" class="resultatsPeriodesDates">${this.periodesHtml(etat.nombrePeriodes, etat.dates)}</div>${BOUTON_DATES_DU_CALENDRIER}
+        <label class="resultatsChampCoche"
+          id="reglagePeriodesCalendrier">${caseCalquer} Utiliser aussi ces périodes dans la Saisie et le Bilan <span class="small">(T1, T2… au lieu de P1 à P5)</span></label></fieldset>`;
   },
   /* valeurs lues dans la fenêtre : valeurs, seuils, options, libellés, sigles et couleurs différents des réglages d'origine */
   lireReglages(boite, codes) {
     const tous = [...codes, "Abs"];
     return {
       valeurs: Object.fromEntries(
-        codes.map(code => [code, Math.min(100, Math.max(0, +rgChamp(boite, code, "rgVal").value || 0))])
+        codes.map(code => [code, Math.min(100, Math.max(0, +rgChamp(boite, code, "reglageValeur").value || 0))])
       ),
       seuils: {
-        PA: +$("#resultatsSeuilPA", boite).value,
-        A: +$("#resultatsSeuilA", boite).value,
-        D: +$("#resultatsSeuilD", boite).value,
+        PA: +(/** @type {HTMLInputElement} */ ($("#resultatsSeuilPA", boite)).value),
+        A: +(/** @type {HTMLInputElement} */ ($("#resultatsSeuilA", boite)).value),
+        D: +(/** @type {HTMLInputElement} */ ($("#resultatsSeuilD", boite)).value),
       },
-      avecD: $("#resultatsReglagesAvecD", boite).checked,
-      coef: $("#resultatsReglagesCoefficients", boite).checked,
-      calquer: $("#resultatsReglagesCalquer", boite).checked,
+      avecD: /** @type {HTMLInputElement} */ ($("#resultatsReglagesAvecDepasse", boite)).checked,
+      coef: /** @type {HTMLInputElement} */ ($("#resultatsReglagesCoefficients", boite)).checked,
+      calquer: /** @type {HTMLInputElement} */ ($("#resultatsReglagesCalquer", boite)).checked,
       libelles: Object.fromEntries(
         tous
-          .map(code => [code, rgChamp(boite, code, "rgLib").value.trim()])
+          .map(code => [code, rgChamp(boite, code, "reglageLibelle").value.trim()])
           .filter(([code, libelle]) => libelle && libelle !== RES_LIB[code])
       ),
       sigles: Object.fromEntries(
         tous
-          .map(code => [code, rgChamp(boite, code, "rgSig").value.trim()])
+          .map(code => [code, rgChamp(boite, code, "reglageSigle").value.trim()])
           .filter(([code, libelle]) => libelle && libelle !== code)
       ),
       couleurs: Object.fromEntries(
         tous
-          .map(code => [code, rgChamp(boite, code, "rgCoul").value])
-          .filter(([code, competence]) => competence && competence.toLowerCase() !== RES_COUL[code].toLowerCase())
+          .map(code => [code, rgChamp(boite, code, "reglageCouleur").value])
+          .filter(
+            ([code, competence]) =>
+              competence && competence.toLowerCase() !== COULEURS_CODES_RESULTAT[code].toLowerCase()
+          )
       ),
     };
   },
@@ -236,7 +274,7 @@ Resultats.declarerPartie({
     return erreurDesReglages(
       x,
       codes,
-      [...codes, "Abs"].some(code => !rgChamp(boite, code, "rgSig").value.trim())
+      [...codes, "Abs"].some(code => !rgChamp(boite, code, "reglageSigle").value.trim())
     );
   },
   /* aperçus, exemples de calcul et message d'erreur : refaits à chaque saisie dans la fenêtre */
@@ -244,14 +282,14 @@ Resultats.declarerPartie({
     const tous = [...codes, "Abs"];
     const x = this.lireReglages(boite, codes),
       err = this.erreurReglages(boite, codes, x);
-    $("#resultatsSeuilDEtiquette", boite).classList.toggle("off", !x.avecD);
-    $(`tr[data-code-reglage="D"]`, boite).classList.toggle("off", !x.avecD);
-    tous.forEach(code => (rgChamp(boite, code, "rgApe").innerHTML = this.chipX(code, x)));
+    elementExige("#resultatsSeuilDEtiquette", boite).classList.toggle("off", !x.avecD);
+    elementExige(`tr[data-code-reglage="D"]`, boite).classList.toggle("off", !x.avecD);
+    tous.forEach(code => (rgChamp(boite, code, "reglageApercu").innerHTML = html`${this.chipX(code, x)}`));
     boite
       .querySelectorAll("[data-code-validation]")
-      .forEach(puce => (puce.innerHTML = this.chipX(puce.dataset.codeValidation, x)));
-    $("#rgCalW", boite).classList.toggle("off", etat.nombrePeriodes === 5);
-    $("#resultatsReglagesCalquer", boite).disabled = etat.nombrePeriodes === 5;
+      .forEach(puce => (puce.innerHTML = html`${this.chipX(/** @type {string} */ (puce.dataset.codeValidation), x)}`));
+    elementExige("#reglagePeriodesCalendrier", boite).classList.toggle("off", etat.nombrePeriodes === 5);
+    elementExige("#resultatsReglagesCalquer", boite).disabled = etat.nombrePeriodes === 5;
     const combinaisons = [
       ["A"],
       ["A", "PA"],
@@ -266,19 +304,22 @@ Resultats.declarerPartie({
         : []),
     ];
     // un exemple : les pastilles de la combinaison, la moyenne obtenue et le niveau qui en découle
-    const exemple = combinaison => {
+    const exemple = (/** @type {string[]} */ combinaison) => {
       const moyenne = moyenneDesCodes(combinaison, x.valeurs);
-      const pastilles = combinaison.map((code, rang) => [rang ? "+" : "", this.chipX(code, x)]);
-      return html`<span class="rsExI">${pastilles} → <b>${Math.round(moyenne * 100)} %</b> → ${this.chipX(this.niveau(moyenne, x), x)}</span>`;
+      const pastilles = combinaison.map((/** @type {string} */ code, /** @type {number} */ rang) => [
+        rang ? "+" : "",
+        this.chipX(code, x),
+      ]);
+      return html`<span class="resultatsExemple">${pastilles} → <b>${Math.round(moyenne * 100)} %</b> → ${this.chipX(this.niveau(moyenne, x), x)}</span>`;
     };
-    $("#resultatsReglagesExemples", boite).innerHTML =
+    elementExige("#resultatsReglagesExemples", boite).innerHTML =
       html`<span class="small">Exemples :</span>${combinaisons.map(exemple)}`;
-    $("#resultatsReglagesErreur", boite).textContent = err;
-    $("#resultatsReglagesErreur", boite).classList.toggle("hidden", !err);
+    elementExige("#resultatsReglagesErreur", boite).textContent = err;
+    elementExige("#resultatsReglagesErreur", boite).classList.toggle("hidden", !err);
   },
   /* gestes de la fenêtre des réglages : aperçus, modèles, note, découpage en périodes, validation */
   brancherReglages(boite, fermer, codes, etat, livret) {
-    boite.classList.add("rsDlg", "rsLsuD", "rsRegD");
+    boite.classList.add("resultatsDialogue", "resultatsLivretDialogue", "resultatsReglagesDialogue");
     boite.addEventListener("keydown", evenement => {
       if (evenement.key !== "Escape") evenement.stopPropagation();
     });
@@ -290,7 +331,7 @@ Resultats.declarerPartie({
     boite.querySelectorAll("[data-note-reglage]").forEach(
       bouton =>
         (bouton.onclick = () => {
-          etat.note = +bouton.dataset.noteReglage;
+          etat.note = +(/** @type {string} */ (bouton.dataset.noteReglage));
           boite
             .querySelectorAll("[data-note-reglage]")
             .forEach(element => element.classList.toggle("on", element === bouton));
@@ -298,54 +339,60 @@ Resultats.declarerPartie({
     );
     /** Relit les dates de période saisies dans la fenêtre des réglages. */
     const lireDates = () => {
-      etat.dates = LSU_DECOUPE[etat.nombrePeriodes].periodes.map((_, indice) => ({
-        debut: $(`[data-decoupage-debut="${indice}"]`, boite)?.value || "",
-        fin: $(`[data-decoupage-fin="${indice}"]`, boite)?.value || "",
-      }));
+      etat.dates = LSU_DECOUPE[etat.nombrePeriodes].periodes.map(
+        (/** @type {unknown} */ _, /** @type {number} */ indice) => ({
+          debut: $(`[data-decoupage-debut="${indice}"]`, boite)?.value || "",
+          fin: $(`[data-decoupage-fin="${indice}"]`, boite)?.value || "",
+        })
+      );
     };
     boite.querySelectorAll("[data-nombre-periodes]").forEach(
       bouton =>
         (bouton.onclick = () => {
-          if (+bouton.dataset.nombrePeriodes === etat.nombrePeriodes) return;
-          etat.nombrePeriodes = +bouton.dataset.nombrePeriodes;
+          if (+(/** @type {string} */ (bouton.dataset.nombrePeriodes)) === etat.nombrePeriodes) return;
+          etat.nombrePeriodes = +(/** @type {string} */ (bouton.dataset.nombrePeriodes));
           etat.dates = this.datesPour(livret, etat.nombrePeriodes);
           boite
             .querySelectorAll("[data-nombre-periodes]")
             .forEach(element => element.classList.toggle("on", element === bouton));
-          $("#livretPeriodesListe", boite).innerHTML = this.periodesHtml(etat.nombrePeriodes, etat.dates);
+          elementExige("#livretPeriodesListe", boite).innerHTML =
+            html`${this.periodesHtml(etat.nombrePeriodes, etat.dates)}`;
           exemples();
         })
     );
-    $("#livretDatesCalendrier", boite).onclick = () => {
+    elementExige("#livretDatesCalendrier", boite).onclick = () => {
       etat.dates = this.datesPour(livret, etat.nombrePeriodes);
-      $("#livretPeriodesListe", boite).innerHTML = this.periodesHtml(etat.nombrePeriodes, etat.dates);
+      elementExige("#livretPeriodesListe", boite).innerHTML =
+        html`${this.periodesHtml(etat.nombrePeriodes, etat.dates)}`;
     };
     /** Applique un modèle de notation (sigles, libellés, couleurs, valeurs, seuils) aux champs de la fenêtre. */
-    const modele = modele => {
+    const modele = (/** @type {ModeleDeNotation} */ modele) => {
       tous.forEach(code => {
-        rgChamp(boite, code, "rgSig").value = modele.sigles[code] || code;
-        rgChamp(boite, code, "rgLib").value = modele.libelles[code] || RES_LIB[code];
-        rgChamp(boite, code, "rgCoul").value = modele.couleurs[code] || RES_COUL[code];
-        if (code !== "Abs") rgChamp(boite, code, "rgVal").value = modele.valeurs[code];
+        rgChamp(boite, code, "reglageSigle").value = modele.sigles[code] || code;
+        rgChamp(boite, code, "reglageLibelle").value = modele.libelles[code] || RES_LIB[code];
+        rgChamp(boite, code, "reglageCouleur").value = modele.couleurs[code] || COULEURS_CODES_RESULTAT[code];
+        if (code !== "Abs")
+          /** @type {SaisieDeNombre} */ (rgChamp(boite, code, "reglageValeur")).value = modele.valeurs[code];
       });
-      $("#resultatsSeuilPA", boite).value = modele.seuils.PA;
-      $("#resultatsSeuilA", boite).value = modele.seuils.A;
-      $("#resultatsSeuilD", boite).value = modele.seuils.D;
-      $("#resultatsReglagesAvecD", boite).checked = modele.avecD;
+      /** @type {SaisieDeNombre} */ ($("#resultatsSeuilPA", boite)).value = modele.seuils.PA;
+      /** @type {SaisieDeNombre} */ ($("#resultatsSeuilA", boite)).value = modele.seuils.A;
+      /** @type {SaisieDeNombre} */ ($("#resultatsSeuilD", boite)).value = modele.seuils.D;
+      /** @type {HTMLInputElement} */ ($("#resultatsReglagesAvecDepasse", boite)).checked = modele.avecD;
       exemples();
     };
     boite
       .querySelectorAll("[data-mod]")
-      .forEach(bouton => (bouton.onclick = () => modele(RES_MODELES[+bouton.dataset.mod])));
-    $("[data-def]", boite).onclick = () => modele(RES_MODELES[0]);
-    $("[data-annuler]", boite).onclick = () => fermer(null);
-    $("[data-ok]", boite).onclick = () => {
+      .forEach(bouton => (bouton.onclick = () => modele(RES_MODELES[+(/** @type {string} */ (bouton.dataset.mod))])));
+    elementExige("[data-def]", boite).onclick = () => modele(RES_MODELES[0]);
+    elementExige("[data-annuler]", boite).onclick = () => fermer(null);
+    elementExige("[data-ok]", boite).onclick = () => {
       const x = lire();
       if (this.erreurReglages(boite, codes, x)) return exemples();
       lireDates();
       fermer({ ...x, note: etat.note, nombrePeriodes: etat.nombrePeriodes, dates: etat.dates });
     };
   },
-});
+};
+Resultats.declarerPartie(membresDesReglages);
 
 export { erreurDesReglages, moyenneDesCodes };

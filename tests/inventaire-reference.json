@@ -120,7 +120,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -2384,7 +2384,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2402,7 +2402,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2421,7 +2421,7 @@
   },
   "effet": 5,
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2439,7 +2439,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2457,7 +2457,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2475,7 +2475,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2493,7 +2493,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2511,7 +2511,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2545,7 +2545,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2579,7 +2579,7 @@
    "gauche": ""
   },
   "fenetres": [
-   "p-balanceNb"
+   "panneau-balanceNb"
   ],
   "impression": null,
   "impressions": 0,
@@ -2598,7 +2598,7 @@
   },
   "effet": 6,
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2616,7 +2616,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2650,7 +2650,7 @@
    "voir": true
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2668,7 +2668,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2686,7 +2686,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2704,7 +2704,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2722,7 +2722,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2740,7 +2740,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2758,7 +2758,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2792,7 +2792,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2810,7 +2810,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2828,7 +2828,7 @@
    "voir": true
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2846,7 +2846,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-balance"
+   "panneau-balance"
   ],
   "impression": null,
   "impressions": 0,
@@ -2868,7 +2868,7 @@
   },
   "effet": 5,
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -2889,7 +2889,7 @@
    "places": "..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -2910,7 +2910,7 @@
    "places": ".........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -2931,7 +2931,7 @@
    "places": "..........|..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -2952,7 +2952,7 @@
    "places": "..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -2973,7 +2973,7 @@
    "places": "..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3013,7 +3013,7 @@
    "places": "..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3034,7 +3034,7 @@
    "places": "..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3055,7 +3055,7 @@
    "places": ".....0....|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3076,7 +3076,7 @@
    "places": "..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3097,7 +3097,7 @@
    "places": "..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3118,7 +3118,7 @@
    "places": "0.........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3139,7 +3139,7 @@
    "places": "...0......|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3180,7 +3180,7 @@
   },
   "effet": 1,
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3201,7 +3201,7 @@
    "places": "..........|.........."
   },
   "fenetres": [
-   "p-boitesDix"
+   "panneau-boitesDix"
   ],
   "impression": null,
   "impressions": 0,
@@ -3220,7 +3220,7 @@
    "retenue": false
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -3240,7 +3240,7 @@
   },
   "effet": 2,
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -3259,7 +3259,7 @@
    "retenue": true
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -3295,7 +3295,7 @@
    "retenue": true
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -3314,7 +3314,7 @@
    "retenue": true
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -3335,8 +3335,8 @@
   },
   "effet": true,
   "fenetres": [
-   "p-calendrier",
-   "p-jour"
+   "panneau-calendrier",
+   "panneau-jour"
   ],
   "impression": null,
   "impressions": 0,
@@ -3356,8 +3356,8 @@
    "typeChoisi": "piscine"
   },
   "fenetres": [
-   "p-calendrier",
-   "p-jour"
+   "panneau-calendrier",
+   "panneau-jour"
   ],
   "impression": null,
   "impressions": 0,
@@ -3377,8 +3377,8 @@
    "typeChoisi": "piscine"
   },
   "fenetres": [
-   "p-calendrier",
-   "p-jour"
+   "panneau-calendrier",
+   "panneau-jour"
   ],
   "impression": null,
   "impressions": 0,
@@ -3398,8 +3398,8 @@
    "typeChoisi": "piscine"
   },
   "fenetres": [
-   "p-calendrier",
-   "p-jour"
+   "panneau-calendrier",
+   "panneau-jour"
   ],
   "impression": null,
   "impressions": 0,
@@ -3419,7 +3419,7 @@
    "typeChoisi": null
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3439,8 +3439,8 @@
    "typeChoisi": "piscine"
   },
   "fenetres": [
-   "p-calendrier",
-   "p-jour"
+   "panneau-calendrier",
+   "panneau-jour"
   ],
   "impression": null,
   "impressions": 0,
@@ -3460,8 +3460,8 @@
    "typeChoisi": "piscine"
   },
   "fenetres": [
-   "p-calendrier",
-   "p-jour"
+   "panneau-calendrier",
+   "panneau-jour"
   ],
   "impression": null,
   "impressions": 0,
@@ -3481,8 +3481,8 @@
    "typeChoisi": "piscine"
   },
   "fenetres": [
-   "p-calendrier",
-   "p-jour"
+   "panneau-calendrier",
+   "panneau-jour"
   ],
   "impression": null,
   "impressions": 0,
@@ -3502,8 +3502,8 @@
    "typeChoisi": "sport"
   },
   "fenetres": [
-   "p-calendrier",
-   "p-jour"
+   "panneau-calendrier",
+   "panneau-jour"
   ],
   "impression": null,
   "impressions": 0,
@@ -3521,7 +3521,7 @@
   },
   "effet": 5,
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3538,7 +3538,7 @@
    "titre": "novembre"
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3555,7 +3555,7 @@
    "titre": "novembre"
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3572,7 +3572,7 @@
    "titre": "novembre"
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3604,7 +3604,7 @@
    "titre": "novembre"
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 1,
@@ -3621,7 +3621,7 @@
    "titre": "novembre"
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3638,7 +3638,7 @@
    "titre": "octobre"
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3655,7 +3655,7 @@
    "titre": "décembre"
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3687,7 +3687,7 @@
    "titre": "novembre"
   },
   "fenetres": [
-   "p-calendrier"
+   "panneau-calendrier"
   ],
   "impression": null,
   "impressions": 0,
@@ -3706,7 +3706,7 @@
   },
   "effet": 5,
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3724,7 +3724,7 @@
    "tours": 0
   },
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3742,7 +3742,7 @@
    "tours": 0
   },
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3760,7 +3760,7 @@
    "tours": 0
   },
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3778,7 +3778,7 @@
    "tours": 0
   },
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3812,7 +3812,7 @@
    "tours": 0
   },
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3847,7 +3847,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3865,7 +3865,7 @@
    "tours": 0
   },
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3883,7 +3883,7 @@
    "tours": 1
   },
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3901,7 +3901,7 @@
    "tours": 0
   },
   "fenetres": [
-   "p-chrono"
+   "panneau-chrono"
   ],
   "impression": null,
   "impressions": 0,
@@ -3920,7 +3920,7 @@
   },
   "effet": 6,
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -3938,7 +3938,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -3956,7 +3956,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -3974,7 +3974,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -3992,7 +3992,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4026,7 +4026,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4044,7 +4044,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4062,7 +4062,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4080,7 +4080,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4114,7 +4114,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4132,7 +4132,7 @@
    "vers": 1
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4150,7 +4150,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4168,7 +4168,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4186,7 +4186,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -4204,7 +4204,7 @@
    "vers": null
   },
   "fenetres": [
-   "p-conversion"
+   "panneau-conversion"
   ],
   "impression": null,
   "impressions": 0,
@@ -5256,7 +5256,7 @@
   },
   "effet": 7,
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5281,7 +5281,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5306,7 +5306,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5331,7 +5331,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5356,7 +5356,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5381,7 +5381,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5406,7 +5406,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5431,7 +5431,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5456,7 +5456,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5481,7 +5481,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5506,7 +5506,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5554,7 +5554,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5579,7 +5579,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5604,7 +5604,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5629,7 +5629,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5654,7 +5654,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5679,7 +5679,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5704,7 +5704,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5729,7 +5729,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5754,7 +5754,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5779,7 +5779,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5804,7 +5804,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5829,7 +5829,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5854,7 +5854,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5879,7 +5879,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5904,7 +5904,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5929,7 +5929,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -5978,7 +5978,7 @@
   },
   "effet": 0,
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -6003,7 +6003,7 @@
    "zoom": 0
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -6028,7 +6028,7 @@
    "zoom": 1
   },
   "fenetres": [
-   "p-droite"
+   "panneau-droite"
   ],
   "impression": null,
   "impressions": 0,
@@ -7396,7 +7396,7 @@
   },
   "effet": 5,
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7418,7 +7418,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7440,7 +7440,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7462,7 +7462,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7484,7 +7484,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7506,7 +7506,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7528,8 +7528,8 @@
    "taille": null
   },
   "fenetres": [
-   "p-grRegles",
-   "p-tirage"
+   "panneau-grRegles",
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7551,7 +7551,7 @@
    "taille": 4
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7573,8 +7573,8 @@
    "taille": null
   },
   "fenetres": [
-   "p-mtChg",
-   "p-tirage"
+   "panneau-remplacementMetier",
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7596,8 +7596,8 @@
    "taille": null
   },
   "fenetres": [
-   "p-mtHist",
-   "p-tirage"
+   "panneau-mtHist",
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7621,7 +7621,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7643,8 +7643,8 @@
    "taille": null
   },
   "fenetres": [
-   "p-mtSans",
-   "p-tirage"
+   "panneau-mtSans",
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7666,7 +7666,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7688,7 +7688,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7710,7 +7710,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7732,7 +7732,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7754,7 +7754,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7776,7 +7776,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7798,8 +7798,8 @@
    "taille": 3
   },
   "fenetres": [
-   "p-grRegles",
-   "p-tirage"
+   "panneau-grRegles",
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7821,8 +7821,8 @@
    "taille": 3
   },
   "fenetres": [
-   "p-grRegles",
-   "p-tirage"
+   "panneau-grRegles",
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7844,8 +7844,8 @@
    "taille": 3
   },
   "fenetres": [
-   "p-grRegles",
-   "p-tirage"
+   "panneau-grRegles",
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7867,7 +7867,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -7889,7 +7889,7 @@
    "taille": null
   },
   "fenetres": [
-   "p-tirage"
+   "panneau-tirage"
   ],
   "impression": null,
   "impressions": 0,
@@ -8102,7 +8102,7 @@
    "tuiles": 20
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -8207,7 +8207,7 @@
   },
   "effet": 4,
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8227,7 +8227,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8247,7 +8247,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8267,7 +8267,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8287,7 +8287,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8307,7 +8307,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8327,7 +8327,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8347,7 +8347,7 @@
    "signe": true
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8367,7 +8367,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8387,7 +8387,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8425,7 +8425,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8445,7 +8445,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8465,7 +8465,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8485,7 +8485,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8505,7 +8505,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8525,7 +8525,7 @@
    "signe": false
   },
   "fenetres": [
-   "p-fractions"
+   "panneau-fractions"
   ],
   "impression": null,
   "impressions": 0,
@@ -8564,7 +8564,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8586,7 +8586,7 @@
   },
   "effet": 8,
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8607,7 +8607,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8628,7 +8628,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8649,7 +8649,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8670,7 +8670,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8691,7 +8691,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8731,7 +8731,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8752,7 +8752,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8773,7 +8773,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8794,7 +8794,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8815,7 +8815,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8836,7 +8836,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8857,7 +8857,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8878,7 +8878,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8899,7 +8899,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8920,7 +8920,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8941,7 +8941,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -8982,7 +8982,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -9003,7 +9003,7 @@
    "verdict": null
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -9024,7 +9024,7 @@
    "verdict": "faux"
   },
   "fenetres": [
-   "p-horloge"
+   "panneau-horloge"
   ],
   "impression": null,
   "impressions": 0,
@@ -9985,7 +9985,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10011,7 +10011,7 @@
   },
   "effet": 6,
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10036,7 +10036,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10061,7 +10061,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10086,7 +10086,7 @@
    "total": 900
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10111,7 +10111,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10136,7 +10136,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10161,7 +10161,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10209,7 +10209,7 @@
    "total": 600
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10234,7 +10234,7 @@
    "total": 900
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10259,7 +10259,7 @@
    "total": 3600
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10284,7 +10284,7 @@
    "total": 60
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10309,7 +10309,7 @@
    "total": 1200
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10334,7 +10334,7 @@
    "total": 120
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10359,7 +10359,7 @@
    "total": 1800
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10384,7 +10384,7 @@
    "total": 30
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10409,7 +10409,7 @@
    "total": 180
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10434,7 +10434,7 @@
    "total": 2700
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10459,7 +10459,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10484,7 +10484,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10532,7 +10532,7 @@
    "total": 595
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10557,7 +10557,7 @@
    "total": 290
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10582,7 +10582,7 @@
    "total": 30
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10607,7 +10607,7 @@
    "total": 240
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10632,7 +10632,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10657,7 +10657,7 @@
    "total": 310
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10682,7 +10682,7 @@
    "total": 600
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10707,7 +10707,7 @@
    "total": 360
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10732,7 +10732,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10780,7 +10780,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10805,7 +10805,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10830,7 +10830,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10855,7 +10855,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10880,7 +10880,7 @@
    "total": 300
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10905,7 +10905,7 @@
    "total": 450
   },
   "fenetres": [
-   "p-minuteur"
+   "panneau-minuteur"
   ],
   "impression": null,
   "impressions": 0,
@@ -10929,7 +10929,7 @@
   },
   "effet": 9,
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -10952,7 +10952,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -10975,7 +10975,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -10998,7 +10998,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11021,7 +11021,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11044,7 +11044,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11067,7 +11067,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11091,7 +11091,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11114,7 +11114,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11137,7 +11137,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11160,7 +11160,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11204,7 +11204,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11227,7 +11227,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11250,7 +11250,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11274,7 +11274,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11319,7 +11319,7 @@
   },
   "effet": 1,
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11342,7 +11342,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11365,7 +11365,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11388,7 +11388,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11411,7 +11411,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11434,7 +11434,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11457,7 +11457,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11480,7 +11480,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11503,7 +11503,7 @@
    "verdict": "faux"
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11526,7 +11526,7 @@
    "verdict": ""
   },
   "fenetres": [
-   "p-monnaie"
+   "panneau-monnaie"
   ],
   "impression": null,
   "impressions": 0,
@@ -11546,7 +11546,7 @@
   },
   "effet": 7,
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11565,7 +11565,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11584,7 +11584,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11620,7 +11620,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11639,7 +11639,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11658,7 +11658,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11677,7 +11677,7 @@
    "tables": "2,3,4,5"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11697,7 +11697,7 @@
   },
   "effet": "baton",
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11717,7 +11717,7 @@
   },
   "effet": "table",
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11737,7 +11737,7 @@
   },
   "effet": "tablette",
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11774,7 +11774,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11793,7 +11793,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11812,7 +11812,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11831,7 +11831,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11850,7 +11850,7 @@
    "tables": "3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11869,7 +11869,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11888,7 +11888,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11907,7 +11907,7 @@
    "tables": "2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-multiplication"
+   "panneau-multiplication"
   ],
   "impression": null,
   "impressions": 0,
@@ -11928,7 +11928,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -11953,7 +11953,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -11975,7 +11975,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -11997,7 +11997,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12017,7 +12017,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12039,7 +12039,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12061,7 +12061,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12083,7 +12083,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12103,7 +12103,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12141,7 +12141,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12161,7 +12161,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12181,7 +12181,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12201,7 +12201,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12221,7 +12221,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12241,7 +12241,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12261,7 +12261,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12281,7 +12281,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12301,7 +12301,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12321,7 +12321,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12341,7 +12341,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12361,7 +12361,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12381,7 +12381,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12401,7 +12401,7 @@
    "total": false
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12421,7 +12421,7 @@
    "total": true
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -12447,7 +12447,7 @@
   },
   "effet": 8,
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12472,7 +12472,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12497,7 +12497,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12522,7 +12522,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12547,7 +12547,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12572,7 +12572,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12597,7 +12597,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12622,7 +12622,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12647,7 +12647,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12672,7 +12672,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12697,7 +12697,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12722,7 +12722,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12747,7 +12747,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12772,7 +12772,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12797,7 +12797,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12822,7 +12822,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12870,7 +12870,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12895,7 +12895,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12920,7 +12920,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12945,7 +12945,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12970,7 +12970,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -12995,7 +12995,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13020,7 +13020,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13045,7 +13045,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13070,7 +13070,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13095,7 +13095,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13120,7 +13120,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13145,7 +13145,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13170,7 +13170,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13195,7 +13195,7 @@
    "voir": true
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13220,7 +13220,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13245,7 +13245,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13270,7 +13270,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13295,7 +13295,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13320,7 +13320,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13345,7 +13345,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13394,7 +13394,7 @@
   },
   "effet": 6,
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13419,7 +13419,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13444,7 +13444,7 @@
    "voir": false
   },
   "fenetres": [
-   "p-numeration"
+   "panneau-numeration"
   ],
   "impression": null,
   "impressions": 0,
@@ -13470,7 +13470,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13495,8 +13495,8 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-aspect",
-   "p-numR"
+   "panneau-aspect",
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13521,7 +13521,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13546,7 +13546,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13571,7 +13571,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13596,7 +13596,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13644,7 +13644,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13669,7 +13669,7 @@
    "touchesHB": "c"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13694,7 +13694,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13719,7 +13719,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13744,7 +13744,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13769,7 +13769,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13794,7 +13794,7 @@
    "touchesHB": "d"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13819,7 +13819,7 @@
    "touchesHB": "u"
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -13879,7 +13879,7 @@
    "unites": 3
   },
   "fenetres": [
-   "p-aspect"
+   "panneau-aspect"
   ],
   "impression": null,
   "impressions": 0,
@@ -14785,7 +14785,7 @@
    "unites": 3
   },
   "fenetres": [
-   "p-numR"
+   "panneau-numR"
   ],
   "impression": null,
   "impressions": 0,
@@ -15627,7 +15627,7 @@
    "scenarios": 0,
    "titre": "6 frises · Fiche A4 · 1 page"
   },
-  "effet": -820754798,
+  "effet": 2129945130,
   "fenetres": [],
   "impression": null,
   "impressions": 0,
@@ -16158,7 +16158,7 @@
    "sections": "Visites guidées|Télécommande de présenta|Raccourcis clavier"
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -16173,7 +16173,7 @@
    "sections": "Thème|Affichage"
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -16188,7 +16188,7 @@
    "sections": "Configuration de la clas|Élèves de la classe|Emploi du temps et Excel"
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -16203,7 +16203,7 @@
    "sections": "Code de protection"
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -16218,7 +16218,7 @@
    "sections": "Dossier « Glacis »|Sauvegardes|Ce poste"
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -16233,7 +16233,7 @@
    "sections": "Pour le remplaçant"
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -16248,7 +16248,7 @@
    "sections": "Sites internet"
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -16263,7 +16263,7 @@
    "sections": "Mises à jour|Journal des erreurs|À propos"
   },
   "fenetres": [
-   "p-reglages"
+   "panneau-reglages"
   ],
   "impression": null,
   "impressions": 0,
@@ -16286,7 +16286,7 @@
   },
   "effet": 7,
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16308,7 +16308,7 @@
    "valeurs": ""
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16330,7 +16330,7 @@
    "valeurs": ""
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16352,7 +16352,7 @@
    "valeurs": ""
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16374,7 +16374,7 @@
    "valeurs": "2,3"
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16396,7 +16396,7 @@
    "valeurs": "3,5"
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16419,7 +16419,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16441,7 +16441,7 @@
    "valeurs": "1,2,3,4,5,6,7,8,9,10"
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16483,7 +16483,7 @@
    "valeurs": "3"
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16505,7 +16505,7 @@
    "valeurs": "4"
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16548,7 +16548,7 @@
   },
   "effet": 1,
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16570,7 +16570,7 @@
    "valeurs": ""
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16592,7 +16592,7 @@
    "valeurs": ""
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16614,7 +16614,7 @@
    "valeurs": ""
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16636,7 +16636,7 @@
    "valeurs": ""
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -16658,7 +16658,7 @@
    "valeurs": ""
   },
   "fenetres": [
-   "p-reglettes"
+   "panneau-reglettes"
   ],
   "impression": null,
   "impressions": 0,
@@ -19297,7 +19297,7 @@
    "verifier": true
   },
   "fenetres": [
-   "p-sons"
+   "panneau-sons"
   ],
   "impression": null,
   "impressions": 0,
@@ -22023,7 +22023,7 @@
   },
   "effet": 8,
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22047,7 +22047,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22071,7 +22071,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22095,7 +22095,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22119,7 +22119,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22143,7 +22143,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22167,7 +22167,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22191,7 +22191,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22215,7 +22215,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22239,7 +22239,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22263,7 +22263,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22287,7 +22287,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22311,7 +22311,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22335,7 +22335,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22359,7 +22359,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22383,7 +22383,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22429,7 +22429,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22453,7 +22453,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22477,7 +22477,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22501,7 +22501,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22525,7 +22525,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22549,7 +22549,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22573,7 +22573,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22597,7 +22597,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22621,7 +22621,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22645,7 +22645,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22669,7 +22669,7 @@
    "mystere": true
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22693,7 +22693,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22740,7 +22740,7 @@
   },
   "effet": 1,
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22764,7 +22764,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22788,7 +22788,7 @@
    "mystere": false
   },
   "fenetres": [
-   "p-tabnombres"
+   "panneau-tabnombres"
   ],
   "impression": null,
   "impressions": 0,
@@ -22809,7 +22809,7 @@
   },
   "effet": 5,
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -22829,7 +22829,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -22849,7 +22849,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -22869,7 +22869,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -22907,7 +22907,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -22927,7 +22927,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -22947,7 +22947,7 @@
    "valeurCachee": true
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -22967,7 +22967,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -22987,7 +22987,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -23007,7 +23007,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -23027,7 +23027,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -23047,7 +23047,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -23067,7 +23067,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -23106,7 +23106,7 @@
   },
   "effet": true,
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -23126,7 +23126,7 @@
    "valeurCachee": false
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -23146,7 +23146,7 @@
    "valeurCachee": true
   },
   "fenetres": [
-   "p-thermometre"
+   "panneau-thermometre"
   ],
   "impression": null,
   "impressions": 0,
@@ -23167,7 +23167,7 @@
   },
   "effet": 9,
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23187,7 +23187,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23207,7 +23207,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23227,7 +23227,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23265,7 +23265,7 @@
    "tourne": 2
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23285,7 +23285,7 @@
    "tourne": 1
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23305,7 +23305,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23325,7 +23325,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23345,7 +23345,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23384,7 +23384,7 @@
   },
   "effet": 1,
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23404,7 +23404,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23424,7 +23424,7 @@
    "tourne": 1
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23444,7 +23444,7 @@
    "tourne": 2
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23464,7 +23464,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23484,7 +23484,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23504,7 +23504,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23524,7 +23524,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,
@@ -23544,7 +23544,7 @@
    "tourne": 0
   },
   "fenetres": [
-   "p-triangleOps"
+   "panneau-triangleOps"
   ],
   "impression": null,
   "impressions": 0,

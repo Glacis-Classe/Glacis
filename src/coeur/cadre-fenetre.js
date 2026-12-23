@@ -2,7 +2,7 @@
    CADRE DE LA FENÊTRE (application Windows) — 17 novembre 2026, demande.
    La coquille Tauri ouvre la fenêtre SANS la barre de titre de Windows (tauri/src-tauri/tauri.conf.json :
    decorations false ; Windows 11 garde l'ombre et les coins arrondis). La page dessine donc elle-même :
-   · trois pastilles au bout de la barre de menus (#cfBoutons), comme celles des fenêtres de l'appli
+   · trois pastilles au bout de la barre de menus (#cadreFenetreBoutons), comme celles des fenêtres de l'appli
      (coeur/fenetres.css) : réduire (jaune), agrandir ou restaurer (vert), fermer (rouge) ; leur signe apparaît au
      survol. Elles restent sur l'écran « Commencer » et disparaissent en plein écran (touche F) ;
    · la poignée : à la souris, la barre de menus déplace la fenêtre là où il n'y a rien à cliquer, comme une barre de
@@ -20,8 +20,6 @@ import { AppliBureau } from "./appli-bureau.js";
 import { svg } from "./icones.js";
 import { $, html } from "./page.js";
 
-/** Ce que Glacis demande à la fenêtre de l'application (Tauri) : chaque demande rend une promesse.
- *  @typedef {Record<"minimize" | "toggleMaximize" | "close" | "isMaximized" | "isFullscreen" | "startDragging", () => Promise<*>>} FenetreTauri */
 /** Le cadre de la fenêtre de l'application Windows : ses trois pastilles (réduire, agrandir, fermer) dans la barre de menus. */
 const CadreFenetre = {
   actif: false,
@@ -30,7 +28,7 @@ const CadreFenetre = {
   pointeur: "mouse",
   /* ce qui se clique dans la barre : jamais une poignée */
   CLIQUABLE:
-    "button,a,input,select,textarea,label,summary,[contenteditable],[role=button],[role=tab],[tabindex],[popover],.tbRang,.rsBarre,#date,#dateTags,#pastilleJour,#cfBoutons",
+    "button,a,input,select,textarea,label,summary,[contenteditable],[role=button],[role=tab],[tabindex],[popover],.rangeeDeBarre,.seancesBarre,#date,#dateTags,#pastilleJour,#cadreFenetreBoutons",
   /** Installe les boutons de la fenêtre de l'application. */
   async init() {
     const fenetre = AppliBureau.actif && window.__TAURI__?.window?.getCurrentWindow?.();
@@ -46,15 +44,15 @@ const CadreFenetre = {
     this.actif = true;
     document.documentElement.classList.add("sansCadre");
     const boutons = document.createElement("div");
-    boutons.id = "cfBoutons";
+    boutons.id = "cadreFenetreBoutons";
     boutons.setAttribute("role", "group");
     boutons.setAttribute("aria-label", "Fenêtre de Glacis");
-    boutons.innerHTML = html`<button type="button" data-action-cadre="reduire" title="Réduire" aria-label="Réduire">${html.brut(svg("fenReduire"))}</button>\
-<button type="button" data-action-cadre="agrandir" title="Agrandir" aria-label="Agrandir">${html.brut(svg("fenAgrandir"))}${html.brut(svg("fenRestaurer", "iconeSvg cfRest"))}</button>\
-<button type="button" data-action-cadre="fermer" title="Fermer Glacis" aria-label="Fermer Glacis">${html.brut(svg("fenFermer"))}</button>`;
+    boutons.innerHTML = html`<button type="button" data-action-cadre="reduire" title="Réduire" aria-label="Réduire">${svg("fenetreReduire")}</button>\
+<button type="button" data-action-cadre="agrandir" title="Agrandir" aria-label="Agrandir">${svg("fenetreAgrandir")}${svg("fenetreRestaurer", "iconeSvg cadreIconeRestaurer")}</button>\
+<button type="button" data-action-cadre="fermer" title="Fermer Glacis" aria-label="Fermer Glacis">${svg("fenetreFermer")}</button>`;
     boutons.addEventListener("click", evenement => {
-      const x = /** @type {Element} */ (evenement.target).closest("[data-action-cadre]");
-      if (x instanceof HTMLElement) this.agir(/** @type {string} */ (x.dataset.actionCadre));
+      const boutonDeAction = /** @type {Element} */ (evenement.target).closest("[data-action-cadre]");
+      if (boutonDeAction instanceof HTMLElement) this.agir(/** @type {string} */ (boutonDeAction.dataset.actionCadre));
     });
     document.body.append(boutons);
     /* mousedown porte le nombre de clics (ev.detail : 2 au double-clic) ; pointerdown dit si c'est la souris : un appui au
@@ -73,7 +71,7 @@ const CadreFenetre = {
   /** Fait l'action d'un bouton de la fenêtre (réduire, agrandir, fermer). @param {string} action */
   agir(action) {
     const fenetre = /** @type {FenetreTauri} */ (this.fenetre), // posée par init avant les boutons
-      echec = (/** @type {*} */ e) => console.warn("fenêtre", e);
+      echec = (/** @type {unknown} */ e) => console.warn("fenêtre", e);
     if (action === "reduire") fenetre.minimize().catch(echec);
     else if (action === "agrandir") fenetre.toggleMaximize().catch(echec);
     else if (action === "fermer") fenetre.close().catch(echec);
@@ -86,9 +84,9 @@ const CadreFenetre = {
       this.fenetre.isFullscreen().catch(() => false),
     ]);
     const h = document.documentElement;
-    h.classList.toggle("fenMax", !!max);
-    h.classList.toggle("fenPlein", !!plein);
-    const bouton = $("#cfBoutons [data-action-cadre=agrandir]");
+    h.classList.toggle("fenetreAgrandie", !!max);
+    h.classList.toggle("fenetrePleinEcran", !!plein);
+    const bouton = $("#cadreFenetreBoutons [data-action-cadre=agrandir]");
     if (!bouton) return;
     const texte = max ? "Restaurer" : "Agrandir";
     bouton.title = texte;
@@ -103,7 +101,7 @@ const CadreFenetre = {
     const start = $("#start"),
       accueil = !!start && !start.classList.contains("hidden");
     const barre = !accueil && !document.body.classList.contains("focus") && !!cible.closest("#top");
-    const bande = accueil && evenement.clientY < ($("#cfBoutons")?.offsetHeight || 30);
+    const bande = accueil && evenement.clientY < ($("#cadreFenetreBoutons")?.offsetHeight || 30);
     if (!barre && !bande) return;
     evenement.preventDefault();
     if (evenement.detail === 2) this.fenetre.toggleMaximize().catch(e => console.warn("fenêtre", e));

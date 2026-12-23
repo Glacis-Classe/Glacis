@@ -55,7 +55,8 @@ async def verifier_ordre_de_depart(playwright):
         "deux filets : avant Explorer et avant les épinglés",
     )
     verifier(
-        await evaluer("document.querySelector('#sideDyn hr.sideTrait').nextElementSibling.dataset.act") == "tirage",
+        await evaluer("document.querySelector('#zoneDesLanceursLateraux hr.sideTrait').nextElementSibling.dataset.act")
+        == "tirage",
         "le filet des épinglés est juste avant Élèves",
     )
     verifier(
@@ -104,7 +105,9 @@ async def verifier_outils_hors_explorer(page, evaluer, donnees):
     await page.wait_for_timeout(300)  # la boîte à outils n'est pas une fonction du dock
     verifier("outils" not in await evaluer(DOCK), "la boîte à outils n'entre pas dans le dock")
     verifier(
-        await evaluer("document.querySelector('#p-outils .phead')?.textContent.includes('Boîte à outils')"),
+        await evaluer(
+            "document.querySelector('#panneau-outils .panneauEntete')?.textContent.includes('Boîte à outils')"
+        ),
         "la fenêtre s'appelle « Boîte à outils »",
     )
     await evaluer("Panneaux.fermer('outils')")
@@ -122,20 +125,22 @@ async def verifier_appli_ouverte_sous_explorer(page, evaluer, donnees):
         f"l'appli ouverte est sous Explorer : {donnees}",
     )
     verifier(
-        await evaluer("document.querySelector('#sideDyn hr.sideTrait').previousElementSibling.dataset.act")
+        await evaluer(
+            "document.querySelector('#zoneDesLanceursLateraux hr.sideTrait').previousElementSibling.dataset.act"
+        )
         == "appli:echecs",
         "le filet sépare les applis ouvertes des épinglés",
     )
     await evaluer("afficherVue('tab')")
     await page.wait_for_timeout(400)
     resultat = await evaluer(
-        "[Applis.scenes.length, !!document.querySelector('#appliCadre iframe'), document.querySelector('#sideDyn [data-act=\"appli:echecs\"]').classList.contains('navVivante')]"
+        "[Applis.scenes.length, !!document.querySelector('#appliCadre iframe'), document.querySelector('#zoneDesLanceursLateraux [data-act=\"appli:echecs\"]').classList.contains('navVivante')]"
     )
     verifier(
         resultat == [1, True, True],
         f"aux Tableaux, l'appli reste vivante et garde sa tuile (un point) : {resultat}",
     )
-    await evaluer("document.querySelector('#sideDyn [data-act=\"appli:echecs\"]').click()")
+    await evaluer("document.querySelector('#zoneDesLanceursLateraux [data-act=\"appli:echecs\"]').click()")
     await page.wait_for_timeout(600)
     verifier(
         await evaluer("[vue, Applis.scenes.length, document.querySelectorAll('#appliCadre iframe').length]")
@@ -150,7 +155,7 @@ async def verifier_appli_ouverte_sous_explorer(page, evaluer, donnees):
 async def verifier_clic_droit_du_dock(page, evaluer, donnees):
     """Vérifie le clic droit : garder dans le dock, quitter l'appli, retirer un épinglé."""
     # --- 4. clic droit : garder dans le dock, quitter l'appli ; retirer un épinglé ---
-    await page.click('#sideDyn [data-act="appli:echecs"]', button="right")
+    await page.click('#zoneDesLanceursLateraux [data-act="appli:echecs"]', button="right")
     await page.wait_for_timeout(150)
     verifier(
         await evaluer("[...document.querySelectorAll('.navMenu button')].map(b => b.textContent.trim())")
@@ -160,8 +165,8 @@ async def verifier_clic_droit_du_dock(page, evaluer, donnees):
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(80)
     verifier(await page.locator(".navMenu").count() == 0, "Échap ferme le menu")
-    await page.click('#sideDyn [data-act="appli:echecs"]', button="right")
-    await page.click('.navMenu [data-m="quitter"]')
+    await page.click('#zoneDesLanceursLateraux [data-act="appli:echecs"]', button="right")
+    await page.click('.navMenu [data-action-du-menu="quitter"]')
     await page.wait_for_timeout(400)
     verifier(
         await evaluer("[Applis.scenes.length, document.querySelectorAll('#appliCadre iframe').length]") == [0, 0]
@@ -180,11 +185,11 @@ async def verifier_clic_droit_du_dock(page, evaluer, donnees):
         donnees[4:] == ["tirage", "atelier", "preparer", "resultats", "chrono", "ecran", "reglages"],
         f"l'épinglé rejoint les épinglés : {donnees}",
     )
-    await page.click('#sideDyn [data-act="chrono"]')
+    await page.click('#zoneDesLanceursLateraux [data-act="chrono"]')
     await page.wait_for_timeout(300)
-    verifier(await evaluer("!!document.getElementById('p-chrono')"), "la tuile d'un épinglé ouvre l'outil")
+    verifier(await evaluer("!!document.getElementById('panneau-chrono')"), "la tuile d'un épinglé ouvre l'outil")
     await evaluer("Panneaux.fermer('chrono')")
-    await page.click('#sideDyn [data-act="resultats"]', button="right")
+    await page.click('#zoneDesLanceursLateraux [data-act="resultats"]', button="right")
     verifier(await page.locator(".navMenu button").inner_text() == "Retirer du dock", "menu : retirer du dock")
     await page.click(".navMenu button")
     await page.wait_for_timeout(150)
@@ -192,10 +197,10 @@ async def verifier_clic_droit_du_dock(page, evaluer, donnees):
     await page.keyboard.press("s")
     await page.wait_for_timeout(500)  # son raccourci l'ouvre toujours
     verifier(
-        await evaluer("vue") == "res" or await page.locator(".dlgFond").count() == 1,
+        await evaluer("vue") == "res" or await page.locator(".fondDeDialogue").count() == 1,
         "la touche S ouvre Résultats même retiré du dock",
     )
-    await evaluer("document.querySelectorAll('.dlgFond').forEach(x => x.remove()); afficherVue('res')")
+    await evaluer("document.querySelectorAll('.fondDeDialogue').forEach(x => x.remove()); afficherVue('res')")
     await page.wait_for_timeout(200)
     verifier("resultats" not in await evaluer(DOCK), "une fonction ouverte ne revient pas d'elle-même dans le dock")
     await evaluer("afficherVue('journee')")
@@ -207,11 +212,12 @@ async def verifier_fonctions_dans_explorer(page, evaluer):
     await page.click('#side [data-act="applis"]')
     await page.wait_for_timeout(300)
     verifier(
-        await evaluer("!document.querySelector('#appliOnglets [data-o=\"fonctions\"]')"), "plus d'onglet Fonctions"
+        await evaluer("!document.querySelector('#appliOnglets [data-onglet-applis=\"fonctions\"]')"),
+        "plus d'onglet Fonctions",
     )
-    await page.click('#appliOnglets [data-o="applis"]')
+    await page.click('#appliOnglets [data-onglet-applis="applis"]')
     await page.wait_for_timeout(300)
-    noms = await evaluer("[...document.querySelectorAll('#apCorps .apNom')].map(x => x.textContent)")
+    noms = await evaluer("[...document.querySelectorAll('#explorerContenu .explorerNom')].map(x => x.textContent)")
     verifier(
         noms
         == [
@@ -228,29 +234,31 @@ async def verifier_fonctions_dans_explorer(page, evaluer):
     )
     verifier(
         await evaluer(
-            "[...document.querySelectorAll('#apCorps .appliTuile')].map(t => !!t.querySelector('.apEpi')).join()"
+            "[...document.querySelectorAll('#explorerContenu .appliTuile')].map(t => !!t.querySelector('.explorerEpingle')).join()"
         )
         == "true,true,false,true,false,false,false,false",
         "épingle sur les fonctions gardées dans le dock",
     )
-    await page.click("#apCorps .apCarte:nth-child(3)", button="right")
+    await page.click("#explorerContenu .explorerCarte:nth-child(3)", button="right")
     await page.click(".navMenu button")
     await page.wait_for_timeout(150)
     verifier(
         await evaluer("Lanceur.epingle('f:resultats')")
-        and await evaluer("!!document.querySelector('#apCorps .apCarte:nth-child(3) .apEpi')"),
+        and await evaluer("!!document.querySelector('#explorerContenu .explorerCarte:nth-child(3) .explorerEpingle')"),
         "Résultats de nouveau gardé, depuis Explorer",
     )
     verifier(await evaluer("!!document.querySelector('#applis.ouvert')"), "Explorer reste ouvert après le menu")
-    await page.click('#appliOnglets [data-o="outils"]')
+    await page.click('#appliOnglets [data-onglet-applis="outils"]')
     await page.wait_for_timeout(300)
 
 
 async def verifier_aide_du_clic_droit(page, evaluer, resultat):
     """Vérifie que l'aide du clic droit est une bulle du « ? » et non une phrase sous la grille."""
     # l'aide du clic droit n'est plus une phrase sous la grille : c'est une bulle du « ? » (charte § 14, article 7)
-    verifier(await page.locator("#apCorps .apAide").count() == 0, "plus de phrase d'aide sous la grille des outils")
-    await page.click("#apAideB")
+    verifier(
+        await page.locator("#explorerContenu .apAide").count() == 0, "plus de phrase d'aide sous la grille des outils"
+    )
+    await page.click("#explorerBoutonAide")
     await page.wait_for_timeout(200)
     verifier(
         "clic droit" in " ".join(await page.locator(".bulleAide").all_inner_texts()).lower(),
@@ -264,7 +272,7 @@ async def verifier_aide_du_clic_droit(page, evaluer, resultat):
         "Explorer reste ouvert après Échap sur les bulles",
     )
     verifier(
-        await evaluer("[...document.querySelectorAll('#apCorps .appliTuile .outIllu')].length") >= 13,
+        await evaluer("[...document.querySelectorAll('#explorerContenu .appliTuile .outIllu')].length") >= 13,
         "tuiles illustrées dans Explorer",
     )
     await page.keyboard.press("Escape")
@@ -316,7 +324,7 @@ async def verifier_epingles_apres_rechargement(navigateur, page, errs, evaluer):
         await evaluer_poste2(f"Lanceur.basculerEpingle('{cle}')")
     await pg2.wait_for_timeout(200)
     mesures = await evaluer_poste2(
-        "(() => { const s = document.querySelector('#side').getBoundingClientRect(); return {haut:s.top, bas:s.bottom, n:document.querySelectorAll('#sideDyn .boutonLateral').length, dense:document.body.classList.contains('navDense')}; })()"
+        "(() => { const s = document.querySelector('#side').getBoundingClientRect(); return {haut:s.top, bas:s.bottom, n:document.querySelectorAll('#zoneDesLanceursLateraux .boutonLateral').length, dense:document.body.classList.contains('navDense')}; })()"
     )
     verifier(
         mesures["n"] == 11 and mesures["haut"] >= 0 and mesures["bas"] <= 768,

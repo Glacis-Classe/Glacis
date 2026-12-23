@@ -10,36 +10,28 @@
 }
 /* contrôles segmentés : piste grise, choix en pastille blanche (onglets, segments, onglets Élèves) */
 .boutonsSegmentes,
-.ppOuts,
-.elTabs {
+.ongletsSegmentes,
+.ongletsEnPiste {
   background: var(--piste);
   box-shadow: none;
 }
-.boutonsSegmentes .btn.on,
-.elTabs .btn.on {
-  background: var(--rf-blanc);
-  color: var(--ink);
-  box-shadow:
-    0 0.12rem 0.45rem rgba(0, 0, 0, 0.13),
-    0 0 0 0.5px rgba(0, 0, 0, 0.04);
-}
-.ppOut {
+.ongletSegmente {
   color: color-mix(in srgb, var(--ink) 72%, transparent);
 }
-.ppOut:hover {
-  background: rgba(255, 255, 255, 0.55);
+.ongletSegmente:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 55%, transparent);
 }
-.ppOut.on {
+.ongletSegmente.on {
   background: var(--rf-blanc);
   color: var(--ink);
   box-shadow:
-    0 0.12rem 0.5rem rgba(0, 0, 0, 0.14),
-    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    0 0.12rem 0.5rem color-mix(in srgb, var(--rf-noir) 14%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--rf-noir) 4%, transparent);
 }
-.ppOut.on svg {
+.ongletSegmente.on svg {
   color: var(--accent);
 }
-.elTabs {
+.ongletsEnPiste {
   display: flex;
   gap: 0;
   width: max-content;
@@ -47,12 +39,7 @@
   border-radius: var(--rf-r-rond);
   padding: 0.2rem;
 }
-.elTabs .btn {
-  background: transparent;
-  box-shadow: none;
-  font-weight: 600;
-}
-.elTabs .btn.msgT {
+.ongletsEnPiste .btn.msgT {
   background: #fff3c4;
 }
 
@@ -62,7 +49,7 @@
   backdrop-filter: blur(22px) saturate(1.6);
   -webkit-backdrop-filter: blur(22px) saturate(1.6);
 }
-.phead {
+.panneauEntete {
   background: transparent;
   padding: 0.55rem 0.8rem;
   gap: 0.55rem;
@@ -71,48 +58,15 @@
     calc(var(--rf-cible) - 32px)
   ); /* écart : deux cibles de 44 px côte à côte (styles/composants.css, section 11) */
 }
-.phead .pt {
+.panneauEntete .titreDuPanneau {
   flex: 1 1 0;
   min-width: 0;
   justify-content: flex-start; /* la tuile et le nom à gauche (charte § 14, article 1) */
   font-size: 1.08rem;
   color: var(--ink);
 }
-.phead .pt svg.iconeSvg {
+.panneauEntete .titreDuPanneau svg.iconeSvg {
   color: var(--accent);
-}
-.phead button:is([title="Fermer"], [title^="Agrandir"]) {
-  width: 1.7rem;
-  height: 1.7rem;
-  min-width: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: max(0.9rem, 13px);
-  font-weight: 700;
-  color: var(--rf-texte); /* symbole foncé (charte § 14, article 10) */
-  display: grid;
-  place-items: center;
-  line-height: 1;
-}
-.phead button[title="Fermer"] {
-  background: var(--rf-fermer);
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.15);
-}
-.phead button[title^="Agrandir"],
-#cfBoutons [data-niveau-configuration="agrandir"] {
-  background: var(--rf-agrandir);
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.15);
-}
-.phead > :is([title="Fermer"], [title^="Agrandir"], .boutonReduirePanneau) > svg {
-  width: 0.95rem;
-  height: 0.95rem;
-  stroke-width: 2.6;
-}
-.phead button[title="Fermer"]:hover {
-  background: #dd5546;
-}
-.phead button[title^="Agrandir"]:hover {
-  background: #4d9a63;
 }
 
 /* Outils : grille d'applications */
@@ -152,17 +106,17 @@
   transform: scale(0.93);
   transition-duration: 0.08s;
 }
-.dessinOutil.outTuile {
+.dessinOutil.tuileDOutil {
   background: linear-gradient(180deg, var(--g1), var(--g2));
   color: var(--g2);
   display: grid;
   place-items: center;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 color-mix(in srgb, var(--rf-blanc) 35%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--rf-noir) 8%, transparent),
     0 0.5rem 1.1rem -0.45rem var(--go, var(--g2));
 }
-.dessinOutil.outTuile svg {
+.dessinOutil.tuileDOutil svg {
   width: 64%;
   height: 64%;
   overflow: visible;
@@ -179,14 +133,14 @@
   overflow: hidden;
 }
 /* la même tuile, en petit, devant le titre de la fenêtre qu'elle ouvre */
-.phead .pt .dessinOutil.outIllu {
+.panneauEntete .titreDuPanneau .dessinOutil.outIllu {
   flex: none;
   width: 1.6rem;
   height: 1.6rem;
   font-size: 1rem;
 }
-.carteOutil .dessinOutil:not(.outTuile),
-.ligneOutil .dessinOutil:not(.outTuile) {
+.carteOutil .dessinOutil:not(.tuileDOutil),
+.ligneOutil .dessinOutil:not(.tuileDOutil) {
   background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 62%, var(--rf-blanc)), var(--accent));
 }
 .carteOutil b {
@@ -213,14 +167,14 @@
   height: 1.9rem;
   font-size: max(0.85rem, 13px);
   background: var(--rf-blanc);
-  box-shadow: 0 0.1rem 0.35rem rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0.1rem 0.35rem color-mix(in srgb, var(--rf-noir) 18%, transparent);
   z-index: 2;
 }
 .ligneOutil .dessinOutil {
   border-radius: var(--rf-r-tuile);
   overflow: hidden;
 }
-.ligneOutil .dessinOutil.outTuile svg {
+.ligneOutil .dessinOutil.tuileDOutil svg {
   width: 62%;
   height: 62%;
 }
@@ -231,7 +185,7 @@
   border-radius: 16px;
   background: var(--rf-blanc);
   color: var(--rf-texte);
-  box-shadow: 0 0 0 1.5px rgba(32, 43, 55, 0.12);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rf-texte) 12%, transparent);
 }
 .panel.verre label.ligneOutil:has(> input[type="checkbox"]:checked) {
   background: var(--rf-blanc);
@@ -241,29 +195,29 @@
 .ligneOutil input {
   accent-color: var(--rf-sel);
 }
-.ligneOutil .outRT .small {
+.ligneOutil .texteReglageOutil .small {
   color: var(--rf-texte2);
 }
 
 /* Tirage au sort : la carte du résultat */
-.tslot {
+.tirageEmplacement {
   background: var(--rf-blanc);
   border: 0;
   box-shadow: var(--ombre);
 }
-.tirageResultats.vide .tslot {
+.tirageResultats.vide .tirageEmplacement {
   background: color-mix(in srgb, var(--accent) 5%, var(--rf-blanc));
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 /* pastilles qui glissent (coeur/animations.js) */
-.glisG {
+.fondGlissant {
   position: absolute;
   z-index: 0;
   pointer-events: none;
   will-change: transform;
 }
-.glisC > :is(.btn, .ppOut, .boutonLateral) {
+.conteneurGlissant > :is(.btn, .ongletSegmente, .boutonLateral) {
   position: relative;
   z-index: 1;
 }
@@ -275,7 +229,7 @@
 }
 /* idem : pas de transition pendant que la glissière se pose */
 .glisCache,
-.glisNet {
+.glissementSansTransition {
   transition: none !important;
 }
 /* copie d'une fenêtre qui se ferme (coeur/animations.js), le temps de l'animation : au-dessus de tout, quel que soit le z-index de la fenêtre */
@@ -285,13 +239,13 @@
 
 /* ouvertures */
 @media (prefers-reduced-motion: no-preference) {
-  .dlgFond {
+  .fondDeDialogue {
     animation: mvFond 0.22s ease-out;
   }
   .fenetreDialogue {
     animation: mvDlg 0.38s cubic-bezier(0.22, 1.18, 0.36, 1);
   }
-  .menuAct {
+  .menuActivite {
     animation: mvMenu 0.22s cubic-bezier(0.22, 1.18, 0.36, 1);
     transform-origin: top left;
   }
@@ -306,7 +260,7 @@
   .boutonLateral:active {
     scale: 0.94;
   }
-  .tslot.tirageEmplacementApparu {
+  .tirageEmplacement.tirageEmplacementApparu {
     animation: mvPop 0.5s cubic-bezier(0.22, 1.4, 0.36, 1);
   }
 }
@@ -352,18 +306,18 @@
 /* en-tête des fenêtres (charte § 14, article 1) : à gauche la tuile et le nom ; au milieu les modes en icônes (Panneaux.modes) ;
    à droite l'écrou du tiroir (Panneaux.tiroir), le « ? » des bulles (Panneaux.aide), puis les pastilles, fermer au bout.
    L'ordre est donné par `order`, pas par l'ordre où le code ajoute les boutons. */
-.phead > .pt {
+.panneauEntete > .titreDuPanneau {
   order: 0;
 }
-.phead > .pModes {
+.panneauEntete > .panneauModes {
   order: 1;
   flex: none;
 }
-.phead > .pEcart {
+.panneauEntete > .panneauEcart {
   order: 2;
   flex: 1 1 0;
 }
-.phead > .commandesEnTete {
+.panneauEntete > .commandesEnTete {
   order: 3;
   display: flex;
   align-items: center;
@@ -375,18 +329,18 @@
   margin-right: 0.2rem;
   border-right: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
-.phead > .boutonReglagesPanneau {
+.panneauEntete > .boutonReglagesPanneau {
   order: 4;
 }
-.phead > .pAide {
+.panneauEntete > .panneauAide {
   order: 5;
 }
-.phead > :is([title="Fermer"], [title^="Agrandir"], .boutonReduirePanneau) {
+.panneauEntete > :is([title="Fermer"], [title^="Agrandir"], .boutonReduirePanneau) {
   order: 6;
 }
 /* action propre à une fenêtre (Panneaux.action : choisir les outils, détacher le minuteur) : à GAUCHE du titre ; à droite, il
    ne reste que les deux pastilles du gabarit (audit d'ergonomie, lot B). */
-.phead > .boutonEnTetePanneau {
+.panneauEntete > .boutonEnTetePanneau {
   order: -1;
   flex: none;
   display: grid;
@@ -398,13 +352,13 @@
   padding: 0;
   border-radius: 50%;
 }
-.phead > .boutonEnTetePanneau svg {
+.panneauEntete > .boutonEnTetePanneau svg {
   width: 1.3rem;
   height: 1.3rem;
   stroke-width: 2;
 }
-.panel.mini > .phead > .boutonEnTetePanneau {
+.panel.mini > .panneauEntete > .boutonEnTetePanneau {
   margin-right: auto;
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--rf-blanc) 70%, transparent);
   color: var(--rf-texte);
 }

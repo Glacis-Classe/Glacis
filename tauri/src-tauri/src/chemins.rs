@@ -230,6 +230,17 @@ pub fn version_installable(version: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
 }
 
+/// Le fichier temporaire d'une écriture : « .notes.json.ecriture » à côté de « notes.json », dans le même dossier
+/// (le remplacement final n'est alors qu'un renommage, sans copie). Le nom est assemblé tel quel, sans passer par du
+/// texte : deux fichiers différents n'ont jamais le même temporaire. Rien si `cible` n'a pas de nom de fichier.
+pub fn chemin_temporaire(cible: &Path) -> Option<PathBuf> {
+    let nom = cible.file_name()?;
+    let mut nom_temporaire = std::ffi::OsString::from(".");
+    nom_temporaire.push(nom);
+    nom_temporaire.push(".ecriture");
+    Some(cible.with_file_name(nom_temporaire))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -448,5 +459,32 @@ mod tests {
         assert!(!version_installable("6.0.0\\x"));
         assert!(!version_installable("6.0.0 "));
         assert!(!version_installable("6.0.0;calc"));
+    }
+
+    #[test]
+    fn temporaire_a_cote_du_fichier() {
+        let d = tmp("temporaire");
+        let r = d.join("Glacis");
+        assert_eq!(
+            chemin_temporaire(&r.join("reglages/preferences.json")),
+            Some(r.join("reglages/.preferences.json.ecriture"))
+        );
+        // même dossier que le fichier : le temporaire est dans le dossier « Glacis » dès que le fichier y est
+        let cible = r.join("eleves/classe.json");
+        assert_eq!(chemin_temporaire(&cible).unwrap().parent(), cible.parent());
+        assert!(dans_racine(&r, &chemin_temporaire(&r.join("x.json")).unwrap()).is_ok());
+        // deux fichiers différents, deux temporaires différents
+        assert_ne!(
+            chemin_temporaire(Path::new("/Glacis/a.json")),
+            chemin_temporaire(Path::new("/Glacis/b.json"))
+        );
+        assert_ne!(
+            chemin_temporaire(Path::new("/Glacis/a.json")),
+            chemin_temporaire(Path::new("/Glacis/.a.json"))
+        );
+        // sans nom de fichier : rien
+        assert_eq!(chemin_temporaire(Path::new("/")), None);
+        assert_eq!(chemin_temporaire(Path::new("")), None);
+        let _ = fs::remove_dir_all(&d);
     }
 }

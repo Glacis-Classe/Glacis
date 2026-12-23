@@ -91,11 +91,11 @@ function docxBloc(conteneur) {
       const encadre =
         lignes.length === 1 && [...lignes[0].children].filter(enfant => enfant.localName === "tc").length === 1;
       if (encadre) {
-        html += `<div class="ntBox">${docxBloc(/** @type {Element} */ ([...lignes[0].children].find(enfant => enfant.localName === "tc")))}</div>`;
+        html += `<div class="noticeEncadre">${docxBloc(/** @type {Element} */ ([...lignes[0].children].find(enfant => enfant.localName === "tc")))}</div>`;
         continue;
       }
       html +=
-        `<table class="ntT">` +
+        `<table class="noteTitre">` +
         lignes
           .map(
             rangee =>
@@ -119,14 +119,15 @@ function docxSections(html) {
   const parties = html.split(/(?=<h3 class="titreSectionNotice">)/);
   return parties
     .map((partie, i) => {
-      if (!partie.startsWith('<h3 class="titreSectionNotice">')) return `<div class="ntIntro">${partie}</div>`;
+      if (!partie.startsWith('<h3 class="titreSectionNotice">'))
+        return `<div class="noticeIntroduction">${partie}</div>`;
       const titreHtml = /** @type {RegExpMatchArray} */ (
           partie.match(/<h3 class="titreSectionNotice">([\s\S]*?)<\/h3>/)
         )[1],
         corps = partie.replace(/<h3 class="titreSectionNotice">[\s\S]*?<\/h3>/, "");
       const conf = /besoins particuliers|confidenti|PAI|santé/i.test(titreHtml + corps.slice(0, 400));
       const avertissementHtml = conf
-        ? ' <span class="ntConf">confidentiel : vérifiez que le vidéoprojecteur est éteint ou figé avant d\'ouvrir</span>'
+        ? ' <span class="noticeConfidentiel">confidentiel : vérifiez que le vidéoprojecteur est éteint ou figé avant d\'ouvrir</span>'
         : "";
       return (
         `<details class="sectionNotice${conf ? " conf" : ""}"${!conf && i <= 2 ? " open" : ""}>` +

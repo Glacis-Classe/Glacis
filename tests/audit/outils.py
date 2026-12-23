@@ -40,9 +40,9 @@ INIT = r"""
 
 MESURES = r"""
 (id) => {
-  const p = document.getElementById('p-' + id); if (!p) return {absent:true};
+  const p = document.getElementById('panneau-' + id); if (!p) return {absent:true};
   const vis = e => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05 && !e.closest('.hidden'); };
-  const cl = [...p.querySelectorAll('button, [role=button], input:not([type=hidden]), select, label.caseACocher, .tableauNombresCase, .multiplicationCase, .balJt, .monnaieBoutonPiece')].filter(vis);
+  const cl = [...p.querySelectorAll('button, [role=button], input:not([type=hidden]), select, label.caseACocher, .tableauNombresCase, .multiplicationCase, .balanceJeton, .monnaieBoutonPiece')].filter(vis);
   const nom = e => (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '') + '«' + (e.getAttribute('aria-label') || e.title || e.textContent || e.value || '').trim().slice(0, 24) + '»';
   const m = e => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); };
   const petits = cl.filter(e => m(e) < 32), moyens = cl.filter(e => m(e) >= 32 && m(e) < 44);
@@ -52,7 +52,7 @@ MESURES = r"""
   const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n, minus = 0, mini = 99; const ex = [];
   while ((n = tw.nextNode())){ const t = n.textContent.trim(); if (!t) continue; const e = n.parentElement; if (!e || !vis(e) || e.closest('svg')) continue;
     const fs = parseFloat(getComputedStyle(e).fontSize); mini = Math.min(mini, fs); if (fs < 13){ minus++; if (ex.length < 6) ex.push(Math.round(fs) + 'px ' + nom(e)); } }
-  const corps = p.querySelector('.pbody') || p, r = p.getBoundingClientRect();
+  const corps = p.querySelector('.panneauCorps') || p, r = p.getBoundingClientRect();
   const deb = [...p.querySelectorAll('*')].filter(e => vis(e) && !e.closest('svg') && (() => { const q = e.getBoundingClientRect(); return q.right > r.right + 2 || q.bottom > r.bottom + 2; })()).length;
   return {
     noeuds: p.querySelectorAll('*').length, cliquables: cl.length, petits: petits.length, exPetits: petits.slice(0, 6).map(nom), moyens: moyens.length,
@@ -97,7 +97,7 @@ async def main():
         async def fermer_tout():
             """Ferme toutes les fenêtres ouvertes."""
             await page_evaluer(
-                """(() => { document.querySelectorAll('.panel[id^="p-"], [id^="p-"].panel').forEach(p => { try { Panneaux.fermer(p.id.slice(2)); } catch {} }); })()"""
+                """(() => { document.querySelectorAll('.panel[id^="panneau-"], [id^="panneau-"].panel').forEach(p => { try { Panneaux.fermer(cleDuPanneau(p)); } catch {} }); })()"""
             )
             await page.wait_for_timeout(250)
 
@@ -125,7 +125,7 @@ async def main():
             )
             await page.wait_for_timeout(700)
             pid = await page_evaluer(
-                """(() => { const l = [...document.querySelectorAll('.panel[id^="p-"]')]; return (l.at(-1)?.id || '').slice(2); })()"""
+                """(() => { const l = [...document.querySelectorAll('.panel[id^="panneau-"]')]; const p = l.at(-1); return p ? cleDuPanneau(p) : ''; })()"""
             )
             mes = await page_evaluer(MESURES, pid) if pid else {"absent": True}
             await page.screenshot(path=f"{out}/{genre}-{i}.png")

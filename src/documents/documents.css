@@ -3,57 +3,57 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs de la visionneuse employées à plusieurs endroits : écrites une seule fois, ici */
 :root {
-  --doc-blanc: #fff; /* blanc : texte et fond de la visionneuse */
-  --doc-voile: rgba(255, 255, 255, 0.14); /* voile clair d'un bouton survolé */
+  --doc-blanc: var(--rf-blanc); /* blanc : texte et fond de la visionneuse */
+  --doc-voile: color-mix(in srgb, var(--rf-blanc) 14%, transparent); /* voile clair d'un bouton survolé */
 }
 /* ---------- Documents ---------- */
 #vueDocument {
   background: #2f343b;
 }
-.docStage {
+.documentScene {
   position: absolute;
   inset: 0;
   overflow: auto;
   display: flex;
   padding: 20px 20px 90px;
 }
-.docStage > * {
+.documentScene > * {
   margin: auto;
   flex: none;
 }
-.docStage.glisse {
+.documentScene.glisse {
   cursor: grab;
 }
-.docStage.glisse:active {
+.documentScene.glisse:active {
   cursor: grabbing;
 }
-.docStage canvas,
-.docStage img {
+.documentScene canvas,
+.documentScene img {
   display: block;
-  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0.5rem 2rem color-mix(in srgb, var(--rf-noir) 45%, transparent);
   background: var(--doc-blanc);
   user-select: none;
   -webkit-user-drag: none;
 }
-.docBar .documentZoom {
+.documentBarre .documentZoom {
   display: flex;
   align-items: center;
   gap: 0.3rem;
   padding: 0 0.2rem;
 }
-.docBar .documentZoom input {
+.documentBarre .documentZoom input {
   width: 8.5rem;
   accent-color: var(--doc-blanc);
 }
-.docBar .documentZoomBouton {
+.documentBarre .documentZoomBouton {
   min-width: 4.6rem;
   font-variant-numeric: tabular-nums;
 }
-.docBar button.on {
-  background: rgba(255, 255, 255, 0.4);
+.documentBarre button.on {
+  background: color-mix(in srgb, var(--rf-blanc) 40%, transparent);
   font-weight: 700;
 }
-.zMenu {
+.menuDuZoom {
   position: absolute;
   bottom: 4.2rem;
   z-index: 4;
@@ -64,7 +64,7 @@
   gap: 0.25rem;
   grid-template-columns: repeat(3, 1fr);
 }
-.zMenu button {
+.menuDuZoom button {
   border: 0;
   background: var(--doc-voile);
   color: var(--doc-blanc);
@@ -73,11 +73,11 @@
   padding: 0 0.8rem;
   font-size: 1.1rem;
 }
-.zMenu button:hover,
-.zMenu button.on {
-  background: rgba(255, 255, 255, 0.34);
+.menuDuZoom button:hover,
+.menuDuZoom button.on {
+  background: color-mix(in srgb, var(--rf-blanc) 34%, transparent);
 }
-.docBar {
+.documentBarre {
   position: absolute;
   bottom: 1rem;
   left: 50%;
@@ -94,7 +94,7 @@
   white-space: nowrap;
   transition: opacity 0.3s;
 }
-.docBar button {
+.documentBarre button {
   border: 0;
   background: var(--doc-voile);
   color: var(--doc-blanc);
@@ -104,13 +104,13 @@
   padding: 0 0.7rem;
   font-size: 1.15rem;
 }
-.docBar button:hover {
-  background: rgba(255, 255, 255, 0.28);
+.documentBarre button:hover {
+  background: color-mix(in srgb, var(--rf-blanc) 28%, transparent);
 }
-.docBar button:disabled {
+.documentBarre button:disabled {
   opacity: 0.35;
 }
-.docBar .nm {
+.documentBarre .nomDuDocument {
   max-width: 26rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -118,11 +118,11 @@
   opacity: 0.85;
   font-size: 1rem;
 }
-.docBar .documentPages {
+.documentBarre .documentPages {
   font-variant-numeric: tabular-nums;
   padding: 0 0.3rem;
 }
-.docMsg {
+.documentMessage {
   color: var(--doc-blanc);
   font-size: 1.5rem;
 }
@@ -134,7 +134,7 @@ body.focus #top {
   border: 0;
   padding: 0;
 }
-.crumbs {
+.cheminDossiers {
   display: flex;
   gap: 0.3rem;
   align-items: center;
@@ -142,7 +142,7 @@ body.focus #top {
   margin-bottom: 0.7rem;
   font-size: 1.05rem;
 }
-.crumbs button {
+.cheminDossiers button {
   border: 0;
   background: var(--soft);
   border-radius: var(--rf-r-s);
@@ -174,7 +174,7 @@ body.focus #top {
   width: 100%;
   aspect-ratio: 4/3;
   border-radius: var(--rf-r-s);
-  background: #eef0f2 center/contain no-repeat;
+  background: var(--rf-fond-vide) center/contain no-repeat;
   display: grid;
   place-items: center;
   font-size: 2.8rem;
@@ -186,7 +186,7 @@ body.focus #top {
   height: 100%;
   object-fit: contain;
 }
-.entreeDocument .nm {
+.entreeDocument .nomDuDocument {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,13 +195,13 @@ body.focus #top {
   color: var(--accent);
   background: var(--soft);
 }
-.docAct {
+.documentsActions {
   display: flex;
   gap: 0.6rem;
   align-items: center;
   flex-wrap: wrap;
 }
-.docAct .btn {
+.documentsActions .btn {
   display: inline-flex;
   gap: 0.4rem;
   align-items: center;

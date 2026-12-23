@@ -7,8 +7,8 @@ Importé par tests/inventaire_donnees.py (écrans et fonctions inscrits à la fi
 
 # lecteur commun (le bouton « Arrêter » de la copie est lu sous son ancien texte « ■ Arrêter » : le ■ est devenu un pictogramme) : l'onglet, le niveau, le palier, les réglages repliés, la série gardée, les parties dépliées
 _DEBUT = """(() => { const q = x => document.querySelector(x), v = x => q(x)?.value ?? null, s = x => [...document.querySelectorAll(x)];
- const base = { onglet: ritPrefs().onglet, niveau: q('#vueRituels [data-v].on')?.dataset.v ?? null, palier: q('#vueRituels [data-pal].on')?.dataset.pal ?? null,
-  reglagesReplies: (q('.ritReplier')?.title || '').startsWith('Afficher'), gardee: q('#vueRituels [data-ver]')?.getAttribute('aria-label') ?? null,
+ const base = { onglet: ritPrefs().onglet, niveau: q('#vueRituels [data-valeur-option].on')?.dataset.valeurOption ?? null, palier: q('#vueRituels [data-pal].on')?.dataset.pal ?? null,
+  reglagesReplies: (q('.rituelReglagesReplier')?.title || '').startsWith('Afficher'), gardee: q('#vueRituels [data-ver]')?.getAttribute('aria-label') ?? null,
   ouverts: s('#vueRituels details').filter(d => d.open).map(d => d.querySelector('summary').textContent.trim().slice(0, 14)) };
  return { ...base, ...("""
 _FIN = ") }; })()"
@@ -20,9 +20,9 @@ def lecteur(extra):
 
 # le même départ pour tous : ouvrir l'onglet du rituel, sans les barres de l'accueil
 HORS = [
-    ".ppOut",
-    "#ritGear",
-    "#tbGear",
+    ".ongletSegmente",
+    "#engrenageRituels",
+    "#boutonChoixDesTableaux",
     "#pastilleJour",
     "#chipRappel",
     "#chipPresents",
@@ -45,16 +45,21 @@ def ecran(titre, ouvrir_js, extra, gestes_suite=()):
 
 
 # fonctions communes à tous les rituels
-NIVEAU = ("niveau", "Niveau GS à CM2", [{"clic": '#vueRituels [data-v="CE1"]'}], ["#vueRituels [data-v]"])
+NIVEAU = (
+    "niveau",
+    "Niveau GS à CM2",
+    [{"clic": '#vueRituels [data-valeur-option="CE1"]'}],
+    ["#vueRituels [data-valeur-option]"],
+)
 PALIER = ("palier", "Palier : avec aide, en autonomie, approfondir", [{"clic": '[data-pal="etaye"]'}], ["[data-pal]"])
-REPLIER = ("replier", "Replier les réglages", [{"clic": ".ritReplier"}])
-SEANCES = ("seances", "Menu des séances des rituels", [{"clic": "#rsMenuB"}])
-SAUVER = ("sauvegarder", "Sauvegarder les rituels", [{"clic": "#rsSauver"}])
+REPLIER = ("replier", "Replier les réglages", [{"clic": ".rituelReglagesReplier"}])
+SEANCES = ("seances", "Menu des séances des rituels", [{"clic": "#boutonMenuSeances"}])
+SAUVER = ("sauvegarder", "Sauvegarder les rituels", [{"clic": "#seancesSauver"}])
 AIDE = (
     "bulles",
     "Aide : une bulle par commande (« ? »)",
-    [{"clic": "#ritAide"}],
-    ["#ritAide"],
+    [{"clic": "#aideDuRituel"}],
+    ["#aideDuRituel"],
     "document.querySelectorAll('.bulleAide').length",
 )
 GARDER = ("garder", "Garder cette série", [{"clic": "#vueRituels [data-ver]"}])
@@ -64,35 +69,45 @@ def imprimer(id_):
     return ("imprimer", "Imprimer (fenêtre du choix de la fiche)", [{"clic": "#" + id_, "attendre": 800}])
 
 
-PDF = ("pdf", "Enregistrer en PDF (fenêtre du choix de la fiche)", [{"clic": ".ritPdf"}])
+PDF = ("pdf", "Enregistrer en PDF (fenêtre du choix de la fiche)", [{"clic": ".rituelPdf"}])
 
 # ============================================================ Flash Maths
 ECRAN_FLASH = ecran(
     "Rituel Flash Maths",
     "Rituels.ouvrir('flash')",
-    """{ min: v('#flashNombreMinimum'), max: v('#flashNombreMaximum'), reps: s('[data-r]').map(i => i.checked ? 1 : 0).join(''), duree: v('#flashDureeAffichage'),
+    """{ min: v('#flashNombreMinimum'), max: v('#flashNombreMaximum'), reps: s('[data-representation-montree]').map(i => i.checked ? 1 : 0).join(''), duree: v('#flashDureeAffichage'),
   cartes: v('#rituelNombreCartesChoix'), phase: Rituels.flash.phase, nb: Rituels.flash.cartesMontrees, n: Rituels.flash.n, compteur: q('#flashCompteur')?.textContent ?? '',
-  reponse: q('#flRep')?.getAttribute('aria-label') ?? null }""",
+  reponse: q('#boutonReponseFlash')?.getAttribute('aria-label') ?? null }""",
 )
 # l'affichage « sans limite » : la carte ne se cache pas toute seule pendant le geste
 SANS_LIMITE = {"choisir": {"sel": "#flashDureeAffichage", "valeur": "0"}, "prep": True}
 CARTE = {"clic": "#flSuiv", "prep": True}
 F_FLASH = [
     AIDE,
-    ("niveau", "Niveau GS à CM2", [{"clic": '#vueRituels [data-v="GS"]'}], ["#vueRituels [data-v]"]),
+    (
+        "niveau",
+        "Niveau GS à CM2",
+        [{"clic": '#vueRituels [data-valeur-option="GS"]'}],
+        ["#vueRituels [data-valeur-option]"],
+    ),
     ("plage-min", "Nombres de… (début de la plage)", [{"saisir": {"sel": "#flashNombreMinimum", "texte": "3"}}]),
     ("plage-max", "… à (fin de la plage)", [{"saisir": {"sel": "#flashNombreMaximum", "texte": "12"}}]),
-    ("representation", "Représentations montrées (dé, doigts, dizaines…)", [{"cocher": '[data-r="de"]'}], ["[data-r]"]),
+    (
+        "representation",
+        "Représentations montrées (dé, doigts, dizaines…)",
+        [{"cocher": '[data-representation-montree="de"]'}],
+        ["[data-representation-montree]"],
+    ),
     ("duree", "Durée d'affichage de la carte", [{"choisir": {"sel": "#flashDureeAffichage", "valeur": "5"}}]),
     ("cartes", "Nombre de cartes de la série", [{"choisir": {"sel": "#rituelNombreCartesChoix", "valeur": "10"}}]),
     (
         "conseil",
         "Plage et représentations conseillées pour le niveau",
-        [{"saisir": {"sel": "#flashNombreMaximum", "texte": "99"}, "prep": True}, {"clic": "#flCons"}],
+        [{"saisir": {"sel": "#flashNombreMaximum", "texte": "99"}, "prep": True}, {"clic": "#boutonPlageFlash"}],
     ),
     REPLIER,
     ("suivant", "Carte suivante", [SANS_LIMITE, {"clic": "#flSuiv"}]),
-    ("reponse", "Montrer ou cacher la réponse", [SANS_LIMITE, CARTE, {"clic": "#flRep"}]),
+    ("reponse", "Montrer ou cacher la réponse", [SANS_LIMITE, CARTE, {"clic": "#boutonReponseFlash"}]),
     ("plan", "Imprimer le plan à plastifier", [{"clic": "#flPlan", "attendre": 600}]),
     ("corrige", "Corrigé de la série", [SANS_LIMITE, CARTE, {"clic": "#flCor"}]),
     SEANCES,
@@ -122,7 +137,12 @@ F_NOMBRE = [
         [{"clic": "#rcSuiv", "prep": True}, {"clic": "#rcSuiv", "prep": True}, {"clic": "#rcPrec"}],
     ),
     ("tout", "Tout montrer", [{"clic": "#rcTout"}]),
-    ("carte", "Montrer la réponse d'une carte", [{"clic": '.rituelCartesCarte[data-i="2"]'}], [".rituelCartesCarte"]),
+    (
+        "carte",
+        "Montrer la réponse d'une carte",
+        [{"clic": '.rituelCartesCarte[data-carte-numero="2"]'}],
+        [".rituelCartesCarte"],
+    ),
     ("nouvelle-serie", "Nouvelle série", [{"clic": "#rcNouv"}]),
     GARDER,
     imprimer("rcImp"),
@@ -137,9 +157,9 @@ F_NOMBRE = [
 ECRAN_FLEUR = ecran(
     "Rituel Explorer un nombre (fleur)",
     "Rituels.ouvrir('nombre')",
-    """{ vue: v('#reVue'), source: v('#fleurSource'), coeur: v('#flCoeur'), petales: s('[data-pet]').map(b => b.classList.contains('on') ? 1 : 0).join(''),
+    """{ vue: v('#reVue'), source: v('#fleurSource'), coeur: v('#coeurCache'), petales: s('[data-pet]').map(b => b.classList.contains('on') ? 1 : 0).join(''),
   montres: RitFleur.vus.size, ids: (RitFleur.ids || []).length, tout: q('#flTout')?.getAttribute('aria-label') ?? null,
-  coeurDuJour: q('#flrCoeur')?.textContent.trim().slice(0, 20) ?? null }""",
+  coeurDuJour: q('#coeurDeLaFleurFiche')?.textContent.trim().slice(0, 20) ?? null }""",
     [{"choisir": {"sel": "#reVue", "valeur": "fleur"}, "attendre": 900}],
 )
 F_FLEUR = [
@@ -148,7 +168,7 @@ F_FLEUR = [
     PALIER,
     ("vue", "Vue : cartes ou fleur", [{"choisir": {"sel": "#reVue", "valeur": "cartes"}}]),
     ("source", "D'où vient le nombre", [{"choisir": {"sel": "#fleurSource", "valeur": "jours"}}]),
-    ("coeur", "Cacher le nombre au cœur de la fleur", [{"cocher": "#flCoeur"}]),
+    ("coeur", "Cacher le nombre au cœur de la fleur", [{"cocher": "#coeurCache"}]),
     ("petales", "Pétales à travailler", [{"clic": "#vueRituels details >> summary"}], ["#vueRituels summary"]),
     (
         "petale",
@@ -161,7 +181,7 @@ F_FLEUR = [
     (
         "coeur-bouton",
         "Révéler le nombre caché au cœur",
-        [{"cocher": "#flCoeur", "prep": True}, {"clic": "#flrCoeur"}],
+        [{"cocher": "#coeurCache", "prep": True}, {"clic": "#coeurDeLaFleurFiche"}],
     ),
     ("suivant", "Réponse suivante", [{"clic": "#flSuiv"}]),
     (
@@ -221,7 +241,7 @@ F_LECTURE = [
         "Imprimer la liste plastifiée",
         [{"clic": "#lfPlan", "attendre": 800}],
         [],
-        "document.getElementById('ritPrintF')?.contentDocument?.title ?? null",
+        "document.getElementById('cadreImpressionRituel')?.contentDocument?.title ?? null",
     ),
     GARDER,
     imprimer("lfImp"),
@@ -234,8 +254,8 @@ F_LECTURE = [
 ECRAN_MOT = ecran(
     "Rituel Mot et phrase du jour",
     "Rituels.ouvrir('mot')",
-    """{ mot: v('#motDuJourChamp'), phrase: v('#phraseDuJourChamp'), verifier: !!q('#motVerifier')?.checked, seyes: !!q('#mtCoul')?.checked, temps: v('#motTempsCopie'),
-  affiches: s('#motMot, #motPhraseBloc').map(x => x.textContent.trim().slice(0, 24)).join('|'), copie: q('#motChronometreZone')?.textContent.trim().replace(/\s+Arrêter/, '■ Arrêter').slice(0, 14) ?? null }""",
+    """{ mot: v('#motDuJourChamp'), phrase: v('#phraseDuJourChamp'), verifier: !!q('#motVerifier')?.checked, seyes: !!q('#motCouleursReglure')?.checked, temps: v('#motTempsCopie'),
+  affiches: s('#motMot, #motPhraseBloc').map(x => x.textContent.trim().slice(0, 24)).join('|'), copie: q('#motChronometreZone')?.textContent.trim().replace(/\\s+Arrêter/, '■ Arrêter').slice(0, 14) ?? null }""",
 )
 F_MOT = [
     AIDE,
@@ -243,16 +263,16 @@ F_MOT = [
     ("mot", "Le mot du jour", [{"saisir": {"sel": "#motDuJourChamp", "texte": "chapeau"}}]),
     ("phrase", "La phrase du jour", [{"saisir": {"sel": "#phraseDuJourChamp", "texte": "Le chat dort."}}]),
     ("verifier", "Vérifier : montrer le mot et la phrase corrigés", [{"cocher": "#motVerifier"}]),
-    ("sons", "Sons étudiés", [{"clic": "#mtSons", "attendre": 500}]),
-    ("couleurs", "Couleurs de la réglure", [{"cocher": "#mtCoul"}]),
+    ("sons", "Sons étudiés", [{"clic": "#motSonsEtudies", "attendre": 500}]),
+    ("couleurs", "Couleurs de la réglure", [{"cocher": "#motCouleursReglure"}]),
     ("temps", "Durée de la copie", [{"choisir": {"sel": "#motTempsCopie", "valeur": "180"}}]),
-    ("copie", "Lancer le minuteur de copie", [{"clic": "#mtCopie", "attendre": 600}]),
+    ("copie", "Lancer le minuteur de copie", [{"clic": "#motMinuteurCopie", "attendre": 600}]),
     (
         "plan",
         "Imprimer le plan à plastifier",
         [{"clic": "#mtPlan", "attendre": 800}],
         [],
-        "document.getElementById('ritPrintF')?.contentDocument?.title ?? null",
+        "document.getElementById('cadreImpressionRituel')?.contentDocument?.title ?? null",
     ),
     REPLIER,
     SEANCES,
@@ -263,22 +283,26 @@ F_MOT = [
 ECRAN_PB = ecran(
     "Rituel Problèmes",
     "Rituels.ouvrir('pb')",
-    """{ limite: v('#rpLimite'), mode: v('#rpMode'), objectif: v('#rpObjectif'), phase: Probleme.phase, nb: Probleme.nombreTires,
-  aides: s('[data-aide].on').map(b => b.dataset.aide).join(), manipuler: q('#pbManip')?.getAttribute('aria-pressed') ?? null,
-  illustrer: q('#pbIllu')?.getAttribute('aria-pressed') ?? null, enonce: (q('#vueRituels .pbEnonce, #vueRituels .enonce')?.textContent || '').trim().slice(0, 30),
+    """{ limite: v('#progressionLimite'), mode: v('#progressionMode'), objectif: v('#progressionObjectif'), phase: Probleme.phase, nb: Probleme.nombreTires,
+  aides: s('[data-aide].on').map(b => b.dataset.aide).join(), manipuler: q('#boutonManipulationProbleme')?.getAttribute('aria-pressed') ?? null,
+  illustrer: q('#boutonIllustrationProbleme')?.getAttribute('aria-pressed') ?? null, enonce: (q('#vueRituels .pbEnonce, #vueRituels .enonce')?.textContent || '').trim().slice(0, 30),
   bilan: s('[data-bilan].on').map(b => b.dataset.bilan).join(), enseignees: s('[data-enseigne]').map(i => i.checked ? 1 : 0).join('') }""",
 )
 F_PB = [
     AIDE,
     NIVEAU,
-    ("jusqua", "Nombres jusqu'à", [{"saisir": {"sel": "#rpLimite", "texte": "30"}}]),
-    ("pratique", "Pratique : apprendre, s'entraîner, revoir", [{"choisir": {"sel": "#rpMode", "valeur": "revoir"}}]),
-    ("objectif", "Objectif : le type de problème", [{"choisir": {"sel": "#rpObjectif", "valeur": "retrait"}}]),
+    ("jusqua", "Nombres jusqu'à", [{"saisir": {"sel": "#progressionLimite", "texte": "30"}}]),
+    (
+        "pratique",
+        "Pratique : apprendre, s'entraîner, revoir",
+        [{"choisir": {"sel": "#progressionMode", "valeur": "revoir"}}],
+    ),
+    ("objectif", "Objectif : le type de problème", [{"choisir": {"sel": "#progressionObjectif", "valeur": "retrait"}}]),
     REPLIER,
     ("aide", "Aide : comprendre", [{"clic": '[data-aide="comprendre"]'}], ["[data-aide]"]),
     ("representation", "Représentation : le schéma", [{"clic": '[data-aide="schema"]'}]),
-    ("dessiner", "Dessiner les objets de l'énoncé", [{"clic": "#pbIllu", "attendre": 500}]),
-    ("manipuler", "Manipuler les objets de l'énoncé", [{"clic": "#pbManip", "attendre": 500}]),
+    ("dessiner", "Dessiner les objets de l'énoncé", [{"clic": "#boutonIllustrationProbleme", "attendre": 500}]),
+    ("manipuler", "Manipuler les objets de l'énoncé", [{"clic": "#boutonManipulationProbleme", "attendre": 500}]),
     ("correction", "Correction", [{"clic": '[data-aide="correction"]'}]),
     ("nouveau", "Nouveau problème", [{"clic": "#pbSuiv"}]),
     GARDER,

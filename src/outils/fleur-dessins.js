@@ -9,9 +9,13 @@
    Pourquoi ainsi : rangés dans outils/ avec les dessins du Flash Maths, et non dans la fleur des nombres ni dans
      rituels/ : le tableau de numération (outils/) n'a pas besoin des rituels pour dessiner, et outils/ n'emploie pas
      rituels/. */
+import { COULEURS_COMMUNES } from "../coeur/coeur-couleurs.js";
 import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
 import { PIECES } from "./monnaie.js";
 import { dessinBlocs } from "./numeration-dessin.js";
+
+/** Les couleurs propres au dé et aux mains dessinés. */
+const COULEURS_FLEUR = Object.freeze({ faceDuDe: "#fff", peau: "#f3c9a6", contourDeLaPeau: "#9a6a48" });
 
 /* un nombre avec ses espaces entre les tranches de trois chiffres et sa virgule (nbDecimales : chiffres après la virgule) */
 /** Un nombre écrit avec ses espaces de milliers et nbDecimales décimales (virgule).
@@ -41,17 +45,17 @@ function flrDroite(n, nombreDecimales = 0) {
     abscisse = (/** @type {number} */ valeur) => 22 + ((valeur - debut) / (fin - debut)) * 216,
     ecrire = (/** @type {number} */ valeur) => flrFmt(valeur, nombreDecimales),
     ecrireCourt = (/** @type {number} */ valeur) => flrFmt(valeur, Math.max(0, nombreDecimales - 1));
-  let dessin = `<line x1="6" y1="40" x2="254" y2="40" stroke="#1d2733" stroke-width="2"/>`;
+  let dessin = `<line x1="6" y1="40" x2="254" y2="40" stroke="${COULEURS_COMMUNES.encre}" stroke-width="2"/>`;
   for (let k = 0; k <= 10; k++) {
     const valeur = debut + k * pas,
       gros = k === 0 || k === 10 || k === 5;
-    dessin += `<line x1="${abscisse(valeur)}" y1="${gros ? 31 : 34}" x2="${abscisse(valeur)}" y2="${gros ? 49 : 46}" stroke="#1d2733" stroke-width="${gros ? 2 : 1.3}"/>`;
+    dessin += `<line x1="${abscisse(valeur)}" y1="${gros ? 31 : 34}" x2="${abscisse(valeur)}" y2="${gros ? 49 : 46}" stroke="${COULEURS_COMMUNES.encre}" stroke-width="${gros ? 2 : 1.3}"/>`;
   }
-  dessin += `<text x="${abscisse(debut)}" y="68" class="flrDt">${ecrireCourt(debut)}</text><text x="${abscisse(fin)}" y="68" class="flrDt">${ecrireCourt(fin)}</text>`;
+  dessin += `<text x="${abscisse(debut)}" y="68" class="fleurTexteDroite">${ecrireCourt(debut)}</text><text x="${abscisse(fin)}" y="68" class="fleurTexteDroite">${ecrireCourt(fin)}</text>`;
   dessin +=
-    `<text x="${abscisse(n)}" y="12" class="flrDt rouge">${ecrire(n)}</text>` +
-    `<path d="M${abscisse(n)} 16v12m-4.5-5 4.5 5 4.5-5" stroke="#d23b3b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return `<svg viewBox="0 0 260 76" class="flrSvg">${dessin}</svg>`;
+    `<text x="${abscisse(n)}" y="12" class="fleurTexteDroite rouge">${ecrire(n)}</text>` +
+    `<path d="M${abscisse(n)} 16v12m-4.5-5 4.5 5 4.5-5" stroke="${COULEURS_COMMUNES.rouge}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 260 76" class="fleurDessin">${dessin}</svg>`;
 }
 /* matériel : plaques, barres, cubes (même dessin que le tableau de numération) */
 /** Le nombre en matériel de numération (plaques, barres, cubes).
@@ -73,12 +77,12 @@ function flrMateriel(n) {
     .map(([rang, quantite]) => dessinBlocs(rang, quantite));
   let x = 0,
     dessin = "";
-  const hauteur = Math.max(...paquets.map(paquet => paquet.h), 14);
+  const hauteur = Math.max(...paquets.map(paquet => paquet.hauteur), 14);
   for (const paquet of paquets) {
-    dessin += `<g transform="translate(${x} ${hauteur - paquet.h})">${paquet.s}</g>`;
-    x += paquet.w + 22;
+    dessin += `<g transform="translate(${x} ${hauteur - paquet.hauteur})">${paquet.blocs}</g>`;
+    x += paquet.largeur + 22;
   }
-  return `<svg viewBox="-4 -4 ${Math.max(20, x - 14)} ${hauteur + 8}" class="flrSvg fleurMateriel">${dessin}</svg>`;
+  return `<svg viewBox="-4 -4 ${Math.max(20, x - 14)} ${hauteur + 8}" class="fleurDessin fleurMateriel">${dessin}</svg>`;
 }
 /* monnaie : greedy avec les vraies images ; mode « numération » (100 €, 10 €, 1 €) pour les entiers */
 /** Un montant en pièces et billets ; avec numer, comme la représentation « Monnaie » du tableau de numération (pièce de 1 €,
@@ -117,9 +121,9 @@ function flrMonnaie(cents, numer) {
   };
   const ligne = (/** @type {[number, number][]} */ groupe) =>
     groupe.length
-      ? `<div class="g">${groupe.map(([valeur, quantite]) => `<span class="fleurLot">${image(valeur, quantite)}</span>`).join("")}</div>`
+      ? `<div class="groupeDeMonnaie">${groupe.map(([valeur, quantite]) => `<span class="fleurPaquetDeMonnaie">${image(valeur, quantite)}</span>`).join("")}</div>`
       : "";
-  return `<div class="flrMon">${ligne(billets)}${ligne(pieces)}</div>`;
+  return `<div class="fleurMonnaie">${ligne(billets)}${ligne(pieces)}</div>`;
 }
 
 /* ---------- représentations des nombres ---------- */
@@ -160,15 +164,15 @@ const PIPS = {
 /** Un dé (de 1 à 6 points). @param {number} n @returns {string} du SVG */
 const deSvg = n =>
   `<svg viewBox="0 0 10 10" class="fleurDe">` +
-  `<rect x=".4" y=".4" width="9.2" height="9.2" rx="1.6" fill="#fff" stroke="#1d2733" stroke-width=".35"/>` +
-  `${(PIPS[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".95" fill="#1d2733"/>`).join("")}</svg>`;
+  `<rect x=".4" y=".4" width="9.2" height="9.2" rx="1.6" fill="${COULEURS_FLEUR.faceDuDe}" stroke="${COULEURS_COMMUNES.encre}" stroke-width=".35"/>` +
+  `${(PIPS[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".95" fill="${COULEURS_COMMUNES.encre}"/>`).join("")}</svg>`;
 /** Une main (gauche, ou son miroir) avec « levees » doigts levés, dans l'ordre : pouce, index, majeur, annulaire,
  *  auriculaire. @param {number} levees @param {boolean} miroir @returns {string} du SVG */
 function main_(levees, miroir) {
   /* main gauche vue de face (pouce à droite) ; la seconde main est son miroir.
      Doigts levés dans l'ordre français : pouce, index, majeur, annulaire, auriculaire. */
-  const peau = "#f3c9a6",
-    trait = "#9a6a48",
+  const peau = COULEURS_FLEUR.peau,
+    trait = COULEURS_FLEUR.contourDeLaPeau,
     epaisseur = 2.2;
   const doigts = [
     [66, 20],
@@ -176,11 +180,11 @@ function main_(levees, miroir) {
     [34, 18],
     [18, 30],
   ]
-    .map(([x, hautDoigt], i) => {
+    .map(([gauche, haut], i) => {
       // index, majeur, annulaire, auriculaire
       const leve = levees > i + 1,
-        y = leve ? hautDoigt : 56;
-      return `<rect x="${x}" y="${y}" width="15" height="${84 - y}" rx="7.5" fill="${peau}" stroke="${trait}" stroke-width="${epaisseur}"/>`;
+        y = leve ? haut : 56;
+      return `<rect x="${gauche}" y="${y}" width="15" height="${84 - y}" rx="7.5" fill="${peau}" stroke="${trait}" stroke-width="${epaisseur}"/>`;
     })
     .join("");
   const pouce =
@@ -194,7 +198,7 @@ function main_(levees, miroir) {
   const paume = `<rect x="16" y="66" width="70" height="76" rx="22" fill="${peau}" stroke="${trait}" stroke-width="${epaisseur}"/>`,
     pli = `<path d="M74 92q8 -2 12 -12" fill="none" stroke="${trait}" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>`;
   return (
-    `<svg viewBox="0 0 128 150" class="rMain"${miroir ? ' style="transform:scaleX(-1)"' : ""}>` +
+    `<svg viewBox="0 0 128 150" class="dessinDeMain"${miroir ? ' style="transform:scaleX(-1)"' : ""}>` +
     `${doigts}${pouce}${paume}${levees >= 1 ? pli : ""}${replie}</svg>`
   );
 }
@@ -208,7 +212,7 @@ function collection(n) {
       y = 8 + Math.random() * 54;
     if (pts.every(([xPoint, yPoint]) => (xPoint - x) ** 2 + (yPoint - y) ** 2 > 190)) pts.push([x, y]);
   }
-  return `<svg viewBox="0 0 100 70" class="fleurPointsColonne">${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.2" fill="#2f6fd6"/>`).join("")}</svg>`;
+  return `<svg viewBox="0 0 100 70" class="fleurPointsColonne">${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.2" fill="${COULEURS_COMMUNES.bleu}"/>`).join("")}</svg>`;
 }
 /** « n » bâtons groupés par cinq : le cinquième barre les quatre autres. @param {number} n @returns {string} du SVG */
 function batons(n) {
@@ -217,9 +221,9 @@ function batons(n) {
     const restant = Math.min(5, n - k);
     let traits = "";
     for (let i = 0; i < Math.min(restant, 4); i++)
-      traits += `<line x1="${4 + i * 6}" y1="4" x2="${4 + i * 6}" y2="36" stroke="#1d2733" stroke-width="3" stroke-linecap="round"/>`;
+      traits += `<line x1="${4 + i * 6}" y1="4" x2="${4 + i * 6}" y2="36" stroke="${COULEURS_COMMUNES.encre}" stroke-width="3" stroke-linecap="round"/>`;
     if (restant === 5)
-      traits += `<line x1="0" y1="30" x2="26" y2="10" stroke="#d23b3b" stroke-width="3" stroke-linecap="round"/>`;
+      traits += `<line x1="0" y1="30" x2="26" y2="10" stroke="${COULEURS_COMMUNES.rouge}" stroke-width="3" stroke-linecap="round"/>`;
     groupes.push(`<svg viewBox="-2 0 32 40" class="fleurBatons">${traits}</svg>`);
   }
   return groupes.join("");

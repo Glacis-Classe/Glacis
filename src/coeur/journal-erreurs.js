@@ -7,7 +7,7 @@
    Chaque erreur dit les fonctions traversées et la version de Glacis.
    =====================================================================
    Couche : socle (coeur/). Emploie les messages ; employé par tout module qui rattrape une erreur.
-   Données : clé du navigateur MC + « -erreurs » (journal de ce poste, jamais envoyé), et « -erreurs-vu » (la dernière
+   Données : clé du navigateur PREFIXE_DES_CLES + « -erreurs » (journal de ce poste, jamais envoyé), et « -erreurs-vu » (la dernière
      erreur vue) ; relues par la conversion des noms (coeur/conversion-noms.js). Reprend et efface à son chargement la
      clé commune « gl-erreurs-depart », écrite par la sentinelle de l'écran d'accueil (src/index.html).
    Accroches : écoute « error » et « unhandledrejection » de la page.
@@ -18,18 +18,33 @@
      fonction isolée y porte un nom raccourci (une méthode garde le sien) : la position « ligne:colonne », lue par
      build/trouver-module.py avec la carte des sources de la même version, retrouve le module. */
 import { ConversionNoms } from "./conversion-noms.js";
-import { EDITION, MC } from "./edition.js";
+import { EDITION, PREFIXE_DES_CLES } from "./edition.js";
 import { svg } from "./icones.js";
 import { toast } from "./messages.js";
 import { html } from "./page.js";
+import { telechargerFichier } from "./telechargement.js";
 import { VERSION_APPLI } from "./version.js";
 
 /* la clé commune où la sentinelle de l'écran d'accueil garde les erreurs survenues avant le chargement de ce module */
 const CLE_ERREURS_DEPART = "gl-erreurs-depart";
 
-/** Le journal des erreurs de ce poste : rattrapee(e, où), liste, nouvelles, section des Réglages ; rien n'est envoyé. */
+/** Une erreur notée : sa date, son type, son message, son endroit, la version de Glacis, et, si elle s'est répétée, les
+ *  fonctions traversées (pile), son nombre de fois et la date de la première. @typedef {{date: string, type: string,
+ *  message: string, endroit: string, version: string, pile?: string, nombre?: number, premiere?: string}} ErreurNotee */
+/** Ce que le journal des erreurs offre aux autres modules (décrit un par un plus bas).
+ *  @typedef {{cle: string, max: number, liste: () => ErreurNotee[],
+ *    noter: (type: string, message: unknown, endroit: unknown, precisions?: {pile?: string, date?: string}) => void,
+ *    garder: (liste: ErreurNotee[]) => void, fonctionsDe: (trace?: string) => string, vider: () => void,
+ *    rattrapee(e: unknown, endroit: string): void, derniereVue: () => ?{date: string, message: string, endroit: string},
+ *    marquerVu: (e?: ErreurNotee) => void, nouvelles: () => ErreurNotee[], copier: () => Promise<boolean>,
+ *    ligne: (erreur: ErreurNotee) => string, texte: () => string, document: () => string, nomFichier: () => string,
+ *    enregistrer: () => Promise<boolean>,
+ *    section: (zone: ?HTMLElement) => void}} MembresDuJournalDesErreurs */
+
+/** Le journal des erreurs de ce poste : rattrapee(e, où), liste, nouvelles, section des Réglages ; rien n'est envoyé.
+ *  @type {MembresDuJournalDesErreurs & ThisType<MembresDuJournalDesErreurs>} */
 const JournalErreurs = {
-  cle: MC + "-erreurs",
+  cle: PREFIXE_DES_CLES + "-erreurs",
   max: 50,
   /** Lit la liste des erreurs gardées dans le navigateur. */
   liste() {
@@ -47,17 +62,17 @@ const JournalErreurs = {
   /** Note une erreur dans le journal, avec la version de Glacis. Une erreur déjà notée (même message, même endroit)
    *  ne fait pas de nouvelle ligne : son compteur monte, elle garde la date de sa première fois et passe en dernier.
    *  @param {string} type « erreur », « promesse », « rattrapée », « démarrage » ou « appli »
-   *  @param {string} message @param {string} endroit
+   *  @param {unknown} message @param {unknown} endroit
    *  @param {{pile?: string, date?: string}} [precisions] fonctions traversées ; date d'une erreur notée plus tôt */
   noter(type, message, endroit, precisions = {}) {
     const liste = this.liste(),
-      erreur = {
+      erreur = /** @type {ErreurNotee} */ ({
         date: precisions.date || new Date().toISOString(),
         type: type,
         message: String(message || "erreur inconnue").slice(0, 300),
         endroit: String(endroit || "").slice(0, 200),
         version: VERSION_APPLI,
-      };
+      });
     if (precisions.pile) erreur.pile = String(precisions.pile).slice(0, 200);
     const rang = liste.findIndex(
       ancienne => ancienne.message === erreur.message && ancienne.endroit === erreur.endroit
@@ -70,7 +85,8 @@ const JournalErreurs = {
     liste.push(erreur);
     this.garder(liste);
   },
-  /* un navigateur plein ou qui refuse d'écrire : l'erreur est perdue, il n'y a nulle part ailleurs où la noter */
+  /** Un navigateur plein ou qui refuse d'écrire : l'erreur est perdue, il n'y a nulle part ailleurs où la noter.
+   *  @param {ErreurNotee[]} liste */
   garder(liste) {
     try {
       localStorage.setItem(this.cle, JSON.stringify(liste.slice(-this.max)));
@@ -99,14 +115,15 @@ const JournalErreurs = {
       // stockage du navigateur refusé (navigation privée) : rien à vider
     }
   },
-  /* erreur rattrapée qui cache un problème de données (fichier illisible, écriture impossible) : notée plutôt
+  /** Une erreur rattrapée qui cache un problème de données (fichier illisible, écriture impossible) : notée plutôt
      qu'ignorée, pour qu'on la retrouve dans Réglages › Journal des erreurs (lot F de l'audit, 13 novembre 2026).
-     Un fichier ou un dossier absent (NotFoundError) n'est pas une erreur. */
+     Un fichier ou un dossier absent (NotFoundError) n'est pas une erreur. @param {?Error | undefined} e ce que rend « catch » : une erreur, sauf
+     exception (d'où « unknown » pour qui appelle) @param {string} endroit */
   rattrapee(e, endroit) {
     if (e?.name !== "NotFoundError")
       this.noter("rattrapée", e?.message || String(e), endroit, { pile: this.fonctionsDe(e?.stack) });
   },
-  /* erreurs notées depuis la dernière fois que l'enseignant a copié ou écarté le journal depuis l'assistant */
+  /** Les erreurs notées depuis la dernière fois que l'enseignant a copié ou écarté le journal depuis l'assistant */
   derniereVue() {
     try {
       return ConversionNoms.convertir(
@@ -117,8 +134,8 @@ const JournalErreurs = {
       return null;
     }
   },
-  /** Retient la dernière erreur déjà vue. */
-  marquerVu(e = this.liste().at(-1)) {
+  /** Retient la dernière erreur déjà vue. @param {ErreurNotee} [e] */
+  marquerVu(e = JournalErreurs.liste().at(-1)) {
     try {
       if (e)
         localStorage.setItem(
@@ -129,7 +146,7 @@ const JournalErreurs = {
       // stockage du navigateur refusé (navigation privée) : l'erreur pourra être signalée une seconde fois
     }
   },
-  /* après la dernière erreur vue (repérée par sa date et son message) ; si elle est sortie du journal, celles d'après sa date */
+  /** Les erreurs d'après la dernière erreur vue (repérée par sa date et son message) ; si elle est sortie du journal, celles d'après sa date */
   nouvelles() {
     const dejaVu = this.derniereVue(),
       liste = this.liste();
@@ -150,7 +167,7 @@ const JournalErreurs = {
     }
   },
   /** Une erreur en une ligne : date, type, nombre de fois (depuis la première), message, endroit, fonctions
-   *  traversées, et la version quand ce n'est pas celle d'aujourd'hui. @returns {string} */
+   *  traversées, et la version quand ce n'est pas celle d'aujourd'hui. @param {ErreurNotee} erreur @returns {string} */
   ligne(erreur) {
     const morceaux = [heureDe(erreur.date), erreur.type + foisDe(erreur), erreur.message];
     if (erreur.endroit) morceaux.push(erreur.endroit);
@@ -191,7 +208,7 @@ const JournalErreurs = {
   async enregistrer() {
     const fichier = new Blob([this.document()], { type: "text/plain;charset=utf-8" });
     if (!window.showSaveFilePicker) {
-      this.telecharger(fichier);
+      telechargerFichier(fichier, this.nomFichier());
       toast("Journal des erreurs enregistré dans Téléchargements.");
       return true;
     }
@@ -206,23 +223,13 @@ const JournalErreurs = {
       toast(`Journal des erreurs enregistré : <b>${emplacement.name.replace(/[&<>]/g, "")}</b>`);
       return true;
     } catch (e) {
-      if (e?.name === "AbortError") return false; // fenêtre « Enregistrer » fermée sans choisir
-      this.telecharger(fichier);
+      if (/** @type {?Error} */ (e)?.name === "AbortError") return false; // fenêtre « Enregistrer » fermée sans choisir
+      telechargerFichier(fichier, this.nomFichier());
       toast("Journal des erreurs enregistré dans Téléchargements.");
       return true;
     }
   },
-  /* sans fenêtre « Enregistrer sous » (Safari, Firefox) : un lien de téléchargement cliqué aussitôt */
-  telecharger(fichier) {
-    const lien = document.createElement("a");
-    lien.href = URL.createObjectURL(fichier);
-    lien.download = this.nomFichier();
-    document.body.append(lien);
-    lien.click();
-    lien.remove();
-    setTimeout(() => URL.revokeObjectURL(lien.href), 4000);
-  },
-  /* section de Réglages */
+  /** La section de Réglages. @param {?HTMLElement} zone */
   section(zone) {
     if (!zone) return;
     const liste = this.liste();
@@ -231,46 +238,46 @@ const JournalErreurs = {
       ? html`<p class="small" style="margin:0">Aucune erreur enregistrée sur ce poste.</p>`
       : html`<p class="small" style="margin-top:0">${liste.length} erreur${pluriel} enregistrée${pluriel} sur ce poste (les ${Math.min(5, liste.length)} dernières ci-dessous).
           Copiez le journal, ou enregistrez-le en fichier texte, pour le transmettre si un outil ne marche plus.</p>
-        <ul class="small jeListe" style="margin:.2rem 0 .5rem;padding-left:1.2rem;max-height:9rem;overflow:auto">${liste
+        <ul class="small journalListe" style="margin:.2rem 0 .5rem;padding-left:1.2rem;max-height:9rem;overflow:auto">${liste
           .slice(-5)
           .reverse()
           .map(erreur => html`<li>${this.ligne(erreur)}</li>`)}</ul>
-        <div class="ligne"><button class="btn" id="jeCopier">${html.brut(svg("dupliquer", "iconeSvg iconeDansTexte"))}Copier le journal</button>
-          <button class="btn" id="jeEnregistrer">${html.brut(svg("fichier", "iconeSvg iconeDansTexte"))}Enregistrer en fichier…</button>
-          <button class="btn" id="jeVider">Effacer</button></div>
-        <textarea id="jeTexte" class="hidden" readonly rows="5" style="width:100%"></textarea>`;
-    zone.querySelector("#jeCopier")?.addEventListener("click", async () => {
+        <div class="ligne"><button class="btn" id="journalCopier">${svg("dupliquer", "iconeSvg iconeDansTexte")}Copier le journal</button>
+          <button class="btn" id="journalEnregistrer">${svg("fichier", "iconeSvg iconeDansTexte")}Enregistrer en fichier…</button>
+          <button class="btn" id="journalVider">Effacer</button></div>
+        <textarea id="journalTexte" class="hidden" readonly rows="5" style="width:100%"></textarea>`;
+    zone.querySelector("#journalCopier")?.addEventListener("click", async () => {
       const texte = this.texte();
       try {
         await navigator.clipboard.writeText(texte);
         toast("Journal des erreurs copié.");
       } catch {
-        const zoneTexte = zone.querySelector("#jeTexte");
+        const zoneTexte = /** @type {HTMLTextAreaElement} */ (zone.querySelector("#journalTexte"));
         zoneTexte.value = texte;
         zoneTexte.classList.remove("hidden");
         zoneTexte.select();
         toast("Sélectionnez le texte puis Ctrl+C pour le copier.", "warn");
       }
     });
-    zone.querySelector("#jeEnregistrer")?.addEventListener("click", () => this.enregistrer());
-    zone.querySelector("#jeVider")?.addEventListener("click", () => {
+    zone.querySelector("#journalEnregistrer")?.addEventListener("click", () => this.enregistrer());
+    zone.querySelector("#journalVider")?.addEventListener("click", () => {
       this.vider();
       this.section(zone);
     });
   },
 };
-/* la date d'une erreur, à la minute : « 2026-12-11 16:21 » (heure universelle) */
+/** La date d'une erreur, à la minute : « 2026-12-11 16:21 » (heure universelle). @param {string} date */
 function heureDe(date) {
   return String(date).slice(0, 16).replace("T", " ");
 }
-/* le nombre de fois d'une erreur répétée, avec l'heure de la première : « (×3, depuis 2026-12-11 16:21) » */
+/** Le nombre de fois d'une erreur répétée, avec l'heure de la première : « (×3, depuis 2026-12-11 16:21) ». @param {ErreurNotee} erreur */
 function foisDe(erreur) {
-  if (!(erreur.nombre > 1)) return "";
+  if (!(/** @type {number} */ (erreur.nombre) > 1)) return "";
   const depuis = erreur.premiere ? ", depuis " + heureDe(erreur.premiere) : "";
   return ` (×${erreur.nombre}${depuis})`;
 }
-/* l'endroit d'une erreur non rattrapée : les fonctions traversées, puis la ligne de la page construite (utile seulement
-   avec la même version), ou la ligne seule quand la trace ne nomme aucune fonction */
+/** L'endroit d'une erreur non rattrapée : les fonctions traversées, puis la ligne de la page construite (utile seulement
+   avec la même version), ou la ligne seule quand la trace ne nomme aucune fonction. @param {ErrorEvent} evenement */
 function endroitDeLErreur(evenement) {
   const fonctions = JournalErreurs.fonctionsDe(evenement.error?.stack),
     ligne = evenement.lineno ? `ligne ${evenement.lineno}:${evenement.colno}` : "";

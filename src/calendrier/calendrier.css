@@ -4,10 +4,10 @@
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
 :root {
-  --cal-blanc: #fff;
+  --cal-blanc: var(--rf-blanc);
   --cal-gris: #8f99a4;
-  --cal-gris-clair: #9aa3ad;
-  --cal-jaune: #e9c45a;
+  --cal-gris-clair: var(--rf-contour-case);
+  --cal-jaune: var(--rf-avis-trait);
 }
 /* ---------- Calendrier ---------- */
 #calendrierVue {
@@ -17,19 +17,19 @@
   gap: 1.2rem;
   padding: 1.2rem;
 }
-.calMain {
+.calendrierPrincipal {
   display: flex;
   flex-direction: column;
   min-height: 0;
   padding: 1rem 1.4rem 1.2rem;
 }
-.calHead {
+.calendrierEnTete {
   display: flex;
   align-items: center;
   gap: 1.1rem;
   margin-bottom: 0.8rem;
 }
-.calPic {
+.calendrierImage {
   width: 5.4rem;
   height: 5.4rem;
   flex: none;
@@ -38,11 +38,11 @@
   display: grid;
   place-items: center;
 }
-.calPic svg {
+.calendrierImage svg {
   width: 80%;
   height: 80%;
 }
-.calTitre {
+.calendrierTitreDuMois {
   font-size: 4.1rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -53,14 +53,14 @@
   paint-order: stroke fill;
   text-shadow: 0.28rem 0.28rem 0 var(--ink);
 }
-.calAn {
+.calendrierAnnee {
   font-size: 2.6rem;
   font-weight: 400;
   margin-left: 0.3rem;
   align-self: flex-end;
   margin-bottom: 0.2rem;
 }
-.calTools {
+.calendrierOutils {
   margin-left: auto;
   display: flex;
   gap: 0.45rem;
@@ -68,20 +68,20 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-.calTools .btn {
+.calendrierOutils .btn {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
 }
-.calTools .nav {
+.calendrierOutils .nav {
   font-size: 1.5rem;
   padding: 0.2rem 0.8rem;
   line-height: 1;
 }
-.calTools .btn svg.iconeSvg {
+.calendrierOutils .btn svg.iconeSvg {
   font-size: 1.2rem;
 }
-.calBandeau {
+.calendrierBandeau {
   background: #fff3cd;
   border: 2px solid var(--cal-jaune);
   border-radius: var(--rf-r-s);
@@ -89,7 +89,7 @@
   margin-bottom: 0.6rem;
   font-size: 1rem;
 }
-.cgrid {
+.calendrierGrille {
   flex: 1;
   min-height: 0;
   display: grid;
@@ -103,7 +103,7 @@
   border-left: 1px solid var(--cal-gris);
   background: var(--cal-blanc);
 }
-.cgrid .calendrierJourSemaine {
+.calendrierGrille .calendrierJourSemaine {
   background: #dcdfe3;
   display: grid;
   place-items: center;
@@ -124,7 +124,7 @@
   cursor: pointer;
   min-width: 0;
 }
-.calendrierJour .num {
+.calendrierJour .numeroDeLaCase {
   position: absolute;
   right: 0.55rem;
   bottom: 0.2rem;
@@ -144,15 +144,20 @@
     );
 }
 .calendrierJour.off {
-  background: #eef0f2 repeating-linear-gradient(135deg, transparent 0 0.55rem, rgba(0, 0, 0, 0.035) 0.55rem 1.1rem);
+  background: var(--rf-fond-vide)
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 0.55rem,
+      color-mix(in srgb, var(--rf-noir) 3.5%, transparent) 0.55rem 1.1rem
+    );
 }
-.calendrierJour.off .num {
+.calendrierJour.off .numeroDeLaCase {
   color: #5f6a76; /* 4,8 : 1 sur le gris des jours sans école (audit d'interface, lot 3 ; c'était 2,2 : 1) */
 }
 .calendrierJour.ecoleplus {
   background: #f4fbf3;
 }
-.calendrierJour .lab {
+.calendrierJour .libelleDuJour {
   font-size: max(0.8rem, 13px);
   font-weight: 700;
   color: #6b7581;
@@ -160,30 +165,23 @@
   max-height: 2.4em;
   overflow: hidden;
 }
-.calendrierJour .lab.ferie {
-  color: #a8323a;
+.calendrierJour .libelleDuJour.ferie {
+  color: var(--rf-alerte-texte);
 }
 .calendrierJour.today {
   box-shadow: inset 0 0 0 0.32rem var(--accent);
   z-index: 1;
 }
-.calendrierJour.today .num {
+.calendrierJour.today .numeroDeLaCase {
   color: var(--accent);
   font-weight: 700;
-}
-.calendrierJour .rang {
-  position: absolute;
-  left: 0.45rem;
-  bottom: 0.3rem;
-  font-size: max(0.78rem, 13px);
-  color: var(--cal-gris-clair);
 }
 .calendrierJour .calendrierPlusEtiquettes {
   font-size: max(0.8rem, 13px);
   color: var(--muted);
   font-weight: 700;
 }
-.tgrow {
+.etiquettesCalendrier {
   display: flex;
   gap: 0.25rem;
   flex-wrap: wrap;
@@ -214,33 +212,33 @@
   border-radius: 50%;
   background: var(--cal-jaune);
 }
-.cgrid.calendrierEnEdition .calendrierJour:not(.vide):hover {
+.calendrierGrille.calendrierEnEdition .calendrierJour:not(.vide):hover {
   outline: 3px dashed var(--accent);
   outline-offset: -4px;
 }
-.cgrid:not(.calendrierEnEdition) .calendrierJour:not(.vide):hover {
+.calendrierGrille:not(.calendrierEnEdition) .calendrierJour:not(.vide):hover {
   background-color: #fafbfc;
 }
-.calSide {
+.calendrierCote {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   min-height: 0;
 }
-.calSide .card {
+.calendrierCote .card {
   padding: 1rem 1.2rem;
 }
-.cpt {
+.carteAujourdhui {
   font-size: 1.25rem;
   line-height: 1.3;
 }
-.cpt b.gros {
+.carteAujourdhui b.gros {
   display: block;
   font-size: 3.4rem;
   color: var(--accent);
   line-height: 1;
 }
-.cpt .sous {
+.carteAujourdhui .retourEnClasse {
   font-size: 1rem;
   color: var(--muted);
 }
@@ -250,7 +248,7 @@
   overflow: auto;
 }
 .avenir h3,
-.cpt h3 {
+.carteAujourdhui h3 {
   margin: 0 0 0.6rem;
   font-size: 1.15rem;
   color: var(--accent);
@@ -267,12 +265,12 @@
 .calendrierEvenement:last-child {
   border: 0;
 }
-.calendrierEvenement .d {
+.calendrierEvenement .calendrierEvenementQuand {
   font-size: max(0.9rem, 13px);
   color: var(--muted);
   line-height: 1.15;
 }
-.calendrierEvenement .d b {
+.calendrierEvenement .calendrierEvenementQuand b {
   display: block;
   font-size: 1.25rem;
   color: var(--ink);
@@ -371,12 +369,12 @@
 }
 
 /* ---------- Calendrier en fenêtre ---------- */
-#p-calendrier > .pbody {
+#panneau-calendrier > .panneauCorps {
   padding: 0.6rem 0.6rem 4.6rem;
   container-type: size;
   display: flex;
 }
-#calendrierVue.calPan {
+#calendrierVue.calendrierPanneau {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
@@ -385,62 +383,62 @@
   padding: 0;
   min-height: 0;
 }
-#calendrierVue.calPan .calMain {
+#calendrierVue.calendrierPanneau .calendrierPrincipal {
   box-shadow: none;
   padding: 0.5rem 0.8rem 0.8rem;
 }
-#calendrierVue.calPan .calHead {
+#calendrierVue.calendrierPanneau .calendrierEnTete {
   margin-bottom: 0.5rem;
   gap: 0.8rem;
 }
-#calendrierVue.calPan .calTitre {
+#calendrierVue.calendrierPanneau .calendrierTitreDuMois {
   font-size: clamp(1.8rem, 7cqh, 4.1rem);
 }
-#calendrierVue.calPan .calAn {
+#calendrierVue.calendrierPanneau .calendrierAnnee {
   font-size: clamp(1.2rem, 4.4cqh, 2.6rem);
 }
-#calendrierVue.calPan .calPic {
+#calendrierVue.calendrierPanneau .calendrierImage {
   width: clamp(2.8rem, 9cqh, 5.4rem);
   height: clamp(2.8rem, 9cqh, 5.4rem);
 }
-#calendrierVue.calPan .calendrierJour .num {
+#calendrierVue.calendrierPanneau .calendrierJour .numeroDeLaCase {
   font-size: clamp(1.2rem, 4.2cqh, 2.35rem);
 }
-#calendrierVue.calPan .cgrid .calendrierJourSemaine {
+#calendrierVue.calendrierPanneau .calendrierGrille .calendrierJourSemaine {
   font-size: clamp(1rem, 3cqh, 1.75rem);
 }
-#calendrierVue.calPan .calSide .card {
+#calendrierVue.calendrierPanneau .calendrierCote .card {
   padding: 0.8rem 1rem;
 }
 @container (max-width: 64rem) {
-  #calendrierVue.calPan {
+  #calendrierVue.calendrierPanneau {
     grid-template-columns: minmax(0, 1fr);
   }
-  #calendrierVue.calPan .calSide {
+  #calendrierVue.calendrierPanneau .calendrierCote {
     display: none;
   }
 }
-#calImp {
+#calendrierImpression {
   display: none;
 }
 /* !important laissés : l'impression du calendrier doit l'emporter sur l'écran (règle d'impression) */
 @media print {
-  body.impCal > *:not(#calImp) {
+  body.impressionCalendrier > *:not(#calendrierImpression) {
     display: none !important;
   }
-  body.impCal #calImp {
+  body.impressionCalendrier #calendrierImpression {
     display: block !important;
   }
-  #calImp .calTools,
-  #calImp .calBandeau {
+  #calendrierImpression .calendrierOutils,
+  #calendrierImpression .calendrierBandeau {
     display: none !important;
   }
-  #calImp .calMain {
+  #calendrierImpression .calendrierPrincipal {
     box-shadow: none;
     border: 0;
     padding: 0;
   }
-  #calImp .cgrid {
+  #calendrierImpression .calendrierGrille {
     height: 165mm;
   }
 }

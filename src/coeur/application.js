@@ -26,8 +26,11 @@ function marquerDemarre() {
 }
 
 /** Les gestes communs déclarés par le haut (Application.declarer) : tout redessiner, démarrer la classe, ouvrir les Réglages. */
-/** @typedef {{rafraichir?: Function, demarrer?: () => (Promise<*> | undefined), reglages?: Function,
- *    entete?: Function, activite?: Function}} GestesCommuns */
+/** @typedef {{rafraichir?: () => void, demarrer?: () => (Promise<unknown> | undefined),
+ *    reglages?: (rubrique: string) => unknown, entete?: () => void, activite?: () => ?ActiviteEnCours}} GestesCommuns */
+/** L'activité en cours (s), la suivante (n ; aucune après la dernière) et les minutes qui restent ; un socle qui ne
+ *  connaît pas l'emploi du temps n'en promet que le titre (la forme entière : journee/edt-modele.js, CreneauDuPlan).
+ *  @typedef {{creneau: {titre?: string}, suivant?: {titre?: string}, reste: number}} ActiviteEnCours */
 const Application = {
   /** @type {GestesCommuns} */
   gestes: {},
@@ -44,7 +47,7 @@ function toutRafraichir() {
   return Application.gestes.rafraichir?.();
 }
 /** Démarre la classe (geste déclaré par demarrage/demarrage.js).
- *  @returns {Promise<*>|undefined} */
+ *  @returns {Promise<unknown>|undefined} */
 function demarrer() {
   return Application.gestes.demarrer?.();
 }
@@ -59,8 +62,7 @@ function rafraichirEntete() {
   return Application.gestes.entete?.();
 }
 /** L'activité en cours de la journée (geste déclaré par journee/rendu.js : creneauCourant).
- *  @returns {?{s: object, n: ?object, reste: number}} l'activité, la suivante et les minutes qui restent ; null hors
- *    d'une activité */
+ *  @returns {?ActiviteEnCours|undefined} l'activité, la suivante et les minutes qui restent ; null hors d'une activité */
 function activiteEnCours() {
   return Application.gestes.activite?.();
 }

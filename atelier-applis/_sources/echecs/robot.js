@@ -9,13 +9,13 @@
    être réutilisée.
    ===================================================================== */
 /** Cherche le meilleur coup du trait pour le niveau demandé (1 à 5) ; rend { de, a, promo } ou null s'il n'y a aucun coup. */
-function chercherCoup(moteur, fen, reglesDemandees, niveau) {
-  const etatDepart = moteur.lireFen(fen);
+function chercherCoup(moteur, positionFen, reglesDemandees, niveau) {
+  const etatDepart = moteur.lireFen(positionFen);
   const regles = { ...reglesDemandees, tour: true };
   const coupsDepart = moteur.legaux(etatDepart, regles);
   if (!coupsDepart.length) return null;
   const auHasard = liste => liste[Math.floor(Math.random() * liste.length)];
-  const versCoupSimple = coup => ({ de: coup.de, a: coup.a, promo: coup.promo || null });
+  const versCoupSimple = coup => ({ depart: coup.depart, arrivee: coup.arrivee, promo: coup.promo || null });
   if (niveau <= 1) {
     // débutant : au hasard, avec un faible pour les prises
     const prises = coupsDepart.filter(coup => coup.prise);
@@ -60,12 +60,12 @@ function chercherCoup(moteur, fen, reglesDemandees, niveau) {
   const GAIN = 90000,
     MAT = 100000;
   const victoire = regles.promo === "victoire";
-  const sansRois = etatDepart.b.indexOf("K") < 0 && etatDepart.b.indexOf("k") < 0;
+  const sansRois = etatDepart.plateau.indexOf("K") < 0 && etatDepart.plateau.indexOf("k") < 0;
   /** Le signe d'une couleur : +1 pour les blancs, −1 pour les noirs. */
   const signeDe = couleur => (couleur === "w" ? 1 : -1);
   /** Le matériel total d'une couleur (somme des valeurs de ses pièces). */
   const materielDe = (etat, couleur) =>
-    etat.b.reduce(
+    etat.plateau.reduce(
       (total, piece) =>
         total + (piece && moteur.couleurDe(piece) === couleur ? VALEUR_DES_PIECES[moteur.typeDe(piece)] : 0),
       0
@@ -74,10 +74,10 @@ function chercherCoup(moteur, fen, reglesDemandees, niveau) {
   function scoreDesPieces(etat) {
     let score = 0,
       lourdes = 0;
-    for (const piece of etat.b) if (piece && "qQrR".includes(piece)) lourdes++;
+    for (const piece of etat.plateau) if (piece && "qQrR".includes(piece)) lourdes++;
     const finale = lourdes <= 2;
     for (let indice = 0; indice < 64; indice++) {
-      const piece = etat.b[indice];
+      const piece = etat.plateau[indice];
       if (!piece) continue;
       const couleur = moteur.couleurDe(piece),
         type = moteur.typeDe(piece),
@@ -112,19 +112,19 @@ function chercherCoup(moteur, fen, reglesDemandees, niveau) {
   /** Évalue une position du point de vue de celui qui a le trait (positif : il est mieux). */
   function evaluer(etat) {
     const score = scoreDesPieces(etat) + (sansRois ? 0 : bonusRoiSeul(etat));
-    return etat.t === "w" ? score : -score;
+    return etat.trait === "w" ? score : -score;
   }
   /* fins de partie propres aux mini-jeux (score pour celui qui a le trait) */
   function terminal(etat, profondeurAtteinte) {
     if (victoire)
       for (let colonne = 0; colonne < 8; colonne++) {
-        if (etat.b[colonne] === "P") return (etat.t === "w" ? 1 : -1) * (GAIN - profondeurAtteinte);
-        if (etat.b[56 + colonne] === "p") return (etat.t === "b" ? 1 : -1) * (GAIN - profondeurAtteinte);
+        if (etat.plateau[colonne] === "P") return (etat.trait === "w" ? 1 : -1) * (GAIN - profondeurAtteinte);
+        if (etat.plateau[56 + colonne] === "p") return (etat.trait === "b" ? 1 : -1) * (GAIN - profondeurAtteinte);
       }
     if (sansRois) {
-      const resteDesPieces = couleur => etat.b.some(piece => piece && moteur.couleurDe(piece) === couleur);
-      if (!resteDesPieces(etat.t)) return -(GAIN - profondeurAtteinte);
-      if (!resteDesPieces(etat.t === "w" ? "b" : "w")) return GAIN - profondeurAtteinte;
+      const resteDesPieces = couleur => etat.plateau.some(piece => piece && moteur.couleurDe(piece) === couleur);
+      if (!resteDesPieces(etat.trait)) return -(GAIN - profondeurAtteinte);
+      if (!resteDesPieces(etat.trait === "w" ? "b" : "w")) return GAIN - profondeurAtteinte;
     }
     return null;
   }
@@ -161,7 +161,7 @@ function chercherCoup(moteur, fen, reglesDemandees, niveau) {
     if (fin !== null) return fin;
     if (profondeur === 0) return quiescence(etat, alpha, beta, profondeurAtteinte, profondeurCalme);
     const coups = moteur.legaux(etat, regles);
-    if (!coups.length) return moteur.enEchec(etat, etat.t) ? -(MAT - profondeurAtteinte) : 0;
+    if (!coups.length) return moteur.enEchec(etat, etat.trait) ? -(MAT - profondeurAtteinte) : 0;
     for (const coup of ordonner(coups)) {
       const note = -negamax(
         moteur.jouer(etat, coup),

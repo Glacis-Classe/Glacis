@@ -78,20 +78,20 @@ async def demarrer(onglet, adresse):
     await onglet.click("#btnStart")
     await onglet.locator("#start").wait_for(state="hidden")
     await onglet.wait_for_timeout(1000)
-    await onglet.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
+    await onglet.evaluate("document.querySelectorAll('.fondDeDialogue').forEach(d => d.remove())")
 
 
 async def noms(onglet):
     """Lit les noms des applis affichées (sans les fonctions de Glacis rangées après elles)."""
     # les applis seulement : depuis le 20 novembre 2026, l'onglet Applis montre aussi, après elles, les fonctions de Glacis (Élèves, Préparer…)
     return await onglet.evaluate(
-        "[...document.querySelectorAll('#apCorps .appliTuile')].filter(t => !String(Applis.items[+t.dataset.i]?.cle || '').startsWith('f:')).map(t => t.querySelector('.apNom').textContent)"
+        "[...document.querySelectorAll('#explorerContenu .appliTuile')].filter(t => !String(Applis.items[+t.dataset.tuileNumero]?.cle || '').startsWith('f:')).map(t => t.querySelector('.explorerNom').textContent)"
     )
 
 
 async def onglets(onglet):
     return await onglet.evaluate(
-        "[...document.querySelectorAll('#appliOnglets [data-o]')].map(x => x.textContent.trim())"
+        "[...document.querySelectorAll('#appliOnglets [data-onglet-applis]')].map(x => x.textContent.trim())"
     )
 
 
@@ -156,26 +156,28 @@ async def ouvrir_les_applis(taille, reduit, navigateur):
 async def verifier_autres_onglets(onglet, attente):
     """Vérifie les onglets Outils, Sites et Documents et la recherche dans tous les onglets."""
     # ----- autres onglets
-    await onglet.click("#appliOnglets [data-o=outils]")
+    await onglet.click("#appliOnglets [data-onglet-applis=outils]")
     await onglet.wait_for_timeout(attente)
     assert "Minuteur" in await noms(onglet), await noms(onglet)
-    await onglet.click("#appliOnglets [data-o=sites]")
+    await onglet.click("#appliOnglets [data-onglet-applis=sites]")
     await onglet.wait_for_timeout(attente)
     assert await noms(onglet) == ["Lalilo", "Nouveau site"], await noms(
         onglet
     )  # « Nouveau site » en dernier (14 novembre 2026)
-    await onglet.click("#appliOnglets [data-o=documents]")
+    await onglet.click("#appliOnglets [data-onglet-applis=documents]")
     await onglet.wait_for_timeout(attente)
     assert await noms(onglet) == ["Lecture", "Maths", "racine"], await noms(onglet)
-    await onglet.locator("#apCorps .appliTuile", has_text="Lecture").click()
+    await onglet.locator("#explorerContenu .appliTuile", has_text="Lecture").click()
     await onglet.wait_for_timeout(attente)
     assert await noms(onglet) == ["fiche du son ou"], await noms(onglet)
     assert (
-        await onglet.evaluate("document.querySelector('#apCorps .apFil').textContent.replace(/\\s+/g, '')")
+        await onglet.evaluate(
+            "document.querySelector('#explorerContenu .explorerCheminDossiers').textContent.replace(/\\s+/g, '')"
+        )
         == "Documents›Lecture"
     )
     # ----- recherche dans tous les onglets
-    trouves = "[...document.querySelectorAll('#apCorps .appliTuile')].map(t => t.querySelector('.apNom').textContent + ' / ' + (t.querySelector('.appliMarquePageEtiquette')?.textContent || ''))"
+    trouves = "[...document.querySelectorAll('#explorerContenu .appliTuile')].map(t => t.querySelector('.explorerNom').textContent + ' / ' + (t.querySelector('.appliMarquePageEtiquette')?.textContent || ''))"
     await onglet.fill("#appliRecherche", "son")
     await onglet.wait_for_timeout(attente)
     resultat = await onglet.evaluate(trouves)
@@ -231,20 +233,20 @@ async def verifier_assistant_reconnait_applis(onglet, attente, trouves, resultat
     await onglet.wait_for_timeout(150)
     assert await onglet.evaluate("Applis.ouvert && Applis.requete === ''"), "Échap vide d'abord la recherche"
     # ----- réglages : Documents éteint, dossier « Lecture » en onglet, Petits lecteurs masquée puis remise
-    await onglet.click("#apRegler")
+    await onglet.click("#explorerBoutonReglages")
     await onglet.wait_for_timeout(200)
-    await onglet.locator('.apLig:has([data-base="documents"])').click()
-    await onglet.click("#apAjDos")
+    await onglet.locator('.explorerLigne:has([data-base="documents"])').click()
+    await onglet.click("#explorerAjouterDossier")
     await onglet.wait_for_timeout(200)
-    await onglet.locator("#apCorps [data-dossier-appli='Lecture']").click()
+    await onglet.locator("#explorerContenu [data-dossier-appli='Lecture']").click()
     await onglet.wait_for_timeout(200)
-    await onglet.click("#apChOk")
+    await onglet.click("#explorerChoixValider")
     await onglet.wait_for_timeout(200)
-    await onglet.locator('.apLig:has([data-app="petits-lecteurs"])').click()
-    await onglet.click("#apRegOk")
+    await onglet.locator('.explorerLigne:has([data-app="petits-lecteurs"])').click()
+    await onglet.click("#explorerReglagesTermine")
     await onglet.wait_for_timeout(attente)
     assert await onglets(onglet) == ["Marque-pages", "Applis", "Outils", "Sites web", "Lecture"], await onglets(onglet)
-    await onglet.click("#appliOnglets [data-o=applis]")
+    await onglet.click("#appliOnglets [data-onglet-applis=applis]")
     await onglet.wait_for_timeout(attente)
     assert await noms(onglet) == [
         "Échecs",
@@ -253,10 +255,10 @@ async def verifier_assistant_reconnait_applis(onglet, attente, trouves, resultat
         "Labo des signes",
         "Les sons",
     ], f"appli masquée : {await noms(onglet)}"
-    await onglet.click("#apRegler")
+    await onglet.click("#explorerBoutonReglages")
     await onglet.wait_for_timeout(200)
-    await onglet.locator('.apLig:has([data-app="petits-lecteurs"])').click()
-    await onglet.click("#apRegOk")
+    await onglet.locator('.explorerLigne:has([data-app="petits-lecteurs"])').click()
+    await onglet.click("#explorerReglagesTermine")
     await onglet.wait_for_timeout(attente)
     resultat = await onglet.evaluate("Store.get('prefs').applis")
     assert (
@@ -275,7 +277,7 @@ async def verifier_assistant_reconnait_applis(onglet, attente, trouves, resultat
 async def verifier_dernier_onglet_retenu(onglet, attente, btn):
     """Vérifie que le dernier onglet ouvert est retenu à la réouverture du panneau."""
     # ----- dernier onglet retenu
-    await onglet.click("#appliOnglets [data-o='d:Lecture']")
+    await onglet.click("#appliOnglets [data-onglet-applis='d:Lecture']")
     await onglet.wait_for_timeout(attente)
     assert await noms(onglet) == ["fiche du son ou"], await noms(onglet)
     await onglet.click("#appliFermer")
@@ -296,7 +298,7 @@ async def verifier_dernier_onglet_retenu(onglet, attente, btn):
         "d:Lecture",
     ]
     assert await onglet.evaluate(
-        "[getComputedStyle(document.querySelector('#applis')).opacity, getComputedStyle(document.querySelector('.apPanneau')).opacity]"
+        "[getComputedStyle(document.querySelector('#applis')).opacity, getComputedStyle(document.querySelector('.explorerPanneau')).opacity]"
     ) == ["1", "1"], "rouvert bien visible"
     # fermer puis rouvrir aussitôt (animation de fermeture interrompue) : le panneau reste visible
     await onglet.keyboard.press("Escape")
@@ -304,16 +306,16 @@ async def verifier_dernier_onglet_retenu(onglet, attente, btn):
     await btn.click()
     await onglet.wait_for_timeout(attente)
     assert await onglet.evaluate(
-        "[Applis.ouvert, getComputedStyle(document.querySelector('.apPanneau')).opacity, document.querySelector('#applis').classList.contains('hidden')]"
+        "[Applis.ouvert, getComputedStyle(document.querySelector('.explorerPanneau')).opacity, document.querySelector('#applis').classList.contains('hidden')]"
     ) == [True, "1", False], "réouverture rapide"
 
 
 async def verifier_lancer_petits_lecteurs(onglet, attente, resultat):
     """Lance l'appli Petits lecteurs : vue « appli », navigation repliée, pont vers le disque."""
     # ----- lancer Petits lecteurs : vue « appli », navigation repliée, pont vers le disque
-    await onglet.click("#appliOnglets [data-o=applis]")
+    await onglet.click("#appliOnglets [data-onglet-applis=applis]")
     await onglet.wait_for_timeout(attente)
-    await onglet.locator("#apCorps .appliTuile", has_text="Petits lecteurs").click()
+    await onglet.locator("#explorerContenu .appliTuile", has_text="Petits lecteurs").click()
     await onglet.wait_for_timeout(attente + 300)
     assert await onglet.evaluate(
         "[vue, document.body.classList.contains('navRepliee'), !!document.querySelector('#appliCadre iframe'), Applis.ouvert]"
@@ -369,7 +371,7 @@ async def verifier_retour_aux_applis(contexte, onglet, erreurs, attente, btn, ca
     await onglet.keyboard.press("Escape")
     await onglet.wait_for_timeout(attente)
     # bord à bord puis Quitter
-    await onglet.click("#apbBord")
+    await onglet.click("#appliBarreBordABord")
     assert await onglet.evaluate("document.body.classList.contains('focus')")
     assert (
         await onglet.locator("#appliFlottantQuitter").is_visible()
@@ -383,14 +385,14 @@ async def verifier_retour_aux_applis(contexte, onglet, erreurs, attente, btn, ca
     # ----- ajouter une page HTML
     await btn.click()
     await onglet.wait_for_timeout(attente)
-    await onglet.click("#apRegler")
+    await onglet.click("#explorerBoutonReglages")
     await onglet.wait_for_timeout(200)
     page = RACINE / "tests" / "sorties" / "Mon quiz.html"
     page.write_text("<!doctype html><title>Quiz</title><p>quiz</p>", encoding="utf-8")
-    await onglet.set_input_files("#apInHtml", str(page))
+    await onglet.set_input_files("#explorerChampPageHtml", str(page))
     await onglet.wait_for_timeout(800)
     assert "Applis/Mon quiz/Mon quiz.html" in await fichiers(onglet), await fichiers(onglet)
-    await onglet.click("#apRegOk")
+    await onglet.click("#explorerReglagesTermine")
     await onglet.wait_for_timeout(attente)
     assert await noms(onglet) == [
         "Échecs",
@@ -402,9 +404,9 @@ async def verifier_retour_aux_applis(contexte, onglet, erreurs, attente, btn, ca
         "Petits lecteurs",
     ], await noms(onglet)
     # un site s'ouvre et ferme le panneau
-    await onglet.click("#appliOnglets [data-o=sites]")
+    await onglet.click("#appliOnglets [data-onglet-applis=sites]")
     await onglet.wait_for_timeout(attente)
-    await onglet.locator("#apCorps .appliTuile", has_text="Lalilo").click()
+    await onglet.locator("#explorerContenu .appliTuile", has_text="Lalilo").click()
     await onglet.wait_for_timeout(attente)
     assert await onglet.evaluate("[vue, Applis.ouvert]") == ["site", False]
     assert not erreurs, erreurs
@@ -440,7 +442,7 @@ async def main():
                 await onglet.evaluate("Applis.ouvrir(), 0")
                 await onglet.wait_for_timeout(900)
                 resultat = await onglet.evaluate(
-                    "[Applis.disponible(), getComputedStyle(document.querySelector('#side .boutonLateral[data-act=applis]')).display !== 'none', document.querySelector('#side .boutonLateral[data-act=applis]').dataset.nom, document.querySelector('#applis .apTitre')?.textContent]"
+                    "[Applis.disponible(), getComputedStyle(document.querySelector('#side .boutonLateral[data-act=applis]')).display !== 'none', document.querySelector('#side .boutonLateral[data-act=applis]').dataset.nom, document.querySelector('#applis .explorerTitre')?.textContent]"
                 )
                 assert resultat == [True, True, "Explorer", "Explorer"], f"hors application : {resultat}"
                 assert await onglets(onglet) == [

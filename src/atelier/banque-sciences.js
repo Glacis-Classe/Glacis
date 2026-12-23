@@ -1,5 +1,5 @@
 /* Banque de l'Atelier, sciences et technologie : les fiches du CP au CM2 (lot E, 21 novembre 2026).
-   Couche : données (atelier/). Emploie banque.js (AtelierBanque.O : les outils d'écriture).
+   Couche : fonctions (atelier/), données. Emploie banque.js (AtelierBanque.O : les outils d'écriture).
    Données : des thèmes de fiches, ajoutés au domaine « sci » par AtelierBanque.ajouter ; parties du programme de cycle 2 de
      juin 2026 (le vivant, la matière, le corps humain et la santé, les objets techniques), reprises au cycle 3. Dessins de
      l'imagier (faits en code) ; au CP, les consignes se lisent avec l'enseignant et l'élève répond par le dessin, la
@@ -9,12 +9,12 @@ import { AtelierBanque } from "./banque.js";
 
 {
   const {
-    txt: blocTexte,
+    texte: blocTexte,
     fig,
     ico,
     tab,
-    rep: blocReponse,
-    img: blocImage,
+    reponse: blocReponse,
+    image: blocImage,
     rel,
     etq,
     frise,
@@ -23,7 +23,12 @@ import { AtelierBanque } from "./banque.js";
     dessins,
   } = AtelierBanque.O;
   /* une case à cocher sous chaque dessin */
-  const caseSous = (k, x, y, pas) => [sons(x + (pas - 9) / 2, y, 1)];
+  const caseSous = (
+    /** @type {string} */ k,
+    /** @type {number} */ x,
+    /** @type {number} */ y,
+    /** @type {number} */ pas
+  ) => [sons(x + (pas - 9) / 2, y, 1)];
   AtelierBanque.ajouter("sci", [
     {
       id: "sci-cp-vivant",
@@ -493,7 +498,7 @@ import { AtelierBanque } from "./banque.js";
     },
     {
       id: "sci-modele-animal",
-      nivs: ["CP", "CE1", "CE2"],
+      niveaux: ["CP", "CE1", "CE2"],
       sous: "vivant",
       titre: "Modèle : la carte d'identité d'un animal",
       /** Les exercices de la fiche (plus nombreux au format A4). */
@@ -529,7 +534,7 @@ import { AtelierBanque } from "./banque.js";
     },
     {
       id: "sci-modele-experience",
-      nivs: ["CE1", "CE2", "CM1", "CM2"],
+      niveaux: ["CE1", "CE2", "CM1", "CM2"],
       sous: "matiere",
       titre: "Modèle : je fais une expérience",
       /** Les exercices de la fiche (plus nombreux au format A4). */

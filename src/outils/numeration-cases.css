@@ -1,13 +1,13 @@
 /* Numération : cases de nombres, tables, bandes numériques, rangs, opérations posées.
    La fenêtre du tableau de numération est dans numeration.css.
-   Contient aussi, faute d'avoir un meilleur endroit : au milieu, les lignes d'écriture du tableau (.f-lignes,
-   .f-maths, .f-ops) et, plus loin, les réglages du bandeau de la numération (.tbOpts), qui iraient dans
+   Contient aussi, faute d'avoir un meilleur endroit : au milieu, les lignes d'écriture du tableau ([data-type-tableau="lignes"],
+   [data-type-tableau="maths"], [data-type-tableau="ops"]) et, plus loin, les réglages du bandeau de la numération (.optionsDuTableau), qui iraient dans
    tableaux/.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
 :root {
-  --numeration-cases-blanc: #ffffff;
+  --numeration-cases-blanc: var(--rf-blanc);
   --numeration-cases-bleu-13: rgba(80, 100, 130, 0.13);
   --numeration-cases-bleu-16: rgba(60, 100, 200, 0.16);
   --numeration-cases-bleu-25: rgba(60, 100, 200, 0.25);
@@ -16,12 +16,12 @@
   --numeration-cases-jaune-pale: #fff8d6;
   --numeration-cases-vert-fonce: #1d6b3a;
 }
-#vueDesTableaux.nbCache .dizainesTotal {
+#vueDesTableaux.nombresCaches .dizainesTotal {
   visibility: hidden;
 }
-#vueDesTableaux.nbCache .tbOpts .cpt {
+#vueDesTableaux.nombresCaches .optionsDuTableau .compteDuRang {
   color: transparent;
-  background: repeating-linear-gradient(45deg, #e6e9ed 0 4px, var(--numeration-cases-blanc) 4px 8px);
+  background: repeating-linear-gradient(45deg, var(--rf-hachure) 0 4px, var(--numeration-cases-blanc) 4px 8px);
   border-radius: var(--rf-r-s);
 }
 .tableauNumerationZone.flashCache > * {
@@ -40,17 +40,17 @@
   color: var(--numeration-cases-vert-fonce) !important;
 }
 .celluleNombre.faux {
-  background: #fde3e3;
-  color: #a8323a !important;
+  background: var(--rf-faux-fond);
+  color: var(--rf-alerte-texte) !important;
 }
 .celluleNombre.montre {
   color: var(--numeration-cases-vert-fonce) !important;
 }
-.celluleNombre.colOn {
-  box-shadow: inset 0 0 0 3px #f2b705;
+.celluleNombre.colonneAllumee {
+  box-shadow: inset 0 0 0 3px var(--rf-case-designee);
   background: var(--numeration-cases-jaune-pale);
 }
-.f-lignes {
+[data-type-tableau="lignes"] {
   --ls: 6rem;
   background-color: var(--numeration-cases-blanc);
   background-position: 0 1.2rem;
@@ -77,7 +77,7 @@
       var(--numeration-cases-bleu-16) var(--ls)
     );
 }
-.f-lignes:not(.sansMarge)::before {
+[data-type-tableau="lignes"]:not(.sansMarge)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -86,14 +86,14 @@
   width: 3px;
   background: rgba(214, 69, 80, 0.6);
 }
-.f-maths.regletteQuadrille,
-.f-ops {
+[data-type-tableau="maths"].regletteQuadrille,
+[data-type-tableau="ops"] {
   background-image:
     linear-gradient(var(--numeration-cases-bleu-13) 1px, transparent 1px),
     linear-gradient(90deg, var(--numeration-cases-bleu-13) 1px, transparent 1px);
   background-size: 2.5rem 2.5rem;
 }
-.f-ops {
+[data-type-tableau="ops"] {
   background-size: var(--os) var(--os);
   display: flex;
   align-items: center;
@@ -102,8 +102,8 @@
   overflow: hidden;
 }
 .celluleNombre {
-  border: 2px solid #9aa3ad;
-  background: rgba(255, 255, 255, 0.88);
+  border: 2px solid var(--rf-contour-case);
+  background: color-mix(in srgb, var(--rf-blanc) 88%, transparent);
   text-align: center;
   font-family: inherit;
   font-weight: 700;
@@ -124,7 +124,7 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0.2rem 0.8rem color-mix(in srgb, var(--rf-noir) 12%, transparent);
 }
 .enTeteNumeration,
 .ligneNumeration {
@@ -137,7 +137,7 @@
   font-weight: 700;
   font-size: 1.25rem;
   padding: 0.35rem 0;
-  border: 2px solid rgba(0, 0, 0, 0.25);
+  border: 2px solid color-mix(in srgb, var(--rf-noir) 25%, transparent);
 }
 .ligneNumeration .celluleNombre {
   width: 9.5rem;
@@ -151,7 +151,7 @@
   bottom: 5.4rem;
   z-index: 1;
   display: flex;
-  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0.2rem 0.8rem color-mix(in srgb, var(--rf-noir) 10%, transparent);
 }
 .bandeNumeriqueCase {
   flex: 1 1 0;
@@ -167,7 +167,7 @@
   cursor: pointer;
 }
 .bandeNumeriqueCase:first-child,
-.bnNav + .bandeNumeriqueCase {
+.bandeNavigation + .bandeNumeriqueCase {
   border-left-width: 2px;
 }
 .bandeNumeriqueCase.cinq {
@@ -178,14 +178,14 @@
 }
 .bandeNumeriqueCase.on,
 .bandeNumeriqueCase.bandeNombreTrouve {
-  background: #ffd34d;
+  background: var(--rf-surligne);
   box-shadow: inset 0 0 0 0.3rem var(--numeration-cases-jaune);
 }
 .bandeNumeriqueCase.bandeNombreEncadrant {
   background: #ffe9a3;
   box-shadow: inset 0 0 0 0.2rem var(--numeration-cases-jaune);
 }
-.bnNav {
+.bandeNavigation {
   flex: none;
   width: 2.6rem;
   border: none;
@@ -194,21 +194,21 @@
   color: var(--muted);
   cursor: pointer;
 }
-.bnNav .iconeSvg,
-.bnNav svg {
+.bandeNavigation .iconeSvg,
+.bandeNavigation svg {
   width: 1.4rem;
   height: 1.4rem;
 }
-.bnNav:hover {
+.bandeNavigation:hover {
   color: var(--accent);
 }
-#vueDesTableaux.nbCache .bandeNumeriqueCase.bandeNombreTrouve,
-#vueDesTableaux.nbCache .bandeNumeriqueCase.bandeNombreEncadrant {
+#vueDesTableaux.nombresCaches .bandeNumeriqueCase.bandeNombreTrouve,
+#vueDesTableaux.nombresCaches .bandeNumeriqueCase.bandeNombreEncadrant {
   background: var(--numeration-cases-blanc);
   box-shadow: none;
 }
 /* couleur posée par le JavaScript sur chaque case (style="color:…") */
-#vueDesTableaux.nbCache .tableauNumerationNombre input {
+#vueDesTableaux.nombresCaches .tableauNumerationNombre input {
   color: transparent !important;
 }
 .tableauNumerationNombre .celluleNombre {
@@ -224,11 +224,11 @@
   font-weight: 700;
   margin-right: 0.15rem;
 }
-.tbOpts .btn.chip {
+.optionsDuTableau .btn.chip {
   border-radius: var(--rf-r-xl);
   background: var(--numeration-cases-blanc);
 }
-.tbOpts .btn.chip::before {
+.optionsDuTableau .btn.chip::before {
   content: "";
   display: inline-block;
   width: 0.55rem;
@@ -238,10 +238,10 @@
   margin-right: 0.4rem;
   vertical-align: 0.05rem;
 }
-.tbOpts .btn.chip.on::before {
+.optionsDuTableau .btn.chip.on::before {
   background: currentColor;
 }
-.tbOpts .nmReg {
+.optionsDuTableau .numerationReglages {
   font-size: 0.92rem;
   padding: 0.2rem 0.7rem;
 }
@@ -250,11 +250,11 @@
   height: 0;
 }
 @media (max-width: 1500px) {
-  .nmRegT {
+  .numerationReglagesTexte {
     display: none;
   }
 }
-.tbOpts .btn.chip.on {
+.optionsDuTableau .btn.chip.on {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--numeration-cases-blanc);
@@ -267,8 +267,8 @@
   overflow: hidden;
   background: var(--numeration-cases-blanc);
 }
-/* le préfixe .tbOpts rend la règle plus précise que les boutons des barres d'options (styles/composants.css), sans !important */
-.tbOpts .tableauNumerationRang .btn {
+/* le préfixe .optionsDuTableau rend la règle plus précise que les boutons des barres d'options (styles/composants.css), sans !important */
+.optionsDuTableau .tableauNumerationRang .btn {
   border: none;
   border-radius: 0;
   padding: 0.15rem 0.5rem;
@@ -290,17 +290,17 @@
   font-size: max(0.7rem, 13px);
   color: var(--muted);
 }
-.rgNum h4 {
+.reglagesNumeration h4 {
   margin: 0.8rem 0 0.3rem;
   font-size: 1rem;
 }
-.rgNum h4:first-child {
+.reglagesNumeration h4:first-child {
   margin-top: 0;
 }
 .operationPoseeTableau {
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.5);
+  background: color-mix(in srgb, var(--rf-blanc) 50%, transparent);
   padding: calc(var(--os) * 0.3);
 }
 .operationPoseeRangee {
@@ -339,7 +339,7 @@
 .operationPoseeRangee.res .celluleNombre {
   background: rgba(255, 248, 214, 0.6);
 }
-.opbar {
+.operationBarre {
   height: 0.3rem;
   background: var(--ink);
   margin: 0.25rem 0 0.25rem var(--os);

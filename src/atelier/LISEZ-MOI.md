@@ -7,19 +7,22 @@ faire un PDF ou un document Word. Il contient aussi une **banque** de fiches pr�
 ## Par où commencer la lecture
 
 1. `atelier.js` : le socle de l'Atelier (constantes, état, calage sur la grille, brouillon). L'objet `Atelier` est écrit en
-   **sept fichiers** (`declarerPartie` : un fichier ajoute des membres, il n'en remplace aucun) ; le début de `atelier.js`
-   les liste.
-2. `atelier-geometrie.js`, puis `atelier-dessins.js` : ce que mesure chaque type d'élément, puis comment il se dessine.
+   **une vingtaine de fichiers** (`declarerPartie` : un fichier ajoute des membres, il n'en remplace aucun) ; le début de
+   `atelier.js` les liste.
+2. `atelier-geometrie*.js`, puis `atelier-dessins*.js` : ce que mesure chaque type d'élément, puis comment il se dessine.
 
 ## Les modules
 
 | Module | Rôle |
 |---|---|
-| `atelier-ecran.js` | la barre du haut, les volets, les pages, le ruban de mise en forme |
-| `atelier-reglages.js` | le volet de droite qui règle la page ou l'élément choisi |
-| `atelier-gestes.js` | poser, déplacer, redimensionner, écrire, mettre des images |
+| `atelier-ecran.js` | la barre du haut, les volets, les pages |
+| `atelier-ruban.js`, `atelier-mise-en-forme.js` | le ruban de mise en forme et ce que ses boutons font au texte, aux cases |
+| `atelier-reglages.js`, `atelier-reglages-champs-*.js` | le volet de droite qui règle la page ou l'élément choisi, et les champs de chaque type d'élément |
+| `atelier-gestes.js`, `atelier-gestes-*.js` | poser, déplacer, redimensionner ; écrire sur la page ; mettre des images ; la taille de chaque sorte d'élément |
 | `atelier-historique.js` | annuler et rétablir |
-| `atelier-fiches.js` | la banque, « Mes fiches », le brouillon, l'impression |
+| `atelier-fiches.js` | « Mes fiches » : enregistrer, charger, le brouillon, le contrôle des fiches relues |
+| `atelier-fiches-banque.js`, `atelier-fiches-liste.js`, `atelier-fiches-fenetre.js` | fabriquer une fiche de la banque ; les filtres et les cartes ; la fenêtre « Fiches » et ses boutons |
+| `atelier-impression.js` | imprimer ou enregistrer en PDF |
 | `atelier-word.js` | la fiche en document Word (.docx) |
 | `atelier-aide.js` | les bulles du « ? » |
 | `banque.js` | le classement des fiches et les outils pour les écrire |

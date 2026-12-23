@@ -72,7 +72,7 @@ async def verifier(navigateur, nom, dossier, prefixe):
     await page.evaluate("""async () => {
       Store.dir = await navigator.storage.getDirectory();
       const d = await Store.sousDossier(['reglages'], false); await d.removeEntry('eleves.json');
-      Store.mem.eleves = {liste:['Chloé']};
+      Store.memoire.eleves = {liste:['Chloé']};
       await Store.charger(['eleves']);
     }""")
     assert await page.evaluate("async () => JSON.parse(await Store.lire(Store.chemin('eleves'))).liste") == ["Chloé"]

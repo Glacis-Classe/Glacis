@@ -24,7 +24,7 @@ def widget(taille):
     return f"(() => {{ const p = Store.get('prefs'); p.accueil = {{...(p.accueil || {{}}), version:1, widgets:[{{type:'postit',x:1,y:1,taille:'{taille}'}}, {{type:'maintenant',x:3,y:1,taille:'grand'}}]}}; Store.set('prefs', p); afficherVue('journee'); Widgets.dessiner(); }})()"
 
 
-AFF = "[...document.querySelectorAll('.wg-postit .notePostit')].map(a => a.dataset.id).join(',')"
+AFF = "[...document.querySelectorAll('[data-type-widget=postit] .notePostit')].map(a => a.dataset.id).join(',')"
 NOTE = lambda i: f"Notes.notes().find(x => x.id === '{i}')"
 
 
@@ -36,14 +36,14 @@ async def seances(page):
     )
     await page.evaluate("Tableau.ouvrir('maths')")
     await page.wait_for_timeout(700)
-    await page.click("#tbPgSauver")
+    await page.click("#sauverLaPageDuTableau")
     await page.wait_for_timeout(300)
     await page.fill("#nomSeanceEnregistree", "Nombre 32")
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(500)
     await page.evaluate("Tableau.ouvrir('ops')")
     await page.wait_for_timeout(700)
-    await page.click("#tbPgSauver")
+    await page.click("#sauverLaPageDuTableau")
     await page.wait_for_timeout(300)
     await page.fill("#nomSeanceEnregistree", "Soustractions")
     await page.click(".fenetreDialogue [data-ok]")
@@ -51,33 +51,33 @@ async def seances(page):
     await page.evaluate(
         """const p = Store.get('prefs'); p.tableauPages.push({id:'px', nom:'Ancienne partie', couleur:'#2f6fd6', type:'echecs', fichier:'x.tableau.json'}); Store.set('prefs', p); PagesTab.rendre()"""
     )
-    await page.click("#tbPgMenu")
+    await page.click("#tableauPageMenu")
     await page.wait_for_timeout(300)
     lignes = await page.evaluate(
-        "[...document.querySelectorAll('#tbPgPop .rsGroupe')].map(s => s.querySelector('h4 span').textContent + (s.querySelector('em') ? '*' : '') + ':' + [...s.querySelectorAll('.rsItem b')].map(b => b.textContent).join('+'))"
+        "[...document.querySelectorAll('#tbPgPop .seancesGroupe')].map(s => s.querySelector('h4 span').textContent + (s.querySelector('em') ? '*' : '') + ':' + [...s.querySelectorAll('.seanceElement b')].map(b => b.textContent).join('+'))"
     )
     verifier(
         lignes == ["Opérations*:Soustractions", "Numération:Nombre 32"],
         f"Tableaux : séances de tous les tableaux, l'affiché d'abord ({lignes})",
     )
     verifier(
-        await page.evaluate("$('#tbPgMenu .rsCompte').textContent") == "2",
+        await page.evaluate("$('#tableauPageMenu .seancesCompte').textContent") == "2",
         "le compte du menu : toutes les séances (type inconnu exclu)",
     )
     verifier(
-        await page.locator("#tbPgPop .rsOuvrir i.rsTuile svg").count() == 2,
+        await page.locator("#tbPgPop .seanceOuvrir i.seanceTuile svg").count() == 2,
         "tuiles de couleur avec un pictogramme, comme dans Préparer",
     )
-    await page.click('#tbPgPop .rsOuvrir:has-text("Nombre 32")')
+    await page.click('#tbPgPop .seanceOuvrir:has-text("Nombre 32")')
     await page.wait_for_timeout(700)
     verifier(
         await page.evaluate("Tableau.prefs().type") == "maths",
         "une séance de la Numération, ouverte depuis les Opérations : la Numération s'affiche",
     )
-    await page.click("#tbPgMenu")
+    await page.click("#tableauPageMenu")
     await page.wait_for_timeout(300)
     verifier(
-        await page.evaluate("document.querySelector('#tbPgPop .rsGroupe h4 span').textContent") == "Numération",
+        await page.evaluate("document.querySelector('#tbPgPop .seancesGroupe h4 span').textContent") == "Numération",
         "le tableau affiché passe en tête",
     )
     await page.keyboard.press("Escape")
@@ -91,10 +91,10 @@ async def seances(page):
         "Rituels.ouvrir(); ritRegler(r => r.niveau = 'CP'); RitProgression.periodeChanger(2); Rituels.rendre()"
     )
     await page.wait_for_timeout(600)
-    await page.click("#rsMenuB")
+    await page.click("#boutonMenuSeances")
     await page.wait_for_timeout(300)
     lignes = await page.evaluate(
-        "[...document.querySelectorAll('#rsSeances .rsGroupe')].map(s => s.querySelector('h4 span').textContent + (s.querySelector('em') ? '*' : '') + ':' + [...s.querySelectorAll('.rsItem b')].map(b => b.textContent).join('+'))"
+        "[...document.querySelectorAll('#rsSeances .seancesGroupe')].map(s => s.querySelector('h4 span').textContent + (s.querySelector('em') ? '*' : '') + ':' + [...s.querySelectorAll('.seanceElement b')].map(b => b.textContent).join('+'))"
     )
     verifier(
         lignes == ["CP · période 2*:Mardi+Jeudi", "CP · période 3:Lundi", "CE1 · période 2:CE1 calcul"],
@@ -108,20 +108,20 @@ async def assistant(page):
     await page.evaluate("afficherVue('journee')")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(
-        "(() => { const h = document.getElementById('asPoignee'), b = h.getBoundingClientRect(); return [b.x, b.x + b.width, b.height, h.innerHTML.includes('M19 2.5v4'), getComputedStyle(h).opacity]; })()"
+        "(() => { const h = document.getElementById('assistantPoignee'), b = h.getBoundingClientRect(); return [b.x, b.x + b.width, b.height, h.innerHTML.includes('M19 2.5v4'), getComputedStyle(h).opacity]; })()"
     )
     verifier(
         resultat[0] <= 0 and 30 <= resultat[1] <= 36 and resultat[2] >= 44 and resultat[3],
         f"assistant : languette de 30 à 36 px visibles (rentrée le 14 novembre 2026), ampoule ({resultat})",
     )
-    await page.evaluate("(() => { const h = document.getElementById('asPoignee'); delete h.dataset.signal; })()")
+    await page.evaluate("(() => { const h = document.getElementById('assistantPoignee'); delete h.dataset.signal; })()")
     await page.mouse.move(700, 700)
     await page.wait_for_timeout(500)
-    opacite = await page.evaluate("getComputedStyle(document.getElementById('asPoignee')).opacity")
+    opacite = await page.evaluate("getComputedStyle(document.getElementById('assistantPoignee')).opacity")
     verifier(float(opacite) < 1, f"assistant : estompé au repos, sans pastille ({opacite})")
-    await page.evaluate("document.getElementById('asPoignee').dataset.signal = '2'")
+    await page.evaluate("document.getElementById('assistantPoignee').dataset.signal = '2'")
     await page.wait_for_timeout(500)
-    opacite = await page.evaluate("getComputedStyle(document.getElementById('asPoignee')).opacity")
+    opacite = await page.evaluate("getComputedStyle(document.getElementById('assistantPoignee')).opacity")
     verifier(float(opacite) == 1, f"assistant : plein avec une pastille ({opacite})")
 
 
@@ -134,7 +134,7 @@ async def verifier_l_ecriture_dans_le_widget(page):
         await page.evaluate(NOTE("n1") + ".texte") == "Bonnets et lunettes bleus",
         "écrire dans le widget écrit la note des Rappels",
     )
-    await page.click(".wg-postit .wgNtTi")
+    await page.click("[data-type-widget=postit] .titreDeNote")
     await page.keyboard.press("End")
     await page.keyboard.type(" jeudi")
     await page.keyboard.press("Tab")
@@ -144,12 +144,12 @@ async def verifier_l_ecriture_dans_le_widget(page):
     )
     # ＋ : un brouillon, gardé dès qu'il a un texte
     nb_notes = await page.evaluate("Notes.notes().length")
-    await page.hover(".wg-postit")
-    await page.click(".wg-postit [data-nouvelle-note-ou-alarme]")
+    await page.hover("[data-type-widget=postit]")
+    await page.click("[data-type-widget=postit] [data-nouvelle-note-ou-alarme]")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate("Notes.notes().length") == nb_notes
-        and await page.evaluate("document.activeElement.classList.contains('wgNtTx')"),
+        and await page.evaluate("document.activeElement.classList.contains('texteDeNote')"),
         "« ＋ » : une note vide, prête à écrire, pas encore dans les Rappels",
     )
     await page.keyboard.type("Rendre les livres")
@@ -170,15 +170,17 @@ async def verifier_l_ecriture_dans_le_widget(page):
 async def verifier_l_ouverture_d_une_ancienne_note(page, note_nouvelle):
     """Vérifie « Ouvrir » : une ancienne note revient sur l'Accueil."""
     # Ouvrir : une ancienne note
-    await page.hover(".wg-postit")
-    await page.click(".wg-postit [data-ouvrir]")
+    await page.hover("[data-type-widget=postit]")
+    await page.click("[data-type-widget=postit] [data-ouvrir]")
     await page.wait_for_timeout(300)
-    titres = await page.evaluate("[...document.querySelectorAll('#wgNtPop [data-ouv] b')].map(b => b.textContent)")
+    titres = await page.evaluate(
+        "[...document.querySelectorAll('#fenetreNotesAccueil [data-ouv] b')].map(b => b.textContent)"
+    )
     verifier(
         len(titres) == 5 and "Archivée" not in titres and "Ancienne" not in titres,
         f"« Ouvrir » : toutes les notes non archivées ({titres})",
     )
-    await page.click('#wgNtPop [data-ouv="n4"]')
+    await page.click('#fenetreNotesAccueil [data-ouv="n4"]')
     await page.wait_for_timeout(300)
     verifier(await page.evaluate(AFF) == "n4", "une ancienne note remise sur l'Accueil")
     # moyen et grand : plusieurs notes
@@ -210,7 +212,7 @@ async def verifier_la_couleur_des_notes(page):
     await page.hover('.notePostit[data-id="n1"]')
     await page.click('.notePostit[data-id="n1"] [data-coul]')
     await page.wait_for_timeout(200)
-    await page.click('#wgNtPop [data-couleur-note="#e3d7fb"]')
+    await page.click('#fenetreNotesAccueil [data-couleur-note="#e3d7fb"]')
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate(NOTE("n1") + ".couleur") == "#e3d7fb"
@@ -221,7 +223,7 @@ async def verifier_la_couleur_des_notes(page):
     await page.evaluate("Rappels.sauver(l => { l.find(x => x.id === 'n1').texte = 'Changé dans les Rappels'; })")
     await page.wait_for_timeout(1300)
     verifier(
-        await page.locator('.notePostit[data-id="n1"] .wgNtTx').input_value() == "Changé dans les Rappels",
+        await page.locator('.notePostit[data-id="n1"] .texteDeNote').input_value() == "Changé dans les Rappels",
         "modifiée dans les Rappels : le widget suit",
     )
     # liste à cocher
@@ -251,7 +253,7 @@ async def verifier_l_ouverture_dans_les_rappels(page):
     await page.wait_for_timeout(500)
     verifier(
         await page.evaluate(
-            "!!document.querySelector('#p-rappels .editionNote') && $('#champTexteNote').value === 'Changé dans les Rappels'"
+            "!!document.querySelector('#panneau-rappels .editionNote') && $('#champTexteNote').value === 'Changé dans les Rappels'"
         ),
         "« Ouvrir dans les Rappels » : l'éditeur de la note",
     )
@@ -282,7 +284,7 @@ async def notes(page):
     await page.wait_for_timeout(500)
     verifier(await page.evaluate(AFF) == "n1", "petit : la note épinglée")
     verifier(await page.evaluate("Widgets.types.postit.nom") == "Notes", "le widget s'appelle « Notes »")
-    await page.click(".wg-postit .wgNtTx")
+    await page.click("[data-type-widget=postit] .texteDeNote")
     note_nouvelle = await verifier_l_ecriture_dans_le_widget(page)
     await verifier_l_ouverture_d_une_ancienne_note(page, note_nouvelle)
     await verifier_la_couleur_des_notes(page)
@@ -299,7 +301,7 @@ async def main():
         await page.goto(url() + "?t=2026-11-05T10:20")
         await page.click("#btnStart")
         await page.wait_for_timeout(1000)
-        await page.evaluate("document.querySelectorAll('.toast,.dlgFond').forEach(t => t.remove())")
+        await page.evaluate("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove())")
         await seances(page)
         await assistant(page)
         await notes(page)
