@@ -419,8 +419,7 @@ bloc("placement automatique : règles impossibles annoncées, sans plan ou sans 
   avecTirageFixe(() => Plan.auto());
   const impossible = messages.find(message => message.type === "warn");
   vrai(impossible?.texte.startsWith("Règles impossibles à respecter toutes ensemble : "), impossible?.texte);
-  vrai(impossible.texte.includes("Séparer Alice et Bruno"), "la règle est dite, sans balise");
-  vrai(!impossible.texte.includes("<b>"), impossible.texte);
+  vrai(impossible.texte.includes("Séparer <b>Alice</b> et <b>Bruno</b>"), "la règle est dite, prénoms en gras");
   nouvelleClasse();
   Plan.auto();
   egal(messages, [], "aucun plan : rien n'est fait ni dit");
@@ -450,7 +449,7 @@ bloc("annonce du placement : souhaits au singulier et au pluriel", () => {
       "Plan fait. Relancez pour une autre proposition.",
       "Plan fait (1 souhait non respecté). Relancez pour une autre proposition.",
       "Plan fait (2 souhaits non respectés). Relancez pour une autre proposition.",
-      "Règles impossibles à respecter toutes ensemble : Chloé seul à sa table.",
+      "Règles impossibles à respecter toutes ensemble : <b>Chloé</b> seul à sa table.",
     ]
   );
 });

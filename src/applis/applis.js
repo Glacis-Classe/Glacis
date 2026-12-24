@@ -9,8 +9,8 @@
      est écrit en plusieurs fichiers (declarerPartie) : ce fichier (le socle : état, rendu de la grille, dock),
      applis-panneau.js (le panneau : réglages des onglets, ouverture, mouvements), applis-contenu.js (le contenu des
      onglets et la recherche), applis-lancement.js (lire, lancer et afficher une appli), applis-barre.js (sa barre de menus), applis-marque-pages.js
-     (Essentiels et marque-pages), applis-pont.js (ce que l'appli demande à Glacis) et applis-reglages.js (les
-     réglages protégés par le code).
+     (Essentiels et marque-pages), applis-pont.js (ce que l'appli demande à Glacis), applis-reglages.js (les
+     réglages protégés par le code) et applis-ajout.js (ajouter une appli reçue).
    Données : préférences « applis » (onglets allumés, dossiers de documents, applis masquées : Applis.regler, seul point
      d'écriture ici) et « outilsMasques » (écrite par Outils) ; lit les sites enregistrés (préférence « liens ») ; le
      dernier onglet ouvert est retenu sur ce poste (clé du navigateur PREFIXE_DES_CLES + « -applis-onglet »).
@@ -85,6 +85,7 @@ function rangRecherche(element, mots) {
 /** Explorer : l'écran des applis, outils, sites et documents (panneau, onglets, recherche, grille), écrit en plusieurs
  *  fichiers ; `Applis.ouvrir()` l'ouvre, `Applis.lancer(a)` lance une appli.
  *  @typedef {CoeurDExplorer
+ *    & import("./applis-ajout.js").MembresDeLAjout
  *    & import("./applis-barre.js").MembresDeLaBarre
  *    & import("./applis-contenu.js").MembresDuContenu
  *    & import("./applis-lancement.js").MembresDuLancement
@@ -95,8 +96,8 @@ function rangRecherche(element, mots) {
 const Applis = /** @type {Explorer} */ (
   /** @type {unknown} les membres des parties arrivent par declarerPartie */ (
     /** @satisfies {CoeurDExplorer & ThisType<Explorer>} */ ({
-      /** Une partie de l'objet écrite dans un autre module (applis-barre.js, applis-contenu.js, applis-lancement.js, applis-marque-pages.js,
-       *  applis-panneau.js, applis-pont.js, applis-reglages.js) : elle ajoute ses membres ici, sans en remplacer un. */
+      /** Une partie de l'objet écrite dans un autre module (applis-ajout.js, applis-barre.js, applis-contenu.js, applis-lancement.js,
+       *  applis-marque-pages.js, applis-panneau.js, applis-pont.js, applis-reglages.js) : elle ajoute ses membres ici, sans en remplacer un. */
       declarerPartie(partie) {
         for (const k of Object.keys(partie)) {
           if (Object.hasOwn(this, k))

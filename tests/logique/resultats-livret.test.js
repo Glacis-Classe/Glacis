@@ -27,11 +27,11 @@ Store.memoire.cal = structuredClone(CAL_DEFAUT);
 const competenceDe = (id, disc, lib, dom = "", per = []) => ({ id, disc, lib, dom, per });
 /* pose en mémoire les compétences, les résultats {compétence: {élève: code}} et les réglages du livret */
 const grille = (competences, evals = {}, reglages = {}) => {
-  Resultats.donneesEnMemoire = { competences, evals: {}, note: 0, niveaux: null, appr: {}, lsu: {}, reglages };
+  Store.memoire.resultats = { competences, evals: {}, note: 0, niveaux: null, appr: {}, lsu: {}, reglages };
   for (const [cid, parEleve] of Object.entries(evals))
     for (const [eleve, code] of Object.entries(parEleve))
-      Resultats.donneesEnMemoire.evals[cid] = {
-        ...Resultats.donneesEnMemoire.evals[cid],
+      Store.memoire.resultats.evals[cid] = {
+        ...Store.memoire.resultats.evals[cid],
         [eleve]: { code, date: "2026-11-05" },
       };
 };

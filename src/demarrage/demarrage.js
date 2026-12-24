@@ -3,7 +3,8 @@
    Couche : haut (demarrage/). Emploie toute l'application (c'est le seul module qui la connaît en entier) ; personne ne
      l'emploie.
    Données : lit le dossier retenu (IndexedDB) et les fichiers du jour au départ ; n'en écrit aucun lui-même.
-   Accroches : annonce « rafraichir » et l'écoute (touches des raccourcis) ; Cadence.chaque(1) fait tourner la journée. */
+   Accroches : annonce « rafraichir » et l'écoute (touches des raccourcis) ; Cadence.chaque(1) fait tourner la journée,
+     Cadence.declarerPrealable lit le nouveau jour avant toute autre tâche. */
 import { Assistant } from "../accompagnement/assistant.js";
 import { Demonstration } from "../accompagnement/demonstration.js";
 import { PriseEnMain } from "../accompagnement/prise-en-main.js";
@@ -121,26 +122,38 @@ function rafraichirLesEcrans() {
 
 /* ---------- Démarrage ---------- */
 let dernierJour = texteDeLaDate(maintenant()),
-  derniereMinute = -1,
-  chargementJour = false;
-/* un nouveau jour : lire son appel, puis redessiner ce qui dépend de la date */
-/** @param {Date} instant */
+  derniereMinute = -1;
+/** Un nouveau jour (minuit, ou le réveil de l'ordinateur) : lire son fichier, qui peut déjà contenir une absence prévue
+ *  ou une journée préparée ailleurs, puis redessiner ce qui dépend de la date. Un dossier qui tarde à se réveiller ne
+ *  retient pas l'horloge plus de 10 secondes : son fichier est repris dès qu'il arrive. @param {Date} instant */
 async function nouveauJour(instant) {
-  /* Le jour prévu peut n’avoir été lu que dans le dossier lors d’une session précédente. */
-  chargementJour = true;
-  try {
-    await Store.lireCle(Store.cleJour(instant));
-  } catch (e) {
+  const lecture = Store.lireCle(Store.cleJour(instant)).catch(e => {
     console.warn("Chargement du nouvel appel", e);
     JournalErreurs.rattrapee(e, "démarrage : chargement du nouvel appel");
-  } finally {
-    chargementJour = false;
-  }
+  });
+  let lue = false;
+  await Depart.delai(
+    lecture.then(() => (lue = true)),
+    10000
+  );
+  if (!lue) lecture.then(redessinerLeJour);
+  redessinerLeJour();
+}
+/** Le préalable de l'horloge : un nouveau jour se lit avant que les autres tâches (assistant, rappels…) ne le
+ *  demandent ; null tant que le jour n'a pas changé. @returns {Promise<void>|null} */
+function changementDeJour() {
+  const instant = maintenant();
+  if (texteDeLaDate(instant) === dernierJour) return null;
   dernierJour = texteDeLaDate(instant);
+  return nouveauJour(instant);
+}
+/** Redessine ce qui dépend de la date : thème du jour, tirage, en-tête, appel, cantine, calendrier. */
+function redessinerLeJour() {
   appliquerTheme();
   Tirage.retablir({ prepare: null });
   Tirage.rendreTags();
   rendreEntete();
+  rafraichirEleves();
   Cantine.rendre();
   VueCal.rendre();
 }
@@ -153,11 +166,9 @@ function majChampsDuMinuteur() {
   if (champActivite && racine.activeElement !== champActivite) champActivite.value = Minuteur.act;
   if (e && racine.activeElement !== e) e.value = Minuteur.ens;
 }
-/** Le tour de l'horloge de la journée (chaque seconde) : un nouveau jour se lit, une nouvelle minute redessine. */
-async function boucle() {
-  if (chargementJour) return;
+/** Le tour de l'horloge de la journée (chaque seconde) : une nouvelle minute redessine. */
+function boucle() {
   const instant = maintenant();
-  if (texteDeLaDate(instant) !== dernierJour) await nouveauJour(instant); // minuit : nouvel appel, nouveau thème éventuel
   if (instant.getMinutes() !== derniereMinute) {
     derniereMinute = instant.getMinutes();
     rendreEntete();
@@ -389,6 +400,7 @@ async function preparerAccueil() {
     rendreEntete();
     rendreJournee(true);
   });
+  Cadence.declarerPrealable(changementDeJour);
   Cadence.chaque(1, boucle);
   Cadence.demarrer(); // une seule minuterie pour toute l'appli (coeur/cadence.js)
   Depart.etape("mises à jour", () => {

@@ -50,6 +50,14 @@ paquet n'en soit publié.
 ## Linux
 
 - **Installer** : double-clic sur le `.deb` (Logiciels de Zorin OS ou d'Ubuntu), ou `sudo apt install ./Glacis_….deb`.
+- **Fiche dans la logithèque** : avant l'installation, « Logiciels » (GNOME Software) ne lit que le résumé, la
+  description et le site du paquet (`src-tauri/tauri.linux.conf.json`) ; PackageKit répond « unknown » pour la licence
+  de tout `.deb`. Après, elle lit la fiche AppStream installée dans `/usr/share/metainfo/` : modèle dans
+  `linux/fr.glacis_classe.glacis.metainfo.xml`, complété par `site/outils/fiche_linux.py` (version, nouveautés). Contrôle :
+  `appstreamcli validate --no-net linux/fabrique/*.xml`.
+- **Numéro du paquet** : pour Debian, `6.1.0-beta.3` est plus récent que `6.1.0`. L'action « Publier » passe donc le `.deb`
+  par `site/outils/version_deb.py`, qui écrit `1:6.1.0~beta.3` ; le nom du fichier, la signature et la mise à jour depuis
+  Glacis, qui lisent le numéro de Glacis, n'en dépendent pas. Un `.deb` fabriqué à la main garde l'ancien numéro.
 - **Dossier retenu** : `~/.config/fr.glacis-classe.glacis/dossier-glacis.txt` ; données du moteur (stockage de la page) :
   `~/.local/share/fr.glacis-classe.glacis/`. La fenêtre de choix du dossier est celle de GTK.
 - **Commande `systeme`** : dit à la page le système (`linux`) et le format (`deb`, `appimage`, ou rien pour une
@@ -60,8 +68,18 @@ paquet n'en soit publié.
   un dossier temporaire privé (droits 700 : personne d'autre ne peut le remplacer avant l'installation) et installé par
   `pkexec /usr/bin/dpkg -i` (fenêtre du mot de passe d'administrateur) ; AppImage : nouveau fichier écrit à côté, rendu
   exécutable, puis renommé par-dessus l'ancien ; ensuite Glacis se rouvre deux secondes après sa fermeture.
-- **Fenêtre vide** : le rendu « DMA-BUF » de WebKitGTK laisse la fenêtre vide sur bien des ordinateurs (pilote NVIDIA,
-  cartes Intel et AMD sous Zorin OS) ; `reglages_linux` (lib.rs) le coupe partout
+- **Fenêtre blanche : les polices** (`src-tauri/src/polices_linux.rs`) : WebKitGTK tourne en rond, à 100 % d'un
+  processeur, dès qu'une police de la liste de fontconfig n'a pas de nom de famille
+  ([bogue 325185 de WebKit](https://bugs.webkit.org/show_bug.cgi?id=325185)). Chrome 154 écrit de telles listes dans
+  `~/.cache/fontconfig` (format 12, relu comme un format 9 par des liens `*.cache-9`). `regler_les_polices` (lib.rs)
+  écrit donc `~/.cache/fr.glacis-classe.glacis/polices/fonts.conf` (mêmes dossiers et mêmes règles que le système, liste
+  à part, polices WOFF et WOFF2 de l'ordinateur écartées) et pose `FONTCONFIG_FILE`, sauf si la variable est déjà réglée à la main :
+  `FONTCONFIG_FILE=/etc/fonts/fonts.conf glacis` reprend la liste du système.
+- **Réglages gardés pour Glacis** (`src-tauri/src/environnement.rs`) : ce que Glacis pose dans son environnement est
+  retiré des programmes qu'il lance (navigateur par `xdg-open`, nouvelle version après une mise à jour). Sans cela, un
+  Chrome ouvert depuis Glacis écrirait dans la liste de Glacis.
+- **Fenêtre vide : le rendu** : le rendu « DMA-BUF » de WebKitGTK laisse la fenêtre vide avec des pilotes graphiques (NVIDIA
+  surtout) ; `regler_le_rendu` (lib.rs) le coupe partout
   (`WEBKIT_DISABLE_DMABUF_RENDERER=1`), sauf si la variable est déjà réglée à la main.
 - **Secours sans pilote graphique** (`src-tauri/src/rendu_linux.rs`) : sans aucun nœud de rendu dans `/dev/dri`
   (`renderD128`…), aucun pilote graphique n'est chargé (cas de Secure Boot qui refuse le pilote NVIDIA) ; Glacis pose
@@ -95,7 +113,8 @@ paquet n'en soit publié.
   d'installateur, formats de paquet, nom du fichier temporaire d'une écriture : 11 tests), `appli.rs` (types de fichiers
   servis aux applis, chemins qu'une appli ne peut pas demander, nom des fenêtres de sites, deux sites jamais dans la
   même fenêtre, adresses web permises : 10 tests), `ecriture.rs` (temporaire créé tout neuf, jamais au travers d'un
-  lien, remplacement réessayé : 10 tests) et `rendu_linux.rs`. `tests/logique.py` les compile avec `rustc --test`
+  lien, remplacement réessayé : 10 tests), `cloison.rs` (adresse propre à chaque appli, politique de contenu, qui peut
+  appeler les commandes : 8 tests), `environnement.rs`, `polices_linux.rs` et `rendu_linux.rs`. `tests/logique.py` les compile avec `rustc --test`
   et lance `rustfmt --check` ; en local : `cd src-tauri && cargo fmt && rustc --edition 2021 --test src/appli.rs -o /tmp/appli && /tmp/appli`.
   La mise en forme suit `src-tauri/rustfmt.toml` (largeur 120, comme Prettier et black).
 - **Clippy** relit le Rust de l'application ; ses remarques sont des **avertissements** (réglage `[lints.clippy]` de

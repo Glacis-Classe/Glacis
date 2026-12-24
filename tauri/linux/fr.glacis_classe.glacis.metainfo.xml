@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fiche de Glacis pour les logithèques de Linux (norme AppStream de freedesktop.org) : elle leur donne la licence, le
+     public, le site et les nouveautés. site/outils/fiche_linux.py y ajoute la version fabriquée et range le résultat dans
+     tauri/linux/fabrique/, que tauri.linux.conf.json met dans le paquet .deb. L’identifiant prend un « _ » : la norme
+     refuse le tiret dans un nom de domaine. -->
+<component type="desktop-application">
+  <id>fr.glacis_classe.glacis</id>
+  <name>Glacis</name>
+  <summary>Le tableau de bord de la classe pour l’école élémentaire</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="fr.glacis_classe">
+    <name>Franck VARAULT</name>
+  </developer>
+  <description>
+    <p>La journée, les rituels, les outils et les tableaux de la classe, du CP au CM2, même sans connexion.</p>
+    <p>Logiciel libre et gratuit, conçu par un enseignant. Les données de la classe restent dans un dossier de
+      l’ordinateur.</p>
+  </description>
+  <launchable type="desktop-id">Glacis.desktop</launchable>
+  <icon type="stock">glacis</icon>
+  <categories>
+    <category>Education</category>
+  </categories>
+  <url type="homepage">https://glacis-classe.fr/</url>
+  <url type="vcs-browser">https://github.com/Glacis-Classe/Glacis</url>
+  <url type="bugtracker">https://github.com/Glacis-Classe/Glacis/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>L’Accueil : l’activité en cours et le programme de la journée</caption>
+      <image>https://glacis-classe.fr/vitrine/images/partage.jpg</image>
+    </screenshot>
+  </screenshots>
+  <!-- Une ligne au moins, même « none » : sans elle, les logithèques n’affichent aucun âge. -->
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">none</content_attribute>
+  </content_rating>
+  <releases />
+</component>

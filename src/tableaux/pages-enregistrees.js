@@ -373,7 +373,7 @@ const PagesTab = {
     try {
       await Store.ecrire("documents/tableaux/" + fichier, JSON.stringify(this.donnees()));
     } catch (e) {
-      return toast("Enregistrement impossible : " + esc(/** @type {Error} */ (e).message), "warn");
+      return toast("Enregistrement impossible : " + /** @type {Error} */ (e).message, "warn");
     }
     liste.push({
       id: "p" + Date.now().toString(36),
@@ -385,7 +385,7 @@ const PagesTab = {
     });
     this.ecrireListe(liste);
     this.rendre();
-    toast(`Séance enregistrée : « ${esc(reponse.nom)} » est dans le menu « Séances ».`);
+    toast(`Séance enregistrée : « ${reponse.nom} » est dans le menu « Séances ».`);
   },
   /** Ouvre une séance enregistrée. */
   async ouvrir(id) {
@@ -394,7 +394,7 @@ const PagesTab = {
     const texte = await Store.lire("documents/tableaux/" + x.fichier);
     if (!texte)
       return toast(
-        `Séance introuvable dans Documents › tableaux (${esc(x.fichier)}). Elle a peut-être été déplacée ou supprimée.`,
+        `Séance introuvable dans Documents › tableaux (${x.fichier}). Elle a peut-être été déplacée ou supprimée.`,
         "warn"
       );
     try {
@@ -417,9 +417,9 @@ const PagesTab = {
       if (Tableau.prefs().type !== x.type) return toast("Affichez d'abord le bon tableau.", "warn");
       try {
         await Store.ecrire("documents/tableaux/" + x.fichier, JSON.stringify(this.donnees()));
-        toast(`« ${esc(x.nom)} » remplacée par le tableau affiché.`);
+        toast(`« ${x.nom} » remplacée par le tableau affiché.`);
       } catch (e) {
-        return toast("Enregistrement impossible : " + esc(/** @type {Error} */ (e).message), "warn");
+        return toast("Enregistrement impossible : " + /** @type {Error} */ (e).message, "warn");
       }
     }
     x.nom = reponse.nom;

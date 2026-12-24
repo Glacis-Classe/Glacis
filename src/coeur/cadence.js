@@ -6,6 +6,7 @@
    sonnerie) restent les siennes : elles s'arrêtent avec lui.
      Cadence.chaque(s, f)                  f toutes les s secondes
      Cadence.chaque(s, f, {visible:true})  … seulement quand la page est affichée
+     Cadence.declarerPrealable(f)          f avant toutes les tâches, à chaque tour (le changement de jour)
    Les tâches commencent au démarrage de la page (Cadence.demarrer, dans demarrage.js) ;
    une erreur est notée dans le journal des erreurs sans arrêter les autres tâches.
    =====================================================================
@@ -20,6 +21,30 @@ const Cadence = {
   taches: [],
   /** @type {?number} la minuterie unique, une fois démarrée */
   id: null,
+  /** Ce qui passe avant les tâches à chaque tour ; rend une promesse quand il faut l'attendre, sinon null.
+   *  @type {() => Promise<unknown>|null} */
+  prealable: () => null,
+  /** Vrai tant que le préalable n'a pas fini : aucune tâche ne part. */
+  attendLePrealable: false,
+  /** Déclare le préalable des tâches (un seul : le changement de jour, demarrage/demarrage.js). L'ordre d'inscription
+   *  des tâches dépend de celui des modules : ce qui doit passer avant toutes se dit ici.
+   *  @param {() => Promise<unknown>|null} prealable */
+  declarerPrealable(prealable) {
+    this.prealable = prealable;
+  },
+  /** Lance le préalable ; vrai s'il faut l'attendre : les tâches en retard partiront au tour qui suit sa fin. */
+  prealableEnCours() {
+    if (this.attendLePrealable) return true;
+    const attente = this.prealable();
+    if (!attente) return false;
+    this.attendLePrealable = true;
+    attente
+      .catch(erreur => Crochets.signaler("horloge", erreur))
+      .finally(() => {
+        this.attendLePrealable = false;
+      });
+    return true;
+  },
   /** Inscrit une tâche qui revient toutes les « secondes ». @param {number} secondes @param {() => unknown} tache
    *  @param {{visible?: boolean}} [options] visible : seulement quand la page est affichée */
   chaque(secondes, tache, { visible = false } = {}) {
@@ -29,6 +54,7 @@ const Cadence = {
   /* d'après l'heure, pas d'après le nombre de tours : une page ralentie en arrière-plan ou un PC
      sorti de veille fait tout de suite ce qui est en retard (une seule fois) */
   tic() {
+    if (this.prealableEnCours()) return;
     const depart = Date.now(),
       cachee = document.visibilityState === "hidden";
     for (const tache of this.taches) {

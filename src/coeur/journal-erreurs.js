@@ -220,7 +220,7 @@ const JournalErreurs = {
       const ecriture = await emplacement.createWritable();
       await ecriture.write(fichier);
       await ecriture.close();
-      toast(`Journal des erreurs enregistré : <b>${emplacement.name.replace(/[&<>]/g, "")}</b>`);
+      toast(html`Journal des erreurs enregistré : <b>${emplacement.name}</b>`);
       return true;
     } catch (e) {
       if (/** @type {?Error} */ (e)?.name === "AbortError") return false; // fenêtre « Enregistrer » fermée sans choisir

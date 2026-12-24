@@ -25,9 +25,10 @@ dossier. Le dépôt et les fichiers HTML diffusés ne contiennent **aucune** don
 ### 2.1 Fichiers gérés par `Store` (une clé = un fichier)
 
 Déclarés par `declarerDonnee(clé, chemin, défaut)` en tête du module propriétaire (depuis le lot 4 de la
-restructuration ; `prefs`, `eleves`, `edt`, `tirage` et `cantine` sont déclarés par `coeur/stockage.js`). Les clés de
-`CLES()` (`coeur/stockage.js`) sont chargées au branchement du dossier ; un fichier absent est créé avec la valeur par
-défaut.
+restructuration ; `prefs`, `eleves`, `edt`, `tirage` et `cantine` sont déclarés par `coeur/stockage.js`). Toutes les
+données déclarées sont chargées au branchement du dossier (`CLES()`, `coeur/stockage.js`, déduite des déclarations), sauf
+celles que leur module enregistre et relit lui-même (`Store.gerer` : `themes`) ; un fichier absent est créé avec la valeur
+par défaut.
 
 **Un seul propriétaire par fichier** (restructuration, lot 4 b ; `docs/REGLES_DU_CODE.md` § 2) : seul le module de la
 colonne « Propriétaire » écrit le fichier (`Store.set`) ; les autres appellent l'une de ses fonctions
@@ -248,15 +249,32 @@ de départ : `Atelier.TYPES`, `atelier/atelier-geometrie.js` ; champs du volet :
   passe devant la base (test `dossier_synchronise`).
 - **Lecture refusée** (droits, synchronisation arrêtée) : le dossier est déconnecté par sécurité, rien n'est écrasé
   (test `lecture_dossier`). Dans l'application, un dossier absent n'est **jamais recréé vide**.
+- **Lire avant d'écrire** : `Store.get` met en mémoire une valeur par défaut sans savoir si le fichier existe
+  (`Store.departs` en garde le texte) ; elle ne compte pas comme lue. `Store.lireCle` lit donc le fichier, et une donnée
+  jamais lue est comparée au sien avant d'être écrite (`Store.changeAilleurs`) : les sections changées d'un seul côté sont
+  réunies ; si la même section diffère, le fichier est gardé et la version de ce poste copiée en `….conflit-…` ; un fichier
+  illisible est d'abord copié en `….illisible-…` (test `lire_avant_ecrire`).
+- **Travail sans le dossier** : même réunion avant de verser (`Store.reunirAvantDeVerser`), aussi quand Glacis a été
+  fermé puis rouvert entre-temps : la version de départ est gardée dans le navigateur avec la copie
+  (`Store.noterAVerser`, `glacis-departs`). Si la même section diffère, celle d'ici, plus récente, est gardée ; les autres
+  sections du dossier restent, et sa version complète est copiée en `….conflit-…`. Sans version de départ (navigateur
+  plein, copie d'une version de Glacis plus ancienne), toute section différente suit cette règle.
+- **Premier dossier choisi** : les journées déjà faites sans dossier y sont écrites (`Store.noterLesJours`). Un jour que ce
+  dossier contient déjà reste tel quel, comme les autres données d'un dossier qu'on choisit (test `lire_avant_ecrire`).
+- **Changement fait pendant une lecture du dossier** (branchement ou « Recharger », dossier lent) : il est plus récent que
+  le texte en cours de lecture et garde sa place en mémoire (`Store.prendreDuDossier`, `Store.relireModifiees`) ; pas
+  encore écrit, il est réuni avec le fichier au moment d'écrire (test `resultats_et_dossier`).
+- **Copie de travail d'un écran** : seuls les Résultats en ont une (`Resultats.donnees`). Elle est enregistrée à chaque
+  changement, sans attente propre, et refaite dès que `Store` a une autre version ; l'écran se redessine alors, sauf
+  pendant qu'un texte s'écrit (`Resultats.suivreLeDossier`, test `resultats_et_dossier`).
 - **Fichier illisible** : message, valeur gardée en mémoire non remplacée par le fichier.
 - **Deux postes sur le même fichier** (13 décembre 2026) : `Store.connus` retient le texte de chaque fichier tel que ce
   poste l'a lu ou écrit ; avant d'écrire, `Store.changeAilleurs` relit le fichier. S'il a changé ailleurs, les sections
   (premier niveau de l'objet) changées d'un seul côté sont réunies (`reunirSections`) ; si la même section a changé des
   deux côtés, rien n'est écrasé : la version du fichier est reprise, celle de ce poste copiée en
   `<fichier>.conflit-AAAA-MM-JJ-HHMMSS`, avec un avertissement (`Store.reprendreAilleurs`). Quand un autre poste est
-  ouvert, ce qu'il a enregistré est relu chaque minute (`Store.relireModifiees`). Limites : un instant reste sans
-  contrôle entre la relecture et l'écriture (le dossier ne se verrouille pas) ; les données versées au démarrage
-  (`HorsLigne`) ne sont pas comparées (test `deux_postes_ecritures`).
+  ouvert, ce qu'il a enregistré est relu chaque minute (`Store.relireModifiees`). Limite : un instant reste sans
+  contrôle entre la relecture et l'écriture, le dossier ne se verrouille pas (test `deux_postes_ecritures`).
 - **Sauvegardes** : ne dupliquent pas les PDF, Word, images et classeurs d'origine, sauf si la case « Inclure les
   documents » est cochée (`prefs.sauvegardeDocuments`) ; la restauration vérifie toutes les
   empreintes avant d'écrire et fait d'abord une copie de l'état courant. Depuis le 13 décembre 2026, elle prépare les
@@ -274,7 +292,8 @@ de départ : `Atelier.TYPES`, `atelier/atelier-geometrie.js` ; champs du volet :
 | `glacis:<clé>` | `coeur/stockage.js` | copie d'une clé `Store` (réglages de l'appareil `prefs`, `sons`, `themes` ; données de la classe seulement sans dossier ou en attente) |
 | `gl-edition:<chemin de la page>` | `coeur/edition.js` | édition retenue pour cette page : `classe` ou `remplacant` (commune aux deux éditions) |
 | `glacis-publication` | `coeur/edition.js` | **pas une clé du navigateur** : nom de la balise `<meta name="glacis-publication">` de la page, écrite par la construction (`classe`, ou `en-ligne` pour la version en ligne : `EN_LIGNE`) ; lue, jamais écrite |
-| `glacis-horsligne` | `coeur/stockage.js` | liste des clés à verser dans le dossier |
+| `glacis-horsligne` | `coeur/stockage-navigateur.js` | liste des clés à verser dans le dossier |
+| `glacis-departs` | `coeur/stockage-navigateur.js` | `{clé: texte}` : version de départ de chaque clé à verser, pour réunir son contenu avec le fichier au retour du dossier ; `null` : elle est dans l'IndexedDB (`depart:<clé>`) ; effacée une fois la clé versée |
 | `glacis-dossier` | `coeur/stockage.js` | `"1"` si un dossier a déjà été relié sur ce poste |
 | `glacis-fichiers-vus` | `coeur/stockage-fichiers.js` | `{nom du dossier: [chemins]}` : fichiers de la classe déjà vus sur ce poste ; au chargement, un fichier vu mais absent est relu avant d'être recréé (dossier synchronisé, 22 novembre 2026) |
 | `glacis-poste`, `glacis-poste-id` | `coeur/stockage-postes.js` | nom et identifiant caché de ce poste |
@@ -312,6 +331,7 @@ de départ : `Atelier.TYPES`, `atelier/atelier-geometrie.js` ; champs du volet :
 |---|---|
 | `dossier` | poignée du dossier « Glacis » choisi (navigateur) |
 | `store:themes`, `store:sons`, `store:atelier` | grosses données (`Store.GROS`) |
+| `depart:atelier` | version de départ des fiches de l'Atelier changées sans le dossier (voir `glacis-departs`) |
 | `atelier:brouillon` | la fiche en cours de l'Atelier (`{doc, pageCourante, signatureEnregistree}` : la fiche, § 2.1 ter ; la page affichée ; l'empreinte du dernier enregistrement ; `cur` et `enr` avant le 4 décembre 2026), retrouvée à la prochaine ouverture sur ce poste, convertie à la lecture (§ 5 bis) |
 | `outil-<fichier>` | images des outils personnels |
 | `notice-remp` | notice du remplaçant |

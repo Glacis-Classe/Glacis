@@ -4,7 +4,7 @@
    Données : lit et écrit reglages/preferences.json, section « prep » (les réglages de chaque outil, par Prefs).
    Accroches : aucune. */
 import { toast } from "../coeur/messages.js";
-import { $, el, esc, html } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { couleurDeCharte, feuilleDeCharte } from "../coeur/palette.js";
 import { Prefs } from "../coeur/preferences.js";
 import { ExportPdf } from "./export-pdf.js";
@@ -129,7 +129,7 @@ const A4 = {
           fenetreDuCadre.focus();
           fenetreDuCadre.print();
         } catch (e) {
-          toast("Impression impossible : " + esc(/** @type {Error} */ (e).message), "warn");
+          toast("Impression impossible : " + /** @type {Error} */ (e).message, "warn");
         }
       }, 250)
     );

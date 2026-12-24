@@ -88,7 +88,9 @@ def verifier_fiches(dossiers_des_applis):
                 f"« {identifiant} » : la page ne déclare pas son en-tête (canevas commun : MaClasse.barre, docs/APPLIS.md § 2.2)"
             )
         for autre in ids:
-            if autre != identifiant and re.search(rf"(?:appli://|appli\.localhost/){re.escape(autre)}(?![\w-])", page):
+            if autre != identifiant and re.search(
+                rf"(?:appli://|appli\.(?:[\w.-]+\.)?localhost/){re.escape(autre)}(?![\w-])", page
+            ):
                 erreurs.append(
                     f"« {identifiant} » : la page ouvre l'appli « {autre} » (une appli n'en importe jamais une autre)"
                 )

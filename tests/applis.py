@@ -4,11 +4,12 @@ seule, dossier sans page ignoré) ; outils, sites, documents et leurs dossiers ;
 réglages (Documents éteint, dossier « Lecture » ajouté en onglet, appli masquée) gardés dans les préférences du
 dossier ; dernier onglet retenu ; appli lancée dans la vue « appli » (navigation repliée) ; PONT : l'appli écrit,
 lit, liste et supprime dans « Applis/<appli>/donnees/ », chemin « .. » refusé, messages d'une autre page ignorés ;
-retour au panneau demandé par l'appli ; Quitter ; ajout d'une page HTML ; animations jouées sans erreur à
+retour au panneau demandé par l'appli ; Quitter ; ajout d'une page HTML (rappel sur l'auteur, renoncer, Internet fermé
+sauf réponse) ; adresse propre à chaque appli, demandée à l'application ; animations jouées sans erreur à
 1920 × 1080, mouvement réduit à 1366 × 768 ; navigateur et édition Remplaçant : « Explorer » dans le dock, avec l'onglet
 Applis et ses applis intégrées."""
 
-import asyncio
+import asyncio, base64, urllib.parse
 from playwright.async_api import async_playwright
 from commun import url, lancer, RACINE
 
@@ -40,6 +41,29 @@ FAUX_TAURI = r"""
     }}}};
 })();
 """
+
+# Une appli posée à la main s'ouvre à l'adresse que l'application sert (« http://appli.localhost/… » sous Windows), jamais
+# depuis la page : la politique de contenu de Glacis n'y laisserait pas passer ses scripts.
+WINDOWS = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+)
+PROTOCOLE = """(({ core }) => {
+  const commande = core.invoke;
+  core.convertFileSrc = chemin => chemin;
+  core.invoke = async (nom, ...suite) => (nom === "origine_appli" ? "http://appli.localhost" : commande(nom, ...suite));
+})(window.__TAURI__);"""
+
+
+async def servir_les_applis(route):
+    """Rend un fichier du dossier « Applis » du faux disque, comme l'application le fait pour http://appli.localhost."""
+    chemin = "C:/Drive/Glacis/Applis" + urllib.parse.unquote(urllib.parse.urlsplit(route.request.url).path)
+    page = route.request.frame.page
+    contenu = await page.evaluate("chemin => JSON.parse(window.name).fs[chemin]?.f ?? null", chemin)
+    if contenu is None:
+        await route.fulfill(status=404, body="")
+    else:
+        await route.fulfill(status=200, content_type="text/html; charset=utf-8", body=base64.b64decode(contenu))
+
 
 APPLI = """<!doctype html><meta charset="utf-8"><title>Essai</title><script>@@PONT@@</script>
 <script>
@@ -103,8 +127,11 @@ async def fichiers(onglet):
 
 async def ouvrir_les_applis(taille, reduit, navigateur):
     """Ouvre Glacis, le panneau Applis, et vérifie l'onglet des applis de départ."""
-    contexte = await navigateur.new_context(viewport=taille, reduced_motion="reduce" if reduit else "no-preference")
-    await contexte.add_init_script(FAUX_TAURI)
+    contexte = await navigateur.new_context(
+        viewport=taille, reduced_motion="reduce" if reduit else "no-preference", user_agent=WINDOWS
+    )
+    await contexte.add_init_script(FAUX_TAURI + PROTOCOLE)
+    await contexte.route("http://appli.localhost/**", servir_les_applis)
     await contexte.route(
         "https://lalilo.com/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<p>site</p>")
     )  # sans réseau
@@ -362,6 +389,75 @@ async def verifier_lancer_petits_lecteurs(onglet, attente, resultat):
     return cadre
 
 
+async def ajouter_la_page(onglet, contenu, internet):
+    """Choisit « Mon quiz.html » avec ce contenu ; `internet` : None (aucune case attendue), sinon l'état à lui donner."""
+    page = RACINE / "tests" / "sorties" / "Mon quiz.html"
+    page.write_text(contenu, encoding="utf-8")
+    await onglet.set_input_files("#explorerChampPageHtml", str(page))
+    fenetre = onglet.locator(".fenetreDialogue")
+    await fenetre.wait_for()
+    assert "dont vous connaissez l'auteur" in await fenetre.inner_text(), await fenetre.inner_text()
+    case = fenetre.locator("#explorerAjoutInternet")
+    assert await case.count() == (0 if internet is None else 1), "la case Internet seulement si la page cite un site"
+    if internet is not None:
+        assert "cdn.exemple.org" in await fenetre.inner_text() and not await case.is_checked(), "Internet non coché"
+        await case.set_checked(internet)
+    return fenetre
+
+
+async def fiche_du_quiz(onglet):
+    """Rend la fiche « appli.json » de « Mon quiz », ou None si elle n'existe pas."""
+    return await onglet.evaluate(
+        "(() => { const fs = JSON.parse(window.name).fs, k = Object.keys(fs).find(k => k.endsWith('Applis/Mon quiz/appli.json')); return k ? JSON.parse(atob(fs[k].f)) : null; })()"
+    )
+
+
+async def verifier_ajout_d_une_page(onglet):
+    """Ajoute une page HTML : rappel sur l'auteur, renoncement, Internet fermé sauf réponse de l'enseignant."""
+    page = "Applis/Mon quiz/Mon quiz.html"
+    simple = "<!doctype html><title>Quiz</title><p>quiz</p><svg xmlns='https://www.w3.org/2000/svg'></svg>"
+    en_ligne = simple + "<script src='https://cdn.exemple.org/x.js'></script>"
+    fenetre = await ajouter_la_page(onglet, simple, None)
+    await fenetre.locator("[data-annuler]").click()
+    await onglet.wait_for_timeout(300)
+    assert page not in await fichiers(onglet), "renoncer n'ajoute rien"
+    # Internet permis, puis retiré en remplaçant : la fiche suit la dernière réponse
+    for contenu, internet, attendue in (
+        (simple, None, None),
+        (en_ligne, True, {"internet": True}),
+        (en_ligne, False, {}),
+    ):
+        fenetre = await ajouter_la_page(onglet, contenu, internet)
+        await fenetre.locator("[data-ok]").click()
+        await onglet.wait_for_timeout(500)
+        assert page in await fichiers(onglet), await fichiers(onglet)
+        assert await fiche_du_quiz(onglet) == attendue, f"{internet} : {await fiche_du_quiz(onglet)}"
+
+
+async def verifier_adresse_de_l_appli(onglet):
+    """Vérifie que l'adresse d'une appli est demandée à l'application, et que son refus arrive comme une erreur."""
+    resultat = await onglet.evaluate(
+        """async () => {
+          const coeur = window.__TAURI__.core, avant = coeur.invoke, demandes = [];
+          coeur.invoke = async (commande, arguments_, options) => {
+            if (commande !== "origine_appli") return avant(commande, arguments_, options);
+            demandes.push(arguments_.nom);
+            if (arguments_.nom === "refusée") throw "nom trop long";
+            return "http://appli.essai.localhost";
+          };
+          const adresse = await Applis.adresse({ id: "jeu d'été", dossier: "jeu d'été", entree: "page 1.html", nom: "Jeu" });
+          const refus = await AppliBureau.urlAppli(["refusée"]).catch(erreur => erreur instanceof Error && erreur.message);
+          coeur.invoke = avant;
+          return { demandes, adresse, refus };
+        }"""
+    )
+    assert resultat == {
+        "demandes": ["jeu d'été", "refusée"],
+        "adresse": {"url": "http://appli.essai.localhost/jeu%20d'%C3%A9t%C3%A9/page%201.html", "local": False},
+        "refus": "nom trop long",
+    }, resultat
+
+
 async def verifier_retour_aux_applis(contexte, onglet, erreurs, attente, btn, cadre):
     """Vérifie que l'appli peut demander le retour aux applis, puis ferme la page."""
     # l'appli demande à revenir aux applis : le panneau s'ouvre, l'appli reste ouverte
@@ -387,11 +483,7 @@ async def verifier_retour_aux_applis(contexte, onglet, erreurs, attente, btn, ca
     await onglet.wait_for_timeout(attente)
     await onglet.click("#explorerBoutonReglages")
     await onglet.wait_for_timeout(200)
-    page = RACINE / "tests" / "sorties" / "Mon quiz.html"
-    page.write_text("<!doctype html><title>Quiz</title><p>quiz</p>", encoding="utf-8")
-    await onglet.set_input_files("#explorerChampPageHtml", str(page))
-    await onglet.wait_for_timeout(800)
-    assert "Applis/Mon quiz/Mon quiz.html" in await fichiers(onglet), await fichiers(onglet)
+    await verifier_ajout_d_une_page(onglet)
     await onglet.click("#explorerReglagesTermine")
     await onglet.wait_for_timeout(attente)
     assert await noms(onglet) == [
@@ -420,6 +512,7 @@ async def bureau(navigateur, taille, reduit):
     resultat = await verifier_assistant_reconnait_applis(onglet, attente, trouves, resultat)
     await verifier_dernier_onglet_retenu(onglet, attente, btn)
     cadre = await verifier_lancer_petits_lecteurs(onglet, attente, resultat)
+    await verifier_adresse_de_l_appli(onglet)
     await verifier_retour_aux_applis(contexte, onglet, erreurs, attente, btn, cadre)
 
 

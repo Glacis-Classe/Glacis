@@ -2,7 +2,8 @@
 horaires officiels selon le niveau et l'année (cycle 2 de 2015 et de 2026, cycle 3, maternelle), volume du fichier du
 projet (maths 4 h 40, EPS 3 h, anglais 1 h 15, arts 1 h 35, 22 h + 2 h de récréations = 24 h), bande sous la grille
 sans écart par défaut (D4), écart à la demande puis caché, cibles modifiables et rétablies, gardées par un import Excel,
-cours double CP-CE1 (deux grilles) ; lieu et intervenant (panneau, Accueil) ; impression A4 paysage en deux versions sur
+cours double CP-CE1 (deux grilles) ; lieu et intervenant (panneau, Accueil) ;
+curseur gardé d'un champ à l'autre du panneau ; impression A4 paysage en deux versions sur
 une page, PDF ; fin d'activité annoncée (désactivée par défaut) ; minuteur jusqu'à la fin de l'activité ; sonde ;
 semaines A / B (désactivée par défaut, Réglages, panneau, journées, La semaine, volume) ; édition remplaçant."""
 
@@ -162,6 +163,110 @@ async def verifier_la_bande_et_le_cours_double(onglet):
         "Salle info · AESH" in resultat[0] and "Salle info · AESH" in resultat[1],
         f"sur l'Accueil : carte « En ce moment » et liste du jour : {resultat}",
     )
+
+
+CHAMPS_DU_PANNEAU = "[document.activeElement.id, $('#grilleDescription')?.value, $('#grilleLieu')?.value, $('#grilleIntervenant')?.value, !!$('#panneau-outils.tiroir')]"
+
+
+async def verifier_le_curseur_dans_la_semaine(onglet):
+    """La semaine : de la description au lieu, le curseur suit."""
+    # La semaine se redessine à l'instant même où l'on quitte un champ : c'est là que le champ suivant disparaissait
+    await onglet.evaluate("Preparer.ouvrir('semaine', new Date(2026, 10, 12))")
+    await onglet.wait_for_timeout(500)
+    await onglet.locator('.grilleCarte:has(.grilleCarteTitre:text-is("Mathématiques"))').first.click()
+    await onglet.click("#panneauEdit #grilleDescription")
+    await onglet.keyboard.press("Control+A")
+    await onglet.keyboard.type("Les doubles")
+    await onglet.click("#panneauEdit #grilleLieu", delay=80)
+    await onglet.keyboard.press("Control+A")
+    await onglet.keyboard.type("oasis")
+    resultat = await onglet.evaluate(CHAMPS_DU_PANNEAU)
+    verifier(
+        [resultat[0], *resultat[1:3], resultat[4]] == ["grilleLieu", "Les doubles", "oasis", False],
+        f"La semaine : de la description au lieu, le curseur suit : {resultat}",
+    )
+    await onglet.keyboard.press("Tab")
+    await onglet.keyboard.press("Escape")
+
+
+async def verifier_le_curseur_dans_l_emploi_du_temps(onglet):
+    """Emploi du temps : lieu au clic, intervenant par Tab, puis un bouton cliqué en sortant d'un champ."""
+    await onglet.evaluate("Preparer.ouvrir('emploi')")
+    await onglet.wait_for_timeout(500)
+    await onglet.click(
+        '#egType .grilleJour[data-jour-semaine="jeudi"] .grilleCarte:has(.grilleCarteTitre:text-is("Mathématiques"))'
+    )
+    await onglet.click("#panneauEdit #grilleDescription")
+    await onglet.keyboard.press("Control+A")
+    await onglet.keyboard.type("Les doubles")
+    await onglet.click("#panneauEdit #grilleLieu", delay=80)
+    await onglet.keyboard.press("Control+A")
+    # « o » ouvre la boîte à outils quand aucun champ n'a le curseur
+    await onglet.keyboard.type("oasis")
+    await onglet.keyboard.press("Tab")
+    await onglet.keyboard.press("Control+A")
+    await onglet.keyboard.type("Zoé")
+    resultat = await onglet.evaluate(CHAMPS_DU_PANNEAU)
+    verifier(
+        resultat == ["grilleIntervenant", "Les doubles", "oasis", "Zoé", False],
+        f"description, puis lieu au clic, puis intervenant par Tab : le curseur suit : {resultat}",
+    )
+    await onglet.click('#panneauEdit [data-matiere="eps"]', delay=80)
+    await onglet.wait_for_timeout(300)
+    resultat = await onglet.evaluate(
+        "(s => [s?.type, s?.detail, s?.lieu, s?.intervenant, $('#panneauEdit [data-matiere=\"eps\"]').classList.contains('on')])(Store.get('edt').jours.jeudi.find(s => s.titre === 'Mathématiques' && s.lieu === 'oasis'))"
+    )
+    verifier(
+        resultat == ["eps", "Les doubles", "oasis", "Zoé", True],
+        f"un bouton cliqué en sortant d'un champ reçoit son clic, et tout est enregistré : {resultat}",
+    )
+
+
+async def verifier_les_textes_remis_et_les_pauses(onglet):
+    """Un texte remis comme avant, un texte validé par Entrée, une pause de tous les jours renommée."""
+    # un texte remis comme avant s'enregistre aussi (le panneau relit l'activité à chaque changement)
+    await onglet.fill("#panneauEdit #grilleLieu", "Cour")
+    await onglet.press("#panneauEdit #grilleLieu", "Tab")
+    await onglet.keyboard.press("Shift+Tab")
+    await onglet.keyboard.press("Control+A")
+    await onglet.keyboard.type("oasis")
+    await onglet.keyboard.press("Tab")
+    await onglet.wait_for_timeout(300)
+    resultat = await onglet.evaluate(
+        "[$('#grilleLieu')?.value, Store.get('edt').jours.jeudi.find(s => s.detail === 'Les doubles')?.lieu]"
+    )
+    verifier(resultat == ["oasis", "oasis"], f"lieu changé puis remis : {resultat}")
+    # Entrée enregistre sans quitter le champ : le curseur y reste, au même endroit
+    await onglet.fill("#panneauEdit #grilleLieu", "Gymnase")
+    await onglet.press("#panneauEdit #grilleLieu", "Enter")
+    await onglet.wait_for_timeout(300)
+    await onglet.keyboard.type(" B")
+    resultat = await onglet.evaluate("[document.activeElement.id, $('#grilleLieu')?.value]")
+    verifier(resultat == ["grilleLieu", "Gymnase B"], f"Entrée dans un champ : le curseur reste : {resultat}")
+    await onglet.keyboard.press("Escape")
+    await onglet.locator("#egType .grilleBande").first.click()
+    await onglet.fill("#panneauEdit #grilleTitre", "Pause du matin")
+    await onglet.press("#panneauEdit #grilleTitre", "Tab")
+    await onglet.wait_for_timeout(400)
+    resultat = await onglet.evaluate("[document.activeElement.id, $('#panneauEdit #grilleTitre')?.value]")
+    verifier(
+        resultat == ["grilleDebut", "Pause du matin"],
+        f"pause de tous les jours renommée : le curseur suit : {resultat}",
+    )
+    await onglet.keyboard.press("Escape")
+
+
+async def verifier_le_curseur_d_un_champ_a_l_autre(onglet):
+    """Passer d'un champ à l'autre du panneau (clic, Tab, bouton) garde le curseur, donc aussi les lettres tapées ensuite."""
+    avant = await onglet.evaluate("JSON.stringify([Store.get('edt'), Store.get('cj')])")
+    await verifier_le_curseur_dans_la_semaine(onglet)
+    await verifier_le_curseur_dans_l_emploi_du_temps(onglet)
+    await verifier_les_textes_remis_et_les_pauses(onglet)
+    await onglet.evaluate(
+        "texte => { const [edt, cj] = JSON.parse(texte); Store.set('edt', edt); Store.set('cj', cj); afficherVue('journee'); }",
+        avant,
+    )
+    await onglet.wait_for_timeout(700)
 
 
 async def verifier_la_fin_d_activite_annoncee(onglet):
@@ -325,6 +430,7 @@ async def main():
 
         await verifier_les_horaires_officiels(onglet)
         await verifier_la_bande_et_le_cours_double(onglet)
+        await verifier_le_curseur_d_un_champ_a_l_autre(onglet)
         await verifier_la_fin_d_activite_annoncee(onglet)
         await verifier_l_impression_a4_paysage(onglet)
         await verifier_les_semaines_a_b(onglet, errs, navigateur)

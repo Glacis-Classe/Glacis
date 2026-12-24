@@ -211,13 +211,7 @@ data-add title="Ajouter une activité après la dernière">${svg("ajouter")} Ajo
         else {
           EdtGrille.retablir({ colonnes: [colonne] });
           EdtGrille.retablir({ quoi: "jour" });
-          if (!$("#panneauEdit")?.contains(document.activeElement))
-            /** @type {GrilleAvecPanneau} */ (EdtGrille).panneau();
-          else
-            $(
-              `.ligneJour[data-rang-creneau="${/** @type {SelectionDeLaGrille} */ (/** @type {unknown} */ (EdtGrille.selection)).i}"]`,
-              bloc
-            )?.classList.add("elementChoisi");
+          /** @type {GrilleAvecPanneau} */ (EdtGrille).panneau();
         }
       }
     },

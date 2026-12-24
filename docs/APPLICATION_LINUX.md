@@ -22,6 +22,12 @@ Arch…) ne sont pas prises en charge pour l'instant.
 
 **Paquet `.deb`**
 - Double-cliquer sur le fichier : la logithèque (« Logiciels ») s'ouvre, puis cliquer sur « Installer ».
+- **« … est un paquet inconnu »** : Zorin OS affiche cette alerte pour tout fichier `.deb` ouvert d'un double-clic, sans
+  l'avoir examiné. Elle ne dit rien de Glacis. Si le fichier vient bien de https://glacis-classe.fr, cliquer sur
+  « Ouvrir quand même ». Les mises à jour faites depuis Glacis ne passent pas par cette alerte.
+- **« Licence inconnue », « Fournie par un tiers »** : avant l'installation, la logithèque ne sait pas lire la licence
+  d'un fichier `.deb`. Glacis est un logiciel libre (licence GNU GPL 3 ou ultérieure). « Fournie par un tiers » veut dire
+  que le paquet ne vient pas des dépôts du système.
 - Ou, dans un terminal, dans le dossier du fichier : `sudo apt install ./Glacis_<version>_amd64.deb`.
 - Glacis apparaît ensuite dans le menu des applications.
 - Pour le désinstaller : `sudo apt remove glacis`. Le dossier « Glacis » de la classe n'est pas touché.
@@ -39,18 +45,43 @@ autre installation (un paquet prévu pour un autre système n'est jamais install
 
 - **`.deb`** : une fenêtre demande le mot de passe d'administrateur, puis Glacis se ferme, s'installe et se rouvre.
 
-## 4. Fenêtre vide : Secure Boot et pilote NVIDIA
+## 4. Fenêtre blanche ou vide
 
-**Ce qu'on voit** : la fenêtre de Glacis s'ouvre mais reste vide (fond gris ou bleu pâle), même après un moment.
+**Ce qu'on voit** : la fenêtre de Glacis s'ouvre mais reste blanche (ou grise, ou bleu pâle), même après un moment.
+Deux causes sont connues. Glacis se protège des deux ; ce qui suit sert à une version plus ancienne, ou à réparer
+l'ordinateur pour les autres logiciels.
 
-**La cause la plus fréquente** : la carte graphique n'a pas de pilote en marche. C'est souvent le cas des cartes
-**NVIDIA** quand **Secure Boot** est activé. Secure Boot est une protection du démarrage de l'ordinateur : elle
-refuse tout pilote qui n'est pas signé par une clé connue. Le pilote NVIDIA est bien installé, mais il est
-refusé au démarrage.
+Glacis note ses choix à chaque démarrage dans `~/.local/share/fr.glacis-classe.glacis/logs/rendu-linux.txt`.
+
+### La liste des polices abîmée
+
+**La cause** : Linux garde une liste des polices de caractères, commune à tous les logiciels (`~/.cache/fontconfig`).
+Une version de Chrome et de Brave (la 154, automne 2026) y a écrit une liste que les autres logiciels lisent mal.
+Le moteur d'affichage de Glacis y trouve des polices sans nom et tourne en rond sans rien dessiner. La carte graphique n'y est
+pour rien, et la panne reste même après la mise à jour du navigateur. D'autres logiciels peuvent être touchés
+(messagerie Evolution, aide de GNOME…).
+
+**Ce que fait Glacis tout seul** (après la 6.1.0-beta.3) : il garde sa propre liste de polices dans
+`~/.cache/fr.glacis-classe.glacis/polices`, qu'aucun autre logiciel ne remplit. Ce dossier peut être supprimé sans risque :
+Glacis le refait au démarrage suivant.
+
+**Réparer l'ordinateur** : dans un terminal, ces deux commandes mettent l'ancienne liste de côté et en refont une neuve
+(aucune police n'est supprimée) :
+
+    mv ~/.cache/fontconfig ~/.cache/fontconfig-ancien
+    fc-cache -f
+
+Mettre aussi le navigateur à jour, sinon il peut abîmer la liste de nouveau.
+
+### Aucun pilote graphique en marche : Secure Boot et NVIDIA
+
+**La cause** : la carte graphique n'a pas de pilote en marche. C'est souvent le cas des cartes **NVIDIA** quand
+**Secure Boot** est activé. Secure Boot est une protection du démarrage de l'ordinateur : elle refuse tout pilote qui
+n'est pas signé par une clé connue. Le pilote NVIDIA est bien installé, mais il est refusé au démarrage.
 
 **Ce que fait Glacis tout seul** : avant d'ouvrir sa fenêtre, Glacis regarde si un pilote graphique est en marche.
 S'il n'en trouve aucun, il dessine tout avec le processeur (« rendu logiciel ») : un peu plus lent, mais la page
-s'affiche. Son choix est noté dans le fichier `~/.local/share/fr.glacis-classe.glacis/logs/rendu-linux.txt`.
+s'affiche.
 
 **Réparer le pilote (pour retrouver un affichage rapide, et pour tous les autres logiciels)** :
 1. Dans un terminal, taper `nvidia-smi`. Si la commande répond « NVIDIA-SMI has failed », le pilote ne tourne pas.
@@ -63,7 +94,9 @@ s'affiche. Son choix est noté dans le fichier `~/.local/share/fr.glacis-classe.
 Si `nvidia-smi` n'existe pas : ouvrir « Pilotes additionnels » (Logiciels et mises à jour), choisir le pilote
 `nvidia-driver-…` conseillé, appliquer, puis reprendre à l'étape 1.
 
-**Si la fenêtre reste vide malgré tout** : lancer Glacis depuis un terminal en imposant le rendu logiciel,
+### Si la fenêtre reste blanche malgré tout
+
+Lancer Glacis depuis un terminal en imposant le rendu logiciel,
 `GLACIS_RENDU=logiciel glacis`, puis écrire à
 contact@glacis-classe.fr en joignant ce que le terminal affiche.
 `GLACIS_RENDU=materiel` fait l'inverse : il garde la carte graphique même si Glacis n'a trouvé aucun pilote.

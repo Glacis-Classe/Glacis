@@ -65,7 +65,7 @@ HORS_PUBLICATION = {}
 # Scénarios longs lancés en plusieurs parties en même temps (« --partie k/n » donné au scénario) : chaque partie
 # compte comme un scénario (jouée, relancée seule si elle échoue). Pas avec --carte ni --repeter, qui les lancent entiers.
 PARTIES = {"inventaire": 4}
-# Jeu joué sous WebKit (--moteur webkit sans nom de scénario) : 29 scénarios, au moins un par domaine couvert.
+# Jeu joué sous WebKit (--moteur webkit sans nom de scénario) : 30 scénarios, au moins un par domaine couvert.
 # La liste commentée, avec ce que chaque scénario couvre, est dans docs/TESTS.md § 1 decies.
 JEU_WEBKIT = [
     "chargement",  # premier lancement : la page s'ouvre sans erreur
@@ -96,6 +96,7 @@ JEU_WEBKIT = [
     "documents_pdf",  # PDF et Word
     "documents_word",
     "applis_integrees",  # applis (dont les sons)
+    "csp_page",  # politique de contenu de la page ouverte depuis le disque (moteur de Safari et de l'iPad)
     "rappels_notes",  # popover (widget Notes)
 ]
 # Test de fumée (--fumee) : joué par l'action « Publier » sur la page réellement fabriquée, juste avant de signer. La suite

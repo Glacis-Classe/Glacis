@@ -31,7 +31,7 @@ Les objets propres à un domaine (Résultats, Plan de classe…) sont décrits p
 |---|---|
 | `Store.get(cle, defaut?)` | valeur en mémoire ; sinon copie du navigateur ; sinon `structuredClone(defaut ?? DEFAUTS[cle] ?? {})`. Ne lit pas le dossier (déjà chargé par `Store.charger`). |
 | `Store.set(cle, valeur)` | met en mémoire, en copie navigateur si besoin, puis écrit dans le dossier **700 ms plus tard** (regroupement). Toujours passer un **nouvel** objet (`structuredClone`) |
-| `Store.lireCle(cle)` | lecture asynchrone d'une clé pas encore en mémoire (jours passés pour un rapport) |
+| `Store.lireCle(cle)` | lecture asynchrone d'une donnée dont le fichier n'a pas encore été lu (un autre jour, le jour qui commence) ; une valeur par défaut mise en mémoire par `get` ne compte pas comme lue |
 | `Store.cleJour(d?)` | `"jour:AAAA-MM-JJ"` → fichier `suivi/AAAA-MM-JJ.json` |
 | `Store.chemin(cle)` | chemin du fichier d'une clé (`CHEMINS[cle]`) |
 | `Store.dir` | poignée du dossier relié, ou `null` |
@@ -42,8 +42,9 @@ Les objets propres à un domaine (Résultats, Plan de classe…) sont décrits p
 | `Store.gele` | vrai pendant une réinitialisation : plus aucune écriture |
 | `Store.vider()`, `Store.charger(cles)`, `Store.sauverAvantFermeture()`, `Store.purgerNavigateur()` | mécanique interne (écriture différée, versement des copies, fermeture de la page) |
 
-Déclarer une donnée : en tête du module propriétaire, `CHEMINS.cle = "dossier/fichier.json"; DEFAUTS.cle = {…};` ; si
-elle doit être chargée au branchement du dossier, l'ajouter à `CLES()` (`coeur/stockage.js`).
+Déclarer une donnée : en tête du module propriétaire, `declarerDonnee("cle", "dossier/fichier.json", {…})`. Elle est
+alors lue au branchement du dossier : `CLES()` (`coeur/stockage.js`) se déduit des déclarations, sauf les données que
+`Store.gerer` confie à leur module.
 
 ### `Dossier`
 
@@ -57,12 +58,14 @@ elle doit être chargée au branchement du dossier, l'ajouter à `CLES()` (`coeu
 | `Dossier.poste()`, `Dossier.posteId()` | nom et identifiant cachés de ce poste (verrou `reglages/poste-actif.json`) |
 | `Dossier.lirePostes()`, `Dossier.autrePoste()` | postes ouverts sur le même dossier (`reglages/postes/`) ; `autrePoste()` : le plus récent vu depuis moins de 3 min, ou `null` ; à consulter avant toute écriture automatique |
 
-`HorsLigne` (liste des clés à verser dans le dossier à son retour), `DossierRetenu` (`get`, `set` dans la base IndexedDB
-`glacis`, magasin `kv`) et `estClasse(cle)` (donnée de la classe ou réglage de l'appareil) complètent ce module.
+`coeur/stockage-navigateur.js` : `HorsLigne` (clés à verser dans le dossier à son retour, et leur version de départ), `DossierRetenu` (`get`, `set` dans la base IndexedDB
+`glacis`, magasin `kv`). `estClasse(cle)` : donnée de la classe ou réglage de l'appareil.
 
 ### `toast(message, type = "", duree = 4500)`
 
-Message en bas de l'écran (HTML autorisé : échapper les données). Depuis le 10 novembre 2026 (demande : plus de
+Message en bas de l'écran. Le bandeau protège lui-même son texte : lui donner le texte tel quel, **sans `esc()`** (il serait
+protégé deux fois) ; pour une mise en forme, lui donner un morceau écrit avec ``html`…` `` : ``toast(html`<b>${nom}</b> est
+absent.`)``. Depuis le 10 novembre 2026 (demande : plus de
 bandeaux noirs), seul `type` `"warn"` s'affiche (avertissement, bandeau orangé) ; les messages d'information ne s'affichent
 plus. Une annonce utile passe par un conseil de l'assistant ; un retrait s'annule par Ctrl+Z ou par un bouton « Annuler » (sur les tableaux : ↶, `HistoTab`).
 
@@ -107,7 +110,7 @@ L'erreur d'un abonné est notée et n'empêche pas les suivants.
 | `metiers:change` | `Metiers` (`eleves/metiers.js`, `annoncer`), après l'attribution des métiers de la semaine (bouton, action de l'assistant) ou son annulation (lot 11 : remplace l'appel direct de `Widgets.dessiner`) | — | `journee/widgets.js` (les widgets se redessinent) |
 | `classe:niveaux` | Réglages › Classe (`eleves/classe.js`, `annoncer`), quand on ajoute ou retire un niveau de la classe (lot 11 : remplace l'appel direct d'`EdtNiveaux.majFichier`) | — | `journee/edt-excel-export.js` (le fichier Excel de l'emploi du temps suit les niveaux : `EdtNiveaux.majFichier`) |
 | `zone:redessinee` | `journee/rendu.js` (`annoncer`), après la réécriture de la date ou d'une icône « En ce moment » / « Ensuite » (lot H8 : remplace un observateur de mutations des thèmes) | nom de la zone : `"date"`, `"nowIc"` ou `"nextIc"` | `themes/themes-importes.js` (les ornements du thème sont reposés) |
-| `message` | `toast` (`coeur/messages.js`, `annoncer`), à chaque message, même ceux qui ne s'affichent plus (lot 13) | message (HTML), type (« warn »…) | aucun module ; les scénarios s'y abonnent pour savoir ce qui a été annoncé (`tests/mises_a_jour.py`), au lieu de remplacer `toast` |
+| `message` | `toast` (`coeur/messages.js`, `annoncer`), à chaque message, même ceux qui ne s'affichent plus (lot 13) | message (texte ou morceau `html`), type (« warn »…) | aucun module ; les scénarios s'y abonnent pour savoir ce qui a été annoncé (`tests/mises_a_jour.py`), au lieu de remplacer `toast` |
 
 **Créer une accroche** : l'annoncer dans le module **d'origine**, l'ajouter à l'en-tête de `coeur/crochets.js`, au
 tableau des accroches d'[`../ARCHITECTURE.md`](../ARCHITECTURE.md) et à ce tableau (le vérificateur de documentation le contrôle).
@@ -116,7 +119,9 @@ tableau des accroches d'[`../ARCHITECTURE.md`](../ARCHITECTURE.md) et à ce tabl
 
 `Cadence.chaque(secondes, f, {visible = false})` : `f` toutes les `secondes` (d'après l'heure réelle : après une veille,
 une tâche en retard s'exécute une fois tout de suite) ; `{visible:true}` saute les tours où la page est cachée. Une
-erreur est notée sans arrêter les autres tâches. `Cadence.demarrer()` est appelé une fois par `demarrage/demarrage.js`.
+erreur est notée sans arrêter les autres tâches. `Cadence.declarerPrealable(f)` : `f` passe avant toutes les tâches, à
+chaque tour ; si elle rend une promesse, les tâches attendent sa fin (le changement de jour, lu dans le dossier avant que
+l'assistant ou les rappels ne demandent la journée). `Cadence.demarrer()` est appelé une fois par `demarrage/demarrage.js`.
 
 ## 5. Écrans — `coeur/vues.js`
 

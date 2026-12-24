@@ -15,7 +15,7 @@
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Rituels } from "../rituels/onglet-rituels.js";
 import { RitSeances } from "../rituels/seances.js";
 import { PagesTab } from "../tableaux/pages-enregistrees.js";
@@ -113,7 +113,7 @@ de la barre de menus (menu « Séances ») : ils pourront ensuite être liés à
       x = seances.find(page => page.id === seance.id) || seances.find(page => page.fichier === seance.fichier);
     if (!x)
       return toast(
-        `Séance « ${esc(seance.nom || "")} » introuvable : elle a peut-être été supprimée du menu « Séances ».`,
+        `Séance « ${seance.nom || ""} » introuvable : elle a peut-être été supprimée du menu « Séances ».`,
         "warn"
       );
     $("#listePiecesJointes")?.matches(":popover-open") && $("#listePiecesJointes")?.hidePopover();

@@ -113,11 +113,11 @@ function optionsDeLecture(lecture, conteneur) {
 function actionsDeLecture(lecture) {
   if (lecture.enSyllabaire()) return Syllabaire.actions();
   const reglages = lecture.reglages();
-  /** Une action du dock. @param {string} id @param {string} contenuHtml @param {string} title @param {() => void} modifier
+  /** Une action du dock. @param {string} id @param {string} contenu @param {string} title @param {() => void} modifier
    *  @param {boolean} [actif] @returns {ActionDeLecture} */
-  const fabrique = (id, contenuHtml, title, modifier, actif) => ({
+  const fabrique = (id, contenu, title, modifier, actif) => ({
     id,
-    contenuHtml,
+    contenu,
     title,
     faire: modifier,
     on: actif,
@@ -128,11 +128,11 @@ function actionsDeLecture(lecture) {
     .actionsLecture([
       fabrique(
         "acLOuv",
-        svg("dossier", "iconeSvg iconeDansTexte") + "Document…",
+        html`${svg("dossier", "iconeSvg iconeDansTexte")}Document…`,
         "Ouvrir un document Word, LibreOffice, PDF ou texte (dossier « documents »)",
         () => lecture.choisir()
       ),
-      fabrique("acLTxt", svg("crayonEdit", "iconeSvg iconeDansTexte") + "Texte…", "Taper ou coller un texte", () =>
+      fabrique("acLTxt", html`${svg("crayonEdit", "iconeSvg iconeDansTexte")}Texte…`, "Taper ou coller un texte", () =>
         lecture.saisir()
       ),
       ...(reglages.source
@@ -148,7 +148,7 @@ function actionsDeLecture(lecture) {
         : []),
       fabrique(
         "acLCor",
-        svg("crayonEdit", "iconeSvg iconeDansTexte") + "Corrections",
+        html`${svg("crayonEdit", "iconeSvg iconeDansTexte")}Corrections`,
         "Mots dont vous avez corrigé le découpage (double-clic sur un mot pour le corriger)",
         () => lecture.listeCorrections()
       ),

@@ -12,7 +12,7 @@ import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { son, SON_ALERTE, SON_FIN } from "../coeur/son-et-ecran.js";
@@ -166,7 +166,7 @@ const Minuteur = {
       });
     } catch (e) {
       toast(
-        "Impossible de détacher le minuteur dans ce navigateur (" + esc(/** @type {Error} */ (e).message) + ").",
+        "Impossible de détacher le minuteur dans ce navigateur (" + /** @type {Error} */ (e).message + ").",
         "warn"
       );
     }

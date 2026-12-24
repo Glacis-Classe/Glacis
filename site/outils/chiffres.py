@@ -1,4 +1,5 @@
-"""Réécrit les chiffres et les cartes des applis de la page de présentation (_site/index.html), à chaque publication.
+"""Réécrit les chiffres et les cartes des applis des pages de présentation (_site/<page> pour chaque page de PAGES, dans
+outils/regles.py), à chaque publication.
 
 Règle : la page ne parle que de la version publiée, et ses chiffres suivent chaque publication.
 Dès qu'une version stable existe (entrees/stable.json), on ne parle que d'elle et de son poids ; avant, de la version
@@ -17,8 +18,10 @@ reste en ligne). La section « les applis » reste cachée tant qu'aucune appli 
 Le lien de téléchargement (repères TELECHARGER) et l'empreinte SHA-256 de l'installateur (repères EMPREINTE) sont écrits
 aussi dans la page : sans script (robots, assistants qui lisent la page), on voit le vrai lien, pas « Bientôt disponible ».
 
-Repères dans index.html : <!--C:nom-->valeur<!--/C--> (nom : version, poids, outils, rituels), <!--APPLIS-->…<!--/APPLIS-->,
-<!--TELECHARGER-->…<!--/TELECHARGER--> et <!--EMPREINTE-->…<!--/EMPREINTE-->.
+Repères dans les pages : <!--C:nom-->valeur<!--/C--> (nom : version, poids, outils, rituels), autant qu'il en faut dans
+chaque page ; <!--APPLIS-->…<!--/APPLIS--> (avec <section id="applis" hidden>), <!--TELECHARGER-->…<!--/TELECHARGER--> et
+<!--EMPREINTE-->…<!--/EMPREINTE-->, une seule fois chacun sur l'ensemble du site, dans la page de son choix (aujourd'hui :
+les applis dans index.html, le lien et l'empreinte dans telecharger.html).
 Ils sont hors des scripts : les empreintes de la politique de contenu (_headers, outils/signer.py) ne changent pas, et ce
 script le vérifie.
 
@@ -28,7 +31,7 @@ Usage : python outils/chiffres.py [--site _site] [--montrer]   (--montrer : affi
 import argparse, base64, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from regles import DOSSIER_APPLI as SOUS
-from regles import version_courte
+from regles import PAGES, version_courte
 
 ICI = Path(__file__).resolve().parent.parent
 
@@ -142,8 +145,14 @@ def trouver_chrome():
     )
 
 
+# La politique de contenu que la page porte en elle-même : elle n'admet que les scripts de Glacis, donc pas la sonde.
+POLITIQUE_DE_LA_PAGE = re.compile(r'<meta http-equiv="Content-Security-Policy"[^>]*>')
+
+
 def page_avec_sonde(texte):
-    """La page avec la sonde ajoutée juste avant </body> (à la fin si la page n'en a pas)."""
+    """La page avec la sonde ajoutée juste avant </body> (à la fin si la page n'en a pas), sans sa politique de contenu :
+    cette copie provisoire n'est lue que par outils/chiffres.py, jamais publiée."""
+    texte = POLITIQUE_DE_LA_PAGE.sub("", texte, count=1)
     i = texte.rfind("</body>")
     return texte[:i] + SONDE + texte[i:] if i >= 0 else texte + SONDE
 
@@ -213,72 +222,81 @@ def remplacer_comptes(page, chiffres):
 
     page = re.sub(r"<!--C:(\w+)-->(.*?)<!--/C-->", remplacer, page, flags=re.S)
     if inconnus - {"poids", "outils", "rituels"}:
-        sys.exit(f"index.html : repères inconnus {sorted(inconnus)}")
+        sys.exit(f"pages du site : repères inconnus {sorted(inconnus)}")
     return page
 
 
-def remplacer_bloc(page, nom, contenu):
-    """Remplace le contenu entre <!--NOM--> et <!--/NOM--> ; arrête tout si le repère manque ou est en double."""
-    page, n = re.subn(
-        f"<!--{nom}-->.*?<!--/{nom}-->", lambda correspondance: f"<!--{nom}-->{contenu}<!--/{nom}-->", page, flags=re.S
+def remplacer_une_fois(pages, motif, remplacement, description):
+    """Remplace `motif` par `remplacement` dans les pages {nom: texte} ; arrête tout si le motif ne se trouve pas
+    exactement une fois sur l'ensemble du site (absent, ou en double dans une page ou dans deux)."""
+    total = 0
+    for nom, texte in pages.items():
+        pages[nom], n = re.subn(motif, remplacement, texte, flags=re.S)
+        total += n
+    if total != 1:
+        sys.exit(f"pages du site : {description} absents ou en double ({total} fois)")
+    return pages
+
+
+def remplacer_bloc(pages, nom, contenu):
+    """Remplace le contenu entre <!--NOM--> et <!--/NOM-->, présents une seule fois sur l'ensemble du site."""
+    return remplacer_une_fois(
+        pages,
+        f"<!--{nom}-->.*?<!--/{nom}-->",
+        lambda correspondance: f"<!--{nom}-->{contenu}<!--/{nom}-->",
+        f"repères <!--{nom}-->",
     )
-    if n != 1:
-        sys.exit(f"index.html : repères <!--{nom}--> absents ou en double")
-    return page
 
 
-def ecrire_telechargement(page, chiffres):
+def ecrire_telechargement(pages, chiffres):
     """Le lien de téléchargement et l'empreinte écrits dans la page (lisibles sans script), avec la pastille « bêta »."""
     pastille = '<span class="pastille essai">Version bêta</span>' if chiffres["canal"] == "essai" else ""
     lien = html.escape(chiffres["lien"], quote=True)
     version = html.escape(chiffres["version"])
-    page = remplacer_bloc(
-        page, "TELECHARGER", f'<a class="bouton" href="{lien}">Télécharger Glacis {version} pour Windows</a>{pastille}'
+    pages = remplacer_bloc(
+        pages, "TELECHARGER", f'<a class="bouton" href="{lien}">Télécharger Glacis {version} pour Windows</a>{pastille}'
     )
     empreinte = (
         f"Glacis {version} · {chiffres['poids']}&nbsp;Mo · empreinte SHA-256&nbsp;: <code>{chiffres['sha256']}</code>"
     )
-    return remplacer_bloc(page, "EMPREINTE", empreinte)
+    return remplacer_bloc(pages, "EMPREINTE", empreinte)
 
 
-def ecrire_applis(page, applis):
+def ecrire_applis(pages, applis):
     """Les cartes des applis écrites entre les repères APPLIS, et la section « les applis » rendue visible."""
-    page, n = re.subn(
+    pages = remplacer_une_fois(
+        pages,
         r"<!--APPLIS-->.*?<!--/APPLIS-->",
         lambda correspondance: "<!--APPLIS-->" + "".join(map(carte_appli, applis)) + "\n      <!--/APPLIS-->",
-        page,
-        flags=re.S,
+        "repères <!--APPLIS-->",
     )
-    if n != 1:
-        sys.exit("index.html : repères <!--APPLIS--> absents ou en double")
-    page, n = re.subn(r'<section id="applis" hidden>', '<section id="applis">', page)
-    if n != 1:
-        sys.exit('index.html : <section id="applis" hidden> absent')
-    return page
+    return remplacer_une_fois(
+        pages, r'<section id="applis" hidden>', '<section id="applis">', '<section id="applis" hidden>'
+    )
 
 
-def ecrire_valeurs(page, chiffres):
-    """La page `s` avec toutes les valeurs de `v` écrites ; arrête tout si un script de la page a changé (la politique de
-    contenu en calcule les empreintes)."""
-    scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
-    page = remplacer_comptes(page, chiffres)
+def ecrire_valeurs(pages, chiffres):
+    """Les pages {nom: texte} avec toutes les valeurs de `chiffres` écrites ; arrête tout si un script d'une page a
+    changé (la politique de contenu en calcule les empreintes)."""
+    scripts = {nom: re.findall(r"<script>(.*?)</script>", texte, re.S) for nom, texte in pages.items()}
+    pages = {nom: remplacer_comptes(texte, chiffres) for nom, texte in pages.items()}
     if "lien" in chiffres:
-        page = ecrire_telechargement(page, chiffres)
+        pages = ecrire_telechargement(pages, chiffres)
     if chiffres["applis"]:
-        page = ecrire_applis(page, chiffres["applis"])
-    if re.findall(r"<script>(.*?)</script>", page, re.S) != scripts:
-        sys.exit("chiffres : un script de la page a changé (politique de contenu)")
-    return page
+        pages = ecrire_applis(pages, chiffres["applis"])
+    for nom, texte in pages.items():
+        if re.findall(r"<script>(.*?)</script>", texte, re.S) != scripts[nom]:
+            sys.exit(f"chiffres : un script de {nom} a changé (politique de contenu)")
+    return pages
 
 
 def main():
-    """Calcule les valeurs, puis les écrit entre les repères de _site/index.html (rien avec --montrer)."""
+    """Calcule les valeurs, puis les écrit entre les repères des pages de _site (rien avec --montrer)."""
     lecteur_d_arguments = argparse.ArgumentParser()
     lecteur_d_arguments.add_argument("--site", default="_site")
     lecteur_d_arguments.add_argument("--montrer", action="store_true")
     arguments = lecteur_d_arguments.parse_args()
     site = (ICI / arguments.site) if not Path(arguments.site).is_absolute() else Path(arguments.site)
-    page = site / "index.html"
     chiffres = valeurs(site)
     print(
         "chiffres :",
@@ -286,9 +304,10 @@ def main():
     )
     if arguments.montrer:
         return
-    page.write_text(ecrire_valeurs(page.read_text(encoding="utf-8"), chiffres), encoding="utf-8")
-    nom = page.relative_to(ICI) if page.is_relative_to(ICI) else page
-    print(f"{nom} : chiffres de la version {chiffres['version']} ({chiffres['canal']}) écrits")
+    pages = ecrire_valeurs({nom: (site / nom).read_text(encoding="utf-8") for nom in PAGES}, chiffres)
+    for nom, texte in pages.items():
+        (site / nom).write_text(texte, encoding="utf-8")
+    print(f"{', '.join(PAGES)} : chiffres de la version {chiffres['version']} ({chiffres['canal']}) écrits")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,14 @@
    élément par jeton, représentation inconnue dessinée en boîte de dix). L'écran reste vérifié dans le navigateur
    (tableaux_*, geometrie_*, operations_tableaux, manipuler). */
 import "./page-vide.mjs";
+import {
+  avecUneAutreValeur,
+  PIEGE,
+  placeDuChemin,
+  TABLEAU_COMPLET,
+  TEXTES_DU_TABLEAU,
+  valeurs,
+} from "./fichiers-recus.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Store } from "../../src/coeur/stockage.js";
 import { Poser } from "../../src/tableaux/operations-posees.js";
@@ -48,6 +56,41 @@ bloc("fichier de tableau : un fichier sain s'ouvre, un fichier piégé est refus
     "image non valide"
   );
   egal(Tableau.refusFichier({ type: "blanc", prefs: { taille: Infinity } }), "nombre non valide");
+  egal(Tableau.refusFichier({ type: "constructor" }), "type de tableau inconnu");
+  egal(Tableau.refusFichier(TABLEAU_COMPLET), "");
+});
+bloc("fichier de tableau : un texte à caractères libres n'est admis qu'aux places où l'enseignant écrit", () => {
+  const admises = new Set();
+  for (const [chemin] of valeurs(TABLEAU_COMPLET))
+    if (!Tableau.refusFichier(avecUneAutreValeur(TABLEAU_COMPLET, chemin, PIEGE))) admises.add(placeDuChemin(chemin));
+  egal([...admises].sort(), [...TEXTES_DU_TABLEAU].sort());
+  // un texte libre reste un texte : ni liste, ni objet, ni longueur sans fin à sa place
+  for (const [chemin] of valeurs(TABLEAU_COMPLET)) {
+    const refus = valeur => Tableau.refusFichier(avecUneAutreValeur(TABLEAU_COMPLET, chemin, valeur));
+    const place = placeDuChemin(chemin);
+    vrai(refus([PIEGE]) && refus({ texte: PIEGE }), `${place} : une liste ou un objet`);
+    if (place.startsWith("prefs.") && TEXTES_DU_TABLEAU.includes(place))
+      egal(refus("a".repeat(200001)), "texte trop long", place);
+  }
+});
+bloc("fichier de tableau : un nombre reste un nombre, un oui ou non le reste, un compte est borné", () => {
+  for (const [chemin, saine] of valeurs(TABLEAU_COMPLET.prefs)) {
+    const refus = valeur =>
+      Tableau.refusFichier({ ...TABLEAU_COMPLET, prefs: avecUneAutreValeur(TABLEAU_COMPLET.prefs, chemin, valeur) });
+    const place = chemin.join(".");
+    egal(refus(null), "", `${place} : un réglage vide est admis`);
+    // un réglage sans description (la couleur gardée d'un paquet) accepte toute valeur sans danger
+    if (typeof saine === "string" || place.includes("couleurs.1")) continue;
+    vrai(refus("abc"), `${place} : un mot`);
+    vrai(refus(typeof saine === "number" ? true : 1), `${place} : l'autre sorte`);
+  }
+  const refusDuCompte = (cle, prefs) =>
+    egal(Tableau.refusFichier({ type: "blanc", prefs }), `valeur non valide (${cle})`);
+  refusDuCompte("maths › fin", { maths: { fin: 1e12 } });
+  refusDuCompte("maths › pas", { maths: { pas: 0.001 } });
+  refusDuCompte("ops › decimalesDuQuotient", { ops: { decimalesDuQuotient: 1000 } });
+  refusDuCompte("blanc › elements › 0 › lignes", { blanc: { elements: [{ lignes: 1e6 }] } });
+  refusDuCompte("geometrie › figures › 0 › longueur", { geometrie: { figures: [{ longueur: 1e9 }] } });
 });
 bloc("Numération : chiffres par rang, nombre, bornes du niveau (CP, CE1, CE2)", () => {
   tableau({ mill: 0, cent: 0, diz: 4, unites: 7 }, { rang: "d" });

@@ -33,6 +33,7 @@ AFFICHES = {
     "appel": 0.42,
     "assistant": 0.98,
     "problemes": 0.98,
+    "seance": 1,
     "numeration": 0.4,
     "geometrie": 0.98,
     "lignages": 0.45,

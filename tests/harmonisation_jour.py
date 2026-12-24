@@ -102,6 +102,17 @@ async def verifier_panneau_commun(onglet, resultat):
         resultat == ["Son [on] : piano, combinatoire", "Son [on] : piano, combinatoire", True, "2", None],
         f"séance du jour écrite dans le panneau : sur la carte, pas dans l'emploi du temps ; le panneau reste ouvert : {resultat}",
     )
+    await onglet.click("#panneauEdit #grilleLieu")
+    await onglet.keyboard.type("Cour")
+    await onglet.click("#panneauEdit #grilleIntervenant", delay=80)
+    await onglet.keyboard.type("Zoé")
+    resultat = await onglet.evaluate(
+        "[document.activeElement.id, $('#grilleLieu').value, $('#grilleIntervenant').value]"
+    )
+    verifier(
+        resultat == ["grilleIntervenant", "Cour", "Zoé"],
+        f"du lieu à l'intervenant : le curseur suit : {resultat}",
+    )
     await onglet.fill("#panneauEdit #grilleTitre", "Atelier Lecture")
     await onglet.press("#panneauEdit #grilleTitre", "Enter")
     await onglet.wait_for_timeout(700)

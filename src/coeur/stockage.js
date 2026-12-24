@@ -1,9 +1,9 @@
 /* Stockage : la mémoire des données de la classe (Store), le dossier « Glacis » (Dossier : choisir, brancher,
-   recharger), le navigateur (IndexedDB : DossierRetenu) et ce qui a été fait sans dossier (HorsLigne).
+   recharger).
    Couche : socle (coeur/). Emploie appli-bureau.js, les données par défaut et les messages ; employé par presque tous les modules.
    Données : les fichiers du dossier de la classe (le propriétaire de chaque fichier est dans docs/reference/DONNEES.md),
-     lus et écrits par les parties de Store ; clés du navigateur PREFIXE_DES_CLES + « -dossier », « -horsligne » et PREFIXE_DES_CLES + « : » (copie
-     de secours) ; base IndexedDB PREFIXE_DES_CLES.
+     lus et écrits par les parties de Store ; clés du navigateur PREFIXE_DES_CLES + « -dossier » et PREFIXE_DES_CLES + « : » (copie
+     de secours) ; le reste de ce que garde le navigateur est dans stockage-navigateur.js.
    Accroches : annonce le branchement du dossier (Dossier.declarerSuite) ; ce qui le précède (Dossier.declarerPrealable).
    Pourquoi ainsi : Store et Dossier sont écrits en plusieurs fichiers voisins, un par sujet, qui leur ajoutent leurs
      membres (declarerPartie) : les écritures (stockage-ecritures.js), les fichiers et la lecture du dossier
@@ -20,6 +20,7 @@ import { DEMO, PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
 import { FormatStockage } from "./stockage-format.js";
+import { DossierRetenu, HorsLigne, siLeNavigateurLePermet } from "./stockage-navigateur.js";
 import { maintenant, texteDeLaDate } from "./temps.js";
 
 /** Les préférences de départ (section « prefs » de Store). themeAuto : faux (un seul thème d'origine, Glacis) */
@@ -36,26 +37,10 @@ const SOUS_DOSSIERS = ["reglages", "calendrier", "cahier-journal", "suivi", "rap
 function ajouterSousDossier(nom) {
   SOUS_DOSSIERS.push(nom);
 }
-/** Les clés des fichiers du dossier de la classe lus au départ, celle du jour comprise. @returns {string[]} */
-const CLES = () => [
-  "prefs",
-  "eleves",
-  "edt",
-  "tirage",
-  "cal",
-  "cantine",
-  "cj",
-  "metiers",
-  "fluence",
-  "rappels",
-  "sons",
-  "plans",
-  "structure",
-  "fiches",
-  "resultats",
-  "atelier",
-  Store.cleJour(),
-];
+/** Les clés des fichiers du dossier de la classe lus au départ, celle du jour comprise : toutes les données déclarées
+ *  (declarerDonnee), sauf celles qu'un module enregistre à sa façon (Store.gerer) et relit lui-même. La liste se déduit
+ *  des déclarations : une donnée oubliée ici serait remplacée par sa valeur par défaut. @returns {string[]} */
+const CLES = () => [...Object.keys(CHEMINS).filter(cle => !(cle in Store.gestionnaires)), Store.cleJour()];
 /** Le fichier de chaque donnée du dossier (clé de Store → chemin) ; les modules en ajoutent par declarerDonnee. */
 /** @type {Record<string, string>} */
 const CHEMINS = {
@@ -98,117 +83,6 @@ function changerDefaut(cle, defaut) {
 const NAVIGATEUR_AUSSI = new Set(["prefs", "sons", "themes"]);
 /** Vrai si la donnée est celle de la classe (pas un réglage de l'appareil). @param {string} cle */
 const estClasse = cle => !NAVIGATEUR_AUSSI.has(cle);
-/** Fait un geste sur le stockage du navigateur (localStorage). Il peut être refusé (navigation privée, stockage plein) :
- *  la copie ne vaut alors que pour cette séance, et le dossier, quand il est relié, garde de toute façon les données.
- *  @param {() => unknown} geste */
-function siLeNavigateurLePermet(geste) {
-  try {
-    geste();
-  } catch {
-    // refus du navigateur : rien d'autre à faire, la séance continue sans cette copie
-  }
-}
-/** Ce qui a été fait sans le dossier (clés à verser au prochain branchement) : liste, ajouter, retirer. */
-const HorsLigne = {
-  cle: PREFIXE_DES_CLES + "-horsligne",
-  /** Les clés à verser (vide si rien n'a été fait sans le dossier). @returns {string[]} */
-  liste() {
-    try {
-      return JSON.parse(localStorage.getItem(this.cle) || "[]");
-    } catch {
-      return [];
-    }
-  },
-  /** Note une clé à verser au prochain branchement du dossier. @param {string} cle */
-  ajouter(cle) {
-    const liste = this.liste();
-    if (!liste.includes(cle)) {
-      liste.push(cle);
-      siLeNavigateurLePermet(() => localStorage.setItem(this.cle, JSON.stringify(liste)));
-    }
-  },
-  /** Retire une clé versée ; une liste vide est effacée. @param {string} cle */
-  retirer(cle) {
-    const liste = this.liste();
-    if (!liste.includes(cle)) return;
-    const reste = liste.filter(autre => autre !== cle);
-    if (!reste.length) return this.vider();
-    siLeNavigateurLePermet(() => localStorage.setItem(this.cle, JSON.stringify(reste)));
-  },
-  /** Oublie toute la liste. */
-  vider() {
-    siLeNavigateurLePermet(() => localStorage.removeItem(this.cle));
-  },
-};
-
-/** Le dossier retenu dans le navigateur (IndexedDB) : get, set. */
-const DossierRetenu = {
-  /** @type {IDBDatabase|null} */
-  base: null,
-  /* une base du navigateur qui ne répond pas (cela arrive sur tablette et téléphone : l'accueil resterait sans bouton
-     actif) ne retient personne : passé 3 s, on fait sans elle pour toute la séance (lectures vides, écritures notées) */
-  muette: false,
-  /** @type {Promise<IDBDatabase>|null} */
-  _ouverture: null,
-  /** Ouvre une seule fois la base du navigateur ; abandonne au bout de 3 s si elle ne répond pas. */
-  ouvrir() {
-    if (this.base) return Promise.resolve(this.base);
-    if (this.muette) return Promise.reject(new Error("la base du navigateur ne répond pas"));
-    return (this._ouverture ||= new Promise((resultat, refuser) => {
-      const minuterie = setTimeout(() => {
-        this.muette = true;
-        this._ouverture = null;
-        refuser(new Error("la base du navigateur ne répond pas"));
-      }, 3000);
-      const demande = indexedDB.open(PREFIXE_DES_CLES + "", 1);
-      demande.onupgradeneeded = () => demande.result.createObjectStore("kv");
-      demande.onsuccess = () => {
-        clearTimeout(minuterie);
-        if (this.muette) {
-          demande.result.close();
-          return;
-        }
-        this.base = demande.result;
-        resultat(this.base);
-      };
-      demande.onerror = () => {
-        clearTimeout(minuterie);
-        this._ouverture = null;
-        refuser(demande.error);
-      };
-    }));
-  },
-  /** Lit une valeur de la base du navigateur (undefined si elle manque ou ne répond pas). @param {string} cle */
-  async get(cle) {
-    try {
-      const base = await this.ouvrir();
-      return await new Promise(resultat => {
-        const lecture = base.transaction("kv").objectStore("kv").get(cle);
-        lecture.onsuccess = () => resultat(lecture.result);
-        lecture.onerror = () => resultat(undefined);
-      });
-    } catch {
-      return undefined;
-    }
-  },
-  /** Écrit une valeur dans la base du navigateur ; un échec est noté une fois dans le journal des erreurs.
-   *  @param {string} cle @param {unknown} valeur */
-  async set(cle, valeur) {
-    try {
-      const base = await this.ouvrir();
-      await new Promise(resultat => {
-        const transaction = base.transaction("kv", "readwrite");
-        transaction.objectStore("kv").put(valeur, cle);
-        transaction.oncomplete = resultat;
-        transaction.onerror = resultat;
-      });
-    } catch (e) {
-      if (this.muette && /** @type {{_signale?: boolean}} */ (this)._signale) return; // _signale : l'échec a déjà été noté (base muette)
-      /** @type {{_signale?: boolean}} */ (this)._signale = this.muette;
-      JournalErreurs.rattrapee(e, "navigateur : écriture de " + cle);
-    }
-  },
-};
 
 /** Ce que les parties ajoutent à Store (leurs membres sont décrits dans chaque partie).
  *  @typedef {import("./stockage-ecritures.js").MembresDesEcritures & import("./stockage-fichiers.js").MembresDesFichiers
@@ -242,6 +116,14 @@ const BaseDuStore = {
   dir: null,
   /** les données lues ou changées, par clé : quelconques pour ce module (« * »), voir get @type {Record<string, *>} */
   memoire: {},
+  /** Le texte de chaque fichier tel que ce poste l'a lu ou écrit la dernière fois, par clé (comparé avant d'écrire :
+   *  stockage-postes.js). Une clé absente : la valeur en mémoire ne vient pas du fichier.
+   *  @type {Record<string, string>} */
+  connus: {},
+  /** Le texte de chaque valeur par défaut mise en mémoire faute d'avoir lu le fichier, par clé : la version de départ des
+   *  changements faits ici, quand il faut les réunir avec un fichier qui existait (stockage-postes.js, reunir).
+   *  @type {Record<string, string>} */
+  departs: {},
   /** @type {Set<string>} */
   attente: new Set(),
   /** @type {?ReturnType<typeof setTimeout>} */
@@ -271,7 +153,10 @@ const BaseDuStore = {
     } catch {
       // copie du navigateur absente ou illisible : on part de la valeur par défaut
     }
-    return (this.memoire[cle] = structuredClone(/** @type {Donnee} */ (defaut ?? DEFAUTS[cle] ?? {})));
+    this.memoire[cle] = structuredClone(/** @type {Donnee} */ (defaut ?? DEFAUTS[cle] ?? {}));
+    this.departs[cle] = JSON.stringify(this.memoire[cle]);
+    delete this.connus[cle]; // la mémoire ne vient plus du fichier : il sera lu avant d'être écrit
+    return this.memoire[cle];
   },
   /* les grosses données (collections de thèmes avec photos) dépassent vite la place du stockage local (5 Mo) :
      elles sont gardées dans la base du navigateur (IndexedDB), qui n'a pas cette limite */
@@ -305,11 +190,14 @@ const BaseDuStore = {
         const texte = localStorage.getItem(PREFIXE_DES_CLES + ":" + cle);
         if (texte) {
           this.memoire[cle] = this.convertir(cle, JSON.parse(texte));
+          delete this.departs[cle]; // une copie d'une autre séance : sa version de départ n'est pas connue
           this.cache(cle, this.memoire[cle]);
           continue;
         }
         const valeur = await DossierRetenu.get("store:" + cle);
-        if (valeur !== undefined) this.memoire[cle] = this.convertir(cle, valeur);
+        if (valeur === undefined) continue;
+        this.memoire[cle] = this.convertir(cle, valeur);
+        delete this.departs[cle];
       } catch (e) {
         console.warn(e);
         JournalErreurs.rattrapee(e, "navigateur : relecture du stockage local");
@@ -340,7 +228,7 @@ const BaseDuStore = {
     }
     this.memoire[cle] = valeur;
     this.cache(cle, valeur);
-    if (!this.dir && estClasse(cle) && Dossier.relie()) HorsLigne.ajouter(cle); // à verser dans le dossier à son retour
+    if (!this.dir && estClasse(cle) && Dossier.relie()) Store.noterAVerser(cle); // à verser dans le dossier à son retour
     if (this.lectureSeule) this.avertirLectureSeule();
     else if (this.dir) {
       this.attente.add(cle);
@@ -508,9 +396,6 @@ export {
   declarerDonnee,
   changerDefaut,
   estClasse,
-  siLeNavigateurLePermet,
-  HorsLigne,
-  DossierRetenu,
   Store,
   Dossier,
 };

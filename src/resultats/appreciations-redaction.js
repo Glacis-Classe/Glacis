@@ -57,23 +57,22 @@ const membresDeLaRedaction = {
       : "?",
   /* marquer un élève « à finir » (pastille orange, avec un rappel facultatif) ou retirer la marque */
   async aFinir(e, i, marquer, demander = true) {
-    const appreciation = this.appr(i, e, true);
-    if (marquer) {
-      /** @type {?string} */
-      let rappel = "";
-      if (demander) {
-        rappel = await Dialogue.saisir({
-          titre: `${e} : à finir`,
-          aide: "Un rappel pour plus tard (facultatif). La pastille reste orange jusqu'à ce que vous retiriez la marque.",
-          valeur: appreciation.rappel || "",
-          placeholder: "Ex. : revoir l'appréciation de mathématiques",
-          ok: "Marquer « à finir »",
-        });
-        if (rappel == null) return;
-      }
-      appreciation.rappel = rappel.trim();
-    } else delete appreciation.rappel;
-    this.ecrire(true);
+    /** @type {?string} */
+    let rappel = "";
+    if (marquer && demander) {
+      rappel = await Dialogue.saisir({
+        titre: `${e} : à finir`,
+        aide: "Un rappel pour plus tard (facultatif). La pastille reste orange jusqu'à ce que vous retiriez la marque.",
+        valeur: this.appr(i, e)?.rappel || "",
+        placeholder: "Ex. : revoir l'appréciation de mathématiques",
+        ok: "Marquer « à finir »",
+      });
+      if (rappel == null) return;
+    }
+    const appreciation = this.appr(i, e, true); // après la fenêtre : les résultats ont pu changer pendant ce temps
+    if (marquer) appreciation.rappel = rappel.trim();
+    else delete appreciation.rappel;
+    this.ecrire();
     this.rendre();
   },
   /* un brouillon d'après les résultats, avec ce sur quoi il s'appuie ; rien n'est écrit sans clic */
@@ -140,7 +139,7 @@ const membresDeLaRedaction = {
       if (cle === "g") appreciation.generale = "";
       else delete appreciation.disciplines[cle];
     });
-    this.ecrire(true);
+    this.ecrire();
     this.rendre();
     toast(`${pleins.length} remarque${pleins.length > 1 ? "s" : ""} supprimée${pleins.length > 1 ? "s" : ""}.`);
   },
@@ -166,7 +165,7 @@ const membresDeLaRedaction = {
       else appreciation.disciplines[cle] = proposition.texte;
       n++;
     });
-    this.ecrire(true);
+    this.ecrire();
     this.rendre();
     if (!n) return toast("Pas encore de résultats pour proposer une appréciation.", "warn", 7000);
     const plurielEcrits = n > 1 ? "s" : "",

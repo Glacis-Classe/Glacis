@@ -5,19 +5,23 @@ exécuter de code dans Glacis. Dans les deux éditions, à 1366 × 768 :
   une entité qui se démultiplie n'est pas déployée ; un document sans corps est refusé par un message clair, et une
   « bombe » (65 Mo qui pèsent moins d'un Mo compressés) est arrêtée à la limite de lecture des archives ;
 - Excel (.xlsx) : des feuilles nommées « __proto__ » ou « constructor » restent des feuilles ;
-- tableau (séance, .tableau.json) : image, largeur, dessin, type, nom de réglage, réglage piégés → fichier refusé,
-  réglages du tableau inchangés ; une séance riche fabriquée par l'appli (textes avec < > " ', bulle, étiquette,
+- Excel de résultats : un nom d'élève ou un code inconnu est montré comme du texte dans l'avertissement ;
+- tableau (séance, .tableau.json) : image, largeur, dessin, type, nom de réglage, réglage piégés, texte à la place d'un
+  nombre, nombre démesuré → fichier refusé, réglages du tableau inchangés ; une séance riche fabriquée par l'appli (textes avec < > " ', bulle, étiquette,
   image, flèche, modèle d'écriture, texte de la Lecture) est acceptée telle quelle et ses textes restent du texte ;
 - séance de rituels (.rituels.json) : des balises piégées dans les calculs, la fluence et l'énoncé, le pictogramme et les
   dessins s'affichent comme du texte (écran et feuille imprimée), les cases à trou et les nombres en gras restent ; un
   schéma dont une quantité est piégée est refusé, rituels inchangés ;
+- mesures de fluence : des textes piégés restent du texte dans la fenêtre des résultats de la classe ;
 - vignette d'un .tableau.json dans les Documents : dessin piégé → pas d'image, dessin intégré → vignette ;
 - titre de fenêtre (prénom, nom de document) : un texte avec < > & " s'affiche tel quel, sans rien exécuter ;
 - plan de classe importé : nombres, types, identifiants et règles recopiés proprement, dessin sans injection ; un
   plan exporté avec les anciens noms courts (salle { l, p }, meubles[].r) garde sa salle et ses rotations.
-Le piège pose window.__piege ; aucun test ne doit le voir à vrai."""
+Le piège pose window.__piege ; aucun test ne doit le voir à vrai. La politique de contenu de
+la page, seconde barrière, est levée ici (elle a son essai : csp_page) : c'est la première que l'on contrôle."""
 
 import asyncio, base64, io, json, zipfile
+from xml.sax.saxutils import escape
 from playwright.async_api import async_playwright
 from commun import url, lancer
 
@@ -118,6 +122,12 @@ PIEGES = {
         "type": "blanc",
         "prefs": {"geometrie": {"couleur": "red;background:url(https://exemple.invalid/x)"}},
     },
+    "texte à la place d'un nombre": {
+        "version": 1,
+        "type": "lignes",
+        "prefs": {"lignes": {"modele": {"lignes": {"0": "le chat"}, "pas": '<img src=x onerror="window.__piege=1">'}}},
+    },
+    "nombre démesuré": {"version": 1, "type": "maths", "prefs": {"maths": {"debut": 0, "fin": 1e12, "pas": 1}}},
     "réglages en texte": {"version": 1, "type": "blanc", "prefs": "abc"},
     "cases": {"version": 1, "type": "blanc", "prefs": {}, "cases": [{"a": 1}]},
 }
@@ -125,7 +135,10 @@ PIEGES = {
 
 async def demarrer(navigateur, nom, dossier):
     """Ouvre la page de l'appli à la date de test, note les erreurs et les dialogues imprévus, puis clique sur « Commencer »."""
-    contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
+    # Sans la politique de contenu de la page : elle arrêterait le piège, et l'essai resterait vert avec un texte mal protégé.
+    contexte = await navigateur.new_context(
+        viewport={"width": 1366, "height": 768}, reduced_motion="reduce", bypass_csp=True
+    )
     page = await contexte.new_page()
     erreurs = []
     page.on("pageerror", lambda e: erreurs.append(str(e)))
@@ -429,7 +442,7 @@ FABRIQUER_LA_SEANCE_PIEGEE = """balise => {
   RitProgression.modifier(config => { config.mode = 'entrainer'; });
   const seance = RitSeances.donnees(), { calcul, fluence, pb } = seance.series;
   for (const carte of [...calcul.cartes, calcul.exemple]) { carte.question += balise; carte.reponse = balise; }
-  for (const carte of fluence) { carte.question += balise; carte.reponse += balise; }
+  for (const carte of fluence) { carte.question += balise; carte.reponse += balise; carte.explication = balise; }
   pb.texte = '<b class="problemeNombreGras">2</b> billes' + balise;
   pb.pictogramme = balise; pb.quantites = [[2, balise]];
   pb.schemas = [{ k: 'pt', tout: { valeur: 5, inconnue: true }, parties: [{ valeur: 2 }, { valeur: 3 }] }];
@@ -496,6 +509,60 @@ async def controler_seance_de_rituels_piegee(nom, page):
     assert await page.evaluate("JSON.stringify(ritPrefs())") == avant and await piege(page) == 0
 
 
+def xlsx_de_resultats(eleve, code):
+    """Un classeur de résultats : une compétence, une ligne d'élève et son code."""
+    lignes = [("Élève", "Compétence ajoutée"), ("Code", ""), (eleve, code)]
+    cases = "".join(
+        f'<row r="{rang}">'
+        + "".join(
+            f'<c r="{colonne}{rang}" t="inlineStr"><is><t>{escape(texte)}</t></is></c>'
+            for colonne, texte in zip("AB", ligne)
+        )
+        + "</row>"
+        for rang, ligne in enumerate(lignes, 1)
+    )
+    return xlsx_une_feuille(f"<sheetData>{cases}</sheetData>")
+
+
+async def controler_resultats_pieges(nom, page):
+    """Un classeur de résultats aux noms ou aux codes inconnus : l'avertissement les montre comme du texte."""
+    await page.evaluate("Store.set('eleves', { liste: ['Alice', 'Bruno'], horsTirage: [], niveaux: ['CP'] }); 0")
+    balise = '<img src=x onerror="window.__piege=1">'
+    for eleve, code in [("Zoé" + balise, "A"), ("Alice", "zz" + balise)]:
+        affiche = await page.evaluate(
+            """async b64 => { document.querySelectorAll('.toast').forEach(message => message.remove());
+          await ResultatsExcel.importer(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'resultats.xlsx'), false);
+          const messages = [...document.querySelectorAll('.toast')];
+          return { texte: messages.map(message => message.textContent).join(' | '),
+            images: messages.filter(message => message.querySelector('img')).length }; }""",
+            xlsx_de_resultats(eleve, code),
+        )
+        await page.wait_for_timeout(150)
+        assert balise in affiche["texte"] and affiche["images"] == 0 and await piege(page) == 0, (
+            f"{nom} classeur de résultats piégé : {affiche}"
+        )
+
+
+async def controler_mesures_de_fluence_piegees(nom, page):
+    """Des mesures de fluence dont chaque texte est piégé : la fenêtre des résultats de la classe reste du texte."""
+    balise = '"><img src=x onerror="window.__piege=1">'
+    affiche = await page.evaluate(
+        """async balise => { const mesure = { id: balise, date: '2026-11-04', eleve: 'Alice', niveau: 'CP', texte: balise, premier: balise,
+        mots: balise, erreurs: balise, secondes: balise, mclm: balise, unite: balise };
+      Store.set('fluence', { mesures: [mesure, { ...mesure, date: '2026-11-05' }] });
+      Fluence.resultats(); await new Promise(fini => setTimeout(fini, 300));
+      const tableau = document.querySelector('#fluenceTableauMesures');
+      const affiche = { images: tableau.querySelectorAll('img').length, mesures: tableau.querySelectorAll('[data-del]').length };
+      tableau.closest('.fondDeDialogue').querySelector('[data-annuler]').click();
+      Store.set('fluence', { mesures: [] });
+      return affiche; }""",
+        balise,
+    )
+    assert affiche == {"images": 0, "mesures": 2} and await piege(page) == 0, (
+        f"{nom} mesures de fluence piégées : {affiche}"
+    )
+
+
 async def controler_titre_de_fenetre_piege(nom, page):
     """Un titre de fenêtre (un prénom, le nom d'un document reçu) est un texte : ses < > & " s'affichent tels quels."""
     titre = '<img src=x onerror="window.__piege=(window.__piege||0)+1">Zoé & Léo'
@@ -523,18 +590,21 @@ async def verifier(navigateur, nom, dossier):
     await controler_images_et_vignettes_piegees(nom, page)
     await controler_titre_de_fenetre_piege(nom, page)
     await controler_seance_de_rituels_piegee(nom, page)
+    await controler_resultats_pieges(nom, page)
+    await controler_mesures_de_fluence_piegees(nom, page)
     await controler_ancien_plan_exporte(nom, contexte, page, erreurs)
 
 
 async def main():
     """Lance le navigateur et joue les contrôles de fichiers piégés sur la page de la classe."""
     async with async_playwright() as playwright:
-        navigateur = await lancer(playwright, args=["--allow-file-access-from-files"])
+        # textes_pieges : le code mis exprès dans les fichiers doit s'afficher en texte
+        navigateur = await lancer(playwright, textes_pieges=True, args=["--allow-file-access-from-files"])
         await verifier(navigateur, "Glacis.html", "")
         # édition Remplaçant hors 6.0 (décision du 22 novembre 2026) : la page de la classe seulement
         await navigateur.close()
     print(
-        "Fichiers piégés : Word, tableaux, rituels, vignettes, titres de fenêtre et plans sans injection ; séance riche acceptée"
+        "Fichiers piégés : Word, Excel, tableaux, rituels, fluence, vignettes, titres de fenêtre et plans sans injection ; séance riche acceptée"
     )
     print("erreurs: aucune")
 

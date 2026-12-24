@@ -11,7 +11,7 @@
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { LSU_ACC } from "./appreciations.js";
@@ -75,11 +75,10 @@ const membresDuLivret = {
   /* ---------- INFORMATIONS DU LIVRET ---------- */
   async reglerLsu() {
     // la classe vient du livret ; à défaut, des préférences
-    const livret = this.lsu(),
-      listeEleves = eleves(),
-      classe = livret.classe || Prefs.lire().classe || "";
+    const listeEleves = eleves(),
+      classe = this.lsu().classe || Prefs.lire().classe || "";
     const reponse = await Dialogue.ouvrir(
-      this.fenetreLsuHtml(livret, listeEleves, classe),
+      this.fenetreLsuHtml(this.lsu(), listeEleves, classe),
       (/** @type {ElementDePage} */ fenetre, /** @type {(reponse: Partial<LivretLsu> | null) => void} */ fermer) => {
         fenetre.classList.add("resultatsDialogue", "resultatsLivretDialogue");
         // les touches tapées dans la fenêtre ne remontent pas aux raccourcis de la page, sauf Échap qui la ferme
@@ -98,13 +97,14 @@ const membresDuLivret = {
     );
     if (!reponse) return;
     // fusionner : un élève qui n'est plus dans la liste garde ses informations
+    const livret = this.lsu();
     Object.assign(livret, reponse, { eleves: { ...livret.eleves, ...reponse.eleves } });
     if (!livret.idBe) delete livret.idBe;
     // enregistrer, puis dire ce qui reste à compléter
-    this.ecrire(true);
+    this.ecrire();
     const manques = this.lsuManque();
     if (manques.length)
-      toast(`Informations du livret enregistrées. Reste à compléter : ${esc(manques.join(", "))}.`, "warn", 7000);
+      toast(`Informations du livret enregistrées. Reste à compléter : ${manques.join(", ")}.`, "warn", 7000);
     else toast("Informations du livret complètes.", undefined, 7000);
     this.rendre();
   },

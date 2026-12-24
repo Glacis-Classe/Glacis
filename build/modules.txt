@@ -149,6 +149,7 @@ accompagnement/visites-etapes.js
 accompagnement/visites-fin.js
 accompagnement/visites-guidees.js
 accompagnement/visites-rituels-documents.js
+applis/applis-ajout.js
 applis/applis-barre.js
 applis/applis-contenu.js
 applis/applis-lancement.js
@@ -261,6 +262,7 @@ coeur/son-et-ecran.js
 coeur/stockage-ecritures.js
 coeur/stockage-fichiers.js
 coeur/stockage-format.js
+coeur/stockage-navigateur.js
 coeur/stockage-postes.js
 coeur/stockage.js
 coeur/telechargement.js
@@ -463,6 +465,7 @@ preparer/edt-grille-colonnes.js
 preparer/edt-grille-gestes.js
 preparer/edt-grille-matiere.js
 preparer/edt-grille-panneau-actions.js
+preparer/edt-grille-panneau-curseur.js
 preparer/edt-grille-panneau.js
 preparer/edt-grille-places.js
 preparer/edt-grille.js
@@ -591,6 +594,7 @@ tableaux/dizaines-dessins.js
 tableaux/dizaines-echelle.js
 tableaux/dizaines.js
 tableaux/encre-tableaux.js
+tableaux/fichier-de-tableau.js
 tableaux/fluence-resultats.js
 tableaux/fluence.js
 tableaux/geometrie-dessin.js

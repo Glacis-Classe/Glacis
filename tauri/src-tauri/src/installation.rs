@@ -14,6 +14,8 @@ use std::{
 };
 use tauri::AppHandle;
 
+use crate::environnement;
+
 fn texte<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
 }
@@ -65,9 +67,12 @@ fn dossier_prive() -> Result<PathBuf, String> {
 }
 
 /// Rouvre Glacis deux secondes après sa fermeture (le temps que l'ancienne fenêtre soit partie : sinon le second
-/// lancement ramènerait simplement l'ancienne, greffon « single-instance »).
+/// lancement ramènerait simplement l'ancienne, greffon « single-instance »). La nouvelle version refait elle-même les
+/// réglages de son affichage : ceux de l'ancienne ne lui sont pas transmis.
 fn relancer(programme: &Path) -> Result<(), String> {
-    Command::new("/bin/sh")
+    let mut commande = Command::new("/bin/sh");
+    environnement::retirer_de(&mut commande);
+    commande
         .args(["-c", "sleep 2; exec \"$0\""])
         .arg(programme)
         .spawn()

@@ -254,7 +254,6 @@ ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction p
       const copie = structuredClone(Store.get("resultats"));
       copie.niveaux = [...niveaux];
       Resultats.enregistrer(copie);
-      Resultats.retablir({ donneesEnMemoire: null });
       faits.push("banque des attendus");
     } catch (e) {
       JournalErreurs.rattrapee(e, "configuration de la classe : niveaux des Résultats");

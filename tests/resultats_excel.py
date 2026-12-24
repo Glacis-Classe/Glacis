@@ -15,7 +15,7 @@ async def controler_saisie_dans_le_classeur(page):
     await page.wait_for_timeout(600)
     await page.evaluate("Store.set('eleves', {...Store.get('eleves'), liste:['Alice','Bruno','Chloé'], horsTirage:[]})")
     await page.evaluate(
-        """(() => { const d = Resultats.donnees(); d.competences.push({id:'c1', disc:'francais', dom:'Lecture', lib:'Lire des syllabes', prog:'fr-id2', per:[1]}, {id:'c2', disc:'maths', dom:'', lib:'Compter jusqu\\'à 100', prog:'', per:[1]}); Resultats.ecrire(true); })()"""
+        """(() => { const d = Resultats.donnees(); d.competences.push({id:'c1', disc:'francais', dom:'Lecture', lib:'Lire des syllabes', prog:'fr-id2', per:[1]}, {id:'c2', disc:'maths', dom:'', lib:'Compter jusqu\\'à 100', prog:'', per:[1]}); Resultats.ecrire(); })()"""
     )
     await page.click('.boutonLateral[data-act="resultats"]')
     await page.wait_for_timeout(400)

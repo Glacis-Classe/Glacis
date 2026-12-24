@@ -14,13 +14,14 @@ dans dist/ (non gardé par Git) : seul le PDF est gardé dans le dépôt. Le for
 dans docs/manuel/LISEZ-MOI.md. Il faut la page construite (python3 build/construire.py) et Chromium (Playwright).
 """
 
-import asyncio, html, importlib.util, json, re, subprocess, sys
+import asyncio, html, importlib, json, re, subprocess, sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "tests"))
 from commun import lancer, url  # noqa: E402
 from captures import HASARD_FIXE, HEURE, NETTOYER  # noqa: E402
+from construire import scenes_des_apercus  # noqa: E402
 
 MANUEL = RACINE / "docs" / "manuel"
 SORTIE = RACINE / "dist" / "manuel"
@@ -55,16 +56,7 @@ POSER_REPERES = """reperes => {
 RETIRER_REPERES = "document.querySelectorAll('.manuelRepere').forEach(repere => repere.remove()), 0"
 
 
-def charger_verificateur():
-    """Le script build/verifier-manuel.py, chargé comme un module (son nom a un tiret) : chapitres et empreinte."""
-    chemin = RACINE / "build" / "verifier-manuel.py"
-    specification = importlib.util.spec_from_file_location("verifier_manuel", chemin)
-    module = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(module)
-    return module
-
-
-VERIFICATEUR = charger_verificateur()
+VERIFICATEUR = importlib.import_module("verifier-manuel")  # son nom a un tiret : chapitres et empreinte
 
 
 # ---------- du Markdown au HTML (le peu dont les chapitres ont besoin) ----------
@@ -278,14 +270,6 @@ def scenes_voulues(scenes, pages):
         return [sys.argv[sys.argv.index("--scene") + 1]]
     citees = [image for _, images in pages.values() for image in images]
     return [nom for nom in dict.fromkeys(citees) if nom in scenes]
-
-
-def scenes_des_apercus():
-    """Les scènes citées par les aperçus de la version en ligne (la liste que lit build/construire.py --en-ligne)."""
-    specification = importlib.util.spec_from_file_location("construire", RACINE / "build" / "construire.py")
-    module = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(module)
-    return module.scenes_des_apercus()
 
 
 def construire_si_besoin():

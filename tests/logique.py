@@ -122,8 +122,8 @@ if ecarts_paquets:
 print(("✓ " if not ecarts_paquets else "✗ ") + "Python › paquets des actions = tests/requirements.txt, avec empreintes")
 
 # Application (Tauri) : mise en forme de cargo fmt (rustfmt.toml : largeur 120) sur tous les fichiers .rs, et tests Rust
-# des modules sans dépendance à Tauri (chemins, appli, ecriture, rendu_linux), compilés seuls par rustc comme sur un
-# poste de développement. lib.rs et installation.rs, qui dépendent de Tauri, ne se compilent pas ici : seule la validation
+# des modules sans dépendance à Tauri (chemins, appli, cloison, ecriture, environnement, polices_linux, rendu_linux), compilés
+# seuls par rustc comme sur un poste de développement. lib.rs et installation.rs, qui dépendent de Tauri, ne se compilent pas ici : seule la validation
 # GitHub de l'application les compile.
 SRC_RUST = ICI.parent / "tauri" / "src-tauri" / "src"
 if shutil.which("rustc") and shutil.which("rustfmt"):
@@ -139,7 +139,7 @@ if shutil.which("rustc") and shutil.which("rustfmt"):
         ("✓ " if controle_forme.returncode == 0 else "✗ ")
         + "mise en forme › Rust de l'application identique à ce que cargo fmt écrirait"
     )
-    for module in ("chemins", "appli", "ecriture", "rendu_linux"):
+    for module in ("chemins", "appli", "cloison", "ecriture", "environnement", "polices_linux", "rendu_linux"):
         with tempfile.TemporaryDirectory() as dossier_temp:
             binaire = pathlib.Path(dossier_temp) / module
             compilation = subprocess.run(

@@ -12,15 +12,16 @@ import { toutRafraichir } from "./application.js";
 import { PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
-import { DossierRetenu, estClasse, HorsLigne, siLeNavigateurLePermet, Store } from "./stockage.js";
+import { DossierRetenu, HorsLigne, siLeNavigateurLePermet } from "./stockage-navigateur.js";
+import { estClasse, Store } from "./stockage.js";
 import { horodatage } from "./temps.js";
 
 /** Les membres que ce module ajoute à Store (décrits un par un plus bas).
  *  @typedef {{enCours: Set<string>, REPRISES: number[], alertees: Set<string>, aReprendre: Set<string>, reprise: ?ReturnType<typeof setTimeout>,
- *    delaiReprise: number, ecrireSur: (chemin: string, texte: string | Uint8Array<ArrayBuffer>) => Promise<void>,
+ *    delaiReprise: number, pasEncoreEcrite: (cle: string) => boolean, ecrireSur: (chemin: string, texte: string | Uint8Array<ArrayBuffer>) => Promise<void>,
  *    echecEcriture(cle: string, e: unknown): void, ecritureReussie: (cle: string) => void, reprendrePlusTard: () => void,
  *    file: Promise<boolean>, vider: () => Promise<boolean>, viderFile: () => Promise<boolean>,
- *    copieDeSecours: (cle: string) => boolean, sauverAvantFermeture: () => void, confirmerEcriture: (cle: string, texte: string) => void}} MembresDesEcritures */
+ *    noterAVerser: (cle: string) => void, copieDeSecours: (cle: string) => boolean, sauverAvantFermeture: () => void, confirmerEcriture: (cle: string, texte: string) => void}} MembresDesEcritures */
 
 /** Les écritures dans le dossier (membres de Store).
  *  @type {MembresDesEcritures & ThisType<typeof Store>} */
@@ -39,6 +40,10 @@ const EcrituresDuStockage = {
   /** @type {?ReturnType<typeof setTimeout>} */
   reprise: null,
   delaiReprise: 30000,
+  /** Vrai si la donnée a un changement fait ici qui n'est pas encore dans son fichier. @param {string} cle */
+  pasEncoreEcrite(cle) {
+    return this.attente.has(cle) || this.enCours.has(cle) || this.aReprendre.has(cle);
+  },
   /** Écrit un fichier en réessayant plusieurs fois (attentes de REPRISES) avant d'abandonner. @param {string} chemin @param {string | Uint8Array<ArrayBuffer>} texte */
   async ecrireSur(chemin, texte) {
     for (let i = 0; ; i++) {
@@ -106,13 +111,13 @@ const EcrituresDuStockage = {
       try {
         const texteAilleurs = await this.changeAilleurs(cle);
         if (texteAilleurs != null) {
-          const reunie = this.reunir(cle, texteAilleurs);
-          if (!reunie) {
+          const reunion = this.reunir(cle, texteAilleurs);
+          if (!reunion || reunion.opposees.length) {
             await this.reprendreAilleurs(cle, texteAilleurs);
             continue;
           }
-          this.memoire[cle] = reunie;
-          texte = JSON.stringify(reunie, null, 2);
+          this.memoire[cle] = reunion.donnee;
+          texte = JSON.stringify(reunion.donnee, null, 2);
           this.reunions.push(cle);
           setTimeout(toutRafraichir); // les sections venues de l'autre poste se voient ici
         }
@@ -123,8 +128,8 @@ const EcrituresDuStockage = {
       } catch (e) {
         toutEcrit = false;
         if (estClasse(cle)) {
-          HorsLigne.ajouter(cle); // même sans copie : rebrancher le dossier ne doit pas remplacer la mémoire
-          this.copieDeSecours(cle);
+          this.copieDeSecours(cle); // la copie d'abord : la version de départ ne doit pas prendre sa place
+          this.noterAVerser(cle); // même sans copie : rebrancher le dossier ne doit pas remplacer la mémoire
         }
         this.echecEcriture(cle, e);
       } finally {
@@ -132,6 +137,14 @@ const EcrituresDuStockage = {
       }
     }
     return toutEcrit;
+  },
+  /** Note une donnée à verser dans le dossier à son retour, avec sa version de départ : le fichier tel que cette séance
+   *  l'a lu, sinon la valeur par défaut. Déjà notée par une séance précédente et fichier pas lu depuis : la version de
+   *  départ d'alors reste la bonne. @param {string} cle */
+  noterAVerser(cle) {
+    const depart = this.connus[cle] ?? (HorsLigne.liste().includes(cle) ? undefined : this.departs[cle]);
+    HorsLigne.ajouter(cle);
+    if (depart !== undefined) HorsLigne.garderLeDepart(cle, depart, this.GROS.has(cle));
   },
   /** Copie de secours d'une donnée de la classe dans le navigateur ; rend faux si aucune copie n'a pu partir. Le
    *  stockage local d'abord : il écrit sur-le-champ, même pendant la fermeture. Une grosse donnée (fiches de
@@ -160,7 +173,7 @@ const EcrituresDuStockage = {
     if (!this.dir) return;
     for (const cle of new Set([...this.attente, ...this.enCours])) {
       if (!estClasse(cle) || !(cle in this.memoire)) continue;
-      if (this.copieDeSecours(cle)) HorsLigne.ajouter(cle);
+      if (this.copieDeSecours(cle)) this.noterAVerser(cle);
     }
   },
   /** Une écriture a réussi : la donnée n'est plus « à verser » et sa copie du navigateur suit.

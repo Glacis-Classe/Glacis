@@ -5,10 +5,13 @@
    structures d'école proposées (tous les élèves placés, contraintes tenues, messages). Activités et effectifs fictifs ;
    l'écran reste vérifié dans le navigateur (edt_*, preparer_*, outils_preparer*, fiches_preparation). */
 import "./page-glacis.mjs";
+import { PIEGE } from "./fichiers-recus.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { FormesDesCompteurs } from "../../src/preparer/compteurs-formes.js";
 import { EdtSemaine } from "../../src/preparer/edt-semaine.js";
 import { GenConjug } from "../../src/preparer/conjugaison.js";
+import { pagesDeLaFiche } from "../../src/preparer/conjugaison-fiche.js";
+import { GenHorloges } from "../../src/preparer/horloges.js";
 import { GenCompteurs } from "../../src/preparer/compteurs.js";
 import { Structure } from "../../src/preparer/structure-ecole.js";
 import "../../src/preparer/structure-ecole-recherche.js";
@@ -107,6 +110,31 @@ bloc("conjugaison : tableau d'un verbe (six personnes, impératif à trois), cor
     GenConjug.tableauVerbe({ verbe: "aimer", temps: "present" }, true).includes(">j'<"),
     "« j' » devant une voyelle"
   );
+});
+bloc("fiches d'horloges et de conjugaison : un réglage qui contient une balise reste du texte", () => {
+  const heures = [{ h: 3, minutes: 30, sens: "lire" }];
+  const horloges = {
+    min: {},
+    taille: PIEGE,
+    nombreHorloges: 1,
+    heures,
+    chiffres: true,
+    couleurHeures: PIEGE,
+    couleurMinutes: PIEGE,
+  };
+  const question = { verbe: `chanter${PIEGE}er`, temps: "present", sujet: { texte: PIEGE, personne: 2 } };
+  const deuxTemps = { ...question, tempsDepart: "present", tempsArrivee: "present", secondSujet: question.sujet };
+  const conjugaison = {
+    sujets: "varies",
+    temps: ["present"],
+    tirage: { completer: [question], tableau: [question], transformer: [deuxTemps], identifier: [question] },
+  };
+  for (const corrige of [false, true]) {
+    const feuille = GenHorloges.pages(horloges, corrige).join("");
+    vrai(feuille.includes("<svg") && !feuille.includes("<img"), "horloges");
+    const fiche = pagesDeLaFiche(GenConjug, conjugaison, corrige).join("");
+    vrai(fiche.includes("&lt;img") && !fiche.includes("<img"), "conjugaison");
+  }
 });
 bloc("compteurs : couleur du cran selon les paliers (même réponse par GenCompteurs et CptF)", () => {
   const compteur = {

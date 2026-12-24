@@ -70,7 +70,9 @@ function enTeteDeClasse(groupe) {
   let nomDeLaClasse = "classe des " + NUM_CLASSES[numeroDeClasse];
   if (groupe.n < 3 && numeroDeClasse > 0) nomDeLaClasse = NUM_CLASSES[numeroDeClasse];
   if (estDecimale) nomDeLaClasse = "partie décimale";
-  const classe = estDecimale ? "dec" : "numeroClasse" + (numeroDeClasse % 2);
+  // une classe sur deux est teintée, pour distinguer les mille des unités
+  let classe = numeroDeClasse % 2 ? "numerationClasseImpaire" : "";
+  if (estDecimale) classe = "numerationClasseDecimale";
   return html`<th colspan="${groupe.n}" class="${classe}">${nomDeLaClasse}</th>`;
 }
 /** un exemple de nombre entier à placer, à la taille du tableau
@@ -342,7 +344,7 @@ plus">${svg("ajouter")}</button></span>`;
           nom = NUM_RANGS[colonne.rang];
         }
         return html`<th data-rang-colonne="${colonne.k}" \
-          class="${this.colonneSurlignee === i ? "hl" : ""}${colonne.rang === 0 && nombreDecimales ? " virgule" : ""}" data-col="${i}" title="Clic : surligner cette \
+          class="${this.colonneSurlignee === i ? "numerationSurligne" : ""}${colonne.rang === 0 && nombreDecimales ? " virgule" : ""}" data-col="${i}" title="Clic : surligner cette \
 colonne">${gros ? html`<b>${gros}</b>` : ""}<span>${nom}</span></th>`;
       })}</tr>`;
       return html`${lignesClasses}${lignesRangs}`;
@@ -361,7 +363,7 @@ colonne">${gros ? html`<b>${gros}</b>` : ""}<span>${nom}</span></th>`;
         this.compteurs = null;
         this.colonneSurlignee = null;
       }
-      corps.innerHTML = html`<div class="numerationCadre${preferences.couleurs ? " coul" : ""}"><div class="numerationZone" id="zoneDeNumeration"></div></div>`;
+      corps.innerHTML = html`<div class="numerationCadre${preferences.couleurs ? " numerationCouleurs" : ""}"><div class="numerationZone" id="zoneDeNumeration"></div></div>`;
       if (this.partiesFenetre) {
         const possible = this.materielPossible(),
           boutonMateriel = /** @type {ElementDePage} */ (

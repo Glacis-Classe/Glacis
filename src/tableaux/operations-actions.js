@@ -4,6 +4,7 @@
    Données : aucune.
    Accroches : aucune. */
 import { svg } from "../coeur/icones.js";
+import { html } from "../coeur/page.js";
 
 /** @typedef {import("./operations.js").ActionOperation} ActionOperation */
 /** @typedef {import("./operations-posees-base.js").PlanPose} PlanPose */
@@ -13,8 +14,8 @@ import { svg } from "../coeur/icones.js";
 
 /** Les actions de la barre d'outils. @param {OperationEnCours} tab @returns {ActionOperation[]} */
 function actionsDeLOperation(tab) {
-  /** @param {string} id @param {string} contenuHtml @param {string} title @param {() => void} action @param {boolean} [actif] */
-  const fabrique = (id, contenuHtml, title, action, actif) => ({ id, contenuHtml, title, faire: action, on: actif }),
+  /** @param {string} id @param {string} contenu @param {string} title @param {() => void} action @param {boolean} [actif] */
+  const fabrique = (id, contenu, title, action, actif) => ({ id, contenu, title, faire: action, on: actif }),
     nombreEtapes = /** @type {Partial<PlanPose>|null|undefined} */ (tab.plan)?.etapes?.length || 0,
     k = tab.k;
   return [
@@ -26,18 +27,18 @@ function actionsDeLOperation(tab) {
     fabrique(
       "acPoS",
       k >= nombreEtapes
-        ? svg("coche", "iconeSvg iconeDansTexte") + "Terminé"
-        : svg("lectureMedia", "iconeSvg iconeDansTexte") + "Étape suivante",
+        ? html`${svg("coche", "iconeSvg iconeDansTexte")}Terminé`
+        : html`${svg("lectureMedia", "iconeSvg iconeDansTexte")}Étape suivante`,
       "Étape suivante (espace ou →)",
       () => tab.aller(k + 1)
     ),
-    fabrique("acPoT", svg("suivant", "iconeSvg iconeDansTexte") + "Tout", "Montrer toute l'opération", () =>
+    fabrique("acPoT", html`${svg("suivant", "iconeSvg iconeDansTexte")}Tout`, "Montrer toute l'opération", () =>
       tab.aller(nombreEtapes)
     ),
     /* « ↺ Effacer » (cases vides) : remplacé par la corbeille commune aux tableaux (tableaux/historique.js) */
     fabrique(
       "acPoV",
-      svg("coche", "iconeSvg iconeDansTexte") + "Vérifier",
+      html`${svg("coche", "iconeSvg iconeDansTexte")}Vérifier`,
       "Vérifier les cases remplies par les élèves",
       () => tab.verifier()
     ),

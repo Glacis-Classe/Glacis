@@ -44,6 +44,7 @@ import {
   teteHtml,
   traitMaintenant,
 } from "./edt-grille-colonnes.js";
+import { redessinerApresLeGeste } from "./edt-grille-panneau-curseur.js";
 import { calculerPlaces, chevauche } from "./edt-grille-places.js";
 import { Preparer } from "./preparer.js";
 
@@ -62,9 +63,10 @@ import { Preparer } from "./preparer.js";
  *    off?: boolean, un?: boolean, plan?: Creneau[], fond?: Creneau[], lire: () => Creneau[],
  *    ecrire: (plan: Creneau[], message?: string) => unknown, outils?: string, sous?: string,
  *    vide?: string}} ColonneDeGrille */
-/** L'activité choisie : une activité (sa colonne, son identifiant, son rang) ou une bande commune (ses horaires).
+/** L'activité choisie : une activité (sa colonne, son identifiant, son rang) ou une bande commune (ses horaires ;
+ *  enEcriture : ses jours s'enregistrent l'un après l'autre, elle n'est pas encore commune à tous).
  *  @typedef {{cle?: string, id?: string, i?: number, nouveau?: boolean, bande?: boolean, debut?: string,
- *    fin?: string}} Selection */
+ *    fin?: string, enEcriture?: boolean}} Selection */
 /** Ce que l'axe du temps lit d'une activité : ses horaires (et son type, pour reconnaître une pause).
  *  @typedef {Pick<Creneau, "debut" | "fin"> & Partial<Creneau>} PlageHoraire */
 /** Une récréation ou la pause méridienne présente à la même heure dans tous les jours (horaires en minutes).
@@ -198,14 +200,17 @@ class="grilleLignesDesHeures">${lignes}</div><div class="grilleColonnesDesJours"
     },
     /* après le dessin : le panneau de l'activité choisie (ou de la bande choisie) se rouvre, sinon il se ferme */
     rouvrirLePanneau(mise) {
-      /* pendant les écritures d'un geste sur une bande (un jour après l'autre), la bande peut manquer : le panneau revient ensuite */
+      /* pendant les écritures d'un geste sur une bande (un jour après l'autre), la bande peut manquer : le panneau l'attend */
       const choix = this.selection;
       const bande =
         choix?.bande &&
         mise.bandes.find(candidate => candidate.creneau.debut === choix.debut && candidate.creneau.fin === choix.fin);
-      if (bande) ouvrirPanneauBande(this, bande);
+      if (bande)
+        redessinerApresLeGeste(() => {
+          if (this.selection === choix) ouvrirPanneauBande(this, bande);
+        });
       else if (choix && !choix.bande) this.panneau();
-      else $("#panneauEdit")?.remove();
+      else if (!choix?.enEcriture) $("#panneauEdit")?.remove();
     },
     /** Une activité chevauche-t-elle une autre de son fil, ou une pause ? (edt-grille-places.js) */
     chevauche(autre, creneau) {

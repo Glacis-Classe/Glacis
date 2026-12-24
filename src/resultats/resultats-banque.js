@@ -54,7 +54,7 @@ const membresDeLaBanque = {
       });
     });
     if (this.mode !== "org") this.disc = PROG_PAR_ID[attendusChoisis[0]].discipline;
-    this.ecrire(true);
+    this.ecrire();
     const ajoutees = attendusChoisis.length > 1 ? "s ajoutées" : " ajoutée";
     toast(
       `${attendusChoisis.length} compétence${ajoutees} (${this.pers()[k - 1].n}). Un clic sur un titre de colonne pour` +

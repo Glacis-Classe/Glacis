@@ -299,7 +299,7 @@ const EdtNiveaux = {
     } catch (err) {
       console.warn("emploi du temps", err);
       JournalErreurs.rattrapee(err, "emploi du temps : lecture du fichier Excel");
-      toast(`Fichier Excel de l'emploi du temps non adapté (${esc(/** @type {Error} */ (err).message)}).`, "warn");
+      toast(`Fichier Excel de l'emploi du temps non adapté (${/** @type {Error} */ (err).message}).`, "warn");
       return "bloque";
     }
     if (!resultat.change) return "ok";

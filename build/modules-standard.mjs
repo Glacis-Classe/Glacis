@@ -1,4 +1,4 @@
-/* Retrait des import / export d'un module de src/ : le texte que lisent les analyseurs de build/.
+/* Lecture d'un module de src/ par les analyseurs de build/ : son texte sans import ni export, son arbre.
 
    Chaque module de src/ s'écrit comme un module JavaScript standard : en tête, ce qu'il emprunte à d'autres modules
    (« import { Store } from "../coeur/stockage.js"; »), en fin, ce qu'il offre aux autres (« export { Classe, eleves }; »).
@@ -12,6 +12,11 @@
      - un seul bloc d'« import { … } from "…"; » consécutifs, suivi d'une ligne vide (en général juste après l'en-tête) ;
      - un seul « export { … }; » à la toute fin du fichier, précédé d'une ligne vide ;
      - aucune autre ligne qui commence par « import » ou « export ». */
+import fs from "node:fs";
+import path from "node:path";
+import * as acorn from "acorn";
+import estraverse from "estraverse";
+import { RACINE } from "./fichiers-du-depot.mjs";
 
 const IMPORTS = /^(?:import\s*\{[^}]*\}\s*from\s*"[^"\n]+";\n)+\n/m;
 const EXPORTS = /\n\nexport\s*\{[^}]*\};\n$/;
@@ -29,4 +34,18 @@ export function sansImportExport(texte, nom = "module") {
     );
   }
   return sansBlocs;
+}
+
+/** Un module de src/ prêt à analyser : son texte sans import ni export, son arbre, et le parent de chaque nœud. */
+export function lireModule(module) {
+  const code = sansImportExport(fs.readFileSync(path.join(RACINE, "src", module), "utf8"), module);
+  const ast = acorn.parse(code, { ecmaVersion: "latest", sourceType: "script", ranges: true, locations: true });
+  const parent = new Map();
+  estraverse.traverse(ast, {
+    enter(noeud, pere) {
+      parent.set(noeud, pere);
+    },
+    fallback: "iteration",
+  });
+  return { code, ast, parent };
 }

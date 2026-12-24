@@ -25,7 +25,7 @@ import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc, html, paquetDeLaPage } from "../coeur/page.js";
+import { $, elementExige, html, paquetDeLaPage } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Dossier, Store } from "../coeur/stockage.js";
 import { texteDeRecherche } from "../coeur/temps.js";
@@ -306,10 +306,10 @@ const Docs = /** @type {MembresDeDocs & ThisType<MembresDeDocs>} */ ({
           await w.close();
         }
         toast(
-          `${fichiers.length} fichier${fichiers.length > 1 ? "s importés" : " importé"} dans « documents${this.chemin.length ? "/" + esc(this.chemin.join("/")) : ""} ».`
+          `${fichiers.length} fichier${fichiers.length > 1 ? "s importés" : " importé"} dans « documents${this.chemin.length ? "/" + this.chemin.join("/") : ""} ».`
         );
       } catch (e) {
-        toast("Import impossible : " + esc(/** @type {Error} */ (e).message), "warn");
+        toast("Import impossible : " + /** @type {Error} */ (e).message, "warn");
       }
       this.rendre();
     };

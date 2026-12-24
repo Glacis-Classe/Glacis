@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le projet · Glacis – Ma classe</title>
+<meta name="description" content="Le projet Glacis – Ma classe : pourquoi et comment je l'ai conçu, mes choix pédagogiques, sa licence libre.">
+<meta name="author" content="Franck VARAULT">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Le projet · Glacis – Ma classe">
+<meta property="og:description" content="Le projet Glacis – Ma classe : pourquoi et comment je l'ai conçu, mes choix pédagogiques, sa licence libre.">
+<link rel="canonical" href="https://glacis-classe.fr/le-projet">
+<meta property="og:url" content="https://glacis-classe.fr/le-projet">
+<meta property="og:image" content="https://glacis-classe.fr/vitrine/images/partage.jpg">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="icone.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="preload" href="vitrine/polices/glacis-lecture-700.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#f7f4ec">
+<meta name="color-scheme" content="light">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="vitrine/page.css">
+</head>
+<body>
+<div class="fond" aria-hidden="true"></div>
+
+<!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut. Dessous, le sommaire de la page
+     affichée : une simple ligne de liens, qui s'en va avec la page -->
+<header class="barreSite">
+  <a class="barreLogo" href="index.html" aria-label="Glacis – Ma classe : accueil du site"><span class="logoDessin" aria-hidden="true"><img src="icone.svg" alt="" width="1024" height="1024"><span class="logoNom"><b>Glacis</b><span>Ma classe</span></span></span></a>
+  <nav aria-label="Le site">
+    <a href="index.html">Accueil</a>
+    <a href="prise-en-main.html">Prise en main</a>
+    <a class="ici" aria-current="page" href="le-projet.html">Le projet</a>
+    <a href="sous-le-capot.html">Sous le capot</a>
+  </nav>
+  <div class="barreActions">
+    <a class="bouton clair" href="essayer/">Essayer</a>
+    <a class="bouton" href="telecharger.html">Télécharger</a>
+  </div>
+</header>
+<nav class="sommairePage" aria-label="Dans cette page">
+  <span>Dans cette page</span>
+  <a href="#pourquoi">Pourquoi</a>
+  <a href="#processus">Comment</a>
+  <a href="#choix">Choix pédagogiques</a>
+  <a href="#libre">Licence et marque</a>
+</nav>
+
+<main id="haut">
+  <div class="tete">
+    <div class="contenu">
+      <p class="ecrit">le projet</p>
+      <p class="accroche">Qui fait Glacis, et comment.</p>
+      <p class="chapo">J'enseigne en cycle 2 et je conçois Glacis pour ma classe, sur mon temps libre. Il est libre&nbsp;: chacun peut l'utiliser, le lire et le reprendre.</p>
+    </div>
+  </div>
+
+  <!-- ============ Pourquoi, et comment je vérifie : texte à la première personne ============ -->
+  <section id="pourquoi">
+    <div class="contenu cartes">
+      <div class="carte grande auteur" data-r>
+        <h3>Pourquoi j'ai fait Glacis.</h3>
+        <p>Glacis est né du besoin d'organiser les activités et la gestion de la classe, et du plaisir de créer une application. C'est un projet plaisir, que je développe sur mon temps libre.</p>
+        <p>Tout a commencé par quelques petites applications web, chacune dans un seul fichier&nbsp;: un chronomètre, un minuteur, un tirage au sort. Ma frustration venait de la friction ressentie en passant de l'une à l'autre, de mon navigateur à mes lecteurs de documents. Je voulais aussi tout au même endroit. J'ai donc rassemblé ces applications en une seule.</p>
+        <p>J'utilise aussi des machines sous divers systèmes d'exploitation, avec des configurations techniques assez différentes. Je voulais une application compatible partout, sans friction. C'est le cas de Glacis&nbsp;: je peux travailler sur Mac, puis utiliser mes données sous Linux ou Windows.</p>
+        <p>Sont venues ensuite d'autres fonctions pour le CP&nbsp;: projeter et mettre en page une page de cahier A5, manipuler des quantités au tableau pour aider à comprendre et à visualiser les notions abordées.</p>
+        <h3>Comment je l'ai fait.</h3>
+        <p>Développeur n'est pas mon métier, mais l'informatique me passionne. Ce projet m'a beaucoup appris&nbsp;: l'architecture d'un logiciel, sa chaîne de fabrication, la sécurité, le stockage des données. Le code a été écrit avec l'aide d'assistants de programmation par IA, sous ma direction.</p>
+        <p>Je me suis beaucoup inspiré du travail observé sur <a href="https://educajou.forge.apps.education.fr/">Educajou</a> et sur <a href="https://lirecouleur.forge.apps.education.fr/">LireCouleur</a>, sans en reprendre le code.</p>
+        <p>Chaque fonction a d'abord été pensée pour mon usage en classe. Enseignant en cycle 2, j'ai un point de vue plus limité sur les besoins quotidiens du cycle 3 et des ULIS&nbsp;: vos retours sont bienvenus.</p>
+        <p class="signature"><b>Franck VARAULT</b></p>
+      </div>
+      <div class="carte grande" data-r style="--i:1">
+        <h3>Comment je vérifie chaque version.</h3>
+        <ul class="liste">
+          <li><b>J'essaie d'abord chaque fonction en classe</b>, en maquette indépendante, avant de l'intégrer à Glacis.</li>
+          <li><b>Des tests automatiques</b> rejouent les écrans et les calculs avant chaque version.</li>
+          <li><b>Les versions bêta</b> passent d'abord chez ceux qui les demandent&nbsp;; le site ne propose que la version stable.</li>
+          <li><b>Chaque mise à jour est signée</b>&nbsp;: Glacis refuse un fichier dont la signature ne correspond pas.</li>
+          <li><b>Aucun prénom réel</b>&nbsp;: je développe et je teste tout avec une classe fictive.</li>
+        </ul>
+        <p>Le détail, pour les curieux&nbsp;: <a href="sous-le-capot.html">Sous le capot</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Comment naît une fonction ============ -->
+  <section id="processus">
+    <div class="contenu">
+      <p class="ecrit" data-r>comment</p>
+      <h2 data-r>Comment naît une fonction.</h2>
+      <p class="chapo" data-r>Chaque nouveauté suit le même chemin, de la classe à la classe.</p>
+      <ol class="processus">
+        <li class="carte" data-r style="--i:0"><b>J'observe en classe</b><span>Ce qui rendrait une notion plus transparente, ou une action plus lisible pour les élèves.</span></li>
+        <li class="carte" data-r style="--i:1"><b>Je vérifie</b><span>Ce qui est faisable dans Glacis, au regard du langage utilisé et des contraintes, notamment de sécurité et de données.</span></li>
+        <li class="carte" data-r style="--i:2"><b>Je teste un prototype en classe</b><span>Une maquette indépendante, essayée avec mes élèves.</span></li>
+        <li class="carte" data-r style="--i:3"><b>Je l'intègre dans Glacis</b><span>Avec une phase de tests avant la publication.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ Choix pédagogiques ============ -->
+  <section id="choix">
+    <div class="contenu">
+      <p class="ecrit" data-r>choix pédagogiques</p>
+      <h2 data-r>Ce que je cherche à faire en classe.</h2>
+      <div class="cartes">
+        <div class="carte" data-r style="--i:0"><h3>Le moins de friction possible</h3><p>En classe comme pendant la préparation&nbsp;: tout est dans la même application, au même endroit.</p></div>
+        <div class="carte" data-r style="--i:1"><h3>La journée, pour les élèves et pour l'enseignant</h3><p>L'emploi du temps et le cahier journal aident les élèves à se retrouver dans la journée. Pour l'enseignant, ils permettent de prévoir les consignes à afficher et de joindre les documents à chaque créneau.</p></div>
+        <div class="carte" data-r style="--i:2"><h3>Tout au même endroit</h3><p>Élèves, emploi du temps, cahier journal, documents&nbsp;: un seul dossier, rangé automatiquement, que l'on peut synchroniser pour le retrouver à l'école et à la maison.</p></div>
+        <div class="carte" data-r style="--i:0"><h3>En maths, de la manipulation à l'abstraction</h3><p>Les outils et les tableaux apportent vite de quoi étayer les apprentissages en collectif. Après la manipulation des élèves, ils font le lien, plus visuel, entre la représentation et son abstraction.</p></div>
+        <div class="carte" data-r style="--i:1"><h3>En français, la page du cahier</h3><p>Le tableau Lignages prépare des pages de présentation, pour que les élèves se retrouvent plus facilement dans leur cahier.</p></div>
+        <div class="carte" data-r style="--i:2"><h3>Un tableau blanc polyvalent</h3><p>Il crée rapidement des étiquettes, qui servent autant en production d'écrits qu'en grammaire ou en orthographe.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="libre">
+    <div class="contenu libre">
+      <p class="ecrit" data-r>un logiciel libre</p>
+      <h2 data-r>Un logiciel libre, un nom protégé.</h2>
+      <p data-r>Logiciel libre sous licence <a href="https://www.gnu.org/licenses/gpl-3.0.fr.html">GNU GPL version 3 ou ultérieure</a>&nbsp;; documentation sous licence CC BY-SA 4.0. Glacis est une ressource de la <a href="https://forge.apps.education.fr/">Forge des communs numériques éducatifs</a>&nbsp;: son code source est sur <a href="https://forge.apps.education.fr/franckvarault/glacis">forge.apps.education.fr/franckvarault/glacis</a> et sur <a href="https://github.com/Glacis-Classe/Glacis">github.com/Glacis-Classe/Glacis</a>. Les fichiers de mise à jour sont signés&nbsp;: Glacis refuse un fichier dont la signature ou l'empreinte ne correspond pas. Ce site ne contient aucune donnée d'élève&nbsp;: les prénoms visibles sur les images sont ceux d'une classe de démonstration.</p>
+      <p data-r>Le code est libre&nbsp;: chacun peut le lire, le modifier et le partager. J'ai seulement protégé le nom «&nbsp;Glacis&nbsp;» (marque déposée à l'INPI), pour qu'une copie modifiée ne puisse pas se faire passer pour Glacis dans les écoles. Une version modifiée porte un autre nom et une autre icône, et garde la mention de mon nom.</p>
+      <p data-r>Vos remarques et suggestions m'aident&nbsp;: écrivez-moi par un ticket sur la Forge ou par courriel, à <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
+    </div>
+  </section>
+
+
+  <footer><div class="contenu">© 2026 Franck VARAULT · Glacis – Ma classe · <a href="le-projet.html#libre">Licence et marque</a> · <a href="telecharger.html#questions">Questions fréquentes</a> · <a href="telecharger.html#mentions">Mentions légales</a> · <a href="https://forge.apps.education.fr/franckvarault/glacis">Code source sur la Forge des communs numériques éducatifs</a> · Polices Glacis Lecture et Marelle, sous <a href="vitrine/polices/LICENCE-Marelle.txt">licence OFL</a></div></footer>
+</main>
+
+<script src="vitrine/page.js"></script>
+</body>
+</html>

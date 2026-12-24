@@ -14,7 +14,8 @@ import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, esc } from "../coeur/page.js";
 import { Sauvegarde } from "../coeur/sauvegardes.js";
-import { Dossier, DossierRetenu, Store } from "../coeur/stockage.js";
+import { DossierRetenu } from "../coeur/stockage-navigateur.js";
+import { Dossier, Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 
 /** La réinitialisation cachée (Réglages, protégée par le code) : effacer le poste ou le dossier, après une sauvegarde. */

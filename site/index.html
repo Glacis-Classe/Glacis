@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glacis – Ma classe</title>
-<meta name="description" content="Glacis – Ma classe : le tableau de bord de la classe pour l'école élémentaire. Journée, rituels, outils et tableaux, hors ligne. Logiciel libre conçu par un enseignant.">
+<meta name="description" content="Glacis – Ma classe : un logiciel pour la classe, à projeter au tableau (vidéoprojecteur, TBI) et pour préparer, organiser et gérer la classe. Hors ligne, sans compte, libre et gratuit.">
 <meta name="author" content="Franck VARAULT">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Glacis – Ma classe">
-<meta property="og:description" content="Toute la classe, sur un seul écran : journée, rituels, tableaux et outils à manipuler. Sans connexion, sans compte.">
+<meta property="og:description" content="Glacis – Ma classe : un logiciel pour la classe, à projeter au tableau (vidéoprojecteur, TBI) et pour préparer, organiser et gérer la classe. Hors ligne, sans compte, libre et gratuit.">
 <link rel="canonical" href="https://glacis-classe.fr/">
 <meta property="og:url" content="https://glacis-classe.fr/">
 <meta property="og:image" content="https://glacis-classe.fr/vitrine/images/partage.jpg">
@@ -26,358 +26,289 @@
 <body>
 <div class="fond" aria-hidden="true"></div>
 
-<!-- deux barres, comme sur les pages de produits : celle du site (ses grandes sections), qui s'en va avec la page,
-     puis celle de la présentation de Glacis, qui reste en haut ; le nom de Glacis, en grand à la fin de l'ouverture,
-     vient s'y loger au milieu quand sa place est libre -->
+<!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut. Dessous, le sommaire de la page
+     affichée : une simple ligne de liens, qui s'en va avec la page -->
 <header class="barreSite">
+  <a class="barreLogo" href="index.html" aria-label="Glacis – Ma classe : accueil du site"><span class="logoDessin" aria-hidden="true"><img src="icone.svg" alt="" width="1024" height="1024"><span class="logoNom"><b>Glacis</b><span>Ma classe</span></span></span></a>
   <nav aria-label="Le site">
-    <a class="ici" href="#haut" aria-current="page"><img src="icone.svg" alt="" width="22" height="22">Glacis – Ma classe</a>
+    <a class="ici" aria-current="page" href="index.html">Accueil</a>
+    <a href="prise-en-main.html">Prise en main</a>
+    <a href="le-projet.html">Le projet</a>
+    <a href="sous-le-capot.html">Sous le capot</a>
   </nav>
-</header>
-<header class="barre">
-  <nav class="barreGauche" aria-label="Dans cette page">
-    <a href="#journee">La journée</a>
-    <a href="#tableaux">Les tableaux</a>
-    <a href="#outils">Les outils</a>
-  </nav>
-  <a class="barreLogo" href="#haut" aria-label="Glacis – Ma classe : haut de la page"><span class="logoDessin" aria-hidden="true"><img src="icone.svg" alt="" width="1024" height="1024"><span class="logoNom"><b>Glacis</b><span>Ma classe</span></span></span></a>
-  <div class="barreDroite">
-    <nav aria-label="Dans cette page, suite">
-      <a href="#documents">Les documents</a>
-      <a href="#preparer">Préparer</a>
-      <a href="#donnees">Vos données</a>
-    </nav>
-    <a class="bouton" href="#telecharger">Télécharger</a>
+  <div class="barreActions">
+    <a class="bouton clair" href="essayer/">Essayer</a>
+    <a class="bouton" href="telecharger.html">Télécharger</a>
   </div>
 </header>
+<nav class="sommairePage" aria-label="Dans cette page">
+  <span>Dans cette page</span>
+  <a href="#classe">En classe</a>
+  <a href="#preparer">Préparer</a>
+  <a href="#journee">La journée</a>
+  <a href="#garanties">Vos données</a>
+  <a href="#etat">Où en est Glacis</a>
+</nav>
 
 <main id="haut">
-
-  <!-- ============ Ouverture : le tableau blanc se lève, le glacis (une vitre où joue Glacis) s'y pose, puis le nom paraît ============ -->
-  <div class="ouv" id="ouv">
-    <div class="ouvPlateau">
-      <div class="ouvObjet">
-        <div class="ouvTableau">
-          <div class="ouvSurface" aria-hidden="true"></div>
-          <div class="ouvVitre">
-            <video id="ouvFilm" controls muted playsinline preload="auto" disablepictureinpicture width="1600" height="900" poster="vitrine/films/ouverture.webp"
-                   aria-label="Sur un tableau blanc qui se lève, une vitre (le glacis) descend se poser ; Glacis y joue : sur l'écran d'accueil, un clic sur « Commencer » ouvre l'Accueil. Puis le tableau s'efface et l'icône et le nom « Glacis – Ma classe » paraissent seuls, en grand.">
-              <source src="vitrine/films/ouverture.mp4" type="video/mp4">
-              Sur un tableau blanc qui se lève, une vitre (le glacis) descend se poser ; Glacis y joue : sur l'écran d'accueil, un clic sur « Commencer » ouvre l'Accueil. Puis le tableau s'efface et l'icône et le nom « Glacis – Ma classe » paraissent seuls, en grand.
-            </video>
-          </div>
-        </div>
-        <div class="ouvTitre" aria-hidden="true"><span class="logoDessin"><img src="icone.svg" alt="" width="1024" height="1024"><span class="logoNom"><b>Glacis</b><span>Ma classe</span></span></span></div>
-        <div class="ouvOmbre" aria-hidden="true"></div>
-        <div class="ouvAuget" aria-hidden="true"></div>
-      </div>
-    </div>
-    <div class="ouvTexte">
+  <!-- ============ Ouverture : la double casquette de Glacis, en deux écrans ============ -->
+  <div class="tete double">
+    <div class="contenu">
       <div>
-        <p class="ouvSlogan">Tout ce qu’il faut au&nbsp;tableau, <em>en un&nbsp;Glacis.</em></p>
-        <p class="ouvNouveau">Nouvelle version <!--C:version-->6.0.1<!--/C--></p>
+        <h1 class="cache">Glacis – Ma classe</h1>
+        <p class="accroche">Un logiciel pour la classe, au tableau et sur l'ordinateur.</p>
+        <p class="chapo"><b>En classe</b>, Glacis se projette au tableau&nbsp;: la journée, les rituels, les tableaux et les outils suivent les apprentissages. <b>Avant et après</b>, le même logiciel sert à préparer, organiser et gérer la classe&nbsp;: emploi du temps, cahier journal, élèves, fiches, résultats.</p>
+        <p class="sous">Version <!--C:version-->6.0.1<!--/C--><i>·</i>Gratuit<i>·</i>Logiciel libre<i>·</i>Sans compte<i>·</i>Hors ligne</p>
       </div>
-      <div class="ouvAction">
-        <button class="ouvRejouer" id="ouvRejouer" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8"/></svg>Revoir</button>
-        <span>Gratuit<i>·</i>sans compte</span>
-        <a class="bouton" href="#telecharger">Télécharger</a>
+      <div class="scene" data-r>
+      <figure class="mur">
+        <span class="pastille"><i class="temoin sauge"></i>En classe, au tableau</span>
+        <div class="ecran"><video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/seance.webp" data-film
+                   aria-label="Une séance de maths au tableau : la fiche « Compléments à 10 » s'ouvre depuis l'activité en cours, puis dix unités, 7 rouges et 3 bleues, sont entourées sur le tableau de numération et deviennent une dizaine ; la fiche se rouvre à côté.">
+              <source src="vitrine/films/seance.mp4" type="video/mp4">
+              Une séance de maths au tableau : la fiche « Compléments à 10 » s'ouvre depuis l'activité en cours, puis dix unités, 7 rouges et 3 bleues, sont entourées sur le tableau de numération et deviennent une dizaine ; la fiche se rouvre à côté.
+            </video></div>
+        <div class="projecteur" aria-hidden="true"></div>
+      </figure>
+      <figure class="portable">
+        <span class="pastille"><i class="temoin miel"></i>Pour préparer</span>
+        <div class="dalle"><video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/preparer.webp" data-film
+                   aria-label="Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.">
+              <source src="vitrine/films/preparer.mp4" type="video/mp4">
+              Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.
+            </video></div>
+        <div class="socle" aria-hidden="true"></div>
+      </figure>
       </div>
     </div>
   </div>
 
-  <!-- ============ En-tête ============ -->
-  <div class="tete">
-    <div class="contenu">
-      <h1>Glacis <span class="cache">– </span><span class="cursive">Ma classe</span></h1>
-      <p class="chapo">La journée, l'appel, les rituels, les tableaux et les outils de la classe, réunis sur un seul écran et prêts au bon moment. Glacis fonctionne <b>sans connexion et sans compte</b>.</p>
-      <div class="actions">
-        <a class="bouton" href="#telecharger">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
-          <span>Télécharger pour Windows</span></a>
-        <a class="lien" href="#journee">Voir Glacis en action
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
+  <!-- ============ Les deux casquettes ============ -->
+  <section id="casquettes">
+    <div class="contenu cartes">
+      <div class="carte grande casquette" data-r>
+        <p class="pastille">En classe</p>
+        <h3>À projeter au tableau.</h3>
+        <p>Pour suivre la journée et les apprentissages, devant les élèves.</p>
+        <ul class="liste">
+          <li><b>La journée</b>&nbsp;: l'activité en cours, le temps qu'il reste, la suivante</li>
+          <li><b>Les rituels</b>&nbsp;: problème du jour, calcul mental, lecture flash</li>
+          <li><b>Les tableaux</b>&nbsp;: numération, géométrie, opérations, lignages</li>
+          <li><b>Les outils</b>&nbsp;: balance, réglettes, droite graduée, minuteur…</li>
+          <li><b>Les fiches</b> de la séance, ouvertes par-dessus</li>
+        </ul>
+        <a class="lien" href="#classe">Voir en classe</a>
       </div>
-      <p class="sous">Gratuit<i>·</i>Logiciel libre<i>·</i>Sans compte</p>
-    </div>
-  </div>
-
-  <!-- ============ En chiffres (réécrits à chaque publication : outils/chiffres.py) ============ -->
-  <section class="chiffres" aria-label="Glacis en chiffres">
-    <div class="contenu">
-      <ul class="nombres" data-r>
-        <li><b data-compte><!--C:outils-->17<!--/C--></b><span>outils à sortir au tableau</span></li>
-        <li><b data-compte><!--C:rituels-->6<!--/C--></b><span>rituels prêts à lancer</span></li>
-        <li><b><span data-compte><!--C:poids-->3,7<!--/C--></span><small>Mo</small></b><span>à installer, et c'est tout</span></li>
-        <li><b data-compte>0</b><span>donnée d'élève envoyée en ligne</span></li>
-      </ul>
-      <p class="note">Chiffres de la version <!--C:version-->6.0.1<!--/C-->.</p>
+      <div class="carte grande casquette" data-r style="--i:1">
+        <p class="pastille miel">Avant et après la classe</p>
+        <h3>Pour préparer et gérer sa classe.</h3>
+        <p>Au quotidien, sur l'ordinateur, sans autre logiciel.</p>
+        <ul class="liste">
+          <li><b>L'emploi du temps et le cahier journal</b>, séance par séance</li>
+          <li><b>Les élèves</b>&nbsp;: l'appel, la cantine, les absences</li>
+          <li><b>Les fiches</b>&nbsp;: des générateurs prêts à imprimer, et l'Atelier pour composer les siennes</li>
+          <li><b>Les résultats</b>&nbsp;: les compétences du programme, élève par élève</li>
+          <li><b>Les documents</b> de la classe, rangés et retrouvés</li>
+        </ul>
+        <a class="lien" href="#preparer">Voir la préparation</a>
+      </div>
     </div>
   </section>
 
-  <!-- ============ La journée ============ -->
+  <!-- ============ En classe ============ -->
+  <section id="classe">
+    <div class="contenu">
+      <p class="ecrit" data-r>en classe</p>
+      <h2 data-r>Fait pour être projeté.</h2>
+      <p class="chapo" data-r>Les textes se lisent du fond de la classe, les commandes se trouvent à la souris sans viser, et rien n'a besoin d'Internet pendant la journée.</p>
+      <div class="cartes">
+        <div class="carte" data-r>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="9" rx="2.5"/><circle cx="15.5" cy="12.5" r="2.2"/><path d="M6.5 11h3M6.5 14h3M7 17v2.5M17 17v2.5"/></svg>
+          <h3>Au vidéoprojecteur</h3>
+          <p>Écran dupliqué, pilotage à la souris ou au pavé tactile depuis le fond de la classe. Un écran de 1366&nbsp;×&nbsp;768 suffit&nbsp;; un mode léger soulage les vieux ordinateurs.</p>
+        </div>
+        <div class="carte" data-r style="--i:1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 16.5V20M8 12c1.5-3 3-3 4.2-.8s2.3 1.7 3.8-1.7"/></svg>
+          <h3>Au TBI</h3>
+          <p>En mode TBI, on écrit, surligne et efface au stylet par-dessus ce qui est affiché&nbsp;: un tableau, une fiche, un rituel.</p>
+        </div>
+        <div class="carte prevue" data-r style="--i:2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 16.5V20M14 14V9.5a1.2 1.2 0 0 1 2.4 0V13"/></svg>
+          <h3>Sur un ENI <span class="pastille">prévu</span></h3>
+          <p>Les écrans numériques interactifs, grands écrans tactiles, seront pris en charge dans une prochaine version.</p>
+        </div>
+      </div>
+      <div class="boucles deux">
+        <figure class="boucle" data-r>
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/problemes.webp" data-film
+                   aria-label="Le rituel Problèmes : trois voitures sont mises de côté, le schéma en barres apparaît, s'illustre, puis la correction s'affiche.">
+              <source src="vitrine/films/problemes.mp4" type="video/mp4">
+              Le rituel Problèmes : trois voitures sont mises de côté, le schéma en barres apparaît, s'illustre, puis la correction s'affiche.
+            </video>
+          </div>
+          <figcaption><b>Un rituel prêt à lancer.</b>Le problème du jour&nbsp;: les élèves déplacent les objets, le schéma en barres apparaît, la correction arrive quand vous le décidez.</figcaption>
+        </figure>
+        <figure class="boucle" data-r style="--i:1">
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/numeration.webp" data-film
+                   aria-label="Le tableau Numération : une dizaine est cassée en dix unités, puis les dix unités sont entourées et refont une dizaine.">
+              <source src="vitrine/films/numeration.mp4" type="video/mp4">
+              Le tableau Numération : une dizaine est cassée en dix unités, puis les dix unités sont entourées et refont une dizaine.
+            </video>
+          </div>
+          <figcaption><b>Un tableau pour manipuler.</b>Numération, géométrie, opérations posées&nbsp;: on manipule devant la classe, puis on relie la représentation à son écriture.</figcaption>
+        </figure>
+        <figure class="boucle" data-r>
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/lignages.webp" data-film
+                   aria-label="Le tableau Lignages : le support « Cahier A5 » est choisi, puis la réglure Seyès 3 mm ; la date « Lundi 9 novembre » est écrite sur la première ligne.">
+              <source src="vitrine/films/lignages.mp4" type="video/mp4">
+              Le tableau Lignages : le support « Cahier A5 » est choisi, puis la réglure Seyès 3 mm ; la date « Lundi 9 novembre » est écrite sur la première ligne.
+            </video>
+          </div>
+          <figcaption><b>La page du cahier, au tableau.</b>On prépare au tableau la page telle qu'elle sera dans le cahier (A5, Seyès), pour que les élèves s'y retrouvent plus facilement.</figcaption>
+        </figure>
+        <figure class="boucle" data-r style="--i:1">
+          <div class="ecran" data-ecran><img src="vitrine/images/accueil.webp" alt="L'activité en cours au tableau : Maths, encore 20 minutes, et la journée à côté." width="1920" height="1080" loading="lazy"></div>
+          <figcaption><b>La journée affichée.</b>Les élèves se retrouvent dans leur journée&nbsp;: l'activité en cours, les consignes prévues, le temps qu'il reste, les fiches jointes.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Avant et après la classe ============ -->
+  <section id="preparer">
+    <div class="contenu">
+      <p class="ecrit" data-r>avant et après la classe</p>
+      <h2 data-r>Préparer, organiser, suivre.</h2>
+      <p class="chapo" data-r>Le même logiciel, sur l'ordinateur&nbsp;: ce qui est préparé ici s'affiche au tableau le jour venu.</p>
+      <div class="boucles deux">
+        <figure class="boucle" data-r>
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/preparer.webp" data-film
+                   aria-label="Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.">
+              <source src="vitrine/films/preparer.mp4" type="video/mp4">
+              Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.
+            </video>
+          </div>
+          <figcaption><b>Le cahier journal, séance par séance.</b>L'emploi du temps type donne la semaine&nbsp;; on écrit le contenu et le matériel de chaque séance, et on joint sa fiche.</figcaption>
+        </figure>
+        <figure class="boucle" data-r style="--i:1">
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/generateurs.webp" data-film
+                   aria-label="Le générateur Horloges : les quarts d'heure sont ajoutés, les horloges passent en grand, puis le générateur Graphisme est choisi.">
+              <source src="vitrine/films/generateurs.mp4" type="video/mp4">
+              Le générateur Horloges : les quarts d'heure sont ajoutés, les horloges passent en grand, puis le générateur Graphisme est choisi.
+            </video>
+          </div>
+          <figcaption><b>Des fiches à imprimer.</b>Horloges, graphisme, modèles d'écriture, conjugaison&nbsp;: on règle, la fiche se refait aussitôt.</figcaption>
+        </figure>
+        <figure class="boucle" data-r>
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/atelier.webp" data-film
+                   aria-label="L'Atelier : sur une fiche vierge A5, un titre, une consigne et une droite graduée avec trois cases à compléter, puis une seconde consigne et des lignes Seyès avec le modèle à recopier.">
+              <source src="vitrine/films/atelier.mp4" type="video/mp4">
+              L'Atelier : sur une fiche vierge A5, un titre, une consigne et une droite graduée avec trois cases à compléter, puis une seconde consigne et des lignes Seyès avec le modèle à recopier.
+            </video>
+          </div>
+          <figcaption><b>Ses propres fiches, à la taille réelle.</b>L'Atelier compose une fiche en quelques gestes&nbsp;: titre, consigne, droite graduée, lignes Seyès.</figcaption>
+        </figure>
+        <figure class="boucle" data-r style="--i:1">
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/resultats.webp" data-film
+                   aria-label="Les Résultats : deux compétences de mathématiques sont ajoutées depuis le programme, puis les cases des élèves sont remplies : atteint, partiellement atteint.">
+              <source src="vitrine/films/resultats.mp4" type="video/mp4">
+              Les Résultats : deux compétences de mathématiques sont ajoutées depuis le programme, puis les cases des élèves sont remplies : atteint, partiellement atteint.
+            </video>
+          </div>
+          <figcaption><b>Les résultats des élèves.</b>Les compétences du programme, un clic par case&nbsp;; la réussite de chaque élève et de la classe se calcule seule.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Une journée ============ -->
   <section id="journee">
     <div class="contenu">
-      <p class="ecrit" data-r>la journée</p>
-      <h2 data-r>L'emploi du temps et le cahier journal, au même endroit.</h2>
-      <p class="chapo" data-r>L'emploi du temps type donne la semaine. Chaque jour devient le cahier journal&nbsp;: ce qu'on fait, le matériel, les fiches. En classe, l'activité en cours s'affiche au tableau et suit l'heure.</p>
-
-      <div class="defile" data-defile>
-        <div>
-          <article class="pas ici">
-            <p class="num">La semaine</p>
-            <h3>L'emploi du temps, en déplaçant les créneaux.</h3>
-            <p>L'emploi du temps type, la semaine, le jour&nbsp;: tout se glisse et se modifie dans Glacis. Un cahier journal au format Word peut être importé.</p>
-            <figure class="ecran"><img src="vitrine/images/semaine.webp" alt="L'écran Préparer : la semaine du 9 au 13 novembre, jour par jour, créneau par créneau." width="1920" height="1080" loading="lazy"></figure>
-          </article>
-          <article class="pas">
-            <p class="num">Le cahier journal</p>
-            <h3>Chaque séance du jour, avec sa fiche.</h3>
-            <p>Sur la carte de la séance, on écrit le contenu et le matériel, et on joint la fiche. L'aperçu montre la journée telle qu'elle s'affichera en classe.</p>
-            <figure class="ecran"><video controls muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/preparer.webp" data-film
-                 aria-label="Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.">
-            <source src="vitrine/films/preparer.mp4" type="video/mp4">
-            Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.
-          </video></figure>
-          </article>
-          <article class="pas">
-            <p class="num">En ce moment</p>
-            <h3>L'activité en cours, lisible du fond de la classe.</h3>
-            <p>Le nom de la séance, ce qui est prévu, le temps qu'il reste, les documents joints. Un clic valide l'activité, et la suivante arrive.</p>
-            <figure class="ecran"><img src="vitrine/images/accueil.webp" alt="L'accueil de Glacis : l'activité en cours (Maths), le temps restant et le programme de la journée." width="1920" height="1080" loading="lazy"></figure>
-          </article>
-          <article class="pas">
-            <p class="num">L'appel et la cantine</p>
-            <h3>Deux gestes, depuis la barre du haut.</h3>
-            <p>Un clic sur un prénom note un absent, un autre valide l'appel. La cantine est déjà remplie avec la liste habituelle du jour&nbsp;: il reste à la vérifier.</p>
-            <figure class="ecran"><video controls muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/appel.webp" data-film
-                 aria-label="L'appel : un prénom est noté absent, l'appel est validé ; puis la cantine, préremplie, est vérifiée et enregistrée.">
-            <source src="vitrine/films/appel.mp4" type="video/mp4">
-            L'appel : un prénom est noté absent, l'appel est validé ; puis la cantine, préremplie, est vérifiée et enregistrée.
-          </video></figure>
-          </article>
-          <article class="pas">
-            <p class="num">Le soir</p>
-            <h3>Ce qui a été fait est coché.</h3>
-            <p>Les activités se cochent au fil de la journée. Le rapport du jour et la préparation du lendemain se font au même endroit.</p>
-            <figure class="ecran"><img src="vitrine/images/soir.webp" alt="L'accueil de Glacis en fin de journée : toutes les activités sont cochées, le prochain jour de classe est annoncé." width="1920" height="1080" loading="lazy"></figure>
-          </article>
-        </div>
-        <div class="epingle" aria-hidden="true">
-          <figure class="ecran pile" data-ecran>
-            <img class="ici" src="vitrine/images/semaine.webp" alt="" width="1920" height="1080">
-            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/preparer.webp" data-film tabindex="-1"><source src="vitrine/films/preparer.mp4" type="video/mp4"></video>
-            <img src="vitrine/images/accueil.webp" alt="" width="1920" height="1080" loading="lazy">
-            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/appel.webp" data-film tabindex="-1"><source src="vitrine/films/appel.mp4" type="video/mp4"></video>
-            <img src="vitrine/images/soir.webp" alt="" width="1920" height="1080" loading="lazy">
-          </figure>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ Votre accueil ============ -->
-  <section id="accueil">
-    <div class="contenu duo inverse">
-      <div class="texte">
-        <p class="ecrit" data-r>votre accueil</p>
-        <h2 data-r>L'Accueil, composé de widgets.</h2>
-        <p class="chapo" data-r>L'Accueil se compose comme un écran de tablette&nbsp;: des widgets en trois tailles, à ajouter, déplacer ou retirer.</p>
-        <ul class="liste" data-r>
-          <li>La journée, l'activité en cours, la suivante.</li>
-          <li>Horloge, date, minuteur, notes, rappels, devoirs.</li>
-          <li>Nombre, calcul, mot et phrase du jour.</li>
-        </ul>
-      </div>
-      <figure class="ecran" data-ecran data-r>
-        <video controls muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/accueil.webp" data-film
-                 aria-label="L'Accueil passe en modification : une carte change de taille, une horloge et la date sont ajoutées, puis échangées de place.">
-            <source src="vitrine/films/accueil.mp4" type="video/mp4">
-            L'Accueil passe en modification : une carte change de taille, une horloge et la date sont ajoutées, puis échangées de place.
-          </video>
-      </figure>
-    </div>
-  </section>
-
-  <!-- ============ Les rituels ============ -->
-  <section id="rituels">
-    <div class="contenu duo">
-      <div class="texte">
-        <p class="ecrit" data-r>les rituels</p>
-        <h2 data-r>Un problème&nbsp;: manipuler, représenter, corriger.</h2>
-        <p class="chapo" data-r>Les élèves déplacent les objets de l'énoncé, puis le schéma en barres apparaît, s'illustre, et la correction arrive quand vous le décidez.</p>
-        <p class="chapo petit" data-r>Dans les rituels aussi&nbsp;: calcul mental, Flash Maths, explorer un nombre, lecture flash, mot et phrase du jour.</p>
-        <ul class="niveaux" data-r aria-label="Niveaux">
-          <li>GS</li><li>CP</li><li>CE1</li><li>CE2</li><li>CM1</li><li>CM2</li>
-        </ul>
-      </div>
-      <figure class="ecran" data-ecran data-r>
-        <video controls muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/problemes.webp" data-film
-                 aria-label="Le rituel Problèmes : trois voitures sont mises de côté, le schéma en barres apparaît, s'illustre, puis la correction s'affiche.">
-            <source src="vitrine/films/problemes.mp4" type="video/mp4">
-            Le rituel Problèmes : trois voitures sont mises de côté, le schéma en barres apparaît, s'illustre, puis la correction s'affiche.
-          </video>
-      </figure>
-    </div>
-  </section>
-
-  <!-- ============ Les tableaux ============ -->
-  <section id="tableaux">
-    <div class="contenu centre">
-      <p class="ecrit" data-r>les tableaux</p>
-      <h2 data-r>Numération, géométrie, opérations, lignages.</h2>
-      <p class="chapo" data-r>Du matériel de numération, des instruments de géométrie, une opération posée, un lignage. Tout ce qui est posé au tableau peut être enregistré et repris plus tard.</p>
-
-      <div data-onglets>
-        <div class="pilules" role="tablist" aria-label="Les tableaux de Glacis" data-r>
-          <button role="tab" aria-selected="true" aria-controls="t-num" id="o-num">Numération<i></i></button>
-          <button role="tab" aria-selected="false" aria-controls="t-geo" id="o-geo" tabindex="-1">Géométrie<i></i></button>
-          <button role="tab" aria-selected="false" aria-controls="t-ops" id="o-ops" tabindex="-1">Opérations<i></i></button>
-          <button role="tab" aria-selected="false" aria-controls="t-lig" id="o-lig" tabindex="-1">Lignages<i></i></button>
-        </div>
-        <div class="vues" data-r>
-          <figure class="vue ici" role="tabpanel" id="t-num" aria-labelledby="o-num">
-            <div class="ecran" data-ecran>
-              <video controls muted playsinline preload="none" width="1600" height="900" poster="vitrine/films/numeration.webp" data-film
-                 aria-label="Le tableau Numération : une dizaine est cassée en dix unités, puis les dix unités sont entourées et refont une dizaine.">
-            <source src="vitrine/films/numeration.mp4" type="video/mp4">
-            Le tableau Numération : une dizaine est cassée en dix unités, puis les dix unités sont entourées et refont une dizaine.
-          </video>
-            </div>
-            <figcaption><b>Casser une dizaine, refaire un paquet de dix.</b>Un clic casse la dizaine en dix unités. On entoure dix unités d'un trait&nbsp;: elles filent une à une et reforment une dizaine.</figcaption>
-          </figure>
-          <figure class="vue" role="tabpanel" id="t-geo" aria-labelledby="o-geo">
-            <div class="ecran">
-              <video controls muted playsinline preload="none" width="1600" height="900" poster="vitrine/films/geometrie.webp" data-film
-                 aria-label="Le tableau Géométrie : un trait est tracé le long de la règle ; l'équerre, approchée de la règle, s'y aimante ; un second trait est tracé le long de l'équerre, perpendiculaire au premier.">
-            <source src="vitrine/films/geometrie.mp4" type="video/mp4">
-            Le tableau Géométrie : un trait est tracé le long de la règle ; l'équerre, approchée de la règle, s'y aimante ; un second trait est tracé le long de l'équerre, perpendiculaire au premier.
-          </video>
-            </div>
-            <figcaption><b>L'équerre s'aimante contre la règle.</b>Approchée de la règle, l'équerre se colle à son bord et prend son angle. Le crayon suit le bord de l'instrument&nbsp;: le tracé de la perpendiculaire est juste.</figcaption>
-          </figure>
-          <figure class="vue" role="tabpanel" id="t-ops" aria-labelledby="o-ops">
-            <div class="ecran">
-              <video controls muted playsinline preload="none" width="1600" height="900" poster="vitrine/films/operations.webp" data-film
-                 aria-label="Une soustraction posée, 342 moins 165, par dégroupement : les plaques, les barres et les cubes suivent chaque étape.">
-            <source src="vitrine/films/operations.mp4" type="video/mp4">
-            Une soustraction posée, 342 moins 165, par dégroupement : les plaques, les barres et les cubes suivent chaque étape.
-          </video>
-            </div>
-            <figcaption><b>La soustraction par dégroupement, matériel à l'appui.</b>À chaque étape, les plaques, les barres et les cubes montrent ce qui se passe&nbsp;: une dizaine dégroupée en dix unités, ce qu'on enlève, ce qui reste.</figcaption>
-          </figure>
-          <figure class="vue" role="tabpanel" id="t-lig" aria-labelledby="o-lig">
-            <div class="ecran">
-              <video controls muted playsinline preload="none" width="1600" height="900" poster="vitrine/films/lignages.webp" data-film
-                 aria-label="Le tableau Lignages : le support « Cahier A5 » est choisi, puis la réglure Seyès 3 mm ; la date « Lundi 9 novembre » est écrite sur la première ligne.">
-            <source src="vitrine/films/lignages.mp4" type="video/mp4">
-            Le tableau Lignages : le support « Cahier A5 » est choisi, puis la réglure Seyès 3 mm ; la date « Lundi 9 novembre » est écrite sur la première ligne.
-          </video>
-            </div>
-            <figcaption><b>Le cahier des élèves, au tableau.</b>On choisit le support (ici le cahier A5) et la réglure (Seyès 3&nbsp;mm), puis on écrit la date sur la première ligne, en cursive, comme dans le cahier.</figcaption>
-          </figure>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ Les outils ============ -->
-  <section id="outils">
-    <div class="contenu centre">
-      <p class="ecrit" data-r>les outils</p>
-      <h2 data-r>Des outils à manipuler au tableau.</h2>
-      <p class="chapo" data-r>Un poids accroché fait pencher la balance, les réglettes s'aimantent bout à bout. Chaque outil se réduit en bas de l'écran et se rouvre d'un clic, là où vous l'aviez laissé.</p>
-
+      <p class="ecrit" data-r>une journée</p>
+      <h2 data-r>Une journée avec Glacis.</h2>
+      <p class="chapo" data-r>Les deux casquettes se répondent&nbsp;: ce qui est préparé la veille s'affiche au tableau le matin, et ce qui a été fait se coche le soir.</p>
       <div class="boucles">
         <figure class="boucle" data-r>
-          <div class="ecran" data-ecran>
-            <video muted loop playsinline preload="none" width="960" height="540" poster="vitrine/boucles/balancenb.webp" data-film
-                   aria-label="La balance des nombres : un poids sur le 2, puis sur le 4, et le fléau revient à l'horizontale.">
-              <source src="vitrine/boucles/balancenb.mp4" type="video/mp4">
-              La balance des nombres : un poids sur le 2, puis sur le 4, et le fléau revient à l'horizontale.
-            </video>
-          </div>
-          <figcaption><b>Ça penche, puis ça s'équilibre.</b>La balance des nombres&nbsp;: 6&nbsp;=&nbsp;2&nbsp;+&nbsp;4.</figcaption>
+          <div class="ecran" data-ecran><img src="vitrine/films/appel.webp" alt="L'appel du matin dans Glacis." width="1920" height="1080" loading="lazy"></div>
+          <figcaption><span class="heure">8 h 30</span><b>Le matin.</b>Un clic par absent, la cantine déjà remplie avec la liste habituelle du jour&nbsp;: il reste à vérifier.</figcaption>
         </figure>
-        <figure class="boucle" data-r>
-          <div class="ecran" data-ecran>
-            <video muted loop playsinline preload="none" width="960" height="540" poster="vitrine/boucles/reglettes.webp" data-film
-                   aria-label="Les réglettes Cuisenaire : la réglette de 10, puis 6 et 4 aimantées dessous ; le calcul 6 + 4 = 10 s'écrit.">
-              <source src="vitrine/boucles/reglettes.mp4" type="video/mp4">
-              Les réglettes Cuisenaire : la réglette de 10, puis 6 et 4 aimantées dessous ; le calcul 6 + 4 = 10 s'écrit.
-            </video>
-          </div>
-          <figcaption><b>Elles s'aimantent bout à bout.</b>Les réglettes&nbsp;: 6 et 4, sous la réglette de 10.</figcaption>
+        <figure class="boucle" data-r style="--i:1">
+          <div class="ecran" data-ecran><img src="vitrine/films/seance.webp" alt="Le tableau de numération : une boîte de dix, 7 rouges et 3 bleues ; à côté, la fiche « Compléments à 10 » de la séance est ouverte." width="1600" height="900" loading="lazy"></div>
+          <figcaption><span class="heure">En séance</span><b>Pendant la classe.</b>Chaque séance a son contenu, son matériel et sa fiche. Les outils se sortent au tableau et se rangent d'un clic.</figcaption>
         </figure>
-        <figure class="boucle" data-r>
-          <div class="ecran" data-ecran>
-            <video muted loop playsinline preload="none" width="960" height="540" poster="vitrine/boucles/fractions.webp" data-film
-                   aria-label="Les fractions : trois quarts en bande, puis en disque, puis deux quarts.">
-              <source src="vitrine/boucles/fractions.mp4" type="video/mp4">
-              Les fractions : trois quarts en bande, puis en disque, puis deux quarts.
-            </video>
-          </div>
-          <figcaption><b>Une fraction, trois façons de la voir.</b>Trois quarts en bande, puis en disque.</figcaption>
-        </figure>
-        <figure class="boucle large" data-r>
-          <div class="ecran" data-ecran>
-            <video muted loop playsinline preload="none" width="1200" height="352" poster="vitrine/boucles/droite.webp" data-film
-                   aria-label="La droite graduée : un bond de 4 à 10 (plus 6), puis un bond de 10 à 13 (plus 3).">
-              <source src="vitrine/boucles/droite.mp4" type="video/mp4">
-              La droite graduée : un bond de 4 à 10 (plus 6), puis un bond de 10 à 13 (plus 3).
-            </video>
-          </div>
-          <figcaption><b>Des bonds sur la droite graduée.</b>De 4 à 10, puis de 10 à 13&nbsp;: le pion fait le bond, l'écart s'écrit au-dessus.</figcaption>
+        <figure class="boucle" data-r style="--i:2">
+          <div class="ecran" data-ecran><img src="vitrine/images/soir.webp" alt="La journée finie : les activités faites sont cochées." width="1920" height="1080" loading="lazy"></div>
+          <figcaption><span class="heure">16 h 30</span><b>Le soir.</b>Ce qui a été fait est coché&nbsp;; le bilan du jour et la préparation du lendemain se font au même endroit.</figcaption>
         </figure>
       </div>
-
-      <ul class="tuiles" data-tuiles aria-label="Tous les outils de Glacis"><!--TUILES-->
-        <li><span class="tuile" style="--h:#ffffff;--g2:#e9edf2;--go:#707982"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="33" r="25" fill="#fffdf9"></circle><circle cx="32" cy="33" r="25" fill="none" stroke="#dde3ea" stroke-width="1.6"></circle><path d="M32.00 12.80L32.00 10.40M42.10 15.51L43.30 13.43M49.49 22.90L51.57 21.70M52.20 33.00L54.60 33.00M49.49 43.10L51.57 44.30M42.10 50.49L43.30 52.57M32.00 53.20L32.00 55.60M21.90 50.49L20.70 52.57M14.51 43.10L12.43 44.30M11.80 33.00L9.40 33.00M14.51 22.90L12.43 21.70M21.90 15.51L20.70 13.43" fill="none" stroke="#27323d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".55"></path><path d="M32 33V15.5A17.5 17.5 0 1 0 47.16 41.75Z" fill="#ef5148"></path><circle cx="32" cy="33" r="3.4" fill="#27323d"></circle><rect x="27.5" y="3.5" width="9" height="5.5" rx="2.2" fill="#27323d"></rect></svg></span>Minuteur</li>
-        <li><span class="tuile" style="--h:#ffbc70;--g2:#f2771b;--go:#74492c"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="27.5" y="5" width="9" height="9" rx="2.4" fill="#fffdf9"></rect><rect x="45" y="11.5" width="7" height="7" rx="2" fill="#fffdf9" transform="rotate(42 48.5 15)"></rect><circle cx="32" cy="37" r="21" fill="#fffdf9"></circle><path d="M32.00 22.40L32.00 19.80M39.30 24.36L40.60 22.10M44.64 29.70L46.90 28.40M46.60 37.00L49.20 37.00M44.64 44.30L46.90 45.60M39.30 49.64L40.60 51.90M32.00 51.60L32.00 54.20M24.70 49.64L23.40 51.90M19.36 44.30L17.10 45.60M17.40 37.00L14.80 37.00M19.36 29.70L17.10 28.40M24.70 24.36L23.40 22.10" fill="none" stroke="#27323d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".35"></path><path d="M32 37V24.5" fill="none" stroke="#27323d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M32 37l9.2-6.4" fill="none" stroke="#ef5148" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="32" cy="37" r="2.8" fill="#27323d"></circle></svg></span>Chronomètre</li>
-        <li><span class="tuile" style="--h:#ffffff;--g2:#e9edf2;--go:#707982"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M0 0h64v19H0Z" fill="#ef5148"></path><circle cx="20" cy="9.5" r="2.6" fill="#fffdf9" fill-opacity=".92"></circle><circle cx="44" cy="9.5" r="2.6" fill="#fffdf9" fill-opacity=".92"></circle><text x="32" y="51.5" font-size="31" font-weight="700" text-anchor="middle" fill="#27323d">9</text></svg></span>Calendrier</li>
-        <li><span class="tuile" style="--h:#5a636f;--g2:#222b35;--go:#212b36"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24.5" fill="#fffdf9"></circle><path d="M32.00 12.60L32.00 10.00M41.70 15.20L43.00 12.95M48.80 22.30L51.05 21.00M51.40 32.00L54.00 32.00M48.80 41.70L51.05 43.00M41.70 48.80L43.00 51.05M32.00 51.40L32.00 54.00M22.30 48.80L21.00 51.05M15.20 41.70L12.95 43.00M12.60 32.00L10.00 32.00M15.20 22.30L12.95 21.00M22.30 15.20L21.00 12.95" fill="none" stroke="#27323d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".45"></path><path d="M32.00 13.80L32.00 10.00M50.20 32.00L54.00 32.00M32.00 50.20L32.00 54.00M13.80 32.00L10.00 32.00" fill="none" stroke="#27323d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M32 32l-9.3-5.4" fill="none" stroke="#27323d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M32 32l13.6-7.9" fill="none" stroke="#27323d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M35 26.8 23.6 46.6" fill="none" stroke="#ef5148" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="32" cy="32" r="2.8" fill="#27323d"></circle><circle cx="32" cy="32" r="1.2" fill="#ef5148"></circle></svg></span>Horloge</li>
-        <li><span class="tuile" style="--h:#aae1ff;--g2:#3f9eea;--go:#2c597f"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="25" y="6" width="14" height="40" rx="7" fill="#fffdf9"></rect><circle cx="32" cy="47" r="11" fill="#fffdf9"></circle><rect x="29.4" y="22" width="5.2" height="24" rx="2.6" fill="#ef5148"></rect><circle cx="32" cy="47" r="7.2" fill="#ef5148"></circle><path d="M44.5 14h6M44.5 21h4M44.5 28h6M44.5 35h4" fill="none" stroke="#fffdf9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".95"></path></svg></span>Thermomètre</li>
-        <li><span class="tuile" style="--h:#c5a8f5;--g2:#8253d6;--go:#473b77"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="14" height="44" rx="3.5" fill="#fbc531"></rect><path d="M6 17h6M6 24h4M6 31h6M6 38h4M6 45h6" fill="none" stroke="#27323d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M27 26h10l5 24a2 2 0 0 1-2 2.5H24a2 2 0 0 1-2-2.5Z" fill="#27323d"></path><path d="M29.5 26a2.5 2.5 0 0 1 5 0" fill="none" stroke="#27323d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><text x="32" y="46" font-size="11" font-weight="700" text-anchor="middle" fill="#fffdf9">kg</text><path d="M44 12h14l-1.5 38a3.5 3.5 0 0 1-3.5 3.5h-4A3.5 3.5 0 0 1 45.5 50Z" fill="#fffdf9"></path><path d="M45 34h12.5l-1 16a3.5 3.5 0 0 1-3.5 3.5h-4A3.5 3.5 0 0 1 46 50Z" fill="#2f80e8"></path><path d="M44 12h14" fill="none" stroke="#fffdf9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M50 22h5M50 29h3" fill="none" stroke="#8a95a2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Tableau de conversion</li>
-        <li><span class="tuile" style="--h:#fffbf2;--g2:#f4e7cc;--go:#757673"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 23.5q7.5-13 15 0M22 23.5q7.5-13 15 0" fill="none" stroke="#ef5148" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M37 23.5q7.5-13 15 0" fill="none" stroke="#2f80e8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M48.2 20.4l3.9 3.3 1.1-5" fill="none" stroke="#2f80e8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M4.5 39h55" fill="none" stroke="#27323d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 33.5v11M22 33.5v11M37 33.5v11M52 33.5v11" fill="none" stroke="#27323d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14.5 36v6M29.5 36v6M44.5 36v6" fill="none" stroke="#27323d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"></path><text x="7" y="57" font-size="11" font-weight="700" text-anchor="middle" fill="#8a95a2">0</text><text x="22" y="57" font-size="11" font-weight="700" text-anchor="middle" fill="#8a95a2">1</text><text x="37" y="57" font-size="11" font-weight="700" text-anchor="middle" fill="#8a95a2">2</text><text x="52" y="57" font-size="11" font-weight="700" text-anchor="middle" fill="#2f80e8">3</text></svg></span>Droite graduée</li>
-        <li><span class="tuile" style="--h:#ffe07d;--g2:#f6ae17;--go:#765f2a"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M30 35V13.5A21.5 21.5 0 1 0 51.5 35Z" fill="#fffdf9"></path><path d="M30 35v21.5M30 35H8.5" fill="none" stroke="#f7b62a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M35 30V8.5A21.5 21.5 0 0 1 56.5 30Z" fill="#ef5148"></path></svg></span>Fractions</li>
-        <li><span class="tuile" style="--h:#58be8b;--g2:#1c7a4e;--go:#1e4b40"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="19.5" cy="19.5" r="12" fill="#d88b4f"></circle><circle cx="19.5" cy="19.5" r="8.4" fill="none" stroke="#b96d35" stroke-width="1.5"></circle><circle cx="37.5" cy="38.5" r="22" fill="#278f5e"></circle><circle cx="37.5" cy="38.5" r="19.4" fill="#dfe3e8"></circle><circle cx="37.5" cy="38.5" r="12.6" fill="#f4c94e"></circle><text x="37.5" y="44.4" font-size="17" font-weight="700" text-anchor="middle" fill="#8c6a12">€</text></svg></span>Monnaie</li>
-        <li><span class="tuile" style="--h:#989df1;--g2:#4c53c6;--go:#323b70"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="21" y="52.5" width="22" height="4.4" rx="2.2" fill="#fffdf9"></rect><rect x="30.3" y="20" width="3.4" height="34" rx="1.5" fill="#fffdf9"></rect><path d="M11 26.5l42-9" fill="none" stroke="#fffdf9" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M11 26.5l-6.4 15M11 26.5l6.4 15M53 17.5l-6.4 14M53 17.5l6.4 14" fill="none" stroke="#fffdf9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".8"></path><path d="M2.6 41.5h16.8a8.4 6.4 0 0 1-16.8 0ZM44.6 31.5h16.8a8.4 6.4 0 0 1-16.8 0Z" fill="#fffdf9"></path><rect x="7" y="33.5" width="8" height="8" rx="2" fill="#ef5148"></rect><circle cx="53" cy="27.6" r="3.9" fill="#fbc531"></circle><circle cx="32" cy="21.8" r="4.2" fill="#fbc531"></circle></svg></span>Balance à plateaux</li>
-        <li><span class="tuile" style="--h:#ff9c8c;--g2:#e0443a;--go:#6d3538"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6.25" y="6.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="24.25" y="6.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="42.25" y="6.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="6.25" y="24.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="24.25" y="24.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="42.25" y="24.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="6.25" y="42.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="24.25" y="42.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="42.25" y="42.25" width="15.5" height="15.5" rx="4" fill="#fffdf9" fill-opacity=".95"></rect><rect x="24.25" y="24.25" width="15.5" height="15.5" rx="4" fill="#fbc531"></rect><path d="M28.5 28.5l7 7M35.5 28.5l-7 7" fill="none" stroke="#27323d" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Table de multiplication</li>
-        <li><span class="tuile" style="--h:#77cf96;--g2:#2c9558;--go:#255544"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="7" width="50" height="50" rx="7" fill="#fffdf9"></rect><rect x="10.5" y="10.5" width="13.8" height="13.8" rx="3" fill="#e4f5ea"></rect><text x="17.4" y="20.8" font-size="9" font-weight="700" text-anchor="middle" fill="#2c7f4d">0</text><rect x="25.1" y="10.5" width="13.8" height="13.8" rx="3" fill="#e4f5ea"></rect><text x="32" y="20.8" font-size="9" font-weight="700" text-anchor="middle" fill="#2c7f4d">1</text><rect x="39.7" y="10.5" width="13.8" height="13.8" rx="3" fill="#e4f5ea"></rect><text x="46.6" y="20.8" font-size="9" font-weight="700" text-anchor="middle" fill="#2c7f4d">2</text><rect x="10.5" y="25.1" width="13.8" height="13.8" rx="3" fill="#e4f5ea"></rect><text x="17.4" y="35.400000000000006" font-size="9" font-weight="700" text-anchor="middle" fill="#2c7f4d">10</text><rect x="25.1" y="25.1" width="13.8" height="13.8" rx="3" fill="#fbc531"></rect><text x="32" y="35.400000000000006" font-size="9" font-weight="700" text-anchor="middle" fill="#27323d">11</text><rect x="39.7" y="25.1" width="13.8" height="13.8" rx="3" fill="#e4f5ea"></rect><text x="46.6" y="35.400000000000006" font-size="9" font-weight="700" text-anchor="middle" fill="#2c7f4d">12</text><rect x="10.5" y="39.7" width="13.8" height="13.8" rx="3" fill="#e4f5ea"></rect><text x="17.4" y="50" font-size="9" font-weight="700" text-anchor="middle" fill="#2c7f4d">20</text><rect x="25.1" y="39.7" width="13.8" height="13.8" rx="3" fill="#e4f5ea"></rect><text x="32" y="50" font-size="9" font-weight="700" text-anchor="middle" fill="#2c7f4d">21</text><rect x="39.7" y="39.7" width="13.8" height="13.8" rx="3" fill="#e4f5ea"></rect><text x="46.6" y="50" font-size="9" font-weight="700" text-anchor="middle" fill="#2c7f4d">22</text></svg></span>Tableau des nombres</li>
-        <li><span class="tuile" style="--h:#73a7f5;--g2:#2860cd;--go:#234073"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="9" width="27" height="27" rx="2.6" fill="#fffdf9"></rect><path d="M12.4 9v27M17.8 9v27M23.2 9v27M28.6 9v27M7 14.4h27M7 19.8h27M7 25.2h27M7 30.6h27" fill="none" stroke="#b9d0f8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path><rect x="39.5" y="9" width="6.4" height="27" rx="1.8" fill="#fbc531"></rect><rect x="50" y="9" width="6.4" height="27" rx="1.8" fill="#fbc531"></rect><path d="M39.5 14.4h6.4M39.5 19.8h6.4M39.5 25.2h6.4M39.5 30.6h6.4M50 14.4h6.4M50 19.8h6.4M50 25.2h6.4M50 30.6h6.4" fill="none" stroke="#c99a12" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path><rect x="7" y="44.5" width="8" height="8" rx="2" fill="#ef5148"></rect><rect x="17.5" y="44.5" width="8" height="8" rx="2" fill="#ef5148"></rect><rect x="28" y="44.5" width="8" height="8" rx="2" fill="#ef5148"></rect></svg></span>Tableau de numération</li>
-        <li><span class="tuile" style="--h:#5bcabf;--g2:#178a80;--go:#1c5154"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="17" width="56" height="30" rx="4" fill="#27323d"></rect><rect x="6.6" y="19.6" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="17" y="19.6" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="27.4" y="19.6" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="37.800000000000004" y="19.6" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="48.2" y="19.6" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="6.6" y="32.8" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="17" y="32.8" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="27.4" y="32.8" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="37.800000000000004" y="32.8" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><rect x="48.2" y="32.8" width="9" height="11.6" rx="2" fill="#fffdf9"></rect><circle cx="11.1" cy="25.4" r="3.6" fill="#ef5148"></circle><circle cx="21.5" cy="25.4" r="3.6" fill="#ef5148"></circle><circle cx="31.9" cy="25.4" r="3.6" fill="#ef5148"></circle><circle cx="42.300000000000004" cy="25.4" r="3.6" fill="#2f80e8"></circle><circle cx="11.1" cy="38.599999999999994" r="3.6" fill="#2f80e8"></circle></svg></span>Boîtes de 10</li>
-        <li><span class="tuile" style="--h:#ffbf81;--g2:#ee7a2a;--go:#724b32"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="51" width="24" height="4.6" rx="2.3" fill="#fffdf9"></rect><rect x="30.4" y="19" width="3.2" height="34" rx="1.4" fill="#fffdf9"></rect><rect x="5" y="16.5" width="54" height="5" rx="2.5" fill="#fffdf9"></rect><circle cx="32" cy="19" r="3" fill="#27323d"></circle><path d="M23.6 21.5v7" stroke="#fffdf9" stroke-width="1.6"></path><rect x="20" y="28.5" width="7.2" height="9" rx="2" fill="#27323d"></rect><path d="M18 21.5v7" stroke="#fffdf9" stroke-width="1.6"></path><rect x="14.4" y="28.5" width="7.2" height="9" rx="2" fill="#27323d"></rect><path d="M54.4 21.5v7" stroke="#fffdf9" stroke-width="1.6"></path><rect x="50.8" y="28.5" width="7.2" height="9" rx="2" fill="#27323d"></rect><text x="54.4" y="47" font-size="8" font-weight="700" text-anchor="middle" fill="#fffdf9">8</text><text x="21" y="47" font-size="8" font-weight="700" text-anchor="middle" fill="#fffdf9">3+5</text></svg></span>Balance des nombres</li>
-        <li><span class="tuile" style="--h:#ff8e81;--g2:#de4639;--go:#6c3638"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 12 53 48H11Z" fill="#fffdf9" fill-opacity=".25" stroke="#fffdf9" stroke-width="3.6" stroke-linejoin="round"></path><circle cx="32" cy="12" r="7.6" fill="#fffdf9"></circle><circle cx="32" cy="12" r="5.2" fill="#7048c2"></circle><circle cx="53" cy="48" r="7.6" fill="#fffdf9"></circle><circle cx="53" cy="48" r="5.2" fill="#2a8f51"></circle><circle cx="11" cy="48" r="7.6" fill="#fffdf9"></circle><circle cx="11" cy="48" r="5.2" fill="#f6902c"></circle><text x="32" y="42" font-size="11" font-weight="800" text-anchor="middle" fill="#fffdf9">+ =</text></svg></span>Triangle des opérations</li>
-        <li><span class="tuile" style="--h:#fff7ea;--g2:#efd7ae;--go:#737067"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="9.5" width="10" height="8" rx="1.8" fill="#f4efe3" stroke="#b9ad96" stroke-width="1"></rect><rect x="7" y="18.9" width="20" height="8" rx="1.8" fill="#d9262f"></rect><rect x="7" y="28.3" width="30" height="8" rx="1.8" fill="#62bd46"></rect><rect x="7" y="37.7" width="40" height="8" rx="1.8" fill="#d863a6"></rect><rect x="7" y="47.1" width="50" height="8" rx="1.8" fill="#f6cd2c"></rect></svg></span>Réglettes Cuisenaire</li>
-        <li><span class="tuile" style="--h:#a0aaff;--g2:#5a63d8;--go:#374177"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="19" width="20" height="26" rx="5" fill="#fffdf9"></rect><rect x="39" y="19" width="20" height="26" rx="5" fill="#fffdf9"></rect><text x="15" y="38" font-size="19" font-weight="700" text-anchor="middle" fill="#27323d">7</text><text x="49" y="38" font-size="19" font-weight="700" text-anchor="middle" fill="#27323d">4</text><path d="M28 25l8 7-8 7" fill="none" stroke="#fbc531" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Comparer des nombres</li>
-        <li><span class="tuile" style="--h:#585e85;--g2:#1d2245;--go:#1f273d"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 27 54 9v46L17 37Z" fill="#fbc531" fill-opacity=".32"></path><ellipse cx="54" cy="32" rx="6" ry="23" fill="#fff4c7"></ellipse><rect x="5" y="24" width="15" height="16" rx="3.5" fill="#dde3ea"></rect><rect x="17" y="25.5" width="4.5" height="13" rx="1.6" fill="#fbc531"></rect><rect x="9.5" y="40" width="4" height="13" rx="1.6" fill="#8a95a2"></rect><rect x="5" y="51" width="13" height="4" rx="2" fill="#8a95a2"></rect></svg></span>Projecteur</li>
-      <!--/TUILES--></ul>
     </div>
   </section>
 
-  <!-- ============ Les documents ============ -->
-  <section id="documents">
-    <div class="contenu duo inverse">
-      <div class="texte">
-        <p class="ecrit" data-r>les documents</p>
-        <h2 data-r>Plusieurs fiches ouvertes, sur n'importe quel écran.</h2>
-        <p class="chapo" data-r>Les fiches jointes aux séances s'ouvrent dans le lecteur de Glacis. Réduites, elles attendent en pastilles et se rouvrent par-dessus l'écran affiché&nbsp;: un tableau, l'Accueil, un rituel.</p>
-        <ul class="liste" data-r>
-          <li>PDF, images et pages web, sans autre logiciel.</li>
-          <li>Plusieurs documents réduits en même temps.</li>
-          <li>On passe d'un écran à l'autre sans les refermer.</li>
-        </ul>
+  <!-- ============ Vos données ============ -->
+  <section id="garanties">
+    <div class="contenu cartes">
+      <div class="carte" data-r>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 4.5-3M21.5 9a14 14 0 0 0-8-3.9M6 12.5a9 9 0 0 1 3-1.9M18 12.5a9 9 0 0 0-3.5-2.1M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r=".6" fill="currentColor"/><path d="M4 3l16 18"/></svg>
+        <h3>Sans connexion.</h3>
+        <p>Une fois installé, Glacis fonctionne hors ligne. Le réseau de l'école tombe&nbsp;? La classe continue.</p>
       </div>
-      <figure class="ecran" data-ecran data-r>
-        <video controls muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/documents.webp" data-film
-                 aria-label="Les exercices et la leçon des compléments à 10 (l'arc-en-ciel du 10) sont ouverts puis réduits en pastilles ; la leçon est rouverte par-dessus le tableau Numération, où dix unités, 7 rouges et 3 bleues, montrent un complément à 10 ; puis les exercices, sur l'Accueil.">
-            <source src="vitrine/films/documents.mp4" type="video/mp4">
-            Les exercices et la leçon des compléments à 10 (l'arc-en-ciel du 10) sont ouverts puis réduits en pastilles ; la leçon est rouverte par-dessus le tableau Numération, où dix unités, 7 rouges et 3 bleues, montrent un complément à 10 ; puis les exercices, sur l'Accueil.
-          </video>
-      </figure>
+      <div class="carte" data-r style="--i:1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2.5h7A2.5 2.5 0 0 1 21 10v7.5A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M9 14l2 2 4-4.5"/></svg>
+        <h3>Aucune donnée d'élève envoyée.</h3>
+        <p>Tout est rangé au même endroit&nbsp;: un dossier de votre ordinateur, à synchroniser si vous le voulez, par exemple avec Nuage (apps.education.fr). Pas de compte.</p>
+      </div>
+      <div class="carte" data-r style="--i:2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.7-7 9.5-4.1-1.8-7-5.2-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg>
+        <h3>Gratuit et libre.</h3>
+        <p>Sous licence GNU GPL&nbsp;3&nbsp;: gratuit aujourd'hui, et cette licence garantit que le code restera libre. Chaque mise à jour est signée.</p>
+      </div>
     </div>
   </section>
 
-  <!-- ============ Explorer et les applis (cartes écrites à chaque publication : outils/chiffres.py) ============ -->
+  <!-- ============ Où en est Glacis ============ -->
+  <section id="etat">
+    <div class="contenu">
+      <p class="ecrit" data-r>où en est Glacis</p>
+      <h2 data-r>Ce qu'il faut savoir avant de l'adopter.</h2>
+      <p class="chapo" data-r>Glacis est jeune&nbsp;: sa première version publique date de décembre 2026, et je le développe seul, sur mon temps libre.</p>
+      <div class="cartes">
+        <div class="carte etat" data-r>
+          <h3><i class="temoin sauge" aria-hidden="true"></i>Éprouvé en classe</h3>
+          <ul class="liste">
+            <li>En cycle 2 (CP notamment), dans ma classe&nbsp;: la journée, l'appel, les rituels, les tableaux, les outils</li>
+            <li>Windows 10 et 11, au vidéoprojecteur</li>
+            <li>Également testé par des collègues de l'école</li>
+          </ul>
+        </div>
+        <div class="carte etat" data-r style="--i:1">
+          <h3><i class="temoin miel" aria-hidden="true"></i>Encore peu essayé</h3>
+          <ul class="liste">
+            <li>Le cycle 3 et les ULIS, dont je connais moins les besoins quotidiens</li>
+            <li>Linux (paquet .deb)</li>
+          </ul>
+        </div>
+        <div class="carte etat" data-r style="--i:2">
+          <h3><i class="temoin corail" aria-hidden="true"></i>Ce que Glacis ne fait pas</h3>
+          <ul class="liste">
+            <li>Le code de protection ne chiffre pas les fichiers</li>
+            <li>Pas d'export vers le LSU (livret scolaire unique)</li>
+            <li>Pas de version pour tablette&nbsp;; les ENI viendront plus tard</li>
+          </ul>
+        </div>
+      </div>
+      <p class="remarque" data-r>Le site ne propose que la version stable. Les versions bêta ne sont proposées qu'à ceux qui cochent «&nbsp;Proposer aussi les versions bêta&nbsp;» dans Réglages&nbsp;›&nbsp;Mises à jour. Vos retours sont bienvenus&nbsp;: <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
+    </div>
+  </section>
+
+  <!-- ============ Explorer et les applis : la section reste cachée tant qu'aucune appli n'est rangée dans la page
+       (outils/chiffres.py écrit les cartes entre les repères APPLIS et la rend visible) ============ -->
   <section id="applis" hidden>
     <div class="contenu duo">
       <div class="texte">
@@ -398,236 +329,20 @@
     </div>
   </section>
 
-  <!-- ============ Préparer la classe ============ -->
-  <section id="preparer">
+  <!-- ============ Par quoi commencer ============ -->
+  <section id="suite">
     <div class="contenu centre">
-      <p class="ecrit" data-r>préparer la classe</p>
-      <h2 data-r>Fiches, ateliers, séances, résultats.</h2>
-      <p class="chapo" data-r>Les générateurs fabriquent des fiches à imprimer, l'Atelier compose vos propres fiches à la taille réelle de la page, et les Résultats suivent les compétences de chaque élève. Ce qui est posé sur un tableau s'enregistre en séance, dans le menu «&nbsp;Séances&nbsp;», et se rouvre le jour venu.</p>
-
-      <div data-onglets>
-        <div class="pilules" role="tablist" aria-label="Préparer la classe" data-r>
-          <button role="tab" aria-selected="true" aria-controls="p-gen" id="op-gen">Générateurs<i></i></button>
-          <button role="tab" aria-selected="false" aria-controls="p-ate" id="op-ate" tabindex="-1">Atelier<i></i></button>
-          <button role="tab" aria-selected="false" aria-controls="p-res" id="op-res" tabindex="-1">Résultats<i></i></button>
+      <div class="carte suite" data-r>
+        <div>
+          <h3>Par quoi commencer&nbsp;?</h3>
+          <p>Six étapes, dans l'ordre, avec des captures d'écran et parfois une vidéo.</p>
         </div>
-        <div class="vues" data-r>
-          <figure class="vue ici" role="tabpanel" id="p-gen" aria-labelledby="op-gen">
-            <div class="ecran">
-              <video controls muted playsinline preload="none" width="1600" height="900" poster="vitrine/films/generateurs.webp" data-film
-                 aria-label="Le générateur Horloges : les quarts d'heure sont ajoutés, les horloges passent en grand, puis le générateur Graphisme est choisi.">
-            <source src="vitrine/films/generateurs.mp4" type="video/mp4">
-            Le générateur Horloges : les quarts d'heure sont ajoutés, les horloges passent en grand, puis le générateur Graphisme est choisi.
-          </video>
-            </div>
-            <figcaption><b>Des fiches à imprimer, réglées en deux clics.</b>Horloges, graphisme, modèles d'écriture, conjugaison&nbsp;: on choisit ce qu'on veut, la fiche se refait aussitôt, prête à imprimer.</figcaption>
-          </figure>
-          <figure class="vue" role="tabpanel" id="p-ate" aria-labelledby="op-ate">
-            <div class="ecran">
-              <video controls muted playsinline preload="none" width="1600" height="900" poster="vitrine/films/atelier.webp" data-film
-                 aria-label="L'Atelier : sur une fiche vierge A5, un titre, une consigne et une droite graduée avec trois cases à compléter, puis une seconde consigne et des lignes Seyès avec le modèle à recopier.">
-            <source src="vitrine/films/atelier.mp4" type="video/mp4">
-            L'Atelier : sur une fiche vierge A5, un titre, une consigne et une droite graduée avec trois cases à compléter, puis une seconde consigne et des lignes Seyès avec le modèle à recopier.
-          </video>
-            </div>
-            <figcaption><b>Une fiche vierge, composée en quelques gestes.</b>Un titre, une consigne, une droite graduée avec ses cases à compléter, des lignes Seyès et leur modèle&nbsp;: la fiche est prête à imprimer ou à enregistrer en PDF. Une banque de fiches prêtes sert aussi de point de départ.</figcaption>
-          </figure>
-          <figure class="vue" role="tabpanel" id="p-res" aria-labelledby="op-res">
-            <div class="ecran">
-              <video controls muted playsinline preload="none" width="1600" height="900" poster="vitrine/films/resultats.webp" data-film
-                 aria-label="Les Résultats : deux compétences de mathématiques sont ajoutées depuis le programme, puis les cases des élèves sont remplies : atteint, partiellement atteint.">
-            <source src="vitrine/films/resultats.mp4" type="video/mp4">
-            Les Résultats : deux compétences de mathématiques sont ajoutées depuis le programme, puis les cases des élèves sont remplies : atteint, partiellement atteint.
-          </video>
-            </div>
-            <figcaption><b>Les compétences du programme, élève par élève.</b>On ajoute les compétences depuis le programme officiel, puis un clic par case note «&nbsp;atteint&nbsp;», «&nbsp;partiellement atteint&nbsp;» ou «&nbsp;non atteint&nbsp;»&nbsp;; la réussite de chaque élève et de la classe se calcule seule.</figcaption>
-          </figure>
-        </div>
+        <a class="bouton" href="prise-en-main.html">Prise en main</a>
       </div>
     </div>
   </section>
 
-  <!-- ============ L'assistant ============ -->
-  <section id="assistant">
-    <div class="contenu duo">
-      <div class="texte">
-        <p class="ecrit" data-r>l'assistant</p>
-        <h2 data-r>Des tutoriels sur l'écran où vous êtes.</h2>
-        <p class="chapo" data-r>Un petit robot attend au bord de l'écran. Il sait où vous êtes et propose les tutoriels de cet écran&nbsp;: ils montrent chaque bouton, pas à pas, sans rien modifier.</p>
-        <p class="chapo petit" data-r>Une recherche retrouve aussi n'importe quel outil ou réglage.</p>
-      </div>
-      <figure class="ecran" data-ecran data-r>
-        <video controls muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/assistant.webp" data-film
-                 aria-label="L'assistant s'ouvre au survol, propose les tutoriels du tableau Numération, puis en déroule un pas à pas.">
-            <source src="vitrine/films/assistant.mp4" type="video/mp4">
-            L'assistant s'ouvre au survol, propose les tutoriels du tableau Numération, puis en déroule un pas à pas.
-          </video>
-      </figure>
-    </div>
-  </section>
-
-  <!-- ============ Essayer en ligne ============ -->
-  <section id="essayer">
-    <div class="contenu centre">
-      <p class="ecrit" data-r>essayer</p>
-      <h2 data-r>Essayer sans installer.</h2>
-      <p class="chapo" data-r>La version en ligne s'ouvre dans le navigateur, sans rien installer, avec une classe fictive. Rien n'est enregistré.</p>
-      <p data-r><a class="bouton" href="essayer/">Essayer sans installer</a></p>
-    </div>
-  </section>
-
-  <!-- ============ Vos données ============ -->
-  <section id="donnees">
-    <div class="contenu">
-      <p class="ecrit" data-r>vos données</p>
-      <h2 data-r>Les données restent sur votre ordinateur.</h2>
-      <p class="chapo" data-r>Glacis n'a besoin ni d'Internet ni d'un compte. Tout ce qui concerne vos élèves reste dans un dossier de votre ordinateur.</p>
-
-      <div class="cartes">
-        <div class="carte grande" data-r>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2.5h7A2.5 2.5 0 0 1 21 10v7.5A2.5 2.5 0 0 1 18.500 20h-13A2.5 2.5 0 0 1 3 17.500z"/><path d="M9 14l2 2 4-4.500"/></svg>
-          <h3>Un dossier que vous choisissez.</h3>
-          <p>Élèves, emploi du temps, cahier journal, documents : tout est rangé dans un dossier de votre ordinateur. Rien n'est envoyé en ligne.</p>
-        </div>
-        <div class="carte grande" data-r style="--i:1">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 9a14 14 0 0 1 4.500-3M21.500 9a14 14 0 0 0-8-3.900M6 12.500a9 9 0 0 1 3-1.900M18 12.500a9 9 0 0 0-3.500-2.100M9.500 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r=".6" fill="currentColor"/><path d="M4 3l16 18"/></svg>
-          <h3>Sans connexion.</h3>
-          <p>Le réseau de l'école tombe ? La classe continue. Glacis fonctionne entièrement hors ligne, une fois installé.</p>
-        </div>
-        <div class="carte" data-r>
-          <p class="chiffre"><!--C:poids-->3,7<!--/C--><small>Mo</small></p>
-          <h3>Léger, même sur un vieux PC.</h3>
-          <p>L'installateur pèse <!--C:poids-->3,7<!--/C-->&nbsp;Mo. Un mode léger coupe les effets sur les postes anciens.</p>
-        </div>
-        <div class="carte" data-r style="--i:1">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.500" rx="2"/><path d="M8 20h8M12 16.500V20M8 12c1.500-3 3-3 4.200-.800s2.300 1.700 3.800-1.700"/></svg>
-          <h3>Vidéoprojecteur ou écran interactif.</h3>
-          <p>À la souris depuis le fond de la classe, ou au stylet : en mode TBI, on écrit par-dessus ce qui est affiché.</p>
-        </div>
-        <div class="carte" data-r style="--i:2">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.500c0 4.300-2.900 7.700-7 9.500-4.100-1.800-7-5.200-7-9.500V6z"/><path d="M9 12l2.200 2.200L15.200 10"/></svg>
-          <h3>Des mises à jour signées.</h3>
-          <p>Glacis se met à jour de lui-même, et refuse tout fichier dont la signature ne correspond pas.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ Télécharger ============ -->
-  <section id="telecharger">
-    <!-- repère visé par le bouton « Ouvrir » des anciennes applications (…/#appli) -->
-    <span id="appli"></span>
-    <div class="contenu">
-      <div class="feuille" data-r>
-        <img src="icone.svg" alt="" width="92" height="92">
-        <h2>Installer Glacis</h2>
-        <p class="cursive">sur Windows</p>
-        <p id="appliLien"><!--TELECHARGER--><span class="pastille">Bientôt disponible</span><!--/TELECHARGER--></p>
-        <p class="config">Windows&nbsp;10 ou&nbsp;11 (64&nbsp;bits)<i>·</i>sans droits d'administrateur<br>écran ou vidéoprojecteur de 1366&nbsp;×&nbsp;768 au&nbsp;moins<i>·</i>sur Mac et Linux&nbsp;: <a href="stable/Glacis.html" download>Utiliser sur Mac ou Linux</a> (page Glacis.html, avec Chrome ou Edge)</p>
-        <p class="note">Windows peut afficher «&nbsp;Windows a protégé votre ordinateur&nbsp;»&nbsp;: c'est l'avertissement habituel pour un logiciel qui n'a pas de certificat payant de Microsoft. Choisissez «&nbsp;Informations complémentaires&nbsp;» puis «&nbsp;Exécuter quand même&nbsp;». Ensuite, Glacis se met à jour de lui-même (Réglages › Mises à jour), et chaque mise à jour est signée&nbsp;: Glacis refuse un fichier dont la signature ne correspond pas.</p>
-        <p class="empreinte"><!--EMPREINTE--><!--/EMPREINTE--></p>
-      </div>
-      <div class="comparatif" data-r>
-        <h3>Installée ou dans le navigateur&nbsp;?</h3>
-        <p>C'est le même Glacis. L'application installée est la plus pratique au quotidien.</p>
-        <div class="comparatifCadre" tabindex="0" role="region" aria-label="Comparaison des deux façons d'utiliser Glacis">
-          <table>
-            <thead>
-              <tr><td></td><th scope="col">Application installée</th><th scope="col">Page Glacis.html</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Mises à jour</th><td>Proposées à l'ouverture. Un clic&nbsp;: Glacis s'installe et se relance.</td><td>Proposées à l'ouverture. Si la page n'est pas rangée dans votre dossier Glacis, le nouveau fichier est à enregistrer, puis à ouvrir.</td></tr>
-              <tr><th scope="row">Dossier de la classe</th><td>Choisi une fois, retrouvé à chaque ouverture.</td><td>Le navigateur peut redemander l'autorisation à chaque ouverture.</td></tr>
-              <tr><th scope="row">Navigateur</th><td>Aucun à ouvrir&nbsp;: Glacis a sa propre fenêtre.</td><td>Chrome ou Edge, avec ses onglets et ses extensions.</td></tr>
-              <tr><th scope="row">Ordinateur</th><td>Windows 10 ou 11.</td><td>Windows, Mac ou Linux.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <details data-r>
-        <summary>Une mise à jour a affiché «&nbsp;signature refusée&nbsp;»&nbsp;?</summary>
-        <p>C'est normal et sans danger&nbsp;: la clé qui signe les installateurs de Glacis a été renouvelée, et les anciennes versions ne peuvent pas encore la reconnaître. Vous êtes au bon endroit si l'adresse en haut est bien <b>glacis-classe.fr</b>.</p>
-        <ul>
-          <li>Téléchargez l'installateur ci-dessus et lancez-le <b>par-dessus l'ancienne version</b>, sans la désinstaller&nbsp;: votre dossier Glacis est conservé.</li>
-          <li>Si Windows affiche «&nbsp;Windows a protégé votre ordinateur&nbsp;», choisissez «&nbsp;Informations complémentaires&nbsp;» puis «&nbsp;Exécuter quand même&nbsp;».</li>
-          <li>Cette opération n'est à faire qu'une fois&nbsp;: ensuite, Glacis se met à jour tout seul.</li>
-        </ul>
-      </details>
-      <details data-r>
-        <summary>Vous utilisiez «&nbsp;Ma classe&nbsp;»&nbsp;?</summary>
-        <p>Glacis en est la suite, sous un nouveau nom. C'est une <b>nouvelle application</b>&nbsp;: elle s'installe à côté de l'ancienne.</p>
-        <ul>
-          <li>Au premier lancement, choisissez <b>le même dossier de la classe</b>&nbsp;: élèves, emploi du temps, cahier journal, documents et réglages y sont déjà.</li>
-          <li>Seuls quelques réglages propres à l'ordinateur (place des fenêtres, mode léger) sont à refaire.</li>
-          <li>Vous pouvez ensuite désinstaller «&nbsp;Ma classe&nbsp;».</li>
-        </ul>
-      </details>
-    </div>
-  </section>
-
-  <!-- ============ Questions ============ -->
-  <section id="questions">
-    <div class="contenu centre">
-      <p class="ecrit" data-r>questions</p>
-      <h2 data-r>Questions fréquentes.</h2>
-      <div class="faq">
-        <details data-r>
-          <summary>Faut-il Internet&nbsp;?</summary>
-          <p>Non. Une fois installé, Glacis fonctionne hors ligne. Internet ne sert qu'à recevoir les mises à jour, quand il y en a.</p>
-        </details>
-        <details data-r>
-          <summary>Où sont enregistrées les données des élèves&nbsp;?</summary>
-          <p>Dans un dossier de votre ordinateur, que vous choisissez au premier lancement&nbsp;; un dossier synchronisé convient aussi. Ce sont des fichiers ordinaires et ouverts (JSON, Excel pour l'emploi du temps, vos propres documents Word ou PDF), lisibles sans Glacis&nbsp;: pour sauvegarder, il suffit de copier ce dossier. Rien n'est envoyé en ligne et il n'y a pas de compte à créer.</p>
-        </details>
-        <details data-r>
-          <summary>Ça marche avec un écran interactif&nbsp;?</summary>
-          <p>Oui. En mode TBI, on écrit au stylet par-dessus ce qui est affiché. Sans écran interactif, tout se pilote à la souris, depuis le fond de la classe.</p>
-        </details>
-        <details data-r>
-          <summary>Pour quels niveaux&nbsp;?</summary>
-          <p>De la GS au CM2&nbsp;: les rituels et le tableau de numération se règlent sur le niveau de la classe.</p>
-        </details>
-        <details data-r>
-          <summary>Et sur Mac, Linux ou iPad&nbsp;?</summary>
-          <p>Glacis s'installe sur Windows 10 ou 11. Sur Mac et Linux, téléchargez la page <a href="stable/Glacis.html" download>Glacis.html</a> (dernière version stable) et ouvrez-la avec Chrome ou Edge (ou Brave, en activant «&nbsp;File System Access API&nbsp;» dans brave://flags). Firefox et Safari ne permettent pas à Glacis d'enregistrer votre classe dans un dossier de votre ordinateur. À chaque ouverture, le navigateur vous demandera d'autoriser l'accès à ce dossier&nbsp;: un clic suffit.</p>
-          <p>Cette page propose aussi les nouvelles versions à l'ouverture&nbsp;: rangez-la dans votre dossier Glacis pour qu'elle y soit remplacée en un clic. Glacis.html fonctionne aussi sous Windows, mais l'application à installer reste recommandée&nbsp;: elle ne dépend d'aucun navigateur, se met à jour toute seule et enregistre votre classe sans demander d'autorisation à chaque ouverture.</p>
-        </details>
-        <details data-r>
-          <summary>Glacis est-il gratuit&nbsp;?</summary>
-          <p>Oui, entièrement&nbsp;: pas d'achat, pas d'abonnement, pas de publicité, pas de version payante. C'est un logiciel libre, sous licence GNU GPL 3.</p>
-        </details>
-        <details data-r>
-          <summary>Et si Glacis s'arrêtait un jour&nbsp;?</summary>
-          <p>Rien ne serait perdu&nbsp;: Glacis fonctionne sans connexion, et vos fichiers restent dans votre dossier, dans des formats ouverts. Le code est libre&nbsp;: n'importe qui pourra le reprendre.</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ Un logiciel libre ============ -->
-  <section id="libre">
-    <div class="contenu libre">
-      <p class="ecrit" data-r>un logiciel libre</p>
-      <h2 data-r>Conçu par un enseignant de CP.</h2>
-      <p data-r>«&nbsp;Glacis – Ma classe&nbsp;» est conçu et développé par Franck VARAULT, enseignant de CP&nbsp;: conception pédagogique, choix des fonctionnalités, architecture, tests en classe et validation de chaque version. Le code a été écrit avec l'aide d'assistants de programmation par IA, sous sa direction.</p>
-      <p data-r>Logiciel libre sous licence <a href="https://www.gnu.org/licenses/gpl-3.0.fr.html">GNU GPL version 3 ou ultérieure</a>&nbsp;; documentation sous licence CC BY-SA 4.0. Glacis est une ressource de la <a href="https://forge.apps.education.fr/">Forge des communs numériques éducatifs</a>&nbsp;: son code source est sur <a href="https://forge.apps.education.fr/franckvarault/glacis">forge.apps.education.fr/franckvarault/glacis</a>. Les fichiers de mise à jour sont signés&nbsp;: Glacis refuse un fichier dont la signature ou l'empreinte ne correspond pas. Ce site ne contient aucune donnée d'élève&nbsp;: les prénoms visibles sur les images sont ceux d'une classe de démonstration.</p>
-      <p data-r><b>Glacis™</b> est une marque déposée de Franck VARAULT (INPI, n°&nbsp;5323435). Le code est libre, le nom ne l'est pas&nbsp;: une version modifiée de Glacis porte un autre nom et une autre icône, et garde la mention de son auteur.</p>
-      <p data-r>Une question&nbsp;? <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a></p>
-    </div>
-  </section>
-
-  <!-- ============ Mentions légales ============ -->
-  <section id="mentions">
-    <div class="contenu libre" style="font-size:.88em">
-      <h3>Mentions légales et données personnelles</h3>
-      <p><b>Éditeur et directeur de la publication</b>&nbsp;: Franck VARAULT, site personnel non professionnel. Contact&nbsp;: <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
-      <p><b>Hébergeur</b>&nbsp;: Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis, +1 (650) 319-8930.</p>
-      <p><b>Propriété intellectuelle</b>&nbsp;: Glacis™ est une marque déposée de Franck VARAULT (INPI, n°&nbsp;5323435). Le logiciel est sous licence GNU GPL version 3 ou ultérieure, la documentation sous licence CC BY-SA 4.0, les polices sous licence OFL.</p>
-      <p><b>Données personnelles</b>&nbsp;: ce site n'a ni formulaire, ni compte, ni publicité. Il mesure sa fréquentation avec l'outil de Cloudflare, qui ne dépose pas de cookie de suivi et ne suit pas les visiteurs individuellement. Un message envoyé à l'adresse de contact ne sert qu'à y répondre&nbsp;; vous pouvez demander à tout moment qu'il soit supprimé. L'application Glacis n'envoie aucune donnée d'élève&nbsp;: tout reste dans le dossier de la classe.</p>
-    </div>
-  </section>
-
-  <footer><div class="contenu">© 2026 Franck VARAULT · Glacis™ – Ma classe, marque déposée · <a href="#mentions">Mentions légales</a> · <a href="https://forge.apps.education.fr/franckvarault/glacis">Code source sur la Forge des communs numériques éducatifs</a> · Polices Glacis Lecture et Marelle, sous <a href="vitrine/polices/LICENCE-Marelle.txt">licence OFL</a></div></footer>
+  <footer><div class="contenu">© 2026 Franck VARAULT · Glacis – Ma classe · <a href="le-projet.html#libre">Licence et marque</a> · <a href="telecharger.html#questions">Questions fréquentes</a> · <a href="telecharger.html#mentions">Mentions légales</a> · <a href="https://forge.apps.education.fr/franckvarault/glacis">Code source sur la Forge des communs numériques éducatifs</a> · Polices Glacis Lecture et Marelle, sous <a href="vitrine/polices/LICENCE-Marelle.txt">licence OFL</a></div></footer>
 </main>
 
 <script src="vitrine/page.js"></script>

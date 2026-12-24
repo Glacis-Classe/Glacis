@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sous le capot · Glacis – Ma classe</title>
+<meta name="description" content="Sous le capot de Glacis – Ma classe : l'architecture, la publication, la sécurité des mises à jour, les protections et la suite du code.">
+<meta name="author" content="Franck VARAULT">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sous le capot · Glacis – Ma classe">
+<meta property="og:description" content="Sous le capot de Glacis – Ma classe : l'architecture, la publication, la sécurité des mises à jour, les protections et la suite du code.">
+<link rel="canonical" href="https://glacis-classe.fr/sous-le-capot">
+<meta property="og:url" content="https://glacis-classe.fr/sous-le-capot">
+<meta property="og:image" content="https://glacis-classe.fr/vitrine/images/partage.jpg">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="icone.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="preload" href="vitrine/polices/glacis-lecture-700.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#f7f4ec">
+<meta name="color-scheme" content="light">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="vitrine/page.css">
+</head>
+<body>
+<div class="fond" aria-hidden="true"></div>
+
+<!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut. Dessous, le sommaire de la page
+     affichée : une simple ligne de liens, qui s'en va avec la page -->
+<header class="barreSite">
+  <a class="barreLogo" href="index.html" aria-label="Glacis – Ma classe : accueil du site"><span class="logoDessin" aria-hidden="true"><img src="icone.svg" alt="" width="1024" height="1024"><span class="logoNom"><b>Glacis</b><span>Ma classe</span></span></span></a>
+  <nav aria-label="Le site">
+    <a href="index.html">Accueil</a>
+    <a href="prise-en-main.html">Prise en main</a>
+    <a href="le-projet.html">Le projet</a>
+    <a class="ici" aria-current="page" href="sous-le-capot.html">Sous le capot</a>
+  </nav>
+  <div class="barreActions">
+    <a class="bouton clair" href="essayer/">Essayer</a>
+    <a class="bouton" href="telecharger.html">Télécharger</a>
+  </div>
+</header>
+<nav class="sommairePage" aria-label="Dans cette page">
+  <span>Dans cette page</span>
+  <a href="#architecture">Architecture</a>
+  <a href="#dossier">Le dossier</a>
+  <a href="#protections">Protections</a>
+  <a href="#publication">Publication</a>
+  <a href="#mises-a-jour">Mises à jour</a>
+  <a href="#suite">La suite</a>
+  <a href="#pistes">Pistes</a>
+</nav>
+
+<main id="haut">
+  <div class="tete">
+    <div class="contenu">
+      <p class="ecrit">sous le capot</p>
+      <p class="accroche">Comment Glacis est construit.</p>
+      <p class="chapo">Pour les curieux, les référents numériques et ceux qui voudraient lire le code. L'essentiel tient en quelques lignes&nbsp;; <b>«&nbsp;En détail&nbsp;»</b> ouvre le reste.</p>
+      <div class="depots">
+        <a class="carte" href="https://github.com/Glacis-Classe/Glacis"><h3>Sur GitHub</h3><p>Le code, les vérifications et les fichiers de chaque version.</p><span class="adresse">github.com/Glacis-Classe/Glacis</span></a>
+        <a class="carte" href="https://forge.apps.education.fr/franckvarault/glacis"><h3>Sur la Forge des communs numériques éducatifs</h3><p>Une copie des versions stables, hébergée par l'Éducation nationale.</p><span class="adresse">forge.apps.education.fr/<wbr>franckvarault/glacis</span></a>
+      </div>
+      <div class="rappel">
+        <p>Le code est libre, sous licence GNU GPL&nbsp;: chacun peut le lire, le modifier et le partager.</p>
+        <p><b>Une copie telle quelle</b> garde le nom Glacis. <b>Une version modifiée</b> doit en porter un autre, avec une autre icône&nbsp;: «&nbsp;Glacis&nbsp;» est une marque déposée. Elle garde la mention de mon nom et la même licence. <a href="le-projet.html#libre">Licence et marque</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Architecture ============ -->
+  <section id="architecture">
+    <div class="contenu">
+      <p class="ecrit" data-r>l'architecture</p>
+      <h2 data-r>Un seul fichier, trois étages.</h2>
+      <p class="chapo" data-r>Glacis est une page web complète, qui fonctionne sans Internet&nbsp;: un fichier qu'on copie sur une clé et qu'on ouvre.</p>
+      <ol class="etages" data-r>
+        <li><b>L'accompagnement et le démarrage</b><span>L'assistant, les tutoriels, les réglages.</span></li>
+        <li><b>Les fonctions de la classe</b><span>La journée, les rituels, les tableaux, les outils, les élèves…</span></li>
+        <li><b>Le socle</b><span>Le dossier de la classe, les fenêtres, les mises à jour.</span></li>
+      </ol>
+      <p class="apart" data-r>Un étage ne s'appuie jamais sur celui du dessus. Modifier un rituel risque donc bien moins de casser l'appel.</p>
+      <details class="detail">
+        <summary>En détail&nbsp;: les raisons de ces choix</summary>
+        <div class="corpsDuDetail">
+          <div class="colonnes">
+            <div><h3>Pourquoi un seul fichier&nbsp;?</h3><p>L'ordinateur de la classe est souvent géré par la mairie, et le réseau n'est pas garanti. Un fichier s'ouvre sans rien installer.</p></div>
+            <div><h3>Pourquoi un dossier, et pas un compte&nbsp;?</h3><p>Les données sont des fichiers ordinaires. Vous pouvez les copier, les sauvegarder ou les supprimer sans moi.</p></div>
+            <div><h3>Pourquoi une application en plus&nbsp;?</h3><p>Elle affiche la même page dans sa propre fenêtre. Une petite partie écrite en Rust, avec Tauri, lit et écrit dans le dossier et installe les mises à jour.</p></div>
+          </div>
+          <p>J'écris plus de cinq cents petits modules en JavaScript, sans framework (un ensemble d'outils tout prêt sur lequel s'appuyer). Quand le socle doit prévenir un écran, il fait une annonce, et les modules intéressés l'écoutent. Un outil vérifie ces règles à chaque changement.</p>
+          <p class="aLire"><b>Dans le code</b><a href="https://github.com/Glacis-Classe/Glacis/blob/main/docs/ARCHITECTURE.md">L'architecture expliquée</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/src/coeur/crochets.js">Les annonces entre modules</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/build/fabriquer.mjs">La fabrication du fichier</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/docs/REGLES_DU_CODE.md">Les règles que je m'impose</a></p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ Le dossier de la classe ============ -->
+  <section id="dossier">
+    <div class="contenu">
+      <p class="ecrit" data-r>le dossier de la classe</p>
+      <h2 data-r>Où sont les données de la classe.</h2>
+      <p class="chapo" data-r>Dans le dossier que vous avez choisi, rangées par sujet.</p>
+      <div class="cartes breves deux">
+        <div class="carte" data-r>
+          <h3>Avec des prénoms d'élèves</h3>
+          <ul class="rangement">
+            <li><b>reglages</b><span>liste des élèves, emploi du temps, cantine, métiers, notice du remplaçant</span></li>
+            <li><b>suivi</b><span>appel, motifs d'absence et cantine, un fichier par jour</span></li>
+            <li><b>resultats</b><span>évaluations et appréciations</span></li>
+            <li><b>preparer</b><span>plans de classe, fiches de préparation</span></li>
+            <li><b>sauvegardes</b><span>copies de vos données</span></li>
+          </ul>
+        </div>
+        <div class="carte" data-r>
+          <h3>Sans prénom, sauf si vous en écrivez</h3>
+          <ul class="rangement">
+            <li><b>cahier-journal</b><span>journées préparées, cahiers journaux Word</span></li>
+            <li><b>calendrier</b><span>vacances, jours fériés, événements</span></li>
+            <li><b>rapports</b><span>bilans, avec le nombre d'absents seulement</span></li>
+            <li><b>documents</b><span>vos documents et vos séances enregistrées</span></li>
+            <li><b>atelier</b><span>fiches faites avec l'Atelier</span></li>
+          </ul>
+        </div>
+      </div>
+      <details class="detail">
+        <summary>En détail&nbsp;: à quoi ressemble un fichier</summary>
+        <div class="corpsDuDetail">
+          <div class="preuve">
+            <div>
+              <p>Voici le début du fichier du jour, dans la classe de démonstration, juste après l'appel. Le Bloc-notes suffit pour le lire.</p>
+              <p>Les prénoms y sont donc lisibles par qui ouvre le dossier. Rangez-le dans un endroit qui n'est qu'à vous&nbsp;: votre espace Nuage (apps.education.fr), votre session ou une clé USB.</p>
+            </div>
+            <figure class="extrait"><pre tabindex="0" aria-label="Le début du fichier du jour"><code>{
+  "date": "2026-11-09",
+  "absents": [
+    "Hugo",
+    "Chloé"
+  ],
+  …</code></pre><figcaption>suivi/2026-11-09.json, avec des prénoms fictifs</figcaption></figure>
+          </div>
+          <p class="aLire"><b>Dans le code</b><a href="https://github.com/Glacis-Classe/Glacis/blob/main/docs/reference/DONNEES.md">Chaque fichier, en détail</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/src/coeur/stockage.js">La lecture et l'écriture du dossier</a></p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ Protections ============ -->
+  <section id="protections">
+    <div class="contenu">
+      <p class="ecrit" data-r>les protections</p>
+      <h2 data-r>Ce qui protège la classe.</h2>
+      <p class="chapo" data-r>Glacis reste sur votre ordinateur, et se méfie de ce qui vient d'ailleurs.</p>
+      <div class="cartes breves">
+        <div class="carte" data-r style="--i:0"><h3>Rien n'est envoyé</h3><p>Ni compte, ni serveur, ni statistiques d'usage. De lui-même, Glacis ne cherche que ses mises à jour, et cela se désactive.</p></div>
+        <div class="carte" data-r style="--i:1"><h3>Un seul dossier ouvert</h3><p>D'elle-même, l'application installée ne lit et n'écrit que dans le dossier de la classe.</p></div>
+        <div class="carte" data-r style="--i:2"><h3>Des fichiers reçus contrôlés</h3><p>Une séance envoyée par un collègue est vérifiée. Mal formée, elle est refusée.</p></div>
+        <div class="carte" data-r style="--i:0"><h3>Des applis isolées</h3><p>Une appli comme Échecs ne peut pas lire ce que contient Glacis.</p></div>
+        <div class="carte" data-r style="--i:1"><h3>Des sauvegardes vérifiées</h3><p>Glacis garde les huit dernières copies automatiques, et les contrôle avant d'en restaurer une.</p></div>
+        <div class="carte" data-r style="--i:2"><h3>Un code, pour l'usage courant</h3><p>Il cache les réglages et les résultats. Ce n'est pas un chiffrement&nbsp;: qui a le dossier peut lire les fichiers.</p></div>
+      </div>
+      <details class="detail">
+        <summary>En détail&nbsp;: un prénom piégé</summary>
+        <div class="corpsDuDetail">
+          <div class="preuve">
+            <div>
+              <p>Un prénom ou une consigne pourrait contenir du code, par erreur ou par malveillance. Tout texte passe donc par un filtre qui l'affiche tel quel, sans jamais l'exécuter.</p>
+              <p>Ici, le deuxième prénom contient une instruction piégée. Elle s'affiche en toutes lettres, et rien d'autre ne se passe.</p>
+            </div>
+            <figure class="ecran capture"><img src="vitrine/images/sous-le-capot/texte.webp" alt="La fenêtre Élèves de Glacis, avec une classe fictive : un prénom contenant du code est affiché comme un simple texte, entre Alice et Bruno." width="1654" height="660" loading="lazy"></figure>
+          </div>
+          <figure class="extrait"><pre tabindex="0" aria-label="Extrait de tauri/src-tauri/src/chemins.rs"><code>if c.len() &lt; r.len() || c[..r.len()] != r[..] {
+    return Err("chemin refusé : hors du dossier « Glacis »".into());
+}</code></pre><figcaption>Le refus de sortir du dossier de la classe&nbsp;: <a href="https://github.com/Glacis-Classe/Glacis/blob/main/tauri/src-tauri/src/chemins.rs">tauri/src-tauri/src/chemins.rs</a></figcaption></figure>
+          <p class="aLire"><b>Dans le code</b><a href="https://github.com/Glacis-Classe/Glacis/blob/main/docs/SECURITE_ET_CONFIDENTIALITE.md">Sécurité et confidentialité</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/src/coeur/page.js">Le filtre des textes</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/src/rituels/seances-controles.js">Le contrôle des séances reçues</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/vendor/LICENCES.md">Les composants tiers et leurs licences</a></p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ Publication ============ -->
+  <section id="publication">
+    <div class="contenu">
+      <p class="ecrit" data-r>la publication</p>
+      <h2 data-r>Du code à votre ordinateur.</h2>
+      <p class="chapo" data-r>Je ne fabrique pas les fichiers à la main. Des machines de GitHub les construisent à partir du code public, toujours de la même façon.</p>
+      <ol class="processus">
+        <li class="carte" data-r style="--i:0"><b>Vérifier</b><span>Plus de cent cinquante tests rejouent Glacis dans un vrai navigateur.</span></li>
+        <li class="carte" data-r style="--i:1"><b>Fabriquer</b><span>La page, l'installateur Windows et le paquet Linux sortent des mêmes sources.</span></li>
+        <li class="carte" data-r style="--i:2"><b>Valider</b><span>Tout attend mon accord. Un contrôle en échec bloque la suite.</span></li>
+        <li class="carte" data-r style="--i:3"><b>Mettre en ligne</b><span>Les fichiers sont signés, puis publiés ici et sur GitHub.</span></li>
+      </ol>
+      <div class="tutoriels">
+        <details class="tutoriel" id="test">
+          <summary>
+            <span class="vignette"><img src="vitrine/images/sous-le-capot/test-3.webp" alt="" width="1800" height="1012" loading="lazy"></span>
+            <span class="annonce"><h3>Un test, image par image</h3><span>Une machine clique à ma place&nbsp;: les résultats des élèves restent-ils bien cachés&nbsp;?</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir ce test</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Un vrai test de Glacis, rejoué dans la classe de démonstration. La machine clique comme vous le feriez, puis regarde le résultat.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Entrer le bon code</h3><p>La machine ouvre les Résultats et compose le code.</p><p class="verifie">Les résultats s'affichent, avec le nom d'Alice.</p><figure class="ecran capture"><img src="vitrine/images/sous-le-capot/test-1.webp" alt="Les résultats d'une classe fictive, affichés après le bon code." width="1800" height="1012" loading="lazy"></figure></li>
+              <li class="pasTuto"><h3>Verrouiller</h3><p>Elle clique sur «&nbsp;Verrouiller&nbsp;».</p><p class="verifie">Le nom d'Alice a disparu de l'écran. Son résultat, lui, est toujours enregistré.</p><figure class="ecran capture"><img src="vitrine/images/sous-le-capot/test-2.webp" alt="L'écran des résultats, verrouillé : seul reste le bouton Entrer le code." width="1800" height="1012" loading="lazy"></figure></li>
+              <li class="pasTuto"><h3>Se tromper de code</h3><p>Elle compose un mauvais code, puis renonce.</p><p class="verifie">«&nbsp;Code incorrect&nbsp;» s'affiche, et les résultats restent cachés.</p><figure class="ecran capture"><img src="vitrine/images/sous-le-capot/test-3.webp" alt="Le pavé du code, avec le message Code incorrect, réessayez." width="1800" height="1012" loading="lazy"></figure></li>
+              <li class="pasTuto"><h3>S'absenter</h3><p>Elle commence à remplir une fenêtre, puis avance l'horloge de 31&nbsp;minutes.</p><p class="verifie">Tout s'est refermé, et la saisie laissée en plan n'a pas été enregistrée.</p><figure class="ecran capture"><img src="vitrine/images/sous-le-capot/test-4.webp" alt="La fenêtre des informations du livret, en cours de saisie." width="1800" height="1012" loading="lazy"></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b>&nbsp;: ce test dure une douzaine de secondes. Si un seul échoue, la version ne sort pas.</p>
+          </div>
+        </details>
+      </div>
+      <details class="detail">
+        <summary>En détail&nbsp;: suivre une publication</summary>
+        <div class="corpsDuDetail">
+          <p>Chaque étape laisse une trace publique&nbsp;: les <a href="https://github.com/Glacis-Classe/Glacis/actions">vérifications et les publications</a> se consultent sur GitHub, comme les <a href="https://github.com/Glacis-Classe/Glacis/releases">fichiers de chaque version</a>.</p>
+          <figure class="extrait"><pre tabindex="0" aria-label="Extrait de tests/verrouillage_resultats.py"><code>await page.clock.fast_forward(31 * 60000)
+await est_verrouille()</code></pre><figcaption>Une étape du test ci-dessus, telle qu'elle est écrite&nbsp;: avancer l'horloge de 31&nbsp;minutes, puis vérifier que tout est verrouillé. <a href="https://github.com/Glacis-Classe/Glacis/blob/main/tests/verrouillage_resultats.py">tests/verrouillage_resultats.py</a></figcaption></figure>
+          <p class="aLire"><b>Dans le code</b><a href="https://github.com/Glacis-Classe/Glacis/blob/main/docs/PUBLICATION.md">La procédure</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/.github/workflows/publier.yml">Les étapes de la publication</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/.github/workflows/verifier.yml">Les vérifications</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/docs/TESTS.md">Les tests expliqués</a></p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ Mises à jour ============ -->
+  <section id="mises-a-jour">
+    <div class="contenu">
+      <p class="ecrit" data-r>les mises à jour</p>
+      <h2 data-r>Une mise à jour doit prouver d'où elle vient.</h2>
+      <p class="chapo" data-r>Une signature numérique joue le rôle d'un cachet de cire&nbsp;: moi seul peux l'apposer, et tout le monde peut la vérifier.</p>
+      <div class="preuve">
+        <ul class="liste" data-r>
+          <li><b>La signature</b> prouve que la version vient de moi.</li>
+          <li><b>L'empreinte</b> prouve que le fichier n'a pas changé en route.</li>
+          <li><b>Un installateur plus ancien</b> est refusé, même bien signé.</li>
+          <li><b>Rien ne s'installe</b> sans votre clic.</li>
+        </ul>
+        <div data-r style="--i:1">
+          <figure class="ecran capture"><img src="vitrine/images/sous-le-capot/signature.webp" alt="Les réglages de Glacis, rubrique Mises à jour : la recherche a échoué, signature invalide, fiche refusée." width="1260" height="412" loading="lazy"></figure>
+          <p class="legendeSimple">Un vrai essai&nbsp;: j'ai présenté à Glacis une liste de versions avec une fausse signature.</p>
+        </div>
+      </div>
+      <details class="detail">
+        <summary>En détail&nbsp;: ce que Glacis vérifie</summary>
+        <div class="corpsDuDetail">
+          <p>La liste des versions est signée. Glacis connaît la clé qui permet de vérifier, jamais celle qui permet de signer. Le fichier reçu doit ensuite correspondre, à l'octet près, à celui que la liste annonce.</p>
+          <figure class="extrait"><pre tabindex="0" aria-label="Extrait de src/coeur/mises-a-jour.js"><code>if (!(await this.signatureValide(fiche.contenu, fiche.signature)))
+  throw new Error("signature invalide : fiche refusée");</code></pre><figcaption>Les deux lignes qui produisent ce refus&nbsp;: <a href="https://github.com/Glacis-Classe/Glacis/blob/main/src/coeur/mises-a-jour.js">src/coeur/mises-a-jour.js</a></figcaption></figure>
+          <p>Une limite à connaître&nbsp;: je n'ai pas de certificat d'éditeur Windows, qui est payant. Windows peut donc afficher un avertissement à la première installation.</p>
+          <p class="aLire"><b>Dans le code</b><a href="https://github.com/Glacis-Classe/Glacis/blob/main/src/coeur/fiche-de-versions.js">La vérification de la signature</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/tauri/src-tauri/src/lib.rs">L'installation dans l'application</a><a href="https://github.com/Glacis-Classe/Glacis/blob/main/tauri/src-tauri/src/chemins.rs">Le contrôle des versions</a></p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ La suite du code ============ -->
+  <section id="suite">
+    <div class="contenu">
+      <p class="ecrit" data-r>la suite du code</p>
+      <h2 data-r>Passer peu à peu à TypeScript.</h2>
+      <p class="chapo" data-r>TypeScript, c'est JavaScript auquel on ajoute des étiquettes&nbsp;: ceci est un nombre, ceci est une liste d'élèves. Je l'envisage pour la version 7.0, pas avant.</p>
+      <p class="apart" data-r>Le code sera plus facile à lire, et des erreurs seront repérées plus tôt. À l'écran, rien ne changera.</p>
+      <details class="detail">
+        <summary>En détail&nbsp;: avant et après</summary>
+        <div class="corpsDuDetail">
+          <p>Une partie du chemin est faite&nbsp;: tous les modules de Glacis portent déjà ces étiquettes, et un outil les vérifie. Mais elles sont écrites dans des commentaires, à côté du code.</p>
+          <div class="avantApres">
+        <div><h3>Aujourd'hui</h3><figure class="extrait"><pre tabindex="0" aria-label="Extrait de src/coeur/fiche-de-versions.js"><code>/** Décode un texte en base64 en octets. @param {unknown} texte @returns {Uint8Array&lt;ArrayBuffer&gt;} */
+function octetsDeBase64(texte) {</code></pre><figcaption><a href="https://github.com/Glacis-Classe/Glacis/blob/main/src/coeur/fiche-de-versions.js">src/coeur/fiche-de-versions.js</a></figcaption></figure></div>
+        <div><h3>Demain</h3><figure class="extrait"><pre tabindex="0" aria-label="La même fonction en TypeScript"><code>/** Décode un texte en base64 en octets. */
+function octetsDeBase64(texte: unknown): Uint8Array&lt;ArrayBuffer&gt; {</code></pre><figcaption>La même fonction, écrite en TypeScript</figcaption></figure></div>
+      </div>
+          <div class="colonnes">
+            <div><h3>Plus facile à lire</h3><p>L'étiquette est à sa place, dans la ligne. Les commentaires ne servent plus qu'à expliquer pourquoi.</p></div>
+            <div><h3>Plus précis</h3><p>Certaines étiquettes restent vagues. En les réécrivant, je pourrai les préciser.</p></div>
+            <div><h3>En douceur</h3><p>L'outil qui fabrique Glacis comprend déjà les deux langages. Je pourrai avancer dossier par dossier.</p></div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ Pistes à l'étude ============ -->
+  <section id="pistes">
+    <div class="contenu">
+      <p class="ecrit" data-r>pistes à l'étude</p>
+      <h2 data-r>Ce que j'aimerais ajouter.</h2>
+      <p class="chapo" data-r>Des idées, pas des promesses&nbsp;: aucune n'a de date, et certaines peuvent ne jamais voir le jour.</p>
+      <div class="cartes breves">
+        <div class="carte" data-r style="--i:0"><h3>Écrire sur le Tableau blanc</h3><p>Avec le stylo, le pointeur et le cache des autres tableaux.</p></div>
+        <div class="carte" data-r style="--i:1"><h3>Coller une image</h3><p>Sur le Tableau blanc, comme on le fait déjà dans l'Atelier.</p></div>
+        <div class="carte" data-r style="--i:2"><h3>Choisir le fond du tableau</h3><p>Quadrillage, pointillés ou ardoise noire.</p></div>
+        <div class="carte" data-r style="--i:0"><h3>Un rapporteur en Géométrie</h3><p>À côté de la règle, de l'équerre et du compas.</p></div>
+        <div class="carte" data-r style="--i:1"><h3>Garder ce qu'on écrit sur un PDF</h3><p>Aujourd'hui, l'encre disparaît quand on ferme Glacis.</p></div>
+        <div class="carte" data-r style="--i:2"><h3>Deux écrans, deux vues</h3><p>Le tableau pour la classe, les consignes pour l'enseignant. Seulement dans l'application installée.</p></div>
+      </div>
+      <p class="apart" data-r>Une de ces idées vous serait utile, ou il en manque une&nbsp;? Dites-le-moi à <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
+    </div>
+  </section>
+
+  <footer><div class="contenu">© 2026 Franck VARAULT · Glacis – Ma classe · <a href="le-projet.html#libre">Licence et marque</a> · <a href="telecharger.html#questions">Questions fréquentes</a> · <a href="telecharger.html#mentions">Mentions légales</a> · <a href="https://forge.apps.education.fr/franckvarault/glacis">Code source sur la Forge des communs numériques éducatifs</a> · Polices Glacis Lecture et Marelle, sous <a href="vitrine/polices/LICENCE-Marelle.txt">licence OFL</a></div></footer>
+</main>
+
+<script src="vitrine/page.js"></script>
+</body>
+</html>

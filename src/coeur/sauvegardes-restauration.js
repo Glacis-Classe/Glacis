@@ -16,7 +16,6 @@
 import { Empreinte } from "./empreinte.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
-import { esc } from "./page.js";
 import { cheminValide, libelle, lireContenu } from "./sauvegardes-fichiers.js";
 import { Store } from "./stockage.js";
 
@@ -97,7 +96,7 @@ async function revenirAvant(erreur, avant, lireLaCopie, relire) {
     await oublierPreparation();
     await relire();
     toast(
-      "Restauration impossible : " + esc(erreur.message) + ". Les données d'avant ont été remises en place.",
+      "Restauration impossible : " + erreur.message + ". Les données d'avant ont été remises en place.",
       "warn",
       12000
     );
@@ -105,9 +104,9 @@ async function revenirAvant(erreur, avant, lireLaCopie, relire) {
     Store.retablir({ dir: null });
     toast(
       "Restauration impossible : " +
-        esc(erreur.message) +
+        erreur.message +
         ". Le dossier a été déconnecté ; la restauration sera terminée à sa prochaine connexion. L'état précédent est conservé dans sauvegardes/" +
-        esc(avant) +
+        avant +
         ".",
       "warn",
       15000
@@ -126,7 +125,7 @@ async function reprendreBasculeInterrompue() {
     if (!carnet) return await oublierPreparation();
     await basculer(carnet);
     toast(
-      `Une restauration interrompue (Glacis fermé pendant qu'elle se faisait) a été terminée : sauvegarde du ${esc(libelle(carnet.sauvegarde))}.`,
+      `Une restauration interrompue (Glacis fermé pendant qu'elle se faisait) a été terminée : sauvegarde du ${libelle(carnet.sauvegarde)}.`,
       "warn",
       12000
     );
@@ -134,7 +133,7 @@ async function reprendreBasculeInterrompue() {
     JournalErreurs.rattrapee(erreur, "sauvegardes : reprise d'une restauration interrompue");
     if (carnet)
       toast(
-        `Une restauration interrompue n'a pas pu être terminée (${esc(/** @type {Error} */ (erreur).message)}). L'état d'avant est conservé dans sauvegardes/${esc(carnet.avant)}.`,
+        `Une restauration interrompue n'a pas pu être terminée (${/** @type {Error} */ (erreur).message}). L'état d'avant est conservé dans sauvegardes/${carnet.avant}.`,
         "warn",
         15000
       );

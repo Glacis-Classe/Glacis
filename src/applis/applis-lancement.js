@@ -18,7 +18,7 @@ import { CONSTRUCTION } from "../coeur/construction.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, elementExige, esc, html, paquetDeLaPage } from "../coeur/page.js";
+import { $, el, elementExige, html, paquetDeLaPage } from "../coeur/page.js";
 import { couleurDeCharte } from "../coeur/palette.js";
 import { Store } from "../coeur/stockage.js";
 import { afficherVue, vue } from "../coeur/vues.js";
@@ -273,11 +273,11 @@ Applis.declarerPartie(
       if (appli.integree) {
         if (AppliBureau.protocole() && Store.dir) {
           await this.deposer(appli);
-          return { url: AppliBureau.urlAppli(segs), local: false };
+          return { url: await AppliBureau.urlAppli(segs), local: false };
         }
         page = await this.pageIntegree(appli);
       } else {
-        if (AppliBureau.protocole()) return { url: AppliBureau.urlAppli(segs), local: false };
+        if (AppliBureau.protocole()) return { url: await AppliBureau.urlAppli(segs), local: false };
         const fichier = await (
           appli.dossier
             ? await /** @type {DossierDeLaClasse} */ (appli.h).getFileHandle(appli.entree)
@@ -314,7 +314,7 @@ Applis.declarerPartie(
       try {
         adr = await this.adresse(appli);
       } catch (e) {
-        return toast("Impossible d'ouvrir cette appli : " + esc(/** @type {Error} */ (e).message), "warn");
+        return toast("Impossible d'ouvrir cette appli : " + /** @type {Error} */ (e).message, "warn");
       }
       const cadre = el("iframe", {
         title: appli.nom,

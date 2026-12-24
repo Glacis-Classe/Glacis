@@ -9,7 +9,7 @@
      sinon lecture, syllabaire et fluence s'appelleraient en boucle. Décision du 3 décembre 2026
      (le défilé et ce comptage). */
 import { svg } from "../coeur/icones.js";
-import { $, elementExige, esc, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { Tableau } from "./tableaux.js";
 
@@ -180,13 +180,13 @@ const Minute = {
   actions() {
     const resultats = {
       id: "acSyRes",
-      contenuHtml: svg("resultats", "iconeSvg iconeDansTexte") + "Résultats",
+      contenu: html`${svg("resultats", "iconeSvg iconeDansTexte")}Résultats`,
       title: "Résultats de fluence de la classe",
       faire: () => this.fluence?.resultats(),
     };
     const nouvelle = {
       id: "acSyNouv",
-      contenuHtml: svg("de", "iconeSvg iconeDansTexte") + "Nouvelle grille",
+      contenu: html`${svg("de", "iconeSvg iconeDansTexte")}Nouvelle grille`,
       title: "Tirer une autre grille",
       faire: () => this.changerDeGrille(),
     };
@@ -194,7 +194,7 @@ const Minute = {
       return [
         {
           id: "acSyStop",
-          contenuHtml: svg("pauseMedia", "iconeSvg iconeDansTexte") + "Arrêter",
+          contenu: html`${svg("pauseMedia", "iconeSvg iconeDansTexte")}Arrêter`,
           title: "L'élève a tout lu avant la fin de la minute",
           faire: () => this.arreter(),
           on: true,
@@ -205,7 +205,7 @@ const Minute = {
       return [
         {
           id: "acSyEnr",
-          contenuHtml: svg("coche", "iconeSvg iconeDansTexte") + `Enregistrer pour ${esc(this.eleve)}`,
+          contenu: html`${svg("coche", "iconeSvg iconeDansTexte")}Enregistrer pour ${this.eleve}`,
           title: "Ranger ce résultat dans la fluence de l'élève",
           faire: () => this.enregistrer(),
         },
@@ -216,7 +216,7 @@ const Minute = {
     return [
       {
         id: "acSyGo",
-        contenuHtml: svg("chrono", "iconeSvg iconeDansTexte") + "Commencer",
+        contenu: html`${svg("chrono", "iconeSvg iconeDansTexte")}Commencer`,
         title: "Lancer la minute",
         faire: () => this.eleve && this.commencer(),
         on: !!this.eleve,

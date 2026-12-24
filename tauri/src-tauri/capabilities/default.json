@@ -23,6 +23,7 @@
     "allow-ouvrir-site",
     "allow-installer-paquet",
     "allow-systeme",
-    "allow-licences-rust"
+    "allow-licences-rust",
+    "allow-origine-appli"
   ]
 }

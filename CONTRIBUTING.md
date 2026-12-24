@@ -11,13 +11,17 @@ quand quelque chose ne va pas.
 - **Les retours d'usage** : ce qui marche bien en classe, sur quel poste, avec quel vidéoprojecteur.
 - **Les corrections de fautes** dans les textes et la documentation, proposées dans un ticket (copiez la phrase et sa
   correction).
+- **Les relectures critiques** : si vous lisez le code et repérez une faiblesse (sécurité, enregistrement des données,
+  application Windows), décrivez-la dans un ticket, même brièvement. Une faille se signale en ticket confidentiel (voir
+  plus bas).
 
 ## Ce qui n'est pas accepté pour le moment
 
-**Les contributions de code** (demandes de fusion) ne sont pas acceptées pour le moment. Le logiciel est tenu par une
-seule personne, qui doit pouvoir comprendre chaque ligne pour le garder fiable en classe. Une demande de fusion sera
-fermée avec un remerciement, sans jugement sur sa qualité. Ce choix pourra changer : cette page en sera alors mise à
-jour.
+**Les contributions de code** (demandes de fusion) ne sont pas acceptées pour le moment. Glacis est jeune et je le
+développe seul : je veux encore le piloter selon mes choix pédagogiques et essayer moi-même chaque changement en classe
+avant de le publier. C'est aussi une aventure que j'ai envie de mener à ma façon et un projet personnel auquel je tiens.
+Une demande de fusion sera fermée avec un remerciement, sans jugement sur sa qualité. Ce choix pourra changer : cette
+page en sera alors mise à jour.
 
 Vous pouvez néanmoins **copier le dépôt et le modifier pour vous**, dans le cadre de la licence (fichier
 [`LICENSE`](LICENSE)). Le nom « Glacis » et son usage sont encadrés par [`MARQUE.md`](MARQUE.md).

@@ -1,4 +1,4 @@
-"""Les vingt et un scénarios des films de la page de présentation (voir LISEZ-MOI.md) : un par fonction, rangés dans FILMS.
+"""Les vingt-deux scénarios des films de la page de présentation (voir LISEZ-MOI.md) : un par fonction, rangés dans FILMS.
 
 Chaque scénario ouvre un `Film` (film.py), joue ses gestes dans la classe de démonstration de Glacis, puis encode le
 film. Un scénario qui ne trouve plus son bouton après un changement de l'application s'arrête avec une erreur : corriger
@@ -409,6 +409,75 @@ async def problemes():
     encoder("problemes")
 
 
+async def entourer_les_unites(film):
+    """Le geste « faire un paquet de dix » : le doigt (déjà réglé sur Paquet) fait le tour des unités du tableau."""
+    boite = await film.evaluer_js(
+        "(()=>{const r=[...document.querySelector('.manipulationTapis').children].map(e=>e.getBoundingClientRect()).filter(r=>r.width<60&&r.width>4);const x0=Math.min(...r.map(a=>a.left)),y0=Math.min(...r.map(a=>a.top)),x1=Math.max(...r.map(a=>a.right)),y1=Math.max(...r.map(a=>a.bottom));return [x0,y0,x1-x0,y1-y0,r.length]})()"
+    )
+    print("unités à entourer", boite)
+    zone_du_materiel = await film.page.locator(
+        "#surfaceDuTableau .manipulationTapis"
+    ).bounding_box()  # le tracé doit commencer et rester dans la zone du matériel
+    marge = 18
+    gauche, haut, x1, y1 = (
+        max(boite[0] - marge, zone_du_materiel["x"] + 4),
+        max(boite[1] - marge, zone_du_materiel["y"] + 4),
+        boite[0] + boite[2] + marge,
+        boite[1] + boite[3] + marge,
+    )
+    tour = [(gauche, haut), (x1, haut), (x1, y1), (gauche, y1), (gauche, haut + 4)]
+    await film.vers(*tour[0], 700)
+    await film.attendre(100)
+    await film.bas()
+    for coin in tour[1:]:
+        await film.vers(*coin, 420)
+    await film.haut()
+
+
+# dix unités rangées comme une boîte de dix, à gauche du tableau Numération : 7 rouges et 3 bleues
+BOITE_DE_DIX = json.dumps(
+    [
+        {
+            "id": f"u{i}",
+            "rang": "u",
+            "x": 0.05 + 0.06 * (i % 5),
+            "y": 0.3 + 0.13 * (i // 5),
+            "couleur": "#e53935" if i < 7 else "#1e6fd9",
+        }
+        for i in range(10)
+    ]
+)
+PLACE_DE_LA_FICHE = {"x": 455, "y": 92, "w": 440, "h": 425}  # en pixels de la page filmée (1280 × 720)
+
+
+async def seance():
+    """Une séance de maths, du début à la fin : la fiche de l'activité en cours s'ouvre depuis l'Accueil et se réduit ; au
+    tableau Numération, 7 unités rouges et 3 bleues sont entourées et deviennent une dizaine ; la fiche se rouvre à côté
+    du matériel. L'affiche du film (sa dernière image) illustre aussi « En séance », dans la page."""
+    async with Film("seance") as film:
+        await film.evaluer_js(
+            "Store.get('prefs').dockEpingle=true;(Navigation.epinglee()||Navigation.basculerEpingle()),"
+            "Tableau.regler(t=>{t.type='maths';t.maths.diz=0;t.maths.unites=10;t.maths.zoom=1.5;"
+            f"t.maths.manip={{on:true,items:{BOITE_DE_DIX}}}}}),0"
+        )
+        # la fiche s'ouvre à la place et à la taille choisies « la dernière fois » : entre le matériel et le tableau
+        await film.evaluer_js(f"localStorage.setItem(Panneaux.CLE,JSON.stringify({{doc:{json.dumps(PLACE_DE_LA_FICHE)}}})),0")
+        await joindre_hors_champ(film, "Maths", [FICHE])
+        film.x, film.y = 640, 520
+        await film.attendre(900)
+        await film.clic(":is(button,a,span):text-is('Compléments à 10'):visible >> nth=0", duree_ms=800, apres=1500)
+        await film.clic(
+            ".panel[id^=panneau-doc-]:not(.reduit) .boutonReduirePanneau >> nth=-1", duree_ms=700, apres=700
+        )
+        await film.clic('#side [data-act="tableau"]', duree_ms=800, apres=1300)
+        await film.clic("#acPaquet", duree_ms=700, apres=400)
+        await entourer_les_unites(film)
+        await film.attendre(1700)
+        await film.clic("#fenetresReduites .pastilleFenetre:has-text('Compléments à 10')", duree_ms=900, apres=1200)
+        await film.attendre(2600)
+    encoder("seance")
+
+
 async def numeration():
     """Casser une dizaine en dix unités, puis refaire un paquet de dix en l'entourant."""
     async with Film("numeration") as film:
@@ -426,27 +495,7 @@ async def numeration():
         await film.attendre(400)
         await film.clic("#acCasser", duree_ms=900, apres=2300)
         await film.clic("#acPaquet", duree_ms=700, apres=500)
-        boite = await film.evaluer_js(
-            "(()=>{const r=[...document.querySelector('.manipulationTapis').children].map(e=>e.getBoundingClientRect()).filter(r=>r.width<40&&r.width>4);const x0=Math.min(...r.map(a=>a.left)),y0=Math.min(...r.map(a=>a.top)),x1=Math.max(...r.map(a=>a.right)),y1=Math.max(...r.map(a=>a.bottom));return [x0,y0,x1-x0,y1-y0,r.length]})()"
-        )
-        print("unités à entourer", boite)
-        zone_du_materiel = await film.page.locator(
-            "#surfaceDuTableau .manipulationTapis"
-        ).bounding_box()  # le tracé doit commencer et rester dans la zone du matériel
-        marge = 18
-        gauche, haut, x1, y1 = (
-            max(boite[0] - marge, zone_du_materiel["x"] + 4),
-            max(boite[1] - marge, zone_du_materiel["y"] + 4),
-            boite[0] + boite[2] + marge,
-            boite[1] + boite[3] + marge,
-        )
-        tour = [(gauche, haut), (x1, haut), (x1, y1), (gauche, y1), (gauche, haut + 4)]
-        await film.vers(*tour[0], 700)
-        await film.attendre(100)
-        await film.bas()
-        for coin in tour[1:]:
-            await film.vers(*coin, 420)
-        await film.haut()
+        await entourer_les_unites(film)
         await film.attendre(2600)
     encoder("numeration")
 
@@ -706,6 +755,7 @@ FILMS = {
     "appel": appel,
     "assistant": assistant,
     "problemes": problemes,
+    "seance": seance,
     "numeration": numeration,
     "geometrie": geometrie,
     "lignages": lignages,

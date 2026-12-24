@@ -12,7 +12,7 @@ import { Crochets } from "../coeur/crochets.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { nomDeFichierSur } from "../coeur/noms-de-fichiers.js";
-import { $, esc } from "../coeur/page.js";
+import { $ } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { ajouterSousDossier, Store } from "../coeur/stockage.js";
 import { appliquerTheme } from "./themes-de-base.js";
@@ -63,13 +63,13 @@ const ThemesDossier = {
         collection._fichier = nom;
         if (packs[collection.id])
           toast(
-            `Deux fichiers pour la collection « ${esc(collection.nom)} » dans le dossier themes : « ${esc(nom)} » est ignoré.`,
+            `Deux fichiers pour la collection « ${collection.nom} » dans le dossier themes : « ${nom} » est ignoré.`,
             "warn",
             9000
           );
         else packs[collection.id] = collection;
       } catch (e) {
-        toast(`Thèmes : « ${esc(nom)} » n'a pas pu être lu (${esc(/** @type {Error} */ (e).message)}).`, "warn", 9000);
+        toast(`Thèmes : « ${nom} » n'a pas pu être lu (${/** @type {Error} */ (e).message}).`, "warn", 9000);
       }
     }
     return packs;
@@ -123,7 +123,7 @@ const ThemesDossier = {
       this.silence = false;
       console.warn(e);
       JournalErreurs.rattrapee(e, "thèmes : lecture du dossier");
-      toast("Dossier des thèmes illisible : " + esc(/** @type {Error} */ (e).message), "warn");
+      toast("Dossier des thèmes illisible : " + /** @type {Error} */ (e).message, "warn");
     }
   },
   /* après chaque changement des collections : écrire ou effacer les fichiers concernés */
@@ -139,7 +139,7 @@ const ThemesDossier = {
       }
       for (const [id, ancienne] of Object.entries(avant)) if (!apres[id]) await this.effacer(this.nomFichier(ancienne));
     } catch (e) {
-      toast("Impossible d'écrire dans le dossier des thèmes : " + esc(/** @type {Error} */ (e).message), "warn");
+      toast("Impossible d'écrire dans le dossier des thèmes : " + /** @type {Error} */ (e).message, "warn");
     }
   },
 };

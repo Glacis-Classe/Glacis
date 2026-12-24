@@ -23,7 +23,7 @@ Les prénoms des élèves ne sont jamais dans le dépôt : ils viennent de confi
 (fichier ignoré par Git). Sans ce fichier, config/classe.exemple.json (vide) est utilisé.
 """
 
-import base64, gzip, json, re, sys
+import base64, gzip, importlib, json, re, sys
 from collections import OrderedDict
 from pathlib import Path
 
@@ -32,6 +32,7 @@ import reperes
 import cliquets
 import contrat_applis
 import applis_atelier
+import politique_page
 from numeros import VERSION_JS
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -268,21 +269,15 @@ def applis_integrees():
 def themes_integres():
     """Les thèmes livrés avec Glacis : chaque générateur de themes/ qui définit pack_integre() (docs/THEMES.md).
     Garde : la collection doit passer build/verifier-theme.py sans erreur."""
-    import importlib.util
-
     dossier = RACINE / "themes"
     sys.path.insert(0, str(dossier))
-    specification = importlib.util.spec_from_file_location("verifier_theme", RACINE / "build" / "verifier-theme.py")
-    verificateur = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(verificateur)
+    verificateur = importlib.import_module("verifier-theme")
     out, modules = [], []
     try:
         for fichier_theme in sorted(dossier.glob("*.py")):
             if fichier_theme.stem == "atelier":
                 continue
-            specification_theme = importlib.util.spec_from_file_location(f"theme_{fichier_theme.stem}", fichier_theme)
-            module_theme = importlib.util.module_from_spec(specification_theme)
-            specification_theme.loader.exec_module(module_theme)
+            module_theme = importlib.import_module(fichier_theme.stem)
             if hasattr(module_theme, "pack_integre"):
                 modules.append((getattr(module_theme, "ORDRE", 100), fichier_theme, module_theme))
         # ordre du calendrier (ORDRE dans chaque générateur) : c'est l'ordre de la liste « Thèmes de Glacis »
@@ -465,7 +460,8 @@ def assembler(remplacant=False, en_ligne=False):
     page = repere(page, "GEODATA", lire(VENDOR / "geo/cartes.json").replace("</", "<\\/"))
     # le pont des applis, rangé comme texte : dans un navigateur, Glacis le glisse dans la page de l'appli (src/applis/applis.js)
     page = repere(page, "PONT_APPLIS", echap(lire(SRC / "applis/pont-applis.js")))
-    return page
+    # en dernier : les empreintes se calculent sur les scripts tels qu'ils sont dans la page finie
+    return repere(page, "SCRIPTS_AUTORISES", politique_page.scripts_autorises(page))
 
 
 # Les aperçus de la version en ligne : les captures du mode d'emploi (build/manuel.py, dans dist/manuel/images/) que

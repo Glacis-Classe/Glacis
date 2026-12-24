@@ -9,7 +9,8 @@ couche du bas du code. Les autres dossiers (journée, tableaux, rituels…) s'ap
 1. `crochets.js` : les **accroches**. Un module annonce « il vient de se passer ceci » (`Crochets.annoncer`), les autres
    s'abonnent (`Crochets.sur`). C'est ainsi que les modules se parlent sans se connaître.
 2. `stockage.js` : la mémoire de la classe. `Store` (les données en mémoire), `Dossier` (le dossier « Glacis » sur le
-   disque), `DossierRetenu` (la base du navigateur) ; `declarerDonnee` inscrit une nouvelle donnée. Ses voisins
+   disque) ; `declarerDonnee` inscrit une nouvelle donnée. `stockage-navigateur.js` : ce que garde le navigateur
+   (`DossierRetenu`, sa base ; `HorsLigne`, ce qui attend le retour du dossier). Les autres voisins
    ajoutent leurs membres à `Store` et `Dossier` (`declarerPartie`) : `stockage-ecritures.js` (écrire), `stockage-fichiers.js`
    (lire le dossier), `stockage-postes.js` (deux postes sur le même dossier), `stockage-format.js` (numéro de format).
 3. `vues.js` : un écran (Accueil, Tableaux, Rituels, Préparer…) se **déclare** (`declarerVue`) ; le socle l'affiche

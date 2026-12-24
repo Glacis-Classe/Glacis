@@ -18,7 +18,6 @@ import { Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
 /** @typedef {import("./resultats.js").Competence} Competence */
-/** @typedef {import("./resultats.js").DonneesDesResultats} Donnees */
 /** @typedef {import("./programme-cp.js").Attendu} Attendu */
 /** @typedef {import("../coeur/dialogues.js").FermetureDeDialogue<string>} FermetureDuChoix */
 /** @typedef {import("../coeur/dialogues.js").FermetureDeDialogue<ReponseDeCompetence>} FermetureDeLaCompetence */
@@ -26,7 +25,7 @@ import { Resultats } from "./resultats.js";
  *    court: (texte: string) => string,
  *    ajouter: () => Promise<boolean | void>,
  *    nouvelleLibre: () => Promise<boolean>,
- *    editerComp: (competence: Competence, nouveau?: boolean) => Promise<boolean>,
+ *    editerComp: (demandee: Competence, nouveau?: boolean) => Promise<boolean>,
  *    gabaritComp: (competence: Competence, nouveau: boolean, n: number) => string,
  *    champLibelleHtml: (competence: Competence) => string,
  *    champDisciplineHtml: (competence: Competence) => string,
@@ -35,20 +34,24 @@ import { Resultats } from "./resultats.js";
  *    champEvaluationsHtml: (n: number) => string,
  *    boutonsCompetenceExistanteHtml: () => string,
  *    brancherComp: (boite: ElementDePage, fermer: (reponse: ReponseDeCompetence | null) => void, competence: Competence) => void,
- *    appliquerComp: (competence: Competence, nouveau: boolean, reponse: ReponseDeCompetence, n: number) => Promise<boolean>,
+ *    appliquerComp: (affichee: Competence, nouveau: boolean, reponse: ReponseDeCompetence, n: number) => Promise<boolean>,
  *    recopierLesChamps: (competence: Competence, champs: ChampsDeCompetence) => void,
- *    ajouterLaNouvelle: (competence: Competence, donnees: Donnees) => boolean,
- *    remplirOuVider: (competence: Competence, reponse: ReponseDeCompetence) => Promise<boolean>,
- *    changerLeLien: (competence: Competence, action: string) => Promise<void>,
+ *    ajouterLaNouvelle: (competence: Competence) => boolean, nombreEvaluees: (id: string) => number,
+ *    competenceAChanger: (competence: Competence, nouveau: boolean) => Competence | undefined,
+ *    confirmerVider: (libelle: string) => Promise<unknown>, choisirAttendu: (disc: string) => Promise<Attendu | undefined>,
  *    supprimerComp: (competence: Competence, n: number) => Promise<boolean>,
  *    echangerComp: (competence: Competence, sens: number) => boolean,
  *    lierProg: (competence: Competence, attendu: Attendu) => void,
  *    retirerLien: (competence: Competence) => void,
- *    remplirComp: (competence: Competence, reponse: ReponseDeCompetence) => void}} MembresDeLaCompetence */
+ *    changerComp: (competence: Competence, action: string, attendu?: Attendu, code?: string) => void,
+ *    remplirComp: (competence: Competence, code?: string) => void}} MembresDeLaCompetence */
 
 /** Ce que la fenêtre d'une compétence rend à sa fermeture : le bouton choisi, les champs lus et, pour « remplir », le code.
  *  @typedef {{action: string, code?: string, champs: ChampsDeCompetence}} ReponseDeCompetence */
 /** Les champs lus dans la fenêtre d'une compétence. @typedef {{lib: string, disc: string, dom: string, per: number[], coef?: number}} ChampsDeCompetence */
+
+/** Les boutons après lesquels la fenêtre d'une compétence revient : lier, délier, déplacer, renoncer à vider. */
+const LA_FENETRE_REVIENT = new Set(["lier", "delier", "g", "dr", "renoncer"]);
 
 /** @type {MembresDeLaCompetence & ThisType<ResultatsComplet>} */
 const membresDeLaCompetence = {
@@ -89,10 +92,10 @@ const membresDeLaCompetence = {
     );
   },
   /* une compétence : libellé, discipline, domaine, périodes, lien au programme, remplissage, ordre, suppression */
-  async editerComp(competence, nouveau = false) {
-    const donnees = this.donnees();
+  async editerComp(demandee, nouveau = false) {
     for (;;) {
-      const n = Object.keys(donnees.evals[competence.id] || {}).length;
+      const competence = this.competenceAChanger(demandee, nouveau) || demandee;
+      const n = this.nombreEvaluees(competence.id);
       const reponse = await Dialogue.ouvrir(
         this.gabaritComp(competence, nouveau, n),
         (/** @type {ElementDePage} */ boite, /** @type {FermetureDeLaCompetence} */ fermer) =>
@@ -101,6 +104,15 @@ const membresDeLaCompetence = {
       if (!reponse) return false;
       if (await this.appliquerComp(competence, nouveau, reponse, n)) return true;
     }
+  },
+  /** Le nombre d'élèves évalués pour une compétence. */
+  nombreEvaluees(id) {
+    return Object.keys(this.donnees().evals[id] || {}).length;
+  },
+  /** La compétence à changer une fois sa fenêtre fermée : celle des résultats actuels, qui ont pu être repris du dossier
+   *  pendant que la fenêtre était ouverte ; une compétence nouvelle n'y est pas encore. */
+  competenceAChanger(competence, nouveau) {
+    return nouveau ? competence : this.competence(competence.id);
   },
   /* le contenu de la fenêtre d'une compétence */
   gabaritComp(competence, nouveau, n) {
@@ -233,39 +245,35 @@ const membresDeLaCompetence = {
     }, 30);
   },
   /* ce que fait le bouton choisi dans la fenêtre d'une compétence ; vrai quand la fenêtre n'a plus lieu de revenir */
-  async appliquerComp(competence, nouveau, reponse, n) {
-    const donnees = this.donnees();
+  async appliquerComp(affichee, nouveau, reponse, n) {
+    const { champs, code } = reponse;
+    let { action } = reponse;
     // supprimer : rien d'autre à enregistrer
-    if (reponse.action === "sup") return this.supprimerComp(competence, n);
-    // recopier les champs de la fenêtre dans la compétence (un libellé vidé garde l'ancien)
-    this.recopierLesChamps(competence, reponse.champs);
-    // lier ou délier le programme : la fenêtre revient (« faux ») ; rien à enregistrer pour une compétence nouvelle
-    if (reponse.action === "lier" || reponse.action === "delier") {
-      await this.changerLeLien(competence, reponse.action);
-      if (!nouveau) {
-        this.ecrire(true);
-        this.rendre();
-      }
-      return false;
+    if (action === "sup") return this.supprimerComp(affichee, n);
+    // d'abord ce qui ouvre une autre fenêtre (choisir l'attendu, confirmer), puis les changements, d'un seul tenant
+    const attendu = action === "lier" ? await this.choisirAttendu(champs.disc) : undefined;
+    if (action === "vider" && !(await this.confirmerVider(champs.lib || affichee.lib))) action = "renoncer";
+    const competence = this.competenceAChanger(affichee, nouveau);
+    if (!competence) {
+      toast("Cette compétence vient d'être supprimée sur un autre poste.", "warn");
+      return true;
     }
-    // déplacer d'un cran vers la gauche ou la droite, parmi les compétences de la même discipline
-    if (reponse.action === "g" || reponse.action === "dr") {
-      this.echangerComp(competence, reponse.action === "g" ? -1 : 1);
-      this.ecrire(true);
-      this.rendre();
-      return false;
-    }
-    // remplir ou vider les évaluations de toute la compétence ; vider demande une confirmation
-    if (
-      (reponse.action === "remplir" || reponse.action === "vider") &&
-      !(await this.remplirOuVider(competence, reponse))
-    )
-      return false;
-    // une compétence nouvelle n'entre dans la liste qu'avec un libellé
-    if (nouveau && !this.ajouterLaNouvelle(competence, donnees)) return false;
-    this.ecrire(true);
+    this.recopierLesChamps(competence, champs);
+    this.changerComp(competence, action, attendu, code);
+    const revient = LA_FENETRE_REVIENT.has(action);
+    // une compétence nouvelle n'entre dans la liste qu'une fois validée, avec un libellé
+    if (nouveau && (revient || !this.ajouterLaNouvelle(competence))) return false;
+    this.ecrire();
     this.rendre();
-    return true;
+    return !revient;
+  },
+  /** Change la compétence selon le bouton choisi dans sa fenêtre (« ok » et « renoncer » : rien de plus que les champs). */
+  changerComp(competence, action, attendu, code) {
+    if (attendu) this.lierProg(competence, attendu);
+    if (action === "delier") this.retirerLien(competence);
+    if (action === "g") this.echangerComp(competence, -1);
+    if (action === "dr") this.echangerComp(competence, 1);
+    if (action === "remplir" || action === "vider") this.remplirComp(competence, action === "vider" ? "" : code);
   },
   /** Recopie dans la compétence les champs de sa fenêtre (un libellé vidé garde l'ancien, un coefficient vide aussi). */
   recopierLesChamps(competence, champs) {
@@ -278,37 +286,26 @@ const membresDeLaCompetence = {
     if (champs.coef) competence.coef = champs.coef;
   },
   /** Ajoute une compétence nouvelle à la liste, si elle a un libellé (sinon le demande) ; dit si elle est ajoutée. */
-  ajouterLaNouvelle(competence, donnees) {
+  ajouterLaNouvelle(competence) {
     if (!competence.lib) {
       toast("Écrivez d'abord le libellé de la compétence.", "warn");
       return false;
     }
-    donnees.competences.push(competence);
+    this.donnees().competences.push(competence);
     if (this.mode !== "org") this.disc = competence.disc;
     return true;
   },
-  /** Remplit les cases vides de la compétence, ou les vide toutes après confirmation ; faux si l'on y renonce. */
-  async remplirOuVider(competence, reponse) {
-    if (
-      reponse.action === "vider" &&
-      !(await Dialogue.confirmer(`Effacer toutes les évaluations de « ${esc(competence.lib)} » ?`, {
-        ok: "Effacer",
-        danger: true,
-      }))
-    )
-      return false;
-    this.remplirComp(competence, reponse);
-    return true;
+  /** Demande s'il faut vraiment effacer toutes les évaluations d'une compétence. */
+  confirmerVider(libelle) {
+    return Dialogue.confirmer(`Effacer toutes les évaluations de « ${esc(libelle)} » ?`, {
+      ok: "Effacer",
+      danger: true,
+    });
   },
-  /** Lie la compétence à un attendu du programme choisi dans la banque (son libellé en vient s'il est vide), ou retire
-   *  le lien. */
-  async changerLeLien(competence, action) {
-    if (action === "delier") return this.retirerLien(competence);
-    const attendusChoisis = await this.choisirProg({ un: true, disc: competence.disc });
-    if (!attendusChoisis?.length) return;
-    const attendu = PROG_PAR_ID[attendusChoisis[0]];
-    this.lierProg(competence, attendu);
-    if (!competence.lib) competence.lib = this.court(attendu.titre);
+  /** Fait choisir dans la banque un attendu du programme (undefined : on y renonce). */
+  async choisirAttendu(disc) {
+    const attendusChoisis = await this.choisirProg({ un: true, disc });
+    return attendusChoisis?.length ? PROG_PAR_ID[attendusChoisis[0]] : undefined;
   },
   /* supprime une compétence et ses évaluations, après confirmation s'il y en a ; faux quand on y renonce */
   async supprimerComp(competence, n) {
@@ -321,9 +318,9 @@ const membresDeLaCompetence = {
     )
       return false;
     const donnees = this.donnees();
-    donnees.competences = donnees.competences.filter(autreCompetence => autreCompetence !== competence);
+    donnees.competences = donnees.competences.filter(autreCompetence => autreCompetence.id !== competence.id);
     delete donnees.evals[competence.id];
-    this.ecrire(true);
+    this.ecrire();
     this.rendre();
     return true;
   },
@@ -340,6 +337,7 @@ const membresDeLaCompetence = {
   },
   /* rattache une compétence à un attendu du programme (la discipline, le niveau et le domaine suivent) */
   lierProg(competence, attendu) {
+    if (!competence.lib) competence.lib = this.court(attendu.titre);
     competence.prog = attendu.id;
     competence.disc = attendu.discipline;
     competence.niv = attendu.n;
@@ -350,17 +348,14 @@ const membresDeLaCompetence = {
     competence.prog = "";
     delete competence.niv;
   },
-  /* remplit les cases encore vides d'une colonne (un code), ou l'efface tout entière */
-  remplirComp(competence, reponse) {
+  /* remplit les cases encore vides d'une colonne (un code), ou l'efface tout entière (sans code) */
+  remplirComp(competence, code) {
     const donnees = this.donnees();
     donnees.evals[competence.id] ||= {};
     eleves().forEach(eleve => {
-      if (reponse.action === "vider") delete donnees.evals[competence.id][eleve];
+      if (!code) delete donnees.evals[competence.id][eleve];
       else if (!this.codeDe(competence.id, eleve))
-        donnees.evals[competence.id][eleve] = {
-          code: /** @type {string} */ (reponse.code),
-          date: texteDeLaDate(maintenant()),
-        };
+        donnees.evals[competence.id][eleve] = { code, date: texteDeLaDate(maintenant()) };
     });
   },
 };

@@ -6,7 +6,6 @@
    Données : ne garde rien ; la fiche est préparée comme pour l'impression, puis convertie en PDF par ExportPdf (documents/export-pdf.js).
    Accroches : aucune. */
 import { toast } from "../coeur/messages.js";
-import { esc } from "../coeur/page.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
 import { ExportPdf } from "../documents/export-pdf.js";
 import { COULEURS_DES_FICHES } from "./rituels-couleurs.js";
@@ -51,7 +50,7 @@ const RitPdf = {
       if (contexte.pdf) await contexte.pdf;
     } catch (e) {
       if (/** @type {Error} */ (e).name !== "AbortError")
-        toast("PDF impossible : " + esc(/** @type {Error} */ (e).message), "warn");
+        toast("PDF impossible : " + /** @type {Error} */ (e).message, "warn");
     } finally {
       if (this.attente === contexte) this.attente = null;
       this.occupe = false;
@@ -83,7 +82,7 @@ const RitPdf = {
       const w = await h.createWritable();
       await w.write(blob);
       await w.close();
-      toast("PDF enregistré : " + esc(h.name));
+      toast("PDF enregistré : " + h.name);
     } else {
       telechargerFichier(blob, ExportPdf.nomFichier(titre));
       toast("PDF enregistré dans Téléchargements.");

@@ -37,7 +37,8 @@
   --marge-rvb: 224, 107, 122;
   --marge: rgb(var(--marge-rvb));
   --corail: #ec6a5c;
-  --miel: #f3b64f;
+  --miel-rvb: 243, 182, 79;
+  --miel: rgb(var(--miel-rvb));
   --sauge: #5fae76;
   /* Teintes d'appoint, écrites une fois : le blanc, le noir et quelques teintes qui servent aussi en transparence
      (rgba(var(--blanc-rvb), 0.5) est le blanc à 50 %), puis les gris du cadre d'écran (aluminium). */
@@ -50,6 +51,7 @@
   --papier-clair: #fbfaf5;
   --givre-rvb: 159, 216, 255;
   --brume-rvb: 236, 243, 255;
+  --brume: rgb(var(--brume-rvb));
   --gris-ios-rvb: 118, 118, 128;
   --gris-bleu: #7c86a3;
   --fond-doux: #eef2fb;
@@ -64,8 +66,7 @@
   --alu-7: #f5f7fa;
   --alu-8: #e4e9ef;
   --verre: rgba(255, 255, 255, 0.58);
-  --hauteurBarreSite: 44px;
-  --hauteurBarre: 56px;
+  --hauteurBarre: 64px;
   --tailleLogoBarre: 21px;
   --verre-fort: rgba(255, 255, 255, 0.78);
   --bord: rgba(255, 255, 255, 0.85);
@@ -168,112 +169,96 @@ strong {
   margin-inline: auto;
 }
 
-/* ---------- les deux barres du haut (sur le modèle des pages de produits) :
-     la barre du site (ses grandes sections), fine, s'en va avec la page ; la barre de la présentation reste collée en haut. Au milieu de
-     celle-ci, le nom de Glacis : à la fin de l'ouverture il est en grand sur le tableau, et le déroulement de la page
-     le fait rapetisser jusqu'à cette place (page.js, « le nom qui se loge dans la barre »). ---------- */
+/* ---------- le haut des pages : la barre du site (ses pages, « Essayer », « Télécharger ») reste collée en haut ; le
+     sommaire de la page, dessous, n'est qu'une ligne de liens et s'en va avec la page. ---------- */
 .barreSite {
-  position: relative;
-  z-index: 21;
-  height: var(--hauteurBarreSite);
-  background: var(--verre-fort);
-  border-bottom: 1px solid var(--bord);
-}
-.barreSite nav {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(4px, 2.4vw, 34px);
-}
-.barreSite a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 6px;
-  color: var(--doux);
-  font-size: 0.86rem;
-  gap: 8px;
-  transition: color 0.2s;
-}
-.barreSite a:hover,
-.barreSite a.ici {
-  color: var(--encre);
-}
-.barreSite img {
-  width: 22px;
-  height: 22px;
-}
-.barre {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: var(--hauteurBarre);
+  min-height: var(--hauteurBarre);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: clamp(8px, 2vw, 28px);
-  padding: 0 clamp(10px, 2.5vw, 32px);
-  background: var(--verre);
+  padding: 0 clamp(14px, 3vw, 40px);
+  background: var(--verre-fort);
   border-bottom: 1px solid var(--bord);
   -webkit-backdrop-filter: blur(18px) saturate(1.5);
   backdrop-filter: blur(18px) saturate(1.5);
 }
-.barre nav {
+.barreSite nav {
   display: flex;
-  gap: 2px;
+  gap: 6px;
 }
-.barreGauche {
-  justify-self: end;
-}
-.barreDroite {
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.barre nav a {
+.barreSite nav a {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 16px;
   border-radius: 999px;
-  color: var(--doux);
-  font-weight: 400;
-  font-size: 0.95rem;
-  white-space: nowrap;
-  transition:
-    background 0.25s,
-    color 0.25s;
-}
-.barre nav a:hover,
-.barre nav a.ici {
-  background: rgba(var(--blanc-rvb), 0.75);
   color: var(--encre);
+  font-size: 1.02rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.25s;
 }
-.barre .bouton {
-  min-height: 40px;
-  padding: 6px 16px;
-  font-size: 0.92rem;
-  margin-left: 8px;
+.barreSite nav a:hover {
+  background: rgba(var(--bleu-rvb), 0.07);
+}
+.barreSite nav a.ici {
+  background: rgba(var(--bleu-rvb), 0.12);
+  color: var(--bleu);
+}
+.barreActions {
+  justify-self: end;
+  display: flex;
+  gap: 10px;
+}
+.barreSite .bouton {
+  padding: 8px 20px;
+  font-size: 1rem;
   white-space: nowrap;
 }
-/* la place du nom, au milieu : il y paraît quand il a fini de s'y loger (ou d'emblée, sans mouvement) */
+/* la page Télécharger est celle qu'on lit : son bouton est cerné */
+.barreSite .bouton[aria-current] {
+  outline: 2px solid var(--bleu);
+  outline-offset: 3px;
+}
+.sommairePage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 22px;
+  padding: 2px 20px;
+  font-size: 0.9rem;
+}
+.sommairePage span {
+  color: var(--doux);
+}
+.sommairePage a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--bleu-rvb), 0.35);
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+.sommairePage a:hover {
+  text-decoration-color: currentColor;
+}
+/* le nom, à gauche */
 .barreLogo {
   min-height: 44px;
   display: flex;
   align-items: center;
+  justify-self: start;
   font-size: var(--tailleLogoBarre);
 }
-.barreLogo .logoDessin {
-  opacity: 0;
-  transition: opacity 0.35s;
-}
-[data-logo="barre"] .barreLogo .logoDessin {
-  opacity: 1;
-}
-/* le nom de Glacis : l'icône, « Glacis » et « Ma classe » ; toutes ses mesures suivent la taille du texte (em), pour
-   qu'un seul facteur d'échelle passe du grand nom de l'ouverture au petit nom de la barre */
+/* le nom de Glacis : l'icône, « Glacis » et « Ma classe » ; ses mesures suivent la taille du texte (em) */
 .logoDessin {
   display: flex;
   align-items: center;
@@ -301,59 +286,55 @@ strong {
   font-size: 0.58em;
   color: var(--bleu);
 }
-/* le nom qui vole de l'ouverture à la barre : une copie fixée à l'écran, déplacée et réduite par le script */
-.logoVolant {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 22;
-  pointer-events: none;
-  transform-origin: 0 0;
-  will-change: transform;
-}
-[data-logo="vol"] .logoVolant {
-  display: block;
-}
-[data-logo="vol"] .ouvTitre .logoDessin,
-[data-logo="barre"] .ouvTitre .logoDessin {
-  visibility: hidden;
-}
-/* écran moyen : liens resserrés, puis le troisième lien de chaque côté s'efface (il reste dans la page) */
-@media (max-width: 1240px) {
-  .barre nav a {
-    padding: 0 8px;
-    font-size: 0.88rem;
+/* fenêtre moyenne : les quatre pages et les deux boutons tiennent encore sur une ligne, plus serrés */
+@media (max-width: 1060px) {
+  .barreSite {
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
   }
-  .barre .bouton {
-    padding: 6px 12px;
-    margin-left: 4px;
-  }
-}
-@media (max-width: 1080px) {
-  .barre nav a:nth-child(3) {
-    display: none;
-  }
-}
-/* sur un téléphone : la barre de la présentation ne garde que le nom et « Télécharger » */
-@media (max-width: 860px) {
   .barreSite nav {
-    justify-content: safe center;
-    overflow-x: auto;
-    scrollbar-width: none;
+    gap: 0;
   }
-  .barreSite a {
-    flex: none;
-    font-size: 0.8rem;
+  .barreSite nav a {
+    padding: 0 11px;
   }
-  .barre nav {
+  .barreSite .bouton {
+    padding: 8px 14px;
+    font-size: 0.92rem;
+  }
+}
+/* sur un téléphone : le nom et les deux boutons, puis les pages sur une seconde ligne ; pas de sommaire */
+@media (max-width: 860px) {
+  .barreSite {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 8px;
+    padding: 6px 14px 2px;
+  }
+  .barreSite nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+  .barreSite nav a {
+    padding: 0 clamp(4px, 1.7vw, 12px);
+    font-size: clamp(0.8rem, 3.6vw, 0.95rem);
+  }
+  .barreActions {
+    gap: 8px;
+  }
+  .sommairePage {
     display: none;
   }
-  .barre {
-    grid-template-columns: auto minmax(0, 1fr);
+  html {
+    scroll-padding-top: 112px;
   }
-  .barreDroite {
-    justify-self: end;
+  /* la barre de Glacis, très large : elle défile au doigt plutôt que de devenir illisible */
+  .entiere .capture {
+    overflow-x: auto;
+  }
+  .entiere .capture img {
+    width: 820px;
+    max-width: none;
   }
 }
 
@@ -378,6 +359,12 @@ strong {
     transform 0.35s var(--elan),
     box-shadow 0.35s,
     filter 0.2s;
+}
+/* le même bouton en clair, cerné de bleu, pour le choix secondaire : « Essayer », « Étape précédente » */
+.bouton.clair {
+  color: var(--bleu);
+  background: var(--papier-clair);
+  box-shadow: 0 0 0 2px var(--bleu) inset;
 }
 .bouton:hover {
   filter: brightness(1.07);
@@ -429,14 +416,6 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-h1 .cursive {
-  font-family: "Marelle", cursive;
-  font-weight: 400;
-  color: var(--bleu);
-  font-size: 1.45em;
-  line-height: 1.7;
-  margin-top: 0.28em;
 }
 .chapo {
   font-size: clamp(1.08rem, 1.6vw, 1.3rem);
@@ -545,346 +524,6 @@ h1 .cursive {
 @media (hover: none) {
   .pause {
     opacity: 0.85;
-  }
-}
-
-/* ---------- l'ouverture : un tableau blanc se lève, et en même temps une vitre
-     (le glacis) descend du haut s'y poser ; Glacis y joue (le film « ouverture » : l'écran d'accueil, « Commencer »,
-     l'Accueil), puis son icône et son nom paraissent en grand à la place de l'écran. Le fond passe du blanc au fond de la
-     page. Tout est dessiné ici (CSS) ; le film est pris dans la vraie application (outils/vitrine/filmer.py). Le script
-     (page.js) lance le geste (classe « joue ») et montre le nom à la fin du film (classe « fini »). Sans script : tout est
-     posé et le film garde les commandes du navigateur. Mouvements réduits : tout est posé, le nom est affiché. ---------- */
-.ouv {
-  --ouvDuree: 2400ms;
-  --ouvAttente: 300ms;
-  /* départ lent, qui prend de l'élan, puis arrivée douce */
-  --ouvCourbe: cubic-bezier(0.62, 0, 0.22, 1);
-  min-height: calc(100vh - var(--hauteurBarreSite) - var(--hauteurBarre));
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 24px clamp(16px, 4vw, 64px) 24px;
-  max-width: 1280px;
-  margin: 0 auto;
-}
-@supports (height: 100svh) {
-  .ouv {
-    min-height: calc(100svh - var(--hauteurBarreSite) - var(--hauteurBarre));
-  }
-}
-/* le fond : blanc au départ, il laisse voir le fond de la page pendant que le tableau se lève */
-.ouv::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--blanc);
-  opacity: 0;
-}
-.ouv.joue::before {
-  animation: ouvFond var(--ouvDuree) var(--ouvCourbe) var(--ouvAttente) both;
-}
-.ouvPlateau {
-  display: grid;
-  place-items: center;
-  perspective: 1600px;
-  perspective-origin: 50% 20%;
-}
-.ouvObjet {
-  position: relative;
-  width: min(100%, calc((100vh - 330px) * 1.75), 1100px);
-  min-width: min(100%, 300px);
-  transform-style: preserve-3d;
-}
-/* le tableau : un cadre d'aluminium, sa surface blanche ; il se lève en pivotant sur son bord bas */
-.ouvTableau {
-  position: relative;
-  aspect-ratio: 16/9;
-  padding: 1.4%;
-  border-radius: 12px;
-  background: linear-gradient(180deg, var(--alu-1), var(--alu-2) 45%, var(--alu-3) 55%, var(--alu-4));
-  box-shadow: 0 0 0 1px rgba(var(--encre-rvb), 0.12);
-  transform-style: preserve-3d;
-  transform-origin: 50% 100%;
-  backface-visibility: hidden;
-  will-change: transform;
-}
-.ouvSurface,
-.ouvVitre {
-  position: absolute;
-  inset: 1.4%;
-  border-radius: 4px;
-}
-.ouvSurface {
-  background: linear-gradient(160deg, var(--blanc), var(--alu-7) 60%, var(--alu-8));
-}
-/* un reflet passe une fois sur la vitre quand elle est posée */
-.ouvTableau::after {
-  content: "";
-  position: absolute;
-  inset: 1.4%;
-  border-radius: 4px;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(var(--blanc-rvb), 0.35) 50%, transparent 65%);
-  background-size: 250% 100%;
-  background-position: 120% 0;
-}
-/* la vitre : transparente, Glacis dessus, une tranche épaisse et claire en bas qui s'efface en se posant */
-.ouvVitre {
-  container-type: inline-size;
-  transform-origin: 50% 100%;
-  background: rgba(var(--brume-rvb), 0.22);
-  box-shadow: 0 0 0 1px rgba(var(--blanc-rvb), 0.6) inset;
-}
-.ouvVitre::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 0;
-  border-radius: 0 0 6px 6px;
-  background: linear-gradient(
-    180deg,
-    rgba(var(--brume-rvb), 0.98),
-    rgba(var(--givre-rvb), 0.85) 60%,
-    rgba(var(--regle-rvb), 0.9)
-  );
-  box-shadow: 0 1px 0 rgba(var(--blanc-rvb), 0.9) inset;
-  transform-origin: 50% 0;
-  transform: rotateX(-55deg);
-}
-.ouvVitre video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 4px;
-}
-/* le nom de Glacis, seul à la fin du film, en fondu, à la place du tableau qui s'efface */
-.ouvTitre {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  aspect-ratio: 16/9;
-  padding: 1.4%;
-  container-type: inline-size;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13cqw;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateZ(2px); /* devant la vitre, posée à 1 px du tableau */
-  transition: opacity 0.9s ease-in-out;
-}
-.ouv.fini .ouvTitre {
-  opacity: 1;
-}
-.ouvTitre .logoDessin {
-  filter: drop-shadow(0 0.09em 0.15em rgba(var(--encre-rvb), 0.22));
-}
-/* l'ombre au sol, en retrait du plan du tableau (sinon les deux plans se disputent l'affichage : clignotement) */
-.ouvOmbre {
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: -10px;
-  z-index: -1;
-  height: 40px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(var(--encre-rvb), 0.35), transparent);
-  filter: blur(6px);
-  transform: translateZ(-2px);
-}
-/* l'auget : la barre du bas, sur laquelle le tableau pivote */
-.ouvAuget {
-  height: 12px;
-  margin: 0 -3%;
-  border-radius: 0 0 10px 10px;
-  background: linear-gradient(180deg, var(--alu-4), var(--alu-5));
-  box-shadow: 0 14px 24px -10px rgba(var(--encre-rvb), 0.35);
-}
-/* l'état de départ du geste : le tableau couché, la vitre en haut, hors de vue */
-.js .ouv:not(.fini) .ouvTableau {
-  transform: rotateX(86deg);
-}
-.js .ouv:not(.fini) .ouvVitre {
-  opacity: 0;
-  transform: translateY(-135%) translateZ(80px) rotateX(-24deg);
-}
-.js .ouv:not(.fini) .ouvVitre::before {
-  height: 26px;
-}
-.js .ouv:not(.fini) .ouvVitre video {
-  opacity: 0.6;
-}
-.js .ouv:not(.fini) .ouvOmbre {
-  opacity: 0;
-  transform: translateZ(-2px) scaleY(0.3);
-}
-.js .ouv.joue .ouvTableau {
-  animation: ouvLever var(--ouvDuree) var(--ouvCourbe) var(--ouvAttente) forwards;
-}
-.js .ouv.joue .ouvVitre {
-  animation: ouvDeposer var(--ouvDuree) var(--ouvCourbe) var(--ouvAttente) forwards;
-}
-.js .ouv.joue .ouvVitre::before {
-  animation: ouvTranche var(--ouvDuree) var(--ouvCourbe) var(--ouvAttente) forwards;
-}
-.js .ouv.joue .ouvVitre video {
-  animation: ouvImprimer 0.5s ease-out calc(var(--ouvAttente) + var(--ouvDuree) * 0.7) forwards;
-}
-.js .ouv.joue .ouvOmbre {
-  opacity: 1;
-  transition: opacity var(--ouvDuree) var(--ouvCourbe) var(--ouvAttente);
-  animation: ouvOmbre var(--ouvDuree) var(--ouvCourbe) var(--ouvAttente) forwards;
-}
-.js .ouv.joue .ouvTableau::after {
-  animation: ouvReflet 0.9s ease-out calc(var(--ouvAttente) + var(--ouvDuree)) forwards;
-}
-/* à la fin du film, le tableau, son auget et son ombre s'effacent : le nom et l'icône restent seuls.
-   L'opacité de l'ombre passe par une transition, pas par son animation : sinon elle ne pourrait pas s'effacer. */
-.ouvTableau,
-.ouvAuget {
-  transition: opacity 0.9s ease-in-out;
-}
-.ouv.fini .ouvTableau,
-.ouv.fini .ouvAuget,
-.js .ouv.fini .ouvOmbre {
-  opacity: 0;
-  transition: opacity 0.9s ease-in-out;
-}
-/* le texte, sous le tableau : posé dès le départ, il ne bouge pas */
-.ouvTexte {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px 32px;
-  margin-top: clamp(16px, 3vh, 36px);
-}
-.ouvTexte > div:first-child {
-  flex: 1 1 24rem;
-}
-.ouvSlogan {
-  margin: 0;
-  max-width: 14em;
-  font-size: clamp(2rem, 3.8vw, 3.4rem);
-  font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-.ouvSlogan em {
-  font-style: normal;
-  color: var(--bleu);
-}
-.ouvNouveau {
-  margin: 10px 0 0;
-  color: var(--corail);
-  font-weight: 700;
-  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
-}
-.ouvAction {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-  color: var(--doux);
-  font-size: 0.98rem;
-}
-.ouvAction i {
-  font-style: normal;
-  margin: 0 0.35em;
-}
-.ouvRejouer {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--trait);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--bleu);
-  background: var(--verre-fort);
-}
-.ouvRejouer svg {
-  width: 18px;
-  height: 18px;
-}
-html:not(.js) .ouvRejouer {
-  display: none;
-}
-@keyframes ouvFond {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-/* le tableau finit à plat (rotateX(0)) : arrêté un peu avant, son bord laisserait une bande claire */
-@keyframes ouvLever {
-  from {
-    transform: rotateX(86deg);
-  }
-  to {
-    transform: rotateX(0deg);
-  }
-}
-/* la vitre se pose juste devant la surface (translateZ(1px)) : dans le même plan, les deux clignoteraient */
-@keyframes ouvDeposer {
-  0% {
-    opacity: 0;
-    transform: translateY(-135%) translateZ(80px) rotateX(-24deg);
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) translateZ(1px) rotateX(0);
-  }
-}
-@keyframes ouvTranche {
-  to {
-    height: 0;
-    opacity: 0;
-  }
-}
-@keyframes ouvImprimer {
-  to {
-    opacity: 1;
-  }
-}
-@keyframes ouvOmbre {
-  to {
-    transform: translateZ(-2px) scaleY(1);
-  }
-}
-@keyframes ouvReflet {
-  to {
-    background-position: -40% 0;
-  }
-}
-@media (max-width: 760px) {
-  .ouv {
-    min-height: 0;
-  }
-  .ouvTexte {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .ouvTexte > div:first-child {
-    flex-basis: auto;
   }
 }
 
@@ -1627,7 +1266,7 @@ summary::after {
   flex: none;
   margin-right: 6px;
 }
-details[open] summary::after {
+details[open] > summary::after {
   transform: rotate(-135deg);
 }
 details p,
@@ -1650,6 +1289,10 @@ details ul {
 .comparatif p {
   color: var(--doux);
   margin-top: 6px;
+}
+.comparatif .comparatifNote {
+  margin-top: 14px;
+  font-size: 0.92rem;
 }
 /* sur un téléphone, le tableau défile dans son cadre au lieu d'élargir la page */
 .comparatifCadre {
@@ -1718,6 +1361,962 @@ footer {
   border-top: 1px solid var(--trait);
 }
 
+/* ---------- les quatre pages (refonte de décembre 2026) : Accueil, Prise en main, Le projet, Télécharger ---------- */
+/* la phrase qui dit ce qu'est la page, sous le nom ou le petit titre écrit */
+.accroche {
+  max-width: 18em;
+  margin: 18px auto 0;
+  font-size: clamp(1.9rem, 4.4vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.tete .ecrit {
+  margin-bottom: 0;
+}
+/* l'en-tête de l'Accueil : le texte à gauche, la double casquette en une image à droite */
+.tete.double .contenu {
+  max-width: 1380px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr);
+  gap: clamp(30px, 4vw, 60px);
+  align-items: center;
+}
+@media (min-width: 1081px) {
+  .tete.double {
+    padding-top: clamp(56px, 7vw, 90px);
+    text-align: left;
+  }
+  .tete.double .accroche {
+    margin: 0;
+    font-size: clamp(2.2rem, 3.4vw, 3.1rem);
+  }
+  .tete.double .chapo {
+    margin-inline: 0;
+  }
+  .tete.double .actions {
+    justify-content: flex-start;
+  }
+}
+/* la double casquette : Glacis projeté au mur, et devant, un ordinateur portable ouvert sur Préparer */
+.scene {
+  position: relative;
+  text-align: left;
+  padding-bottom: 70px;
+}
+.scene figure {
+  margin: 0;
+}
+.scene .pastille {
+  position: absolute;
+  z-index: 2;
+  top: -18px;
+  right: 22px;
+  color: var(--encre);
+  background: var(--blanc);
+  border-color: var(--bord);
+  box-shadow: 0 6px 16px -10px rgba(var(--bleu-rvb), 0.5);
+}
+.mur {
+  position: relative;
+  width: 88%;
+  padding: 18px 18px 34px;
+  border-radius: 22px;
+  background: linear-gradient(var(--papier-clair), var(--papier));
+  box-shadow: var(--ombre);
+}
+.mur .ecran {
+  border: 6px solid var(--blanc);
+  border-radius: 10px;
+}
+/* le vidéoprojecteur, sous l'écran */
+.projecteur {
+  position: absolute;
+  left: 42%;
+  bottom: -16px;
+  width: 70px;
+  height: 16px;
+  border-radius: 8px 8px 4px 4px;
+  background: radial-gradient(circle, var(--blanc) 0 2px, rgb(var(--givre-rvb)) 5px, transparent 6px), var(--encre);
+}
+.portable {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 50%;
+}
+.scene .portable .pastille {
+  top: -30px;
+  right: 10px;
+}
+.dalle {
+  overflow: hidden;
+  border: 7px solid var(--encre);
+  border-radius: 12px 12px 4px 4px;
+  background: var(--encre);
+  box-shadow: 0 24px 44px -22px rgba(var(--encre-rvb), 0.6);
+}
+.dalle video {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.socle {
+  height: 12px;
+  margin: 0 -6%;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(var(--alu-4), var(--alu-5));
+  box-shadow: 0 10px 18px -10px rgba(var(--encre-rvb), 0.5);
+}
+.pastille.miel {
+  color: var(--encre);
+  background: rgba(var(--miel-rvb), 0.22);
+  border-color: rgba(var(--miel-rvb), 0.5);
+}
+/* les deux casquettes : deux cartes côte à côte, chacune avec sa liste et son lien */
+.casquette {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.casquette h3 {
+  margin-top: 12px;
+}
+.casquette .lien {
+  margin-top: auto;
+  padding-inline: 0;
+}
+#casquettes {
+  padding-top: clamp(40px, 6vw, 70px);
+}
+#casquettes .cartes,
+#garanties .cartes {
+  margin-top: 0;
+}
+.boucles.deux {
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 44px;
+}
+.boucle .heure {
+  display: block;
+  color: var(--bleu);
+  font-weight: 700;
+}
+/* ce qui n'existe pas encore : présent, mais en retrait */
+.carte.prevue,
+.carte.avenir {
+  opacity: 0.7;
+}
+.carte h3 .pastille {
+  vertical-align: middle;
+  margin-left: 6px;
+  font-size: 0.75rem;
+  padding: 3px 10px;
+}
+.temoin {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 10px;
+  border-radius: 50%;
+  vertical-align: 0.1em;
+}
+.temoin.sauge {
+  background: var(--sauge);
+}
+.temoin.miel {
+  background: var(--miel);
+}
+.temoin.corail {
+  background: var(--corail);
+}
+.carte.etat .liste {
+  font-size: 0.98rem;
+}
+.remarque {
+  max-width: 46em;
+  margin: 28px auto 0;
+  text-align: center;
+  color: var(--doux);
+  font-size: 0.95rem;
+}
+.carte.suite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 30px;
+  text-align: left;
+}
+#suite .carte.suite {
+  max-width: 860px;
+  margin-inline: auto;
+}
+/* Prise en main : chaque tutoriel est un encadré qui s'ouvre à sa place. Fermé, il se présente en une ligne : son numéro, une
+   image, ce qu'on y apprend et un bouton. */
+.tete + #parcours {
+  padding-top: clamp(36px, 5vw, 60px);
+}
+.tutoriels {
+  display: grid;
+  gap: 16px;
+  counter-reset: tutoriel;
+}
+.chapo + .tutoriels,
+.processus + .tutoriels,
+h2 + .tutoriels {
+  margin-top: 40px;
+}
+.tutoriel {
+  counter-increment: tutoriel;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--rxl);
+  box-shadow: var(--ombre);
+  transition: border-color 0.2s;
+}
+.tutoriel:hover {
+  border-color: var(--regle);
+}
+.tutoriel[open] {
+  background: var(--papier-clair);
+  border-color: var(--bleu);
+}
+.tutoriel > summary {
+  gap: 14px 24px;
+  padding: 16px 24px 16px 16px;
+  border-radius: inherit;
+}
+.tutoriel > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.tutoriel > summary::after {
+  content: none;
+}
+.numerotes .tutoriel > summary {
+  padding-left: 24px;
+}
+.numerotes .tutoriel > summary::before {
+  content: counter(tutoriel);
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  color: var(--blanc);
+  background: var(--bleu);
+}
+.vignette {
+  position: relative;
+  flex: none;
+  width: 190px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--trait);
+}
+.vignette img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* la marque « à regarder » : un disque et son triangle */
+.vignette::before,
+.vignette::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.vignette::before {
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  border: 2px solid var(--blanc);
+  background: rgba(var(--bleu-rvb), 0.92);
+}
+.vignette::after {
+  width: 15px;
+  height: 18px;
+  margin: -9px 0 0 -5px;
+  background: var(--blanc);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.annonce {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  font-weight: 400;
+  color: var(--doux);
+}
+.annonce h3 {
+  font-size: 1.35rem;
+  color: var(--encre);
+}
+.boutonTutoriel {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--bleu);
+  border-radius: 999px;
+  color: var(--blanc);
+  background: var(--bleu);
+}
+.boutonTutoriel::after {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  margin-top: -0.25em;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.tutoriel[open] .boutonTutoriel {
+  color: var(--bleu);
+  background: var(--blanc);
+}
+.tutoriel[open] .boutonTutoriel::after {
+  margin-top: 0.25em;
+  transform: rotate(-135deg);
+}
+.tutoriel:not([open]) .siOuvert,
+.tutoriel[open] .siFerme,
+.tutoriel[open] .vignette {
+  display: none;
+}
+/* les repères : une capture annotée par carte, ses numéros expliqués dessous */
+.cartes.reperes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cartes.reperes .carte {
+  grid-column: span 1;
+}
+.cartes.reperes .carte.entiere {
+  grid-column: 1 / -1;
+}
+.reperes .capture {
+  margin: 14px 0 16px;
+}
+.legende {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: legende;
+  display: grid;
+  gap: 8px;
+  color: var(--doux);
+}
+.entiere .legende {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.legende li {
+  counter-increment: legende;
+  position: relative;
+  padding-left: 36px;
+}
+.legende li::before {
+  content: counter(legende);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--encre);
+  background: var(--miel);
+}
+.legende + p {
+  margin-top: 12px;
+}
+kbd {
+  font: inherit;
+  font-size: 0.85em;
+  padding: 0 6px;
+  border: 1px solid var(--alu-3);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--blanc);
+}
+/* ouvert : la liste des étapes à gauche, l'étape affichée à droite (page.js) ; sans script, les étapes se suivent */
+.corpsDuTutoriel {
+  padding: 24px clamp(18px, 2.4vw, 30px) 28px;
+  border-top: 1px solid var(--trait);
+}
+.promesse {
+  font-size: 1.08rem;
+}
+.js .corpsDuTutoriel {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 22px clamp(24px, 3vw, 40px);
+  align-items: start;
+}
+.js .promesse {
+  grid-column: 1 / -1;
+}
+.coteDuTutoriel {
+  display: grid;
+  gap: 22px;
+}
+.listeDesEtapes {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  counter-reset: pas;
+}
+.listeDesEtapes button {
+  counter-increment: pas;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px 7px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--encre);
+  font: inherit;
+  text-align: left;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.listeDesEtapes button:hover {
+  background: var(--teinte);
+}
+.listeDesEtapes button[aria-current] {
+  font-weight: 700;
+  background: var(--ciel);
+}
+.listeDesEtapes button::before,
+.pasTuto h3::before {
+  content: counter(pas);
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--bleu);
+  background: var(--blanc);
+  border: 2px solid var(--bleu);
+}
+.listeDesEtapes button[aria-current]::before,
+.pasTuto h3::before {
+  color: var(--blanc);
+  background: var(--bleu);
+}
+.pasDuTuto {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 40px;
+  counter-reset: pas;
+}
+.pasTuto {
+  counter-increment: pas;
+}
+/* avec la liste à côté, le numéro ne se répète pas devant le titre */
+.js .pasTuto:not(.ici),
+.js .pasTuto h3::before {
+  display: none;
+}
+.pasTuto h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.3rem;
+}
+.pasTuto p {
+  color: var(--doux);
+  margin: 8px 0 16px;
+}
+.piedDuTutoriel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 20px;
+  color: var(--doux);
+}
+.piedDuTutoriel .bouton {
+  padding: 10px 22px;
+  font-size: 1rem;
+}
+.piedDuTutoriel .bouton[disabled] {
+  visibility: hidden;
+}
+/* une question fréquente sur une étape, refermée : aussi large que le film au-dessus */
+.depannage {
+  max-width: none;
+}
+.depannage .petitFilm {
+  margin-top: 14px;
+}
+.savoir {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--pale);
+  font-size: 0.97rem;
+}
+/* une capture qui reste à prendre : sa place, au format des autres images, avec la mention au milieu */
+.aVenir {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  color: var(--doux);
+  box-shadow: none;
+  border: 2px dashed var(--regle);
+}
+/* petits films des tutoriels (page.js) */
+.petitFilm > video {
+  display: block;
+  cursor: pointer;
+}
+/* avant la lecture : l'image un peu assombrie et, au milieu, un grand bouton */
+.petitFilm[data-etat="attend"] > video {
+  filter: brightness(0.8);
+}
+.petitFilm[data-etat="attend"] .boutonPetitFilm {
+  left: 50%;
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  min-height: 60px;
+  padding: 0 30px 0 24px;
+  font-size: 1.2rem;
+}
+.boutonPetitFilm {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border: 2px solid var(--blanc);
+  border-radius: 999px;
+  background: var(--bleu);
+  color: var(--blanc);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -8px rgba(var(--encre-rvb), 0.6);
+  transition: opacity 0.2s;
+}
+.boutonPetitFilm svg {
+  width: 20px;
+  height: 20px;
+}
+.boutonPetitFilm:focus-visible {
+  outline: 3px solid var(--miel);
+  outline-offset: 3px;
+}
+/* pendant la lecture, rien ne cache le geste : le bouton ne revient qu'au survol ou au clavier */
+.petitFilm[data-etat="joue"] .boutonPetitFilm {
+  opacity: 0;
+  padding-left: 18px;
+}
+.petitFilm[data-etat="joue"]:hover .boutonPetitFilm,
+.petitFilm[data-etat="joue"] .boutonPetitFilm:focus-visible {
+  opacity: 0.9;
+}
+.petitFilm[data-etat="fini"] .boutonPetitFilm {
+  background: var(--blanc);
+  color: var(--bleu);
+  border-color: var(--bleu);
+}
+/* Le projet : le texte de l'auteur, la signature, le chemin d'une fonction */
+.auteur p + h3 {
+  margin-top: 26px;
+}
+.auteur .signature {
+  color: var(--encre);
+}
+.processus {
+  list-style: none;
+  padding: 0;
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  counter-reset: etape;
+}
+.processus li {
+  grid-column: auto;
+  counter-increment: etape;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.processus li::before {
+  content: counter(etape);
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--blanc);
+  background: var(--bleu);
+}
+.processus span {
+  color: var(--doux);
+  font-size: 0.97rem;
+}
+.processus .carte {
+  padding: 20px 22px 22px;
+}
+/* Sous le capot : les deux dépôts, dès l'entrée */
+.depots {
+  max-width: 900px;
+  margin: 36px auto 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  text-align: left;
+}
+.depots .carte {
+  grid-column: auto;
+  color: inherit;
+  font-weight: 400;
+  transition: border-color 0.2s;
+}
+.depots .carte:hover {
+  border-color: var(--regle);
+}
+.depots .adresse {
+  display: block;
+  margin-top: 12px;
+  color: var(--bleu);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+.rappel {
+  max-width: 760px;
+  margin: 24px auto 0;
+  display: grid;
+  gap: 8px;
+  color: var(--doux);
+  text-wrap: balance;
+}
+.rappel a {
+  white-space: nowrap;
+}
+/* Sous le capot : les trois étages, les extraits du code et les liens vers les fichiers, l'essai à côté de son explication */
+.apart {
+  max-width: 760px;
+  margin-top: 24px;
+  color: var(--doux);
+}
+.etages {
+  list-style: none;
+  max-width: 860px;
+  margin-top: 26px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.etages li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 4px 24px;
+  align-items: center;
+  padding: 16px 22px;
+  border-radius: 16px;
+  background: var(--pale);
+}
+.etages li:nth-child(2) {
+  background: var(--ciel);
+}
+.etages li:nth-child(3),
+.etages li:nth-child(3) b {
+  color: var(--blanc);
+  background: var(--bleu);
+}
+/* les sous-dossiers de la classe : un nom, puis ce qu'il contient */
+.rangement {
+  list-style: none;
+  padding: 0;
+  margin-top: 14px;
+}
+.rangement li {
+  display: grid;
+  grid-template-columns: 8.2em minmax(0, 1fr);
+  gap: 2px 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--trait);
+}
+.rangement span {
+  color: var(--doux);
+}
+/* des cartes courtes : un titre et une phrase */
+.cartes.breves {
+  margin-top: 34px;
+}
+.breves .carte {
+  padding: 20px 22px 22px;
+}
+.breves .carte h3 {
+  font-size: 1.15rem;
+}
+.breves .carte p {
+  margin-top: 6px;
+}
+.breves.deux .carte {
+  grid-column: span 3;
+}
+/* le détail d'une partie : replié, une ligne ; ouvert, les explications, les extraits et les liens vers le code */
+.detail {
+  max-width: none;
+  margin: 26px 0 0;
+}
+.detail > summary {
+  min-height: 44px;
+  color: var(--bleu);
+}
+.corpsDuDetail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--trait);
+}
+.corpsDuDetail > p {
+  max-width: 760px;
+}
+.corpsDuDetail p {
+  padding-bottom: 0;
+}
+.corpsDuDetail > [class],
+.corpsDuDetail .extrait {
+  margin-block: 0;
+}
+.corpsDuDetail .avantApres h3 {
+  font-size: 1.1rem;
+}
+.colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px 32px;
+}
+.colonnes h3 {
+  font-size: 1.1rem;
+}
+.colonnes p {
+  margin-top: 6px;
+}
+/* un test raconté, dans l'encadré des tutoriels : ce que fait la machine, puis ce qu'elle vérifie */
+.pasTuto .verifie {
+  position: relative;
+  padding-left: 32px;
+  color: var(--encre);
+}
+/* la coche verte de ce qui est vérifié */
+.verifie::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 0.2em;
+  width: 8px;
+  height: 15px;
+  border-right: 3px solid var(--sauge);
+  border-bottom: 3px solid var(--sauge);
+  transform: rotate(45deg);
+}
+.preuve .extrait {
+  margin-top: 0;
+}
+.extrait {
+  max-width: 860px;
+  margin: 28px 0 0;
+}
+.extrait pre {
+  margin: 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  border-radius: 16px;
+  color: var(--brume);
+  background: var(--encre);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.extrait figcaption {
+  margin-top: 8px;
+  color: var(--doux);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.aLire {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 22px;
+  margin-top: 30px;
+}
+.aLire a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.preuve {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: center;
+  margin-top: 40px;
+}
+.preuve p {
+  color: var(--doux);
+}
+.preuve h3 + p,
+.preuve p + p {
+  margin-top: 12px;
+}
+.legendeSimple {
+  margin-top: 14px;
+  font-size: 0.92rem;
+}
+.avantApres {
+  max-width: 860px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin: 34px 0 40px;
+}
+.avantApres .extrait {
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .breves.deux .carte {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 860px) {
+  .preuve,
+  .etages li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Télécharger : la feuille arrive tout de suite */
+section#installer {
+  padding-top: clamp(44px, 6vw, 72px);
+}
+#installer .cartes {
+  margin-top: 26px;
+}
+#comparer {
+  padding-top: clamp(50px, 7vw, 90px);
+}
+@media (max-width: 1080px) {
+  .tete.double .contenu {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .boucles.deux,
+  .js .corpsDuTutoriel {
+    grid-template-columns: 1fr;
+  }
+  .processus {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .numerotes .tutoriel > summary::before {
+    align-self: flex-start;
+  }
+  /* une étape à la fois, sans la liste : « Étape 2 sur 6 » et les deux boutons suffisent */
+  .listeDesEtapes {
+    display: none;
+  }
+  .coteDuTutoriel {
+    order: 1;
+  }
+  .tutoriel > summary {
+    flex-wrap: wrap;
+  }
+  .vignette {
+    width: 130px;
+  }
+  .boutonTutoriel {
+    width: 100%;
+    justify-content: center;
+  }
+  .mur {
+    width: 100%;
+  }
+  .portable {
+    position: relative;
+    width: 76%;
+    margin: -24px 0 0 auto;
+  }
+  .scene {
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 560px) {
+  .cartes.reperes,
+  .entiere .legende,
+  .processus {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vignette {
+    order: -1;
+    width: 100%;
+    aspect-ratio: 5 / 2;
+  }
+  .numerotes .tutoriel > summary {
+    padding-left: 16px;
+  }
+  .rangement li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* le numéro à côté du titre : quatre cartes basses au lieu de quatre grandes */
+  .processus li {
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .processus li::before {
+    grid-row: 1 / 3;
+  }
+  .piedDuTutoriel span {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+  .piedDuTutoriel .bouton {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 8px;
+    font-size: 0.93rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1726,9 +2325,6 @@ footer {
   .js .tuiles li {
     opacity: 1;
     transform: none;
-    transition: none;
-  }
-  .ouvTitre {
     transition: none;
   }
   .ecran.apparu::after,
@@ -1743,7 +2339,6 @@ footer {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .barre,
   .barreSite,
   .carte,
   details {

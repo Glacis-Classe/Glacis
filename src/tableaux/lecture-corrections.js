@@ -91,7 +91,7 @@ async function corrigerUnMot(lecture, mot) {
   }
   Prefs.ecrire({ syllabes: corrections });
   lecture.rafraichir();
-  toast(reponse.auto ? `« ${esc(mot)} » : découpage automatique.` : `« ${esc(mot)} » sera découpé ainsi partout.`);
+  toast(reponse.auto ? `« ${mot} » : découpage automatique.` : `« ${mot} » sera découpé ainsi partout.`);
 }
 
 /** Le découpage du mot d'après la notation tapée (« to-ma-te »), ou null si les lettres ne correspondent pas au mot.

@@ -13,8 +13,8 @@ import { toutRafraichir } from "./application.js";
 import { PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
-import { esc } from "./page.js";
-import { Dossier, HorsLigne, Store } from "./stockage.js";
+import { HorsLigne } from "./stockage-navigateur.js";
+import { Dossier, Store } from "./stockage.js";
 import { horodatage } from "./temps.js";
 
 /** Vrai si le texte est du JSON complet (un fichier à moitié écrit par la synchronisation ne l'est pas).
@@ -39,25 +39,30 @@ function memeContenu(premier, second) {
 }
 /** Vrai pour un objet ordinaire ({…}), ni liste ni valeur simple. @param {unknown} valeur @returns {boolean} */
 const estObjet = valeur => valeur !== null && typeof valeur === "object" && !Array.isArray(valeur);
+/** Deux versions réunies, et les sections que chacune a changées à sa façon.
+ *  @typedef {{donnee: Record<string, unknown>, opposees: string[]}} Reunion */
 /** Réunit deux versions d'une même donnée modifiées chacune de son côté depuis la version de départ, section par
  *  section (premier niveau : « appel » et « cantine » d'un fichier du jour, « habitudes » et « inscriptions » de la
- *  cantine…). Une section changée d'un seul côté prend ce changement ; changée des deux côtés de deux façons, la
- *  réunion est impossible (null). @param {Record<string, unknown>} depart @param {Record<string, unknown>} ici
- *  @param {Record<string, unknown>} ailleurs @returns {Record<string, unknown>|null} */
+ *  cantine…). Une section changée d'un seul côté prend ce changement ; changée des deux côtés de deux façons, elle est
+ *  « opposée » : la réunion y met la version d'ici, à l'appelant de dire s'il l'accepte. null : pas des objets.
+ *  @param {Record<string, unknown>} depart @param {Record<string, unknown>} ici
+ *  @param {Record<string, unknown>} ailleurs @returns {Reunion|null} */
 function reunirSections(depart, ici, ailleurs) {
   if (![depart, ici, ailleurs].every(estObjet)) return null;
   /** @param {unknown} premier @param {unknown} second */
   const pareil = (premier, second) => JSON.stringify(premier) === JSON.stringify(second);
   /** @type {Record<string, unknown>} */
-  const reunie = {};
+  const donnee = {},
+    /** @type {string[]} */
+    opposees = [];
   for (const section of new Set([...Object.keys(ailleurs), ...Object.keys(ici)])) {
     const changeeIci = !pareil(ici[section], depart[section]),
       changeeAilleurs = !pareil(ailleurs[section], depart[section]);
-    if (changeeIci && changeeAilleurs && !pareil(ici[section], ailleurs[section])) return null;
+    if (changeeIci && changeeAilleurs && !pareil(ici[section], ailleurs[section])) opposees.push(section);
     const valeur = changeeIci ? ici[section] : ailleurs[section];
-    if (valeur !== undefined) reunie[section] = valeur;
+    if (valeur !== undefined) donnee[section] = valeur;
   }
-  return reunie;
+  return { donnee, opposees };
 }
 /* Le nom donné d'office à cet ordinateur (Réglages › Dossier), d'après l'identité du navigateur : le premier motif
    trouvé dans l'ordre de la liste gagne ; Android contient aussi « Linux », il est donc cherché avant. */
@@ -65,10 +70,10 @@ function reunirSections(depart, ici, ailleurs) {
 const NOMS_DE_POSTE = { Windows: "PC Windows", Mac: "Mac", Android: "Ordinateur", Linux: "PC Linux" };
 
 /** Les membres que ce module ajoute à Store (décrits un par un plus bas).
- *  @typedef {{connus: Record<string, string>, retenir: (cle: string, texte: string|null) => void,
- *    conflits: {cle: string, copie: string}[], reunions: string[], changeAilleurs: (cle: string) => Promise<string|null>,
- *    reunir: (cle: string, texteAilleurs: string) => Record<string, unknown>|null,
+ *  @typedef {{conflits: {cle: string, copie: string}[], reunions: string[], changeAilleurs: (cle: string) => Promise<string|null>,
+ *    reunir: (cle: string, texteAilleurs: string) => Reunion|null,
  *    reprendreAilleurs: (cle: string, texteAilleurs: string) => Promise<void>,
+ *    reunirAvantDeVerser: (cle: string) => Promise<void>,
  *    relireModifiees: () => Promise<string[]>}} MembresDesPostes */
 /** Un autre poste ouvert sur le dossier : son nom, l'heure où il a écrit son fichier, ce fichier.
  *  @typedef {{poste: string, vuA: number, fichier: string}} PosteOuvert */
@@ -83,52 +88,87 @@ const NOMS_DE_POSTE = { Windows: "PC Windows", Mac: "Mac", Android: "Ordinateur"
 const PostesDuStockage = {
   /* Deux postes sur le même dossier (la maison et l'école, deux fenêtres) : chacun garde sa propre copie des données en
      mémoire. Pour qu'un poste n'efface jamais sans le savoir ce qu'un autre vient d'enregistrer, Glacis retient le texte
-     de chaque fichier tel qu'il l'a lu ou écrit la dernière fois (connus), et relit le fichier juste avant d'écrire.
+     de chaque fichier tel qu'il l'a lu ou écrit la dernière fois (connus, coeur/stockage.js), et relit le fichier
+     juste avant d'écrire.
      S'il a changé entre-temps, la version de l'autre poste est reprise ici et celle de ce poste est copiée à côté
      (« ….conflit-AAAA-MM-JJ-HHMMSS ») : rien n'est écrasé, rien n'est perdu, l'enseignant est prévenu. Quand les deux
      postes ont changé des sections différentes du fichier (l'appel ici, la cantine là-bas), les deux changements sont
      simplement réunis, sans avertissement (reunirSections). Le dossier ne se
      verrouille pas : entre la relecture et l'écriture reste un instant (quelques millisecondes) où rien n'est vérifié. */
-  /** @type {Record<string, string>} */
-  connus: {},
-  /** Retient le texte d'un fichier tel que ce poste l'a lu ou écrit (null : rien à comparer).
-   *  @param {string} cle @param {string|null} texte */
-  retenir(cle, texte) {
-    if (texte == null) delete this.connus[cle];
-    else this.connus[cle] = texte;
-  },
   /** @type {{cle: string, copie: string}[]} */
   conflits: [], // les copies gardées à côté pendant cette séance : {cle, copie}
   /** @type {string[]} */
   reunions: [], // les clés dont les changements de deux postes ont été réunis pendant cette séance
-  /** Le texte du fichier s'il a changé depuis que ce poste l'a lu ou écrit, sinon null. Un fichier absent ou à moitié
-   *  écrit (synchronisation en cours) n'est pas un changement ; un fichier à moitié écrit est d'abord relu.
-   *  @param {string} cle @returns {Promise<string|null>} */
+  /** Le texte du fichier s'il dit autre chose que ce que ce poste y a lu ou écrit la dernière fois, sinon null. Un
+   *  fichier que ce poste n'a jamais lu est comparé à ce qui va le remplacer. Un fichier absent ou à moitié écrit
+   *  (synchronisation en cours) n'est pas un changement ; un fichier à moitié écrit est d'abord relu, et copié à côté
+   *  s'il reste illisible sans avoir jamais été lu. @param {string} cle @returns {Promise<string|null>} */
   async changeAilleurs(cle) {
-    if (!(cle in this.connus)) return null;
+    const jamaisLu = !(cle in this.connus);
     let texte = await this.lire(this.chemin(cle), true);
     for (let i = 0; texte != null && !estDuJson(texte) && i < this.REPRISES.length; i++) {
       await new Promise(fin => setTimeout(fin, this.REPRISES[i]));
       texte = await this.lire(this.chemin(cle), true);
     }
-    if (texte == null || !estDuJson(texte) || memeContenu(texte, this.connus[cle])) return null;
-    return texte;
+    if (texte == null) return null;
+    if (!estDuJson(texte)) {
+      if (jamaisLu) await this.garderIllisible(cle, texte, new Error("fichier illisible"));
+      return null;
+    }
+    const attendu = jamaisLu ? JSON.stringify(this.memoire[cle]) : this.connus[cle];
+    return memeContenu(texte, attendu) ? null : texte;
   },
-  /** Les changements de ce poste et ceux d'un autre poste réunis, s'ils portent sur des sections différentes ; null
-   *  sinon. @param {string} cle @param {string} texteAilleurs @returns {Record<string, unknown>|null} */
+  /** Les changements de ce poste et ceux d'un autre poste réunis, section par section (reunirSections) ; null si une
+   *  version ne se lit pas. Un fichier jamais lu ici a pour version de départ la valeur par défaut (Store.departs).
+   *  @param {string} cle @param {string} texteAilleurs @returns {Reunion|null} */
   reunir(cle, texteAilleurs) {
     try {
-      const depart = this.convertir(cle, JSON.parse(this.connus[cle]));
+      const depart = this.convertir(cle, JSON.parse(this.connus[cle] ?? this.departs[cle] ?? "{}"));
       return reunirSections(depart, this.memoire[cle], this.convertir(cle, JSON.parse(texteAilleurs)));
     } catch {
       return null;
     }
   },
+  /** Avant de verser dans le dossier ce qui a été fait sans lui : ce que le fichier contenait est réuni avec ce travail,
+   *  à partir de la version de départ (celle qui a été gardée avec la copie, si Glacis a été fermé entre-temps). Une
+   *  section changée des deux côtés garde la version d'ici, la plus récente, et le fichier du dossier est d'abord copié
+   *  à côté ; de même pour toute section différente quand la version de départ manque. @param {string} cle */
+  async reunirAvantDeVerser(cle) {
+    if (!(cle in this.connus)) {
+      const depart = await HorsLigne.depart(cle);
+      if (depart !== undefined) this.departs[cle] = depart;
+    }
+    const texteDuDossier = await this.changeAilleurs(cle);
+    if (texteDuDossier == null) return;
+    const reunion = this.reunir(cle, texteDuDossier);
+    if (reunion && !reunion.opposees.length) {
+      this.memoire[cle] = reunion.donnee;
+      this.connus[cle] = texteDuDossier;
+      this.reunions.push(cle);
+      return;
+    }
+    const copie = this.chemin(cle) + ".conflit-" + horodatage();
+    await this.ecrire(copie, texteDuDossier);
+    if (reunion) this.memoire[cle] = reunion.donnee; // ce que le dossier avait en plus n'est pas perdu
+    this.connus[cle] = texteDuDossier;
+    this.conflits.push({ cle, copie });
+    JournalErreurs.rattrapee(
+      new Error("modifié dans le dossier et ici, sans lui"),
+      "dossier : " + this.chemin(cle) + " (copie : " + copie + ")"
+    );
+    toast(
+      `« ${this.chemin(cle)} » contenait autre chose que ce que vous avez fait sans le dossier. Glacis garde ` +
+        `votre travail ; la version du dossier est gardée à côté, dans « ${copie.split("/").pop()} ».`,
+      "warn",
+      15000
+    );
+  },
   /** Un autre poste a enregistré ce fichier : la version de ce poste est d'abord copiée à côté (si la copie échoue,
    *  rien n'est remplacé et l'écriture est retentée plus tard), puis celle de l'autre poste est reprise ici.
    *  @param {string} cle @param {string} texteAilleurs le fichier tel que l'autre poste l'a écrit */
   async reprendreAilleurs(cle, texteAilleurs) {
-    const copie = this.chemin(cle) + ".conflit-" + horodatage();
+    const copie = this.chemin(cle) + ".conflit-" + horodatage(),
+      jamaisLu = !(cle in this.connus);
     let texteIci;
     do {
       texteIci = JSON.stringify(this.memoire[cle], null, 2);
@@ -145,11 +185,14 @@ const PostesDuStockage = {
       new Error("modifié sur un autre poste"),
       "dossier : " + this.chemin(cle) + " (copie : " + copie + ")"
     );
-    const poste = Dossier.autrePoste()?.poste;
+    const autre = Dossier.autrePoste(),
+      poste = autre ? "« " + autre.poste + " »" : "un autre poste",
+      raison = jamaisLu
+        ? "contenait déjà autre chose que ce que vous venez d'y mettre"
+        : `a été modifié sur ${poste} pendant que vous travailliez ici`;
     toast(
-      `« ${esc(this.chemin(cle))} » a été modifié sur ${poste ? "« " + esc(poste) + " »" : "un autre poste"} ` +
-        "pendant que vous travailliez ici. Pour ne rien écraser, Glacis reprend cette version ; vos dernières " +
-        `modifications sont gardées à côté, dans « ${esc(copie.split("/").pop())} ».`,
+      `« ${this.chemin(cle)} » ${raison}. Pour ne rien écraser, Glacis reprend cette version ; ` +
+        `vos dernières modifications sont gardées à côté, dans « ${copie.split("/").pop()} ».`,
       "warn",
       15000
     );
@@ -162,8 +205,8 @@ const PostesDuStockage = {
     const reprises = [];
     if (!this.dir || this.gele) return reprises;
     for (const cle of Object.keys(this.connus)) {
-      const occupee = () => this.attente.has(cle) || this.enCours.has(cle) || this.aReprendre.has(cle);
-      if (occupee()) continue;
+      if (this.pasEncoreEcrite(cle)) continue;
+      const connu = this.connus[cle];
       let texte;
       try {
         texte = await this.lire(this.chemin(cle), true);
@@ -171,7 +214,8 @@ const PostesDuStockage = {
         JournalErreurs.rattrapee(e, "dossier : relecture de " + this.chemin(cle));
         continue;
       }
-      if (texte == null || !estDuJson(texte) || memeContenu(texte, this.connus[cle]) || occupee()) continue;
+      if (this.pasEncoreEcrite(cle) || this.connus[cle] !== connu) continue; // changé ici pendant la lecture
+      if (texte == null || !estDuJson(texte) || memeContenu(texte, connu)) continue;
       this.memoire[cle] = this.convertir(cle, JSON.parse(texte));
       this.connus[cle] = texte;
       this.cache(cle, this.memoire[cle]);
@@ -179,7 +223,7 @@ const PostesDuStockage = {
     }
     if (reprises.length) {
       const poste = Dossier.autrePoste()?.poste;
-      toast(`Modifications faites sur ${poste ? "« " + esc(poste) + " »" : "un autre poste"} reprises ici.`);
+      toast(`Modifications faites sur ${poste ? "« " + poste + " »" : "un autre poste"} reprises ici.`);
       toutRafraichir();
     }
     return reprises;
@@ -277,7 +321,7 @@ const PostesOuverts = {
     const autre = await this.lirePostes();
     if (autre)
       toast(
-        `Glacis est peut-être ouvert sur « ${esc(autre.poste)} ». Fermez-le là-bas pour éviter les doublons dans le ` +
+        `Glacis est peut-être ouvert sur « ${autre.poste} ». Fermez-le là-bas pour éviter les doublons dans le ` +
           "dossier synchronisé ; d'ici là, rien n'est fait tout seul sur ce poste (métiers, actions automatiques).",
         "warn",
         12000

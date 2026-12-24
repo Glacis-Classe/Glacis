@@ -15,7 +15,7 @@ un dock en verre en bas de l'écran et peut être enregistré en « séance ».
 
 | Groupe | Modules |
 |---|---|
-| Cœur et dock | `tableaux.js`, `tableaux-feuille.js` (lignages), `tableaux-anciennes-operations.js`, `tableaux-seances.js`, `actions.js`, `actions-dock.js`, `actions-dock-gestes.js`, `actions-operations.js` |
+| Cœur et dock | `tableaux.js`, `tableaux-feuille.js` (lignages), `tableaux-anciennes-operations.js`, `tableaux-seances.js`, `fichier-de-tableau.js` (contrôle d'un fichier reçu), `actions.js`, `actions-dock.js`, `actions-dock-gestes.js`, `actions-operations.js` |
 | Tableau blanc | `blanc-elements.js`, `blanc-elements-gestes.js`, `blanc-bulles.js`, `blanc-fleches.js`, `banque-images.js` (illustrations OpenMoji) |
 | Lignages | `lignes-modele.js`, `outils-lignes.js`, `outils-lignes-gestes.js` |
 | Numération et opérations | `tableau-numeration.js`, `manipulation*.js`, `reglages-numeration.js`, `dizaines.js`, `dizaines-dessins.js`, `dizaines-aspect.js`, `dizaines-echelle.js`, `operations.js`, `operations-posees.js`, `operations-illustration.js` |

@@ -1,7 +1,9 @@
 /* PRÉPARER › HORLOGES : fiches « lire l'heure » / « placer les aiguilles »
    Couche : fonctions (preparer/) ; outil de Préparer (Preparer.declarerOutil), fiche par A4 (commun-a4.js).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « horloges » (par A4).
-   Accroches : aucune. */
+   Accroches : aucune.
+   Pourquoi ainsi : la feuille est écrite avec html`…`, qui protège chaque réglage : un modèle repris d'une sauvegarde ou
+     d'un autre poste ne peut rien y glisser. */
 import { $, elementExige, html } from "../coeur/page.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
@@ -49,6 +51,22 @@ function titreEtConsigne(sens) {
   if (sens === "placer")
     return ["Placer les aiguilles", `Dessine la petite aiguille (heures) et la grande aiguille (minutes).`];
   return ["Les horloges", "Écris l'heure, ou dessine les aiguilles."];
+}
+
+/** Un point du cadran, vu du centre : l'angle part de midi et tourne comme les aiguilles ; plus bas de « decalage » pour
+ *  centrer un chiffre. @param {number} angle @param {number} rayon @param {number} [decalage] */
+const placeSurLeCadran = (angle, rayon, decalage = 0) => ({
+  x: (rayon * Math.sin(angle)).toFixed(1),
+  y: (-rayon * Math.cos(angle) + decalage).toFixed(1),
+});
+/** Un trait du cadran, d'un rayon à l'autre : une graduation ou une aiguille.
+ *  @param {number} angle @param {number} rayonDebut @param {number} rayonFin
+ *  @param {{couleur: string, epaisseur: number, arrondi?: boolean}} aspect @returns {string} */
+function traitHtml(angle, rayonDebut, rayonFin, { couleur, epaisseur, arrondi }) {
+  const debut = placeSurLeCadran(angle, rayonDebut),
+    fin = placeSurLeCadran(angle, rayonFin),
+    bouts = arrondi ? html` stroke-linecap="round"` : "";
+  return html`<line x1="${debut.x}" y1="${debut.y}" x2="${fin.x}" y2="${fin.y}" stroke="${couleur}" stroke-width="${epaisseur}"${bouts}/>`;
 }
 
 /** Préparer › Horloges : fiche d'horloges à lire ou à régler, son corrigé, ses réglages (prefs.prep.horloges). */
@@ -115,66 +133,56 @@ const GenHorloges = {
   /** une horloge en SVG (aiguilles = true pour les dessiner) @param {ModeleDHorloges} modele @param {number} h @param {number} minutes @param {boolean} aiguilles @returns {string} */
   horloge(modele, h, minutes, aiguilles) {
     const cinq = modele.min.cinq || modele.min.une,
-      dessin = [`<svg viewBox="${cinq ? "-128 -128 256 256" : "-108 -108 216 216"}" class="horlogeFicheDessin">`];
+      /** @type {string[]} */
+      dessin = [];
     // le cadran : 60 graduations, plus épaisses toutes les cinq minutes
     dessin.push(
-      `<circle r="100" fill="${COULEURS_PREPARER.papier}" stroke="${COULEURS_PREPARER.encre}" stroke-width="4"/>`
+      html`<circle r="100" fill="${COULEURS_PREPARER.papier}" stroke="${COULEURS_PREPARER.encre}" stroke-width="4"/>`
     );
     for (let k = 0; k < 60; k++) {
-      const angle = (k * Math.PI) / 30,
-        estCinq = k % 5 === 0,
-        rayonDebut = estCinq ? 86 : 92;
-      dessin.push(
-        `<line x1="${(rayonDebut * Math.sin(angle)).toFixed(1)}" y1="${(-rayonDebut * Math.cos(angle)).toFixed(1)}"` +
-          ` x2="${(97 * Math.sin(angle)).toFixed(1)}" y2="${(-97 * Math.cos(angle)).toFixed(1)}" stroke="${COULEURS_PREPARER.encre}" stroke-width="${estCinq ? 3.2 : 1.3}"/>`
-      );
+      const estCinq = k % 5 === 0,
+        aspect = { couleur: COULEURS_PREPARER.encre, epaisseur: estCinq ? 3.2 : 1.3 };
+      dessin.push(traitHtml((k * Math.PI) / 30, estCinq ? 86 : 92, 97, aspect));
     }
     // les chiffres des heures, puis (au besoin) les minutes autour du cadran
     if (modele.chiffres)
       for (let k = 1; k <= 12; k++) {
-        const angle = (k * Math.PI) / 6;
+        const { x, y } = placeSurLeCadran((k * Math.PI) / 6, 72, 7.5);
         dessin.push(
-          `<text x="${(72 * Math.sin(angle)).toFixed(1)}" y="${(-72 * Math.cos(angle) + 7.5).toFixed(1)}"` +
-            ` text-anchor="middle" font-size="21" font-family="Glacis Lecture" font-weight="700" fill="${COULEURS_PREPARER.encre}">${k}</text>`
+          html`<text x="${x}" y="${y}" text-anchor="middle" font-size="21" font-family="Glacis Lecture" font-weight="700" fill="${COULEURS_PREPARER.encre}">${k}</text>`
         );
       }
     if (cinq)
       for (let k = 0; k < 12; k++) {
-        const angle = (k * Math.PI) / 6;
+        const { x, y } = placeSurLeCadran((k * Math.PI) / 6, 114, 4.5);
         dessin.push(
-          `<text x="${(114 * Math.sin(angle)).toFixed(1)}" y="${(-114 * Math.cos(angle) + 4.5).toFixed(1)}"` +
-            ` text-anchor="middle" font-size="12.5" font-family="Glacis Lecture" fill="${COULEURS_PREPARER.repere}">${String(k * 5).padStart(2, "0")}</text>`
+          html`<text x="${x}" y="${y}" text-anchor="middle" font-size="12.5" font-family="Glacis Lecture" fill="${COULEURS_PREPARER.repere}">${String(k * 5).padStart(2, "0")}</text>`
         );
       }
     // les aiguilles : la petite (heures), puis la grande (minutes)
     if (aiguilles) {
-      const angleMinutes = (minutes * Math.PI) / 30,
-        angleHeures = (((h % 12) + minutes / 60) * Math.PI) / 6;
+      const angleHeures = (((h % 12) + minutes / 60) * Math.PI) / 6,
+        angleMinutes = (minutes * Math.PI) / 30;
       dessin.push(
-        `<line x1="0" y1="0" x2="${(52 * Math.sin(angleHeures)).toFixed(1)}" y2="${(-52 * Math.cos(angleHeures)).toFixed(1)}"` +
-          ` stroke="${modele.couleurHeures}" stroke-width="9" stroke-linecap="round"/>`
-      );
-      dessin.push(
-        `<line x1="0" y1="0" x2="${(80 * Math.sin(angleMinutes)).toFixed(1)}" y2="${(-80 * Math.cos(angleMinutes)).toFixed(1)}"` +
-          ` stroke="${modele.couleurMinutes}" stroke-width="5.5" stroke-linecap="round"/>`
+        traitHtml(angleHeures, 0, 52, { couleur: modele.couleurHeures, epaisseur: 9, arrondi: true }),
+        traitHtml(angleMinutes, 0, 80, { couleur: modele.couleurMinutes, epaisseur: 5.5, arrondi: true })
       );
     }
-    dessin.push(`<circle r="5.5" fill="${COULEURS_PREPARER.encre}"/></svg>`);
-    return dessin.join("");
+    return html`<svg viewBox="${cinq ? "-128 -128 256 256" : "-108 -108 216 216"}" class="horlogeFicheDessin">${dessin}<circle r="5.5" fill="${COULEURS_PREPARER.encre}"/></svg>`;
   },
   /** une case de la fiche : le numéro, l'horloge, puis l'heure à écrire, la réponse ou l'heure à placer
    *  @param {ModeleDHorloges} modele @param {HeureATirer} heure @param {number} numero @param {boolean} corrige @param {boolean} dit @returns {string} */
   celluleHtml(modele, heure, numero, corrige, dit) {
     const lire = heure.sens === "lire";
-    return `<div class="horlogeCellule"><span class="horlogeNumero">${numero}</span>${this.horloge(modele, heure.h, heure.minutes, lire || corrige)}
-          <div class="horlogeTexteHeure">${this.reponseHtml(heure, lire, corrige)}${dit ? `<span class="horlogeMoment">${this.moment(heure.h)}</span>` : ""}</div></div>`;
+    return html`<div class="horlogeCellule"><span class="horlogeNumero">${numero}</span>${this.horloge(modele, heure.h, heure.minutes, lire || corrige)}
+          <div class="horlogeTexteHeure">${this.reponseHtml(heure, lire, corrige)}${dit ? html`<span class="horlogeMoment">${this.moment(heure.h)}</span>` : ""}</div></div>`;
   },
   /** sous l'horloge : deux traits pour écrire l'heure, la réponse au corrigé, ou l'heure dont on place les aiguilles
    *  @param {HeureATirer} heure @param {boolean} lire @param {boolean} corrige @returns {string} */
   reponseHtml(heure, lire, corrige) {
-    if (!lire) return `<b>${this.texte(heure.h, heure.minutes)}</b>`;
-    if (corrige) return `<b class="horlogeFicheReponse">${this.texte(heure.h, heure.minutes)}</b>`;
-    return `<span class="horlogeLigne"></span> h <span class="horlogeLigne"></span>`;
+    if (!lire) return html`<b>${this.texte(heure.h, heure.minutes)}</b>`;
+    if (corrige) return html`<b class="horlogeFicheReponse">${this.texte(heure.h, heure.minutes)}</b>`;
+    return html`<span class="horlogeLigne"></span> h <span class="horlogeLigne"></span>`;
   },
   /** Construit les pages d'horloges (et le corrigé). @param {ModeleDHorloges} modele @param {boolean} cor @returns {string[]} */
   pages(modele, cor) {
@@ -187,13 +195,12 @@ const GenHorloges = {
     for (let numeroPage = 0; numeroPage * par < modele.heures.length; numeroPage++) {
       const cel = modele.heures
         .slice(numeroPage * par, (numeroPage + 1) * par)
-        .map((heure, i) => this.celluleHtml(modele, heure, numeroPage * par + i + 1, cor, dit))
-        .join("");
+        .map((heure, i) => this.celluleHtml(modele, heure, numeroPage * par + i + 1, cor, dit));
       pages.push(
         A4.page(
-          `${A4.tete(titre, sous, cor)}` +
-            `<div class="horlogeGrille" data-taille-horloge="${modele.taille}" style="grid-template-columns:repeat(${taille.colonnes},1fr);` +
-            `grid-template-rows:repeat(${taille.rangees},1fr)">${cel}</div>`
+          A4.tete(titre, sous, cor) +
+            html`<div class="horlogeGrille" data-taille-horloge="${modele.taille}" style="grid-template-columns:repeat(${taille.colonnes},1fr);\
+grid-template-rows:repeat(${taille.rangees},1fr)">${cel}</div>`
         )
       );
     }

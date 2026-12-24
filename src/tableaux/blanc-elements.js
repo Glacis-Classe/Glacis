@@ -12,7 +12,7 @@ import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, elementExige, esc, html, imageIntegree } from "../coeur/page.js";
+import { $, el, elementExige, html, imageIntegree } from "../coeur/page.js";
 import { Pdf } from "../documents/documents.js";
 import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 import { Tableau } from "./tableaux.js";
@@ -270,7 +270,7 @@ Tableau.declarerPartie(
           }
         } catch (err) {
           // une erreur du lecteur PDF ou du décodage de l'image
-          return toast(`Fichier non lu (${esc(/** @type {Error} */ (err).message)}).`, "warn");
+          return toast(`Fichier non lu (${/** @type {Error} */ (err).message}).`, "warn");
         }
         // image enregistrée en JPEG avec le tableau ; sa largeur vaut 45 % du tableau (entre 6 et 30 rem)
         const src = contenu.toDataURL("image/jpeg", 0.82),

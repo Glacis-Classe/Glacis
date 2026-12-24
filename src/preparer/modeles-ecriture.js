@@ -324,7 +324,7 @@ title="Une ligne de plus">${svg("ajouter")}</button></div>
       );
       liste.push({ nom, modele: this.reglages() });
       Prefs.ecrire({ modelesEcritureSauves: liste });
-      toast(`Modèle « ${esc(nom)} » enregistré.`);
+      toast(`Modèle « ${nom} » enregistré.`);
       this.formulaire();
     };
     // ouvrir un modèle enregistré : ses réglages remplacent les réglages actuels
@@ -435,7 +435,7 @@ title="Une ligne de plus">${svg("ajouter")}</button></div>
           /** @type {Window} */ (formulaire.contentWindow).focus();
           /** @type {Window} */ (formulaire.contentWindow).print();
         } catch (e) {
-          toast("Impression impossible : " + esc(/** @type {Error} */ (e).message), "warn");
+          toast("Impression impossible : " + /** @type {Error} */ (e).message, "warn");
         }
       }, 250)
     );

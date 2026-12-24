@@ -192,6 +192,16 @@ def entetes(pages_glacis=()):
     return ecrire_bloc(texte, "__GLACIS__", pages_glacis, scripts_de_glacis)
 
 
+def redirections(dossiers):
+    """Texte du fichier _redirects de Cloudflare Pages, vide s'il n'en faut pas. Quand la version stable a rattrapé la
+    bêta, le dossier essai/ n'est plus publié : ses adresses (/essai/Glacis) mènent alors à la page stable, au lieu de
+    « Cette page n'existe pas ». Tant qu'une bêta est publiée, aucune règle : Pages suit une redirection même quand le
+    fichier existe, la bêta deviendrait donc inaccessible. 302 (provisoire) : la prochaine bêta reprend son adresse."""
+    if "stable" in dossiers and "essai" not in dossiers:
+        return "/essai/* /stable/:splat 302\n"
+    return ""
+
+
 def verifier_fichier(origine, x):
     """Arrête tout si le fichier annoncé par une fiche (adresse, taille, SHA-256) manque ou diffère : rien n'est publié."""
     chemin = ICI / x["url"]
@@ -239,6 +249,9 @@ def main():
             pages_glacis.add(PAGE_ESSAYER)
         pages_glacis = sorted(pages_glacis)
         (SITE / "_headers").write_text(entetes(pages_glacis), encoding="utf-8")
+    regles_de_redirection = redirections(dossiers)
+    if regles_de_redirection:
+        (SITE / "_redirects").write_text(regles_de_redirection, encoding="utf-8")
     if (ICI / "vitrine").is_dir():
         shutil.copytree(ICI / "vitrine", SITE / "vitrine")  # images, films et polices de la page de présentation
     if (ICI / DOSSIER_ESSAYER).is_dir():

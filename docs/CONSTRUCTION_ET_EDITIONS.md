@@ -68,9 +68,10 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | Marqueur | Où | Remplacé par |
 |---|---|---|
 | `/*@@CSS@@*/`, `/*@@JS@@*/` | `src/index.html` | styles et scripts assemblés |
+| `@@SCRIPTS_AUTORISES@@` | `<meta http-equiv="Content-Security-Policy">` | l'empreinte (SHA-256) de chaque script que Glacis exécute : ceux de la page, pdf.js, ceux des applis intégrées (`build/politique_page.py`). Remplacé **en dernier** : une page modifiée après la construction ne démarre plus. La construction refuse un attribut d'évènement (`onclick=`) ou un script lié dans `src/index.html` |
 | `@@VERSION@@` | `<meta name="glacis-version">` | `VERSION_APPLI` de `src/coeur/version.js` (lu par « Importer une mise à jour… » et par la publication) |
 | `@@LECTURE400@@`, `@@LECTURE700@@`, `@@MARELLE@@` | `styles/base.css` | polices en base64 (`vendor/polices/` : Glacis Lecture, Marelle) |
-| `@@PDFJS@@`, `@@PDFWORKER@@` | `src/index.html` | pdf.js 4.10.38 (module) et son worker, exécutés à la première ouverture d'un PDF ; le module, rangé **comme texte** (sa balise et le module recréé ont la même empreinte, que la politique de contenu de l'application connaît), annonce `pdfjs:pret` ; le worker, rendu classique par `worker_pdf()` (un worker module échoue en `file://`), est rangé **compressé** (paquet, voir ci-dessous) et lancé en adresse `blob:` |
+| `@@PDFJS@@`, `@@PDFWORKER@@` | `src/index.html` | pdf.js 4.10.38 (module) et son worker, exécutés à la première ouverture d'un PDF ; le module, rangé **comme texte** (sa balise et le module recréé ont la même empreinte, que la politique de contenu connaît), annonce `pdfjs:pret` ; le worker, rendu classique par `worker_pdf()` (un worker module échoue en `file://`), est rangé **compressé** (paquet, voir ci-dessous) et lancé en adresse `blob:` |
 | `@@PAQUETS@@` | `src/index.html`, après le programme | les **paquets** : la page de chaque appli intégrée (`paquet-appli-<id>`) et les dessins SVG de la banque CP (`paquet-banque-cp`), chacun dans une balise `<script type="text/plain" data-paquet="gzip">` : gzip (date effacée : même empreinte d'une construction à l'autre) écrit en base64 (`paquet()` de `build/construire.py`). La page les décompresse au premier emploi (`paquetDeLaPage`, `coeur/page.js`, `DecompressionStream`), puis retire la balise |
 | `@@GEOJS@@`, `@@GEODATA@@` | `src/index.html` | d3-geo + topojson et fonds de carte (`vendor/geo/`) |
 | `@@PONT_APPLIS@@` | `src/index.html` | pont des applis (`src/applis/pont-applis.js`), rangé comme texte |
@@ -220,9 +221,9 @@ Les sons 0,92 Mo, Échecs 0,11 Mo, Labo des signes 0,09 Mo, La dizaine cachée 0
 (paquet) ; cartes 0,29 Mo ; polices 0,22 Mo ; le reste est le programme.
 
 Ce qui reste en clair, et pourquoi :
-- **pdf.js** (0,35 Mo) : il s'exécute comme un script de la page ; dans l'application, la politique de contenu n'accepte
-  qu'un script dont l'empreinte est calculée sur un `<script>` de la page (Tauri, à la compilation) : son texte doit y
-  être tel quel ;
+- **pdf.js** (0,35 Mo) : il s'exécute comme un script de la page ; la politique de contenu n'accepte qu'un script dont
+  l'empreinte est calculée sur un `<script>` de la page (à la construction ; par Tauri, à la compilation) : son texte
+  doit y être tel quel ;
 - **banques de l'Atelier** (`atelier/banque-*.js`, 0,33 Mo), **attendus des autres niveaux**
   (`resultats/programmes-niveaux.js`, 0,15 Mo), **images de la monnaie** (`coeur/monnaie-images.js`, 0,11 Mo) : ce
   sont des modules du programme, lus d'un trait par ceux qui les emploient (les banques de l'Atelier sont du code :

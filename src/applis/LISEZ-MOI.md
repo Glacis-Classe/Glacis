@@ -22,6 +22,7 @@ ou masquer. Ce dossier contient aussi le **pont** qui permet à une appli HTML d
 | `applis-barre.js` | la barre de menus de l'appli ouverte et son menu |
 | `applis-pont.js` | **côté Glacis** du pont : ce que l'appli demande (lire et écrire ses fichiers de données) |
 | `applis-reglages.js` | les réglages du panneau : onglets, dossiers de documents, applis masquées (protégés par le code) |
+| `applis-ajout.js` | ajouter une appli reçue (dossier ou page HTML) : rappel sur l'auteur, droit à Internet, copie |
 | `applis-marque-pages.js` | les Essentiels et les marque-pages |
 | `pont-applis.js` | **côté appli** du pont : le script qui offre `window.MaClasse` à une appli |
 

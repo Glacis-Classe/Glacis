@@ -26,11 +26,11 @@ Store.memoire.cal = structuredClone(CAL_DEFAUT);
 const competenceDe = (id, disc, lib, per = []) => ({ id, disc, lib, dom: "", prog: "", per });
 /* pose en mémoire les compétences, les résultats {compétence: {élève: code}} et les réglages du livret */
 const grille = (competences, evals = {}, reglages = {}) => {
-  Resultats.donneesEnMemoire = { competences, evals: {}, note: 0, niveaux: null, appr: {}, lsu: {}, reglages };
+  Store.memoire.resultats = { competences, evals: {}, note: 0, niveaux: null, appr: {}, lsu: {}, reglages };
   for (const [cid, parEleve] of Object.entries(evals))
     for (const [eleve, code] of Object.entries(parEleve))
-      Resultats.donneesEnMemoire.evals[cid] = {
-        ...Resultats.donneesEnMemoire.evals[cid],
+      Store.memoire.resultats.evals[cid] = {
+        ...Store.memoire.resultats.evals[cid],
         [eleve]: { code, date: "2026-11-05" },
       };
   Resultats.per = 0;
@@ -293,10 +293,10 @@ bloc("saisie : recopier les champs d'une compétence, une nouvelle n'entre qu'av
   Resultats.mode = "saisie";
   Resultats.disc = "tout";
   const nouvelle = competenceDe("n", "eps", "");
-  Resultats.ajouterLaNouvelle(nouvelle, Resultats.donnees());
+  Resultats.ajouterLaNouvelle(nouvelle);
   egal(Resultats.donnees().competences.length, 1, "sans libellé : refusée");
   nouvelle.lib = "Courir";
-  egal(Resultats.ajouterLaNouvelle(nouvelle, Resultats.donnees()), true);
+  egal(Resultats.ajouterLaNouvelle(nouvelle), true);
   egal(
     Resultats.donnees().competences.map(compet => compet.id),
     ["a", "n"]
@@ -304,6 +304,6 @@ bloc("saisie : recopier les champs d'une compétence, une nouvelle n'entre qu'av
   egal(Resultats.disc, "eps", "la liste suit la discipline de la nouvelle compétence");
   Resultats.mode = "org";
   Resultats.disc = "tout";
-  Resultats.ajouterLaNouvelle(competenceDe("m", "arts", "Dessiner"), Resultats.donnees());
+  Resultats.ajouterLaNouvelle(competenceDe("m", "arts", "Dessiner"));
   egal(Resultats.disc, "tout", "en vue « organiser » : la discipline affichée ne change pas");
 });

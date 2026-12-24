@@ -87,10 +87,13 @@ class Film:
         self.playwright = await async_playwright().start()
         self.navigateur = await lancer(self.playwright)
         self.contexte = await self.navigateur.new_context(
-            viewport={"width": self.largeur, "height": self.hauteur}, device_scale_factor=self.echelle
+            viewport={"width": self.largeur, "height": self.hauteur},
+            device_scale_factor=self.echelle,
+            locale="fr-FR",
         )
         await preparer_contexte(self.contexte)
         self.page = await self.contexte.new_page()
+        self.page.set_default_timeout(6000)
         self.page.on("pageerror", lambda e: self.erreurs.append(str(e)))
         await self.page.clock.install()
         await self.page.goto(self.url or DEMO)

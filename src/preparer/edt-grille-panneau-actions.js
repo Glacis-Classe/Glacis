@@ -35,7 +35,7 @@ function compteDuDomaine(valeur) {
 /** Le titre ; une activité tout juste créée reçoit le curseur.
  *  @param {GrilleEntiere} grille la grille entière @param {ContextePanneau} contexte */
 function brancherTitre(grille, contexte) {
-  const { panneau, creneau, selection: selection, maj } = contexte;
+  const { panneau, selection: selection, actuel, maj } = contexte;
   /* une activité tout juste créée : le curseur va au titre (vide). « nouveau » ne s'éteint qu'une fois le curseur
    vraiment donné : si le panneau est reconstruit avant (deux dessins rapprochés), le suivant le redonne. */
   const champTitre = /** @type {HTMLInputElement} */ ($("#grilleTitre", panneau));
@@ -50,7 +50,7 @@ function brancherTitre(grille, contexte) {
   /** Enregistre le titre saisi. */
   const titre = () => {
     const texte = champTitre.value.trim();
-    if (texte && texte !== creneau.titre)
+    if (texte && texte !== actuel().titre)
       maj(
         x => {
           x.titre = texte;
@@ -149,7 +149,7 @@ function brancherHeures(grille, contexte) {
 /** Le niveau (cours double), la description et les documents joints.
  *  @param {GrilleEntiere} grille la grille entière @param {ContextePanneau} contexte */
 function brancherNiveauDocuments(grille, contexte) {
-  const { panneau, creneau, i, colonne: colonne, maj } = contexte;
+  const { panneau, creneau, i, colonne: colonne, actuel, maj } = contexte;
   // niveau de l'activité : un niveau précis (elle n'est alors plus « en parallèle »), ou toute la classe
   panneau.querySelectorAll("[data-niveau]").forEach(
     bouton =>
@@ -170,7 +170,7 @@ function brancherNiveauDocuments(grille, contexte) {
   // description : enregistrée au changement, effacée si le champ est vide
   elementExige("#grilleDescription", panneau).addEventListener("change", evenement => {
     const texte = /** @type {HTMLTextAreaElement} */ (evenement.target).value.trim();
-    if (texte !== (creneau.detail || ""))
+    if (texte !== (actuel().detail || ""))
       maj(
         x => {
           if (texte) x.detail = texte;
@@ -212,7 +212,7 @@ function brancherNiveauDocuments(grille, contexte) {
 /** Lieu, intervenant, séance du jour et matériel.
  *  @param {GrilleEntiere} grille la grille entière @param {ContextePanneau} contexte */
 function brancherTextes(grille, contexte) {
-  const { panneau, creneau, maj } = contexte;
+  const { panneau, creneau, actuel, maj } = contexte;
   /** Branche un champ de texte du panneau. */
   const texte = (
     /** @type {string} */ id,
@@ -221,7 +221,7 @@ function brancherTextes(grille, contexte) {
   ) =>
     $(id, panneau)?.addEventListener("change", evenement => {
       const texte = /** @type {HTMLInputElement} */ (evenement.target).value.trim();
-      if (texte !== (creneau[k] || ""))
+      if (texte !== (actuel()[k] || ""))
         maj(
           x => {
             if (texte) x[k] = texte;
@@ -238,7 +238,7 @@ function brancherTextes(grille, contexte) {
 /** Les semaines A et B.
  *  @param {GrilleEntiere} grille la grille entière @param {ContextePanneau} contexte */
 function brancherSemaineB(grille, contexte) {
-  const { panneau, creneau, T: types, maj } = contexte;
+  const { panneau, creneau, T: types, actuel, maj } = contexte;
   // semaine B : cocher = une autre activité (partant du titre, du type et de l'icône actuels) ; décocher = la même chaque semaine
   $("#grilleSemaineBActive", panneau)?.addEventListener("change", evenement =>
     maj(
@@ -255,7 +255,7 @@ function brancherSemaineB(grille, contexte) {
   // titre de la semaine B : le type et l'icône sont devinés d'après le titre, tant qu'on ne les a pas choisis soi-même (modifType)
   $("#grilleSemaineBTitre", panneau)?.addEventListener("change", evenement => {
     const texte = /** @type {HTMLInputElement} */ (evenement.target).value.trim();
-    if (!texte || texte === creneau.enSemaineB?.titre) return;
+    if (!texte || texte === actuel().enSemaineB?.titre) return;
     maj(
       x => {
         x.enSemaineB = { ...(x.enSemaineB || {}), titre: texte };

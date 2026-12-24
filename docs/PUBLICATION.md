@@ -21,8 +21,13 @@ l'environnement protégé `publication`.
    exactement ce commit** (voir plus bas), puis **joue un test de fumée** sur la page fabriquée (dans Chromium, puis dans
    WebKit), puis attend la validation (« Review deployments » › `publication`). Un contrôle en échec arrête tout : rien
    n'est proposé à la validation.
-5. Après validation : les trois paquets sont signés, la **Release** de la version est créée (ses fichiers servent aux
-   publications suivantes), les fiches sont signées et le site est mis en ligne.
+5. Après validation : les trois paquets sont signés, la version est **scellée** (§ 2), sa **Release** est préparée en
+   brouillon, relue, puis publiée (ses fichiers servent aux publications suivantes), les fiches sont signées et le site
+   est mis en ligne.
+
+Si la mise en ligne échoue après la publication de la Release : ouvrir l'exécution de « Publier » et choisir « Re-run
+failed jobs ». La Release déjà publiée est gardée telle quelle. Une version publiée ne se remplace jamais : une
+correction prend un nouveau numéro.
 
 Le site montre toujours la dernière version stable, et la dernière pré-version si elle est plus récente. Une pré-version
 dépassée par une version stable n'est plus proposée : le canal d'essai annonce alors la version stable.
@@ -34,7 +39,7 @@ parce qu'une machine de GitHub est lente) :
    `main` (et à la demande : Actions › Vérifier › Run workflow). Il joue tout : la vérification du code (`python
    build/verifier.py`, étape par étape, car ce dépôt n'a pas le contrôle du journal), **toute la suite de
    scénarios dans Chromium** (`python tests/cibles.py --publication`, ce qui est dans `tests/tout.py` sauf
-   `HORS_PUBLICATION`) et **le jeu WebKit dans WebKit** (`python tests/cibles.py --moteur webkit`, 29 scénarios), plus
+   `HORS_PUBLICATION`) et **le jeu WebKit dans WebKit** (`python tests/cibles.py --moteur webkit`, 30 scénarios), plus
    `cargo audit`. Un scénario en échec est relancé seul jusqu'à deux fois ; un bilan et la sortie de chaque échec
    restent 14 jours (artefacts `scenarios-chromium` et `scenarios-webkit`).
 2. **« Publier »** n'en rejoue rien. Son job « « Vérifier » vert sur ce commit » (`site/outils/exiger_verifier.py`) lit
@@ -67,7 +72,8 @@ Actions › Publier › Run workflow › `republier-le-site`. Le site est recons
 
 **Essayer sans rien publier** : un envoi sur la branche `fabrication`, ou Run workflow › `essai`. Toute la chaîne passe
 (le commit doit déjà avoir passé « Vérifier », donc venir de `essai` ou de `main`), avec des clés jetables ; rien n'est
-signé pour de vrai ni mis en ligne.
+signé pour de vrai ni mis en ligne. L'essai relit aussi les versions déjà publiées et contrôle leurs empreintes, comme une
+vraie publication. Seul le dépôt dans une Release (`deposer.py`) n'y passe pas : ses tests le jouent sans réseau.
 
 ## 1 bis. Le dépôt de la Forge
 
@@ -99,6 +105,20 @@ Pages). Les pré-versions (`-beta`, `-rc`) et la branche `essai` restent sur Git
 | `Glacis_<version>_x64-setup.exe` | l'installateur Windows (`-essai` à la fin du nom pour une pré-version) |
 | `Glacis_<version>_amd64.deb` | le paquet Linux pour Zorin OS, Ubuntu, Debian, Mint (`-essai` avant l'extension pour une pré-version) |
 | `essayer.zip` | la version en ligne et ses aperçus (versions stables seulement) |
+| `sceau.json` | le sceau : version, commit publié, taille et empreinte SHA-256 de chaque autre fichier, signés |
+
+**Le sceau.** Chaque publication reprend les versions déjà en ligne depuis leurs Releases. Elle contrôle d'abord que leurs
+fichiers sont exactement ceux qui ont été publiés : signature du sceau, numéro de version, liste et empreinte des
+fichiers. Au premier écart, tout s'arrête avant la signature des fiches, et le message nomme le fichier en cause. **Ne rien
+ajouter ni remplacer à la main dans une Release publiée** : un fichier de plus arrête aussi la publication suivante.
+
+Les versions 6.0.1 et 6.1.0-beta.3 datent d'avant le sceau. Leurs empreintes, relevées le 23 décembre 2026 et comparées à
+une reconstruction depuis leur étiquette, sont dans `site/outils/versions-sans-sceau.json`. Cette liste est fermée : toute
+autre version doit être scellée.
+
+**Releases non modifiables** (réglage « immutable releases » de GitHub) : ne pas l'activer tant que l'étiquette se crée
+dans la page Releases. Cette page publie aussitôt une Release vide, que l'action repasse en brouillon pour la remplir ;
+avec ce réglage, elle ne le pourrait plus.
 
 **Limite du site : 25 Mio par fichier.** Cloudflare Pages refuse tout fichier plus gros (« Pages only supports files up to
 25 MiB », arrêt de la mise en ligne, constaté le 18 décembre 2026 avec une AppImage de 80 Mio). C'est pourquoi Linux n'a
@@ -113,11 +133,15 @@ Windows trop gros arrête l'assemblage.
 |---|---|
 | `regles.py` | règles communes : canal, ordre des versions, noms des paquets de chaque plateforme (`PAQUETS`) |
 | `paquet.py` | réunit la page, l'installateur Windows et le `.deb` (`--deb`), les notes et la version en ligne en un paquet de version |
+| `fiche_linux.py` | écrit la fiche que lisent les logithèques de Linux (licence, public, nouveautés de la version), mise dans le `.deb` ; appelé par `build/construire-appli.py` |
+| `version_deb.py` | réécrit le numéro du `.deb` dans l'ordre de Linux (`1:6.1.0~beta.4` avant `1:6.1.0`), avant la signature ; ne jamais retirer le « 1: » |
 | `signer-appli.py` | signe chaque paquet de l'application (Minisign, outil Tauri fixé dans `site/outils/signature/`) et revérifie chaque signature comme l'application, avec la clé `CLE_MAJ` de `tauri/src-tauri/src/lib.rs` (le nom signé dit le format : l'application n'installe que celui sous lequel elle a été installée) |
-| `releases.py` | télécharge les paquets des versions en ligne depuis les Releases |
-| `assembler.py` | range les paquets dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`, `essayer/`) |
-| `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`) |
-| `chiffres.py` | écrit dans la page de présentation la version, le poids de l'installateur et les nombres d'outils |
+| `sceau.py` | scelle un paquet de version et contrôle le sceau d'un paquet relu (Ed25519, clé des fiches) |
+| `deposer.py` | dépose le paquet scellé dans la Release : brouillon, relecture, contrôle, publication |
+| `releases.py` | télécharge les paquets des versions en ligne depuis les Releases et contrôle leur sceau |
+| `assembler.py` | contrôle le sceau des paquets, puis les range dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`, `essayer/`) |
+| `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`) et, quand la stable a rattrapé la bêta, la redirection de `/essai/` vers `/stable/` (`_redirects`) |
+| `chiffres.py` | écrit dans les pages de présentation (liste `PAGES`) la version, le poids, le lien et l'empreinte de l'installateur (`telecharger.html`), les applis (`index.html`) et les nombres d'outils ; chaque repère unique ne doit figurer qu'une fois sur l'ensemble du site |
 | `vitrine/` | films et captures de la page de présentation ([`site/outils/vitrine/LISEZ-MOI.md`](../site/outils/vitrine/LISEZ-MOI.md)) |
 
 Tests : `python -m unittest discover -s site/outils/tests` (sans réseau). Les dossiers rangés par `assembler.py` sont
@@ -130,7 +154,7 @@ validation du responsable du projet avant chaque exécution.
 
 | Secret | Sert à | Clé publique correspondante |
 |---|---|---|
-| `MAJ_CLE_PRIVEE` (Ed25519, base64 de 32 octets) | signer `versions.json` et `applis.json` | liste `CLES` de `src/coeur/mises-a-jour.js` |
+| `MAJ_CLE_PRIVEE` (Ed25519, base64 de 32 octets) | signer `versions.json` et `applis.json`, sceller chaque version | liste `CLES` de `src/coeur/mises-a-jour.js` |
 | `TAURI_SIGNING_PRIVATE_KEY` et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | signer l'installateur (Minisign) | `CLE_MAJ` de `tauri/src-tauri/src/lib.rs` |
 | `CLOUDFLARE_API_TOKEN` (« Cloudflare Pages : Edit ») et `CLOUDFLARE_ACCOUNT_ID` | mettre en ligne (projet Pages `glacis-classe`) | — |
 
@@ -140,11 +164,26 @@ signée avec l'ancienne), attendre qu'elle soit installée, puis seulement rempl
 publiée (celle du dépôt et celle en ligne). Pour l'installateur, `CLE_MAJ` est unique : pendant le passage, l'ancienne
 clé publique s'écrit dans `site/outils/cle-precedente.txt`, que `signer-appli.py` accepte aussi.
 
+Le sceau d'une version est accepté tant que la clé qui l'a signé figure dans `CLES` : ne retirer une ancienne clé qu'une
+fois les versions en ligne (la stable et la bêta) scellées avec la nouvelle. S'il faut la retirer sans attendre,
+contrôler ces versions, puis inscrire leurs empreintes dans `versions-sans-sceau.json` et enlever `sceau.json` de leurs
+Releases.
+
 GitHub ne laisse jamais relire un secret : chaque clé privée se garde aussi hors de GitHub (gestionnaire de mots de
 passe, clé USB).
 
 ## 5. Le site
 
-`site/` contient la page de présentation (`index.html`, `vitrine/`), la page « introuvable », les en-têtes de Cloudflare
+`site/` contient les pages de présentation (`index.html`, `prise-en-main.html`, `le-projet.html`,
+`telecharger.html`, et leurs images et films dans `vitrine/`), la page « introuvable », les en-têtes de Cloudflare
 Pages (`_headers`) et le catalogue des applis (`applis/`). Ajouter une page au site : l'écrire dans `site/`, puis
 l'ajouter à la liste `PAGES` de `site/outils/regles.py` (elle reçoit la politique de contenu du bloc `__PAGE__`).
+
+**L'adresse de la bêta**, `glacis-classe.fr/essai/Glacis`, se met à jour toute seule à chaque bêta publiée. Quand la
+version stable a rattrapé la bêta, le dossier `essai/` n'est plus publié : `signer.py` écrit alors un fichier
+`_redirects` qui mène à la page stable, jusqu'à la bêta suivante. La règle n'existe jamais en même temps qu'une bêta :
+Cloudflare Pages suit une redirection même quand le fichier demandé existe.
+
+**Aucun thème n'est livré dans la page** (depuis la 6.0.1). Les collections qu'on y voit viennent du navigateur ou du
+dossier de la classe de celui qui regarde ; publier ne les retire pas : Réglages › Apparence › Thème, « Retirer la
+collection ».

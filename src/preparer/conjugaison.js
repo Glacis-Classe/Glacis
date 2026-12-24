@@ -157,11 +157,11 @@ const GenConjug = {
    *  @param {FormeConjuguee|null|undefined} forme @returns {string} */
   reponse(forme) {
     if (!forme) return "—";
-    return esc(forme.mot) + (forme.alt ? ` <span class="conjugaisonAutreForme">(ou ${esc(forme.alt)})</span>` : "");
+    return html`${forme.mot}${forme.alt ? html` <span class="conjugaisonAutreForme">(ou ${forme.alt})</span>` : ""}`;
   },
   /** @param {string} temps @returns {string} */
   tag(temps) {
-    return `<span class="conjugaisonEtiquetteTemps" style="--c:${CJ_TEMPS[temps].couleur}">${esc(CJ_TEMPS[temps].nom)}</span>`;
+    return html`<span class="conjugaisonEtiquetteTemps" style="--c:${CJ_TEMPS[temps].couleur}">${CJ_TEMPS[temps].nom}</span>`;
   },
   /** le tableau de conjugaison d'un verbe (q : verbe et temps ; cor : corrigé) @param {QuestionDeConjugaison} question @param {boolean} cor @returns {string} */
   tableauVerbe(question, cor) {

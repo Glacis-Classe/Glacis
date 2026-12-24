@@ -19,7 +19,7 @@ import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { esc, html } from "../coeur/page.js";
+import { html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Dossier, Store } from "../coeur/stockage.js";
 import {
@@ -287,7 +287,7 @@ const CahierJournal = {
       const cles = Object.keys(jours).sort();
       if (!cles.length) {
         toast(
-          `« ${esc(nomSource)} » : aucune journée reconnue. ` +
+          `« ${nomSource} » : aucune journée reconnue. ` +
             `Chaque jour doit commencer par son titre (ex. « Lundi 2 novembre ») suivi de son tableau.`,
           "warn",
           10000
@@ -306,7 +306,7 @@ const CahierJournal = {
       );
       return cles.length;
     } catch (e) {
-      toast(`Lecture impossible de « ${esc(nomSource)} » : ${esc(/** @type {Error} */ (e).message)}`, "warn", 9000);
+      toast(`Lecture impossible de « ${nomSource} » : ${/** @type {Error} */ (e).message}`, "warn", 9000);
       return 0;
     }
   },
@@ -469,7 +469,7 @@ plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">
       .map(creneau => ({ ...creneau, titre: creneau.titre.trim() }))
       .sort((premier, second) => minutesDepuisMinuit(premier.debut) - minutesDepuisMinuit(second.debut));
     const mauvais = liste.find(creneau => minutesDepuisMinuit(creneau.fin) <= minutesDepuisMinuit(creneau.debut));
-    if (mauvais) return toast(`« ${esc(mauvais.titre)} » : l'heure de fin doit être après l'heure de début.`, "warn");
+    if (mauvais) return toast(`« ${mauvais.titre} » : l'heure de fin doit être après l'heure de début.`, "warn");
     const chev = Creneaux.conflit(liste);
     const src = planDuJour(this.date)?.source;
     memoriserActivite();
@@ -481,7 +481,7 @@ plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">
     Panneaux.fermer("plan");
     if (chev)
       toast(
-        `Journée enregistrée. Attention : « ${esc(chev.titre)} » commence avant la fin d'une autre activité` +
+        `Journée enregistrée. Attention : « ${chev.titre} » commence avant la fin d'une autre activité` +
           `${chev.niveau ? " du " + chev.niveau : ""} (pour deux activités en même temps, ` +
           `glissez l'une sur le bord droit de l'autre).`,
         "warn"

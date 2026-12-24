@@ -30,7 +30,7 @@ import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
  *  @typedef {ReglagesDeNotation & {note: number, nombrePeriodes: number, dates: DatesDesPeriodes}} ReponseDesReglages */
 /** Ce que ces membres ajoutent à Resultats (voir resultats.js). @typedef {{
  *    reglerResultats: () => Promise<void>,
- *    datesPour: (livret: LivretLsu, n: number) => Array<{debut: string, fin: string}>,
+ *    datesPour: (n: number) => Array<{debut: string, fin: string}>,
  *    periodesHtml: (n: number, dates?: DatesDesPeriodes) => string,
  *    chipX: (code: string, x: ReglagesDeNotation) => string,
  *    gabaritReglages: (reglagesAvant: ReglagesDeNotation, codes: string[], etat: EtatDesReglages) => string,
@@ -44,7 +44,7 @@ import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
  *    erreurReglages: (boite: ElementDePage, codes: string[], x: ReglagesDeNotation) => string,
  *    exemplesReglages: (boite: ElementDePage, codes: string[], etat: EtatDesReglages) => void,
  *    brancherReglages: (boite: ElementDePage, fermer: (reponse: ReponseDesReglages | null) => void, codes: string[],
- *      etat: EtatDesReglages, livret: LivretLsu) => void}} MembresDesReglages */
+ *      etat: EtatDesReglages) => void}} MembresDesReglages */
 
 /** Un champ d'une ligne de code (sigle, libellé, couleur, valeur, aperçu) dans la fenêtre des réglages.
  *  @param {ElementDePage} boite @param {string} code @param {string} classeCss @returns {HTMLInputElement} */
@@ -85,33 +85,34 @@ const moyenneDesCodes = (combinaison, valeurs) =>
 const membresDesReglages = {
   /* ---------- ⚙ RÉGLAGES DES RÉSULTATS : notation, niveau, coefficients, note, périodes ---------- */
   async reglerResultats() {
-    const donnees = this.donnees(),
-      livret = this.lsu(),
+    const livretAvant = this.lsu(),
       reglagesAvant = structuredClone(this.reg()),
       codes = ["NA", "PA", "A", "D"],
       etat = {
-        nombrePeriodes: livret.nombrePeriodes,
-        dates: livret.dates.length ? livret.dates.map(date => ({ ...date })) : this.datesCal(),
-        note: donnees.note || 0,
+        nombrePeriodes: livretAvant.nombrePeriodes,
+        dates: livretAvant.dates.length ? livretAvant.dates.map(date => ({ ...date })) : this.datesCal(),
+        note: this.donnees().note || 0,
       };
     const reponse = await Dialogue.ouvrir(
       this.gabaritReglages(reglagesAvant, codes, etat),
       (/** @type {ElementDePage} */ boite, /** @type {(reponse: ReponseDesReglages | null) => void} */ fermer) =>
-        this.brancherReglages(boite, fermer, codes, etat, livret)
+        this.brancherReglages(boite, fermer, codes, etat)
     );
     if (!reponse) return;
     if (
-      reponse.nombrePeriodes !== livret.nombrePeriodes &&
-      Object.keys(donnees.appr || {}).length &&
+      reponse.nombrePeriodes !== this.lsu().nombrePeriodes &&
+      Object.keys(this.donnees().appr || {}).length &&
       !(await Dialogue.confirmer(
         html`Passer à ${LSU_DECOUPE[reponse.nombrePeriodes].n} ? Les appréciations déjà écrites restent rangées par numéro de période (la 1<sup>re</sup> reste la 1<sup>re</sup>).`,
         { ok: "Changer" }
       ))
     ) {
-      reponse.nombrePeriodes = livret.nombrePeriodes;
-      reponse.dates = livret.dates;
+      reponse.nombrePeriodes = this.lsu().nombrePeriodes;
+      reponse.dates = this.lsu().dates;
     }
     const { note: n, nombrePeriodes: nombrePeriodes, dates: datesPeriodes, ...reg } = reponse;
+    const donnees = this.donnees(), // après les fenêtres : les résultats ont pu changer pendant ce temps
+      livret = this.lsu();
     donnees.reglages = reg;
     donnees.note = n;
     if (nombrePeriodes !== livret.nombrePeriodes || reg.calquer !== reglagesAvant.calquer) {
@@ -120,13 +121,14 @@ const membresDesReglages = {
     }
     livret.nombrePeriodes = nombrePeriodes;
     livret.dates = datesPeriodes;
-    this.ecrire(true);
+    this.ecrire();
     toast("Réglages des résultats enregistrés.");
     this.rendre();
   },
   /* dates proposées par le calendrier pour un découpage en n périodes (le découpage enregistré n'est pas modifié) */
-  datesPour(livret, n) {
-    const ancienNb = livret.nombrePeriodes;
+  datesPour(n) {
+    const livret = this.lsu(),
+      ancienNb = livret.nombrePeriodes;
     livret.nombrePeriodes = n;
     const x = this.datesCal();
     livret.nombrePeriodes = ancienNb;
@@ -318,7 +320,7 @@ const membresDesReglages = {
     elementExige("#resultatsReglagesErreur", boite).classList.toggle("hidden", !err);
   },
   /* gestes de la fenêtre des réglages : aperçus, modèles, note, découpage en périodes, validation */
-  brancherReglages(boite, fermer, codes, etat, livret) {
+  brancherReglages(boite, fermer, codes, etat) {
     boite.classList.add("resultatsDialogue", "resultatsLivretDialogue", "resultatsReglagesDialogue");
     boite.addEventListener("keydown", evenement => {
       if (evenement.key !== "Escape") evenement.stopPropagation();
@@ -351,7 +353,7 @@ const membresDesReglages = {
         (bouton.onclick = () => {
           if (+(/** @type {string} */ (bouton.dataset.nombrePeriodes)) === etat.nombrePeriodes) return;
           etat.nombrePeriodes = +(/** @type {string} */ (bouton.dataset.nombrePeriodes));
-          etat.dates = this.datesPour(livret, etat.nombrePeriodes);
+          etat.dates = this.datesPour(etat.nombrePeriodes);
           boite
             .querySelectorAll("[data-nombre-periodes]")
             .forEach(element => element.classList.toggle("on", element === bouton));
@@ -361,7 +363,7 @@ const membresDesReglages = {
         })
     );
     elementExige("#livretDatesCalendrier", boite).onclick = () => {
-      etat.dates = this.datesPour(livret, etat.nombrePeriodes);
+      etat.dates = this.datesPour(etat.nombrePeriodes);
       elementExige("#livretPeriodesListe", boite).innerHTML =
         html`${this.periodesHtml(etat.nombrePeriodes, etat.dates)}`;
     };

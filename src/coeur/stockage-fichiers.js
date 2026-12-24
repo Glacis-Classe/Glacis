@@ -13,7 +13,8 @@ import { ConversionNoms } from "./conversion-noms.js";
 import { PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
-import { DossierRetenu, estClasse, HorsLigne, siLeNavigateurLePermet, Store } from "./stockage.js";
+import { DossierRetenu, HorsLigne, siLeNavigateurLePermet } from "./stockage-navigateur.js";
+import { estClasse, Store } from "./stockage.js";
 
 /** Vrai si le texte lu est du JSON complet. @param {string|null|undefined} texteDuFichier */
 function lisible(texteDuFichier) {
@@ -30,21 +31,26 @@ function lisible(texteDuFichier) {
  *  @typedef {{lireCle: (cle: string) => Promise<*>, sousDossier: (chemin: string[], creer: boolean) => Promise<DossierDeLaClasse>,
  *    ecrire: (chemin: string, texte: string | Uint8Array<ArrayBuffer>) => Promise<void>,
  *    lire: (chemin: string, strict?: boolean) => Promise<string|null>,
- *    verserHorsLigne: (aVerser: string[]) => Promise<string[]>,
+ *    noterLesJours: () => Promise<void>, verserHorsLigne: (aVerser: string[]) => Promise<string[]>,
  *    lireCles: (cles: string[], aVerser: string[]) => Promise<Record<string, string|null>>,
  *    garderIllisible: (cle: string, texte: string, e: unknown) => Promise<void>, charger: (cles: string[]) => Promise<void>,
+ *    prendreDuDossier: (cle: string, texte: string, connuAvant: string|undefined) => Promise<boolean>,
  *    relireSiIllisible: (cle: string, texte: string|null|undefined, vus: Set<string>) => Promise<string|null|undefined>,
  *    purgerNavigateur: () => void}} MembresDesFichiers */
 
 /** Les fichiers du dossier de la classe : lire, écrire, tout charger (membres de Store).
  *  @type {MembresDesFichiers & ThisType<typeof Store>} */
 const FichiersDuStockage = {
-  /** Lecture d'une clé qui n'est pas encore en mémoire (jours passés, pour le rapport). @param {string} cle */
+  /** Une donnée lue dans son fichier si elle ne l'a pas encore été (un autre jour qu'aujourd'hui, le jour qui commence).
+   *  Être en mémoire ne suffit pas : Store.get y met une valeur par défaut sans savoir si le fichier existe. Un
+   *  changement fait ici et pas encore écrit garde sa place ; il sera réuni avec le fichier au moment d'écrire
+   *  (changeAilleurs). @param {string} cle */
   async lireCle(cle) {
-    if (cle in this.memoire) return this.memoire[cle];
+    const dejaLue = () => cle in this.memoire && (!this.dir || cle in this.connus || this.pasEncoreEcrite(cle));
+    if (dejaLue()) return this.memoire[cle];
     if (this.dir) {
       const texte = await this.lire(this.chemin(cle));
-      if (texte != null) {
+      if (texte != null && !dejaLue()) {
         try {
           this.memoire[cle] = this.convertir(cle, JSON.parse(texte));
           this.connus[cle] = texte;
@@ -54,6 +60,7 @@ const FichiersDuStockage = {
         }
       }
     }
+    if (cle in this.memoire) return this.memoire[cle];
     try {
       const texte = localStorage.getItem(PREFIXE_DES_CLES + ":" + cle);
       if (texte) return (this.memoire[cle] = this.convertir(cle, JSON.parse(texte)));
@@ -93,6 +100,27 @@ const FichiersDuStockage = {
       return null;
     }
   },
+  /** Charger, avant tout : au premier dossier choisi, le navigateur garde les journées déjà faites sans dossier. Le
+   *  chargement ne lit que le jour même, et les autres seraient oubliées (purgerNavigateur) : celles que ce dossier ne
+   *  contient pas sont notées à verser. Un jour qu'il contient déjà est gardé tel quel, comme les autres données d'un
+   *  dossier qu'on choisit. */
+  async noterLesJours() {
+    const prefixe = PREFIXE_DES_CLES + ":",
+      aVerser = HorsLigne.liste();
+    /** @type {string[]} */
+    let cles = [];
+    siLeNavigateurLePermet(() => {
+      cles = Object.keys(localStorage)
+        .filter(cleNavigateur => cleNavigateur.startsWith(prefixe + "jour:"))
+        .map(cleNavigateur => cleNavigateur.slice(prefixe.length));
+    });
+    for (const cle of cles) {
+      if (aVerser.includes(cle)) continue;
+      // un fichier impossible à lire n'est pas un fichier absent : la journée est gardée, elle sera réunie avec lui
+      const texte = await this.lire(this.chemin(cle), true).catch(() => null);
+      if (texte == null) HorsLigne.ajouter(cle);
+    }
+  },
   /** Charger, 1 : ce qui a été fait sans le dossier (clés de HorsLigne) passe d'abord dans le dossier. Rend les clés
    *  dont le fichier ne doit pas être relu. Une clé dont aucune copie ne reste (navigateur plein) sort de la liste et
    *  son fichier est lu : sinon il ne le serait plus jamais, et la valeur par défaut finirait par le remplacer.
@@ -121,8 +149,9 @@ const FichiersDuStockage = {
       gardees.push(cle);
       if (valeur != null) {
         this.memoire[cle] = valeur;
-        const texte = JSON.stringify(valeur, null, 2);
         try {
+          await this.reunirAvantDeVerser(cle);
+          const texte = JSON.stringify(this.memoire[cle], null, 2);
           await this.ecrireSur(this.chemin(cle), texte);
           this.connus[cle] = texte;
           this.confirmerEcriture(cle, texte);
@@ -189,6 +218,8 @@ const FichiersDuStockage = {
   },
   /** Lit toutes les données du dossier, en prenant garde au dossier synchronisé (étapes ci-dessous). @param {string[]} cles */
   async charger(cles) {
+    await this.noterLesJours();
+    const connusAvant = { ...this.connus };
     /* ce qui a été fait sans le dossier passe d'abord dans le dossier (c'est la version la plus récente) */
     const aVerser = await this.verserHorsLigne(this.aVerserDansLeDossier(HorsLigne.liste()));
     /* Dossier synchronisé (Nuage, Insync, OneDrive). Pendant que le client de synchronisation remplace un
@@ -217,18 +248,7 @@ const FichiersDuStockage = {
     for (const cle of clesLues) {
       const texte = textes[cle];
       if (texte != null) {
-        let donnee;
-        try {
-          donnee = JSON.parse(texte);
-        } catch (e) {
-          await this.garderIllisible(cle, texte, e);
-          continue;
-        }
-        const converti = ConversionNoms.convertir(ConversionNoms.sourceDeCle(cle), donnee); // dossier en lecture seule : converti en mémoire seulement
-        this.memoire[cle] = converti.valeur;
-        this.cache(cle, converti.valeur, converti.change ? undefined : texte);
-        this.retenir(cle, converti.change ? null : texte); // un fichier converti sera comparé après sa réécriture
-        vus.add(this.chemin(cle));
+        if (await this.prendreDuDossier(cle, texte, connusAvant[cle])) vus.add(this.chemin(cle));
       } else if (this.lectureSeule)
         delete this.memoire[cle]; // la valeur par défaut, sans créer le fichier
       else {
@@ -244,6 +264,27 @@ const FichiersDuStockage = {
     } catch (e) {
       JournalErreurs.rattrapee(e, "navigateur : fichiers vus du dossier");
     }
+  },
+  /** Charger, 4 : met en mémoire le texte lu dans un fichier ; faux s'il est illisible (copié à côté). Une donnée changée
+   *  ici pendant la lecture (dossier lent) garde sa place : elle est plus récente que ce texte, et si elle n'est pas
+   *  encore écrite, l'écriture réunira les deux (changeAilleurs).
+   *  @param {string} cle @param {string} texte @param {string|undefined} connuAvant ce que Glacis connaissait du fichier
+   *  avant de le lire @returns {Promise<boolean>} */
+  async prendreDuDossier(cle, texte, connuAvant) {
+    if (this.pasEncoreEcrite(cle) || this.connus[cle] !== connuAvant) return true;
+    let donnee;
+    try {
+      donnee = JSON.parse(texte);
+    } catch (e) {
+      await this.garderIllisible(cle, texte, e);
+      if (!(cle in this.connus)) this.connus[cle] = texte; // lu et copié : s'il redevient lisible, il a changé
+      return false;
+    }
+    const converti = ConversionNoms.convertir(ConversionNoms.sourceDeCle(cle), donnee); // dossier en lecture seule : converti en mémoire seulement
+    this.memoire[cle] = converti.valeur;
+    this.cache(cle, converti.valeur, converti.change ? undefined : texte);
+    this.connus[cle] = texte;
+    return true;
   },
   /** Relit un fichier illisible, ou absent alors que ce poste l'a déjà vu dans ce dossier (dossier synchronisé : voir
    *  charger), après chaque attente de REPRISES ; rend le dernier texte lu.

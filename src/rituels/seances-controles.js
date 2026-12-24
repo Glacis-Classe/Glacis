@@ -32,9 +32,30 @@ const estObjet = valeur => !!valeur && typeof valeur === "object" && !Array.isAr
 const controler = (serie, controles) => {
   for (const [message, invalide] of controles) if (invalide(serie)) throw new Error(message);
 };
+/** Vrai si la valeur manque : beaucoup de champs sont facultatifs. @param {ValeurLue} valeur @returns {boolean} */
+const absente = valeur => valeur === undefined || valeur === null;
+/** Un texte facultatif qui n'en est pas un. @type {Controle} */
+const texteInvalide = valeur => !absente(valeur) && typeof valeur !== "string";
+/** Un « oui ou non » facultatif qui n'en est pas un. @type {Controle} */
+const ouiNonInvalide = valeur => !absente(valeur) && typeof valeur !== "boolean";
+/** Un nombre facultatif qui n'en est pas un. @type {Controle} */
+const nombreSimpleInvalide = valeur => !absente(valeur) && !Number.isFinite(valeur);
+/** Une liste facultative qui n'en est pas une, ou dont un élément est mal formé.
+ *  @param {Controle} elementInvalide @returns {Controle} */
+const listeInvalide = elementInvalide => valeur =>
+  !absente(valeur) && (!Array.isArray(valeur) || valeur.some(elementInvalide));
+/** Vrai si un des champs décrits est mal formé. Un champ non décrit n'est lu nulle part : il est ignoré.
+ *  @param {ValeurLue} valeur l'objet lu @param {Record<string, Controle>} champs le test de chaque champ */
+const champsInvalides = (valeur, champs) => Object.entries(champs).some(([cle, invalide]) => invalide(valeur[cle]));
+
+/** Ce qui accompagne, au besoin, la question et la réponse d'une carte. @type {Record<string, Controle>} */
+const CHAMPS_DE_CARTE = { explication: texteInvalide, trou: ouiNonInvalide, objectif: texteInvalide };
 /** Une carte : une question et sa réponse. @param {ValeurLue} serie @returns {boolean} */
 const estCarte = serie =>
-  estObjet(serie) && typeof serie.question === "string" && ["string", "number"].includes(typeof serie.reponse);
+  estObjet(serie) &&
+  typeof serie.question === "string" &&
+  ["string", "number"].includes(typeof serie.reponse) &&
+  !champsInvalides(serie, CHAMPS_DE_CARTE);
 /** Un nombre gardé (n, et décimales facultatives) mal formé. @type {Controle} */
 const nombreInvalide = serie =>
   !estObjet(serie) ||
@@ -42,11 +63,31 @@ const nombreInvalide = serie =>
   serie.n < 0 ||
   serie.n > 999999999 ||
   (serie.decimales !== undefined && (!Number.isInteger(serie.decimales) || serie.decimales < 0 || serie.decimales > 3));
+/** Le plus grand nombre d'un schéma, comme pour le nombre du jour. */
+const QUANTITE_AU_PLUS = 999999999;
+/** Ce qui accompagne, au besoin, la valeur d'une quantité. @type {Record<string, Controle>} */
+const CHAMPS_DE_QUANTITE = {
+  inconnue: ouiNonInvalide,
+  barre: ouiNonInvalide,
+  etiquette: texteInvalide,
+  n: texteInvalide,
+};
 /** Vrai si une quantité d'un schéma (le tout, une partie, l'écart…) n'a pas de nombre à montrer. @type {Controle} */
-const quantiteInvalide = quantite => !estObjet(quantite) || !Number.isFinite(quantite.valeur);
+const quantiteInvalide = quantite =>
+  !estObjet(quantite) ||
+  !Number.isFinite(quantite.valeur) ||
+  quantite.valeur < 0 ||
+  quantite.valeur > QUANTITE_AU_PLUS ||
+  champsInvalides(quantite, CHAMPS_DE_QUANTITE);
 /** Vrai si une liste de quantités manque, est vide ou contient une quantité mal formée. @type {Controle} */
 const quantitesInvalides = quantites =>
   !Array.isArray(quantites) || !quantites.length || quantites.some(quantiteInvalide);
+/** Vrai si une comparaison ne peut pas se dessiner : rien à comparer, ou un écart plus grand que les deux quantités.
+ *  @param {ValeurLue} schema un schéma dont les quantités sont déjà contrôlées */
+const comparaisonImpossible = schema => {
+  const plusGrande = Math.max(...schema.comparees.map((/** @type {{valeur: number}} */ quantite) => quantite.valeur));
+  return plusGrande === 0 || schema.ecart.valeur > plusGrande;
+};
 /** Le plus grand nombre de groupes égaux dessinés dans un schéma. */
 const GROUPES_AU_PLUS = 1000;
 /** Pour chaque forme de schéma en barres (parties-tout, comparaison, groupes égaux), le test qui le dit mal formé.
@@ -59,7 +100,8 @@ const SCHEMAS_INVALIDES = new Map([
       quantitesInvalides(schema.comparees) ||
       schema.comparees.length !== 2 ||
       quantiteInvalide(schema.ecart) ||
-      (schema.tout !== undefined && quantiteInvalide(schema.tout)),
+      (schema.tout !== undefined && quantiteInvalide(schema.tout)) ||
+      comparaisonImpossible(schema),
   ],
   [
     "mult",
@@ -68,19 +110,45 @@ const SCHEMAS_INVALIDES = new Map([
       quantiteInvalide(schema.part) ||
       !Number.isInteger(schema.n) ||
       schema.n < 1 ||
-      schema.n > GROUPES_AU_PLUS,
+      schema.n > GROUPES_AU_PLUS ||
+      ouiNonInvalide(schema.nombreInconnu),
   ],
 ]);
-/** Un problème mal formé : son énoncé, sa réponse, et chaque schéma (facultatif). @type {Controle} */
+/** Un schéma mal formé, ou d'une forme inconnue. @type {Controle} */
+const schemaInvalide = schema => !estObjet(schema) || (SCHEMAS_INVALIDES.get(schema.k)?.(schema) ?? true);
+/** Une quantité de l'énoncé et son dessin ([4, "🍎"]) mal formée. @type {Controle} */
+const quantiteDessineeInvalide = quantite =>
+  !Array.isArray(quantite) || !Number.isFinite(quantite[0]) || typeof quantite[1] !== "string";
+/** Ce qui accompagne, au besoin, l'énoncé et la réponse d'un problème. @type {Record<string, Controle>} */
+const CHAMPS_DE_PROBLEME = {
+  schemas: listeInvalide(schemaInvalide),
+  quantites: listeInvalide(quantiteDessineeInvalide),
+  calculs: listeInvalide(calcul => typeof calcul !== "string"),
+  calcSol: listeInvalide(calcul => typeof calcul !== "string"),
+  pictogramme: texteInvalide,
+  aide: texteInvalide,
+  representation: texteInvalide,
+  verification: texteInvalide,
+  unite: texteInvalide,
+  typeProbleme: texteInvalide,
+  categorie: texteInvalide,
+  objectif: texteInvalide,
+  resultat: nombreSimpleInvalide,
+  suite: ouiNonInvalide,
+};
+/** Un problème mal formé : son énoncé, sa réponse, et ce qui les accompagne. @type {Controle} */
 const problemeInvalide = probleme =>
   !estObjet(probleme) ||
   typeof probleme.texte !== "string" ||
   typeof probleme.reponse !== "string" ||
-  (probleme.schemas !== undefined &&
-    (!Array.isArray(probleme.schemas) ||
-      probleme.schemas.some(
-        (/** @type {ValeurLue} */ schema) => !estObjet(schema) || (SCHEMAS_INVALIDES.get(schema.k)?.(schema) ?? true)
-      )));
+  champsInvalides(probleme, CHAMPS_DE_PROBLEME);
+/** Une série de calculs mal formée : ses cartes, son exemple, le nom de l'objectif et ses limites. @type {Controle} */
+const calculInvalide = serie =>
+  !estObjet(serie) ||
+  !Array.isArray(serie.cartes) ||
+  !serie.cartes.every(estCarte) ||
+  !estCarte(serie.exemple) ||
+  champsInvalides(serie, { nom: texteInvalide, jusqua: nombreSimpleInvalide, limite: nombreSimpleInvalide });
 /** Les réglages Flash mal formés (bornes cohérentes, représentations connues). @type {Controle} */
 const flashInvalide = flash =>
   !estObjet(flash) ||
@@ -89,6 +157,7 @@ const flashInvalide = flash =>
   flash.min < 0 ||
   flash.max < flash.min ||
   flash.max > 999999999 ||
+  nombreSimpleInvalide(flash.duree) ||
   !Array.isArray(flash.representations) ||
   !flash.representations.length ||
   flash.representations.some((/** @type {string} */ reponse) => !REPS[reponse]);
@@ -102,13 +171,51 @@ const carteFlashInvalide = flash =>
       flash.serie.some(
         (/** @type {ValeurLue} */ etape) => !estObjet(etape) || !Number.isFinite(etape.n) || !REPS[etape.representation]
       ))) ||
-  (flash.rangCarte !== undefined && !Number.isInteger(flash.rangCarte));
-/** L'affichage de la séance mal formé : cartes vues et fleur. @type {Controle} */
-const affichageInvalide = affichage =>
-  !estObjet(affichage) ||
-  (affichage.cartes && (!estObjet(affichage.cartes) || !Array.isArray(affichage.cartes.vus))) ||
-  (affichage.fleur &&
-    (!estObjet(affichage.fleur) || !Array.isArray(affichage.fleur.vus) || !Array.isArray(affichage.fleur.ordre)));
+  (flash.rangCarte !== undefined && !Number.isInteger(flash.rangCarte)) ||
+  texteInvalide(flash.representation) ||
+  nombreSimpleInvalide(flash.cartesMontrees);
+/** Un groupe de champs facultatif, mal formé s'il n'est pas un objet ou si l'un de ses champs l'est.
+ *  @param {Record<string, Controle>} champs @returns {Controle} */
+const groupeInvalide = champs => valeur => !!valeur && (!estObjet(valeur) || champsInvalides(valeur, champs));
+/** Une liste obligatoire de noms (les pétales de la fleur). @type {Controle} */
+const nomsInvalides = noms => !Array.isArray(noms) || noms.some(nom => typeof nom !== "string");
+/** Ce qui était affiché quand la séance a été enregistrée : l'onglet, les cartes vues et leur chrono, la fleur, l'étape et
+ *  les aides du problème, le mot lu. @type {Record<string, Controle>} */
+const CHAMPS_DE_L_AFFICHAGE = {
+  onglet: texteInvalide,
+  cartes: groupeInvalide({
+    vus: vus => !Array.isArray(vus) || vus.some(rang => !Number.isInteger(rang)),
+    chrono: groupeInvalide({ reste: nombreSimpleInvalide }),
+  }),
+  fleur: groupeInvalide({ vus: nomsInvalides, ordre: nomsInvalides }),
+  problemes: groupeInvalide({
+    phase: nombreSimpleInvalide,
+    aides: aides => !!aides && (!estObjet(aides) || Object.values(aides).some(ouiNonInvalide)),
+  }),
+  lecture: groupeInvalide({ i: nombreSimpleInvalide, phase: texteInvalide }),
+};
+/** L'affichage de la séance mal formé. @type {Controle} */
+const affichageInvalide = affichage => !estObjet(affichage) || champsInvalides(affichage, CHAMPS_DE_L_AFFICHAGE);
+
+/** Une liste de choix ({domaine: objectif}) facultative et mal formée. @type {Controle} */
+const choixInvalides = choix => !absente(choix) && (!estObjet(choix) || Object.values(choix).some(texteInvalide));
+/** Un texte ou un nombre facultatif qui n'est ni l'un ni l'autre. @type {Controle} */
+const texteOuNombreInvalide = valeur => texteInvalide(valeur) && nombreSimpleInvalide(valeur);
+/** Les réglages facultatifs de la progression, en plus de la période, du mode et des tables.
+ *  @type {Record<string, Controle>} */
+const CHAMPS_DE_LA_PROGRESSION = {
+  periodeFixe: ouiNonInvalide,
+  objectifs: choixInvalides,
+  choix: choixInvalides,
+  objectifsParPeriode: periodes =>
+    !absente(periodes) && (!estObjet(periodes) || Object.values(periodes).some(choixInvalides)),
+  limite: texteOuNombreInvalide,
+  fluDuree: nombreSimpleInvalide,
+  calcFormat: texteInvalide,
+  fluTache: texteInvalide,
+  explorerVue: texteInvalide,
+  procedure: texteInvalide,
+};
 
 /** Le format, le niveau, la progression et les rituels montrés. @type {Array<[string, Controle]>} */
 const CONTROLES_ENTETE = [
@@ -136,7 +243,8 @@ const CONTROLES_ENTETE = [
       !seance.configuration.tables.length ||
       seance.configuration.tables.some(
         (/** @type {number} */ table) => !Number.isInteger(table) || table < 2 || table > 10
-      ),
+      ) ||
+      champsInvalides(seance.configuration, CHAMPS_DE_LA_PROGRESSION),
   ],
   [
     "Palier invalide.",
@@ -162,14 +270,7 @@ const CONTROLES_ENTETE = [
 /* les séries gardées (cartes, nombres, problème, mots) : chaque série connue a son test ; null = pas de série */
 /** Pour chaque série, la fonction qui la dit mal formée et le message d'erreur. @type {Map<string, [Controle, string]>} */
 const SERIES_INVALIDES = new Map([
-  [
-    "calcul",
-    [
-      serie =>
-        !estObjet(serie) || !Array.isArray(serie.cartes) || !serie.cartes.every(estCarte) || !estCarte(serie.exemple),
-      "Calculs incomplets.",
-    ],
-  ],
+  ["calcul", [calculInvalide, "Calculs incomplets."]],
   ["fluence", [serie => !Array.isArray(serie) || !serie.every(estCarte), "Série incomplète."]],
   ["nombre", [nombreInvalide, "Nombre invalide."]],
   ["fleur", [nombreInvalide, "Nombre invalide."]],
@@ -214,8 +315,8 @@ const CONTROLES_REGLAGES = [
     "Texte de réglage invalide.",
     reglages =>
       ["nombreChoisi", "nombreChoisiPourLaFleur", "motsOutils"].some(
-        cle => reglages[cle] !== undefined && !["string", "number"].includes(typeof reglages[cle])
-      ),
+        cle => reglages[cle] === null || texteOuNombreInvalide(reglages[cle])
+      ) || champsInvalides(reglages, { onglet: texteInvalide, verifier: ouiNonInvalide, flCoeur: ouiNonInvalide }),
   ],
   [
     "Liste de sons invalide.",
@@ -275,17 +376,23 @@ const texteFiltre = texte =>
     const classeConnue = CLASSES_DE_MISE_EN_FORME.get(classe);
     return classeConnue ? `<${balise} class=${guillemet}${classeConnue}${guillemet}>` : `<${balise}>`;
   });
-/** Filtre la question et la réponse d'une carte (une réponse en nombre reste un nombre). @param {ValeurLue} carte */
+/** Filtre la question et la réponse d'une carte (une réponse en nombre reste un nombre). L'explication d'un calcul n'est
+ *  pas filtrée ici : c'est un texte ordinaire, échappé à l'affichage (ritCarteCalcul). @param {ValeurLue} carte */
 const filtrerCarte = carte => {
   carte.question = texteFiltre(carte.question);
   if (typeof carte.reponse === "string") carte.reponse = texteFiltre(carte.reponse);
 };
+/** Filtre une carte de fluence : tous ses textes sont posés en HTML, l'explication comprise. @param {ValeurLue} carte */
+const filtrerCarteDeFluence = carte => {
+  filtrerCarte(carte);
+  if (carte.explication) carte.explication = texteFiltre(carte.explication);
+};
 /** Filtre, dans des séries déjà contrôlées, les textes que l'écran pose en HTML : les calculs, la fluence et l'énoncé du
- *  problème. Les autres textes (nom, explication, mots…) sont échappés à l'affichage : ils restent tels quels.
+ *  problème. Les autres textes (nom, mots, aide…) sont échappés à l'affichage : ils restent tels quels.
  *  @param {Record<string, ValeurLue>} series */
 const filtrerMiseEnForme = ({ calcul, fluence, pb: probleme }) => {
   if (calcul) [...calcul.cartes, calcul.exemple].forEach(filtrerCarte);
-  fluence?.forEach(filtrerCarte);
+  fluence?.forEach(filtrerCarteDeFluence);
   if (probleme) probleme.texte = texteFiltre(probleme.texte);
 };
 

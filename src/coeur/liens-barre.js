@@ -13,7 +13,7 @@ import { Lanceur } from "./lanceur.js";
 import { siteWebPermis, urlCadre } from "./liens-adresses.js";
 import { couleurLienSure, ouvrirChoixIconeLien } from "./liens-icones.js";
 import { toast } from "./messages.js";
-import { $, el, elementExige, esc, html } from "./page.js";
+import { $, el, elementExige, html } from "./page.js";
 import { Prefs } from "./preferences.js";
 import { afficherVue, declarerVue, vue } from "./vues.js";
 
@@ -300,7 +300,7 @@ async function creerSite() {
   if (reponse.dock && !Lanceur.epingle("s:" + lien.url)) Lanceur.basculerEpingle("s:" + lien.url);
   rendreLiensBarre();
   Lanceur.rendre();
-  toast(`Site « ${esc(lien.nom)} » créé${lien.ouverture === "navigateur" ? " : il s'ouvre dans le navigateur" : ""}.`);
+  toast(`Site « ${lien.nom} » créé${lien.ouverture === "navigateur" ? " : il s'ouvre dans le navigateur" : ""}.`);
   return lien;
 }
 /** Ouvre un site dans une fenêtre à part (application de bureau ou fenêtre du navigateur). @param {LienDeSite} lien */

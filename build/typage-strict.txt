@@ -31,6 +31,7 @@ src/accompagnement/visites-etapes.js
 src/accompagnement/visites-fin.js
 src/accompagnement/visites-guidees.js
 src/accompagnement/visites-rituels-documents.js
+src/applis/applis-ajout.js
 src/applis/applis-barre.js
 src/applis/applis-contenu.js
 src/applis/applis-lancement.js
@@ -344,6 +345,7 @@ src/preparer/edt-grille-colonnes.js
 src/preparer/edt-grille-gestes.js
 src/preparer/edt-grille-matiere.js
 src/preparer/edt-grille-panneau-actions.js
+src/preparer/edt-grille-panneau-curseur.js
 src/preparer/edt-grille-panneau.js
 src/preparer/edt-grille-places.js
 src/preparer/edt-grille.js
@@ -538,3 +540,5 @@ src/themes/themes-importes.js
 src/themes/validation-themes.js
 src/outils/balance-jetons.js
 src/outils/conversion-familles.js
+src/coeur/stockage-navigateur.js
+src/tableaux/fichier-de-tableau.js

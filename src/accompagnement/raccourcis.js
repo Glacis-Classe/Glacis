@@ -11,7 +11,7 @@
 import { VueCal } from "../calendrier/calendrier.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { pleinEcran } from "../coeur/son-et-ecran.js";
 import { montrerJournee } from "../coeur/vues.js";
@@ -33,8 +33,8 @@ function touchesAffichees(lettre, lettreAutre) {
 /* le message après un changement de touche ; l'action qui la cède prend l'ancienne touche */
 /** @param {string} k @param {ActionDeRaccourci} action @param {ActionDeRaccourci | null} cede @param {string | undefined} ancienne @returns {string} */
 function messageDeTouche(k, action, cede, ancienne) {
-  if (!cede) return `Touche ${k} : « ${esc(action.nom)} ».`;
-  return `Touche ${k} : « ${esc(action.nom)} ». « ${esc(cede.nom)} » prend ${ancienne ? "la touche " + ancienne : "aucune touche"}.`;
+  if (!cede) return `Touche ${k} : « ${action.nom} ».`;
+  return `Touche ${k} : « ${action.nom} ». « ${cede.nom} » prend ${ancienne ? "la touche " + ancienne : "aucune touche"}.`;
 }
 
 /** Une seule table pour la touche, le nom au survol de la navigation et l'aide des Réglages.
@@ -227,7 +227,7 @@ fixes</p>${fixes.map(([touches, fixe]) => html`<kbd>${touches}</kbd><span>${fixe
       if (evenement.key === "Escape") return fin(true);
       if (["Delete", "Backspace"].includes(evenement.key)) {
         this.regler(id, "");
-        toast(`« ${esc(action.nom)} » n'a plus de touche.`);
+        toast(`« ${action.nom} » n'a plus de touche.`);
         return fin();
       }
       const k = evenement.key.length === 1 ? evenement.key.toUpperCase() : "";

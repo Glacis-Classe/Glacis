@@ -6,6 +6,7 @@
    Pourquoi ainsi : le calcul du placement se lit à part du dessin et des réglages. */
 
 import { toast } from "../coeur/messages.js";
+import { html } from "../coeur/page.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { PL_MEUBLES } from "./plan-de-classe-donnees.js";
@@ -237,8 +238,8 @@ Plan.declarerPartie(
     annoncerPlacement(best) {
       const obligatoires = best.viol.filter(regle => regle.force === "obligatoire");
       if (obligatoires.length) {
-        const regles = obligatoires.map(regle => String(this.texteRegle(regle)).replace(/<[^>]+>/g, "")).join(" ; ");
-        return toast(`Règles impossibles à respecter toutes ensemble : ${regles}.`, "warn", 12000);
+        const phrases = obligatoires.map((regle, rang) => html`${rang ? " ; " : ""}${this.texteRegle(regle)}`);
+        return toast(html`Règles impossibles à respecter toutes ensemble : ${phrases}.`, "warn", 12000);
       }
       const nombre = best.viol.length,
         pluriel = nombre > 1 ? "s" : "";

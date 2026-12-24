@@ -21,15 +21,6 @@ PNG = base64.b64decode(
 XMLNS_W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
 
-async def attendre(page, expr, timeout=10000):
-    """wait_for_function évalue une chaîne avec eval, que la politique interdit (comme dans l'application) : on interroge."""
-    for _ in range(timeout // 100):
-        if await page.evaluate(expr):
-            return
-        await asyncio.sleep(0.1)
-    raise AssertionError("délai dépassé : " + expr[:90])
-
-
 def docx_avec_image():
     """Fabrique un petit fichier Word avec une image et le rend encodé en base64."""
     tampon = io.BytesIO()
@@ -71,12 +62,11 @@ async def verifier_le_demarrage_et_les_dossiers(page, erreurs, base):
         pdf,
     )
     try:
-        await attendre(
-            page,
+        await page.wait_for_function(
             "Object.values(FenDoc.fenetres).some(f => f.documentOuvert.nom === 'deux.pdf' && f.panneau.querySelector('.fenetreDocumentPage')?.textContent === '1 / 2' && !!f.panneau.querySelector('canvas'))",
-            15000,
+            timeout=15000,
         )
-    except AssertionError:
+    except Exception:
         print(
             "ÉTAT",
             await page.evaluate(
@@ -94,19 +84,17 @@ async def verifier_word_avec_image(page):
         """async b64 => { await FenDoc.ouvrir({type:'doc', nom:'loup.docx', fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])}); }""",
         docx_avec_image(),
     )
-    await attendre(
-        page,
+    await page.wait_for_function(
         "Object.values(FenDoc.fenetres).some(f => f.documentOuvert.nom === 'loup.docx' && f.panneau.querySelector('img')?.complete && f.panneau.querySelector('img').naturalWidth > 0)",
-        10000,
+        timeout=10000,
     )
     await page.evaluate(
         """async b64 => { await FenDoc.ouvrir({type:'doc', nom:'point.png', fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type:'image/png'})}); }""",
         base64.b64encode(PNG).decode(),
     )
-    await attendre(
-        page,
+    await page.wait_for_function(
         "Object.values(FenDoc.fenetres).some(f => f.documentOuvert.nom === 'point.png' && f.panneau.querySelector('img')?.naturalWidth > 0)",
-        10000,
+        timeout=10000,
     )
     await page.evaluate("Object.keys(FenDoc.fenetres).forEach(id => Panneaux.fermer(id)); 0")
     await page.wait_for_timeout(300)
@@ -126,7 +114,7 @@ async def verifier_word_avec_image(page):
 async def verifier_les_applis_integrees(page):
     """Chaque appli intégrée s'ouvre et ses scripts s'exécutent : elle déclare sa barre par le pont. Dans un cadre
     « blob: » (navigateur, ou application sans dossier connecté), ses scripts ne passent que par leurs empreintes
-    (build/empreintes_applis.py) : sans elles, l'appli restait blanche (18 décembre 2026)."""
+    (build/politique_page.py) : sans elles, l'appli restait blanche (18 décembre 2026)."""
     ouvertes = await page.evaluate(
         """async () => { const out = [];
               for (const appli of Applis.integrees()) {
@@ -164,7 +152,7 @@ async def verifier_l_accueil_et_les_cartes(page):
     )
     await page.wait_for_timeout(300)
     await page.evaluate("Demonstration.ouvrir(); 0")
-    await attendre(page, "[...document.querySelectorAll('#demoCadre')].length === 1")
+    await page.wait_for_function("[...document.querySelectorAll('#demoCadre')].length === 1", timeout=10000)
     cadre = None
     for _ in range(80):
         cadre = next((x for x in page.frames if "classe-demo" in x.url), None)
@@ -205,7 +193,7 @@ async def verifier_aucune_violation(page, dans_cadre, serveur, erreurs, navigate
     assert (
         any(x.startswith("script-src-attr") for x in violations)
         and any(x.startswith("connect-src") for x in violations)
-        and len(violations) <= 4
+        and len(violations) <= 8  # notées deux fois : par la politique de l'application et par celle de la page
     ), f"violations attendues : {violations}"
     await page.wait_for_timeout(800)
     rapports = serveur.rapports()

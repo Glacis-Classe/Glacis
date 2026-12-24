@@ -10,7 +10,7 @@
 use std::path::Path;
 
 /// Les réglages de WebKitGTK et de Mesa (pilotes graphiques libres) qui font tout dessiner par le processeur.
-pub const REGLAGES_LOGICIELS: [(&str, &str); 3] = [
+const REGLAGES_LOGICIELS: [(&str, &str); 3] = [
     ("WEBKIT_DISABLE_COMPOSITING_MODE", "1"),
     ("WEBKIT_SKIA_ENABLE_CPU_RENDERING", "1"),
     ("LIBGL_ALWAYS_SOFTWARE", "1"),
@@ -52,17 +52,13 @@ pub fn choisir(impose: Option<&str>, noeuds: &[String]) -> ChoixDuRendu {
     }
 }
 
-/// Les réglages à poser pour ce choix : ceux du rendu logiciel, sauf ceux que la personne a déjà donnés elle-même
-/// (`deja_pose` dit si une variable existe déjà). Un rendu par la carte graphique ne pose rien.
-pub fn reglages_a_poser(choix: &ChoixDuRendu, deja_pose: impl Fn(&str) -> bool) -> Vec<(&'static str, &'static str)> {
-    if !choix.logiciel {
-        return Vec::new();
+/// Les réglages à poser pour ce choix : ceux du rendu logiciel ; aucun quand la carte graphique dessine.
+pub fn reglages_a_poser(choix: &ChoixDuRendu) -> &'static [(&'static str, &'static str)] {
+    if choix.logiciel {
+        &REGLAGES_LOGICIELS
+    } else {
+        &[]
     }
-    REGLAGES_LOGICIELS
-        .iter()
-        .copied()
-        .filter(|(nom, _)| !deja_pose(nom))
-        .collect()
 }
 
 #[cfg(test)]
@@ -97,17 +93,14 @@ mod tests {
     }
 
     #[test]
-    fn les_reglages_deja_donnes_ne_sont_pas_remplaces() {
-        let choix = choisir(None, &[]);
-        let poses = reglages_a_poser(&choix, |nom| nom == "LIBGL_ALWAYS_SOFTWARE");
-        assert_eq!(poses.len(), 2);
-        assert!(poses.iter().all(|(nom, _)| *nom != "LIBGL_ALWAYS_SOFTWARE"));
+    fn le_rendu_logiciel_pose_ses_trois_reglages() {
+        assert_eq!(reglages_a_poser(&choisir(None, &[])), REGLAGES_LOGICIELS);
     }
 
     #[test]
     fn la_carte_graphique_ne_demande_aucun_reglage() {
         let choix = choisir(None, &noms(&["renderD128"]));
-        assert!(reglages_a_poser(&choix, |_| false).is_empty());
+        assert!(reglages_a_poser(&choix).is_empty());
     }
 
     #[test]

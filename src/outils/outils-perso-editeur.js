@@ -237,7 +237,7 @@ async function validerEd(outilsPerso, corps, outil) {
   outilsPerso.enregistrer(liste);
   Store.vider?.();
   Panneaux.fermer("editionOutilPerso");
-  toast(outilsPerso.nouveau ? `Outil « ${esc(outil.nom)} » ajouté dans Outils.` : "Outil enregistré.");
+  toast(outilsPerso.nouveau ? `Outil « ${outil.nom} » ajouté dans Outils.` : "Outil enregistré.");
   if (panneauOuvert("o-" + outil.id)) Panneaux.fermer("o-" + outil.id);
   outilsPerso.ouvrir(outil.id);
   if ($("#panneau-outils")) Outils.rendre?.();

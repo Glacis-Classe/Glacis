@@ -15,7 +15,7 @@ import { DOSSIER_NOM } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, esc, html } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { CULTURE_QTYPES, CULTURE_TYPES } from "./culture-oeuvres.js";
 import { Visu } from "./visualisation.js";
@@ -85,7 +85,7 @@ const IMAGE_DE_L_OEUVRE = /** @type {MembresDeLImage} */ (
       try {
         await Store.ecrire("documents/accueil/oeuvres/" + nom, reponse);
       } catch (e) {
-        return toast("Impossible de ranger l'image : " + esc(/** @type {Error} */ (e).message), "warn");
+        return toast("Impossible de ranger l'image : " + /** @type {Error} */ (e).message, "warn");
       }
       this.oublierImage(objet);
       wgEcrireAccueil("oeuvresImages", images => ({

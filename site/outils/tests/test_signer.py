@@ -2,13 +2,17 @@
 
 import base64
 import gzip
+import hashlib
 import json
+import os
 import shutil
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 import aide
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -103,11 +107,11 @@ class PolitiqueDeGlacis(unittest.TestCase):
             self.empreintes(page)
 
     def site_factice(self):
-        """Un site/ de test : le _headers et la page de présentation du dépôt, une page Glacis et une version en ligne
+        """Un site/ de test : le _headers et les pages de présentation du dépôt, une page Glacis et une version en ligne
         factices (les vraies sont fabriquées à la publication)."""
         dossier = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, dossier)
-        for nom in ("_headers", "index.html"):
+        for nom in ("_headers",) + signer.PAGES:
             shutil.copyfile(aide.RACINE / nom, dossier / nom)
         for nom in ("essai/Glacis.html", "essayer/index.html"):
             (dossier / nom).parent.mkdir()
@@ -161,6 +165,54 @@ class Fiches(unittest.TestCase):
         plus_recent = {"version": "6.1.0-beta.1"}
         self.assertEqual(signer.essai_suit_stable({"stable": stable, "essai": plus_recent}, "t")["essai"], plus_recent)
         self.assertEqual(signer.essai_suit_stable({"essai": essai}, "t"), {"essai": essai})
+
+
+class SitePrepare(unittest.TestCase):
+    """Le dossier _site écrit par main(), à partir d'un site de test : l'adresse de la bêta quand la stable l'a dépassée."""
+
+    def preparer(self, *canaux):
+        """Prépare le site avec une page par canal (« stable », « essai ») et rend son dossier _site."""
+        dossier = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, dossier)
+        (dossier / "entrees").mkdir()
+        for canal, version in canaux:
+            page = f"<title>{version}</title>".encode()
+            (dossier / canal).mkdir()
+            (dossier / canal / "Glacis.html").write_bytes(page)
+            fichier = {
+                "url": f"{canal}/Glacis.html",
+                "taille": len(page),
+                "sha256": hashlib.sha256(page).hexdigest(),
+            }
+            fiche = {"version": version, "fichiers": {"classe": fichier}}
+            (dossier / "entrees" / f"{canal}.json").write_text(json.dumps(fiche), encoding="utf-8")
+        cle_de_test = base64.b64encode(bytes(range(32))).decode()
+        with (
+            mock.patch.object(signer, "ICI", dossier),
+            mock.patch.object(signer, "SITE", dossier / "_site"),
+            mock.patch.dict(os.environ, {"MAJ_CLE_PRIVEE": cle_de_test}),
+            mock.patch.object(sys, "argv", ["signer.py", "--cle-de-test"]),
+            redirect_stdout(StringIO()),
+        ):
+            signer.main()
+        return dossier / "_site"
+
+    def test_beta_publiee_sans_redirection(self):
+        """Tant qu'une bêta est publiée, son adresse montre la bêta : une redirection la rendrait inaccessible."""
+        site = self.preparer(("stable", "6.0.1"), ("essai", "6.1.0-beta.3"))
+        self.assertIn("6.1.0-beta.3", (site / "essai" / "Glacis.html").read_text(encoding="utf-8"))
+        self.assertFalse((site / "_redirects").exists())
+
+    def test_beta_depassee_mene_a_la_stable(self):
+        """La stable sortie, /essai/Glacis mène à /stable/Glacis au lieu de « Cette page n'existe pas »."""
+        site = self.preparer(("stable", "6.1.0"))
+        self.assertFalse((site / "essai").exists())
+        self.assertEqual((site / "_redirects").read_text(encoding="utf-8"), "/essai/* /stable/:splat 302\n")
+        self.assertTrue((site / "stable" / "Glacis.html").is_file())
+
+    def test_beta_seule_sans_redirection(self):
+        """Sans version stable, rien vers quoi rediriger."""
+        self.assertFalse((self.preparer(("essai", "6.1.0-beta.3")) / "_redirects").exists())
 
 
 class ControleDeLaCle(unittest.TestCase):

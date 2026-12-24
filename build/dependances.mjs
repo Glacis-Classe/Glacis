@@ -16,14 +16,11 @@
 
    Puis, sur l'ensemble : les boucles (modules qui dépendent les uns des autres en rond), et la place de chaque module
    dans les couches proposées par l'audit (socle ← fonctions ← accompagnement et démarrage). */
-import fs from "node:fs";
-import path from "node:path";
-import * as acorn from "acorn";
 import { analyze } from "eslint-scope";
 import estraverse from "estraverse";
-import { sansImportExport } from "./modules-standard.mjs";
+import { lireModule } from "./modules-standard.mjs";
 import { boucles } from "./boucles.mjs";
-import { RACINE, modulesListes } from "./fichiers-du-depot.mjs";
+import { modulesListes } from "./fichiers-du-depot.mjs";
 
 /* --racine DOSSIER : lit build/modules.txt et src/ d'un autre dépôt (tests/controleurs.mjs : dépôts minuscules de contrôle) */
 const MODULES = modulesListes();
@@ -277,15 +274,7 @@ function objetsCompletesParPartie(arbre) {
 function analyser(module) {
   /* le texte mis dans la page, sans les import / export : l'analyse retrouve les liens d'après les emplois réels,
      puis --verifier compare ces liens aux import écrits */
-  const code = sansImportExport(fs.readFileSync(path.join(RACINE, "src", module), "utf8"), module);
-  const ast = acorn.parse(code, { ecmaVersion: "latest", sourceType: "script", ranges: true, locations: true });
-  const parent = new Map();
-  estraverse.traverse(ast, {
-    enter(noeud, pere) {
-      parent.set(noeud, pere);
-    },
-    fallback: "iteration",
-  });
+  const { ast, parent } = lireModule(module);
   const portee = analyze(ast, {
     ecmaVersion: 2022,
     sourceType: "script",

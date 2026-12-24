@@ -18,11 +18,12 @@ import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc, html, imageIntegree } from "../coeur/page.js";
+import { $, elementExige, esc, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { Docs } from "../documents/documents.js";
 import { bullesTableau } from "./aide.js";
+import { refusDuFichierDeTableau } from "./fichier-de-tableau.js";
 import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 
 /* ----- Les formes de données des tableaux (décrites ici, leur module propriétaire) -----
@@ -105,7 +106,7 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
  *    oublierManipuler: () => void, regler: (modifier: (reglages: ReglagesDuTableau) => void) => void,
  *    reglerSeance: (seance: FichierDeTableau) => void,
  *    toucheDizaines: (evenement: KeyboardEvent) => boolean, ouvrir: (type?: string) => void,
- *    choisirTableaux: () => Promise<void>, TEXTES_LIBRES: Set<string>, refusFichier: (data: unknown) => string,
+ *    choisirTableaux: () => Promise<void>, refusFichier: (data: unknown) => string,
  *    rendre: () => void, rendreVue: () => void, _rsF?: ReturnType<typeof setTimeout>, retirerBarreLecture: () => void,
  *    fond: (reglages: ReglagesDuTableau) => void, options: (reglages: ReglagesDuTableau) => void}} MembresDuTableau */
 /** Ce que d'autres modules posent sur Tableau sans que ce soit une partie déclarée : le souvenir de Manipuler
@@ -150,25 +151,6 @@ const TAB_DEFAUT = /** @type {ReglagesDuTableau} */ ({
   ops: { colonnes: 2, signe: "+", taille: 5.5, nombre: 2 },
   couleursNum: "classique",
 });
-/** Les cases d'un fichier de tableau : une liste de textes ou de nombres, pas trop longue. @param {unknown} cases */
-const casesValides = cases =>
-  Array.isArray(cases) && cases.length <= 5000 && cases.every(valeur => ["string", "number"].includes(typeof valeur));
-/** La bande numérique d'un fichier de tableau : une liste de nombres entiers, pas trop longue. @param {unknown} bande */
-const bandeValide = bande => Array.isArray(bande) && bande.length <= 5000 && bande.every(i => Number.isInteger(i));
-/* un texte d'un fichier de tableau : une image doit être intégrée, un texte écrit peut tout contenir (il sera échappé),
-   un réglage ne doit rien contenir qui sorte d'un attribut ; rend la raison du refus, ou "" */
-/** @param {string} valeur @param {string[]} cles le chemin du réglage (« prefs », puis ses clés)
- *  @param {Set<string>} textesLibres @param {RegExp} mauvais @returns {string} */
-function refusDUnTexte(valeur, cles, textesLibres, mauvais) {
-  const k = cles.at(-1);
-  if (k === "src" || k === "dessin") return valeur && !imageIntegree(valeur) ? "image non valide" : "";
-  if (cles.some(cle => textesLibres.has(cle))) return valeur.length > 200000 ? "texte trop long" : "";
-  return mauvais.test(valeur) ? `valeur non valide (${cles.slice(1).join(" › ")})` : "";
-}
-/** Un nom de réglage qui toucherait aux objets du navigateur, ou qui sortirait d'un attribut.
- *  @param {string} k @param {RegExp} mauvais */
-const nomDeReglageInterdit = (k, mauvais) =>
-  k === "__proto__" || k === "constructor" || k === "prototype" || mauvais.test(k);
 /** Couleurs des rangs (u, d, c, m) du tableau de numération : classiques ou Montessori.
  *  @type {Object<string, {u: string, d: string, c: string, m: string, nom: string}>} */
 const COULEURS_NUM = {
@@ -389,42 +371,9 @@ const Tableau = /** @type {TableauEntier} */ (
         this.regler(x => (x.type = /** @type {string} */ (Object.keys(TYPES_TAB).find(cle => !reponse.includes(cle)))));
       this.rendre();
     },
-    /* Un fichier de tableau (séance, .tableau.json d'Explorer ou des Documents) peut venir d'un collègue : avant de l'ouvrir,
-     on refuse ce qui pourrait sortir d'un attribut ou d'une balise à l'affichage. Les textes écrits (bulles, étiquettes,
-     modèle d'écriture, texte de la Lecture, noms, chemin du document lu) gardent tous leurs caractères : ils sont échappés
-     à l'affichage. Les images doivent être intégrées (imageIntegree, coeur/temps.js). Tout autre texte (réglages,
-     couleurs, identifiants) ne peut contenir ni < > " ` ni de quoi charger une adresse en CSS. Taille et profondeur
-     bornées. Rend la raison du refus, ou "" si le fichier peut être ouvert. Test : tests/fichiers_pieges.py. */
-    TEXTES_LIBRES: new Set(["txt", "texte", "nom", "modele", "source"]),
-    /** Dit pourquoi un fichier de tableau est refusé (rien s'il est bon). */
-    refusFichier(data) {
-      /** Un objet ordinaire (ni liste, ni null). @param {unknown} valeur @returns {valeur is Object<string, unknown>} */
-      const objet = valeur => !!valeur && typeof valeur === "object" && !Array.isArray(valeur);
-      if (!objet(data)) return "ce n'est pas un tableau";
-      if (!TYPES_TAB[/** @type {string} */ (data.type)]) return "type de tableau inconnu";
-      if (data.prefs != null && !objet(data.prefs)) return "réglages illisibles";
-      if (data.dessin != null && !imageIntegree(data.dessin)) return "dessin non valide";
-      if (data.cases != null && !casesValides(data.cases)) return "cases non valides";
-      if (data.bande != null && !bandeValide(data.bande)) return "bande non valide";
-      const MAUVAIS = /[<>"`]|url\s*\(|image-set\s*\(|expression\s*\(|javascript\s*:/i;
-      let n = 0;
-      /** Vérifie une valeur du fichier : refuse les textes trop longs et les formes inattendues.
-       *  @param {unknown} valeur @param {string[]} cles son chemin dans le fichier @returns {string} */
-      const voir = (valeur, cles) => {
-        if (++n > 200000 || cles.length > 16) return "fichier trop gros";
-        if (valeur === null || typeof valeur === "boolean") return "";
-        if (typeof valeur === "number") return Number.isFinite(valeur) ? "" : "nombre non valide";
-        if (typeof valeur === "string") return refusDUnTexte(valeur, cles, this.TEXTES_LIBRES, MAUVAIS);
-        if (typeof valeur !== "object") return "valeur non valide";
-        for (const [k, reglage] of Object.entries(valeur)) {
-          if (nomDeReglageInterdit(k, MAUVAIS)) return "nom de réglage non valide";
-          const resultat = voir(reglage, [...cles, k]);
-          if (resultat) return resultat;
-        }
-        return "";
-      };
-      return voir(data.prefs ?? {}, ["prefs"]);
-    },
+    /** Dit pourquoi un fichier de tableau (séance, .tableau.json) est refusé, rien s'il est bon : chaque valeur y est
+     *  contrôlée selon sa sorte (tableaux/fichier-de-tableau.js), car il peut venir d'un collègue. */
+    refusFichier: data => refusDuFichierDeTableau(data, type => Object.hasOwn(TYPES_TAB, type)),
     rendre() {
       this.rendreVue();
       Crochets.annoncer("tableau:rendu");

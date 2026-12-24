@@ -74,6 +74,42 @@ bloc("cadence : chaque tâche à son rythme, en retard une seule fois, erreur no
     }
   })
 );
+bloc("cadence : le préalable passe avant les tâches, et les retient tant qu'il n'a pas fini", () =>
+  horloge(async avance => {
+    const ordre = [],
+      erreurs = [],
+      signaler = Crochets.signaler;
+    let terminer = null;
+    Cadence.taches = [];
+    Crochets.signaler = (origine, erreur) => erreurs.push([origine, erreur.message]);
+    try {
+      Cadence.chaque(1, () => ordre.push("tâche"));
+      Cadence.declarerPrealable(() => {
+        ordre.push("préalable");
+        return ordre.length === 1 ? new Promise(resoudre => (terminer = resoudre)) : null;
+      });
+      avance(1);
+      Cadence.tic();
+      avance(1);
+      Cadence.tic();
+      egal(ordre, ["préalable"], "le jour se lit : aucune tâche, et le préalable n'est pas relancé");
+      terminer();
+      await new Promise(resoudre => setTimeout(resoudre));
+      Cadence.tic();
+      egal(ordre, ["préalable", "préalable", "tâche"], "la tâche en retard part au tour suivant, une fois");
+      Cadence.declarerPrealable(() => Promise.reject(new Error("dossier absent")));
+      avance(1);
+      Cadence.tic();
+      await new Promise(resoudre => setTimeout(resoudre));
+      egal(erreurs, [["horloge", "dossier absent"]]);
+      egal(Cadence.attendLePrealable, false, "un préalable en échec n'arrête pas l'horloge");
+    } finally {
+      Crochets.signaler = signaler;
+      Cadence.declarerPrealable(() => null);
+      Cadence.taches = [];
+    }
+  })
+);
 bloc("pictogrammes : chaque dessin est complet, un nom inconnu donne un dessin vide signalé une fois", () => {
   const noms = Object.keys(ICONES);
   vrai(noms.length > 150, "pictogrammes : " + noms.length);

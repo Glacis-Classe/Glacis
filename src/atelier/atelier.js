@@ -26,7 +26,8 @@ import { EnLigne } from "../coeur/en-ligne.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { $ } from "../coeur/page.js";
-import { DossierRetenu, Store } from "../coeur/stockage.js";
+import { DossierRetenu } from "../coeur/stockage-navigateur.js";
+import { Store } from "../coeur/stockage.js";
 import { afficherVue, declarerVue } from "../coeur/vues.js";
 
 /** Un élément posé sur une page de fiche (texte, tableau, figure, image…) : sa place en millimètres et ses réglages.

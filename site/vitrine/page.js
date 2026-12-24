@@ -1,5 +1,8 @@
-/* Lien de téléchargement : la version publiée (appli/latest.json), sinon la version bêta (appli/essai/latest.json). */
+/* Lien de téléchargement (page Télécharger) : la version publiée (appli/latest.json), sinon la version bêta
+   (appli/essai/latest.json). */
 (async () => {
+  const zoneDuLien = document.getElementById("appliLien");
+  if (!zoneDuLien) return;
   // Lit une fiche JSON ; rend null si elle manque ou si le réseau échoue (le lien du texte reste alors).
   const lireFiche = async adresse => {
     try {
@@ -25,7 +28,6 @@
   }
   const adresse = adresseWindows(fiche);
   if (!adresse) return;
-  const zoneDuLien = document.getElementById("appliLien");
   zoneDuLien.textContent = "";
   const lien = document.createElement("a");
   lien.className = "bouton";
@@ -267,133 +269,139 @@
         { threshold: 0.5 }
       );
     });
+})();
 
-  /* la barre du haut : le chapitre qu'on lit */
-  const liens = tous(".barre nav a"),
-    chapitres = liens.map(lien => document.querySelector(lien.getAttribute("href")));
-  observerLaVue(
-    chapitres.filter(Boolean),
-    entree => {
-      if (entree.isIntersecting)
-        liens.forEach(lien => lien.classList.toggle("ici", lien.getAttribute("href") === "#" + entree.target.id));
-    },
-    { rootMargin: "-40% 0px -55% 0px" }
-  );
-})();
-/* L'ouverture (voir le style « .ouv ») : le tableau se lève, la vitre se pose ; le film de Glacis démarre quand la vitre
-   commence à descendre, et le nom de Glacis paraît quand il s'arrête sur l'Accueil. */
+/* Petits films des tutoriels : chacun attend figé sur sa première image (son affiche), joue une fois au clic et s'arrête
+   sur sa dernière image ; il ne repart que si on le redemande. Sans script, les commandes du navigateur restent. */
 (() => {
-  const ouverture = document.getElementById("ouv");
-  if (!ouverture) return;
-  const film = document.getElementById("ouvFilm"),
-    vitre = ouverture.querySelector(".ouvVitre");
-  const mouvementsReduits = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // Filet : le nom paraît même si le film ne peut pas être lu (format refusé, lecture bloquée).
-  const FILET_MS = 6000;
-  let filet = 0;
-  film.controls = false; // sans script, les commandes du navigateur restent
-  // Montre le nom de Glacis à la place de l'écran de l'appli.
-  const finir = () => {
-    clearTimeout(filet);
-    ouverture.classList.add("fini");
-    ouverture.dispatchEvent(new Event("ouverture:etat"));
+  const ICONES = {
+    lire: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></svg>',
+    revoir:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3.5V8h4.5"/></svg>',
   };
-  // Remet tout à l'état de départ, puis rejoue le geste (en mouvements réduits : tout est posé, le nom affiché).
-  const jouer = () => {
-    clearTimeout(filet);
-    film.pause();
-    try {
-      film.currentTime = 0;
-    } catch (erreur) {
-      // le film n'est pas encore chargé : il partira du début
-    }
-    ouverture.classList.remove("joue", "fini");
-    ouverture.dispatchEvent(new Event("ouverture:etat"));
-    if (mouvementsReduits) {
-      finir();
-      return;
-    }
-    void ouverture.offsetWidth; // le navigateur repart de l'état de départ
-    ouverture.classList.add("joue");
-    filet = setTimeout(finir, FILET_MS);
-  };
-  vitre.addEventListener("animationstart", evenement => {
-    if (evenement.target !== vitre || evenement.animationName !== "ouvDeposer") return;
-    const lecture = film.play();
-    if (lecture) lecture.catch(finir);
+  const films = [...document.querySelectorAll("video[data-petit-film]")];
+  films.forEach(film => {
+    const cadre = film.closest(".petitFilm");
+    const etape = film.closest("li")?.querySelector("h3")?.textContent.trim() || "cette étape";
+    film.controls = false;
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "boutonPetitFilm";
+    // Met le bouton d'accord avec l'état du film : à voir, en cours, en pause ou fini.
+    const majBouton = () => {
+      let etat = film.currentTime > 0 ? "pause" : "attend";
+      if (film.ended) etat = "fini";
+      else if (!film.paused) etat = "joue";
+      cadre.dataset.etat = etat;
+      const texte = { attend: "Voir le geste", joue: "Pause", pause: "Reprendre", fini: "Revoir" }[etat];
+      const icone = { attend: ICONES.lire, joue: "", pause: ICONES.lire, fini: ICONES.revoir }[etat];
+      bouton.innerHTML = `${icone}<span>${texte}</span>`;
+      bouton.setAttribute("aria-label", `${texte} : ${etape}`);
+    };
+    // Un clic joue, met en pause ou, une fois le film fini, le reprend du début ; un seul film joue à la fois.
+    const basculer = () => {
+      if (!film.paused) return film.pause();
+      films.forEach(autre => {
+        if (autre !== film) autre.pause();
+      });
+      film.play().catch(() => {}); // un film fini repart de lui-même du début
+    };
+    bouton.addEventListener("click", basculer);
+    film.addEventListener("click", basculer);
+    ["play", "pause", "ended"].forEach(evenement => film.addEventListener(evenement, majBouton));
+    film.after(bouton);
+    majBouton();
   });
-  film.addEventListener("ended", finir);
-  film.addEventListener("error", finir);
-  document.getElementById("ouvRejouer").addEventListener("click", jouer);
-  (document.fonts
-    ? Promise.race([document.fonts.ready, new Promise(quandPret => setTimeout(quandPret, 1500))])
-    : Promise.resolve()
-  ).then(jouer);
 })();
-/* Le nom qui se loge dans la barre : à la fin de l'ouverture, le nom de Glacis est en grand sur le tableau ; en
-   déroulant la page, il rapetisse et glisse jusqu'au milieu de la barre de la présentation. Une
-   copie fixée à l'écran (.logoVolant) fait le trajet ; l'attribut data-logo de la page dit où
-   le nom se montre : « page » (sur le tableau), « vol » (la copie en chemin) ou « barre » (à sa place dans la barre).
-   La place reste libre tant que le nom n'y est pas : avant la fin de l'ouverture, sur un
-   téléphone ou en mouvements réduits, le nom ne vole pas ; il paraît dans la barre quand celle-ci passe sur le film. */
+
+/* Tutoriels : ouvert, chacun montre une étape à la fois, avec la liste des étapes à côté. Sans script, toutes ses étapes se
+   suivent. Un seul reste ouvert (attribut `name` des <details>). */
 (() => {
-  const ouverture = document.getElementById("ouv"),
-    barre = document.querySelector(".barre"),
-    dansLaBarre = document.querySelector(".barreLogo .logoDessin"),
-    surLeTableau = ouverture && ouverture.querySelector(".ouvTitre .logoDessin"),
-    film = ouverture && ouverture.querySelector(".ouvPlateau");
-  const racine = document.documentElement;
-  if (!ouverture || !barre || !dansLaBarre || !surLeTableau || !film) {
-    racine.dataset.logo = "barre";
-    return;
-  }
-  const mouvementsReduits = matchMedia("(prefers-reduced-motion: reduce)"),
-    grandEcran = matchMedia("(min-width: 861px)");
-  const volant = document.createElement("div");
-  volant.className = "logoVolant";
-  volant.setAttribute("aria-hidden", "true");
-  volant.append(surLeTableau.cloneNode(true));
-  document.body.append(volant);
-  let demande = 0;
-  // Le vol n'a lieu que si le nom est affiché sur le tableau, sur un grand écran, sans demande de mouvements réduits.
-  const volPossible = () => ouverture.classList.contains("fini") && grandEcran.matches && !mouvementsReduits.matches;
-  // Place le nom selon le déroulement : sur le tableau, en chemin (déplacé et réduit), ou dans la barre.
-  const placer = () => {
-    demande = 0;
-    if (!volPossible()) {
-      // sans vol : le nom paraît dans la barre dès que celle-ci recouvre le haut du film
-      const recouvert = film.getBoundingClientRect().top <= barre.getBoundingClientRect().bottom;
-      racine.dataset.logo = recouvert ? "barre" : "page";
-      return;
-    }
-    const depart = surLeTableau.getBoundingClientRect(),
-      arrivee = dansLaBarre.getBoundingClientRect(),
-      haut = barre.getBoundingClientRect().top;
-    // le trajet : du nom sur le tableau, page tout en haut, jusqu'à sa place dans la barre collée en haut
-    const trajet = depart.top + scrollY - (arrivee.top - haut);
-    const avancee = trajet > 0 ? Math.min(1, Math.max(0, scrollY / trajet)) : 1;
-    if (avancee <= 0) {
-      racine.dataset.logo = "page";
-      return;
-    }
-    if (avancee >= 1) {
-      racine.dataset.logo = "barre";
-      return;
-    }
-    const taille = parseFloat(getComputedStyle(surLeTableau).fontSize),
-      echelleFinale = parseFloat(getComputedStyle(dansLaBarre).fontSize) / taille,
-      entre = (debut, fin) => debut + (fin - debut) * avancee;
-    volant.style.fontSize = taille + "px";
-    volant.style.transform = `translate(${entre(depart.left, arrivee.left)}px, ${entre(depart.top, arrivee.top)}px) scale(${entre(1, echelleFinale)})`;
-    racine.dataset.logo = "vol";
+  const creer = (balise, classe, texte = "") => {
+    const element = document.createElement(balise);
+    if (balise === "button") element.type = "button";
+    element.className = classe;
+    element.textContent = texte;
+    return element;
   };
-  const redemander = () => {
-    if (!demande) demande = requestAnimationFrame(placer);
+  const filmsDe = element => [...element.querySelectorAll("video[data-petit-film]")];
+  const titreDe = element => element.querySelector("h3").textContent.trim();
+
+  const preparerTutoriel = tutoriel => {
+    const etapes = [...tutoriel.querySelectorAll(".pasTuto")];
+    const suivant = tutoriel.nextElementSibling;
+    const colonneDesEtapes = creer("div", "etapesDuTutoriel");
+    const cote = creer("div", "coteDuTutoriel");
+    const liste = creer("ol", "listeDesEtapes");
+    const pied = creer("div", "piedDuTutoriel");
+    const boutonPrecedent = creer("button", "bouton clair", "Étape précédente");
+    const compteur = creer("span", "");
+    const boutonSuivant = creer("button", "bouton");
+    let rangAffiche = 0;
+    compteur.setAttribute("aria-live", "polite");
+
+    // Affiche l'étape `rang` ; les affiches de ses films et des suivants ne se chargent qu'une fois le tutoriel ouvert.
+    const montrerEtape = rang => {
+      rangAffiche = rang;
+      const estDerniere = rang === etapes.length - 1;
+      filmsDe(tutoriel).forEach(film => film.pause());
+      etapes.forEach((etape, autreRang) => etape.classList.toggle("ici", autreRang === rang));
+      boutonsDesEtapes.forEach((bouton, autreRang) => {
+        if (autreRang === rang) bouton.setAttribute("aria-current", "step");
+        else bouton.removeAttribute("aria-current");
+      });
+      compteur.textContent = `Étape ${rang + 1} sur ${etapes.length}`;
+      boutonPrecedent.disabled = rang === 0;
+      boutonSuivant.textContent = "Étape suivante";
+      if (estDerniere) boutonSuivant.textContent = suivant ? `Tutoriel suivant : ${titreDe(suivant)}` : "Refermer";
+      if (!tutoriel.open) return;
+      etapes
+        .slice(rang, rang + 2)
+        .flatMap(filmsDe)
+        .forEach(film => (film.poster = film.dataset.affiche));
+    };
+    // Change d'étape depuis le pied, puis remonte au titre de l'étape s'il est sorti de l'écran.
+    const allerA = rang => {
+      montrerEtape(rang);
+      const hautVisible = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      if (etapes[rang].getBoundingClientRect().top < hautVisible) etapes[rang].scrollIntoView();
+    };
+    const boutonsDesEtapes = etapes.map((etape, rang) => {
+      const bouton = creer("button", "", titreDe(etape));
+      bouton.addEventListener("click", () => montrerEtape(rang));
+      const element = creer("li", "");
+      element.append(bouton);
+      liste.append(element);
+      return bouton;
+    });
+    boutonPrecedent.addEventListener("click", () => allerA(rangAffiche - 1));
+    boutonSuivant.addEventListener("click", () => {
+      if (rangAffiche < etapes.length - 1) allerA(rangAffiche + 1);
+      else if (suivant) suivant.open = true;
+      else tutoriel.open = false;
+    });
+    tutoriel.addEventListener("toggle", evenement => {
+      if (evenement.target !== tutoriel) return; // le « dépannage » d'une étape s'ouvre et se ferme aussi
+      montrerEtape(tutoriel.open ? 0 : rangAffiche);
+      if (tutoriel.open) tutoriel.scrollIntoView();
+    });
+
+    const etapesDeLaPage = tutoriel.querySelector(".pasDuTuto"),
+      aSavoir = tutoriel.querySelector(".savoir");
+    etapesDeLaPage.replaceWith(cote, colonneDesEtapes);
+    pied.append(boutonPrecedent, compteur, boutonSuivant);
+    colonneDesEtapes.append(etapesDeLaPage, pied);
+    cote.append(liste);
+    if (aSavoir) cote.append(aSavoir);
+    montrerEtape(0);
   };
-  addEventListener("scroll", redemander, { passive: true });
-  addEventListener("resize", redemander);
-  ouverture.addEventListener("ouverture:etat", redemander);
-  // la fin de l'ouverture fait paraître le nom en fondu : on le replace une fois le fondu commencé
-  ouverture.addEventListener("transitionend", redemander);
-  placer();
+  document.querySelectorAll(".tutoriel").forEach(preparerTutoriel);
+
+  // Une adresse comme prise-en-main#en-classe ouvre directement ce tutoriel.
+  const ouvrirSelonLAdresse = () => {
+    const cible = document.getElementById(location.hash.slice(1));
+    if (cible?.matches(".tutoriel")) cible.open = true;
+  };
+  addEventListener("hashchange", ouvrirSelonLAdresse);
+  ouvrirSelonLAdresse();
 })();

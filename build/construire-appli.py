@@ -6,8 +6,9 @@
 1. construit l'édition Classe (python build/construire.py) ;
 2. la copie en tauri/www/index.html (la page que l'application affiche) ;
 3. reporte le numéro de version (src/coeur/version.js) dans tauri/src-tauri/tauri.conf.json, Cargo.toml et Cargo.lock ;
-4. écrit dans script-src de tauri.conf.json les empreintes des scripts des applis intégrées (build/empreintes_applis.py :
-   sans dossier connecté, une appli s'ouvre dans un cadre « blob: » qui hérite de la politique de la page).
+4. écrit dans script-src de tauri.conf.json les empreintes des scripts des applis intégrées (build/politique_page.py :
+   sans dossier connecté, une appli s'ouvre dans un cadre « blob: » qui hérite de la politique de la page) ;
+5. écrit la fiche que lisent les logithèques de Linux (site/outils/fiche_linux.py).
 Refuse de commencer si tauri/src-tauri/licences/licences-rust.txt ne correspond plus à Cargo.lock (python
 build/licences-rust.py le réécrit avec cargo-about).
 L'installateur Windows se fabrique ensuite avec Tauri (voir tauri/LISEZ-MOI.md) : sur GitHub, l'action « Publier »
@@ -18,7 +19,7 @@ import json, re, shutil, subprocess, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from empreintes_applis import empreintes_des_applis  # noqa: E402
+from politique_page import empreintes_des_applis  # noqa: E402
 from numeros import VERSION_JS, trois  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -68,6 +69,7 @@ def main():
         ),
         encoding="utf-8",
     )
+    subprocess.run([sys.executable, str(RACINE / "site" / "outils" / "fiche_linux.py")], check=True)
     print(
         f"Application {numero_version} : tauri/www/index.html prêt ({(www / 'index.html').stat().st_size // 1024} Ko)"
     )

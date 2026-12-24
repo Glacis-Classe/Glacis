@@ -6,11 +6,10 @@
      prefs.tableau).
    Accroches : aucune ; ses membres sont ajoutés à Tableau (Tableau.declarerPartie).
    Pourquoi ainsi : sorti de tableaux.js pour tenir son plafond de taille (docs/REGLES_DU_CODE.md § 2), sans rien
-     changer ; refusFichier reste dans tableaux.js (les tests de la logique l'y appellent). Typé en mode strict dès sa
+     changer ; le contrôle du fichier vit dans fichier-de-tableau.js, appelé par Tableau.refusFichier. Typé en mode strict dès sa
      naissance. */
 import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { toast } from "../coeur/messages.js";
-import { esc } from "../coeur/page.js";
 import { afficherVue } from "../coeur/vues.js";
 import { Tableau } from "./tableaux.js";
 
@@ -37,7 +36,7 @@ Tableau.declarerPartie(
       const refus = this.refusFichier(data);
       if (refus) {
         toast(
-          `Ce tableau n'a pas été ouvert : ${esc(refus)}. Le fichier a peut-être été modifié en dehors de Glacis.`,
+          `Ce tableau n'a pas été ouvert : ${refus}. Le fichier a peut-être été modifié en dehors de Glacis.`,
           "warn",
           9000
         );

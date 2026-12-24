@@ -40,7 +40,7 @@ import { Tableau } from "./tableaux.js";
  *    affichage?: string, recents?: DocumentLisible[], positions?: Record<string, number>,
  *    syllabaire?: import("./lecture-syllabaire.js").ReglagesDuSyllabaire}} ReglagesDeLecture */
 /** Un bouton du dock du tableau (nom, titre, geste, allumé ou non).
- *  @typedef {{id: string, contenuHtml: string, title: string, faire: () => void, on?: boolean}} ActionDeLecture */
+ *  @typedef {{id: string, contenu: string, title: string, faire: () => void, on?: boolean}} ActionDeLecture */
 /** Ce que Lecture garde d'un tour à l'autre : le texte lu, le suivi mot à mot, la page affichée (un autre module le remet
  *  d'un coup par « retablir »). @typedef {{cache: {cle: string | null, paras: Paragraphe[] | null},
  *    fichierLibre: File | null, suivi: boolean, curseur: number, jeton: number, pageAct: number, som: boolean,

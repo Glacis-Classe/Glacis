@@ -19,6 +19,16 @@ son icône dans le dock, au bord droit de l'écran.
 
 Les autres applis (Échecs, La dizaine cachée, Les sons…) suivent, sous le titre **Applis**.
 
+## Ajouter une appli (application installée)
+
+Dans l'application installée, on peut ajouter une appli reçue d'un collègue ou faite soi-même : les **réglages
+d'Explorer** (la roue dentée), puis **Ajouter une appli (dossier)…** ou **Ajouter une page HTML…**.
+
+- **N'ajoutez que des applis dont vous connaissez l'auteur** : une appli reçoit ce que les élèves y écrivent.
+- Une appli ajoutée ne voit ni les fichiers de la classe, ni les autres applis, et n'a pas **Internet**.
+- Si ses pages citent un site, la fenêtre propose **Lui permettre Internet**. Laissez la case vide si vous n'êtes pas sûr :
+  on peut rajouter l'appli plus tard et changer d'avis, ses données restent.
+
 ## Les marque-pages
 
 L'onglet **Marque-pages** est la liste de **vos raccourcis** : on y mélange librement des applis, des outils, des sites

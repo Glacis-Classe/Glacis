@@ -51,6 +51,15 @@ protection des données** si la diffusion aux collègues ou une version en ligne
   Depuis le lot C de l'audit de sécurité (13 novembre 2026), chaque cadre est **isolé** (`sandbox` : scripts,
   formulaires, connexion, fenêtres et téléchargements permis, mais pas de navigation de la fenêtre de Glacis) et ne
   **lit le presse-papiers** que si l'enseignant l'a permis pour ce site (écrire reste permis ; Ctrl+V colle toujours).
+- **La page elle-même** (`Glacis.html`, partout où elle s'ouvre) porte sa politique de contenu (`src/index.html`,
+  `build/politique_page.py`) : elle n'exécute que les scripts de Glacis, reconnus à leur empreinte, n'affiche que des
+  images de l'ordinateur et ne joint que le site des mises à jour. Elle ne remplace pas le filtre des fichiers reçus
+  (§ 3 bis) : c'est une seconde barrière. Scénario `csp_page`, sous Chromium et WebKit.
+- **Applis ajoutées** (application installée) : chacune a son adresse, ne peut appeler aucune commande de Glacis, ne lit
+  ni la page, ni les fichiers de la classe, ni les données d'une autre appli, et n'a **pas Internet** sauf si
+  l'enseignant le permet à l'ajout (23 décembre 2026 ; [`APPLIS.md`](APPLIS.md) § 2.4). Cette fermeture n'est pas
+  étanche contre une appli malveillante : n'ajouter que des applis dont on connaît l'auteur, comme le rappelle la
+  fenêtre d'ajout.
 - Application Windows : la politique de contenu ne laisse la page joindre que l'application elle-même et le site des
   mises à jour (`https://glacis-classe.fr`) ; images, polices et sons viennent de la page (`data:`, `blob:`).
 - Le **journal des erreurs** reste sur le poste (50 dernières, Réglages) : rien n'est envoyé.
@@ -65,16 +74,20 @@ Windows, ce code aurait les mêmes droits que la page). Règles, tenues par le s
 | Fichier | Point d'entrée | Ce qui est fait |
 |---|---|---|
 | Word (`.docx`) | `docxHtml` (`journee/visualisation.js`), fenêtre des documents | couleur en hexadécimal seulement, surlignage parmi les noms de Word (converti en couleur), fusion et taille en nombres ; le reste du style est ignoré ; textes échappés |
-| Séance de tableau, `.tableau.json` (Séances, Documents, Explorer) | `Tableau.restaurer` → `Tableau.refusFichier` (`tableaux/tableaux.js`) | fichier refusé avec un message si une image n'est pas intégrée, si un réglage contient `< > " \``, `url(`, `image-set(`, `expression(` ou `javascript:`, si le type est inconnu, si un nom de réglage est `__proto__`, ou si le fichier est démesuré ; les textes écrits (bulles, étiquettes, modèle d'écriture, texte et source de la Lecture, noms) sont gardés tels quels et échappés à l'affichage |
+| Séance de tableau, `.tableau.json` (Séances, Documents, Explorer) | `Tableau.restaurer` → `Tableau.refusFichier` → `refusDuFichierDeTableau` (`tableaux/fichier-de-tableau.js`) | chaque valeur est contrôlée selon la **sorte attendue à sa place** (nombre, compte borné, oui ou non, nom de réglage, texte écrit, image intégrée) ; un réglage non décrit suit la règle la plus stricte : ni `< > " \``, ni `url(`, `image-set(`, `expression(` ou `javascript:` ; type inconnu, nom de réglage interdit ou fichier démesuré : refusé avec un message. Les textes écrits par l'enseignant ne sont admis qu'à leur place, gardés tels quels et échappés à l'affichage |
 | Vignette d'un `.tableau.json` | `documents/documents.js` | image intégrée seulement (`imageIntegree`), posée par le DOM |
 | Image posée sur un tableau | `tableaux/actions.js` | `src` passé par `imageIntegree`, largeur en nombre, posés par le DOM (défense même si les réglages ont été modifiés) |
 | Plan de classe (« Ouvrir un fichier ») | `Plan.planImporte` (`preparer/plan-de-classe.js`) | plan recopié champ par champ : nombres bornés, meubles, règles et zones pris dans les listes de l'appli, identifiants refaits |
-| Séance de rituels (`.rituels.json`) | `RitSeances.valider` (`rituels/seances.js`), à la lecture et à la reprise | types, listes de valeurs et nombres contrôlés (quantités des schémas comprises), fichier refusé avec un message sinon ; les textes posés en HTML (calculs, fluence, énoncé du problème) passent par `filtrerMiseEnForme` (`rituels/seances-controles.js`) : seules les balises que Glacis y écrit (`<b>`, `<i>` et leurs deux classes) restent, toute autre s'affiche comme du texte ; pictogrammes et quantités échappés au dessin |
+| Séance de rituels (`.rituels.json`) | `RitSeances.valider` (`rituels/seances.js`), à la lecture et à la reprise | type de chaque champ, listes de valeurs et nombres bornés contrôlés (cartes, problème, schémas, affichage repris), fichier refusé avec un message sinon ; les textes posés en HTML (questions, réponses et explications, énoncé du problème) passent par `filtrerMiseEnForme` (`rituels/seances-controles.js`) : seules les balises que Glacis y écrit (`<b>`, `<i>` et leurs deux classes) restent, toute autre s'affiche comme du texte ; pictogrammes et quantités échappés au dessin |
+| Classeur de résultats (`.xlsx`) | `ResultatsExcel.importer` (`resultats/resultats-excel-lecture.js`) | élèves et codes comparés à ceux de la classe ; un nom ou un code inconnu n'est que montré, comme du texte, dans l'avertissement |
 | Thème importé | `nettoyerForme` (`themes/nettoyage-dessins.js`) | dessin filtré par liste blanche, déjà en place |
 | Emploi du temps et configuration Excel | `journee/edt-excel.js`, `journee/configuration-classe.js` | couleurs et icônes vérifiées, textes échappés, déjà en place |
 
 Règle pour tout nouveau format de fichier : **valider à l'entrée** (types, listes de valeurs, nombres bornés), **échapper
-à l'affichage** (`esc`), et poser les adresses (`src`, `href`) par le DOM après vérification, jamais dans un gabarit.
+à l'affichage** (``html`…` ``), et poser les adresses (`src`, `href`) par le DOM après vérification, jamais dans un gabarit. Un nouveau
+réglage de tableau qui contient un texte libre ou une image se déclare dans `FORMES`, sinon les fichiers qui l'emploient
+sont refusés. Le bandeau d'avertissement (`toast`) protège lui-même ce qu'on lui donne. Les essais changent **chaque**
+valeur d'un fichier sain, une à une (`tests/logique/fichiers-recus.mjs`).
 
 ## 4. Mises à jour et intégrité
 
@@ -91,7 +104,8 @@ Règle pour tout nouveau format de fichier : **valider à l'entrée** (types, li
 - Chaîne de signature du dépôt public (lot C, 13 novembre 2026) : actions GitHub désignées par leur commit, paquets
   Python à versions et empreintes fixées, outil de signature installé à empreintes fixées **avant** que la clé soit
   dans l'environnement ; chaque signature d'installateur revérifiée avec la clé publique de l'application avant d'être
-  publiée ; fabrication par `npm ci` et `cargo --locked`.
+  publiée ; fabrication par `npm ci` et `cargo --locked`. Chaque version publiée porte un **sceau** signé, contrôlé avant
+  toute reprise de ses fichiers (`PUBLICATION.md` § 2).
 - Clés **privées** : seulement dans les secrets `MAJ_CLE_PRIVEE` et `TAURI_SIGNING_PRIVATE_KEY` du dépôt public ;
   **jamais** dans un dépôt, un fichier du projet, un message ou le journal. Voir
   `PUBLICATION.md`.
@@ -102,6 +116,7 @@ Règle pour tout nouveau format de fichier : **valider à l'entrée** (types, li
 |---|---|---|
 | Commandes de fichiers Rust, politique de contenu | un code injecté dans la page de l'application aurait les droits de la page | **traité au lot B (13 novembre 2026)** : commandes limitées au dossier retenu (`tauri/src-tauri/src/chemins.rs`), politique de contenu qui bloque les attributs d'événement injectés et les requêtes vers d'autres sites, installateur plus ancien refusé ; détails dans [`APPLICATION_WINDOWS.md`](APPLICATION_WINDOWS.md) § 6 |
 | Commandes de l'application ouvertes à toute page locale ; fenêtres de sites sans garde de navigation ; dossier `donnees` des applis atteignable par `donnees.` sous Windows | une page servie par l'application hors de la fenêtre principale aurait pu appeler les commandes ; une appli aurait pu lire les données d'une autre | **traité au lot A de l'audit du 1er décembre 2026** : liste des commandes réservée à `main` (`build.rs`), navigation des fenêtres de sites limitée au web, `donnees` refusé dans l'adresse et sur le chemin réel ; bibliothèques `url` et `cookie` mises à jour |
+| Applis du dossier `Applis` : code écrit par d'autres, exécuté dans l'application | une appli aurait pu appeler les commandes de l'application Windows | **traité le 23 décembre 2026** : une adresse par appli, commandes réservées à la page de Glacis, Internet fermé par défaut, rappel à l'ajout ; essayé sur un vrai PC Windows (24 décembre), avec WebView2 109 sous Wine et avec l'application Linux |
 | Installateur non signé par un certificat d'éditeur | avertissement SmartScreen, confusion possible | assumé (coût du certificat) |
 | Copie de l'appli par un tiers (remplaçant, PC en libre accès) | diffusion hors du cercle voulu par l'auteur | **sans objet** depuis le passage en licence libre (18 novembre 2026) : la diffusion est permise ; le nom de l'auteur doit rester |
 

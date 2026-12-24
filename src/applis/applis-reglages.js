@@ -1,35 +1,25 @@
 /* Explorer, réglages : onglets, dossiers de documents et applis de l'enseignant, protégés par le code (partie de Applis).
    Couche : fonctions (applis/). Emploie applis.js (l'objet Applis, auquel ce fichier ajoute ses membres) et le socle
-     (AppliBureau, Code, Dialogue, Store).
-   Données : lit les préférences « applis » (Applis.config) et les écrit par Applis.regler ; importe une appli posée à la main en
-     la copiant dans le dossier « Applis » du dossier de la classe (Applis.importer).
+     (AppliBureau, Code, Store).
+   Données : lit les préférences « applis » (Applis.config) et les écrit par Applis.regler ; les boutons « Ajouter une appli »
+     appellent Applis.importer (applis-ajout.js).
    Accroches : le rouage d'Explorer appelle Applis.basculerReglages, qui demande le code (Code.exiger) avant d'ouvrir.
    Pourquoi ainsi : les réglages se montrent à la place de la grille, dans le même panneau (tant que Applis.reglage n'est
      pas nul, Applis.rendre appelle rendreReglages) ; les réglages sont protégés par le code, comme ceux de Glacis. */
 import { Applis } from "./applis.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Code } from "../coeur/code-protection.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { nomDeFichierSur } from "../coeur/noms-de-fichiers.js";
-import { elementExige, esc, html } from "../coeur/page.js";
+import { elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 
 /** @typedef {import("./applis-lancement.js").Appli} Appli */
 /** @typedef {import("./applis-panneau.js").DossierEnOnglet} DossierEnOnglet */
-/** Pourquoi un import est refusé : le message, sa sorte et, au besoin, sa durée à l'écran.
- *  @typedef {[string, string, number?]} RefusDImport */
-/** Ce qu'il faut copier dans « Applis » : le nom de l'appli et ses fichiers (leur chemin en morceaux), ou le refus.
- *  @typedef {{nom: string, liste: {fichier: File, parts: string[]}[], refus?: undefined}
- *    | {refus: RefusDImport, nom?: undefined, liste?: undefined}} ImportDAppli */
-/** Les réglages d'Explorer (onglets, dossiers, applis) et l'ajout d'une appli : la partie de Applis écrite ici.
+/** Les réglages d'Explorer (onglets, dossiers, applis) : la partie de Applis écrite ici.
  *  @typedef {{
  *    basculerReglages(): Promise<unknown>, rendreReglages(corps: HTMLElement): Promise<void>,
  *    brancherReglages(corps: HTMLElement): void, rendreChoixDossier(corps: HTMLElement): Promise<void>,
- *    nomSur(n: string): string, fichiersAImporter(fichiers: File[], dossier: boolean): ImportDAppli,
- *    copierLesFichiers(dossierAppli: DossierDeLaClasse, liste: {fichier: File, parts: string[]}[]): Promise<void>,
- *    importer(fichiers: File[], dossier: boolean): Promise<unknown>,
  *  }} MembresDesReglages */
 
 /** Les éléments d'une partie de la page qui répondent au sélecteur, vus comme des éléments HTML (pour poser leurs écouteurs).
@@ -177,10 +167,14 @@ Applis.declarerPartie(
       elementExige("#explorerAjouterAppli", corps).onclick = () => elementExige("#explorerChampDossier", corps).click();
       elementExige("#explorerAjouterPageHtml", corps).onclick = () =>
         elementExige("#explorerChampPageHtml", corps).click();
-      elementExige("#explorerChampDossier", corps).onchange = /** @param {Event} evenement */ evenement =>
-        this.importer([.../** @type {FileList} */ (/** @type {HTMLInputElement} */ (evenement.target).files)], true);
-      elementExige("#explorerChampPageHtml", corps).onchange = /** @param {Event} evenement */ evenement =>
-        this.importer([.../** @type {FileList} */ (/** @type {HTMLInputElement} */ (evenement.target).files)], false);
+      /** Ajoute ce qui vient d'être choisi, puis vide le champ : choisir encore la même appli après « Annuler » répond. */
+      const ajouterLeChoix = (/** @type {Event} */ evenement, /** @type {boolean} */ dossier) => {
+        const champ = /** @type {HTMLInputElement} */ (evenement.target);
+        this.importer([.../** @type {FileList} */ (champ.files)], dossier);
+        champ.value = "";
+      };
+      elementExige("#explorerChampDossier", corps).onchange = evenement => ajouterLeChoix(evenement, true);
+      elementExige("#explorerChampPageHtml", corps).onchange = evenement => ajouterLeChoix(evenement, false);
       elementExige("#explorerReglagesTermine", corps).onclick = () => this.basculerReglages();
     },
     /* choisir un dossier de « documents » (trois niveaux au plus) */
@@ -245,92 +239,6 @@ Applis.declarerPartie(
         /** @type {{choix: ?(string[])}} */ (this.reglage).choix = null;
         this.rendre();
       };
-    },
-    /** Un nom de fichier ou de dossier sûr : sans caractères interdits, 80 caractères au plus, « appli » par défaut. */
-    nomSur(n) {
-      return (
-        nomDeFichierSur(n, "appli")
-          .replace(/^[.\s]+|[.\s]+$/g, "")
-          .slice(0, 80) || "appli"
-      );
-    },
-    /* ce qu'il faut copier : le nom de l'appli et ses fichiers (leur chemin en morceaux), ou le refus (le message à montrer) */
-    fichiersAImporter(fichiers, dossier) {
-      if (!dossier) {
-        const nom = this.nomSur(fichiers[0].name.replace(/\.html?$/i, ""));
-        return { nom, liste: [{ fichier: fichiers[0], parts: [this.nomSur(fichiers[0].name)] }] };
-      }
-      const nom = this.nomSur(fichiers[0].webkitRelativePath.split("/")[0]);
-      const liste = fichiers
-        .map(
-          /** @param {File} fichier */ fichier => ({
-            fichier: fichier,
-            parts: fichier.webkitRelativePath.split("/").slice(1),
-          })
-        )
-        .filter(
-          /** @param {{parts: string[]}} fichier */ fichier =>
-            fichier.parts.length &&
-            !fichier.parts.some(/** @param {string} morceau */ morceau => morceau.startsWith("."))
-        );
-      if (
-        !liste.some(/** @param {{parts: string[]}} fichier */ fichier => /\.html?$/i.test(fichier.parts.at(-1) ?? ""))
-      )
-        return {
-          refus: /** @type {RefusDImport} */ ([
-            "Ce dossier ne contient aucune page HTML : ce n'est pas une appli.",
-            "warn",
-            7000,
-          ]),
-        };
-      if (liste.length > 2000)
-        return {
-          refus: /** @type {RefusDImport} */ (["Ce dossier contient trop de fichiers (2000 au plus).", "warn"]),
-        };
-      return { nom, liste };
-    },
-    /* écrit chaque fichier dans le dossier de l'appli, sous-dossiers compris */
-    async copierLesFichiers(dossierAppli, liste) {
-      for (const { fichier: fichier, parts } of liste) {
-        if (parts[0] === "donnees") continue; // les données d'une copie ne remplacent jamais celles de la classe
-        let x = dossierAppli;
-        for (const morceau of parts.slice(0, -1))
-          x = await x.getDirectoryHandle(this.nomSur(morceau), { create: true });
-        const h = await x.getFileHandle(this.nomSur(/** @type {string} */ (parts.at(-1))), { create: true }),
-          w = await h.createWritable();
-        await w.write(fichier);
-        await w.close();
-      }
-    },
-    /* copie dans « Applis » : un dossier entier (sélecteur de dossier) ou une page HTML (rangée dans un dossier à son nom) */
-    async importer(fichiers, dossier) {
-      if (!fichiers.length || !Store.dir) return;
-      const { nom, liste, refus } = this.fichiersAImporter(fichiers, dossier);
-      if (refus) return toast(...refus);
-      const racine = await Store.sousDossier(["Applis"], true);
-      let existe = false;
-      try {
-        await racine.getDirectoryHandle(nom);
-        existe = true;
-      } catch {
-        // dossier absent : le nom est libre
-      }
-      if (
-        existe &&
-        !(await Dialogue.confirmer(
-          `L'appli « ${esc(nom)} » existe déjà. Remplacer ses fichiers ? (Ses données, dans « donnees », sont conservées.)`,
-          { ok: "Remplacer" }
-        ))
-      )
-        return;
-      try {
-        await this.copierLesFichiers(await racine.getDirectoryHandle(nom, { create: true }), liste);
-        const pluriel = liste.length > 1 ? "s" : "";
-        toast(`Appli « ${esc(nom)} » ajoutée (${liste.length} fichier${pluriel}).`);
-      } catch (e) {
-        toast("Ajout impossible : " + esc(/** @type {Error} */ (e).message), "warn");
-      }
-      if (this.reglage) this.rendre();
     },
   })
 );

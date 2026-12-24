@@ -237,7 +237,7 @@ async def verifier_la_fin_de_periode(page, largeur, erreurs, ctx):
     await page.evaluate("""Store.set('resultats', {...Store.get('resultats'), competences:[
                 {id:'c1', disc:'francais', dom:'', lib:'Lire des syllabes', per:[2]}, {id:'c2', disc:'maths', dom:'', lib:'Compter jusqu’à 30', per:[2]},
                 {id:'c3', disc:'maths', dom:'', lib:'Compter jusqu’à 10', per:[1]}],
-              evals:{c1:{Alice:{code:'A', date:'2026-12-01'}}}}), Resultats.donneesEnMemoire = null""")
+              evals:{c1:{Alice:{code:'A', date:'2026-12-01'}}}})""")
     conseils_affiches = await conseils(page)
     assert "fin-periode" in conseils_affiches, conseils_affiches
     texte = await page.locator('#assistantConseils [data-regle-conseil="fin-periode"]').inner_text()

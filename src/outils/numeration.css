@@ -69,7 +69,7 @@
   cursor: default;
   color: var(--numeration-bleu-fonce-2);
 }
-.numerationTableau .numerationClasses th.cl1 {
+.numerationTableau .numerationClasses th.numerationClasseImpaire {
   background: #e6eaef;
 }
 .numerationTableau .numerationClasses th.numerationClasseDecimale {

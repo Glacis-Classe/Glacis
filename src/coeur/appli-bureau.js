@@ -23,7 +23,6 @@
 import { DEMO, PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
-import { esc } from "./page.js";
 
 /** Le système et le format d'installation, dits par l'application. @typedef {{nom: string, architecture: string,
  *  format: ?string}} InfosDuSysteme */
@@ -40,7 +39,7 @@ import { esc } from "./page.js";
  *    paquetDansLaFiche: (fiche: FicheDesPaquets, cles: string[]) => ?PaquetDeMiseAJour, questionInstallation: () => Promise<string>,
  *    creditsHtml: () => string, pleinEcran: (etat?: ?boolean) => Promise<boolean>, ouvrirNavigateur: (url: string) => Promise<unknown>,
  *    ouvrirSite: (site: {url: string, nom?: string}) => Promise<unknown>, protocole: () => boolean,
- *    urlAppli: (segments: string[]) => string}} MembresAppliBureau */
+ *    urlAppli: (segments: string[]) => Promise<string>}} MembresAppliBureau */
 
 /** L'application de bureau (Tauri) : actif, le dossier par les commandes Rust, plein écran, fenêtres, mises à jour de l'application.
  *  @type {MembresAppliBureau & ThisType<MembresAppliBureau>} */
@@ -183,7 +182,7 @@ const AppliBureau = {
   /** Ouvre une adresse dans le navigateur du poste ; prévient l'enseignant si c'est impossible. */
   ouvrirNavigateur(url) {
     return this.appeler("ouvrir_url", { url }).catch(erreur =>
-      toast("Impossible d'ouvrir le navigateur : " + esc(String(erreur)), "warn")
+      toast("Impossible d'ouvrir le navigateur : " + String(erreur), "warn")
     );
   },
   /** Ouvre un site de « Mes sites » dans une fenêtre de l'application, sinon dans le navigateur. */
@@ -195,17 +194,17 @@ const AppliBureau = {
     });
   },
   /* ----- applis du dossier « Glacis/Applis » (module Applis) ----- */
-  /* adresse appli://… servie par l'application (lib.rs) : http://appli.localhost/ sous Windows, appli://localhost/ ailleurs */
+  /* vrai si l'application sait servir les applis à une adresse appli://… (lib.rs, servir_appli) */
   protocole() {
     return this.actif && typeof window.__TAURI__?.core?.convertFileSrc === "function";
   },
-  /** L'adresse d'un fichier d'une appli installée (http://appli.localhost/ sous Windows, appli://localhost/
-   *  ailleurs). */
-  urlAppli(segments) {
-    return (
-      (/Windows/i.test(navigator.userAgent) ? "http://appli.localhost/" : "appli://localhost/") +
-      segments.map(encodeURIComponent).join("/")
-    );
+  /** L'adresse d'un fichier d'une appli installée. Chaque appli a la sienne, que l'application calcule d'après son
+   *  dossier (ou sa page seule) : c'est ce qui la sépare de Glacis et des autres applis (src-tauri/src/cloison.rs). */
+  async urlAppli(segments) {
+    const origine = await this.appeler("origine_appli", { nom: segments[0] }).catch(refus => {
+      throw new Error(String(refus)); // l'application rend un texte ; la page attend une erreur
+    });
+    return origine + "/" + segments.map(encodeURIComponent).join("/");
   },
 };
 

@@ -78,6 +78,12 @@ class LectureDeChrome(unittest.TestCase):
         self.assertTrue(page.startswith("<body>a<script>") and page.endswith("</script></body>"))
         self.assertTrue(chiffres.page_avec_sonde("sans corps").endswith("</script>"))
 
+    def test_sonde_sans_la_politique_de_la_page(self):
+        """La politique de contenu de la page n'admet que les scripts de Glacis : la copie de lecture ne la garde pas."""
+        politique = """<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-abc='">"""
+        page = chiffres.page_avec_sonde(f"<head>{politique}<title>Glacis</title></head><body>a</body>")
+        self.assertTrue(page.startswith("<head><title>Glacis</title></head><body>a<script>"), page[:80])
+
     def test_comptes_lus(self):
         """Les comptes lus dans la page (outils, rituels, applis) sont rendus tels quels, sans avertissement."""
         dom = (
@@ -99,10 +105,15 @@ class LectureDeChrome(unittest.TestCase):
         self.assertIn("outils ou rituels introuvables", avis)
 
 
+def ecrire_une_page(page, valeurs):
+    """Un site d'une seule page (index.html), écrit par chiffres.ecrire_valeurs : rend le texte de cette page."""
+    return chiffres.ecrire_valeurs({"index.html": page}, valeurs)["index.html"]
+
+
 class EcritureDeLaPage(unittest.TestCase):
     def test_tout_est_ecrit(self):
         """Chaque valeur du canal est écrite dans la page : comptes, version, mention bêta, empreinte."""
-        page = chiffres.ecrire_valeurs(PAGE, VALEURS)
+        page = ecrire_une_page(PAGE, VALEURS)
         for attendu in (
             "<!--C:outils-->17<",
             "<!--C:poids-->3,8<",
@@ -116,33 +127,49 @@ class EcritureDeLaPage(unittest.TestCase):
         self.assertNotIn("hidden", page)
 
     def test_pas_de_pastille_pour_la_stable(self):
-        page = chiffres.ecrire_valeurs(PAGE, {**VALEURS, "canal": "stable"})
+        page = ecrire_une_page(PAGE, {**VALEURS, "canal": "stable"})
         self.assertNotIn("Version bêta", page)
 
     def test_sans_installateur_le_lien_reste(self):
         valeurs_sans_telechargement = {k: x for k, x in VALEURS.items() if k not in ("lien", "poids", "sha256")}
-        page = chiffres.ecrire_valeurs(PAGE, valeurs_sans_telechargement)
+        page = ecrire_une_page(PAGE, valeurs_sans_telechargement)
         self.assertIn("<!--TELECHARGER-->x<!--/TELECHARGER-->", page)
 
     def test_repere_en_double_arrete(self):
         double = PAGE.replace("</body>", "<!--EMPREINTE-->y<!--/EMPREINTE--></body>")
         with self.assertRaises(SystemExit):
-            chiffres.ecrire_valeurs(double, VALEURS)
+            ecrire_une_page(double, VALEURS)
 
     def test_repere_absent_arrete(self):
         with self.assertRaises(SystemExit):
-            chiffres.ecrire_valeurs(PAGE.replace("EMPREINTE", "AUTRE"), VALEURS)
+            ecrire_une_page(PAGE.replace("EMPREINTE", "AUTRE"), VALEURS)
 
     def test_nom_de_repere_inconnu_arrete(self):
         with self.assertRaises(SystemExit):
-            chiffres.ecrire_valeurs(PAGE.replace("C:poids", "C:inconnu"), VALEURS)
+            ecrire_une_page(PAGE.replace("C:poids", "C:inconnu"), VALEURS)
 
     def test_section_applis_absente_arrete(self):
         with self.assertRaises(SystemExit):
-            chiffres.ecrire_valeurs(PAGE.replace(" hidden", ""), VALEURS)
+            ecrire_une_page(PAGE.replace(" hidden", ""), VALEURS)
+
+    def test_reperes_repartis_sur_plusieurs_pages(self):
+        """Le lien et l'empreinte peuvent être dans une autre page que les applis : chacun est écrit là où il est."""
+        debut = PAGE.index("<!--TELECHARGER-->")
+        fin = PAGE.index("<!--/EMPREINTE-->") + len("<!--/EMPREINTE-->")
+        site = {"index.html": PAGE[:debut] + PAGE[fin:], "telecharger.html": PAGE[debut:fin]}
+        ecrites = chiffres.ecrire_valeurs(site, VALEURS)
+        self.assertIn("SHA-256", ecrites["telecharger.html"])
+        self.assertIn("Échecs", ecrites["index.html"])
+        self.assertNotIn("SHA-256", ecrites["index.html"])
+
+    def test_repere_dans_deux_pages_arrete(self):
+        """Un repère unique présent dans deux pages arrête tout : on ne saurait pas laquelle fait foi."""
+        site = {"index.html": PAGE, "telecharger.html": "<!--EMPREINTE-->y<!--/EMPREINTE-->"}
+        with self.assertRaises(SystemExit):
+            chiffres.ecrire_valeurs(site, VALEURS)
 
     def test_pas_d_applis_la_section_reste_cachee(self):
-        page = chiffres.ecrire_valeurs(PAGE, {**VALEURS, "applis": []})
+        page = ecrire_une_page(PAGE, {**VALEURS, "applis": []})
         self.assertIn("hidden", page)
 
 

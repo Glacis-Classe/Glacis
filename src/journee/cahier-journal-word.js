@@ -300,7 +300,7 @@ const CahierJournalWord = {
       if (/** @type {Error} */ (e).name !== "NotFoundError") throw e;
     }
     if (fichier && fichier.lastModified !== modif) {
-      toast(`« ${esc(nom)} » a été modifié depuis : il est gardé.`, "warn", 8000);
+      toast(`« ${nom} » a été modifié depuis : il est gardé.`, "warn", 8000);
       return false;
     }
     if (fichier) await /** @type {DossierDeLaClasse} */ (/** @type {unknown} */ (dos)).removeEntry(nom); // déjà retiré à la main : il ne reste qu'à l'oublier
@@ -326,7 +326,7 @@ const CahierJournalWord = {
           return;
         await this.ecrire(lundi);
         toast(
-          `Créé : « Glacis/cahier-journal/${esc(nom)} ». Ouvrez-le dans Word ou OnlyOffice ; dès qu'il est enregistré, Glacis le relit.`,
+          `Créé : « Glacis/cahier-journal/${nom} ». Ouvrez-le dans Word ou OnlyOffice ; dès qu'il est enregistré, Glacis le relit.`,
           "",
           10000
         );
@@ -338,7 +338,7 @@ const CahierJournalWord = {
     }
     telechargerFichier(this.document(lundi), nom);
     toast(
-      `« ${esc(nom)} » téléchargé. Une fois rempli, importez-le avec « ✎ Horaires et activités › Importer un cahier journal ».`,
+      `« ${nom} » téléchargé. Une fois rempli, importez-le avec « ✎ Horaires et activités › Importer un cahier journal ».`,
       "",
       9000
     );

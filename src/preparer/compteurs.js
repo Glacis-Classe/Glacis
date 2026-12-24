@@ -78,7 +78,6 @@ function valeurDuBouton(valeur) {
 /** Préparer › Compteurs de réussite : la jauge graduée à colorier et ses fiches. */
 const GenCompteurs = {
   zone: /** @type {ElementDePage} */ (/** @type {unknown} */ (null)),
-  minuteurSaisie: /** @type {ReturnType<typeof setTimeout>|undefined} */ (undefined),
   /** Les réglages du compteur courant. @returns {ModeleDeCompteur} */
   modele() {
     /** @type {ModeleDeCompteur} */
@@ -351,18 +350,20 @@ style="width:5rem"> <span class="small">jusqu'à 60 ; les pages s'ajoutent toute
   },
   /** les deux lignes de texte et la ligne « Prénom » @param {ElementDePage} formulaire */
   brancherTextes(formulaire) {
-    ["L1", "L2"].forEach(nomChamp => {
-      const champ = /** @type {ElementDePage} */ (
-        $(nomChamp === "L1" ? "#compteurPremiereLegende" : "#compteurSecondeLegende", formulaire)
-      );
-      champ.oninput = evenement => {
-        clearTimeout(this.minuteurSaisie);
-        this.minuteurSaisie = setTimeout(
+    [
+      /** @type {const} */ (["#compteurPremiereLegende", "premiereLegende"]),
+      /** @type {const} */ (["#compteurSecondeLegende", "secondeLegende"]),
+    ].forEach(([selecteur, propriete]) => {
+      // un minuteur par ligne : passer vite de l'une à l'autre ne fait pas perdre la première
+      /** @type {ReturnType<typeof setTimeout>|undefined} */
+      let minuteur;
+      elementExige(selecteur, formulaire).oninput = evenement => {
+        const texte = /** @type {HTMLInputElement} */ (evenement.target).value;
+        clearTimeout(minuteur);
+        minuteur = setTimeout(
           () =>
             this.regler(x => {
-              /** @type {Record<string, unknown>} */ (x)[nomChamp.toLowerCase()] = /** @type {HTMLInputElement} */ (
-                evenement.target
-              ).value;
+              x[propriete] = texte;
             }, false),
           250
         );

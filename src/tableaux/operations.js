@@ -44,7 +44,7 @@ import { Tableau } from "./tableaux.js";
 /** @typedef {import("./operations-posees-base.js").Nombre} Nombre */
 /** @typedef {import("./operations-posees-base.js").PlanPose} PlanPose */
 /** Une opération posée, avant d'avoir regardé si une erreur la remplace. @typedef {PlanPose & {erreur?: undefined}} PlanSansErreur */
-/** Une opération de la barre d'actions. @typedef {{id: string, contenuHtml: string, title: string, faire: () => void,
+/** Une opération de la barre d'actions. @typedef {{id: string, contenu: string, title: string, faire: () => void,
  *    on?: boolean, icone?: string, nom?: string}} ActionOperation */
 
 /** Les opérations posées du tableau Opérations (addition, soustraction, multiplication, division).

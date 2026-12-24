@@ -11,11 +11,12 @@ import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { rendreLiensBarre, Sites } from "../coeur/liens-barre.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, esc, html } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { panneauOuvert } from "../coeur/panneaux-identifiants.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
-import { DossierRetenu, Store } from "../coeur/stockage.js";
+import { DossierRetenu } from "../coeur/stockage-navigateur.js";
+import { Store } from "../coeur/stockage.js";
 import { rendreEd } from "./outils-perso-editeur.js";
 import { brancherLiens, ligneLien } from "./outils-perso-liens.js";
 
@@ -118,9 +119,7 @@ const OutilsPerso = {
       await ecriture.close();
     } catch (e) {
       toast(
-        "Image gardée dans ce navigateur, mais pas copiée dans le dossier (" +
-          esc(/** @type {Error} */ (e).message) +
-          ").",
+        "Image gardée dans ce navigateur, mais pas copiée dans le dossier (" + /** @type {Error} */ (e).message + ").",
         "warn"
       );
     }

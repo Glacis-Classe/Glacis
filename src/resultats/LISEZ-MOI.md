@@ -7,7 +7,9 @@ s'il en existe un.
 ## Par où commencer la lecture
 
 1. `resultats.js` : l'onglet et sa donnée `resultats` (`Resultats.enregistrer` est **l'unique point d'écriture**). Les
-   parties suivantes s'ajoutent à `Resultats` (`declarerPartie`).
+   parties suivantes s'ajoutent à `Resultats` (`declarerPartie`). Un écran change `Resultats.donnees()` puis appelle
+   `Resultats.ecrire()` ; **après une fenêtre (`await`), redemander `donnees()` ou `competence(id)`** : le dossier a pu
+   apporter d'autres résultats entre-temps, et l'ancienne copie n'est plus enregistrée.
 2. `resultats-saisie.js` : choisir ses compétences, les organiser, les évaluer (une grille élèves × compétences).
 3. `appreciations.js` : appréciation générale et par discipline, informations du LSU.
 

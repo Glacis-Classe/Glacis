@@ -350,7 +350,7 @@ Notes.declarerPartie(
           if (i >= 0) toutes[i] = enregistree;
           else toutes.push(enregistree);
         });
-        const rappel = enregistree.rappel ? " · rappel visuel : " + esc(Rappels.resume(enregistree)) : "";
+        const rappel = enregistree.rappel ? " · rappel visuel : " + Rappels.resume(enregistree) : "";
         toast(`Note enregistrée${rappel}.`);
       };
     },

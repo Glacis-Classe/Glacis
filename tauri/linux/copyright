@@ -1,0 +1,15 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Glacis
+Upstream-Contact: contact@glacis-classe.fr
+Source: https://github.com/Glacis-Classe/Glacis
+
+Files: *
+Copyright: 2026 Franck VARAULT
+License: GPL-3.0-or-later
+ Glacis est un logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la licence publique
+ générale GNU publiée par la Free Software Foundation, version 3 ou toute version ultérieure.
+ .
+ Il est distribué dans l'espoir d'être utile, mais SANS AUCUNE GARANTIE.
+ .
+ Texte complet : /usr/share/common-licenses/GPL-3
+ Licences des composants : /usr/lib/Glacis/licences/licences-rust.txt et, dans Glacis, Réglages › À propos.

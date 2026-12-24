@@ -95,7 +95,7 @@ const PARTIE_DE_LA_FENETRE_DES_FICHES = {
     const bouton = /** @type {?HTMLElement} */ (/** @type {HTMLElement} */ (evenement.target).closest("button"));
     if (!bouton || !dialogue.contains(bouton)) return;
     const donnees = bouton.dataset;
-    if (donnees.x !== undefined) return etat.fermer(null);
+    if (donnees.annuler !== undefined) return etat.fermer(null);
     if (donnees.ongletFiches) {
       etat.onglet = donnees.ongletFiches;
       return Atelier.rendreFiches(etat);

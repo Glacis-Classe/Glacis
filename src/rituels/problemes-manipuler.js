@@ -45,6 +45,8 @@ import { RANGS } from "../tableaux/tableaux.js";
  *    marquer: (id: string, actif: boolean) => void, viderSel: () => void, retirerSel: () => boolean}
  *    & import("./problemes-manipuler-gestes.js").MembresDesGestes} MembresDeManip */
 
+/** Au-delà de ce nombre d'objets, le tapis serait illisible et la page trop lourde. */
+const OBJETS_AU_PLUS = 10000;
 /** Un groupe d'objets du tapis : sa valeur, la couleur de sa barre du schéma et son nom. */
 const faireGroupe = (/** @type {number} */ valeur, /** @type {string} */ couleurPiece, nom = "") => ({
   valeur: valeur,
@@ -65,6 +67,27 @@ function groupesDeComparaison(schema) {
   const inconnu = premier.inconnue ? premier : second,
     connu = premier.inconnue ? second : premier;
   return inconnu.valeur > connu.valeur ? [...conn, plus] : conn;
+}
+
+/** Les quantités de départ d'un schéma : celles que donne l'énoncé, pas celle que l'on cherche.
+ *  @param {SchemaDeProbleme} schema @param {boolean} enDeuxEtapes @returns {GroupeDuTapis[]} */
+function groupesDuSchema(schema, enDeuxEtapes) {
+  if (schema.k === "pt") {
+    /* le tout est donné (« il y a 12 billes… ») : on part de lui ; sinon (ou problème en deux étapes) : des parties */
+    if (!schema.tout.inconnue && !enDeuxEtapes)
+      return [faireGroupe(schema.tout.valeur, COULEURS_DES_SCHEMAS.neutre, schema.tout.etiquette || "")];
+    return schema.parties
+      .map((partie, i) =>
+        partie.inconnue ? null : faireGroupe(partie.valeur, COULEURS_DES_PARTIES[i % 3], partie.etiquette || "")
+      )
+      .filter(/** @type {(groupe: ?GroupeDuTapis) => groupe is GroupeDuTapis} */ (/** @type {unknown} */ (Boolean)));
+  }
+  if (schema.k === "comp") return groupesDeComparaison(schema);
+  if (!schema.part.inconnue && !schema.nombreInconnu)
+    return Array.from({ length: schema.n }, () =>
+      faireGroupe(schema.part.valeur, COULEURS_DES_SCHEMAS.groupesEgaux, "")
+    );
+  return [faireGroupe(schema.tout.valeur, COULEURS_DES_SCHEMAS.groupesEgaux, "")];
 }
 
 /** « Manipuler » : les objets de l'illustration d'un problème deviennent des éléments à déplacer, grouper en paquets et casser, sur un tapis. */
@@ -95,28 +118,14 @@ const PbManip = /** @type {MembresDeManip & ThisType<MembresDeManip>} */ ({
   cle(probleme) {
     return JSON.stringify([probleme.texte, probleme.schemas]);
   },
-  /** Les quantités de départ : celles que donne l'énoncé, pas celle que l'on cherche.
+  /** Les quantités de départ, ou aucune quand il y aurait trop d'objets à poser (« Manipuler » n'est alors pas proposé).
    *  @param {?ProblemeAffiche} probleme @returns {GroupeDuTapis[]} */
   groupes(probleme) {
     const schema = /** @type {SchemaDeProbleme|undefined} */ (probleme?.schemas?.[0]);
     if (!schema || !Probleme.illu(probleme)) return [];
-    if (schema.k === "pt") {
-      const parts = schema.parties
-        .map((partie, i) =>
-          partie.inconnue ? null : faireGroupe(partie.valeur, COULEURS_DES_PARTIES[i % 3], partie.etiquette || "")
-        )
-        .filter(/** @type {(groupe: ?GroupeDuTapis) => groupe is GroupeDuTapis} */ (/** @type {unknown} */ (Boolean)));
-      /* le tout est donné (« il y a 12 billes… ») : on part de lui ; sinon (ou problème en deux étapes) : des parties */
-      return !schema.tout.inconnue && !probleme.suite
-        ? [faireGroupe(schema.tout.valeur, this.NEUTRE, schema.tout.etiquette || "")]
-        : parts;
-    }
-    if (schema.k === "comp") return groupesDeComparaison(schema);
-    if (!schema.part.inconnue && !schema.nombreInconnu)
-      return Array.from({ length: schema.n }, () =>
-        faireGroupe(schema.part.valeur, COULEURS_DES_SCHEMAS.groupesEgaux, "")
-      );
-    return [faireGroupe(schema.tout.valeur, COULEURS_DES_SCHEMAS.groupesEgaux, "")];
+    const groupes = groupesDuSchema(schema, !!probleme?.suite);
+    const nombreObjets = groupes.reduce((somme, groupe) => somme + groupe.valeur, 0);
+    return nombreObjets > OBJETS_AU_PLUS ? [] : groupes;
   },
   /** Un groupe rangé en bloc (en cases) : des rangées de 5 ; en paquets (dès qu'une quantité dépasse 20) : plateaux,
    *  barquettes, puis objets. @param {number} valeur @param {string} e @param {number} indexGroupe @param {boolean} [paquets]

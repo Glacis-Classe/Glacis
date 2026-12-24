@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prise en main · Glacis – Ma classe</title>
+<meta name="description" content="Prise en main de Glacis – Ma classe : par quoi commencer, étape par étape, avec des tutoriels en petits films.">
+<meta name="author" content="Franck VARAULT">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prise en main · Glacis – Ma classe">
+<meta property="og:description" content="Prise en main de Glacis – Ma classe : par quoi commencer, étape par étape, avec des tutoriels en petits films.">
+<link rel="canonical" href="https://glacis-classe.fr/prise-en-main">
+<meta property="og:url" content="https://glacis-classe.fr/prise-en-main">
+<meta property="og:image" content="https://glacis-classe.fr/vitrine/images/partage.jpg">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="icone.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="preload" href="vitrine/polices/glacis-lecture-700.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#f7f4ec">
+<meta name="color-scheme" content="light">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="vitrine/page.css">
+</head>
+<body>
+<div class="fond" aria-hidden="true"></div>
+
+<!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut. Dessous, le sommaire de la page
+     affichée : une simple ligne de liens, qui s'en va avec la page -->
+<header class="barreSite">
+  <a class="barreLogo" href="index.html" aria-label="Glacis – Ma classe : accueil du site"><span class="logoDessin" aria-hidden="true"><img src="icone.svg" alt="" width="1024" height="1024"><span class="logoNom"><b>Glacis</b><span>Ma classe</span></span></span></a>
+  <nav aria-label="Le site">
+    <a href="index.html">Accueil</a>
+    <a class="ici" aria-current="page" href="prise-en-main.html">Prise en main</a>
+    <a href="le-projet.html">Le projet</a>
+    <a href="sous-le-capot.html">Sous le capot</a>
+  </nav>
+  <div class="barreActions">
+    <a class="bouton clair" href="essayer/">Essayer</a>
+    <a class="bouton" href="telecharger.html">Télécharger</a>
+  </div>
+</header>
+<nav class="sommairePage" aria-label="Dans cette page">
+  <span>Dans cette page</span>
+  <a href="#parcours">Le parcours</a>
+  <a href="#tableaux">Les tableaux</a>
+  <a href="#rituels">Les rituels</a>
+  <a href="#reperes">Les repères</a>
+</nav>
+
+<main id="haut">
+  <div class="tete">
+    <div class="contenu">
+      <p class="ecrit">prise en main</p>
+      <p class="accroche">Par quoi commencer.</p>
+      <p class="chapo">Les étapes, dans l'ordre où on en a besoin. Cliquez sur l'une d'elles&nbsp;: son tutoriel <b>s'ouvre juste dessous</b>, avec un petit film par geste. Tout peut se refaire avec «&nbsp;Essayer&nbsp;», en haut, sans rien installer.</p>
+    </div>
+  </div>
+
+  <!-- ============ Les tutoriels : chacun s'ouvre à sa place (details) ; page.js y montre une étape à la fois ============ -->
+  <section id="parcours">
+    <div class="contenu">
+      <div class="tutoriels numerotes">
+        <details class="tutoriel" id="installer" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-installer.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Installer et choisir son dossier</h3><span>Où Glacis range la classe, et comment relier ce dossier.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Glacis s'installe en quelques clics. Il range ensuite toute la classe dans un seul dossier, que vous choisissez.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Télécharger Glacis</h3><p>Sur la page <a href="telecharger.html">Télécharger</a>, cliquez sur le bouton Windows. Aucun droit d'administrateur n'est nécessaire.</p><figure class="ecran aVenir"><figcaption>Capture d'écran à venir</figcaption></figure></li>
+              <li class="pasTuto"><h3>Passer l'alerte de Windows</h3><p>Windows peut afficher « Windows a protégé votre ordinateur » : je n'ai pas de certificat d'éditeur, qui est payant. Choisissez <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>.</p><figure class="ecran aVenir"><figcaption>Capture d'écran à venir</figcaption></figure></li>
+              <li class="pasTuto"><h3>Préparer le dossier</h3><p>Créez un dossier nommé <b>Glacis</b>. Il peut être sur une clé USB, ou placé dans un espace synchronisé comme Nuage (apps.education.fr).</p><figure class="ecran aVenir"><figcaption>Capture d'écran à venir</figcaption></figure></li>
+              <li class="pasTuto"><h3>Relier le dossier</h3><p>À l'ouverture de Glacis, cliquez sur <b>Choisir le dossier « Glacis »</b> et désignez ce dossier. L'application le retrouvera à chaque ouverture, y compris sur une clé USB.</p><figure class="ecran capture"><img src="vitrine/tutoriels/dossier-0.webp" alt="Relier le dossier" width="1600" height="900" loading="lazy"></figure><details class="depannage"><summary>Le dossier a changé de place ?</summary><p>Si vous déplacez le dossier (ou la clé USB qui le contient), il faut le désigner à nouveau : <b>Réglages</b>, <b>Dossier et sauvegardes</b>, puis <b>Changer de dossier</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/dossier-1.webp" aria-label="Retrouver son dossier"><source src="vitrine/tutoriels/dossier-1.mp4" type="video/mp4"></video></figure></details></li>
+              <li class="pasTuto"><h3>Suivre la prise en main</h3><p>L'ampoule, au bord gauche, ouvre l'assistant. Dans l'onglet <b>Apprendre</b>, <b>Prise en main</b> liste les premières étapes et coche celles qui sont faites.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/dossier-2.webp" aria-label="Suivre la prise en main"><source src="vitrine/tutoriels/dossier-2.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : Glacis n'envoie aucune donnée. Si le dossier est synchronisé, c'est le service choisi qui copie les fichiers.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="eleves" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-eleves.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Ajouter ses élèves</h3><span>Le niveau, les prénoms et la cantine habituelle de chaque jour.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">La liste des élèves sert partout : appel, cantine, tirage au sort, métiers, résultats.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir les réglages de la classe</h3><p>Cliquez sur <b>Réglages</b>, en bas du dock, puis sur la rubrique <b>La classe</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/eleves-1.webp" aria-label="Ouvrir les réglages de la classe"><source src="vitrine/tutoriels/eleves-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Choisir le ou les niveaux</h3><p>Cliquez sur votre niveau, ou sur deux ou trois pour un cours double ou triple. Validez avec <b>Appliquer cette configuration…</b></p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/eleves-2.webp" aria-label="Choisir le ou les niveaux"><source src="vitrine/tutoriels/eleves-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Saisir les prénoms</h3><p><b>Modifier la liste des élèves…</b> ouvre la liste. Écrivez un prénom, puis <b>Ajouter</b>. Pour aller plus vite, <b>Remplacer toute la liste (nouvelle année)…</b> accepte une liste collée, un prénom par ligne : la touche Entrée ne valide pas, elle passe à la ligne.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/eleves-3.webp" aria-label="Saisir les prénoms"><source src="vitrine/tutoriels/eleves-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Ajuster la liste</h3><p><b>Trier par ordre alphabétique</b> range la liste. Les cases <b>Tirage</b> et <b>Métiers</b> disent qui participe.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/eleves-4.webp" aria-label="Ajuster la liste"><source src="vitrine/tutoriels/eleves-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Mémoriser la cantine habituelle</h3><p>Cliquez sur l'icône des couverts, en haut de l'écran. Choisissez les élèves inscrits, puis <b>Mémoriser comme liste du lundi</b>. L'onglet <b>Inscrire à l'avance</b> permet de faire de même pour les autres jours.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/eleves-5.webp" aria-label="Mémoriser la cantine habituelle"><source src="vitrine/tutoriels/eleves-5.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : en cas d'homonymes, ajoutez l'initiale du nom. Pour des raisons de confidentialité, il est déconseillé d'utiliser les noms de famille des élèves.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="emploi-du-temps" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-emploi-du-temps.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Faire l'emploi du temps</h3><span>La semaine type, en déplaçant les créneaux.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">La semaine type alimente l'Accueil et le cahier journal. On la règle une fois, puis on l'ajuste.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir l'emploi du temps</h3><p>Dans le dock, choisissez <b>Préparer</b>, puis l'onglet <b>Emploi du temps</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/emploi-1.webp" aria-label="Ouvrir l'emploi du temps"><source src="vitrine/tutoriels/emploi-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Ajouter une activité</h3><p>Cliquez dans un moment vide, ou sur le <b>+</b> à côté du nom du jour.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/emploi-2.webp" aria-label="Ajouter une activité"><source src="vitrine/tutoriels/emploi-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Régler l'activité</h3><p>Un clic sur une activité ouvre son panneau : <b>Titre</b>, <b>Matière</b>, <b>Horaires</b>, <b>Description</b>, <b>Lieu</b> et <b>Intervenant</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/emploi-3.webp" aria-label="Régler l'activité"><source src="vitrine/tutoriels/emploi-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Déplacer ou changer la durée</h3><p>Glissez une activité pour la déplacer, même vers un autre jour. Tirez son bord bas pour changer sa durée.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/emploi-4.webp" aria-label="Déplacer ou changer la durée"><source src="vitrine/tutoriels/emploi-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Copier un jour</h3><p>L'icône de copie, à côté du nom du jour, reporte ses activités vers d'autres jours.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/emploi-5.webp" aria-label="Copier un jour"><source src="vitrine/tutoriels/emploi-5.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Vérifier les horaires</h3><p>Sous la grille, chaque matière affiche son temps hebdomadaire. <b>Horaires officiels</b> le compare au temps prévu pour le niveau.</p><figure class="ecran capture"><img src="vitrine/tutoriels/emploi-6.webp" alt="Vérifier les horaires" width="1600" height="900" loading="lazy"></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : modifier la semaine type ne remplace pas les journées déjà préparées. Pour un cycle piscine ou une sortie, utilisez <b>Période particulière</b>.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="preparer-une-journee" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-preparer-une-journee.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Préparer une journée</h3><span>Le contenu, le matériel et la fiche de chaque séance.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Le cahier journal se remplit séance par séance, à partir de l'emploi du temps type.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir Préparer</h3><p>Dans le dock, à droite, choisissez <b>Préparer</b>. L'onglet <b>La semaine</b> montre toutes les séances, d'après l'emploi du temps type.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/journee-1.webp" aria-label="Ouvrir Préparer"><source src="vitrine/tutoriels/journee-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Choisir le jour</h3><p>L'onglet <b>Le jour</b> déroule les séances une à une. Les flèches à côté de la date passent au jour suivant.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/journee-2.webp" aria-label="Choisir le jour"><source src="vitrine/tutoriels/journee-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Écrire la séance</h3><p>Cliquez dans la séance et écrivez ce qui est prévu. Ce texte s'affichera au tableau pendant la séance.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/journee-3.webp" aria-label="Écrire la séance"><source src="vitrine/tutoriels/journee-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Noter le matériel</h3><p>Le champ à droite garde la liste du matériel à préparer.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/journee-4.webp" aria-label="Noter le matériel"><source src="vitrine/tutoriels/journee-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Joindre une fiche</h3><p>Sous la séance, <b>Documents joints</b> accueille une fiche, un document ou un site. Elle s'ouvrira d'un clic en classe.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/journee-5.webp" aria-label="Joindre une fiche"><source src="vitrine/tutoriels/journee-5.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Voir la journée en classe</h3><p><b>Voir en classe</b> montre la journée telle qu'elle s'affichera au tableau, sans rien modifier.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/journee-6.webp" aria-label="Voir la journée en classe"><source src="vitrine/tutoriels/journee-6.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+          </div>
+        </details>
+        <details class="tutoriel" id="enregistrer-une-seance" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-enregistrer-une-seance.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Enregistrer et lier une séance</h3><span>Un tableau prêt à l'avance, relié à son activité.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Préparez un tableau à l'avance, puis retrouvez-le tel quel au bon moment, d'un seul clic.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Préparer le tableau</h3><p>Ouvrez <b>Tableaux</b> et choisissez un onglet. Ici, <b>Numération</b>, avec une boîte de 10.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/seance-1.webp" aria-label="Préparer le tableau"><source src="vitrine/tutoriels/seance-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>L'enregistrer</h3><p>Cliquez sur l'icône d'enregistrement, en haut, puis donnez un nom à la séance. Elle est rangée dans le menu <b>Séances</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/seance-2.webp" aria-label="L'enregistrer"><source src="vitrine/tutoriels/seance-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Retrouver l'activité</h3><p>Ouvrez <b>Préparer</b>, puis <b>Le jour</b>, et repérez l'activité concernée.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/seance-3.webp" aria-label="Retrouver l'activité"><source src="vitrine/tutoriels/seance-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Lier la séance</h3><p>Sous l'activité, cliquez sur <b>Séance</b> et choisissez celle que vous venez d'enregistrer. Son nom s'affiche sur l'activité.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/seance-4.webp" aria-label="Lier la séance"><source src="vitrine/tutoriels/seance-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>L'ouvrir en classe</h3><p>À l'heure de l'activité, la séance vous attend sur l'<b>Accueil</b>, dans <b>En ce moment</b>. Un clic ouvre le tableau, comme vous l'aviez préparé.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/seance-5.webp" aria-label="L'ouvrir en classe"><source src="vitrine/tutoriels/seance-5.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : les rituels s'enregistrent et se lient de la même façon. La liaison vaut pour ce jour-là : pour la retrouver chaque semaine, faites-la dans l'emploi du temps.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="en-classe" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-en-classe.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>En classe, au tableau</h3><span>Faire l'appel, mener un rituel, ouvrir une fiche, sortir un outil.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Une matinée type : l'appel, un rituel, une séance, un outil. Tout se pilote à la souris, depuis le fond de la classe.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Lancer la journée</h3><p>Cliquez sur <b>Commencer</b>. L'Accueil montre l'activité en cours, la suivante et toute la journée.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/classe-1.webp" aria-label="Lancer la journée"><source src="vitrine/tutoriels/classe-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Faire l'appel</h3><p>Cliquez sur l'icône des élèves, en haut de l'écran. Un clic sur un prénom marque l'absence ; terminez par <b>Valider l'appel du matin</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/classe-2.webp" aria-label="Faire l'appel"><source src="vitrine/tutoriels/classe-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Mener un rituel</h3><p>Dans le dock, <b>Rituels</b> ouvre le calcul, la lecture flash, le mot du jour ou un problème, au niveau de la classe.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/classe-3.webp" aria-label="Mener un rituel"><source src="vitrine/tutoriels/classe-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Ouvrir la fiche de la séance</h3><p>De retour à l'<b>Accueil</b>, la carte <b>En ce moment</b> donne les documents joints à la séance. Un clic les affiche.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/classe-4.webp" aria-label="Ouvrir la fiche de la séance"><source src="vitrine/tutoriels/classe-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Sortir un outil</h3><p>La languette <b>Outils</b>, au bord gauche, ou la touche <kbd>O</kbd>, ouvre la boîte à outils : minuteur, droite graduée, monnaie… L'outil flotte au-dessus de l'écran.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/classe-5.webp" aria-label="Sortir un outil"><source src="vitrine/tutoriels/classe-5.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Passer à la suite</h3><p><b>Valider</b> note l'activité comme faite et affiche la suivante, dont le nom est écrit sur le bouton. La journée n'avance que sur votre clic.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/classe-6.webp" aria-label="Passer à la suite"><source src="vitrine/tutoriels/classe-6.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : <kbd>Échap</kbd> ferme la fenêtre du dessus et <kbd>F</kbd> met Glacis en plein écran.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="sauvegarder" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-sauvegarder.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Sauvegarder et retrouver sa classe</h3><span>Garder une copie, retrouver le dossier sur un autre ordinateur, revenir en arrière.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Toute la classe tient dans le dossier Glacis. Le garder à l'abri, c'est garder son travail.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Vérifier le dossier</h3><p>Dans <b>Réglages</b>, ouvrez <b>Dossier et sauvegardes</b>. « Connecté » et le nom du dossier doivent s'afficher.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/sauvegarde-1.webp" aria-label="Vérifier le dossier"><source src="vitrine/tutoriels/sauvegarde-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Sauvegarder</h3><p>Glacis fait une copie chaque semaine et garde les 8 dernières. <b>Sauvegarder maintenant</b> en ajoute une tout de suite.</p><figure class="ecran capture"><img src="vitrine/tutoriels/sauvegarde-2.webp" alt="Sauvegarder" width="1600" height="900" loading="lazy"></figure></li>
+              <li class="pasTuto"><h3>Inclure ses documents</h3><p>Les PDF, Word et images n'y sont pas au départ, car ils sont lourds. Cochez <b>Inclure les documents</b> pour les ajouter.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/sauvegarde-3.webp" aria-label="Inclure ses documents"><source src="vitrine/tutoriels/sauvegarde-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Garder une copie ailleurs</h3><p>Les sauvegardes sont dans le dossier Glacis. De temps en temps, copiez ce dossier entier sur une clé USB.</p><figure class="ecran aVenir"><figcaption>Capture d'écran à venir</figcaption></figure></li>
+              <li class="pasTuto"><h3>Retrouver sa classe sur un autre ordinateur</h3><p>Installez Glacis, attendez la fin de la synchronisation, puis choisissez <b>le même dossier</b>. Élèves, emploi du temps et préparations sont là.</p><figure class="ecran capture"><img src="vitrine/tutoriels/dossier-0.webp" alt="Retrouver sa classe sur un autre ordinateur" width="1600" height="900" loading="lazy"></figure></li>
+              <li class="pasTuto"><h3>Revenir en arrière</h3><p><b>Restaurer une sauvegarde…</b> liste les copies gardées. Les données actuelles sont mises de côté avant le retour.</p><figure class="ecran capture"><img src="vitrine/tutoriels/sauvegarde-6.webp" alt="Revenir en arrière" width="1600" height="900" loading="lazy"></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : fermez Glacis à l'école avant de l'ouvrir à la maison. Si une même donnée change des deux côtés, Glacis garde les deux versions et vous prévient.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Les tableaux, dans l'ordre de leurs onglets, puis les rituels ============ -->
+  <section id="tableaux">
+    <div class="contenu">
+      <p class="ecrit" data-r>les tableaux</p>
+      <h2 data-r>Ce qu'on peut faire avec chaque tableau.</h2>
+      <p class="chapo" data-r>On les ouvre par le dock, avec <b>Tableaux</b>&nbsp;: un onglet pour chacun.</p>
+      <div class="tutoriels">
+        <details class="tutoriel" id="tableau-blanc" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-tableau-blanc.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Tableau blanc</h3><span>Écrire et composer : images, étiquettes, lignes Seyès et flèches.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Une grande feuille libre pour chercher, trier et écrire avec les élèves.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir le tableau blanc</h3><p>Dans <b>Tableaux</b>, choisissez l'onglet <b>Blanc</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/blanc-1.webp" aria-label="Ouvrir le tableau blanc"><source src="vitrine/tutoriels/blanc-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Ajouter une image</h3><p>Ouvrez la <b>Banque d'images</b>, tapez un mot et cliquez sur le dessin. Faites-le glisser où vous voulez.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/blanc-2.webp" aria-label="Ajouter une image"><source src="vitrine/tutoriels/blanc-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Créer des étiquettes</h3><p>Dans <b>Étiquettes</b>, tapez des syllabes ou des mots séparés par des virgules : chacun devient une étiquette à déplacer.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/blanc-3.webp" aria-label="Créer des étiquettes"><source src="vitrine/tutoriels/blanc-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Écrire sur des lignes</h3><p>La <b>Bulle d'écriture</b> pose un morceau de page Seyès. Ce que vous tapez s'écrit en cursive.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/blanc-4.webp" aria-label="Écrire sur des lignes"><source src="vitrine/tutoriels/blanc-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Relier par une flèche</h3><p>Choisissez <b>Flèches</b>, puis tracez d'un point à l'autre.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/blanc-5.webp" aria-label="Relier par une flèche"><source src="vitrine/tutoriels/blanc-5.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : la réglure et le niveau se choisissent en haut. Au CP, les majuscules s'écrivent en bâtons.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="page-de-cahier" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-page-de-cahier.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Lignages</h3><span>Montrer où et comment écrire sur les lignes du cahier.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">La page de cahier de vos élèves, en grand, avec les mêmes lignes et la même marge.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir les lignages</h3><p>Dans le dock, choisissez <b>Tableaux</b>, puis l'onglet <b>Lignages</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lignages-1.webp" aria-label="Ouvrir les lignages"><source src="vitrine/tutoriels/lignages-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Choisir la réglure</h3><p>Dans <b>Support</b>, prenez <b>Cahier A5</b> ou <b>Feuille A4</b>. Indiquez la page de gauche ou de droite, puis la <b>Réglure</b> des élèves.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lignages-2.webp" aria-label="Choisir la réglure"><source src="vitrine/tutoriels/lignages-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Écrire un modèle</h3><p>Cliquez sur une ligne et écrivez : le texte apparaît en cursive. <b>Entrée</b> passe à la ligne suivante.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lignages-3.webp" aria-label="Écrire un modèle"><source src="vitrine/tutoriels/lignages-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Changer de niveau</h3><p>Avec le niveau <b>CP</b>, les majuscules restent en bâtons. <b>CE1 et +</b> les écrit en cursive.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lignages-4.webp" aria-label="Changer de niveau"><source src="vitrine/tutoriels/lignages-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Faire repasser les lettres</h3><p><b>Lettres à repasser</b> met le modèle en gris. <b>Lettre par lettre</b> le cache, puis chaque clic dévoile une lettre.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lignages-5.webp" aria-label="Faire repasser les lettres"><source src="vitrine/tutoriels/lignages-5.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Souligner et enregistrer</h3><p>En bas, la <b>Règle</b> souligne la date et le <b>Surligneur</b> marque un repère. L'icône d'enregistrement garde la page dans le menu <b>Séances</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lignages-6.webp" aria-label="Souligner et enregistrer"><source src="vitrine/tutoriels/lignages-6.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : pour aider, repasser le modèle gris ou n'écrire qu'une ligne ; pour enrichir, effacer le modèle après lecture et faire écrire de mémoire.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="dizaines" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-dizaines.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Numération</h3><span>Construire un nombre, grouper et casser des dizaines, faire chercher.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Des boîtes de 10 et des jetons à manipuler, reliés au tableau dizaines-unités et à la bande numérique.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir la numération</h3><p>Dans le dock, choisissez <b>Tableaux</b>, puis l'onglet <b>Numération</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/numeration-1.webp" aria-label="Ouvrir la numération"><source src="vitrine/tutoriels/numeration-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Construire 23</h3><p>Avec les <b>+</b>, mettez 2 dizaines et 3 unités. Le matériel, le tableau et la bande numérique montrent le même nombre.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/numeration-2.webp" aria-label="Construire 23"><source src="vitrine/tutoriels/numeration-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Casser une dizaine</h3><p>Double-cliquez sur une boîte de 10 : elle devient 10 unités. L'écran affiche « 23 = 1 dizaine et 13 unités ».</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/numeration-3.webp" aria-label="Casser une dizaine"><source src="vitrine/tutoriels/numeration-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Refaire un paquet de 10</h3><p>Approchez la souris du bas de l'écran et prenez <b>Faire un paquet</b>. Entourez exactement 10 jetons, en partant d'un endroit vide : ils redeviennent une dizaine.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/numeration-4.webp" aria-label="Refaire un paquet de 10"><source src="vitrine/tutoriels/numeration-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Cacher pour faire chercher</h3><p>Dans la barre du haut, masquez le nombre ou tirez un nombre mystère. Les élèves l'écrivent sur l'ardoise.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/numeration-5.webp" aria-label="Cacher pour faire chercher"><source src="vitrine/tutoriels/numeration-5.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Annuler ou effacer</h3><p>↶ annule le dernier geste. La corbeille rouge vide le tableau.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/numeration-6.webp" aria-label="Annuler ou effacer"><source src="vitrine/tutoriels/numeration-6.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : ce tableau vient après la manipulation du matériel par les élèves ; il ne la remplace pas.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="operations-posees" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-operations-posees.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Opérations</h3><span>Poser un calcul et l'expliquer, une étape à la fois.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Une opération posée qui avance à votre rythme, avec le matériel de numération à côté.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir les opérations</h3><p>Dans <b>Tableaux</b>, choisissez l'onglet <b>Opérations</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/operations-1.webp" aria-label="Ouvrir les opérations"><source src="vitrine/tutoriels/operations-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Poser le calcul</h3><p>Tapez les deux nombres, puis cliquez sur <b>Poser</b>. Glacis les aligne en colonnes.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/operations-2.webp" aria-label="Poser le calcul"><source src="vitrine/tutoriels/operations-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Avancer pas à pas</h3><p>Cochez <b>illustration</b> pour voir les barres et les cubes, puis cliquez sur <b>Étape suivante</b>. Une phrase explique chaque étape.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/operations-3.webp" aria-label="Avancer pas à pas"><source src="vitrine/tutoriels/operations-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Faire compléter</h3><p>Un élève remplit les cases vides. <b>Vérifier</b> montre ce qui est juste et ce qui est à revoir.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/operations-4.webp" aria-label="Faire compléter"><source src="vitrine/tutoriels/operations-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Tirer au hasard</h3><p>Affichez jusqu'à quatre opérations. Le dé tire de nouveaux nombres, de la taille que vous avez choisie.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/operations-5.webp" aria-label="Tirer au hasard"><source src="vitrine/tutoriels/operations-5.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : l'addition, la soustraction, la multiplication et la division sont disponibles. La barre Espace passe aussi à l'étape suivante.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="geometrie" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-geometrie.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Géométrie</h3><span>Tracer avec la règle, l'équerre et le compas.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">La règle, l'équerre et le compas, en grand, pour montrer le geste avant de le faire sur la feuille.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir la géométrie</h3><p>Dans <b>Tableaux</b>, choisissez l'onglet <b>Géométrie</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/geometrie-1.webp" aria-label="Ouvrir la géométrie"><source src="vitrine/tutoriels/geometrie-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Poser une figure</h3><p><b>Figures</b> crée une forme aux mesures exactes. Faites-la glisser où vous voulez.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/geometrie-2.webp" aria-label="Poser une figure"><source src="vitrine/tutoriels/geometrie-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Vérifier un angle droit</h3><p>Posez l'<b>Équerre</b> et approchez-la d'un coin de la figure. <b>Retirer</b> l'enlève quand vous avez fini.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/geometrie-3.webp" aria-label="Vérifier un angle droit"><source src="vitrine/tutoriels/geometrie-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Tracer à la règle</h3><p>Posez la <b>Règle</b>, prenez le <b>Crayon</b> et longez le bord : le trait reste droit.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/geometrie-4.webp" aria-label="Tracer à la règle"><source src="vitrine/tutoriels/geometrie-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>S'aider de l'aimant</h3><p>Quand <b>Aimant</b> est allumé, l'équerre se redresse et se colle d'elle-même à une ligne proche : la règle, une droite, un segment ou un trait droit. Elle glisse ensuite le long de cette ligne, même si le geste n'est pas précis. Ici, elle sert à tracer deux perpendiculaires.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/geometrie-5.webp" aria-label="S'aider de l'aimant"><source src="vitrine/tutoriels/geometrie-5.mp4" type="video/mp4"></video></figure><details class="depannage"><summary>L'équerre se colle alors que vous ne le voulez pas ?</summary><p>Cliquez sur <b>Aimant</b>, en haut, pour l'éteindre : l'équerre se pose alors librement. Le crayon, lui, suit toujours le bord des instruments et le cercle du compas.</p></details></li>
+              <li class="pasTuto"><h3>Tracer un cercle</h3><p>Posez le <b>Compas</b> (son écartement se règle de 1 à 10 cm), puis suivez le cercle en pointillé avec le crayon.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/geometrie-6.webp" aria-label="Tracer un cercle"><source src="vitrine/tutoriels/geometrie-6.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : le quadrillage se masque d'un clic. Les ronds des instruments servent à les faire tourner.</p>
+          </div>
+        </details>
+        <details class="tutoriel" id="lecture" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-lecture.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Lecture</h3><span>Lire les syllabes en couleur, puis s'entraîner au syllabaire.</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Un texte colorié par syllabes, puis un syllabaire réglé sur ce que votre classe a déjà appris.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir la lecture</h3><p>Dans <b>Tableaux</b>, choisissez l'onglet <b>Lecture</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lecture-1.webp" aria-label="Ouvrir la lecture"><source src="vitrine/tutoriels/lecture-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Colorier un texte</h3><p>Tapez ou collez un texte. Les syllabes alternent en rouge et bleu, les lettres muettes passent en gris.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lecture-2.webp" aria-label="Colorier un texte"><source src="vitrine/tutoriels/lecture-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Dire ce qui est étudié</h3><p>Passez à <b>Syllabaire</b>, ouvrez <b>Graphèmes</b> et cochez ceux déjà vus. Le syllabaire ne propose qu'eux.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lecture-3.webp" aria-label="Dire ce qui est étudié"><source src="vitrine/tutoriels/lecture-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Tourner les volets</h3><p>Touchez le bas d'un volet pour avancer, le haut pour revenir.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lecture-4.webp" aria-label="Tourner les volets"><source src="vitrine/tutoriels/lecture-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Tirer une syllabe</h3><p>En mode <b>Au hasard</b>, chaque tirage donne une syllabe que vos élèves savent lire.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/lecture-5.webp" aria-label="Tirer une syllabe"><source src="vitrine/tutoriels/lecture-5.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : Glacis suit l'ordre du guide Éduscol. Si votre méthode en suit un autre, cochez les graphèmes un par un.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="rituels">
+    <div class="contenu">
+      <p class="ecrit" data-r>les rituels</p>
+      <h2 data-r>Un rituel en détail.</h2>
+      <div class="tutoriels">
+        <details class="tutoriel" id="calcul-mental" name="tutoriel">
+          <summary>
+            <span class="vignette"><img src="vitrine/tutoriels/vignette-calcul-mental.webp" alt="" width="480" height="270" loading="lazy"></span>
+            <span class="annonce"><h3>Calcul mental</h3><span>Mener une série, et afficher la procédure avec «&nbsp;Comment je fais&nbsp;?&nbsp;».</span></span>
+            <span class="boutonTutoriel"><span class="siFerme">Voir le tutoriel</span><span class="siOuvert">Refermer</span></span>
+          </summary>
+          <div class="corpsDuTutoriel">
+            <p class="promesse">Projeter une série, puis montrer la procédure étape par étape quand la classe en a besoin.</p>
+            <ol class="pasDuTuto">
+              <li class="pasTuto"><h3>Ouvrir le calcul</h3><p>Dans le dock, choisissez <b>Rituels</b>, puis l'onglet <b>Calcul</b>.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/calcul-1.webp" aria-label="Ouvrir le calcul"><source src="vitrine/tutoriels/calcul-1.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Choisir l'objectif</h3><p>Réglez le <b>Niveau</b>, puis l'<b>Objectif</b>, par exemple « Compléter à 10 ». <b>Calculs</b> fixe le nombre de cartes.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/calcul-2.webp" aria-label="Choisir l'objectif"><source src="vitrine/tutoriels/calcul-2.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Montrer la procédure</h3><p><b>Comment je fais ?</b> ouvre le panneau : ce que je regarde dans les nombres, la phrase à dire et un dessin.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/calcul-3.webp" aria-label="Montrer la procédure"><source src="vitrine/tutoriels/calcul-3.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Avancer pas à pas</h3><p><b>Étape suivante</b> dévoile l'exemple, une étape à la fois. Faites dire l'étape avant de cliquer.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/calcul-4.webp" aria-label="Avancer pas à pas"><source src="vitrine/tutoriels/calcul-4.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>S'entraîner</h3><p>Fermez le panneau. Les élèves répondent sur l'ardoise ; <b>Suivant</b> montre les réponses une à une.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/calcul-5.webp" aria-label="S'entraîner"><source src="vitrine/tutoriels/calcul-5.mp4" type="video/mp4"></video></figure></li>
+              <li class="pasTuto"><h3>Noter la réussite</h3><p>En bas, notez la classe : <b>À reprendre</b>, <b>À consolider</b> ou <b>À l'aise</b>. La pratique <b>Revoir</b> s'en sert pour proposer les objectifs à reprendre.</p><figure class="ecran petitFilm"><video data-petit-film muted playsinline controls preload="none" width="1600" height="900" data-affiche="vitrine/tutoriels/calcul-6.webp" aria-label="Noter la réussite"><source src="vitrine/tutoriels/calcul-6.mp4" type="video/mp4"></video></figure></li>
+            </ol>
+            <p class="savoir"><b>À savoir</b> : avec la pratique <b>Apprendre</b>, le panneau s'ouvre tout seul. Le réglage <b>Procédure</b> permet de le laisser sur demande ou de le cacher.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Les repères ============ -->
+  <section id="reperes">
+    <div class="contenu">
+      <p class="ecrit" data-r>les repères</p>
+      <h2 data-r>Quatre repères à connaître.</h2>
+      <p class="chapo" data-r>Ils valent sur tous les écrans de Glacis.</p>
+      <div class="cartes reperes">
+        <div class="carte entiere" data-r>
+          <h3>La barre, en haut</h3>
+          <figure class="ecran capture"><img src="vitrine/images/prise-en-main/repere-barre.webp" alt="La barre du haut, sur l'écran Tableaux : les onglets à gauche, l'appel et la cantine à droite, puis la date et l'heure." width="2560" height="300" loading="lazy"></figure>
+          <ol class="legende"><li>Les <b>onglets</b> de l'écran affiché.</li><li><b>L'appel</b> et la <b>cantine</b>, avec le nombre d'élèves.</li><li>La <b>date</b> et l'<b>heure</b>.</li></ol>
+        </div>
+        <div class="carte" data-r>
+          <h3>Le dock, à droite</h3>
+          <figure class="ecran capture"><img src="vitrine/images/prise-en-main/repere-dock.webp" alt="Le dock, au bord droit de l'Accueil : quatre groupes d'icônes encadrés." width="1440" height="1080" loading="lazy"></figure>
+          <ol class="legende"><li><b>Accueil, Rituels, Tableaux</b>&nbsp;: les écrans de la classe.</li><li><b>Explorer</b>&nbsp;: les applis, les outils et les documents.</li><li>Vos écrans <b>épinglés</b>&nbsp;: ici Élèves, Atelier, Préparer et Résultats.</li><li>Le <b>plein écran</b> et les <b>réglages</b>.</li></ol>
+          <p>Le nom et le raccourci s'affichent au survol. Sur les Tableaux et les Rituels, le dock se replie&nbsp;: la languette «&nbsp;Menu&nbsp;», au bord droit, le rappelle.</p>
+        </div>
+        <div class="carte" data-r style="--i:1">
+          <h3>L'assistant, à gauche</h3>
+          <figure class="ecran capture"><img src="vitrine/images/prise-en-main/repere-assistant.webp" alt="L'assistant ouvert sur le tableau de numération : l'ampoule, la recherche et la liste des tutoriels sont encadrées." width="1648" height="1236" loading="lazy"></figure>
+          <ol class="legende"><li><b>L'ampoule</b> ouvre l'assistant.</li><li>La <b>recherche</b> trouve un écran, un outil ou un tutoriel.</li><li>Les <b>tutoriels</b> de l'écran où vous êtes, bouton par bouton.</li></ol>
+          <p>Sans IA&nbsp;: rien ne sort de l'ordinateur.</p>
+        </div>
+        <div class="carte entiere" data-r>
+          <h3><kbd>Échap</kbd> ferme</h3>
+          <p>La fenêtre du dessus se ferme&nbsp;; un outil réduit attend en bas et se rouvre d'un clic.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer><div class="contenu">© 2026 Franck VARAULT · Glacis – Ma classe · <a href="le-projet.html#libre">Licence et marque</a> · <a href="telecharger.html#questions">Questions fréquentes</a> · <a href="telecharger.html#mentions">Mentions légales</a> · <a href="https://forge.apps.education.fr/franckvarault/glacis">Code source sur la Forge des communs numériques éducatifs</a> · Polices Glacis Lecture et Marelle, sous <a href="vitrine/polices/LICENCE-Marelle.txt">licence OFL</a></div></footer>
+</main>
+
+<script src="vitrine/page.js"></script>
+</body>
+</html>

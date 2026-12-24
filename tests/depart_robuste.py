@@ -4,15 +4,19 @@ reproduite ; demarrage/demarrage.js, Depart, et sentinelle de src/index.html). P
 - un bouton couvert par un autre élément reçoit quand même l'appui tombé sur lui (noté au journal des erreurs) ;
 - un stockage du navigateur qui ne répond jamais (IndexedDB muet) ne retient pas l'accueil : « Commencer » démarre ;
 - une erreur pendant la préparation est dite sous les boutons, et l'on démarre quand même ;
-- un programme qui ne se charge pas (script coupé) : l'accueil le dit au lieu de rester muet ;
+- un programme qui ne se charge pas (script coupé, ou changé et refusé par la politique de contenu de la page) :
+  l'accueil le dit au lieu de rester muet ;
 - démarrage ordinaire : aucun message, la note habituelle, l'écran d'accueil s'efface ;
 - sentinelle placée juste après l'écran d'accueil : sans JavaScript, le texte écrit d'avance dit d'ouvrir le fichier
   ailleurs ; programme qui tarde : « Chargement de Glacis… » puis les secondes ; fichier arrivé coupé : l'accueil le dit.
 """
 
-import asyncio, http.server, threading
+import asyncio, http.server, sys, threading
 from playwright.async_api import async_playwright
 from commun import url, lancer, RACINE, jusqua, verifier
+
+sys.path.insert(0, str(RACINE / "build"))
+from politique_page import empreintes  # noqa: E402
 
 
 async def page(playwright, navigateur, init=None):
@@ -124,7 +128,7 @@ async def verifier_bouton_couvert(playwright, navigateur, onglet):
     return onglet, errs
 
 
-async def verifier_erreur_de_preparation(playwright, navigateur, onglet):
+async def verifier_erreur_de_preparation(playwright, navigateur):
     """Vérifie qu'une erreur pendant la préparation est dite sous les boutons et que Glacis démarre quand même."""
     # ---------- une erreur pendant la préparation ----------
     onglet, errs = await page(playwright, navigateur)
@@ -148,13 +152,45 @@ async def verifier_erreur_de_preparation(playwright, navigateur, onglet):
         "erreur notée au journal",
     )
     await onglet.context.close()
-    # ---------- le programme ne se charge pas (page coupée au milieu du grand script) ----------
-    ctx = await navigateur.new_context(viewport={"width": 1180, "height": 820})
-    onglet = await ctx.new_page()
+
+
+async def verifier_programme_casse(navigateur):
+    """Vérifie que l'accueil dit qu'un programme cassé, ou refusé par la politique de contenu, n'a pas démarré."""
+    # ---------- le programme ne se charge pas : écrit dans une langue que le navigateur ne lit pas, puis changé ----------
+    # Cassé mais connu de la politique de contenu (son empreinte est refaite) : le navigateur dit l'erreur, l'accueil la montre.
+    resultat = await note_de_la_page_cassee(navigateur, empreinte_refaite=True, attente=800)
+    verifier(
+        resultat[1] is False
+        and resultat[2] == "undefined"
+        and "Un problème gêne le démarrage de Glacis" in resultat[0]
+        and "notez ce message" in resultat[0],
+        f"programme coupé : l'accueil le dit : {resultat}",
+    )
+    # Changé après la construction : la politique de contenu le refuse sans erreur ; l'accueil ne reste pas muet pour autant.
+    resultat = await note_de_la_page_cassee(navigateur, empreinte_refaite=False, attente=2500)
+    verifier(
+        resultat[1:] == [False, "undefined"] and "n'a pas démarré sur cet appareil" in resultat[0],
+        f"programme refusé par la politique : l'accueil le dit : {resultat}",
+    )
+
+
+def page_cassee(empreinte_refaite):
+    """La page dont le programme est abîmé en son milieu ; avec empreinte_refaite, sa politique de contenu l'admet."""
     brut = (RACINE / "dist" / "Glacis.html").read_text(encoding="utf8")
-    debut_programme = brut.index("// tout le script en mode strict")
-    i = (debut_programme + brut.index("</script>", debut_programme)) // 2  # au milieu du programme
-    casse = (brut[:i] + "const Applis = {{{ ;</script></body></html>").encode()
+    debut = brut.rindex("<script>", 0, brut.index("// tout le script en mode strict")) + len("<script>")
+    fin = brut.index("</script>", debut)
+    programme, casse = brut[debut:fin], brut[debut : (debut + fin) // 2] + "const Applis = {{{ ;"
+    page = brut[:debut] + casse + "</script><i id=finPage hidden></i></body></html>"
+    if not empreinte_refaite:
+        return page
+    connue, refaite = empreintes([programme, casse])
+    assert page.count(connue) == 1, "l'empreinte du programme est dans la politique de contenu de la page"
+    return page.replace(connue, refaite)
+
+
+async def note_de_la_page_cassee(navigateur, empreinte_refaite, attente):
+    """Ouvre la page abîmée (page_cassee) ; rend, après « attente » ms, la note de l'accueil et si le programme a démarré."""
+    casse = page_cassee(empreinte_refaite).encode()
 
     class PageCassee(http.server.BaseHTTPRequestHandler):
         def log_message(self, *arguments):
@@ -170,24 +206,19 @@ async def verifier_erreur_de_preparation(playwright, navigateur, onglet):
 
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), PageCassee)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = await navigateur.new_context(viewport={"width": 1180, "height": 820})
+    onglet = await ctx.new_page()
     await onglet.goto(f"http://127.0.0.1:{srv.server_address[1]}/Glacis.html")
-    await onglet.wait_for_timeout(800)
+    await onglet.wait_for_timeout(attente)
     resultat = await onglet.evaluate(
         "[document.querySelector('#startNote').textContent, __depart.pret, typeof demarrer]"
     )
-    verifier(
-        resultat[1] is False
-        and resultat[2] == "undefined"
-        and "Un problème gêne le démarrage de Glacis" in resultat[0]
-        and "notez ce message" in resultat[0],
-        f"programme coupé : l'accueil le dit : {resultat}",
-    )
     srv.shutdown()
     await ctx.close()
-    return onglet, errs, resultat, ctx
+    return resultat
 
 
-async def verifier_sans_javascript(navigateur, onglet, errs, resultat, ctx):
+async def verifier_sans_javascript(navigateur):
     """Vérifie que sans JavaScript le texte écrit d'avance dit quoi faire."""
     # ---------- sans JavaScript (aperçu de fichier qui le coupe) : le texte écrit d'avance dit quoi faire ----------
     ctx = await navigateur.new_context(viewport={"width": 1180, "height": 820}, java_script_enabled=False)
@@ -229,7 +260,7 @@ async def verifier_sans_javascript(navigateur, onglet, errs, resultat, ctx):
     onglet = await ctx.new_page()
     errs = []
     onglet.on("pageerror", lambda e: errs.append(str(e)))
-    return onglet, errs, resultat, ctx, brut2, k, srv2
+    return onglet, errs, ctx, brut2, k, srv2
 
 
 async def verifier_chargement_lent(onglet, errs, ctx, srv2):
@@ -266,7 +297,7 @@ async def verifier_chargement_lent(onglet, errs, ctx, srv2):
     await ctx.close()
 
 
-async def verifier_fichier_coupe(navigateur, onglet, resultat, ctx, brut2, k):
+async def verifier_fichier_coupe(navigateur, brut2, k):
     """Vérifie le message quand le fichier arrive coupé, sans la fin ni le programme."""
     # ---------- fichier arrivé coupé (sans la fin ni le programme) ----------
     coupe = brut2[: k + 100000]  # au milieu des données des cartes : ni programme ni fin
@@ -305,12 +336,11 @@ async def main():
     async with async_playwright() as playwright:
         navigateur, onglet, errs = await verifier_accueil_ordinaire(playwright)
         onglet, errs = await verifier_bouton_couvert(playwright, navigateur, onglet)
-        onglet, errs, resultat, ctx = await verifier_erreur_de_preparation(playwright, navigateur, onglet)
-        onglet, errs, resultat, ctx, brut2, k, srv2 = await verifier_sans_javascript(
-            navigateur, onglet, errs, resultat, ctx
-        )
+        await verifier_erreur_de_preparation(playwright, navigateur)
+        await verifier_programme_casse(navigateur)
+        onglet, errs, ctx, brut2, k, srv2 = await verifier_sans_javascript(navigateur)
         await verifier_chargement_lent(onglet, errs, ctx, srv2)
-        await verifier_fichier_coupe(navigateur, onglet, resultat, ctx, brut2, k)
+        await verifier_fichier_coupe(navigateur, brut2, k)
 
 
 asyncio.run(main())

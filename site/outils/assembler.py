@@ -13,6 +13,7 @@ Ces dossiers sont fabriqués : ignorés par Git, refaits à chaque publication.
 
 L'essai suit la stable : quand l'application stable est au moins aussi récente que celle d'essai, appli/essai/latest.json
 annonce l'installateur stable (même fiche signée), et personne ne reste sur une ancienne version d'essai.
+Avant tout rangement, chaque paquet est contrôlé avec son sceau (outils/sceau.py), sauf --a-blanc.
 Contrôle final : chaque latest.json a ses paquets à côté de lui et leurs signatures (sauf --a-blanc, pour les essais
 de la branche de travail, où rien n'est signé).
 """
@@ -20,6 +21,7 @@ de la branche de travail, où rien n'est signé).
 import json, shutil, sys, zipfile
 from pathlib import Path
 from regles import DOSSIER_APPLI, EXTENSIONS_PAQUETS, LIMITE_FICHIER_SITE, canal_de, ordre_version
+from sceau import controler as controler_le_sceau
 
 SITE = Path(__file__).resolve().parent.parent
 FABRIQUES = ("stable", "essai", "essayer", "entrees", "appli", "_site")
@@ -114,11 +116,15 @@ def controler(signe=True):
 
 
 def main():
-    """Vide les dossiers fabriqués, range chaque paquet, applique « l'essai suit la stable », contrôle."""
+    """Contrôle le sceau de chaque paquet, vide les dossiers fabriqués, range, applique « l'essai suit la stable », contrôle."""
+    a_blanc = "--a-blanc" in sys.argv
     paquets = [Path(x) for x in sys.argv[1:] if x != "--a-blanc"]
     if not paquets:
         sys.exit(__doc__)
     lus = [(dossier, *lire_paquet(dossier)) for dossier in paquets]
+    if not a_blanc:
+        for dossier, fiche, *_ in lus:
+            controler_le_sceau(dossier, fiche["version"])
     canaux = [canal for *_, canal in lus]
     if len(set(canaux)) != len(canaux):
         sys.exit(f"deux paquets pour le même canal : {canaux}")
@@ -127,7 +133,7 @@ def main():
     for dossier, fiche, fiche_appli, canal in lus:
         ranger(dossier, fiche, fiche_appli, canal)
     essai_suit_stable()
-    controler(signe="--a-blanc" not in sys.argv)
+    controler(signe=not a_blanc)
 
 
 if __name__ == "__main__":

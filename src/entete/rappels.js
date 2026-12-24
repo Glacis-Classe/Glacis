@@ -14,7 +14,6 @@
      importés par l'enseignant ; ils tournent en continu (Sonnerie) tant que l'alarme n'est pas « notée ». */
 import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { toast } from "../coeur/messages.js";
-import { esc } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { contexteAudio } from "../coeur/son-et-ecran.js";
 import { declarerDonnee, Store } from "../coeur/stockage.js";
@@ -267,7 +266,7 @@ const Sonnerie = {
       data: data.replace(/^data:application\/octet-stream/, "data:audio/mpeg"),
     });
     Store.set("sons", donneesSons);
-    toast(`Son « ${esc(fichier.name)} » ajouté.`);
+    toast(`Son « ${fichier.name} » ajouté.`);
     return "perso:" + id;
   },
   /** Retire un son ajouté par l'utilisateur. */

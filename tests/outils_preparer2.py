@@ -118,11 +118,24 @@ async def verifier_cours_doubles_souhaites(page, propositions):
     return donnees
 
 
+async def verifier_legende_compteurs(page):
+    """Vérifie que les deux lignes de légende tapées arrivent sur la fiche."""
+    # les deux champs sont remplis à la suite, sans attente : aucune des deux saisies ne doit se perdre
+    await page.fill("#compteurPremiereLegende", "Tables de 2")
+    await page.fill("#compteurSecondeLegende", "Période 3")
+    await page.wait_for_timeout(600)
+    legendes = await page.evaluate(
+        "['Premiere', 'Seconde'].map(rang => document.querySelector('#compteurZoneDeTravail .compteurLegende' + rang)?.textContent)"
+    )
+    verifier(legendes == ["Tables de 2", "Période 3"], f"légende tapée absente de la fiche : {legendes}")
+
+
 async def verifier_compteurs(page):
     """Vérifie les compteurs de chaque forme."""
     # --- compteurs
     await page.click('[data-outil-preparer="compteurs"]')
     await page.wait_for_timeout(500)
+    await verifier_legende_compteurs(page)
     for forme in ["chemin", "escalier", "fleur", "gommettes", "crayon", "barre"]:
         await page.evaluate(
             f"GenCompteurs.regler(x => {{ x.forme = '{forme}'; x.crans = 50; x.format = 'v6'; x.nombreCompteurs = 6; }})"

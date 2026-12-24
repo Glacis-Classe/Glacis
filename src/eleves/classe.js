@@ -318,7 +318,7 @@ const Classe = {
             e.dates[n] = { ...(e.dates[n] || {}), entree: e.dates[n]?.entree || rentree() };
             delete e.dates[n].sortie;
           });
-          toast(`${esc(n)} est de retour dans la classe.`);
+          toast(`${n} est de retour dans la classe.`);
         })
     );
     conteneur.querySelectorAll("[data-oub]").forEach(
@@ -349,14 +349,14 @@ const Classe = {
           /** @type {HTMLInputElement} */ ($("#classeNouvelEleveDate", conteneur)).value || texteDeLaDate(maintenant());
       if (!n) return;
       if (eleves().some(eleve => texteDeRecherche(eleve) === texteDeRecherche(n)))
-        return toast(`« ${esc(n)} » est déjà dans la liste.`, "warn");
+        return toast(`« ${n} » est déjà dans la liste.`, "warn");
       this.modifier(e => {
         e.liste.push(n);
         e.anciens = (e.anciens || []).filter(eleve => eleve !== n);
         e.dates ||= {};
         e.dates[n] = { entree: dateEntree };
       });
-      toast(`${esc(n)} ajouté·e à la classe (entrée le ${dateTexte(dateDuTexte(dateEntree))}).`);
+      toast(`${n} ajouté·e à la classe (entrée le ${dateTexte(dateDuTexte(dateEntree))}).`);
       setTimeout(() => $("#classeNouvelEleve", /** @type {HTMLElement} */ (this.corps))?.focus(), 50);
     };
     elementExige("#classeAjouter", conteneur).onclick = ajouter;
@@ -392,7 +392,7 @@ const Classe = {
    *  conservé. @param {string} n le prénom */
   async retirer(n) {
     const sortieSaisie = await Dialogue.saisir({
-      titre: `Retirer ${esc(n)} de la classe`,
+      titre: `Retirer ${n} de la classe`, // Dialogue.saisir échappe le titre
       ok: "Retirer",
       valeur:
         texteDeLaDate(ajouterJours(maintenant(), -1)) < inscription(n).entree
@@ -406,14 +406,14 @@ const Classe = {
     Metiers.retirerEleve(n);
     Cantine.retirerEleve(n);
     this.apres();
-    toast(`${esc(n)} a été retiré·e de la classe.`);
+    toast(`${n} a été retiré·e de la classe.`);
   },
   /** Renomme un élève partout : liste, métiers, cantine, tirage, groupes et appel. @param {string} ancien @param {string} nouveau */
   renommer(ancien, nouveau) {
     nouveau = prenomNettoye(nouveau);
     if (!nouveau || nouveau === ancien) return this.rendre();
     if (eleves().some(eleve => eleve !== ancien && texteDeRecherche(eleve) === texteDeRecherche(nouveau))) {
-      toast(`« ${esc(nouveau)} » est déjà dans la liste.`, "warn");
+      toast(`« ${nouveau} » est déjà dans la liste.`, "warn");
       return this.rendre();
     }
     const remplacer = (/** @type {string[]} */ liste) => listeRenommee(liste, ancien, nouveau);
@@ -425,7 +425,7 @@ const Classe = {
     Groupes.renommerEleve(remplacer);
     Appel.renommerEleve(remplacer);
     this.apres();
-    toast(`« ${esc(ancien)} » s'appelle maintenant « ${esc(nouveau)} » partout.`);
+    toast(`« ${ancien} » s'appelle maintenant « ${nouveau} » partout.`);
   },
   /** Remplace toute la liste des élèves par celle qu'on colle : les absents de la nouvelle liste deviennent anciens
    *  élèves. */

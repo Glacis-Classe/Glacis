@@ -22,7 +22,7 @@ import { Dialogue } from "../coeur/dialogues.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { ICONES, svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { el, elementExige, esc, html } from "../coeur/page.js";
+import { el, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { lireXlsx } from "../coeur/xlsx-lecture.js";
@@ -453,7 +453,7 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
         analyse = this.analyser(/** @type {FeuillesDuClasseur} */ (await lireXlsx(await fichier.arrayBuffer())));
       } catch (err) {
         toast(
-          `Emploi du temps : fichier Excel non lu (${esc(/** @type {Error} */ (err).message)}). Rien n'a changé.`,
+          `Emploi du temps : fichier Excel non lu (${/** @type {Error} */ (err).message}). Rien n'a changé.`,
           "warn"
         );
         return false;

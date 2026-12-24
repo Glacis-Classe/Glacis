@@ -2,6 +2,7 @@
 /* Rituels de maths (rituels/) : les cartes de calcul et les problèmes fabriqués au hasard sont justes et restent dans
    les nombres de la période ; une séance enregistrée dans le dossier est contrôlée avant d'être reprise. */
 import "./page-glacis.mjs";
+import { avecUneAutreValeur, valeurs } from "./fichiers-recus.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Store } from "../../src/coeur/stockage.js";
 import { PB_NOMS_TYPES, PB_OBJETS } from "../../src/rituels/problemes-donnees.js";
@@ -234,7 +235,11 @@ bloc("séance reçue d'un collègue : une balise étrangère devient du texte, l
   recue.series.calcul.cartes[0] = { question: PIEGE, reponse: PIEGE };
   recue.series.calcul.exemple = { question: PIEGE, reponse: 4 };
   recue.series.fluence = [
-    { question: `5 + <i class='rituelEquationTrou'>…</i> = 10${PIEGE}`, reponse: `5 + <b>5</b> = 10` },
+    {
+      question: `5 + <i class='rituelEquationTrou'>…</i> = 10${PIEGE}`,
+      reponse: `5 + <b>5</b> = 10`,
+      explication: `<b>5</b>${PIEGE}`,
+    },
     { question: `<i class="eqT">…</i>`, reponse: `<b onclick="x()">1</b><script>x()</script><b class="autre">2</b>` },
   ];
   recue.series.pb = { texte: `<b class="pbN">3</b> < 5 ${PIEGE}<svg/onload=x()>`, reponse: "Il en reste 2." };
@@ -243,6 +248,7 @@ bloc("séance reçue d'un collègue : une balise étrangère devient du texte, l
   egal(calcul.exemple, { question: PIEGE_EN_TEXTE, reponse: 4 });
   egal(fluence[0].question, `5 + <i class='rituelEquationTrou'>…</i> = 10${PIEGE_EN_TEXTE}`);
   egal(fluence[0].reponse, "5 + <b>5</b> = 10");
+  egal(fluence[0].explication, `<b>5</b>${PIEGE_EN_TEXTE}`);
   egal(fluence[1].question, `<i class="rituelEquationTrou">…</i>`);
   egal(fluence[1].reponse, `&lt;b onclick="x()"&gt;1</b>&lt;script&gt;x()&lt;/script&gt;<b>2</b>`);
   egal(probleme.texte, `<b class="problemeNombreGras">3</b> &lt; 5 ${PIEGE_EN_TEXTE}&lt;svg/onload=x()&gt;`);
@@ -263,9 +269,65 @@ bloc("séance reçue d'un collègue : un schéma sans vrais nombres est refusé"
     { k: "comp", comparees: [partie, partie], ecart: { valeur: PIEGE } },
     { k: "mult", n: PIEGE, part: partie, tout: partie },
     { k: "mult", n: 1e9, part: partie, tout: partie },
+    { k: "mult", n: -2, part: partie, tout: partie },
+    { k: "pt", tout: partie, parties: [{ valeur: -5 }] },
+    { k: "pt", tout: partie, parties: [{ valeur: 1e12 }] },
+    { k: "pt", tout: partie, parties: [{ valeur: 2, etiquette: { texte: "a" } }] },
+    { k: "pt", tout: { valeur: 2, inconnue: PIEGE }, parties: [partie] },
+    // un écart plus grand que les deux quantités, ou deux quantités nulles : rien à comparer
+    { k: "comp", comparees: [partie, partie], ecart: { valeur: 3 }, tout: { valeur: 4 } },
+    { k: "comp", comparees: [{ valeur: 0 }, { valeur: 0 }], ecart: { valeur: 0 }, tout: { valeur: 0 } },
   ])
     refusee(avecSchema(schema), /Problème incomplet/);
 });
+/** Une séance où chaque rituel a gardé quelque chose. */
+const seanceComplete = () => {
+  const complete = seance();
+  complete.verrous = { calcul: "2026-11-05" };
+  complete.flash = { n: 4, representation: "de", phase: "vide", cartesMontrees: 1 };
+  complete.mot = { mot: "la lune", phrase: "La lune brille." };
+  complete.affichage = { problemes: { phase: 1, aides: { schema: true } }, lecture: { i: 0, phase: "mot" } };
+  complete.series.calcul.cartes[0] = { question: "3 + 4", reponse: 7, explication: "7, c'est 3 et 4", trou: true };
+  complete.series.fluence[0].explication = "5 et 5";
+  complete.series.pb = {
+    texte: "Un problème.",
+    reponse: "5 billes",
+    resultat: 5,
+    calculs: ["4 + 1 = ?"],
+    calcSol: ["4 + 1 = 5"],
+    quantites: [[4, "🔵"]],
+    pictogramme: "🔵",
+    typeProbleme: "tout",
+    unite: "billes",
+    suite: false,
+    schemas: [
+      { k: "pt", tout: { valeur: 5, inconnue: true }, parties: [{ valeur: 4, etiquette: "a" }, { valeur: 1 }] },
+      { k: "mult", n: 2, part: { valeur: 4 }, tout: { valeur: 8 } },
+    ],
+  };
+  return complete;
+};
+bloc(
+  "séance reçue d'un collègue : un objet ou une liste ne remplace jamais un texte, un nombre ou un oui ou non",
+  () => {
+    const avant = JSON.stringify(seanceComplete());
+    egal(JSON.stringify(RitSeances.valider(seanceComplete())), avant);
+    // ni la date (celle du fichier, jamais affichée), ni un verrou (oui ou non, quelle que soit sa valeur) ne s'affichent
+    const sansEffet = /^(date|verrous)/;
+    for (const [chemin] of valeurs(seanceComplete())) {
+      if (sansEffet.test(chemin[0])) continue;
+      for (const valeur of [{ texte: PIEGE }, [PIEGE]]) {
+        let refus = "";
+        try {
+          RitSeances.valider(avecUneAutreValeur(seanceComplete(), chemin, valeur));
+        } catch (e) {
+          refus = e.message;
+        }
+        vrai(refus, chemin.join(".") + " accepté : " + JSON.stringify(valeur));
+      }
+    }
+  }
+);
 bloc("séance enregistrée : tout ce que tirent les rituels est repris sans une retouche, à chaque niveau", () => {
   graine(2029);
   tous((niveau, periode, annee) => {

@@ -21,8 +21,8 @@ import { Resultats } from "./resultats.js";
  *    listeVideHtml: () => string,
  *    ligneOrg: (competence: Competence, donnees: Donnees, coef?: boolean) => string,
  *    lienDeLaLigneHtml: (programme: Attendu | "" | undefined) => string,
- *    brancherOrg: (zone: ElementDePage, donnees: Donnees) => void,
- *    brancherLigneOrg: (ligne: ElementDePage, competence: Competence, donnees: Donnees) => void}} MembresDeLOrganisation */
+ *    brancherOrg: (zone: ElementDePage) => void, brancherLigneOrg: (ligne: ElementDePage) => void,
+ *    brancherChampsOrg: (ligne: ElementDePage, changer: (geste: (competence: Competence) => void) => void) => void}} MembresDeLOrganisation */
 
 /** @type {MembresDeLOrganisation & ThisType<ResultatsComplet>} */
 const membresDeLOrganisation = {
@@ -32,7 +32,7 @@ const membresDeLOrganisation = {
       competences = this.comps(this.disc === "tout" ? null : this.disc),
       coef = this.reg().coef;
     zone.innerHTML = html`${this.htmlOrg(donnees, competences, coef)}`;
-    this.brancherOrg(zone, donnees);
+    this.brancherOrg(zone);
   },
   /* la liste des compétences, discipline par discipline */
   htmlOrg(donnees, competences, coef) {
@@ -55,7 +55,7 @@ const membresDeLOrganisation = {
   ligneOrg(competence, donnees, coef) {
     const programme = competence.prog && PROG_PAR_ID[competence.prog],
       discipline = this.discInfo(competence.disc),
-      n = Object.keys(donnees.evals[competence.id] || {}).length;
+      n = this.nombreEvaluees(competence.id);
     const deplacer = html`<button class="btn mini" data-deplacement="-1" title="Monter (plus à gauche dans la grille)">${svg("haut")}</button><button
       class="btn mini" data-deplacement="1" title="Descendre (plus à droite dans la grille)">${svg("bas")}</button>`;
     const disciplines = RES_DISC.map(
@@ -88,85 +88,86 @@ const membresDeLOrganisation = {
     return html`${attendu}<button class="btn mini" data-lier>${programme ? "Changer" : "Lier"}</button>${retirer}`;
   },
   /* gestes de la liste : saisie au clavier sans raccourcis de l'appli, puis une ligne après l'autre */
-  brancherOrg(zone, donnees) {
+  brancherOrg(zone) {
     zone.onkeydown = evenement => {
       if (/** @type {HTMLElement} */ (evenement.target).matches("input,select,textarea")) evenement.stopPropagation();
     };
-    const trouve = (/** @type {string} */ id) => donnees.competences.find(competence => competence.id === id);
-    zone
-      .querySelectorAll("tr[data-id]")
-      .forEach(ligne =>
-        this.brancherLigneOrg(
-          ligne,
-          /** @type {Competence} */ (trouve(/** @type {string} */ (ligne.dataset.id))),
-          donnees
-        )
-      );
+    zone.querySelectorAll("tr[data-id]").forEach(ligne => this.brancherLigneOrg(ligne));
   },
-  /* gestes d'une ligne de la liste (c : sa compétence, d : les résultats) */
-  brancherLigneOrg(ligne, competence, donnees) {
-    // libellé, domaine : enregistrés dès que le champ change (un libellé vidé garde l'ancien)
-    elementExige(".resultatsLibelle", ligne).onchange = evenement => {
-      competence.lib = /** @type {HTMLInputElement} */ (evenement.target).value.trim() || competence.lib;
-      this.ecrire(true);
+  /** Branche les gestes d'une ligne de la liste. La compétence est redemandée à chaque geste : les résultats ont pu être
+   *  repris du dossier depuis que la ligne est dessinée. */
+  brancherLigneOrg(ligne) {
+    const id = /** @type {string} */ (ligne.dataset.id);
+    /** Change la compétence de la ligne et l'enregistre (rien si elle a été supprimée sur un autre poste). */
+    const changer = (/** @type {(competence: Competence) => void} */ geste) => {
+      const competence = this.competence(id);
+      if (!competence) return;
+      geste(competence);
+      this.ecrire();
     };
-    elementExige(".resultatsDomaine", ligne).onchange = evenement => {
-      competence.dom = /** @type {HTMLInputElement} */ (evenement.target).value.trim();
-      this.ecrire(true);
-    };
-    // changer de discipline : la compétence passe dans un autre groupe de la liste, donc on redessine
-    elementExige("[data-discipline-saisie]", ligne).onchange = evenement => {
-      competence.disc = /** @type {HTMLInputElement} */ (evenement.target).value;
-      this.ecrire(true);
+    /** Change la compétence, puis redessine la liste : la ligne change de place, de groupe ou de lien. */
+    const changerEtRedessiner = (/** @type {(competence: Competence) => void} */ geste) => {
+      changer(geste);
       this.rendre();
     };
-    // périodes : un bouton par période, allumé ou éteint
-    ligne.querySelectorAll("[data-periode]").forEach(
-      bouton =>
-        (bouton.onclick = () => {
-          const per = new Set(competence.per || []);
-          bouton.classList.toggle("on", this.basculerPer(per, +(/** @type {string} */ (bouton.dataset.periode))));
-          competence.per = [...per].sort();
-          this.ecrire(true);
-        })
-    );
-    // coefficient (colonne absente selon les réglages) : entre 0,5 et 10, remis à 1 s'il est illisible
-    $(".resultatsCoefficientLigne", ligne)?.addEventListener("change", evenement => {
-      competence.coef = Math.min(10, Math.max(0.5, +(/** @type {HTMLInputElement} */ (evenement.target).value) || 1));
-      /** @type {HTMLInputElement} */ (evenement.target).value = /** @type {string} */ (
-        /** @type {unknown} */ (competence.coef)
+    this.brancherChampsOrg(ligne, changer);
+    elementExige("[data-discipline-saisie]", ligne).onchange = evenement =>
+      changerEtRedessiner(competence => (competence.disc = /** @type {HTMLInputElement} */ (evenement.target).value));
+    ligne
+      .querySelectorAll("[data-deplacement]")
+      .forEach(
+        bouton =>
+          (bouton.onclick = () =>
+            changerEtRedessiner(competence =>
+              this.echangerComp(competence, +(/** @type {string} */ (bouton.dataset.deplacement)))
+            ))
       );
-      this.ecrire(true);
-    });
-    ligne.querySelectorAll("[data-deplacement]").forEach(
-      bouton =>
-        (bouton.onclick = () => {
-          if (!this.echangerComp(competence, +(/** @type {string} */ (bouton.dataset.deplacement)))) return;
-          this.ecrire(true);
-          this.rendre();
-        })
-    );
     // lien au programme : choisir un attendu, ou retirer le lien
     elementExige("[data-lier]", ligne).onclick = async () => {
-      const attendusChoisis = await this.choisirProg({ un: true, disc: competence.disc });
+      const attendusChoisis = await this.choisirProg({ un: true, disc: this.competence(id)?.disc });
       if (!attendusChoisis?.length) return;
-      this.lierProg(competence, PROG_PAR_ID[attendusChoisis[0]]);
-      this.ecrire(true);
-      this.rendre();
+      changerEtRedessiner(competence => this.lierProg(competence, PROG_PAR_ID[attendusChoisis[0]]));
     };
-    $("[data-delier]", ligne)?.addEventListener("click", () => {
-      this.retirerLien(competence);
-      this.ecrire(true);
-      this.rendre();
-    });
+    $("[data-delier]", ligne)?.addEventListener("click", () =>
+      changerEtRedessiner(competence => this.retirerLien(competence))
+    );
     $("[data-voir-colonne]", ligne)?.addEventListener("click", () => {
       this.mode = "eval";
-      this.disc = competence.disc;
+      this.disc = this.competence(id)?.disc || this.disc;
       this.rendre();
     });
     // supprimer : la confirmation n'est demandée que s'il y a des évaluations
-    elementExige("[data-retirer]", ligne).onclick = () =>
-      this.supprimerComp(competence, Object.keys(donnees.evals[competence.id] || {}).length);
+    elementExige("[data-retirer]", ligne).onclick = () => {
+      const competence = this.competence(id);
+      if (competence) this.supprimerComp(competence, this.nombreEvaluees(id));
+    };
+  },
+  /** Les champs d'une ligne, enregistrés dès qu'ils changent, sans redessiner : libellé (vidé, il garde l'ancien),
+   *  domaine, périodes, coefficient (entre 0,5 et 10, remis à 1 s'il est illisible ; colonne absente selon les réglages). */
+  brancherChampsOrg(ligne, changer) {
+    elementExige(".resultatsLibelle", ligne).onchange = evenement =>
+      changer(competence => {
+        competence.lib = /** @type {HTMLInputElement} */ (evenement.target).value.trim() || competence.lib;
+      });
+    elementExige(".resultatsDomaine", ligne).onchange = evenement =>
+      changer(competence => {
+        competence.dom = /** @type {HTMLInputElement} */ (evenement.target).value.trim();
+      });
+    ligne.querySelectorAll("[data-periode]").forEach(
+      bouton =>
+        (bouton.onclick = () =>
+          changer(competence => {
+            const per = new Set(competence.per || []);
+            bouton.classList.toggle("on", this.basculerPer(per, +(/** @type {string} */ (bouton.dataset.periode))));
+            competence.per = [...per].sort();
+          }))
+    );
+    $(".resultatsCoefficientLigne", ligne)?.addEventListener("change", evenement => {
+      const champ = /** @type {HTMLInputElement} */ (evenement.target),
+        coef = Math.min(10, Math.max(0.5, +champ.value || 1));
+      champ.value = String(coef);
+      changer(competence => (competence.coef = coef));
+    });
   },
 };
 

@@ -7,10 +7,10 @@
      (apres-classe.js) ouvre le même panneau.
    Données : une activité s'écrit par l'ecrire(nv, msg) de sa colonne ; ce module ne fait que lire (Store « edt »).
    Accroches : aucune.
-   Pourquoi ainsi : le panneau n'est pas reconstruit pendant qu'on écrit dans l'un de ses champs de texte (21 novembre
-     2026) ; les heures s'enregistrent en quittant les deux champs (20 novembre 2026), voir saisieHeures. */
+   Pourquoi ainsi : le panneau n'est pas reconstruit pendant qu'on y écrit ni pendant qu'on passe d'un champ à l'autre
+     (edt-grille-panneau-curseur.js) ; les heures s'enregistrent en quittant les deux champs, voir saisieHeures. */
 import { svg } from "../coeur/icones.js";
-import { $, el, elementExige, esc, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { heureTexte, minutesDepuisMinuit } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
@@ -29,6 +29,7 @@ import {
   brancherTextes,
   brancherTitre,
 } from "./edt-grille-panneau-actions.js";
+import { redessinerApresLeGeste } from "./edt-grille-panneau-curseur.js";
 import { EdtGrille } from "./edt-grille.js";
 import { EdtHoraires } from "./edt-horaires.js";
 import { EdtSemaine } from "./edt-semaine.js";
@@ -42,14 +43,18 @@ import { EdtSemaine } from "./edt-semaine.js";
 /** Les matières (types d'activités) : leur code, et pour chacune son nom et son icône.
  *  @typedef {Object<string, {nom: string, icone: string, couleur?: string}>} Matieres */
 /** Ce que le panneau d'une activité garde le temps où il est ouvert : l'activité, sa colonne, ce qui entoure l'activité
- *  (matières, niveaux de la classe, début en minutes, durée, activité suivante) et « maj », qui applique un changement.
+ *  (matières, niveaux de la classe, début en minutes, durée, activité suivante), « actuel », qui relit l'activité (elle a pu
+ *  changer depuis le dessin), et « maj », qui applique un changement.
  *  @typedef {{panneau: HTMLElement, creneau: Creneau, i: number, colonne: ColonneDeGrille, selection: Selection,
  *    T: Matieres, niveaux: string[], deb: number, duree: number, suivante: Creneau | undefined,
- *    maj: (action: (creneau: Creneau, copie: Creneau[]) => void, message?: string) => unknown}} ContextePanneau */
+ *    actuel: () => Creneau, maj: (action: (creneau: Creneau, copie: Creneau[]) => void, message?: string) => unknown}} ContextePanneau */
+/** Où se trouve l'activité choisie : sa colonne (et le rang de celle-ci), le plan de la colonne, son rang dans ce plan.
+ *  @typedef {{colonne: ColonneDeGrille, numeroColonne: number, plan: Creneau[], i: number}} PlaceDeLActivite */
 /** Les membres que cette partie ajoute à la grille (« this » y est la grille entière).
  *  @typedef {{
  *    saisieHeures: (boite: HTMLElement | null, action: () => void) => void,
  *    panneau: () => void,
+ *    dessinerPanneau: (place: PlaceDeLActivite) => void,
  *    htmlPanneau: (contexte: ContextePanneau) => string,
  *    seanceDuJourHtml: (creneau: Creneau) => string,
  *    aideDesHorairesHtml: (creneau: Creneau) => string,
@@ -65,6 +70,34 @@ function rangDuCreneau(plan, selection) {
   let i = selection.id ? plan.findIndex(creneau => creneau?.id === selection.id) : -1;
   if (i < 0 && !selection.id && plan[/** @type {number} */ (selection.i)]) i = /** @type {number} */ (selection.i);
   return i;
+}
+
+/** L'activité choisie dans la grille telle qu'elle est maintenant ; rien si elle n'y est plus, ou hors de l'emploi du temps.
+ *  « Le jour » (apres-classe.js) prend le même panneau (quoi « jour ») : dans Préparer, et sur l'Accueil après la classe.
+ *  @param {GrilleEntiere} grille @returns {PlaceDeLActivite | null} */
+function placeDeLActivite(grille) {
+  const selection = grille.selection,
+    numeroColonne = grille.colonnes.findIndex(colonne => colonne.cle === selection?.cle),
+    colonne = grille.colonnes[numeroColonne];
+  if (!selection || !colonne || (vue !== "prep" && !(grille.quoi === "jour" && vue === "journee"))) return null;
+  const plan = colonne.lire(),
+    i = rangDuCreneau(plan, selection);
+  return i < 0 ? null : { colonne, numeroColonne, plan, i };
+}
+
+/** Ce qui distingue le panneau d'une activité de celui d'une autre. @param {PlaceDeLActivite} place @returns {string} */
+const cleDeLActiviteOuverte = ({ plan, i }) => String(plan[i].id ?? i);
+
+/** Remarque la carte de l'activité ouverte, dans la grille ou dans la liste du jour.
+ *  @param {GrilleEntiere} grille @param {PlaceDeLActivite} place */
+function marquerLaCarte(grille, { numeroColonne, i }) {
+  document
+    .querySelectorAll(".grilleCarte.elementChoisi, .ligneJour.elementChoisi")
+    .forEach(element => element.classList.remove("elementChoisi"));
+  const carteGrille = `.grilleCarte[data-col="${numeroColonne}"][data-carte-rang="${i}"]`;
+  $(
+    grille.quoi === "jour" ? `#apresClassePreparation .ligneJour[data-rang-creneau="${i}"]` : carteGrille
+  )?.classList.add("elementChoisi");
 }
 
 /** l'activité qui suit juste celle-ci, au même niveau (pas une pause, ni une activité en parallèle) : « Fusionner »
@@ -86,7 +119,7 @@ function activiteSuivante(plan, creneau) {
 function choixDuNiveauHtml(creneau, niveaux) {
   const bouton = (/** @type {string} */ valeur) =>
     html`<button class="btn${(creneau.niveau || "") === valeur ? " on" : ""}" data-niveau="${valeur}">\
-${valeur ? esc(valeur) : "Toute la classe"}</button>`;
+${valeur || "Toute la classe"}</button>`;
   return html`<div class="grilleChamp">Niveau<span class="boutonsSegmentes grilleChoixDuNiveau">${["", ...niveaux].map(bouton)}</span></div>`;
 }
 
@@ -166,20 +199,27 @@ EdtGrille.declarerPartie(
           evenement.preventDefault();
           attente = false;
           action();
+          /** @type {HTMLElement} */ (evenement.target).blur();
         }
       });
     },
-    /** Ouvre ou ferme le panneau de l'activité choisie. */
+    /** Ouvre, redessine ou ferme le panneau de l'activité choisie. */
     panneau() {
-      const selection = this.selection,
-        numeroColonne = this.colonnes.findIndex(colonne => colonne.cle === selection?.cle),
-        colonne = this.colonnes[numeroColonne];
-      /* « Le jour » (apres-classe.js) prend le même panneau (quoi « jour ») : dans Préparer, et sur l'Accueil après la classe */
-      if (!colonne || (vue !== "prep" && !(this.quoi === "jour" && vue === "journee"))) return this.fermer();
-      const plan = colonne.lire();
-      const i = rangDuCreneau(plan, /** @type {Selection} */ (selection));
-      if (i < 0) return this.fermer();
-      const creneau = plan[i],
+      const place = placeDeLActivite(this);
+      if (!place) return this.fermer();
+      marquerLaCarte(this, place);
+      if ($("#panneauEdit")?.dataset.act !== cleDeLActiviteOuverte(place)) return this.dessinerPanneau(place);
+      /* déjà ouvert sur cette activité : on ne le redessine pas sous les doigts, et l'activité est relue à ce moment-là */
+      redessinerApresLeGeste(() => {
+        const placeActuelle = placeDeLActivite(this);
+        if (placeActuelle) this.dessinerPanneau(placeActuelle);
+      });
+    },
+    /** Dessine le panneau d'une activité et branche ses champs. */
+    dessinerPanneau(place) {
+      const { colonne, plan, i } = place,
+        selection = /** @type {Selection} */ (this.selection),
+        creneau = plan[i],
         types = typesActivites(),
         niveaux = niveauxClasse(),
         duree = minutesDepuisMinuit(creneau.fin) - minutesDepuisMinuit(creneau.debut),
@@ -195,32 +235,7 @@ EdtGrille.declarerPartie(
         });
         document.body.append(panneau);
       }
-      /* On ne redessine pas le panneau sous les doigts (21 novembre 2026). Préparer se dessine parfois deux fois pour un
-       seul geste : le dessin différé (Preparer.plusTard), puis celui de la fin de l'enregistrement quand l'écriture dans
-       le dossier tarde. Le second dessin reconstruisait le panneau : le titre d'une nouvelle activité perdait le curseur
-       et les lettres tapées ensuite partaient en raccourcis clavier. Si l'on écrit déjà dans un champ de texte du
-       panneau, pour la même activité, il reste tel quel (seule la carte choisie est remarquée dans la grille redessinée) ;
-       il sera reconstruit au dessin suivant, une fois sorti du champ. */
-      const marquer = () => {
-        document
-          .querySelectorAll(".grilleCarte.elementChoisi, .ligneJour.elementChoisi")
-          .forEach(element => element.classList.remove("elementChoisi"));
-        const carteGrille = `.grilleCarte[data-col="${numeroColonne}"][data-carte-rang="${i}"]`;
-        $(
-          this.quoi === "jour" ? `#apresClassePreparation .ligneJour[data-rang-creneau="${i}"]` : carteGrille
-        )?.classList.add("elementChoisi");
-      };
-      const actif = /** @type {HTMLInputElement} */ (document.activeElement),
-        cle = String(creneau.id ?? i);
-      if (
-        panneau.dataset.act === cle &&
-        panneau.contains(actif) &&
-        (actif.tagName === "TEXTAREA" || (actif.tagName === "INPUT" && actif.type === "text"))
-      ) {
-        marquer();
-        return;
-      }
-      panneau.dataset.act = cle;
+      panneau.dataset.act = cleDeLActiviteOuverte(place);
       const contexte = /** @type {ContextePanneau} */ ({
         panneau,
         creneau,
@@ -234,7 +249,10 @@ EdtGrille.declarerPartie(
         suivante,
       });
       panneau.innerHTML = html`${this.htmlPanneau(contexte)}`;
-      marquer();
+      contexte.actuel = () => {
+        const planActuel = colonne.lire();
+        return planActuel.find(autreCreneau => autreCreneau?.id && autreCreneau.id === creneau.id) || planActuel[i];
+      };
       /** Applique un changement au créneau, enregistre et redessine. */
       contexte.maj = (action, message) => {
         const copie = structuredClone(colonne.lire()),
@@ -242,7 +260,10 @@ EdtGrille.declarerPartie(
         const j = k >= 0 ? k : i;
         if (!copie[j]) return;
         action(copie[j], copie);
-        return colonne.ecrire(Creneaux.normaliser(copie), message);
+        const ecriture = colonne.ecrire(Creneaux.normaliser(copie), message);
+        /* sans attendre l'écriture dans le dossier (clé USB lente) ; sauf si c'est la fermeture du panneau qui enregistre le champ */
+        if (this.selection) this.panneau();
+        return ecriture;
       };
       this.brancherPanneau(contexte);
     },

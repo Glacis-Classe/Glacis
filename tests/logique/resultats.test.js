@@ -25,7 +25,7 @@ Store.memoire.eleves = { liste: [...ELEVES] }; // la classe de trois élèves (l
 Store.memoire.cal = structuredClone(CAL_DEFAUT);
 /** Remplace la grille en mémoire : compétences, codes par compétence et par élève, réglages. */
 const grille = (comps, evals, reg = {}) => {
-  Resultats.donneesEnMemoire = {
+  Store.memoire.resultats = {
     competences: comps,
     evals: {},
     note: 0,
@@ -36,8 +36,8 @@ const grille = (comps, evals, reg = {}) => {
   };
   for (const [cid, parEleve] of Object.entries(evals))
     for (const [eleve, code] of Object.entries(parEleve))
-      Resultats.donneesEnMemoire.evals[cid] = {
-        ...Resultats.donneesEnMemoire.evals[cid],
+      Store.memoire.resultats.evals[cid] = {
+        ...Store.memoire.resultats.evals[cid],
         [eleve]: { code, date: "2026-11-05" },
       };
 };
@@ -280,12 +280,37 @@ bloc("saisie : échanger une compétence avec sa voisine de la même discipline"
   egal(Resultats.echangerComp(Resultats.donnees().competences[0], -1), false, "c est la première de sa discipline");
   egal(ids(), "cbad");
 });
+bloc("copie de travail : gardée tant que Store ne change pas, refaite dès qu'il a une autre version", () => {
+  grille([competence("compter", "maths", "Compter")], { compter: { Alice: "A" } });
+  const copie = Resultats.donnees();
+  vrai(copie !== Store.get("resultats"), "ce qu'on change n'est pas ce que Store garde");
+  copie.evals.compter.Bruno = { code: "PA", date: "2026-11-05" };
+  egal(Resultats.codeDe("compter", "Bruno"), "PA", "la même copie sert jusqu'à l'enregistrement");
+  egal(Store.get("resultats").evals.compter.Bruno, undefined);
+  grille([competence("compter", "maths", "repris du dossier")], { compter: { Chloé: "D" } });
+  egal(Resultats.competence("compter").lib, "repris du dossier");
+  egal([Resultats.codeDe("compter", "Alice"), Resultats.codeDe("compter", "Chloé")], ["", "D"]);
+  egal(Resultats.ecranPerime, true, "l'écran dessiné avant est à refaire");
+  egal(Resultats.competence("supprimée"), undefined);
+});
+bloc("saisie : la fenêtre d'une compétence change celle des résultats actuels, pas celle d'avant", () => {
+  grille([competence("compter", "maths", "Compter")], {});
+  const affichee = Resultats.competence("compter");
+  grille([competence("compter", "maths", "Compter")], { compter: { Alice: "A" } }); // repris du dossier, fenêtre ouverte
+  vrai(Resultats.competenceAChanger(affichee, false) !== affichee);
+  egal(Resultats.competenceAChanger(affichee, false).lib, "Compter");
+  const nouvelle = competence("n", "maths", "");
+  vrai(Resultats.competenceAChanger(nouvelle, true) === nouvelle, "une compétence nouvelle n'est pas encore rangée");
+  egal(Resultats.nombreEvaluees("compter"), 1);
+  egal(Resultats.nombreEvaluees("n"), 0);
+});
 bloc("saisie : lier une compétence au programme, puis retirer le lien", () => {
   grille([], {});
   const liee = { id: "attendu1", disc: "autre", dom: "", lib: "", prog: "", per: [] },
     attendu = PROG_PAR_ID["fr-id1"];
   Resultats.lierProg(liee, attendu);
   egal([liee.prog, liee.disc, liee.niv, liee.dom], ["fr-id1", "francais", "CP", attendu.dom]);
+  egal(liee.lib, Resultats.court(attendu.titre), "sans libellé : celui de l'attendu");
   liee.dom = "Mon domaine";
   Resultats.lierProg(liee, PROG_PAR_ID["fr-id2"]);
   egal(liee.dom, "Mon domaine", "un domaine déjà écrit est gardé");
@@ -294,13 +319,13 @@ bloc("saisie : lier une compétence au programme, puis retirer le lien", () => {
 });
 bloc("saisie : remplir les cases vides d'une colonne, ou l'effacer", () => {
   grille([competence("attendu1", "maths", "a")], { attendu1: { Alice: "A" } });
-  Resultats.remplirComp(Resultats.donnees().competences[0], { action: "remplir", code: "PA" });
+  Resultats.remplirComp(Resultats.donnees().competences[0], "PA");
   egal(
     ELEVES.map(eleve => Resultats.codeDe("attendu1", eleve)),
     ["A", "PA", "PA"],
     "la case déjà remplie ne change pas"
   );
-  Resultats.remplirComp(Resultats.donnees().competences[0], { action: "vider" });
+  Resultats.remplirComp(Resultats.donnees().competences[0]);
   egal(
     ELEVES.map(eleve => Resultats.codeDe("attendu1", eleve)),
     ["", "", ""]
@@ -314,8 +339,8 @@ bloc("réglages : proposer des dates pour un découpage ne change pas celui qui 
   grille([], {});
   const livret = Resultats.lsu();
   livret.nombrePeriodes = 5;
-  const trimestres = Resultats.datesPour(livret, 3),
-    semestres = Resultats.datesPour(livret, 2);
+  const trimestres = Resultats.datesPour(3),
+    semestres = Resultats.datesPour(2);
   egal([trimestres.length, semestres.length, livret.nombrePeriodes], [3, 2, 5]);
   egal(
     (String(Resultats.periodesHtml(3, trimestres)).match(/data-decoupage-debut=/g) || []).length,

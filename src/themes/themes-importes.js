@@ -281,7 +281,7 @@ const Themes = {
         const muettes = this.zonesMuettes(collection);
         if (muettes.length)
           toast(
-            `« ${esc(collection.nom)} » : des décors visent ${muettes.join(", ")}, qui ne s'affiche${muettes.length > 1 ? "nt" : ""} plus dans Glacis ; ils resteront invisibles.`,
+            `« ${collection.nom} » : des décors visent ${muettes.join(", ")}, qui ne s'affiche${muettes.length > 1 ? "nt" : ""} plus dans Glacis ; ils resteront invisibles.`,
             "warn",
             9000
           );
@@ -292,7 +292,7 @@ const Themes = {
         nombreImportees++;
         derniere = collection;
       } catch (erreur) {
-        toast(`« ${esc(fichier.name)} » : ${esc(/** @type {Error} */ (erreur).message)}`, "warn");
+        toast(`« ${fichier.name} » : ${/** @type {Error} */ (erreur).message}`, "warn");
       }
     }
     if (!derniere) return false;
@@ -303,7 +303,7 @@ const Themes = {
     const importees =
       nombreImportees > 1
         ? `${nombreImportees} collections de thèmes importées`
-        : `Collection « ${esc(derniere.nom)} » importée : ${themesDeLaCollection}`;
+        : `Collection « ${derniere.nom} » importée : ${themesDeLaCollection}`;
     const rangees = " et rangée" + (nombreImportees > 1 ? "s" : "") + " dans Glacis/themes.";
     toast(importees + (Store.dir ? rangees : "."));
     /* le premier thème de la collection importée est choisi */
@@ -340,7 +340,7 @@ const Themes = {
     if (String(prefs.theme || "").startsWith(id + "/")) retenirTheme("glacis", false);
     Prefs.ecrire({ themeCollection: prefs.themeCollection === id ? "base" : prefs.themeCollection });
     appliquerTheme();
-    toast(`Collection « ${esc(nom || id)} » retirée.`);
+    toast(`Collection « ${nom || id} » retirée.`);
   },
   /** La vignette d'un thème dans la rubrique des Réglages : sa forme, dans la couleur de son motif. */
   /** @param {string} id */
@@ -409,7 +409,7 @@ const Themes = {
       return;
     } else this.retirerDeLaCollection(nomCollection, /** @type {[string, string]} */ (noms)[1]);
     this.remplacerSiActif(actif, nomCollection);
-    toast(base ? `Thème « ${esc(theme.nom)} » masqué.` : `Thème « ${esc(theme.nom)} » supprimé.`);
+    toast(base ? `Thème « ${theme.nom} » masqué.` : `Thème « ${theme.nom} » supprimé.`);
   },
   /** Après le retrait d'un thème : s'il était affiché, le premier thème qui reste dans sa collection le remplace. */
   /** @param {boolean} actif @param {string} collection */

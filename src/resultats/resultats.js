@@ -15,15 +15,19 @@
      Ses parties s'ajoutent à Resultats : resultats-saisie.js, propositions.js, appreciations.js, resultats-excel.js.
    Données : déclare resultats (resultats/resultats.json : competences, evals, note, niveaux, appr, lsu, reglages) ;
      Resultats.enregistrer est l'unique point d'écriture (le classeur lié et la configuration de la classe y passent)
-     ; lit « cal » (calendrier) pour la période en cours.
+     ; lit « cal » (calendrier) pour la période en cours. Les écrans changent une copie de travail (Resultats.donnees),
+     enregistrée à chaque changement (Resultats.ecrire) ; elle est reprise dès que le dossier apporte une autre version.
    Accroches : déclare la vue « res » (protégée par le code), la visite guidée « resultats » et la fonction «
      Résultats » du lanceur ; les parties s'ajoutent par declarerPartie (resultats-excel.js y met Resultats.excel) ;
-     Resultats.ecrire prévient le classeur Excel.
+     Resultats.ecrire prévient le classeur Excel ; s'inscrit auprès d'ApresGeste pour redessiner l'écran quand le
+     dossier a apporté d'autres résultats.
    Pourquoi ainsi : le module a été coupé (1 195 lignes de code) : la saisie est partie dans
      resultats-saisie.js, et le lien vers le classeur Excel est inversé (resultats-excel.js s'inscrit ici, ce module
-     ne l'emploie plus). */
+     ne l'emploie plus). Aucune attente avant d'enregistrer : Store groupe déjà les écritures du dossier, et lui seul
+     sait garder ce qui attend quand le dossier est rechargé ou que la page se ferme. */
 import { AccesRapides } from "../coeur/acces-rapides.js";
 import { AideBulles } from "../coeur/aide-bulles.js";
+import { ApresGeste } from "../coeur/apres-geste.js";
 import { Code } from "../coeur/code-protection.js";
 import { modeRestreint } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
@@ -75,9 +79,10 @@ import { RES_NIV } from "./programmes-niveaux.js";
  *    choisirVue: (nomVue: string) => void, retablir: (etat: Partial<ResultatsComplet>) => void,
  *    declarerPartie: (partie: object) => void,
  *    vue: string, mode: string, disc: string, per: number, sousVue: string, eleve: string | null,
- *    modeAppreciations: string, perA: number, discA: string, donneesEnMemoire?: DonneesDesResultats | null,
- *    minuterie?: ReturnType<typeof setTimeout>,
- *    donnees: () => DonneesDesResultats, enregistrer: (donnees: DonneesDesResultats) => void, ecrire: (vite?: boolean) => void,
+ *    modeAppreciations: string, perA: number, discA: string, copieDeTravail?: DonneesDesResultats,
+ *    versionCopiee?: DonneesDesResultats, ecranPerime: boolean, suivreLeDossier: () => void,
+ *    competence: (id: string) => Competence | undefined,
+ *    donnees: () => DonneesDesResultats, enregistrer: (donnees: DonneesDesResultats) => void, ecrire: () => void,
  *    id: () => string, discInfo: (k: string) => DisciplineDeResultats, niveaux: () => string[],
  *    badgeNiv: (n?: string) => MorceauHtml | "", periodeActuelle: () => number,
  *    calque: () => boolean, pers: () => PeriodeDeResultats[], perApp: (per?: number) => number[], perCourante: () => number,
@@ -222,21 +227,33 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
   perA: 0,
   discA: "g",
   /* ---------- données ---------- */
+  /** Vrai quand l'écran a été dessiné avec une version des résultats qui n'est plus la bonne. */
+  ecranPerime: false,
+  /** Les résultats, dans une copie de travail qu'on peut changer avant `ecrire`. Elle suit le dossier : dès que Store en a
+   *  une autre version (dossier rechargé, autre poste, classe configurée), la copie est refaite. Ne pas garder ce qu'elle
+   *  rend pendant une attente (une fenêtre ouverte) : le redemander après, sinon le changement irait dans une copie
+   *  abandonnée. */
   donnees() {
-    return (this.donneesEnMemoire ||= structuredClone(Store.get("resultats")));
+    const enregistrees = /** @type {DonneesDesResultats} */ (Store.get("resultats"));
+    if (this.copieDeTravail && this.versionCopiee === enregistrees) return this.copieDeTravail;
+    this.ecranPerime = !!this.copieDeTravail;
+    this.versionCopiee = enregistrees;
+    return (this.copieDeTravail = structuredClone(enregistrees));
+  },
+  /** Une compétence de la copie de travail (undefined : supprimée entre-temps, ici ou sur un autre poste). */
+  competence(id) {
+    return this.donnees().competences.find(competence => competence.id === id);
   },
   /** Enregistre les résultats (resultats/resultats.json) tout de suite : seul point d'écriture de ce fichier ; le
    *  classeur lié (resultats/resultats-excel.js) et la configuration de la classe y passent. @param {object} donnees */
   enregistrer(donnees) {
     Store.set("resultats", donnees);
   },
-  /** Enregistre les résultats : tout de suite, ou 350 ms plus tard ; le classeur Excel suit ensuite. */
-  ecrire(vite) {
-    clearTimeout(this.minuterie);
-    const enregistrerCopie = () =>
-      this.enregistrer(structuredClone(/** @type {DonneesDesResultats} */ (this.donneesEnMemoire)));
-    if (vite) enregistrerCopie();
-    else this.minuterie = setTimeout(enregistrerCopie, 350);
+  /** Enregistre la copie de travail, sans attendre ; le classeur Excel suit ensuite. */
+  ecrire() {
+    const version = structuredClone(this.donnees());
+    this.enregistrer(version);
+    this.versionCopiee = version; // la copie de travail dit la même chose : inutile de la refaire
     this.excel.planifier(); // le classeur Excel suit (resultats-excel.js s'ajoute ici : excel)
   },
   id() {
@@ -318,13 +335,28 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
   async ouvrir() {
     if (EnLigne.reservee("resultats")) return; // version en ligne : aucun résultat d'élève
     if (!(await Code.exiger("Résultats des élèves"))) return;
-    this.donneesEnMemoire = null;
     afficherVue("res");
+  },
+  /** Redessine l'écran si le dossier a apporté d'autres résultats depuis le dernier dessin (rechargement, autre poste).
+   *  Un texte en cours d'écriture n'est pas interrompu : l'écran se redessine au premier geste fait hors du champ. */
+  suivreLeDossier() {
+    const conteneur = $("#vueResultats"),
+      actif = /** @type {HTMLElement | null} */ (document.activeElement);
+    if (!conteneur || conteneur.classList.contains("hidden")) return;
+    this.donnees();
+    if (!this.ecranPerime || (conteneur.contains(actif) && actif?.matches("input, select, textarea"))) return;
+    const rangs = actif?.dataset;
+    this.rendre();
+    // la case de la grille où l'on tape les codes au clavier garde sa place
+    if (rangs?.rangCompetence)
+      $(`[data-rang-eleve="${rangs.rangEleve}"][data-rang-competence="${rangs.rangCompetence}"]`, conteneur)?.focus();
   },
   /** Dessine l'onglet Résultats : barre des vues, puis la saisie, les appréciations ou le bilan. */
   rendre() {
     const conteneur = $("#vueResultats");
     if (!conteneur || conteneur.classList.contains("hidden")) return;
+    this.donnees();
+    this.ecranPerime = false;
     if (Code.defini() && !Code.actif()) {
       if (AccesRapides.proprio === "vueResultats") AccesRapides.liberer();
       conteneur.innerHTML = html`<div class="resultatsVerrou card"><p>Les résultats sont protégés par le code.</p><button
@@ -453,6 +485,7 @@ declarerVisite("resultats", {
 });
 placerVisite("resultats", "preparer");
 
+ApresGeste.sur(() => Resultats.suivreLeDossier());
 declarerVue("res", { rendre: () => Resultats.rendre(), protegee: true });
 
 Lanceur.declarerFonction({

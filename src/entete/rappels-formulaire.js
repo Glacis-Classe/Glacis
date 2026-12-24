@@ -393,7 +393,7 @@ Rappels.declarerPartie(
           if (i >= 0) liste[i] = rappel;
           else liste.push(rappel);
         });
-        toast(`${x.type === "alarme" ? "Alarme" : "Note"} enregistrée : ${esc(rappel.texte)}.`);
+        toast(`${x.type === "alarme" ? "Alarme" : "Note"} enregistrée : ${rappel.texte}.`);
       };
     },
   })

@@ -19,7 +19,7 @@ RACINE = Path(__file__).resolve().parent.parent
 # Pages de présentation, écrites à la main : la seule liste à compléter pour ajouter une page au site. Chacune est
 # copiée dans _site par outils/signer.py et reçoit la politique de contenu du bloc __PAGE__ de _headers
 # (docs/PUBLICATION.md § 5).
-PAGES = ("index.html",)
+PAGES = ("index.html", "prise-en-main.html", "le-projet.html", "sous-le-capot.html", "telecharger.html")
 
 # Dossier de l'application de chaque canal, dans appli/ du dépôt et dans _site/appli/ : le canal stable est à la
 # racine (appli/latest.json), l'essai dans un sous-dossier (appli/essai/latest.json).
@@ -45,6 +45,11 @@ EXTENSIONS_PAQUETS = tuple(f"*.{extension}" for _, extension in PAQUETS.values()
 def canal_de(version):
     """Le canal d'une version : « essai » pour une pré-version (6.1.0-beta.1, 6.1.0-rc.1), « stable » sinon."""
     return "essai" if "-" in str(version) else "stable"
+
+
+def version_linux(version):
+    """Le numéro comme l'écrit Linux : « ~ » devant bêta ou rc, car 6.1.0-beta.3 y passerait pour plus récent que 6.1.0."""
+    return version.replace("-", "~", 1)
 
 
 def nom_paquet(plateforme, version):

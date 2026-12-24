@@ -13,7 +13,8 @@ import { DEMO } from "../coeur/edition.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, esc } from "../coeur/page.js";
-import { Dossier, DossierRetenu, Store } from "../coeur/stockage.js";
+import { DossierRetenu } from "../coeur/stockage-navigateur.js";
+import { Dossier, Store } from "../coeur/stockage.js";
 import { EditionRemp } from "../remplacant/edition-remplacant.js";
 
 /** La demande d'accès au dossier retenu, juste après le clic : la promesse de la réponse (null sans dossier à demander). */
@@ -67,7 +68,7 @@ async function dossierInaccessible() {
     }
     if (!accepte) accepte = await Dossier.choisir();
     if (accepte) {
-      toast(`Dossier « ${esc(Dossier.nom)} » relié : les données de la classe sont chargées.`);
+      toast(`Dossier « ${Dossier.nom} » relié : les données de la classe sont chargées.`);
       return;
     }
   }

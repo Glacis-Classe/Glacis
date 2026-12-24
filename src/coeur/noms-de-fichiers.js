@@ -1,7 +1,7 @@
 /* Noms de fichiers sûrs : la seule fonction qui nettoie un nom avant d'écrire ou de proposer un fichier.
    Couche : socle (coeur/). N'emploie aucun autre module ; employée par les séances enregistrées des tableaux
      (tableaux/pages-enregistrees.js), les collections de thèmes (themes/themes-dossier.js, themes/themes-importes.js),
-     la sortie Word de l'Atelier (atelier/atelier-word.js), le dossier d'une appli ajoutée (applis/applis-reglages.js)
+     la sortie Word de l'Atelier (atelier/atelier-word.js), le dossier d'une appli ajoutée (applis/applis-ajout.js)
      et l'export PDF (documents/export-pdf.js).
    Données : aucune ; un texte en entrée, un texte en sortie.
    Accroches : aucune.

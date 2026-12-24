@@ -1,0 +1,46 @@
+{
+  "6.0.1": {
+    "Glacis.html": {
+      "taille": 11497047,
+      "sha256": "0fc56b141f541d1e1422ed1df2f67e59a91145e7e03eab1d5feeae124a781fa1"
+    },
+    "Glacis_6.0.1_x64-setup.exe": {
+      "taille": 4539497,
+      "sha256": "a4ea80e183989bc491138626b48973006c1eab1ff672c2aba633a635bdea08f2"
+    },
+    "essayer.zip": {
+      "taille": 4301902,
+      "sha256": "f40ea33f9ee0e19215080d25afa7caf25097e8ad0fd06c53f322feaffb4f3539"
+    },
+    "fiche.json": {
+      "taille": 3205,
+      "sha256": "e7494372b0dd659297feadd01bd2982cd3373cf52db4be9cd9e62b88215079c8"
+    },
+    "latest.json": {
+      "taille": 3524,
+      "sha256": "73b59bf3feaa32c2212c6fd317b4a1ab0b2d73a3f7ee7976e96acdd67c42c58d"
+    }
+  },
+  "6.1.0-beta.3": {
+    "Glacis.html": {
+      "taille": 6878587,
+      "sha256": "b4e2fafcc62d2440c6c92969b489c55c42892414dc773a7a993faf4bf44da01e"
+    },
+    "Glacis_6.1.0-beta.3_amd64-essai.deb": {
+      "taille": 5056498,
+      "sha256": "4ae06450b6106c653242e09e81afc234c0a3de1c7a43362174dd7b236804dfb6"
+    },
+    "Glacis_6.1.0-beta.3_x64-setup-essai.exe": {
+      "taille": 4228098,
+      "sha256": "24f39396e646a68a5bffa04fd6125a075c5fa353ce870b6d4c29fce625d8a26c"
+    },
+    "fiche.json": {
+      "taille": 1015,
+      "sha256": "684f353bde09f131758d1f23c21f83dd0f2722d69a2233a8591544b9f9cc1200"
+    },
+    "latest.json": {
+      "taille": 1946,
+      "sha256": "68f71f597e7891017abbf4a46abb0a807881bd441431fbb44bf91b7c7d13616b"
+    }
+  }
+}

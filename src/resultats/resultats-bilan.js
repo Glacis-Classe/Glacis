@@ -132,8 +132,8 @@ const membresDuBilan = {
     sousBarre.querySelectorAll("[data-note]").forEach(
       bouton =>
         (bouton.onclick = () => {
-          donnees.note = +(/** @type {string} */ (bouton.dataset.note));
-          this.ecrire(true);
+          this.donnees().note = +(/** @type {string} */ (bouton.dataset.note));
+          this.ecrire();
           this.rendre();
         })
     );

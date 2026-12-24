@@ -31,6 +31,8 @@ import sys
 import tokenize
 import warnings
 
+import cliquets
+
 # un ancien test peut contenir « \s » hors d'une chaîne brute : Python le signale, mais ce n'est pas notre propos ici
 warnings.filterwarnings("ignore", category=SyntaxWarning)
 
@@ -183,28 +185,17 @@ def mesurer_fonction(fonction, lignes_commentees, resultat):
         resultat["fonction-sans-etapes"].append((fonction.name, debut))
 
 
-def lire_plafonds():
-    """La liste des plafonds : {« fichier mesure »: nombre}."""
-    plafonds = {}
-    if LISTE.exists():
-        for ligne in LISTE.read_text(encoding="utf-8").splitlines():
-            if ligne.strip() and not ligne.startswith("#"):
-                fichier, mesure, nombre = ligne.split()
-                plafonds[f"{fichier} {mesure}"] = int(nombre)
-    return plafonds
-
-
 def abaisser(mesures, semis=()):
     """Réécrit la liste : chaque nombre devient le plus petit entre le permis et l'actuel (tout, la première fois, et
     pour une mesure semée par « --semer »)."""
-    plafonds = lire_plafonds()
+    plafonds = cliquets.lire(LISTE)
     premiere = not plafonds
     lignes = []
     baisses = 0
     for fichier, resultat in mesures.items():
         for mesure in MESURES:
             actuel = len(resultat[mesure])
-            permis = plafonds.get(f"{fichier} {mesure}", actuel if premiere or mesure in semis else 0)
+            permis = plafonds.get((fichier, mesure), actuel if premiere or mesure in semis else 0)
             nouveau = min(actuel, permis)
             baisses += nouveau < permis
             if nouveau:
@@ -215,13 +206,13 @@ def abaisser(mesures, semis=()):
 
 def verifier(mesures):
     """Affiche les dépassements et rend 1 s'il y en a, sinon 0."""
-    plafonds = lire_plafonds()
+    plafonds = cliquets.lire(LISTE)
     trop = []
     allegeables = 0
     for fichier, resultat in mesures.items():
         for mesure in MESURES:
             actuel = len(resultat[mesure])
-            permis = plafonds.get(f"{fichier} {mesure}", 0)
+            permis = plafonds.get((fichier, mesure), 0)
             if actuel > permis:
                 exemples = ", ".join(f"« {nom} » ligne {ligne}" for nom, ligne in resultat[mesure][-3:])
                 trop.append(f"{fichier} : {actuel} {mesure}, {permis} permis (par exemple {exemples})")

@@ -29,14 +29,14 @@ const caseAvecStyle = (valeur, style) => ({ valeur, style });
 const comp = (id, disc, lib, extra = {}) => ({ id, disc, lib, dom: "", prog: "", per: [1], ...extra });
 /* pose en mémoire les compétences, les résultats {compétence: {élève: code}} et les réglages du livret */
 const grille = (competences, evals = {}, reglages = {}) => {
-  Resultats.donneesEnMemoire = { competences, evals: {}, note: 0, niveaux: null, appr: {}, lsu: {}, reglages };
+  Store.memoire.resultats = { competences, evals: {}, note: 0, niveaux: null, appr: {}, lsu: {}, reglages };
   for (const [cid, parEleve] of Object.entries(evals))
     for (const [eleve, code] of Object.entries(parEleve))
-      Resultats.donneesEnMemoire.evals[cid] = {
-        ...Resultats.donneesEnMemoire.evals[cid],
+      Store.memoire.resultats.evals[cid] = {
+        ...Store.memoire.resultats.evals[cid],
         [eleve]: { code, date: "2026-11-05" },
       };
-  return Resultats.donneesEnMemoire;
+  return Resultats.donnees();
 };
 /* une feuille écrite par Glacis (cases {valeur, style}) devient ce que lireXlsx rend : de simples valeurs */
 const valeurs = feuille =>

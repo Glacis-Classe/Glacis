@@ -1,7 +1,7 @@
 # Glacis – Ma classe
 
-**L'environnement de travail complet de l'enseignant**, hors ligne : conçu pour le CP, utilisable dans les autres
-niveaux de l'élémentaire, par **Franck VARAULT**.
+**Un logiciel pour la classe, au tableau et sur l'ordinateur**, hors ligne. Né en cycle 2, utilisable dans les autres
+niveaux de l'élémentaire, encore peu essayé en cycle 3. Par **Franck VARAULT**.
 
 Glacis réunit en un seul outil ce qui est d'ordinaire dispersé : préparer la classe (emploi du temps, cahier journal,
 séances), la faire au tableau (journée projetée, rituels, outils de manipulation, minuteurs), gérer le quotidien (appel,
@@ -41,6 +41,10 @@ réelles d'élèves dans un ticket.**
 
 ## Où vit le projet
 
+Je développe Glacis dans un dépôt de travail personnel. Chaque version est ensuite publiée dans deux dépôts publics, au
+même contenu : [GitHub](https://github.com/Glacis-Classe/Glacis), où les versions sont vérifiées et fabriquées, et la
+Forge des communs numériques éducatifs, qui reçoit les versions stables.
+
 Le **code source** et les **tickets** sont sur la [Forge des communs numériques éducatifs](https://forge.apps.education.fr/franckvarault/glacis).
 La **fabrication des versions** (page, installateur Windows signé, mise en ligne du site) et les tests qui la précèdent
 tournent sur GitHub Actions (`.github/workflows/publier.yml`), parce qu'il faut un
@@ -66,7 +70,7 @@ reproductible à partir de lui ([`docs/PUBLICATION.md`](docs/PUBLICATION.md)) : 
 Lisez d'abord, et seulement, la partie [**Construire et vérifier**](#construire-et-vérifier) plus bas : installer
 les outils, construire la page, vérifier que tout va bien, annuler une modification. Ensuite, le
 [parcours d'apprentissage](docs/apprendre/LISEZ-MOI.md) (trois leçons avec exercices) et le
-[glossaire](docs/GLOSSAIRE.md) quand un mot vous arrête. Le reste de la documentation (plusieurs centaines de pages) sert
+[glossaire](docs/GLOSSAIRE.md) quand un mot vous arrête. Le reste de la documentation sert
 de référence : on y cherche une réponse, on ne la lit pas en entier ; elle commence à `docs/LISEZ-MOI.md`.
 
 **Un problème, une idée ?** Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) : comment signaler, et ce qui est accepté ou non.

@@ -179,16 +179,16 @@ const MiseAJour = {
       if (neuve && silencieux && !accueil && reglages.annoncee !== /** @type {VersionProposee} */ (this.info).version) {
         const version = /** @type {VersionProposee} */ (this.info).version; // posée : une version neuve vient d'être trouvée
         toast(
-          `Nouvelle version de Glacis : ${esc(this.libelle(version))}. Elle vous sera proposée à la prochaine ouverture, sur l'écran d'accueil (ou Réglages › Mises à jour).`
+          `Nouvelle version de Glacis : ${this.libelle(version)}. Elle vous sera proposée à la prochaine ouverture, sur l'écran d'accueil (ou Réglages › Mises à jour).`
         );
         this.regler(reglages => (reglages.annoncee = version));
       }
-      if (!silencieux) toast(esc(this.etat));
+      if (!silencieux) toast(this.etat);
       return neuve;
     } catch (e) {
       // prettier-ignore
       this.etat = "Vérification impossible : " + (/** @type {?Error} */ (e)?.message || e);
-      if (!silencieux) toast(esc(this.etat), "warn");
+      if (!silencieux) toast(this.etat, "warn");
       return false;
     } finally {
       this._enCours = false;
@@ -270,7 +270,7 @@ const MiseAJour = {
       await this.enregistrer(octets, proposee.version, { direct });
     } catch (e) {
       this.etat = "Mise à jour impossible : " + /** @type {Error} */ (e).message;
-      toast(esc(this.etat), "warn");
+      toast(this.etat, "warn");
     } finally {
       this.majSection();
     }
@@ -385,7 +385,7 @@ const MiseAJour = {
     if (!fichierChoisi) return;
     await this.ecrireFichier(fichierChoisi, page);
     this.etat = `Version ${this.libelle(version)} enregistrée. Fermez cette page, puis ouvrez le nouveau fichier.`;
-    toast(esc(this.etat));
+    toast(this.etat);
   },
   /** Une mise à jour depuis un fichier (clé USB) : vérifiée avec la fiche en ligne si elle a été lue. @param {File} fichier */
   async importerFichier(fichier) {
@@ -419,7 +419,7 @@ const MiseAJour = {
         return;
       await this.enregistrer(octets, version);
     } catch (e) {
-      toast("Mise à jour impossible : " + esc(/** @type {Error} */ (e).message), "warn");
+      toast("Mise à jour impossible : " + /** @type {Error} */ (e).message, "warn");
     } finally {
       this.majSection();
     }

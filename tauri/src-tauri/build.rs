@@ -28,6 +28,7 @@ const COMMANDES: &[&str] = &[
     "installer_paquet",
     "systeme",
     "licences_rust",
+    "origine_appli",
 ];
 
 fn main() {

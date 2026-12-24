@@ -23,7 +23,7 @@ import { Tableau } from "./tableaux.js";
  *  @param {ActionDuTableau} action @returns {string} */
 function boutonDActionHtml(action) {
   if (!action.icone)
-    return html`<button class="btn ac${action.on ? " on" : ""}" id="${action.id}" title="${action.title}"${action.inactif ? html` disabled` : ""}>${html.brut(action.contenuHtml)}</button>`;
+    return html`<button class="btn ac${action.on ? " on" : ""}" id="${action.id}" title="${action.title}"${action.inactif ? html` disabled` : ""}>${action.contenu}</button>`;
   const enfonce = action.on !== undefined ? html` aria-pressed="${!!action.on}"` : "";
   return html`<button type="button" class="boutonPictogramme ac${action.on ? " on" : ""}" id="${action.id}" title="${action.title}" \
     aria-label="${action.nom}"${enfonce}>${svg(action.icone)}</button>`;

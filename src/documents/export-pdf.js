@@ -15,7 +15,7 @@
      (harmonisation, 28 novembre 2026). */
 import { toast } from "../coeur/messages.js";
 import { nomDeFichierSur } from "../coeur/noms-de-fichiers.js";
-import { esc } from "../coeur/page.js";
+import { html } from "../coeur/page.js";
 import { couleurCalculee } from "../coeur/palette.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
 
@@ -85,13 +85,14 @@ const ExportPdf = {
         const w = await h.createWritable();
         await w.write(blob);
         await w.close();
-        toast(`PDF enregistré : <b>${esc(h.name)}</b>`);
+        toast(html`PDF enregistré : <b>${h.name}</b>`);
       } else {
         telechargerFichier(blob, this.nomFichier(info.titre || titre0));
         toast("PDF enregistré dans Téléchargements.");
       }
     } catch (e) {
-      toast("PDF impossible : " + esc(/** @type {Error} */ (e).message || e), "warn");
+      const raison = /** @type {Error} */ (e).message || e;
+      toast("PDF impossible : " + raison, "warn");
     } finally {
       this._occupe = false;
     }

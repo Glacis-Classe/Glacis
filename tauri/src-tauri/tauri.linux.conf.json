@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "homepage": "https://glacis-classe.fr/",
+    "shortDescription": "Le tableau de bord de la classe pour l’école élémentaire",
+    "longDescription": "La journée, les rituels, les outils et les tableaux de la classe, du CP au CM2, même sans connexion.\n\nLogiciel libre (licence GNU GPL 3 ou ultérieure) et gratuit, conçu par un enseignant, Franck VARAULT. Les données de la classe restent dans un dossier de l’ordinateur.",
+    "linux": {
+      "deb": {
+        "section": "education",
+        "priority": "optional",
+        "files": {
+          "/usr/share/metainfo/fr.glacis_classe.glacis.metainfo.xml": "../linux/fabrique/fr.glacis_classe.glacis.metainfo.xml",
+          "/usr/share/doc/glacis/copyright": "../linux/copyright"
+        }
+      }
+    }
+  }
+}

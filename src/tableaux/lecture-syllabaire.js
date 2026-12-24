@@ -437,7 +437,7 @@ const Syllabaire = {
       return [
         {
           id: "acSyTirer",
-          contenuHtml: svg("de", "iconeSvg iconeDansTexte") + "Tirer une syllabe",
+          contenu: html`${svg("de", "iconeSvg iconeDansTexte")}Tirer une syllabe`,
           title: "Tirer une syllabe lisible (Espace)",
           faire: () => this.tirer(),
         },
@@ -446,16 +446,14 @@ const Syllabaire = {
     return [
       {
         id: "acSyDefile",
-        contenuHtml:
-          svg(this.minuterie ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte") +
-          libelleDuDefile(this.minuterie, this.compteur),
+        contenu: html`${svg(this.minuterie ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte")}${libelleDuDefile(this.minuterie, this.compteur)}`,
         title: "Lancer ou mettre en pause le défilé (Espace)",
         faire: () => this.basculerDefile(),
         on: !!this.minuterie,
       },
       {
         id: "acSyCompte",
-        contenuHtml: `${this.compteur} ${unite}${this.compteur > 1 ? "s" : ""}`,
+        contenu: `${this.compteur} ${unite}${this.compteur > 1 ? "s" : ""}`,
         title: "Remettre le compteur à zéro",
         faire: () => this.remettreLeCompteurAZero(),
       },

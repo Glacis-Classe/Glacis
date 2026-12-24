@@ -21,7 +21,7 @@
      le plan d'un jour, que le modèle construit avec lui. La reprise des identifiants (Creneaux.ids) emploie
      identifiants-creneaux.js (décembre 2026). */
 import { toast } from "../coeur/messages.js";
-import { esc, html } from "../coeur/page.js";
+import { html } from "../coeur/page.js";
 import { heureTexte, heureVers, minutesDepuisMinuit, plage } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { estUnCreneau, reprendreLesIdentifiants, retirerLesDoublons } from "./identifiants-creneaux.js";
@@ -41,11 +41,9 @@ import { estUnCreneau, reprendreLesIdentifiants, retirerLesDoublons } from "./id
  *  @param {CreneauDuPlan} creneau @param {CreneauDuPlan[]} liste @param {RangeeDeCreneaux} rangee @param {number} i
  *  @param {CreneauDuPlan[]} copie @returns {string} */
 function messageDeMemeLigne(creneau, liste, rangee, i, copie) {
-  return (
-    `« ${esc(creneau.titre)} » a lieu en même temps que ` +
-    `« ${esc(liste[/** @type {number} */ (rangee.k.find(rangCreneau => rangCreneau !== i))]?.titre || "")} ` +
-    `»${copie[i].niveau ? ` (${copie[i].niveau})` : " (en parallèle)"}.`
-  );
+  const voisin = liste[/** @type {number} */ (rangee.k.find(rangCreneau => rangCreneau !== i))],
+    precision = copie[i].niveau || "en parallèle";
+  return html`« ${creneau.titre} » a lieu en même temps que « ${voisin?.titre || ""} » (${precision}).`;
 }
 
 /** Les listes de créneaux : rangées (activités au même moment), échanger, à côté, vers un créneau libre, déplacer, pauses, identifiants (ids, nouvelId), html d'une liste. */
@@ -446,12 +444,12 @@ const GlisserC = {
     if (!copie) {
       if (zoneCible.numero !== from && zoneCible.numero !== from + 1)
         toast(
-          `« ${esc(creneau.titre)} » ne passe pas par-dessus une autre pause : déplacez-la d'abord jusqu'à elle.`,
+          `« ${creneau.titre} » ne passe pas par-dessus une autre pause : déplacez-la d'abord jusqu'à elle.`,
           "warn"
         );
       return;
     }
-    return ecrire(copie, `« ${esc(creneau.titre)} » : ${plage(copie[i])}.`);
+    return ecrire(copie, html`« ${creneau.titre} » : ${plage(copie[i])}.`);
   },
   /** Pose le créneau à l'endroit visé. @param {number} i @param {CaseVisee} zoneCible @param {ListeGlissee["lire"]} lire
    *  @param {ListeGlissee["ecrire"]} ecrire */
@@ -468,7 +466,7 @@ const GlisserC = {
     if (zoneCible.type === "ech") {
       if (zoneCible.numero === i) return;
       copie = Creneaux.echanger(liste, i, zoneCible.numero);
-      message = `« ${esc(creneau.titre)} » et « ${esc(liste[zoneCible.numero].titre)} » ont échangé leurs horaires.`;
+      message = html`« ${creneau.titre} » et « ${liste[zoneCible.numero].titre} » ont échangé leurs horaires.`;
     } else if (zoneCible.type === "cote") {
       const rangee = rangees[zoneCible.numero];
       if (!rangee || (rangee.k.includes(i) && rangee.k.length === 1)) return;
@@ -476,7 +474,7 @@ const GlisserC = {
       message = messageDeMemeLigne(creneau, liste, rangee, i, copie);
     } else if (zoneCible.type === "lib") {
       copie = Creneaux.versLibre(liste, i, rangees[zoneCible.numero]);
-      message = `« ${esc(creneau.titre)} » : ${plage(copie[i])}.`;
+      message = html`« ${creneau.titre} » : ${plage(copie[i])}.`;
     } else if (zoneCible.type === "ins") {
       copie = Creneaux.deplacer(liste, i, zoneCible.numero);
       if (!copie) {
@@ -487,7 +485,7 @@ const GlisserC = {
           );
         return;
       }
-      message = `« ${esc(creneau.titre)} » : ${plage(copie[i])}.`;
+      message = html`« ${creneau.titre} » : ${plage(copie[i])}.`;
     }
     // écrire seulement si le déplacement a abouti
     if (copie) ecrire(copie, message);

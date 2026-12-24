@@ -43,7 +43,7 @@
 | **Flash Maths** | rituel de reconnaissance rapide de quantités |
 | **Graphèmes étudiés** | la liste, commune à la classe, des graphèmes que les élèves savent décoder (`reglages/graphemes-etudies.json`) ; le syllabaire ne propose qu'eux |
 | **Garde-fou** | contrôle automatique qui fait échouer la construction (couches) ou la validation (documentation) |
-| **HorsLigne** | liste des données à verser dans le dossier quand il revient (`coeur/stockage.js`) |
+| **HorsLigne** | liste des données à verser dans le dossier quand il revient, avec la version de départ de chacune (`coeur/stockage-navigateur.js`) |
 | **Journal des erreurs** | 50 dernières erreurs JavaScript du poste, dans Réglages (`JournalErreurs`) |
 | **Languette** | petit onglet accroché au bord (« Menu » du dock de navigation replié, lèvre du dock des tableaux) ; les languettes des accès rapides ont disparu le 11 novembre 2026 |
 | **LSU** / **LSUN** | livret scolaire unique (numérique) ; informations saisies dans Résultats, export non développé |
@@ -150,6 +150,7 @@ Les mots de la programmation qu'emploient la documentation et les messages des o
 | **Empreinte** (SHA-256) | un résumé de 64 chiffres hexadécimaux calculé à partir d'un contenu : le moindre changement donne une autre empreinte ; sert à vérifier un fichier téléchargé ou une sauvegarde, et à garder le code de protection sans le garder en clair (`coeur/empreinte.js`) |
 | **Numéro de format** / **migration** | le numéro écrit dans `reglages/format.json` dit sous quelle forme sont rangées les données du dossier ; une migration fait passer un dossier d'un numéro au suivant, après une copie restaurable ; une version de Glacis qui trouve un numéro plus grand que le sien ouvre le dossier en **lecture seule** (`coeur/format-dossier.js`) |
 | **Signature** (Ed25519, Minisign) | une marque calculée avec une clé secrète, que tout le monde peut vérifier : elle prouve qu'une mise à jour vient bien de l'auteur |
+| **Sceau** (d'une version) | la fiche signée `sceau.json` d'une Release : l'empreinte de chaque fichier publié, contrôlée avant toute reprise de cette version (`site/outils/sceau.py`) |
 | **Clé secrète** / **secret** | ce qui sert à signer ; elle ne vit que dans les réglages secrets de GitHub, jamais dans un dépôt |
 | **Cloudflare Pages** | le service qui sert le site `glacis-classe.fr` |
 | **Dégel** | du 21 novembre au 9 décembre 2026, le site était gelé ; gel levé le 9 décembre 2026 |

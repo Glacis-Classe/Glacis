@@ -8,7 +8,7 @@
      Lecture affiche ses boutons et lui passe ses touches) ; chacun emploie l'autre (règles du code, § 2). */
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, elementExige, esc, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { son } from "../coeur/son-et-ecran.js";
 import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
@@ -331,7 +331,7 @@ const Fluence = {
     });
     Store.set("fluence", donnees);
     const unite = mesure.unite === "syllabes" ? "syllabes" : "mots";
-    toast(`${esc(mesure.eleve)} : ${mesure.mclm} ${unite}/min enregistrés.`);
+    toast(`${mesure.eleve} : ${mesure.mclm} ${unite}/min enregistrés.`);
   },
   /** Enregistre la mesure de l'élève. */
   enregistrer() {
@@ -364,7 +364,7 @@ const Fluence = {
     if (!Lecture.reglages().source) return actions;
     actions.splice(2, 0, {
       id: "acLFlu",
-      contenuHtml: Fluence.actif ? "⏱ Fluence (ouverte)" : "⏱ Fluence",
+      contenu: Fluence.actif ? "⏱ Fluence (ouverte)" : "⏱ Fluence",
       title: "Chronomètre de fluence : mots correctement lus par minute, résultats par élève",
       faire: () => Fluence.basculer(),
       on: Fluence.actif,

@@ -5,12 +5,14 @@ dernière pré-version si elle est plus récente que la stable (sinon le canal d
 
 Une Release compte si son étiquette est un numéro « vX.Y.Z » (ou « vX.Y.Z-beta.N », « vX.Y.Z-rc.N ») et si elle n'est
 pas un brouillon. Il faut l'outil gh et GH_TOKEN (le jeton de l'action suffit : le dépôt est public).
-Les fichiers sont ensuite rangés par outils/assembler.py.
+Chaque version téléchargée est contrôlée avec son sceau (outils/sceau.py) : un fichier changé depuis sa publication arrête
+tout. Les fichiers sont ensuite rangés par outils/assembler.py.
 """
 
 import json, os, re, subprocess, sys
 from pathlib import Path
 from regles import canal_de, ordre_version
+from sceau import controler
 
 ETIQUETTE = re.compile(r"^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)$")
 
@@ -49,8 +51,14 @@ def choisir(versions):
     return choix
 
 
+def telecharger(depot, etiquette, dossier):
+    """Télécharge dans le dossier tous les fichiers d'une Release (publiée ou en brouillon)."""
+    dossier.mkdir(parents=True, exist_ok=True)
+    gh("release", "download", etiquette, "--repo", depot, "--dir", str(dossier), "--clobber")
+
+
 def main():
-    """Choisit les versions en ligne et télécharge leurs fichiers."""
+    """Choisit les versions en ligne, télécharge leurs fichiers et contrôle chaque version."""
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     depot = os.environ.get("GITHUB_REPOSITORY") or sys.exit(
@@ -62,8 +70,8 @@ def main():
         print("::warning::aucune version stable dans les Releases : seuls les essais sont en ligne")
     for canal, version in choix.items():
         dossier = Path(sys.argv[1]) / canal
-        dossier.mkdir(parents=True, exist_ok=True)
-        gh("release", "download", versions[version], "--repo", depot, "--dir", str(dossier), "--clobber")
+        telecharger(depot, versions[version], dossier)
+        controler(dossier, version)
         print(f"{canal} : {version} téléchargée ({', '.join(sorted(x.name for x in dossier.iterdir()))})")
 
 

@@ -9,7 +9,7 @@
      declarerPartie. */
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el } from "../coeur/page.js";
 import { vue } from "../coeur/vues.js";
 import { Tableau } from "./tableaux.js";
 
@@ -105,7 +105,8 @@ Tableau.declarerPartie(
         window.print();
       } catch (e) {
         fin();
-        toast("Impression impossible : " + esc(/** @type {Error} */ (e).message || e), "warn");
+        const raison = /** @type {Error} */ (e).message || e;
+        toast("Impression impossible : " + raison, "warn");
       }
     },
     /* cadre à imprimer, en px depuis le coin de la zone du tableau : ce qui y est posé, avec une petite marge ; la feuille

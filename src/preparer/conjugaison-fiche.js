@@ -4,7 +4,7 @@
    Données : lit le modèle et le tirage qu'on lui donne ; n'écrit rien.
    Accroches : aucune. */
 
-import { esc } from "../coeur/page.js";
+import { esc, html } from "../coeur/page.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { CJ_COMPL, CJ_TEMPS } from "./conjugaison-donnees.js";
 import { Conjug } from "./conjugaison-moteur.js";
@@ -43,7 +43,7 @@ function blocsIdentifier(generateur, tirage, cor, numero) {
 function blocsCompleter(generateur, modele, questions, ligne, numero) {
   /** @type {Array<{ h: number, html: string }>} */
   const blocs = [];
-  blocs.push({ h: 10, html: `<h2><b>${numero}</b> Complète avec le verbe conjugué.</h2>` });
+  blocs.push({ h: 10, html: html`<h2><b>${numero}</b> Complète avec le verbe conjugué.</h2>` });
   questions.forEach(question => {
     const sujet = /** @type {import("./conjugaison.js").SujetDePhrase} */ (question.sujet),
       forme = Conjug.forme(question.verbe, question.temps, sujet),
@@ -56,16 +56,16 @@ function blocsCompleter(generateur, modele, questions, ligne, numero) {
       colle = (/** @type {string} */ mot) => (mot.endsWith("'") ? mot : mot + " ");
     // trois présentations : impératif (sans sujet), pronom + verbe seul, ou phrase complète
     if (question.temps === "imperatif")
-      phraseHtml = `${ligne(generateur.reponse(forme), 30)} <i>(${question.verbe}, ${esc(sujet.texte)})</i> ${esc(complement)} !`;
+      phraseHtml = html`${ligne(generateur.reponse(forme), 30)} <i>(${question.verbe}, ${sujet.texte})</i> ${complement} !`;
     else if (modele.sujets === "pronoms-seuls")
-      phraseHtml = `${esc(colle(sujetTexte))}${ligne(generateur.reponse(forme), 34)} <i>(${question.verbe})</i>`;
+      phraseHtml = html`${colle(sujetTexte)}${ligne(generateur.reponse(forme), 34)} <i>(${question.verbe})</i>`;
     else {
       const suj = marqueur ? `${marqueur} ${sujetTexte}` : generateur.cap(sujetTexte);
-      phraseHtml = `${esc(colle(suj))}${ligne(generateur.reponse(forme), 34)} <i>(${question.verbe})</i> ${esc(complement)}.`;
+      phraseHtml = html`${colle(suj)}${ligne(generateur.reponse(forme), 34)} <i>(${question.verbe})</i> ${complement}.`;
     }
     blocs.push({
       h: 10,
-      html: `<div class="conjugaisonQuestion">${generateur.tag(question.temps)}<span>${phraseHtml}</span></div>`,
+      html: html`<div class="conjugaisonQuestion">${generateur.tag(question.temps)}<span>${phraseHtml}</span></div>`,
     });
   });
   return blocs;
@@ -77,9 +77,9 @@ function blocsDeLaFiche(generateur, modele, cor) {
   const blocs = [],
     tirage = modele.tirage || generateur.tirer(modele),
     ligne = cor
-      ? (/** @type {string} */ reponse) => `<b class="conjugaisonReponse">${reponse}</b>`
+      ? (/** @type {string} */ reponse) => html`<b class="conjugaisonReponse">${reponse}</b>`
       : (/** @type {string} */ reponse, largeur = 34) =>
-          `<span class="conjugaisonLigne" style="width:${largeur}mm"></span>`;
+          html`<span class="conjugaisonLigne" style="width:${largeur}mm"></span>`;
   // n numérote les consignes : seuls les types d'exercices demandés en reçoivent une
   let n = 0;
   // compléter : une ligne à remplir, ou la réponse sur le corrigé

@@ -105,7 +105,7 @@ Numeration.declarerPartie(
       return html`<div class="numerationTableauBloc numerationMateriel"><table class="numerationTableau" style="--n:${nombreColonnes}"><thead>${this.teteHtml(colonnes)}</thead><tbody>
       <tr class="numerationPile">${colonnes.map((colonne, i) => {
         const pileHtml = des[i].blocs;
-        return html`<td data-rang-colonne="${colonne.k}" class="${this.colonneSurlignee === i ? "hl" : ""}" \
+        return html`<td data-rang-colonne="${colonne.k}" class="${this.colonneSurlignee === i ? "numerationSurligne" : ""}" \
           data-colonne-pile="${i}"><svg viewBox="-4 -4 ${largeur + 8} ${hauteur + 8}" preserveAspectRatio="xMidYMin \
 meet">${html.brut(pileHtml)}</svg></td>`;
       })}</tr>

@@ -23,9 +23,9 @@ import { OutilsLignes } from "./outils-lignes.js";
 import { reglagesNumeration, Tableau, ZOOMS_TAB } from "./tableaux.js";
 
 /** Une action de la barre, en mots ; inactif : le bouton reste à sa place, grisé (il n'y a rien sur quoi agir).
- *  @param {string} id @param {string} contenuHtml @param {string} title @param {boolean} [actif]
+ *  @param {string} id @param {string} contenu @param {string} title @param {boolean} [actif]
  *  @param {boolean} [inactif] @returns {ActionDuTableau} */
-const fabriqueAction = (id, contenuHtml, title, actif, inactif) => ({ id, contenuHtml, title, on: actif, inactif });
+const fabriqueAction = (id, contenu, title, actif, inactif) => ({ id, contenu, title, on: actif, inactif });
 /** Une action du lexique (charte § 14.2, article 3) : un bouton-icône, son nom dans l'infobulle et pour les lecteurs
  *  d'écran. @param {string} id @param {string} icone @param {string} nom @param {string} title @param {boolean} [actif]
  *  @returns {ActionDuTableau} */
@@ -40,9 +40,10 @@ function bornesDuMystere(rang) {
 }
 
 /** Le dessin d'une tuile d'outil (coeur/icones-outils.js). @typedef {import("../coeur/icones-outils.js").TuileMate} DessinDOutil */
-/** Une action de la barre du haut : un bouton en mots (contenuHtml) ou un bouton-icône (icone, nom) ; on : son état
- *  enfoncé ; inactif : grisé ; faire : son geste (sinon celui de dockBrancherActions, actions-dock-gestes.js, par son id).
- *  @typedef {{id: string, title: string, contenuHtml?: string, icone?: string, nom?: string, on?: boolean,
+/** Une action de la barre du haut : un bouton en mots (contenu : un texte ordinaire, écrit tel quel, ou un morceau
+ *  html`…` s'il porte un dessin) ou un bouton-icône (icone, nom) ; on : son état enfoncé ; inactif : grisé ; faire : son
+ *  geste (sinon celui de dockBrancherActions, actions-dock-gestes.js, par son id).
+ *  @typedef {{id: string, title: string, contenu?: string, icone?: string, nom?: string, on?: boolean,
  *    inactif?: boolean, faire?: () => void}} ActionDuTableau */
 /** Un outil propre au dock d'un tableau : sa tuile (nom, dessin), « on » quand il est pris, son aide, son geste.
  *  @typedef {{id: string, nom: string, dessin: DessinDOutil, title: string, on?: boolean, faire?: () => void}} OutilDuDock */
@@ -121,7 +122,7 @@ Tableau.declarerPartie(
         fabriqueAction(
           "acPas",
           modele.pas != null
-            ? `${svg("suivant")}Lettre suivante (${modele.pas}/${[...texte].length})`
+            ? html`${svg("suivant")}Lettre suivante (${modele.pas}/${[...texte].length})`
             : "Lettre par lettre",
           "Faire apparaître le modèle lettre après lettre",
           modele.pas != null,
@@ -136,10 +137,10 @@ Tableau.declarerPartie(
       if (definition?.actions) return definition.actions(etat);
       if (etat.type === "blanc")
         return [
-          fabriqueAction("acTxt", `${svg("abc")}Texte`, "Écrire un texte au clavier (police scolaire)"),
+          fabriqueAction("acTxt", html`${svg("abc")}Texte`, "Écrire un texte au clavier (police scolaire)"),
           fabriqueAction(
             "acEti",
-            `${svg("etiquette")}Étiquettes`,
+            html`${svg("etiquette")}Étiquettes`,
             "Créer des étiquettes à déplacer (mots, syllabes, nombres)"
           ),
           fabriqueIcone(
@@ -168,17 +169,17 @@ Tableau.declarerPartie(
         return [
           fabriqueAction(
             "acGen",
-            `${svg("de")}Nouvelle opération`,
+            html`${svg("de")}Nouvelle opération`,
             "Remplir les opérations avec des nombres au hasard"
           ),
           fabriqueAction(
             "acCol",
-            this.colonnePas ? `${svg("suivant")}Colonne suivante` : `${svg("suivant")}Colonne par colonne`,
+            this.colonnePas ? html`${svg("suivant")}Colonne suivante` : html`${svg("suivant")}Colonne par colonne`,
             "Corriger en avançant colonne par colonne (unités, dizaines…) avec les retenues"
           ),
           fabriqueAction(
             "acCorr",
-            `${svg("coche")}Corriger`,
+            html`${svg("coche")}Corriger`,
             "Vérifier le résultat écrit ; s'il est vide, montrer la réponse"
           ),
           fabriqueAction("acVide", "Vider", "Vider toutes les cases"),

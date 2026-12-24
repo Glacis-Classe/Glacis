@@ -26,10 +26,11 @@ import { eleves } from "./eleves-et-appel.js";
  *    corrigerJour: (zone: HTMLElement, selection: JourDHistorique) => void, detailHtml: (x: JourDHistorique) => string
  *  }} MembresDeLHistorique */
 /* l'état de l'appel de la cantine d'un jour : validé (avec une coche), non validé, ou pas d'appel */
-/** @param {?CantineDuJour} appelCantine @returns {string} HTML */
+/** @param {?CantineDuJour} appelCantine @returns {string} un texte simple, ou du HTML quand la coche est dessinée */
 function etatDeLAppelHtml(appelCantine) {
   if (!appelCantine) return "pas d'appel";
-  return appelCantine.valide ? `${svg("coche", "iconeSvg iconeDansTexte")}validé` : "non validé";
+  // html`…` et non un gabarit ordinaire : le dessin de la coche, mis dans un texte simple, s'afficherait en code
+  return appelCantine.valide ? html`${svg("coche", "iconeSvg iconeDansTexte")}validé` : "non validé";
 }
 /* les jours de classe du mois, le plus récent en haut : repas comptés (sans les absents), appel validé ou non */
 /** @param {JourDHistorique[]} jours @param {?string} jourChoisi @returns {string[]} */

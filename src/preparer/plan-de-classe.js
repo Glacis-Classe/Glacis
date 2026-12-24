@@ -12,7 +12,7 @@ import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
 import { vue } from "../coeur/vues.js";
@@ -216,7 +216,7 @@ id="planOuvrirFichier">${svg("importer", "iconeSvg iconeDansTexte")}Ouvrir un fi
           donnees.courant = planLu.id;
           this.sauver(donnees);
           this.rendreTout();
-          toast(`Plan « ${esc(planLu.nom)} » ouvert.`);
+          toast(`Plan « ${planLu.nom} » ouvert.`);
         } catch {
           toast("Ce fichier n'est pas un plan de classe.", "warn");
         }

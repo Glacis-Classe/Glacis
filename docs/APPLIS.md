@@ -31,7 +31,7 @@ protocole `appli` de `tauri/src-tauri/src/lib.rs`. Scénario : `tests/applis.py`
 | Ouvrir | « Applis » dans la navigation de droite (absent dans le navigateur et sur la clé du remplaçant) |
 | Chercher | taper au clavier : la recherche porte sur **tous les onglets allumés** (noms et descriptions, documents jusqu'à 3 niveaux), **mot par mot** et dans n'importe quel ordre, sans accents (« jeu sons » trouve « Jeu des sons ») : chaque mot doit commencer un mot du nom ou de la description, ou, à partir de 3 lettres, se trouver dans le nom ; ce qui est trouvé dans le nom passe avant le reste ; Entrée ouvre le premier résultat, Échap vide la recherche puis ferme |
 | Onglets | rouage (protégé par le code s'il existe) : allumer/éteindre Applis, Outils, Sites web, Documents ; **ajouter un dossier de « documents » en onglet** (3 niveaux au plus), l'avancer, le retirer (le dossier n'est jamais supprimé). On peut éteindre « Documents » et ne garder que quelques dossiers |
-| Applis | même rouage : afficher/masquer chaque appli ; **Ajouter une appli (dossier)** ou **une page HTML** : copie dans `Glacis/Applis` (les données d'une copie ne remplacent jamais celles de la classe) |
+| Applis | même rouage : afficher/masquer chaque appli ; **Ajouter une appli (dossier)** ou **une page HTML** : copie dans `Glacis/Applis` (les données d'une copie ne remplacent jamais celles de la classe) ; une fenêtre rappelle de n'ajouter que des applis dont on connaît l'auteur et, si l'appli cite un site, demande si elle a droit à Internet (§ 2.4) |
 | Lancer | clic sur l'icône : elle grandit jusqu'à la place de l'appli ; barre : Applis (l'appli reste ouverte), Recharger, Bord à bord, Quitter |
 | Store | dernier onglet (après les dossiers de documents) : les applis de l'auteur, **Obtenir**, **Mettre à jour**, **Ouvrir**, corbeille pour supprimer (données gardées) ; une tuile de l'onglet Applis porte « Mise à jour » quand le catalogue lu propose une version plus récente (§ 5) |
 | Mémoire | réglages dans `prefs.applis` (dossier de la classe, donc synchronisés avec lui) ; dernier onglet ouvert retenu sur ce poste |
@@ -50,11 +50,11 @@ Glacis/Applis/
 ```
 
 - Les dossiers commençant par `.` ou `_`, et ceux sans page HTML, ne sont pas des applis.
-- L'appli est servie à l'adresse `http://appli.localhost/<dossier>/<fichier>` (Windows) : liens relatifs, images, sons,
-  polices, modules JS fonctionnent comme sur un site. Elle s'exécute dans un cadre **sandbox** d'une **autre origine**
-  que Glacis : elle ne peut ni lire Glacis, ni utiliser les commandes de l'application, ni remplacer la page.
-- Son `localStorage` est **partagé entre toutes les applis** (même origine `appli.localhost`) : pour ce qui doit durer,
-  utiliser le pont.
+- L'appli est servie à une adresse **à elle** (§ 2.4) : liens relatifs, images, sons, polices, modules JS fonctionnent
+  comme sur un site. Elle s'exécute dans un cadre **sandbox** d'une **autre origine** que Glacis : elle ne peut ni lire
+  Glacis, ni utiliser les commandes de l'application, ni remplacer la page.
+- Son `localStorage` n'est qu'à elle, mais il reste sur ce poste et change si l'on renomme son dossier : pour ce qui
+  doit durer, utiliser le pont.
 
 ### 2.1 Le pont `window.MaClasse`
 
@@ -171,6 +171,22 @@ Git ; refait seulement quand l'atelier change) : c'est ce dossier construit que 
   publication ; elles suivent la même fiche et le même pont. Les sources des applis intégrées vivent dans l'atelier des
   applis, dans ce dépôt : [`atelier-applis/`](../atelier-applis/LISEZ-MOI.md), sous la même licence GPL-3.0-or-later. Une retouche se fait dans l'atelier ; la construction suivante de Glacis la reprend.
 
+### 2.4 Ce qu'une appli peut et ne peut pas faire (application installée)
+
+- **Une adresse par appli** : `http://appli.<cloison>.localhost/<dossier>/<fichier>` sous Windows,
+  `appli://<cloison>.localhost/…` sous Linux. La cloison est calculée d'après le nom du dossier, ou de la page seule
+  (`tauri/src-tauri/src/cloison.rs`) : une appli ne la devine pas, elle emploie des liens relatifs.
+- **Aucune commande de Glacis** : pour l'application, la page d'une appli est une page étrangère. Le pont (§ 2.1) est son
+  seul chemin vers le dossier de la classe, et il ne mène qu'à ses propres données.
+- **Ses données du navigateur** (`localStorage`, `indexedDB`) ne sont lisibles par aucune autre appli.
+- **Internet est fermé** : ni script, ni image, ni envoi vers un site, par la politique de contenu servie avec chaque
+  fichier. Pour l'ouvrir : `"internet": true` dans son `appli.json` (adresses `https:` et `wss:`). Pour une appli ajoutée
+  par Explorer, c'est la réponse de l'enseignant qui l'écrit, jamais la fiche reçue ; dans un dossier posé à la main, on
+  l'écrit soi-même. Une appli livrée avec Glacis n'en a pas besoin (hors ligne par principe).
+- **Limite** : cette fermeture arrête une appli ordinaire, pas une appli malveillante décidée à envoyer ce qu'elle a reçu
+  (elle peut encore conduire son propre cadre vers un site). D'où le rappel à l'ajout : n'ajouter que des applis dont on
+  connaît l'auteur.
+
 ## 3. Architecture
 
 | Élément | Où | Rôle |
@@ -180,8 +196,9 @@ Git ; refait seulement quand l'atelier change) : c'est ce dossier construit que 
 | Onglets | `Applis.config()` ← `prefs.applis` = `{base:{documents:false…}, dossiers:[{chemin, nom, actif}], masquees:[id…]}` | localStorage `glacis-applis-onglet` : dernier onglet de ce poste |
 | Contenu | `elementsApplis` (dossier `Applis`), `elementsOutils` (`OUTILS` + `OutilsPerso`, réglage « outils masqués » respecté), `elementsSites` (`prefs.liens`, `ouvrirLien`), `elementsDocs` (ouverture comme la fenêtre Documents : `Visionneuse`, `Lecture.ouvrirDoc`, `Tableau.restaurer`) | |
 | Vue « appli » | `#vueApplis` (`coeur/vues.js`), navigation repliée (`Navigation.ACTIVITES`) | une seule appli chargée à la fois ; « Applis » la laisse ouverte, « Quitter » la décharge |
-| Adresse | `AppliBureau.urlAppli()` si `AppliBureau.protocole()` ; sinon (essais) copie de la page seule en `blob:` | |
-| Protocole `appli` | `servir_appli` (`lib.rs`) | sert `Applis/…` du dossier retenu, `index.html` d'un dossier, type MIME, `/_ma-classe/pont.js` (intégré à la compilation) ; **refuse** `.`/`..`, fichiers cachés, `:`/`\`, le dossier `donnees` d'une appli, et tout chemin réel hors de `Applis` |
+| Adresse | `AppliBureau.urlAppli()` (commande `origine_appli`, § 2.4) si `AppliBureau.protocole()` ; sinon (essais) copie de la page seule en `blob:` | |
+| Protocole `appli` | `servir_appli` (`lib.rs`) | sert `Applis/…` du dossier retenu, `index.html` d'un dossier, type MIME, `/_ma-classe/pont.js` (intégré à la compilation) ; **refuse** `.`/`..`, fichiers cachés, `:`/`\`, le dossier `donnees` d'une appli, et tout chemin réel hors de `Applis` ; envoie la politique de contenu de l'appli (§ 2.4) |
+| Ajout | `Applis.importer` (`applis/applis-ajout.js`) | rappel sur l'auteur, réponse sur Internet notée dans `appli.json` |
 | Pont | `Applis.pontMessage/pontAction` ↔ `src/applis/pont-applis.js` | lecture/écriture par `Store.sousDossier(["Applis", <appli>, "donnees", …])`, donc par les adaptateurs `DossierBureau` |
 
 **Mouvements** (coupés par `Mouv.reduit()` : mode léger ou « réduire les animations ») : le panneau sort du bouton

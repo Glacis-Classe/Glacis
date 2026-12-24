@@ -154,7 +154,7 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
 - **Hors de la page** (lot 14, 26 novembre 2026) : `tests/logique.py` vérifie aussi la mise en forme des scripts JavaScript de `tests/` et
   de `build/` et des pages des applis intégrées (Prettier), celle du Python de `tests/`, `build/` et `themes/` (`ruff format --check`,
   version fixée dans `tests/requirements.txt` ; sautée avec un message si ruff manque), puis `ruff check` (famille `F` seule : import ou variable jamais utilisé), celle du Rust de l'application
-  (`rustfmt --check` sur tous les `.rs`), les tests Rust de `chemins.rs`, `appli.rs`, `ecriture.rs` et `rendu_linux.rs` (compilés avec `rustc --test` dans un dossier temporaire) et
+  (`rustfmt --check` sur tous les `.rs`), les tests Rust de `chemins.rs`, `appli.rs`, `cloison.rs`, `ecriture.rs`, `environnement.rs`, `polices_linux.rs` et `rendu_linux.rs` (compilés avec `rustc --test` dans un dossier temporaire) et
   l'en-tête de chaque script (ce qu'il fait ou vérifie). `lib.rs` et `installation.rs` ne sont compilés que par la validation GitHub de l'application.
 - **Modules standard** (depuis le lot 2) : le retrait des `import` / `export` donne le même texte en Python
   (construction) et en JavaScript (contrôles et analyse de `build/`) pour chaque module ; puis `npm run verifier:code` (ESLint, exactitude
@@ -238,6 +238,22 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
 - **Ligne `// couvre:`** : les modules que le test vérifie vraiment, pour `docs/COUVERTURE.md` (seule la première ligne
   est lue par `tests/couverture.py`). Un scénario peut déclarer de même `# couvre: …` (voir `tests/atelier.py`).
   À étendre au fil de la restructuration : un module de calcul restructuré reçoit d'abord son fichier de test.
+
+### Contrôles croisés : deux noms qui doivent se répondre
+
+Un renommage oublié entre deux fichiers ne lève aucune erreur : un bouton reste sans effet, un tableau perd ses
+couleurs. Trois contrôles les rapprochent.
+
+- **Attributs `data-`** (`tests/logique/recoupements.mjs`, sans navigateur) : tout attribut que le code lit (`dataset`,
+  sélecteur `[data-…]`, `getAttribute`) doit être écrit quelque part. Glacis et les applis sont vérifiés à part.
+- **Classes** (même fichier) : une classe posée par le code a une règle de style, ou un sélecteur la cherche. Les écarts
+  connus sont listés dans `tests/logique/classes-sans-style.txt` (« fichier classe ») : un écart nouveau fait échouer, une ligne
+  devenue inutile se retire, en ajouter une demande l'accord du responsable du projet.
+- **Code affiché en texte** (`tests/texte_en_code.js`) : greffé à chaque page des scénarios, il signale une balise ou
+  une entité lue à l'écran (`<svg…`, `&#39;`). Un scénario qui met exprès du code dans les données le déclare :
+  `lancer(playwright, textes_pieges=True)`. Il ne voit que les écrans que les scénarios ouvrent.
+
+Ce que les deux premiers ne voient pas : un nom entièrement fabriqué par le programme.
 
 ## 1 quinquies. Captures de référence (`tests/captures.py`)
 
@@ -424,7 +440,7 @@ MOTEUR=webkit python3 tests/chargement.py                # un scénario seul (la
 `CHROME` est ignoré. Les scénarios n'ont pas été modifiés. **Pas plus de 2 à 3 scénarios en parallèle** : sous 4 processus
 sur 4 processeurs, `balance_minuteur_problemes`, `mode_leger` et `rituels_organisation` dépassent leurs délais, puis passent seuls.
 
-**Le jeu (29 scénarios, `JEU_WEBKIT`), tous réussis sous WebKit 27.2 (Playwright 1.66) :**
+**Le jeu (30 scénarios, `JEU_WEBKIT`), tous réussis sous WebKit 27.2 (Playwright 1.66) :**
 
 | Domaine de la fiche | Scénarios |
 |---|---|
@@ -438,6 +454,7 @@ sur 4 processeurs, `balance_minuteur_problemes`, `mode_leger` et `rituels_organi
 | Élèves et résultats | `metiers_images`, `metiers_historique`, `resultats` |
 | PDF et Word | `documents_pdf`, `documents_word` |
 | Applis (dont les sons) | `applis_integrees` |
+| Politique de contenu de la page (même moteur que Safari et l'iPad) | `csp_page` |
 | `popover` (widget Notes) | `rappels_notes` |
 
 **Ce que ce jeu ne couvre pas encore, et pourquoi** (ces scénarios échouent sous WebKit ; chaque cas est dans
@@ -452,16 +469,22 @@ la section « Scénarios sous WebKit » des dettes connues) :
 - **Le presse-papiers** : la permission `clipboard-write` n'existe pas sous WebKit (`journal_contact`).
 - **Des écarts de moteur à confirmer sur un vrai poste Linux** : `presentation_pdf` (Échap n'arrive pas à la page en plein
   écran), `ergonomie_lot_c` (champ numérique de 46 px au lieu de 44), `lignes` (la page d'un PDF n'est pas posée),
-  `etape1_allegement` (« Script error. » au lieu du message), `csp_page` (violation `connect-src` non notée).
+  `etape1_allegement` (« Script error. » au lieu du message).
 - **Des écarts du banc** : `geometrie_audio_blanc` (la souris de Playwright est arrondie à l'entier : 501 au lieu de 500 à 1920 px),
   `depart_robuste` (l'IndexedDB muet injecté n'est pas pris en compte), `rituels_organisation` et `balance_minuteur_problemes`
   sous trop de charge.
 
-**Sur GitHub** : le jeu de 29 scénarios est joué dans WebKit par « Vérifier » (job « Scénarios WebKit », deux scénarios à la
+**Sur GitHub** : le jeu de 30 scénarios est joué dans WebKit par « Vérifier » (job « Scénarios WebKit », deux scénarios à la
 fois : à quatre sur quatre processeurs, trois dépassaient leur délai) ; « Publier » n'en joue que le test de fumée
 (§ 5). Le jeu a aussi tourné dans le conteneur de travail (Ubuntu 24.04, Playwright 1.60 à 1.66).
 
 ## 2. Écrire un test
+
+La page essayée est exactement celle qui est publiée, avec sa politique de contenu : elle n'exécute que les scripts de
+Glacis et n'admet pas `eval`. `tests/commun.py` remplace donc `wait_for_function` de Playwright (qui garde l'expression
+dans la page et la relit avec `eval`) par une question posée à intervalles réguliers ; l'appel s'écrit de la même façon.
+Un scénario ne peut pas ajouter de balise `<script>` dans la page ni ouvrir une appli inventée dans un cadre `blob:` :
+passer par `evaluate`, `add_init_script` ou une adresse simulée (`http://appli.localhost`, voir `tests/applis.py`).
 
 Modèle minimal (voir `tests/chargement.py`, `tests/donnees_dossier.py`) :
 

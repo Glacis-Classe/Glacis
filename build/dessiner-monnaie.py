@@ -22,7 +22,7 @@ from fontTools.pens.transformPen import TransformPen
 RACINE = Path(__file__).resolve().parent.parent
 CIBLE = RACINE / "src/coeur/monnaie-images.js"
 POLICE = TTFont(RACINE / "vendor/polices/glacis-lecture-700.woff2")
-GLYPHES, CMAP, UNITES_PAR_EM = POLICE.getGlyphSet(), POLICE.getBestCmap(), POLICE["head"].unitsPerEm
+GLYPHES, CMAP = POLICE.getGlyphSet(), POLICE.getBestCmap()
 TRAIT = "#2b2b2b"
 
 

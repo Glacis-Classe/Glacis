@@ -2,6 +2,13 @@
 
 import asyncio, atexit, itertools, json, os, pathlib, re, urllib.parse
 
+from playwright.async_api import (
+    Error as _ErreurPlaywright,
+    Frame as _Frame,
+    Page as _Page,
+    TimeoutError as _DelaiDepasse,
+)
+
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 FICHIERS = RACINE / "tests" / "fichiers"
 SORTIES = RACINE / "tests" / "sorties"
@@ -45,6 +52,26 @@ VITRINE = (
     .read_text(encoding="utf-8")
     .replace("/*RELEVE*/ false", "true" if RELEVE_VITRINE else "false")
 )
+
+
+# Code affiché en toutes lettres (balise, entité) : une erreur du scénario, voir tests/texte_en_code.js
+TEXTE_EN_CODE = (RACINE / "tests" / "texte_en_code.js").read_text(encoding="utf-8")
+textes_signales = set()
+ESSAI_DU_DETECTEUR = "essai-du-detecteur"  # le texte fautif qu'un scénario pose exprès : noté, sans erreur
+
+
+def _signaler_le_texte_en_code(message):
+    """Fait d'un message « texte-en-code: » de tests/texte_en_code.js une erreur du scénario, dite une seule fois."""
+    if message.type == "debug" and message.text.startswith("texte-en-code:") and message.text not in textes_signales:
+        textes_signales.add(message.text)
+        if ESSAI_DU_DETECTEUR not in message.text:
+            print("ERR code affiché en texte :", message.text.partition(":")[2])
+
+
+async def _guetter_le_texte_en_code(contexte):
+    """Pose le détecteur sur les pages et les cadres à venir d'un contexte, et écoute ce qu'il dit."""
+    contexte.on("console", _signaler_le_texte_en_code)
+    await contexte.add_init_script(TEXTE_EN_CODE)
 
 
 def _relever_vitrine(page):
@@ -118,11 +145,36 @@ def _elastique(classe):
     classe.wait_for_timeout = wait_for_timeout
 
 
-if REPOS:
-    from playwright.async_api import Frame as _Frame, Page as _Page
+def _attente_sous_la_politique(classe):
+    """Remplace wait_for_function de la classe (Page, Frame de Playwright) : la question est posée à la page à intervalles
+    réguliers. Playwright, lui, garde l'expression dans la page et la relit avec eval, que la politique de contenu de
+    Glacis interdit (src/index.html) : sans ce remplacement, il faudrait essayer une page moins protégée que la vraie."""
 
-    _elastique(_Page)
-    _elastique(_Frame)
+    async def wait_for_function(self, expression, *, arg=None, timeout=30000, polling=30):
+        """Attend que l'expression devienne vraie, timeout ms au plus (0 : sans limite) ; rend sa valeur. Une page qui se
+        recharge pendant la question n'est pas une erreur : la question est reposée à la nouvelle."""
+        boucle = asyncio.get_running_loop()
+        fin = boucle.time() + timeout / 1000
+        while True:
+            try:
+                valeur = await self.evaluate(expression, arg)
+            except _ErreurPlaywright as erreur:
+                if "context was destroyed" not in str(erreur) and "navigation" not in str(erreur):
+                    raise
+                valeur = None
+            if valeur:
+                return valeur
+            if timeout and boucle.time() >= fin:
+                raise _DelaiDepasse(f"wait_for_function : {timeout} ms dépassées : {expression[:300]}")
+            await asyncio.sleep(polling / 1000)
+
+    classe.wait_for_function = wait_for_function
+
+
+for _classe in (_Page, _Frame):
+    _attente_sous_la_politique(_classe)
+    if REPOS:
+        _elastique(_classe)
 
 
 def decompte(texte, depart, retard=20):
@@ -184,13 +236,15 @@ async def vaut(page, expression, attendu, delai=20000):
         await asyncio.sleep(0.05)
 
 
-def lancer(playwright, **options):
+def lancer(playwright, textes_pieges=False, **options):
     """Chromium (ou WebKit, voir MOTEUR), sans réseau vers le site des mises à jour : depuis le 19 novembre 2026, la page cherche une nouvelle
     version dès l'écran d'accueil (MiseAJour.ouverture) ; chaque contexte reçoit une réponse vide (« Vérification
     impossible », sans message ni erreur dans la console). Un scénario qui simule lui-même le site (route posée
     ensuite sur le contexte ou la page) l'emporte. Chaque page reçoit les noms de la vitrine (tests/vitrine.js), le
     témoin des animations (tests/temoin.js) et l'observateur des pauses élastiques (tests/repos.js, voir _elastique) :
-    aucun ne change ce que fait la page."""
+    aucun ne change ce que fait la page. Elle reçoit aussi le détecteur de code affiché en texte
+    (tests/texte_en_code.js), sauf avec textes_pieges=True : un scénario qui met du code dans les données pour vérifier
+    qu'il s'affiche comme du texte."""
     carte = None
     if os.environ.get("CARTE_SCENARIOS"):  # tests/cibles.py --carte : relevé des modules utilisés (tests/carte.py)
         import carte
@@ -214,6 +268,8 @@ def lancer(playwright, **options):
             await nouveau_contexte.route(SITE_MAJ, _site_absent)
             await nouveau_contexte.add_init_script(VITRINE)
             await nouveau_contexte.add_init_script(TEMOIN)
+            if not textes_pieges:
+                await _guetter_le_texte_en_code(nouveau_contexte)
             if RELEVE_VITRINE:
                 nouveau_contexte.on("page", _relever_vitrine)
             if REPOS:
@@ -226,6 +282,8 @@ def lancer(playwright, **options):
             await nouvelle_page.context.route(SITE_MAJ, _site_absent)
             await nouvelle_page.context.add_init_script(VITRINE)
             await nouvelle_page.context.add_init_script(TEMOIN)
+            if not textes_pieges:
+                await _guetter_le_texte_en_code(nouvelle_page.context)
             if RELEVE_VITRINE:
                 _relever_vitrine(nouvelle_page)
             if REPOS:

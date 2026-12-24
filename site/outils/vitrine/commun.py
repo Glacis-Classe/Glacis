@@ -15,7 +15,7 @@ CHROME = os.environ.get("CHROME")  # chemin d'un Chromium particulier (facultati
 # Noms de Glacis rendus accessibles dans la page (window.Glacis) : injecté avant le chargement (voir vitrine.js).
 NOMS_DE_GLACIS = pathlib.Path(__file__).resolve().parent / "vitrine.js"
 CACHE = "#demoRuban{display:none!important}"  # le ruban de la démonstration reste hors champ
-ARGS = ["--allow-file-access-from-files", "--force-color-profile=srgb"]
+ARGS = ["--allow-file-access-from-files", "--force-color-profile=srgb", "--lang=fr-FR"]
 
 
 def page_de_glacis():

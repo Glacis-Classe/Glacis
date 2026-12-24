@@ -113,7 +113,8 @@ async function deplacerBande(grille, second, nouveauDebut, nouvelleFin, titre) {
     }
     if (titre) colonne.creneaux[colonne.k].titre = titre;
   }
-  if (ouvert) grille.selection = { bande: true, debut: heureVers(nouveauDebut), fin: heureVers(nouvelleFin) };
+  if (ouvert)
+    grille.selection = { bande: true, debut: heureVers(nouveauDebut), fin: heureVers(nouvelleFin), enEcriture: true };
   const message = titre
     ? html`« ${second.creneau.titre} » devient « ${titre} », tous les jours`
     : html`« ${second.creneau.titre} » : ${heureTexte(nouveauDebut)} – ${heureTexte(nouvelleFin)}, tous les jours`;
@@ -140,6 +141,7 @@ function ouvrirPanneauBande(grille, second) {
     });
     document.body.append(panneau);
   }
+  panneau.dataset.act = "bande";
   panneau.innerHTML = html`<div class="grillePanneauEntete"><span class="grilleIcone" style="--c:${couleur("pause")}">${svg(second.creneau.icone || "soleil")}</span>\
 <b>Tous les jours · ${heureTexte(second.debut)} – ${heureTexte(second.fin)}</b><button class="grillePanneauFermer" data-fermer-panneau title="Fermer (Échap)" \
 aria-label="Fermer">${svg("fermer")}</button></div>

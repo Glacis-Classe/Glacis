@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Télécharger · Glacis – Ma classe</title>
+<meta name="description" content="Télécharger Glacis – Ma classe : l'application pour Windows, le paquet pour Linux, la page Glacis.html pour Mac, ou l'essai en ligne sans rien installer.">
+<meta name="author" content="Franck VARAULT">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Télécharger · Glacis – Ma classe">
+<meta property="og:description" content="Télécharger Glacis – Ma classe : l'application pour Windows, le paquet pour Linux, la page Glacis.html pour Mac, ou l'essai en ligne sans rien installer.">
+<link rel="canonical" href="https://glacis-classe.fr/telecharger">
+<meta property="og:url" content="https://glacis-classe.fr/telecharger">
+<meta property="og:image" content="https://glacis-classe.fr/vitrine/images/partage.jpg">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="icone.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="preload" href="vitrine/polices/glacis-lecture-700.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#f7f4ec">
+<meta name="color-scheme" content="light">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="vitrine/page.css">
+</head>
+<body>
+<div class="fond" aria-hidden="true"></div>
+
+<!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut. Dessous, le sommaire de la page
+     affichée : une simple ligne de liens, qui s'en va avec la page -->
+<header class="barreSite">
+  <a class="barreLogo" href="index.html" aria-label="Glacis – Ma classe : accueil du site"><span class="logoDessin" aria-hidden="true"><img src="icone.svg" alt="" width="1024" height="1024"><span class="logoNom"><b>Glacis</b><span>Ma classe</span></span></span></a>
+  <nav aria-label="Le site">
+    <a href="index.html">Accueil</a>
+    <a href="prise-en-main.html">Prise en main</a>
+    <a href="le-projet.html">Le projet</a>
+    <a href="sous-le-capot.html">Sous le capot</a>
+  </nav>
+  <div class="barreActions">
+    <a class="bouton clair" href="essayer/">Essayer</a>
+    <a class="bouton" href="telecharger.html" aria-current="page">Télécharger</a>
+  </div>
+</header>
+<nav class="sommairePage" aria-label="Dans cette page">
+  <span>Dans cette page</span>
+  <a href="#installer">Installer</a>
+  <a href="#comparer">Installée ou en ligne</a>
+  <a href="#questions">Questions</a>
+</nav>
+
+<main id="haut">
+  <!-- ============ Installer : la feuille de cahier (lien et empreinte écrits à chaque publication par outils/chiffres.py) ============ -->
+  <section id="installer" class="premiere">
+    <!-- repère visé par le bouton « Ouvrir » des anciennes applications (…/#appli) -->
+    <span id="appli"></span>
+    <div class="contenu">
+      <div class="feuille" data-r>
+        <img src="icone.svg" alt="" width="92" height="92">
+        <h2>Installer Glacis</h2>
+        <p class="cursive">sur Windows</p>
+        <p id="appliLien"><!--TELECHARGER--><span class="pastille">Bientôt disponible</span><!--/TELECHARGER--></p>
+        <p class="config">Windows&nbsp;10 ou&nbsp;11 (64&nbsp;bits)<i>·</i>sans droits d'administrateur<br>écran ou vidéoprojecteur de 1366&nbsp;×&nbsp;768 au&nbsp;moins</p>
+        <p class="note">Windows peut afficher «&nbsp;Windows a protégé votre ordinateur&nbsp;»&nbsp;: c'est l'avertissement habituel pour un logiciel qui n'a pas de certificat payant de Microsoft. Choisissez «&nbsp;Informations complémentaires&nbsp;» puis «&nbsp;Exécuter quand même&nbsp;». Ensuite, Glacis se met à jour de lui-même (Réglages › Mises à jour), et chaque mise à jour est signée&nbsp;: Glacis refuse un fichier dont la signature ne correspond pas.</p>
+        <p class="empreinte"><!--EMPREINTE--><!--/EMPREINTE--></p>
+      </div>
+      <div class="cartes">
+        <div class="carte" data-r>
+          <h3>Linux</h3>
+          <p>Paquet .deb pour Ubuntu 22.04 et suivantes, Debian 12, Linux Mint 21 et 22, Zorin OS 17 et 18.</p>
+          <p id="appliLinux"><span class="pastille">À partir de la version 6.1</span></p>
+        </div>
+        <div class="carte" data-r style="--i:1">
+          <h3>Mac, ou tout ordinateur</h3>
+          <p>La page Glacis.html, à ouvrir avec Chrome ou Edge. Rangée dans votre dossier Glacis, elle s'y remplace en un clic à chaque nouvelle version.</p>
+          <p><a class="lien" href="stable/Glacis.html" download>Télécharger Glacis.html</a></p>
+        </div>
+        <div class="carte" data-r style="--i:2">
+          <h3>Sans rien installer</h3>
+          <p>La version en ligne s'ouvre dans le navigateur, avec une classe fictive. Rien n'est enregistré.</p>
+          <p><a class="lien" href="essayer/">Essayer dans le navigateur</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Application installée ou page dans le navigateur ============ -->
+  <section id="comparer">
+    <div class="contenu">
+      <div class="comparatif" data-r>
+        <h3>Installée ou dans le navigateur&nbsp;?</h3>
+        <p>C'est le même Glacis. L'application installée est la plus pratique au quotidien.</p>
+        <div class="comparatifCadre" tabindex="0" role="region" aria-label="Comparaison des deux façons d'utiliser Glacis">
+          <table>
+            <thead>
+              <tr><td></td><th scope="col">Application installée</th><th scope="col">Page Glacis.html</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Mises à jour</th><td>Proposées à l'ouverture. Un clic&nbsp;: Glacis s'installe et se relance.</td><td>Proposées à l'ouverture. Si la page n'est pas rangée dans votre dossier Glacis, le nouveau fichier est à enregistrer, puis à ouvrir.</td></tr>
+              <tr><th scope="row">Dossier de la classe</th><td>Choisi une fois, retrouvé à chaque ouverture.</td><td>Le navigateur peut redemander l'autorisation à chaque ouverture.</td></tr>
+              <tr><th scope="row">Navigateur</th><td>Aucun à ouvrir&nbsp;: Glacis a sa propre fenêtre.</td><td>Chrome ou Edge, avec ses onglets et ses extensions.</td></tr>
+              <tr><th scope="row">Mémoire</th><td colspan="2">À titre d'exemple, sur Linux, au démarrage, l'application consomme 280&nbsp;Mo de mémoire vive, contre 505&nbsp;Mo si le navigateur n'est ouvert que pour Glacis.</td></tr>
+              <tr><th scope="row">Ordinateur</th><td>Windows 10 ou 11.</td><td>Windows, Mac ou Linux.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <details data-r>
+        <summary>Vous utilisiez «&nbsp;Ma classe&nbsp;»&nbsp;?</summary>
+        <p>Glacis en est la suite, sous un nouveau nom. C'est une <b>nouvelle application</b>&nbsp;: elle s'installe à côté de l'ancienne.</p>
+        <ul>
+          <li>Au premier lancement, choisissez <b>le même dossier de la classe</b>&nbsp;: élèves, emploi du temps, cahier journal, documents et réglages y sont déjà.</li>
+          <li>Seuls quelques réglages propres à l'ordinateur (place des fenêtres, mode léger) sont à refaire.</li>
+          <li>Vous pouvez ensuite désinstaller «&nbsp;Ma classe&nbsp;».</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ Questions ============ -->
+  <section id="questions">
+    <div class="contenu centre">
+      <p class="ecrit" data-r>questions</p>
+      <h2 data-r>Questions fréquentes.</h2>
+      <div class="faq">
+        <details data-r>
+          <summary>Faut-il Internet&nbsp;?</summary>
+          <p>Non. Une fois installé, Glacis fonctionne hors ligne. Internet ne sert qu'à recevoir les mises à jour, quand il y en a.</p>
+        </details>
+        <details data-r>
+          <summary>Où sont enregistrées les données des élèves&nbsp;?</summary>
+          <p>Dans un dossier de votre ordinateur, que vous choisissez au premier lancement. Ce sont des fichiers ordinaires et ouverts (JSON, Excel pour l'emploi du temps, vos propres documents Word ou PDF), lisibles sans Glacis&nbsp;: pour sauvegarder, il suffit de copier ce dossier. Pour retrouver sa classe à l'école et à la maison, on peut le synchroniser, par exemple avec Nuage (apps.education.fr). Glacis n'envoie rien en ligne et il n'y a pas de compte à créer.</p>
+        </details>
+        <details data-r>
+          <summary>Pour quels niveaux&nbsp;?</summary>
+          <p>J'ai conçu Glacis pour ma classe de cycle 2 (CP notamment). Les rituels et le tableau de numération se règlent de la GS au CM2, mais il est encore peu essayé en cycle 3 et en ULIS&nbsp;: vos retours sont bienvenus.</p>
+        </details>
+        <details data-r>
+          <summary>Ça marche avec un écran interactif&nbsp;?</summary>
+          <p>Avec un TBI, oui&nbsp;: en mode TBI, on écrit au stylet par-dessus ce qui est affiché. Sans écran interactif, tout se pilote à la souris, depuis le fond de la classe. Les écrans numériques interactifs (ENI) seront pris en charge dans une prochaine version.</p>
+        </details>
+        <details data-r>
+          <summary>Et sur Mac, Linux ou tablette&nbsp;?</summary>
+          <p>Sur Mac, téléchargez la page <a href="stable/Glacis.html" download>Glacis.html</a> (dernière version stable) et ouvrez-la avec Chrome ou Edge (ou Brave, en activant «&nbsp;File System Access API&nbsp;» dans brave://flags). Firefox et Safari ne permettent pas à Glacis d'enregistrer votre classe dans un dossier de votre ordinateur. Sur Linux, un paquet .deb est proposé à partir de la version&nbsp;6.1&nbsp;; la page Glacis.html y fonctionne aussi. Il n'y a pas de version pour tablette.</p>
+        </details>
+        <details data-r>
+          <summary>Une mise à jour a affiché «&nbsp;signature refusée&nbsp;»&nbsp;?</summary>
+          <p>C'est normal et sans danger&nbsp;: la clé qui signe les installateurs de Glacis a été renouvelée, et les anciennes versions ne peuvent pas encore la reconnaître. Vous êtes au bon endroit si l'adresse en haut est bien <b>glacis-classe.fr</b>.</p>
+          <ul>
+            <li>Téléchargez l'installateur ci-dessus et lancez-le <b>par-dessus l'ancienne version</b>, sans la désinstaller&nbsp;: votre dossier Glacis est conservé.</li>
+            <li>Si Windows affiche «&nbsp;Windows a protégé votre ordinateur&nbsp;», choisissez «&nbsp;Informations complémentaires&nbsp;» puis «&nbsp;Exécuter quand même&nbsp;».</li>
+            <li>Cette opération n'est à faire qu'une fois&nbsp;: ensuite, Glacis se met à jour tout seul.</li>
+          </ul>
+        </details>
+        <details data-r>
+          <summary>Et les versions bêta&nbsp;?</summary>
+          <p>Le site ne propose que la version stable. Pour essayer les nouveautés avant tout le monde, cochez «&nbsp;Proposer aussi les versions bêta&nbsp;» dans Réglages&nbsp;›&nbsp;Mises à jour.</p>
+        </details>
+        <details data-r>
+          <summary>Glacis est-il gratuit&nbsp;?</summary>
+          <p>Oui. C'est un logiciel libre, sous licence GNU GPL&nbsp;3&nbsp;: il est gratuit, et cette licence garantit que son code restera libre.</p>
+        </details>
+        <details data-r>
+          <summary>Et si Glacis s'arrêtait un jour&nbsp;?</summary>
+          <p>Rien ne serait perdu&nbsp;: Glacis fonctionne sans connexion, et vos fichiers restent dans votre dossier, dans des formats ouverts. Le code est libre&nbsp;: n'importe qui pourra le reprendre.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Mentions légales ============ -->
+  <section id="mentions">
+    <div class="contenu libre" style="font-size:.88em">
+      <h3>Mentions légales et données personnelles</h3>
+      <p><b>Éditeur et directeur de la publication</b>&nbsp;: Franck VARAULT, site personnel non professionnel. Contact&nbsp;: <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
+      <p><b>Hébergeur</b>&nbsp;: Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis, +1 (650) 319-8930.</p>
+      <p><b>Propriété intellectuelle</b>&nbsp;: Glacis™ est une marque déposée de Franck VARAULT (INPI, n°&nbsp;5323435). Le logiciel est sous licence GNU GPL version 3 ou ultérieure, la documentation sous licence CC BY-SA 4.0, les polices sous licence OFL.</p>
+      <p><b>Données personnelles</b>&nbsp;: ce site n'a ni formulaire, ni compte, ni publicité. Il mesure sa fréquentation avec l'outil de Cloudflare, qui ne dépose pas de cookie de suivi et ne suit pas les visiteurs individuellement. Un message envoyé à l'adresse de contact ne sert qu'à y répondre&nbsp;; vous pouvez demander à tout moment qu'il soit supprimé. L'application Glacis n'envoie aucune donnée d'élève&nbsp;: tout reste dans le dossier de la classe.</p>
+    </div>
+  </section>
+
+
+  <footer><div class="contenu">© 2026 Franck VARAULT · Glacis – Ma classe · <a href="le-projet.html#libre">Licence et marque</a> · <a href="telecharger.html#questions">Questions fréquentes</a> · <a href="telecharger.html#mentions">Mentions légales</a> · <a href="https://forge.apps.education.fr/franckvarault/glacis">Code source sur la Forge des communs numériques éducatifs</a> · Polices Glacis Lecture et Marelle, sous <a href="vitrine/polices/LICENCE-Marelle.txt">licence OFL</a></div></footer>
+</main>
+
+<script src="vitrine/page.js"></script>
+</body>
+</html>

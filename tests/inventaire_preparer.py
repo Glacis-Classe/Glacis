@@ -376,7 +376,7 @@ F_RES_BILAN = [
         "Imprimer le bilan",
         [
             {
-                "js": "(() => { Resultats.donnees().competences.push({ id: 'cmp1', disc: 'francais', lib: 'Lire des mots', per: [1, 2, 3, 4, 5] }); Resultats.ecrire(true); Resultats.rendre(); })()",
+                "js": "(() => { Resultats.donnees().competences.push({ id: 'cmp1', disc: 'francais', lib: 'Lire des mots', per: [1, 2, 3, 4, 5] }); Resultats.ecrire(); Resultats.rendre(); })()",
                 "prep": True,
                 "attendre": 500,
             },

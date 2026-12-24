@@ -12,8 +12,9 @@
 #      --fumee, une dizaine de scénarios rapides qui attendent un état et non une durée) joue la page réellement
 #      fabriquée, dans Chromium et dans WebKit : la fabrication elle-même (réduction, emballage) est ainsi éprouvée ;
 #      un échec arrête tout, avant la validation ;
-#   4. après validation dans l'environnement protégé « publication » : signature des trois paquets, Release GitHub de
-#      la version (ses fichiers servent aux publications suivantes), signature des fiches et mise en ligne de
+#   4. après validation dans l'environnement protégé « publication » : signature des trois paquets, sceau de la version
+#      (site/outils/sceau.py), Release GitHub préparée en brouillon, relue puis publiée (site/outils/deposer.py ; ses
+#      fichiers, contrôlés avec leur sceau, servent aux publications suivantes), signature des fiches et mise en ligne de
 #      https://glacis-classe.fr (Cloudflare Pages).
 # Envoi sur la branche fabrication, ou « Run workflow » avec « essai » : mêmes étapes 1 à 3 bis (le commit doit donc déjà
 # avoir passé « Vérifier » : branche essai ou main), puis toute la chaîne avec des clés jetables ; rien n'est signé pour de
@@ -273,10 +274,10 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npx tauri build --bundles deb -- --locked
-      - name: Rassembler les paquets
+      - name: Rassembler les paquets (le .deb avec un numéro dans l'ordre de Linux)
         run: |
           mkdir paquets-linux
-          cp tauri/src-tauri/target/release/bundle/deb/*_amd64.deb paquets-linux/
+          python site/outils/version_deb.py tauri/src-tauri/target/release/bundle/deb/*_amd64.deb paquets-linux
           ls -l paquets-linux
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -314,6 +315,14 @@ jobs:
           --essayer fabrique/page/en-ligne
       - name: Signature des paquets à blanc (clé jetable)
         run: python site/outils/signer-appli.py --a-blanc paquet
+      - name: Sceau de la version à blanc (clé jetable)
+        run: python site/outils/sceau.py a-blanc paquet
+      - name: Versions déjà publiées, relues et contrôlées comme pour une vraie publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python site/outils/releases.py relues
+          python site/outils/assembler.py relues/*
       - name: Site assemblé et fiches signées avec une clé de test
         run: |
           python site/outils/assembler.py --a-blanc paquet
@@ -328,7 +337,7 @@ jobs:
     environment: publication
     runs-on: ubuntu-24.04
     permissions:
-      contents: write # créer la Release de la version
+      contents: write # déposer et publier la Release de la version
     concurrency:
       group: site
       cancel-in-progress: false
@@ -363,16 +372,12 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: python site/outils/signer-appli.py paquet
-      - name: Release de la version
-        run: |
-          if gh release view "v$VERSION" > /dev/null 2>&1; then
-            gh release upload "v$VERSION" paquet/* --clobber
-          else
-            options=""
-            if [ "${{ needs.controles.outputs.canal }}" = "essai" ]; then options="--prerelease"; fi
-            gh release create "v$VERSION" paquet/* --verify-tag --title "Glacis $VERSION" \
-              --notes-file "site/notes/$VERSION.md" $options
-          fi
+      - name: Sceller la version (empreinte signée de chaque fichier)
+        env:
+          MAJ_CLE_PRIVEE: ${{ secrets.MAJ_CLE_PRIVEE }}
+        run: python site/outils/sceau.py sceller paquet
+      - name: Release de la version (brouillon, relecture, publication)
+        run: python site/outils/deposer.py paquet
       - name: Site assemblé à partir des Releases
         run: |
           python site/outils/releases.py paquets

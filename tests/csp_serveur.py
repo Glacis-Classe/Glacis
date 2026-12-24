@@ -1,14 +1,12 @@
 """Sert dist/ en HTTP avec la politique de contenu (CSP) de l'application Windows, telle que Tauri l'applique : la
-politique de tauri/src-tauri/tauri.conf.json (avec les scripts des applis intégrées, build/empreintes_applis.py), et dans script-src l'empreinte SHA-256 de chaque <script> non vide de la
+politique de tauri/src-tauri/tauri.conf.json (avec les scripts des applis intégrées, build/politique_page.py), et dans script-src l'empreinte SHA-256 de chaque <script> non vide de la
 page (Tauri les calcule à la compilation ; « dangerousDisableAssetCspModification » laisse style-src tel quel). Les
 violations sont envoyées à /csp-rapport et notées dans tests/sorties/csp-rapports.txt.
 
 Deux usages (lot B de l'audit de sécurité, 13 novembre 2026) :
 - dans un test : `with ServeurCsp() as base: …` puis `base + "/Glacis.html"` (scénario `csp_application`) ;
 - pour toute la suite sous la politique : `python3 csp_serveur.py` (dans tests/), puis, dans un autre terminal,
-  `MC_URL=http://127.0.0.1:8765 python3 tout.py` (commun.url() prend alors cette adresse). Pour cet usage seulement,
-  'unsafe-eval' est ajouté : Playwright évalue les attentes de wait_for_function avec eval (l'appli n'en use pas ;
-  le scénario `csp_application` garde la politique exacte).
+  `MC_URL=http://127.0.0.1:8765 python3 tout.py` (commun.url() prend alors cette adresse).
 WebView2 est un Chromium : la même politique, appliquée par le même moteur, se comporte de la même façon. Seules les
 adresses propres à l'application changent : 'self' vaut ici http://127.0.0.1:<port> (http://tauri.localhost dans
 l'application)."""
@@ -18,7 +16,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "build"))
-from empreintes_applis import empreintes_des_applis  # noqa: E402
+from politique_page import empreintes_des_applis  # noqa: E402
 
 DIST = RACINE / "dist"
 CONF = RACINE / "tauri" / "src-tauri" / "tauri.conf.json"
@@ -61,16 +59,13 @@ def empreintes(page):
     ]
 
 
-EVAL = False  # toute la suite : Playwright évalue ses attentes (wait_for_function) avec eval ; l'appli, elle, n'en a pas besoin
-
-
 def politique(page):
     """La politique de contenu de l'application pour cette page, telle que Tauri l'applique (et un rapport des violations)."""
     csp = dict(json.loads(CONF.read_text(encoding="utf-8"))["app"]["security"]["csp"])
     # script-src tel que build/construire-appli.py l'écrit ('self' et les scripts des applis intégrées, ouvertes sans
     # dossier dans un cadre « blob: »), puis les empreintes que Tauri ajoute pour la page
     applis = empreintes_des_applis(page.decode("utf-8"))
-    csp["script-src"] = " ".join(["'self'", *applis, *empreintes(page)]) + (" 'unsafe-eval'" if EVAL else "")
+    csp["script-src"] = " ".join(["'self'", *applis, *empreintes(page)])
     return "; ".join(f"{k} {valeur}" for k, valeur in csp.items()) + "; report-uri /csp-rapport"
 
 
@@ -149,7 +144,6 @@ class ServeurCsp:
 if __name__ == "__main__":
     import time
 
-    EVAL = True  # suite complète : seulement pour les attentes de Playwright (voir EVAL)
     with ServeurCsp(8765) as base:
         print(f"{base}/ (politique de l'application) — rapports : {RAPPORTS}", flush=True)
         while True:

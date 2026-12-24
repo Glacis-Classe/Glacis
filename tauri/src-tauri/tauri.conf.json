@@ -70,12 +70,6 @@
         "displayLanguageSelector": false
       }
     },
-    "linux": {
-      "deb": {
-        "section": "education",
-        "priority": "optional"
-      }
-    },
     "createUpdaterArtifacts": false
   }
 }

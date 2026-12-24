@@ -12,7 +12,8 @@ import { TexteRiche } from "./texte-riche.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, html } from "../coeur/page.js";
-import { declarerDonnee, DossierRetenu, Store } from "../coeur/stockage.js";
+import { DossierRetenu } from "../coeur/stockage-navigateur.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
 
 declarerDonnee("atelier", "atelier/fiches.json", { fiches: [] }, { gros: true });
 

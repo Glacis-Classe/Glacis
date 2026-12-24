@@ -10,7 +10,6 @@
      et la minuterie ; `appliquer`, `changementsLus`, `alertesDeLecture`…).
    Pourquoi ainsi : sortie de resultats-excel.js (plus de 700 lignes de code). */
 import { toast } from "../coeur/messages.js";
-import { esc } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { lireXlsx } from "../coeur/xlsx-lecture.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
@@ -264,7 +263,7 @@ const membresDeLaLecture = {
     try {
       feuilles = await lireXlsx(await fichier.arrayBuffer());
     } catch (err) {
-      toast(`Classeur des résultats non lu (${esc(/** @type {Error} */ (err).message)}).`, "warn");
+      toast(`Classeur des résultats non lu (${/** @type {Error} */ (err).message}).`, "warn");
       return false;
     }
     const resultats = Resultats,

@@ -6,11 +6,12 @@
      déclarée dans tableaux/fluence.js).
    Accroches : aucune ; ouverte par la fluence (bouton « Résultats de la classe ») et par le comptage en une minute.
    Pourquoi ainsi : ces fonctions sont sorties de fluence.js pour que chaque fichier reste sous 400 lignes ; elles ne
-     dépendent pas de l'état du chronomètre, seulement des mesures rangées. */
+     dépendent pas de l'état du chronomètre, seulement des mesures rangées. Tout y est écrit avec html`…`, qui protège
+     chaque mesure lue dans le fichier. */
 import { dateDuTexte } from "../calendrier/calendrier.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
-import { elementExige, esc } from "../coeur/page.js";
+import { elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
 import { badgeDuNiveau, coursDouble, eleves } from "../eleves/eleves-et-appel.js";
@@ -20,28 +21,56 @@ import { badgeDuNiveau, coursDouble, eleves } from "../eleves/eleves-et-appel.js
 /* l'écart entre la première et la dernière mesure, en vert s'il monte (« +12 »), en rouge s'il descend */
 /** Le texte de l'écart (« +12 » en vert, « -3 » en rouge). @param {number} ecart @returns {string} */
 const ecartHtml = ecart =>
-  `<span class="${ecart >= 0 ? "fluenceEcartPositif" : "fluenceEcartNegatif"}">${ecart >= 0 ? "+" : ""}${ecart}</span>`;
+  html`<span class="${ecart >= 0 ? "fluenceEcartPositif" : "fluenceEcartNegatif"}">${ecart >= 0 ? "+" : ""}${ecart}</span>`;
 
 /** Les mesures d'un élève, une pastille chacune (date et score ; clic pour la supprimer).
- *  @param {import("./fluence.js").MesureDeFluence[]} liste @returns {string} */
+ *  @param {import("./fluence.js").MesureDeFluence[]} liste @returns {string[]} */
 function boutonsDeMesures(liste) {
-  return liste
+  return liste.map(mesure => {
+    const jour = dateDuTexte(mesure.date),
+      unites = mesure.unite === "syllabes" ? "syllabes" : "mots",
+      prepare = mesure.prepare ? " · texte préparé" : "",
+      etoile = mesure.prepare ? svg("etoile", "iconeSvg iconeDansTexte") : "";
+    const detail =
+      `${mesure.texte} · ${mesure.mots} ${unites}, ${mesure.erreurs} erreur${mesure.erreurs > 1 ? "s" : ""}, ` +
+      `${mesure.secondes} s${prepare} — clic pour supprimer`;
+    return html`<button class="fluenceSupprimerMesure" data-del="${mesure.id}" title="${detail}">${jour.getDate()}/${jour.getMonth() + 1} · <b>${mesure.mclm}</b>${etoile}</button>`;
+  });
+}
+/** La petite courbe des mesures d'un élève (rien avant deux mesures).
+ *  @param {MesureDeFluence[]} liste @returns {string} */
+function courbeHtml(liste) {
+  if (liste.length < 2) return "";
+  const maximum = Math.max(...liste.map(mesure => mesure.mclm), 10),
+    largeur = 90,
+    hauteur = 26;
+  const points = liste
     .map(
-      mesure =>
-        `<button class="fluenceSupprimerMesure" data-del="${mesure.id}" title="${esc(mesure.texte)} ` +
-        `· ${mesure.mots} ${mesure.unite === "syllabes" ? "syllabes" : "mots"}, ${mesure.erreurs} ` +
-        `erreur${mesure.erreurs > 1 ? "s" : ""}, ${mesure.secondes} s${mesure.prepare ? " · texte préparé" : ""} — ` +
-        `clic pour supprimer">${dateDuTexte(mesure.date).getDate()}/${dateDuTexte(mesure.date).getMonth() + 1} · ` +
-        `<b>${mesure.mclm}</b>${mesure.prepare ? svg("etoile", "iconeSvg iconeDansTexte") : ""}</button>`
+      (mesure, rang) =>
+        `${((rang / (liste.length - 1)) * largeur).toFixed(1)},${(hauteur - (mesure.mclm / maximum) * hauteur).toFixed(1)}`
     )
-    .join("");
+    .join(" ");
+  return html`<svg class="fluenceMiniCourbe" viewBox="-2 -2 ${largeur + 4} ${hauteur + 4}"><polyline points="${points}"/></svg>`;
 }
 /** La petite courbe et l'écart entre la première et la dernière mesure.
- *  @param {import("./fluence.js").MesureDeFluence[]} liste
- *  @param {(liste: import("./fluence.js").MesureDeFluence[]) => string} courbe dessine la courbe @returns {string} */
-function evolutionHtml(liste, courbe) {
+ *  @param {MesureDeFluence[]} liste @returns {string} */
+function evolutionHtml(liste) {
   const ecart = liste.length > 1 ? /** @type {MesureDeFluence} */ (liste.at(-1)).mclm - liste[0].mclm : null;
-  return `${courbe(liste)}${ecart != null ? ecartHtml(ecart) : ""}`;
+  return html`${courbeHtml(liste)}${ecart != null ? ecartHtml(ecart) : ""}`;
+}
+/** La ligne d'un élève : son prénom, ses mesures sur des textes puis sur des syllabes, et leur évolution.
+ *  @param {string} eleve @param {MesureDeFluence[]} mesuresEleve @returns {string} */
+function ligneDeLEleve(eleve, mesuresEleve) {
+  const textes = mesuresEleve.filter(mesure => mesure.unite !== "syllabes"),
+    syllabes = mesuresEleve.filter(mesure => mesure.unite === "syllabes");
+  const enTextes = textes.length ? boutonsDeMesures(textes) : html`<span class="small">—</span>`,
+    enSyllabes = syllabes.length
+      ? html`<div class="fluenceSyllabes"><span class="small">syllabes</span>${boutonsDeMesures(syllabes)}</div>`
+      : "",
+    evolutionDesSyllabes = syllabes.length > 1 ? html`<div>${evolutionHtml(syllabes)}</div>` : "";
+  return html`<tr><td><b>${eleve}</b> ${coursDouble() ? badgeDuNiveau(eleve) : ""}</td>
+        <td class="fluenceCelluleMesures">${enTextes}${enSyllabes}</td>
+        <td>${evolutionHtml(textes)}${evolutionDesSyllabes}</td></tr>`;
 }
 /** Le tableau des résultats : une ligne par élève, ses mesures (textes, puis syllabes) et leur évolution. @returns {string} */
 function htmlDesResultats() {
@@ -50,48 +79,26 @@ function htmlDesResultats() {
     .sort((premier, second) => premier.date.localeCompare(second.date) || premier.id.localeCompare(second.id));
   const elevesMesures = new Set(mesures.map(({ eleve }) => eleve));
   const noms = [...eleves(), ...[...elevesMesures].filter(nom => !eleves().includes(nom))];
-  /** Dessine la petite courbe des mesures d'un élève. @param {MesureDeFluence[]} liste */
-  const spark = liste => {
-    if (liste.length < 2) return "";
-    const maximum = Math.max(...liste.map(mesure => mesure.mclm), 10),
-      largeur = 90,
-      hauteur = 26;
-    const pts = liste
-      .map(
-        (mesure, rang) =>
-          `${((rang / (liste.length - 1)) * largeur).toFixed(1)},${(hauteur - (mesure.mclm / maximum) * hauteur).toFixed(1)}`
-      )
-      .join(" ");
-    return `<svg class="fluenceMiniCourbe" viewBox="-2 -2 ${largeur + 4} ${hauteur + 4}"><polyline points="${pts}"/></svg>`;
-  };
-  const sans = noms.filter(eleve => !mesures.some(mesure => mesure.eleve === eleve)),
-    avec = noms.filter(eleve => mesures.some(mesure => mesure.eleve === eleve));
-  if (!avec.length) return `<p>Aucune mesure enregistrée pour l'instant.</p>`;
-  return `<table class="fluenceTableau"><thead><tr><th>Élève</th><th>Mesures (date · MCLM, puis syllabes · SCLM)</th><th>Évolution</th></tr></thead><tbody>${avec
-    .map(eleve => {
-      const mesuresEleve = mesures.filter(mesure => mesure.eleve === eleve);
-      const textes = mesuresEleve.filter(mesure => mesure.unite !== "syllabes"),
-        syllabes = mesuresEleve.filter(mesure => mesure.unite === "syllabes");
-      const enSyllabes = syllabes.length
-        ? `<div class="fluenceSyllabes"><span class="small">syllabes</span>${boutonsDeMesures(syllabes)}</div>`
-        : "";
-      return (
-        `<tr><td><b>${esc(eleve)}</b> ${coursDouble() ? badgeDuNiveau(eleve) : ""}</td>` +
-        `<td class="fluenceCelluleMesures">${textes.length ? boutonsDeMesures(textes) : '<span class="small">—</span>'}${enSyllabes}</td>
-        <td>${evolutionHtml(textes, spark)}${syllabes.length > 1 ? `<div>${evolutionHtml(syllabes, spark)}</div>` : ""}</td></tr>`
-      );
-    })
-    .join("")}</tbody></table>
-      ${sans.length ? `<p class="small">Pas encore de mesure : ${sans.map(esc).join(", ")}.</p>` : ""}`;
+  const sans = noms.filter(eleve => !elevesMesures.has(eleve)),
+    avec = noms.filter(eleve => elevesMesures.has(eleve));
+  if (!avec.length) return html`<p>Aucune mesure enregistrée pour l'instant.</p>`;
+  const lignes = avec.map(eleve =>
+    ligneDeLEleve(
+      eleve,
+      mesures.filter(mesure => mesure.eleve === eleve)
+    )
+  );
+  return html`<table class="fluenceTableau"><thead><tr><th>Élève</th><th>Mesures (date · MCLM, puis syllabes · SCLM)</th><th>Évolution</th></tr></thead><tbody>${lignes}</tbody></table>
+      ${sans.length ? html`<p class="small">Pas encore de mesure : ${sans.join(", ")}.</p>` : ""}`;
 }
 /** Ouvre la fenêtre des résultats de fluence, élève par élève. @param {import("./fluence.js").MembresDeFluence} fluence la
  *  fluence, propriétaire des mesures (on lui demande d'en supprimer une) */
 async function ouvrirLesResultats(fluence) {
   const rendre = () => htmlDesResultats();
   await Dialogue.ouvrir(
-    `<h3>Fluence : résultats de la classe</h3>
-      <p class="small">MCLM : mots correctement lus par minute ; SCLM : syllabes correctement lues par minute ` +
-      `(syllabaire, « Une minute »). ★ : texte préparé. Clic sur une mesure pour la supprimer (erreur de saisie).</p>
+    html`<h3>Fluence : résultats de la classe</h3>
+      <p class="small">MCLM : mots correctement lus par minute ; SCLM : syllabes correctement lues par minute \
+(syllabaire, « Une minute »). ★ : texte préparé. Clic sur une mesure pour la supprimer (erreur de saisie).</p>
       <div class="fluenceTableauDesMesures" id="fluenceTableauMesures">${rendre()}</div>
       <div class="boutonsDialogue"><button class="btn" id="fluenceExportTableur">Exporter (tableur CSV)</button><span style="flex:1"></span><button class="btn actionPrincipale"
         data-annuler>Fermer</button></div>`,

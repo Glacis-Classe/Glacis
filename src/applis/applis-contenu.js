@@ -14,7 +14,7 @@ import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { creerSite, iconeLien, modeLien, ouvrirLien } from "../coeur/liens-barre.js";
 import { toast } from "../coeur/messages.js";
-import { $, el, esc, html } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { EXT_IMG, EXT_PDF, Visionneuse } from "../documents/documents.js";
@@ -322,7 +322,7 @@ Applis.declarerPartie(
         Visionneuse.retablir({ dossier: [...chemin] });
         Visionneuse.ouvrirFichier(await h.getFile(), liste, n);
       } catch (e) {
-        toast("Impossible d'ouvrir ce document : " + esc(/** @type {Error} */ (e).message), "warn");
+        toast("Impossible d'ouvrir ce document : " + /** @type {Error} */ (e).message, "warn");
       }
     },
     /* depuis le dock : retrouver le fichier par son chemin (il a pu être déplacé ou supprimé) */
@@ -336,7 +336,7 @@ Applis.declarerPartie(
         h = await dossierDocs.getFileHandle(n);
       } catch (e) {
         return toast(
-          `« ${esc(this.nomDoc(n || ""))} » n'est plus dans documents${parts.length ? " › " + esc(parts.join(" › ")) : ""} : clic droit sur sa tuile pour la retirer du dock.`,
+          `« ${this.nomDoc(n || "")} » n'est plus dans documents${parts.length ? " › " + parts.join(" › ") : ""} : clic droit sur sa tuile pour la retirer du dock.`,
           "warn"
         );
       }

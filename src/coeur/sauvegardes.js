@@ -30,7 +30,8 @@ import {
   reprendreBasculeInterrompue,
   revenirAvant,
 } from "./sauvegardes-restauration.js";
-import { Dossier, HorsLigne, Store } from "./stockage.js";
+import { HorsLigne } from "./stockage-navigateur.js";
+import { Dossier, Store } from "./stockage.js";
 import { maintenant, texteDeLaDate } from "./temps.js";
 
 /** Un fichier à copier : son chemin dans le dossier de la classe et le fichier. @typedef {{chemin: string, h: FichierDeLaClasse}} FichierASauvegarder */
@@ -116,7 +117,7 @@ const Sauvegarde = {
         await Store.sousDossier(["sauvegardes"], false)
           .then(dossierSauv => dossierSauv.removeEntry(nom, { recursive: true }))
           .catch(() => null);
-      toast("Sauvegarde impossible : " + esc(/** @type {Error} */ (e).message), "warn");
+      toast("Sauvegarde impossible : " + /** @type {Error} */ (e).message, "warn");
       return false;
     }
   },
@@ -344,7 +345,7 @@ const Sauvegarde = {
           () => this.relireApresRestauration()
         );
       await oublierPreparation().catch(() => {});
-      toast("Restauration impossible : " + esc(/** @type {Error} */ (erreur).message), "warn", 12000);
+      toast("Restauration impossible : " + /** @type {Error} */ (erreur).message, "warn", 12000);
       return false;
     }
   },

@@ -53,7 +53,7 @@ Numeration.declarerPartie(
             html`<tr class="${rang === this.act ? "elementCourant" : ""}">${colonnes.map(
               (colonne, i) =>
                 html`<td data-rang-colonne="${colonne.k}" \
-              class="${this.colonneSurlignee === i ? "hl" : ""}${colonne.rang === 0 && this.dec() ? " virgule" : ""}"><input class="numerationChiffre" aria-label="Chiffre, \
+              class="${this.colonneSurlignee === i ? "numerationSurligne" : ""}${colonne.rang === 0 && this.dec() ? " virgule" : ""}"><input class="numerationChiffre" aria-label="Chiffre, \
 ligne ${rang + 1}, colonne ${i + 1}" data-rangee-chiffre="${rang}" data-colonne-chiffre="${i}" maxlength="1" inputmode="numeric" value="${ligne[i]}"
   autocomplete="off">${colonne.rang === 0 && virg(ligne) ? html`<i class="virguleDeTableau">,</i>` : ""}</td>`
             )}</tr>`

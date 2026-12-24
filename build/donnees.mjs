@@ -21,9 +21,8 @@
    sections qu'elle a changées), permis aux seuls modules de RETABLIR. */
 import fs from "node:fs";
 import path from "node:path";
-import * as acorn from "acorn";
 import estraverse from "estraverse";
-import { sansImportExport } from "./modules-standard.mjs";
+import { lireModule } from "./modules-standard.mjs";
 import { RACINE, modulesListes } from "./fichiers-du-depot.mjs";
 
 const MODULES = modulesListes();
@@ -56,15 +55,7 @@ const sections = { prefs: {}, jour: {} }; // section → Set(modules)
 const retablissements = [];
 
 for (const module of MODULES) {
-  const code = sansImportExport(fs.readFileSync(path.join(RACINE, "src", module), "utf8"), module);
-  const ast = acorn.parse(code, { ecmaVersion: "latest", sourceType: "script", ranges: true, locations: true });
-  const parent = new Map();
-  estraverse.traverse(ast, {
-    enter(noeud, pere) {
-      parent.set(noeud, pere);
-    },
-    fallback: "iteration",
-  });
+  const { code, ast, parent } = lireModule(module);
   const ligne = n => `${module}:${n.loc.start.line}`;
   // le code d'un nœud, raccourci, pour le citer dans un refus
   const texte = noeud =>
