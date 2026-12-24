@@ -24,7 +24,7 @@
   </categories>
   <url type="homepage">https://glacis-classe.fr/</url>
   <url type="vcs-browser">https://github.com/Glacis-Classe/Glacis</url>
-  <url type="bugtracker">https://github.com/Glacis-Classe/Glacis/issues</url>
+  <url type="bugtracker">https://forge.apps.education.fr/franckvarault/glacis/-/issues</url>
   <screenshots>
     <screenshot type="default">
       <caption>L’Accueil : l’activité en cours et le programme de la journée</caption>

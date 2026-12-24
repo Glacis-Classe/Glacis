@@ -1,0 +1,59 @@
+# Envoi des versions stables vers la Forge des communs numériques éducatifs (détail : docs/PUBLICATION.md, § 1 bis).
+#
+# Rien ne part tout seul : Actions › Envoyer vers la Forge › Run workflow, branche main, après la publication d'une version
+# stable. L'action envoie la branche main et les étiquettes stables (vX.Y.Z) qu'elle contient ; jamais essai ni une
+# pré-version. Relancée sans rien de nouveau, elle ne change rien.
+#
+# Jamais de forçage : si la Forge a un commit que ce dépôt n'a pas, l'action s'arrête sans rien envoyer.
+#
+# Sécurité : action désignée par son commit (étiquette en commentaire) ; un seul secret, JETON_FORGE, limité au projet de la
+# Forge et rangé dans l'environnement « forge » (branche main seulement) ; seule l'étape d'envoi le reçoit.
+name: Envoyer vers la Forge
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge
+  cancel-in-progress: false
+
+jobs:
+  envoyer:
+    name: Envoyer main et les étiquettes stables
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: forge
+    env:
+      ADRESSE_FORGE: https://forge.apps.education.fr/franckvarault/glacis.git
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Contrôler que la Forge n'a rien que ce dépôt n'ait
+        run: |
+          references=$(git ls-remote "$ADRESSE_FORGE" refs/heads/main) || {
+            echo "::error::la Forge ne répond pas à cette machine : relancer plus tard, ou envoyer depuis un poste (docs/PUBLICATION.md, § 1 bis)"; exit 1
+          }
+          commit_forge=${references%%[[:space:]]*}
+          echo "main sur la Forge : ${commit_forge:-absente}"
+          if [ -n "$commit_forge" ] && ! git merge-base --is-ancestor "$commit_forge" HEAD; then
+            echo "::error::la Forge a un commit absent de ce dépôt ($commit_forge) : le reprendre dans l'atelier, ne pas forcer"; exit 1
+          fi
+      - name: Envoyer
+        env:
+          JETON_FORGE: ${{ secrets.JETON_FORGE }}
+        run: |
+          test -n "$JETON_FORGE" || { echo "::error::secret JETON_FORGE absent de l'environnement « forge »"; exit 1; }
+          envois=(HEAD:refs/heads/main)
+          for etiquette in $(git tag --merged HEAD); do
+            if [[ "$etiquette" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              envois+=("refs/tags/$etiquette")
+            fi
+          done
+          # le jeton passe par l'environnement : il ne paraît ni dans l'adresse ni dans la ligne de commande
+          git -c credential.helper= \
+            -c credential.helper='!repondre() { echo username=jeton; echo "password=$JETON_FORGE"; }; repondre' \
+            push --atomic "$ADRESSE_FORGE" "${envois[@]}"
+          echo "Envoyé : ${envois[*]}" >> "$GITHUB_STEP_SUMMARY"

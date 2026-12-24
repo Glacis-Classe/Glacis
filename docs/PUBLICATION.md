@@ -79,8 +79,18 @@ vraie publication. Seul le dépôt dans une Release (`deposer.py`) n'y passe pas
 
 Le dépôt de la [Forge des communs numériques éducatifs](https://forge.apps.education.fr/franckvarault/glacis) est une
 copie de ce dépôt : mêmes commits, même branche `main`. Il ne reçoit que les **versions stables**, et rien ne s'y
-envoie tout seul : après la publication d'une version stable, la personne qui tient le projet l'y envoie depuis son
-poste, avec un jeton d'accès de la Forge (Préférences › Jetons d'accès, droit `write_repository`) comme mot de passe :
+envoie tout seul : après la publication d'une version stable, la personne qui tient le projet lance **Actions › Envoyer
+vers la Forge › Run workflow**, branche `main` (`.github/workflows/forge.yml`). L'action envoie `main` et les étiquettes
+stables qu'elle contient, sans jamais forcer.
+
+**À préparer une fois** :
+
+1. sur la Forge, dans le projet : Paramètres › Jetons d'accès, un jeton du projet au rôle « Mainteneur » (Maintainer),
+   avec le seul droit `write_repository` ; noter sa date de fin, il faudra alors le remplacer ;
+2. sur GitHub : Settings › Environments › New environment, nommé `forge`, limité à la branche `main`, avec validation du
+   responsable du projet ; y ranger le jeton dans le secret `JETON_FORGE`.
+
+**Depuis un poste**, si l'action ne joint pas la Forge (même jeton, demandé comme mot de passe) :
 
 ```
 git clone https://github.com/Glacis-Classe/Glacis.git glacis      # une fois
@@ -149,8 +159,9 @@ fabriqués : ignorés par Git.
 
 ## 4. Clés et secrets
 
-Les secrets n'existent que dans l'environnement `publication` (Settings › Environments) : étiquettes `v*` seulement,
-validation du responsable du projet avant chaque exécution.
+Les secrets de publication n'existent que dans l'environnement `publication` (Settings › Environments) : étiquettes `v*`
+seulement, validation du responsable du projet avant chaque exécution. Le jeton de la Forge (`JETON_FORGE`) a son propre
+environnement, `forge` (§ 1 bis) : il n'approche jamais les clés de signature.
 
 | Secret | Sert à | Clé publique correspondante |
 |---|---|---|

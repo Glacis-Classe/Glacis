@@ -24,10 +24,13 @@
   .boutons { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
   .bouton { display: inline-block; padding: 10px 18px; border-radius: 999px; background: var(--bleu); color: #fff; text-decoration: none; font-weight: 700; }
   .bouton.second { background: transparent; color: var(--bleu); border: 2px solid var(--bleu); }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
-  dt { font-weight: 700; } dd { margin: 0; }
+  dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+  dt { font-weight: 700; } dd { margin: 0; overflow-wrap: anywhere; }
+  figure { margin: 24px 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--trait); border-radius: 16px; }
+  figcaption { margin-top: 8px; font-size: 0.9rem; opacity: 0.8; }
   footer { margin-top: 28px; font-size: 0.9rem; opacity: 0.8; }
-  @media (max-width: 560px) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 8px; } }
+  @media (max-width: 560px) { dl { grid-template-columns: minmax(0, 1fr); } dd { margin-bottom: 8px; } }
 </style>
 </head>
 <body>
@@ -47,6 +50,15 @@
     <a class="bouton" href="https://glacis-classe.fr/">Télécharger Glacis</a>
     <a class="bouton second" href="https://forge.apps.education.fr/franckvarault/glacis">Voir le dépôt</a>
   </div>
+  <figure>
+    <img src="images/accueil.webp" width="1920" height="1080" alt="L'Accueil de Glacis : l'activité en cours, le temps qu'il reste, l'activité suivante et le programme de la journée.">
+    <figcaption>L'Accueil, projeté au tableau : l'activité en cours, la suivante et le programme de la journée.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/semaine.webp" width="1920" height="1080" loading="lazy" alt="La semaine dans Glacis : les quatre jours de classe côte à côte, avec leurs activités et leurs horaires.">
+    <figcaption>La semaine, à préparer d'un coup d'œil. Classe fictive.</figcaption>
+  </figure>
+
   <p>Glacis s'installe sur Windows 10 ou 11, et sur Linux avec un paquet <strong>.deb</strong> (Ubuntu 22.04 et suivants,
   Debian 12, Mint 21 et 22, Zorin OS 17 et 18). Sur Mac, la page <strong>Glacis.html</strong> (à télécharger sur
   <a href="https://glacis-classe.fr/">glacis-classe.fr</a>) s'ouvre avec Chrome ou Edge. Un essai sans rien installer,
