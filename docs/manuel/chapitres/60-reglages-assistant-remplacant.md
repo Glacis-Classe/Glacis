@@ -18,7 +18,8 @@ raccourcis**, **Mises à jour, à propos**, **Contact**. La rubrique ouverte se 
   **Projection contrastée**.
 - **Dossier et sauvegardes** : le dossier « Glacis » relié (**Recharger depuis le dossier** le relit), puis les
   **sauvegardes** : une copie automatique le vendredi (et au moins une par semaine), les 8 dernières gardées,
-  **Sauvegarder maintenant** et **Restaurer une sauvegarde…**. La case **Inclure les documents** y ajoute les PDF,
+  **Sauvegarder maintenant** et **Restaurer une sauvegarde…**. **Importer une sauvegarde…** en reprend une rangée
+  ailleurs (clé USB, autre ordinateur) : choisissez son dossier, dont le nom commence par une date. La case **Inclure les documents** y ajoute les PDF,
   Word, images et classeurs Excel ; décochée au départ, car les sauvegardes deviennent bien plus lourdes. Une
   restauration prépare d'abord la copie à côté et ne remplace les données qu'une fois tout vérifié ; si l'ordinateur
   s'éteint en route, elle se termine à la prochaine ouverture du dossier. Si Glacis est ouvert sur deux ordinateurs et

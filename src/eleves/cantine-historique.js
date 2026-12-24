@@ -23,7 +23,8 @@ import { eleves } from "./eleves-et-appel.js";
 /** Les membres que cette partie ajoute à Cantine (l'écran « Historique »).
  *  @typedef {{rendreHisto: (zone: HTMLElement) => Promise<void>, lierMois: (zone: HTMLElement, y: number, mois: number) => void,
  *    exporterCsvHisto: (jours: JourDHistorique[], compte: Object<string, number>, y: number, mois: number) => void,
- *    corrigerJour: (zone: HTMLElement, selection: JourDHistorique) => void, detailHtml: (x: JourDHistorique) => string
+ *    corrigerJour: (zone: HTMLElement, selection: JourDHistorique) => void, detailHtml: (x: JourDHistorique) => string,
+ *    montrerDansLHistorique: (date: Date) => void
  *  }} MembresDeLHistorique */
 /* l'état de l'appel de la cantine d'un jour : validé (avec une coche), non validé, ou pas d'appel */
 /** @param {?CantineDuJour} appelCantine @returns {string} un texte simple, ou du HTML quand la coche est dessinée */
@@ -112,6 +113,13 @@ const membresDeLHistorique = {
     );
     elementExige("#cantineTelechargerMois", zone).onclick = () => this.exporterCsvHisto(jours, compte, y, mois);
     if (selection) this.corrigerJour(zone, selection);
+  },
+  /** Ouvre l'historique sur ce jour, prêt à corriger (l'écran « Inscrire à l'avance » y mène pour un jour passé). */
+  montrerDansLHistorique(date) {
+    this.onglet = "historique";
+    this.moisH = new Date(date.getFullYear(), date.getMonth(), 1);
+    this.selectionHistorique = texteDeLaDate(date);
+    this.rendre();
   },
   /* flèches du mois : ‹ mois précédent, mois suivant › */
   lierMois(zone, y, mois) {

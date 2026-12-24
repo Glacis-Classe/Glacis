@@ -256,6 +256,7 @@ coeur/panneaux.js
 coeur/physique.js
 coeur/preferences.js
 coeur/sauvegardes-fichiers.js
+coeur/sauvegardes-import.js
 coeur/sauvegardes-restauration.js
 coeur/sauvegardes.js
 coeur/son-et-ecran.js

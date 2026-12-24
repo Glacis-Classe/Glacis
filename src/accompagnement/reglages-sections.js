@@ -95,7 +95,10 @@ function sauvegardesDuDossierHtml(/** @type {PreferencesDeLaClasse} */ preferenc
 (et au moins une fois par semaine) dans « sauvegardes ». Les 8 dernières sont gardées.${derniereHtml}</p>
             ${htmlDocumentsSauvegardes()}
             <div class="ligne"><button class="btn" id="reglagesSauvegarde">Sauvegarder maintenant</button>\
-<select id="reglagesListe"><option value="">Restaurer une sauvegarde…</option></select></div>`;
+<select id="reglagesListe"><option value="">Restaurer une sauvegarde…</option></select>\
+<button class="btn" id="reglagesSauvegardeImporter" title="Une sauvegarde rangée ailleurs : clé USB, copie du dossier, autre \
+ordinateur">${svg("importer")} Importer une sauvegarde…</button>\
+<input type="file" id="reglagesSauvegardeDossier" class="hidden" webkitdirectory multiple></div>`;
 }
 /* Réglages › Sauvegardes : la dernière, les documents inclus ou non, sauvegarder ou restaurer (avec un dossier) */
 function sectionSauvegardesHtml(/** @type {PreferencesDeLaClasse} */ preferences) {

@@ -139,6 +139,7 @@ src/coeur/panneaux.js
 src/coeur/physique.js
 src/coeur/preferences.js
 src/coeur/sauvegardes-fichiers.js
+src/coeur/sauvegardes-import.js
 src/coeur/sauvegardes-restauration.js
 src/coeur/sauvegardes.js
 src/coeur/son-et-ecran.js

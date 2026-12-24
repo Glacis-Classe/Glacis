@@ -29,6 +29,7 @@ import { ModeTBI } from "../coeur/mode-tbi.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
+import { importerSauvegarde } from "../coeur/sauvegardes-import.js";
 import { Sauvegarde } from "../coeur/sauvegardes.js";
 import { Dossier } from "../coeur/stockage.js";
 import { Classe } from "../eleves/classe.js";
@@ -77,6 +78,18 @@ function brancherContact(/** @type {ElementDePage} */ contenu) {
       toast(html`Copie impossible ici : notez l'adresse <b>${ADRESSE_CONTACT}</b>.`, "warn", 8000);
     }
   };
+}
+/** « Importer une sauvegarde… » : choisir son dossier, le copier dans celui de la classe, puis proposer de la restaurer. */
+function brancherImportDeSauvegarde(/** @type {ElementDePage} */ contenu, /** @type {() => void} */ rendre) {
+  $("#reglagesSauvegardeImporter", contenu)?.addEventListener("click", () =>
+    elementExige("#reglagesSauvegardeDossier", contenu).click()
+  );
+  $("#reglagesSauvegardeDossier", contenu)?.addEventListener("change", async evenement => {
+    const champ = /** @type {HTMLInputElement} */ (evenement.target),
+      choisis = [.../** @type {FileList} */ (champ.files)];
+    champ.value = ""; // choisir de nouveau le même dossier doit répondre
+    if (choisis.length && (await importerSauvegarde(choisis))) rendre();
+  });
 }
 /* Les gestes des Réglages (rendre : les redessiner). D'abord les sections écrites par d'autres modules et les boutons
    qui touchent aux données (code, remplaçant, sauvegardes), puis les réglages de ce poste : brancherReglagesDuPoste
@@ -141,6 +154,7 @@ function brancherSectionsEtDonnees(/** @type {ElementDePage} */ contenu, /** @ty
       rendre();
     }
   });
+  brancherImportDeSauvegarde(contenu, rendre);
   if ($("#reglagesListe", contenu))
     Sauvegarde.liste().then(sauvegardes => {
       const selection = $("#reglagesListe", contenu);

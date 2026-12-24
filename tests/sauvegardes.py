@@ -244,6 +244,63 @@ async def verifier_documents(page):
     ], f"documents dans les sauvegardes : {resultat}"
 
 
+async def verifier_import(page):
+    """Une sauvegarde rangée ailleurs : importée puis restaurée ; refusée sans rien laisser si elle est abîmée."""
+    # une sauvegarde faite puis sortie du dossier de la classe, comme sur une clé USB, et présentée au champ des Réglages
+    resultat = await page.evaluate("""async () => {
+      const lireTout = async (dossier, chemin) => {
+        const fichiers = [];
+        for await (const [nom, entree] of dossier.entries())
+          if (entree.kind === 'directory') fichiers.push(...(await lireTout(entree, chemin + nom + '/')));
+          else fichiers.push({ chemin: chemin + nom, octets: await (await entree.getFile()).arrayBuffer() });
+        return fichiers;
+      };
+      const enFichiers = (liste, racine) => liste.map(({ chemin, octets }) => {
+        const fichier = new File([octets], chemin.split('/').pop());
+        Object.defineProperty(fichier, 'webkitRelativePath', { value: racine + chemin });
+        return fichier;
+      });
+      const importer = async fichiers => {
+        if (!document.querySelector('#reglagesSauvegardeDossier')) await ouvrirReglages();
+        const champ = document.querySelector('#reglagesSauvegardeDossier');
+        const avant = document.querySelectorAll('#toasts > *').length;
+        Object.defineProperty(champ, 'files', { value: fichiers, configurable: true });
+        Object.defineProperty(champ, 'value', { value: '', writable: true, configurable: true });
+        champ.dispatchEvent(new Event('change'));
+        for (let i = 0; i < 100 && document.querySelectorAll('#toasts > *').length === avant; i++)
+          await new Promise(suite => setTimeout(suite, 50));
+        return [...document.querySelectorAll('#toasts > *')].at(-1)?.textContent || '';
+      };
+      Store.set('resultats', {...Store.get('resultats'), note: 31}); await Store.vider();
+      await Sauvegarde.faire('2026-11-04_ailleurs');
+      const sauvegardes = await Store.sousDossier(['sauvegardes'], false);
+      const copie = await lireTout(await sauvegardes.getDirectoryHandle('2026-11-04_ailleurs'), '');
+      await sauvegardes.removeEntry('2026-11-04_ailleurs', { recursive: true });
+      Store.set('resultats', {...Store.get('resultats'), note: 5}); await Store.vider();
+      const abimee = copie.map(fichier => fichier.chemin.endsWith('resultats.json') ? { ...fichier, octets: new TextEncoder().encode('{}') } : fichier);
+      const refus = await importer(enFichiers(abimee, 'cle/2026-11-04_ailleurs/'));
+      const apresRefus = [(await Sauvegarde.liste()).includes('2026-11-04_ailleurs'), Store.get('resultats').note];
+      const sansManifeste = await importer(enFichiers(copie.filter(fichier => fichier.chemin !== '_sauvegarde.json'), 'cle/'));
+      await importer(enFichiers(copie, 'cle/2026-11-04_ailleurs/'));
+      for (let i = 0; i < 100 && Store.get('resultats').note !== 31; i++) await new Promise(suite => setTimeout(suite, 50));
+      const restaure = Store.get('resultats').note;
+      await importer(enFichiers(copie, 'cle/2026-11-04_ailleurs/'));
+      const deuxiemeFois = (await Sauvegarde.liste()).filter(nom => nom.startsWith('2026-11-04_ailleurs')).length;
+      await Store.ecrire('sauvegardes/2026-11-04_ailleurs/_sauvegarde.json', '{"date":"autre contenu"}');
+      await importer(enFichiers(copie, 'cle/2026-11-04_ailleurs/'));
+      const memeNom = await Store.lire('sauvegardes/2026-11-04_ailleurs (2)/_sauvegarde.json') !== null;
+      return [refus, apresRefus, sansManifeste, deuxiemeFois, memeNom, restaure];
+    }""")
+    # les refus : contenu abîmé, dossier sans sauvegarde
+    assert "altérée" in resultat[0], f"sauvegarde abîmée : {resultat}"
+    assert resultat[1] == [False, 5], f"rien ne reste d'un import refusé : {resultat}"
+    assert "ne contient pas de sauvegarde" in resultat[2], f"dossier quelconque : {resultat}"
+    # l'import accepté, deux fois, puis à côté d'une autre du même nom
+    assert resultat[3] == 1, f"une sauvegarde déjà là n'est pas recopiée : {resultat}"
+    assert resultat[4] is True, f"même nom, autre contenu : gardée à côté : {resultat}"
+    assert resultat[5] == 31, f"sauvegarde importée et restaurée : {resultat}"
+
+
 async def verifier(navigateur, nom, dossier):
     """Vérifie les sauvegardes : altération refusée avant toute écriture, remplacement d'un fichier corrompu par une bonne sauvegarde."""
     contexte, page, erreurs = await ouvrir_les_sauvegardes(nom, dossier, navigateur)
@@ -251,6 +308,8 @@ async def verifier(navigateur, nom, dossier):
     await verifier_alteration_refusee(page)
 
     await verifier_documents(page)
+
+    await verifier_import(page)
 
     await verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs)
 

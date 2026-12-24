@@ -138,6 +138,8 @@
 }
 .grilleZoneDesCreneaux {
   position: relative;
+  /* les plans des activités restent entre elles : sans cela, elles passent devant le nom des boutons du dock */
+  isolation: isolate;
 }
 .grilleLignesDesHeures i {
   position: absolute;

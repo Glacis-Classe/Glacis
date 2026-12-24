@@ -284,6 +284,14 @@ const Depart = {
   /* tant que l'accueil est affiché : un appui (ou un clic) tombé dans le rectangle d'un de ses boutons, mais reçu par un
      autre élément posé dessus, agit quand même ; ce qui se clique pour de bon (dialogue, bouton, lien) garde la main */
   garde() {
+    /* un appui commencé sur un bouton et relâché sur un autre est un geste abandonné : il ne lance pas le second (la carte
+       bouge quand une mise à jour s'annonce, « Je suis remplaçant·e » arriverait alors sous « Commencer ») */
+    /** @type {?Element} */
+    let boutonAppuye = null;
+    const noterLAppui = /** @param {PointerEvent} evenement */ evenement => {
+      boutonAppuye = evenement.target instanceof Element ? evenement.target.closest("button") : null;
+    };
+    document.addEventListener("pointerdown", noterLAppui, { capture: true, passive: true });
     /** Rattrape un appui tombé sur un élément qui couvre un bouton de l'accueil : l'action part quand même. */
     const rattraper =
       /** @param {Event & {changedTouches?: TouchList, clientX?: number, clientY?: number}} evenement */ evenement => {
@@ -300,6 +308,7 @@ const Depart = {
           const rect = bouton.getBoundingClientRect();
           if (!rect.width || bouton.disabled) continue;
           if (!dansLeRectangle(point, rect)) continue;
+          if (boutonAppuye && boutonAppuye !== bouton) return;
           JournalErreurs.noter(
             "rattrapée",
             "bouton « " + (bouton.textContent ?? "").trim() + " » couvert par " + nomDeLaCible(cible),

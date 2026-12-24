@@ -109,6 +109,16 @@ async def verifier_bouton_couvert(playwright, navigateur, onglet):
         "ce qui couvrait le bouton est noté au journal",
     )
     await onglet.context.close()
+    # ---------- appui commencé sur un bouton, relâché sur un autre : geste abandonné ----------
+    onglet, errs = await page(playwright, navigateur)
+    await onglet.wait_for_timeout(1500)
+    for selecteur, geste in [("#btnStart", onglet.mouse.down), ("#btnStartRemp", onglet.mouse.up)]:
+        boite = await onglet.locator(selecteur).bounding_box()
+        await onglet.mouse.move(boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2)
+        await geste()
+    await onglet.wait_for_timeout(800)
+    verifier(await onglet.evaluate("demarre") is False, "un appui qui change de bouton n'en lance aucun")
+    await onglet.context.close()
     # ---------- IndexedDB ne répond jamais ----------
     onglet, errs = await page(
         playwright,

@@ -1,7 +1,7 @@
 """Ce qui se voit et ce qui se clique : cantine validée sans code affiché en texte (et le détecteur de code affiché,
 tests/texte_en_code.js, qui répond bien), couleurs et colonne
 surlignée du tableau de numération, bouton « Fermer » des fiches de l'Atelier, prénom à apostrophe affiché tel quel dans
-la fenêtre « Retirer un élève »."""
+la fenêtre « Retirer un élève », repas d'un jour passé corrigé, nom des boutons du dock devant l'emploi du temps."""
 
 import asyncio
 from playwright.async_api import async_playwright
@@ -91,8 +91,42 @@ async def verifier_fermer_les_fiches(page):
     verifier(ouvertes == 0, f"« Fermer » ferme la fenêtre des fiches ({ouvertes} restée ouverte)")
 
 
+async def verifier_un_repas_passe(page):
+    """« Inscrire à l'avance » : reculer avant demain ouvre le dernier jour de classe dans l'historique, qui se corrige."""
+    await page.evaluate("Cantine.retablir({ dateI: null, selectionHistorique: null }); Cantine.ouvrir('inscrire')")
+    await page.click('[data-decalage-jour="-1"]')
+    await page.wait_for_selector('.jourHistoriqueCantine.on[data-jour-cantine="2026-11-05"]')
+    await page.click('[data-onglet-cantine="inscrire"]')
+    await page.fill("#cantineDateAvance", "2026-10-13")
+    await page.wait_for_selector('.jourHistoriqueCantine.on[data-jour-cantine="2026-10-13"]')
+    await page.click('#cantineHistoriqueEleves [data-eleve="Bruno"]')
+    await page.wait_for_selector('#cantineHistoriqueEleves .mange[data-eleve="Bruno"]')
+    repas = await page.evaluate("Store.lireCle('jour:2026-10-13').then(j => j.cantine.liste)")
+    verifier(repas == ["Bruno"], f"repas ajouté à un jour passé : {repas}")
+    await page.evaluate("Panneaux.fermer('cantine')")
+
+
+async def verifier_le_nom_des_boutons_du_dock(page):
+    """Le nom affiché au survol du dock passe devant les activités de la semaine et de l'emploi du temps."""
+    # le nom ne reçoit pas la souris : on la lui donne pour savoir ce qui est dessiné au-dessus à cet endroit
+    await page.add_style_tag(content="#side .boutonLateral::before { pointer-events: auto !important; }")
+    await page.click('#side [data-act="preparer"]')
+    for onglet in ["semaine", "type"]:
+        await page.click(f'[data-onglet-journee="{onglet}"]')
+        await page.wait_for_selector(".grilleCarte")
+        for bouton in await page.locator("#side .boutonLateral[data-act]:visible").all():
+            await bouton.hover()
+            devant = await bouton.evaluate(
+                "b => { const r = b.getBoundingClientRect(), largeur = parseFloat(getComputedStyle(b, '::before').width); "
+                "return [0.2, 0.5, 0.9].every(part => b.contains("
+                "document.elementFromPoint(r.left - 16 - part * largeur, r.top + r.height / 2))); }"
+            )
+            nom = await bouton.get_attribute("data-nom")
+            verifier(devant, f"{onglet} : le nom « {nom} » passe devant la grille")
+
+
 async def main():
-    """Une classe fictive, puis les quatre écrans."""
+    """Une classe fictive, puis les écrans."""
     async with async_playwright() as playwright:
         navigateur = await lancer(playwright)
         page = await navigateur.new_page(viewport={"width": 1366, "height": 768})
@@ -107,6 +141,8 @@ async def main():
         await verifier_les_couleurs_de_numeration(page)
         await verifier_le_retrait_d_un_eleve(page)
         await verifier_fermer_les_fiches(page)
+        await verifier_un_repas_passe(page)
+        await verifier_le_nom_des_boutons_du_dock(page)
         await navigateur.close()
     print("erreurs:", erreurs or "aucune")
 

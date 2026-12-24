@@ -245,7 +245,10 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       { sur: "#cantineListeMemoriser", texte: `Garde cette liste pour pré-remplir chaque ${nomDuJour}.` },
       { sur: "#cantineValider", texte: "Valide l'appel de la cantine et l'enregistre." },
       { sur: "#cantineInscriptionEleves", texte: "Un clic sur un prénom : inscrit / non inscrit pour le jour choisi." },
-      { sur: "#cantineDateAvance", texte: "Choisir le jour à préparer ; les flèches changent de jour." },
+      {
+        sur: "#cantineDateAvance",
+        texte: "Choisir le jour à préparer ; un jour passé s'ouvre dans l'historique, pour le corriger.",
+      },
       { sur: "#cantineInscriptionsEffacer", texte: "Efface les inscriptions de ce jour." },
       { sur: ".cantineHistoriqueListeJours", texte: "Un clic sur un jour : voir qui a mangé et corriger si besoin." },
       { sur: "#cantineHistoriqueEleves", texte: "Un clic sur un prénom corrige ce jour-là." },

@@ -13,7 +13,7 @@ import { eleves } from "./eleves-et-appel.js";
 
 /** @typedef {import("./cantine.js").CantineComplete} CantineComplete */
 /** Les membres que cette partie ajoute à Cantine (l'écran « Inscrire à l'avance »).
- *  @typedef {{brancherFleches: (zone: HTMLElement, date: Date, auj: Date, aller: (jour: Date) => void) => void,
+ *  @typedef {{brancherFleches: (zone: HTMLElement, date: Date, aller: (jour: Date) => void) => void,
  *    joursPreparesHtml: (prevues: string[], date: Date) => string, rendreInscrire: (zone: HTMLElement) => void
  *  }} MembresDesInscriptions */
 
@@ -29,16 +29,15 @@ function origineDesInscriptions(source, nomDuJour) {
 
 /** @type {MembresDesInscriptions & ThisType<CantineComplete>} */
 const membresDesInscriptions = {
-  /** Les flèches de la fenêtre d'inscription : elles cherchent le prochain jour de classe (30 jours au plus) et ne
-   *  reculent jamais jusqu'à aujourd'hui. */
-  brancherFleches(zone, date, auj, aller) {
+  /** Les flèches de la fenêtre d'inscription : elles cherchent le prochain jour de classe (30 jours au plus). Reculer
+   *  jusqu'à aujourd'hui ouvre le dernier jour de classe dans l'historique, où un jour passé se corrige. */
+  brancherFleches(zone, date, aller) {
     zone.querySelectorAll("[data-decalage-jour]").forEach(
       element =>
         (element.onclick = () => {
           let jourVise = new Date(date);
           for (let k = 0; k < 30; k++) {
             jourVise = ajouterJours(jourVise, +(/** @type {string} */ (element.dataset.decalageJour)));
-            if (texteDeLaDate(jourVise) <= texteDeLaDate(auj)) return;
             if (Calendrier.estEcole(jourVise)) break;
           }
           aller(jourVise);
@@ -71,8 +70,9 @@ const membresDesInscriptions = {
       .sort();
     // la fenêtre : choix de la date, prénoms à cliquer, boutons d'action, jours déjà préparés
     zone.innerHTML = html`<div class="colonnePleineHauteur">
-      <div class="enTeteNavigation"><button class="btn" data-decalage-jour="-1">‹</button><b>${majuscule(dateTexte(date))}</b><button class="btn" data-decalage-jour="1">›</button>
-        <input type="date" id="cantineDateAvance" value="${texteDeLaDate(date)}" min="${texteDeLaDate(ajouterJours(auj, 1))}">
+      <div class="enTeteNavigation"><button class="btn" data-decalage-jour="-1" title="Jour de classe précédent (un jour passé se corrige dans l'historique)">‹</button>\
+<b>${majuscule(dateTexte(date))}</b><button class="btn" data-decalage-jour="1">›</button>
+        <input type="date" id="cantineDateAvance" value="${texteDeLaDate(date)}">
         <span class="small">${origineDesInscriptions(src, nomDuJour)}</span></div>
       ${Calendrier.estEcole(date) ? "" : SANS_CLASSE_CE_JOUR}
       <div class="tags" id="cantineInscriptionEleves"></div>
@@ -83,10 +83,11 @@ const membresDesInscriptions = {
         <button class="btn" id="cantineInscriptionsMemoriser">Mémoriser comme liste du ${nomDuJour}</button></div>
       ${this.joursPreparesHtml(prevues, date)}</div>`;
     const aller = (/** @type {Date} */ x) => {
+      if (texteDeLaDate(x) <= texteDeLaDate(auj)) return this.montrerDansLHistorique(x);
       this.dateI = x;
       this.rendre();
     };
-    this.brancherFleches(zone, date, auj, aller);
+    this.brancherFleches(zone, date, aller);
     elementExige("#cantineDateAvance", zone).onchange = evenement => {
       if (/** @type {HTMLInputElement} */ (evenement.target).value)
         aller(dateDuTexte(/** @type {HTMLInputElement} */ (evenement.target).value));
