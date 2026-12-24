@@ -141,7 +141,7 @@ Windows trop gros arrête l'assemblage.
 | `releases.py` | télécharge les paquets des versions en ligne depuis les Releases et contrôle leur sceau |
 | `assembler.py` | contrôle le sceau des paquets, puis les range dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`, `essayer/`) |
 | `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`) et, quand la stable a rattrapé la bêta, la redirection de `/essai/` vers `/stable/` (`_redirects`) |
-| `chiffres.py` | écrit dans les pages de présentation (liste `PAGES`) la version, le poids, le lien et l'empreinte de l'installateur (`telecharger.html`), les applis (`index.html`) et les nombres d'outils ; chaque repère unique ne doit figurer qu'une fois sur l'ensemble du site |
+| `chiffres.py` | écrit dans les pages de présentation (liste `PAGES`) la version, le poids, le lien et l'empreinte de l'installateur, le lien du `.deb` de Linux (`telecharger.html`), les applis (`index.html`) et les nombres d'outils ; chaque repère unique ne doit figurer qu'une fois sur l'ensemble du site |
 | `vitrine/` | films et captures de la page de présentation ([`site/outils/vitrine/LISEZ-MOI.md`](../site/outils/vitrine/LISEZ-MOI.md)) |
 
 Tests : `python -m unittest discover -s site/outils/tests` (sans réseau). Les dossiers rangés par `assembler.py` sont

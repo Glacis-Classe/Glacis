@@ -15,13 +15,13 @@ Sources, pour le canal retenu :
 Une source illisible : la valeur déjà écrite dans index.html reste, avec un avertissement (l'action continue : la page
 reste en ligne). La section « les applis » reste cachée tant qu'aucune appli n'est rangée dans la page.
 
-Le lien de téléchargement (repères TELECHARGER) et l'empreinte SHA-256 de l'installateur (repères EMPREINTE) sont écrits
-aussi dans la page : sans script (robots, assistants qui lisent la page), on voit le vrai lien, pas « Bientôt disponible ».
+Les liens de téléchargement (repères TELECHARGER pour Windows, TELECHARGER_LINUX pour le .deb, quand la version en a un)
+et l'empreinte SHA-256 de l'installateur (repères EMPREINTE) sont écrits aussi dans la page : sans script (robots, assistants qui lisent la page), on voit le vrai lien, pas « Bientôt disponible ».
 
 Repères dans les pages : <!--C:nom-->valeur<!--/C--> (nom : version, poids, outils, rituels), autant qu'il en faut dans
-chaque page ; <!--APPLIS-->…<!--/APPLIS--> (avec <section id="applis" hidden>), <!--TELECHARGER-->…<!--/TELECHARGER--> et
-<!--EMPREINTE-->…<!--/EMPREINTE-->, une seule fois chacun sur l'ensemble du site, dans la page de son choix (aujourd'hui :
-les applis dans index.html, le lien et l'empreinte dans telecharger.html).
+chaque page ; <!--APPLIS-->…<!--/APPLIS--> (avec <section id="applis" hidden>), <!--TELECHARGER-->…<!--/TELECHARGER-->,
+<!--TELECHARGER_LINUX-->…<!--/TELECHARGER_LINUX--> et <!--EMPREINTE-->…<!--/EMPREINTE-->, une seule fois chacun sur l'ensemble du site, dans la page de son choix (aujourd'hui :
+les applis dans index.html, les liens et l'empreinte dans telecharger.html).
 Ils sont hors des scripts : les empreintes de la politique de contenu (_headers, outils/signer.py) ne changent pas, et ce
 script le vérifie.
 
@@ -31,7 +31,7 @@ Usage : python outils/chiffres.py [--site _site] [--montrer]   (--montrer : affi
 import argparse, base64, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from regles import DOSSIER_APPLI as SOUS
-from regles import PAGES, version_courte
+from regles import PAGES, PLATEFORMES_LINUX, version_courte
 
 ICI = Path(__file__).resolve().parent.parent
 
@@ -73,13 +73,13 @@ def valeurs(site):
     if exe:
         chiffres_du_canal["poids"] = nombre(exe[-1].stat().st_size / 1048576, 1)
         chiffres_du_canal["sha256"] = hashlib.sha256(exe[-1].read_bytes()).hexdigest()
-        url = (
-            json.loads(fiche.read_text(encoding="utf-8"))["platforms"]["windows-x86_64"]["url"]
-            if fiche.is_file()
-            else ""
-        )
+        plateformes = json.loads(fiche.read_text(encoding="utf-8"))["platforms"] if fiche.is_file() else {}
+        url = plateformes.get("windows-x86_64", {}).get("url", "")
         if url.rsplit("/", 1)[-1] == exe[-1].name:
             chiffres_du_canal["lien"] = url
+            for plateforme_linux in PLATEFORMES_LINUX:  # absente d'une version sans .deb
+                if plateforme_linux in plateformes:
+                    chiffres_du_canal["lien_linux"] = plateformes[plateforme_linux]["url"]
         else:
             avertir(f"{fiche.name} n'annonce pas {exe[-1].name} : lien de téléchargement inchangé")
     else:
@@ -256,6 +256,13 @@ def ecrire_telechargement(pages, chiffres):
     pages = remplacer_bloc(
         pages, "TELECHARGER", f'<a class="bouton" href="{lien}">Télécharger Glacis {version} pour Windows</a>{pastille}'
     )
+    if "lien_linux" in chiffres:  # sinon la page garde son texte : aucune version en ligne n'a de paquet Linux
+        lien_linux = html.escape(chiffres["lien_linux"], quote=True)
+        pages = remplacer_bloc(
+            pages,
+            "TELECHARGER_LINUX",
+            f'<a class="lien" href="{lien_linux}">Télécharger Glacis {version} pour Linux</a>{pastille}',
+        )
     empreinte = (
         f"Glacis {version} · {chiffres['poids']}&nbsp;Mo · empreinte SHA-256&nbsp;: <code>{chiffres['sha256']}</code>"
     )

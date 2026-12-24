@@ -12,9 +12,13 @@ Résultat : _travail/tutoriels/<tutoriel>-<étape>.mp4 et son affiche .webp.
 """
 
 import asyncio
+import base64
+import io
 import math
+import pathlib
 import subprocess
 import sys
+import tempfile
 
 from commun import DEMO, TRAVAIL
 from film import BROUILLON, Film, commande_ffmpeg
@@ -63,8 +67,18 @@ class Tutoriel(Film):
         await self.photographier()
         await self.attendre(400)
 
+    async def capture(self, numero):
+        """L'image fixe de l'étape `numero`, qui n'a rien à montrer en mouvement : l'écran tel qu'il est, sans pointeur."""
+        from PIL import Image
+
+        await self.evaluer_js("document.querySelector('#__cur').style.opacity=0,0")
+        octets = await self.page.screenshot(type="jpeg", quality=93)
+        SORTIE.mkdir(parents=True, exist_ok=True)
+        image = Image.open(io.BytesIO(octets)).convert("RGB")
+        image.save(SORTIE / f"{self.nom}-{numero}.webp", quality=80, method=6)
+
     async def menu(self, selecteur, valeur, apres=900):
-        """Va sur une liste déroulante et choisit `valeur` (son texte ou son rang ; la liste ouverte se voit avec le « headless shell » de Chromium)."""
+        """Va sur une liste déroulante et choisit `valeur` (son texte ou son rang)."""
         await self.clic(selecteur, duree_ms=700, apres=0)
         await asyncio.sleep(0.4)  # la liste est dessinée hors de l'horloge pilotée
         await self.attendre(1100)
@@ -358,14 +372,62 @@ async def classe():
     film.encoder()
 
 
+# Une sauvegarde de la classe de démonstration, sortie de son dossier : ses fichiers, par chemin, en base 64.
+SAUVEGARDE_SORTIE = """async nom => {
+  await Sauvegarde.faire(nom);
+  const sauvegardes = await Store.sousDossier(["sauvegardes"], false), fichiers = {};
+  const lire = async (dossier, chemin) => {
+    for await (const [entree, contenu] of dossier.entries())
+      if (contenu.kind === "directory") await lire(contenu, chemin + entree + "/");
+      else {
+        const octets = new Uint8Array(await (await contenu.getFile()).arrayBuffer());
+        fichiers[chemin + entree] = btoa(Array.from(octets, octet => String.fromCharCode(octet)).join(""));
+      }
+  };
+  await lire(await sauvegardes.getDirectoryHandle(nom), "");
+  await sauvegardes.removeEntry(nom, { recursive: true });
+  return fichiers;
+}"""
+
+
+async def sauvegarde_sur_une_cle(film, cle):
+    """Range dans le dossier `cle` (la clé USB du film) une sauvegarde de la classe de démonstration ; rend son dossier."""
+    dossier_sorti = pathlib.Path(cle) / "2026-11-06_16-35-12-000_vendr"
+    fichiers = await film.page.evaluate(SAUVEGARDE_SORTIE, dossier_sorti.name)
+    for chemin, contenu in fichiers.items():
+        fichier = dossier_sorti / chemin
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        fichier.write_bytes(base64.b64decode(contenu))
+    return dossier_sorti
+
+
 async def sauvegarde():
-    """6 : vérifier le dossier, inclure les documents (les autres étapes, sans mouvement, restent des captures)."""
+    """6 : vérifier le dossier, inclure les documents, reprendre une sauvegarde rangée ailleurs ; sauvegarder et revenir
+    en arrière restent des captures."""
     async with Tutoriel("sauvegarde") as film:
-        film.x, film.y = 640, 560
-        await film.etape(1)
-        await film.ouvrir_reglages("dossier")
-        await film.etape(3)
-        await film.clic("#reglagesSauvegardeDocuments", duree_ms=800, apres=1500)
+        with tempfile.TemporaryDirectory() as cle:
+            sortie = await sauvegarde_sur_une_cle(film, cle)
+            await film.page.evaluate("Sauvegarde.faire()")  # celle que la liste montre
+            film.x, film.y = 640, 560
+            await film.etape(1)
+            await film.ouvrir_reglages("dossier")
+            await film.capture(2)
+            await film.etape(3)
+            await film.clic("#reglagesSauvegardeDocuments", duree_ms=800, apres=1500)
+            await film.evaluer_js("document.querySelector('#reglagesSauvegardeDocuments').click(),0")  # de nouveau vide
+            await film.avancer(400)
+            await film.page.mouse.move(*(await film.centre("#reglagesListe")))
+            await film.page.mouse.down()
+            await film.avancer(70)
+            await film.page.mouse.up()
+            await asyncio.sleep(0.4)  # la liste est dessinée hors de l'horloge pilotée
+            await film.avancer(400)
+            await film.capture(6)
+            await film.page.keyboard.press("Escape")
+            await film.etape(7)
+            await film.fichier("#reglagesSauvegardeImporter", sortie, 900)
+            await film.vers(*(await film.centre("button[data-ok]")), 900)
+            await film.attendre(1500)
     film.encoder()
 
 

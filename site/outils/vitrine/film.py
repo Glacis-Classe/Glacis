@@ -85,7 +85,7 @@ class Film:
         from playwright.async_api import async_playwright
 
         self.playwright = await async_playwright().start()
-        self.navigateur = await lancer(self.playwright)
+        self.navigateur = await lancer(self.playwright, self.echelle)
         self.contexte = await self.navigateur.new_context(
             viewport={"width": self.largeur, "height": self.hauteur},
             device_scale_factor=self.echelle,

@@ -9,7 +9,7 @@ cantine, métiers) et suivre les élèves (résultats, appréciations, bilans de
 
 « Glacis – Ma classe » (appelé « Ma classe » jusqu'en novembre 2026) est conçu et développé par Franck VARAULT, enseignant de CP : conception pédagogique, choix des fonctionnalités, architecture, tests en classe et validation de chaque version. Le code a été écrit avec l'aide d'assistants de programmation par IA, sous sa direction.
 
-Version : dernière version stable : **6.0.1** (13 décembre 2026, correctifs de la 6.0) ; **6.1 en préparation** (bêtas publiées pour essai).
+Version : dernière version stable : **6.1.0** (24 décembre 2026) ; **6.2 en préparation**.
 
 Un seul fichier (`Glacis.html`) à ouvrir dans Edge ou Chrome sur le PC de la classe relié au vidéoprojecteur, ou
 l'**application Windows** « Glacis » qui affiche la même page. Il fonctionne **sans Internet** et sans rien installer sur le poste de la classe.

@@ -36,11 +36,15 @@ PAGE = _page.as_uri() if _page else None
 DEMO = PAGE and PAGE + "?classe-demo"  # classe de démonstration : prénoms fictifs, rien d'enregistré
 
 
-def lancer(playwright):
-    """Lance Chromium (celui de CHROME s'il est donné) avec les réglages communs : fichiers locaux, couleurs sRGB."""
+def lancer(playwright, echelle=1):
+    """Lance Chromium (celui de CHROME s'il est donné) avec les réglages communs : fichiers locaux, couleurs sRGB.
+
+    `echelle` est celle des images (`device_scale_factor`) : sans elle, une liste déroulante ouverte n'est pas dessinée.
+    """
+    arguments = [*ARGS, f"--force-device-scale-factor={echelle}"]
     if CHROME:
-        return playwright.chromium.launch(executable_path=CHROME, args=ARGS)
-    return playwright.chromium.launch(args=ARGS)
+        return playwright.chromium.launch(executable_path=CHROME, args=arguments)
+    return playwright.chromium.launch(args=arguments)
 
 
 async def preparer_contexte(contexte):
@@ -54,7 +58,7 @@ async def ouvrir(playwright, w=1440, h=810, dsf=1, url=None, **options):
 
     Renvoie le navigateur, le contexte et la page ; la page note ses erreurs dans `page.errs`.
     """
-    navigateur = await lancer(playwright)
+    navigateur = await lancer(playwright, dsf)
     contexte = await navigateur.new_context(viewport={"width": w, "height": h}, device_scale_factor=dsf, **options)
     await preparer_contexte(contexte)
     page = await contexte.new_page()

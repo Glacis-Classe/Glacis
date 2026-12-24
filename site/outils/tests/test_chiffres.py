@@ -130,6 +130,20 @@ class EcritureDeLaPage(unittest.TestCase):
         page = ecrire_une_page(PAGE, {**VALEURS, "canal": "stable"})
         self.assertNotIn("Version bêta", page)
 
+    def test_lien_linux(self):
+        """Le .deb a son lien quand la version en a un ; sinon la page garde son texte."""
+        page = PAGE.replace("</body>", "<!--TELECHARGER_LINUX-->à venir<!--/TELECHARGER_LINUX--></body>")
+        self.assertIn("à venir", ecrire_une_page(page, VALEURS))
+        lien = "https://glacis-classe.fr/appli/Glacis_6.1.0_amd64.deb"
+        ecrite = ecrire_une_page(page, {**VALEURS, "canal": "stable", "version": "6.1", "lien_linux": lien})
+        self.assertIn(f'<a class="lien" href="{lien}">Télécharger Glacis 6.1 pour Linux</a><', ecrite)
+        self.assertNotIn("à venir", ecrite)
+
+    def test_repere_linux_de_la_page_publiee(self):
+        """La vraie page Télécharger porte le repère du lien Linux, sans lequel la mise en ligne s'arrêterait."""
+        page = (Path(chiffres.ICI) / "telecharger.html").read_text(encoding="utf-8")
+        self.assertEqual(page.count("<!--TELECHARGER_LINUX-->"), 1)
+
     def test_sans_installateur_le_lien_reste(self):
         valeurs_sans_telechargement = {k: x for k, x in VALEURS.items() if k not in ("lien", "poids", "sha256")}
         page = ecrire_une_page(PAGE, valeurs_sans_telechargement)
