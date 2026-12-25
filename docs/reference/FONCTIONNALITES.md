@@ -160,8 +160,8 @@ rouage pour choisir les outils affichés. Code : `outils/*`, `coeur/fenetres.js`
   dont le passage peut être préparé discrètement) ; **groupes** ; **métiers** de la semaine (rotation équitable,
   remplacement d'un absent, historique, métiers personnalisables, élèves sans métier).
 - **Appel** matin / après-midi (motifs, retards, validation, historique mensuel opaque) ; bouton **Prévoir une absence** (dates, matin/après-midi/journée, motif/note), jours futurs visibles dans la grille et exclus des statistiques jusqu’à leur date ; **cantine** (appel, inscriptions à
-  l'avance, habitudes, historique) ; **élèves de la classe** (ajouter, renommer partout, ordonner, retirer ; entrées et
-  sorties datées).
+  l'avance, habitudes, historique) ; **élèves de la classe** (ajouter, renommer partout, rattacher des données
+  restées à un ancien prénom, ordonner, retirer ; entrées et sorties datées).
 - Code : `eleves/*`.
 
 ## Préparer — `#vPrep`

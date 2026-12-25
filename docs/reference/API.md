@@ -32,6 +32,7 @@ Les objets propres à un domaine (Résultats, Plan de classe…) sont décrits p
 | `Store.get(cle, defaut?)` | valeur en mémoire ; sinon copie du navigateur ; sinon `structuredClone(defaut ?? DEFAUTS[cle] ?? {})`. Ne lit pas le dossier (déjà chargé par `Store.charger`). |
 | `Store.set(cle, valeur)` | met en mémoire, en copie navigateur si besoin, puis écrit dans le dossier **700 ms plus tard** (regroupement). Toujours passer un **nouvel** objet (`structuredClone`) |
 | `Store.lireCle(cle)` | lecture asynchrone d'une donnée dont le fichier n'a pas encore été lu (un autre jour, le jour qui commence) ; une valeur par défaut mise en mémoire par `get` ne compte pas comme lue |
+| `Store.clesDesJours()`, `Store.regarderCle(cle)` | parcourir les fichiers du jour : les clés de tous les jours (dossier, navigateur, mémoire), puis une donnée lue sans la garder en mémoire (un fichier illisible est une erreur) |
 | `Store.cleJour(d?)` | `"jour:AAAA-MM-JJ"` → fichier `suivi/AAAA-MM-JJ.json` |
 | `Store.chemin(cle)` | chemin du fichier d'une clé (`CHEMINS[cle]`) |
 | `Store.dir` | poignée du dossier relié, ou `null` |

@@ -43,10 +43,11 @@ import {
   joursDeClasseDeLEleve,
 } from "./eleves-et-appel.js";
 import { rafraichirEleves } from "./panneau-eleves.js";
+import { clesRemplacees, prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 import { Tirage } from "./tirage.js";
 
 /** Les membres qu'Appel a dès ce module (l'historique du mois s'y ajoute : appel-historique.js décrit ses membres).
- *  @typedef {{renommerEleve: (remplacer: (liste: string[]) => string[]) => void, retablir: (etat: object) => void,
+ *  @typedef {{retablir: (etat: object) => void,
  *    declarerPartie: (partie: object) => void, demi: ?NomDeDemi, conteneur?: ?HTMLElement,
  *    rendre: (zone?: HTMLElement) => void, brancher: (zone: HTMLElement, contexte: ContexteDeLEcran) => void,
  *    prevoir: () => Promise<void>}} MembresDuCoeurDAppel */
@@ -135,12 +136,8 @@ function brancherRefaire(zone, demi, maj_) {
     toast("Appel remis à zéro : cliquez sur les absents puis validez.");
   });
 }
-/** L'appel : écran à part, absences, motifs, retards, validation, historique du mois. `Appel.rendre` redessine l'écran, `Appel.renommerEleve` suit un changement de prénom. */
+/** L'appel : écran à part, absences, motifs, retards, validation, historique du mois. `Appel.rendre` redessine l'écran. */
 const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
-  /** Un élève renommé (eleves/classe.js) : son nom change dans les absents du jour. @param {(l: string[]) => string[]} remplacer */
-  renommerEleve(remplacer) {
-    ecrireJour({ absents: remplacer(jour().absents) });
-  },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
    *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
   retablir(etat) {
@@ -329,6 +326,32 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
     this.rendre();
     toast(`Absence prévue enregistrée : ${absence.dates.length} jour${absence.dates.length > 1 ? "s" : ""}.`);
   },
+});
+
+/** Une demi-journée d'appel, chaque absent passé par « remplacer ». @template {?DemiAppel|undefined} Demi
+ *  @param {Demi} demi @param {import("./prenoms-suivis.js").RemplacerPrenom} remplacer */
+const demiRemplacee = (demi, remplacer) => demi && { ...demi, absents: prenomsRemplaces(demi.absents, remplacer) };
+PrenomsSuivis.declarerDuJour({
+  lieu: "Appel",
+  section: "appel",
+  /** Les absents et les retards de chaque demi-journée, et le motif de chaque absence. */
+  remplacer: (appelJour, remplacer) => ({
+    ...appelJour,
+    matin: demiRemplacee(appelJour.matin, remplacer),
+    apm: demiRemplacee(appelJour.apm, remplacer),
+    motifs: appelJour.motifs && clesRemplacees(appelJour.motifs, remplacer),
+    retards: appelJour.retards && {
+      matin: prenomsRemplaces(appelJour.retards.matin, remplacer),
+      apm: prenomsRemplaces(appelJour.retards.apm, remplacer),
+    },
+  }),
+  ecrire: (appel, date) => ecrireJour({ appel }, date),
+});
+PrenomsSuivis.declarerDuJour({
+  lieu: "Appel",
+  section: "absents",
+  remplacer: prenomsRemplaces,
+  ecrire: (absents, date) => ecrireJour({ absents }, date),
 });
 
 export { appelDe, ecrireAppel, basculerAbsent, Appel };

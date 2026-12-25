@@ -1,4 +1,4 @@
-// couvre: eleves/appel.js eleves/appel-statistiques.js eleves/appel-historique.js eleves/eleves-et-appel.js eleves/classe.js eleves/tirage.js
+// couvre: eleves/appel.js eleves/appel-statistiques.js eleves/appel-historique.js eleves/eleves-et-appel.js eleves/classe-donnees.js eleves/tirage.js
 /* Élèves, compléments (eleves/) : l'appel d'un jour (bascule, absence prévue, correction), les statistiques d'absences
    d'un mois, les fichiers .csv, les changements de la liste de la classe (renommer, retirer, coller une nouvelle liste)
    et le tirage au sort avec une graine fixe. Prénoms fictifs. */
@@ -22,11 +22,11 @@ import {
   dateEcrite,
   eleveRetire,
   listeRemplacee,
-  listeRenommee,
   prenomChange,
   prenomNettoye,
+  prenomOublie,
   prenomsDuTexteColle,
-} from "../../src/eleves/classe.js";
+} from "../../src/eleves/classe-donnees.js";
 
 Store.memoire.cal = structuredClone(CAL_DEFAUT);
 const CLASSE = ["Alice", "Bruno", "Chloé", "David"];
@@ -364,8 +364,6 @@ bloc("liste de la classe : prénoms nettoyés, collés, sans doublon", () => {
     "doublons sans accent ni majuscule écartés"
   );
   egal(prenomsDuTexteColle("\n \n"), []);
-  egal(listeRenommee(["A", "B", "A"], "A", "C"), ["C", "B", "C"]);
-  egal(listeRenommee(undefined, "A", "C"), undefined);
 });
 bloc("élève renommé : liste, hors tirage, anciens et dates suivent", () => {
   classe({ horsTirage: ["Alice"], anciens: ["Alice"], dates: { Alice: { entree: "2026-09-01" } } });
@@ -374,6 +372,10 @@ bloc("élève renommé : liste, hors tirage, anciens et dates suivent", () => {
   egal(donnees.liste, ["Alicia", "Bruno", "Chloé", "David"]);
   egal([donnees.horsTirage, donnees.anciens], [["Alicia"], ["Alicia"]]);
   egal(donnees.dates, { Alicia: { entree: "2026-09-01" } });
+  classe({ niveaux: ["CP", "CE1"], niveau: { Alice: "CE1", Bruno: "CP" } });
+  const double = structuredClone(Store.memoire.eleves);
+  prenomChange(double, "Alice", "Alicia");
+  egal(double.niveau, { Bruno: "CP", Alicia: "CE1" }, "cours double : le niveau suit");
   const sans = { liste: ["A", "B"] };
   prenomChange(sans, "A", "C");
   egal(
@@ -394,6 +396,14 @@ bloc("élève retiré : ancien élève avec sa date de sortie, historique gardé
   egal(donnees.anciens, ["Bruno"], "retiré deux fois : une seule fois dans les anciens");
   eleveRetire(donnees, "Alice", "2026-11-04");
   egal(donnees.dates.Alice.entree, Calendrier.data().debut, "entrée par défaut : la rentrée");
+});
+bloc("ancien élève effacé : son prénom est noté « oublié », pour ne plus être proposé à un autre", () => {
+  const donnees = { liste: ["Alice"], anciens: ["Zoé", "Yanis"], dates: { Zoé: { entree: "2026-09-01" } } };
+  prenomOublie(donnees, "Zoé");
+  prenomOublie(donnees, "Zoé");
+  egal(donnees, { liste: ["Alice"], anciens: ["Yanis"], dates: {}, oublies: ["Zoé"] });
+  listeRemplacee(donnees, ["Alice", "Zoé"], "2026-11-05");
+  egal(donnees.oublies, [], "revenu dans la classe : ses données sont de nouveau les siennes");
 });
 bloc("nouvelle liste collée : les partants deviennent anciens, les arrivants entrent aujourd'hui", () => {
   classe({ horsTirage: ["Alice", "David"], anciens: ["Zoé"], dates: { Alice: { entree: "2026-09-01" } } });
@@ -483,8 +493,6 @@ bloc("tirage : l'état ne garde que les élèves encore dans la classe", () => {
   Store.memoire.tirage = { passes: ["Alice", "Parti"], nombre: 2 };
   egal(Tirage.etat().passes, ["Alice"]);
   egal(Tirage.etat().nombre, 2);
-  Tirage.renommerEleve(liste => listeRenommee(liste, "Alice", "Alicia"));
-  egal(Store.memoire.tirage.passes, ["Alicia", "Parti"], "le renommage touche le tour en cours");
   egal(titreDuBouton(true, true), "Absent·e (onglet Appel)");
   egal(titreDuBouton(false, true), "Déjà tiré·e dans ce tour");
   egal(titreDuBouton(false, false), "");

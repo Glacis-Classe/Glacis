@@ -1,15 +1,13 @@
-/* Élèves de la classe : ajouter, renommer, ordonner, retirer (un changement de prénom est reporté dans les métiers,
-   groupes, cantine, tirage).
-   Couche : fonctions (eleves/). Emploie coeur/ (stockage, dialogues, application, norm), calendrier/ et tous les
-     modules d'eleves/, pour y reporter un renommage.
+/* Élèves de la classe : le panneau pour les ajouter, renommer, ordonner, retirer.
+   Couche : fonctions (eleves/). Emploie coeur/ (stockage, dialogues, application), calendrier/, classe-donnees.js (ce que
+     chaque geste change), prenoms-suivis.js (un prénom changé partout), cantine.js et metiers.js (un élève retiré).
    Données : écrit eleves (reglages/eleves.json : liste, hors tirage, niveaux, niveau de chacun, dates d'entrée et de
-     sortie, élèves partis) par Classe.enregistrer et Classe.modifier ; les fichiers du jour gardent les anciens
-     prénoms (historique).
-   Accroches : un renommage appelle renommerEleve de Metiers, Cantine, Tirage, Groupes et Appel ; un retrait appelle
-     retirerEleve de Metiers et de Cantine ; toutRafraichir redessine l'appli ; émet « classe:niveaux » quand les niveaux
-     de la classe changent (le fichier Excel de l'emploi du temps les suit : journee/edt-excel-export.js).
-   Pourquoi ainsi : ce module est en haut du dossier : il emploie tous les autres et personne ne l'emploie ; il
-     n'emploie pas journee/ (norm vient du socle, EdtNiveaux passe par l'accroche « classe:niveaux »). */
+     sortie, élèves partis, prénoms oubliés) par Classe.enregistrer et Classe.modifier.
+   Accroches : un renommage passe par PrenomsSuivis.renommer (chaque module qui garde des prénoms s'y est inscrit) ; un
+     retrait appelle retirerEleve de Metiers et de Cantine ; toutRafraichir redessine l'appli ; émet « classe:niveaux »
+     quand les niveaux de la classe changent (le fichier Excel de l'emploi du temps les suit : journee/edt-excel-export.js).
+   Pourquoi ainsi : ce module est en haut du dossier : personne ne l'emploie dans eleves/ ; il n'emploie pas journee/
+     (EdtNiveaux passe par l'accroche « classe:niveaux »). */
 import { ajouterJours, dateDuTexte } from "../calendrier/calendrier.js";
 import { toutRafraichir } from "../coeur/application.js";
 import { Crochets } from "../coeur/crochets.js";
@@ -20,8 +18,16 @@ import { $, elementExige, esc, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Store } from "../coeur/stockage.js";
 import { dateTexte, maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
-import { Appel } from "./appel.js";
 import { Cantine } from "./cantine.js";
+import {
+  dateEcrite,
+  eleveRetire,
+  listeRemplacee,
+  prenomChange,
+  prenomNettoye,
+  prenomOublie,
+  prenomsDuTexteColle,
+} from "./classe-donnees.js";
 import {
   anciens,
   eleves,
@@ -30,82 +36,14 @@ import {
   niveauDe,
   NIVEAUX,
   niveauxClasse,
+  oublies,
   rentree,
 } from "./eleves-et-appel.js";
 import { Metiers } from "./metiers.js";
-import { Groupes } from "./panneau-eleves.js";
-import { Tirage } from "./tirage.js";
+import { PrenomsARattacher } from "./prenoms-a-rattacher.js";
+import { PrenomsSuivis } from "./prenoms-suivis.js";
 
 /** @typedef {import("./eleves-et-appel.js").DonneesDesEleves} DonneesDesEleves */
-
-/** Un prénom nettoyé : espaces au début et à la fin retirés, espaces multiples ramenés à un seul.
- *  @param {string|null|undefined} texte @returns {string} */
-const prenomNettoye = texte =>
-  String(texte || "")
-    .trim()
-    .replace(/\s+/g, " ");
-/** Une liste où l'ancien prénom est remplacé par le nouveau (une valeur qui n'est pas une liste est rendue telle quelle).
- *  @template T @param {T} liste @param {string} ancien @param {string} nouveau @returns {T} */
-const listeRenommee = (liste, ancien, nouveau) =>
-  Array.isArray(liste) ? /** @type {T} */ (liste.map(valeur => (valeur === ancien ? nouveau : valeur))) : liste;
-/** Les prénoms d'un texte collé (un par ligne, séparés aussi par « ; » ou une tabulation) : nettoyés, sans doublon
- *  (accents et majuscules ne comptent pas), les lignes vides écartées.
- *  @param {string} texte @returns {string[]} */
-function prenomsDuTexteColle(texte) {
-  /** @type {Set<string>} */
-  const vus = new Set();
-  return texte
-    .split(/\r?\n|;|\t/)
-    .map(prenomNettoye)
-    .filter(nom => nom && !vus.has(texteDeRecherche(nom)) && vus.add(texteDeRecherche(nom)));
-}
-/** Une date d'entrée ou de sortie écrite dans les données des élèves (modifiées en place) ; une sortie effacée retire la
- *  date, une entrée effacée est gardée telle quelle.
- *  @param {DonneesDesEleves} donnees les données des élèves @param {string} nom @param {"entree"|"sortie"} champ @param {string} valeur */
-function dateEcrite(donnees, nom, champ, valeur) {
-  donnees.dates ||= {};
-  donnees.dates[nom] = { ...inscription(nom), ...(donnees.dates[nom] || {}) };
-  if (valeur) donnees.dates[nom][champ] = valeur;
-  else if (champ === "sortie") delete donnees.dates[nom].sortie;
-}
-/** Un prénom changé dans les données des élèves (modifiées en place) : liste, hors tirage, anciens et dates.
- *  @param {DonneesDesEleves} donnees @param {string} ancien @param {string} nouveau */
-function prenomChange(donnees, ancien, nouveau) {
-  donnees.liste = listeRenommee(donnees.liste, ancien, nouveau);
-  donnees.horsTirage = listeRenommee(donnees.horsTirage || [], ancien, nouveau);
-  donnees.anciens = listeRenommee(donnees.anciens || [], ancien, nouveau);
-  if (donnees.dates?.[ancien]) {
-    donnees.dates[nouveau] = donnees.dates[ancien];
-    delete donnees.dates[ancien];
-  }
-}
-/** Un élève retiré de la classe dans les données des élèves (modifiées en place) : il devient « ancien élève », avec
- *  sa date de sortie.
- *  @param {DonneesDesEleves} donnees @param {string} nom @param {string} sortie dernier jour dans la classe, AAAA-MM-JJ */
-function eleveRetire(donnees, nom, sortie) {
-  donnees.liste = donnees.liste.filter(eleve => eleve !== nom);
-  donnees.horsTirage = (donnees.horsTirage || []).filter(eleve => eleve !== nom);
-  donnees.anciens = [...new Set([...(donnees.anciens || []), nom])];
-  donnees.dates ||= {};
-  donnees.dates[nom] = { ...inscription(nom), ...(donnees.dates[nom] || {}), sortie };
-}
-/** Toute la liste des élèves remplacée dans les données (modifiées en place) : ceux qui manquent à la nouvelle liste
- *  deviennent anciens élèves, sortis aujourd'hui ; les nouveaux entrent aujourd'hui (et ne sont plus anciens).
- *  @param {DonneesDesEleves} donnees @param {string[]} nouvelleListe @param {string} aujourdhui AAAA-MM-JJ */
-function listeRemplacee(donnees, nouvelleListe, aujourdhui) {
-  const avant = donnees.liste;
-  donnees.dates ||= {};
-  for (const nom of avant.filter(eleve => !nouvelleListe.includes(eleve))) {
-    donnees.anciens = [...new Set([...(donnees.anciens || []), nom])];
-    donnees.dates[nom] = { ...inscription(nom), ...(donnees.dates[nom] || {}), sortie: aujourdhui };
-  }
-  for (const nom of nouvelleListe.filter(eleve => !avant.includes(eleve))) {
-    donnees.anciens = (donnees.anciens || []).filter(eleve => eleve !== nom);
-    donnees.dates[nom] = { entree: aujourdhui };
-  }
-  donnees.liste = nouvelleListe;
-  donnees.horsTirage = (donnees.horsTirage || []).filter(eleve => nouvelleListe.includes(eleve));
-}
 
 /** Ce qu'une ligne du tableau des élèves doit savoir de la classe : les élèves hors tirage, ceux sans métier, les niveaux.
  *  @typedef {{elevesHorsTirage: string[], sansMetier: string[], niveaux: string[], dbl: boolean}} ContexteDeLigne */
@@ -185,6 +123,7 @@ const Classe = {
       (/** @type {HTMLElement} */ conteneur) => {
         this.corps = conteneur;
         this.rendre();
+        this.chercherLesPrenomsSansEleve();
       }
     );
   },
@@ -212,7 +151,7 @@ const Classe = {
     conteneur.innerHTML = html`<div class="classeEcran">
       <div class="ligne classeNiveaux"><b>Niveaux de la classe :</b>${boutonsDesNiveaux}<span class="small">${aideNiveaux}</span></div>
       <p class="small" style="margin-top:0">${AIDE_DE_LA_LISTE}</p>
-      <table class="classeTableau"><thead><tr>${enTetes}</tr></thead><tbody>
+      ${PrenomsARattacher.html(noms)}<table class="classeTableau"><thead><tr>${enTetes}</tr></thead><tbody>
       ${clLignes(noms, elevesHorsTirage, sansMetier, niveaux, dbl)}
       </tbody></table>
       <div class="ligne">${ajouter}
@@ -222,6 +161,10 @@ const Classe = {
       ${clAnciens(anc)}</div>`;
     this.brancherLignes(conteneur, noms);
     this.brancherAnciens(conteneur);
+    PrenomsARattacher.brancher(conteneur, {
+      rattacher: (prenom, eleve) => this.changerPrenom(prenom, eleve, `« ${prenom} » est rattaché à « ${eleve} ».`),
+      laisserDeCote: prenom => this.modifier(e => prenomOublie(e, prenom)),
+    });
     this.brancherAjout(conteneur);
   },
   /* date d'entrée ou de sortie d'un élève ; une sortie effacée retire la date */
@@ -332,10 +275,7 @@ const Classe = {
             ))
           )
             return;
-          this.modifier(e => {
-            e.anciens = (e.anciens || []).filter(eleve => eleve !== n);
-            if (e.dates) delete e.dates[n];
-          });
+          this.modifier(e => prenomOublie(e, n));
         })
     );
   },
@@ -353,6 +293,7 @@ const Classe = {
       this.modifier(e => {
         e.liste.push(n);
         e.anciens = (e.anciens || []).filter(eleve => eleve !== n);
+        e.oublies = (e.oublies || []).filter(eleve => eleve !== n);
         e.dates ||= {};
         e.dates[n] = { entree: dateEntree };
       });
@@ -408,24 +349,47 @@ const Classe = {
     this.apres();
     toast(`${n} a été retiré·e de la classe.`);
   },
-  /** Renomme un élève partout : liste, métiers, cantine, tirage, groupes et appel. @param {string} ancien @param {string} nouveau */
-  renommer(ancien, nouveau) {
+  /** Renomme un élève partout, une fois le nouveau prénom contrôlé. @param {string} ancien @param {string} nouveau */
+  async renommer(ancien, nouveau) {
     nouveau = prenomNettoye(nouveau);
+    const memePrenom = (/** @type {string} */ eleve) =>
+      eleve !== ancien && texteDeRecherche(eleve) === texteDeRecherche(nouveau);
     if (!nouveau || nouveau === ancien) return this.rendre();
-    if (eleves().some(eleve => eleve !== ancien && texteDeRecherche(eleve) === texteDeRecherche(nouveau))) {
-      toast(`« ${nouveau} » est déjà dans la liste.`, "warn");
-      return this.rendre();
-    }
-    const remplacer = (/** @type {string[]} */ liste) => listeRenommee(liste, ancien, nouveau);
-    this.modifier(e => prenomChange(e, ancien, nouveau));
-    /* chaque fichier par son propriétaire (un seul module écrit chaque donnée) */
-    Metiers.renommerEleve(remplacer, ancien, nouveau);
-    Cantine.renommerEleve(remplacer);
-    Tirage.renommerEleve(remplacer);
-    Groupes.renommerEleve(remplacer);
-    Appel.renommerEleve(remplacer);
-    this.apres();
-    toast(`« ${ancien} » s'appelle maintenant « ${nouveau} » partout.`);
+    if (eleves().some(memePrenom)) toast(`« ${nouveau} » est déjà dans la liste.`, "warn");
+    else if ([...anciens(), ...oublies()].some(memePrenom))
+      toast(`« ${nouveau} » est le prénom d'un ancien élève : ajoutez une initiale pour ne pas les confondre.`, "warn");
+    else if (await PrenomsARattacher.memeEleve(ancien, nouveau))
+      return this.changerPrenom(ancien, nouveau, `« ${ancien} » s'appelle maintenant « ${nouveau} » partout.`);
+    this.rendre();
+  },
+  /** Le changement de prénom en cours : le suivant attend qu'il soit fini. @type {Promise<void>} */
+  changementEnCours: Promise.resolve(),
+  /** Change un prénom dans la liste et dans toutes les données qui le portent, puis dit ce qui est fait.
+   *  @param {string} ancien @param {string} nouveau @param {string} message */
+  changerPrenom(ancien, nouveau, message) {
+    /** Le changement lui-même, une fois le précédent fini. */
+    const changer = async () => {
+      const enPanne = await PrenomsSuivis.renommer(ancien, nouveau, {
+        /** Écrit la liste avec le nouveau prénom, sans redessiner : les autres données ne l'ont pas encore. */
+        changerLaListe: () => {
+          const donnees = structuredClone(Store.get("eleves"));
+          prenomChange(donnees, ancien, nouveau);
+          this.enregistrer(donnees);
+        },
+        redessiner: () => this.apres(),
+      });
+      toutRafraichir(); // l'appel et la cantine du jour viennent de changer aussi
+      await this.chercherLesPrenomsSansEleve();
+      if (enPanne.size) toast(`« ${ancien} » n'a pas pu être changé dans : ${[...enPanne].join(", ")}.`, "warn");
+      else toast(message);
+    };
+    this.changementEnCours = this.changementEnCours.then(changer, changer); // même si le précédent a échoué
+    return this.changementEnCours;
+  },
+  /** Cherche les prénoms écrits dans les données sans être dans la classe ; redessine seulement si la réponse a changé
+   *  (un champ en cours de saisie ne doit pas être effacé pour rien). */
+  async chercherLesPrenomsSansEleve() {
+    if (await PrenomsARattacher.chercher()) this.rendre();
   },
   /** Remplace toute la liste des élèves par celle qu'on colle : les absents de la nouvelle liste deviennent anciens
    *  élèves. */
@@ -447,13 +411,4 @@ const Classe = {
 
 Crochets.sur("classe:ouvrir", () => Classe.ouvrir());
 
-export {
-  prenomNettoye,
-  listeRenommee,
-  prenomsDuTexteColle,
-  dateEcrite,
-  prenomChange,
-  eleveRetire,
-  listeRemplacee,
-  Classe,
-};
+export { Classe };

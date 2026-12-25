@@ -6,8 +6,8 @@
    Couche : fonctions (eleves/). Emploie coeur/ (panneaux, lanceur) et panneau-eleves.js (la fenêtre où il s'affiche).
    Données : écrit tirage (reglages/tirage.json : passes du tour, nombre tiré) ; les absents viennent du fichier du
      jour.
-   Accroches : déclare la fonction « Élèves » du lanceur (Lanceur.declarerFonction, f:tirage) ; retablir et
-     renommerEleve : on ne touche pas à son état de l'extérieur.
+   Accroches : déclare la fonction « Élèves » du lanceur (Lanceur.declarerFonction, f:tirage) et ses prénoms
+     (PrenomsSuivis) ; retablir : on ne touche pas à son état de l'extérieur.
    Pourquoi ainsi : boucle écrite avec panneau-eleves.js et appel.js : le tirage s'ouvre dans le panneau, l'appel le
      met à jour. */
 import { Crochets } from "../coeur/crochets.js";
@@ -19,6 +19,7 @@ import { son } from "../coeur/son-et-ecran.js";
 import { Store } from "../coeur/stockage.js";
 import { absents, coursDouble, duNiveau, eleves, horsTirage, niveauDe, niveauxClasse } from "./eleves-et-appel.js";
 import { afficherOngletEleves, choisirOngletEleves, monterEnTeteEleves, PanneauAppel } from "./panneau-eleves.js";
+import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 
 /* les boutons « Combien ? » : tirer 1 à 4 élèves à la fois */
 const COMBIEN_TIRER = [1, 2, 3, 4].map(
@@ -38,12 +39,6 @@ const Tirage = {
    *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
   retablir(etat) {
     Object.assign(this, etat);
-  },
-  /** Un élève renommé : son nom change dans le tour en cours (déjà tirés). @param {(l: string[]) => string[]} remplacer */
-  renommerEleve(remplacer) {
-    const etat = structuredClone(Store.get("tirage"));
-    etat.passes = remplacer(etat.passes || []);
-    Store.set("tirage", etat);
   },
   /** Remet le tirage à zéro (nouvelle classe de l'édition Remplaçant). @param {object} etat */
   enregistrer(etat) {
@@ -297,6 +292,13 @@ Lanceur.declarerFonction({
   ouvrir: () => Tirage.ouvrir(),
   rang: 1,
   panneauId: "tirage",
+});
+
+PrenomsSuivis.declarer({
+  lieu: "Tirage au sort",
+  lire: () => /** @type {EtatDuTirage} */ (Store.get("tirage")),
+  remplacer: (etat, remplacer) => ({ ...etat, passes: prenomsRemplaces(etat.passes, remplacer) }),
+  ecrire: etat => Tirage.enregistrer(etat),
 });
 
 export { titreDuBouton, Tirage };

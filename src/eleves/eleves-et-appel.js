@@ -16,9 +16,10 @@ import { Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 
 /** Les données des élèves (reglages/eleves.json) : la liste dans l'ordre de l'appel, les « hors tirage », les niveaux de la
- *  classe et de chaque élève, les dates d'entrée et de sortie, les élèves partis.
+ *  classe et de chaque élève, les dates d'entrée et de sortie, les élèves partis, les prénoms oubliés (des données d'un
+ *  élève effacé, qu'on ne propose plus de rattacher à un autre).
  *  @typedef {{liste: string[], horsTirage?: string[], niveaux?: string[], niveau?: Object<string, string>,
- *    dates?: Object<string, {entree?: string, sortie?: string|null}>, anciens?: string[]}} DonneesDesEleves */
+ *    dates?: Object<string, {entree?: string, sortie?: string|null}>, anciens?: string[], oublies?: string[]}} DonneesDesEleves */
 
 /** La liste des élèves de la classe, dans l'ordre de l'appel.
  * @returns {string[]} */
@@ -39,6 +40,9 @@ const rentree = () => {
 /** Les élèves partis en cours d'année (leurs fichiers de suivi gardent leur prénom).
  * @returns {string[]} */
 const anciens = () => Store.get("eleves").anciens || [];
+/** Les prénoms laissés de côté : encore écrits dans des données, ils ne sont plus à personne.
+ * @returns {string[]} */
+const oublies = () => Store.get("eleves").oublies || [];
 /* niveaux : eleves.niveaux = ["CP"] ou ["CP","CE1"] ; eleves.niveau = {prénom: "CE1"} (par défaut : le premier niveau) */
 /** Les niveaux que la classe peut accueillir, de la grande section au CM2. */
 const NIVEAUX = ["GS", "CP", "CE1", "CE2", "CM1", "CM2"];
@@ -258,6 +262,7 @@ export {
   horsTirage,
   rentree,
   anciens,
+  oublies,
   NIVEAUX,
   niveauxClasse,
   nomClasse,

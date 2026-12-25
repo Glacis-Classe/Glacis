@@ -7,8 +7,8 @@ mange à la cantine, qui est tiré au sort, qui fait quel métier cette semaine.
 
 1. `eleves-et-appel.js` : la liste de la classe, ses niveaux, les dates d'entrée et de sortie, et le **fichier du jour**
    (`suivi/AAAA-MM-JJ.json` : les absents). Les autres modules s'appuient dessus.
-2. `classe.js` : ajouter, renommer, ordonner, retirer un élève (un changement de prénom est reporté dans les métiers, la
-   cantine et le tirage).
+2. `classe.js` : ajouter, renommer, ordonner, retirer un élève ; un changement de prénom suit dans toutes les
+   données de la classe par `prenoms-suivis.js`.
 3. `panneau-eleves.js` : la fenêtre « Élèves » (Tirage, Groupes, Métiers).
 
 ## Les modules
@@ -22,6 +22,9 @@ mange à la cantine, qui est tiré au sort, qui fait quel métier cette semaine.
 | `cantine.js` | qui mange aujourd'hui : le cœur de la cantine (listes, habitudes, écran du jour) |
 | `cantine-inscriptions.js` | l'écran des inscriptions à l'avance |
 | `cantine-historique.js` | l'écran de l'historique du mois et son export |
+| `classe-donnees.js` | ce que chaque geste du panneau « Élèves de la classe » change dans la liste |
+| `prenoms-suivis.js` | un prénom changé partout : chaque module qui garde des prénoms s'y inscrit |
+| `prenoms-a-rattacher.js` | l'encadré qui rend à un élève les données restées à son ancien prénom |
 | `tirage.js` | tirage au sort équitable (chacun passe avant que quelqu'un repasse) ; absents exclus |
 | `metiers.js` | métiers de la semaine : qui fait quoi, rotation, remplacements du jour |
 | `metiers-edition.js` | l'édition des métiers : créer, renommer, ordonner, supprimer, choisir l'icône |

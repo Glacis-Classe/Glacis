@@ -27,6 +27,7 @@ s'il en existe un.
 | `reglages-resultats.js` | la fenêtre « Réglages des résultats » (le rouage) : notation, niveau, coefficients, note, périodes du livret |
 | `resultats-excel.js`, `resultats-xlsx.js`, `resultats-excel-lecture.js` | le classeur `resultats.xlsx` du dossier de la classe : écrit à chaque saisie, relu au retour au premier plan ; la fabrication du .xlsx ; la lecture d'un classeur modifié |
 | `programme-cp.js`, `programme-cp-francais.js`, `programme-cp-maths.js`, `programme-cp-autres.js`, `programmes-niveaux.js` | les banques d'attendus du programme (CP ; autres niveaux) : des données |
+| `resultats-prenoms.js` | les évaluations, les appréciations et le livret suivent un élève dont le prénom change |
 | `aide.js` | les bulles du « ? » |
 
 ## Ce que ce dossier ne fait pas

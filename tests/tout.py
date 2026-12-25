@@ -70,6 +70,7 @@ TESTS = [
     "dossier_synchronise",
     "lire_avant_ecrire",
     "resultats_et_dossier",
+    "prenom_modifie",
     "fermeture_rapide",
     "conversion_noms",
     "verrouillage_resultats",

@@ -21,7 +21,7 @@ structure de l'école).
 | `fiches-preparation.js` (et ses modules `fiches-liste.js`, `fiches-editeur.js`, `fiches-impression.js`) | les fiches de préparation simplifiées (`FichesPrep`) |
 | `fiches-accueil.js` | les fiches sur l'Accueil : phase en cours, extrait dans « En ce moment », consignes (partie de `FichesPrep`) |
 | `modeles-ecriture.js` (et ses modules `modeles-ecriture-dessin.js`, `-donnees.js`), `graphisme.js` (et ses données `graphisme-donnees.js`), `conjugaison.js` (et ses modules `conjugaison-donnees.js`, `-moteur.js`, `-choix.js`, `-fiche.js`), `horloges.js`, `cartes.js` (et ses modules `cartes-geographie.js`, `-dessin.js`, `-formulaire.js`), `compteurs.js`, `compteurs-formes.js`, `compteurs-dessin.js` | les générateurs de fiches ; chacun est un outil de Préparer |
-| `plan-de-classe.js` (ses parties `plan-de-classe-formulaire.js`, `-placement.js`, `-sorties.js`, et ses modules `-donnees.js`, `-dessin.js`, `-disposition.js`, `-import.js`), `structure-ecole.js` (ses parties `structure-ecole-recherche.js`, `-propositions.js`, `-classes.js`, et ses modules `-calcul.js`, `-html.js`) | le plan de la salle ; les effectifs et les scénarios de répartition |
+| `plan-de-classe.js` (ses parties `plan-de-classe-formulaire.js`, `-placement.js`, `-prenoms.js`, `-sorties.js`, et ses modules `-donnees.js`, `-dessin.js`, `-disposition.js`, `-import.js`), `structure-ecole.js` (ses parties `structure-ecole-recherche.js`, `-propositions.js`, `-classes.js`, et ses modules `-calcul.js`, `-html.js`) | le plan de la salle ; les effectifs et les scénarios de répartition |
 | `aide.js` | les bulles du « ? » de Préparer |
 
 ## Ce que ce dossier ne fait pas

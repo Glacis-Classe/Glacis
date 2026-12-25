@@ -1,7 +1,7 @@
 // couvre: eleves/panneau-eleves.js eleves/metiers.js eleves/metiers-historique.js
 /* Élèves, groupes et métiers (eleves/) : groupes de travail faits au hasard avec une graine fixe (tailles, couples à
-   séparer, niveaux, élèves placés à la main), échange et déplacement de prénoms, métiers (sans métier, élève parti ou
-   renommé) et historique des métiers. Prénoms fictifs. */
+   séparer, niveaux, élèves placés à la main), échange et déplacement de prénoms, métiers (sans métier, élève
+   parti) et historique des métiers. Prénoms fictifs. */
 import "./page-glacis.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Crochets } from "../../src/coeur/crochets.js";
@@ -20,7 +20,6 @@ import {
 } from "../../src/eleves/panneau-eleves.js";
 import { repartirAuHasard } from "../../src/eleves/melange.js";
 import { Metiers } from "../../src/eleves/metiers.js";
-import { listeRenommee } from "../../src/eleves/classe.js";
 import { metiersParEleve, semainesJusquaCourante } from "../../src/eleves/metiers-historique.js";
 
 /* les messages montrés à l'enseignant (coeur/messages.js : toast les annonce par l'accroche « message ») */
@@ -217,7 +216,7 @@ bloc("groupes : une règle impossible à tenir prévient l'enseignant", test => 
     messages.join("|")
   );
 });
-bloc("groupes : réglages complétés (exclus = hors tirage), renommage et clics", () => {
+bloc("groupes : réglages complétés (exclus = hors tirage) et clics", () => {
   classe({ horsTirage: ["Hugo"] });
   egal(Groupes.prefs(), { taille: 3, exclus: ["Hugo"], jamais: [] });
   Groupes.regler(reglages => (reglages.taille = 4));
@@ -233,13 +232,6 @@ bloc("groupes : réglages complétés (exclus = hors tirage), renommage et clics
     },
   });
   Groupes.ecrire({ groupes: [["Alice", "Bruno"], ["Chloé"]], aPlacer: ["David"] });
-  Groupes.renommerEleve(liste => listeRenommee(liste, "Alice", "Alicia"));
-  egal(Prefs.lire().groupes.exclus, ["Alicia"]);
-  egal(Prefs.lire().groupes.jamais, [
-    ["Alicia", "Bruno"],
-    ["Chloé", "David"],
-  ]);
-  egal(Groupes.etat().groupes, [["Alicia", "Bruno"], ["Chloé"]]);
   Groupes.rendre = () => {}; // pas d'écran ici
   Groupes.clic("Bruno", 0);
   egal(Groupes.eleveChoisi, { n: "Bruno", indexGroupe: 0 });
@@ -247,14 +239,14 @@ bloc("groupes : réglages complétés (exclus = hors tirage), renommage et clics
   egal(Groupes.eleveChoisi, null, "un second clic sur le même prénom le libère");
   Groupes.clic("Bruno", 0);
   Groupes.clic("Chloé", 1);
-  egal(Groupes.etat().groupes, [["Alicia", "Chloé"], ["Bruno"]]);
+  egal(Groupes.etat().groupes, [["Alice", "Chloé"], ["Bruno"]]);
   Groupes.clic("David", -1);
   Groupes.deplacer(0);
-  egal(Groupes.etat(), { groupes: [["Alicia", "Chloé", "David"], ["Bruno"]], aPlacer: [] });
+  egal(Groupes.etat(), { groupes: [["Alice", "Chloé", "David"], ["Bruno"]], aPlacer: [] });
   Groupes.deplacer(1);
   egal(Groupes.etat().groupes[1], ["Bruno"], "rien de choisi : rien ne bouge");
 });
-bloc("métiers : élèves sans métier, élève parti, élève renommé", () => {
+bloc("métiers : élèves sans métier, élève parti", () => {
   classe();
   Metiers.exclure("Alice", true);
   Metiers.exclure("Alice", true);
@@ -271,10 +263,6 @@ bloc("métiers : élèves sans métier, élève parti, élève renommé", () => 
   egal(Metiers.data().semaines[lundi], { distrib: ["Chloé"], ramass: ["David"] }, "retiré des métiers de la semaine");
   egal(Metiers.data().semaines["2026-10-26"], { distrib: ["Alice"] }, "l'historique des semaines passées est gardé");
   egal(Metiers.data().exclus.includes("Alice"), false);
-  Store.memoire[Store.cleJour()].remplacements = { Chloé: "David", David: "Chloé" };
-  Metiers.renommerEleve(liste => listeRenommee(liste, "Chloé", "Chloé B"), "Chloé", "Chloé B");
-  egal(Metiers.data().semaines[lundi], { distrib: ["Chloé B"], ramass: ["David"] });
-  egal(Store.memoire[Store.cleJour()].remplacements, { "Chloé B": "David", David: "Chloé B" });
 });
 bloc("historique des métiers : semaines passées et en cours seulement, de la plus récente à la plus ancienne", () => {
   const donnees = { semaines: { "2026-11-09": {}, "2026-10-26": {}, "2026-11-02": {}, "2026-09-07": {} } };

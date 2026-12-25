@@ -26,6 +26,7 @@ import {
 } from "./eleves-et-appel.js";
 import { repartirAuHasard } from "./melange.js";
 import { Metiers } from "./metiers.js";
+import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 import { Tirage } from "./tirage.js";
 
 /* les trois modes de la fenêtre Élèves, en icônes dans son en-tête (charte § 14, article 1) */
@@ -254,11 +255,11 @@ function prenomDeplace(etat, choisi, indexGroupe) {
 const AIDE_PLACES_A_LA_MAIN = "Ils ne sont pas répartis au hasard : ils apparaissent dans « À placer ».";
 /** Les membres de Groupes. @typedef {{eleveChoisi: ?{n: string, indexGroupe: number}, conteneur?: ?HTMLElement,
  *    prefs: () => ReglagesDesGroupes, regler: (modification: (prefs: ReglagesDesGroupes) => unknown) => void,
- *    renommerEleve: (remplacer: (liste: string[]) => string[]) => void, etat: () => ?GroupesDuJour,
+ *    etat: () => ?GroupesDuJour,
  *    ecrire: (e: GroupesDuJour) => void, faire: () => void, rendre: (zone?: HTMLElement) => void,
  *    clic: (n: string, indexGroupe: number) => void, deplacer: (indexGroupe: number) => void, regles: () => void,
  *    fermerRegles: () => void, dessinerRegles: (zoneRegles: HTMLElement) => void}} MembresDesGroupes */
-/** Les groupes de travail : taille, élèves exclus, élèves qui ne vont pas ensemble, groupes du jour. `Groupes.renommerEleve` suit un changement de prénom. */
+/** Les groupes de travail : taille, élèves exclus, élèves qui ne vont pas ensemble, groupes du jour. */
 const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ ({
   eleveChoisi: null,
   /** Les réglages des groupes (taille, élèves placés à la main, couples à séparer), complétés par les valeurs par
@@ -273,28 +274,6 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
     const prefsGroupes = this.prefs();
     modification(prefsGroupes);
     Prefs.ecrire({ groupes: prefsGroupes });
-  },
-  /** Un élève renommé (eleves/classe.js) : son nom change dans les réglages des groupes et dans les groupes du jour.
-   *  @param {(l: string[]) => string[]} remplacer remplace l'ancien nom par le nouveau dans une liste */
-  renommerEleve(remplacer) {
-    const prefsGroupes = Prefs.lire().groupes;
-    if (prefsGroupes)
-      Prefs.ecrire({
-        groupes: {
-          ...prefsGroupes,
-          exclus: remplacer(prefsGroupes.exclus),
-          jamais: (prefsGroupes.jamais || []).map(remplacer),
-        },
-      });
-    const groupesDuJour = jour().groupes;
-    if (groupesDuJour)
-      ecrireJour({
-        groupes: {
-          ...structuredClone(groupesDuJour),
-          groupes: (groupesDuJour.groupes || []).map(remplacer),
-          aPlacer: remplacer(groupesDuJour.aPlacer || []),
-        },
-      });
   },
   etat() {
     return jour().groupes || null;
@@ -475,6 +454,28 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
       this.dessinerRegles(zoneRegles);
     };
   },
+});
+
+PrenomsSuivis.declarer({
+  lieu: "Règles des groupes",
+  lire: () => Prefs.lire().groupes,
+  remplacer: (/** @type {ReglagesDesGroupes} */ reglages, remplacer) => ({
+    ...reglages,
+    exclus: prenomsRemplaces(reglages.exclus, remplacer),
+    jamais: reglages.jamais?.map(couple => prenomsRemplaces(couple, remplacer)),
+  }),
+  ecrire: groupes => Prefs.ecrire({ groupes }),
+});
+PrenomsSuivis.declarerDuJour({
+  lieu: "Groupes",
+  section: "groupes",
+  /** Les groupes du jour, et les élèves à placer. */
+  remplacer: (tirage, remplacer) => ({
+    ...tirage,
+    groupes: tirage.groupes?.map(groupe => prenomsRemplaces(groupe, remplacer)),
+    aPlacer: prenomsRemplaces(tirage.aPlacer, remplacer),
+  }),
+  ecrire: (groupes, date) => ecrireJour({ groupes }, date),
 });
 
 export {

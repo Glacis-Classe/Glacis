@@ -27,11 +27,24 @@ function lisible(texteDuFichier) {
   }
 }
 
+/** Les clés de Store dont le navigateur garde une copie. @returns {string[]} */
+function clesDuNavigateur() {
+  const prefixe = PREFIXE_DES_CLES + ":";
+  /** @type {string[]} */
+  let cles = [];
+  siLeNavigateurLePermet(() => {
+    cles = Object.keys(localStorage)
+      .filter(cleNavigateur => cleNavigateur.startsWith(prefixe))
+      .map(cleNavigateur => cleNavigateur.slice(prefixe.length));
+  });
+  return cles;
+}
+
 /** Les membres que ce module ajoute à Store (décrits un par un plus bas).
- *  @typedef {{lireCle: (cle: string) => Promise<*>, sousDossier: (chemin: string[], creer: boolean) => Promise<DossierDeLaClasse>,
+ *  @typedef {{lireCle: (cle: string) => Promise<*>, regarderCle: (cle: string) => Promise<unknown>, sousDossier: (chemin: string[], creer: boolean) => Promise<DossierDeLaClasse>,
  *    ecrire: (chemin: string, texte: string | Uint8Array<ArrayBuffer>) => Promise<void>,
  *    lire: (chemin: string, strict?: boolean) => Promise<string|null>,
- *    noterLesJours: () => Promise<void>, verserHorsLigne: (aVerser: string[]) => Promise<string[]>,
+ *    clesDesJours: () => Promise<string[]>, noterLesJours: () => Promise<void>, verserHorsLigne: (aVerser: string[]) => Promise<string[]>,
  *    lireCles: (cles: string[], aVerser: string[]) => Promise<Record<string, string|null>>,
  *    garderIllisible: (cle: string, texte: string, e: unknown) => Promise<void>, charger: (cles: string[]) => Promise<void>,
  *    prendreDuDossier: (cle: string, texte: string, connuAvant: string|undefined) => Promise<boolean>,
@@ -69,6 +82,14 @@ const FichiersDuStockage = {
     }
     return null;
   },
+  /** Une donnée telle qu'elle est aujourd'hui, sans la garder en mémoire : pour parcourir tous les jours de l'année sans les
+   *  y laisser. Un fichier illisible est une erreur, pas une donnée vide. @param {string} cle */
+  async regarderCle(cle) {
+    if (cle in this.memoire && (!this.dir || cle in this.connus || this.pasEncoreEcrite(cle))) return this.memoire[cle];
+    let texte = this.dir ? await this.lire(this.chemin(cle), true) : null;
+    if (texte == null) siLeNavigateurLePermet(() => (texte = localStorage.getItem(PREFIXE_DES_CLES + ":" + cle)));
+    return texte ? this.convertir(cle, JSON.parse(texte)) : null;
+  },
   /** Le sous-dossier au bout du chemin (liste de noms), créé si demandé. @param {string[]} chemin @param {boolean} creer */
   async sousDossier(chemin, creer) {
     let dossier = /** @type {DossierDeLaClasse} */ (this.dir); // l'appelant a vérifié qu'un dossier est relié
@@ -100,21 +121,27 @@ const FichiersDuStockage = {
       return null;
     }
   },
+  /** Les clés de tous les fichiers du jour (« jour:AAAA-MM-JJ »), du plus ancien au plus récent : ceux du dossier, et ceux que
+   *  le navigateur ou la mémoire gardent en attendant. Un dossier « suivi » illisible est une erreur, pas une liste vide ;
+   *  s'il n'existe pas encore, il n'y a aucun jour. */
+  async clesDesJours() {
+    const cles = new Set([...Object.keys(this.memoire), ...clesDuNavigateur()]);
+    try {
+      if (this.dir)
+        for await (const [nom, entree] of (await this.sousDossier(["suivi"], false)).entries())
+          if (entree.kind === "file" && nom.endsWith(".json")) cles.add("jour:" + nom.slice(0, -".json".length));
+    } catch (erreur) {
+      if (/** @type {Error} */ (erreur).name !== "NotFoundError") throw erreur;
+    }
+    return [...cles].filter(cle => /^jour:\d{4}-\d\d-\d\d$/.test(cle)).sort();
+  },
   /** Charger, avant tout : au premier dossier choisi, le navigateur garde les journées déjà faites sans dossier. Le
    *  chargement ne lit que le jour même, et les autres seraient oubliées (purgerNavigateur) : celles que ce dossier ne
    *  contient pas sont notées à verser. Un jour qu'il contient déjà est gardé tel quel, comme les autres données d'un
    *  dossier qu'on choisit. */
   async noterLesJours() {
-    const prefixe = PREFIXE_DES_CLES + ":",
-      aVerser = HorsLigne.liste();
-    /** @type {string[]} */
-    let cles = [];
-    siLeNavigateurLePermet(() => {
-      cles = Object.keys(localStorage)
-        .filter(cleNavigateur => cleNavigateur.startsWith(prefixe + "jour:"))
-        .map(cleNavigateur => cleNavigateur.slice(prefixe.length));
-    });
-    for (const cle of cles) {
+    const aVerser = HorsLigne.liste();
+    for (const cle of clesDuNavigateur().filter(cleGardee => cleGardee.startsWith("jour:"))) {
       if (aVerser.includes(cle)) continue;
       // un fichier impossible à lire n'est pas un fichier absent : la journée est gardée, elle sera réunie avec lui
       const texte = await this.lire(this.chemin(cle), true).catch(() => null);

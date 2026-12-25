@@ -224,8 +224,9 @@ module qui la nomme en clair : les préférences, par `Prefs.ecrire({ section: �
 `Prefs.lire()`), et les fichiers du jour, par `ecrireJour({ section: … }, jour)` (`eleves/eleves-et-appel.js`). Une
 section partagée entre écrans passe par une fonction de son module : `ritRegler`, `ritMasquer` (rituels),
 `ecrireNumeration` (tableaux), `Profils.remplacer`, `Widgets.ecrireAccueil`, `Deroule.enregistrer`, `ecrireMotDuJour`,
-`retenirTheme`… Un élève renommé ou retiré : chaque propriétaire met ses propres fichiers à jour (`renommerEleve`,
-`retirerEleve` de `Metiers`, `Cantine`, `Tirage`, `Groupes`, `Appel`). Contrôle : `build/donnees.mjs --verifier`.
+`retenirTheme`… Un module qui garde des prénoms s'inscrit auprès de `PrenomsSuivis`
+(`eleves/prenoms-suivis.js`) : quand un prénom change, ses données changent aussi, écrites par lui. Un élève retiré :
+`retirerEleve` de `Metiers` et de `Cantine`. Contrôle : `build/donnees.mjs --verifier`.
 
 **Actions de l'assistant :** `Actions.declarer({id, nom, quand, faire, annuler…})` (`coeur/actions.js`, 12 novembre 2026) : le module qui sait faire une tâche la déclare en fin de fichier ; l'assistant lit le registre (cartes, gestes, journal, modes) sans connaître les modules. Voir [`reference/API.md`](reference/API.md).
 

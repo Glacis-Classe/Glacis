@@ -6,7 +6,8 @@
    Données : écrit cantine (reglages/cantine.json : habitudes, inscriptions) et la section « cantine » du fichier du
      jour (ecrireJour) ; l'historique du mois corrige les jours passés (code demandé s'il est défini).
    Accroches : déclare l'action « Cantine du jour » de l'assistant (Actions.declarer : valide la liste proposée une
-     fois l'appel du matin validé) ; Cantine.retirerEleve et renommerEleve suivent les changements de la classe. */
+     fois l'appel du matin validé) ; Cantine.retirerEleve suit la classe ; déclare ses
+     prénoms (PrenomsSuivis). */
 import { Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { Actions } from "../coeur/actions.js";
 import { DOSSIER_NOM, PREFIXE_DES_CLES } from "../coeur/edition.js";
@@ -16,7 +17,8 @@ import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Store } from "../coeur/stockage.js";
 import { dateTexte, heureTexte, JOURS, maintenant, majuscule, texteDeLaDate } from "../coeur/temps.js";
-import { absents, ecrireJour, eleves, jour } from "./eleves-et-appel.js";
+import { absents, ecrireJour, eleves } from "./eleves-et-appel.js";
+import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 
 /** Ce que la proposition de la cantine lit de la situation de l'assistant : la date, l'appel et la cantine, le moment.
  *  @typedef {{date: string, etat?: import("../accompagnement/assistant-conseils.js").EtatDeLaSonde,
@@ -32,7 +34,7 @@ import { absents, ecrireJour, eleves, jour } from "./eleves-et-appel.js";
  *    habitudes: () => Object<string, string[]>, inscriptions: () => Object<string, string[]>, nomJour: (date?: Date) => string,
  *    etat: (date?: Date) => ?CantineDuJour, liste: (date?: Date) => ?string[],
  *    source: (date?: Date) => ?("appel"|"inscription"|"habitude"), ecrire: (liste: string[], valide: boolean, date?: Date) => void,
- *    retirerEleve: (n: string) => void, memoriser: (nomDuJour: string, liste: string[]) => void, renommerEleve: (remplacer: (liste: string[]) => string[]) => void,
+ *    retirerEleve: (n: string) => void, memoriser: (nomDuJour: string, liste: string[]) => void,
  *    inscrire: (date: Date, liste: ?string[]) => void, nombre: () => ?number, rendreChip: () => void,
  *    ouvrir: (onglet?: string) => void, bulles: () => Array<{sur: string, texte: string}>, rendre: () => void,
  *    puces: (cont: HTMLElement, liste: string[], abs: string[], clic: (nom: string) => void) => void,
@@ -62,7 +64,7 @@ function absentsDuJourTexte(nombre) {
   return ` · ${nombre} absent${nombre > 1 ? "s" : ""}`;
 }
 /** La cantine : appel du jour, listes habituelles, inscriptions à l'avance, historique du mois. `Cantine.rendre`
- *  redessine l'écran ; `retirerEleve` et `renommerEleve` suivent les changements de la classe. */
+ *  redessine l'écran ; `retirerEleve` suit les changements de la classe. */
 const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
    *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
@@ -147,20 +149,6 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
     for (const k of Object.keys(donnees.habitudes || {}))
       donnees.habitudes[k] = donnees.habitudes[k].filter((/** @type {string} */ habitude) => habitude !== n);
     Store.set("cantine", donnees);
-  },
-  /** Un élève renommé : son nom change dans les habitudes, les inscriptions et la cantine du jour.
-   *  @param {(l: string[]) => string[]} remplacer remplace le nom dans une liste */
-  renommerEleve(remplacer) {
-    const donnees = structuredClone(Store.get("cantine"));
-    for (const k of Object.keys(donnees.habitudes || {})) donnees.habitudes[k] = remplacer(donnees.habitudes[k]);
-    for (const k of Object.keys(donnees.inscriptions || {}))
-      donnees.inscriptions[k] = remplacer(donnees.inscriptions[k]);
-    Store.set("cantine", donnees);
-    const cantineDuJour = jour().cantine;
-    if (cantineDuJour)
-      ecrireJour({
-        cantine: { ...structuredClone(cantineDuJour), liste: remplacer(/** @type {string[]} */ (cantineDuJour.liste)) },
-      });
   },
   /** Enregistre les inscriptions à l'avance d'un jour (liste null : efface ces inscriptions). */
   inscrire(date, liste) {
@@ -421,6 +409,28 @@ Actions.declarer({
     if (liste) Cantine.ecrire(liste, false, date);
     if ($("#panneau-cantine")) Cantine.rendre();
   },
+});
+
+/** Des listes de cantine rangées par jour (de la semaine, ou par date), chaque prénom passé par « remplacer ».
+ *  @param {Object<string, string[]>|undefined} listes @param {import("./prenoms-suivis.js").RemplacerPrenom} remplacer */
+const listesParJour = (listes, remplacer) =>
+  listes &&
+  Object.fromEntries(Object.entries(listes).map(([jour, liste]) => [jour, prenomsRemplaces(liste, remplacer)]));
+PrenomsSuivis.declarer({
+  lieu: "Cantine",
+  lire: () => /** @type {DonneesDeLaCantine} */ (Store.get("cantine")),
+  remplacer: (donnees, remplacer) => ({
+    ...donnees,
+    habitudes: listesParJour(donnees.habitudes, remplacer),
+    inscriptions: listesParJour(donnees.inscriptions, remplacer),
+  }),
+  ecrire: donnees => Store.set("cantine", donnees),
+});
+PrenomsSuivis.declarerDuJour({
+  lieu: "Cantine",
+  section: "cantine",
+  remplacer: (cantine, remplacer) => ({ ...cantine, liste: prenomsRemplaces(cantine.liste, remplacer) }),
+  ecrire: (cantine, date) => ecrireJour({ cantine }, date),
 });
 
 export { absentsDuJourTexte, Cantine };

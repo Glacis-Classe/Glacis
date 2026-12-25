@@ -300,6 +300,7 @@ eleves/appel.js
 eleves/cantine-historique.js
 eleves/cantine-inscriptions.js
 eleves/cantine.js
+eleves/classe-donnees.js
 eleves/classe.js
 eleves/eleves-et-appel.js
 eleves/melange.js
@@ -308,6 +309,8 @@ eleves/metiers-historique.js
 eleves/metiers-images.js
 eleves/metiers.js
 eleves/panneau-eleves.js
+eleves/prenoms-a-rattacher.js
+eleves/prenoms-suivis.js
 eleves/tirage.js
 entete/entete-couleurs.js
 entete/notes-editeur.js
@@ -496,6 +499,7 @@ preparer/plan-de-classe-formulaire.js
 preparer/plan-de-classe-gestes.js
 preparer/plan-de-classe-import.js
 preparer/plan-de-classe-placement.js
+preparer/plan-de-classe-prenoms.js
 preparer/plan-de-classe-sorties.js
 preparer/plan-de-classe.js
 preparer/preparer-couleurs.js
@@ -532,6 +536,7 @@ resultats/resultats-excel-lecture.js
 resultats/resultats-excel.js
 resultats/resultats-notation.js
 resultats/resultats-organiser.js
+resultats/resultats-prenoms.js
 resultats/resultats-saisie.js
 resultats/resultats-xlsx.js
 resultats/resultats.js

@@ -3,7 +3,7 @@
    Fichier : suivi/fluence.json
    Couche : fonctions (tableaux/) ; lit les prénoms (eleves/) et le calendrier (calendrier/).
    Données : lit et écrit suivi/fluence.json (donnée « fluence », déclarée ici).
-   Accroches : aucune ; ajoute ses boutons à ceux du tableau Lecture (Fluence.actionsLecture).
+   Accroches : PrenomsSuivis.declarer (un prénom changé suit dans les mesures) ; ajoute ses boutons à ceux du tableau Lecture (Fluence.actionsLecture).
    Boucle admise avec lecture.js : la fluence est une partie du tableau Lecture (elle lit sa source et son curseur, la
      Lecture affiche ses boutons et lui passe ses touches) ; chacun emploie l'autre (règles du code, § 2). */
 import { svg } from "../coeur/icones.js";
@@ -13,6 +13,7 @@ import { son } from "../coeur/son-et-ecran.js";
 import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { eleves, niveauDe } from "../eleves/eleves-et-appel.js";
+import { PrenomsSuivis } from "../eleves/prenoms-suivis.js";
 import { ouvrirLesResultats } from "./fluence-resultats.js";
 import { Minute } from "./lecture-syllabaire-minute.js";
 import { Lecture } from "./lecture.js";
@@ -46,6 +47,15 @@ import { Tableau } from "./tableaux.js";
  *    brancherPage: (fond: HTMLElement) => void}} MembresDeFluence */
 
 declarerDonnee("fluence", "suivi/fluence.json", { mesures: [] });
+PrenomsSuivis.declarer({
+  lieu: "Fluence",
+  lire: () => /** @type {{mesures: MesureDeFluence[]}} */ (Store.get("fluence")),
+  remplacer: (fluence, remplacer) => ({
+    ...fluence,
+    mesures: fluence.mesures.map(mesure => ({ ...mesure, eleve: remplacer(mesure.eleve) })),
+  }),
+  ecrire: fluence => Store.set("fluence", fluence),
+});
 const REPERES_FLUENCE = {
   CP: "Repères CP (programme 2024) : 15 à 30 mots/min en milieu d'année ; en fin d'année, 30 au minimum sans préparation, 50 après préparation.",
   CE1: "Repère de fin de CE1 (programme 2024) : 70 mots/min.",

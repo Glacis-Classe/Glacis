@@ -5,8 +5,8 @@
    Données : déclare et écrit metiers (reglages/metiers.json : postes, exclus, semaines) par Metiers.enregistrer ;
      écrit la section « remplacements » du fichier du jour (ecrireJour).
    Accroches : déclare l'action « Métiers de la semaine » de l'assistant (Actions.declarer : attribue la rotation le
-     premier jour de classe de la semaine) ; Metiers.renommerEleve et retirerEleve suivent la classe ; une partie
-     s'ajoute par declarerPartie, elle ne remplace aucun membre. */
+     premier jour de classe de la semaine) et ses prénoms (PrenomsSuivis) ; Metiers.retirerEleve suit la classe ; une
+     partie s'ajoute par declarerPartie, elle ne remplace aucun membre. */
 import { lundiDe } from "../calendrier/calendrier.js";
 import { Actions } from "../coeur/actions.js";
 import { CONSTRUCTION } from "../coeur/construction.js";
@@ -21,6 +21,7 @@ import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
 import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { absents, ecrireJour, eleves, jour } from "./eleves-et-appel.js";
 import { iconeDuMetier, imageDuMetier } from "./metiers-images.js";
+import { clesRemplacees, prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 import { Tirage } from "./tirage.js";
 
 /** Ce que la proposition des métiers lit de la situation de l'assistant : la date, le dossier et la classe.
@@ -36,7 +37,6 @@ import { Tirage } from "./tirage.js";
  *  @typedef {{chg: ?string, conteneur?: ?HTMLElement, declarerPartie: (partie: object) => void,
  *    semaine: () => string, data: () => DonneesDesMetiers, enregistrer: (donnees: DonneesDesMetiers) => void,
  *    exclure: (n: string, oui: boolean) => void, retirerEleve: (n: string) => void,
- *    renommerEleve: (remplacer: (liste: string[]) => string[], ancien: string, nouveau: string) => void,
  *    attribuer: () => void, remplacant: (exclure: string[]) => ?string, rendre: (conteneur?: HTMLElement) => void,
  *    changer: (poste: string, nom: string) => void, carteDuMetierHtml: (poste: PosteDeMetier, noms: string[], abs: string[], remplacements: Remplacements) => MorceauHtml,
  *    sansMetier: () => void}} MembresDuCoeurDeMetiers */
@@ -103,23 +103,6 @@ const Metiers = /** @type {MetiersComplet & ThisType<MetiersComplet>} */ ({
         semaineNoms[poste] = semaineNoms[poste].filter((/** @type {string} */ eleve) => eleve !== n);
     donnees.exclus = (donnees.exclus || []).filter((/** @type {string} */ eleve) => eleve !== n);
     this.enregistrer(donnees);
-  },
-  /** Un élève renommé : son nom change dans les métiers de toutes les semaines et dans les remplacements du jour.
-   *  @param {(l: string[]) => string[]} remplacer remplace le nom dans une liste @param {string} ancien @param {string} nouveau */
-  renommerEleve(remplacer, ancien, nouveau) {
-    const donnees = structuredClone(this.data());
-    donnees.exclus = remplacer(donnees.exclus || []);
-    for (const semaineNoms of Object.values(donnees.semaines || {}))
-      for (const poste of Object.keys(semaineNoms)) semaineNoms[poste] = remplacer(semaineNoms[poste]);
-    this.enregistrer(donnees);
-    const rem = jour().remplacements;
-    if (rem) {
-      /** @type {Remplacements} */
-      const remplacements = {};
-      for (const [absent, remplacant] of Object.entries(rem))
-        remplacements[absent === ancien ? nouveau : absent] = remplacant === ancien ? nouveau : remplacant;
-      ecrireJour({ remplacements });
-    }
   },
   /** Attribue les métiers de la semaine en cours : les élèves tournent, en évitant de répéter la semaine
    *  précédente. */
@@ -396,6 +379,34 @@ Actions.declarer({
     Store.set("metiers", donnees);
     Crochets.annoncer("metiers:change"); // les widgets de l'Accueil se redessinent (journee/widgets.js)
   },
+});
+
+/** Les élèves de chaque métier d'une semaine, chaque prénom passé par « remplacer ».
+ *  @param {Object<string, string[]>} semaine @param {import("./prenoms-suivis.js").RemplacerPrenom} remplacer */
+const semaineRemplacee = (semaine, remplacer) =>
+  Object.fromEntries(Object.entries(semaine).map(([poste, noms]) => [poste, prenomsRemplaces(noms, remplacer)]));
+PrenomsSuivis.declarer({
+  lieu: "Métiers",
+  lire: () => Metiers.data(),
+  /** Les élèves sans métier, et les métiers de toutes les semaines. */
+  remplacer: (donnees, remplacer) => ({
+    ...donnees,
+    exclus: prenomsRemplaces(donnees.exclus, remplacer),
+    semaines: Object.fromEntries(
+      Object.entries(donnees.semaines || {}).map(([lundi, semaine]) => [lundi, semaineRemplacee(semaine, remplacer)])
+    ),
+  }),
+  ecrire: donnees => Metiers.enregistrer(donnees),
+});
+PrenomsSuivis.declarerDuJour({
+  lieu: "Métiers",
+  section: "remplacements",
+  // un élève absent (la clé) et celui qui le remplace (la valeur)
+  remplacer: (remplacements, remplacer) =>
+    Object.fromEntries(
+      Object.entries(clesRemplacees(remplacements, remplacer)).map(([absent, nom]) => [absent, remplacer(nom)])
+    ),
+  ecrire: (remplacements, date) => ecrireJour({ remplacements }, date),
 });
 
 export { DOSSIER_ATTENDU, iconeDuMetierHtml, Metiers };
