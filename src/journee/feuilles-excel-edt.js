@@ -1,5 +1,6 @@
 /* Écrire dans les feuilles Excel de l'emploi du temps : une case (texte écrit dans la case), une case de la liste
-   « Avec » (adaptation aux niveaux, EdtNiveaux), une feuille du modèle remplie de nos lignes (export, EdtXlsx.classeur).
+   « Avec » et les listes de choix qui s'en servent (adaptation aux niveaux, EdtNiveaux), une feuille du modèle remplie de
+   nos lignes (export, EdtXlsx.classeur).
    Couche : fonctions (journee/). Emploie les résultats (Xlsx : noms des colonnes d'Excel) et le socle (indexDeColonne,
      texteDeRecherche).
    Données : aucune ; travaille sur les feuilles ouvertes qu'on lui donne.
@@ -71,6 +72,27 @@ function ecrireCaseAvec(contexteXl, doc, donneesFeuille, numero, lettreCol, rang
     return true;
   }
   return false;
+}
+/** Les listes de choix d'une feuille prises dans la colonne « Avec » de « Listes » : celle d'« Avec l'enseignant » les
+ *  propose toutes et laisse écrire autre chose (« CP jusqu'à 9 h 20, puis CE1 ») ; celle de « Niveau » s'arrête avant
+ *  « autonomie ». @param {{doc: Document, change: boolean}} feuilleXml @param {string[]} avecListe les choix, « autonomie »
+ *  en dernier @param {number} [colonneAvec] le rang de la colonne « Avec l'enseignant » */
+function adapterLesListes(feuilleXml, avecListe, colonneAvec) {
+  for (const validation of feuilleXml.doc.getElementsByTagName("dataValidation")) {
+    const formule = validation.getElementsByTagName("formula1")[0];
+    if (!/Listes!\$G\$2/.test(formule?.textContent || "")) continue;
+    const estAvec = indexDeColonne(String(validation.getAttribute("sqref")).split(":")[0]) === colonneAvec,
+      derniereLigne = 1 + avecListe.length - (estAvec ? 0 : 1),
+      voulue = formule.textContent.replace(/(\$G\$2:\$G\$)\d+/, `$1${derniereLigne}`);
+    if (voulue !== formule.textContent) {
+      formule.textContent = voulue;
+      feuilleXml.change = true;
+    }
+    if (estAvec && validation.getAttribute("showErrorMessage") === "1") {
+      validation.setAttribute("showErrorMessage", "0");
+      feuilleXml.change = true;
+    }
+  }
 }
 /** Une ligne à écrire : la valeur de chaque colonne, par le titre de la colonne (un nombre pour une date d'Excel).
  *  @typedef {Object<string, string|number|undefined>} LigneAEcrire */
@@ -148,4 +170,4 @@ async function remplirFeuille(contexte, motif, lignes) {
   contexte.modifs[chemin] = contexte.S.serializeToString(doc);
 }
 
-export { XL_NS, ecrireCaseXlsx, ecrireCaseAvec, remplirFeuille };
+export { XL_NS, ecrireCaseXlsx, ecrireCaseAvec, adapterLesListes, remplirFeuille };

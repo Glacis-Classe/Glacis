@@ -191,7 +191,11 @@ const ICONES = {
   marquePage: '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4.2L6 21V4.5a1 1 0 0 1 1-1z"/>',
   /* le projecteur (outils/projecteur.js) : un faisceau qui s'élargit vers un rond de lumière */
   projecteur: '<path d="M3 6.5 9 9v6l-6 2.5z"/><path d="M9 10.2 14 8M9 13.8 14 16"/><circle cx="17.5" cy="12" r="4"/>',
-  /* outils de la Numération (dock) : faire un paquet (10 éléments entourés), casser un paquet, sélectionner plusieurs éléments */
+  /* outils de la Numération (dock) : réunir plusieurs nombres, faire un paquet (10 éléments entourés), casser un paquet,
+     sélectionner plusieurs éléments */
+  reunir:
+    '<rect x="9.6" y="6" width="4.8" height="4.8" rx=".9"/><rect x="9.6" y="13.2" width="4.8" height="4.8" rx=".9"/>' +
+    '<path d="M1.8 12h5M4.6 9.6 7 12l-2.4 2.4M22.2 12h-5M19.4 9.6 17 12l2.4 2.4"/>',
   paquet:
     '<rect x="7" y="7.5" width="4" height="4" rx=".8"/><rect x="13" y="7.5" width="4" height="4" rx=".8"/>' +
     '<rect x="7" y="13" width="4" height="4" rx=".8"/><rect x="13" y="13" width="4" height="4" rx=".8"/>' +
@@ -236,6 +240,7 @@ const ICONES = {
   suivant: '<path d="M9 5l7 7-7 7"/>',
   haut: '<path d="M5 15l7-7 7 7"/>',
   bas: '<path d="M5 9l7 7 7-7"/>',
+  hautBas: '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>',
   dupliquer: '<path d="M8 8h13v13H8zM16 8V3H3v13h5"/>',
   corbeille:
     '<path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5L17.5 7M10 11v6M14 11v6"/>',
@@ -268,6 +273,8 @@ const ICONES = {
     '<rect x="4" y="3.5" width="16" height="14" rx="2.5"/><path d="M4 11h16M8 21v-3.5M16 21v-3.5"/>' +
     '<circle cx="8" cy="14.3" r="1" fill="currentColor"/><circle cx="16" cy="14.3" r="1" fill="currentColor"/>',
   coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  revoir: '<path d="M5 12a7.2 7.2 0 1 0 2.3-5.3"/><path d="M4.6 4.2v4.4H9"/>', // une notion à reprendre (bilan de la journée)
+  sauter: '<path d="M4 16.5a8 8 0 0 1 14.6-5.2"/><path d="M19.4 6v5.4H14"/>', // un créneau passé sans être fait
   coupe:
     '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.5 4M17 6h2.5a2.5 2.5 0 0 1-2.5 4M12 14v3M9 17h6v4H9z"/>',
   crayonEdit: '<path d="M4 20l1.2-4.8L16 4.4l3.6 3.6L8.8 18.8z"/><path d="M13.8 6.6l3.6 3.6"/><path d="M14 20h6"/>',

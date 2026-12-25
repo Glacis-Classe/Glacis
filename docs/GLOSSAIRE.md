@@ -18,7 +18,7 @@
 | **Aperçu** | affichage d'un autre jour dans la Journée, sans rien noter (`Apercu`) |
 | **Application** (Windows, de bureau) | « Glacis » dans Tauri 2 / WebView2 (`tauri/`, `AppliBureau`) |
 | **Appel** | relevé des absents, matin et après-midi (`eleves/appel.js`, champ `appel` des fichiers du jour) |
-| **Bilan** | ce qui a été fait ou non d'une journée (faite, en partie, pas faite, créneau passé), noté dans `deroule.journal` du fichier du jour (écran `Apres`, cases « faite ») ; le **bilan de la semaine** est un texte du rapport (`cj.bilans`) |
+| **Bilan** | ce qui a été fait ou non d'une journée (faite, en partie, **à revoir**, pas faite, créneau passé), noté dans `deroule.journal` du fichier du jour (écran `Apres`, cases « faite ») ; « à revoir » = allée au bout, notion pas acquise : comptée faite, et à reprendre ; le **bilan de la semaine** est un texte du rapport (`cj.bilans`) |
 | **Cadence** | l'horloge unique des tâches de fond (`coeur/cadence.js`) — à ne pas confondre avec l'outil **Horloge** |
 | **Cahier journal** (CJ) | document de préparation quotidienne de l'enseignant, en Word ; importé, exporté, archivé (`journee/cahier-journal*.js`) |
 | **Canal** | **stable** (versions publiées) ou **essai** (versions à tester) sur le site des mises à jour |
@@ -30,6 +30,7 @@
 | **Couloir** | colonne d'un niveau dans la Journée en cours double |
 | **Cours double / triple** | classe à deux ou trois niveaux (ex. CP-CE1) ; `eleves.niveaux` |
 | **Cursive CP** | minuscules en Marelle et majuscules en bâtons (`Ecriture`) |
+| **Droit** (mode remplaçant) | ce qu'un remplaçant peut faire d'une donnée : ouvert, passager (changé sans être enregistré), lecture, fermé |
 | **Description** | ce qui se fait d'habitude dans une activité (`detail`), écrit dans l'emploi du temps ; affichée sur l'Accueil et dans « Le jour » |
 | **Dock** | barre d'outils en bas d'un tableau, propre à chaque tableau |
 | **Documents joints** | consignes, document (PDF, Word, image) ou site attachés à une activité (`ress`), ouverts en fenêtre pendant la classe |
@@ -49,10 +50,11 @@
 | **LSU** / **LSUN** | livret scolaire unique (numérique) ; informations saisies dans Résultats, export non développé |
 | **Matériel** | ce qu'il faut préparer pour une activité d'un jour (`materiel`) |
 | **Mode léger** | réglage d'un poste modeste : sans flou ni animation (`ModeLeger`, `body.leger`) |
+| **Mode remplaçant** | l'enseignant se fait remplacer dans sa classe : une couche sur Glacis, sans code, qui ferme les données sensibles (`Remplacant`, `coeur/droits-acces.js`) ; à ne pas confondre avec l'**édition** Remplaçant, sans données de classe |
 | **Mode d'emploi** | le guide de l'utilisateur, en PDF imprimable (`docs/manuel/`) : un chapitre par écran ou fonction, captures annotées ; fabriqué par `build/manuel.py`, sa couverture vérifiée par `build/verifier-manuel.py` |
 | **Module** | un fichier `.js` ou `.css` de `src/`, déclaré dans `build/modules.txt` |
 | **Repère** (mode d'emploi) | pastille numérotée et cadre pointillé posés sur une capture ; le texte du chapitre reprend les mêmes numéros |
-| **Scène** (mode d'emploi) | la description d'une capture dans `docs/manuel/scenes.json` : quoi ouvrir, quelle zone garder, où poser les repères |
+| **Scène** (mode d'emploi) | la description d'une capture dans `docs/manuel/scenes.json` : quoi ouvrir, quelle zone garder, où poser les repères, et parfois dans quelle classe d'exemple (`docs/manuel/classes.json` : une journée inventée, à un ou deux niveaux) |
 | **Navigation** | le dock de verre de droite (Accueil, Rituels, Tableau…), repliable et épinglable ; « barre de droite » jusqu'au 11 novembre 2026 |
 | **Paquet** | un gros bloc rangé compressé dans la page (gzip en base64 : pages des applis intégrées, dessins de la banque CP, fil de pdf.js), décompressé au premier emploi par `paquetDeLaPage` (`coeur/page.js`) |
 | **Palier** | niveau de différenciation d'un rituel : étayé, attendu, expert |
@@ -134,7 +136,7 @@ Les mots de la programmation qu'emploient la documentation et les messages des o
 | **Playwright**, **Chromium** | l'outil qui pilote un navigateur pour les scénarios ; le navigateur libre sur lequel Chrome et Edge sont bâtis |
 | **Console** | la fenêtre des développeurs du navigateur (touche F12, ou ⌥ ⌘ I sur Mac) : messages et erreurs de la page |
 | **Pile d'appels** (*stack*) | la liste des fonctions en cours au moment d'une erreur, la plus récente d'abord ; elle donne la ligne en cause (`build/trouver-module.py`) |
-| **Types du cœur** | la vérification par TypeScript du JavaScript de `src/coeur/` : chaque fonction dit en commentaire (**JSDoc** : `@param {string} nom`, `@returns {number}`) ce qu'elle reçoit et rend, et TypeScript vérifie que le code le respecte, sans rien fabriquer ; **mode strict** : la même vérification, plus exigeante (une valeur peut-elle être `null` ? chaque paramètre a-t-il un type ?), module par module (`build/typage-strict.txt`) |
+| **Types** | la vérification par TypeScript du JavaScript de `src/` : chaque fonction dit en commentaire (**JSDoc** : `@param {string} nom`, `@returns {number}`) ce qu'elle reçoit et rend, et TypeScript vérifie que le code le respecte, sans rien fabriquer ; **mode strict** : le réglage le plus exigeant (une valeur peut-elle être `null` ? chaque paramètre a-t-il un type ?), celui de tous les modules |
 | **Type vague** | un type qui veut dire « n'importe quoi » : `*`, `any`, `Function`, `Object`. TypeScript ne vérifie plus rien sur une telle valeur. Le cliquet `type-vague` les compte, fichier par fichier (`build/typage-vague.txt`), et ce nombre ne fait que baisser |
 
 ### Le web et l'application
@@ -179,6 +181,7 @@ déclaration, dans le module indiqué.
 | `esc` | `coeur/page.js` | un texte rendu sans danger pour du HTML (`&`, `<`, `>`, `"` échappés) |
 | `html` | `coeur/page.js` | un gabarit qui échappe seul chaque valeur insérée (``html`<b>${titre}</b>` ``) ; `html.brut(…)` pose tel quel un HTML écrit dans le code |
 | `PointXY`, `DossierDeLaClasse`, `EvenementSur`… | `coeur/types-communs.d.ts` | les **types communs** : les formes que tous les dossiers emploient (point, rectangle, dossier et fichiers de la classe, évènement sur une cible, accroches, préférences relues), écrites une fois et lues partout sans import ; lequel prendre : `REGLES_DU_CODE.md` § 7 |
+| `ElementAtelier`, `ElementDeSorte<"tableau">` | `atelier/types-atelier.d.ts` | un **élément posé sur une fiche** de l'Atelier : une forme par sorte (texte, tableau, horloge…), avec ses seuls réglages ; après `if (e.type === "tableau")`, TypeScript connaît ses lignes et ses cases ; lues partout sans import |
 | `MorceauHtml` | `coeur/morceau-html.d.ts` | le type de ce que rendent ``html`…` `` et `html.brut` : un texte de HTML « tamponné » (sûr), seul accepté par `innerHTML`, `insertAdjacentHTML` et `el()` (contrôle « HTML tamponné » de `build/typage.mjs`) ; un texte ordinaire n'en est pas un |
 | `el` | `coeur/page.js` | crée un élément de la page (``el("div", {class: "carte"}, html`texte`)``) |
 | `svg` | `coeur/icones.js` | le dessin d'un pictogramme, par son nom (`svg("eleves")`) |

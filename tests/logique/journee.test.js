@@ -1,8 +1,8 @@
-// couvre: journee/edt-modele.js journee/deroule.js journee/cahier-journal-word.js documents/consignes.js
+// couvre: journee/edt-modele.js journee/deroule.js journee/statuts-du-bilan.js journee/cahier-journal-word.js journee/consignes-du-jour.js documents/consignes.js
 /* Journée : la logique sans écran. Les utilitaires descendus au socle et au calendrier (norm, heureVers,
    lundiDe), les consignes d'une activité (étapes, pictogramme), la matière comptée d'un rituel, le prochain jour de
-   classe (aussi offert au calendrier, inscrit), les activités en même temps, l'entrée du bilan d'une activité, le
-   temps d'une activité, l'écran de la journée inscrit auprès du déroulé, les horaires complétés d'un cahier journal
+   classe (aussi offert au calendrier, inscrit), les activités en même temps, l'entrée du bilan d'une activité, les
+   statuts du bilan et leurs phrases, le temps d'une activité, l'écran de la journée inscrit auprès du déroulé, les horaires complétés d'un cahier journal
    Word. Activités fictives ; l'écran reste vérifié dans le navigateur (journee*, cahier_journal, preparer_*…). */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
@@ -11,15 +11,22 @@ import { Store } from "../../src/coeur/stockage.js";
 import { etapesConsigne, pictoConsigne } from "../../src/documents/consignes.js";
 import { CAL_DEFAUT, Calendrier, lundiDe } from "../../src/calendrier/calendrier.js";
 import { creneaux, enMemeTemps, matiereDe, planComplet, prochainJourDeClasse } from "../../src/journee/edt-modele.js";
+import { entreeBilan, noterBilan } from "../../src/journee/bilan-du-jour.js";
+import { couleur, EcranJournee, indexHoraire, tempsActivite } from "../../src/journee/deroule.js";
 import {
-  couleur,
-  EcranJournee,
-  entreeBilan,
-  indexHoraire,
-  noterBilan,
-  tempsActivite,
-} from "../../src/journee/deroule.js";
-import { cjCompleterHoraires, cjCompleterSemaineType } from "../../src/journee/cahier-journal-word.js";
+  bilanDeLaSemaine,
+  compteCommeFait,
+  compterLesStatuts,
+  estAReprendre,
+  legendeDesStatuts,
+  resumeDuBilan,
+  STATUTS,
+  statutDuBilan,
+  texteDuStatut,
+} from "../../src/journee/statuts-du-bilan.js";
+import { avecLaConsigne, consigneEcrite, consignesDeLaSeance } from "../../src/journee/consignes-du-jour.js";
+import { lireSeance } from "../../src/journee/lecture-seance.js";
+import { cjCompleterHoraires, cjCompleterSemaineType } from "../../src/journee/completer-cahier-journal.js";
 
 const act = (debut, fin, x = {}) => ({ debut, fin, titre: "A", type: "francais", icone: "livre", ...x });
 /** Une classe de deux élèves dont les quatre jours suivent le même emploi du temps. */
@@ -46,6 +53,12 @@ bloc("consignes : une par ligne, sans puce ; pictogramme d'après les mots", () 
   ]);
   egal(etapesConsigne("Écris · Montre / Joue"), ["Écris", "Montre", "Joue"]);
   egal(etapesConsigne(""), []);
+  egal(etapesConsigne("1) Prends ton cahier\n2.Écris\n3. 4 calculs\n10 jetons"), [
+    "Prends ton cahier",
+    "Écris",
+    "4 calculs",
+    "10 jetons",
+  ]);
   egal(["Lis l'album", "Recopie la date", "Colorie", "Range ta trousse", "Bonjour"].map(pictoConsigne), [
     "livre",
     "crayon",
@@ -54,6 +67,49 @@ bloc("consignes : une par ligne, sans puce ; pictogramme d'après les mots", () 
     "etoile",
   ]);
 });
+bloc("consignes du jour : elles suivent leur activité, même déplacée", () => {
+  const dictee = { id: "dictee", titre: "Dictée" },
+    ajoutee = { id: "ajoutee", titre: "Ajoutée" };
+  const consignes = avecLaConsigne(undefined, dictee, 1, "_", "Écris la date");
+  egal(consignes, { dictee: { _: "Écris la date" } });
+  egal(consigneEcrite(consignes, dictee, 2, "_"), "Écris la date", "une activité ajoutée avant : même consigne");
+  egal(consigneEcrite(consignes, ajoutee, 1, "_"), undefined, "l'activité qui prend son rang n'en reçoit pas");
+  egal(avecLaConsigne(consignes, dictee, 2, "CE1", "Lis"), { dictee: { _: "Écris la date", CE1: "Lis" } });
+  egal(consignes, { dictee: { _: "Écris la date" } }, "les consignes reçues ne changent pas");
+});
+
+bloc("consignes d'une séance : ses étapes, sans objectif ni durée ; sans étapes, son texte", () => {
+  const seance = [
+    "Objectif : compter jusqu'à 59.",
+    "Distribuer les jetons.",
+    "1. Estimer (5 min)",
+    "2. Grouper par dix (20 min) : à deux ; écrire le nombre",
+    "3. Fichier page 36 (9 min, autonomie)",
+    "Réussite : je groupe par dix.",
+  ].join("\n");
+  egal(consignesDeLaSeance(lireSeance(seance)), [
+    "Estimer",
+    "Grouper par dix : à deux, écrire le nombre",
+    "Fichier page 36",
+  ]);
+  egal(consignesDeLaSeance(lireSeance("Objectif : lire.\nRelire le texte ; souligner les verbes")), [
+    "Relire le texte",
+    "souligner les verbes",
+  ]);
+  egal(consignesDeLaSeance(lireSeance("Objectif : compter jusqu'à 59.")), [], "un objectif n'est pas une consigne");
+});
+
+bloc("consignes du jour : une section rangée par rang se lit encore, puis prend l'identifiant", () => {
+  const avant = { 1: { CP: "Lire" }, 4: { _: "Ranger" } },
+    dictee = { id: "dictee" };
+  egal(consigneEcrite(avant, dictee, 1, "CP"), "Lire");
+  egal(avecLaConsigne(avant, dictee, 1, "CE1", "Écrire"), {
+    4: { _: "Ranger" },
+    dictee: { CP: "Lire", CE1: "Écrire" },
+  });
+  egal(avecLaConsigne(avant, {}, 1, "CP", ""), { 1: { CP: "" }, 4: { _: "Ranger" } }, "sans identifiant : par rang");
+});
+
 bloc("matière comptée : un rituel compté en maths, sinon son type", () => {
   semaine([]);
   egal(matiereDe({ type: "rituel", compte: "maths" }), "maths");
@@ -122,6 +178,33 @@ bloc("bilan : l'entrée d'une activité, par identifiant puis par rang ; noter l
   egal([x.id, x.i, x.titre, x.statut], ["c", 4, "EPS", "nonfait"]);
   noterBilan(nouvelles, { id: "c", titre: "EPS", debut: "14:00", fin: "15:00" }, 5);
   egal([nouvelles.length, nouvelles[0].i], [1, 5], "la même entrée prend le nouveau rang");
+});
+bloc("statuts du bilan : « À revoir » compte comme faite et reste à reprendre", () => {
+  egal(Object.keys(STATUTS), ["fait", "partiel", "revoir", "nonfait", "passe"]);
+  egal(Object.keys(STATUTS).filter(compteCommeFait), ["fait", "revoir"]);
+  egal(Object.keys(STATUTS).filter(estAReprendre), ["partiel", "revoir", "nonfait", "passe"]);
+  egal([statutDuBilan(undefined), statutDuBilan("inconnu"), statutDuBilan("toString")], [null, null, null]);
+  egal([compteCommeFait(null), estAReprendre("inconnu")], [false, false], "sans statut connu : ni l'un ni l'autre");
+  egal([texteDuStatut("revoir", "non cochée"), texteDuStatut(null, "non cochée")], ["↻ À revoir", "? non cochée"]);
+});
+bloc("statuts du bilan : les phrases des rapports", () => {
+  const sansRevoir = compterLesStatuts(["fait", "partiel", "nonfait", "nonfait", "passe", "passe", undefined]);
+  egal(
+    resumeDuBilan(sansRevoir, "non cochée"),
+    "1 activité faite sur 7 · 1 en partie · 2 pas faites · 2 créneaux passés · 1 non cochée."
+  );
+  egal(
+    bilanDeLaSemaine(sansRevoir),
+    "Activités faites : 1 sur 7 · en partie : 1 · pas faites : 2 · créneaux passés : 2 · non renseignées : 1."
+  );
+  const avecRevoir = compterLesStatuts(["fait", "revoir", "revoir", "fait", "inconnu", null]);
+  egal(resumeDuBilan(avecRevoir, "non renseignée"), "4 activités faites sur 6, dont 2 à revoir · 2 non renseignées.");
+  egal(bilanDeLaSemaine(avecRevoir), "Activités faites : 4 sur 6, dont 2 à revoir · non renseignées : 2.");
+  egal(resumeDuBilan(compterLesStatuts([]), "non cochée"), "0 activité faite sur 0.");
+  egal(
+    legendeDesStatuts(),
+    "Légende : ✓ faite · ½ faite en partie · ↻ à revoir · ✕ pas faite · ↷ créneau passé · ? non renseignée"
+  );
 });
 bloc("temps d'une activité ; l'activité de l'horaire", () => {
   const activite = act("10:00", "11:00");

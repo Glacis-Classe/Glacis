@@ -46,6 +46,7 @@ const DOCK_ICONES = (() => {
     dessin: tuile("crayon", COULEURS_TUILES_DOCK.orange),
     enregistrer: tuile("enregistrer", COULEURS_COMMUNES.bleu),
     imprimer: tuile("imprimer", COULEURS_TUILES_DOCK.ardoise),
+    reunir: tuile("reunir", COULEURS_TUILES_DOCK.turquoise),
     paquet: tuile("paquet", COULEURS_COMMUNES.vert),
     casser: tuile("casser", COULEURS_TUILES_DOCK.orange),
     colorier: tuile("pinceau", COULEURS_TUILES_DOCK.rose),

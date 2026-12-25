@@ -11,14 +11,30 @@ import { Calendrier } from "../calendrier/calendrier.js";
 import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { $, el, html } from "../coeur/page.js";
-import { dateTexte, heureTexte, JOURS, majuscule, minutesDepuisMinuit, plage } from "../coeur/temps.js";
+import {
+  dateTexte,
+  heureTexte,
+  JOURS,
+  maintenant,
+  majuscule,
+  minutesDepuisMinuit,
+  plage,
+  typographieFrancaise,
+} from "../coeur/temps.js";
 import { Visionneuse } from "../documents/documents.js";
-import { coursDouble } from "../eleves/eleves-et-appel.js";
+import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { horaireDifferent } from "./activites-du-moment.js";
+import { activitesDuCreneau } from "./bilan-par-niveau.js";
 import { Autonomie } from "./cours-double.js";
-import { couleur, Deroule } from "./deroule.js";
+import { couleur, Deroule, tempsActivite } from "./deroule.js";
 import { creneaux } from "./edt-modele.js";
-import { documentsLies } from "./rapport.js";
+import { cleDesEtapes } from "./etapes-cochees.js";
+import { feuilleDeRoute } from "./feuille-de-route.js";
+import { lireMateriel } from "./lecture-seance.js";
+import { boutonNoterAutrement } from "./menu-activite.js";
+import { documentsIntrouvables, documentsLies } from "./rapport.js";
+import { differenciationDeLActivite, estPreparee, FichesLiees, materielDeLActivite } from "./seance-preparee.js";
+import { avecLEnseignantMaintenant, seanceSuivie } from "./seance-suivie.js";
 import { Minuteur } from "../outils/minuteur.js";
 
 /** @typedef {import("./gestes-du-deroule.js").DerouleAvecGestes} DerouleAvecGestes */
@@ -29,9 +45,10 @@ const DerouleEtGestes = /** @type {DerouleAvecGestes} */ (Deroule);
 /** @typedef {import("./deroule.js").ActiviteDuJour} ActiviteDuJour */
 /** Les zones de la carte « En ce moment » que chaque dessin remplit : barre de temps, détail, boutons, indication.
  *  @typedef {{prog: ElementDePage, detail: ElementDePage, boutons: ElementDePage, hint: ElementDePage}} ZonesDuMoment */
-/** Ce que la liste du jour montre : ses activités, l'activité en cours (-1 : aucune), le jour de la liste (pour les
- *  activités du même moment) et le titre de la liste. @typedef {{liste: ActiviteDuJour[], iCours: number, dListe: ?Date,
- *  titreFrise: MorceauHtml|string}} ListeDuJour */
+/** Ce que le widget Journée montre : ses activités, leur jour et son titre.
+ *  @typedef {{liste: ActiviteDuJour[], dListe: ?Date, titreFrise: MorceauHtml|string}} ListeDuJour */
+/** Ce que fait un bouton plein : son texte, sa bulle, son geste ; attendue : cerclé, le temps prévu est dépassé.
+ *  @typedef {{texte: MorceauHtml|string, titre: string, geste: () => void, attendue?: boolean}} ActionPrincipale */
 /** Un document du dossier lié à une activité (entrée de Docs.index). @typedef {{nom: string, chemin: string,
  *  h: FileSystemFileHandle}} DocumentLie */
 
@@ -56,7 +73,7 @@ function rendreCarte(quelleCarte, creneau, etiquette) {
   icone.style.background = couleur(creneau?.type);
   icone.innerHTML = html`${svg(creneau?.icone || "etoile")}`;
   Crochets.annoncer("zone:redessinee", carte.zone);
-  elementDeLaCarte(carte.titre).textContent = creneau ? creneau.titre : "";
+  elementDeLaCarte(carte.titre).textContent = creneau ? typographieFrancaise(creneau.titre) : "";
   elementDeLaCarte(carte.heure).textContent = creneau ? plage(creneau) : "";
 }
 /** « En ce moment » vidé avant d'être redessiné ; rend ses zones : barre de temps, détail, boutons, indication.
@@ -72,9 +89,11 @@ function viderEnCeMoment() {
   zones.detail.textContent = "";
   zones.boutons.replaceChildren();
   zones.hint.textContent = "";
+  elementDeLaCarte("#nowSousTitre").textContent = "";
   elementDeLaCarte("#ressourcesMaintenant").replaceChildren();
-  elementDeLaCarte("#now").classList.remove("momentDouble");
-  elementDeLaCarte("#carteSuivante").classList.remove("hidden");
+  elementDeLaCarte("#now").classList.remove("momentDouble", "momentDecale", "momentAvecSeance");
+  elementDeLaCarte("#carteSuivante").classList.remove("hidden", "suiteParNiveau");
+  $("#materielASortir")?.remove();
   return zones;
 }
 /** Hors de la classe (pas de classe aujourd'hui) ou la journée finie : rend la liste à montrer, son jour et son titre.
@@ -84,7 +103,6 @@ function dessinerHorsClasse(e, date, zones) {
   // la frise : bilan de la journée finie (cliquer pour corriger), ou plan du prochain jour de classe
   const journee = {
     liste: listeHorsClasse(e, j),
-    iCours: -1,
     dListe: e.type === "apres" ? e.jour || date : j,
     titreFrise: titreFriseHorsClasse(e, date, j),
   };
@@ -152,13 +170,45 @@ function etiquetteDuMoment(e) {
   if (e.avant) return "Pour commencer";
   return e.debut ? "En ce moment" : "À suivre";
 }
-/** Le contenu de l'activité en cours, en gras, puis son détail ; sans contenu, le détail seul.
- *  @param {ActiviteDuJour} creneau */
-function htmlContenuDuMoment(creneau) {
-  if (!creneau.contenu) return html`${creneau.detail || ""}`;
-  const detailHtml = creneau.detail ? html`<span class="detailCreneauEnCours">${creneau.detail}</span>` : "";
-  return html`<b class="contenuCreneau">${creneau.contenu}</b>${detailHtml}`;
+/** La séance de l'activité en cours : sa feuille de route, son détail sous le titre ; sans séance écrite, le détail seul.
+ *  @param {ActiviteDuJour} creneau @param {EtatDeLaJournee} e @param {ElementDePage} detail la zone à remplir */
+function rendreSeanceDuMoment(creneau, e, detail) {
+  const seance = seanceAMontrer(creneau, e),
+    preparee = estPreparee(creneau);
+  elementDeLaCarte("#now").classList.toggle("momentAvecSeance", preparee);
+  elementDeLaCarte("#nowSousTitre").textContent = preparee ? creneau.detail || "" : "";
+  signalerLAutonomie(seance);
+  if (!preparee) {
+    detail.textContent = creneau.detail || "";
+    return;
+  }
+  detail.append(feuilleDeRoute(seance));
 }
+/** En classe à un seul niveau, une séance en autonomie le dit sous son titre ; un clic affiche ses consignes en grand. (À
+ *  plusieurs niveaux, chaque colonne le dit.) @param {import("./seance-suivie.js").SeanceSuivie} seance */
+function signalerLAutonomie(seance) {
+  if (coursDouble() || avecLEnseignantMaintenant(seance) !== false) return;
+  const bouton = el(
+    "button",
+    {
+      class: "btn mini voieEnAutonomie",
+      title: "Afficher les consignes en grand",
+      onclick: () => Autonomie.ouvrir(null),
+    },
+    html`${svg("presenter", "iconeSvg iconeDansTexte")}<span>Autonomie</span>`
+  );
+  elementDeLaCarte("#nowSousTitre").append(bouton);
+}
+/** La séance de l'activité en cours, pour toute la classe. @param {ActiviteDuJour} creneau @param {EtatDeLaJournee} e
+ *  @returns {import("./seance-suivie.js").SeanceSuivie} */
+const seanceAMontrer = (creneau, e) =>
+  seanceSuivie(creneau, {
+    texte: creneau.contenu || "",
+    cle: cleDesEtapes(creneau, e.i),
+    ecoule: e.debut ? tempsActivite(creneau, e.debut).ecoule : 0,
+    commencee: !!e.debut && !e.apercu,
+    niveau: niveauxClasse()[0],
+  });
 /** Les activités qui ont lieu en même temps (∥) : titre, horaire s'il diffère, contenu.
  *  @param {ActiviteDuJour[]} paralleles @param {ActiviteDuJour} creneau l'activité en cours */
 function htmlEnMemeTemps(paralleles, creneau) {
@@ -169,20 +219,31 @@ function htmlEnMemeTemps(paralleles, creneau) {
   });
   return html`<span class="pastilleNiveau pastilleParallele">∥</span> En même temps : ${activites}`;
 }
-/** Sous la carte « En ce moment » : le matériel, les documents liés (un bouton chacun) et la différenciation.
- *  @param {ActiviteDuJour} creneau */
-function rendreMaterielDuMoment(creneau) {
+/** Une ligne du matériel : ce que c'est, puis les choses ; rien si la liste est vide. @param {string} nom @param {string[]} choses */
+const ligneDeMaterielHtml = (nom, choses) =>
+  choses.length ? html`<p class="ligneDeMateriel"><b>${nom}</b> ${choses.join(" · ")}</p>` : "";
+/** Sous la séance : le matériel, les documents liés (un bouton chacun) et la différenciation ; ce que le cahier journal ne
+ *  dit pas vient de la fiche de préparation.
+ *  @param {ActiviteDuJour} creneau @param {ElementDePage} zone la zone à remplir (.materielDuMoment) */
+function rendreMaterielDuMoment(creneau, zone) {
   // un document déjà joint à l'activité a son bouton parmi les pièces jointes (journee/visualisation.js) : pas deux fois
   const joints = /** @type {{chemin?: string}[]} */ (creneau.ressources || []),
     dejaJoints = new Set(joints.map(ressource => ressource.chemin).filter(Boolean)),
     docs = /** @type {DocumentLie[]} */ (documentsLies(creneau)).filter(
       document => !dejaJoints.has("documents/" + document.chemin)
-    ),
-    mat = elementDeLaCarte("#ressourcesMaintenant");
-  if (!(creneau.materiel || docs.length || creneau.diff)) return;
-  const materiel = creneau.materiel ? html`<div><b>Matériel :</b> ${creneau.materiel}</div>` : "",
-    differenciation = creneau.diff ? html`<details><summary>Différenciation</summary>${creneau.diff}</details>` : "";
-  mat.innerHTML = html`${materiel}<div class="nowDocs"></div>${differenciation}`;
+    );
+  const texteDuMateriel = materielDeLActivite(creneau),
+    prevue = differenciationDeLActivite(creneau);
+  if (!(texteDuMateriel || docs.length || prevue.length)) return;
+  const { materiel: aSortir, outils } = lireMateriel(texteDuMateriel),
+    materiel = [
+      ligneDeMaterielHtml("Matériel", aSortir),
+      ligneDeMaterielHtml("Documents", documentsIntrouvables(creneau)),
+      ligneDeMaterielHtml("Outils Glacis", outils),
+    ],
+    paragraphes = prevue.map(texte => html`<p>${texte}</p>`),
+    differenciation = prevue.length ? html`<details><summary>Différenciation</summary>${paragraphes}</details>` : "";
+  zone.innerHTML = html`${materiel}<div class="nowDocs"></div>${differenciation}`;
   docs.forEach(document => {
     const bouton = el(
       "button",
@@ -190,26 +251,44 @@ function rendreMaterielDuMoment(creneau) {
       html`${svg("fichier")} ${document.nom.replace(/\.[^.]+$/, "")}`
     );
     bouton.onclick = async () => Visionneuse.ouvrirFichier(await document.h.getFile(), null, document.nom);
-    elementDeLaCarte(".nowDocs", mat).append(bouton);
+    elementDeLaCarte(".nowDocs", zone).append(bouton);
   });
 }
-/** « Précédente », les consignes en grand, le minuteur jusqu'à la fin de l'activité.
+/** « Précédente » : revenir à l'activité d'avant, pour la classe ou pour un seul niveau (colonne-d-un-niveau.js).
+ *  @param {{nom: string, titre: string, geste: () => void}} retour */
+const boutonPrecedente = ({ nom, titre, geste }) =>
+  el(
+    "button",
+    { class: "btn", "data-tour": "journee.precedente", title: titre, "aria-label": nom, onclick: geste },
+    html`${svg("precedent")}`
+  );
+/** Le bouton de la fiche de préparation d'une activité, qui l'ouvre en entier ; aucune fiche : aucun bouton.
+ *  @param {ActiviteDuJour} creneau @returns {HTMLElement[]} */
+function boutonDeLaFiche(creneau) {
+  const fiche = FichesLiees.lire(creneau);
+  if (!fiche) return [];
+  const attributs = {
+    class: "btn",
+    "data-tour": "journee.fiche",
+    title: "Ouvrir la fiche de préparation de la séance",
+    "aria-label": "Fiche de préparation",
+    onclick: () => FichesLiees.ouvrir(fiche.id),
+  };
+  return [el("button", attributs, html`${svg("fichePrep")}`)];
+}
+/** « Précédente », la fiche de préparation, les consignes en grand, le minuteur jusqu'à la fin de l'activité.
  *  @param {EtatDeLaJournee} e @param {ZonesDuMoment} zones @param {ActiviteDuJour[]} liste le plan du jour */
 function boutonsSecondaires(e, zones, liste) {
   // « Précédente » seulement s'il y a avant une activité autre qu'une pause
   if (liste.slice(0, e.i).some(autre => autre.type !== "pause"))
     zones.boutons.append(
-      el(
-        "button",
-        {
-          class: "btn",
-          "data-tour": "journee.precedente",
-          title: "Revenir à l'activité précédente (on n'a pas fini) : sa coche s'en va",
-          onclick: () => DerouleEtGestes.precedente(),
-        },
-        html`${svg("precedent")}<span>Précédente</span>`
-      )
+      boutonPrecedente({
+        nom: "Précédente",
+        titre: "Précédente : revenir à l'activité d'avant (on n'a pas fini) ; sa coche s'en va",
+        geste: () => DerouleEtGestes.precedente(),
+      })
     );
+  zones.boutons.append(...boutonDeLaFiche(liste[e.i]));
   // les consignes en grand ne sont pas proposées en cours double
   if (!coursDouble())
     zones.boutons.append(
@@ -224,46 +303,74 @@ function boutonsSecondaires(e, zones, liste) {
         html`${svg("presenter")}`
       )
     );
-  // minuteur jusqu'à la fin : seulement quand l'activité a commencé, et pas en aperçu
-  if (e.debut && !e.apercu)
-    zones.boutons.append(
-      el(
-        "button",
-        {
-          class: "btn",
-          id: "nowMin",
-          title: "Minuteur jusqu'à la fin de l'activité (lancé aussitôt)",
-          "aria-label": "Minuteur jusqu'à la fin de l'activité",
-          onclick: () => Minuteur.jusquaFin(),
-        },
-        html`${svg("minuteur")}`
-      )
-    );
+  boutonMinuteur(e, zones);
 }
-/** La journée n'avance que quand l'enseignant valide l'activité (journee/deroule.js) : « Valider » la note faite et
- *  passe à la suivante ; avant la classe, « Commencer » ; pendant une pause, l'activité qui suit commence tout de suite.
- *  @param {EtatDeLaJournee} e @param {ZonesDuMoment} zones @param {ActiviteDuJour} creneau l'activité en cours
- *  @param {ActiviteDuJour | undefined} n la suivante @param {boolean} aVal l'activité attend d'être validée */
-function boutonPrincipal(e, zones, creneau, n, aVal) {
-  const prim = actionPrincipale(e, creneau, n);
+/** Le minuteur jusqu'à la fin : seulement quand l'activité a commencé, et pas en aperçu.
+ *  @param {EtatDeLaJournee} e @param {ZonesDuMoment} zones */
+function boutonMinuteur(e, zones) {
+  if (!e.debut || e.apercu) return;
   zones.boutons.append(
     el(
       "button",
       {
-        class: `btn actionPrincipale${aVal ? " aValider" : ""}`,
-        "data-tour": "journee.suivante",
-        title: prim.titre,
-        "aria-label": prim.titre,
-        onclick: prim.geste,
+        class: "btn",
+        id: "nowMin",
+        title: "Minuteur jusqu'à la fin de l'activité (lancé aussitôt)",
+        "aria-label": "Minuteur jusqu'à la fin de l'activité",
+        onclick: () => Minuteur.jusquaFin(),
       },
-      html`${prim.texte}`
+      html`${svg("minuteur")}`
+    )
+  );
+}
+/** Un bouton plein, et à côté la flèche qui note autrement que fait (menu-activite.js). @param {ActionPrincipale} action
+ *  @param {import("./menu-activite.js").ANoterAutrement} [aNoter] ce que la flèche note ; absent : pas de flèche
+ *  @returns {HTMLElement} */
+function boutonDeValidation({ texte, titre, geste, attendue }, aNoter) {
+  const bouton = el(
+    "button",
+    {
+      class: `btn actionPrincipale${attendue ? " validationAttendue" : ""}`,
+      "data-tour": "journee.suivante",
+      title: titre,
+      "aria-label": titre,
+      onclick: geste,
+    },
+    html`${texte}`
+  );
+  if (!aNoter) return bouton;
+  const boutonDouble = el("span", { class: "boutonDouble" });
+  boutonDouble.append(bouton, boutonNoterAutrement(aNoter));
+  return boutonDouble;
+}
+/** La journée n'avance que quand l'enseignant valide l'activité (journee/deroule.js) : « Valider » la note faite et
+ *  passe à la suivante ; avant la classe, « Commencer » ; pendant une pause, l'activité qui suit commence tout de suite.
+ *  @param {EtatDeLaJournee} e @param {ZonesDuMoment} zones @param {ActiviteDuJour} creneau l'activité en cours
+ *  @param {ActiviteDuJour | undefined} n la suivante @param {boolean} attendue l'activité attend d'être validée */
+function boutonPrincipal(e, zones, creneau, n, attendue) {
+  const { seNote, ...action } = actionPrincipale(e, creneau, n),
+    aNoter = {
+      titre: creneau.titre,
+      activites: activitesDuCreneau(e.jour || maintenant(), e.i),
+      statut: Deroule.statutDuRang(e.i),
+      noter: (/** @type {string} */ statut) => DerouleEtGestes.statut(e.i, creneau, statut),
+    };
+  zones.boutons.append(boutonDeValidation({ ...action, attendue }, seNote ? aNoter : undefined));
+}
+/** « Tout valider » : tous les niveaux d'un coup, quand ils sont au même créneau. @param {ZonesDuMoment} zones */
+function boutonToutValider(zones) {
+  const titre = "Tout valider : les activités de tous les niveaux sont faites, et la classe passe à la suite";
+  zones.boutons.append(
+    el(
+      "button",
+      { class: "btn toutValider", title: titre, "aria-label": titre, onclick: () => DerouleEtGestes.valider() },
+      html`${svg("coche")}<span>Tout<i> valider</i></span>`
     )
   );
 }
 /** Le bouton principal change selon le cas : avant la première activité, aperçu, pause, activité en cours ; rend son
- *  texte, sa bulle (titre) et son geste. @param {EtatDeLaJournee} e @param {ActiviteDuJour} creneau
- *  @param {ActiviteDuJour | undefined} n la suivante
- *  @returns {{texte: MorceauHtml|string, titre: string, geste: () => void}} */
+ *  texte, sa bulle (titre), son geste, et si ce geste note l'activité (seNote). @param {EtatDeLaJournee} e @param {ActiviteDuJour} creneau
+ *  @param {ActiviteDuJour | undefined} n la suivante @returns {ActionPrincipale & {seNote?: boolean}} */
 function actionPrincipale(e, creneau, n) {
   const suivante = n ? html`<span>Suivante</span>${svg("suivant")}<span>${n.titre}</span>` : "";
   if (e.avant)
@@ -287,12 +394,22 @@ function actionPrincipale(e, creneau, n) {
   const apres = n ? `à « ${n.titre} »` : "à la fin de la journée";
   return {
     texte: n
-      ? html`${svg("coche")}<span>Valider</span>${svg("suivant")}<span>${n.titre}</span>`
+      ? html`${svg("coche")}<span>Valider</span>`
       : html`${svg("coche")}<span>Valider et terminer la journée</span>`,
     titre: `Valider « ${creneau.titre} » (faite) et passer ${apres} : la journée n'avance que quand vous validez`,
     geste: () => DerouleEtGestes.valider(),
+    seNote: true,
   };
 }
+/** Combien d'activités restent à noter jusqu'à celle de l'horaire ; aucune en avance, à l'heure, avant la classe, en aperçu.
+ *  @param {EtatDeLaJournee} e @returns {number} */
+const activitesEnRetard = e =>
+  e.apercu || e.avant
+    ? 0
+    : e.plan.filter(
+        (creneau, rang) =>
+          rang >= e.i && rang < e.rangHoraire && creneau.type !== "pause" && !Deroule.statutDuRang(rang)
+      ).length;
 /** En retard ou en avance sur l'horaire, temps prévu dépassé, avant la classe. @param {EtatDeLaJournee} e
  *  @param {ZonesDuMoment} zones @param {ActiviteDuJour[]} liste le plan du jour @param {boolean} aVal l'activité attend
  *  d'être validée */
@@ -302,9 +419,7 @@ function indicationHoraire(e, zones, liste, aVal) {
     retard = !e.apercu && !e.avant && indication > e.i,
     avance = !e.apercu && !e.avant && indication < e.i;
   if (retard) {
-    const reste = liste
-      .slice(e.i, indication)
-      .filter(creneau => creneau.type !== "pause" && !Deroule.entree(liste.indexOf(creneau), creneau)?.statut).length;
+    const reste = activitesEnRetard(e);
     const suivante = liste[indication] && html`<b>${liste[indication].titre}</b> (${plage(liste[indication])})`;
     hint.innerHTML = html`L'horaire indique : ${suivante || "la fin de la journée"}. `;
     if (reste > 1)
@@ -332,10 +447,17 @@ export {
   viderEnCeMoment,
   dessinerHorsClasse,
   etiquetteDuMoment,
-  htmlContenuDuMoment,
+  rendreSeanceDuMoment,
+  seanceAMontrer,
   htmlEnMemeTemps,
   rendreMaterielDuMoment,
+  boutonPrecedente,
+  boutonDeLaFiche,
   boutonsSecondaires,
+  boutonMinuteur,
+  boutonDeValidation,
   boutonPrincipal,
+  boutonToutValider,
+  activitesEnRetard,
   indicationHoraire,
 };

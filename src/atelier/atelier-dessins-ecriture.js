@@ -28,7 +28,7 @@ const COULEURS_DESSINS_D_ECRITURE = Object.freeze({
 });
 
 /** Les dessins des éléments d'écriture : un type d'élément donne le HTML ou le SVG qui le dessine.
- *  @type {Record<string, (e: import("./atelier.js").ElementAtelier) => string>} */
+ *  @type {TableParSorte<"seyes" | "tableau" | "reponse" | "dessin" | "relier" | "etiquettes" | "graphique" | "sons" | "icone" | "image", string>} */
 const DESSINS_D_ECRITURE = {
   /** Dessine des lignes d'écriture (Seyès). */
   seyes(e) {
@@ -48,7 +48,7 @@ const DESSINS_D_ECRITURE = {
         );
     const taillePolice = pasLigne / Atelier.ratioX;
     for (let k = 0; k < Atelier.nombreDeLignes(e); k++) {
-      const ligne = /** @type {import('./atelier.js').ElementLignage} */ (e).lignes?.[k];
+      const ligne = /** @type {ElementDeSorte<"seyes">} */ (e).lignes?.[k];
       if (!ligne?.texte) continue;
       const styleLigne = ligne.style || e.style;
       const pointilles =

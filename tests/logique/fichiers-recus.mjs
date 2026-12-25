@@ -62,7 +62,16 @@ const TABLEAU_COMPLET = {
       numeration: true,
       diz: 2,
       unites: 3,
-      manip: { on: true, items: [{ id: "a", rang: "d", x: 0.4, y: 0.4, couleurs: ["#112233", 1], sens: "h" }] },
+      nombresEnPlus: [25, 38],
+      nombreActif: 1,
+      actionDesNombres: "comparer",
+      reponseMontree: true,
+      representationsDifferentes: true,
+      stylesDesNombres: [{ couleur: "#112233", repr: "barre", forme: "rond", sens: "h" }],
+      manip: {
+        on: true,
+        items: [{ id: "a", rang: "d", x: 0.4, y: 0.4, couleurs: ["#112233", 1], sens: "h", nombre: 1 }],
+      },
       zoom: "1.25",
       retourOutils: { paquet: true },
       boitesStyle: {

@@ -1,11 +1,11 @@
 /* Tableaux, écrire au tableau.
-   · En mode TBI seulement (coeur/mode-tbi.js), le dock de chaque tableau commence par « Écrire » (stylo ou surligneur,
+   · Sur le Tableau blanc toujours, sur les autres tableaux en mode TBI seulement (coeur/mode-tbi.js), le dock commence par « Écrire » (stylo ou surligneur,
      couleurs, épaisseurs : palette au-dessus) et « Effacer » (tailles de gomme, « Toute l'encre ») ; un 2ᵉ appui sur
      l'outil pris, Échap ou un autre outil du dock le reposent.
    · L'encre (coeur/encre.js) est gardée avec ce que garde chaque tableau, dans les réglages : prefs.tableau.blanc.encre,
      lignesEl.encre, maths.encre, ops.encre, lecture.encre, geometrie.encre. Elle suit donc les séances enregistrées,
      ↶ ↷ (tableaux/historique.js ; la Géométrie par sa propre pile) et la corbeille rouge, comme les éléments posés.
-   · Elle reste visible hors du mode TBI (sur l'ordinateur de la maison, par exemple) : seuls les outils en dépendent.
+   · Elle reste visible hors du mode TBI (sur l'ordinateur de la maison, par exemple) : seuls les outils des autres tableaux en dépendent.
    · Une toile d'encre par tableau, posée dans #tableauZone, au-dessus des éléments : elle ne suit ni le zoom de la
      Numération ni celui de la Géométrie (l'encre reste où elle a été écrite sur l'écran).
    Couche : fonctions (tableaux/).
@@ -38,10 +38,10 @@ const ENCRE_TAB = {
 /** Les membres de l'écriture au tableau. @typedef {{outil: string | null,
  *  feuilles: Object<string, import("../coeur/encre.js").FeuilleDEncre>, type: () => string,
  *  traits: (type: string) => TraitEncre[], ecrire: (type: string, traits: TraitEncre[]) => void,
- *  vider: (type: string) => void, outilEncre: () => string | null, poser: () => void, maj: () => void,
+ *  vider: (type: string) => void, disponible: () => boolean, outilEncre: () => string | null, poser: () => void, maj: () => void,
  *  choisir: (options: string) => void, relacher: () => void, dockHtml: () => string,
  *  brancherDock: (conteneur: ElementDePage & {_encre?: boolean}) => void}} MembresDeLEncreTab */
-/** L'écriture au tableau en mode TBI : outils « Écrire » et « Effacer » du dock, une toile d'encre par tableau, gardée avec lui.
+/** L'écriture au tableau : outils « Écrire » et « Effacer » du dock, une toile d'encre par tableau, gardée avec lui.
  *  @type {MembresDeLEncreTab & ThisType<MembresDeLEncreTab>} */
 const EncreTab = {
   outil: null, // "ecrire", "gomme" ou null (rien de pris)
@@ -70,8 +70,12 @@ const EncreTab = {
   vider(type) {
     if (ENCRE_TAB[type] && this.traits(type).length) this.ecrire(type, []);
   },
+  /* le Tableau blanc s'écrit aussi à la souris, sans écran interactif */
+  disponible() {
+    return ModeTBI.actif() || this.type() === "blanc";
+  },
   outilEncre() {
-    if (!ModeTBI.actif() || !this.outil) return null;
+    if (!this.disponible() || !this.outil) return null;
     return this.outil === "gomme" ? "gomme" : Encre.reglage().mine;
   },
   /* après chaque rendu du tableau : sa toile d'encre, au-dessus de ce qu'il montre */
@@ -119,9 +123,9 @@ const EncreTab = {
     this.outil = null;
     this.maj();
   },
-  /* le groupe du dock (mode TBI seulement) : en tête, avant les outils du tableau */
+  /* le groupe du dock (voir disponible) : en tête, avant les outils du tableau */
   dockHtml() {
-    if (!ModeTBI.actif()) return "";
+    if (!this.disponible()) return "";
     const icones = DOCK_ICONES;
     /**
      * Un bouton du dock : pictogramme, nom, appuyé si c'est l'outil pris.
@@ -136,7 +140,7 @@ const EncreTab = {
       "Écrire",
       icones.encreEcrire,
       this.outil === "ecrire",
-      "Écrire au stylet ou au doigt : stylo ou surligneur, couleur et épaisseur dans la palette" +
+      "Écrire à la souris, au stylet ou au doigt : stylo ou surligneur, couleur et épaisseur dans la palette" +
         " ; l'écriture est gardée avec le tableau",
       "ecrire"
     )}${boutonDock(
@@ -144,17 +148,14 @@ const EncreTab = {
       "Effacer",
       icones.encreGomme,
       this.outil === "gomme",
-      "Effacer l'encre sous le stylet ou le doigt (taille de la gomme dans la palette)",
+      "Effacer l'encre sous la souris, le stylet ou le doigt (taille de la gomme dans la palette)",
       "gomme"
     )}</span><span class="separateurDuDock"></span>`;
   },
   /** Branche les boutons d'encre du dock. */
   /** @param {ElementDePage & {_encre?: boolean}} conteneur */
   brancherDock(conteneur) {
-    if (!ModeTBI.actif()) {
-      this.outil = null;
-      return;
-    }
+    if (!this.disponible()) return;
     conteneur
       .querySelectorAll("[data-encre]")
       .forEach(bouton => (bouton.onclick = () => this.choisir(/** @type {string} */ (bouton.dataset.encre))));

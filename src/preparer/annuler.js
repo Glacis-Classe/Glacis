@@ -26,7 +26,7 @@ import { $, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { vue } from "../coeur/vues.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
-import { creneaux, EdtDonnees } from "../journee/edt-modele.js";
+import { creneaux, EdtDonnees, jourPrepare } from "../journee/edt-modele.js";
 import { Preparer } from "./preparer.js";
 
 /** @typedef {{libelle: string, edt: import("../journee/edt-excel.js").EmploiDuTemps | undefined,
@@ -88,9 +88,7 @@ const Annuler = {
     const lot = this.lotEnCours;
     if (!lot) return;
     if (edt && lot.edt === undefined) lot.edt = structuredClone(Store.get("edt"));
-    const journaux = Store.get("cj").jours || {};
-    for (const k of jours || [])
-      if (!(k in lot.jours)) lot.jours[k] = journaux[k] ? structuredClone(journaux[k]) : null;
+    for (const k of jours || []) if (!(k in lot.jours)) lot.jours[k] = structuredClone(jourPrepare(k));
   },
   /** un fichier vient de remplacer ces données : les changements d'avant qui les touchent ne s'annulent plus
    *  @param {Portee} [portee] ce que le fichier a remplacé */
@@ -113,13 +111,10 @@ const Annuler = {
   /** l'état actuel des données que touche le geste l (ce qu'il faudra remettre pour revenir sur un Annuler ou un Rétablir)
    * @param {Lot} lot @returns {Lot} */
   etat(lot) {
-    const journaux = Store.get("cj").jours || {};
     return {
       libelle: lot.libelle,
       edt: lot.edt !== undefined ? structuredClone(Store.get("edt")) : undefined,
-      jours: Object.fromEntries(
-        Object.keys(lot.jours).map(cle => [cle, journaux[cle] ? structuredClone(journaux[cle]) : null])
-      ),
+      jours: Object.fromEntries(Object.keys(lot.jours).map(cle => [cle, structuredClone(jourPrepare(cle))])),
     };
   },
   /** écrit les états notés dans l (sans les noter) ; la Journée, le calendrier et le minuteur suivent (⚓ edt:change)

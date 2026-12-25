@@ -25,8 +25,9 @@ raccourcis**, **Mises à jour, à propos**, **Contact**. La rubrique ouverte se 
   s'éteint en route, elle se termine à la prochaine ouverture du dossier. Si Glacis est ouvert sur deux ordinateurs et
   qu'une même donnée est changée des deux côtés, rien n'est écrasé : la version de l'autre ordinateur est reprise, la
   vôtre est gardée à côté dans un fichier « ….conflit-… », et un message le dit.
-- **Remplaçant** : le mot de l'enseignant et la notice de la classe qu'un remplaçant retrouvera (voir plus bas).
-- **Code de protection** : le code qui protège les écrans sensibles, comme **Résultats**.
+- **Remplaçant** : trois repères, votre mot, la notice de la classe et une pochette à imprimer (voir plus bas).
+- **Code de protection** : le code qui protège les écrans sensibles, comme **Résultats**. Avec un code, Glacis
+  le demande aussi à l'ouverture, sur **Commencer** ; un remplaçant passe par l'autre bouton.
 - **Mises à jour, à propos** : la version, les mises à jour et le **journal des erreurs** de ce poste. **Copier le
   journal** le met dans le presse-papiers ; **Enregistrer en fichier…** en fait un fichier texte daté (version, navigateur,
   une erreur par ligne), à joindre à un message. Il ne contient aucune donnée de la classe. Chaque erreur dit où elle
@@ -51,15 +52,42 @@ les actions que vous avez réglées sur « Automatique ».
 
 ## Remplaçant
 
-Pour se faire remplacer **dans sa propre classe**, on choisit « Je suis remplaçant·e » à l'accueil : la journée est
-marquée « remplaçant » et un bouton **Remplaçant** apparaît en haut de l'écran. Il ouvre un panneau de bienvenue à
-quatre onglets :
+Une autre personne fait classe à votre place, **dans votre Glacis** : elle retrouve votre journée, vos documents, vos
+rituels et vos tableaux. Les données sensibles restent fermées, et votre programme n'est jamais remplacé par le sien.
 
-1. **Pour commencer** : le mot que vous avez écrit dans les Réglages.
-2. **Notice de la classe** : votre document Word, converti en page. Les parties confidentielles (santé, PAI) restent
-   **repliées**, avec un avertissement : on les lit avec le vidéoprojecteur éteint ou figé.
-3. **Utiliser Glacis** : la visite guidée et un résumé écrit.
-4. **Message pour l'enseignant** : ce qui a été fait, un incident… Vous le retrouvez dans le rapport du jour.
+### Avant : préparer un remplacement
 
-Ce mode restreint les conseils, les tutoriels et certains écrans. Une édition « Remplaçant » séparée existe dans le
-code mais n'est pas proposée dans cette version.
+Dans **Réglages › Remplaçant** :
+
+1. **Trois repères**, une ligne chacun, lus en premier à l'arrivée : PAI et santé, appel et cantine, sortie. Avec
+   **votre mot**, ils se lisent sans code : écrivez-les sans prénom. Glacis vous prévient s'il en reconnaît un.
+2. **La notice de la classe**, un document Word. Pas encore de notice ? **Créer une trame à remplir** en prépare une,
+   déjà complétée avec ce que Glacis sait. Vous la remplissez dans Word, puis vous l'importez. Sa partie santé reste
+   **repliée**, avec un avertissement : on la lit avec le vidéoprojecteur éteint ou figé.
+3. **La pochette à imprimer**, pour une personne qui n'ouvre pas l'ordinateur : quatre pages A4 (les repères et votre mot,
+   la liste des élèves avec des cases à cocher, la semaine type, un compte rendu à remplir). Elle contient des prénoms :
+   rangez-la avec les PAI et détruisez-la en fin d'année.
+
+### Pendant : le remplaçant
+
+Sur l'écran de départ, il choisit **Je suis remplaçant·e** : aucun code ne lui est demandé. Le bouton **Remplaçant·e**, en
+haut de l'écran, garde tout à portée : **Pour commencer** (les trois repères, votre mot et celui du remplaçant précédent),
+la **Notice**, le **Message à l'enseignant**, **Modifier la journée**, **Utiliser Glacis** (« L'essentiel en 5 gestes », les
+visites guidées, un résumé écrit) et **Quitter le mode remplaçant**.
+
+| Il peut | Il peut lire, sans changer | C'est fermé |
+|---|---|---|
+| faire l'appel et la cantine du jour, valider les activités, changer une journée (la vôtre est gardée à côté), tirer au sort, tenir les métiers, écrire un message | l'emploi du temps, les fiches de préparation, la liste des élèves, le calendrier, les documents | les résultats, la fluence, les motifs d'absence, les jours passés, vos notes, les règles « Ne jamais mettre ensemble » (elles s'appliquent quand même), les Réglages |
+
+Un réglage d'affichage qu'il change s'oublie à votre retour. Le mode **dure** tant que vous ne l'avez pas quitté, même si
+Glacis est fermé puis rouvert.
+
+> **À savoir.** Dans cette version, les données sont fermées **à l'écran seulement** : quelqu'un qui ouvre le dossier
+> « Glacis » avec un autre logiciel peut les lire. Le code protège Glacis, pas les fichiers.
+
+### Après : votre retour
+
+Choisissez **Commencer** : avec un **code de protection**, Glacis le demande ; sans code, une question suffit. La fenêtre
+**Pendant votre absence** s'ouvre : l'état de chaque activité (avec **Reporter** pour celles qui restent à faire), le message,
+l'appel, et la journée si elle a été changée. Vous choisissez de **garder la trace** de ce changement ou de **revenir à votre
+programme**. **Tout est vu** ferme cette liste ; le bilan et le rapport du jour gardent tout.

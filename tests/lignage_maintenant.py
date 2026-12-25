@@ -60,8 +60,8 @@ async def main():
             await controler(page, f"{w} × {h}, pendant la classe")
             if w == 1920:
                 await page.screenshot(path="lignage-maintenant.png", clip=await page.locator("#now").bounding_box())
-            # les trois tailles du widget « En ce moment »
-            for taille in ["moyen", "petit", "grand"]:
+            # les cinq tailles du widget « En ce moment »
+            for taille in ["moyen", "petit", "large", "tresLarge", "grand"]:
                 widget_present = await page.evaluate(
                     f"(() => {{ const w = document.querySelector('[data-type-widget=maintenant]'); if (!w) return false; w.dataset.taille = '{taille}'; return true; }})()"
                 )

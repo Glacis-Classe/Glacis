@@ -207,7 +207,7 @@ const ligneDeReglageHtml = (masques, cle, icone, nom, desc) =>
 /** La fenêtre « Outils » : la liste des outils proposés et le choix des outils affichés. */
 const Outils = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {{reglage?: boolean}} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

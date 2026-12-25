@@ -118,8 +118,9 @@ async def main():
                     "#chipPresents b",
                     ".carteDeWidget .small",
                     "#vueJournee h2",
-                    ("#vueJournee .detailDeLigne", 0),
-                    ("#vueJournee .detailDeLigne", 3),
+                    ("#rows .titreDActivite", 0),
+                    ("#rows .titreDActivite", 2),
+                    ("#rows .precisionDActivite", 0),
                     ("#vueJournee .contenuDeReglages", 0),
                 ],
             )

@@ -1,58 +1,55 @@
-/* Journée : case « faite » devant chaque activité */
-/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+/* Les statuts du bilan : leurs couleurs, et la case à quatre états devant chaque activité de la Journée */
+/* Couleurs des statuts du bilan (journee/statuts-du-bilan.js) : écrites une seule fois, ici, pour la journée et pour le
+   bilan de Préparer */
 :root {
   --faites-blanc: var(--rf-blanc);
-  --faites-vert: #2e9e5b;
-  --faites-orange: #d9891f;
-  --faites-rouge: var(--rf-manque);
-  --faites-gris: #7a838e;
-}
-#rows.avecCaseFaite .row {
-  grid-template-columns: 7.4rem 2.6rem 1fr;
-}
-#rows.avecCaseFaite .row.multi {
-  grid-template-columns: 7.4rem minmax(0, 1fr);
-}
-#rows.avecCaseFaite .row.pause .heureDeLigne {
-  padding-left: 2.1rem;
-}
-.row.avecCaseFaite .heureDeLigne {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  --statut-fait: var(--ok);
+  --statut-partiel: #d9891f;
+  --statut-revoir: #7048c2;
+  --statut-nonfait: var(--rf-manque);
+  --statut-passe: #7a838e;
 }
 .caseDeLigneFaite {
   position: relative;
   flex: none;
-  width: 1.65rem;
-  height: 1.65rem;
-  cursor: pointer;
-  display: inline-grid;
+  display: grid;
   place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  cursor: pointer;
 }
+/* la zone à toucher est plus grande que le dessin */
 .caseDeLigneFaite input {
   position: absolute;
-  inset: 0;
+  inset: 50% auto auto 50%;
+  width: max(100%, var(--rf-cible));
+  height: max(100%, 40px);
+  translate: -50% -50%;
   opacity: 0;
   margin: 0;
   cursor: pointer;
 }
 .caseDeLigneFaite i {
-  width: 1.45rem;
-  height: 1.45rem;
-  border-radius: var(--rf-r-s);
-  border: 2px solid #9aa6b2;
-  background: var(--faites-blanc);
   display: grid;
   place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--rf-r-tuile);
+  border: 2px solid var(--rf-contour-case);
+  background: var(--faites-blanc);
   font-style: normal;
   font-weight: 800;
-  font-size: 1rem;
   color: var(--faites-blanc);
   transition:
     background 0.15s,
     border-color 0.15s,
     transform 0.15s;
+}
+/* le signe du statut (statuts-du-bilan.js, signeDuStatut) : un dessin au trait épais, lisible de loin */
+.caseDeLigneFaite i svg.iconeSvg {
+  width: 1.25em;
+  height: 1.25em;
+  stroke-width: 3;
 }
 .caseDeLigneFaite:hover i {
   border-color: var(--accent);
@@ -67,31 +64,23 @@
 }
 .caseDeLigneFaite.fait i,
 .caseDeLigneFaite input:checked + i {
-  background: var(--faites-vert);
-  border-color: var(--faites-vert);
-}
-.caseDeLigneFaite input:checked + i::before {
-  content: "✓";
+  background: var(--statut-fait);
+  border-color: var(--statut-fait);
 }
 .caseDeLigneFaite.partiel i {
   background: var(--rf-repere-fond);
-  border-color: var(--faites-orange);
-  color: var(--faites-orange);
+  border-color: var(--statut-partiel);
+  color: var(--statut-partiel);
 }
-.caseDeLigneFaite.partiel i::before {
-  content: "½";
+.caseDeLigneFaite.revoir i {
+  border-color: var(--statut-revoir);
+  color: var(--statut-revoir);
 }
 .caseDeLigneFaite.nonfait i {
-  border-color: var(--faites-rouge);
-  color: var(--faites-rouge);
-}
-.caseDeLigneFaite.nonfait i::before {
-  content: "✕";
+  border-color: var(--statut-nonfait);
+  color: var(--statut-nonfait);
 }
 .caseDeLigneFaite.passe i {
-  border-color: var(--faites-gris);
-  color: var(--faites-gris);
-}
-.caseDeLigneFaite.passe i::before {
-  content: "↷";
+  border-color: var(--statut-passe);
+  color: var(--statut-passe);
 }

@@ -1,0 +1,166 @@
+/* Le widget « Journée » couché (taille « Bandeau », journee/bandeau-journee.js) : la demi-journée de gauche à droite, une
+   ligne par niveau, l'en-tête à gauche. Complète journee-affichee.css, lue juste avant. */
+.journeeCouchee#friseJournee {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0.8rem;
+  padding: 0.7rem 0.9rem 0.8rem;
+}
+.journeeCouchee .friseHaut {
+  flex: none;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+}
+.journeeCouchee .friseHaut #friseTitre {
+  flex: none;
+  font-size: 1.5rem;
+}
+.journeeCouchee #boutonAutreDemi {
+  justify-content: center;
+}
+.journeeCouchee .friseHaut .friseBas {
+  justify-content: center;
+  margin: 0;
+}
+.journeeCouchee .rangeesDeLaJournee {
+  display: grid;
+  grid-template-columns: var(--colonnes);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.4rem;
+  overflow: auto hidden;
+  --place-du-dessin: 6em; /* ce qui précède un titre : sa case, son dessin, les marges */
+}
+.journeeCouchee.titresCoupes .rangeesDeLaJournee {
+  --place-du-dessin: 3.6em;
+}
+/* une colonne : l'heure, puis une ligne par niveau */
+.journeeCouchee .rangeeDeLaJournee,
+.journeeCouchee .nomsDesNiveaux {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1.5rem repeat(var(--lignes), minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+.journeeCouchee .nomsDesNiveaux {
+  min-width: max-content;
+}
+.journeeCouchee .nomsDesNiveaux .pastilleNiveau {
+  display: grid;
+  place-items: center;
+}
+.journeeCouchee .heureDeRangee {
+  align-self: end;
+  font-size: 1rem;
+}
+.ligneDuNiveau {
+  display: flex;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 0;
+}
+.rangeeDeLaJournee.commune > .ligneDuNiveau {
+  grid-row: 2 / -1;
+}
+.ligneDuNiveau .celluleDeLaJournee {
+  flex: 1 1 0;
+  gap: 0.4rem;
+  min-height: 0;
+  padding: 0.1rem 0.5rem 0.1rem 0.4rem;
+}
+.ligneDuNiveau .celluleDeLaJournee:has(> .presenceDansLaCellule) .ouvrirLaCellule {
+  padding-bottom: 0.4rem;
+}
+.ligneDuNiveau .texteDeLaCellule {
+  line-height: 1.06;
+}
+.ligneDuNiveau .titreDActivite {
+  font-size: 1.1em;
+}
+.ligneDuNiveau .plusieurs .titreDActivite {
+  font-size: max(0.92em, 13px);
+}
+.ligneDuNiveau .dureeDActivite,
+.titresCoupes .rangeeDeLaJournee:not(.resserree) .ligneDuNiveau .pictoActivite {
+  display: none;
+}
+/* une activité commune a toute la hauteur : dans une cellule étroite, ses pièces jointes passent sous le titre */
+.commune .ligneDuNiveau .celluleDeLaJournee:has(> .boutonPiecesJointes) {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0.15rem;
+}
+.commune .ligneDuNiveau .celluleDeLaJournee:has(> .boutonPiecesJointes) .ouvrirLaCellule {
+  flex: 1 1 8em;
+}
+.commune .ligneDuNiveau .boutonPiecesJointes {
+  margin-left: auto;
+}
+/* resserrée : une pause, ou ce qui est fini ; il en reste la case ou le dessin */
+.resserree .ligneDuNiveau {
+  font-size: clamp(13px, 1em, 1rem);
+}
+.resserree .ligneDuNiveau .celluleDeLaJournee {
+  justify-content: center;
+  padding: 0;
+}
+.resserree .ligneDuNiveau :is(.texteDeLaCellule, .marqueNote, .boutonPiecesJointes, .presenceDansLaCellule) {
+  display: none;
+}
+.resserree .ouvrirLaCellule {
+  justify-content: center;
+}
+.resserree .caseDeLigneFaite + .ouvrirLaCellule {
+  /* la case dit déjà tout : le bouton reste, étroit, pour rouvrir l'activité */
+  flex: none;
+}
+.resserree .caseDeLigneFaite + .ouvrirLaCellule .pictoActivite {
+  width: 1.3em;
+  height: 1.3em;
+}
+/* où l'on en est dans l'activité en cours, au-dessus d'elle */
+.journeeCouchee .rangeeDeLaJournee > .heureActuelle {
+  display: none;
+}
+.journeeCouchee .rangeeDeLaJournee.maintenant > .heureActuelle {
+  display: block;
+  position: absolute;
+  top: 1.45rem;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: var(--rf-r-rond);
+  background: linear-gradient(
+    90deg,
+    var(--rf-alerte) var(--avancement),
+    color-mix(in srgb, var(--rf-alerte) 18%, var(--rf-blanc)) 0
+  );
+}
+.journeeCouchee .rangeeDeLaJournee > .heureActuelle::after {
+  content: "";
+  position: absolute;
+  left: var(--avancement);
+  top: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  translate: -50% -50%;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-alerte);
+  box-shadow: 0 0 0 2px var(--rf-blanc);
+}
+/* l'activité ouverte au-dessus du bandeau */
+#fenetreDActivite {
+  width: min(36rem, calc(100vw - 16px));
+  max-width: none;
+  max-height: min(70vh, 34rem);
+  padding: 0.9rem 1.1rem 1rem;
+  font-size: 1.2rem;
+}

@@ -16,9 +16,8 @@ import { DOCK_ICONES } from "../coeur/icones-outils.js";
 import { dessinDePictogramme, svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
-import { styleBoites } from "./dizaines.js";
 import { Geometrie } from "./geometrie.js";
-import { Manip } from "./manipulation.js";
+import { outilsDeLaNumeration } from "./manipulation-outils.js";
 import { OutilsLignes } from "./outils-lignes.js";
 import { reglagesNumeration, Tableau, ZOOMS_TAB } from "./tableaux.js";
 
@@ -47,9 +46,10 @@ function bornesDuMystere(rang) {
  *    inactif?: boolean, faire?: () => void}} ActionDuTableau */
 /** Un outil propre au dock d'un tableau : sa tuile (nom, dessin), « on » quand il est pris, son aide, son geste.
  *  @typedef {{id: string, nom: string, dessin: DessinDOutil, title: string, on?: boolean, faire?: () => void}} OutilDuDock */
-/** Les outils propres au dock d'un tableau : seuls (à la place de Pointeur, Cache, Dessiner) ou en plus ; apres : du
- *  HTML posé après eux (le zoom) ; brancher : leurs gestes, une fois le dock posé.
- *  @typedef {{seuls?: boolean, liste: OutilDuDock[], apres?: string,
+/** Les outils propres au dock d'un tableau : seuls (à la place de Pointeur, Cache, Dessiner) ou en plus ;
+ *  avecPointeurEtCache : seuls, mais précédés du cache et du pointeur ; apres : du HTML posé après eux (le zoom) ;
+ *  brancher : leurs gestes, une fois le dock posé.
+ *  @typedef {{seuls?: boolean, avecPointeurEtCache?: boolean, liste: OutilDuDock[], apres?: string,
  *    brancher?: (conteneur: HTMLElement) => void}} OutilsDuDock */
 /** Le bouton qui avait le focus du clavier : son id, ou ses données quand il n'en a pas.
  *  @typedef {{id: string, donnees: Object<string, string|undefined>}} FocusDuDock */
@@ -64,7 +64,8 @@ function bornesDuMystere(rang) {
  *    zoomHtml: (id: string, zoom: number, titre: {nom: string, moins: string, plus: string}) => string,
  *    brancherZoom: (conteneur: ParentNode, id: string, action: (sens: number) => void) => void,
  *    actionsLignes: (etat: ReglagesDuTableau) => ActionDuTableau[], actions: (etat: ReglagesDuTableau) => ActionDuTableau[],
- *    outilsDock: (etat: ReglagesDuTableau) => OutilsDuDock|null, majPointeur: () => void, majRideau: () => void,
+ *    outilsDock: (etat: ReglagesDuTableau) => OutilsDuDock|null, outilsDuBlanc: () => OutilsDuDock,
+ *    majPointeur: () => void, majRideau: () => void,
  *    majCache: () => void, flash: () => void, mystere: () => void}} MembresDesActions */
 
 /** Le dock et la barre d'actions des tableaux (membres de Tableau). */
@@ -189,83 +190,43 @@ Tableau.declarerPartie(
     /* les outils propres au dock d'un tableau, à la place de Pointeur, Cache, Dessiner : la Numération, le Tableau avec lignages ;
      ce sont des outils, pas des réglages (les réglages et les actions restent en haut) */
     outilsDock(etat) {
-      const icones = DOCK_ICONES;
-      if (etat.type === "maths") {
-        const mode = Manip.mode;
-        /* sélectionner et déplacer se font sans outil : clic sur un élément, clic maintenu dans le vide (zone), Suppr */
-        return {
-          seuls: true,
-          liste: [
-            {
-              id: "acPaquet",
-              nom: "Faire un paquet",
-              dessin: icones.paquet,
-              on: mode === "paquet",
-              title:
-                "Entourer 10 éléments identiques (forme libre, rectangle ou ovale) pour les échanger contre 1 du rang supérieur" +
-                " (10 unités → 1 dizaine) ; avec 10 éléments déjà sélectionnés, le paquet se fait tout de suite",
-            },
-            {
-              id: "acCasser",
-              nom: "Casser",
-              dessin: icones.casser,
-              on: mode === "casser",
-              title:
-                "Casser un paquet : cliquer sur une dizaine (centaine…) pour la changer en 10 éléments du rang inférieur ; les dizaines déjà sélectionnées sont cassées tout de suite",
-            },
-            /* colorier des éléments (pas la monnaie, qui garde ses vraies couleurs) : un paquet garde ensuite leurs couleurs */
-            .../** @type {OutilDuDock[]} */ (
-              /** @type {{repr?: string}} */ (styleBoites()).repr === "monnaie"
-                ? []
-                : [
-                    {
-                      id: "acColorier",
-                      nom: "Colorier",
-                      dessin: icones.colorier,
-                      on: mode === "colorier",
-                      title:
-                        "Colorier des éléments : choisir la couleur au-dessus de l'outil, puis cliquer sur les éléments ou tracer une zone autour ; un paquet garde les couleurs de ses éléments",
-                    },
-                  ]
-            ),
-          ],
-          apres: Manip.zoomDockHtml(),
-          brancher: conteneur => Manip.brancherDock(conteneur),
-        };
-      }
+      if (etat.type === "maths") return outilsDeLaNumeration();
       /* Tableau avec lignages : seulement ses outils (Surligneur, Règle, Remplir, Gomme), ↶ et la corbeille (tableaux/outils-lignes.js) */
       if (etat.type === "lignes") return OutilsLignes.dock();
       if (etat.type === "geometrie") return Geometrie.dock();
-      /* Tableau blanc : sélectionner et déplacer se font sans outil (clic, clic maintenu dans le vide, Suppr) */
-      if (etat.type === "blanc")
-        return {
-          seuls: true,
-          liste: [
-            {
-              id: "acBulle",
-              nom: "Bulle d’écriture",
-              dessin: icones.bulle,
-              title:
-                "Ouvrir une bulle lignée sur le tableau, puis cliquer sur une ligne pour écrire (un clic par bulle)",
-            },
-            {
-              id: "acBanque",
-              nom: "Banque d’images",
-              dessin: icones.banque,
-              title: "Choisir une image dans la banque hors ligne",
-            },
-            {
-              id: "acFleche",
-              nom: "Flèches",
-              dessin: icones.fleche,
-              on: this.outilBlanc === "fleche",
-              title:
-                "Tracer une flèche en faisant glisser la souris, comme dans un traitement de texte ; forme, couleur et épaisseur dans la palette",
-            },
-          ],
-          brancher: conteneur => this.brancherFleches(conteneur),
-        };
+      if (etat.type === "blanc") return this.outilsDuBlanc();
       return null;
+    },
+    /* Tableau blanc : sélectionner et déplacer se font sans outil (clic, clic maintenu dans le vide, Suppr) ; « Écrire »
+     et « Effacer » viennent de l'encre (tableaux/encre-tableaux.js), à la place de « Dessiner » */
+    outilsDuBlanc() {
+      return {
+        seuls: true,
+        avecPointeurEtCache: true,
+        liste: [
+          {
+            id: "acBulle",
+            nom: "Bulle d’écriture",
+            dessin: DOCK_ICONES.bulle,
+            title: "Ouvrir une bulle lignée sur le tableau, puis cliquer sur une ligne pour écrire (un clic par bulle)",
+          },
+          {
+            id: "acBanque",
+            nom: "Banque d’images",
+            dessin: DOCK_ICONES.banque,
+            title: "Choisir une image dans la banque hors ligne",
+          },
+          {
+            id: "acFleche",
+            nom: "Flèches",
+            dessin: DOCK_ICONES.fleche,
+            on: this.outilBlanc === "fleche",
+            title:
+              "Tracer une flèche en faisant glisser la souris, comme dans un traitement de texte ; forme, couleur et épaisseur dans la palette",
+          },
+        ],
+        brancher: conteneur => this.brancherFleches(conteneur),
+      };
     },
     /* ---------- pointeur géant ---------- */
     majPointeur() {
@@ -305,7 +266,7 @@ Tableau.declarerPartie(
         rideau = el(
           "div",
           { class: "tableauRideau" },
-          html`<div class="poigneeDuRideau" title="Faire glisser pour découvrir ou cacher">⇕ glisser</div>`
+          html`<div class="poigneeDuRideau" title="Faire glisser pour découvrir ou cacher">${svg("hautBas")}Glisser</div>`
         );
         zone.append(rideau);
         const poignee = /** @type {HTMLElement} */ ($(".poigneeDuRideau", rideau));
@@ -354,15 +315,16 @@ Tableau.declarerPartie(
         this.outils();
       }, 2000);
     },
-    /** Choisit un nombre au hasard selon le niveau et le cache. */
+    /** Choisit un nombre au hasard selon le niveau et le cache (chacun, quand il y en a plusieurs). */
     mystere() {
       const rang = reglagesNumeration().rang,
-        [petit, grand] = bornesDuMystere(rang); // selon le niveau choisi
+        [petit, grand] = bornesDuMystere(rang), // selon le niveau choisi
+        plusieurs = this.plusieursNombres();
       this.regler(x => (x.maths.cacheNombre = true));
-      this.poserNombre(petit + Math.floor(Math.random() * (grand - petit + 1)));
+      this.poserNombres(this.nombres().map(() => petit + Math.floor(Math.random() * (grand - petit + 1))));
       this.majCache();
       this.outils();
-      toast("Nombre mystère : comptez, puis « Montrer ».");
+      toast(`${plusieurs ? "Nombres mystères" : "Nombre mystère"} : comptez, puis « Montrer ».`);
     },
   })
 );

@@ -1,6 +1,6 @@
 /* Document en fenêtre : un PDF (toutes les pages), un Word, une image ou des consignes, dans une fenêtre déplaçable.
    Couche : fonctions (documents/). Emploie documents.js (libelleDocument, Pdf, lireFichierClasse), presentation.js
-     (Presentation), consignes.js (étapes et pictogrammes des consignes), word-html.js (docxHtml), tableaux/lecture.js
+     (Presentation), consignes.js (étapes et pictogrammes des consignes), feuilles-word.js, word-html.js (docxHtml), tableaux/lecture.js
      (Lecture : « Lire en couleur ») et le socle (Panneaux, Cadence). N'emploie pas journee/.
    Données : aucune qui lui soit propre : lit le fichier qu'on lui donne (document de la visualisation, du dossier
      « documents », consignes d'une activité) ; rien n'est écrit.
@@ -20,6 +20,7 @@ import { panneauOuvert } from "../coeur/panneaux-identifiants.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { etapesConsigne, pictoConsigne } from "./consignes.js";
 import { Docs, libelleDocument, lireFichierClasse } from "./documents.js";
+import { decouperEnFeuilles } from "./feuilles-word.js";
 import { Presentation } from "./presentation.js";
 
 /* une bulle par bouton de la barre du bas ; un bouton absent (document sans pages, sans liste…) n'a pas de bulle */
@@ -254,56 +255,21 @@ const FenDoc = /** @type {MembresDeFenDoc & ThisType<MembresDeFenDoc>} */ ({
     );
     if (toilePage) box.scrollTo({ top: toilePage.offsetTop - 16, behavior: "smooth" });
   },
-  /* Word : une feuille par page. Avec les sauts notés par Word (ou forcés), on les suit ; sinon on remplit
-     des feuilles au format A4 à la largeur affichée (un paragraphe ou un tableau n'est jamais coupé). */
+  /* Word : une feuille par page (feuilles-word.js). */
   /** @param {FenetreDocument} fenetre */
   paginerWord(fenetre) {
     const zone = this.zone(fenetre),
       src = $(".fenetreDocumentWord .visualisationWord", /** @type {HTMLElement} */ (zone));
     if (!src) return;
-    const blocs = [...src.children],
-      /** @type {HTMLElement[]} */
-      feuilles = [],
-      /** Crée une nouvelle feuille de page Word et l'ajoute à la liste. */
-      neuve = () => {
-        const feuille = el("div", { class: "visualisationWord visualisationPage", style: `--vz:${fenetre.zoom}` });
-        feuilles.push(feuille);
-        return feuille;
-      };
-    let courant = neuve();
-    fenetre.wordSauts = !!src.querySelector(".sautDePageWord");
-    if (fenetre.wordSauts) {
-      for (const bloc of blocs) {
-        const sauts = [...bloc.querySelectorAll(".sautDePageWord")].map(saut => saut.dataset.typeSaut);
-        if (sauts.some(type => type !== "force") && courant.childElementCount) courant = neuve();
-        courant.append(bloc);
-        if (sauts.includes("force")) courant = neuve();
-      }
-    } else if (src.clientWidth) {
-      const styleSource = getComputedStyle(src),
-        hauteurPage =
-          (src.clientWidth * 297) / 210 - parseFloat(styleSource.paddingTop) - parseFloat(styleSource.paddingBottom);
-      const hautSource = src.getBoundingClientRect().top,
-        position = blocs.map(bloc => {
-          const rect = bloc.getBoundingClientRect();
-          return [rect.top - hautSource, rect.bottom - hautSource];
-        });
-      let debut = position[0]?.[0] ?? 0;
-      blocs.forEach((bloc, i) => {
-        if (courant.childElementCount && position[i][1] - debut > hauteurPage) {
-          courant = neuve();
-          debut = position[i][0];
-        }
-        courant.append(bloc);
-      });
-    } else blocs.forEach(bloc => courant.append(bloc));
-    const feuillesGardees = feuilles.filter((feuille, i) => feuille.childElementCount || i === 0);
-    feuillesGardees.forEach((feuille, i) => {
-      feuille.dataset.pageDocument = String(i + 1);
-      feuille.setAttribute("aria-label", `Page ${i + 1} sur ${feuillesGardees.length}`);
+    const { feuilles, sauts } = decouperEnFeuilles(src, () =>
+      el("div", { class: "visualisationWord visualisationPage", style: `--vz:${fenetre.zoom}` })
+    );
+    feuilles.forEach((feuille, rang) => {
+      feuille.dataset.pageDocument = String(rang + 1);
+      feuille.setAttribute("aria-label", `Page ${rang + 1} sur ${feuilles.length}`);
     });
-    src.replaceWith(...feuillesGardees);
-    fenetre.nb = feuillesGardees.length;
+    fenetre.wordSauts = sauts;
+    fenetre.nb = feuilles.length;
     fenetre.page = Math.min(fenetre.page || 1, fenetre.nb);
   },
   /* plus grand (k > 0), plus petit (k < 0), ou taille d'origine (k = 0), entre 40 % et 400 % */

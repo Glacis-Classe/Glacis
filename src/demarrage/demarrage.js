@@ -31,7 +31,12 @@ import { Dossier, Store } from "../coeur/stockage.js";
 import { dateTexte, maintenant, majuscule, texteDeLaDate } from "../coeur/temps.js";
 import { montrerJournee, vue } from "../coeur/vues.js";
 import { ecouterLeClavier } from "./demarrage-clavier.js";
-import { brancherLeDossierRetenu, demanderLAcces, direSiPasDeDossier, noteDuDossier } from "./demarrage-dossier.js";
+import {
+  brancherLeDossierRetenu,
+  direSiPasDeDossier,
+  noteDuDossier,
+  relierJusteApresLeClic,
+} from "./demarrage-dossier.js";
 import { Docs } from "../documents/documents.js";
 import { Cantine } from "../eleves/cantine.js";
 import { Classe } from "../eleves/classe.js";
@@ -42,8 +47,11 @@ import { Rappels } from "../entete/rappels.js";
 import { EditeurPlan } from "../journee/cahier-journal.js";
 import { Deroule, etatJournee } from "../journee/deroule.js";
 import { appliquerCouleursTypes } from "../journee/edt-modele.js";
+import { brancherLaJournee } from "../journee/journee-affichee.js";
+import { JourneeFaites } from "../journee/journee-faites.js";
+import { rendrePastille } from "../journee/moment-hors-de-l-accueil.js";
 import { Rapport } from "../journee/rapport.js";
-import { oublierDessinJournee, rendreEntete, rendreJournee, rendrePastille } from "../journee/rendu.js";
+import { oublierDessinJournee, rendreEntete, rendreJournee } from "../journee/rendu.js";
 import { Minuteur } from "../outils/minuteur.js";
 import { OutilsPerso } from "../outils/outils-perso.js";
 import { BoiteOutils, Outils } from "../outils/outils.js";
@@ -76,9 +84,10 @@ document.querySelectorAll(".boutonLateral").forEach(bouton =>
   })
 );
 elementExige("#btnPlan").onclick = () => EditeurPlan.ouvrir();
+elementExige("#btnRapportJour").onclick = () => JourneeFaites.ouvrir();
 elementExige("#btnRapport").onclick = () => Rapport.ouvrir();
 elementExige("#chipVerrou").onclick = () => Code.verrouiller();
-elementExige("#chipRemp").onclick = () => Remplacant.infos("message");
+elementExige("#chipRemp").onclick = () => Remplacant.ouvrirLeMenu(elementExige("#chipRemp"));
 elementExige("#chipCantine").onclick = () => Cantine.ouvrir();
 elementExige("#chipDocs").onclick = () => Docs.ouvrirPanneau();
 elementExige("#chipPresents").onclick = () => PanneauAppel.ouvrir();
@@ -91,6 +100,7 @@ Raccourcis.marquer();
 /* les touches choisies arrivent avec le dossier de la classe */
 Crochets.sur("rafraichir", () => Raccourcis.marquer());
 ecouterLeClavier();
+brancherLaJournee();
 /* tout redessiner (le geste « toutRafraichir » du socle, coeur/application.js, déclaré plus bas) */
 function rafraichirLesEcrans() {
   if ($("#panneau-mtHist")) Metiers.rendreHist?.();
@@ -330,7 +340,7 @@ async function demarrerLaClasse() {
   await Depart.delai(Depart.pret, 5000); // la préparation de l'accueil (quelques millisecondes d'ordinaire)
   /* La demande d'accès au dossier passe en premier : le navigateur ne l'accepte que juste après un clic.
      L'appli démarre dans la fenêtre telle qu'elle est : le plein écran se choisit avec le bouton « Plein écran ». */
-  const perm = demanderLAcces();
+  const dossierRelie = relierJusteApresLeClic();
   son([[1, 0, 0.01, 0]]); // débloque le son
   garderEcranAllume();
   $("#noticeDeMiseAJour")?.classList.add("hidden");
@@ -340,35 +350,46 @@ async function demarrerLaClasse() {
     Depart.erreur(e, "sortie de l'accueil");
     $("#start")?.classList.add("hidden");
   }
-  if (perm) {
-    try {
-      if ((await perm) === "granted") await Dossier.brancher(/** @type {DossierChoisi} */ (Dossier.handle));
-    } catch (e) {
-      console.warn(e);
-      JournalErreurs.rattrapee(e, "démarrage : branchement du dossier");
-    }
-  }
+  await dossierRelie;
   direSiPasDeDossier();
   Depart.etape("affichage", () => toutRafraichir());
   Depart.etape("mode léger", () => ModeLeger.proposer());
   if (window.__depart) window.__depart.fini = true;
   /** @type {() => void} */ (Depart._fini)();
 }
+let ouverture = false; // « Commencer » attend une réponse (l'accès au dossier, le code)
+/** « Commencer » : le dossier d'abord, car il contient le code ; puis le code de l'enseignant s'il en a un, demandé
+ *  sur l'écran de départ. Sans réponse juste, on y reste. @returns {Promise<boolean>} vrai si la classe s'ouvre */
+async function commencer() {
+  if (demarre || ouverture) return false;
+  ouverture = true;
+  try {
+    await Depart.delai(Depart.pret, 5000);
+    await Depart.delai(relierJusteApresLeClic(), 20000); // un dossier qui ne répond pas ne bloque pas le départ
+    if (!(await Remplacant.entrer())) return false;
+  } catch (e) {
+    Depart.erreur(e, "ouverture de la classe");
+  } finally {
+    ouverture = false;
+  }
+  await demarrer();
+  Remplacant.montrerLeRetour();
+  return true;
+}
 /* le socle (coeur/application.js) reçoit les deux gestes : les autres modules les appellent sans connaître le démarrage */
 Application.declarer({ rafraichir: rafraichirLesEcrans, demarrer: demarrerLaClasse });
 (async function init() {
   if (window.__depart) window.__depart.pret = true; // le programme tourne : la sentinelle de l'accueil se tait
-  Depart.brancher($("#btnStart"), demarrer);
+  Depart.brancher($("#btnStart"), commencer);
   Depart.brancher($("#btnStartRemp"), () => EditionRemp.choisir());
   /* « Prise en main » (29 novembre 2026) : démarre la classe, puis ouvre la liste des premières étapes */
   Depart.brancher($("#btnStartGuide"), async () => {
-    await demarrer();
-    PriseEnMain.ouvrir();
+    if (await commencer()) PriseEnMain.ouvrir();
   });
   Depart.brancher($("#btnStartDossier"), async () => {
     if (await Dossier.choisir()) {
       elementExige("#btnStartDossier").classList.add("hidden");
-      demarrer();
+      commencer();
     }
   });
   Depart.garde();
@@ -405,6 +426,7 @@ async function preparerAccueil() {
   if (!window.__depart?.erreurs.length) elementExige("#startNote").textContent = noteDuDossier();
   elementExige("#startNote").classList.toggle("ok", !!Store.dir && !window.__depart?.erreurs.length);
   if (!window.__depart?.erreurs.length) elementExige("#startNote").classList.remove("demarrageProbleme"); // « Chargement de Glacis… » ou le texte écrit d'avance (index.html) cèdent la place
+  Depart.etape("remplaçant", () => Remplacant.preparerLEcranDeDepart());
   Depart.etape("journée", () => {
     rendreEntete();
     rendreJournee(true);

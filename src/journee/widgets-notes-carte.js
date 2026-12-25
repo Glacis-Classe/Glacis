@@ -10,11 +10,11 @@
      avant. */
 
 import { svg } from "../coeur/icones.js";
+import { placerPresDe } from "../coeur/menu-flottant.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { NT_COULEURS } from "../entete/notes.js";
 import { Rappels } from "../entete/rappels.js";
-import { PiecesJointes } from "./pieces-jointes.js";
 import { Widgets } from "./widgets.js";
 
 /** Un élément d'une note en liste : sa case à cocher et son texte (en lecture seule si l'Accueil est restreint).
@@ -57,7 +57,7 @@ const CARTE_DES_NOTES = /** @type {MembresDeLaCarteDesNotes} */ (
       if (!fenetre) {
         fenetre = el("div", {
           id: "fenetreNotesAccueil",
-          class: "fenetrePiecesJointes fenetreNoteWidget",
+          class: "menuFlottant fenetreNoteWidget",
           popover: "auto",
         });
         document.body.append(fenetre);
@@ -66,7 +66,7 @@ const CARTE_DES_NOTES = /** @type {MembresDeLaCarteDesNotes} */ (
       fenetre.innerHTML = html`${contenu}`;
       brancher(fenetre);
       fenetre.showPopover();
-      PiecesJointes.placer(fenetre, bouton);
+      placerPresDe(fenetre, bouton.getBoundingClientRect());
       fenetre.querySelector("button")?.focus({ preventScroll: true });
     },
     /* le menu « Ouvrir une note » : une ligne par note (épinglée, sur l'Accueil ou dans les Rappels) */
@@ -74,7 +74,7 @@ const CARTE_DES_NOTES = /** @type {MembresDeLaCarteDesNotes} */ (
       if (!liste.length) return html`<p class="small menuNotesVide">Aucune note pour l'instant.</p>`;
       /** Une note : sa couleur, son titre, où elle est affichée. @param {Rappel} note */
       const ligne = note => {
-        const debut = html`<button type="button" class="choixPieceJointe" data-ouv="${note.id}"><i style="--c:${note.couleur || "var(--rf-papier)"}">`;
+        const debut = html`<button type="button" class="ligneDeMenu" data-ouv="${note.id}"><i style="--c:${note.couleur || "var(--rf-papier)"}">`;
         const titre = html`${svg(note.items ? "liste" : "notes")}</i><span><b>${Rappels.libelle(note)}</b>`;
         return html`${debut}${titre}<small>${note.epingle ? "épinglée · " : ""}${aff.has(note.id) ? "sur l'Accueil" : "dans les Rappels"}</small></span></button>`;
       };
@@ -92,8 +92,8 @@ const CARTE_DES_NOTES = /** @type {MembresDeLaCarteDesNotes} */ (
       this.menu(
         bouton,
         html`<div class="titreMenuNotes">Ouvrir une note</div>${this.notesAOuvrirHtml(liste, aff)}
-      <button type="button" class="choixPieceJointe" data-ouv-nv><i>${svg("ajouter")}</i><span><b>Nouvelle note</b></span></button>\
-<button type="button" class="choixPieceJointe" data-ouv-rap><i>${svg("cloche")}</i><span><b>Toutes les notes</b><small>Rappels › Notes</small></span></button>`,
+      <button type="button" class="ligneDeMenu" data-ouv-nv><i>${svg("ajouter")}</i><span><b>Nouvelle note</b></span></button>\
+<button type="button" class="ligneDeMenu" data-ouv-rap><i>${svg("cloche")}</i><span><b>Toutes les notes</b><small>Rappels › Notes</small></span></button>`,
         note => {
           note.querySelectorAll("[data-ouv]").forEach(
             element =>

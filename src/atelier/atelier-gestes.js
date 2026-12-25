@@ -16,8 +16,8 @@ import { vue } from "../coeur/vues.js";
  *  @typedef {{ id: string, colonne: number, rangee: number }} CaseTouchee */
 /** Un glissé en cours sur la page : l'élément touché, l'échelle (pixels par mm), le point de départ, l'élément tel qu'il
  *  était, la page à l'écran, et ce que le geste fait (« taille » : par la poignée ; « deja » : il était déjà choisi).
- *  @typedef {{ e: import("./atelier.js").ElementAtelier, k: number, socle: import("./atelier-fiches-banque.js").SocleDePage,
- *    deja: boolean, taille: boolean, departX: number, departY: number, origine: import("./atelier.js").ElementAtelier,
+ *  @typedef {{ e: ElementAtelier, k: number, socle: import("./atelier-fiches-banque.js").SocleDePage,
+ *    deja: boolean, taille: boolean, departX: number, departY: number, origine: ElementAtelier,
  *    rect: DOMRect, bouge: boolean }} GesteSurLaPage */
 
 const PARTIE_GESTES_DE_L_ATELIER = {
@@ -46,17 +46,13 @@ const PARTIE_GESTES_DE_L_ATELIER = {
     else Atelier.edition = null;
     if (action === "suppr") {
       Atelier.P().elements = els.filter(
-        (/** @type {import('./atelier.js').ElementAtelier} */ element) => element !== e && element.attache !== e.id
+        (/** @type {ElementAtelier} */ element) => element !== e && element.attache !== e.id
       );
       Atelier.elementChoisi = null;
     } else if (action === "devant") {
-      const siens = els.filter(
-        (/** @type {import('./atelier.js').ElementAtelier} */ element) => element.attache === e.id
-      );
+      const siens = els.filter((/** @type {ElementAtelier} */ element) => element.attache === e.id);
       Atelier.P().elements = [
-        ...els.filter(
-          (/** @type {import('./atelier.js').ElementAtelier} */ element) => element !== e && !siens.includes(element)
-        ),
+        ...els.filter((/** @type {ElementAtelier} */ element) => element !== e && !siens.includes(element)),
         e,
         ...siens,
       ];
@@ -68,9 +64,7 @@ const PARTIE_GESTES_DE_L_ATELIER = {
       if (!Atelier.doc.grille) copie.x += 4;
       delete copie.attache;
       els.push(copie);
-      for (const i of els.filter(
-        (/** @type {import('./atelier.js').ElementAtelier} */ element) => element.attache === e.id
-      ))
+      for (const i of els.filter((/** @type {ElementAtelier} */ element) => element.attache === e.id))
         els.push({ ...structuredClone(i), id: "e" + Atelier.compteur++, attache: copie.id });
       Atelier.elementChoisi = copie.id;
     }
@@ -79,15 +73,15 @@ const PARTIE_GESTES_DE_L_ATELIER = {
 
   /* taille qui découle du contenu : cases d'une opération, lignes ou cases d'une réponse, hauteur d'un schéma ;
      sert aussi à la banque (composer) */
-  taille(/** @type {import('./atelier.js').ElementAtelier} */ e) {
-    TAILLE_SELON_LE_TYPE.get(e.type)?.(e);
+  taille(/** @type {ElementAtelier} */ e) {
+    /** @type {((e: ElementAtelier) => unknown) | undefined} */ (TAILLE_SELON_LE_TYPE.get(e.type))?.(e);
   },
 
   /* la taille suit le contenu : carreaux entiers, cases carrées, proportions d'une image */
-  ajuster(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  ajuster(/** @type {ElementAtelier} */ e) {
     const format = Atelier.F();
     Atelier.taille(e);
-    FORME_SELON_LE_TYPE.get(e.type)?.(e);
+    /** @type {((e: ElementAtelier) => unknown) | undefined} */ (FORME_SELON_LE_TYPE.get(e.type))?.(e);
     e.w = Math.max(2, Math.min(format.w, +e.w || 2));
     e.x = Math.max(0, Math.min(format.w - 4, +e.x || 0));
     e.y = Math.max(0, Math.min(format.h - 4, +e.y || 0));
@@ -95,14 +89,14 @@ const PARTIE_GESTES_DE_L_ATELIER = {
   },
 
   /** Insère un nouvel élément sur la page.
-   *  @param {string} type @param {Partial<import('./atelier.js').ReglagesDElement> & { w?: number, h?: number }} [plus]
+   *  @param {SorteDElement} type @param {Record<string, unknown>} [plus]
    *  @param {?PointXY} [endroit]
-   *  @returns {import('./atelier.js').ElementAtelier} */
+   *  @returns {ElementAtelier} */
   inserer(type, plus = {}, endroit = null) {
     const typeInfo = Atelier.TYPES[type],
       socle = Atelier.socle(),
       els = Atelier.P().elements,
-      nouvelElement = /** @type {import('./atelier.js').ElementAtelier} */ ({
+      nouvelElement = /** @type {ElementAtelier} */ ({
         id: "nouvelElement" + Atelier.compteur++,
         type,
         w: Math.min(typeInfo.w, socle.W),
@@ -112,8 +106,8 @@ const PARTIE_GESTES_DE_L_ATELIER = {
       }),
       cible = Atelier.element(Atelier.elementChoisi);
     if (type === "consigne") {
-      nouvelElement.numero =
-        els.filter((/** @type {import('./atelier.js').ElementAtelier} */ element) => element.numero).length + 1;
+      /** @type {ElementDeTexte} */ (nouvelElement).numero =
+        els.filter((/** @type {ElementAFormer} */ element) => element.numero).length + 1;
       nouvelElement.w = socle.W - 8;
     }
     if (endroit) {
@@ -123,8 +117,7 @@ const PARTIE_GESTES_DE_L_ATELIER = {
       const bas = Math.max(
         socle.y,
         ...els.map(
-          (/** @type {import('./atelier.js').ElementAtelier} */ element) =>
-            element.y + (Atelier.estTexte(element) ? 8 : element.h) + 4
+          (/** @type {ElementAtelier} */ element) => element.y + (Atelier.estTexte(element) ? 8 : element.h) + 4
         )
       );
       nouvelElement.x = type === "consigne" ? socle.x + 8 : socle.x;
@@ -137,7 +130,7 @@ const PARTIE_GESTES_DE_L_ATELIER = {
       const libre =
           cible &&
           Atelier.estTexte(cible) &&
-          !els.some((/** @type {import('./atelier.js').ElementAtelier} */ element) => element.attache === cible.id),
+          !els.some((/** @type {ElementAtelier} */ element) => element.attache === cible.id),
         centre = endroit ? Atelier.aimant(nouvelElement) : libre && cible;
       if (centre) nouvelElement.attache = centre.id;
     }
@@ -253,12 +246,10 @@ const PARTIE_GESTES_DE_L_ATELIER = {
     if (!geste.bouge && deja && Atelier.seRemplitAuToucher(e)) return Atelier.toucherLElementChoisi(souris, geste);
     /* le dernier déplacé passe au-dessus (une petite icône ne reste pas sous un tableau), ses icônes aimantées avec lui */
     if (geste.bouge) {
-      const siens = Atelier.P().elements.filter(
-        (/** @type {import('./atelier.js').ElementAtelier} */ element) => element.attache === e.id
-      );
+      const siens = Atelier.P().elements.filter((/** @type {ElementAtelier} */ element) => element.attache === e.id);
       Atelier.P().elements = [
         ...Atelier.P().elements.filter(
-          (/** @type {import('./atelier.js').ElementAtelier} */ element) => element !== e && !siens.includes(element)
+          (/** @type {ElementAtelier} */ element) => element !== e && !siens.includes(element)
         ),
         e,
         ...siens,
@@ -268,14 +259,14 @@ const PARTIE_GESTES_DE_L_ATELIER = {
   },
 
   /* un élément qu'un toucher remplit quand il est déjà choisi : un texte, des lignes, une opération, un tableau */
-  /** @returns {boolean} */
-  seRemplitAuToucher: (/** @type {import('./atelier.js').ElementAtelier} */ e) =>
+  /** @returns {e is ElementARemplir} */
+  seRemplitAuToucher: (/** @type {ElementAtelier} */ e) =>
     Atelier.estTexte(e) || ["seyes", "operation", "tableau"].includes(e.type),
 
   /* un toucher sur l'élément déjà choisi : écrire le texte, la ligne, la case de l'opération ou du tableau touchée */
   /** @returns {void} */
   toucherLElementChoisi(/** @type {PointerEvent} */ souris, /** @type {GesteSurLaPage} */ geste) {
-    const { e, k, rect } = geste,
+    const { e, k, rect } = /** @type {Omit<GesteSurLaPage, "e"> & { e: ElementARemplir }} */ (geste),
       pointX = (souris.clientX - rect.left) / k - e.x,
       pointY = (souris.clientY - rect.top) / k - e.y;
     if (Atelier.estTexte(e)) return Atelier.ecrire(e);
@@ -287,7 +278,7 @@ const PARTIE_GESTES_DE_L_ATELIER = {
     const x = Atelier.colonnesDuTableau(e);
     return Atelier.ecrireCase(
       e,
-      Math.floor(pointY / (e.h / /** @type {number} */ (e.lignes))),
+      Math.floor(pointY / (e.h / e.lignes)),
       Math.max(0, x.findIndex(valeur => valeur > pointX) - 1)
     );
   },
@@ -295,7 +286,7 @@ const PARTIE_GESTES_DE_L_ATELIER = {
   /* la case d'une opération sous le point touché (en mm, depuis son coin) ; les retenues sont plus basses */
   /** @returns {CaseTouchee} */
   caseToucheeDansLOperation(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeSorte<"operation">} */ e,
     /** @type {number} */ pointX,
     /** @type {number} */ pointY
   ) {
@@ -320,9 +311,7 @@ const PARTIE_GESTES_DE_L_ATELIER = {
     if (!e || champ) return;
     const pas = Atelier.doc.grille ? Atelier.G : 1;
     if (evenement.key === "Delete" || evenement.key === "Backspace") {
-      Atelier.P().elements = Atelier.P().elements.filter(
-        (/** @type {import('./atelier.js').ElementAtelier} */ element) => element !== e
-      );
+      Atelier.P().elements = Atelier.P().elements.filter((/** @type {ElementAtelier} */ element) => element !== e);
       Atelier.elementChoisi = null;
       Atelier.dessiner();
       evenement.preventDefault();

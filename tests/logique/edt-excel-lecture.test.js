@@ -1,4 +1,4 @@
-// couvre: journee/edt-excel.js journee/edt-excel-lecture.js
+// couvre: journee/edt-excel-export.js journee/edt-excel.js journee/edt-excel-lecture.js
 /* Lecture d'un classeur d'emploi du temps (journee/edt-excel.js) : le modèle de Glacis (feuilles « Semaine type »,
    « Variantes », « Types d'activités »), puis le rapprochement avec l'emploi du temps déjà dans Glacis (ajouts,
    retraits, modifications). Les feuilles sont de simples tableaux de lignes, comme lireXlsx les rend. */
@@ -6,7 +6,6 @@ import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Store } from "../../src/coeur/stockage.js";
 import {
-  avecLEnseignant,
   classeDuType,
   couleurGardee,
   defautDeLaLigne,
@@ -18,6 +17,7 @@ import {
   valeurDuChamp,
 } from "../../src/journee/edt-excel-lecture.js";
 import { EdtXlsx } from "../../src/journee/edt-excel.js";
+import "../../src/journee/edt-excel-export.js";
 import "../../src/journee/edt-excel-grille.js";
 
 const NIVEAUX = ["CP", "CE1", "CE2", "CM1", "CM2"];
@@ -225,13 +225,10 @@ bloc("lignes inactives : non, n, 0, false", () => {
   );
   egal(ligneInactive(ligne(false)), true, "case Excel booléenne");
 });
-bloc("couleur gardée, défauts de ligne, icône d'un créneau, avec l'enseignant", () => {
+bloc("couleur gardée, défauts de ligne, icône d'un créneau", () => {
   egal(couleurGardee("#fff", { couleur: "#000" }), { couleur: "#fff" });
   egal(couleurGardee(null, { couleur: "#000" }), { couleur: "#000" });
   egal(couleurGardee(null, undefined), {});
-  egal(avecLEnseignant("deux niveaux"), "tous");
-  egal(avecLEnseignant("ce1"), "CE1");
-  egal(avecLEnseignant("zzz"), "ZZZ");
   egal(defautDeLaLigne({ get: () => "" }, "08:30", "09:00", "Lecture"), null);
   const rapport = { types: { maths: { icone: "nombres" } } };
   egal(
@@ -497,4 +494,77 @@ bloc("emploi du temps importé : réglages de Glacis gardés, dossier lié", () 
   egal(grille.variantes, ancien.variantes);
   egal(grille.types, ancien.types);
   egal(grille.fichier, undefined);
+});
+
+bloc("exporter puis relire : le même emploi du temps, niveaux et périodes compris", () => {
+  Store.memoire.edt = {};
+  const creneau = (titre, debut, fin, type, reste = {}) => ({ titre, debut, fin, type, ...reste });
+  const emploiDuTemps = {
+    jours: {
+      lundi: [
+        creneau("Dictée", "10:30", "11:30", "francais", { avec: "tous" }),
+        creneau("Lecture", "08:30", "09:30", "francais", {
+          detail: "Le son ou",
+          variantesParNiveau: { CE1: { titre: "Grammaire", detail: "Le verbe" } },
+        }),
+        creneau("Mesures", "09:30", "10:15", "maths", { niveau: "CE1" }),
+      ],
+    },
+    variantes: [
+      {
+        nom: "Piscine",
+        du: "2026-11-30",
+        au: "2026-12-18",
+        jour: "tous",
+        portee: "creneaux",
+        creneaux: [creneau("Natation", "14:00", "15:00", "eps")],
+      },
+    ],
+  };
+  const { semaine, variantes, types } = EdtXlsx.lignesClasseur(emploiDuTemps, ["CP", "CE1"]);
+  egal(
+    semaine.map(ligne => [ligne.jour, ligne.debut, ligne.activite, ligne.avec, ligne["activite ce1"]]),
+    [
+      ["lundi", "08:30", "Lecture", "", "Grammaire"],
+      ["lundi", "09:30", "Mesures", "", undefined],
+      ["lundi", "10:30", "Dictée", "les deux", undefined],
+    ],
+    "dans l'ordre des heures"
+  );
+  egal([variantes[0].jour, variantes[0].portee], ["tous les jours", "créneaux concernés"]);
+  egal([EdtXlsx.serie("1900-03-01"), EdtXlsx.serie("2026-11-05")], [61, 46331], "les dates d'Excel");
+  egal(types.length, Object.keys(lecteur.typesComplets({})).length, "tous les types d'activités");
+
+  /* les mêmes lignes, posées dans des feuilles, passent par le lecteur du fichier Excel */
+  const feuille = (cles, entetes, lignes) => [entetes, ...lignes.map(ligne => cles.map(cle => ligne[cle] ?? ""))];
+  const COMMUNES = [
+    "debut",
+    "fin",
+    "activite",
+    "type",
+    "icone",
+    "detail",
+    "niveau",
+    "avec",
+    "activite ce1",
+    "detail ce1",
+  ];
+  const relu = analyser({
+    "Semaine type": feuille(["jour", ...COMMUNES], SEMAINE_ENTETE, semaine),
+    Variantes: feuille(
+      ["active", "variante", "du", "au", "jour", "portee", ...COMMUNES],
+      ["Active", "Variante", "Du", "Au", "Jour", "Portée", ...SEMAINE_ENTETE.slice(1)],
+      variantes
+    ),
+  });
+  egal(messages(relu), [], "aucune alerte");
+  const [lecture, mesures, dictee] = relu.jours.lundi;
+  egal(
+    [lecture.titre, lecture.detail, lecture.variantesParNiveau],
+    ["Lecture", "Le son ou", { CE1: { titre: "Grammaire", detail: "Le verbe" } }]
+  );
+  egal([mesures.niveau, mesures.type, dictee.avec], ["CE1", "maths", "tous"]);
+  const [piscine] = relu.variantes;
+  egal([piscine.nom, piscine.du, piscine.au, piscine.jour], ["Piscine", "2026-11-30", "2026-12-18", "tous"]);
+  egal([piscine.creneaux[0].titre, piscine.creneaux[0].type], ["Natation", "eps"]);
 });

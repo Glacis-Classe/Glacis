@@ -26,6 +26,7 @@ couche du bas du code. Les autres dossiers (journée, tableaux, rituels…) s'ap
 | `panneaux.js`, `panneaux-gestes.js`, `fenetres.js`, `dialogues.js` | ouvrir, déplacer, fermer les fenêtres volantes (les gestes de déplacement et de taille sont à part) ; les boîtes de dialogue intégrées |
 | `acces-rapides.js`, `navigation.js`, `lanceur.js` | la barre de menus en haut, le dock à droite, ce qui s'y épingle |
 | `edition.js` | la page est celle de la **classe** ou celle du **remplaçant**, ou la **version en ligne** |
+| `droits-acces.js`, `dossier-filtre.js`, `passage-remplacant.js`, `travail-remplacant.js`, `donnees-fermees.js` | le mode remplaçant : qui peut lire et écrire quoi, le dossier filtré, l'entrée et la sortie, son travail rangé à part, l'écran « Données fermées » |
 | `en-ligne.js` | dans la version en ligne, les fonctions de la version installée sont grisées et montrent un aperçu |
 | `code-protection.js`, `sauvegardes.js`, `mises-a-jour.js` | le code de protection, les copies de sauvegarde, les mises à jour |
 | `sauvegardes-fichiers.js`, `sauvegardes-restauration.js`, `numeros-de-version.js`, `fiche-de-versions.js` | la suite de `sauvegardes.js` (quels fichiers, restaurer en deux temps) et de `mises-a-jour.js` (numéros de version, fiche signée) |
@@ -35,6 +36,7 @@ couche du bas du code. Les autres dossiers (journée, tableaux, rituels…) s'ap
 | `actions.js`, `visites.js` | les registres de l'assistant (actions proposées, visites guidées) |
 | `telechargement.js` | proposer au téléchargement un fichier fabriqué dans la page |
 | `xlsx-lecture.js`, `zip.js` | lire et fabriquer les fichiers Word et Excel, sans bibliothèque |
+| `fichiers-word.js`, `fichiers-odt.js` | ouvrir un document Word ou LibreOffice, lire ses styles et ses attributs |
 
 Les feuilles de style du dossier (`verre-liquide.css`, `navigation.css`, `fenetres.css`…) vont avec le module du même nom.
 `navigateur.d.ts` ne fabrique rien : il décrit à TypeScript ce que le navigateur et l'application ajoutent à la page

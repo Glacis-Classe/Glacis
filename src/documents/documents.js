@@ -218,7 +218,7 @@ const Docs = /** @type {MembresDeDocs & ThisType<MembresDeDocs>} */ ({
     this.liberer();
     // les boutons d'ouverture et d'import, communs aux deux cas (dossier connecté ou non)
     const actions = html`<div class="documentsActions">
-        ${Store.dir ? html`<button class="btn actionPrincipale" id="documentsImporter">${svg("dossier")} Importer des fichiers ici…</button>` : ""}
+        ${Store.dir && !Store.dir.lectureSeule ? html`<button class="btn actionPrincipale" id="documentsImporter">${svg("dossier")} Importer des fichiers ici…</button>` : ""}
         <button class="btn" id="documentsOuvrirSansImporter">${svg("fichier")} Ouvrir un fichier sans l'importer…</button>
         <span class="small">PDF, images, et textes à lire en couleur (Word, LibreOffice)</span></div>
       ${CHAMPS_DE_FICHIER}`;
@@ -317,7 +317,7 @@ const Docs = /** @type {MembresDeDocs & ThisType<MembresDeDocs>} */ ({
 });
 
 /** Les membres de la visionneuse ; ceux que le lecteur ajoute par declarerPartie y sont déclarés aussi.
- *  @typedef {{declarerPartie: (partie: object) => void, retablir: (etat: object) => void, pdf: ?DocumentPdf,
+ *  @typedef {{declarerPartie: (partie: object) => void, retablir: (etat: EtatDe<MembresDeVisionneuse>) => void, pdf: ?DocumentPdf,
  *    page: number, mode: string, facteurZoom: number, url: ?string, nom: string, liste: ?EntreeDuDossier[], rendu: ?RenduPdf,
  *    nat: ?{w: number, h: number}, dossier?: ?string[], _net?: ReturnType<typeof setTimeout>,
  *    _memo?: ReturnType<typeof setTimeout>,
@@ -336,7 +336,7 @@ const Visionneuse = /** @type {MembresDeVisionneuse & ThisType<MembresDeVisionne
     }
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {EtatDe<MembresDeVisionneuse>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

@@ -2,7 +2,7 @@
    une séance (documentsLies : colonne « Matériel », dont la ligne « Documents : … » d'un cahier journal ;
    documentsLiesEnPieces : les mêmes, en pièces jointes de la journée), la dernière semaine finie (SemaineFinie), et deux mises en forme
    (hhmm, mdVersHtml).
-   Couche : fonctions (journee/). Emploie le déroulé (entreeBilan, STATUTS), le modèle (edt-modele.js), le calendrier,
+   Couche : fonctions (journee/). Emploie le bilan de chaque niveau (bilan-par-niveau.js), les statuts du bilan, le modèle (edt-modele.js), le calendrier,
      les documents du dossier (Docs) et le socle ; s'inscrit auprès du déroulé (EcranJournee.declarerFin).
    Données : écrit rapports/rapport-semaine-du-AAAA-MM-JJ.md dans le dossier de la classe ; lit les fichiers du jour et le bilan
      de la semaine (Store « cj »).
@@ -30,8 +30,17 @@ import {
 } from "../coeur/temps.js";
 import { Docs } from "../documents/documents.js";
 import { nomClasse } from "../eleves/eleves-et-appel.js";
-import { EcranJournee, entreeBilan, STATUTS } from "./deroule.js";
-import { creneaux, EdtDonnees, planDuJour, prochainJourDeClasse } from "./edt-modele.js";
+import { bilanEnOrdre, nomAvecNiveau } from "./bilan-par-niveau.js";
+import { EcranJournee } from "./deroule.js";
+import { EdtDonnees, planDuJour, prochainJourDeClasse } from "./edt-modele.js";
+import { lireMateriel } from "./lecture-seance.js";
+import {
+  bilanDeLaSemaine,
+  compterLesStatuts,
+  legendeDesStatuts,
+  statutDuBilan,
+  texteDuStatut,
+} from "./statuts-du-bilan.js";
 
 /** @typedef {import("./deroule.js").ActiviteDuJour} ActiviteDuJour */
 /** @typedef {import("./deroule.js").EntreeDuJournal} EntreeDuJournal */
@@ -43,23 +52,6 @@ import { creneaux, EdtDonnees, planDuJour, prochainJourDeClasse } from "./edt-mo
  *  h: FileSystemFileHandle}} DocumentDuDossier */
 
 /* ---------- Documents liés à une séance (colonne « Matériel ») ---------- */
-/* la ligne qui cite les documents dans le matériel d'un cahier journal préparé : « Documents : S12, Lect - Rév B D G » */
-const LIGNE_DOCUMENTS = /(?:^|\n)\s*documents?\s*:\s*([^\n]+)/i;
-
-/** le détail des activités qui ne sont pas toutes faites : en partie, pas faites, créneaux passés, non renseignées
- *  @param {Object<string, number>} compte le nombre de lignes de chaque signe */
-function detailDesStatuts(compte) {
-  return [
-    ["½", "en partie"],
-    ["✕", "pas faites"],
-    ["↷", "créneaux passés"],
-    ["?", "non renseignées"],
-  ]
-    .filter(([signe]) => compte[signe])
-    .map(([signe, libelle]) => ` · ${libelle} : ${compte[signe]}`)
-    .join("");
-}
-
 /** la ligne « Plan suivi » d'un jour : sa source, le remplaçant, le nombre d'absents
  *  @param {?JourPrepare} planLu @param {Partial<FichierDuJour>} jour le fichier du jour */
 function planSuivi(planLu, jour) {
@@ -70,15 +62,16 @@ function planSuivi(planLu, jour) {
   return texte;
 }
 
-/** Les noms cités par la ligne « Documents : … » du matériel, sans les remarques entre parenthèses
- *  (« (capture à ajouter) ») ni l'extension. @param {string|undefined} materiel @returns {string[]} noms de recherche */
-function nomsCites(materiel) {
-  const ligne = String(materiel || "").match(LIGNE_DOCUMENTS);
-  if (!ligne) return [];
-  return ligne[1]
-    .split(/[,;]/)
-    .map(nom => texteDeRecherche(nom.replace(/\([^)]*\)/g, "").replace(/\.(pdf|docx|png|jpe?g|gif|webp|svg)\s*$/i, "")))
-    .filter(Boolean);
+/** Le nom de recherche d'un document cité, sans les remarques entre parenthèses (« (capture à ajouter) ») ni l'extension.
+ *  @param {string} nom @returns {string} */
+const nomDeDocumentCite = nom =>
+  texteDeRecherche(nom.replace(/\([^)]*\)/g, "").replace(/\.(pdf|docx|png|jpe?g|gif|webp|svg)\s*$/i, ""));
+
+/** Les documents que le matériel cite (« Documents : … ») sans qu'aucun document du dossier porte ce nom : écrits tels
+ *  quels sur l'Accueil, puisqu'ils n'ont pas de bouton. @param {ActiviteDuJour} creneau @returns {string[]} */
+function documentsIntrouvables(creneau) {
+  const connus = new Set(/** @type {DocumentDuDossier[]} */ (Docs.index).map(document => document.base));
+  return lireMateriel(creneau.materiel).documents.filter(nom => !connus.has(nomDeDocumentCite(nom)));
 }
 
 /** Les documents du dossier liés à une activité : d'abord ceux que la ligne « Documents : … » du matériel cite par
@@ -87,7 +80,9 @@ function nomsCites(materiel) {
 function documentsLies(creneau) {
   if (!creneau || !Docs.index.length) return [];
   const cites = /** @type {DocumentDuDossier[]} */ (
-    nomsCites(creneau.materiel)
+    lireMateriel(creneau.materiel)
+      .documents.map(nomDeDocumentCite)
+      .filter(Boolean)
       .map(nom => /** @type {DocumentDuDossier[]} */ (Docs.index).find(document => document.base === nom))
       .filter(Boolean)
   );
@@ -123,30 +118,27 @@ const caseMarkdown = valeur =>
   String(valeur || "")
     .replace(/\|/g, "/")
     .replace(/\n/g, " ");
-/** le statut d'une ligne : son icône et son nom, ou « non renseignée » @param {?{icone: string, nom: string}} statut */
-const texteDuStatut = statut => (statut ? statut.icone + " " + statut.nom : "? non renseignée");
 /** la note de l'enseignant, puis celle du remplaçant @param {?EntreeDuJournal} e */
 const noteDeLActivite = e =>
   [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
-/** La ligne de tableau d'une activité, sa ligne « À reprendre » si elle est faite en partie, pas faite ou passée, et
- *  si elle est faite.
- *  @param {ActiviteDuJour} creneau @param {number} i @param {Date} date @param {EntreeDuJournal[]} journal
- *  @returns {{ligne: string, reprise: ?string, faite: boolean}} */
-function ligneDActivite(creneau, i, date, journal) {
-  const e = entreeBilan(journal, creneau, i);
-  const statutLigne = e?.statut ? STATUTS[/** @type {keyof typeof STATUTS} */ (e.statut)] : null;
+/** La ligne de tableau d'une activité, sa ligne « À reprendre » s'il en reste quelque chose à replacer (faite en
+ *  partie, à revoir, pas faite, passée), et son statut.
+ *  @param {ActiviteDuJour} creneau @param {?EntreeDuJournal} e son entrée du bilan @param {Date} date
+ *  @returns {{ligne: string, reprise: ?string, statut: string|undefined}} */
+function ligneDActivite(creneau, e, date) {
+  const nom = nomAvecNiveau(creneau);
   const reel = e?.debut && e?.fin ? `${hhmm(e.debut)} – ${hhmm(e.fin)}` : "";
   const note = noteDeLActivite(e);
   const ligne =
-    `| ${plage(creneau)} | ${caseMarkdown(creneau.titre)} | ${caseMarkdown(creneau.contenu || creneau.detail)} ` +
-    `| ${texteDuStatut(statutLigne)} | ${reel} | ${caseMarkdown(note)} |`;
-  const aReprendre = e && ["partiel", "nonfait", "passe"].includes(/** @type {string} */ (e.statut));
+    `| ${plage(creneau)} | ${caseMarkdown(nom)} | ${caseMarkdown(creneau.contenu || creneau.detail)} ` +
+    `| ${texteDuStatut(e?.statut, "non renseignée")} | ${reel} | ${caseMarkdown(note)} |`;
+  const statut = statutDuBilan(e?.statut);
   const contenuRepris = creneau.contenu ? " : " + creneau.contenu : "",
     noteReprise = note ? " — " + note : "";
-  const reprise = aReprendre
-    ? `- ${majuscule(JOURS[date.getDay()])} · ${creneau.titre} (${/** @type {{nom: string}} */ (statutLigne).nom.toLowerCase()})${contenuRepris}${noteReprise}`
+  const reprise = statut?.aReprendre
+    ? `- ${majuscule(JOURS[date.getDay()])} · ${nom} (${statut.nom.toLowerCase()})${contenuRepris}${noteReprise}`
     : null;
-  return { ligne, reprise, faite: e?.statut === "fait" };
+  return { ligne, reprise, statut: e?.statut };
 }
 
 /** Le rapport de la semaine : rédiger (texte), enregistrer dans le dossier « rapports » (ecrire), ouvrir. */
@@ -155,22 +147,8 @@ const Rapport = {
   lundi: /** @type {Date} */ (/** @type {unknown} */ (null)),
   /** le corps du panneau du rapport ouvert @type {?HTMLElement} */
   corps: null,
-  /** le texte, puis le décompte : faites en partie, pas faites, passées, non renseignées
-   *  @param {Date} lundi @returns {Promise<string>} */
-  async texte(lundi) {
-    const texte = await this.rediger(lundi),
-      motif = /\| (✓|½|✕|↷|\?) /g,
-      /** @type {Object<string, number>} */
-      compte = { "✓": 0, "½": 0, "✕": 0, "↷": 0, "?": 0 };
-    let x;
-    while ((x = motif.exec(texte))) compte[x[1]]++;
-    return texte.replace(
-      /Activités faites : (\d+) sur (\d+)\./,
-      (cumul, element, position) => `Activités faites : ${element} sur ${position}${detailDesStatuts(compte)}.`
-    );
-  },
   /** Rédige le rapport de la semaine. @param {Date} lundi @returns {Promise<string>} */
-  async rediger(lundi) {
+  async texte(lundi) {
     // le rapport est un texte (markdown) construit ligne par ligne
     const lignes = [],
       /** @type {string[]} */
@@ -181,30 +159,26 @@ const Rapport = {
       "",
       `Classe : ${nomClasse()} · généré par Glacis le ${dateTexte(maintenant())} à ${heureTexte(maintenant().getHours() * 60 + maintenant().getMinutes())}.`,
       "",
-      "Légende : ✓ faite · ½ faite en partie · ✕ pas faite · ↷ créneau passé · ? non renseignée",
+      legendeDesStatuts(),
       ""
     );
-    let total = 0,
-      faites = 0;
+    /** @type {Array<string|undefined>} */
+    const statuts = [];
     // un bloc par jour d'école de la semaine, du lundi au vendredi
     for (let k = 0; k < 5; k++) {
       const date = ajouterJours(lundi, k);
       if (!Calendrier.estEcole(date)) continue;
-      const plan = creneaux(date) || [];
       const j = (await Store.lireCle("jour:" + texteDeLaDate(date))) || {};
-      const etatDeroule = j.deroule || { journal: [] };
       const planDuJourLu = planDuJour(date);
       lignes.push(`## ${majuscule(dateTexte(date))}`, "", planSuivi(planDuJourLu, j), "");
       lignes.push("| Prévu | Activité | Contenu prévu | Statut | Réel | Note |", "|---|---|---|---|---|---|");
-      // une ligne de tableau par activité (les pauses sont sautées) ; le statut vient du bilan du jour
-      plan.forEach((creneau, i) => {
-        if (creneau.type === "pause") return;
-        const activite = ligneDActivite(creneau, i, date, etatDeroule.journal);
-        total++;
-        if (activite.faite) faites++;
+      // une ligne de tableau par activité de chaque niveau (les pauses sont sautées) ; le statut vient du bilan du jour
+      for (const { creneau, entree } of bilanEnOrdre(j.deroule?.journal, date)) {
+        const activite = ligneDActivite(creneau, entree, date);
+        statuts.push(activite.statut);
         lignes.push(activite.ligne);
         if (activite.reprise) aReprendre.push(activite.reprise);
-      });
+      }
       if (j.messageRemplacant) lignes.push("", `Message du remplaçant : ${j.messageRemplacant}`);
       lignes.push("");
     }
@@ -216,7 +190,7 @@ const Rapport = {
       "",
       bilan || "(aucun)",
       "",
-      `Activités faites : ${faites} sur ${total}.`,
+      bilanDeLaSemaine(compterLesStatuts(statuts)),
       ""
     );
     return lignes.join("\n");
@@ -409,4 +383,4 @@ Actions.declarer({
   },
 });
 
-export { documentsLies, documentsLiesEnPieces, hhmm, Rapport, mdVersHtml, SemaineFinie };
+export { documentsIntrouvables, documentsLies, documentsLiesEnPieces, hhmm, Rapport, mdVersHtml, SemaineFinie };

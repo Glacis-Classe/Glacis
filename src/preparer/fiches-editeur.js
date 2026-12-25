@@ -32,7 +32,7 @@ const FP_PHASES = [
   "Entraînement",
   "Bilan",
 ];
-const FP_MODALITES = ["Collectif", "Individuel", "Binômes", "Groupes", "Ateliers"];
+const FP_MODALITES = ["Collectif", "Individuel", "Binômes", "Groupes", "Ateliers", "Autonomie"];
 /* les quatre phases d'une séance d'apprentissage, proposées d'un clic dans une fiche vide */
 const FP_QUATRE = [
   ["Découverte", "Collectif"],

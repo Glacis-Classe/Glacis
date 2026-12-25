@@ -4,7 +4,7 @@
    Couche : haut (accompagnement/). Emploie les sections que chaque domaine écrit (Themes, ConfigClasse, EdtReglages,
      MiseAJour, JournalErreurs, sectionLiens, Licences), les raccourcis clavier, les visites guidées et le socle ; employé
      par la recherche, l'assistant, les tutoriels et le démarrage.
-   Données : écrit les préférences « infosRemplacant » et « projectionContrastee » (seul module à les écrire) ; clés du
+   Données : écrit la préférence « projectionContrastee » (seul module à l'écrire) ; clés du
      navigateur PREFIXE_DES_CLES + « -poste » (nom de ce poste) et PREFIXE_DES_CLES + « -rg-rubrique » (rubrique ouverte, le temps de la session).
    Accroches : déclare l'action « erreurs » au registre (coeur/actions.js).
    Pourquoi ainsi : ouvrirReglages reste court : le gabarit est en deux morceaux mis bout à bout (htmlReglagesClasse,
@@ -36,7 +36,7 @@ import { Classe } from "../eleves/classe.js";
 import { ConfigClasse } from "../journee/configuration-classe.js";
 import { EdtReglages } from "../journee/edt-reglages.js";
 import { sectionLiens } from "../outils/outils-perso.js";
-import { Remplacant } from "../remplacant/mode-remplacant.js";
+import { ReglagesRemplacant } from "../remplacant/reglages-remplacant.js";
 import { appliquerTheme } from "../themes/themes-de-base.js";
 import { Themes } from "../themes/themes-importes.js";
 
@@ -116,6 +116,7 @@ function brancherSectionsEtDonnees(/** @type {ElementDePage} */ contenu, /** @ty
   MiseAJour.section(/** @type {HTMLElement} */ ($("#reglagesMisesAJour", contenu)));
   EdtReglages.section($("#reglagesEmploiDuTemps", contenu), rendre);
   ConfigClasse.section($("#reglagesConfiguration", contenu), rendre);
+  ReglagesRemplacant.section(elementExige("#reglagesPourLeRemplacant", contenu));
   elementExige("#reglagesClasse", contenu).onclick = () => Classe.ouvrir();
   elementExige("#reglagesTour", contenu).onclick = () => {
     Panneaux.fermer("reglages");
@@ -132,18 +133,6 @@ function brancherSectionsEtDonnees(/** @type {ElementDePage} */ contenu, /** @ty
     }
   });
   $("#reglagesVerrou", contenu)?.addEventListener("click", () => Code.verrouiller());
-  elementExige("#reglagesNotice", contenu).onclick = () => elementExige("#reglagesNoticeEntree", contenu).click();
-  elementExige("#reglagesNoticeEntree", contenu).onchange = async evenement => {
-    const fichier = /** @type {FileList} */ (/** @type {HTMLInputElement} */ (evenement.target).files)[0];
-    if (fichier) {
-      await Remplacant.importerNotice(fichier);
-      rendre();
-    }
-  };
-  $("#reglagesNoticeApercu", contenu)?.addEventListener("click", () => Remplacant.infos("notice"));
-  elementExige("#reglagesMotRemplacant", contenu).onchange = evenement => {
-    Prefs.ecrire({ infosRemplacant: /** @type {HTMLInputElement} */ (evenement.target).value });
-  };
   $("#reglagesSauvegardeDocuments", contenu)?.addEventListener("change", evenement => {
     Sauvegarde.inclureDocuments(/** @type {HTMLInputElement} */ (evenement.target).checked);
     rendre();

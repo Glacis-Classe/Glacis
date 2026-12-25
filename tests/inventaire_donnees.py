@@ -84,6 +84,22 @@ F_NUM = [
     ("rang-moins", "Une unité (un rang) de moins", [{"clic": '[data-rang-numeration="u"][data-pas="-1"]'}], []),
     ("reglages", "Réglages : bande, sélection, retour d'outil, clavier", [{"clic": "#boutonReglagesNumeration"}], []),
     ("aspect", "Représentation, formes et couleurs", [{"clic": "#boutonAspectNumeration"}], []),
+    ("ajouter-nombre", "Un deuxième nombre dans le tableau", [{"clic": "#boutonAjouterNombre", "attendre": 500}], []),
+    (
+        "ajouter-ligne",
+        "Faire un deuxième nombre d'une ligne libre",
+        [
+            {
+                "saisir": {
+                    "sel": "#surfaceDuTableau .ligneNumeration:not(.tableauNumerationNombre) input",
+                    "texte": "4",
+                },
+                "prep": True,
+            },
+            {"clic": "[data-ajouter-nombre]", "attendre": 500},
+        ],
+        ["[data-ajouter-nombre]"],
+    ),
     ("masquer", "Masquer ou montrer le nombre", [{"clic": "#acCache"}], []),
     ("mystere", "Mystère : un nombre au hasard, caché", [{"clic": "#acMyst"}], []),
     (

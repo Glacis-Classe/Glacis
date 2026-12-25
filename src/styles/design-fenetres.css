@@ -245,7 +245,7 @@
   .fenetreDialogue {
     animation: mvDlg 0.38s cubic-bezier(0.22, 1.18, 0.36, 1);
   }
-  .menuActivite {
+  .menuFlottant {
     animation: mvMenu 0.22s cubic-bezier(0.22, 1.18, 0.36, 1);
     transform-origin: top left;
   }

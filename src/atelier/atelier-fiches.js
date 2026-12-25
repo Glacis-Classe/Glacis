@@ -17,9 +17,6 @@ import { declarerDonnee, Store } from "../coeur/stockage.js";
 
 declarerDonnee("atelier", "atelier/fiches.json", { fiches: [] }, { gros: true });
 
-/** Ce que dit Atelier.TYPES d'une sorte d'élément : son nom, ses réglages de départ, sa largeur et sa hauteur.
- *  @typedef {{ nom: string, base: Partial<import("./atelier.js").ReglagesDElement>, w: number, h: number }} TypeDElement */
-
 const PARTIE_FICHES_DE_L_ATELIER = {
   /* ---------- mes fiches (dossier de la classe) ; la banque ne change jamais : on en ouvre une copie ---------- */
   /* l'empreinte de la fiche (ses champs dans un ordre fixe : ranger puis déranger une fiche ne la rend pas « modifiée ») */
@@ -98,7 +95,7 @@ const PARTIE_FICHES_DE_L_ATELIER = {
 
   /** La valeur d'un champ d'un élément neuf de ce type (largeur, hauteur ou réglage de base), sinon rien.
    *  @returns {unknown} */
-  valeurDeDepart(/** @type {TypeDElement} */ type, /** @type {string} */ cle) {
+  valeurDeDepart(/** @type {DescriptionDeSorte} */ type, /** @type {string} */ cle) {
     if (cle in type.base) return /** @type {Record<string, unknown>} */ (type.base)[cle];
     if (cle === "w") return type.w;
     return cle === "h" ? type.h : undefined;
@@ -109,7 +106,7 @@ const PARTIE_FICHES_DE_L_ATELIER = {
     (typeof valeur === "string" && Atelier.NOMBRE_EN_TEXTE.test(valeur)),
   /** Les champs numériques d'un élément (largeur, taille…) : une valeur qui n'est pas un nombre reprend sa valeur de
    *  départ. */
-  garderLesNombres(/** @type {import('./atelier.js').ElementAtelier} */ element, /** @type {TypeDElement} */ type) {
+  garderLesNombres(/** @type {ElementAtelier} */ element, /** @type {DescriptionDeSorte} */ type) {
     for (const [cle, valeur] of Object.entries(element)) {
       const depart = Atelier.valeurDeDepart(type, cle);
       const estNombre = typeof depart === "number" || (depart === undefined && Atelier.NOMBRES_COMMUNS.includes(cle));
@@ -118,15 +115,15 @@ const PARTIE_FICHES_DE_L_ATELIER = {
     }
   },
   /** Un élément de fiche contrôlé, ou null si son type est inconnu (il est alors retiré).
-   *  @returns {import('./atelier.js').ElementAtelier | null} */
+   *  @returns {ElementAtelier | null} */
   elementPropre(/** @type {*} */ brut) {
     // « * » : un élément lu dans un fichier, pas encore contrôlé
-    const type = brut && typeof brut === "object" ? Atelier.TYPES[brut.type] : null;
+    const type = brut && typeof brut === "object" ? Atelier.TYPES[/** @type {SorteDElement} */ (brut.type)] : null;
     if (!type) return null;
     const element = { ...brut };
     Atelier.garderLesNombres(element, type);
     if ("couleur" in element && !TexteRiche.couleur(element.couleur))
-      element.couleur = type.base.couleur ?? Atelier.COUL[0];
+      element.couleur = /** @type {FormeDesMotsDeLElement} */ (type.base).couleur ?? Atelier.COUL[0];
     if (brut.type === "image" && !Atelier.IMAGE_PERMISE.test(String(element.src ?? ""))) element.src = "";
     if (!/^e[0-9]+$/.test(String(element.id))) element.id = null;
     return element;
@@ -145,13 +142,7 @@ const PARTIE_FICHES_DE_L_ATELIER = {
     }));
     const elements = fiche.pages.flatMap((/** @type {import('./atelier.js').PageAtelier} */ page) => page.elements);
     let suivant =
-      1 +
-      Math.max(
-        0,
-        ...elements.map(
-          (/** @type {import('./atelier.js').ElementAtelier} */ element) => +String(element.id).slice(1) || 0
-        )
-      );
+      1 + Math.max(0, ...elements.map((/** @type {ElementAtelier} */ element) => +String(element.id).slice(1) || 0));
     for (const element of elements) if (!element.id) element.id = "e" + suivant++;
     return fiche;
   },
@@ -184,9 +175,7 @@ const PARTIE_FICHES_DE_L_ATELIER = {
       Math.max(
         0,
         ...Atelier.doc.pages.flatMap((/** @type {import('./atelier.js').PageAtelier} */ page) =>
-          page.elements.map(
-            (/** @type {import('./atelier.js').ElementAtelier} */ element) => +String(element.id).slice(1) || 0
-          )
+          page.elements.map((/** @type {ElementAtelier} */ element) => +String(element.id).slice(1) || 0)
         )
       );
     Atelier.enr = Atelier.signature();

@@ -6,7 +6,7 @@
    Pourquoi ainsi : atelier-reglages.js dépassait 700 lignes dont 420 de tables ; ce qui se trace vit ici. */
 
 /** Les champs de réglage des figures et des frises : un type d'élément donne ses champs [clé, libellé, sorte de champ, choix ou aide].
- *  @type {Record<string, import('./atelier.js').ChampsDUnType>} */
+ *  @type {import('./atelier.js').ChampsParSorte<"figure" | "quadrillage" | "fraction" | "frise">} */
 const CHAMPS_DES_TRACES = {
   /** Les champs de réglage d'une figure. */
   figure: e => [

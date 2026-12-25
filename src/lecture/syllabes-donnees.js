@@ -13,6 +13,8 @@ const listeDeMots = texte => new Set(texte.split(" "));
 /* ----- listes d'exceptions (mots fréquents à l'école) ----- */
 /** Pronoms qui annoncent un verbe en « -ent » (ils, elles, qu'ils, qu'elles). */
 const SYL_PRON_ILS = listeDeMots("ils elles qu'ils qu'elles");
+/** Mots dont « es », « est » ou « et » écrit le son é ou è : aucune lettre n'y est muette. */
+const SYL_MOTS_EN_ES = listeDeMots("les des mes tes ses ces es est et");
 /** Petits mots qui s'intercalent entre le pronom et le verbe (« ils le mangent », « elles ne voient »). */
 const SYL_CLITIQUES = listeDeMots("ne n' le la les l' me m' te t' se s' nous vous lui leur leurs en y");
 /** Mots qui, placés avant un mot en « -ent », montrent que ce n'est pas un verbe (le, un, mon, très…). */
@@ -25,6 +27,7 @@ const SYL_ENT_NOM = listeDeMots(
     " courant dent différent dirigeant élément évident excellent fréquent gent impatient incident indulgent" +
     " innocent instrument intelligent lent moment monument occident orient parent patient pendant présent président" +
     " prudent récent régiment rent sentiment serpent souvent talent torrent trident urgent vent violent vêtement" +
+    " insolent équivalent négligent convergent divergent émergent résident somnolent expédient affluent influent confluent" +
     " ciment piment jument froment clément aliment argument"
 );
 /** Verbes conjugués en « -ment » (aiment, ferment, dorment…). */
@@ -57,7 +60,7 @@ const SYL_L_MUET = listeDeMots(
   "gentil outil fusil sourcil persil nombril saoul cul gentils outils fusils sourcils persils"
 );
 /** Mots où le « f » final se tait (clef, nerf, cerf). */
-const SYL_F_MUET = listeDeMots("clef nerf cerf clefs nerfs cerfs");
+const SYL_F_MUET = listeDeMots("nerf cerf nerfs cerfs");
 /* mots irréguliers : notation de l'enseignant (tirets = syllabes écrites, parenthèses = muettes) */
 /** Dictionnaire des mots irréguliers, en notation de l'enseignant : tirets = syllabes écrites, parenthèses = lettres muettes (« mon-sieu(r) »). */
 const SYL_DICO = {
@@ -65,10 +68,10 @@ const SYL_DICO = {
   monsieur: "mon-sieu(r)",
   messieurs: "mes-sieu(rs)",
   femme: "fem-me",
-  femmes: "fem-m(es)",
+  femmes: "fem-me(s)",
   temps: "tem(ps)",
   printemps: "prin-tem(ps)",
-  longtemps: "long-tem(ps)",
+  longtemps: "lon(g)-tem(ps)",
   doigt: "doi(gt)",
   doigts: "doi(gts)",
   vingt: "vin(gt)",
@@ -77,14 +80,14 @@ const SYL_DICO = {
   septième: "se(p)-tiè-me",
   compter: "com(p)-ter",
   compte: "com(p)-te",
-  comptes: "com(p)-t(es)",
-  comptent: "com(p)-t(ent)",
+  comptes: "com(p)-te(s)",
+  comptent: "com(p)-te(nt)",
   compté: "com(p)-té",
   corps: "cor(ps)",
   pouls: "pou(ls)",
-  aspect: "as-pe(ct)",
-  respect: "res-pe(ct)",
-  suspect: "sus-pe(ct)",
+  aspect: "as-pec(t)",
+  respect: "res-pec(t)",
+  suspect: "sus-pec(t)",
   instinct: "ins-tin(ct)",
   œuf: "œuf",
   oeuf: "oeuf",
@@ -92,12 +95,11 @@ const SYL_DICO = {
   oeufs: "oeu(fs)",
   bœuf: "bœuf",
   bœufs: "bœu(fs)",
-  est: "e(st)",
   gars: "ga(rs)",
   baptême: "ba(p)-tê-me",
   automne: "au-to(m)-ne",
   condamner: "con-da(m)-ner",
-  zoo: "zoo",
+  zoo: "zo-o",
   alcool: "al-cool",
   fils: "fils",
   plomb: "plom(b)",
@@ -107,8 +109,8 @@ const SYL_DICO = {
   long: "lon(g)",
   étang: "é-tan(g)",
   "orang-outan": "o-ran(g)-ou-tan",
-  hareng: "ha-ren(g)",
-  août: "aoû(t)",
+  hareng: "(h)a-ren(g)",
+  août: "(a)oû(t)",
   faon: "fa(o)n",
   paon: "pa(o)n",
   taon: "ta(o)n",
@@ -127,9 +129,14 @@ const SYL_DICO = {
   eu: "eu",
   eus: "eu(s)",
   eut: "eu(t)",
-  pays: "pa-ys",
+  pays: "pa-y(s)",
   paysage: "pa-y-sa-ge",
+  aout: "(a)out",
   abbaye: "ab-ba-ye",
+  barbecue: "bar-be-cu(e)",
+  barbecues: "bar-be-cu(es)",
+  bienheureux: "bien-(h)eu-reu(x)",
+  bienheureuse: "bien-(h)eu-reu-se",
   solennel: "so-len-nel",
   agenda: "a-gen-da",
   examen: "e-xa-men",
@@ -139,20 +146,17 @@ const SYL_DICO = {
   vingtaine: "vin(g)-tai-ne",
   "quatre-vingts": "qua-tre-vin(gts)",
   sculpter: "scul(p)-ter",
-  aiguille: "ai-guil-le",
-  bonhomme: "bon-(h)om-me",
-  cueillir: "cueil-lir",
-  cueille: "cueil-le",
   orgueil: "or-gueil",
   jockey: "jo-ckey",
   poney: "po-ney",
-  hockey: "ho-ckey",
+  hockey: "(h)o-ckey",
   volley: "vol-ley",
 };
 /** Consonnes qui forment un groupe avec « l » ou « r » (bl, cr, pr, tr, gl…) : la coupure se fait avant elles. */
 const SYL_ONSET1 = listeDeMots("b c d f g k p t v ph ch th");
 /** Graphies des voyelles nasales (ain, ein, oin, an, en, in, on, un…), de la plus longue à la plus courte. */
 const SYL_NASALES = [
+  "ouin", // pin-gouin, ba-bouin
   "ain",
   "aim",
   "ein",
@@ -177,6 +181,7 @@ const SYL_VGRAPH = [
   "oeu",
   "œu",
   "eau",
+  "oo",
   "aî",
   "ai",
   "ei",
@@ -196,6 +201,7 @@ const SYL_VGRAPH = [
 export {
   SYL_VOYL,
   SYL_PRON_ILS,
+  SYL_MOTS_EN_ES,
   SYL_CLITIQUES,
   SYL_PRE_NOM,
   SYL_ENT_NOM,

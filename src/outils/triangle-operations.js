@@ -72,7 +72,7 @@ function tailleDuNombre(longueur) {
 /** Le triangle des opérations (outil de manipulation, dans Manipuler) : un tout et ses deux parties. */
 const TriangleOps = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {{cache?: ?number, sommetChoisi?: ?number}} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

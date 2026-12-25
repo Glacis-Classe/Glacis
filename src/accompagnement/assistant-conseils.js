@@ -33,7 +33,8 @@ import { dateTexte, maintenant, minutesDepuisMinuit, texteDeLaDate } from "../co
 import { appelDe } from "../eleves/appel.js";
 import { coursDouble, demiCourante, inscritsAuj, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Rappels } from "../entete/rappels.js";
-import { entreeBilan, etatJournee } from "../journee/deroule.js";
+import { bilanEnOrdre } from "../journee/bilan-par-niveau.js";
+import { etatJournee } from "../journee/deroule.js";
 import {
   creneaux,
   periodesDu,
@@ -42,7 +43,8 @@ import {
   prochainJourDeClasse,
   semaineAB,
 } from "../journee/edt-modele.js";
-import { sondeEmploiDuTemps } from "../journee/rendu.js";
+import { sondeEmploiDuTemps } from "../journee/moment-hors-de-l-accueil.js";
+import { estAReprendre } from "../journee/statuts-du-bilan.js";
 import { Visu } from "../journee/visualisation.js";
 import { Apres } from "../preparer/apres-classe.js";
 
@@ -228,21 +230,12 @@ Assistant.declarerPartie({
   /** @param {ContexteConseils} contexte @param {Date} instant */
   async contexteBilan(contexte, instant) {
     const jourBilan = await Apres.donneesJour(/** @type {Date} */ (contexte.bilanDate)),
-      plan = /** @type {CreneauDuJour[]} */ (creneaux(/** @type {Date} */ (contexte.bilanDate)) || []),
-      journalBilan = jourBilan.deroule?.journal || [];
+      activites = bilanEnOrdre(jourBilan.deroule?.journal, /** @type {Date} */ (contexte.bilanDate));
     /* seulement une entrée qui correspond encore à l'activité : par son identifiant, ou (ancien suivi) par son titre */
-    const valides = plan
-      .map((creneau, i) => ({
-        creneau,
-        entree: entreeDeLActivite(entreeBilan(journalBilan, creneau, i), creneau),
-      }))
-      .filter(({ creneau }) => creneau.type !== "pause");
-    contexte.reprises = valides.filter(
-      ({ entree }) =>
-        entree && ["partiel", "nonfait", "passe"].includes(/** @type {string} */ (entree.statut)) && !entree.reporte
-    ).length;
+    const valides = activites.map(({ creneau, entree }) => entreeDeLActivite(entree, creneau));
+    contexte.reprises = valides.filter(entree => entree && estAReprendre(entree.statut) && !entree.reporte).length;
     const clos = texteDeLaDate(/** @type {Date} */ (contexte.bilanDate)) < texteDeLaDate(instant) || contexte.termine;
-    contexte.bilan = clos ? valides.filter(({ entree }) => !entree?.statut).length : 0;
+    contexte.bilan = clos ? valides.filter(entree => !entree?.statut).length : 0;
     contexte.bilanPret = clos && valides.length > 0 && !contexte.bilan; // journée finie, chaque activité a son statut : le rapport peut s'écrire
   },
   /* contexte, 2 : les pièces jointes vérifiées : celles d'aujourd'hui tant que la classe n'est pas finie, puis celles du prochain jour de classe. */
@@ -400,7 +393,7 @@ Assistant.declarerPartie({
   /* SONDE (audit de l'assistant, 12 novembre 2026) : ce que l'assistant sait de la situation, en lecture
      seule et sans attendre : l'écran affiché, le moment de la journée (sondeEmploiDuTemps, jamais l'aperçu d'un autre
      jour), la classe (niveaux, cours double, remplacement), le jour de classe concerné (aujourd'hui, ou le prochain) et,
-     pour la classe seulement, l'état du jour (appel, cantine). Des nombres, jamais un prénom. */
+     l'état du jour (appel, cantine). Des nombres, jamais un prénom. */
   /** @param {Date} [instant] @returns {SondeDeAssistant} */
   sonde(instant = maintenant()) {
     const remp = this.restreint(),
@@ -443,8 +436,8 @@ Assistant.declarerPartie({
     };
     // les alarmes à venir ou qui sonnent, plus, hors remplacement, les autres rappels actifs non archivés (0 sans dossier)
     sonde.rappels = sonde.dossier || remp ? Rappels.aujourdhui().filter(rappel => rappelActif(rappel, remp)).length : 0;
-    // l'état de la journée (appel, cantine), en nombres : dossier connecté, hors remplacement, aujourd'hui s'il y a classe
-    if (sonde.dossier && !remp && sonde.jour.aujourdhui && plan.length) {
+    // l'état de la journée (appel, cantine), en nombres : dossier connecté, aujourd'hui s'il y a classe
+    if (sonde.dossier && sonde.jour.aujourdhui && plan.length) {
       const j = jour(),
         appel = appelDe(j),
         ins = inscritsAuj(),

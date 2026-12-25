@@ -2,9 +2,11 @@
 Préparer › Ma journée, à part des trois niveaux ; fiche écrite dans l'éditeur (titre, objectif, les quatre phases, durées,
 consignes), enregistrée dans preparer/fiches-de-preparation.json et relue après rechargement ; aperçu A4, impression et
 mise en pages d'une fiche longue ; fiche liée à une activité (« Lier à une activité », « Joindre › Fiche ») ; « En ce
-moment » : objectif, bande des phases, phase d'après le temps écoulé ou choisie d'un clic, bouton de la fiche entière ;
-écran « Consignes » : consigne de la phase en cours, changement de phase, consigne réécrite dans la fiche ; sans fiche,
-fonctionnement d'avant ; « Ensuite » : matériel de l'activité suivante ; suppression (liens retirés) ; 1366 × 768."""
+moment » : les phases sont les étapes de la séance (à cocher, celle en cours ouverte avec sa consigne, ce qui lui reste et
+son minuteur, une autre choisie d'un clic), l'objectif dit une seule fois, le matériel, la différenciation, le bouton de la
+fiche entière ; écran « Consignes » : consigne de la phase montrée, changement de phase, consigne réécrite dans la fiche ;
+« en partie » : la suite reportée ne dit que les phases qui restent ; cours double : chaque colonne lit sa fiche ; sans
+fiche, fonctionnement d'avant ; « Ensuite » : matériel de l'activité suivante ; suppression (liens retirés) ; 1366 × 768."""
 
 import asyncio
 from playwright.async_api import async_playwright
@@ -217,24 +219,27 @@ async def verifier_impression_des_fiches(w, nom, onglet, evaluer, resultat):
     return resultat
 
 
+PHASE_OUVERTE = "document.querySelector('#nowDetail .etapeDeSeance.ouverte .texteDEtape b')?.textContent"
+
+
 async def verifier_en_ce_moment(w, nom, onglet, evaluer, resultat):
-    """Vérifie que « En ce moment » lit la fiche."""
+    """Vérifie que « En ce moment » lit la fiche : ses phases sont les étapes de la séance."""
     # ---------- « En ce moment » lit la fiche ----------
     await evaluer("afficherVue('journee'); rendreJournee(true), 0")
     await onglet.wait_for_timeout(1300)
     resultat = await evaluer(
-        """(() => { const z = document.querySelector('#nowFiche'); if (!z) return null; const c = document.querySelector('#now .nowCorps').getBoundingClientRect(), p = z.querySelector('.accueilPhase').getBoundingClientRect();
-      return [z.querySelector('.accueilObjectif span').textContent, z.querySelectorAll('.ficheMaintenantPhase').length, z.querySelector('.ficheMaintenantPhase.on span').textContent, z.querySelector('.ficheMaintenantPhaseTitre b').textContent, z.querySelector('.accueilTempsRestant').textContent,
-        z.querySelector('.accueilConsigne span').innerText, z.querySelector('.accueilRole').textContent, !!document.querySelector('#nowBtns #nowFicheB'), !z.querySelector('.accueilSuivreHoraire'), p.top >= c.top - 1 && p.bottom <= c.bottom + 1,
-        document.querySelector('#nowBtns').getBoundingClientRect().height < 100, !document.querySelector('.nowRess [data-type-ressource=fiche]')]; })()"""
+        """(() => { const z = document.querySelector('#nowDetail'), c = document.querySelector('#now .nowCorps').getBoundingClientRect(), ouverte = z.querySelector('.etapeDeSeance.ouverte'); if (!ouverte) return z.outerHTML;
+      const p = ouverte.getBoundingClientRect();
+      return [z.querySelector('.objectifDeSeance').textContent, z.querySelectorAll('.etapeDeSeance').length, ouverte.querySelector('.texteDEtape b').textContent, ouverte.querySelector('.dureeDEtape').textContent,
+        ouverte.querySelector('.consigneDEtape').innerText.trim(), ouverte.querySelector('.detailDEtape').textContent, !!document.querySelector('#nowBtns [data-tour$=fiche]'), !z.querySelector('.retourALEtape'), p.top >= c.top - 1 && p.bottom <= c.bottom + 1,
+        document.querySelector('#nowBtns').getBoundingClientRect().height < 100, !document.querySelector('.nowRess [data-type-ressource=fiche]'), document.querySelector('#ressourcesMaintenant').textContent.includes('Cartes à points')]; })()"""
     )
     verifier(
         resultat
         == [
-            "Connaître les compléments à 10.",
+            "Objectif Connaître les compléments à 10.",
             4,
-            "Manipulation",
-            "Manipulation",
+            "Manipulation · binômes",
             "encore 5 min",
             "Cherche avec ton voisin\nÉcris sur ton ardoise",
             "Passer dans les binômes.",
@@ -243,27 +248,27 @@ async def verifier_en_ce_moment(w, nom, onglet, evaluer, resultat):
             True,
             True,
             True,
+            True,
         ],
-        f"{nom} En ce moment : objectif, quatre phases, phase d'après l'heure (10 min écoulées), consigne, rôle, bouton de la fiche, phase visible sans défiler, boutons sur une ligne : {resultat}",
+        f"{nom} En ce moment : objectif, quatre phases, phase d'après l'heure (10 min écoulées), consigne, rôle, bouton de la fiche, phase visible sans défiler, boutons sur une ligne, matériel : {resultat}",
     )
     await onglet.screenshot(path=f"fiches_accueil_{w}.png")
-    await onglet.click('#nowFiche .ficheMaintenantPhase[data-aller-phase="3"]')
+    await onglet.click('#nowDetail [data-ouvrir-etape="3"]')
     await onglet.wait_for_timeout(300)
     resultat = await evaluer(
-        "[document.querySelector('#nowFiche .ficheMaintenantPhase.on span').textContent, document.querySelector('#nowFiche .accueilConsigne span').innerText, !!document.querySelector('#nowFiche .accueilSuivreHoraire'), !document.querySelector('#nowFiche .accueilTempsRestant')]"
+        f"[{PHASE_OUVERTE}, document.querySelector('#nowDetail .consigneDEtape').innerText.trim(), !!document.querySelector('#nowDetail .retourALEtape'), document.querySelector('#nowDetail .ouverte .dureeDEtape').textContent]"
     )
     verifier(
-        resultat == ["Entraînement", "Ouvre ton fichier\nRange ton fichier", True, True],
-        f"{nom} phase choisie d'un clic, « Suivre l'horaire » proposé : {resultat}",
+        resultat == ["Entraînement · individuel", "Ouvre ton fichier\nRange ton fichier", True, "10 min"],
+        f"{nom} phase choisie d'un clic, « Phase en cours » proposé : {resultat}",
     )
     await onglet.wait_for_timeout(1300)
     verifier(
-        await evaluer("document.querySelector('#nowFiche .ficheMaintenantPhase.on span').textContent")
-        == "Entraînement",
+        await evaluer(PHASE_OUVERTE) == "Entraînement · individuel",
         f"{nom} la phase choisie tient quand l'Accueil se redessine",
     )
     # la fiche entière en fenêtre
-    await onglet.click("#nowFicheB")
+    await onglet.click("#nowBtns [data-tour$=fiche]")
     await onglet.wait_for_timeout(600)
     resultat = await evaluer(
         "[!!document.querySelector('#panneau-fiche .pageA4'), document.querySelector('#panneau-fiche .ficheTete h1').textContent.includes('Les compléments à 10'), !!document.querySelector('#panneau-fiche .boutonEnTetePanneau')]"
@@ -287,7 +292,7 @@ async def verifier_ecran_consignes(w, nom, onglet, evaluer, resultat):
         resultat == ["auto", "Entraînement · Individuel", "Ouvre ton fichier|Range ton fichier", "Phase 4 sur 4"],
         f"{nom} Consignes : la phase choisie dans En ce moment, sa consigne ligne par ligne : {resultat}",
     )
-    await onglet.click('.phasesDeLaSeance [data-aph="2"]')
+    await onglet.click('.phasesDeLaSeance [data-montrer-phase="2"]')
     await onglet.wait_for_timeout(300)
     resultat = await evaluer(
         "[document.querySelector('.autonomiePhase').textContent, document.querySelectorAll('.etapesAutonomie li:not(.vide)').length]"
@@ -313,24 +318,111 @@ async def verifier_ecran_consignes(w, nom, onglet, evaluer, resultat):
     await evaluer("montrerJournee(), 0")
     await onglet.wait_for_timeout(1200)
     verifier(
-        await evaluer("document.querySelector('#nowFiche .ficheMaintenantPhase.on span').textContent")
-        == "Institutionnalisation",
+        await evaluer(PHASE_OUVERTE) == "Institutionnalisation · collectif",
         f"{nom} En ce moment suit la phase choisie dans Consignes",
     )
-    await onglet.click("#nowFiche .accueilSuivreHoraire")
+    await onglet.click("#nowDetail .retourALEtape")
     await onglet.wait_for_timeout(300)
     verifier(
-        await evaluer("document.querySelector('#nowFiche .ficheMaintenantPhase.on span').textContent")
-        == "Manipulation",
-        f"{nom} « Suivre l'horaire » : retour à la phase prévue",
+        await evaluer(PHASE_OUVERTE) == "Manipulation · binômes",
+        f"{nom} « Phase en cours » : retour à la phase prévue",
     )
     # minuteur de la phase : réglé sur ce qui reste (5 min), lancé
-    await onglet.click("#nowFiche .accueilMinuteur")
+    await onglet.click("#nowDetail .minuteurDEtape")
     await onglet.wait_for_timeout(400)
     resultat = await evaluer("[Math.round(Minuteur.total / 60000), !!Minuteur.fin, Minuteur.act]")
     verifier(resultat == [5, True, "Manipulation"], f"{nom} minuteur de la phase : {resultat}")
     await evaluer("Minuteur.arreter(); Panneaux.fermer('minuteur'), 0")
     return resultat
+
+
+async def verifier_phases_cochees(nom, onglet, evaluer):
+    """Vérifie qu'une phase se coche comme une étape : la suivante s'ouvre, et la suite à reporter ne dit que ce qui reste."""
+    # ---------- cocher les phases : les mêmes coches que les étapes du cahier journal ----------
+    await onglet.click('#nowDetail [data-cocher-etape="0"]')
+    await onglet.click('#nowDetail [data-cocher-etape="1"]')
+    await onglet.wait_for_timeout(300)
+    resultat = await evaluer(
+        f"""[{PHASE_OUVERTE}, document.querySelectorAll('#nowDetail .etapeDeSeance.cochee').length, document.querySelectorAll('#nowProg .morceauDeTemps').length,
+      /Étape 3\\s:\\sInstitutionnalisation/.test(document.querySelector('#rows').textContent)]"""
+    )
+    verifier(
+        resultat == ["Institutionnalisation · collectif", 2, 4, True],
+        f"{nom} deux phases cochées : la troisième s'ouvre, une part de la barre de temps par phase, l'étape dans la Journée : {resultat}",
+    )
+    await onglet.click("#nowBtns .noterAutrement")
+    phrase = await onglet.inner_text(".menuActivite [data-statut=partiel] small")
+    verifier(phrase == "Il reste les étapes 3 et 4", f"{nom} noter « en partie » : les phases qui restent : {phrase}")
+    await onglet.keyboard.press("Escape")
+    rang = await evaluer("planComplet(maintenant()).findIndex(({ debut }) => debut === '10:30')")
+    await evaluer(f"void Apres.reporter(maintenant(), {rang})")
+    texte = await onglet.input_value("#reportJourneeTexte")
+    verifier(
+        texte.startswith("étape 3, Institutionnalisation") and "étape 4, Entraînement" in texte,
+        f"{nom} la suite à reporter ne dit que les phases qui restent : {texte}",
+    )
+    await onglet.click(".fenetreDialogue [data-annuler]")
+    for etape in (1, 0):
+        await onglet.click(f'#nowDetail [data-cocher-etape="{etape}"]')
+    await onglet.wait_for_timeout(300)
+
+
+async def fiches_en_cours_double(navigateur):
+    """Cours double : chaque colonne lit la fiche de son activité ; un niveau qui a son propre travail ne suit pas celle de la classe."""
+    contexte, onglet, errs, _ = await page(navigateur, "2026-11-12T10:40", 1366, 768)
+    await onglet.evaluate(
+        """() => {
+      Store.set('eleves', { ...Store.get('eleves'), niveaux: ['CP', 'CE1'], niveau: {} });
+      const phase = (id, nom, modalite) => ({ id, nom, modalite, duree: 10, role: 'Aider', consigne: 'Consigne ' + id });
+      Store.set('fiches', { fiches: [FichesPrep.nouvelle({ id: 'fc', titre: 'Compléments', objectif: 'Compléter à 10', aide: 'Des jetons', phases: [phase('a', 'Découverte', 'Collectif'), phase('b', 'Entraînement', 'Autonomie')] })] });
+      const semaine = structuredClone(Store.get('edt'));
+      for (const plan of Object.values(semaine.jours)) for (const activite of plan) if (activite.debut === '10:30')
+        Object.assign(activite, { ressources: [{ type: 'fiche', id: 'fc' }], enseignant: { CP: [{ avec: true }], CE1: [{ avec: false }] }, variantesParNiveau: { CE1: { titre: 'Problèmes', contenu: '1. Lire (5 min)\\n2. Chercher (20 min)' } } });
+      Store.set('edt', semaine); Widgets.dessiner(); afficherVue('journee'); rendreJournee(true);
+    }"""
+    )
+    await onglet.wait_for_timeout(1300)
+    colonnes = await onglet.evaluate(
+        """[...document.querySelectorAll('#now .voieDuMoment')].map(voie => [voie.getAttribute('aria-label'), [...voie.querySelectorAll('.etapeDeSeance .texteDEtape b')].map(b => b.textContent).join('|'),
+      !!voie.querySelector('[data-tour$=fiche]'), !!voie.querySelector('details'), [...voie.querySelectorAll('.presenceDeLEtape')].map(b => b.classList.contains('avecLEnseignant')).join()])"""
+    )
+    verifier(
+        colonnes
+        == [
+            ["CP", "Découverte · collectif|Entraînement · autonomie", True, True, "true,false"],
+            ["CE1", "Lire|Chercher", False, False, ""],
+        ],
+        f"cours double : les phases dans la colonne des CP, le texte des CE1 dans la leur, « Autonomie » dit que l'enseignant n'y est pas : {colonnes}",
+    )
+    verifier(
+        await onglet.evaluate("document.querySelectorAll('.nowRess [data-type-ressource=fiche]').length") == 0,
+        "cours double : la fiche n'a qu'un bouton, au pied de sa colonne",
+    )
+    await onglet.click("#now [data-voie-du-niveau=CP] [data-tour$=fiche]")
+    await onglet.wait_for_timeout(400)
+    verifier(
+        await onglet.evaluate("!!document.querySelector('#panneau-fiche .pageA4')"),
+        "cours double : le bouton ouvre la fiche",
+    )
+    # une classe à un niveau : la phase « Collectif » se passe avec l'enseignant, sans qu'on ait à le dire
+    await onglet.evaluate(
+        """() => {
+      Store.set('eleves', { ...Store.get('eleves'), niveaux: ['CP'] });
+      const semaine = structuredClone(Store.get('edt'));
+      for (const plan of Object.values(semaine.jours)) for (const activite of plan) if (activite.debut === '10:30') { delete activite.enseignant; delete activite.variantesParNiveau; }
+      Store.set('edt', semaine); Widgets.dessiner(); rendreJournee(true);
+    }"""
+    )
+    await onglet.wait_for_timeout(900)
+    trait = await onglet.evaluate(
+        """[...document.querySelectorAll('#rows .presenceDansLaCellule')].map(trait => [...trait.children].map(morceau => morceau.className).join())"""
+    )
+    verifier(
+        trait and set(trait) == {"avec,"},
+        f"Journée, un niveau : trait plein jusqu'à la phase « Autonomie », pâle ensuite : {trait}",
+    )
+    verifier(not errs, f"cours double, erreurs JS : {errs}")
+    await contexte.close()
 
 
 async def verifier_joindre_une_fiche(nom, onglet, evaluer, resultat, i):
@@ -348,7 +440,7 @@ async def verifier_joindre_une_fiche(nom, onglet, evaluer, resultat, i):
     await onglet.click(f'.ligneJour[data-rang-ligne="{i}"] [data-ressource-joindre="fiche"]')
     await onglet.wait_for_timeout(300)
     verifier(
-        await evaluer("document.querySelectorAll('.fenetreDialogue .ficheChoixListe .seanceLieeChoix').length") == 1,
+        await evaluer("document.querySelectorAll('.fenetreDialogue .ficheChoixListe .ligneDeMenu').length") == 1,
         f"{nom} joindre : la fiche déjà écrite est proposée",
     )
     await onglet.click('.fenetreDialogue [data-fiche-choisie="nouvelle"]')
@@ -373,17 +465,16 @@ async def verifier_ensuite(nom, onglet, evaluer, resultat):
     await evaluer("afficherVue('journee'); rendreJournee(true), 0")
     await onglet.wait_for_timeout(1300)
     verifier(
-        await evaluer("document.querySelector('#accueilMaterielSuivant')?.textContent")
-        == "À sortir : Ardoises et feutres",
-        f"{nom} Ensuite : matériel de la fiche de l'activité suivante : {await evaluer('document.querySelector(`#accueilMaterielSuivant`)?.textContent')}",
+        await evaluer("document.querySelector('#materielASortir')?.textContent") == "À sortir : Ardoises et feutres",
+        f"{nom} Ensuite : matériel de la fiche de l'activité suivante : {await evaluer('document.querySelector(`#materielASortir`)?.textContent')}",
     )
     await evaluer("Deroule.suivante(etatJournee().plan), 0")
     await onglet.wait_for_timeout(1300)
     resultat = await evaluer(
-        "[document.querySelector('#nowTitre').textContent, !!document.querySelector('#nowFiche'), document.querySelectorAll('#nowFiche .ficheMaintenantPhase').length, document.querySelector('#nowFiche .accueilMaterielDeLaPhase')?.textContent]"
+        "[document.querySelector('#nowTitre').textContent, !!document.querySelector('#nowBtns [data-tour$=fiche]'), document.querySelectorAll('#nowDetail .etapeDeSeance').length, document.querySelector('#ressourcesMaintenant .ligneDeMateriel')?.textContent]"
     )
     verifier(
-        resultat[1] and resultat[2] == 0 and resultat[3] == "Matériel : Ardoises et feutres",
+        resultat[1] and resultat[2] == 0 and resultat[3] == "Matériel Ardoises et feutres",
         f"{nom} activité suivante : fiche sans phases, son matériel : {resultat}",
     )
     await evaluer("Autonomie.ouvrir(null), 0")
@@ -399,7 +490,7 @@ async def verifier_ensuite(nom, onglet, evaluer, resultat):
     # l'emploi du temps de départ n'a plus de détail écrit (11 décembre 2026) : on vérifie la zone, pas son texte
     verifier(
         await evaluer(
-            "!document.querySelector('#nowFiche') && !document.querySelector('#nowFicheB') && !document.querySelector('#now.avecFiche') && !!document.querySelector('#nowDetail')"
+            "!document.querySelector('#nowBtns [data-tour$=fiche]') && !document.querySelector('#nowDetail .etapeDeSeance') && !document.querySelector('#now.momentAvecSeance')"
         ),
         f"{nom} activité sans fiche : En ce moment comme avant",
     )
@@ -418,11 +509,9 @@ async def verifier_ensuite(nom, onglet, evaluer, resultat):
     await ouvrir(onglet, "2026-11-12T10:40", vider=False)
     await evaluer("afficherVue('journee'); rendreJournee(true), 0")
     await onglet.wait_for_timeout(1300)
-    resultat = await evaluer(
-        f"[{FICHES}.length, document.querySelector('#nowFiche .ficheMaintenantPhase.on span')?.textContent]"
-    )
+    resultat = await evaluer(f"[{FICHES}.length, {PHASE_OUVERTE}]")
     verifier(
-        resultat == [2, "Manipulation"],
+        resultat == [2, "Manipulation · binômes"],
         f"{nom} après rechargement : fiches relues, En ce moment les affiche : {resultat}",
     )
     return resultat
@@ -464,7 +553,9 @@ async def verifier_dupliquer_chercher_supprimer(nom, onglet, errs, contexte, eva
     await evaluer("afficherVue('journee'); rendreJournee(true), 0")
     await onglet.wait_for_timeout(1300)
     verifier(
-        await evaluer("!document.querySelector('#nowFiche') && !document.querySelector('#nowFicheB')"),
+        await evaluer(
+            "!document.querySelector('#nowBtns [data-tour$=fiche]') && !document.querySelector('#nowDetail .etapeDeSeance')"
+        ),
         f"{nom} En ce moment : plus de fiche après la suppression",
     )
     print(nom, "erreurs:", errs or "aucune")
@@ -486,6 +577,8 @@ async def scenario(navigateur, w, h):
 
     resultat = await verifier_ecran_consignes(w, nom, onglet, evaluer, resultat)
 
+    await verifier_phases_cochees(nom, onglet, evaluer)
+
     resultat = await verifier_joindre_une_fiche(nom, onglet, evaluer, resultat, i)
 
     resultat = await verifier_ensuite(nom, onglet, evaluer, resultat)
@@ -499,6 +592,7 @@ async def main():
         navigateur = await lancer(playwright, args=["--allow-file-access-from-files"])
         await scenario(navigateur, 1920, 1080)
         await scenario(navigateur, 1366, 768)
+        await fiches_en_cours_double(navigateur)
         await navigateur.close()
     print("erreurs: aucune")
 

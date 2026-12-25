@@ -41,14 +41,14 @@ async def ouvrir_la_journee(playwright):
     await onglet.evaluate("afficherVue('journee'); rendreJournee(true)")
     await onglet.wait_for_timeout(700)
     resultat = await onglet.evaluate(
-        """(() => { const rows = [...document.querySelectorAll('#rows > .row')], sl = etatJournee().plan, cs = x => getComputedStyle(x);
-      const act = rows.filter(x => !x.classList.contains('pause')), pz = rows.filter(x => x.classList.contains('pause')), c = $('#rows .row.cours');
-      return [rows.length === sl.length, act.every(x => x.style.getPropertyValue('--c') && cs(x).borderLeftWidth !== '0px'), act.every(x => x.querySelector('.titreDeLigne .plageDeLigne')),
-        $('#rows .row.cours .plageDeLigne').textContent, pz.length > 0 && pz.every(x => cs(x).backgroundImage.includes('repeating-linear-gradient')), cs(c).boxShadow.includes('0px 0px 0px 3px')]; })()"""
+        """(() => { const cellules = [...document.querySelectorAll('#rows .celluleDeLaJournee')], style = element => getComputedStyle(element),
+        estPause = cellule => cellule.classList.contains('pause'), activites = cellules.filter(cellule => !estPause(cellule)), pauses = cellules.filter(estPause), enCours = $('#rows .enCours');
+      return [new Set(activites.map(cellule => style(cellule).backgroundColor)).size > 1, activites.every(cellule => cellule.style.getPropertyValue('--c')), activites.every(cellule => cellule.querySelector('.dureeDActivite').textContent.endsWith(' min')),
+        enCours.querySelector('.ouvrirLaCellule').title.split(' · ')[0], pauses.length > 0 && pauses.every(cellule => style(cellule).backgroundImage.includes('repeating-linear-gradient')), style(enCours).boxShadow.includes('0px 0px 0px 3px')]; })()"""
     )
     verifier(
         resultat == [True, True, True, "10 h 30 – 11 h 00", True, True],
-        f"Accueil : cartes teintées, horaire à côté du titre, pauses rayées, activité en cours entourée : {resultat}",
+        f"Accueil : cartes teintées, durée au bout, pauses rayées, activité en cours entourée : {resultat}",
     )
     await onglet.screenshot(path="harmonisation_accueil.png")
 

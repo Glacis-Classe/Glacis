@@ -263,11 +263,12 @@ async def verifier_import(page):
       const importer = async fichiers => {
         if (!document.querySelector('#reglagesSauvegardeDossier')) await ouvrirReglages();
         const champ = document.querySelector('#reglagesSauvegardeDossier');
-        const avant = document.querySelectorAll('#toasts > *').length;
+        // les messages des essais d'avant s'effacent d'eux-mêmes pendant l'import : on part d'une pile vide
+        document.querySelector('#toasts').replaceChildren();
         Object.defineProperty(champ, 'files', { value: fichiers, configurable: true });
         Object.defineProperty(champ, 'value', { value: '', writable: true, configurable: true });
         champ.dispatchEvent(new Event('change'));
-        for (let i = 0; i < 100 && document.querySelectorAll('#toasts > *').length === avant; i++)
+        for (let i = 0; i < 100 && !document.querySelector('#toasts > *'); i++)
           await new Promise(suite => setTimeout(suite, 50));
         return [...document.querySelectorAll('#toasts > *')].at(-1)?.textContent || '';
       };

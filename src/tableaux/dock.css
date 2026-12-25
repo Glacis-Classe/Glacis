@@ -1,7 +1,8 @@
 /* =====================================================================
    DOCK DES TABLEAUX — palette de verre ivoire en bas du tableau, propre à chaque tableau :
    Pointeur · Cache · Dessiner (+ palette de dessin au-dessus quand on dessine) | les outils propres au tableau
-   (Tableau avec lignages : Surligneur · Règle · Remplir · Gomme) ; la Numération n'a que ses outils : Faire un paquet · Casser.
+   (Tableau avec lignages : Surligneur · Règle · Remplir · Gomme) ; la Numération n'a que ses outils : Faire un paquet · Casser ;
+   le Tableau blanc : Écrire · Effacer | Cache · Pointeur | Bulle d'écriture · Banque d'images · Flèches.
    Les réglages et les actions restent en haut ; l'enregistrement aussi (menu « Séances »).
    Caché sous une languette en bas de l'écran ; il en sort au passage de la souris :
    tuiles mates de couleur (rouge, violet, orange, bleu) avec leur nom, contour sombre et point
@@ -537,9 +538,9 @@ body.leger :is(.languetteDeDock, .dockOutils.dockDesTableaux) {
 #vueDesTableaux .bande {
   bottom: 1rem;
 }
-#vueDesTableaux .fondDuTableau:has(.bande) .ligneNumeration .celluleNombre {
-  height: clamp(3rem, calc((100cqh - 11.6rem) / 3), 6rem);
-  font-size: clamp(2.2rem, calc((100cqh - 11.6rem) / 3 * 0.72), 4.4rem);
+#vueDesTableaux .fondDuTableau:has(.bande) {
+  --hauteur-de-ligne: clamp(3rem, calc((100cqh - 11.6rem) / 3), 6rem);
+  --chiffres-de-ligne: clamp(2.2rem, calc((100cqh - 11.6rem) / 3 * 0.72), 4.4rem);
 }
 
 /* dock épinglé : il reste affiché au bas du tableau, la bande numérique se pose au-dessus de lui (rien ne les superpose)
@@ -547,9 +548,9 @@ body.leger :is(.languetteDeDock, .dockOutils.dockDesTableaux) {
 body.dockEpingle #vueDesTableaux .bande {
   bottom: 7.2rem;
 }
-body.dockEpingle #vueDesTableaux .fondDuTableau:has(.bande) .ligneNumeration .celluleNombre {
-  height: clamp(2.6rem, calc((100cqh - 17.8rem) / 3), 6rem);
-  font-size: clamp(1.9rem, calc((100cqh - 17.8rem) / 3 * 0.72), 4.4rem);
+body.dockEpingle #vueDesTableaux .fondDuTableau:has(.bande) {
+  --hauteur-de-ligne: clamp(2.6rem, calc((100cqh - 17.8rem) / 3), 6rem);
+  --chiffres-de-ligne: clamp(1.9rem, calc((100cqh - 17.8rem) / 3 * 0.72), 4.4rem);
 }
 
 /* Empreinte réelle de la gomme, au-dessus du tableau et sans intercepter la souris. */

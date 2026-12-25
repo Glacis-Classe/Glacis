@@ -1,0 +1,97 @@
+{
+  "classes": {
+    "cp": { "heure": "2026-11-05T09:22", "niveaux": ["CP"] },
+    "cp-ce1": { "heure": "2026-11-05T09:22", "niveaux": ["CP", "CE1"] }
+  },
+  "journee": [
+    { "debut": "08:30", "fin": "08:50", "titre": "Accueil, appel et cantine", "type": "rituel", "icone": "calendrier" },
+    {
+      "debut": "08:50",
+      "fin": "09:10",
+      "titre": "Rituels de calcul",
+      "type": "maths",
+      "icone": "calculMental",
+      "variantesParNiveau": { "CE1": { "titre": "Calcul mental" } }
+    },
+    {
+      "debut": "09:10",
+      "fin": "09:50",
+      "titre": "Lecture : le son [ou]",
+      "type": "francais",
+      "icone": "livre",
+      "contenu": "Objectif : lire et écrire le son [ou].\n1. Découverte (10 min) : chercher des mots avec [ou], écouter, trier les images.\n2. Lecture au tableau (10 min) : syllabes, puis mots, puis une phrase.\n3. Manuel page 24 (12 min) : lire à deux, entourer « ou ».\n4. Écriture (8 min) : une ligne de « ou », une ligne de « loup ».",
+      "materiel": "Manuel, étiquettes des images, ardoises",
+      "variantesParNiveau": {
+        "CE1": {
+          "titre": "Compréhension",
+          "contenu": "Objectif : retrouver l'ordre d'une histoire.\n1. Relire le texte (10 min) : seul.\n2. Fiche, exercices 1 et 2 (10 min) : entourer, puis relier.\n3. Questions (12 min) : qui, où, quand.\n4. Mise en commun (8 min).",
+          "materiel": "Fiche, crayons de couleur"
+        }
+      },
+      "enseignant": {
+        "CP": [{ "avec": true, "jusqua": 20 }, { "avec": false }],
+        "CE1": [{ "avec": false, "jusqua": 20 }, { "avec": true }]
+      }
+    },
+    {
+      "debut": "09:50",
+      "fin": "10:10",
+      "titre": "Écriture cursive",
+      "type": "francais",
+      "icone": "crayon",
+      "materiel": "Cahier du jour, modèle au tableau",
+      "variantesParNiveau": { "CE1": { "titre": "Dictée de mots" } },
+      "enseignant": { "CP": [{ "avec": false }], "CE1": [{ "avec": true }] }
+    },
+    { "debut": "10:10", "fin": "10:25", "titre": "Récréation", "type": "pause", "icone": "ballon" },
+    {
+      "debut": "10:25",
+      "fin": "11:10",
+      "titre": "Mathématiques : compléter à 10",
+      "type": "maths",
+      "icone": "calculMental",
+      "contenu": "1. Rappel (5 min)\n2. Manipulation (20 min) : jetons et boîtes de dix.\n3. Fichier page 31 (20 min)",
+      "materiel": "Jetons, boîtes de dix, fichier"
+    },
+    {
+      "debut": "11:10",
+      "fin": "11:45",
+      "titre": "Éducation physique : jeux de ballon",
+      "type": "eps",
+      "icone": "ballon",
+      "lieu": "Gymnase"
+    },
+    { "debut": "11:45", "fin": "13:30", "titre": "Pause de midi", "type": "pause", "icone": "repas" },
+    {
+      "debut": "13:30",
+      "fin": "13:50",
+      "titre": "Temps calme et lecture offerte",
+      "type": "francais",
+      "icone": "livre"
+    },
+    { "debut": "13:50", "fin": "14:30", "titre": "Production d'écrits", "type": "francais", "icone": "crayon" },
+    {
+      "debut": "14:30",
+      "fin": "15:10",
+      "titre": "Questionner le monde : les aliments",
+      "type": "qlm",
+      "icone": "loupe",
+      "materiel": "Images, colle"
+    },
+    { "debut": "15:10", "fin": "15:25", "titre": "Récréation", "type": "pause", "icone": "ballon" },
+    {
+      "debut": "15:25",
+      "fin": "16:10",
+      "titre": "Arts plastiques : le bonhomme de neige",
+      "type": "arts",
+      "icone": "palette"
+    },
+    {
+      "debut": "16:10",
+      "fin": "16:30",
+      "titre": "Bilan de la journée et devoirs",
+      "type": "rituel",
+      "icone": "cahierJ"
+    }
+  ]
+}

@@ -105,10 +105,10 @@ const PostesDuStockage = {
    *  s'il reste illisible sans avoir jamais été lu. @param {string} cle @returns {Promise<string|null>} */
   async changeAilleurs(cle) {
     const jamaisLu = !(cle in this.connus);
-    let texte = await this.lire(this.chemin(cle), true);
+    let texte = await this.lireFichier(this.chemin(cle), true);
     for (let i = 0; texte != null && !estDuJson(texte) && i < this.REPRISES.length; i++) {
       await new Promise(fin => setTimeout(fin, this.REPRISES[i]));
-      texte = await this.lire(this.chemin(cle), true);
+      texte = await this.lireFichier(this.chemin(cle), true);
     }
     if (texte == null) return null;
     if (!estDuJson(texte)) {
@@ -148,7 +148,7 @@ const PostesDuStockage = {
       return;
     }
     const copie = this.chemin(cle) + ".conflit-" + horodatage();
-    await this.ecrire(copie, texteDuDossier);
+    await this.ecrireFichier(copie, texteDuDossier);
     if (reunion) this.memoire[cle] = reunion.donnee; // ce que le dossier avait en plus n'est pas perdu
     this.connus[cle] = texteDuDossier;
     this.conflits.push({ cle, copie });
@@ -172,7 +172,7 @@ const PostesDuStockage = {
     let texteIci;
     do {
       texteIci = JSON.stringify(this.memoire[cle], null, 2);
-      await this.ecrire(copie, texteIci);
+      await this.ecrireFichier(copie, texteIci);
     } while (JSON.stringify(this.memoire[cle], null, 2) !== texteIci); // modifié pendant la copie : on recopie
     this.memoire[cle] = this.convertir(cle, JSON.parse(texteAilleurs));
     this.connus[cle] = texteAilleurs;
@@ -209,7 +209,7 @@ const PostesDuStockage = {
       const connu = this.connus[cle];
       let texte;
       try {
-        texte = await this.lire(this.chemin(cle), true);
+        texte = await this.lireFichier(this.chemin(cle), true);
       } catch (e) {
         JournalErreurs.rattrapee(e, "dossier : relecture de " + this.chemin(cle));
         continue;
@@ -331,10 +331,10 @@ const PostesOuverts = {
   ecrireVerrou() {
     if (!Store.dir || Store.lectureSeule) return;
     const fiche = JSON.stringify({ poste: this.poste(), id: this.posteId(), maj: new Date().toISOString() });
-    Store.ecrire("reglages/poste-actif.json", fiche).catch(erreur =>
+    Store.ecrireFichier("reglages/poste-actif.json", fiche).catch(erreur =>
       JournalErreurs.rattrapee(erreur, "postes : écriture de poste-actif.json")
     );
-    Store.ecrire(`reglages/postes/${this.posteId()}.json`, fiche).catch(erreur =>
+    Store.ecrireFichier(`reglages/postes/${this.posteId()}.json`, fiche).catch(erreur =>
       JournalErreurs.rattrapee(erreur, "postes : écriture du fichier de ce poste")
     );
     this.lirePostes()

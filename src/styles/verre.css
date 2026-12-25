@@ -250,11 +250,6 @@ body.assistantOuvert #assistantPoignee {
   outline: 3px solid var(--rf-sel) !important;
 }
 
-/* ---------- activités passées de l'Accueil : estompées, mais lisibles (1,8 : 1 mesuré à 42 % ; la coche dit déjà « fait ») ---------- */
-.row.passe {
-  opacity: 0.8;
-}
-
 /* ---------- mode léger et projection contrastée : pas de flou, des verres opaques ; l'impression n'a pas de fond ---------- */
 body.leger {
   --vr-verre: color-mix(in srgb, var(--rf-blanc) 90%, transparent);

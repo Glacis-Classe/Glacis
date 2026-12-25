@@ -22,7 +22,7 @@ import { RitSerie } from "./serie-de-cartes.js";
  *  @typedef {{min: number, repeter: boolean}} ChoixDeLecture */
 /** La fermeture de la fenêtre d'impression. @typedef {import("../coeur/dialogues.js").FermetureDeDialogue<ChoixDeLecture>} FermetureDeLecture */
 /** Les membres du rituel de lecture flash (`minut` : le minuteur en cours ; `cle` : la clé de la série en mémoire).
- *  @typedef {{retablir: (etat: object) => void, i: number, mots: string[], phase: string, minut: ?ReturnType<typeof setTimeout>, cle: ?string,
+ *  @typedef {{retablir: (etat: EtatDe<MembresDeLecture>) => void, i: number, mots: string[], phase: string, minut: ?ReturnType<typeof setTimeout>, cle: ?string,
  *    liste: () => string[], duree: () => number, cleListe: (niveau?: string) => string, nombre: () => number,
  *    rendre: () => void, tirer: () => string[], dessinerListe: () => void, colonnes: () => number, plan: () => void,
  *    chronometree: (duree?: number) => void, imprimer: () => Promise<void>, suivant: () => void, basculerMot: () => void,
@@ -42,7 +42,7 @@ const LF_LISTES = {
  *  @type {MembresDeLecture & ThisType<MembresDeLecture>} */
 const RitLecture = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDeLecture>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

@@ -23,12 +23,14 @@ const PICTOS = [
   [/jeu|joue/, "de"],
   [/heure|minute|temps/, "horloge"],
 ];
+/** Ce qui ouvre une ligne et ne se lit pas : une puce, un numéro (« 1. », « 2) »). Un nombre seul en fait partie : « 3 jetons ». */
+const PUCE_OU_NUMERO = /^(?:[-•]\s*|\d+\s*[.)](?!\d)\s*)+/;
 /** Les consignes d'un texte : une par ligne (ou séparées par « · », « ; », « / »), sans puce ni numéro en tête.
  *  @param {string|null|undefined} texte @returns {string[]} */
 function etapesConsigne(texte) {
   return String(texte || "")
     .split(/\n|\s·\s|;|\s\/\s/)
-    .map(ligne => ligne.trim().replace(/^[-•\d.)\s]+/, ""))
+    .map(ligne => ligne.trim().replace(PUCE_OU_NUMERO, ""))
     .filter(Boolean);
 }
 /** Le pictogramme d'une consigne, d'après ses mots (lire, écrire, colorier…) ; une étoile sinon.

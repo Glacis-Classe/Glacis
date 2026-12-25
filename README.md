@@ -111,7 +111,7 @@ range dans sa page.
 À lire plus tard : la carte des dossiers, pour savoir où chercher.
 
 ```
-src/                 le code : environ 530 modules JavaScript, environ 120 feuilles de style, rangés par écran
+src/                 le code : environ 640 modules JavaScript, environ 120 feuilles de style, rangés par écran
   coeur/             ce que tout le reste emploie : données, fenêtres, réglages, mises à jour, navigation, icônes…
   demarrage/         la navigation, les raccourcis clavier, la page de démarrage, la remise à zéro, window.Glacis
   journee/ tableaux/ rituels/ outils/ eleves/ preparer/ atelier/ resultats/ documents/ calendrier/ lecture/
@@ -175,7 +175,7 @@ Les scénarios dans un vrai navigateur demandent Playwright une fois
 
 ```
 python3 tests/cibles.py                 # seulement les scénarios touchés par vos changements
-python3 tests/cibles.py --tous          # toute la suite (environ 150 scénarios, une heure sur 2 processeurs) : avant une publication
+python3 tests/cibles.py --tous          # toute la suite (environ 170 scénarios, une heure sur 2 processeurs) : avant une publication
 ```
 
 **Renommer une classe ou un identifiant du HTML**, partout à la fois (JavaScript, feuilles, applis, scénarios, scènes
@@ -210,7 +210,7 @@ présentation : [franckvarault.forge.apps.education.fr/glacis](https://franckvar
 - **Dessins propres au projet** (icône de Glacis, pictogrammes, tuiles des outils, pièces et billets) :
   © Franck VARAULT, sous la licence du code. L'icône de Glacis est dessinée en SVG (`tauri/icone.svg`) ; employée comme signe
   distinctif, elle suit aussi `MARQUE.md`.
-- **Composants tiers** (pdf.js, police Glacis Lecture dérivée d'Andika, police Marelle, OpenMoji, données des cartes
+- **Composants tiers** (pdf.js, police Glacis Lecture dérivée d'Andika, police Marelle, OpenMoji, base Lexique 3.83, données des cartes
   dont une table sous ODbL 1.0, Tauri et les bibliothèques Rust de l'application de bureau) : chacun sous sa propre
   licence, détaillée dans `vendor/LICENCES.md` ; textes complets dans Réglages › À propos › Licences des composants
   (et, pour l'application Windows, dans `tauri/src-tauri/licences/licences-rust.txt`, écrit par cargo-about).

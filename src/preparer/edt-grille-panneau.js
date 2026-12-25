@@ -1,5 +1,5 @@
 /* Grille horaire de Préparer, le panneau d'édition unique d'une activité : titre, matière (et nouvelle matière),
-   horaires, niveau, description, lieu et intervenant, semaine B, séance du jour et matériel (pour un jour), documents
+   horaires, niveau, avec l'enseignant ou en autonomie, description, lieu et intervenant, semaine B, séance du jour et matériel (pour un jour), documents
    joints, domaine de « Questionner le monde », rituel rattaché, en même temps, scinder, fusionner, retirer. Ici : le
    dessin du panneau ; le branchement de ses champs est dans edt-grille-panneau-actions.js, la création d'une matière
    dans edt-grille-matiere.js.
@@ -30,6 +30,7 @@ import {
   brancherTitre,
 } from "./edt-grille-panneau-actions.js";
 import { redessinerApresLeGeste } from "./edt-grille-panneau-curseur.js";
+import { brancherPresence, presenceHtml } from "./edt-grille-presence.js";
 import { EdtGrille } from "./edt-grille.js";
 import { EdtHoraires } from "./edt-horaires.js";
 import { EdtSemaine } from "./edt-semaine.js";
@@ -268,7 +269,8 @@ EdtGrille.declarerPartie(
       this.brancherPanneau(contexte);
     },
     /* le contenu du panneau d'une activité */
-    htmlPanneau({ creneau, colonne: colonne, selection: selection, T: types, niveaux: niveaux, deb, duree, suivante }) {
+    htmlPanneau(contexte) {
+      const { creneau, colonne, selection, T: types, niveaux, deb, duree, suivante } = contexte;
       const pause = creneau.type === "pause";
       const titre = creneau.titre === "Nouvelle activité" && selection.nouveau ? "" : creneau.titre;
       const niveauxHtml = niveaux.length > 1 && !pause ? choixDuNiveauHtml(creneau, niveaux) : "";
@@ -282,6 +284,7 @@ EdtGrille.declarerPartie(
 <input type="time" id="grilleFin" value="${creneau.fin}" step="300" aria-label="Fin"><span class="small">${EdtSemaine.duree(duree)}</span></div>
         ${this.aideDesHorairesHtml(creneau)}</div>
       ${niveauxHtml}
+      ${presenceHtml(contexte)}
       <label class="grilleChamp">Description<textarea id="grilleDescription" rows="2" placeholder="Ce qui se fait en général (s'affiche sur l'Accueil)">${creneau.detail || ""}</textarea></label>
       ${pause ? "" : lieuEtIntervenantHtml(creneau)}
       ${this.semaineBHtml(creneau, types)}
@@ -369,6 +372,7 @@ style="--c:${couleur(cle)}">${svg(libelle.icone)}<span>${libelle.nom}</span></bu
       brancherMatieres(this, contexte);
       brancherHeures(this, contexte);
       brancherNiveauDocuments(this, contexte);
+      brancherPresence(contexte);
       brancherTextes(this, contexte);
       brancherSemaineB(this, contexte);
       brancherDomaine(this, contexte);

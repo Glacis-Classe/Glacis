@@ -28,7 +28,7 @@ const CHAMPS_DES_BARRES = {
 const nomDesJetons = (/** @type {string} */ modele) => (modele === "cadres" ? "Jetons dans les cadres" : "Jetons");
 
 /** Les champs de réglage des éléments de nombres : un type d'élément donne ses champs [clé, libellé, sorte de champ, choix ou aide].
- *  @type {Record<string, import('./atelier.js').ChampsDUnType>} */
+ *  @type {import('./atelier.js').ChampsParSorte<"droite" | "tabnombres" | "numeration" | "balance" | "materiel" | "horloge" | "monnaie" | "operation" | "barres">} */
 const CHAMPS_DES_NOMBRES = {
   droite: [
     ["de", "De", "num"],

@@ -10,6 +10,7 @@
      § 2) ; la préparation forme un tout, séparé du bilan. brancherPrep est coupé en trois gestes. */
 import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
@@ -18,15 +19,21 @@ import { vue } from "../coeur/vues.js";
 import { Visionneuse } from "../documents/documents.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Rappels } from "../entete/rappels.js";
+import { lieuTexte } from "../journee/activites-du-moment.js";
 import { CahierJournalWord } from "../journee/cahier-journal-word.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
 import { Apercu, couleur, etatJournee } from "../journee/deroule.js";
 import { creneaux, planComplet, planDuJour } from "../journee/edt-modele.js";
 import { Creneaux, GlisserC } from "../journee/glisser-creneaux.js";
 import { documentsLies } from "../journee/rapport.js";
-import { lieuTexte, rendreJournee } from "../journee/rendu.js";
+import { rendreJournee } from "../journee/rendu.js";
 import { Annuler } from "./annuler.js";
-import { infosDuJourHtml, pastilleDeNiveauHtml, sourceDuPlanHtml } from "./apres-classe-html.js";
+import {
+  infosDuJourHtml,
+  pastilleDeNiveauHtml,
+  sourceDuPlanHtml,
+  variantesDesNiveauxHtml,
+} from "./apres-classe-html.js";
 import { Apres } from "./apres-classe.js";
 import { EditionDesCreneaux } from "./edition-creneaux.js";
 import { EdtChrono } from "./edt-chrono.js";
@@ -79,7 +86,7 @@ journal Word</button>`;
         ${retour}
         ${word}<button class="btn" id="apresClasseVoir" title="Voir cette journée sur l'Accueil, comme en classe (aperçu : rien n'est enregistré)">${svg("oeil")} Voir en classe</button>
         <span class="journeeEnteteVide"></span></div>
-      <div class="journeeSource small"><span class="journeeSourceLibelle">${sourceDuPlanHtml(plan)}</span>
+      <div class="journeeSource small"><span class="journeeSourceLibelle">${sourceDuPlanHtml(plan, texteDeLaDate(date))}</span>
         Ce qui est écrit ici ne vaut que pour ce jour : l'emploi du temps ne change pas. Un clic sur une \
 activité ouvre son panneau (titre, matière, horaires, description…), le même que dans l'emploi du temps.</div>
       ${infosDuJourHtml(tags, rap)}
@@ -106,7 +113,7 @@ data-add title="Ajouter une activité après la dernière">${svg("ajouter")} Ajo
 <div class="pictoActivite" style="background:${couleur(seance.type)}" title="Cliquer : modifier l'activité">${svg(/** @type {string} */ (seance.icone))}</div>
       <div class="journeeTexte"><div class="journeeTitre" title="Cliquer : titre, matière, horaires, description…">${niveau}<b class="creneauTitre">${seance.titre}</b>\
 <span class="creneauPlage">${plage(seance)}</span>${lieu && html`<span class="lieuActivite">${lieu}</span>`}</div>
-        ${seance.detail && html`<div class="journeeDetail">${seance.detail}</div>`}
+        ${seance.detail && html`<div class="journeeDetail">${seance.detail}</div>`}${variantesDesNiveauxHtml(seance)}
         <textarea class="journeeContenu"${contenu} rows="1" placeholder="Séance du jour : ce que je fais ce jour-là" aria-label="Séance du jour">${seance.contenu || ""}</textarea>
         <input class="journeeMateriel" placeholder="Matériel à préparer" aria-label="Matériel" value="${seance.materiel || ""}">
         <span class="journeeDocuments"></span></div></div>`;
@@ -133,17 +140,17 @@ data-add title="Ajouter une activité après la dernière">${svg("ajouter")} Ajo
         rendreJournee(true);
       });
       $("#apresClasseRevenirAuType", bloc)?.addEventListener("click", async () => {
+        const [effacer, retour] = ModeRemplacant.actif()
+          ? ["vos changements", "au programme de l'enseignant"]
+          : ["la préparation", "à l'emploi du temps"];
         if (
-          !(await Dialogue.confirmer(
-            html`Effacer la préparation du ${dateTexte(date)} et revenir à l'emploi du temps ?`,
-            {
-              ok: "Revenir à l'emploi du temps",
-              danger: true,
-            }
-          ))
+          !(await Dialogue.confirmer(html`Effacer ${effacer} du ${dateTexte(date)} et revenir ${retour} ?`, {
+            ok: `Revenir ${retour}`,
+            danger: true,
+          }))
         )
           return;
-        const message = html`${majuscule(dateTexte(date))} : retour à l'emploi du temps.`;
+        const message = html`${majuscule(dateTexte(date))} : retour ${retour}.`;
         await Annuler.lot(Annuler.texte(message), () => CahierJournal.effacerJour(date), message);
         this.rendre(etatJournee(), true);
       });

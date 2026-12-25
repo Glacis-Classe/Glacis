@@ -44,21 +44,3 @@ def libelle(numero):
         return court
     nom = {"alpha": "préversion", "beta": "bêta", "rc": "version candidate"}.get(pre[0], pre[0])
     return f"{court} · {nom}" + (" " + ".".join(pre[1:]) if pre[1:] else "")
-
-
-if __name__ == "__main__":
-    ordre = [
-        "5.2.50",
-        "5.2.51",
-        "6.0.0-beta.1",
-        "6.0.0-beta.2",
-        "6.0.0-beta.10",
-        "6.0.0-rc.1",
-        "6.0.0",
-        "6.0.1",
-        "6.1.0-beta.1",
-    ]
-    assert sorted(reversed(ordre), key=cle) == ordre and cle("6.0") == cle("6.0.0") and cle("4.16") == cle("4.16.0")
-    assert trois("4.18") == "4.18.0" and trois("6.0-beta.1") == "6.0.0-beta.1" and trois("5.2.51") == "5.2.51"
-    assert cle("4.10") > cle("4.9") and libelle("6.0.0-beta.3") == "6.0 · bêta 3" and libelle("5.2.50") == "5.2.50"
-    print("numeros.py : ordre et libellés corrects.")

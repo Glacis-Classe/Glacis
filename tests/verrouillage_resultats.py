@@ -16,7 +16,18 @@ async def controler_verrou_au_demarrage(page):
       const p = Store.get('prefs'); p.codeHash = await Code.empreinte('1234'); Store.set('prefs', p);
     }""")
     await page.click("#btnStart")
+
+    async def taper(chiffres):
+        """Tape un code sur le pavé."""
+        for chiffre in chiffres:
+            await page.locator(f'.codeSecretPave [data-touche="{chiffre}"]').click()
+
+    # « Commencer » demande le code : un remplaçant passe par l'autre bouton
+    await page.locator(".codeSecretPave").wait_for()
+    assert await page.locator("#start").is_visible()
+    await taper("1234")
     await page.wait_for_function("!document.querySelector('#start').offsetParent")
+    await page.evaluate("Code.verrouiller(false)")  # la suite part d'une classe ouverte, résultats fermés
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
 
     async def ouvrir():
@@ -24,8 +35,7 @@ async def controler_verrou_au_demarrage(page):
         # L'édition Remplaçant masque le bouton, mais partage le code de protection.
         await page.evaluate("Resultats.ouvrir(), 0")
         await page.locator(".codeSecretPave").wait_for()
-        for chiffre in "1234":
-            await page.locator(f'.codeSecretPave [data-touche="{chiffre}"]').click()
+        await taper("1234")
         await page.locator("#vueResultats .resultatsVerrou").wait_for(state="detached")
         await page.wait_for_function("Code.ouvert && vue === 'res'")
         assert "Alice" in await page.locator("#vueResultats").inner_text()
@@ -48,8 +58,7 @@ async def controler_verrou_au_demarrage(page):
 
     # Un code incorrect puis l'annulation ne réaffichent pas les résultats.
     await page.click("#resultatsEntrerCode")
-    for chiffre in "0000":
-        await page.locator(f'.codeSecretPave [data-touche="{chiffre}"]').click()
+    await taper("0000")
     await page.locator(".fenetreDialogue", has_text="Code incorrect").wait_for()
     assert await page.locator("#vueResultats .resultatsVerrou").count() == 1
     await page.click(".fenetreDialogue [data-annuler]")

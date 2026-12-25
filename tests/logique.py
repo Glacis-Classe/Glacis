@@ -555,6 +555,8 @@ else:
     triees_python = sorted(versions["triees"], key=numeros.cle)
     if triees_python != versions["triees"]:
         erreurs.append(f"ordre des versions différent : Glacis {versions['triees']} ; build/numeros.py {triees_python}")
+    if [numeros.trois(numero) for numero in ("4.18", "6.0-beta.1", "5.2.51")] != ["4.18.0", "6.0.0-beta.1", "5.2.51"]:
+        erreurs.append("build/numeros.py, trois : un numéro n'a pas ses trois nombres")
     for k, lib in versions["libelles"].items():
         if numeros.libelle(k) != lib:
             erreurs.append(f"libellé de {k} : Glacis « {lib} » ; build/numeros.py « {numeros.libelle(k)} »")

@@ -22,10 +22,7 @@ src/eleves/metiers.js primary
 src/entete/rappels-alerte.js rappelAlarmeRouge
 src/entete/rappels-alerte.js rappelNoteJaune
 src/entete/rappels-panneau.js panneauNotes
-src/journee/cours-double.js couloirDetail
 src/journee/rapport.js puceRapport
-src/journee/rendu.js motASuivre
-src/journee/rendu.js prin
 src/journee/widgets-classe.js marche
 src/journee/widgets-culture.js widgetCarteCulture
 src/journee/widgets-culture.js widgetOeuvre
@@ -51,14 +48,12 @@ src/outils/numeration.js numerationCorps
 src/outils/numeration.js numerationRangs
 src/outils/tableau-nombres-croix.js seule
 src/preparer/apres-classe-html.js tous
-src/preparer/apres-classe.js journeeBilan
 src/preparer/apres-classe.js journeePreparation
 src/preparer/edt-grille-panneau.js grilleChoixDuDomaine
 src/preparer/edt-grille-panneau.js grilleChoixDuNiveau
 src/preparer/edt-grille-panneau.js grilleSemainesAlternees
 src/preparer/edt-horaires.js horairesRemarque
 src/preparer/edt-horaires.js horairesTotal
-src/preparer/ma-journee.js journeeBilan
 src/preparer/ma-journee.js journeePreparation
 src/preparer/ma-journee.js semaineCopier
 src/preparer/ressources.js ressourcesPuces

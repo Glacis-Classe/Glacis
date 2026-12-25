@@ -35,7 +35,7 @@ import { ritMasquer, ritPrefs, ritRegler } from "./rituels.js";
  *  @typedef {{migrer: () => void, flashVisible: () => boolean, vueNombre: () => string}} OrganisationInscrite */
 /** Ce que l'onglet emploie de la progression des rituels (progression.js, qui l'importe : l'onglet ne l'importe pas).
  *  @typedef {{appliquer: () => void, controles: () => void, sauvegarder: () => void,
- *    retablir: (etat: object) => void, enseignements: (domaine: string) => string[], scope: (id: string) => string}} ProgressionInscrite */
+ *    retablir: (etat: {actif?: ?string}) => void, enseignements: (domaine: string) => string[], scope: (id: string) => string}} ProgressionInscrite */
 /** Ce que les modules des rituels inscrivent auprès de l'onglet (voir « inscrits »).
  *  @typedef {{onglets: DefinitionDeRituel[], organisation: OrganisationInscrite, progression: ProgressionInscrite,
  *    arrets: Array<() => void>, oublis: Record<string, () => void>}} Inscrits */
@@ -44,7 +44,7 @@ import { ritMasquer, ritPrefs, ritRegler } from "./rituels.js";
  *  @typedef {{declarerPartie: (partie: object) => void, inscrits: Inscrits,
  *    inscrire: <N extends "onglets"|"organisation"|"progression">(nom: N, valeur: Inscrits[N]) => void,
  *    inscrireArret: (arreter: () => void) => void, inscrireOubli: (nom: string, oublier: () => void) => void,
- *    oublierTirage: (nom: "nombre"|"probleme"|"phaseDuProbleme") => void, retablir: (etat: object) => void,
+ *    oublierTirage: (nom: "nombre"|"probleme"|"phaseDuProbleme") => void, retablir: (etat: EtatDe<MembresDeRituels>) => void,
  *    ouvrir: (onglet?: string) => void, rendre: () => unknown, dessiner: () => void,
  *    definition: () => DefinitionDeRituel|undefined, toucheOnglet: (avancer: boolean) => boolean,
  *    liste: () => DefinitionDeRituel[], choisir: () => Promise<void>, changerNiveau: (niveau: string) => void} & import("./rituel-flash.js").MembresDuFlash
@@ -85,7 +85,7 @@ const Rituels = /** @type {MembresDeRituels & ThisType<MembresDeRituels>} */ ({
     this.inscrits.oublis[nom]();
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDeRituels>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

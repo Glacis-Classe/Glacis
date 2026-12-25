@@ -1,14 +1,14 @@
 /* Lecture, extraction du texte : les paragraphes d'un document Word (.docx), LibreOffice (.odt), PDF ou texte (.txt, .md),
    avec leurs titres et leurs sauts de page, pour le tableau « Lecture » (tableaux/lecture.js).
    Couche : fonctions (tableaux/) ; lit les PDF par documents/documents.js (Pdf), ouvre les .docx par
-     coeur/fichiers-word.js (ouvrirWord).
+     coeur/fichiers-word.js (ouvrirWord), les .odt par coeur/fichiers-odt.js (ouvrirOdt).
    Données : rien d'écrit : lit le fichier donné.
    Accroches : aucune.
    Pourquoi ainsi : sorti de Lecture.extraire() (181 lignes), sans rien changer à la lecture : un
      format par fonction, et pour Word un paragraphe par appel (paraWord). Rend une liste de paragraphes
      { texte, titre?, centre?, page? } que Lecture.tasser() resserre ensuite. */
+import { ouvrirOdt } from "../coeur/fichiers-odt.js";
 import { attributWord, enfantWord, ouvrirWord } from "../coeur/fichiers-word.js";
-import { lireZip } from "../coeur/xlsx-lecture.js";
 import { Pdf } from "../documents/documents.js";
 
 /** Un paragraphe lu dans un document : son texte, puis ce qu'on en sait (titre, centré, page, saut de page, gras, hauteur
@@ -32,7 +32,7 @@ async function extraireParagraphes(fichier) {
   const nom = fichier.name || "",
     ext = (nom.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase();
   if (ext === "docx") return paragraphesWord(await ouvrirWord(await fichier.arrayBuffer()));
-  if (ext === "odt") return paragraphesOdt(await lireZip(await fichier.arrayBuffer()));
+  if (ext === "odt") return paragraphesOdt((await ouvrirOdt(await fichier.arrayBuffer())).contenu);
   if (ext === "pdf") return paragraphesPdf(await Pdf.ouvrir(await fichier.arrayBuffer()));
   if (ext === "txt" || ext === "md")
     return (await fichier.text()).split(/\r?\n/).map(ligne => ({ texte: textePropre(ligne.replace(/^#+\s*/, "")) }));
@@ -144,14 +144,11 @@ function numeroterPages(out) {
 }
 
 /* ---------- LibreOffice ---------- */
-/** @param {import("../coeur/xlsx-lecture.js").ArchiveZip} zip le document .odt ouvert @returns {Promise<Paragraphe[]>} */
-async function paragraphesOdt(zip) {
-  const xml = await zip.texte("content.xml");
-  if (!xml) throw new Error("document LibreOffice illisible");
-  const doc = new DOMParser().parseFromString(xml, "application/xml"),
-    /** @type {Paragraphe[]} */
-    out = [];
-  for (const noeud of doc.getElementsByTagName("*"))
+/** @param {Document} contenu la page de texte du .odt ouvert @returns {Paragraphe[]} */
+function paragraphesOdt(contenu) {
+  /** @type {Paragraphe[]} */
+  const out = [];
+  for (const noeud of contenu.getElementsByTagName("*"))
     if ((noeud.localName === "p" || noeud.localName === "h") && noeud.namespaceURI?.includes("text"))
       out.push({ texte: textePropre(texteOdt(noeud)), titre: noeud.localName === "h" });
   return out;

@@ -9,9 +9,10 @@ Chacune rend un petit service et se pose où l'on veut sur la grille de 4 × 4 c
 familles : la classe, les rituels, la culture et l'organisation. Deux cartes, **Horloge** et **Date**, n'ont pas de
 famille.
 
-Chaque carte existe en **trois tailles** au plus (petit : une case ; moyen : deux cases côte à côte ; grand : quatre
-cases). Plus elle est grande, plus elle montre de choses. Toutes les cartes ne sont pas proposées dans toutes les
-tailles.
+Chaque carte existe en plusieurs tailles, dont **Petit**, **Moyen** et **Grand**. Plus elle est grande, plus elle montre de
+choses. Toutes les cartes ne sont pas proposées dans toutes les tailles. Trois tailles prennent **toute la largeur** de
+l'Accueil : **Large** et **Très large** pour **En ce moment**, **Bandeau** pour **Journée**. Elles sont faites pour les cours
+doubles et triples, mais tout le monde peut les choisir.
 
 ## Ajouter, déplacer, retirer une carte
 
@@ -21,7 +22,8 @@ Le petit bouton **Modifier l'accueil**, en bas à droite de l'Accueil, lance le 
 alors un voile avec son nom :
 
 - **Glisser** une carte la déplace (ou les **flèches du clavier**) ; elle se pose sur la grille et pousse les autres si besoin.
-- Le **petit sélecteur de taille** (Petit, Moyen, Grand) change sa taille.
+- Le **petit sélecteur de taille** (Petit, Moyen, Grand…) change sa taille ; les cartes voisines se font plus petites
+  s'il le faut.
 - Le **rond rouge** avec un tiret la retire de l'Accueil.
 - **Ajouter un widget** ouvre la galerie ci-dessus : un clic sur **Ajouter** pose la carte à la première place libre.
 - **Disposition de départ** remet les cartes comme à l'installation de Glacis.

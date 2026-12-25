@@ -1,0 +1,13 @@
+{
+  "name": "glacis-pdf",
+  "private": true,
+  "description": "Préparation de la bibliothèque qui relit et réécrit un PDF (vendor/pdf-ecriture/pdf-ecriture.min.js) : npm install && npm run pdf. L'étape « alleger » met des tables vides à la place des polices standard du paquet, qui ne servent qu'à écrire un texte neuf : le fichier pèse quatre fois moins. Après une mise à jour, recopier les licences des paquets dans vendor/pdf-ecriture/LICENCES.txt.",
+  "scripts": {
+    "alleger": "echo \"export const Font = {}, FontNames = {}, Encodings = {};\" > node_modules/@cantoo/pdf-lib/es/packages/standard-fonts/index.js",
+    "pdf": "npm run alleger && esbuild entree-pdf.js --bundle --minify --format=iife --global-name=EcriturePdf --legal-comments=none --outfile=../../vendor/pdf-ecriture/pdf-ecriture.min.js"
+  },
+  "devDependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
+    "esbuild": "0.28.2"
+  }
+}

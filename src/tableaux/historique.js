@@ -83,7 +83,7 @@ import { Tableau } from "./tableaux.js";
 const HISTO_REGLAGES = {
   blanc: ["styleFleche"],
   lignes: ["coulOutils", "remplirPar"],
-  maths: ["retourOutils", "paquetForme", "selForme", "zoom", "pinceau", "garderCouleurs"],
+  maths: ["retourOutils", "paquetForme", "selForme", "zoom", "pinceau", "garderCouleurs", "nombreActif"],
 };
 /** Copie les réglages d'un tableau sans ceux qui ne s'annulent pas (ils gardent leur valeur).
  *  @template {object} Reglages @param {Reglages | undefined} reglages @param {string} type @returns {Reglages} */
@@ -161,14 +161,15 @@ const HistoTab = {
       /** Remet l'état gardé des mathématiques. */
       remettre: ancien => {
         Manip.viderSelection();
+        Manip.oublierLeDecoupage();
         Tableau.regler(etat => {
           etat.maths = { ...ancien, ...histoGarde(etat.maths, "maths") };
         });
       },
-      /** Efface les mathématiques. */
+      /** Efface les mathématiques : chaque nombre revient à zéro. */
       vider: () => {
         Manip.viderSelection();
-        Tableau.poserNombre(0);
+        Tableau.poserNombres(Tableau.nombres().map(() => 0));
         /** @type {NodeListOf<HTMLInputElement>} */ (
           document.querySelectorAll("#surfaceDuTableau .ligneNumeration:not(.tableauNumerationNombre) input")
         ).forEach(i => (i.value = ""));

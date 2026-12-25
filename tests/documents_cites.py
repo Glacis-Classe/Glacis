@@ -20,7 +20,7 @@ ECRIRE = """async ([chemin, contenu]) => { const morceaux = ('documents/' + chem
   const w = await (await dossier.getFileHandle(nom, {create: true})).createWritable();
   await w.write(Uint8Array.from(atob(contenu), c => c.charCodeAt(0))); await w.close(); }"""
 
-PIECES = "[...document.querySelectorAll('#rows .row')].map(ligne => [ligne.textContent.includes('Lecture') ? 'Lecture' : ligne.textContent.includes('Maths') ? 'Maths' : '', +(ligne.querySelector('.boutonPiecesJointes b')?.textContent || 0)]).filter(x => x[0])"
+PIECES = "[...document.querySelectorAll('#rows .celluleDeLaJournee')].map(ligne => [ligne.textContent.includes('Lecture') ? 'Lecture' : ligne.textContent.includes('Maths') ? 'Maths' : '', +(ligne.querySelector('.boutonPiecesJointes b')?.textContent || 0)]).filter(x => x[0])"
 
 
 async def preparer_la_classe(page):
@@ -66,13 +66,13 @@ async def controler_les_documents_cites(page):
     )
     verifier(boutons == ["Lect - Rév B D G", "Guide QLM"], f"« En ce moment » : {boutons}")
     # le bouton au bout de la ligne Maths : la liste, puis le document ouvert en fenêtre
-    await page.locator("#rows .row", has_text="Maths").locator(".boutonPiecesJointes").click()
+    await page.locator("#rows .celluleDeLaJournee", has_text="Maths").locator(".boutonPiecesJointes").click()
     await page.wait_for_timeout(300)
     choix = await page.evaluate(
-        "[...document.querySelectorAll('#listePiecesJointes .choixPieceJointe b')].map(b => b.textContent)"
+        "[...document.querySelectorAll('#listePiecesJointes .ligneDeMenu b')].map(b => b.textContent)"
     )
     verifier(choix == ["S12"], f"liste des pièces jointes de Maths : {choix}")
-    await page.click("#listePiecesJointes .choixPieceJointe")
+    await page.click("#listePiecesJointes .ligneDeMenu")
     await page.wait_for_timeout(1500)
     ouvert = await page.evaluate(
         "[...document.querySelectorAll('.fenetreDocumentCorps')].some(c => c.closest('.panel, [id]')?.textContent.includes('S12'))"

@@ -10,10 +10,12 @@
    Pourquoi ainsi : demiCourante (le matin jusqu'à 12 h 45) est ici et non dans appel.js : ce module de base ne dépend
      pas de l'écran d'appel. */
 import { ajouterJours, CAL_DEFAUT, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
+import { TravailRemplacant } from "../coeur/travail-remplacant.js";
 
 /** Les données des élèves (reglages/eleves.json) : la liste dans l'ordre de l'appel, les « hors tirage », les niveaux de la
  *  classe et de chaque élève, les dates d'entrée et de sortie, les élèves partis, les prénoms oubliés (des données d'un
@@ -52,6 +54,9 @@ const niveauxClasse = () => {
   const niveauxReglage = Store.get("eleves").niveaux;
   return niveauxReglage?.length ? niveauxReglage : ["CP"];
 };
+/** La couleur de la pastille d'un niveau (classe de style à ajouter) : aucune pour le premier, une pour chacun des autres.
+ * @param {string} niveau @returns {string} */
+const marqueDuNiveau = niveau => ["", " n2", " n3"][niveauxClasse().indexOf(niveau)] ?? " n2";
 /* nom de la classe : celui des Réglages (Configuration de la classe), sinon ses niveaux (« CP », « CP-CE1 ») */
 /** Le nom de la classe : celui des Réglages, sinon ses niveaux (« CP », « CP-CE1 »).
  * @returns {string} */
@@ -115,14 +120,14 @@ function elevesEntre(debut, fin) {
  * @typedef {{matin: DemiAppel, apm?: DemiAppel|null, retards: {matin: string[], apm: string[]},
  *   motifs: Object<string, {motif: string, note?: string}>}} AppelDuJour */
 /** Le fichier d'un jour (suivi/AAAA-MM-JJ.json) : sa date, puis une section par module (ecrireJour) : l'appel et les
- *  absents, le déroulé (journee/deroule.js), la cantine, les consignes du jour (par rang d'activité puis par niveau),
+ *  absents, le déroulé (journee/deroule.js), la cantine, les consignes du jour (journee/consignes-du-jour.js),
  *  les groupes tirés, les remplacements des métiers, le mot et la phrase des rituels, la venue d'un·e remplaçant·e et
  *  son message.
  * @typedef {{date: string, absents: string[], appel?: AppelDuJour,
  *   deroule?: import("../journee/deroule.js").SuiviDuJour, cantine?: import("./cantine.js").CantineDuJour,
- *   consignes?: Object<string, Object<string, string>>, groupes?: import("./panneau-eleves.js").GroupesDuJour,
- *   remplacements?: Object<string, string>, rituel?: {mot?: string, phrase?: string}, remplacant?: boolean,
- *   messageRemplacant?: string}} FichierDuJour */
+ *   consignes?: import("../journee/consignes-du-jour.js").ConsignesDuJour,
+ *   groupes?: import("./panneau-eleves.js").GroupesDuJour, remplacements?: Object<string, string>,
+ *   rituel?: {mot?: string, phrase?: string}, remplacant?: boolean, messageRemplacant?: string}} FichierDuJour */
 /** Le fichier du jour (suivi/AAAA-MM-JJ.json), avec sa liste d'absents.
  * @returns {FichierDuJour} */
 function jour() {
@@ -131,7 +136,8 @@ function jour() {
   if (!j.absents) j.absents = [];
   return j;
 }
-/** Écrit des sections du fichier d'un jour (suivi/AAAA-MM-JJ.json) : seul point d'écriture de ces fichiers. Chaque
+/** Écrit des sections du fichier d'un jour (suivi/AAAA-MM-JJ.json) ; en mode remplaçant, note que le jour a été tenu par
+ *  un remplaçant (« remplacant ») dès son premier geste. Seul point d'écriture de ces fichiers. Chaque
  *  section n'est écrite que par un module, qui la nomme en clair : l'appel et les
  *  absents par eleves/appel.js, le déroulé par journee/deroule.js… (build/donnees.mjs ; liste : docs/reference/DONNEES.md).
  *  Le reste du jour est repris tel qu'il est ; pour un autre jour qu'aujourd'hui, l'appelant l'a lu avant (Store.lireCle).
@@ -139,6 +145,7 @@ function jour() {
  *  @param {Date} date le jour (aujourd'hui par défaut) */
 function ecrireJour(sections, date = maintenant()) {
   const k = Store.cleJour(date);
+  if (ModeRemplacant.actif() && k === Store.cleJour() && estDuRemplacant(sections)) marquerLeRemplacement();
   /** @type {FichierDuJour} */
   const j = structuredClone(
     texteDeLaDate(date) === texteDeLaDate(maintenant())
@@ -150,6 +157,17 @@ function ecrireJour(sections, date = maintenant()) {
     else /** @type {Record<string, unknown>} */ (j)[section] = valeur; // la section d'un autre module, recopiée
   }
   Store.set(k, j);
+}
+/** Le jour devient un jour de remplacement : marqué dans son fichier, et annoncé à l'enseignant pour son retour. */
+function marquerLeRemplacement() {
+  if (!jour().remplacant) ecrireJour({ remplacant: true });
+  TravailRemplacant.noterLeJour();
+}
+/** Vrai si ces sections portent un geste du remplaçant (l'appel, une activité notée, son message…). Le pointeur que Glacis pose tout seul sur l'activité de l'horaire n'en est pas un.
+ *  @param {Partial<FichierDuJour>} sections */
+function estDuRemplacant(sections) {
+  if (sections.deroule?.journal?.length) return true;
+  return ["appel", "cantine", "consignes", "groupes", "messageRemplacant"].some(section => section in sections);
 }
 /* la demi-journée en cours : le matin jusqu'à 12 h 45, l'après-midi ensuite (ici et non dans appel.js : l'heure ne dépend pas de l'appel) */
 /** La demi-journée en cours : le matin jusqu'à 12 h 45, l'après-midi ensuite.
@@ -265,6 +283,7 @@ export {
   oublies,
   NIVEAUX,
   niveauxClasse,
+  marqueDuNiveau,
   nomClasse,
   coursDouble,
   niveauDe,

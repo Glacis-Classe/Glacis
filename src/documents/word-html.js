@@ -8,10 +8,18 @@
      hexadécimal, surlignage parmi les noms de Word, fusion en nombre entier, taille en nombre) ; le reste est ignoré.
      Les sauts de page sont gardés comme repères invisibles <i class="sautDePageWord" data-type-saut> : « enregistre » = saut noté par Word au
      dernier enregistrement, « avant » = saut avant le paragraphe, « force » = saut de page forcé ; la fenêtre des documents s'en
-     sert pour découper en pages (FenDoc.paginerWord). Restructuration : la lecture était une seule fonction de
+     sert pour découper en pages (feuilles-word.js). Chaque paragraphe porte son rang dans le document
+     (data-paragraphe) : le coloriage des syllabes désigne ainsi ceux qu'il laisse comme ils sont. Restructuration : la lecture était une seule fonction de
      156 lignes dans journee/visualisation.js ; chaque partie du document (image, texte, paragraphe, tableau) a sa
      fonction, qui reçoit le fichier ouvert (W : le zip et les liens des images). */
-import { attributWord, enfantsCorps, enfantWord, liensWord, ouvrirWord } from "../coeur/fichiers-word.js";
+import {
+  attributWord,
+  enfantsCorps,
+  enfantWord,
+  liensWord,
+  ouvrirWord,
+  tousLesParagraphesWord,
+} from "../coeur/fichiers-word.js";
 import { esc } from "../coeur/page.js";
 
 const WORD_R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -44,13 +52,33 @@ function adresseData(fichier) {
     lecteur.readAsDataURL(fichier);
   });
 }
-/** Le fichier Word ouvert : son archive et les adresses des images (identifiant de lien -> chemin dans l'archive).
- *  @typedef {{ zip: import("../coeur/xlsx-lecture.js").ArchiveZip, rels: Object<string, string> }} ContexteWord */
+/** Une image rangée dans un document, en adresse « data: » ; son nom dit sa sorte (JPEG si rien n'est reconnu).
+ *  @param {Uint8Array} octets @param {string} nom @returns {Promise<string>} */
+function adresseDeLImage(octets, nom) {
+  let type = "image/jpeg";
+  if (/\.png$/i.test(nom)) type = "image/png";
+  else if (/\.gif$/i.test(nom)) type = "image/gif";
+  else if (/\.svg$/i.test(nom)) type = "image/svg+xml";
+  return adresseData(new Blob([/** @type {BlobPart} */ (octets)], { type }));
+}
+/** Le fichier Word ouvert : son archive, les adresses des images (identifiant de lien -> chemin dans l'archive) et le rang
+ *  de chaque paragraphe. @typedef {{ zip: import("../coeur/xlsx-lecture.js").ArchiveZip, rels: Object<string, string>,
+ *    rangs: Map<Element, number> }} ContexteWord */
+
+/** Le fond d'un paragraphe ou d'une case (w:shd), en CSS, ou rien. @param {Element | null | undefined} proprietes */
+function wordFond(proprietes) {
+  const fond = attributWord(enfantWord(proprietes, "shd"), "fill") ?? "";
+  return /^[0-9a-f]{6}$/i.test(fond) ? `background:#${fond}` : "";
+}
 
 /** L'image d'un dessin Word : retrouvée dans le fichier .docx, rendue en balise <img> (ou rien si elle manque).
  *  @param {ContexteWord} contexte @param {Element} dessin @returns {Promise<string>} */
 async function wordImage(contexte, dessin) {
-  const blip = dessin.getElementsByTagNameNS("*", "blip")[0],
+  // l'image d'une zone de texte s'affiche avec elle (wordZonesDeTexte)
+  const blip = [...dessin.getElementsByTagNameNS("*", "blip")].find(image => {
+      const zone = image.closest("txbxContent");
+      return !zone || !dessin.contains(zone);
+    }),
     id = blip && blip.getAttributeNS(WORD_R_NS, "embed"),
     cible = id && contexte.rels[id];
   if (!cible) return "";
@@ -58,15 +86,11 @@ async function wordImage(contexte, dessin) {
   if (!octets) return "";
   const etendue = dessin.getElementsByTagNameNS("*", "extent")[0],
     largeurEnPixels = etendue ? Math.round(Number(etendue.getAttribute("cx")) / 9525) : 0;
-  let type = "image/jpeg";
-  if (/\.png$/i.test(cible)) type = "image/png";
-  else if (/\.gif$/i.test(cible)) type = "image/gif";
-  else if (/\.svg$/i.test(cible)) type = "image/svg+xml";
   const largeur =
     largeurEnPixels > 0 && largeurEnPixels < 1e5 ? ` style="width:${largeurEnPixels}px;max-width:100%"` : "";
   // adresse « data: » et non « blob: » : une adresse blob: n'est jamais libérée tant que la page reste ouverte (fuite de
   // mémoire à chaque document Word affiché) ; une adresse data: disparaît avec l'image
-  return `<img src="${await adresseData(new Blob([/** @type {BlobPart} */ (octets)], { type }))}"${largeur} alt="">`;
+  return `<img src="${await adresseDeLImage(octets, cible)}"${largeur} alt="">`;
 }
 /** La mise en forme d'un morceau de texte (w:rPr) : taille, couleur, surlignage, gras, italique, souligné, barré.
  *  @param {Element} proprietes @param {string} texteHtml le texte déjà en HTML @returns {string} */
@@ -106,6 +130,7 @@ async function wordMorceau(contexte, morceau) {
       contenuHtml += '<i class="sautDePageWord" data-type-saut="enregistre"></i>';
     else if (nomLocal === "br" || nomLocal === "cr") contenuHtml += "<br>";
     else if (["drawing", "pict", "object"].includes(nomLocal)) contenuHtml += await wordImage(contexte, enfant);
+    else if (nomLocal === "AlternateContent") contenuHtml += await wordImage(contexte, enfant.children[0] ?? enfant);
   }
   if (!contenuHtml || !proprietes) return contenuHtml;
   return wordMiseEnForme(proprietes, contenuHtml);
@@ -155,8 +180,24 @@ async function wordParagraphe(contexte, paragraphe) {
   const niveau = wordNiveauDeTitre(style);
   let balise = liste ? "li" : "p";
   if (niveau) balise = "h" + niveau;
-  const vide = balise === "p" ? "&nbsp;" : "";
-  return `<${balise}${alignement ? ` style="text-align:${alignement}"` : ""}>${contenuHtml || vide}</${balise}>`;
+  const vide = balise === "p" ? "&nbsp;" : "",
+    styles = [alignement && `text-align:${alignement}`, wordFond(proprietesPar)].filter(Boolean).join(";"),
+    attributs = `${styles && ` style="${styles}"`} data-paragraphe="${contexte.rangs.get(paragraphe)}"`;
+  return `<${balise}${attributs}>${contenuHtml || vide}</${balise}>${await wordZonesDeTexte(contexte, paragraphe)}`;
+}
+/** Les zones de texte posées dans un paragraphe, à la suite de lui : le HTML refuse un paragraphe dans un autre. La copie
+ *  écrite pour les anciens Word est sautée. @param {ContexteWord} contexte @param {Element} paragraphe
+ *  @returns {Promise<string>} */
+async function wordZonesDeTexte(contexte, paragraphe) {
+  let zonesHtml = "";
+  for (const zone of paragraphe.getElementsByTagNameNS("*", "txbxContent")) {
+    const parents = [];
+    for (let parent = zone.parentElement; parent && parent !== paragraphe; parent = parent.parentElement)
+      parents.push(parent.localName);
+    if (parents.includes("Fallback") || parents.includes("txbxContent")) continue;
+    zonesHtml += `<div class="zoneDeTexteWord">${await wordBloc(contexte, zone)}</div>`;
+  }
+  return zonesHtml;
 }
 /** Un tableau Word en HTML : lignes, cellules et fusion de colonnes.
  *  @param {ContexteWord} contexte @param {Element} tableau @returns {Promise<string>} */
@@ -169,7 +210,8 @@ async function wordTableau(contexte, tableau) {
       if (cellule.localName !== "tc") continue;
       const fusion = parseInt(attributWord(enfantWord(enfantWord(cellule, "tcPr"), "gridSpan"), "val") ?? "", 10);
       const colonnesFusionnees = fusion > 1 && fusion <= 63 ? ` colspan="${fusion}"` : "";
-      tableauHtml += `<td${colonnesFusionnees}>${await wordBloc(contexte, cellule)}</td>`;
+      const fond = wordFond(enfantWord(cellule, "tcPr"));
+      tableauHtml += `<td${colonnesFusionnees}${fond && ` style="${fond}"`}>${await wordBloc(contexte, cellule)}</td>`;
     }
     tableauHtml += "</tr>";
   }
@@ -209,7 +251,8 @@ async function wordBloc(contexte, noeud) {
  *  @returns {Promise<string>} le HTML (rejeté si le document est illisible) */
 async function docxHtml(octets) {
   const { zip, corps } = await ouvrirWord(octets);
-  return wordBloc({ zip, rels: await liensWord(zip) }, corps);
+  const rangs = new Map(tousLesParagraphesWord(corps).map((paragraphe, rang) => [paragraphe, rang]));
+  return wordBloc({ zip, rels: await liensWord(zip), rangs }, corps);
 }
 
-export { docxHtml };
+export { adresseDeLImage, docxHtml };

@@ -11,7 +11,7 @@ et le panneau des **Réglages**. C'est la couche « haut » : il peut employer t
    a réglé sur « Automatique ».
 2. `visites-guidees.js` : une visite met en lumière un élément réel de l'écran, un pointeur s'y déplace, une bulle explique ; rien
    n'est modifié. Les visites des rituels, des documents, des rappels et du message sont dans
-   `visites-rituels-documents.js`.
+   `visites-rituels-documents.js` ; « L'essentiel en 5 gestes », pour un remplaçant, dans `visite-essentiel.js`.
 3. `reglages.js` : le panneau des Réglages, rangé en rubriques.
 
 ## Les modules

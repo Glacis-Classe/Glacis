@@ -78,6 +78,25 @@ async def fichiers_dehors(page):
     verifier(not selecteurs, "un sélecteur de fichier s'est ouvert")
 
 
+async def ruban_et_dock(page):
+    """Sur les tableaux, le ruban ne touche pas la languette du dock et s'efface tant que le dock est ouvert."""
+    await page.locator('#side [data-act="tableau"]').click()
+    await page.wait_for_selector("#languetteDuDock", state="visible")
+    ruban = page.locator("#demoRuban")
+    for largeur, hauteur in ((1280, 712), (1024, 768), (1920, 1080)):
+        await page.set_viewport_size({"width": largeur, "height": hauteur})
+        await page.wait_for_timeout(300)
+        cadre_du_ruban = await ruban.bounding_box()
+        cadre_de_la_languette = await page.locator("#languetteDuDock").bounding_box()
+        verifier(
+            cadre_du_ruban["x"] + cadre_du_ruban["width"] < cadre_de_la_languette["x"],
+            f"le ruban touche la languette du dock en {largeur}×{hauteur}",
+        )
+    await page.locator("#languetteDuDock").click()
+    await page.wait_for_selector("#dockDesOutils.ouvert")
+    verifier(not await ruban.is_visible(), "le ruban recouvre le dock ouvert")
+
+
 async def page_ordinaire(navigateur):
     """La page ordinaire (classe de démonstration) : pas de classe enLigne, l'Atelier s'ouvre."""
     page = await navigateur.new_page(viewport={"width": 1366, "height": 768})
@@ -115,6 +134,7 @@ async def main():
         await fonctions_grisees(page)
         await reglages(page)
         await fichiers_dehors(page)
+        await ruban_et_dock(page)
         verifier(not erreurs, f"erreurs de la page : {erreurs}")
         await page_ordinaire(navigateur)
         await navigateur.close()

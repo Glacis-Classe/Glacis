@@ -17,10 +17,14 @@
      edt-reglages.js ; le modèle n'importe ni Préparer ni le cahier journal, qui l'importent. */
 import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { Crochets } from "../coeur/crochets.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
 import { JOURS, maintenant, minutesDepuisMinuit, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
+import { TravailRemplacant } from "../coeur/travail-remplacant.js";
 import { jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Creneaux } from "./glisser-creneaux.js";
+import { avecLaPresencePrevue } from "./reglages-de-la-presence.js";
+import { sansSaFiche } from "./seance-preparee.js";
 
 declarerDonnee("cj", "cahier-journal/journees.json", { jours: {}, imports: {}, bilans: {} });
 
@@ -30,16 +34,24 @@ declarerDonnee("cj", "cahier-journal/journees.json", { jours: {}, imports: {}, b
 /** Une activité d'un plan (emploi du temps type, jour préparé, période particulière) : ses heures « HH:MM », sa matière,
  *  son niveau (classe à plusieurs niveaux), « en parallèle » (atelier, groupe) ; le reste selon l'écran qui l'a écrite :
  *  · ce qu'on y fait : contenu, detail, materiel, lieu, intervenant, documents joints (ressources) ;
- *  · domaine et compte : où vont ses minutes dans le bilan des horaires ; avec : « Avec l'enseignant » du fichier Excel ;
+ *  · domaine et compte : où vont ses minutes dans le bilan des horaires ;
+ *  · enseignant : ses moments avec l'enseignant et en autonomie, par niveau (presence-enseignant.js) ; avec : la même chose
+ *    en un mot pour tout le créneau (« tous », un niveau), dans les fichiers d'avant la 6.2 ;
  *  · variantesParNiveau : ce que fait chacun des autres niveaux ; enSemaineB, lettreSemaine : semaines A et B ;
  *  · report : la suite d'une activité, reportée d'un autre jour ; variante : la période particulière d'où il vient ;
  *    diff : la colonne « Différenciation » du cahier journal ; principale : posé à l'affichage sur l'activité du niveau.
  *  @typedef {{id?: string, titre: string, debut: string, fin: string, type: string, icone?: string, niveau?: string,
  *    parallele?: boolean, contenu?: string, detail?: string, materiel?: string, lieu?: string, intervenant?: string,
  *    ressources?: Ressource[], domaine?: string, compte?: string, avec?: string,
- *    variantesParNiveau?: Object<string, {titre?: string, detail?: string}>, enSemaineB?: ActiviteDeLaSemaineB,
- *    lettreSemaine?: string, modifType?: boolean, variante?: string,
- *    report?: {de: string, titre: string, avant: string}, diff?: string, principale?: boolean}} CreneauDuPlan */
+ *    enseignant?: import("./presence-enseignant.js").MomentsParNiveau,
+ *    variantesParNiveau?: Object<string, VarianteDeNiveau>, enSemaineB?: ActiviteDeLaSemaineB,
+ *    lettreSemaine?: string, modifType?: boolean, variante?: string, report?: SuiteReportee, diff?: string,
+ *    principale?: boolean}} CreneauDuPlan */
+/** Ce qu'un autre niveau fait pendant une activité de la classe (colonnes de l'emploi du temps Excel ; contenu : la suite
+ *  d'une de ses activités, reportée d'un autre jour).
+ *  @typedef {{titre?: string, detail?: string, contenu?: string, report?: SuiteReportee}} VarianteDeNiveau */
+/** D'où vient la suite écrite en tête d'une activité : le jour et l'activité (son niveau, si toute la classe ne la faisait
+ *  pas), et le contenu d'avant, rendu quand on annule. @typedef {{de: string, titre: string, avant: string, niveau?: string}} SuiteReportee */
 /** Une période particulière (variante datée de l'emploi du temps) : du … au …, un jour de la semaine ou « tous ».
  *  @typedef {{id?: string, nom?: string, du: string, au: string, jour: string, portee?: string,
  *    creneaux: CreneauDuPlan[]}} PeriodeParticuliere */
@@ -162,7 +174,12 @@ function matiereDe(creneau) {
 /** créneaux d'un jour : journée planifiée (cahier journal / modifiée) sinon emploi du temps type
  *  @param {Date} date @returns {?JourPrepare} */
 function planDuJour(date) {
-  return Store.get("cj").jours?.[texteDeLaDate(date)] || null;
+  return jourPrepare(texteDeLaDate(date));
+}
+/** La même chose par la date écrite. La journée changée par un remplaçant passe devant celle de l'enseignant, qui reste
+ *  dans son fichier (coeur/travail-remplacant.js). @param {string} jour AAAA-MM-JJ @returns {?JourPrepare} */
+function jourPrepare(jour) {
+  return /** @type {?JourPrepare} */ (TravailRemplacant.programme(jour)) || Store.get("cj").jours?.[jour] || null;
 }
 /** emploi du temps d'un jour : l'emploi du temps de l'année + les périodes particulières (variantes datées : créées dans
    Préparer › Emploi du temps, preparer/edt-periodes.js, ou lues dans la feuille « Variantes » d'un classeur Excel)
@@ -224,10 +241,7 @@ function edtType(date) {
         .filter(
           (/** @type {CreneauDuPlan} */ creneau) =>
             !nouveaux.some(
-              nouveau =>
-                minutesDepuisMinuit(nouveau.debut) < minutesDepuisMinuit(creneau.fin) &&
-                minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(nouveau.fin) &&
-                (!nouveau.niveau || nouveau.niveau === creneau.niveau)
+              nouveau => seChevauchent(nouveau, creneau) && (!nouveau.niveau || nouveau.niveau === creneau.niveau)
             )
         )
         .concat(nouveaux)
@@ -270,7 +284,7 @@ const PlanJour = {
   memoire: new Map(),
   /** Lit le plan d'un jour (avec la mémoire pour ne pas le recalculer). @param {Date} date */
   lire(date) {
-    const sources = [Store.get("edt"), Store.get("cj"), Store.get("cal"), Store.get("eleves")];
+    const sources = ["edt", "cj", "remplacement", "cal", "eleves"].map(cle => Store.get(cle));
     if (sources.some((source, i) => source !== this.refs[i])) {
       this.refs = sources;
       this.memoire.clear();
@@ -282,7 +296,7 @@ const PlanJour = {
       let plan = null;
       if (Calendrier.estEcole(date)) {
         const planDuJourLu = planDuJour(date);
-        plan = planDuJourLu?.plan?.length ? planDuJourLu.plan : edtType(date);
+        plan = planDuJourLu?.plan?.length ? avecLaPresencePrevue(planDuJourLu.plan, edtType(date)) : edtType(date);
       }
       memoire = { plan, fil: plan ? filPrincipal(plan) : null };
       this.memoire.set(k, memoire);
@@ -311,14 +325,15 @@ function prochainJourDeClasse(date) {
   }
   return null;
 }
+/** Deux activités ont-elles lieu, même un moment, en même temps ? @param {{debut: string, fin: string}} premiere
+ *  @param {{debut: string, fin: string}} seconde @returns {boolean} */
+const seChevauchent = (premiere, seconde) =>
+  minutesDepuisMinuit(premiere.debut) < minutesDepuisMinuit(seconde.fin) &&
+  minutesDepuisMinuit(seconde.debut) < minutesDepuisMinuit(premiere.fin);
 /** Les activités « en parallèle » (atelier, groupe) qui ont lieu en même temps que s, ce jour-là. @param {Date} date @param {CreneauDuPlan} creneau @returns {CreneauDuPlan[]} */
 function enMemeTemps(date, creneau) {
   return (planComplet(date) || []).filter(
-    autre =>
-      autre.parallele &&
-      autre !== creneau &&
-      minutesDepuisMinuit(autre.debut) < minutesDepuisMinuit(creneau.fin) &&
-      minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(autre.fin)
+    autre => autre.parallele && autre !== creneau && seChevauchent(autre, creneau)
   );
 }
 /** Les activités d'un niveau un jour donné (sa colonne dans une classe à plusieurs niveaux ; le premier niveau suit
@@ -329,18 +344,18 @@ function pisteNiveau(date, niveau) {
   if (!niveau || niveau === niveaux[0]) return filPrincipal(liste);
   const propres = liste.filter(creneau => creneau.niveau === niveau),
     // vrai si l'activité commune chevauche une activité propre à ce niveau
-    chev = (/** @type {CreneauDuPlan} */ creneau) =>
-      propres.some(
-        propre =>
-          minutesDepuisMinuit(propre.debut) < minutesDepuisMinuit(creneau.fin) &&
-          minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(propre.fin)
-      );
+    chev = (/** @type {CreneauDuPlan} */ creneau) => propres.some(propre => seChevauchent(propre, creneau));
   return [
     ...liste
       .filter(creneau => !creneau.niveau && !creneau.parallele && !chev(creneau))
       .map(creneau =>
         creneau.variantesParNiveau?.[niveau]
-          ? { ...creneau, ...creneau.variantesParNiveau[niveau], variantesParNiveau: undefined, commun: true }
+          ? {
+              ...sansSaFiche(creneau),
+              ...creneau.variantesParNiveau[niveau],
+              variantesParNiveau: undefined,
+              commun: true,
+            }
           : { ...creneau, commun: true }
       ),
     ...propres,
@@ -355,10 +370,7 @@ function autresNiveaux(date, debut, fin) {
     .map(niveau => ({
       niveau,
       creneaux: liste.filter(
-        (/** @type {CreneauDuPlan} */ creneau) =>
-          creneau.niveau === niveau &&
-          minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(fin) &&
-          minutesDepuisMinuit(debut) < minutesDepuisMinuit(creneau.fin)
+        (/** @type {CreneauDuPlan} */ creneau) => creneau.niveau === niveau && seChevauchent(creneau, { debut, fin })
       ),
     }))
     .filter(autre => autre.creneaux.length);
@@ -401,19 +413,40 @@ const EdtDonnees = {
     if (auj) /** @type {SuiviDuPlan} */ (this.suivi).realigner();
     this.annoncer({ edt: true });
   },
-  /** Enregistre le cahier journal. @param {object} donnees @param {string[]} [jours] @param {{technique?: boolean}} [options] */
-  ecrireCj(donnees, jours = [], { technique } = {}) {
+  /** Enregistre le cahier journal. En mode remplaçant, les journées changées se rangent à part et celles de l'enseignant ne
+   *  bougent pas ; « enseignant » : elles viennent d'un cahier journal qu'il a déposé dans le dossier, donc de lui.
+   *  @param {{jours?: Object<string, JourPrepare>}} donnees @param {string[]} [jours]
+   *  @param {{technique?: boolean, enseignant?: boolean}} [options] */
+  ecrireCj(donnees, jours = [], { technique, enseignant } = {}) {
     if (!technique) /** @type {HistoriqueDesPlans} */ (this.historique).noter({ jours });
     const auj = jours.includes(texteDeLaDate(maintenant()));
     if (auj) /** @type {SuiviDuPlan} */ (this.suivi).memoriser();
-    Store.set("cj", donnees);
+    if (ModeRemplacant.actif() && !enseignant)
+      jours.forEach(jour => this.ecrireLeProgrammeDuRemplacant(jour, donnees.jours?.[jour]));
+    else {
+      Store.set("cj", donnees, { enseignant });
+      // la journée que l'enseignant vient d'écrire part de ce qu'il voyait : celle du remplaçant n'a plus à passer devant
+      if (!ModeRemplacant.actif()) jours.forEach(jour => TravailRemplacant.ecrireProgramme(jour));
+    }
     if (auj) /** @type {SuiviDuPlan} */ (this.suivi).realigner();
     this.annoncer({ jours });
   },
+  /** Une journée changée en mode remplaçant : rangée à part, sauf si elle est redevenue celle de l'enseignant. Les jours
+   *  passés ne changent pas. @param {string} jour AAAA-MM-JJ @param {JourPrepare} [prepare] */
+  ecrireLeProgrammeDuRemplacant(jour, prepare) {
+    if (jour < texteDeLaDate(maintenant())) return Store.refuser("cj");
+    const plan = Store.get("cj").jours?.[jour]?.plan || edtType(dateDuTexte(jour)),
+      pareil = !prepare?.plan?.length || JSON.stringify(prepare.plan) === JSON.stringify(plan);
+    TravailRemplacant.ecrireProgramme(
+      jour,
+      pareil ? null : { ...prepare, source: "Préparé, puis changé par le remplaçant" }
+    );
+  },
   /** Les autres écritures du cahier journal (imports des fichiers Word, bilans de la semaine, archives, nouvelle classe) :
-   *  elles ne touchent pas aux plans, donc ni « Annuler » ni ⚓ « edt:change ». @param {object} donnees le contenu complet */
-  enregistrerCj(donnees) {
-    Store.set("cj", donnees);
+   *  elles ne touchent pas aux plans, donc ni « Annuler » ni ⚓ « edt:change ». @param {object} donnees le contenu complet
+   *  @param {{enseignant?: boolean}} [options] voir ecrireCj */
+  enregistrerCj(donnees, options) {
+    Store.set("cj", donnees, options);
   },
   /** L'emploi du temps par défaut de l'édition Remplaçant, posé au démarrage : sans « Annuler » ni annonce. @param {object} e */
   enregistrerEdt(e) {
@@ -488,6 +521,7 @@ try {
    mais pas joignable : la copie du navigateur passerait alors avant celle du dossier. */
 function assurerIdsCreneaux() {
   if (!Store.dir && Dossier.relie()) return 0;
+  if (ModeRemplacant.actif()) return 0; // l'emploi du temps de l'enseignant ne s'écrit pas : ils viendront à son retour
   const manque = (/** @type {unknown} */ liste) =>
     Array.isArray(liste) && liste.some(creneau => creneau && typeof creneau === "object" && !creneau.id);
   let n = 0;
@@ -528,6 +562,7 @@ export {
   devinerType,
   matiereDe,
   planDuJour,
+  jourPrepare,
   periodesDu,
   semaineAB,
   edtType,
@@ -536,6 +571,7 @@ export {
   planComplet,
   creneaux,
   prochainJourDeClasse,
+  seChevauchent,
   enMemeTemps,
   pisteNiveau,
   autresNiveaux,

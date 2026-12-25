@@ -3,6 +3,7 @@
    · lireZip(buf) : un fichier zip (.docx, .xlsx) → {noms(), octets(nom), texte(nom)}
      (cahier journal Word, configuration de la classe, classeurs) ; le fichier peut venir d'un collègue : chaque
      position lue est vérifiée et ce qu'on décompresse est borné (64 Mo par fichier, 256 Mo en tout) ;
+   · pageXml(zip, nom) : une page XML de ce fichier, prête à parcourir ;
    · cheminsXlsx(zip) : les feuilles d'un classeur et leur chemin dans le zip ;
    · lireXlsx(buf) : un classeur Excel → {nom de feuille: lignes[colonnes]} (valeurs, textes partagés) ;
      chaque feuille porte aussi ses cases fusionnées (lignes.fusions) (emploi du temps, import des résultats).
@@ -114,6 +115,15 @@ async function lireZip(buf) {
       return contenu ? new TextDecoder().decode(contenu) : null;
     },
   };
+}
+/** Une page XML d'un fichier Word, LibreOffice ou Excel, prête à parcourir. Le navigateur ne va chercher aucun fichier
+ *  extérieur nommé dans la page. @param {ArchiveZip} zip @param {string} nom son chemin dans l'archive
+ *  @returns {Promise<?Document>} null si elle manque ou ne se lit pas */
+async function pageXml(zip, nom) {
+  const xml = await zip.texte(nom);
+  if (!xml) return null;
+  const arbre = new DOMParser().parseFromString(xml, "application/xml");
+  return arbre.getElementsByTagName("parsererror").length ? null : arbre;
 }
 /** La taille d'une feuille Excel : une case placée au-delà vient d'un fichier abîmé ou piégé, et la garder ferait
  *  parcourir des milliards de lignes ou de colonnes à qui lit la feuille. */
@@ -235,4 +245,4 @@ async function lireXlsx(buf) {
   return feuilles;
 }
 
-export { ZIP_TAILLE_MAX_FICHIER, ZIP_TAILLE_MAX_TOTALE, lireZip, indexDeColonne, cheminsXlsx, lireXlsx };
+export { ZIP_TAILLE_MAX_FICHIER, ZIP_TAILLE_MAX_TOTALE, lireZip, pageXml, indexDeColonne, cheminsXlsx, lireXlsx };

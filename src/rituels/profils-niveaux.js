@@ -101,7 +101,7 @@ const Profils = {
     this.remplacer(profils);
     this.appliquer(profils[profil] || PROFIL_DEFAUT[profil] || PROFIL_DEFAUT.CP);
     Tableau.bandeNiveau(reglagesNumeration().rang);
-    Tableau.poserNombre(Math.min(Tableau.nombre(), Tableau.maxNombre()));
+    Tableau.bornerLesNombres();
     if (vue === "tab") Tableau.rendre();
     Crochets.annoncer("profils:change", profil); // les rituels se redessinent (rituels/problemes.js)
     toast(`Réglages ${profil} : numération, Flash Maths, problèmes et mot du jour.`);

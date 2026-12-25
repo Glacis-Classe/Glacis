@@ -348,3 +348,65 @@ bloc("réglages : proposer des dates pour un découpage ne change pas celui qui 
     "une ligne de dates par période"
   );
 });
+
+/** Le tableau exporté : son nom de fichier et son texte, relevés au moment du téléchargement. */
+const tableauExporte = async () => {
+  let fichier = null,
+    nom = "";
+  const { createObjectURL } = URL,
+    fabriquer = document.createElement;
+  URL.createObjectURL = recu => ((fichier = recu), "blob:essai");
+  /* le lien de téléchargement : on relève son nom de fichier, on ne le suit pas */
+  document.createElement = balise =>
+    Object.assign(fabriquer(balise), {
+      click: () => {},
+      setAttribute: (cle, valeur) => cle === "download" && (nom = valeur),
+    });
+  document.body.append ??= () => {};
+  try {
+    Resultats.exporter();
+  } finally {
+    URL.createObjectURL = createObjectURL;
+    document.createElement = fabriquer;
+  }
+  return { nom, octets: new Uint8Array(await fichier.arrayBuffer()), texte: await fichier.text() };
+};
+bloc("tableau exporté : une colonne par compétence, guillemets doublés, accents lisibles par Excel", async () => {
+  const [point] = Object.keys(PROG_PAR_ID);
+  grille(
+    [
+      { ...competence("lire", "francais", 'Lire « ou » ; écrire "ou"'), prog: point },
+      competence("autre", "maths", "Compter"),
+    ],
+    {
+      lire: { Alice: "A", Bruno: "NA" },
+      autre: { Alice: "Abs" },
+    }
+  );
+  Resultats.per = 0;
+  const { nom, octets, texte } = await tableauExporte();
+  egal([...octets.slice(0, 3)], [0xef, 0xbb, 0xbf], "marque invisible lue par Excel");
+  const lignes = texte.replace("\ufeff", "").split("\r\n");
+  egal(nom, "resultats-annee.csv");
+  vrai(lignes[0].includes('— Lire « ou » ; écrire ""ou"""'), lignes[0]);
+  egal(lignes[0].split('";"').length, 5, "l'élève, deux compétences, deux disciplines");
+  egal(lignes.slice(1, 5), ['"Alice";"A";"Abs";"80 %";""', '"Bruno";"NA";"";"0 %";""', '"Chloé";"";"";"";""', ""]);
+  egal(lignes[5], `"Lien au programme";"${PROG_PAR_ID[point].titre.replaceAll('"', '""')}";""`);
+});
+bloc("bilan par compétence : qui est à reprendre, qui n'est pas évalué", () => {
+  grille([competence("lire", "francais", "Lire"), competence("autre", "francais", "Écrire")], {
+    lire: { Alice: "NA", Bruno: "PA" },
+  });
+  /* les trois colonnes de prénoms de cette compétence */
+  const noms = id =>
+    [
+      ...String(
+        Resultats.ligneBilanCompetenceHtml(
+          Resultats.comps(null).find(comp => comp.id === id),
+          ELEVES
+        )
+      ).matchAll(/resultatsBilanNoms[^>]*>([^<]*)</g),
+    ].map(trouve => trouve[1]);
+  egal(noms("lire"), ["Alice", "Bruno", "Chloé"], "non acquis, en cours, non évalués");
+  egal(noms("autre"), ["", "", "tous"]);
+});

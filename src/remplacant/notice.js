@@ -1,7 +1,7 @@
 /* Notice de l'enseignant pour le remplaçant : conversion d'un .docx en page HTML (titres, gras, listes, tableaux), en sections repliables.
    Couche : fonctions (remplacant/). Emploie le socle (esc ; ouverture d'un .docx : fichiers-word.js, enfantsCorps). Aucun autre module.
-   Données : ne lit ni n'écrit rien : un fichier .docx en entrée, du HTML en sortie (la notice est rangée par mode-remplacant.js).
-   Accroches : aucune ; employé par mode-remplacant.js (onglet « Notice de la classe »).
+   Données : ne lit ni n'écrit rien : un fichier .docx en entrée, du HTML en sortie (la notice est rangée par notice-rangee.js).
+   Accroches : aucune ; employé par notice-rangee.js.
    Pourquoi ainsi : chaque titre de niveau 1 ouvre une section repliable ; les sections qui parlent de besoins particuliers, de PAI ou de
      santé sont repliées et marquées « confidentiel » : le remplaçant les ouvre sciemment. */
 import { enfantsCorps, enfantWord, ouvrirWord } from "../coeur/fichiers-word.js";
@@ -125,7 +125,7 @@ function docxSections(html) {
           partie.match(/<h3 class="titreSectionNotice">([\s\S]*?)<\/h3>/)
         )[1],
         corps = partie.replace(/<h3 class="titreSectionNotice">[\s\S]*?<\/h3>/, "");
-      const conf = /besoins particuliers|confidenti|PAI|santé/i.test(titreHtml + corps.slice(0, 400));
+      const conf = /besoins particuliers|confidenti|santé|\bPAI\b/i.test(titreHtml + corps.slice(0, 400));
       const avertissementHtml = conf
         ? ' <span class="noticeConfidentiel">confidentiel : vérifiez que le vidéoprojecteur est éteint ou figé avant d\'ouvrir</span>'
         : "";

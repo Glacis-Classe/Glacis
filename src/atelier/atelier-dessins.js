@@ -17,10 +17,16 @@ import { esc, html } from "../coeur/page.js";
 
 const PARTIE_DESSINS_DE_L_ATELIER = {
   /* le dessin de chaque type d'élément : écriture, nombres, figures (trois modules voisins, un par famille) */
-  DESSIN: { ...DESSINS_D_ECRITURE, ...DESSINS_DES_FIGURES, ...DESSINS_DES_NOMBRES },
+  DESSIN: /** @type {Record<string, (e: ElementAtelier) => string>} */ (
+    /** @type {TableParSorte<Exclude<SorteDElement, "texte" | "consigne">, string>} */ ({
+      ...DESSINS_D_ECRITURE,
+      ...DESSINS_DES_FIGURES,
+      ...DESSINS_DES_NOMBRES,
+    })
+  ),
 
-  /** @returns {boolean} */
-  estTexte: (/** @type {import('./atelier.js').ElementAtelier} */ e) => e.type === "texte" || e.type === "consigne",
+  /** @returns {e is ElementDeTexte} */
+  estTexte: (/** @type {ElementAtelier} */ e) => e.type === "texte" || e.type === "consigne",
 
   /* les éléments qui contiennent des mots, en dehors des textes : leur mise en forme vaut pour tous leurs mots (29 novembre
      2026) */
@@ -38,11 +44,11 @@ const PARTIE_DESSINS_DE_L_ATELIER = {
     "tabnombres",
     "numeration",
   ],
-  /** @returns {boolean} */
-  aMots: (/** @type {import('./atelier.js').ElementAtelier | undefined} */ e) => !!e && Atelier.MOTS.includes(e.type),
+  /** @returns {e is ElementAMots} */
+  aMots: (/** @type {ElementAtelier | undefined} */ e) => !!e && Atelier.MOTS.includes(e.type),
   /* classes et variables de la mise en forme d'un élément à mots (lues par atelier.css sur ses textes) */
   /** @returns {FormeDesMots} */
-  formeMots(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  formeMots(/** @type {ElementAtelier} */ e) {
     if (!Atelier.aMots(e)) return { classes: "", style: "" };
     const teinte = TexteRiche.couleur(e.couleur),
       classes = [
@@ -59,10 +65,13 @@ const PARTIE_DESSINS_DE_L_ATELIER = {
   },
 
   /** Écrit un élément de la page en HTML. @returns {string} */
-  htmlEl(/** @type {import('./atelier.js').ElementAtelier} */ e, /** @type {boolean} */ ecran) {
+  htmlEl(/** @type {ElementAtelier} */ e, /** @type {boolean} */ ecran) {
     const choisi = ecran && Atelier.elementChoisi === e.id;
     if (Atelier.estTexte(e)) return Atelier.htmlTexte(e, choisi);
-    const zoneCases = choisi && Atelier.caseAct?.id === e.id ? Atelier.zoneCases(e) : null;
+    const zoneCases =
+      choisi && Atelier.caseAct?.id === e.id
+        ? Atelier.zoneCases(/** @type {ElementDeSorte<"tableau" | "operation">} */ (e))
+        : null;
     const forme = Atelier.formeMots(e);
     const caseActive = zoneCases
       ? `<i class="atelierCaseActive" style="left:${zoneCases.x}mm;top:${zoneCases.y}mm;` +
@@ -76,7 +85,7 @@ const PARTIE_DESSINS_DE_L_ATELIER = {
     );
   },
   /** Écrit un texte ou une consigne de la page en HTML : sa mise en forme, son numéro, ses mots. @returns {string} */
-  htmlTexte(/** @type {import('./atelier.js').ElementAtelier} */ e, /** @type {boolean} */ choisi) {
+  htmlTexte(/** @type {ElementDeTexte} */ e, /** @type {boolean} */ choisi) {
     const decoration = e.souligne && !TexteRiche.avecMorceaux(e) ? "underline" : "none";
     const style =
       `left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;font-size:${e.taille}pt;line-height:${+e.interligne || 1.25};` +
@@ -92,9 +101,7 @@ const PARTIE_DESSINS_DE_L_ATELIER = {
 
   /** @returns {string} */
   pageHtml: (/** @type {import('./atelier.js').PageAtelier} */ page, ecran = false) =>
-    page.elements
-      .map((/** @type {import('./atelier.js').ElementAtelier} */ element) => Atelier.htmlEl(element, ecran))
-      .join(""),
+    page.elements.map((/** @type {ElementAtelier} */ element) => Atelier.htmlEl(element, ecran)).join(""),
 
   /** @returns {MorceauHtml} */
   pageNue: (/** @type {import('./atelier.js').PageAtelier} */ page, /** @type {string} */ fmt) =>
@@ -114,24 +121,17 @@ const PARTIE_DESSINS_DE_L_ATELIER = {
 
   /* ---------- icônes aimantées à une consigne ---------- */
   /** @returns {number} */
-  hLigne: (/** @type {import('./atelier.js').ElementAtelier} */ consigne) =>
-    (consigne.taille * (+consigne.interligne || 1.25) * 25.4) / 72,
+  hLigne: (/** @type {ElementDeTexte} */ consigne) => (consigne.taille * (+consigne.interligne || 1.25) * 25.4) / 72,
   /** Où poser une icône pour qu'elle se colle à gauche d'une consigne, au milieu de sa première ligne.
    *  @returns {PointXY} */
-  ancre: (
-    /** @type {import('./atelier.js').ElementAtelier} */ consigne,
-    /** @type {import('./atelier.js').ElementAtelier} */ icone
-  ) => ({
+  ancre: (/** @type {ElementDeTexte} */ consigne, /** @type {ElementAtelier} */ icone) => ({
     x: consigne.x - icone.w - 2,
     y: consigne.y + (Atelier.hLigne(consigne) - icone.h) / 2,
   }),
 
   /** Cherche la consigne à laquelle accrocher une icône proche.
-   *  @returns {import('./atelier.js').ElementAtelier | null} */
-  aimant(
-    /** @type {import("./atelier.js").ElementAtelier} */ icone,
-    /** @type {import("./atelier.js").ElementAtelier[]} */ els = Atelier.P().elements
-  ) {
+   *  @returns {ElementAtelier | null} */
+  aimant(/** @type {ElementAtelier} */ icone, /** @type {ElementAtelier[]} */ els = Atelier.P().elements) {
     let meilleur = null;
     for (const consigne of els)
       if (Atelier.estTexte(consigne)) {
@@ -144,12 +144,10 @@ const PARTIE_DESSINS_DE_L_ATELIER = {
   },
 
   /** Fait suivre aux icônes attachées la consigne qu'elles accompagnent. */
-  suivre(/** @type {import("./atelier.js").ElementAtelier[]} */ els = Atelier.P().elements) {
+  suivre(/** @type {ElementAtelier[]} */ els = Atelier.P().elements) {
     for (const icone of els)
       if (icone.type === "icone" && icone.attache) {
-        const consigne = els.find(
-          (/** @type {import('./atelier.js').ElementAtelier} */ element) => element.id === icone.attache
-        );
+        const consigne = els.find((/** @type {ElementAtelier} */ element) => element.id === icone.attache);
         if (!consigne || !Atelier.estTexte(consigne)) delete icone.attache;
         else Object.assign(icone, Atelier.ancre(consigne, icone));
       }

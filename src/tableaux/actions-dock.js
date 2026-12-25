@@ -28,6 +28,29 @@ function boutonDActionHtml(action) {
   return html`<button type="button" class="boutonPictogramme ac${action.on ? " on" : ""}" id="${action.id}" title="${action.title}" \
     aria-label="${action.nom}"${enfonce}>${svg(action.icone)}</button>`;
 }
+/** La tuile d'un outil : son id, son nom, son dessin, pris ou non, son aide.
+ *  @param {string} id @param {string} nom @param {DessinDOutil} dessin @param {unknown} actif
+ *  @param {string} title @returns {MorceauHtml} */
+const tuileDuDock = (id, nom, dessin, actif, title) =>
+  html`<button class="dockOutil${actif ? " on" : ""}" id="${id}" title="${title}" aria-pressed="${!!actif}">${tuileOutil(dessin)}<span class="dockLibelle">${nom}</span></button>`;
+/** La tuile du pointeur géant. @param {boolean} actif */
+const tuilePointeur = actif =>
+  tuileDuDock(
+    "tableauPointeur",
+    "Pointeur",
+    DOCK_ICONES.pointeur,
+    actif,
+    "Pointeur géant : un gros rond suit la souris pour montrer un endroit à la classe"
+  );
+/** La tuile du cache coulissant. @param {unknown} actif */
+const tuileCache = actif =>
+  tuileDuDock(
+    "tbRid",
+    "Cache",
+    DOCK_ICONES.cache,
+    actif,
+    "Cache coulissant : masque le bas du tableau, à faire glisser pour découvrir"
+  );
 /** @typedef {import("./tableaux.js").ReglagesDuTableau} ReglagesDuTableau */
 /** @typedef {import("./tableaux.js").TableauEntier} TableauEntier */
 /** @typedef {import("./actions.js").ActionDuTableau} ActionDuTableau */
@@ -39,7 +62,7 @@ function boutonDActionHtml(action) {
  *  la fenêtre est posée.
  *  @typedef {{_dockResize?: boolean, outils: () => void, dockFocusAvant: (dock: HTMLElement) => FocusDuDock|null,
  *    dockRendreFocus: (dock: HTMLElement, focus: FocusDuDock) => void,
- *    dockEteindre: (propres: OutilDuDock[]|null, tbi: boolean) => string,
+ *    dockEteindre: (outils: OutilsDuDock|null, tbi: boolean) => string,
  *    dockAnimer: (conteneur: HTMLElement, largeurAvant: number, avant: boolean) => void,
  *    dockEtat: (dock: HTMLElement, etat: ReglagesDuTableau) => void,
  *    dockActionsHaut: (options: HTMLElement|null, acts: ActionDuTableau[]) => void,
@@ -71,7 +94,7 @@ Tableau.declarerPartie(
         propres = outils?.seuls ? outils.liste : null,
         enPlus = outils && !outils.seuls ? outils.liste : [];
       const tbi = ModeTBI.actif(),
-        encre = this.dockEteindre(propres, tbi);
+        encre = this.dockEteindre(outils, tbi);
       this.dockActionsHaut(options, acts);
       /* (↶ ↷ et la corbeille rouge : au bout de la ligne d'options, à gauche de l'enregistrement, voir tableaux/pages-enregistrees.js) */
       HistoTab.maj();
@@ -84,6 +107,7 @@ Tableau.declarerPartie(
       elementExige("#tableauEpingle", dock).onclick = () => {
         Prefs.ecrire({ dockEpingle: !Prefs.lire().dockEpingle });
         this.outils();
+        if (this.plusieursNombres()) this.majNombre(); // les couloirs laissent la place du dock
         $("#tableauEpingle", dock)?.focus({ preventScroll: true });
       };
       this.dockLevre(dock);
@@ -116,20 +140,20 @@ Tableau.declarerPartie(
       cible?.focus({ preventScroll: true });
     },
     /* éteint les outils qui n'ont pas leur place dans ce dock ; rend les boutons d'encre du mode TBI */
-    dockEteindre(propres, tbi) {
-      /* un tableau qui n'a que ses propres outils de dock n'a ni pointeur, ni cache, ni dessin : on les éteint en y arrivant */
-      if (propres && (this.dessin || this.pointeur || this.rideau)) {
-        this.dessin = false;
-        this.outil = "main";
+    dockEteindre(outils, tbi) {
+      /* un tableau qui n'a que ses propres outils de dock n'a ni pointeur ni cache (sauf le Tableau blanc) : on les éteint en y arrivant */
+      if (outils?.seuls && !outils.avecPointeurEtCache && (this.pointeur || this.rideau)) {
         this.pointeur = false;
         this.rideau = null;
         this.majPointeur();
         this.majRideau();
-        this.majCurseur();
       }
-      /* mode TBI/ENI : « Écrire » et « Effacer » (tableaux/encre-tableaux.js) en tête du dock remplacent « Dessiner » */
+      /* mode TBI/ENI : « Écrire » et « Effacer » (tableaux/encre-tableaux.js) en tête du dock remplacent « Dessiner » ;
+       un tableau qui n'a que ses propres outils ne l'a pas non plus. Le stylo pris sur le Tableau blanc se pose en
+       arrivant sur un tableau qui ne l'a pas */
+      if (!EncreTab.disponible()) EncreTab.relacher();
       const encre = EncreTab.dockHtml();
-      if (tbi && this.dessin) {
+      if ((tbi || outils?.seuls) && this.dessin) {
         this.dessin = false;
         this.outil = "main";
         this.majCurseur();
@@ -195,13 +219,9 @@ Tableau.declarerPartie(
       }
     },
     /* le dock en verre, en bas du tableau (façon Dock d'Apple) : pointeur, cache, dessin, et les outils propres au tableau ;
-     la palette de dessin s'ouvre dans le dock, au-dessus. La Numération n'a que ses trois outils de manipulation. */
+     la palette de dessin s'ouvre dans le dock, au-dessus. La Numération n'a que ses trois outils de manipulation ;
+     le Tableau blanc a le cache et le pointeur avant les siens. */
     dockHtml(outils, propres, enPlus, encre, tbi, teintes) {
-      /** La tuile d'un outil : son id, son nom, son dessin, pris ou non, son aide.
-       *  @param {string} id @param {string} nom @param {DessinDOutil} dessin @param {unknown} actif
-       *  @param {string} title */
-      const tuile = (id, nom, dessin, actif, title) =>
-        html`<button class="dockOutil${actif ? " on" : ""}" id="${id}" title="${title}" aria-pressed="${!!actif}">${tuileOutil(dessin)}<span class="dockLibelle">${nom}</span></button>`;
       /** Un bouton de la palette : son icône (SVG), son nom, ses attributs (html``), pris ou non.
        *  @param {string} iconeHtml @param {string} label @param {string} attrs @param {boolean} actif */
       const icone = (iconeHtml, label, attrs, actif) =>
@@ -212,8 +232,11 @@ Tableau.declarerPartie(
       /* deux rangées quand on dessine : la palette au-dessus, les outils et les actions dessous (le dock garde la largeur de la plus longue) */
       if (propres) {
         const apres = /** @type {OutilsDuDock} */ (outils).apres || "";
-        return html`<span class="dockRang">${encre}<span class="dockGroupeOutils"
-        id="groupeOutilsDuDock">${propres.map(propre => tuile(propre.id, propre.nom, propre.dessin, propre.on, propre.title))}</span>${apres}${boutonEpingle}</span>`;
+        const pointeurEtCache = outils?.avecPointeurEtCache
+          ? html`<span class="dockGroupeOutils" role="group" aria-label="Cacher et montrer">${tuileCache(this.rideau)}${tuilePointeur(this.pointeur)}</span><span class="separateurDuDock"></span>`
+          : "";
+        return html`<span class="dockRang">${encre}${pointeurEtCache}<span class="dockGroupeOutils"
+        id="groupeOutilsDuDock">${propres.map(propre => tuileDuDock(propre.id, propre.nom, propre.dessin, propre.on, propre.title))}</span>${apres}${boutonEpingle}</span>`;
       }
       /* la palette de dessin : main, stylo, gomme, puis les couleurs et les épaisseurs */
       const outilsDuStylo = [
@@ -232,21 +255,9 @@ Tableau.declarerPartie(
       );
       /* les outils de tous les tableaux : pointeur, cache et (hors mode TBI) dessin */
       const tuilesCommunes = [
-        tuile(
-          "tableauPointeur",
-          "Pointeur",
-          icones.pointeur,
-          this.pointeur,
-          "Pointeur géant : un gros rond suit la souris pour montrer un endroit à la classe"
-        ),
-        tuile(
-          "tbRid",
-          "Cache",
-          icones.cache,
-          this.rideau,
-          "Cache coulissant : masque le bas du tableau, à faire glisser pour découvrir"
-        ),
-        tbi ? "" : tuile("tbDes", "Dessiner", icones.dessin, this.dessin, "Stylo, gomme, couleurs"),
+        tuilePointeur(this.pointeur),
+        tuileCache(this.rideau),
+        tbi ? "" : tuileDuDock("tbDes", "Dessiner", icones.dessin, this.dessin, "Stylo, gomme, couleurs"),
       ];
       const palette = this.dessin
         ? html`<span class="dockPalette">
@@ -260,7 +271,7 @@ Tableau.declarerPartie(
         : "";
       const outilsEnPlus = enPlus.length
         ? html`<span class="separateurDuDock"></span><span class="dockGroupeOutils" role="group" aria-label="Outils du \
-tableau">${enPlus.map(enPlu => tuile(enPlu.id, enPlu.nom, enPlu.dessin, enPlu.on, enPlu.title))}</span>`
+tableau">${enPlus.map(enPlu => tuileDuDock(enPlu.id, enPlu.nom, enPlu.dessin, enPlu.on, enPlu.title))}</span>`
         : "";
       return html`${palette}
       <span class="dockRang">${encre}<span class="dockGroupeOutils" id="groupeOutilsDuDock">${tuilesCommunes}</span>

@@ -52,13 +52,12 @@ Manip.declarerPartie(
           else delete bloc[k];
         })
       );
-      const styleCases = styleBoites(),
-        elements = this.etat().items;
+      const elements = this.etat().items;
       ensemble.forEach(id => {
         const piece = document.querySelector(`#surfaceDuTableau .pieceManipulable[data-id="${id}"]`),
           bloc = elements.find(i => i.id === id);
         if (!piece || !bloc) return;
-        const dessinHtml = this.dessinItem(bloc, styleCases).svg;
+        const dessinHtml = this.dessinItem(bloc).svg;
         piece.innerHTML = html`${html.brut(dessinHtml)}`;
       });
     },

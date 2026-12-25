@@ -17,7 +17,8 @@ secrets GitHub. Le PC de classe est en libre accès : Réglages et Résultats so
 | Aucune donnée dans le navigateur quand le dossier est relié | copies `glacis:<clé>` effacées après écriture ; seules restent les préférences d'appareil (test `donnees_dossier`) |
 | Aucune donnée dans les messages ni dans le journal | règle du dépôt ; remplacer un prénom par « un élève » |
 | Un élève à ne pas désigner au hasard | réglage de données (`horsTirage`, `metiers.exclus`), jamais un prénom dans le code |
-| Informations de santé (PAI) | uniquement dans la notice du remplaçant (`reglages/notice-remplacant.docx`) ; sections **repliées** à l'affichage |
+| Informations de santé (PAI) | uniquement dans la notice du remplaçant (`reglages/notice-remplacant.docx`) ; sections **repliées** à l'affichage ; un prénom écrit dans les repères ou le mot de l'enseignant, lus sans code, est signalé |
+| Remplacement | le remplaçant entre sans code ; une seule table (`coeur/droits-acces.js`), appliquée au stockage, ferme les résultats, la fluence, les jours passés, les sauvegardes et les archives. **Limite, écrite dans les Réglages** : Glacis les ferme à l'écran, les fichiers du dossier restent lisibles avec un autre logiciel |
 | Archives du cahier journal | un Word par journée, **sans prénom** (test `archives_cahier_journal`) |
 | Fichiers Excel des résultats, données LSU | restent dans le dossier de la classe (`resultats/`) |
 

@@ -25,11 +25,13 @@ import { lireFichierClasse, Pdf } from "../documents/documents.js";
 import { FenDoc } from "../documents/fenetre-document.js";
 import { docxHtml } from "../documents/word-html.js";
 import { coursDouble } from "../eleves/eleves-et-appel.js";
+import { activiteDuMoment, sontDecales } from "./avance-par-niveau.js";
 import { etatJournee } from "./deroule.js";
 import { autresNiveaux, enMemeTemps } from "./edt-modele.js";
 import { SeancesLiees } from "./seances-liees.js";
 import { Minuteur } from "../outils/minuteur.js";
 
+/** @typedef {import("./deroule.js").EtatDeLaJournee} EtatDeLaJournee */
 /** @typedef {import("./pieces-jointes.js").Ressource} Ressource */
 /** @typedef {import("./deroule.js").ActiviteDuJour} ActiviteDuJour */
 
@@ -251,34 +253,39 @@ Il a peut-être été déplacé du dossier « documents/journee ».</div>`;
 };
 
 /* ---------- la Journée : les boutons de l'activité en cours ---------- */
-/* ceux de l'activité en cours, puis ceux des activités du même moment (en parallèle ∥, autres niveaux) */
+/** Les activités du moment, dans l'ordre des boutons : celle de la classe, puis (de) celles qui ont lieu en même temps, en
+ *  parallèle ∥ ou à d'autres niveaux ; quand les niveaux sont décalés, celles que chacun fait. sansFiche : sa fiche de
+ *  préparation a déjà son bouton, au pied de la carte ou de la colonne de son niveau (carte-moment.js).
+ *  @param {EtatDeLaJournee} e @returns {Array<{creneau: ActiviteDuJour, de?: ActiviteDuJour, sansFiche?: boolean}>} */
+function activitesDuMoment(e) {
+  const creneau = e.plan[e.i],
+    jourAffiche = e.jour || maintenant(),
+    paralleles = enMemeTemps(jourAffiche, creneau);
+  /** @param {ActiviteDuJour[]} autres */
+  const enPlus = autres => [
+    ...paralleles.map(autre => ({ creneau: autre, de: autre })),
+    ...autres.map(autre => ({ creneau: autre, de: autre, sansFiche: true })),
+  ];
+  if (e.niveaux && sontDecales(e.niveaux))
+    return enPlus(e.niveaux.flatMap(place => (place.attend.length ? [] : (place.creneau?.activites ?? []))));
+  const groupes = coursDouble() ? autresNiveaux(jourAffiche, creneau.debut, creneau.fin) : [];
+  return [{ creneau, sansFiche: true }, ...enPlus(groupes.flatMap(groupe => groupe.creneaux))];
+}
+/* un bouton par document ou séance joint aux activités du moment */
 Crochets.sur("journee:rendu", () => {
   const e = etatJournee(),
     mat = /** @type {?ElementDePage} */ ($("#ressourcesMaintenant"));
   if (!mat) return;
   mat.querySelector(".nowRess")?.remove();
-  if (e.type !== "cours") return;
-  const creneau = e.plan[e.i];
-  if (!creneau) return;
-  const jourAffiche = e.jour || maintenant();
-  const autres = [
-    ...enMemeTemps(jourAffiche, creneau),
-    ...(coursDouble() ? autresNiveaux(jourAffiche, creneau.debut, creneau.fin).flatMap(groupe => groupe.creneaux) : []),
-  ].filter(autre => autre !== creneau && autre.ressources?.length);
-  /* la fiche de préparation de l'activité en cours est déjà là : son extrait et son bouton (preparer/fiches-preparation.js) */
-  /** @type {Array<{ressource: Ressource, creneau: ActiviteDuJour, de?: ActiviteDuJour}>} */
-  const items = [
-    .../** @type {Ressource[]} */ (creneau.ressources || [])
-      .filter(ressource => ressource.type !== "fiche")
-      .map(ressource => ({ ressource: ressource, creneau: creneau })),
-    ...autres.flatMap(autre =>
-      /** @type {Ressource[]} */ (autre.ressources).map(ressource => ({
-        ressource: ressource,
-        creneau: autre,
-        de: autre,
-      }))
-    ),
-  ];
+  if (e.type !== "cours" || !e.plan[e.i]) return;
+  const items = activitesDuMoment(e)
+    .flatMap(({ creneau, de: origine, sansFiche }) =>
+      /** @type {Ressource[]} */ (creneau.ressources || [])
+        .filter(({ type }) => !(sansFiche && type === "fiche"))
+        .map(ressource => ({ ressource, creneau, de: origine }))
+    )
+    // deux niveaux qui font la même activité ont les mêmes documents : un seul bouton
+    .filter(({ ressource }, rang, tous) => tous.findIndex(autre => autre.ressource === ressource) === rang);
   if (!items.length) return;
   const zone = el(
     "div",
@@ -314,7 +321,7 @@ Actions.declarer({
   quand() {
     const e = etatJournee(maintenant());
     if (e.type !== "cours" || e.avant) return null; // la vraie journée, jamais l'aperçu d'un autre jour
-    const creneau = e.plan[e.i];
+    const creneau = activiteDuMoment(e);
     if (!creneau || creneau.type === "pause") return null;
     const gestes = [];
     if (!Minuteur.fin)

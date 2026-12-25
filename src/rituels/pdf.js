@@ -14,14 +14,14 @@ import { COULEURS_DES_FICHES } from "./rituels-couleurs.js";
 /** Un fichier choisi pour le PDF : de quoi l'écrire. @typedef {{name: string, createWritable: () => Promise<{write: (blob: Blob) => Promise<void>,
  *  close: () => Promise<void>}>}} FichierChoisi */
 /** Ce que l'enregistrement en PDF garde pendant qu'il travaille : s'il est occupé et le contexte où l'impression dépose la
- *  promesse de son PDF. @typedef {{occupe?: boolean, attente?: ?{pdf?: Promise<unknown>}, retablir: (etat: object) => void,
+ *  promesse de son PDF. @typedef {{occupe?: boolean, attente?: ?{pdf?: Promise<unknown>}, retablir: (etat: EtatDe<MembresDuPdf>) => void,
  *  enregistrer: (bouton: BoutonImprimer) => Promise<void>, produire: (doc: Document, titre: string) => Promise<void>}} MembresDuPdf */
 
 /** L'enregistrement en PDF des fiches de rituels : prépare la fiche comme pour l'impression, puis la convertit.
  *  @type {MembresDuPdf & ThisType<MembresDuPdf>} */
 const RitPdf = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDuPdf>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

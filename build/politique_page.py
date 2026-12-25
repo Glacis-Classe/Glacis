@@ -3,10 +3,10 @@
 Pourquoi : la page Glacis.html téléchargée s'ouvre depuis le disque ; aucun serveur ni aucune application n'ajoute de
 politique autour d'elle. Elle porte donc la sienne : seuls les scripts de Glacis s'exécutent, reconnus un par un à leur
 empreinte (SHA-256). L'application et le site posent la leur par-dessus : un script doit passer les deux. La liste, au
-repère @@SCRIPTS_AUTORISES@@, réunit les scripts de la page, pdf.js (rangé comme texte, exécuté au premier PDF ouvert) et
-ceux des applis intégrées : sans dossier relié, une appli s'ouvre dans un cadre « blob: » (Applis.adresse) qui hérite de
-cette politique, et resterait blanche. build/construire-appli.py et tests/csp_serveur.py ajoutent les empreintes des
-applis à la politique de l'application ; site/outils/signer.py, qui ne dépend pas de build/, refait ce calcul.
+repère @@SCRIPTS_AUTORISES@@, réunit les scripts de la page, pdf.js et la bibliothèque qui réécrit un PDF (rangés comme
+texte, exécutés au premier PDF) et ceux des applis intégrées : sans dossier relié, une appli s'ouvre dans un cadre
+« blob: » (Applis.adresse) qui hérite de cette politique, et resterait blanche. build/construire-appli.py et
+tests/csp_serveur.py les ajoutent à la politique de l'application ; site/outils/signer.py refait ce calcul à part.
 """
 
 import base64, gzip, hashlib, re, sys
@@ -74,4 +74,6 @@ def scripts_autorises(page):
     if lecteur.refus:
         sys.exit("Construction refusée : la politique de la page bloquerait :\n  " + "\n  ".join(lecteur.refus))
     pdf = lecteur.textes.get("bibliothequePdf", "")
-    return " ".join(empreintes([*lecteur.scripts, pdf, *scripts_des_applis(lecteur.textes)]))
+    paquet = lecteur.textes.get("bibliothequeEcriturePdf", "")  # rangée compressée, exécutée décompressée
+    ecriture_pdf = gzip.decompress(base64.b64decode(paquet)).decode("utf-8") if paquet else ""
+    return " ".join(empreintes([*lecteur.scripts, pdf, ecriture_pdf, *scripts_des_applis(lecteur.textes)]))

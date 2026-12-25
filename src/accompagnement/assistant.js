@@ -49,7 +49,7 @@ import { Remplacant } from "../remplacant/mode-remplacant.js";
  *    & import("./assistant-actions.js").MembresDesGestesDeLAssistant
  *    & import("./assistant-volet.js").MembresDuVolet} MembresDeLAssistant */
 /** Les membres écrits dans ce module : l'état du volet, les réglages, la languette, la fermeture et le dessin des conseils.
- *  @typedef {{declarerPartie: (partie: PartieDObjet<MembresDeLAssistant>) => void, retablir: (etat: object) => void,
+ *  @typedef {{declarerPartie: (partie: PartieDObjet<MembresDeLAssistant>) => void, retablir: (etat: EtatDe<MembresDeLAssistant>) => void,
  *  REGLES: string[], PASTILLE: number, sequence: number, retour: boolean, liste: ConseilDeAssistant[],
  *  corps: ElementDePage | null, documents: ?import("./assistant-conseils.js").DocumentsVerifies, voirTout: boolean,
  *  signal: number, _signalEnCours: boolean, restreint: () => boolean, prefs: () => ReglagesDeLAssistant,
@@ -77,7 +77,7 @@ const coeurDeLAssistant = {
     }
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {EtatDe<MembresDeLAssistant>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

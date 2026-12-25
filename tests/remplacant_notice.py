@@ -67,7 +67,7 @@ def docx():
 
 
 IMPORTER = """async ([b64, nom]) => { const o = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  await Remplacant.importerNotice(new File([o], nom, {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); return 0; }"""
+  await NoticeRangee.importer(new File([o], nom, {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); return 0; }"""
 
 
 async def ouvrir_la_notice(erreurs, playwright):

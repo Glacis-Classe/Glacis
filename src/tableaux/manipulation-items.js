@@ -7,10 +7,12 @@
    Pourquoi ainsi : sorti de manipulation.js (typé en strict, puis coupé) ; le geste est coupé en prendre, bouger,
      lâcher ; membres ajoutés à Manip par declarerPartie, comme les autres objets écrits en plusieurs fichiers. */
 import { Manip } from "./manipulation.js";
+import { Tableau } from "./tableaux.js";
 
 /** @typedef {import("./manipulation.js").ElementManip} ElementManip */
 /** @typedef {import("./manipulation.js").ManipComplet} ManipComplet */
 /** @typedef {import("./manipulation.js").DeplacementEnCours} DeplacementEnCours */
+/** @typedef {import("./manipulation.js").ElementDeplace} ElementDeplace */
 
 /** Le geste en cours sur un élément. @typedef {{dep: DeplacementEnCours | null}} GesteSurUnElement */
 
@@ -19,8 +21,9 @@ import { Manip } from "./manipulation.js";
  *    brancherItem: (e: HTMLElement, bloc: ElementManip, zone: HTMLElement) => void,
  *    prendreItem: (evenement: PointerEvent, e: HTMLElement, bloc: ElementManip, zone: HTMLElement,
  *      geste: GesteSurUnElement) => unknown,
- *    bougerItem: (evenement: PointerEvent, geste: GesteSurUnElement, lacher: () => void) => void,
- *    lacherItem: (e: HTMLElement, bloc: ElementManip, zone: HTMLElement, geste: GesteSurUnElement) => void}} MembresDesItems */
+ *    bougerItem: (evenement: PointerEvent, zone: HTMLElement, geste: GesteSurUnElement, lacher: () => void) => void,
+ *    lacherItem: (e: HTMLElement, bloc: ElementManip, zone: HTMLElement, geste: GesteSurUnElement) => void,
+ *    garderLesPlaces: (deplaces: ElementDeplace[], zone: HTMLElement) => void}} MembresDesItems */
 
 /** Les membres de Manip écrits dans ce fichier.
  *  @type {MembresDesItems & ThisType<ManipComplet>} */
@@ -31,7 +34,7 @@ const membresDesItems = {
     const geste = { dep: null };
     const lacher = () => this.lacherItem(e, bloc, zone, geste);
     e.addEventListener("pointerdown", evenement => this.prendreItem(evenement, e, bloc, zone, geste));
-    e.addEventListener("pointermove", evenement => this.bougerItem(evenement, geste, lacher));
+    e.addEventListener("pointermove", evenement => this.bougerItem(evenement, zone, geste, lacher));
     e.addEventListener("pointerup", lacher);
     e.addEventListener("pointercancel", lacher);
     /* casser une dizaine (centaine…) : double-clic, ou un clic avec l'outil « Casser » */
@@ -47,6 +50,7 @@ const membresDesItems = {
     evenement.stopPropagation();
     if (this.mode === "colorier") return this.peindreGlisse(evenement, zone);
     e.setPointerCapture(evenement.pointerId);
+    Tableau.choisirNombre(this.placeDuNombre(bloc)); // avec plusieurs nombres : les boutons règlent celui qu'on touche
     /* un élément pris hors de la sélection devient la sélection (Maj ou Ctrl : s'y ajoute) ; toute la sélection se déplace avec lui */
     const etaitSel = this.choisis.has(bloc.id),
       ajout = evenement.shiftKey || evenement.ctrlKey || evenement.metaKey;
@@ -66,8 +70,9 @@ const membresDesItems = {
     };
     groupe.forEach(piece => piece.classList.add("prise"));
   },
-  /** Déplace les blocs pris pendant que la souris bouge. */
-  bougerItem(evenement, geste, lacher) {
+  /** Déplace les blocs pris pendant que la souris bouge ; au-dessus du couloir ou de la ligne d'un autre nombre, ils en
+   *  prennent la couleur. */
+  bougerItem(evenement, zone, geste, lacher) {
     if (!geste.dep) return;
     if (evenement.buttons === 0) return lacher();
     const dx = evenement.clientX - geste.dep.x,
@@ -78,6 +83,8 @@ const membresDesItems = {
       element.x.style.left = element.gauche + dx + "px";
       element.x.style.top = element.haut + dy + "px";
     });
+    if (Tableau.enCouloirs()) this.suivreLesCouloirs(geste.dep.els, zone);
+    else if (Tableau.surFondCommun()) geste.dep.ligne = this.suivreLesLignes(geste.dep.els, evenement, zone);
   },
   /* relâcher : clic court (sélection, « Casser »), ou les éléments déplacés gardent leur nouvelle place */
   lacherItem(e, bloc, zone, geste) {
@@ -101,14 +108,28 @@ const membresDesItems = {
       }
       return;
     }
+    if (Tableau.enCouloirs()) this.lacherDansLesCouloirs(suivi.els, zone);
+    else if (typeof suivi.ligne === "number") this.lacherSurUneLigne(suivi.els, suivi.ligne, zone);
+    else this.garderLesPlaces(suivi.els, zone);
+  },
+  /** Les éléments déplacés gardent leur nouvelle place, au-dessus des autres ; avec plusieurs nombres, ils restent entiers
+   *  dans la zone (le tableau est à côté). */
+  garderLesPlaces(deplaces, zone) {
     const largeurTotale = zone.clientWidth,
       hauteurTotale = zone.clientHeight,
+      entiers = Tableau.plusieursNombres(),
       positionsParId = Object.fromEntries(
-        suivi.els.map(element => [
-          element.x.dataset.id,
+        deplaces.map(({ x: piece }) => [
+          piece.dataset.id,
           {
-            x: Math.max(-0.02, Math.min(0.98, element.x.offsetLeft / largeurTotale)),
-            y: Math.max(-0.02, Math.min(0.95, element.x.offsetTop / hauteurTotale)),
+            x: Math.max(
+              entiers ? 0 : -0.02,
+              Math.min(entiers ? 1 - piece.offsetWidth / largeurTotale : 0.98, piece.offsetLeft / largeurTotale)
+            ),
+            y: Math.max(
+              entiers ? 0 : -0.02,
+              Math.min(entiers ? 1 - piece.offsetHeight / hauteurTotale : 0.95, piece.offsetTop / hauteurTotale)
+            ),
           },
         ])
       );

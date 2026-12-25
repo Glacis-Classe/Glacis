@@ -23,7 +23,8 @@ const WG_COLS = 4,
  *    dedans(place: PlaceDeWidget): boolean,
  *    chevauche(placeA: PlaceDeWidget, placeB: PlaceDeWidget): boolean,
  *    placeLibre(liste: PlaceDeWidget[], type: string, taille: string, preferee?: CaseDeGrille): ?CaseDeGrille,
- *    poser(liste: PlaceDeWidget[], place: PlaceDeWidget, quitte: CaseDeGrille): ?PlaceDeWidget[]}} MembresDeLaDisposition */
+ *    plusPetitesTailles(place: PlaceDeWidget): string[],
+ *    poser(liste: PlaceDeWidget[], place: PlaceDeWidget, quitte: CaseDeGrille, resserrer?: boolean): ?PlaceDeWidget[]}} MembresDeLaDisposition */
 /** La disposition des widgets sur la grille (membres de Widgets) ; « satisfies » donne à « this » le moteur entier. */
 const DISPOSITION_DES_WIDGETS = /** @type {MembresDeLaDisposition} */ (
   /** @satisfies {MembresDeLaDisposition & ThisType<WidgetsEntier>} */ ({
@@ -89,10 +90,20 @@ const DISPOSITION_DES_WIDGETS = /** @type {MembresDeLaDisposition} */ (
       }
       return null;
     },
+    /** Les tailles qui ne prennent pas plus de cases que celle d'un widget, de la plus grande à la plus petite.
+     *  @param {PlaceDeWidget} place @returns {string[]} */
+    plusPetitesTailles(place) {
+      const { tailles } = this.types[place.type],
+        cases = (/** @type {string} */ taille) => tailles[taille][0] * tailles[taille][1];
+      return Object.keys(tailles)
+        .filter(taille => taille !== place.taille && cases(taille) <= cases(place.taille))
+        .sort((premiere, seconde) => cases(seconde) - cases(premiere));
+    },
     /** Pose un widget (déplacé, agrandi ou ajouté) ; ceux qu'il recouvre vont à la place qu'il quitte, sinon à la
-     *  première place libre.
-     *  @param {PlaceDeWidget[]} liste @param {PlaceDeWidget} place @param {CaseDeGrille} quitte @returns {?PlaceDeWidget[]} */
-    poser(liste, place, quitte) {
+     *  première place libre ; « resserrer » : un widget poussé qui n'a plus la place prend une taille plus petite.
+     *  @param {PlaceDeWidget[]} liste @param {PlaceDeWidget} place @param {CaseDeGrille} quitte @param {boolean} [resserrer]
+     *  @returns {?PlaceDeWidget[]} */
+    poser(liste, place, quitte, resserrer = false) {
       if (!this.types[place.type] || !this.dedans(place)) return null;
       const fixes = [place],
         /** @type {PlaceDeWidget[]} */
@@ -100,9 +111,14 @@ const DISPOSITION_DES_WIDGETS = /** @type {MembresDeLaDisposition} */ (
       for (const autre of liste)
         if (autre.type !== place.type) (this.chevauche(autre, place) ? pousses : fixes).push(autre);
       for (const autre of pousses) {
-        const place = this.placeLibre(fixes, autre.type, autre.taille, quitte);
-        if (!place) return null;
-        fixes.push({ ...autre, ...place });
+        const tailles = [autre.taille, ...(resserrer ? this.plusPetitesTailles(autre) : [])],
+          taille = tailles.find(essai => this.placeLibre(fixes, autre.type, essai, quitte));
+        if (!taille) return null;
+        fixes.push({
+          ...autre,
+          taille,
+          .../** @type {CaseDeGrille} */ (this.placeLibre(fixes, autre.type, taille, quitte)),
+        });
       }
       return this.trier(fixes);
     },

@@ -858,7 +858,19 @@ body.projectionContrastee .assistantAller {
   font-size: var(--rf-t-2);
   box-shadow: var(--rf-ombre);
 }
+/* sur les tableaux, le ruban partage le bas de l'écran avec le dock : il s'arrête avant la languette du milieu (4,75rem de
+   demi-largeur au survol), quitte à écrire son texte sur deux lignes, et s'efface tant que le dock est ouvert */
+body.vueTab .demoRuban {
+  max-width: calc(50vw - 6rem);
+  text-wrap: balance;
+}
+body.vueTab:has(#dockDesOutils.ouvert) .demoRuban {
+  visibility: hidden;
+}
 .demoRuban .btn {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
   min-height: var(--rf-h-s);
   padding: 0.1rem 0.8rem;
   font-size: var(--rf-t-2);

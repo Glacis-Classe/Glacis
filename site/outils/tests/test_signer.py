@@ -84,17 +84,19 @@ class PolitiqueDeGlacis(unittest.TestCase):
             return signer.scripts_de_glacis("Glacis.html")
 
     def test_scripts_de_la_page_et_des_applis(self):
-        """Le script de la page, pdf.js en texte, et dans chaque appli son script et le pont mis à la place de sa balise."""
+        """Le script de la page, pdf.js en texte, l'écriture des PDF compressée, et dans chaque appli son script et le pont mis à la place de sa balise."""
         empreintes = self.empreintes(self.page_avec_une_appli())
-        for script in ("demarrer()", "pdf()", "pont()", "jouer()"):
+        for script in ("demarrer()", "pdf()", "reecrire()", "pont()", "jouer()"):
             self.assertIn(signer.empreinte(script), empreintes, script)
 
     def page_avec_une_appli(self, annoncee='paquet:"paquet-appli-jeu"'):
         """Une page Glacis factice : son script, pdf.js et le pont en texte, une appli rangée en paquet (gzip, base64)."""
         appli = '<script src="/_ma-classe/pont.js"></script><script>jouer()</script>'
         code = base64.b64encode(gzip.compress(appli.encode("utf-8"))).decode()
+        ecriture = base64.b64encode(gzip.compress(b"reecrire()")).decode()
         return (
             '<script>demarrer()</script><script type="text/plain" id="bibliothequePdf">pdf()</script>'
+            f'<script type="text/plain" id="bibliothequeEcriturePdf" data-paquet="gzip">{ecriture}</script>'
             '<script type="text/plain" id="pontApplis">pont()</script>'
             f'<script>const APPLIS = [{{id: "jeu", {annoncee}}}];</script>'
             f'<script type="text/plain" id="paquet-appli-jeu" data-paquet="gzip">{code}</script>'

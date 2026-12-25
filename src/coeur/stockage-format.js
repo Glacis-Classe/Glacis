@@ -12,7 +12,7 @@ import { toast } from "./messages.js";
 
 /** Ce que ces membres emploient du stockage (coeur/stockage.js), où ils sont rangés : « this » est Store.
  *  @typedef {{dir: ?DossierDeLaClasse, memoire: Object<string, *>, attente: Set<string>, minuterie: ReturnType<typeof setTimeout> | undefined, REPRISES: number[],
- *    lire: (chemin: string) => Promise<string|null>, ecrire: (chemin: string, texte: string) => Promise<unknown>,
+ *    lireFichier: (chemin: string) => Promise<string|null>, ecrireFichier: (chemin: string, texte: string) => Promise<unknown>,
  *    chemin: (cle: string) => string}} StockageDuFormat */
 /** Les membres que ce module range dans Store (décrits un par un plus bas).
  *  @typedef {{format: number, lectureSeule: {numero: number} | null, averti: number, verifieLe: number,
@@ -40,10 +40,10 @@ const FormatStockage = {
     if (branchement) this.lectureSeule = null;
     else if (this.lectureSeule) return;
     this.verifieLe = 0; // pendant la lecture du numéro, une écriture qui arrive le relit elle-même, sans attendre 30 s
-    let numero = FormatDossier.numero(await this.lire(FormatDossier.CHEMIN));
+    let numero = FormatDossier.numero(await this.lireFichier(FormatDossier.CHEMIN));
     for (let i = 0; numero === null && i < this.REPRISES.length; i++) {
       await new Promise(fin => setTimeout(fin, this.REPRISES[i]));
-      numero = FormatDossier.numero(await this.lire(FormatDossier.CHEMIN));
+      numero = FormatDossier.numero(await this.lireFichier(FormatDossier.CHEMIN));
     }
     if (numero === null) JournalErreurs.rattrapee(new Error("illisible"), "dossier : " + FormatDossier.CHEMIN);
     this.format = numero ?? FormatDossier.SANS_NUMERO;
@@ -84,7 +84,7 @@ const FormatStockage = {
     let plusRecent = this.dir ? (this.lectureSeule?.numero ?? null) : null;
     if (this.dir && !this.lectureSeule && Date.now() - this.verifieLe > this.DELAI_VERIFICATION) {
       this.verifieLe = Date.now();
-      const numero = FormatDossier.numero(await this.lire(FormatDossier.CHEMIN));
+      const numero = FormatDossier.numero(await this.lireFichier(FormatDossier.CHEMIN));
       if (FormatDossier.plusRecent(numero)) plusRecent = numero;
     }
     const cles = [...this.attente];
@@ -98,7 +98,10 @@ const FormatStockage = {
     if (this.lectureSeule) return false;
     for (const cle of clesClasse)
       try {
-        await this.ecrire(this.chemin(cle) + ".conflit-" + horodatage, JSON.stringify(this.memoire[cle], null, 2));
+        await this.ecrireFichier(
+          this.chemin(cle) + ".conflit-" + horodatage,
+          JSON.stringify(this.memoire[cle], null, 2)
+        );
       } catch (e) {
         JournalErreurs.rattrapee(e, "dossier : copie de " + this.chemin(cle) + " (format plus récent)");
       }
@@ -111,13 +114,13 @@ const FormatStockage = {
     if (this.lectureSeule) return;
     const resultats = await FormatDossier.migrer(textes, this.format, {
       chemin: cle => this.chemin(cle),
-      ecrire: (chemin, texte) => this.ecrire(chemin, texte),
+      ecrire: (chemin, texte) => this.ecrireFichier(chemin, texte),
     });
     for (const { nom, erreur } of resultats)
       if (erreur) JournalErreurs.rattrapee(erreur, "dossier : copie avant la migration « " + nom + " »");
     if (this.format === FormatDossier.ACTUEL || resultats.some(resultat => resultat.erreur)) return;
     try {
-      await this.ecrire(FormatDossier.CHEMIN, FormatDossier.texte());
+      await this.ecrireFichier(FormatDossier.CHEMIN, FormatDossier.texte());
       this.format = FormatDossier.ACTUEL;
     } catch (e) {
       JournalErreurs.rattrapee(e, "dossier : écriture de " + FormatDossier.CHEMIN);

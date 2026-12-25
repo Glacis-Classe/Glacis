@@ -13,6 +13,7 @@
    « Ma journée » est l'un d'eux. */
 import { ajouterJours, Calendrier, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
 import { Code } from "../coeur/code-protection.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
@@ -41,6 +42,7 @@ import { FichesPrep } from "./fiches-preparation.js";
 import {
   barreDuBilanHtml,
   bilanDuJourPrecedent,
+  bilanReserve,
   classeCommencee,
   jourSansClasseHtml,
   sourceJour,
@@ -61,12 +63,16 @@ const PreparerJournee = {
     const libelles = { jour: "Le jour", semaine: "La semaine", type: "Emploi du temps" },
       onglet = Preparer.onglet;
     const annulerHtml = Annuler.bouton();
+    // un remplaçant n'importe rien : les cahiers journaux Word sont ceux de l'enseignant
+    const importer = ModeRemplacant.actif()
+      ? ""
+      : html`<button class="btn" id="journeeImportBouton" title="Lire un cahier journal Word (.docx) écrit ailleurs">${svg("importer")}<span>Importer un .docx</span></button>\
+<input type="file" id="journeeImportFichier" accept=".docx" class="hidden">`;
     const outils = avecFiches
       ? html`<span class="preparerActions" id="journeeFichesPreparation"></span>`
       : html`${annulerHtml}<button class="btn" id="preparerWord" \
 title="Créer le cahier journal Word de la semaine, déjà rempli (emploi du temps + ce qui est préparé)">${svg("word")}<span>Cahier journal Word</span></button>
-        <button class="btn" id="journeeImportBouton" title="Lire un cahier journal Word (.docx) écrit ailleurs">${svg("importer")}<span>Importer un .docx</span></button>\
-<input type="file" id="journeeImportFichier" accept=".docx" class="hidden">`;
+        ${importer}`;
     const onglets = Object.entries(libelles).map(
       ([cle, valeur]) =>
         html`<button class="${onglet === cle ? "on" : ""}" data-onglet-journee="${cle}">${valeur}</button>`
@@ -96,11 +102,13 @@ title="Mes fiches de préparation : les écrire, les lier à une activité, les 
     elementExige("#ppRetablir", ecran).onclick = () => Annuler.retablir();
     elementExige("#preparerWord", ecran).onclick = () =>
       CahierJournalWord.exporter(Preparer.onglet === "semaine" ? Preparer.lundi : Preparer.date);
-    elementExige("#journeeImportBouton", ecran).onclick = () => {
-      if (EnLigne.reservee("cahier-journal")) return;
-      elementExige("#journeeImportFichier", ecran).click();
-    };
-    elementExige("#journeeImportFichier", ecran).onchange = evenement => this.importer(evenement);
+    const champImport = $("#journeeImportFichier", ecran);
+    if (champImport) {
+      elementExige("#journeeImportBouton", ecran).onclick = () => {
+        if (!EnLigne.reservee("cahier-journal")) champImport.click();
+      };
+      champImport.onchange = (/** @type {Event} */ evenement) => this.importer(evenement);
+    }
     /* le panneau d'une activité du jour (journee.js, cle « jour:… ») reste ouvert quand Le jour est redessiné */
     if (Preparer.onglet === "jour") {
       if (!EdtGrille.selection?.cle?.startsWith("jour:")) EdtGrille.fermer();
@@ -144,11 +152,11 @@ title="Mes fiches de préparation : les écrire, les lier à une activité, les 
     const jourDate = Preparer.date,
       auj = maintenant(),
       dateBilan = this.jourDuBilan(jourDate, auj);
-    const donneesBilan = dateBilan ? await Apres.donneesJour(dateBilan) : null;
+    const donneesBilan = dateBilan && !bilanReserve(dateBilan, auj) ? await Apres.donneesJour(dateBilan) : null;
     if (!zone.isConnected) return;
     const jourDuBilan = /** @type {Date} */ (dateBilan);
     const ouvert = !!donneesBilan && !!Prefs.lire().preparerBilanOuvert;
-    const barre = donneesBilan ? barreDuBilanHtml(jourDuBilan, auj, ouvert) : "";
+    const barre = dateBilan ? barreDuBilanHtml(dateBilan, auj, ouvert) : "";
     const classeBilan = ouvert ? "" : " hidden";
     const bilan = donneesBilan
       ? html`<div class="card journeeBilan${classeBilan}" id="apresClasseBilan">${Apres.htmlBilan(jourDuBilan, donneesBilan)}</div>`
@@ -162,8 +170,8 @@ title="Mes fiches de préparation : les écrire, les lier à une activité, les 
         zone
       ).textContent;
       elementExige("#preparerBilanBascule", zone).onclick = () => this.basculerBilan(zone);
+      Apres.brancherBilan(jourDuBilan, donneesBilan, zone);
     }
-    if (donneesBilan) Apres.brancherBilan(jourDuBilan, donneesBilan, zone);
     if (creneaux(jourDate)?.length) Apres.brancherPrep(jourDate, zone);
     else
       zone.querySelectorAll("[data-jour-preparation]").forEach(

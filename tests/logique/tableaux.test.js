@@ -18,6 +18,7 @@ import { Store } from "../../src/coeur/stockage.js";
 import { Poser } from "../../src/tableaux/operations-posees.js";
 import { rangsActifs, reglagesNumeration, Tableau } from "../../src/tableaux/tableaux.js";
 import { dessinDiz } from "../../src/tableaux/dizaines.js";
+import "../../src/tableaux/nombres-concurrents.js";
 import "../../src/tableaux/tableau-numeration.js";
 import { nombreTape } from "../../src/tableaux/operations.js";
 import "../../src/tableaux/tableaux-dessin.js";

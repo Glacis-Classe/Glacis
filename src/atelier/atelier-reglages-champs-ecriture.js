@@ -9,7 +9,7 @@
 import { Atelier } from "./atelier.js";
 
 /** Les champs de réglage des éléments d'écriture : un type d'élément donne ses champs [clé, libellé, sorte de champ, choix ou aide].
- *  @type {Record<string, import('./atelier.js').ChampsDUnType>} */
+ *  @type {import('./atelier.js').ChampsParSorte<"seyes" | "image" | "dessin" | "relier" | "etiquettes" | "graphique" | "sons" | "icone" | "tableau" | "reponse">} */
 const CHAMPS_D_ECRITURE = {
   seyes: [
     [

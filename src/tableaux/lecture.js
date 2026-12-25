@@ -10,7 +10,7 @@
      comme type « lecture » (declarerOnglet, declarerType).
    Pourquoi ainsi : l'extraction du texte des documents est dans lecture-extraire.js ; le choix du document, la ligne
      d'options et le dock, les corrections et la navigation par pages sont dans lecture-choix.js, lecture-options.js,
-     lecture-corrections.js et lecture-pages.js : des fonctions libres qui reçoivent cet objet, que Lecture appelle par
+     lecture-corrections.js et lecture-pages.js, le document lui-même colorié dans lecture-document.js : des fonctions libres qui reçoivent cet objet, que Lecture appelle par
      de petits délégués (les noms offerts aux autres modules restent ceux de Lecture).
    Boucle admise avec fluence.js : la fluence est une partie de ce tableau (ses boutons, son chronomètre sur le texte
      affiché) ; chacun emploie l'autre, ce qui est écrit dans les deux en-têtes (règles du code, § 2). */
@@ -20,10 +20,12 @@ import { $, el, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { Docs } from "../documents/documents.js";
-import { Syllabes } from "../lecture/syllabes.js";
+import { syllabesDuTexte } from "../lecture/syllabes-blocs.js";
 import { Fluence } from "./fluence.js";
 import { choisirUnDocument, ouvrirLaSource, ouvrirUnDocument, saisirUnTexte } from "./lecture-choix.js";
 import { corrigerUnMot, listerLesCorrections } from "./lecture-corrections.js";
+import { poserLesTeintes } from "./lecture-couleurs.js";
+import { rendreLeDocument, toucheDeLaVueDocument } from "./lecture-document.js";
 import { extraireParagraphes } from "./lecture-extraire.js";
 import { actionsDeLecture, optionsDeLecture } from "./lecture-options.js";
 import { brancherLesPages, montrerPage, sectionsDeLaPage, touchePages, unePageALaFois } from "./lecture-pages.js";
@@ -35,9 +37,9 @@ import { Tableau } from "./tableaux.js";
  *  dossier « documents » (« doc », avec son chemin). @typedef {{type: "texte" | "fichier" | "doc", nom?: string, chemin?: string[]}} SourceDeLecture */
 /** Un document du dossier « documents » que le tableau sait lire. @typedef {{chemin: string[], nom: string}} DocumentLisible */
 /** Les réglages du tableau Lecture (prefs.tableau.lecture), enregistrés avec le tableau.
- *  @typedef {{mode: "ecrites" | "orales", couleurs: number, ponts: boolean, muettes: boolean, eFinal: boolean,
+ *  @typedef {{mode: "ecrites" | "orales", blocs?: boolean, couleurs: number, ponts: boolean, muettes: boolean, eFinal: boolean,
  *    police: string, taille: number, interligne: number, source: SourceDeLecture | null, texte: string, vue: string,
- *    affichage?: string, recents?: DocumentLisible[], positions?: Record<string, number>,
+ *    affichage?: string, zoom?: number, teintes?: import("./lecture-couleurs.js").TeintesDeLecture, recents?: DocumentLisible[], positions?: Record<string, number>,
  *    syllabaire?: import("./lecture-syllabaire.js").ReglagesDuSyllabaire}} ReglagesDeLecture */
 /** Un bouton du dock du tableau (nom, titre, geste, allumé ou non).
  *  @typedef {{id: string, contenu: string, title: string, faire: () => void, on?: boolean}} ActionDeLecture */
@@ -60,7 +62,8 @@ import { Tableau } from "./tableaux.js";
  *    motHtml: (mot: string, syl: Unite[][], i: number) => string,
  *    texteHtml: (paras: Paragraphe[]) => string, classes: (reglages: ReglagesDeLecture) => string,
  *    rendreFond: (fond: HTMLElement) => Promise<void>, dessinerFond: (fond: HTMLElement) => Promise<void>,
- *    rafraichir: () => void, majClasses: () => void, enSyllabaire: () => boolean, fluence: () => typeof Fluence,
+ *    rafraichir: () => void, majClasses: () => void, enSyllabaire: () => boolean,
+ *    enDocument: () => boolean, appliquer: (page: HTMLElement) => void, fluence: () => typeof Fluence,
  *    lister: () => Promise<DocumentLisible[]>, choisir: () => Promise<void>, saisir: () => Promise<void>,
  *    ouvrirDoc: (chemin: string[] | undefined, nom: string) => void, ouvrirSource: (src: SourceDeLecture) => void,
  *    options: (conteneur: HTMLElement) => void, actions: () => ActionDeLecture[],
@@ -209,7 +212,7 @@ const Lecture = {
       }
       /** les jetons du texte : un mot et ses syllabes, ou un séparateur
        *  @type {({ mot: string, syl: import("../lecture/syllabes.js").Syllabe[], sep?: undefined } | { sep: string, mot?: undefined, syl?: undefined })[]} */
-      const toks = Syllabes.texte(par.texte, { oral, corrections: cor });
+      const toks = syllabesDuTexte(par.texte, { oral, blocs: reglages.blocs, corrections: cor });
       const inner = html`${toks.map(morceau =>
         morceau.sep != null ? separateurHtml(morceau.sep) : this.motHtml(morceau.mot, morceau.syl, numeroMot++)
       )}`;
@@ -226,8 +229,11 @@ const Lecture = {
   /* le fond complet : la page, puis le chronomètre de fluence et la navigation par pages */
   async rendreFond(fond) {
     if (this.enSyllabaire()) return Syllabaire.rendreFond(fond);
-    await this.dessinerFond(fond);
-    Fluence.brancherPage(fond);
+    if (this.enDocument()) await rendreLeDocument(this, fond);
+    else {
+      await this.dessinerFond(fond);
+      Fluence.brancherPage(fond);
+    }
     this.brancherPages(fond);
   },
   /** Dessine le texte lu et rétablit la position de lecture. */
@@ -236,9 +242,8 @@ const Lecture = {
     const reglages = this.reglages(),
       j = ++this.jeton;
     fond.classList.add("lectureFond");
-    const page = el("div", { class: "lectureFeuille " + this.classes(reglages) });
-    page.style.setProperty("--lt", reglages.taille + "rem");
-    page.style.setProperty("--li", String(reglages.interligne));
+    const page = el("div");
+    this.appliquer(page);
     fond.append(page);
     // pas de document : un écran d'accueil propose de choisir un fichier ou de taper un texte
     if (!reglages.source) {
@@ -303,14 +308,24 @@ const Lecture = {
   majClasses() {
     const page = $("#surfaceDuTableau .lectureFeuille");
     if (!page) return;
+    if (this.enDocument()) this.rafraichir();
+    else this.appliquer(page);
+  },
+  /** Donne à la page d'un texte ses classes, ses couleurs, sa taille et son interligne. */
+  appliquer(page) {
     const reglages = this.reglages();
     page.className = "lectureFeuille " + this.classes(reglages);
+    poserLesTeintes(page, reglages);
     page.style.setProperty("--lt", reglages.taille + "rem");
     page.style.setProperty("--li", String(reglages.interligne));
   },
   /** Vrai si le tableau montre le syllabaire au lieu du texte. @returns {boolean} */
   enSyllabaire() {
     return this.reglages().affichage === "syllabaire";
+  },
+  /** Vrai si le tableau montre le document lui-même au lieu de son texte. @returns {boolean} */
+  enDocument() {
+    return this.reglages().affichage === "document";
   },
   /** Le suivi à voix haute, que les modules nés de ce fichier demandent ici : ils ne peuvent pas l'importer (la fluence importe
    *  déjà le tableau Lecture : ce serait une boucle de plus). @returns {typeof Fluence} */
@@ -384,6 +399,7 @@ const Lecture = {
   touche(evenement) {
     if (this.enSyllabaire()) return Syllabaire.touche(evenement);
     if (this.touchePages(evenement)) return true; // pages et sommaire
+    if (this.enDocument()) return toucheDeLaVueDocument(this, evenement);
     if (Fluence.actif && Fluence.touche(evenement)) return true; // chronomètre de fluence
     const k = evenement.key;
     if (this.suivi && this.toucheDuSuivi(k)) return true;

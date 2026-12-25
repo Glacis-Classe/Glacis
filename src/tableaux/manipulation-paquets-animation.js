@@ -1,7 +1,8 @@
 /* Numération, manipulation : l'animation de « Faire un paquet » et de « Casser » : une copie de chaque élément est posée au-dessus
    de la page, puis les 10 éléments filent à leur place exacte dans le dessin du rang supérieur (ou en sortent), au ressort ;
    les éléments sont associés aux places dans le même ordre de lecture (deux couleurs : chaque unité rejoint une place de
-   sa couleur). Rien en mode léger ni quand le système demande moins d'animations.
+   sa couleur). Quand tout se range (« Réunir », « Comparer », un nombre de plus…), chaque élément va de sa place à la
+   nouvelle. Rien en mode léger ni quand le système demande moins d'animations.
    Couche : fonctions (tableaux/).
    Données : aucune (ne lit que le dessin des éléments).
    Accroches : aucune.
@@ -34,7 +35,11 @@ import { Manip } from "./manipulation.js";
  *    animerPaquet: (fantomes: CopieAnimee[], id: string, sup: Rang, liens: (number | undefined)[],
  *      lienDonne: number[] | null, style?: StyleDeBoites) => void,
  *    animerCasse: (fantome: CopieAnimee, ids: string[], sup: Rang, retard?: number, style?: StyleDeBoites) => void,
+ *    placesDAvant: Map<string, DOMRect> | null, noterLesPlaces: () => void, animerLesPlaces: (zone: HTMLElement) => void,
  *   }} MembresDeLAnimation */
+
+/** Toute la place d'un élément, pour versPlace : d'un rectangle à un autre, centre sur centre. @type {PlacesDuDessin} */
+const TOUTE_LA_PLACE = { pts: [[0.5, 0.5]], largeurCase: 1, hauteurCase: 1, plat: true };
 
 /** Une seule échelle pour les deux sens (sans agrandir) : la plus grande pour une dizaine, la plus petite sinon.
  *  @param {Rang} sup @param {number} echelleX @param {number} echelleY @returns {number} */
@@ -180,6 +185,34 @@ const membresDeLAnimation = {
           retard: retard + 110 + indice * 20,
         });
       });
+  },
+  placesDAvant: null,
+  /** Note où est chaque élément à l'écran : il ira de là à sa nouvelle place (animerLesPlaces). */
+  noterLesPlaces() {
+    this.placesDAvant = Mouv.reduit()
+      ? null
+      : new Map(
+          [...document.querySelectorAll("#surfaceDuTableau .pieceManipulable")].map(piece => [
+            /** @type {string} */ (piece.dataset.id),
+            piece.getBoundingClientRect(),
+          ])
+        );
+  },
+  /** Chaque élément va de la place qu'il avait (noterLesPlaces) à la nouvelle, au ressort ; ceux qui n'ont pas bougé restent
+   *  immobiles. */
+  animerLesPlaces(zone) {
+    const places = this.placesDAvant;
+    let partis = 0;
+    this.placesDAvant = null;
+    if (!places) return;
+    zone.querySelectorAll(".pieceManipulable").forEach(piece => {
+      const avant = places.get(/** @type {string} */ (piece.dataset.id)),
+        apres = piece.getBoundingClientRect();
+      if (!avant || !apres.width) return;
+      const vecteur = this.versPlace(apres, avant, TOUTE_LA_PLACE, 0, "u");
+      if (Math.hypot(vecteur.dx, vecteur.dy) < 1 && Math.abs(vecteur.sx - 1) < 0.01) return;
+      Physique.rejoindre(piece, vecteur, { depuis: true, retard: partis++ * 12, duree: 620 });
+    });
   },
 };
 Manip.declarerPartie(membresDeLAnimation);

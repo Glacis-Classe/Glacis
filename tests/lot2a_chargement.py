@@ -42,6 +42,18 @@ async def verifier(navigateur, nom, dossier):
     )
     assert resultat == [True, "undefined", 0], f"fil du lecteur PDF : {resultat}"
 
+    # 2 bis. La bibliothèque qui réécrit un PDF : dormante, puis exécutée comme le fait lecture/pdf-bibliotheque.js ; la
+    # politique de contenu de la page la reconnaît à son empreinte
+    resultat = await page.evaluate("""async () => {
+      const avant = typeof window.EcriturePdf, octets = Uint8Array.from(
+        atob(document.getElementById('bibliothequeEcriturePdf').textContent), c => c.charCodeAt(0));
+      const texte = await new Response(new Blob([octets]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      const balise = document.createElement('script');
+      balise.textContent = texte; document.head.append(balise); balise.remove();
+      return [avant, typeof window.EcriturePdf?.PDFParser];
+    }""")
+    assert resultat == ["undefined", "function"], f"écriture des PDF : {resultat}"
+
     # 3. Police Marelle : chargée depuis le WOFF intégré, différente de la police de repli
     resultat = await page.evaluate("""async () => {
       await document.fonts.load('40px Marelle');

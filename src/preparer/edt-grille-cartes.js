@@ -1,5 +1,5 @@
 /* Grille horaire de Préparer, les cartes : la carte d'une activité (icône, titre, horaire, pastilles de rituel, de documents,
-   de lieu, de semaine A ou B, poignée de durée) et la carte pâle d'une activité de l'année sous une période particulière.
+   de lieu, de semaine A ou B, poignée de durée ; un trait quand l'enseignant est avec le niveau) et la carte pâle d'une activité de l'année sous une période particulière.
    Couche : fonctions (preparer/). Fonctions libres : « quoi » (« type », « semaine » ou « jour ») est un argument, la
      grille n'est pas lue. Emploie le rituel (EdtSemaine.puce), les élèves (niveauxClasse), la journée (lieuTexte, couleur).
    Données : lit l'emploi du temps (Store « edt » : alternance des semaines A et B) ; n'écrit rien.
@@ -9,10 +9,12 @@
 import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
-import { heureTexte } from "../coeur/temps.js";
+import { heureTexte, minutesDepuisMinuit } from "../coeur/temps.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { lieuTexte } from "../journee/activites-du-moment.js";
 import { couleur } from "../journee/deroule.js";
-import { lieuTexte } from "../journee/rendu.js";
+import { momentsDansLaJournee, vueAvecSaVariante } from "../journee/presence-enseignant.js";
+import { sansSeance } from "../journee/seance-preparee.js";
 import { EdtSemaine } from "./edt-semaine.js";
 
 /** @typedef {import("./edt-grille.js").Creneau} Creneau */
@@ -50,12 +52,13 @@ function styleCarte(bloc, top, h) {
   return `top:${top}px;height:${h}px;${place};--c:${couleur(bloc.creneau.type)}`;
 }
 
-/** La bulle d'une carte : titre, horaire, période particulière, chevauchement.
- *  @param {Creneau} item @param {Bloc} bloc @param {string} plage @returns {string} */
-function bulleDeCarte(item, bloc, plage) {
+/** La bulle d'une carte : le titre (celui de chaque niveau dans un cours double), l'horaire, la période particulière,
+ *  le chevauchement. @param {Creneau} item @param {Bloc} bloc @param {string} plage
+ *  @param {string[]} titres un titre par niveau (vide : le titre de l'activité) @returns {string} */
+function bulleDeCarte(item, bloc, plage, titres) {
   const periode = item.variante ? ` · période particulière « ${item.variante} »` : "",
     conflit = bloc.conflit ? " · chevauche une autre activité" : "";
-  return `${item.titre} · ${plage}${periode}${conflit}`;
+  return `${titres.join(" · ") || item.titre} · ${plage}${periode}${conflit}`;
 }
 
 /** Le titre d'une activité pour un niveau : le premier niveau a le titre de l'activité, les autres le leur s'il existe.
@@ -73,6 +76,24 @@ function pastilleDocuments(documents) {
   return html`<span class="grilleCarteRessources" title="${documents.length} document${pluriel} joint${pluriel}">📎</span>`;
 }
 
+/** Un trait bleu, au bord de la voie de chaque niveau, quand l'enseignant est avec lui ; rien sur une carte basse, ni quand
+ *  rien n'est réglé. @param {Bloc} bloc @param {string[]} niveaux @param {string|undefined} quoi @returns {string} */
+function traitsDeLEnseignant({ creneau, groupe, w: voies }, niveaux, quoi) {
+  const debut = minutesDepuisMinuit(creneau.debut),
+    duree = minutesDepuisMinuit(creneau.fin) - debut;
+  const traits = niveaux.slice(groupe, groupe + voies).flatMap((niveau, voie) => {
+    const vue = vueAvecSaVariante(creneau, niveau);
+    // les étapes ne comptent que dans un jour préparé
+    return momentsDansLaJournee(quoi === "type" ? sansSeance(vue) : vue, niveau)
+      .filter(({ avec }) => avec)
+      .map(({ commence, finit }) => {
+        const place = `top:${((commence - debut) / duree) * 100}%;height:${((finit - commence) / duree) * 100}%`;
+        return html`<i class="traitDeLEnseignant" style="${place};--finDeLaVoie:${(voie + 1) / voies}"></i>`;
+      });
+  });
+  return html`${traits}`;
+}
+
 /** Dessine la carte d'une activité : son en-tête, puis deux lignes (titre et pastilles, puis lieu et semaine).
  *  @param {Bloc} bloc @param {number} top @param {number} h @param {number} numeroColonne @param {DetailDeCarte} detail
  *  @param {string|undefined} quoi « type » (emploi du temps), « semaine » ou « jour » @returns {string} */
@@ -85,17 +106,19 @@ function dessinerCarte(bloc, top, h, numeroColonne, detail, quoi) {
     item.variantesParNiveau &&
     bloc.w > 1 &&
     niveaux.slice(1).some(niveau => /** @type {Record<string, unknown>} */ (item.variantesParNiveau)[niveau]);
+  const presents = deux ? niveaux.slice(bloc.groupe, bloc.groupe + bloc.w) : [],
+    titres = presents.map(niveau => `${niveau} : ${titreDuNiveau(item, niveau, niveaux)}`);
   const corps = titreDeCarte(item, bloc, niveaux, deux, quoi),
     texteDetail = detail(item);
   const ouverture = html`<div class="grilleCarte${taille}${marquesDeCarte(item, bloc)}" data-col="${numeroColonne}" data-carte-rang="${bloc.i}" tabindex="0"
-  style="${styleCarte(bloc, top, h)}" title="${bulleDeCarte(item, bloc, plage)}">`;
+  style="${styleCarte(bloc, top, h)}" title="${bulleDeCarte(item, bloc, plage, titres)}">`;
   const icone = html`<span class="grilleIcone">${svg(item.icone || "etoile")}</span>`,
     horaire = html`<span class="grilleCarteHoraire">${plage}</span>`,
     poignee = html`<span class="grillePoigneeDeDuree" title="Tirer pour changer la durée"></span>`;
   // le détail n'a pas de place sous les titres d'un cours double
   return html`${ouverture}
   ${icone}${corps}${horaire}${pastillesDuHaut(item, taille, deux ? "" : texteDetail, quoi)}
-  ${pastillesDuBas(item, taille, quoi)}${poignee}</div>`;
+  ${pastillesDuBas(item, taille, quoi)}${taille ? "" : traitsDeLEnseignant(bloc, niveaux, quoi)}${poignee}</div>`;
 }
 
 /** Le titre d'une carte : un titre par niveau pour un cours double, sinon le titre (et celui de la semaine B).
@@ -111,6 +134,21 @@ function titreDeCarte(item, bloc, niveaux, deux, quoi) {
     ? html` <i class="grilleCarteTitreSemaineSecondaire">/ ${/** @type {ActiviteDeLaSemaineB} */ (item.enSemaineB).titre}</i>`
     : "";
   return html`<span class="grilleCarteTitre">${item.titre}${semaineB}</span>`;
+}
+
+/** Une carte d'une ligne garde ses titres entiers : l'horaire (lisible sur l'axe) s'efface s'il manque de place, puis le nom
+ *  des niveaux (écrit en tête de chaque jour). Les titres d'un cours double ou triple se mesurent un par un.
+ *  @param {HTMLElement} corps le corps de la grille, déjà dessiné */
+function laisserLaPlaceAuxTitres(corps) {
+  const estCoupe = /** @param {Element} bloc */ bloc => bloc.scrollWidth > bloc.clientWidth + 1;
+  const cartes = [...corps.querySelectorAll(".grilleCarte.carteSurUneLigne:not(.carteDeFond)")];
+  const manqueDePlace = /** @param {Element} carte */ carte =>
+    [...carte.querySelectorAll(".grilleCarteTitre, .grilleParagrapheDeTitres > span, .grilleCarteHoraire")].some(
+      estCoupe
+    );
+  // toutes les mesures d'un tour se font avant ses changements : la page n'est remise en place que deux fois
+  for (const classe of ["grilleSansHoraire", "grilleSansNiveau"])
+    cartes.filter(manqueDePlace).forEach(carte => carte.classList.add(classe));
 }
 
 /** La fin de la première ligne d'une carte : la puce du rituel (volume horaire), le détail, les documents joints.
@@ -163,4 +201,4 @@ function dessinerCarteDeFond(bloc, top, h, numeroColonne) {
   title="${bulle}">${contenuHtml}<span class="grilleCarteHoraire">${plage}</span></div>`;
 }
 
-export { dessinerCarte, dessinerCarteDeFond };
+export { dessinerCarte, laisserLaPlaceAuxTitres, dessinerCarteDeFond };

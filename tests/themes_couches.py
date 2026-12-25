@@ -109,8 +109,8 @@ async def controler_outils_et_grille(nom, remp, contexte, page, erreurs):
     assert resultat == [True, True, 0], f"dock du tableau : {resultat}"
 
     # ----- notice du remplaçant
-    resultat = await page.evaluate("[typeof Remplacant.notice, typeof Remplacant.infos, Remplacant.onglet]")
-    assert resultat[0] == "function" and resultat[1] == "function", f"notice du remplaçant : {resultat}"
+    resultat = await page.evaluate("[typeof Remplacant.demarrer, typeof Remplacant.infos]")
+    assert resultat == ["function", "function"], f"notice du remplaçant : {resultat}"
     if remp:
         await page.evaluate("Remplacant.infos('accueil')")
         await page.wait_for_timeout(500)

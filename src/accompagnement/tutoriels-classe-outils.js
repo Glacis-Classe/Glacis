@@ -350,7 +350,7 @@ AjouterTutoriel.classeOutils(
       "#preparerZoneDeTravail",
       "Lier, projeter, imprimer",
       "Une fiche se lie à une activité depuis la fiche elle-même ou depuis l’activité. Elle s’affiche alors sur" +
-        " l’Accueil, phase par phase, dans le widget de l’activité en cours, et la consigne de la phase se montre en" +
+        " l’Accueil, phase par phase, dans le widget de l’activité en cours : le numéro d’une phase la coche. Sa consigne se montre en" +
         " grand. Depuis la fiche ouverte, on l’imprime ou on l’enregistre en PDF.",
     ],
   ]

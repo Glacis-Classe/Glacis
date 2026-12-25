@@ -249,11 +249,13 @@ async def controler_echange_par_glisser_deposer(onglet, selecteur_jour, k):
     await onglet.evaluate("Apercu.ouvrir(new Date(2026,10,13))")
     await onglet.wait_for_timeout(500)
     h = await onglet.evaluate(
-        "[...document.querySelectorAll('#rows .row .heureDeLigne')].map(x => x.textContent.replace(/\\D/g, '').padStart(4, '0'))"
+        "[...document.querySelectorAll('#rows .heureDeRangee > span')].map(x => x.textContent.replace(/\\D/g, '').padStart(4, '0'))"
     )
     verifier(h == sorted(h), f"Journée : activités dans l'ordre des heures ({h})")
     verifier(
-        await onglet.evaluate("[...document.querySelectorAll('#rows .row')][1].textContent.includes('Atelier date')"),
+        await onglet.evaluate(
+            "[...document.querySelectorAll('#rows .rangeeDeLaJournee')][1].textContent.includes('Atelier date')"
+        ),
         "Journée : l'atelier est à 8 h 45",
     )
     await onglet.evaluate("Apercu.aller(1)")

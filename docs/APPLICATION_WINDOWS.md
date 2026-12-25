@@ -23,7 +23,7 @@ fabrication est dans [`../tauri/LISEZ-MOI.md`](../tauri/LISEZ-MOI.md) ; ce docum
 | `tauri/src-tauri/Cargo.toml` | dépendances : `tauri` 2, `tauri-plugin-dialog`, `-opener`, `-single-instance`, `serde`, `minisign-verify`, `base64`, `percent-encoding` ; profil `release` optimisé en taille |
 | `tauri/package.json` | `@tauri-apps/cli` 2.12.4 (construction seulement) |
 | `tauri/icone.svg`, `tauri/icone.png`, `tauri/src-tauri/icons/` | icône Glacis : le dessin d'origine est `icone.svg` (G cursif sur une feuille Seyès vernie) ; `icone.png` (1024 px) et les tailles de `icons/` en sont tirés (`rsvg-convert`, puis `.ico` à 16, 24, 32, 48, 64 et 256 px) ; crédit dans `vendor/LICENCES.md` |
-| `tauri/src-tauri/about.toml`, `tauri/src-tauri/licences/` | licences de Tauri, des bibliothèques Rust et du chargeur WebView2 : `licences-rust.txt` écrit par `build/licences-rust.py` (cargo-about), intégré (commande `licences_rust`, Réglages › À propos) et installé (`bundle.resources`) ; refusé par `construire-appli.py` et `publier-appli.py` s'il ne correspond plus à `Cargo.lock` |
+| `tauri/src-tauri/about.toml`, `tauri/src-tauri/licences/` | licences de Tauri, des bibliothèques Rust et du chargeur WebView2 : `licences-rust.txt` écrit par `build/licences-rust.py` (cargo-about), intégré (commande `licences_rust`, Réglages › À propos) et installé (`bundle.resources`) ; refusé par `construire-appli.py` s'il ne correspond plus à `Cargo.lock` |
 | dossier `www` de `tauri/` (ignoré, créé à la construction) | page copiée par `build/construire-appli.py` |
 | `src/coeur/appli-bureau.js` | pendant côté page : `AppliBureau`, `DossierBureau`, `FichierBureau`, `EcritureBureau` |
 | `tests/appli_bureau.py` | simulation sans Windows (faux `window.__TAURI__`) |

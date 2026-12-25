@@ -1,22 +1,23 @@
 /* Le texte de la carte « En ce moment » posé sur les lignes du cahier (Lignage) : chaque bloc de texte de la carte
    reçoit une hauteur de ligne multiple de l'interligne Seyès, puis un petit décalage, pour que ses lettres se posent sur
    une ligne.
-   Couche : fonctions (journee/). Emploie seulement le socle (el).
+   Couche : fonctions (journee/). Emploie le socle (el) et la taille du texte de la séance (taille-de-la-seance.js).
    Données : aucune.
    Accroches : aucune ; rendu.js le recale à chaque dessin de la journée.
    Pourquoi ainsi : la mesure ne dépend que de la page (tailles calculées par le navigateur), pas de la journée : elle vit
      à part du dessin de la journée (rendu.js). */
 import { el } from "../coeur/page.js";
+import { agrandirLaSeance, rapetisserLaSeance } from "./taille-de-la-seance.js";
 
 /** LE TEXTE DE « EN CE MOMENT » POSÉ SUR LES LIGNES DU CAHIER. La carte est une feuille Seyès (.seyes, styles/base.css : une ligne fine tous
    les quarts de --sey, comptés depuis le haut de la carte). Chaque bloc de texte reçoit une hauteur de ligne multiple de
    l'interligne, puis un petit décalage (moins d'un interligne) pour que ses lettres se posent sur une ligne ; ses lignes
    suivantes tombent alors juste. Ce qui flotte sur la feuille garde sa place : étiquette, icône, boutons, barre de temps,
-   pastilles des niveaux. Si le décalage faisait déborder la carte ou défiler son contenu, rien n'est gardé. Recalé à chaque dessin de la
+   pastilles des niveaux ; la séance (.nowCorps) prend la plus grande taille qui tient. Si le décalage faisait déborder la carte ou défiler son contenu, rien n'est gardé. Recalé à chaque dessin de la
    journée, quand la carte change de taille (widget agrandi, fenêtre) et quand les polices sont chargées. */
 const Lignage = {
   EXCLU:
-    "button, .btn, .etiquetteTitre, .grandeIcone, .progressionActivite .barre, .nowBtns, .couloirNiveau, .pastilleNiveau, svg, select, input, textarea, summary",
+    "button, .btn, .etiquetteTitre, .grandeIcone, .progressionActivite .barre, .nowBtns, .nowCorps, svg, select, input, textarea, summary",
   /** @type {WeakMap<HTMLElement, number>} le calage attendu de chaque carte suivie (0 : aucun) */
   _taille: new WeakMap(),
   /** L'interligne en pixels (quart de --sey). @param {HTMLElement} carte @returns {number} */
@@ -63,6 +64,12 @@ const Lignage = {
     this.suivre(carte);
     this.defaire(carte);
     if (!carte.getClientRects().length) return;
+    rapetisserLaSeance(carte);
+    this.poser(carte);
+    agrandirLaSeance(carte);
+  },
+  /** Pose l'en-tête, le temps restant et le message de la carte sur ses lignes. @param {HTMLElement} carte */
+  poser(carte) {
     const interligne = this.interligne(carte);
     if (!(interligne > 2)) return;
     /* une carte déjà pleine (fiche de préparation, longue consigne : son contenu défile) reste telle quelle : tout ce qui

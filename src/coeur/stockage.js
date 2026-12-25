@@ -16,6 +16,7 @@ import { COULEURS_COMMUNES } from "./coeur-couleurs.js";
 import { ConversionNoms } from "./conversion-noms.js";
 import { Crochets } from "./crochets.js";
 import { EDT_DEFAUT, ELEVES_DEFAUT } from "./donnees-par-defaut.js";
+import { DroitsAcces } from "./droits-acces.js";
 import { DEMO, PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
@@ -39,8 +40,12 @@ function ajouterSousDossier(nom) {
 }
 /** Les clés des fichiers du dossier de la classe lus au départ, celle du jour comprise : toutes les données déclarées
  *  (declarerDonnee), sauf celles qu'un module enregistre à sa façon (Store.gerer) et relit lui-même. La liste se déduit
- *  des déclarations : une donnée oubliée ici serait remplacée par sa valeur par défaut. @returns {string[]} */
-const CLES = () => [...Object.keys(CHEMINS).filter(cle => !(cle in Store.gestionnaires)), Store.cleJour()];
+ *  des déclarations : une donnée oubliée ici serait remplacée par sa valeur par défaut. En mode remplaçant, les données
+ *  fermées ne sont pas lues (coeur/droits-acces.js). @returns {string[]} */
+const CLES = () =>
+  [...Object.keys(CHEMINS).filter(cle => !(cle in Store.gestionnaires)), Store.cleJour()].filter(cle =>
+    DroitsAcces.lisible(cle)
+  );
 /** Le fichier de chaque donnée du dossier (clé de Store → chemin) ; les modules en ajoutent par declarerDonnee. */
 /** @type {Record<string, string>} */
 const CHEMINS = {
@@ -107,7 +112,9 @@ const BaseDuStore = {
     this.gele = true;
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi).
+   *  @param {{dir?: DossierDeLaClasse | null, memoire?: Record<string, unknown>, connus?: Record<string, string>,
+   *    fermees?: Record<string, unknown>}} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },
@@ -116,6 +123,9 @@ const BaseDuStore = {
   dir: null,
   /** les données lues ou changées, par clé : quelconques pour ce module (« * »), voir get @type {Record<string, *>} */
   memoire: {},
+  /** La valeur par défaut rendue à la place d'une donnée fermée (mode remplaçant), par clé : toujours le même objet, pour
+   *  les écrans qui comparent. Jamais dans la mémoire, d'où elle pourrait être enregistrée. @type {Record<string, unknown>} */
+  fermees: {},
   /** Le texte de chaque fichier tel que ce poste l'a lu ou écrit la dernière fois, par clé (comparé avant d'écrire :
    *  stockage-postes.js). Une clé absente : la valeur en mémoire ne vient pas du fichier.
    *  @type {Record<string, string>} */
@@ -146,6 +156,8 @@ const BaseDuStore = {
    *  @template [Donnee=any]
    *  @param {string} cle @param {Donnee} [defaut] @returns {Donnee} */
   get(cle, defaut) {
+    if (!DroitsAcces.lisible(cle))
+      return /** @type {Donnee} */ (this.fermees[cle] ??= structuredClone(defaut ?? DEFAUTS[cle] ?? {}));
     if (cle in this.memoire) return this.memoire[cle];
     try {
       const texte = localStorage.getItem(PREFIXE_DES_CLES + ":" + cle);
@@ -204,6 +216,15 @@ const BaseDuStore = {
       }
     }
   },
+  /** Une écriture que le mode remplaçant ne permet pas : rien ne change, et l'écran le dit (au plus une fois par minute).
+   *  @param {string} cle */
+  refuser(cle) {
+    if (Date.now() - this.refusDit < 60000) return;
+    this.refusDit = Date.now();
+    console.info("mode remplaçant : écriture refusée", cle);
+    toast("Mode remplaçant : ce que l'enseignant a préparé n'est pas modifié.", "warn");
+  },
+  refusDit: 0, // l'heure du dernier refus dit à l'écran
   gele: false, // réinitialisation en cours : plus aucune écriture, seulement la mémoire
   /** @type {Record<string, (avant: any, valeur: any) => void>} */
   gestionnaires: {}, // clés enregistrées autrement (ex. « themes » : un fichier par collection)
@@ -212,9 +233,13 @@ const BaseDuStore = {
     this.gestionnaires[cle] = gestionnaire;
   },
   /** Change une donnée : en mémoire, dans le navigateur, puis dans le dossier un peu plus tard (écritures
-   *  groupées). @param {string} cle @param {*} valeur quelconque pour ce module, comme pour get */
-  set(cle, valeur) {
-    if (this.gele) {
+   *  groupées). @param {string} cle @param {*} valeur quelconque pour ce module, comme pour get
+   *  @param {{enseignant?: boolean}} [options] enseignant : en mode remplaçant, ce changement vient quand même de
+   *  l'enseignant (le cahier journal qu'il a déposé dans le dossier) ; il s'enregistre donc comme d'habitude */
+  set(cle, valeur, { enseignant = false } = {}) {
+    const droit = enseignant ? "ouvert" : DroitsAcces.droit(cle);
+    if (droit === "lecture" || droit === "ferme") return this.refuser(cle);
+    if (this.gele || droit === "passager") {
       this.memoire[cle] = valeur;
       return;
     }
@@ -245,7 +270,7 @@ const Store = /** @type {typeof BaseDuStore & PartiesDuStore} */ (BaseDuStore);
 /** Les membres de Dossier écrits dans ce module : choisir, brancher, recharger, declarerSuite. */
 const BaseDuDossier = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {{handle?: ?DossierChoisi}} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },
@@ -357,6 +382,7 @@ const BaseDuDossier = {
     if (!Store.lectureSeule) for (const prealable of Object.values(this.prealables)) await prealable();
     this.donneesLues = false;
     await Store.charger(CLES());
+    Store.dir = DroitsAcces.dossier(/** @type {DossierDeLaClasse} */ (Store.dir)); // mode remplaçant : le dossier filtré
     this.donneesLues = true;
     siLeNavigateurLePermet(() => localStorage.setItem(PREFIXE_DES_CLES + "-dossier", "1"));
     Store.purgerNavigateur();
@@ -366,7 +392,7 @@ const BaseDuDossier = {
     toutRafraichir();
     this.lancerSuite("cahiers")
       .then(() => this.lancerSuite("documents"))
-      .then(/** @type {() => unknown} */ (() => Store.lectureSeule || this.lancerSuite("sauvegarde")));
+      .then(/** @type {() => unknown} */ (() => Store.dir?.lectureSeule || this.lancerSuite("sauvegarde")));
     await Crochets.attendre("dossier:branche", Store.dir); // thèmes du dossier, archives du cahier journal…
     return true;
   },

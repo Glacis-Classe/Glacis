@@ -1,5 +1,6 @@
 {
  "accueil": {
+  "classe": "cp",
   "ouvrir": "afficherVue('journee')",
   "reperes": [
    {
@@ -29,9 +30,49 @@
   ]
  },
  "accueil-en-ce-moment": {
+  "classe": "cp",
   "ouvrir": "afficherVue('journee')",
   "zone": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"maintenant\"]",
-  "marge": 20
+  "marge": 20,
+  "reperes": [
+   {
+    "cible": "#nowProg",
+    "numero": 1
+   },
+   {
+    "cible": "#nowDetail .numeroDEtape",
+    "numero": 2
+   },
+   {
+    "cible": "#nowDetail .etapeDeSeance.ouverte",
+    "numero": 3
+   },
+   {
+    "cible": "#nowBtns [data-tour=\"journee.suivante\"]",
+    "numero": 4
+   },
+   {
+    "cible": "#nowBtns .noterAutrement",
+    "numero": 5
+   }
+  ]
+ },
+ "accueil-journee": {
+  "classe": "cp",
+  "ouvrir": "afficherVue('journee'); document.querySelector('#rows [data-rang=\"1\"] .ouvrirLaCellule').click()",
+  "zone": "#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget=\"journee\"]",
+  "marge": 20,
+  "reperes": []
+ },
+ "accueil-cours-double": {
+  "classe": "cp-ce1",
+  "ouvrir": "afficherVue('journee')",
+  "reperes": []
+ },
+ "accueil-consignes": {
+  "classe": "cp-ce1",
+  "ouvrir": "Autonomie.ouvrir('CE1')",
+  "reperes": []
  },
  "projecteur": {
   "ouvrir": "afficherVue('journee'); Projecteur.allumer(true)",
@@ -116,7 +157,7 @@
   ]
  },
  "syllabaire-hasard": {
-  "ouvrir": "afficherVue('tab'); GraphemesEtudies.ecrire(new Set(['a','é','i','o','u','e','è','l','r','f','j','v','ch','p','t','b','d','m','n','s'])); Tableau.regler(x => {x.type='lecture'; x.lecture.affichage='syllabaire'; x.lecture.syllabaire={forme:'CVC', mode:'hasard'}}); Tableau.rendre()",
+  "ouvrir": "afficherVue('tab'); Store.set('graphemes', {coches: ['a','é','i','o','u','e','è','l','r','f','j','v','ch','p','t','b','d','m','n','s']}); Tableau.regler(x => {x.type='lecture'; x.lecture.affichage='syllabaire'; x.lecture.syllabaire={forme:'CVC', mode:'hasard'}}); Tableau.rendre()",
   "attente": 1.0,
   "reperes": [
    {
@@ -142,7 +183,7 @@
   ]
  },
  "syllabaire-graphemes": {
-  "ouvrir": "afficherVue('tab'); GraphemesEtudies.ecrire(new Set(['a','é','i','o','u','e','è','l','r','f','j','v','ch','p','t','b','d','m','n','s'])); Tableau.regler(x => {x.type='lecture'; x.lecture.affichage='syllabaire'; x.lecture.syllabaire={forme:'CV', mode:'classeur'}}); Tableau.rendre(); Syllabaire.choisirGraphemes()",
+  "ouvrir": "afficherVue('tab'); Store.set('graphemes', {coches: ['a','é','i','o','u','e','è','l','r','f','j','v','ch','p','t','b','d','m','n','s']}); Tableau.regler(x => {x.type='lecture'; x.lecture.affichage='syllabaire'; x.lecture.syllabaire={forme:'CV', mode:'classeur'}}); Tableau.rendre(); Syllabaire.choisirGraphemes()",
   "attente": 1.0,
   "reperes": [
    {
@@ -156,7 +197,7 @@
   ]
  },
  "syllabaire-minute": {
-  "ouvrir": "afficherVue('tab'); GraphemesEtudies.ecrire(new Set(['a','é','i','o','u','e','è','l','r','f','j','v','ch','p','t','b','d','m','n','s'])); Store.set('eleves', {...Store.get('eleves'), liste: ['Lina','Noé','Sami']}); Tableau.regler(x => {x.type='lecture'; x.lecture.affichage='syllabaire'; x.lecture.syllabaire={forme:'CV', mode:'minute'}}); Tableau.rendre()",
+  "ouvrir": "afficherVue('tab'); Store.set('graphemes', {coches: ['a','é','i','o','u','e','è','l','r','f','j','v','ch','p','t','b','d','m','n','s']}); Store.set('eleves', {...Store.get('eleves'), liste: ['Lina','Noé','Sami']}); Tableau.regler(x => {x.type='lecture'; x.lecture.affichage='syllabaire'; x.lecture.syllabaire={forme:'CV', mode:'minute'}}); Tableau.rendre()",
   "attente": 1.0,
   "reperes": [
    {
@@ -445,6 +486,11 @@
   "attente": 1.2,
   "reperes": []
  },
+ "tableau-maths-comparer": {
+  "ouvrir": "Tableau.ouvrir('maths'); Tableau.poserNombre(47); Tableau.ajouterNombre(25); Tableau.choisirActionDesNombres('comparer'); Tableau.montrerLaReponse()",
+  "attente": 1.2,
+  "reperes": []
+ },
  "tableau-ops": {
   "ouvrir": "Tableau.ouvrir('ops')",
   "attente": 1.2,
@@ -458,6 +504,14 @@
  "preparer": {
   "ouvrir": "Preparer.ouvrir()",
   "attente": 1.2,
+  "reperes": []
+ },
+ "preparer-enseignant": {
+  "classe": "cp-ce1",
+  "ouvrir": "Preparer.ouvrir('type'); setTimeout(() => document.querySelector('#egType .grilleJour[data-jour-semaine=\"jeudi\"] .grilleCarte[data-carte-rang=\"2\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), 700); setTimeout(() => document.querySelector('#panneauEdit .presenceDeLEnseignant').scrollIntoView({ block: 'center' }), 1200)",
+  "zone": "#panneauEdit .presenceDeLEnseignant",
+  "marge": 12,
+  "attente": 2,
   "reperes": []
  },
  "preparer-cartes": {

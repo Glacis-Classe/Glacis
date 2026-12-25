@@ -24,7 +24,7 @@ async def controler_dock_de_chaque_tableau(page):
     await page.wait_for_timeout(400)
     DOCK = "[...document.querySelectorAll('#dockDesOutils .dockOutil')].map(b => b.id)"
     for type_tableau, attendus in (
-        ("blanc", ["acBulle", "acBanque", "acFleche"]),
+        ("blanc", ["tbEncreEcrire", "tbEncreGomme", "tbRid", "tableauPointeur", "acBulle", "acBanque", "acFleche"]),
         ("ops", ["tableauPointeur", "tbRid", "tbDes"]),
         ("lignes", ["lgSurl", "lgRegle", "lgRemp", "lgGomme"]),
         ("maths", ["acPaquet", "acCasser", "acColorier"]),
@@ -62,6 +62,59 @@ async def controler_dock_de_chaque_tableau(page):
             and resultat[5],
             f"« {type_tableau} » : seuls ↶ ↷ et la corbeille rouge en haut à droite du tableau ; enregistrement et écrou à côté de « Séances », dans la barre de menus ; plus de « tout supprimer » {resultat}",
         )
+
+
+async def controler_ecrire_cacher_montrer(page):
+    """Tableau blanc sans mode TBI : écrire à la souris, cacher, montrer ; tout se pose en changeant de tableau."""
+    await page.click('.ongletSegmente[data-onglet-tableau="blanc"]')
+    await page.wait_for_timeout(400)
+    zone = await page.locator("#tableauZone").bounding_box()
+    gauche, haut = zone["x"], zone["y"]
+    nombre_traits = "(Tableau.prefs().blanc?.encre || []).length"
+    # écrire : un trait à la souris
+    await page.click("#tbEncreEcrire")
+    await page.mouse.move(gauche + 300, haut + 200)
+    await page.mouse.down()
+    await page.mouse.move(gauche + 600, haut + 240, steps=6)
+    await page.mouse.up()
+    await page.wait_for_timeout(500)
+    verifier(await page.evaluate(nombre_traits) == 1, "Tableau blanc : un trait écrit à la souris, sans mode TBI")
+    # cacher : le rideau, puis sa poignée
+    await page.click("#tbRid")
+    verifier(
+        await page.evaluate("!EncreTab.outil && !!document.querySelector('.tableauRideau')"),
+        "le cache se pose et repose le stylo",
+    )
+    poignee = await page.locator(".poigneeDuRideau").bounding_box()
+    await page.mouse.move(poignee["x"] + 20, poignee["y"] + poignee["height"] / 2)
+    await page.mouse.down()
+    await page.mouse.move(poignee["x"] + 20, haut + zone["height"] * 0.75, steps=5)
+    await page.mouse.up()
+    hauteur = await page.evaluate("Tableau.rideau.y")
+    verifier(abs(hauteur - 0.75) < 0.01, f"la poignée découvre le haut du tableau : {hauteur}")
+    # montrer : le rond sous la souris
+    await page.click("#tableauPointeur")
+    await page.mouse.move(gauche + 500, haut + 300)
+    rond = await page.locator(".tableauPointeur").bounding_box()
+    verifier(
+        abs(rond["x"] + rond["width"] / 2 - gauche - 500) < 2 and abs(rond["y"] + rond["height"] / 2 - haut - 300) < 2,
+        f"le pointeur suit la souris : {rond}",
+    )
+    # changer de tableau pose tout
+    await page.click("#tbEncreEcrire")
+    await page.click('.ongletSegmente[data-onglet-tableau="lignes"]')
+    await page.wait_for_timeout(400)
+    verifier(
+        await page.evaluate(
+            "!EncreTab.outil && !Tableau.rideau && !Tableau.pointeur && !document.querySelector('.tableauRideau, #tableauZone .tableauPointeur, #tbEncreEcrire')"
+        ),
+        "Lignages : ni stylo, ni cache, ni pointeur venus du Tableau blanc",
+    )
+    await page.click('.ongletSegmente[data-onglet-tableau="blanc"]')
+    await page.wait_for_timeout(400)
+    await page.click("#tbVider")
+    await page.wait_for_timeout(200)
+    verifier(await page.evaluate(nombre_traits) == 0, "la corbeille retire l'encre du Tableau blanc")
 
 
 async def controler_corbeille_du_tableau_blanc(page):
@@ -482,6 +535,7 @@ async def main():
         page.on("pageerror", lambda e: errs.append(str(e)))
         await page.goto(url() + "?t=2026-11-05T10:20")
         await controler_dock_de_chaque_tableau(page)
+        await controler_ecrire_cacher_montrer(page)
         await controler_corbeille_du_tableau_blanc(page)
         await controler_corbeille_de_la_geometrie(page)
         trait, resultat, boite_fond, CUR = await controler_outils_du_lignage(page)

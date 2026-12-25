@@ -530,6 +530,7 @@ Visite complète \
 Visites.declarerMoteur({
   enCours: () => Tour.actif,
   menu: (conteneur, retour) => menuVisites(conteneur, retour),
+  lancer: (nomVisite, retour) => Tour.lancer(nomVisite, retour),
 });
 
 export { Reperes, boutonsDeNavigationHtml, Tour, ouvrirVisites };

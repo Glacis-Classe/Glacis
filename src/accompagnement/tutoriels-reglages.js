@@ -326,7 +326,7 @@ AjouterTutoriel.reglages(
 AjouterTutoriel.reglages(
   "reglages-remplacant",
   "Préparer un remplacement",
-  "La notice de la classe pour la personne qui vous remplace.",
+  "Trois repères, la notice et une pochette à imprimer pour la personne qui vous remplace.",
   "reglages",
   "personne",
   ["panneau:reglages"],
@@ -340,12 +340,27 @@ AjouterTutoriel.reglages(
       tutoReglages("remplacant"),
     ],
     [
-      "#reglagesCorpsPanneau",
+      '#reglagesCorpsPanneau [data-repere="sante"]',
+      "Écrire trois repères",
+      "La santé, l’appel, la sortie : ces trois lignes s’affichent en premier à l’arrivée, avec votre mot. Elles se lisent" +
+        " sans code : écrivez-les sans prénom.",
+      null,
+      tutoReglages("remplacant"),
+    ],
+    [
+      "#reglagesNotice",
       "Importer la notice",
       "« Importer la notice (.docx)… » range votre notice Word : habitudes de la classe, contacts utiles, élèves à" +
-        " besoins particuliers. Elle s’affiche quand quelqu’un choisit « Je suis remplaçant·e » au démarrage ; ses" +
-        " parties confidentielles restent repliées. En remplacement, l’appel, la cantine," +
-        " Préparer et les Résultats ne sont pas proposés.",
+        " besoins particuliers. Pas encore de notice ? « Créer une trame à remplir » en prépare une. Elle s’affiche quand" +
+        " quelqu’un choisit « Je suis remplaçant·e » au démarrage ; ses parties confidentielles restent repliées.",
+      null,
+      tutoReglages("remplacant"),
+    ],
+    [
+      "#reglagesPochette",
+      "Imprimer la pochette",
+      "« Imprimer la pochette… » prépare quatre pages pour une personne qui n’ouvre pas l’ordinateur : les repères, la" +
+        " liste des élèves, la semaine type et un compte rendu à remplir.",
       null,
       tutoReglages("remplacant"),
     ],
@@ -367,8 +382,8 @@ AjouterTutoriel.reglages(
     [
       "@corps.rapportjour",
       "Lire le rapport du jour",
-      "Le rapport reprend les cases cochées sur l’Accueil et le bilan de Préparer : activités faites, en partie, pas" +
-        " faites, et vos notes. Les flèches ‹ › changent de jour ; cochez ou décochez dans la journée, le rapport suit.",
+      "Le rapport reprend les cases cochées sur l’Accueil et le bilan de Préparer : activités faites, en partie, à" +
+        " revoir, pas faites, et vos notes. Les flèches ‹ › changent de jour ; cochez ou décochez dans la journée, le rapport suit.",
     ],
     [
       "#boutonRapportSemaine",

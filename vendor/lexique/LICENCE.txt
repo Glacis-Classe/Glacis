@@ -1,0 +1,16 @@
+Mots de la base Lexique 3.83
+============================
+
+Auteurs : Boris New, Christophe Pallier et leurs collaborateurs (http://www.lexique.org, http://openlexicon.fr).
+Référence : New, B., Pallier, C., Brysbaert, M., Ferrand, L. (2004). Lexique 2 : A New French Lexical Database.
+Behavior Research Methods, Instruments, & Computers, 36 (3), 516-524.
+
+Licence : Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0),
+https://creativecommons.org/licenses/by-sa/4.0/legalcode.fr
+
+Ce que Glacis en a tiré, et a modifié (24 décembre 2026) :
+- vendor/lexique/mots.txt : la seule liste des graphies (120 755), sans les mots composés, ni les sigles dont les sons ne
+  se retrouvent pas dans les lettres, ni trois mots qui sont aussi des noms de produits. Glacis s'en sert pour signaler, avant l'impression, un mot qu'il ne connaît pas ;
+- src/lecture/syllabes-lexique.js : le découpage en syllabes et les lettres muettes d'environ 2 000 mots, calculés en
+  mettant les sons donnés par la base en face des lettres de chaque mot.
+Ces deux fichiers restent sous licence CC BY-SA 4.0.

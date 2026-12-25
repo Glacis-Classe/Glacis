@@ -170,7 +170,7 @@ async def verifier_piece_jointe_du_jour(largeur, ctx, page, erreurs):
     assert await page.locator("#panneau-assistant").count() == 1
     await page.evaluate("Panneaux.fermer('assistant')")
     await ouvrir(page)
-    await page.evaluate("Remplacant.actif=true;document.body.classList.add('modeRemp')")
+    await page.evaluate("ModeRemplacant.noter(true);Remplacant.montrerLeMode()")
     await page.locator("#assistantActualiser").click()
     await page.wait_for_function("Assistant.liste.every(x=>x.regle==='rappels')")
     assert await page.locator("[data-regle-conseil=preparation],[data-regle-conseil=reprises]").count() == 0

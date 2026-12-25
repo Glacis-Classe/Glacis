@@ -153,13 +153,17 @@ async def verifier_tableau_blanc_et_bulles(page):
     # Tableau blanc : trois outils (sélectionner se fait sans outil), bulles en fenêtres, flèches tracées à la souris.
     await page.locator("[data-onglet-tableau=blanc]").click()
     assert await page.locator("#dockDesOutils .dockOutil").evaluate_all("(bs)=>bs.map(b=>b.id)") == [
+        "tbEncreEcrire",
+        "tbEncreGomme",
+        "tbRid",
+        "tableauPointeur",
         "acBulle",
         "acBanque",
         "acFleche",
     ]
     assert (
         await page.locator(
-            "#zoneOptionsDuTableau #acBulle,#zoneOptionsDuTableau #acBanque,#tableauPointeur,#tbRid,#tbDes"
+            "#zoneOptionsDuTableau #acBulle,#zoneOptionsDuTableau #acBanque,#zoneOptionsDuTableau #tbRid,#tbDes"
         ).count()
         == 0
     )
@@ -224,9 +228,9 @@ async def verifier_palette_des_fleches(page, type):
     assert await page.locator(".tableauBlancElement.fleche").count() == 4 and await page.evaluate(
         "Tableau.prefs().blanc.elements.filter(e=>e.kind==='fleche').map(e=>e.forme)"
     ) == ["simple", "double", "courbe", "coude"]
-    # Un simple clic, outil pris, ne pose rien et repose l'outil.
+    # Un simple clic, outil pris, ne pose rien et repose l'outil (à gauche du dock épinglé).
     await page.locator("#acFleche").click()
-    await page.mouse.click(fond["x"] + fond["width"] * 0.3, fond["y"] + fond["height"] * 0.9)
+    await page.mouse.click(fond["x"] + fond["width"] * 0.15, fond["y"] + fond["height"] * 0.9)
     assert (
         await page.locator(".tableauBlancElement.fleche").count() == 4
         and await page.evaluate("Tableau.outilBlanc") == None

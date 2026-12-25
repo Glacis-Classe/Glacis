@@ -94,6 +94,38 @@
   padding: 0.4rem 0.6rem;
   border: 2px solid var(--line);
 }
+/* bilan : les quatre boutons du statut tiennent à côté du titre ; la note et le report prennent toute la largeur
+   dessous (sinon la colonne des boutons les coupe) */
+.journeeBilan .ligneJour {
+  row-gap: 0.15rem;
+}
+.journeeBilan .journeeTexte {
+  display: contents;
+}
+.journeeBilan .journeeTexte > * {
+  grid-column: 2 / -1;
+  justify-self: start;
+}
+.journeeBilan .journeeTexte > b {
+  grid-area: 1 / 2;
+  align-self: center;
+}
+.journeeBilan .journeeStatut {
+  grid-area: 1 / 3;
+}
+.journeeBilan .journeeListe {
+  container: bilan / inline-size;
+}
+/* bilan étroit (tablette debout) : les boutons passent sous le titre, qu'ils cachaient */
+@container bilan (max-width: 17rem) {
+  .journeeBilan .journeeTexte > b {
+    grid-column-end: -1;
+  }
+  .journeeBilan .journeeStatut {
+    grid-area: 2 / 2 / auto / -1;
+    justify-self: start;
+  }
+}
 .ligneJour .pictoActivite {
   width: 2.6rem;
   height: 2.6rem;
@@ -155,7 +187,8 @@
   font-weight: 600;
   overflow: hidden;
 }
-.journeeStatut .btn {
+/* les quatre boutons ont la même largeur, dessinés ou écrits (½) */
+.journeeStatut .btn[data-statut-seance] {
   font-size: 1.15rem;
   min-width: 2.5rem;
   padding: 0.25rem 0.4rem;
@@ -168,24 +201,31 @@
   border-color: var(--journee-orange-clair);
   background: #fff9ec;
 }
+.ligneJour.st-revoir {
+  border-color: color-mix(in srgb, var(--statut-revoir) 45%, var(--rf-blanc));
+  background: color-mix(in srgb, var(--statut-revoir) 6%, var(--rf-blanc));
+}
 .ligneJour.st-nonfait,
 .ligneJour.st-passe {
   border-color: #e9a7a7;
   background: #fdf3f3;
 }
-.journeeStatut .btn.on[data-statut-seance="fait"] {
-  background: var(--journee-vert);
-  border-color: var(--journee-vert);
-  color: var(--journee-blanc);
+/* le statut choisi : son bouton se remplit de sa couleur */
+[data-statut-seance="fait"] {
+  --couleur-du-statut: var(--journee-vert);
 }
-.journeeStatut .btn.on[data-statut-seance="partiel"] {
-  background: var(--journee-orange);
-  border-color: var(--journee-orange);
-  color: var(--journee-blanc);
+[data-statut-seance="partiel"] {
+  --couleur-du-statut: var(--journee-orange);
 }
-.journeeStatut .btn.on[data-statut-seance="nonfait"] {
-  background: var(--journee-rouge);
-  border-color: var(--journee-rouge);
+[data-statut-seance="revoir"] {
+  --couleur-du-statut: var(--statut-revoir);
+}
+[data-statut-seance="nonfait"] {
+  --couleur-du-statut: var(--journee-rouge);
+}
+.journeeStatut .btn.on[data-statut-seance] {
+  background: var(--couleur-du-statut);
+  border-color: var(--couleur-du-statut);
   color: var(--journee-blanc);
 }
 .journeeReportBouton {
@@ -301,19 +341,6 @@
 .ligneCreneauEditeur:has(.editeurNiveauCreneau) {
   grid-template-columns: 1.3rem 6.4rem 6.4rem 5.4rem 9.5rem 1fr 1.25fr 1fr 2.4rem 2.4rem 2.4rem;
 }
-/* cours double ou triple : créneaux propres à un niveau */
-.couloirHoraire {
-  font-weight: 600;
-  color: var(--muted);
-  font-size: 0.8em;
-  margin-left: 0.3rem;
-}
-.couloirSuite {
-  display: block;
-  font-size: 0.85em;
-  color: var(--muted);
-  margin-top: 0.15rem;
-}
 
 /* glisser les créneaux : une ligne = les activités qui ont lieu en même temps */
 .listeCreneauxEditeur:has(.rangeeCartesCreneaux),
@@ -342,9 +369,18 @@
   position: relative;
   flex: none;
 }
-.rangeeCartesCreneaux > [data-rang-creneau] {
+.rangeeCartesCreneaux > :is([data-rang-creneau], .colonneDeCreneaux) {
   flex: 1 1 0;
   min-width: 0;
+}
+/* cours double : les activités d'un niveau qui se suivent, l'une sous l'autre dans sa colonne */
+.colonneDeCreneaux {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.colonneDeCreneaux > [data-rang-creneau] {
+  flex: 1 0 auto;
 }
 .rangeeCartesCreneaux.multi {
   padding: 0.2rem;
@@ -434,7 +470,7 @@ body.corpsEnGlissement * {
 .ligneJour .heureDeLigne[data-poi]:hover {
   color: var(--accent);
 }
-.rangeeCartesCreneaux.multi > .ligneCreneauEditeur {
+.rangeeCartesCreneaux.multi .ligneCreneauEditeur {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
@@ -443,18 +479,18 @@ body.corpsEnGlissement * {
   border-radius: var(--rf-r-s);
   padding: 0.25rem;
 }
-.rangeeCartesCreneaux.multi > .ligneCreneauEditeur > input[type="time"] {
+.rangeeCartesCreneaux.multi .ligneCreneauEditeur > input[type="time"] {
   width: 6rem;
 }
-.rangeeCartesCreneaux.multi > .ligneCreneauEditeur > [data-champ="titre"] {
+.rangeeCartesCreneaux.multi .ligneCreneauEditeur > [data-champ="titre"] {
   flex: 1 1 8rem;
 }
-.rangeeCartesCreneaux.multi > .ligneCreneauEditeur > [data-champ="contenu"],
-.rangeeCartesCreneaux.multi > .ligneCreneauEditeur > [data-champ="materiel"],
-.rangeeCartesCreneaux.multi > .ligneCreneauEditeur > [data-champ="detail"] {
+.rangeeCartesCreneaux.multi .ligneCreneauEditeur > [data-champ="contenu"],
+.rangeeCartesCreneaux.multi .ligneCreneauEditeur > [data-champ="materiel"],
+.rangeeCartesCreneaux.multi .ligneCreneauEditeur > [data-champ="detail"] {
   flex: 1 1 45%;
 }
-.rangeeCartesCreneaux.multi > .ligneCreneauEditeur > .btn {
+.rangeeCartesCreneaux.multi .ligneCreneauEditeur > .btn {
   flex: none;
   width: 2.2rem;
 }
@@ -759,7 +795,7 @@ body.corpsEnGlissement #toasts * {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rangeeCartesCreneaux.multi > .ligneJour.ligneDePreparation {
+.rangeeCartesCreneaux.multi .ligneJour.ligneDePreparation {
   grid-template-columns: 3.4rem 2.3rem minmax(0, 1fr);
   gap: 0.4rem;
 }
@@ -933,9 +969,18 @@ body.corpsEnGlissement #toasts * {
   cursor: default;
   opacity: 0.75;
 }
-/* l'activité en cours a dépassé son temps prévu (journee/rendu.js, aValider) : « Valider » est cerclé, sans animation (vieux PC) */
-.nowBtns .btn.actionPrincipale.aValider {
+/* l'activité en cours a dépassé son temps prévu (journee/progression-activite.js, aValider) : « Valider » est cerclé, sans animation (vieux PC) */
+:is(.nowBtns, .piedDeVoie) .btn.actionPrincipale.validationAttendue {
   box-shadow:
     0 0 0 3px var(--paper),
     0 0 0 6px var(--accent);
+}
+/* « Valider » a une flèche collée à lui (.boutonDouble) : l'anneau entoure les deux */
+:is(.nowBtns, .piedDeVoie) .boutonDouble:has(.validationAttendue) {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 6px var(--accent);
+}
+:is(.nowBtns, .piedDeVoie) .boutonDouble .btn.actionPrincipale.validationAttendue {
+  box-shadow: none;
 }

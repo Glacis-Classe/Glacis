@@ -5,6 +5,11 @@
 :root {
   --lecture-page-blanc: var(--rf-blanc);
   --lecture-page-jaune-clair: #ffe97a;
+  /* les syllabes et les lettres muettes ; lecture-couleurs.js les lit ici et y met celles que l'enseignant choisit */
+  --lecture-teinte-premiere: #d0312d;
+  --lecture-teinte-deuxieme: #1d5fd0;
+  --lecture-teinte-troisieme: #1d8a4b;
+  --lecture-teinte-muettes: #a2a8b0;
 }
 /* ---------- Tableau › Lecture ---------- */
 .fondDuTableau.lectureFond {
@@ -90,13 +95,13 @@
   box-shadow: 0 0 0 0.1em var(--lecture-page-jaune-clair);
 }
 .zoneTexteLecture .syllabeLecture.c0 {
-  color: #d0312d;
+  color: var(--lecture-teinte-premiere);
 }
 .zoneTexteLecture .syllabeLecture.c1 {
-  color: #1d5fd0;
+  color: var(--lecture-teinte-deuxieme);
 }
 .zoneTexteLecture .syllabeLecture.c2 {
-  color: #1d8a4b;
+  color: var(--lecture-teinte-troisieme);
 }
 .zoneTexteLecture.noir .syllabeLecture {
   color: var(--ink);
@@ -124,7 +129,7 @@
 }
 .zoneTexteLecture.muettes .lettreMuette,
 .zoneTexteLecture.efin .lettreEFinal {
-  color: #a2a8b0;
+  color: var(--lecture-teinte-muettes);
 }
 .lectureApercu {
   font-size: 2.8rem;

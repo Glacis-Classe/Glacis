@@ -28,10 +28,15 @@ const HAUTEUR_CALCULEE = [
 
 const PARTIE_REGLAGES_DE_L_ATELIER = {
   /* ---------- réglages de l'élément choisi ---------- */
-  CHAMPS: { ...CHAMPS_D_ECRITURE, ...CHAMPS_DES_TRACES, ...CHAMPS_DES_NOMBRES },
+  CHAMPS:
+    /** @type {Record<string, import('./atelier.js').ChampDeReglage[] | ((e: ElementAtelier) => import('./atelier.js').ChampDeReglage[])>} */ ({
+      ...CHAMPS_D_ECRITURE,
+      ...CHAMPS_DES_TRACES,
+      ...CHAMPS_DES_NOMBRES,
+    }),
 
-  /** Donne la ligne d'écriture numéro « indice » (créée au besoin). @returns {import('./atelier.js').LigneDEcriture} */
-  ligne: (/** @type {import('./atelier.js').ElementLignage} */ e, /** @type {number} */ indice) => {
+  /** Donne la ligne d'écriture numéro « indice » (créée au besoin). @returns {LigneDEcriture} */
+  ligne: (/** @type {ElementDeSorte<"seyes">} */ e, /** @type {number} */ indice) => {
     e.lignes ||= [];
     while (e.lignes.length <= indice) e.lignes.push({ texte: "", style: "" });
     return (e.lignes[indice] ||= { texte: "", style: "" });
@@ -90,7 +95,7 @@ rows="4" placeholder="Corrigé, mots à dicter… Elle ne s'imprime pas.">${Atel
 <option value="">—</option>${options}</select></label>`;
   },
   /* un élément choisi : ses champs, sa place et sa taille */
-  propsElement(/** @type {HTMLElement} */ zone, /** @type {import('./atelier.js').ElementAtelier} */ e) {
+  propsElement(/** @type {HTMLElement} */ zone, /** @type {ElementAtelier} */ e) {
     const champ = (/** @type {import('./atelier.js').ChampDeReglage} */ definition) =>
       Atelier.champDeReglageHtml(e, definition);
     const lignes = e.type !== "seyes" ? "" : Atelier.lignesDEcritureHtml(e);
@@ -103,7 +108,7 @@ rows="4" placeholder="Corrigé, mots à dicter… Elle ne s'imprime pas.">${Atel
 barre du haut, « Cases » : la case, toute sa ligne ou toute sa colonne, puis la couleur de \
 fond${estTableau ? " ou l'alignement" : ""}.</p>`;
     const cases = ["tableau", "operation"].includes(e.type) ? aideDesCases : "";
-    const tableau = /** @type {import('./atelier.js').ElementTableau} */ (e);
+    const tableau = /** @type {ElementDeSorte<"tableau">} */ (e);
     const contenuHtml =
       e.type !== "tableau"
         ? ""
@@ -132,7 +137,7 @@ ${aideType ? html`<p class="atelierAide">${aideType}</p>` : ""}${cases}${lie}${l
   /* un champ de réglage [clé, nom, sorte, choix ou exemple] : liste (sel), case à cocher (chk), nombre (num), texte */
   /** @returns {MorceauHtml} */
   champDeReglageHtml(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementAtelier} */ e,
     /** @type {import('./atelier.js').ChampDeReglage} */ [cle, nom, typeChamp, choix]
   ) {
     const reglages = /** @type {Record<string, unknown>} */ (e);
@@ -155,18 +160,17 @@ value="${reglages[cle] ?? ""}" placeholder="${choix || ""}">`;
   },
   /* les lignes d'écriture d'un Seyès : le texte de chaque ligne et son style */
   /** @returns {MorceauHtml} */
-  lignesDEcritureHtml(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  lignesDEcritureHtml(/** @type {ElementDeSorte<"seyes">} */ e) {
     /** @type {string[][]} */
     const styles = [["", "par défaut"], ...Object.entries(Atelier.STYLES)];
-    const lignage = /** @type {import('./atelier.js').ElementLignage} */ (e);
     // une ligne : son texte et le choix de son style
     const ligneHtml = (/** @type {number} */ indice) => {
       const options = styles.map(
         ([valeur, libelle]) =>
-          html`<option value="${valeur}"${(lignage.lignes?.[indice]?.style || "") === valeur ? html` selected` : ""}>${libelle}</option>`
+          html`<option value="${valeur}"${(e.lignes?.[indice]?.style || "") === valeur ? html` selected` : ""}>${libelle}</option>`
       );
       return html`<div class="atelierLigne"><span>${indice + 1}</span><input type="text" class="champBrut" data-ligne-numero="${indice}" \
-value="${lignage.lignes?.[indice]?.texte || ""}" placeholder="vide" autocapitalize="off">\
+value="${e.lignes?.[indice]?.texte || ""}" placeholder="vide" autocapitalize="off">\
 <select data-liste-atelier="${indice}">${options}</select></div>`;
     };
     return html`<h3>Lignes d'écriture</h3>${Array.from({ length: Atelier.nombreDeLignes(e) }, (_, indice) => ligneHtml(indice))}\
@@ -175,17 +179,17 @@ suivante.</p>`;
   },
   /* une icône : aimantée à une consigne (elle la suit), ou l'aide pour l'y aimanter */
   /** @returns {MorceauHtml} */
-  aimantHtml(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  aimantHtml(/** @type {ElementAtelier} */ e) {
     if (!e.attache) return html`<p class="atelierAide">Glissez-la près d'une consigne : elle s'y aimante.</p>`;
-    const numero = Atelier.element(e.attache)?.numero
-      ? " n° " + /** @type {import('./atelier.js').ElementAtelier} */ (Atelier.element(e.attache)).numero
+    const numero = /** @type {ElementAFormer | undefined} */ (Atelier.element(e.attache))?.numero
+      ? " n° " + /** @type {ElementAFormer} */ (Atelier.element(e.attache)).numero
       : "";
     return html`<p class="atelierAide">Aimantée à la consigne${numero} \
 : elle la suit. <button type="button" class="btn mini" data-action-objet="detacher">Détacher</button></p>`;
   },
   /* les champs de place et de taille de l'élément (x, y, largeur, hauteur) */
   /** @returns {Array<["x" | "y" | "w" | "h", string]>} */
-  propsPlace(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  propsPlace(/** @type {ElementAtelier} */ e) {
     if (e.attache) return [["w", "Taille"]];
     const hauteurCalculee =
       Atelier.estTexte(e) ||
@@ -219,7 +223,7 @@ suivante.</p>`;
     reponse: "Une ligne pour écrire la réponse, ou des cases pour un nombre.",
   }),
   /* les saisies du panneau de réglages d'un élément */
-  brancherProps(/** @type {HTMLElement} */ zone, /** @type {import('./atelier.js').ElementAtelier} */ e) {
+  brancherProps(/** @type {HTMLElement} */ zone, /** @type {ElementAtelier} */ e) {
     // champs simples : la valeur (case cochée, nombre ou texte) est écrite dans la propriété de l'élément
     const reglages = /** @type {Record<string, unknown>} */ (e);
     /** @type {HTMLInputElement[]} */ (Atelier.tousLes("[data-cle-propriete]", zone)).forEach(champ => {
@@ -236,13 +240,13 @@ suivante.</p>`;
         if (e.type === "tableau" && reglage === "lignes" && +avant > 0)
           e.h = (e.h / avant) * Math.max(1, +e.lignes || 1);
         // la taille des cases d'une opération change la largeur de l'élément
-        if (reglage === "tailleCase") e.w = e.tailleCase * (e.colonnes || 1);
+        if (e.type === "operation" && reglage === "tailleCase") e.w = e.tailleCase * (e.colonnes || 1);
         Atelier.ajuster(e);
         Atelier.dessiner();
       };
     });
     // contenu du tableau en texte : une ligne par rangée, cellules séparées par « | » ; le tableau s'agrandit au besoin, sans jamais rétrécir
-    const tableau = /** @type {import('./atelier.js').ElementTableau} */ (e);
+    const tableau = /** @type {ElementDeSorte<"tableau">} */ (e);
     /** @type {HTMLInputElement[]} */ (Atelier.tousLes("[data-tab]", zone)).forEach(champ => {
       champ.onkeydown = evenement => evenement.stopPropagation();
       champ.onchange = () => {
@@ -250,7 +254,7 @@ suivante.</p>`;
         while (lignes.length > 1 && lignes[lignes.length - 1].every(cellule => !cellule)) lignes.pop();
         const avant = tableau.lignes;
         tableau.cases = lignes;
-        e.colonnes = Math.max(e.colonnes, ...lignes.map(ligne => ligne.length));
+        tableau.colonnes = Math.max(tableau.colonnes, ...lignes.map(ligne => ligne.length));
         tableau.lignes = Math.max(tableau.lignes, lignes.length);
         if (tableau.lignes !== avant) e.h = (e.h / avant) * tableau.lignes;
         Atelier.ajuster(e);
@@ -258,7 +262,7 @@ suivante.</p>`;
       };
     });
     // lignes d'écriture : le texte modèle de chaque ligne, puis son style
-    const lignage = /** @type {import('./atelier.js').ElementLignage} */ (e);
+    const lignage = /** @type {ElementDeSorte<"seyes">} */ (e);
     /** @type {HTMLInputElement[]} */ (Atelier.tousLes("[data-ligne-numero]", zone)).forEach(
       champ =>
         (champ.onchange = () => {
@@ -280,7 +284,7 @@ suivante.</p>`;
     Atelier.tousLes("[data-img]", zone).forEach(
       (/** @type {HTMLElement} */ bouton) =>
         (bouton.onclick = () => {
-          e.nom = /** @type {string} */ (bouton.dataset.img);
+          /** @type {ElementDeSorte<"dessin">} */ (e).nom = /** @type {string} */ (bouton.dataset.img);
           Atelier.dessiner();
         })
     );

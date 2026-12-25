@@ -195,8 +195,8 @@ async def migration_apres_relecture(navigateur):
 
 
 async def migration_6_0_1(navigateur):
-    """Un dossier de Glacis 6.0.1 : rien à convertir ; seuls s'ajoutent le numéro du format et la liste des graphèmes
-    étudiés, que ces versions ne créaient pas au branchement."""
+    """Un dossier de Glacis 6.0.1 : rien à convertir ; seuls s'ajoutent le numéro du format, la liste des graphèmes
+    étudiés et le travail du remplaçant (vide), que ces versions ne créaient pas au branchement."""
     v601 = ancien("6.0.1")
     contexte = await nouveau_contexte(navigateur)
     page = await ouvrir(contexte, v601)
@@ -206,8 +206,8 @@ async def migration_6_0_1(navigateur):
     restes = fichiers(apres)
     ajoutes = sorted(set(restes) - set(v601))
     verifier(
-        ajoutes == ["reglages/format.json", "reglages/graphemes-etudies.json"],
-        f"6.0.1 : le numéro et les graphèmes étudiés s'ajoutent, rien d'autre ({ajoutes})",
+        ajoutes == ["reglages/format.json", "reglages/graphemes-etudies.json", "suivi/remplacement.json"],
+        f"6.0.1 : le numéro, les graphèmes étudiés et le travail du remplaçant s'ajoutent, rien d'autre ({ajoutes})",
     )
     verifier(all(restes.get(chemin) == texte for chemin, texte in v601.items()), "6.0.1 : aucun fichier réécrit")
     verifier(

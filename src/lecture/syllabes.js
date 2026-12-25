@@ -3,7 +3,7 @@
    C consonne, S semi-voyelle (i de « lion », y de « crayon »), M lettre muette, P apostrophe, X lettre d'une notation.
    Les corrections de l'enseignant s'écrivent « to-ma-te », « tem(ps) » : tirets = coupures, parenthèses = lettres muettes.
    Couche : fonctions (lecture/). Emploie syllabes-donnees.js (les listes de mots à part et le dictionnaire des mots
-     irréguliers) ; aucun autre module.
+     irréguliers) et syllabes-lexique.js (les mots qui échappent aux règles).
    Données : ne lit ni n'écrit rien : des mots en entrée, des syllabes en sortie (les corrections de l'enseignant arrivent en
      paramètre : tableaux/lecture.js les lit dans la section « syllabes » des préférences).
    Accroches : aucune ; employé par tableaux/lecture.js (colorier et découper un texte à lire).
@@ -18,6 +18,7 @@ import {
   SYL_ENT_NOM,
   SYL_F_MUET,
   SYL_L_MUET,
+  SYL_MOTS_EN_ES,
   SYL_ONSET1,
   SYL_P_PRON,
   SYL_PRE_NOM,
@@ -28,6 +29,7 @@ import {
   SYL_VOYL,
   SYL_X_PRON,
 } from "./syllabes-donnees.js";
+import { SYL_LEXIQUE } from "./syllabes-lexique.js";
 
 /** Une lettre (ou un groupe de lettres) d'un mot : texte, ses lettres ; k, sa sorte (V voyelle, C consonne, S consonne qui ne se
  *  sépare pas, E « e » final, M lettre muette, P apostrophe, X inconnue), dbl (consonne double) et vaAvecLaSuivante (h muet) en option.
@@ -60,6 +62,10 @@ const CONSONNE_FINALE_MUETTE = new Map([
   ["f", ({ mot }) => SYL_F_MUET.has(mot)],
   ["b", ({ racine }) => racine === "plomb"],
 ]);
+/** La notation d'un mot qui échappe aux règles : la correction de l'enseignant, sinon celle des listes.
+ *  @param {string} mot @param {Corrections} corrections @returns {string | undefined} */
+const notationConnue = (mot, corrections) =>
+  corrections[mot] ?? /** @type {Dictionnaire} */ (SYL_DICO)[mot] ?? SYL_LEXIQUE.get(mot);
 /** Un mot élidé (l'école, c'est, qu'il, jusqu'à) : null s'il ne l'est pas ; sinon { pre, corps } (les unités avant
  *  l'apostrophe, apostrophe comprise, et le reste du mot), avec « syllabes » déjà faites si le reste est au dictionnaire
  *  ou dans les corrections. Les paramètres sont ceux de Syllabes.mot (mot : déjà passé par Syllabes.normal). */
@@ -67,13 +73,15 @@ const CONSONNE_FINALE_MUETTE = new Map([
  *  @returns {?{pre: Unite[], corps: string, syllabes?: Syllabe[]}} */
 function elision(mot, original, oral, corrections) {
   const apostrophe = mot.lastIndexOf("'");
-  if (!(apostrophe > 0 && /^(l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu|quoiqu|presqu)$/.test(mot.slice(0, apostrophe))))
+  if (!(
+    apostrophe > 0 && /^(l|d|j|m|n|s|t|c|qu|jusqu|quelqu|lorsqu|puisqu|quoiqu|presqu)$/.test(mot.slice(0, apostrophe))
+  ))
     return null;
   /** @type {Unite[]} */
   const pre = Syllabes.unites(mot.slice(0, apostrophe) + "e", {}).slice(0, -1);
   pre.push({ texte: "'", k: "P" }); // « qu » devant e : une consonne
   const corps = mot.slice(apostrophe + 1);
-  const notationCorrigee = corrections[corps] ?? /** @type {Dictionnaire} */ (SYL_DICO)[corps];
+  const notationCorrigee = notationConnue(corps, corrections);
   if (!notationCorrigee || notationCorrigee.replace(/[-/·()]/g, "").length !== corps.length) return { pre, corps };
   let syllabes = Syllabes.depuisNotation(notationCorrigee, original.slice(apostrophe + 1));
   if (oral) syllabes = Syllabes.oraliser(syllabes);
@@ -151,10 +159,7 @@ const Syllabes = /** @type {CalculDesSyllabes} */ ({
       imposees[n - 2] = imposees[n - 1] = "M";
       return imposees;
     }
-    if (mot === "est") {
-      imposees[1] = imposees[2] = "M";
-      return imposees;
-    }
+    if (SYL_MOTS_EN_ES.has(mot)) return imposees; // « des », « est », « et » : tout le mot écrit le son é ou è
     if (n >= 2 && mot.endsWith("es")) {
       if (mono(mot.slice(0, -2))) {
         imposees[n - 1] = "M";
@@ -192,6 +197,7 @@ const Syllabes = /** @type {CalculDesSyllabes} */ ({
       avantDerniere = mot[fin - 2],
       voy = voyA(fin - 2);
     const regle = CONSONNE_FINALE_MUETTE.get(mot[fin - 1]);
+    if (avantDerniere === "e" && "tdf".includes(mot[fin - 1])) return imposees; // « et », « ed », « ef » écrivent le son é ou è : jouet, pied(s), clef
     if (regle && regle({ mot, racine, avantDerniere, voy })) imposees[fin - 1] = "M";
     return imposees;
   },
@@ -213,7 +219,6 @@ const Syllabes = /** @type {CalculDesSyllabes} */ ({
   /** @param {Unite} x @param {Unite} y @param {boolean} oral */
   inseparables(x, y, oral) {
     return (
-      y.k === "S" ||
       (oral && x.dbl === 1 && y.dbl === 2) ||
       (SYL_ONSET1.has(x.texte) &&
         (y.texte === "l" || y.texte === "r") &&
@@ -240,10 +245,13 @@ const Syllabes = /** @type {CalculDesSyllabes} */ ({
      elles ne se séparent pas */
   /** @param {Unite[]} unites @param {number} noyauAvant @param {number} noyauApres @param {boolean} oral */
   coupureEntre(unites, noyauAvant, noyauApres, oral) {
-    /** @type {number[]} */
+    /** Les consonnes entre les deux noyaux ; une semi-voyelle collée au second noyau (« ui », « ion ») va avec lui.
+     *  @type {number[]} */
     const consonnes = [];
-    for (let j = noyauAvant + 1; j < noyauApres; j++) if (unites[j].k === "C" || unites[j].k === "S") consonnes.push(j);
-    if (!consonnes.length) return noyauApres;
+    for (let j = noyauAvant + 1; j < noyauApres; j++)
+      if (unites[j].k === "C" || (!oral && unites[j].vaAvecLaSuivante)) consonnes.push(j);
+    const semi = unites[noyauApres - 1].k === "S" && noyauApres - 1 > noyauAvant ? noyauApres - 1 : noyauApres;
+    if (!consonnes.length) return semi;
     if (consonnes.length === 1) return consonnes[0];
     const x = unites[/** @type {number} */ (consonnes.at(-2))],
       y = unites[/** @type {number} */ (consonnes.at(-1))];
@@ -286,6 +294,11 @@ const Syllabes = /** @type {CalculDesSyllabes} */ ({
     const apresMuettes = derniereSyllabe.filter(/** @param {Unite} unite */ unite => unite.k !== "M");
     const e = apresMuettes.at(-1),
       avantDerniere = apresMuettes.at(-2);
+    const muettes = derniereSyllabe
+      .slice(derniereSyllabe.indexOf(/** @type {Unite} */ (e)) + 1)
+      .map(unite => unite.texte)
+      .join("");
+    if (!/^(s|nt)?$/i.test(muettes)) return; // « respe(ct) » : ce e-là s'entend
     if (e && /^e$/i.test(e.texte) && avantDerniere && !Syllabes.estVoy(avantDerniere.texte.toLowerCase())) e.k = "E";
   },
   /** @param {Syllabe} syllabe */
@@ -319,7 +332,7 @@ const Syllabes = /** @type {CalculDesSyllabes} */ ({
   mot(original, prev = [], oral = false, corrections = {}) {
     const mot = Syllabes.normal(original);
     if (mot.length !== original.length || /\d/.test(mot)) return [[{ texte: original, k: "X" }]];
-    const notation = corrections[mot] ?? /** @type {Dictionnaire} */ (SYL_DICO)[mot];
+    const notation = notationConnue(mot, corrections);
     if (notation && notation.replace(/[-/·()]/g, "").length === original.length) {
       const syllabes = Syllabes.depuisNotation(notation, original);
       return oral ? Syllabes.oraliser(syllabes) : syllabes;

@@ -7,16 +7,8 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "lib": ["es2023", "dom", "dom.iterable"],
-    "strict": false,
-    "strictBindCallApply": true,
+    "strict": true,
     "skipLibCheck": true
   },
-  "include": ["src/coeur/**/*.js", "src/coeur/**/*.d.ts", "src/eleves/eleves-et-appel.js", "src/eleves/melange.js",
-    "src/journee/**/*.js", "src/entete/**/*.js", "src/calendrier/**/*.js",
-    "src/preparer/**/*.js", "src/accompagnement/**/*.js", "src/atelier/**/*.js",
-    "src/outils/**/*.js", "src/outils/**/*.d.ts", "src/tableaux/**/*.js",
-    "src/resultats/**/*.js", "src/eleves/**/*.js", "src/documents/**/*.js", "src/remplacant/**/*.js", "src/rituels/**/*.js",
-    "src/documents/**/*.d.ts",
-    "src/applis/**/*.js", "src/applis/**/*.d.ts", "src/demarrage/**/*.js", "src/demarrage/**/*.d.ts",
-    "src/lecture/**/*.js", "src/themes/**/*.js", "src/themes/**/*.d.ts"]
+  "include": ["src/**/*.js", "src/**/*.d.ts"]
 }

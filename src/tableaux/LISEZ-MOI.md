@@ -18,9 +18,10 @@ un dock en verre en bas de l'écran et peut être enregistré en « séance ».
 | Cœur et dock | `tableaux.js`, `tableaux-feuille.js` (lignages), `tableaux-anciennes-operations.js`, `tableaux-seances.js`, `fichier-de-tableau.js` (contrôle d'un fichier reçu), `actions.js`, `actions-dock.js`, `actions-dock-gestes.js`, `actions-operations.js` |
 | Tableau blanc | `blanc-elements.js`, `blanc-elements-gestes.js`, `blanc-bulles.js`, `blanc-fleches.js`, `banque-images.js` (illustrations OpenMoji) |
 | Lignages | `lignes-modele.js`, `outils-lignes.js`, `outils-lignes-gestes.js` |
-| Numération et opérations | `tableau-numeration.js`, `manipulation*.js`, `reglages-numeration.js`, `dizaines.js`, `dizaines-dessins.js`, `dizaines-aspect.js`, `dizaines-echelle.js`, `operations.js`, `operations-posees.js`, `operations-illustration.js` |
+| Numération et opérations | `tableau-numeration.js`, `tableau-numeration-lignes.js`, `bande-numerique.js`, `manipulation*.js`, `reglages-numeration.js`, `dizaines.js`, `dizaines-dessins.js`, `dizaines-aspect.js`, `dizaines-echelle.js`, `operations.js`, `operations-posees.js`, `operations-illustration.js` |
+| Numération, plusieurs nombres | `nombres-concurrents.js` (la liste, comparer, réunir), `nombres-concurrents-vue.js` (pastilles, bandeau), `manipulation-nombres.js` et `provenance-des-elements.js` (à quel nombre est un élément), `manipulation-reunir.js` (fond commun), `manipulation-couloirs.js` (comparaison), `couloirs-numeration.js` et `comparaison-nombres.js` (calculs sans écran), `styles-des-nombres.js`, `dizaines-aspect-nombres.js` |
 | Géométrie | `geometrie.js`, `geometrie-dock.js`, `geometrie-figures.js`, `geometrie-guides.js`, `geometrie-dessin.js`, `geometrie-gestes.js` |
-| Lecture | `lecture.js`, `lecture-choix.js`, `lecture-options.js`, `lecture-corrections.js`, `lecture-pages.js`, `lecture-extraire.js`, `lecture-syllabaire.js`, `lecture-syllabaire-graphemes.js`, `lecture-syllabaire-minute.js`, `fluence.js`, `fluence-resultats.js` |
+| Lecture | `lecture.js`, `lecture-choix.js`, `lecture-options.js`, `lecture-corrections.js`, `lecture-pages.js`, `lecture-extraire.js`, `lecture-couleurs.js`, `lecture-document.js` et les cinq `lecture-document-….js` (le document lui-même, syllabes en couleur), `lecture-syllabaire.js`, `lecture-syllabaire-graphemes.js`, `lecture-syllabaire-minute.js`, `fluence.js`, `fluence-resultats.js` |
 | Écriture et dessin | `tableaux-dessin.js`, `encre-tableaux.js`, `surcouche.js`, `historique.js` |
 | Sortie | `tableaux-impression.js`, `pages-enregistrees.js`, `pages-enregistrees-barre.js` (séances) |
 | Opérations posées (parties de `operations.js` et `operations-posees.js`) | `operations-hasard.js`, `operations-grille.js`, `operations-options.js`, `operations-actions.js` ; `operations-posees-base.js`, `-addition.js`, `-soustraction.js`, `-multiplication.js`, `-division.js` |
@@ -29,9 +30,8 @@ un dock en verre en bas de l'écran et peut être enregistré en « séance ».
 ## Les types
 
 Tous les modules de `tableaux/` sont lus par TypeScript (`jsconfig.json`, `npm run types`) : leurs commentaires JSDoc
-disent ce qu'ils reçoivent et rendent, sans rien changer à la page. Mode souple : aucune erreur ; mode strict : les modules
-listés dans `build/typage-strict.txt`. Le cœur (`tableaux*.js`, `actions*.js`, `blanc-elements*.js`) est strict : `TableauEntier`
-(`tableaux.js`) décrit le tableau entier, `this` de chaque partie ; les autres parties attendent leur tour.
+disent ce qu'ils reçoivent et rendent, sans rien changer à la page. Mode strict : aucune erreur dans aucun module.
+`TableauEntier` (`tableaux.js`) décrit le tableau entier, `this` de chaque partie.
 
 ## Ce que ce dossier ne fait pas
 

@@ -46,13 +46,18 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
  *    effacements?: Object<string, import("./outils-lignes.js").Effacement[]>}} ReglagesDesLignes */
 /** Les réglages de la Numération : bande numérique (debut, fin, pas), affichages, nombre posé rang par rang (unites, diz,
  *  cent, mill), nombre caché aux élèves ; puis ceux de la manipulation (éléments posés, zoom, formes de tracé, retour au
- *  déplacement, couleurs), l'aspect des éléments (dizaines.js) et l'encre.
+ *  déplacement, couleurs), l'aspect des éléments (dizaines.js), l'encre et, avec plusieurs nombres, ceux qui suivent le
+ *  premier, celui qu'on règle, les comparer ou les additionner, la réponse montrée et l'aspect de chacun.
  *  @typedef {{debut: number, fin: number, pas: number, centaines: boolean, quad: boolean, numeration: boolean,
  *    bande: boolean, boites: boolean, diz: number, unites: number, cent: number, mill: number, cacheNombre?: boolean,
  *    manip?: import("./manipulation.js").EtatManip, zoom?: number | string,
  *    selForme?: import("./manipulation.js").FormeDeTrace, paquetForme?: string,
  *    retourOutils?: Record<string, boolean>, garderCouleurs?: boolean, pinceau?: string,
- *    boitesStyle?: PreferencesLues<import("./dizaines.js").StyleBoites>, encre?: TraitEncre[]}} ReglagesDesMaths */
+ *    boitesStyle?: PreferencesLues<import("./dizaines.js").StyleBoites>, encre?: TraitEncre[],
+ *    nombresEnPlus?: number[], nombreActif?: number, actionDesNombres?: string, reponseMontree?: boolean,
+ *    stylesDesNombres?: StyleDUnNombre[], representationsDifferentes?: boolean}} ReglagesDesMaths */
+/** L'aspect choisi pour un nombre, quand il y en a plusieurs (styles-des-nombres.js) : sa couleur, sa représentation.
+ *  @typedef {{couleur?: string, repr?: string, forme?: string, sens?: "h" | "v"}} StyleDUnNombre */
 /** Les réglages des opérations : colonnes (2 à 4), signe, taille des cases (rem) et nombre d'opérations de l'ancien
  *  tableau ; puis ceux des opérations posées d'aujourd'hui (operations.js) et l'encre.
  *  @typedef {{colonnes: number, signe: string, nombre: number, encre?: TraitEncre[]}
@@ -96,7 +101,7 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
  *    bande?: number[]}} FichierDeTableau */
 /** Les membres de Tableau écrits dans ce module (décrits un par un plus bas).
  *  @typedef {{choisirOutilBlanc: (outil: string|null) => void, viderSelectionBlanc: () => void,
- *    selectionnerBlanc: (id: string) => void, retablir: (etat: Partial<TableauEntier>) => void,
+ *    selectionnerBlanc: (id: string) => void, retablir: (etat: EtatDe<TableauEntier>) => void,
  *    declarerPartie: (partie: object) => void, profils: ProfilsDuCoursDouble|null,
  *    declarerProfils: (profils: ProfilsDuCoursDouble) => void, historique: HistoriqueDesTableaux|null,
  *    declarerHistorique: (historique: HistoriqueDesTableaux) => void, outil: string, couleur: string,
@@ -125,6 +130,10 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
  *    & import("./tableaux-impression.js").MembresDeLImpression
  *    & import("./lignes-modele.js").MembresDuModeleDesLignes
  *    & import("./tableau-numeration.js").MembresDeLaNumeration
+ *    & import("./tableau-numeration-lignes.js").MembresDesLignesDuTableau
+ *    & import("./bande-numerique.js").MembresDeLaBande
+ *    & import("./nombres-concurrents.js").MembresDesNombres
+ *    & import("./nombres-concurrents-vue.js").MembresDeLaVueDesNombres
  *    & import("./tableaux-dessin.js").MembresDuDessinDuTableau
  *    & import("./blanc-bulles.js").MembresDesBulles
  *    & import("./blanc-fleches.js").MembresDesFleches & MembresDesAutresParties} TableauEntier */

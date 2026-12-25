@@ -88,27 +88,23 @@ async def controler_recherche_outils_reglages_sites(page):
         and "pour cet écran" in await page.locator("#assistantNombreTexte").inner_text()
     )
 
-    # Remplacement : ni Préparer, ni Résultats, ni Réglages, ni actions de la classe ; les outils restent.
-    await page.evaluate("Remplacant.actif=true;document.body.classList.add('modeRemp')")
+    # Remplacement : ni Résultats, ni Réglages, ni actions de la classe ; Préparer, l'appel et les outils restent.
+    await page.evaluate("ModeRemplacant.noter(true);Remplacant.montrerLeMode()")
     noms = (
-        [n for _, n in await chercher(page, "plan")]
+        [n for _, n in await chercher(page, "bilan")]
         + [n for _, n in await chercher(page, "metiers")]
         + [n for _, n in await chercher(page, "sauvegarde")]
     )
-    assert (
-        "Plan de classe" not in noms
-        and "Métiers de la semaine" not in noms
-        and not any(n.startswith("Réglages") for n in noms)
-    ), noms
+    assert "Métiers de la semaine" not in noms and not any(n.startswith(("Résultats", "Réglages")) for n in noms), noms
+    assert "Plan de classe" in [n for _, n in await chercher(page, "plan")]
+    assert "Appel" in [n for _, n in await chercher(page, "absent")]
     assert ["Outil", "Minuteur"] in await chercher(page, "minuteur")
 
 
 async def controler_raccourci_pendant_un_dialogue(ctx, page, erreurs):
     """Pendant un tutoriel ou un dialogue, Ctrl+K ne fait rien."""
     # Pendant un tutoriel ou un dialogue, Ctrl+K ne fait rien.
-    await page.evaluate(
-        "Remplacant.actif=false;document.body.classList.remove('modeRemp');Panneaux.fermer('assistant')"
-    )
+    await page.evaluate("ModeRemplacant.noter(false);Remplacant.montrerLeMode();Panneaux.fermer('assistant')")
     await page.evaluate("Dialogue.confirmer('Test', {}), 0")
     await page.keyboard.press("Control+k")
     assert await page.locator("#panneau-assistant").count() == 0

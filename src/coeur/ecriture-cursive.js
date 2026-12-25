@@ -67,7 +67,7 @@ const MAJ_ACCENTS = {
 /** La mise en place d'une ligne : ses morceaux, sa largeur, la position du curseur après k caractères.
  *  @typedef {{parts: MorceauDeLigne[], w: number, caret: (k: number) => number}} DispositionDeLigne */
 /** Ce que l'écriture cursive offre aux autres modules (décrit un par un plus bas). charge : la police est chargée.
- *  @typedef {{retablir: (etat: object) => void, NIVEAUX: Record<string, string>, niveau: () => string,
+ *  @typedef {{retablir: (etat: EtatDe<MembresDeLEcriture>) => void, NIVEAUX: Record<string, string>, niveau: () => string,
  *    baton: () => boolean, regler: (n: string) => void, contexteDeMesure: ?CanvasRenderingContext2D, charge?: boolean,
  *    _att?: Promise<unknown>, mesure: (texte: string, taillePolice: number) => number,
  *    glyphe: (caractere: string) => ?{w: number, trace: string},
@@ -82,7 +82,7 @@ const MAJ_ACCENTS = {
  *  @type {MembresDeLEcriture & ThisType<MembresDeLEcriture>} */
 const Ecriture = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDeLEcriture>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

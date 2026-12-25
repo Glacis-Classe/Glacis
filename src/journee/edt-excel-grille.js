@@ -70,7 +70,7 @@ function creneauDevine(caseLue) {
     type: typeDevine.type,
     icone: typeDevine.icone,
     detail: caseLue.detail,
-    _devine: { type: true, icone: true },
+    _devine: { type: true, icone: true, presence: true },
   };
 }
 

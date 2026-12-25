@@ -91,6 +91,11 @@
   background: #e8e1f7;
   color: #5a3ba8;
 }
+.pastilleNiveau.n3 {
+  --teinte-du-niveau: color-mix(in srgb, var(--rf-juste) 55%, var(--accent));
+  background: color-mix(in srgb, var(--teinte-du-niveau) 16%, var(--rf-blanc));
+  color: color-mix(in srgb, var(--teinte-du-niveau) 72%, var(--rf-noir));
+}
 .pastilleNiveau.grand {
   font-size: 2rem;
   padding: 0.2rem 0.9rem;

@@ -13,7 +13,7 @@ const PARTIE_DES_OPERATIONS_POSEES = {
      (rangée 0, plus basse). + et − : virgules alignées ; × : nombres calés à droite (produits partiels si le 2e nombre a
      plusieurs chiffres) ; ÷ : potence, nombres entiers. Le résultat n'est écrit que sur demande (corrigé, exemple). */
   /** @returns {import('./atelier.js').PoseAtelier} */
-  poseOp(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  poseOp(/** @type {ElementDeSorte<"operation">} */ e) {
     const operateur = e.operation || "+",
       /** Sépare un nombre en partie entière et partie décimale. */
       part = (/** @type {string} */ texte) => {
@@ -69,10 +69,7 @@ const PARTIE_DES_OPERATIONS_POSEES = {
 
   /* division posée : le dividende, le diviseur, la potence ; quotient et reste sur demande */
   /** @returns {import('./atelier.js').PoseAtelier} */
-  poseDivision(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {import('./atelier.js').PoseEnCours} */ pose
-  ) {
+  poseDivision(/** @type {ElementDeSorte<"operation">} */ e, /** @type {import('./atelier.js').PoseEnCours} */ pose) {
     const {
       premier: nombreA,
       second: nombreB,
@@ -112,10 +109,7 @@ const PARTIE_DES_OPERATIONS_POSEES = {
   },
 
   /* multiplication posée : nombres calés à droite, produits partiels si le 2e nombre a plusieurs chiffres */
-  poseProduit(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {import('./atelier.js').PoseEnCours} */ pose
-  ) {
+  poseProduit(/** @type {ElementDeSorte<"operation">} */ e, /** @type {import('./atelier.js').PoseEnCours} */ pose) {
     const {
       premier: nombreA,
       second: nombreB,
@@ -159,10 +153,7 @@ const PARTIE_DES_OPERATIONS_POSEES = {
   },
 
   /* addition et soustraction posées : virgules alignées, résultat sur demande */
-  poseSomme(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {import('./atelier.js').PoseEnCours} */ pose
-  ) {
+  poseSomme(/** @type {ElementDeSorte<"operation">} */ e, /** @type {import('./atelier.js').PoseEnCours} */ pose) {
     const {
       operation: operateur,
       premier: nombreA,
@@ -231,7 +222,7 @@ const PARTIE_DES_OPERATIONS_POSEES = {
 
   /* tableau : bords gauches des colonnes (mm), la première pouvant être plus large */
   /** @returns {number[]} */
-  colonnesDuTableau: (/** @type {import('./atelier.js').ElementAtelier} */ e) => {
+  colonnesDuTableau: (/** @type {ElementDeSorte<"tableau">} */ e) => {
     const largeurCol1 = +e.largeurPremiereColonne || 1,
       unite = e.w / (largeurCol1 + e.colonnes - 1),
       x = [0];
@@ -249,24 +240,20 @@ const PARTIE_DES_OPERATIONS_POSEES = {
 
   /* l'alignement (valeur CSS) d'une case : le sien, sinon celui du tableau */
   /** @returns {string} */
-  alignCase: (
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {number} */ rangee,
-    /** @type {number} */ k
-  ) =>
+  alignCase: (/** @type {ElementDeSorte<"tableau">} */ e, /** @type {number} */ rangee, /** @type {number} */ k) =>
     Atelier.AL[/** @type {string} */ (e.als?.[rangee + "," + k])] ||
     (e.entete && rangee === 0 ? "center" : Atelier.AL[e.aligne] || "center"),
 
   /* la case touchée d'un tableau ou d'une opération (réglée par le ruban) : sa place en mm dans l'objet */
   /** @returns {Rectangle} */
   caseGeo(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeSorte<"tableau" | "operation">} */ e,
     /** @type {number} */ rangee,
     /** @type {number} */ colonne
   ) {
     if (e.type === "tableau") {
       const x = Atelier.colonnesDuTableau(e),
-        hauteurLigne = e.h / /** @type {number} */ (e.lignes);
+        hauteurLigne = e.h / e.lignes;
       return { x: x[colonne], y: rangee * hauteurLigne, w: x[colonne + 1] - x[colonne], h: hauteurLigne };
     }
     const pose = Atelier.poseOp(e);
@@ -279,13 +266,13 @@ const PARTIE_DES_OPERATIONS_POSEES = {
   },
 
   /** Donne la zone des cases choisies (case, ligne ou colonne). @returns {Rectangle} */
-  zoneCases(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  zoneCases(/** @type {ElementDeSorte<"tableau" | "operation">} */ e) {
     const touchee = /** @type {import('./atelier-gestes.js').CaseTouchee} */ (Atelier.caseAct),
       caseActive = Atelier.caseGeo(e, touchee.rangee, touchee.colonne);
     if (Atelier.portee === "case") return caseActive;
     const pose = e.type === "operation" ? Atelier.poseOp(e) : null;
     if (Atelier.portee === "ligne") {
-      const departX = pose ? pose.de * e.tailleCase : 0;
+      const departX = pose ? pose.de * /** @type {ElementDeSorte<"operation">} */ (e).tailleCase : 0;
       return { ...caseActive, x: departX, w: e.w - departX };
     }
     return { ...caseActive, y: 0, h: e.h };

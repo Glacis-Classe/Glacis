@@ -6,8 +6,9 @@
     python3 build/manuel.py --scene accueil    refait seulement cette capture (puis le PDF)
     python3 build/manuel.py --apercus          seulement les captures des aperçus de la version en ligne, sans PDF
 
-Sources : les chapitres docs/manuel/chapitres/*.md (dans l'ordre de leur nom) et les scènes docs/manuel/scenes.json.
-Une scène dit comment ouvrir l'écran dans la classe de démonstration, quelle zone garder et où poser les repères
+Sources : les chapitres docs/manuel/chapitres/*.md (dans l'ordre de leur nom), les scènes docs/manuel/scenes.json et
+les classes d'exemple docs/manuel/classes.json (une journée inventée, à un ou deux niveaux, pour les scènes qui la
+demandent). Une scène dit comment ouvrir l'écran dans la classe de démonstration, quelle zone garder et où poser les repères
 numérotés (pastilles rouges reprises dans le texte du chapitre). Les captures se prennent comme celles de
 tests/captures.py : prénoms fictifs, date et heure fixes, mouvements réduits, hasard rejoué à l'identique ; elles vont
 dans dist/ (non gardé par Git) : seul le PDF est gardé dans le dépôt. Le format des chapitres et des scènes est décrit
@@ -52,6 +53,19 @@ POSER_REPERES = """reperes => {
     document.body.append(dessin, pastille);
   }
   return manquants;
+}"""
+# La journée d'une classe d'exemple (docs/manuel/classes.json), écrite dans la classe de démonstration : la même chaque
+# jour. Une classe à un seul niveau n'en garde que la part du premier niveau.
+POSER_CLASSE = """({ niveaux, journee }) => {
+  const seul = ({ variantesParNiveau, enseignant, ...activite }) => activite;
+  const activites = niveaux.length > 1 ? journee : journee.map(seul);
+  const jours = ["lundi", "mardi", "jeudi", "vendredi"].map(jour => [jour, structuredClone(activites)]);
+  Store.set("eleves", { ...Store.get("eleves"), niveaux, niveau: {} });
+  Store.set("edt", { jours: Object.fromEntries(jours) });
+  Store.set("cj", { jours: {}, imports: {}, bilans: {} });
+  assurerIdsCreneaux();
+  Widgets.dessiner();
+  rendreJournee(true);
 }"""
 RETIRER_REPERES = "document.querySelectorAll('.manuelRepere').forEach(repere => repere.remove()), 0"
 
@@ -142,12 +156,22 @@ def chapitre_html(texte):
 # ---------- les captures ----------
 
 
-async def ouvrir_demonstration(navigateur, taille):
-    """Une page de la classe de démonstration, prête, à la taille donnée (comme tests/captures.py)."""
+def classe_d_exemple(nom):
+    """La classe d'exemple d'une scène : son heure, ses niveaux et sa journée (None : la classe de démonstration)."""
+    if not nom:
+        return None
+    exemples = json.loads(VERIFICATEUR.CLASSES.read_text(encoding="utf-8"))
+    return {**exemples["classes"][nom], "journee": exemples["journee"]}
+
+
+async def ouvrir_demonstration(navigateur, taille, nom_de_la_classe=None):
+    """Une page de la classe de démonstration, prête, à la taille donnée (comme tests/captures.py), avec la journée
+    d'une classe d'exemple si la scène en demande une."""
+    classe = classe_d_exemple(nom_de_la_classe)
     contexte = await navigateur.new_context(viewport={"width": taille[0], "height": taille[1]}, reduced_motion="reduce")
     await contexte.add_init_script(HASARD_FIXE)
     page = await contexte.new_page()
-    await page.goto(url() + f"?classe-demo&t={HEURE}")
+    await page.goto(url() + f"?classe-demo&t={classe['heure'] if classe else HEURE}")
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.evaluate(
         "(bouton => { if (bouton && bouton.offsetParent) bouton.click(); })(document.querySelector('#btnStart')), 0"
@@ -155,6 +179,8 @@ async def ouvrir_demonstration(navigateur, taille):
     await page.wait_for_function("typeof demarre !== 'undefined' && demarre")
     await asyncio.sleep(0.9)
     await page.evaluate("document.querySelector('#demoRuban')?.remove(), 0")  # le ruban de la démonstration
+    if classe:
+        await page.evaluate(POSER_CLASSE, classe)
     return page
 
 
@@ -191,7 +217,7 @@ async def prendre(page, nom, scene, taille):
 
 
 async def capturer(scenes, voulues):
-    """Prend les captures voulues, une page par taille d'écran ; rend les problèmes rencontrés (phrases)."""
+    """Prend les captures voulues, une page par taille d'écran et par classe ; rend les problèmes rencontrés (phrases)."""
     from playwright.async_api import async_playwright
 
     problemes = []
@@ -200,16 +226,28 @@ async def capturer(scenes, voulues):
         pages = {}
         for nom in voulues:
             scene = scenes[nom]
-            taille = tuple(scene.get("taille", TAILLE_DEFAUT))
-            if taille not in pages:
-                pages[taille] = await ouvrir_demonstration(navigateur, taille)
+            taille, classe = tuple(scene.get("taille", TAILLE_DEFAUT)), scene.get("classe")
+            if (taille, classe) not in pages:
+                pages[taille, classe] = await ouvrir_demonstration(navigateur, taille, classe)
             try:
-                manquants = await prendre(pages[taille], nom, scene, taille)
+                manquants = await prendre(pages[taille, classe], nom, scene, taille)
                 problemes += [f"{nom} : repère « {cible} » introuvable" for cible in manquants]
             except Exception as erreur:
                 problemes.append(f"{nom} : {str(erreur).splitlines()[0][:160]}")
         await navigateur.close()
     return problemes
+
+
+def alleger(noms):
+    """Ramène chaque capture à ses 256 couleurs les plus utiles : le PDF pèse un tiers de moins, sans écart visible.
+    La coupe médiane garde les gris et les crèmes très clairs ; les autres méthodes de Pillow les effacent."""
+    from PIL import Image
+
+    for nom in noms:
+        fichier = IMAGES / f"{nom}.png"
+        if fichier.exists():
+            image = Image.open(fichier).convert("RGB")
+            image.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(fichier)
 
 
 # ---------- le document ----------
@@ -294,7 +332,9 @@ def main():
     problemes = []
     if "--sans-captures" not in sys.argv:
         construire_si_besoin()
-        problemes = asyncio.run(capturer(scenes, scenes_voulues(scenes, pages)))
+        voulues = scenes_voulues(scenes, pages)
+        problemes = asyncio.run(capturer(scenes, voulues))
+        alleger(voulues)
     SORTIE.mkdir(parents=True, exist_ok=True)
     source = SORTIE / "manuel.html"
     source.write_text(document_html(sorted((MANUEL / "chapitres").glob("*.md"))), encoding="utf-8")

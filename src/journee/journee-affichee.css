@@ -1,0 +1,510 @@
+/* Le widget « Journée » de l'Accueil (journee/journee-affichee.js) : l'en-tête, la demi-journée en rangées, une colonne par
+   niveau, l'activité dépliée, l'autre demi-journée. Couché (taille « Bandeau ») : bandeau-journee.css.
+   Toutes les mesures sont en em : --taille-journee, la plus grande taille où rien ne défile, est cherchée par
+   taille-de-la-journee.js. */
+
+/* ---------- l'en-tête : le jour, l'autre demi-journée, les commandes ---------- */
+#friseJournee {
+  gap: 0.55rem;
+  padding: 1.05rem 1.1rem 1rem;
+}
+#friseJournee .friseHaut {
+  align-items: center;
+  margin: 0 0.3rem;
+}
+#friseJournee .friseBas .boutonPictogramme {
+  color: var(--accent);
+}
+#boutonAutreDemi {
+  font-weight: 700;
+}
+#boutonAutreDemi.hidden {
+  display: none;
+}
+
+/* ---------- les rangées ---------- */
+#rows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 0;
+}
+.rangeesDeLaJournee {
+  /* le contour de l'activité en cours déborde de 3 px : la zone, qui coupe ce qui dépasse, est élargie d'autant */
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 0;
+  margin: -3px;
+  padding: 3px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  font-size: calc(var(--taille-journee, 1.2) * 1rem);
+}
+.rangeeDeLaJournee {
+  position: relative;
+  flex: var(--duree) 0 auto;
+  display: grid;
+  grid-template-columns: 5.3rem minmax(0, 1fr);
+  align-items: stretch;
+}
+.rangeeDeLaJournee:is(.terminee, .pause, .ouverte) {
+  flex-grow: 0;
+}
+.heureDeRangee {
+  align-self: center;
+  font-size: clamp(13px, 1em, 1.3rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--rf-texte2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* l'heure qu'il est, sous celle de la rangée où l'on devrait en être */
+.heureDeRangee .heureActuelle {
+  display: none;
+}
+.maintenant > .heureDeRangee {
+  font-size: 1rem;
+}
+.maintenant > .heureDeRangee .heureActuelle {
+  display: block;
+  width: max-content;
+  margin-left: -0.35rem;
+  padding: 0 0.5rem 0.06rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-alerte);
+  color: var(--rf-blanc);
+  font-size: 1.08rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* ---------- une colonne par niveau ---------- */
+.colonnesDeLaRangee {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.colonneDeLaRangee {
+  container: colonneDeLaRangee / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.nomsDesNiveaux {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  padding-left: 5.3rem;
+}
+.nomsDesNiveaux .pastilleNiveau {
+  justify-content: center;
+  margin: 0;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+/* ---------- une activité ---------- */
+.celluleDeLaJournee {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  min-width: 0;
+  min-height: 2.35em;
+  padding: 0.16em 0.6em 0.16em 0.5em;
+  border-radius: var(--rf-r-m);
+  background: color-mix(in srgb, var(--c) 13%, var(--rf-blanc));
+}
+.celluleDeLaJournee:has(> .presenceDansLaCellule) {
+  padding-bottom: 0.5rem;
+}
+.ouvrirLaCellule {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rf-r-s);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.celluleDeLaJournee .pictoActivite {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: var(--rf-r-tuile);
+  background: var(--c);
+  color: var(--rf-blanc);
+}
+.celluleDeLaJournee .pictoActivite svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.texteDeLaCellule {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.texteDeLaCellule > .pastilleNiveau {
+  margin: 0 0.4em 0 0;
+  font-size: max(0.82em, 13px);
+}
+.titreDActivite {
+  margin-right: 0.4em;
+  font-size: 1.16em;
+}
+/* plusieurs activités à la suite dans une colonne : l'une sous l'autre */
+.plusieurs .titreDActivite {
+  display: block;
+  font-size: max(1em, 13px);
+}
+.texteDeLaCellule .lieuActivite {
+  display: inline-block;
+  margin: 0;
+  font-size: max(0.8em, 13px);
+  font-weight: 600;
+  color: var(--accent);
+}
+.precisionDActivite,
+.activiteParallele {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: max(0.8em, 13px);
+  line-height: 1.25;
+  color: var(--rf-texte2);
+}
+.activiteParallele {
+  color: var(--rf-texte);
+}
+.activiteParallele i {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent);
+}
+.dureeDActivite {
+  flex: none;
+  font-size: max(0.82em, 13px);
+  color: var(--rf-texte2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.celluleDeLaJournee > .marqueNote {
+  flex: none;
+  display: inline-flex;
+  color: var(--statut-partiel);
+}
+.celluleDeLaJournee > .marqueNote svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+/* quand l'enseignant est avec ce groupe : le trait plein, au bas de l'activité */
+.presenceDansLaCellule {
+  position: absolute;
+  inset: auto 0.9em 0.18rem;
+  display: flex;
+  gap: 2px;
+  height: 0.26rem;
+}
+.presenceDansLaCellule > i {
+  flex: var(--duree) 1 0;
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, var(--accent) 17%, var(--rf-blanc));
+}
+.presenceDansLaCellule > i.avec {
+  background: var(--accent);
+}
+
+/* une colonne étroite laisse la place au titre : la durée se lit dans la bulle et dans l'activité dépliée */
+@container colonneDeLaRangee (max-width: 18em) {
+  .dureeDActivite {
+    display: none;
+  }
+}
+/* plus étroite encore : la couleur de la matière reste, son dessin s'en va */
+@container colonneDeLaRangee (max-width: 13.5em) {
+  .celluleDeLaJournee .pictoActivite {
+    display: none;
+  }
+}
+
+/* ---------- en cours, passée, pause ---------- */
+.celluleDeLaJournee.enCours {
+  background: color-mix(in srgb, var(--c) 18%, var(--rf-blanc));
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.enCours .precisionDActivite {
+  color: var(--rf-texte);
+}
+.celluleDeLaJournee.terminee {
+  min-height: 2.05em;
+  background: color-mix(in srgb, var(--c) 6%, var(--rf-blanc));
+}
+.terminee .titreDActivite {
+  font-size: max(1em, 13px);
+  font-weight: 400;
+  color: var(--rf-texte2);
+}
+.terminee .pictoActivite {
+  opacity: 0.6;
+}
+.terminee .presenceDansLaCellule {
+  opacity: 0.35;
+}
+.celluleDeLaJournee.pause {
+  min-height: 1.9em;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent) 7%, transparent) 0 0.4rem,
+    transparent 0.4rem 0.9rem
+  );
+}
+.celluleDeLaJournee.pause .titreDActivite {
+  font-size: max(0.95em, 13px);
+  font-weight: 400;
+  color: var(--rf-texte2);
+}
+.celluleDeLaJournee.pause .pictoActivite {
+  width: 1.4em;
+  height: 1.4em;
+  background: transparent;
+  color: var(--rf-texte2);
+}
+.celluleDeLaJournee.pause.enCours .titreDActivite {
+  font-weight: 700;
+  color: var(--rf-texte);
+}
+
+/* ---------- les documents et séances joints, au bout d'une activité (journee/pieces-jointes.js) ---------- */
+.boutonPiecesJointes {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: 2.1em;
+  padding: 0 0.65em;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-blanc);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--accent);
+  font: inherit;
+  font-size: max(0.82em, 14px);
+  cursor: pointer;
+}
+.boutonPiecesJointes::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, var(--rf-cible));
+  height: var(--rf-cible);
+  translate: -50% -50%;
+}
+.boutonPiecesJointes svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.boutonPiecesJointes:hover {
+  background: var(--rf-sel-doux);
+}
+.boutonPiecesJointes[aria-expanded="true"] {
+  background: var(--rf-sel);
+  color: var(--rf-papier);
+}
+
+/* ---------- l'autre demi-journée, et en « Moyen » ce qui est fini ---------- */
+.autreDemiJournee {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  min-height: var(--rf-h-l);
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  border: 0;
+  border-radius: var(--rf-r-m);
+  background: color-mix(in srgb, var(--accent) 6%, var(--rf-blanc));
+  color: inherit;
+  font: inherit;
+  font-size: 1.1rem;
+  text-align: left;
+  cursor: pointer;
+}
+.autreDemiJournee:hover {
+  background: color-mix(in srgb, var(--accent) 11%, var(--rf-blanc));
+}
+.autreDemiJournee b {
+  color: var(--accent);
+}
+.activiteEnBref {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.activiteEnBref > i {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--rf-r-tuile);
+  background: var(--c);
+  color: var(--rf-blanc);
+}
+.activiteEnBref svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.activitesFinies {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  font-size: 1.05rem;
+  color: var(--rf-texte2);
+}
+.activitesFinies > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ---------- l'activité dépliée ---------- */
+.activiteDepliee {
+  font-size: min(1em, 1.35rem);
+  line-height: 1.3;
+}
+.rangeeDeLaJournee > .activiteDepliee {
+  grid-column: 2;
+  margin-top: 0.4rem;
+  padding: 0.7rem 0.95rem 0.8rem;
+  border-radius: var(--rf-r-m);
+  background: var(--rf-blanc);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.activiteDepliee p {
+  margin: 0 0 0.35em;
+}
+.activiteDepliee h4 {
+  margin: 0.5em 0 0.15em;
+  font-size: 1.12em;
+}
+.activiteDepliee > div:first-child > h4 {
+  margin-top: 0;
+}
+.activiteDepliee h4 small {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--accent);
+}
+.activiteDepliee ol {
+  margin: 0 0 0.4em;
+  padding-left: 1.5em;
+}
+.activiteDepliee li::marker {
+  font-weight: 700;
+  color: var(--accent);
+}
+.consigneDepliee {
+  display: block;
+  white-space: pre-line;
+}
+.activiteDepliee li.cochee,
+.activiteDepliee li small {
+  color: var(--rf-texte2);
+}
+.libelleDepliee {
+  color: var(--accent);
+}
+.titreDepliee {
+  font-size: 1.12em;
+}
+.noteDepliee {
+  color: var(--rf-texte2);
+}
+.gestesDeLActivite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+.choixDuStatut {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.gestesDeLActivite .statutAChoisir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.8rem 0 0.4rem;
+  font-size: var(--rf-t-3);
+  background: var(--rf-blanc);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--couleur-du-statut) 45%, transparent);
+}
+.statutAChoisir > i {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, var(--couleur-du-statut) 80%, var(--rf-noir));
+  color: var(--rf-blanc);
+  font-style: normal;
+}
+.statutAChoisir > i svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 2.6;
+}
+.gestesDeLActivite .statutAChoisir[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--couleur-du-statut) 80%, var(--rf-noir));
+  color: var(--rf-blanc);
+}
+
+/* ---------- « Moyen » : peu de place ---------- */
+[data-type-widget="journee"][data-taille="moyen"] .boutonPiecesJointes {
+  min-height: 1.7em;
+}
+/* ce que le widget laisse de côté quand tout ne tient pas (taille-de-la-journee.js) : d'abord les précisions des
+   activités qui ne sont pas en cours, puis toutes ; un titre se coupe alors entre deux syllabes, plutôt que de déborder */
+.precisionsEnCours .celluleDeLaJournee:not(.enCours) :is(.precisionDActivite, .activiteParallele),
+:is(.sansPrecisions, .titresCoupes) :is(.precisionDActivite, .activiteParallele) {
+  display: none;
+}
+.titresCoupes .titreDActivite {
+  hyphens: auto;
+  hyphenate-limit-chars: 9 4 3;
+}
+.motsCoupes .titreDActivite {
+  overflow-wrap: anywhere;
+}
+body.projectionContrastee .celluleDeLaJournee.terminee .titreDActivite {
+  color: var(--rf-texte);
+}

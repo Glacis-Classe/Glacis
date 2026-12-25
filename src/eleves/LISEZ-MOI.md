@@ -31,6 +31,8 @@ mange à la cantine, qui est tiré au sort, qui fait quel métier cette semaine.
 | `metiers-historique.js` | l'historique des métiers, par élève et par semaine, modifiable |
 | `metiers-images.js` | les images des métiers, dessinées en code |
 | `panneau-eleves.js` | la fenêtre qui réunit Tirage, Groupes et Métiers |
+| `groupes-regles.js` | les règles des groupes (toujours, jamais ensemble) |
+| `prenoms-cites.js` | reconnaître un prénom dans un texte que tout le monde peut lire |
 
 ## Ce que ce dossier ne fait pas
 

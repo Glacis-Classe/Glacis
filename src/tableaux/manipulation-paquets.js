@@ -16,6 +16,7 @@ import { toast } from "../coeur/messages.js";
 import { $, el, esc, html } from "../coeur/page.js";
 import { styleBoites } from "./dizaines.js";
 import { Manip, MANIP_SUP } from "./manipulation.js";
+import { provenanceDuPaquet } from "./provenance-des-elements.js";
 import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 import { RANGS, Tableau } from "./tableaux.js";
 
@@ -26,21 +27,27 @@ import { RANGS, Tableau } from "./tableaux.js";
 /** @typedef {import("./manipulation.js").ManipComplet} ManipComplet */
 /** @typedef {import("./manipulation.js").DescriptionDeCouleurs} DescriptionDeCouleurs */
 /** @typedef {import("./manipulation-paquets-animation.js").CopieAnimee} CopieAnimee */
+/** @typedef {import("./provenance-des-elements.js").ListeDeProvenances} ListeDeProvenances */
 
 /** La direction d'un groupe de centres : horizontal (axe plus couché que debout), et le vecteur de l'axe.
  *  @typedef {{horizontal: boolean, versX: number, versY: number}} DirectionDesCentres */
 /** Un élément posé, en pixels dans la zone : son centre, sa largeur et sa hauteur.
  *  @typedef {{centreX: number, centreY: number, w: number, h: number}} RectangleCentre */
 
+/** Un paquet formé : l'élément à poser, son style (son sens compris) et la place qu'y prend chacun des dix (null : le paquet
+ *  ne garde pas leurs couleurs). @typedef {{bloc: ElementManip, style: StyleDeBoites, lien: number[] | null}} PaquetForme */
+
 /** Les membres de Manip écrits dans ce fichier (« Faire un paquet »). « this » y est Manip entier.
  *  @typedef {{
  *    ordrePaquet: (selection: ElementManip[], sup: Rang, zone: HTMLElement, styleDuPaquet?: StyleDeBoites,
  *      direction?: DirectionDesCentres | null) => number[],
- *    centreDe: (bloc: ElementManip, style: StyleDeBoites, zone: HTMLElement) => RectangleCentre,
+ *    centreDe: (bloc: ElementManip, zone: HTMLElement) => RectangleCentre,
  *    sensDuPaquet: (selection: ElementManip[], sup: Rang, direction: DirectionDesCentres | null,
  *      style: StyleDeBoites) => "h" | "v" | null,
  *    coinDuPaquet: (selection: ElementManip[], sup: Rang, styleDuPaquet: StyleDeBoites,
  *      zone: HTMLElement) => {x: number, y: number},
+ *    couleursDuPaquet: (selection: ElementManip[], lien: number[]) => DescriptionDeCouleurs,
+ *    paquetForme: (selection: ElementManip[], sup: Rang, zone: HTMLElement) => PaquetForme,
  *    paquet: (poly: number[][], point: HTMLElement, zone: HTMLElement) => void,
  *    paquetDe: (selection: ElementManip[], pris: Element[], zone: HTMLElement, dejaSel?: boolean) => void,
  *    attention: (zone: HTMLElement, messageHtml: string) => void}} MembresDesPaquets */
@@ -90,6 +97,10 @@ function sensDeLaPlupart(debout) {
   return null;
 }
 
+/** Des éléments de plusieurs nombres, chacun dans son couloir : on ne les échange pas sans les avoir réunis. */
+const NOMBRES_MELANGES_HTML =
+  "Ces éléments n'appartiennent pas au même nombre. Pour les mettre ensemble, touchez <b>Réunir</b>.";
+
 /** Pourquoi le paquet ne se fait pas : des éléments différents, un rang sans paquet, ou pas exactement 10 éléments.
  *  @param {string[]} rangs les rangs des éléments entourés @param {Rang} rang le premier @param {string} decrit
  *  les éléments, en mots @param {Record<string, number>} comptes leur nombre par rang @returns {string} */
@@ -112,9 +123,8 @@ const membresDesPaquets = {
      rangée en biais reste lue de gauche à droite.
      styleDuPaquet : le style du paquet formé (son sens) ; direction : celle des éléments (directionDesCentres) ou null. */
   ordrePaquet(selection, sup, zone, styleDuPaquet = styleBoites(), direction = null) {
-    const style = styleBoites(),
-      places = this.places(sup, styleDuPaquet);
-    const rects = selection.map(bloc => this.centreDe(bloc, style, zone));
+    const places = this.places(sup, styleDuPaquet);
+    const rects = selection.map(bloc => this.centreDe(bloc, zone));
     const etendue = this.etendue(sup, styleDuPaquet);
     if (sup === "d" && direction && Math.min(etendue.x, etendue.y) < 1e-6) {
       const position = /** @param {RectangleCentre} rect */ rect =>
@@ -123,7 +133,7 @@ const membresDesPaquets = {
       [...rects.keys()].sort((i, j) => position(rects[i]) - position(rects[j])).forEach((i, rang) => (lien[i] = rang));
       return lien;
     }
-    if (sup === "d" && style.repr === "constellation")
+    if (sup === "d" && styleDuPaquet.repr === "constellation")
       return Mouv.apparier(
         rects.map(rect => ({
           left: rect.centreX - rect.w / 2,
@@ -160,11 +170,10 @@ const membresDesPaquets = {
       });
     return lien;
   },
-  /** Le rectangle d'un élément posé, en pixels dans la zone : centre (centreX, centreY), largeur et hauteur ;
-   *  « style » est celui des réglages. */
-  centreDe(bloc, style, zone) {
+  /** Le rectangle d'un élément posé, en pixels dans la zone : centre (centreX, centreY), largeur et hauteur. */
+  centreDe(bloc, zone) {
     const cote = this.caseZ(zone),
-      taille = this.dessinItem(bloc, style),
+      taille = this.dessinItem(bloc),
       w = taille.w * cote,
       h = taille.h * cote;
     return {
@@ -180,8 +189,9 @@ const membresDesPaquets = {
   sensDuPaquet(selection, sup, direction, style) {
     if (style.repr === "monnaie") return null;
     if (sup === "c") {
-      if (!selection.some(bloc => this.styleDe(bloc, style) !== style)) return null;
-      const debout = selection.filter(bloc => this.styleDe(bloc, style).sens === "v").length;
+      const sensDe = /** @param {ElementManip} bloc */ bloc => this.styleDe(bloc).sens;
+      if (!selection.some(bloc => sensDe(bloc) !== style.sens)) return null;
+      const debout = selection.filter(bloc => sensDe(bloc) === "v").length;
       return sensDeLaPlupart(debout);
     }
     if (sup !== "d" || !direction) return null;
@@ -191,24 +201,66 @@ const membresDesPaquets = {
     };
     return /** @type {("h" | "v")[]} */ (["h", "v"]).find(suitLAxe) || null;
   },
-  /** Le coin du paquet formé, en fractions de la zone : centré sur ses éléments, sans sortir de la zone (ni passer
-   *  sous le total, en bas). @returns {{x: number, y: number}} */
+  /** Le coin du paquet formé, en fractions de la zone : centré sur ses éléments, sans sortir du cadre de leur nombre (ni
+   *  passer sous le total, en bas). @returns {{x: number, y: number}} */
   coinDuPaquet(selection, sup, styleDuPaquet, zone) {
-    const style = styleBoites(),
-      cote = this.caseZ(zone),
-      largeur = zone.clientWidth || 1,
-      hauteur = zone.clientHeight || 1,
+    const cote = this.caseZ(zone),
+      cadre = this.cadreDuNombre(zone, this.placeDuNombre(selection[0])),
       taille = this.dessin(sup, styleDuPaquet),
       w = taille.w * cote,
       h = taille.h * cote,
-      rects = selection.map(bloc => this.centreDe(bloc, style, zone)),
+      rects = selection.map(bloc => this.centreDe(bloc, zone)),
       moyenne = /** @param {"centreX" | "centreY"} cle */ cle =>
         rects.reduce((somme, rect) => somme + rect[cle], 0) / rects.length,
-      bas = Math.max(40, hauteur - 70);
+      droite = cadre.x + cadre.w - w - 4,
+      bas = cadre.y + Math.max(40, cadre.h) - h;
     return {
-      x: Math.max(0, Math.min(largeur - w - 4, moyenne("centreX") - w / 2)) / largeur,
-      y: Math.max(0, Math.min(bas - h, moyenne("centreY") - h / 2)) / hauteur,
+      x: Math.max(cadre.x, Math.min(droite, moyenne("centreX") - w / 2)) / (zone.clientWidth || 1),
+      y: Math.max(cadre.y, Math.min(bas, moyenne("centreY") - h / 2)) / (zone.clientHeight || 1),
     };
+  },
+  /** Les couleurs que garde un paquet : celle de chaque élément, à la place qu'il y prend. */
+  couleursDuPaquet(selection, lien) {
+    const couleurs = /** @type {DescriptionDeCouleurs[]} */ ([]);
+    selection.forEach((bloc, i) => {
+      couleurs[lien[i]] = this.desc(bloc);
+    });
+    return this.normaliser(couleurs);
+  },
+  /** L'élément que forment dix éléments identiques : il suit leur alignement, se pose là où ils étaient (ou à la suite de ceux
+   *  de son rang, si on a réuni les nombres) et garde leurs couleurs, chacun à sa place (réglage coché par défaut). Fait
+   *  d'éléments de plusieurs nombres, il garde aussi à qui est chacun. */
+  paquetForme(selection, sup, zone) {
+    const style = this.styleDuNombreDe(selection[0]),
+      reunis = Tableau.nombresReunis(),
+      direction = directionDesCentres(
+        selection.map(bloc => this.centreDe(bloc, zone)).map(rect => ({ x: rect.centreX, y: rect.centreY }))
+      ),
+      sens = reunis ? null : this.sensDuPaquet(selection, sup, direction, style),
+      styleDuPaquet = sens ? { ...style, sens } : style,
+      lien = this.garder() ? this.ordrePaquet(selection, sup, zone, styleDuPaquet, direction) : null,
+      parts = /** @type {ListeDeProvenances} */ ([]);
+    selection.forEach((element, i) => {
+      parts[lien ? lien[i] : i] = this.provenanceDe(element);
+    });
+    const bloc = /** @type {ElementManip} */ ({
+      id: this.id(),
+      rang: sup,
+      ...this.coinDuPaquet(selection, sup, styleDuPaquet, zone),
+      ...(lien ? { couleurs: this.couleursDuPaquet(selection, lien) } : {}),
+      ...(sens ? { sens } : {}),
+      ...this.aQui(provenanceDuPaquet(parts)),
+    });
+    if (reunis)
+      Object.assign(
+        bloc,
+        this.placeSuivante(
+          bloc,
+          this.etat().items.filter(element => !selection.includes(element)),
+          zone
+        )
+      );
+    return { bloc, style: styleDuPaquet, lien };
   },
   /** Réunit les blocs entourés par le polygone en un paquet. */
   paquet(poly, point, zone) {
@@ -237,49 +289,29 @@ const membresDesPaquets = {
     const rangs = Object.keys(comptes),
       rang = /** @type {Rang} */ (rangs[0]);
     if (!selection.length) return;
-    if (rangs.length === 1 && comptes[rang] === 10 && MANIP_SUP[rang]) {
+    const nombre = this.placeDuNombre(selection[0]),
+      melange = Tableau.enCouloirs() && selection.some(bloc => this.placeDuNombre(bloc) !== nombre);
+    if (!melange && rangs.length === 1 && comptes[rang] === 10 && MANIP_SUP[rang]) {
       const sup = MANIP_SUP[rang],
         ids = new Set(selection.map(i => i.id)),
-        nid = this.id();
-      /* le paquet suit l'alignement de ses éléments et se pose là où ils étaient */
-      const style = styleBoites(),
-        direction = directionDesCentres(
-          selection.map(bloc => this.centreDe(bloc, style, zone)).map(rect => ({ x: rect.centreX, y: rect.centreY }))
-        ),
-        sens = this.sensDuPaquet(selection, sup, direction, style),
-        styleDuPaquet = sens ? { ...style, sens } : style,
-        coin = this.coinDuPaquet(selection, sup, styleDuPaquet, zone);
-      /* le paquet garde les couleurs de ses éléments, chacun à sa place (réglage coché par défaut) */
-      const lien = this.garder() ? this.ordrePaquet(selection, sup, zone, styleDuPaquet, direction) : null,
-        centres = /** @type {DescriptionDeCouleurs[]} */ ([]);
-      if (lien)
-        selection.forEach((bloc, i) => {
-          centres[lien[i]] = this.desc(bloc);
-        });
+        { bloc, style, lien } = this.paquetForme(selection, sup, zone);
       /* copies des 10 éléments avant le rendu ; l'état est enregistré tout de suite, l'animation se joue au-dessus */
       const fantomes = Mouv.reduit()
         ? []
         : /** @type {CopieAnimee[]} */ (selection.map(i => this.copieDe(i.id)).filter(Boolean));
       this.ecrire(etat => {
         etat.items = etat.items.filter(i => !ids.has(i.id));
-        etat.items.push({
-          id: nid,
-          rang: sup,
-          x: coin.x,
-          y: coin.y,
-          ...(lien ? { couleurs: this.normaliser(centres) } : {}),
-          ...(sens ? { sens } : {}),
-        });
+        etat.items.push(bloc);
       });
       fin();
       if (fantomes.length === 10)
         this.animerPaquet(
           fantomes,
-          nid,
+          bloc.id,
           sup,
           selection.map(i => i.numero),
           lien,
-          styleDuPaquet
+          style
         );
       else fantomes.forEach(fantome => fantome.element.remove());
       toast(`Bravo : 10 ${RANGS[rang].nom} font 1 ${RANGS[sup].singulier} !`);
@@ -289,7 +321,7 @@ const membresDesPaquets = {
       .filter(cle => comptes[cle])
       .map(cle => `${comptes[cle]} ${comptes[cle] > 1 ? RANGS[cle].nom : RANGS[cle].singulier}`)
       .join(" et ");
-    const messageHtml = pourquoiPasDePaquetHtml(rangs, rang, decrit, comptes);
+    const messageHtml = melange ? NOMBRES_MELANGES_HTML : pourquoiPasDePaquetHtml(rangs, rang, decrit, comptes);
     /* un tracé = un essai : on revient au déplacement des éléments (sauf si les Réglages gardent l'outil) */
     fin();
     this.attention($("#surfaceDuTableau .tableauNumerationZone") || zone, messageHtml);

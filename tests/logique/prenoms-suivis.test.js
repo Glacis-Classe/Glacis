@@ -5,6 +5,7 @@
 import "./page-glacis.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Crochets } from "../../src/coeur/crochets.js";
+import { ModeRemplacant } from "../../src/coeur/edition.js";
 import { DEFAUTS, Store } from "../../src/coeur/stockage.js";
 import "../../src/coeur/stockage-fichiers.js"; // ajoute à Store lireCle et clesDesJours
 import { Prefs } from "../../src/coeur/preferences.js";
@@ -149,6 +150,15 @@ bloc("prénom refusé : déjà dans la classe, ou celui d'un ancien élève (leu
   vrai(messages.at(-1).includes("ancien élève"));
   await Classe.renommer("Alice", "  ");
   egal(toutLeStore(), avant, "rien n'a changé");
+});
+bloc("mode remplaçant : aucun prénom ne change, pas même dans les données ouvertes au remplaçant", async () => {
+  classeComplete();
+  const avant = occurrences("Alice");
+  ModeRemplacant.noter(true);
+  await Classe.renommer("Alice", "Alicia");
+  egal((await PrenomsSuivis.sansEleve()).size, 0, "rien n'est lu dans ce qui est fermé");
+  ModeRemplacant.noter(false);
+  egal([occurrences("Alice"), occurrences("Alicia")], [avant, 0]);
 });
 bloc("un module en échec n'arrête pas les autres, et l'enseignant sait lequel", async () => {
   classeComplete();

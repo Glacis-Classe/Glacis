@@ -1,0 +1,358 @@
+/* La feuille de route d'une séance dans la carte « En ce moment » (journee/feuille-de-route.js) : objectif, étapes à
+   cocher, matériel. Tout est proportionnel à --taille-seance, la plus grande taille qui tient (taille-de-la-seance.js). */
+.nowCorps {
+  font-size: calc(var(--taille-seance, 1.2) * 1rem);
+}
+.feuilleDeRoute {
+  color: var(--ink);
+  line-height: 1.3;
+}
+.feuilleDeRoute p {
+  margin: 0 0 0.4em;
+  text-wrap: pretty;
+}
+.feuilleDeRoute .texteDeSeance {
+  white-space: pre-line;
+}
+.objectifDeSeance {
+  font-size: 0.94em;
+}
+.objectifDeSeance b,
+.ligneDeMateriel b {
+  color: var(--accent);
+  margin-right: 0.3em;
+}
+/* le texte autour des étapes compte moins qu'elles */
+.apresLesEtapes {
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.etapesDeSeance {
+  list-style: none;
+  margin: 0 0 0.4em;
+  padding: 0;
+}
+.etapeDeSeance {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.1em minmax(0, 1fr) auto;
+  align-items: start;
+  border-radius: var(--rf-r-m);
+  line-height: 1.22;
+}
+:is(.numeroDEtape, .texteDEtape) {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.numeroDEtape:disabled {
+  cursor: default;
+}
+:is(.numeroDEtape, .texteDEtape):focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: -1px;
+  border-radius: var(--rf-r-s);
+}
+/* le numéro devient une coche ; sa zone à toucher prend toute la hauteur de l'étape */
+.etapeDeSeance .numeroDEtape {
+  position: relative;
+  isolation: isolate;
+  align-self: stretch;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding-top: 0.22em;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--accent);
+}
+.numeroDEtape::before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  top: 0.2em;
+  left: 50%;
+  width: 1.52em;
+  height: 1.52em;
+  translate: -50% 0;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--rf-blanc));
+  border-radius: 50%;
+  background: var(--rf-blanc);
+}
+.numeroDEtape:not(:disabled):hover::before {
+  border-color: var(--ok);
+}
+.numeroDEtape svg.iconeSvg {
+  width: 0.95em;
+  height: 1.5em;
+  stroke-width: 3;
+}
+.etapeDeSeance.cochee .numeroDEtape {
+  color: var(--rf-blanc);
+}
+.etapeDeSeance.cochee .numeroDEtape::before {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+.etapeDeSeance .texteDEtape {
+  padding: 0.36em 0.1em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.texteDEtape b {
+  margin-right: 0.4em;
+}
+.detailDEtape {
+  font-size: 0.95em;
+  color: var(--muted);
+}
+.dureeDEtape {
+  min-width: 4.3em; /* « 8 min » et « 12 min » prennent la même place : les personnages d'à côté restent alignés */
+  padding: 0.41em 0.6em 0 0.4em;
+  text-align: right;
+  font-size: 0.88em;
+  line-height: 1.39;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* l'enseignant se partage entre deux groupes : un personnage par étape, plein quand elle se fait avec lui */
+.etapesDeSeance.partagees .etapeDeSeance {
+  grid-template-columns: 2.1em minmax(0, 1fr) 1.8em auto;
+}
+.presenceDeLEtape {
+  position: relative;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  margin-top: 0.16em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font: inherit;
+  color: color-mix(in srgb, var(--accent) 45%, var(--rf-blanc));
+  cursor: pointer;
+}
+.presenceDeLEtape::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 40px);
+  height: max(100%, 34px);
+  translate: -50% -50%;
+}
+.presenceDeLEtape:disabled {
+  cursor: default;
+}
+.presenceDeLEtape:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 1px;
+}
+.presenceDeLEtape svg.iconeSvg {
+  width: 1.12em;
+  height: 1.12em;
+}
+.presenceDeLEtape.avecLEnseignant {
+  background: var(--accent);
+  color: var(--rf-blanc);
+}
+.etapeDeSeance.cochee:not(.ouverte) .texteDEtape b {
+  font-weight: 400;
+  color: var(--muted);
+}
+.etapeDeSeance.cochee:not(.ouverte) .detailDEtape {
+  display: none;
+}
+/* l'étape en cours (ou celle qu'on a touchée) : en entier, sur la couleur du thème */
+.etapeDeSeance.ouverte {
+  background: var(--accent);
+  color: var(--rf-blanc);
+}
+.etapeDeSeance.ouverte .texteDEtape {
+  grid-column: 2 / -1;
+  padding-right: 0.6em;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.etapeDeSeance.ouverte .texteDEtape b {
+  display: block;
+  margin: 0;
+  padding-right: 3.6em;
+}
+.etapeDeSeance.ouverte :is(.detailDEtape, .dureeDEtape) {
+  color: inherit;
+}
+.etapeDeSeance.ouverte .dureeDEtape {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.etapeDeSeance.ouverte .presenceDeLEtape {
+  position: absolute;
+  top: 0;
+  right: 4em;
+  color: color-mix(in srgb, var(--rf-blanc) 62%, var(--accent));
+}
+.etapeDeSeance.ouverte .presenceDeLEtape.avecLEnseignant {
+  background: var(--rf-blanc);
+  color: var(--accent);
+}
+.partagees .etapeDeSeance.ouverte .texteDEtape b {
+  padding-right: 5.6em;
+}
+/* une phase d'une fiche de préparation, ouverte : ce que fait l'enseignant, la consigne des élèves, ce qui reste et le minuteur */
+.phaseOuverte .detailDEtape {
+  display: block;
+  opacity: 0.86;
+}
+.consigneDEtape {
+  display: flex;
+  gap: 0.4em;
+  margin-top: 0.15em;
+}
+.consigneDEtape svg.iconeSvg {
+  flex: none;
+  width: 1.1em;
+  height: 1.3em;
+}
+.etapeDeSeance.phaseOuverte .texteDEtape b {
+  padding-right: 8.4em;
+}
+.etapeDeSeance.phaseOuverte .dureeDEtape {
+  right: 2em;
+  font-weight: 700;
+}
+.minuteurDEtape {
+  position: absolute;
+  top: 0.18em;
+  right: 0.3em;
+  display: grid;
+  place-items: center;
+  width: 1.65em;
+  height: 1.65em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rf-blanc) 20%, var(--accent));
+  font: inherit;
+  color: var(--rf-blanc);
+  cursor: pointer;
+}
+.minuteurDEtape::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 38px);
+  translate: -50% -50%;
+}
+.minuteurDEtape svg.iconeSvg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.retourALEtape {
+  grid-column: 2 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.1em;
+  margin: 0 0 0.45em;
+  padding: 0 0.8em;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-blanc);
+  font: inherit;
+  font-size: 0.88em;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+.retourALEtape svg.iconeSvg {
+  width: 1.05em;
+  height: 1.05em;
+}
+:is(.minuteurDEtape, .retourALEtape):focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 1px;
+}
+.partagees .phaseOuverte .presenceDeLEtape {
+  right: 9em;
+}
+.etapesDeSeance.partagees .phaseOuverte .texteDEtape b {
+  padding-right: 11em;
+}
+/* dans la colonne étroite d'un niveau, le nom de l'étape passe avant sa durée (la frise la montre) */
+@container (max-width: 21rem) {
+  .partagees .dureeDEtape {
+    display: none;
+  }
+  .partagees .etapeDeSeance.ouverte .presenceDeLEtape {
+    right: 0.2em;
+  }
+  .partagees .etapeDeSeance.ouverte .texteDEtape b {
+    padding-right: 1.6em;
+  }
+}
+.etapeDeSeance.ouverte:not(.cochee) .numeroDEtape::before {
+  border-color: var(--rf-blanc);
+}
+
+/* ---------- la carte quand une séance est écrite : l'en-tête rend la place aux étapes ---------- */
+/* alignés par le haut : chaque texte descend ensuite sur sa ligne (lignage.js) sans pousser les autres */
+.momentHaut {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+#nowSousTitre {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
+#nowSousTitre:empty,
+#nowDetail:empty,
+#nowHint:empty,
+.materielDuMoment:empty,
+:is(.avantLesEtapes, .apresLesEtapes):empty {
+  display: none;
+}
+#now.momentAvecSeance {
+  gap: 0.55rem;
+}
+#now.momentAvecSeance .nowHead {
+  margin-top: 0;
+  gap: 1rem;
+}
+#now.momentAvecSeance #iconeMaintenant {
+  width: 4rem;
+  height: 4rem;
+  font-size: 2.1rem;
+}
+#now.momentAvecSeance #nowTitre {
+  font-size: 2.75rem;
+}
+#now.momentAvecSeance.momentResserre #iconeMaintenant {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.6rem;
+}
+#now.momentAvecSeance.momentResserre #nowTitre {
+  font-size: 2.1rem;
+}
+#now.momentAvecSeance.momentResserre #nowSousTitre {
+  font-size: 1.1rem;
+}
+/* « Valider » garde sa place, à droite : le nom de l'activité suivante est dans sa bulle et dans la carte « Ensuite » */
+.nowBtns > :is(.boutonDouble, .actionPrincipale) {
+  margin-left: auto;
+}

@@ -84,6 +84,13 @@ AjouterTutoriel.accueil(
         " classe ou après la classe, elle laisse place au prochain jour de classe.",
     ],
     [
+      "#now|#vueJournee",
+      "Suivre la séance pas à pas",
+      "Une séance écrite en lignes numérotées, ou une fiche de préparation liée, se lit étape par étape, avec la durée de" +
+        " chacune. Un clic sur un numéro coche l’étape (c’est facultatif et cela ne note pas l’activité) ; un clic sur une" +
+        " autre étape l’ouvre. En cours double ou triple, chaque niveau a sa colonne et ses boutons : il avance à son rythme.",
+    ],
+    [
       "#nowProg|#vueJournee",
       "Anticiper la transition",
       "La progression représente le temps prévu, pas une évaluation du travail de la classe. Regardez l’horaire et l’activité suivante avant de ranger le matériel.",
@@ -96,10 +103,19 @@ AjouterTutoriel.accueil(
         " les récréations passent seules. Le tutoriel ne change pas d’activité.",
     ],
     [
+      "#nowBtns|#now",
+      "Noter autrement que faite",
+      "La flèche à côté du bouton Valider note l’activité en partie, à revoir (allée au bout, mais la notion est à" +
+        " reprendre) ou pas faite, puis passe à la suite. Elle n’est là que pendant une activité : ni avant" +
+        " la classe, ni en récréation. Le tutoriel ne note rien.",
+    ],
+    [
       "#rows|#vueJournee",
       "Retrouver la journée entière",
-      "Le widget Journée, cahier journal du jour, garde tous les créneaux dans l’ordre. Les cases de bilan indiquent" +
-        " fait, en partie ou non fait ; une case vide signifie seulement que rien n’a été renseigné.",
+      "Le widget Journée, cahier journal du jour, montre une demi-journée en grand ; l’autre s’ouvre d’un clic. Les" +
+        " cases de bilan indiquent faite, en partie, à revoir ou pas faite ; une case vide signifie seulement que rien" +
+        " n’a été renseigné. Un clic sur une activité la déplie : étapes, matériel et mêmes choix pour la noter, même" +
+        " si elle est passée ; on peut aussi y revenir.",
     ],
   ]
 );
@@ -112,12 +128,12 @@ AjouterTutoriel.accueil(
   ["journee", "preparer", "classe-privee"],
   tutoJournee,
   [
-    // « Autre jour » absent en remplacement
+    // le bouton « Autre jour » est absent en remplacement
     [
       "#boutonApercuJournee|#friseJournee",
       "Choisir un autre jour",
-      "« Autre jour » ouvre l’aperçu du prochain jour de classe, tel qu’il sera projeté, pour vérifier l’enchaînement" +
-        " et les ressources. Rien n’y est enregistré. L’étape suivante ouvre cet aperçu en exemple.",
+      "L’icône de calendrier ouvre l’aperçu du prochain jour de classe, tel qu’il sera projeté, pour vérifier" +
+        " l’enchaînement et les ressources. Rien n’y est enregistré. L’étape suivante ouvre cet aperçu en exemple.",
       null,
       () => {
         if (Apercu.date) Apercu.fermer();
@@ -173,7 +189,8 @@ AjouterTutoriel.accueil(
       '#grilleDesWidgetsAccueil [data-type-widget="maintenant"]|#grilleDesWidgetsAccueil',
       "Déplacer et changer la taille",
       "Glissez un widget : il se cale sur la grille et pousse les autres s’il le faut (en rouge : pas de place). «" +
-        " Petit », « Moyen » et « Grand » changent sa taille ; le bouton rouge le retire de" +
+        " Petit », « Moyen » et « Grand » changent sa taille ; « Large » et « Très large » donnent à En ce moment toute la" +
+        " largeur, pour un cours double ou triple. Le bouton rouge retire le widget de" +
         " l’Accueil. Le tutoriel ne déplace rien.",
       null,
       tutoAccueil,
@@ -282,7 +299,7 @@ AjouterTutoriel.accueil(
 AjouterTutoriel.accueil(
   "preparer-bilan",
   "Faire le bilan et reporter une reprise",
-  "Distinguer non renseigné, en partie et non fait avant de reporter.",
+  "Distinguer non renseigné, en partie, à revoir et non fait avant de reporter.",
   "preparer",
   "cahierJ",
   ["preparer", "journee", "classe-privee"],
@@ -305,14 +322,15 @@ AjouterTutoriel.accueil(
     [
       "#apresClasseBilan|#preparerZoneDeTravail",
       "Qualifier ce qui a été fait",
-      "✓, ½ et ✕ notent une activité « Faite », « Faite en partie » ou « Pas faite » ; sans choix, elle reste" +
+      "✓, ½, ↻ et ✕ notent une activité « Faite », « Faite en partie », « À revoir » (allée au bout, mais la notion" +
+        " n’est pas acquise) ou « Pas faite » ; un autre choix remplace le précédent, et sans choix elle reste" +
         " seulement non renseignée. « Tout le reste est fait » coche d’un coup toutes les activités restantes. Le champ" +
         " « Note (à reprendre, élèves à revoir…) » reste protégé par le code.",
     ],
     [
       "@bilan.report",
       "Reporter seulement la suite utile",
-      "Sous une activité notée ½ ou ✕, le bouton Reporter la suite ouvre cette fenêtre, montrée ici en exemple." +
+      "Sous une activité notée ½, ↻ ou ✕, le bouton de report ouvre cette fenêtre, montrée ici en exemple." +
         " Vérifiez le « Jour », le « Créneau » et « Ce qu’il reste à faire » avant « Reporter »." +
         " Le tutoriel la ferme sans rien reporter.",
       null,
@@ -353,7 +371,8 @@ AjouterTutoriel.accueil(
       "@type.activites|#preparerZoneDeTravail",
       "Régler les créneaux",
       "Un clic sur une activité ouvre son panneau : titre, matière (ou une nouvelle matière), horaires, description," +
-        " lieu et intervenant, documents, rituel rattaché, Scinder, Fusionner, Retirer. Glisser une activité la" +
+        " lieu et intervenant, documents, rituel rattaché, travail avec l’enseignant ou en autonomie, Scinder," +
+        " Fusionner, Retirer. Glisser une activité la" +
         " déplace, même vers un autre jour ; lâchée sur une autre activité, les deux échangent leur place (sur son" +
         " tiers droit : elles ont lieu en même temps) ; tirer son bord bas change sa durée, avec la suite décalée si la" +
         " case est cochée. Un clic dans un créneau vide crée une activité. Le code peut être demandé avant" +

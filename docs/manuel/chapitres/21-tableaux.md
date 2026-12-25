@@ -20,13 +20,20 @@ Ce que tous les tableaux ont en commun :
 - Le menu **Séances** garde un tableau (nom et couleur) dans le dossier de la classe, pour le rouvrir tel quel. L'icône
   d'enregistrement le crée, et l'imprimante imprime le tableau.
 - Le **?** pose une bulle d'aide par commande, et le rouage ouvre les réglages.
-- Sur un **écran interactif**, le mode TBI propose les gestes d'écriture (stylo, gomme, doigt) en haut du tableau.
+- Sur un **écran interactif**, le mode TBI ajoute **Écrire** et **Effacer** au dock de tous les tableaux (le Tableau blanc les a
+  toujours).
 
 ## Tableau blanc
 
 Une feuille à remplir librement. En haut : le **niveau** (CP ou CE1 et plus : au CP, les majuscules s'écrivent en bâtons) et la **réglure** (ici
 Seyès), qui apparaît derrière ce que l'on écrit. **Texte** pose une zone de texte, **Étiquettes** des étiquettes à déplacer. Le dock
-propose la **Bulle d'écriture**, la **Banque d'images** et les **Flèches**.
+propose la **Bulle d'écriture**, la **Banque d'images** et les **Flèches**, et avant eux :
+
+- **Écrire** : stylo ou surligneur, à la souris, au stylet ou au doigt, par-dessus tout ce qui est posé. La couleur et
+  l'épaisseur se choisissent au-dessus de l'outil. **Effacer** gomme l'encre. Un second clic, ou `Échap`, repose l'outil.
+- **Cache** : un rideau couvre le bas du tableau. Faites glisser sa poignée pour découvrir ligne après ligne.
+- **Pointeur** : un gros rond rouge suit la souris pour montrer un endroit. Pour assombrir tout le reste, prenez plutôt
+  le **Projecteur** (touche `P`).
 
 Un clic sélectionne un objet ; un clic maintenu dans le vide sélectionne une zone ; un clic maintenu sur un objet le
 déplace. `Suppr` retire la sélection.
@@ -66,6 +73,31 @@ met à jour.
 - **Afficher** choisit entre **Tableau** et **Bande**.
 - **Niveau** : CP, CE1, CE2.
 - Les objets posés se sélectionnent comme sur le tableau blanc.
+
+### Plusieurs nombres à la fois
+
+![Comparer 47 et 25 : 4 dizaines, c'est plus que 2 dizaines](images/tableau-maths-comparer.png)
+
+On peut poser **deux ou trois nombres** dans le même tableau. On écrit le deuxième dans la première ligne libre, puis on
+touche le **+** au bord de cette ligne (ou **+ Nombre**, dans la barre).
+
+- Chaque nombre a **sa couleur** : celle de ses dizaines et de ses unités, de sa ligne, de sa case sur la bande.
+- Pour **donner** une dizaine ou une unité à un autre nombre, on la dépose sur la ligne de ce nombre, dans le tableau : elle
+  en prend la couleur, et les deux nombres changent quand on la lâche. Posée ailleurs, elle reste à son nombre.
+- **1er**, **2e**, **3e** choisissent le nombre que règlent les **− +**, la bande et le clavier ; la croix le retire. On
+  le choisit aussi en touchant l'un de ses éléments.
+- **Réunir**, dans la barre d'outils du bas, met les dizaines avec les dizaines et les unités avec les unités : « 6 dizaines
+  et 12 unités ». Avec des éléments **sélectionnés**, il ne rapproche que ceux-là. **Faire un paquet** avec dix unités donne
+  « 7 dizaines et 2 unités » ; la nouvelle dizaine garde les couleurs de ses unités. Un second clic sur **Réunir** rend à
+  chaque nombre ses éléments.
+- Sous les nombres, « 47 + 25 = ? » : un clic sur le **?** montre la somme, aussi dans le tableau.
+- **Comparer** donne à chaque nombre sa bande de couleur et écrit « 47 ? 25 ». Un clic sur le **?** montre le signe et dit
+  pourquoi : « 4 dizaines, c'est plus que 2 dizaines. » Avec trois nombres, Glacis les range du plus petit au plus grand.
+- **Formes et couleurs** choisit la couleur de chaque nombre et, si on le souhaite, **une représentation différente pour
+  chacun** (l'un en boîtes de 10, l'autre en bûchettes).
+
+> **Astuce** : **Masquer** cache les nombres écrits, **Mystère** en tire d'autres au hasard. Les élèves cherchent alors
+> avec les seules dizaines et unités.
 
 ## Opérations
 

@@ -14,6 +14,7 @@
    =====================================================================
    Couche : socle (coeur/). N'emploie rien ; employé par tous les modules qui nomment une clé du navigateur ou le dossier.
    Données : lit et écrit les clés communes « gl-edition: » (édition choisie) et « gl-panneaux », et « glacis-leger » ;
+     PREFIXE_DES_CLES + « -mode-remplacant » (mode remplaçant en cours sur ce poste) ;
      lit la balise <meta name="glacis-publication"> (version en ligne ou non).
    Accroches : aucune. */
 /** VERSION EN LIGNE : la page construite par « python3 build/construire.py
@@ -125,16 +126,32 @@ const Edition = {
   },
 };
 
-/** Le mode remplaçant de la classe (remplacant/mode-remplacant.js) déclare ici s'il est actif (le socle et les écrans le demandent ici, sans connaître le module du mode remplaçant). */
+/** Le mode remplaçant de la classe : est-il en cours sur ce poste ? Il dure tant que l'enseignant ne l'a pas quitté, même
+ *  si Glacis est fermé puis rouvert : il est donc gardé dans le navigateur, et lu ici, avant tout le reste. Il s'engage et
+ *  se quitte par remplacant/mode-remplacant.js ; ce qu'il ouvre et ce qu'il ferme : coeur/droits-acces.js. */
 const ModeRemplacant = {
-  /** @type {?(() => boolean)} */
+  cle: PREFIXE_DES_CLES + "-mode-remplacant",
+  /** Vrai pendant le mode ; null tant que le navigateur n'a pas été lu. @type {?boolean} */
   _actif: null,
-  /** @param {() => boolean} fonction vrai pendant le mode remplaçant */
-  declarer(fonction) {
-    this._actif = fonction;
-  },
+  /** Vrai si le mode remplaçant est engagé sur ce poste. */
   actif() {
-    return this._actif?.();
+    if (this._actif === null)
+      try {
+        this._actif = localStorage.getItem(this.cle) === "1";
+      } catch {
+        this._actif = false; // stockage du navigateur refusé : le mode ne dure que le temps de la page
+      }
+    return this._actif;
+  },
+  /** Engage le mode (vrai) ou le quitte (faux), et s'en souvient sur ce poste. @param {boolean} actif */
+  noter(actif) {
+    this._actif = actif;
+    try {
+      if (actif) localStorage.setItem(this.cle, "1");
+      else localStorage.removeItem(this.cle);
+    } catch {
+      // stockage du navigateur refusé : le mode ne dure que le temps de la page
+    }
   },
 };
 /** Vrai dans l'édition Remplaçant et pendant le mode remplaçant : Glacis montre moins (rien de personnel). */

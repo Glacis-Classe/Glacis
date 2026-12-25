@@ -7,6 +7,7 @@
      d'absence ; choisirOngletEleves donne l'onglet à afficher sans qu'on écrive dans ce module.
    Pourquoi ainsi : boucle écrite avec tirage.js et appel.js : le panneau les affiche, et ils le redessinent. */
 
+import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
@@ -24,6 +25,7 @@ import {
   niveauDe,
   niveauxClasse,
 } from "./eleves-et-appel.js";
+import { dessinerLesRegles } from "./groupes-regles.js";
 import { repartirAuHasard } from "./melange.js";
 import { Metiers } from "./metiers.js";
 import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
@@ -252,7 +254,6 @@ function prenomDeplace(etat, choisi, indexGroupe) {
   etat.groupes[indexGroupe].push(choisi.n);
 }
 /* le tiroir des règles : ce que veut dire « placé à la main » */
-const AIDE_PLACES_A_LA_MAIN = "Ils ne sont pas répartis au hasard : ils apparaissent dans « À placer ».";
 /** Les membres de Groupes. @typedef {{eleveChoisi: ?{n: string, indexGroupe: number}, conteneur?: ?HTMLElement,
  *    prefs: () => ReglagesDesGroupes, regler: (modification: (prefs: ReglagesDesGroupes) => unknown) => void,
  *    etat: () => ?GroupesDuJour,
@@ -295,7 +296,7 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
     }
     const { groupes, conflits } = groupesSansConflit(liste, prefsGroupes.taille, prefsGroupes.jamais);
     this.ecrire({ groupes, aPlacer });
-    if (conflits > 0)
+    if (conflits > 0 && !ModeRemplacant.actif())
       toast("Impossible de respecter toutes les règles « pas ensemble » : vérifiez les groupes.", "warn");
   },
   /** Dessine l'onglet Groupes : taille, mode, groupes du jour et bouton « Faire les groupes ». */
@@ -402,57 +403,9 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
   fermerRegles() {
     enTete?.tiroir.fermer();
   },
-  /** Le contenu du tiroir : élèves placés à la main, élèves à ne jamais mettre ensemble. @param {HTMLElement} zoneRegles le tiroir */
+  /** Le contenu du tiroir (groupes-regles.js). @param {HTMLElement} zoneRegles le tiroir */
   dessinerRegles(zoneRegles) {
-    const prefsGroupes = this.prefs();
-    // le tiroir : un bouton par élève pour le placer à la main, les paires à ne jamais mettre ensemble, et une ligne pour en ajouter
-    const regle = (/** @type {[string, string]} */ [premier, second], /** @type {number} */ i) => {
-      const retirer = html`<button type="button" class="boutonPictogramme" data-rang-regle="${i}" title="Retirer cette règle" aria-label="Retirer la règle ${premier} \
-        et ${second}">${svg("fermer")}</button>`;
-      return html`<div class="ligne"><span>${premier} et ${second}</span>${retirer}</div>`;
-    };
-    zoneRegles.innerHTML = html`<div class="contenuDeReglages"><h3 class="titreDeGroupe">Élèves placés à la main</h3><p class="small" style="margin-top:0">${AIDE_PLACES_A_LA_MAIN}</p>
-          <div class="tags">${eleves().map(
-            eleve =>
-              html`<button class="tag${prefsGroupes.exclus.includes(eleve) ? " vu" : ""}" data-eleve-exclu="${eleve}">${eleve}</button>`
-          )}</div>
-          <h3 class="titreDeGroupe" style="margin-top:1rem">Ne jamais mettre ensemble</h3>
-          ${prefsGroupes.jamais.length ? prefsGroupes.jamais.map(regle) : html`<p class="small">Aucune règle.</p>`}
-          <div class="ligne"><select id="groupesRegleElevePremier">${eleves().map(
-            eleve => html`<option>${eleve}</option>`
-          )}</select> et <select id="groupesRegleEleveSecond">${eleves().map(
-            eleve => html`<option>${eleve}</option>`
-          )}</select><button class="btn" id="groupesRegleAjouter">${svg("ajouter")}Ajouter</button></div></div>`;
-    // un clic sur un prénom le met ou le retire des élèves placés à la main
-    zoneRegles.querySelectorAll("[data-eleve-exclu]").forEach(
-      element =>
-        (element.onclick = () => {
-          this.regler(prefs => {
-            const ensemble = new Set(prefs.exclus);
-            ensemble.has(/** @type {string} */ (element.dataset.eleveExclu))
-              ? ensemble.delete(/** @type {string} */ (element.dataset.eleveExclu))
-              : ensemble.add(/** @type {string} */ (element.dataset.eleveExclu));
-            prefs.exclus = [...ensemble];
-          });
-          this.dessinerRegles(zoneRegles);
-        })
-    );
-    // retirer une règle « ne jamais mettre ensemble »
-    zoneRegles.querySelectorAll("[data-rang-regle]").forEach(
-      element =>
-        (element.onclick = () => {
-          this.regler(prefs => prefs.jamais.splice(+(/** @type {string} */ (element.dataset.rangRegle)), 1));
-          this.dessinerRegles(zoneRegles);
-        })
-    );
-    // ajouter une règle ; refusée si le même prénom est choisi deux fois
-    elementExige("#groupesRegleAjouter", zoneRegles).onclick = () => {
-      const premier = /** @type {HTMLSelectElement} */ ($("#groupesRegleElevePremier", zoneRegles)).value,
-        second = /** @type {HTMLSelectElement} */ ($("#groupesRegleEleveSecond", zoneRegles)).value;
-      if (premier === second) return;
-      this.regler(prefs => prefs.jamais.push([premier, second]));
-      this.dessinerRegles(zoneRegles);
-    };
+    dessinerLesRegles(zoneRegles, this);
   },
 });
 

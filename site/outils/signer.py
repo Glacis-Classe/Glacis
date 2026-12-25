@@ -144,6 +144,13 @@ PAQUET_D_APPLI = re.compile(
 )
 
 
+# la bibliothèque qui réécrit un PDF, rangée compressée elle aussi : Glacis l'exécute en ligne, décompressée, au premier
+# PDF colorié (absente des pages d'avant)
+PAQUET_ECRITURE_PDF = re.compile(
+    r'<script type="text/plain" id="bibliothequeEcriturePdf" data-paquet="gzip">\s*([A-Za-z0-9+/=\s]+?)\s*</script>'
+)
+
+
 def scripts_de_glacis(nom):
     """Empreintes de tout ce que la page Glacis exécute en ligne : ses
     propres scripts, et ceux des applis intégrées, qui s'ouvrent dans un cadre « blob: » et héritent de la politique de
@@ -154,6 +161,7 @@ def scripts_de_glacis(nom):
     # tous les scripts non vides, comme l'application (Tauri) : Glacis recrée pdf.js en ligne à partir du texte de
     # #bibliothequePdf, qui doit donc être autorisé lui aussi
     scripts = [texte for texte in SCRIPT_QUELCONQUE.findall(page) if texte]
+    scripts += [gzip.decompress(base64.b64decode(code)).decode("utf-8") for code in PAQUET_ECRITURE_PDF.findall(page)]
     applis = PAQUET_D_APPLI.findall(page)
     annoncees = set(re.findall(r'\bpaquet"?:\s*"(paquet-appli-[^"]+)"', page))
     if len(applis) != len(annoncees):  # une appli non comptée ne s'ouvrirait pas en ligne : on ne publie pas

@@ -273,9 +273,9 @@ async def petit_ecran(navigateur):
     )
     verifier(
         await onglet.evaluate(
-            "(() => { const r = $('#rows'), c = $('#rows .row.cours').getBoundingClientRect(), z = r.getBoundingClientRect(); return r.scrollHeight > r.clientHeight && c.top >= z.top && c.bottom <= z.bottom; })()"
+            "(() => { const c = $('#rows .celluleDeLaJournee.enCours').getBoundingClientRect(), z = $('#rows .rangeesDeLaJournee').getBoundingClientRect(); return !!$('#rows .activitesFinies') && c.top >= z.top && c.bottom <= z.bottom; })()"
         ),
-        "Journée moyenne : la liste défile, l'activité en cours est visible",
+        "Journée moyenne : ce qui est fini tient sur une ligne, l'activité en cours est visible",
     )
     verifier(not errs, errs)
     await contexte.close()

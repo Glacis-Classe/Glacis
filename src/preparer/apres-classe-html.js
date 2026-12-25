@@ -1,29 +1,42 @@
 /* PRÉPARER › LE JOUR, MORCEAUX DE PAGE : les boutons, étiquettes et bandes que le bilan et la préparation du jour
-   assemblent (bouton « Reporter la suite… », report fait, boutons fait / en partie / pas fait, suite d'un report,
-   source du jour préparé, étiquettes et rappels du jour, pastille de niveau, bande d'une pause).
+   assemblent (bouton « Reporter la suite… », report fait, boutons du statut, suite d'un report,
+   source du jour préparé, étiquettes et rappels du jour, pastille de niveau, activités des autres niveaux).
    Couche : fonctions (preparer/). Emploie le socle, le calendrier, les rappels et les élèves (niveaux de la classe) ;
      employé par apres-classe.js, apres-classe-reports.js et apres-classe-preparation.js.
-   Données : aucune ; chaque fonction reçoit ce qu'elle dessine.
+   Données : chaque fonction reçoit ce qu'elle dessine ; sourceDuPlanHtml demande si le remplaçant a changé ce jour.
    Accroches : aucune.
    Pourquoi ainsi : sortis de apres-classe.js pour tenir le plafond de taille de ce fichier (docs/REGLES_DU_CODE.md
      § 2) ; ce sont des fonctions libres qui ne touchent ni la page ni les données. */
 import { Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
 import { dateTexte, plage } from "../coeur/temps.js";
-import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { TravailRemplacant } from "../coeur/travail-remplacant.js";
+import { coursDouble, marqueDuNiveau, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Rappels } from "../entete/rappels.js";
-import { STATUTS } from "../journee/deroule.js";
+import {
+  compteCommeFait,
+  estAReprendre,
+  signeDuStatut,
+  STATUTS,
+  STATUTS_A_CHOISIR,
+} from "../journee/statuts-du-bilan.js";
 
 /** @typedef {import("./apres-classe.js").CreneauDuJour} CreneauDuJour */
 /** @typedef {import("./apres-classe.js").EntreeDuBilan} EntreeDuBilan */
 /** @typedef {import("./apres-classe.js").SuiteProposee} SuiteProposee */
 
-/** Le bouton « Reporter la suite… » d'une activité pas (entièrement) faite et pas encore reportée.
+/** Le bouton « Reporter la suite… » d'une activité à reprendre et pas encore reportée (« Revoir un autre jour… » si la
+ *  séance est allée au bout).
  *  @param {string|undefined} statut @param {EntreeDuBilan|null|undefined} entree @returns {string} */
 function boutonReporterHtml(statut, entree) {
-  if (!["partiel", "nonfait", "passe"].includes(/** @type {string} */ (statut)) || entree?.reporte) return "";
-  return html`<button class="btn mini journeeReportBouton" data-rep title="Reporter la suite à un autre jour">${svg("flecheCoude")} Reporter la suite…</button>`;
+  if (!estAReprendre(statut) || entree?.reporte) return "";
+  // séance allée au bout : il n'en reste pas une suite, mais une notion à revoir
+  const [nom, bulle] = compteCommeFait(statut)
+    ? ["Revoir un autre jour…", "Écrire cette notion à revoir dans un autre jour"]
+    : ["Reporter la suite…", "Reporter la suite à un autre jour"];
+  return html`<button class="btn mini journeeReportBouton" data-rep title="${bulle}">${svg("flecheCoude")} ${nom}</button>`;
 }
 
 /** Une activité déjà reportée : le jour et l'activité où va la suite, et « annuler ».
@@ -35,15 +48,13 @@ function reportFaitHtml(entree) {
     data-annrep>annuler</button></span>`;
 }
 
-/** Les trois boutons du bilan d'une activité : fait, en partie, pas fait.
+/** Les quatre boutons du bilan d'une activité : faite, en partie, à revoir, pas faite.
  *  @param {string|undefined} statut @returns {string} */
 function statutsDuBilanHtml(statut) {
-  return html`${
-    /** @type {Array<keyof typeof STATUTS>} */ (["fait", "partiel", "nonfait"]).map(
-      statutPropose =>
-        html`<button class="btn${statut === statutPropose ? " on" : ""}" data-statut-seance="${statutPropose}" title="${STATUTS[statutPropose].nom}">${STATUTS[statutPropose].icone}</button>`
-    )
-  }`;
+  return html`${STATUTS_A_CHOISIR.map(
+    statutPropose =>
+      html`<button class="btn${statut === statutPropose ? " on" : ""}" data-statut-seance="${statutPropose}" title="${STATUTS[statutPropose].nom}">${signeDuStatut(statutPropose)}</button>`
+  )}`;
 }
 
 /** Dans la fenêtre des reports : où ira la suite, ou pourquoi elle ne peut pas être reportée d'ici.
@@ -56,12 +67,17 @@ function suiteDuReportHtml(libre, suggestion, creneau) {
   return "Aucun créneau de la même matière dans les quatre semaines : à reporter depuis le bilan.";
 }
 
-/** D'où vient le jour préparé (préparé ici, cahier journal, ou l'emploi du temps) et le bouton pour l'effacer.
- *  @param {{source?: string}|null|undefined} plan @returns {string} */
-function sourceDuPlanHtml(plan) {
+/** D'où vient le jour préparé (préparé ici, cahier journal, ou l'emploi du temps) et le bouton pour l'effacer. Pour un
+ *  remplaçant, le bouton n'efface que ses propres changements : la préparation de l'enseignant revient.
+ *  @param {{source?: string}|null|undefined} plan @param {string} jour @returns {string} */
+function sourceDuPlanHtml(plan, jour) {
   if (!plan) return html`${svg("calendrier")} D'après l'emploi du temps : rien n'est encore préparé pour ce jour.`;
   const source = /^Préparé/.test(plan.source || "") ? plan.source : "Préparé : " + (plan.source || "");
-  return html`${svg("cahierJ")} ${source} <button class="btn mini" id="apresClasseRevenirAuType" title="Effacer la préparation de ce jour">Revenir à l'emploi du temps</button>`;
+  if (ModeRemplacant.actif() && !TravailRemplacant.programme(jour)) return html`${svg("cahierJ")} ${source}`;
+  const [nom, bulle] = ModeRemplacant.actif()
+    ? ["Revenir au programme de l'enseignant", "Effacer vos changements de ce jour"]
+    : ["Revenir à l'emploi du temps", "Effacer la préparation de ce jour"];
+  return html`${svg("cahierJ")} ${source} <button class="btn mini" id="apresClasseRevenirAuType" title="${bulle}">${nom}</button>`;
 }
 
 /** Les étiquettes du calendrier et les rappels du jour.
@@ -81,12 +97,27 @@ function infosDuJourHtml(tags, rappels) {
  *  @param {CreneauDuJour} seance @returns {string} */
 function pastilleDeNiveauHtml(seance) {
   if (coursDouble()) {
-    const deuxieme = seance.niveau && seance.niveau !== niveauxClasse()[0] ? " n2" : "";
-    return html`<span class="pastilleNiveau${deuxieme}${seance.niveau ? "" : " tous"}">${seance.niveau || "Tous"}</span>`;
+    const marque = seance.niveau ? marqueDuNiveau(seance.niveau) : " tous";
+    return html`<span class="pastilleNiveau${marque}">${seance.niveau || "Tous"}</span>`;
   }
   if (seance.parallele)
     return html`<span class="pastilleNiveau pastilleParallele" title="En même temps que l'activité de la classe (atelier, groupe)">∥</span>`;
   return "";
+}
+
+/** Ce que font les autres niveaux pendant une activité de la classe (cours double) : leur titre, leur description, et ce qui
+ *  leur est écrit ce jour-là, dont la suite d'un report. @param {CreneauDuJour} seance */
+function variantesDesNiveauxHtml({ variantesParNiveau, titre }) {
+  if (!coursDouble()) return "";
+  const niveaux = niveauxClasse().filter(niveau => variantesParNiveau?.[niveau]);
+  return html`${niveaux.map(niveau => {
+    const variante = /** @type {Object<string, import("../journee/edt-modele.js").VarianteDeNiveau>} */ (
+        variantesParNiveau
+      )[niveau],
+      textes = [variante.detail, variante.contenu].filter(Boolean).join(" · ");
+    return html`<div class="journeeDetail"><span class="pastilleNiveau${marqueDuNiveau(niveau)}">${niveau}</span> \
+<b>${variante.titre || titre}</b>${textes && html` · ${textes}`}</div>`;
+  })}`;
 }
 
 export {
@@ -97,4 +128,5 @@ export {
   sourceDuPlanHtml,
   infosDuJourHtml,
   pastilleDeNiveauHtml,
+  variantesDesNiveauxHtml,
 };

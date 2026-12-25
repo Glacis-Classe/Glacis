@@ -81,6 +81,10 @@ function enfantWord(noeud, nomLocal) {
   return [...noeud.children].find(enfant => enfant.localName === nomLocal);
 }
 
+/** Tous les paragraphes d'une partie de document, dans l'ordre, ceux des tableaux et des zones de texte compris : leur rang
+ *  désigne un paragraphe d'un module à l'autre. @param {Element | Document} partie @returns {Element[]} */
+const tousLesParagraphesWord = partie => [...partie.getElementsByTagNameNS(W_NS, "p")];
+
 /** L'enveloppe d'un document Word à écrire : types des parties, lien vers le document et vers ses styles, images.
  *  @param {{documentXml: string, stylesXml: string, liensXml?: string, images?: ?Object<string, Uint8Array>}} parties
  *    liensXml : les liens des images (<Relationship…/>) ; images : leur chemin dans le zip → octets (au format PNG)
@@ -112,4 +116,4 @@ function paquetWord({ documentXml, stylesXml, liensXml = "", images = null }) {
   });
 }
 
-export { W_NS, enfantsCorps, ouvrirWord, liensWord, attributWord, enfantWord, paquetWord };
+export { W_NS, enfantsCorps, ouvrirWord, liensWord, attributWord, enfantWord, tousLesParagraphesWord, paquetWord };

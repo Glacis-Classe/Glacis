@@ -53,6 +53,11 @@ VITRINE = (
     .replace("/*RELEVE*/ false", "true" if RELEVE_VITRINE else "false")
 )
 
+# L'Accueil d'une classe à un niveau (« En ce moment », « Ensuite », la Journée en grand), pour y voir la Journée debout quand la
+# classe en a plusieurs : la disposition proposée d'office la met alors en bandeau.
+JOURNEE_DEBOUT = """Widgets.enregistrer([{ type: 'maintenant', x: 1, y: 1, taille: 'grand' }, { type: 'ensuite', x: 1, y: 4, taille: 'moyen' },
+  { type: 'journee', x: 3, y: 1, taille: 'grand' }]); Widgets.dessiner();"""
+
 
 # Code affiché en toutes lettres (balise, entité) : une erreur du scénario, voir tests/texte_en_code.js
 TEXTE_EN_CODE = (RACINE / "tests" / "texte_en_code.js").read_text(encoding="utf-8")

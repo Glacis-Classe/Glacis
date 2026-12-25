@@ -1,19 +1,22 @@
 /* WIDGETS DE L'ACCUEIL (moteur : journee/widgets.js ; styles : journee/widgets.css).
    · « En ce moment », « Ensuite » et « Journée » accueillent les cartes #now, #next et #frise,
      toujours dessinées par journee/rendu.js : la taille ne change que leur présentation ;
-     « Journée » est le cahier journal du jour (en moyen, la liste défile jusqu'à l'activité en cours) ;
+     « Journée » est le cahier journal du jour, une demi-journée en grand (journee/journee-affichee.js) ; en « Bandeau »,
+     il est couché ;
    · « Horloge » : horloge à aiguilles qui suit l'heure (mêmes couleurs que l'outil Horloge :
      petite aiguille rouge, grande aiguille bleue) ;
    · « Date » : le jour et la date ; en moyen, hier et demain, pour le rituel du matin.
    Les widgets se mettent à jour avec l'Accueil (⚓ journee:rendu, chaque seconde quand il est affiché),
    une fois par minute pour l'horloge et la date.
-   Couche : fonctions (journee/), widgets. Emploie le moteur (widgets.js), le calendrier et le socle.
+   Couche : fonctions (journee/), widgets. Emploie le moteur (widgets.js), le widget Journée (journee-affichee.js), le
+     calendrier et le socle.
    Données : aucune qui lui soit propre (les réglages des widgets : section « accueil », par Widgets).
    Accroches : se déclare auprès du moteur (Widgets.declarer) ; écoute « journee:rendu ». */
 import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, elementExige, html } from "../coeur/page.js";
+import { el, elementExige, html } from "../coeur/page.js";
 import { JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { majDeLaJournee } from "./journee-affichee.js";
 import { Widgets } from "./widgets.js";
 
 Widgets.declarer("maintenant", 110, {
@@ -23,7 +26,7 @@ Widgets.declarer("maintenant", 110, {
   defaut: "grand",
   description:
     "L'activité en cours : horaire, temps restant, contenu préparé ou fiche de préparation (phase en cours, consigne), Précédente et Suivante.",
-  tailles: { petit: [2, 1], moyen: [2, 2], grand: [2, 3] },
+  tailles: { petit: [2, 1], moyen: [2, 2], grand: [2, 3], large: [4, 2], tresLarge: [4, 3] },
 });
 Widgets.declarer("ensuite", 120, {
   nom: "Ensuite",
@@ -39,31 +42,10 @@ Widgets.declarer("journee", 130, {
   carte: "#friseJournee",
   defaut: "grand",
   description:
-    "Le cahier journal du jour : toutes les activités, les cases « fait », l'aperçu d'un autre jour et les rapports.",
-  tailles: { moyen: [2, 2], grand: [2, 4] },
-  /* en moyen, la liste défile : l'activité en cours reste au milieu (seulement quand elle change, pour ne pas gêner un défilement à la main) */
-  maj(force) {
-    const w = $('#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget="journee"]'),
-      rows = $("#rows");
-    if (!w || !rows) return;
-    const ligneCours = $(".row.cours", rows),
-      cle = `${w.dataset.taille}|${ligneCours ? [...rows.children].indexOf(ligneCours) : -1}|${$("#friseTitre")?.textContent}`;
-    if (!force && cle === this._cle) return;
-    this._cle = cle;
-    if (w.dataset.taille !== "moyen") {
-      rows.scrollTop = 0;
-      return;
-    }
-    rows.scrollTop = ligneCours
-      ? Math.max(
-          0,
-          rows.scrollTop +
-            ligneCours.getBoundingClientRect().top -
-            rows.getBoundingClientRect().top -
-            (rows.clientHeight - ligneCours.offsetHeight) / 2
-        )
-      : 0;
-  },
+    "Le cahier journal du jour, une demi-journée à la fois : les cases pour noter, ce qui est prévu en touchant une activité," +
+    " l'aperçu d'un autre jour et les rapports. Le bandeau va sous « En ce moment » en très large.",
+  tailles: { moyen: [2, 2], grand: [2, 4], bandeau: [4, 1] },
+  maj: force => majDeLaJournee(force),
 });
 
 /* ----- Horloge ----- */

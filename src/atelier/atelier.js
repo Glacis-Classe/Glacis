@@ -30,44 +30,6 @@ import { DossierRetenu } from "../coeur/stockage-navigateur.js";
 import { Store } from "../coeur/stockage.js";
 import { afficherVue, declarerVue } from "../coeur/vues.js";
 
-/** Un élément posé sur une page de fiche (texte, tableau, figure, image…) : sa place en millimètres et ses réglages.
- *  @typedef {{ id: string, type: string, x: number, y: number, w: number, h: number } & ReglagesDElement} ElementAtelier */
-
-/** Un tableau : son nombre de rangées et le contenu de ses cases.
- *  @typedef {ElementAtelier & { lignes: number, cases: (?string[])[] }} ElementTableau */
-/** Un lignage Seyès et les lignes qu'on y écrit.
- *  @typedef {ElementAtelier & { lignes: LigneDEcriture[] }} ElementLignage */
-
-/** Une ligne d'écriture d'un lignage Seyès : son texte et sa sorte (plein, clair, pointillé ; « » : celle du lignage).
- *  @typedef {{ texte: string, style: string }} LigneDEcriture */
-
-/** Les réglages d'un élément. Un élément porte ceux de son type (Atelier.TYPES, atelier-geometrie.js, les pose à la
- *  création) et une fonction ne lit que ceux des types qu'elle traite ; les réglages notés « ? » manquent vraiment
- *  parfois, même pour leur type. Deux noms servent à deux choses : « lignes » est le nombre de rangées (tableau,
- *  numération, tableau des nombres) ou les lignes écrites d'un lignage ; « cases », le contenu d'un tableau ou la liste
- *  « a ; b » d'une frise.
- *  @typedef {{
- *    texte: string, morceaux?: import("./texte-riche.js").MorceauDeTexte[], police?: string, couleur: string,
- *    alignement?: string, taille: number, interligne: number, gras: boolean, italique: boolean, souligne: boolean,
- *    numero: number, attache?: ?string,
- *    pas: number, style: string, vert: boolean, lignes: number | LigneDEcriture[],
- *    de: number, jusqua: number, etiq: number, vides: string, rangs: string, couleurs: boolean,
- *    gauche: string, droite: string, etat: string, forme: string, cotes: boolean, points?: string, centre?: boolean,
- *    angles?: boolean, axe?: string,
- *    src: string, ratio: number, prop: boolean, enNoirEtBlanc: boolean,
- *    colonnes: number, entete: boolean, titres1: boolean, largeurPremiereColonne: number, aligne: string,
- *    cases: (?string[])[] | string, fonds?: Record<string, string>, als?: Record<string, string>,
- *    operation: string, premier: string, second: string, tailleCase: number, ret: boolean, grille: boolean,
- *    avecResultat: boolean,
- *    label: string, n: number, esp: number, nbc: number,
- *    modele: string, parts: string, total: string, haut: string, bas: string, ecart: string, nbp: number, part: string,
- *    centaines: number, dizaines: number, unites: number, cote: number,
- *    heure: string, aiguilles: boolean, chiffres: boolean, minutes: boolean, numerique: string,
- *    valeurs: string, billets: number, partsColoriees: number,
- *    nom: string, mot: string, cadre: boolean, dessinsAGauche: boolean, dessinsADroite: boolean, mots: string,
- *    bornes: string, evenements: string, donnees: string, max: number, titre: string, caseColoriee: number,
- *    i: string }} ReglagesDElement */
-
 /** Une feuille : son nom (« A5 », « A4 ») et ses dimensions en millimètres.
  *  @typedef {{ nom: string, w: number, h: number }} FormatDeFeuille */
 
@@ -78,8 +40,9 @@ import { afficherVue, declarerVue } from "../coeur/vues.js";
  *  choix ([valeur, libellé]) ou son aide.
  *  @typedef {[string, string, string?, (string | Array<[string | number, string]>)?]} ChampDeReglage */
 
-/** Les champs de réglage d'un type d'élément : toujours les mêmes, ou calculés d'après l'élément choisi.
- *  @typedef {ChampDeReglage[] | ((e: ElementAtelier) => ChampDeReglage[])} ChampsDUnType */
+/** Les champs de réglage de chaque sorte d'élément : toujours les mêmes, ou calculés d'après l'élément choisi.
+ *  @template {SorteDElement} Sorte
+ *  @typedef {{ [Nom in Sorte]: ChampDeReglage[] | ((e: ElementDeSorte<Nom>) => ChampDeReglage[]) }} ChampsParSorte */
 
 /** Une fiche : son nom, son format (« a5 » ou « a4 »), ses pages, et ses réglages de rangement.
  *  @typedef {{ id: ?string, nom: string, format: string, grille: boolean, pages: PageAtelier[], niveau?: string,
@@ -276,7 +239,7 @@ const SOCLE_DE_L_ATELIER = {
 
   STYLES: /** @type {Record<string, string>} */ ({ plein: "modèle", clair: "très claire", pointille: "pointillés" }),
   /** @returns {number} */
-  nombreDeLignes: (/** @type {ElementAtelier} */ e) => Math.max(1, Math.round(e.h / (4 * e.pas))),
+  nombreDeLignes: (/** @type {ElementDeSorte<"seyes">} */ e) => Math.max(1, Math.round(e.h / (4 * e.pas))),
 
   /** @returns {number} */
   bornes: (/** @type {number} */ valeur, /** @type {number} */ minimum, /** @type {number} */ maximum) =>

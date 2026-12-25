@@ -13,7 +13,7 @@ import { esc } from "../coeur/page.js";
 /** Le matériel placé : ses pièces (P), sa largeur et sa hauteur. @typedef {{ P: PieceDeMateriel[], w: number, h: number }} MaterielPose */
 
 const PARTIE_GEOMETRIE_DE_L_ATELIER = {
-  /** @type {Record<string, import("./atelier-fiches.js").TypeDElement>} */
+  /** @type {{ [Sorte in SorteDElement]: DescriptionDeSorte<Sorte> }} */
   TYPES: {
     texte: {
       nom: "Texte",
@@ -215,7 +215,7 @@ const PARTIE_GEOMETRIE_DE_L_ATELIER = {
 
   /* matériel de numération : cadres de dix, jetons groupés par 5, plaques-barres-cubes (couleurs du tableau de numération) */
   /** @returns {MaterielPose} */
-  geoMat(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  geoMat(/** @type {ElementDeSorte<"materiel">} */ e) {
     const cote = e.cote,
       pieces = /** @type {PieceDeMateriel[]} */ ([]);
     // cadres de dix (2 rangées de 5 cases), rangés deux par ligne ; les n premières cases sont pleines
@@ -272,7 +272,7 @@ const PARTIE_GEOMETRIE_DE_L_ATELIER = {
 
   /* sommets d'une figure (repère de l'élément), dans l'ordre A, B, C… */
   /** @returns {number[][]} */
-  sommets(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  sommets(/** @type {ElementDeSorte<"figure">} */ e) {
     const w = e.w,
       h = e.h,
       forme = e.forme;
@@ -332,7 +332,7 @@ const PARTIE_GEOMETRIE_DE_L_ATELIER = {
       ];
     // polygone régulier de 3 à 12 côtés : sommets sur un cercle, en partant du haut, dans le sens des aiguilles d'une montre
     if (forme === "polygone") {
-      const n = Atelier.bornes(Math.round(+e.n || 5), 3, 12);
+      const n = Atelier.bornes(Math.round(+(/** @type {number} */ (e.n)) || 5), 3, 12);
       return Array.from({ length: n }, (_, i) => {
         const angle = (i * 2 * Math.PI) / n;
         return [w / 2 + (w / 2) * Math.sin(angle), h / 2 - (h / 2) * Math.cos(angle)];
@@ -344,7 +344,7 @@ const PARTIE_GEOMETRIE_DE_L_ATELIER = {
 
   /* ce qui s'ajoute à une figure : points nommés, angles droits codés, centre du cercle, axe de symétrie */
   /** @returns {string} */
-  figureExtra(/** @type {import('./atelier.js').ElementAtelier} */ e, /** @type {number[][]} */ sommets) {
+  figureExtra(/** @type {ElementDeSorte<"figure">} */ e, /** @type {number[][]} */ sommets) {
     const morceaux = [],
       lettres = [...String(e.points || "").replace(/\s/g, "")],
       centreX = e.w / 2,

@@ -48,7 +48,7 @@ const EcrituresDuStockage = {
   async ecrireSur(chemin, texte) {
     for (let i = 0; ; i++) {
       try {
-        return await this.ecrire(chemin, texte);
+        return await this.ecrireFichier(chemin, texte);
       } catch (e) {
         if (i >= this.REPRISES.length || !this.dir) throw e;
         await new Promise(fin => setTimeout(fin, this.REPRISES[i]));

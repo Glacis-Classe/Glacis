@@ -16,7 +16,7 @@ const PARTIE_IMAGES_DE_L_ATELIER = {
   palette(
     /** @type {HTMLElement} */ zone,
     /** @type {string} */ attr,
-    /** @type {(bouton: HTMLElement) => [string, object?]} */ quoi
+    /** @type {(bouton: HTMLElement) => [SorteDElement, Record<string, unknown>?]} */ quoi
   ) {
     zone.addEventListener("pointerdown", (/** @type {PointerEvent} */ evenement) => {
       const bouton = /** @type {HTMLElement} */ (evenement.target).closest(`[${attr}]`);

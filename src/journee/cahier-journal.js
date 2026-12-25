@@ -16,6 +16,7 @@ import { ajouterJours, Calendrier, dateDuTexte, memeJour } from "../calendrier/c
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
 import { Crochets } from "../coeur/crochets.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
@@ -30,8 +31,10 @@ import {
   texteDeLaDate,
   texteDeRecherche,
 } from "../coeur/temps.js";
+import { TravailRemplacant } from "../coeur/travail-remplacant.js";
 import { rendreVueActuelle, vue } from "../coeur/vues.js";
 import { coursDouble, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { bilanRecale } from "./bilan-recale.js";
 import { lireCahierJournal } from "./cahier-journal-word.js";
 import { Deroule, EcranJournee } from "./deroule.js";
 import {
@@ -46,15 +49,11 @@ import {
   typesActivites,
 } from "./edt-modele.js";
 import { Creneaux } from "./glisser-creneaux.js";
+import { sansLaPresencePrevue } from "./reglages-de-la-presence.js";
 import { memoriserActivite, realignerDeroule } from "./suivi-activite-en-cours.js";
 
 /** @typedef {import("./edt-modele.js").CreneauDuPlan} CreneauDuPlan */
 /** @typedef {import("./lecture-cahier-journal.js").CreneauLu} CreneauLu */
-/** Une entrée du bilan rangée à son activité (i : son rang dans le fil du jour, -1 hors du plan).
- * @typedef {import("./deroule.js").EntreeDuJournal & {i: number}} EntreeRangee */
-/** Une activité du plan d'après retrouvée : son créneau et son rang (i). @typedef {{creneau: CreneauDuPlan, i: number}} ActiviteRetrouvee */
-/** Cherche dans le plan d'après une activité d'avant, à partir de son rang (seulement parmi celles qui ne sont pas prises).
- * @typedef {function(CreneauDuPlan, number): (ActiviteRetrouvee|undefined)} ChercheurDActivite */
 /** Le plan d'un jour à enregistrer : la liste des créneaux, ou {plan, complet} quand elle contient déjà ceux de tous les
  *  niveaux. @typedef {CreneauDuPlan[]|{plan: CreneauDuPlan[], complet?: boolean}} PlanAEnregistrer */
 /** Les gestes de la fenêtre « Modifier une journée » (editeur-plan-gestes.js), ajoutés par EditeurPlan.declarerPartie.
@@ -70,49 +69,6 @@ function sourcePrepareeDansGlacis(src) {
 function sourceModifieeDansGlacis(src) {
   if (!src) return "Emploi du temps type modifié dans Glacis";
   return src.includes("modifié") ? src : src + " (modifié dans Glacis)";
-}
-/* une entrée du bilan après un changement du plan : la même si rien ne bouge, sinon une copie avec le rang et le titre
-   de son activité ; pris reçoit les rangs d'après déjà attribués */
-/** @param {EntreeRangee} entree @param {CreneauDuPlan[]} avant @param {CreneauDuPlan[]} apres
- *  @param {ChercheurDActivite} chercher @param {Set<number>} pris */
-function entreeRecalee(entree, avant, apres, chercher, pris) {
-  if (entree.id) {
-    const i = apres.findIndex(creneau => creneau.id === entree.id);
-    if (i >= 0)
-      return i === entree.i && apres[i].titre === entree.titre ? entree : { ...entree, i, titre: apres[i].titre };
-    // le plan d'après n'a pas cet identifiant (activité retirée, ou plan sans identifiants)
-    return entreeRetrouvee(
-      entree,
-      avant.find(creneau => creneau.id === entree.id),
-      avant,
-      chercher,
-      pris
-    );
-  }
-  const ancien = avant[entree.i];
-  if (!ancien || ancien.titre !== entree.titre) return entree;
-  return entreeRetrouvee(entree, ancien, avant, chercher, pris);
-}
-/** l'entrée d'une activité d'avant (ancien), cherchée dans le plan d'après ; introuvable : hors du plan (rang -1)
- * @param {EntreeRangee} entree @param {CreneauDuPlan|undefined} ancien @param {CreneauDuPlan[]} avant
- * @param {ChercheurDActivite} chercher @param {Set<number>} pris */
-function entreeRetrouvee(entree, ancien, avant, chercher, pris) {
-  const trouve = ancien && chercher(ancien, entree.i);
-  if (!trouve || autreActiviteDAvant(entree, trouve, avant)) return entree.i === -1 ? entree : { ...entree, i: -1 };
-  pris.add(trouve.i);
-  if (memeActivite(entree, trouve)) return entree;
-  const { titre, id } = trouve.creneau;
-  return { ...entree, i: trouve.i, titre, ...(id ? { id } : {}) };
-}
-/** l'activité trouvée porte l'identifiant d'une autre activité d'avant : ce n'est pas celle de l'entrée
- * @param {EntreeRangee} entree @param {ActiviteRetrouvee} trouve @param {CreneauDuPlan[]} avant */
-function autreActiviteDAvant(entree, { creneau: { id } }, avant) {
-  return entree.id && id && id !== entree.id && avant.some(creneau => creneau.id === id);
-}
-/** l'activité trouvée a déjà le rang, le titre et l'identifiant de l'entrée
- * @param {EntreeRangee} entree @param {ActiviteRetrouvee} trouve */
-function memeActivite(entree, { i, creneau }) {
-  return i === entree.i && creneau.titre === entree.titre && (creneau.id || null) === (entree.id || null);
 }
 /** un cahier journal à lire dans le dossier : un .docx, ni fichier temporaire de Word (« ~$ ») ni fichier caché
  * @param {string} nom @param {EntreeDeLaClasse} h @returns {h is FichierDeLaClasse} */
@@ -138,8 +94,9 @@ const CahierJournal = {
     );
   },
   /** Enregistre le plan de plusieurs jours dans le cahier journal.
-   *  @param {Object<string, PlanAEnregistrer>} jours par date « AAAA-MM-JJ » @param {string} source */
-  enregistrerJours(jours, source) {
+   *  @param {Object<string, PlanAEnregistrer>} jours par date « AAAA-MM-JJ » @param {string} source
+   *  @param {{enseignant?: boolean}} [options] voir EdtDonnees.ecrireCj */
+  enregistrerJours(jours, source, options) {
     assurerIdsCreneaux(); // l'emploi du temps a ses identifiants : un jour préparé reprend ceux de ses créneaux
     const copie = structuredClone(Store.get("cj"));
     copie.jours = copie.jours || {};
@@ -162,12 +119,15 @@ const CahierJournal = {
       }
       /* chaque créneau garde son identifiant ; un créneau qui n'en a pas (cahier journal Word) reprend celui du même créneau prévu ce jour-là */
       copie.jours[k] = {
-        plan: Creneaux.ids(trierPlan(plan), planComplet(dateDuTexte(k)) || []),
+        plan: sansLaPresencePrevue(
+          Creneaux.ids(trierPlan(plan), planComplet(dateDuTexte(k)) || []),
+          edtType(dateDuTexte(k))
+        ),
         source,
         maj: new Date().toISOString(),
       };
     }
-    EdtDonnees.ecrireCj(copie, Object.keys(jours)); // noté pour « Annuler », activité en cours gardée, puis ⚓ edt:change (Journée, Préparer, calendrier…)
+    EdtDonnees.ecrireCj(copie, Object.keys(jours), options); // noté pour « Annuler », activité en cours gardée, puis ⚓ edt:change (Journée, Préparer, calendrier…)
     for (const k of Object.keys(jours))
       this.recalerJournal(dateDuTexte(k), avant[k], creneaux(dateDuTexte(k))).catch(e => {
         console.warn("bilan", e);
@@ -177,6 +137,7 @@ const CahierJournal = {
   /* journées enregistrées hors de l'ordre des heures (avant la 5.0.1, « ∥+ » et les échanges ne rangeaient pas la liste) :
      remises dans l'ordre, la journée en cours garde son activité, le bilan suit ses activités */
   reordonner() {
+    if (ModeRemplacant.actif()) return 0; // les jours de l'enseignant ne s'écrivent pas : à son retour
     const copie = Store.get("cj"),
       auj = texteDeLaDate(maintenant());
     let n = 0;
@@ -207,41 +168,17 @@ const CahierJournal = {
       JournalErreurs.rattrapee(e, "cahier journal : bilan recalé");
     });
   },
-  /* le bilan d'un jour (deroule.journal) se rattache à chaque activité par son identifiant (entreeBilan, deroule.js) :
-     après un changement du plan (activité retirée, déplacée, renommée), chaque entrée reprend le rang et le titre de son activité.
-     Une entrée écrite avant les identifiants retrouve son activité par son rang, son titre et son horaire, et en prend l'identifiant.
-     Une activité retirée garde sa note hors du plan (rang -1), pour le rapport. */
+  /* après un changement du plan d'un jour, son bilan suit ses activités (bilan-recale.js) */
   /** @param {Date} date @param {?CreneauDuPlan[]} avant @param {?CreneauDuPlan[]} apres */
   async recalerJournal(date, avant, apres) {
     if (!avant?.length || !apres) return;
     const k = Store.cleJour(date),
       auj = memeJour(date, maintenant()),
       j = auj ? jour() : await Store.lireCle(k),
-      journal = /** @type {EntreeRangee[]|undefined} */ (j?.deroule?.journal);
+      journal = /** @type {import("./deroule.js").EntreeDuJournal[]|undefined} */ (j?.deroule?.journal);
     if (!journal?.length) return;
-    const pris = new Set(
-      journal
-        .filter(entree => entree.id)
-        .map(entree => apres.findIndex(creneau => creneau.id === entree.id))
-        .filter(i => i >= 0)
-    );
-    /* l'activité d'après qui correspond à l'activité a d'avant (rang i) : même titre et même début, même titre au plus près, même horaire et même matière */
-    const chercher = (/** @type {CreneauDuPlan} */ activite, /** @type {number} */ indexDepart) => {
-      const candidats = apres.map((creneau, i) => ({ creneau, i })).filter(candidat => !pris.has(candidat.i)),
-        loin = (/** @type {ActiviteRetrouvee} */ x) => Math.abs(x.i - indexDepart);
-      const memeTitre = candidats.filter(({ creneau }) => creneau.titre === activite.titre);
-      return (
-        memeTitre.find(({ creneau }) => creneau.debut === activite.debut) ||
-        memeTitre.sort((premier, second) => loin(premier) - loin(second))[0] ||
-        candidats.find(
-          ({ creneau }) =>
-            creneau.debut === activite.debut &&
-            creneau.type === activite.type &&
-            !avant.some(creneauAvant => creneauAvant.titre === creneau.titre)
-        )
-      );
-    };
-    const nouveauJournal = journal.map(entree => entreeRecalee(entree, avant, apres, chercher, pris));
+    const aPart = (planComplet(date) || []).filter(creneau => creneau.niveau && creneau.niveau !== niveauxClasse()[0]),
+      nouveauJournal = bilanRecale(journal, { avant, apres, aPart });
     /* une entrée qui ne bouge pas reste le même objet : rien à écrire si toutes sont restées */
     if (nouveauJournal.every((entree, i) => entree === journal[i])) return;
     const jourRelu = auj ? jour() : (await Store.lireCle(k)) || j;
@@ -251,11 +188,12 @@ const CahierJournal = {
   },
   /* un cahier journal Word ne porte pas tout : documents joints, rituel rattaché, icône choisie, suite reportée.
      À la lecture, chaque activité reconnue (même titre) les reprend de ce qui était prévu ce jour-là. */
-  CHAMPS_APP: /** @type {Array<"ressources"|"compte"|"report"|"modifType">} */ ([
+  CHAMPS_APP: /** @type {Array<"ressources"|"compte"|"report"|"modifType"|"enseignant">} */ ([
     "ressources",
     "compte",
     "report",
     "modifType",
+    "enseignant",
   ]),
   /** Reprend les champs de l'ancien plan qui manquent au nouveau.
    *  @param {CreneauLu[]} nouveaux @param {CreneauDuPlan[]} avant @returns {CreneauLu[]} */
@@ -280,10 +218,13 @@ const CahierJournal = {
     }
     return nouveaux;
   },
-  /** Importe un cahier journal depuis un fichier. @param {File} fichier @param {string} nomSource */
-  async importerFichier(fichier, nomSource) {
+  /** Importe un cahier journal depuis un fichier. @param {File} fichier @param {string} nomSource
+   *  @param {{enseignant?: boolean}} [options] enseignant : lu dans le dossier de la classe, donc déposé par lui */
+  async importerFichier(fichier, nomSource, options) {
     try {
-      const jours = await lireCahierJournal(await fichier.arrayBuffer(), nomSource || fichier.name);
+      /** @type {string[]} */
+      const incompris = [],
+        jours = await lireCahierJournal(await fichier.arrayBuffer(), nomSource || fichier.name, incompris);
       const cles = Object.keys(jours).sort();
       if (!cles.length) {
         toast(
@@ -296,7 +237,11 @@ const CahierJournal = {
       }
       for (const [k, journee] of Object.entries(jours))
         this.garderExtras(Array.isArray(journee) ? journee : journee.plan, planComplet(dateDuTexte(k)) || []);
-      this.enregistrerJours(/** @type {Object<string, PlanAEnregistrer>} */ (jours), "Cahier journal : " + nomSource);
+      this.enregistrerJours(
+        /** @type {Object<string, PlanAEnregistrer>} */ (jours),
+        "Cahier journal : " + nomSource,
+        options
+      );
       /** @type {import("./edt-modele.js").HistoriqueDesPlans} */ (EdtDonnees.historique).oublier({ jours: cles }); // ces jours viennent du fichier Word : les changements d'avant ne s'annulent plus
       toast(
         `Cahier journal lu : ${cles.length} journée${cles.length > 1 ? "s" : ""} ` +
@@ -304,6 +249,13 @@ const CahierJournal = {
         "",
         7000
       );
+      if (incompris.length)
+        toast(
+          `Colonne « Enseignant ou autonomie » : ${incompris.join(", ")} non compris. ` +
+            `Exemples : CP, autonomie, CP jusqu'à 9 h 20, puis CE1.`,
+          "warn",
+          12000
+        );
       return cles.length;
     } catch (e) {
       toast(`Lecture impossible de « ${nomSource} » : ${/** @type {Error} */ (e).message}`, "warn", 9000);
@@ -322,13 +274,13 @@ const CahierJournal = {
         if (!estUnCahierJournal(nom, poignee)) continue;
         const fichier = await poignee.getFile();
         if (vus[nom] && vus[nom] >= fichier.lastModified) continue;
-        if (await this.importerFichier(fichier, nom)) n++;
+        if (await this.importerFichier(fichier, nom, { enseignant: true })) n++;
         vus[nom] = fichier.lastModified;
       }
       if (n || Object.keys(vus).length !== Object.keys(copie.imports || {}).length) {
         const copieJour = structuredClone(Store.get("cj"));
         copieJour.imports = vus;
-        EdtDonnees.enregistrerCj(copieJour);
+        EdtDonnees.enregistrerCj(copieJour, { enseignant: true });
       }
     } catch (e) {
       console.warn("cahier journal", e);
@@ -438,6 +390,20 @@ plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">
 <button class="btn" data-deplacement="1" title="Un créneau plus tard">${svg("bas")}</button>\
 <button class="btn" data-retirer title="Supprimer">${svg("fermer")}</button></div>`;
   },
+  /** Le bouton qui efface les changements de ce jour : l'emploi du temps type revient ; en mode remplaçant, le programme
+   *  de l'enseignant, que ce mode ne remplace jamais. @param {?import("./edt-modele.js").JourPrepare} plan */
+  boutonRevenirHtml(plan) {
+    const remplacant = ModeRemplacant.actif(),
+      change = remplacant ? TravailRemplacant.programme(texteDeLaDate(this.date)) : plan,
+      texte = remplacant ? "Revenir au programme de l'enseignant" : "Revenir à l'emploi du temps type";
+    return change ? html`<button class="btn" id="boutonEmploiDuTempsType">${texte}</button>` : "";
+  },
+  /** Le bouton qui lit un cahier journal Word ; un remplaçant n'importe rien dans la classe de l'enseignant. */
+  boutonImporterHtml() {
+    if (ModeRemplacant.actif()) return "";
+    return html`<button class="btn" id="boutonImporterCahierJournal">${svg("fichier")} Importer un cahier journal (.docx)…</button>\
+<input type="file" id="champFichierCahierJournal" accept=".docx" class="hidden">`;
+  },
   /* la journée : jour précédent et suivant, une ligne par activité (horaires, niveau, matière, titre, séance, matériel),
      les boutons du bas ; p : la journée préparée de ce jour (ou rien : l'emploi du temps type) */
   /** @param {?import("./edt-modele.js").JourPrepare} plan */
@@ -452,9 +418,8 @@ plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">
       <div class="listeCreneauxEditeur">${lignes}</div>
       <div class="rangeeBoutonsBas">
         <button class="btn" id="boutonAjouterActivite">+ Ajouter une activité</button>${aideDuCoursDoubleHtml}
-        <button class="btn" id="boutonImporterCahierJournal">${svg("fichier")} Importer un cahier journal (.docx)…</button>\
-<input type="file" id="champFichierCahierJournal" accept=".docx" class="hidden">
-        ${plan && html`<button class="btn" id="boutonEmploiDuTempsType">Revenir à l'emploi du temps type</button>`}
+        ${this.boutonImporterHtml()}
+        ${this.boutonRevenirHtml(plan)}
         <span style="flex:1"></span>
         <button class="btn" id="boutonAnnulerJournee">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerJournee">Enregistrer</button></div></div>`;
   },

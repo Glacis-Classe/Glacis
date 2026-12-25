@@ -19,6 +19,7 @@ import { Docs, Pdf, Visionneuse } from "../documents/documents.js";
 import { ExportPdf } from "../documents/export-pdf.js";
 import { FenDoc } from "../documents/fenetre-document.js";
 import { A4 } from "../documents/fiche-a4.js";
+import { odtHtml } from "../documents/odt-html.js";
 import { Presentation } from "../documents/presentation.js";
 import { docxHtml } from "../documents/word-html.js";
 import { Appel, appelDe, basculerAbsent, ecrireAppel } from "../eleves/appel.js";
@@ -40,13 +41,14 @@ import { Tirage } from "../eleves/tirage.js";
 import { Notes } from "../entete/notes.js";
 import { Rappels, Sonnerie } from "../entete/rappels.js";
 import { ArchivesCJ } from "../journee/archives-cahier-journal.js";
+import { entreeBilan, noterBilan } from "../journee/bilan-du-jour.js";
 import { CahierJournalWord, lireCahierJournal } from "../journee/cahier-journal-word.js";
 import { CahierJournal, EditeurPlan } from "../journee/cahier-journal.js";
 import { ConfigClasse } from "../journee/configuration-classe.js";
 import { Autonomie } from "../journee/cours-double.js";
 import { CULTURE_DOMAINES, CULTURE_FAITS, CULTURE_JOURNEES } from "../journee/culture-ephemeride.js";
 import { CULTURE_OEUVRES, CULTURE_QTYPES, CULTURE_TYPES } from "../journee/culture-oeuvres.js";
-import { Apercu, Deroule, entreeBilan, etatJournee, menuActivite, noterBilan } from "../journee/deroule.js";
+import { Apercu, Deroule, etatJournee } from "../journee/deroule.js";
 import { EdtXlsx } from "../journee/edt-excel.js";
 import {
   assurerIdsCreneaux,
@@ -59,18 +61,17 @@ import {
 } from "../journee/edt-modele.js";
 import { Creneaux, GlisserC } from "../journee/glisser-creneaux.js";
 import { JourneeFaites } from "../journee/journee-faites.js";
+import { creneauCourant, sondeEmploiDuTemps } from "../journee/moment-hors-de-l-accueil.js";
 import { documentsLies, Rapport } from "../journee/rapport.js";
-import {
-  creneauCourant,
-  dessinerJournee,
-  oublierDessinJournee,
-  rendreJournee,
-  sondeEmploiDuTemps,
-} from "../journee/rendu.js";
+import { dessinerJournee, oublierDessinJournee, rendreJournee } from "../journee/rendu.js";
 import { WidgetNotes } from "../journee/widgets-classe.js";
 import { WgCarte, WgCulture, WidgetCarte, WidgetCeJour, WidgetOeuvre } from "../journee/widgets-culture.js";
 import { Widgets } from "../journee/widgets.js";
+import { GraphemesEtudies } from "../lecture/graphemes-etudies.js";
+import { colorierOdt } from "../lecture/odt-colorier.js";
+import { colorierWord } from "../lecture/word-colorier.js";
 import { Remplacant } from "../remplacant/mode-remplacant.js";
+import { NoticeRangee } from "../remplacant/notice-rangee.js";
 import { PROG_TOUT, RES_NIV } from "../resultats/programmes-niveaux.js";
 import { Propositions, tranche, TRANCHES } from "../resultats/propositions.js";
 import { ResultatsExcel, Xlsx } from "../resultats/resultats-excel.js";
@@ -100,6 +101,8 @@ const VITRINE_CLASSE = {
   CahierJournalWord,
   Calendrier,
   Cantine,
+  colorierOdt,
+  colorierWord,
   ConfigClasse,
   coursDouble,
   creneauCourant,
@@ -130,13 +133,13 @@ const VITRINE_CLASSE = {
   FenDoc,
   filPrincipal,
   GlisserC,
+  GraphemesEtudies,
   iconeDuMetier,
   inscritsAuj,
   jour,
   JourneeFaites,
   lireCahierJournal,
   lundiDe,
-  menuActivite,
   Metiers,
   METIERS_ILLUSTRES,
   NIVEAUX,
@@ -144,6 +147,8 @@ const VITRINE_CLASSE = {
   nomClasse,
   noterBilan,
   Notes,
+  NoticeRangee,
+  odtHtml,
   get ongletEleves() {
     return ongletEleves;
   },

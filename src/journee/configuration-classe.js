@@ -28,6 +28,7 @@ import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Groupes } from "../eleves/panneau-eleves.js";
 import { EdtNiveaux } from "./edt-excel-export.js";
 import { EdtXlsx } from "./edt-excel.js";
+import { choixDePresence } from "./presence-en-texte.js";
 import { Resultats } from "../resultats/resultats.js";
 import { PROFIL_DEFAUT, Profils } from "../rituels/profils-niveaux.js";
 import { ritRegler } from "../rituels/rituels.js";
@@ -57,7 +58,7 @@ function texteDeLEmploiDuTemps(fichierExcel, multi, niveaux) {
       .map(niveau => "le " + niveau)
       .join(
         " et "
-      )}, liste « Avec l'enseignant » (${[...niveaux, niveaux.length === 2 ? "les deux" : "tous"].join(", ")}). Les colonnes d'un niveau retiré sont mises de côté, rien n'est effacé.`;
+      )}, liste « Avec l'enseignant » (${choixDePresence(niveaux).join(", ")}). Les colonnes d'un niveau retiré sont mises de côté, rien n'est effacé.`;
   if (fichierExcel)
     return "Les colonnes des autres niveaux sont mises de côté (rien n'est effacé) : une seule activité par créneau.";
   if (Store.dir)

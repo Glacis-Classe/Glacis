@@ -19,7 +19,14 @@ import { afficherVue, vue } from "../coeur/vues.js";
 import { WG_COLS, WG_LIGNES } from "./widgets-disposition.js";
 
 /** @type {Object<string, string>} */
-const WG_TAILLES = { petit: "Petit", moyen: "Moyen", grand: "Grand" };
+const WG_TAILLES = {
+  petit: "Petit",
+  moyen: "Moyen",
+  grand: "Grand",
+  large: "Large",
+  tresLarge: "Très large",
+  bandeau: "Bandeau",
+};
 /** Les groupes de la galerie « Modifier l'accueil » : identifiant → nom. @type {Object<string, string>} */
 const WG_GROUPES = { journee: "La journée", classe: "Outils de la classe" };
 
@@ -133,7 +140,7 @@ const EDITION_DE_L_ACCUEIL = /** @type {MembresDeLEdition} */ (
         x: Math.min(place.x, WG_COLS - largeurCases + 1),
         y: Math.min(place.y, WG_LIGNES - hauteurCases + 1),
       };
-      const resultat = this.poser(liste, nouvellePlace, { x: place.x, y: place.y });
+      const resultat = this.poser(liste, nouvellePlace, { x: place.x, y: place.y }, true);
       if (!resultat)
         return this.refuser(
           $(`#grilleDesWidgetsAccueil > .widgetDeGrille[data-type-widget="${type}"]`),

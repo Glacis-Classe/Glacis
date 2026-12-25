@@ -26,7 +26,7 @@
     <div class="calqueDecor" id="decoTop"></div>
     <div id="barreGauche"><div id="barreTitre"><b>Glacis</b><span id="bmEcran">Accueil</span></div></div>
     <div class="spacer"></div>
-    <button id="chipRemp" class="pastilleEtat hidden" title="Informations de la classe et message pour l'enseignant"><svg class="iconeSvg" viewBox="0 0 24 24"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M7.5 9h9M7.5 12.5h6"/></svg><span class="barreTexte">Remplaçant·e : infos et message</span></button>
+    <button id="chipRemp" class="pastilleEtat hidden" title="Notice, message et journée du remplaçant" aria-haspopup="menu"><svg class="iconeSvg" viewBox="0 0 24 24"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M7.5 9h9M7.5 12.5h6"/></svg><span class="barreTexte">Remplaçant·e</span></button>
     <button id="chipVerrou" class="pastilleEtat hidden" title="Verrouiller Glacis (code)"><svg class="iconeSvg" data-icone="verrou"></svg><span class="barreTexte">Verrouiller</span></button>
     <button id="chipRappel" title="Rappels"><b>!</b></button>
     <button id="chipPresents" title="L'appel"></button>
@@ -47,18 +47,22 @@
       <div class="grilleDesWidgets" id="grilleDesWidgetsAccueil"></div>
       <div id="reserveDesWidgets" hidden>
         <div class="card seyes" id="now">
-          <div class="etiquetteTitre" id="nowEtiq">En ce moment</div>
+          <div class="momentHaut">
+            <div class="etiquetteTitre" id="nowEtiq">En ce moment</div>
+            <div id="nowHeure"></div>
+            <div class="texteProgression" id="nowReste"></div>
+          </div>
           <div class="nowHead">
             <div class="grandeIcone" id="iconeMaintenant"></div>
             <div>
               <div id="nowTitre"></div>
-              <div id="nowHeure"></div>
+              <div id="nowSousTitre"></div>
             </div>
           </div>
+          <div class="progressionActivite" id="nowProg"><div class="barre"></div></div>
           <div class="nowCorps"><div id="nowDetail"></div>
-          <div id="ressourcesMaintenant"></div>
-          <div id="nowHint"></div></div>
-          <div class="progressionActivite" id="nowProg"><div class="barre"><i></i></div><div class="texteProgression"></div></div>
+          <div id="ressourcesMaintenant" class="materielDuMoment"></div></div>
+          <div id="nowHint"></div>
           <div class="nowBtns" id="nowBtns"></div>
         </div>
         <div class="card" id="carteSuivante">
@@ -66,9 +70,11 @@
           <div><div class="etiquetteTitre" id="nextEtiq">Ensuite</div><div id="nextTitre"></div><div id="nextHeure"></div></div>
         </div>
         <div class="card" id="friseJournee">
-          <div class="friseHaut"><div id="friseTitre"></div><div class="friseBas">
+          <div class="friseHaut"><div id="friseTitre"></div>
+            <button type="button" class="btn hidden" id="boutonAutreDemi"></button><div class="friseBas">
             <button class="btn" id="btnPlan" title="Ajouter, déplacer, supprimer une activité">✎ Modifier</button>
-            <button class="btn" id="btnRapport" title="Rapport de la semaine">Rapport</button></div></div>
+            <button type="button" class="boutonPictogramme" id="btnRapportJour" title="Rapport du jour : ce qui est fait, en partie, à revoir, pas fait, à reprendre" aria-label="Rapport du jour"><svg class="iconeSvg" data-icone="notes"></svg></button>
+            <button type="button" class="boutonPictogramme" id="btnRapport" title="Rapport de la semaine : toutes les activités, faites ou à reprendre" aria-label="Rapport de la semaine"><svg class="iconeSvg" data-icone="semaine"></svg></button></div></div>
           <div id="rows"></div>
         </div>
       </div>
@@ -111,7 +117,8 @@
     <div class="accueilBoutons">
       <button class="btn actionPrincipale" id="btnStart">Commencer</button>
       <button class="btn hidden" id="btnStartDossier">Choisir le dossier « Glacis »</button>
-      <button class="btn" id="btnStartRemp">Je suis remplaçant·e</button>
+      <button class="btn" id="btnStartRemp" aria-describedby="startRempNote">Je suis remplaçant·e</button>
+      <div class="note" id="startRempNote"></div>
       <button class="btn hidden" id="btnStartGuide">Prise en main</button>
     </div>
     <div class="note demarrageProbleme" id="startNote">Glacis ne peut pas démarrer dans cet aperçu : ouvrez le fichier dans Safari, Chrome ou Edge, ou utilisez glacis-classe.fr.</div>
@@ -170,6 +177,7 @@
      figé dans l'aperçu de l'iPad). Le fil et les paquets sont compressés (paquetDeLaPage, coeur/page.js). -->
 <script type="text/plain" id="bibliothequePdf">@@PDFJS@@</script>
 <script type="text/plain" id="pdfWorker" data-paquet="gzip">@@PDFWORKER@@</script>
+@@PDF_ECRITURE@@
 @@PAQUETS@@
 <i id="finPage" hidden></i>
 </body>

@@ -35,7 +35,7 @@ import { alea, choix, ritPrefs, ritRegler } from "./rituels.js";
 /** Ce que la progression offre : ses propres membres ; ceux que la fiche et les contrôles (progression-fiche.js :
  *  selectObjectif, brancherObjectif, controles, fiche, brancherFiche, anciennesSeries, vide) ajoutent par declarerPartie
  *  y sont déclarés aussi.
- *  @typedef {{declarerPartie: (partie: object) => void, retablir: (etat: object) => void,
+ *  @typedef {{declarerPartie: (partie: object) => void, retablir: (etat: EtatDe<MembresDeProgression>) => void,
  *    actif: ?string, initialise: boolean, limiteActive?: ?number, periodeCalendrier: () => number,
  *    config: (niveau?: string) => ConfigDeProgression,
  *    modifier: (modification: (config: ConfigDeProgression) => void) => void, limite: () => ?number,
@@ -66,7 +66,7 @@ const RitProgression = /** @type {MembresDeProgression & ThisType<MembresDeProgr
     }
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDeProgression>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

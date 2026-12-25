@@ -4,15 +4,20 @@
 # « Vérifier » (Re-run failed jobs, ou Run workflow sur la branche), sans recréer d'étiquette.
 #   · « Vérification du code » : les étapes de « python3 build/verifier.py » (page construite, tests rapides et contrôles du
 #     code dont la mise en forme du Python et du Rust, types, documentation vraie, mode d'emploi) ;
-#   · « Scénarios Chromium » : toute la suite de tests/tout.py dans Chromium, sur la page construite (--publication) ;
-#   · « Scénarios WebKit » : le jeu de scénarios WebKit (JEU_WEBKIT), le moteur le plus proche de WebKitGTK, celui de
-#     Glacis sous Linux ;
+#   · « Scénarios Chromium » : toute la suite de tests/tout.py dans Chromium, sur la page construite (--publication),
+#     répartie sur six machines (« Chromium, machine k sur 6 ») ; ce travail relit leurs comptes rendus et n'est vert que si
+#     chaque scénario de la suite a été joué une fois et a réussi (tests/repartition.py) ;
+#   · « Scénarios WebKit » : de même, sur deux machines, le jeu de scénarios WebKit (JEU_WEBKIT), le moteur le plus proche
+#     de WebKitGTK, celui de Glacis sous Linux ;
 #   · « Audit des dépendances Rust » : « cargo audit », base RustSec ; puis Clippy, en avertissement seulement.
+# Le même commit envoyé sur essai et main n'est vérifié qu'une fois : la seconde exécution attend la première et saute ses
+# travaux si, et seulement si, la première les a tous réussis (« Même commit déjà vérifié ? », site/outils/deja_verifie.py).
+# Au moindre doute, et à toute relance à la main, tout est rejoué.
 # Les étapes de « Vérification du code » sont lancées une par une, parce que build/verifier.py appelle aussi le contrôle du
 # journal des interventions, un fichier que ce dépôt public ne contient pas ; à regrouper en « python build/verifier.py »
 # le jour où ce fichier ou cette étape change.
-# Les noms « Scénarios Chromium » et « Scénarios WebKit » sont lus par « Publier » (site/outils/exiger_verifier.py) : les
-# changer là-bas aussi.
+# Les noms « Scénarios Chromium » et « Scénarios WebKit » sont lus par « Publier » (site/outils/exiger_verifier.py), et tous
+# les noms sans numéro de machine par site/outils/deja_verifie.py : les changer là-bas aussi.
 #
 # Sécurité : actions désignées par leur commit (étiquette en commentaire) ; outils installés par « npm ci
 # --ignore-scripts » ; aucun secret.
@@ -28,8 +33,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  deja-verifie:
+    # répond « oui » ou « non » ; toute panne vaut « non »
+    name: Même commit déjà vérifié ?
+    if: github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      actions: read # lire les exécutions de « Vérifier » et leurs travaux
+      contents: read
+    outputs:
+      deja: ${{ steps.reponse.outputs.deja }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Chercher une vérification complète du même commit
+        id: reponse
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 site/outils/deja_verifie.py --depot "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --execution "$GITHUB_RUN_ID"
+
   verifier:
     name: Vérification du code
+    needs: deja-verifie
+    if: ${{ !cancelled() && needs.deja-verifie.outputs.deja != 'oui' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -52,7 +79,11 @@ jobs:
         run: python build/construire.py
       - name: Tests rapides et contrôles du code
         run: python tests/logique.py
-      - name: Types du cœur (TypeScript)
+      - name: Répartition des scénarios et preuve empruntée (leurs propres tests)
+        run: |
+          python -m unittest discover -s site/outils/tests -p test_repartition.py
+          python -m unittest discover -s site/outils/tests -p test_deja_verifie.py
+      - name: Types (TypeScript)
         run: node build/typage.mjs --verifier
       - name: Documentation vraie et fiches des dossiers
         run: python build/documentation-lisible.py
@@ -60,9 +91,11 @@ jobs:
         run: python build/verifier-manuel.py
 
   page:
-    # la page construite une fois, jouée par les deux jobs de scénarios (et rangée 30 jours : « Publier » compare son
+    # la page construite une fois, jouée par toutes les machines des scénarios (et rangée 30 jours : « Publier » compare son
     # empreinte à celle de la page qu'il fabrique)
     name: Page construite
+    needs: deja-verifie
+    if: ${{ !cancelled() && needs.deja-verifie.outputs.deja != 'oui' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -95,11 +128,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  scenarios-chromium:
-    name: Scénarios Chromium
+  machines-chromium:
+    name: Chromium, machine ${{ matrix.machine }} sur ${{ strategy.job-total }}
     needs: page
+    if: ${{ !cancelled() && needs.page.result == 'success' }}
+    strategy:
+      fail-fast: false # une machine en échec n'arrête pas les autres : le bilan dit tout ce qui échoue
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -117,27 +155,56 @@ jobs:
         with:
           name: page-verifiee
           path: dist
-      - name: Toute la suite dans Chromium
+      - name: Une part de la suite dans Chromium
         run: |
           mkdir -p tests/sorties
-          python tests/cibles.py --publication --jobs 4 --sortie tests/sorties/chromium.log
+          python tests/cibles.py --publication --jobs 4 --machine "${{ matrix.machine }}/${{ strategy.job-total }}" \
+            --compte-rendu tests/sorties/comptes-rendus/chromium.json --sortie tests/sorties/chromium.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: scenarios-chromium
+          name: scenarios-chromium-${{ matrix.machine }}
+          overwrite: true # « Re-run failed jobs » remplace le compte rendu de la machine rejouée
           path: |
+            tests/sorties/comptes-rendus/chromium.json
             tests/sorties/chromium.log
             tests/sorties/echecs/
           if-no-files-found: ignore
           retention-days: 14
 
-  scenarios-webkit:
+  scenarios-chromium:
+    # la preuve lue par « Publier » : vert seulement si toutes les machines ont réussi et si, ensemble, elles ont joué chaque scénario
+    name: Scénarios Chromium
+    needs: [deja-verifie, machines-chromium]
+    if: ${{ !cancelled() && needs.deja-verifie.outputs.deja != 'oui' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: scenarios-chromium-*
+          path: comptes-rendus
+      - name: Chaque scénario joué une fois et réussi
+        run: python3 tests/cibles.py --publication --controler comptes-rendus | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # avec « pipefail » : un contrôle en échec n'est pas masqué par tee
+      - name: Toutes les machines ont réussi
+        env:
+          RESULTAT: ${{ needs.machines-chromium.result }}
+        run: test "$RESULTAT" = success
+
+  machines-webkit:
     # Glacis tourne dans WebKitGTK sous Linux (docs/TESTS.md § 1 decies). Deux scénarios à la fois seulement : à quatre sur
     # quatre processeurs, trois d'entre eux dépassaient leur délai.
-    name: Scénarios WebKit
+    name: WebKit, machine ${{ matrix.machine }} sur ${{ strategy.job-total }}
     needs: page
+    if: ${{ !cancelled() && needs.page.result == 'success' }}
+    strategy:
+      fail-fast: false # une machine en échec n'arrête pas les autres : le bilan dit tout ce qui échoue
+      matrix:
+        machine: [1, 2]
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -155,22 +222,48 @@ jobs:
         with:
           name: page-verifiee
           path: dist
-      - name: Le jeu de scénarios dans WebKit
+      - name: Une part du jeu de scénarios dans WebKit
         run: |
           mkdir -p tests/sorties
-          python tests/cibles.py --moteur webkit --jobs 2 --sortie tests/sorties/webkit.log
+          python tests/cibles.py --moteur webkit --jobs 2 --machine "${{ matrix.machine }}/${{ strategy.job-total }}" \
+            --compte-rendu tests/sorties/comptes-rendus/webkit.json --sortie tests/sorties/webkit.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: scenarios-webkit
+          name: scenarios-webkit-${{ matrix.machine }}
+          overwrite: true # « Re-run failed jobs » remplace le compte rendu de la machine rejouée
           path: |
+            tests/sorties/comptes-rendus/webkit.json
             tests/sorties/webkit.log
             tests/sorties/echecs/
           if-no-files-found: ignore
           retention-days: 14
 
+  scenarios-webkit:
+    # la preuve lue par « Publier » : vert seulement si toutes les machines ont réussi et si, ensemble, elles ont joué chaque scénario
+    name: Scénarios WebKit
+    needs: [deja-verifie, machines-webkit]
+    if: ${{ !cancelled() && needs.deja-verifie.outputs.deja != 'oui' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: scenarios-webkit-*
+          path: comptes-rendus
+      - name: Chaque scénario joué une fois et réussi
+        run: python3 tests/cibles.py --moteur webkit --controler comptes-rendus | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # avec « pipefail » : un contrôle en échec n'est pas masqué par tee
+      - name: Toutes les machines ont réussi
+        env:
+          RESULTAT: ${{ needs.machines-webkit.result }}
+        run: test "$RESULTAT" = success
+
   audit-rust:
     name: Audit des dépendances Rust
+    needs: deja-verifie
+    if: ${{ !cancelled() && needs.deja-verifie.outputs.deja != 'oui' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

@@ -20,7 +20,7 @@ import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { EDT_DEFAUT } from "../coeur/donnees-par-defaut.js";
-import { DEMO, Edition, EDITION, PREFIXE_DES_CLES, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
+import { DEMO, Edition, EDITION, ModeRemplacant, PREFIXE_DES_CLES, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
 import { Encre } from "../coeur/encre.js";
 import { Fenetres } from "../coeur/fenetres.js";
 import { ICONES_ILLUSTREES } from "../coeur/icones-illustrees.js";
@@ -42,6 +42,7 @@ import { Sauvegarde } from "../coeur/sauvegardes.js";
 import { DossierRetenu, HorsLigne } from "../coeur/stockage-navigateur.js";
 import { CHEMINS, CLES, DEFAUTS, Dossier, Store } from "../coeur/stockage.js";
 import { maintenant, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
+import { TravailRemplacant } from "../coeur/travail-remplacant.js";
 import { VERSION_APPLI } from "../coeur/version.js";
 import { ORDRE_VISITE, VISITES } from "../coeur/visites.js";
 import { afficherVue, montrerJournee, vue } from "../coeur/vues.js";
@@ -92,6 +93,7 @@ const VITRINE = {
   MiseAJour,
   ModeLeger,
   modeLien,
+  ModeRemplacant,
   ModeTBI,
   montrerJournee,
   Mouv,
@@ -110,6 +112,7 @@ const VITRINE = {
   svg,
   texteDeLaDate,
   toutRafraichir,
+  TravailRemplacant,
   urlCadre,
   VERSION_APPLI,
   VISITES,

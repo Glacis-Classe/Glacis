@@ -30,7 +30,7 @@ const COULEURS_DU_RUBAN = Object.freeze({
 
 /** Quand un bouton du ruban est grisé : [les boutons concernés, quand ils sont grisés] ; la première règle qui
    concerne le bouton s'applique (les autres boutons ne sont jamais grisés quand un élément est choisi)
-   @type {Array<[(k: string) => boolean, (e: import('./atelier.js').ElementAtelier, etat: EtatDuRuban) => boolean]>} */
+   @type {Array<[(k: string) => boolean, (e: ElementAFormer, etat: EtatDuRuban) => boolean]>} */
 const BOUTONS_GRISES = [
   [k => ["police", "gras", "italique", "souligne"].includes(k), (e, etat) => !etat.estTexte && !etat.avecMots],
   [k => ["surlignage", "lh", "num", "al-justifie"].includes(k), (e, etat) => !etat.estTexte],
@@ -284,7 +284,7 @@ const PARTIE_RUBAN_DE_L_ATELIER = {
   },
   /** Un bouton du ruban : forme, taille, alignement, portée, fond, lignes et colonnes, ou geste sur l'objet.
    *  @returns {void} */
-  boutonDuRuban(/** @type {string} */ k, /** @type {import('./atelier.js').ElementAtelier} */ e) {
+  boutonDuRuban(/** @type {string} */ k, /** @type {ElementAtelier} */ e) {
     if (["gras", "italique", "souligne"].includes(k)) return Atelier.formater(k);
     if (k === "couleur" || k === "surlignage") return Atelier.formater(k, Atelier.dernier[k]);
     if (k === "plus" || k === "moins") return Atelier.formater("taille", Atelier.tailleVoisine(e, k === "plus"));
@@ -328,7 +328,7 @@ const PARTIE_RUBAN_DE_L_ATELIER = {
       valeur = (/** @type {string} */ k) =>
         estTexte && zone
           ? TexteRiche.valeur(
-              /** @type {import('./atelier.js').ElementAtelier} */ (e),
+              /** @type {ElementDeTexte} */ (e),
               zone.debut,
               zone.fin,
               /** @type {keyof import('./texte-riche.js').FormeDeTexte} */ (k)
@@ -346,13 +346,13 @@ const PARTIE_RUBAN_DE_L_ATELIER = {
     ))
       bouton.disabled = Atelier.boutonEteint(
         /** @type {string} */ (bouton.dataset.commandeRuban || bouton.dataset.paletteRuban),
-        /** @type {import('./atelier.js').ElementAtelier} */ (e),
+        /** @type {ElementAtelier} */ (e),
         etat
       );
     Atelier.dansAtelier('#atelierRubanZone [data-grille-atelier="cases"]').hidden = !estCases;
     Atelier.dansAtelier('#atelierRubanZone [data-grille-atelier="tab"]').hidden = !tab;
     Atelier.dansAtelier("#atelierRubanZone .atelierNumeroRuban").hidden = !estTexte;
-    const choisi = /** @type {import('./atelier.js').ElementAtelier} */ (e);
+    const choisi = /** @type {ElementAtelier} */ (e);
     Atelier.allumerLeRuban(choisi, etat, valeur, allumer);
     Atelier.remplirLesChampsDuRuban(ruban, choisi, etat, valeur);
     for (const i of Atelier.tousLes(".atelierBarreCouleur", ruban))
@@ -360,14 +360,14 @@ const PARTIE_RUBAN_DE_L_ATELIER = {
   },
   /** Allume les boutons du ruban qui valent pour l'élément choisi : gras, italique, souligné, portée, alignement. */
   allumerLeRuban(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementAFormer} */ e,
     /** @type {EtatDuRuban} */ etat,
     /** @type {(k: string) => unknown} */ valeur,
     /** @type {(k: string, allume: unknown) => void} */ allumer
   ) {
     const { estTexte, avecMots, estCases } = etat;
-    for (const k of ["gras", "italique", "souligne"])
-      allumer(k, estTexte ? valeur(k) === true : avecMots && !!(/** @type {Record<string, unknown>} */ (e)[k]));
+    for (const k of /** @type {const} */ (["gras", "italique", "souligne"]))
+      allumer(k, estTexte ? valeur(k) === true : avecMots && !!e[k]);
     for (const portee of ["case", "ligne", "colonne"]) allumer("po-" + portee, estCases && Atelier.portee === portee);
     const alignement = Atelier.alignementDuRuban(e, etat);
     for (const nomAlignement of ["gauche", "centre", "droite", "justifie"])
@@ -375,10 +375,11 @@ const PARTIE_RUBAN_DE_L_ATELIER = {
   },
   /* l'interligne proposé qui est le plus proche de celui de l'élément (1,25 par défaut) */
   /** @returns {string} */
-  interligneProche(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  interligneProche(/** @type {ElementAFormer} */ e) {
     return String(
       Atelier.INTERLIGNES.find(
-        (/** @type {[number, string]} */ [valeur]) => Math.abs((+e?.interligne || 1.25) - valeur) < 0.01
+        (/** @type {[number, string]} */ [valeur]) =>
+          Math.abs((+(/** @type {number} */ (e?.interligne)) || 1.25) - valeur) < 0.01
       )?.[0] ?? 1.25
     );
   },
@@ -386,7 +387,7 @@ const PARTIE_RUBAN_DE_L_ATELIER = {
    *  où l'on tape. */
   remplirLesChampsDuRuban(
     /** @type {HTMLElement} */ ruban,
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementAFormer} */ e,
     /** @type {EtatDuRuban} */ { estTexte, avecMots },
     /** @type {(k: string) => unknown} */ valeur
   ) {
@@ -399,11 +400,12 @@ const PARTIE_RUBAN_DE_L_ATELIER = {
     );
     /** @type {HTMLInputElement} */ ($('[data-commande-ruban="lh"]', ruban)).value = Atelier.interligneProche(e);
     const champNumero = /** @type {HTMLInputElement} */ ($('[data-commande-ruban="num"]', ruban));
-    if (document.activeElement !== champNumero) champNumero.value = estTexte ? String(+e.numero || 0) : "";
+    if (document.activeElement !== champNumero)
+      champNumero.value = estTexte ? String(+(/** @type {number} */ (e.numero)) || 0) : "";
   },
   /** Ce que le ruban doit savoir de l'élément choisi : texte, élément à mots, tableau, cases, et la zone du texte
    *  mise en forme (la sélection en cours d'écriture, sinon tout le texte). @returns {EtatDuRuban} */
-  etatDuRuban(/** @type {import('./atelier.js').ElementAtelier | undefined} */ e) {
+  etatDuRuban(/** @type {ElementAtelier | undefined} */ e) {
     const estTexte = !!e && Atelier.estTexte(e);
     /** @type {?{ debut: number, fin: number }} */
     let zone = null;
@@ -421,27 +423,22 @@ const PARTIE_RUBAN_DE_L_ATELIER = {
     };
   },
   /** Vrai si le bouton k du ruban ne sert à rien pour l'élément choisi (il est alors grisé). @returns {boolean} */
-  boutonEteint(
-    /** @type {string} */ k,
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {EtatDuRuban} */ etat
-  ) {
+  boutonEteint(/** @type {string} */ k, /** @type {ElementAtelier} */ e, /** @type {EtatDuRuban} */ etat) {
     if (!e) return true;
     const regle = BOUTONS_GRISES.find(([concerne]) => concerne(k));
     return regle ? regle[1](e, etat) : false;
   },
   /** L'alignement allumé dans le ruban : celui du texte, ou celui de la case touchée d'un tableau (sinon du tableau).
    *  @returns {string} */
-  alignementDuRuban(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {EtatDuRuban} */ { estTexte, tab }
-  ) {
-    if (estTexte) return e.alignement || "gauche";
+  alignementDuRuban(/** @type {ElementAtelier} */ e, /** @type {EtatDuRuban} */ { estTexte, tab }) {
+    if (estTexte) return /** @type {ElementDeTexte} */ (e).alignement || "gauche";
     if (!tab) return "";
     const caseTouchee = Atelier.caseAct?.id === e.id;
     const touchee = /** @type {import('./atelier-gestes.js').CaseTouchee} */ (Atelier.caseAct);
-    const alignementDeLaCase = caseTouchee ? e.als?.[touchee.rangee + "," + touchee.colonne] : null;
-    return alignementDeLaCase || e.aligne || "centre";
+    const alignementDeLaCase = caseTouchee
+      ? /** @type {ElementDeSorte<"tableau">} */ (e).als?.[touchee.rangee + "," + touchee.colonne]
+      : null;
+    return alignementDeLaCase || /** @type {ElementDeSorte<"tableau">} */ (e).aligne || "centre";
   },
 };
 Atelier.declarerPartie(PARTIE_RUBAN_DE_L_ATELIER);

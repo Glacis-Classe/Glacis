@@ -244,10 +244,12 @@ async def preparer_les_seances(nom, onglet):
         f"document.querySelector('#apresClassePreparation .ligneJour.ligneDePreparation[data-rang-ligne=\"{i}\"] [data-ressource-joindre=seance]').click(), 0"
     )
     await onglet.wait_for_timeout(500)
-    resultat = await evaluer("[...document.querySelectorAll('.seanceLieeChoix')].map(b => b.textContent.trim())")
+    resultat = await evaluer(
+        "[...document.querySelectorAll('.seancesLieesListe .ligneDeMenu')].map(b => b.textContent.trim())"
+    )
     verifier(resultat == ["Dizaines du jeudi", "Rituels de la semaine"], f"{nom} choix des séances à lier : {resultat}")
     await evaluer(
-        "[...document.querySelectorAll('.seanceLieeChoix')].find(b => b.textContent.includes('Dizaines')).click(), 0"
+        "[...document.querySelectorAll('.seancesLieesListe .ligneDeMenu')].find(b => b.textContent.includes('Dizaines')).click(), 0"
     )
     await onglet.wait_for_timeout(500)
     resultat = await evaluer(f"(planComplet(maintenant())[{i}].ressources || []).map(x => [x.type, x.outil, x.nom])")
@@ -284,14 +286,14 @@ async def preparer_les_seances(nom, onglet):
 async def verifier_boutons_des_pieces_jointes(onglet, nom, evaluer, resultat):
     """Vérifie le bouton au bout des lignes qui ont des pièces jointes et la place de la liste."""
     # widget « Journée » : bouton au bout des lignes qui ont des pièces jointes ; liste dessous, ou dessus en bas de l'écran
-    resultat = await evaluer(
-        "[...document.querySelectorAll('#rows .row')].map((x, k) => x.querySelector('.boutonPiecesJointes') ? k : -1).filter(k => k >= 0)"
+    avec_bouton = "[...document.querySelectorAll('#rows .celluleDeLaJournee')].filter(cellule => cellule.querySelector('.boutonPiecesJointes')).length"
+    verifier(
+        await evaluer(avec_bouton) == 1, f"{nom} le matin, un seul bouton de pièces jointes, à l'activité en cours"
     )
-    verifier(len(resultat) == 2, f"{nom} boutons des pièces jointes dans la Journée : lignes {resultat}")
-    await onglet.locator("#rows .row.cours .boutonPiecesJointes").click()
+    await onglet.locator("#rows .enCours .boutonPiecesJointes").click()
     await onglet.wait_for_timeout(400)
     resultat = await evaluer(
-        "(() => { const p = document.querySelector('#listePiecesJointes'), b = document.querySelector('#rows .row.cours .boutonPiecesJointes').getBoundingClientRect(), x = p.getBoundingClientRect(); return {ouvert: p.matches(':popover-open'), cote: p.dataset.cote, n: p.querySelectorAll('.choixPieceJointe').length, colle: x.top >= b.bottom - 1, ecran: x.left >= 0 && x.right <= innerWidth && x.top >= 0 && x.bottom <= innerHeight}; })()"
+        "(() => { const p = document.querySelector('#listePiecesJointes'), b = document.querySelector('#rows .enCours .boutonPiecesJointes').getBoundingClientRect(), x = p.getBoundingClientRect(); return {ouvert: p.matches(':popover-open'), cote: p.dataset.cote, n: p.querySelectorAll('.ligneDeMenu').length, colle: x.top >= b.bottom - 1, ecran: x.left >= 0 && x.right <= innerWidth && x.top >= 0 && x.bottom <= innerHeight}; })()"
     )
     verifier(
         resultat["ouvert"]
@@ -303,21 +305,21 @@ async def verifier_boutons_des_pieces_jointes(onglet, nom, evaluer, resultat):
     )
     await onglet.keyboard.press("Escape")
     await onglet.wait_for_timeout(200)
-    await evaluer(
-        "(() => { const r = [...document.querySelectorAll('#rows .row')].at(-1); r.scrollIntoView({block:'end'}); })(), 0"
-    )
+    await onglet.locator("#rows .autreDemiJournee").click()
+    verifier(await evaluer(avec_bouton) == 1, f"{nom} l'après-midi, un bouton, à la dernière activité")
+    await evaluer("[...document.querySelectorAll('#rows .rangeeDeLaJournee')].at(-1).scrollIntoView({block:'end'}), 0")
     await onglet.wait_for_timeout(200)
-    await onglet.locator("#rows .row .boutonPiecesJointes").last.click()
+    await onglet.locator("#rows .boutonPiecesJointes").last.click()
     await onglet.wait_for_timeout(400)
     resultat = await evaluer(
-        "(() => { const p = document.querySelector('#listePiecesJointes'), b = [...document.querySelectorAll('#rows .row .boutonPiecesJointes')].at(-1).getBoundingClientRect(), x = p.getBoundingClientRect(); return {cote: p.dataset.cote, place: innerHeight - b.bottom, haut: Math.round(x.height), au_dessus: x.bottom <= b.top + 1, ecran: x.top >= 0 && x.bottom <= innerHeight}; })()"
+        "(() => { const p = document.querySelector('#listePiecesJointes'), b = [...document.querySelectorAll('#rows .boutonPiecesJointes')].at(-1).getBoundingClientRect(), x = p.getBoundingClientRect(); return {cote: p.dataset.cote, place: innerHeight - b.bottom, haut: Math.round(x.height), au_dessus: x.bottom <= b.top + 1, ecran: x.top >= 0 && x.bottom <= innerHeight}; })()"
     )
     attendu = "dessus" if resultat["place"] < resultat["haut"] + 14 else "dessous"
     verifier(
         resultat["cote"] == attendu and resultat["ecran"] and (resultat["au_dessus"] or attendu == "dessous"),
         f"{nom} liste de la dernière ligne ({attendu} attendu) : {resultat}",
     )
-    await onglet.locator("#listePiecesJointes .choixPieceJointe[data-type-ressource=seance]").click()
+    await onglet.locator("#listePiecesJointes .ligneDeMenu[data-type-ressource=seance]").click()
     await onglet.wait_for_timeout(1200)
     verifier(
         await evaluer("vue") == "rit", f"{nom} la séance des rituels s'ouvre dans les Rituels : {await evaluer('vue')}"

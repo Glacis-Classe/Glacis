@@ -106,7 +106,7 @@ centaine… et inversement (50 − 1 = 49).</p>`;
             ...reglagesNumeration(),
             [/** @type {string} */ (element.dataset.reglageNumerationTouches)]: /** @type {Champ} */ (element).value,
           });
-          Tableau.poserNombre(Tableau.nombre());
+          Tableau.bornerLesNombres();
           suite();
         })
     );

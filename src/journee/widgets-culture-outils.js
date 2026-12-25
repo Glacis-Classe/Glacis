@@ -26,11 +26,6 @@ const wgCultCycle = () => {
   if (i <= 1) return 0;
   return i <= 3 ? 1 : 2;
 };
-/** Typographie française : pas de retour à la ligne après « ni avant », :, ?, !. @param {unknown} texte */
-const wgCultTypo = texte =>
-  String(texte)
-    .replace(/« /g, "«\u00a0")
-    .replace(/ (»|:|\?|!|;)/g, "\u00a0$1");
 /** La pastille du niveau de la classe. */
 const wgCultBadge = () =>
   html`<span class="niveauDeWidget" title="Niveau de la classe (onglet Rituels)">${ritNiveau()}</span>`;
@@ -58,4 +53,4 @@ const wgCultRomain = n =>
     return somme;
   }, "");
 
-export { wgCultHash, wgCultNiv, wgCultCycle, wgCultTypo, wgCultBadge, wgCultRomain };
+export { wgCultHash, wgCultNiv, wgCultCycle, wgCultBadge, wgCultRomain };

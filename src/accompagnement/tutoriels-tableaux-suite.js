@@ -107,7 +107,7 @@ tutoTab(
       "Adapter le matériel",
       "« Réglages » ouvre cette fenêtre : « Niveau », « Bande numérique », « Représentation et couleurs », «" +
         " Sélection et outils du dock » et « Clavier ». Le tableau, la bande et le matériel" +
-        " montrent toujours un seul et même nombre.",
+        " vont toujours ensemble : ce qu’on change dans l’un change dans les autres.",
       null,
       () => {
         const panneau = $("#panneau-numR");
@@ -166,6 +166,20 @@ tutoTab(
       "Agrandir le matériel",
       "Les loupes − et + du dock rapetissent ou agrandissent le matériel, quel que soit le niveau (de 50 % à 300 %) ;" +
         " il se range alors à sa nouvelle taille. Un clic sur le pourcentage revient à 100 %.",
+    ],
+    [
+      "@numeration.nombres|#boutonAjouterNombre",
+      "Poser plusieurs nombres",
+      "Le bouton + Nombre de la barre d’options ajoute un deuxième, puis un troisième nombre, chacun à sa couleur." +
+        " Une dizaine déposée sur la ligne d’un autre nombre, dans le tableau, en prend la couleur. « Réunir », dans le" +
+        " dock, met ensemble les éléments sélectionnés, ou tous. « Comparer » donne une bande à chaque nombre. Un clic" +
+        " sur le point d’interrogation montre la réponse.",
+      null,
+      () => {
+        if (Tableau.plusieursNombres()) return;
+        Tableau.poserNombre(47);
+        Tableau.ajouterNombre(25);
+      },
     ],
   ]
 );
@@ -244,6 +258,12 @@ tutoTab(
       "#lecturePonts|#zoneOptionsDuTableau",
       "Ponts et lettres muettes",
       "Les ponts montrent les syllabes. Les lettres muettes et le e final peuvent être grisés. Ces aides se règlent séparément pour rester lisibles.",
+    ],
+    [
+      '#zoneOptionsDuTableau [data-lecture-affichage="document"]|#zoneOptionsDuTableau',
+      "Colorer le document lui-même",
+      "« Document » garde la mise en page et les images d’un PDF, d’un Word ou d’un LibreOffice. Vous relisez les mots," +
+        " puis vous enregistrez une copie coloriée ; l’original ne change pas.",
     ],
     [
       "#lectureTaille|#zoneOptionsDuTableau",

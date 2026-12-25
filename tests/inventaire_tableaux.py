@@ -1,5 +1,6 @@
 """Inventaire de l'harmonisation (28 novembre 2026) : les barres d'options des Tableaux qui n'avaient pas encore
-d'inventaire (Tableau blanc, Lignages, Opérations, Géométrie, Lecture ; la Numération est dans inventaire_donnees.py).
+d'inventaire (Tableau blanc, Lignages, Opérations, Géométrie, Lecture ; la Numération est dans inventaire_donnees.py, sauf ses
+commandes quand le tableau porte plusieurs nombres).
 Chaque commande de la barre, un geste d'utilisateur ; l'état se lit dans le modèle (préférences du tableau, états des
 opérations, nombre d'éléments posés), jamais dans la forme d'une commande : une icône peut remplacer un mot sans changer
 la valeur attendue. Relevé sur l'application NON modifiée."""
@@ -313,6 +314,12 @@ F_LECTURE = [
         ["#vueDesTableaux [data-lecture-affichage]"],
     ),
     (
+        "affichage-document",
+        "Affichage : le document lui-même",
+        [{"clic": '#vueDesTableaux [data-lecture-affichage="document"]', "attendre": 400}],
+        ["#vueDesTableaux [data-lecture-affichage]"],
+    ),
+    (
         "syllabes-orales",
         "Syllabes orales",
         [{"clic": '#vueDesTableaux [data-lecture-mode="orales"]'}],
@@ -324,8 +331,15 @@ F_LECTURE = [
         [{"choisir": {"sel": "#lectureCouleurs", "valeur": "3"}}],
         ["#lectureCouleurs"],
     ),
+    (
+        "teintes",
+        "Choisir les couleurs des syllabes",
+        [{"clic": "#lectureTeintes", "attendre": 400}],
+        ["#lectureTeintes"],
+    ),
     ("points", "Points sous les lettres muettes", [{"clic": "#lecturePonts"}], ["#lecturePonts"]),
     ("muettes", "Lettres muettes en gris", [{"clic": "#lectureMuettes"}], ["#lectureMuettes"]),
+    ("blocs", "Blocs Lecture Piano", [{"clic": "#lectureBlocs"}], ["#lectureBlocs"]),
     ("liaisons", "Liaisons", [{"clic": "#lectureEFinal"}], ["#lectureEFinal"]),
     (
         "police",
@@ -363,12 +377,93 @@ F_LECTURE = [
     *historique([{"clic": "#lecturePonts", "prep": True}], [TEXTE_LECTURE]),
 ]
 
+# ---- Numération avec plusieurs nombres (24 décembre 2026) ; avec un seul : « numeration », inventaire_donnees.py ----
+ECRAN_NOMBRES = {
+    "titre": "Numération : plusieurs nombres",
+    "ouvrir": [
+        {
+            "js": "(() => { const p = Store.get('prefs'); p.dockEpingle = true; Store.set('prefs', p); })(); Tableau.regler(x => { x.type = 'maths'; }); Tableau.ouvrir('maths'); Tableau.poserNombre(47); Tableau.ajouterNombre(25)",
+            "attendre": 900,
+        }
+    ],
+    "zones": [".pastillesDesNombres", ".bandeauDesNombres"],
+    "hors": [],
+    "etat": """(() => { const m = Tableau.prefs().maths, q = x => document.querySelector(x);
+ return { nombres: Tableau.nombres(), actif: Tableau.nombreActif(), action: Tableau.actionDesNombres(),
+  reponse: (q('.reponseDuBandeau')?.textContent || '').replace(/\\s+/g, ' ').trim(), phrase: (q('.phraseDuBandeau')?.textContent || '').trim(),
+  couloirs: [...document.querySelectorAll('.couloirDuNombre')].map(c => c.style.getPropertyValue('--couleur-du-nombre')),
+  elements: Tableau.nombres().map((_, place) => Manip.elementsDuNombre(place).length), choisis: Manip.choisis.size,
+  hauteurDesUnites: (hauts => Math.round(20 * (Math.max(...hauts) - Math.min(...hauts))))(Manip.etat().items.filter(b => b.rang === 'u').map(b => b.y)),
+  differentes: !!m.representationsDifferentes, styles: m.stylesDesNombres || null }; })()""",
+}
+COMPARER = {"clic": "[data-comparer-les-nombres]", "prep": True}
+UNITES_CHOISIES = {
+    "js": "Manip.choisis = new Set(Manip.etat().items.filter(b => b.rang === 'u').map(b => b.id)); Tableau.majNombre()",
+    "prep": True,
+}
+FORMES_ET_COULEURS = {"clic": "#boutonAspectNumeration", "prep": True, "attendre": 700}
+F_NOMBRES = [
+    (
+        "choisir",
+        "Choisir le nombre à régler",
+        [{"clic": "[data-choisir-nombre='0']"}],
+        ["[data-choisir-nombre]"],
+    ),
+    (
+        "glisser",
+        "Déposer une dizaine sur la ligne d'un autre nombre",
+        [
+            {
+                "deposer": {
+                    "de": "#surfaceDuTableau .pieceManipulable[data-rang-piece=d] >> nth=0",
+                    "sur": ".tableauNumerationNombre >> nth=1",
+                }
+            }
+        ],
+        [],
+    ),
+    (
+        "couloir",
+        "Glisser une dizaine dans le couloir d'un autre nombre",
+        [
+            COMPARER,
+            {"glisser": {"de": "#surfaceDuTableau .pieceManipulable[data-rang-piece=d] >> nth=0", "dx": 0, "dy": 190}},
+        ],
+        [],
+    ),
+    ("retirer", "Retirer le nombre choisi", [{"clic": "[data-retirer-nombre]", "attendre": 500}], []),
+    ("troisieme", "Ajouter un troisième nombre", [{"clic": "#boutonAjouterNombre", "attendre": 500}], []),
+    ("comparer", "Comparer : le signe reste caché", [{"clic": "[data-comparer-les-nombres]"}], []),
+    ("reponse", "Montrer le signe et sa phrase", [COMPARER, {"clic": "[data-montrer-la-reponse]"}], []),
+    ("reunir", "Réunir tous les nombres", [{"clic": "#acReunir", "attendre": 500}], []),
+    (
+        "reunir-la-selection",
+        "Réunir seulement les éléments sélectionnés",
+        [UNITES_CHOISIES, {"clic": "#acReunir", "attendre": 500}],
+        [],
+    ),
+    ("somme", "Montrer la somme", [{"clic": "[data-montrer-la-reponse]"}], []),
+    (
+        "differentes",
+        "Une représentation différente pour chaque nombre",
+        [FORMES_ET_COULEURS, {"cocher": "[data-representations-differentes]"}],
+        [],
+    ),
+    (
+        "couleur",
+        "Couleur d'un nombre",
+        [FORMES_ET_COULEURS, {"clic": '[data-rangee-couleurs=nombre-1] [data-teinte="#2a8f51"]'}],
+        [],
+    ),
+]
+
 ECRANS_TABLEAUX = {
     "tab-blanc": ECRAN_BLANC,
     "tab-lignes": ECRAN_LIGNES,
     "tab-ops": ECRAN_OPS,
     "tab-geometrie": ECRAN_GEO,
     "tab-lecture": ECRAN_LECTURE,
+    "tab-nombres": ECRAN_NOMBRES,
 }
 FONCTIONS_TABLEAUX = {
     "tab-blanc": F_BLANC,
@@ -376,6 +471,7 @@ FONCTIONS_TABLEAUX = {
     "tab-ops": F_OPS,
     "tab-geometrie": F_GEO,
     "tab-lecture": F_LECTURE,
+    "tab-nombres": F_NOMBRES,
 }
 # le « ? » de la barre de menus pose une bulle par commande ; la première fonction de chaque tableau
 AIDE_TABLEAU = (

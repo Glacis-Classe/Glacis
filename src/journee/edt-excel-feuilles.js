@@ -14,14 +14,9 @@
 import { ICONES } from "../coeur/icones.js";
 import { minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import {
-  avecLEnseignant,
-  defautDeLaLigne,
-  defautDeLaVariante,
-  iconeDuCreneau,
-  ligneInactive,
-} from "./edt-excel-lecture.js";
+import { defautDeLaLigne, defautDeLaVariante, iconeDuCreneau, ligneInactive } from "./edt-excel-lecture.js";
 import { devinerType, TYPES_BASE } from "./edt-modele.js";
+import { avecPourToutLeCreneau, partagerLesPresences, presenceDuTexte } from "./presence-en-texte.js";
 
 /** @typedef {import("./edt-excel.js").EdtXlsxEntier} EdtXlsxEntier */
 /** @typedef {import("./edt-excel.js").LignesDeFeuille} LignesDeFeuille */
@@ -39,6 +34,8 @@ import { devinerType, TYPES_BASE } from "./edt-modele.js";
  *    lireTypes: (feuilles: FeuillesDuClasseur, feuilleTypes: string|undefined, rapport: RapportDeLecture) => void,
  *    lireCreneau: (ligneTableau: LigneLue, feuille: string|undefined, rapport: RapportDeLecture) => ?CreneauImporte,
  *    lireLesNiveaux: (ligneTableau: LigneLue, creneau: CreneauImporte, feuille: string|undefined,
+ *      rapport: RapportDeLecture) => void,
+ *    lireLaPresence: (ligneTableau: LigneLue, creneau: CreneauImporte, feuille: string|undefined,
  *      rapport: RapportDeLecture) => void,
  *    lireSemaineType: (feuilles: FeuillesDuClasseur, feuilleSemaine: string, rapport: RapportDeLecture) =>
  *      Object<string, CreneauImporte[]>,
@@ -88,7 +85,11 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
       for (let numeroLigne = ligneEntete + 1; numeroLigne < lignes.length; numeroLigne++) {
         const ligne = lignes[numeroLigne];
         if (!ligne || !ligne.some(cellule => cellule !== "" && cellule != null)) continue;
-        rows.push({ n: numeroLigne + 1, get: k => (colonnes[k] == null ? "" : (ligne[colonnes[k]] ?? "")) });
+        rows.push({
+          n: numeroLigne + 1,
+          get: k => (colonnes[k] == null ? "" : (ligne[colonnes[k]] ?? "")),
+          sansPresence: !("avec" in colonnes),
+        });
       }
       /* colonnes du second niveau : « Activité CE1 », « Détail CE1 »… */
       const niveaux = [
@@ -164,7 +165,8 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
         icone,
         detail: String(ligneTableau.get("detail") ?? "").trim(),
       });
-      if (tDevine || !ICONES[iconeTexte]) creneau._devine = { type: tDevine, icone: !ICONES[iconeTexte] };
+      if (tDevine || !ICONES[iconeTexte] || ligneTableau.sansPresence)
+        creneau._devine = { type: tDevine, icone: !ICONES[iconeTexte], presence: ligneTableau.sansPresence };
       this.lireLesNiveaux(ligneTableau, creneau, feuille, rapport);
       return creneau;
     },
@@ -180,9 +182,7 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
             detail: String(ligneTableau.get("detail " + colonneNiveau.cle) ?? "").trim(),
           };
       }
-      // « Avec l'enseignant » : tous, ou un niveau
-      const avec = texteDeRecherche(ligneTableau.get("avec"));
-      if (avec) creneau.avec = avecLEnseignant(avec);
+      this.lireLaPresence(ligneTableau, creneau, feuille, rapport);
       // niveau du créneau ; vide, « tous » ou « classe » : pour toute la classe
       const niveauTexte = texteDeRecherche(ligneTableau.get("niveau"));
       if (niveauTexte && !/deux|tous|ensemble|classe/.test(niveauTexte)) {
@@ -195,6 +195,25 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
             message: `niveau inconnu « ${ligneTableau.get("niveau")} » (CP, CE1… ou vide pour toute la classe)`,
           });
       }
+    },
+    /* « Avec l'enseignant » : tous, un niveau, « autonomie », ou les relais (« CP jusqu'à 9 h 20, puis CE1 ») ; alerte quand
+     la phrase n'est pas comprise */
+    lireLaPresence(ligneTableau, creneau, feuille, rapport) {
+      const ecrit = String(ligneTableau.get("avec") ?? "").trim(),
+        avec = avecPourToutLeCreneau(texteDeRecherche(ecrit));
+      if (!ecrit) return;
+      if (avec) {
+        creneau.avec = avec;
+        return;
+      }
+      const enseignant = presenceDuTexte(ecrit, creneau, niveauxClasse());
+      if (enseignant) creneau.enseignant = enseignant;
+      else
+        rapport.alertes.push({
+          feuille,
+          n: ligneTableau.n,
+          message: `« Avec l'enseignant » non compris : « ${ecrit} » (exemples : CP, autonomie, CP jusqu'à 9 h 20, puis CE1)`,
+        });
     },
     /* la feuille « Semaine type » (fS) : les créneaux de chaque jour */
     lireSemaineType(feuilles, feuilleSemaine, rapport) {
@@ -214,6 +233,7 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
         const creneau = this.lireCreneau(ligneTableau, feuilleSemaine, rapport);
         if (creneau) (jours[j] ||= []).push(creneau);
       }
+      for (const j of Object.keys(jours)) jours[j] = partagerLesPresences(jours[j]);
       this.chevauchements(jours, feuilleSemaine, rapport.alertes);
       if (!Object.keys(jours).length) throw new Error("aucune activité lisible dans « Semaine type »");
       return jours;
@@ -257,11 +277,10 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
       }
       // les créneaux de chaque variante sont rangés par heure de début
       const variantes = Object.values(groupes);
-      variantes.forEach(variante =>
-        variante.creneaux.sort(
+      for (const variante of variantes)
+        variante.creneaux = partagerLesPresences(variante.creneaux).sort(
           (premier, second) => minutesDepuisMinuit(premier.debut) - minutesDepuisMinuit(second.debut)
-        )
-      );
+        );
       return variantes;
     },
 

@@ -164,7 +164,7 @@ function rechercheEcransPreparer(ajouterEcran) {
     "Préparer · séance du jour, matériel, documents joints, bilan",
     "cahierJ",
     () => Preparer.ouvrir("jour"),
-    { prive: true, mots: "cahier journal preparation reports" }
+    { mots: "cahier journal preparation reports" }
   );
   ajouterEcran(
     "prep:semaine",
@@ -172,7 +172,7 @@ function rechercheEcransPreparer(ajouterEcran) {
     "Préparer · déplacer, copier, cahier journal Word",
     "calendrier",
     () => Preparer.ouvrir("semaine"),
-    { prive: true, mots: "cahier journal word" }
+    { mots: "cahier journal word" }
   );
   ajouterEcran(
     "prep:type",
@@ -180,7 +180,7 @@ function rechercheEcransPreparer(ajouterEcran) {
     "Préparer · semaine type, périodes particulières, volume horaire, Excel",
     "calendrier",
     () => Preparer.ouvrir("type"),
-    { prive: true, mots: "edt horaires piscine" }
+    { mots: "edt horaires piscine" }
   );
   ajouterEcran(
     "prep:fiches",
@@ -188,13 +188,12 @@ function rechercheEcransPreparer(ajouterEcran) {
     "Préparer · objectif, matériel, phases et consignes d’une séance",
     "fichePrep",
     () => Preparer.ouvrir("fiches"),
-    { prive: true, mots: "fiche seance" }
+    { mots: "fiche seance" }
   );
   const masques = Prefs.lire().preparerMasques || []; // un outil décoché dans « Outils affichés » ne s'ouvre pas
   for (const [k, outil] of Object.entries(Preparer.OUTILS))
     if (k !== "journee" && !masques.includes(k))
       ajouterEcran("prep:" + k, outil.nom, "Préparer · " + outil.aide, outil.icone, () => Preparer.ouvrir(k), {
-        prive: true,
         mots: "fiche imprimer",
       });
   // les trois vues des Résultats, protégées par le code
@@ -208,7 +207,6 @@ function rechercheEcransPreparer(ajouterEcran) {
 /* la classe : appel, cantine, élèves, rappels, documents, rapports */
 /** @param {AjouterUnEcran} ajouterEcran */
 function rechercheEcransClasse(ajouterEcran) {
-  // appel et cantine : données de la classe, donc cachés en remplacement (« prive »)
   ajouterEcran(
     "appel",
     "Appel",
@@ -219,7 +217,7 @@ function rechercheEcransClasse(ajouterEcran) {
       if (panneau) Panneaux.devant(panneau);
       else PanneauAppel.ouvrir();
     },
-    { prive: true, mots: "absent present retard registre" }
+    { mots: "absent present retard registre" }
   );
   ajouterEcran(
     "cantine",
@@ -228,11 +226,9 @@ function rechercheEcransClasse(ajouterEcran) {
     "repas",
     () => Cantine.ouvrir(),
     {
-      prive: true,
       mots: "repas inscrire",
     }
   );
-  // tirage, groupes, métiers, rappels et documents : sans « prive », ils restent trouvables en remplacement
   ajouterEcran("tirage", "Tirage au sort", "Élèves · chacun passe une fois", "de", () => Tirage.ouvrir("tirage"), {
     mots: "eleves hasard",
   });

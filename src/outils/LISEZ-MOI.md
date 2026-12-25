@@ -30,8 +30,8 @@ garde ses réglages dans une section des préférences.
 ## Les types
 
 Tous les modules de `outils/` sont lus par TypeScript (`jsconfig.json`, `npm run types`) : leurs commentaires JSDoc
-(`@param`, `@returns`, `@typedef`) disent ce qu'ils reçoivent et rendent, sans rien changer à la page. Mode souple :
-aucune erreur ; mode strict : les modules listés dans `build/typage-strict.txt` (un module listé n'en sort plus).
+(`@param`, `@returns`, `@typedef`) disent ce qu'ils reçoivent et rendent, sans rien changer à la page. Mode strict : aucune erreur
+dans aucun module.
 
 ## Ce que ce dossier ne fait pas
 

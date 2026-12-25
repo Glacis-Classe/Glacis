@@ -1,6 +1,6 @@
 /* Numéro de format du dossier de la classe : le numéro écrit dans « reglages/format.json », les migrations d'un numéro
    au suivant, et le dossier en lecture seule quand une version plus récente de Glacis l'a enregistré.
-   Couche : socle (coeur/). Emploie la conversion des noms (migration 1) ; employé par le stockage (coeur/stockage.js).
+   Couche : socle (coeur/). Emploie la conversion des noms (migration 1) et le dossier filtré ; employé par le stockage (coeur/stockage.js).
    Données : n'écrit rien lui-même. Le stockage écrit « reglages/format.json » (texteDuFormat) ; chaque migration écrit
      par la fonction d'écriture que le stockage lui passe, après une copie restaurable des fichiers qu'elle change.
    Accroches : aucune.
@@ -10,6 +10,7 @@
      numéro plus petit passe les migrations dans l'ordre, puis écrit son numéro. Un dossier sans numéro (Glacis 6.0.0 et
      6.0.1, essais d'avant) est au format 1. Description des formats : docs/reference/DONNEES.md § 5 ter. */
 import { ConversionNoms } from "./conversion-noms.js";
+import { filtrerLeDossier } from "./dossier-filtre.js";
 
 /** Le format que cette version de Glacis lit et écrit. Il monte d'un quand une migration s'ajoute à MIGRATIONS. */
 const FORMAT_ACTUEL = 2;
@@ -93,120 +94,12 @@ function refus(nom) {
   );
 }
 
-/** Une fonction d'un objet du navigateur, appelée sur l'objet lui-même (sinon le navigateur la refuse).
- *  @param {object} cible @param {string | symbol} nom @returns {unknown} */
-function surLaCible(cible, nom) {
-  const valeur = Reflect.get(cible, nom);
-  return typeof valeur === "function" ? valeur.bind(cible) : valeur;
-}
-
-/** Un fichier du dossier qu'on peut lire, mais plus écrire, déplacer ni effacer. @param {FichierDeLaClasse} fichier */
-function fichierEnLectureSeule(fichier) {
-  return new Proxy(fichier, {
-    /** Rend la fonction ou la valeur demandée du fichier ; une écriture est remplacée par un refus.
-     *  @param {FichierDeLaClasse} cible @param {string | symbol} nom */
-    get(cible, nom) {
-      if (
-        /** @type {(string | symbol)[]} */ (["createWritable", "createSyncAccessHandle", "move", "remove"]).includes(
-          nom
-        )
-      )
-        return async () => {
-          throw refus(cible.name);
-        };
-      return surLaCible(cible, nom);
-    },
-  });
-}
-
-/** Ouvre un fichier ou un sous-dossier existant ; s'il manque et qu'on demandait de le créer, c'est une écriture : refusée.
- *  @template Ouvert @param {() => Promise<Ouvert>} ouvrir @param {string} nom @param {{create?: boolean}} [options] */
-async function sansCreer(ouvrir, nom, options) {
-  try {
-    return await ouvrir();
-  } catch (e) {
-    if (/** @type {DOMException} */ (e)?.name === "NotFoundError" && options?.create) throw refus(nom);
-    throw e;
-  }
-}
-
-/** Un sous-dossier qui manque et qu'un module demandait de créer (pour le lire ou y écrire ensuite) : un dossier vide,
- *  qu'on peut parcourir mais où l'on ne peut rien écrire. Lire un dossier absent, c'est ne rien y trouver.
- *  @param {string} nom @returns {DossierDeLaClasse} */
-function dossierVide(nom) {
-  const rien = async function* () {};
-  return {
-    kind: "directory",
-    name: nom,
-    lectureSeule: true,
-    entries: rien,
-    keys: rien,
-    values: rien,
-    [Symbol.asyncIterator]: rien,
-    getDirectoryHandle: async (/** @type {string} */ sousDossier, /** @type {{create?: boolean}} */ options) => {
-      if (options?.create) return dossierVide(sousDossier);
-      throw new DOMException(`« ${sousDossier} » n'existe pas.`, "NotFoundError");
-    },
-    /** Aucun fichier dedans : le demander pour le créer, c'est une écriture (refusée). */
-    getFileHandle: async (/** @type {string} */ fichier, /** @type {{create?: boolean}} */ options) =>
-      sansCreer(
-        async () => {
-          throw new DOMException(`« ${fichier} » n'existe pas.`, "NotFoundError");
-        },
-        fichier,
-        options
-      ),
-    removeEntry: async (/** @type {string} */ entree) => {
-      throw refus(entree);
-    },
-  };
-}
-
-/** Les entrées d'un dossier, chacune en lecture seule. @param {AsyncIterable<[string, EntreeDeLaClasse]>} entrees */
-async function* entreesEnLectureSeule(entrees) {
-  for await (const [nom, entree] of entrees) yield [nom, enLectureSeule(entree)];
-}
-
 /** Un dossier (ou un fichier) qu'on peut lire mais plus modifier : aucun fichier écrit, créé, déplacé ou effacé, aucun
- *  sous-dossier créé. Tous les modules qui écrivent dans le dossier de la classe passent par Store.dir : le stockage
- *  y met ce dossier en lecture seule, et toute écriture est refusée au même endroit.
- *  @overload @param {DossierDeLaClasse} entree @returns {DossierDeLaClasse} */
-/** @overload @param {EntreeDeLaClasse} entree @returns {EntreeDeLaClasse} */
-/** @param {EntreeDeLaClasse} entree un dossier ou un fichier (du navigateur ou de l'application)
- *  @returns {EntreeDeLaClasse} */
-function enLectureSeule(entree) {
-  if (entree.kind !== "directory") return fichierEnLectureSeule(entree);
-  return new Proxy(entree, {
-    /** Rend la fonction ou la valeur demandée du dossier : ce qu'il contient, en lecture seule ; une écriture, un refus.
-     *  @param {DossierDeLaClasse} cible @param {string | symbol} nom */
-    get(cible, nom) {
-      if (nom === "getDirectoryHandle")
-        return async (/** @type {string} */ sousDossier, /** @type {{create?: boolean}} */ options) => {
-          try {
-            return enLectureSeule(await cible.getDirectoryHandle(sousDossier));
-          } catch (e) {
-            if (/** @type {DOMException} */ (e)?.name === "NotFoundError" && options?.create)
-              return dossierVide(sousDossier);
-            throw e;
-          }
-        };
-      if (nom === "getFileHandle")
-        return async (/** @type {string} */ fichier, /** @type {{create?: boolean}} */ options) =>
-          fichierEnLectureSeule(await sansCreer(() => cible.getFileHandle(fichier), fichier, options));
-      if (nom === "entries" || nom === Symbol.asyncIterator) return () => entreesEnLectureSeule(cible.entries());
-      if (nom === "values")
-        return async function* () {
-          for await (const [, valeur] of entreesEnLectureSeule(cible.entries())) yield valeur;
-        };
-      if (/** @type {(string | symbol)[]} */ (["removeEntry", "move", "remove"]).includes(nom))
-        return async () => {
-          throw refus(cible.name);
-        };
-      if (nom === "lectureSeule") return true;
-      if (nom === "dossierDOrigine") return cible; // pour la seule page de Glacis (coeur/mises-a-jour.js)
-      return surLaCible(cible, nom);
-    },
-  });
+ *  sous-dossier créé (coeur/dossier-filtre.js). Tous les modules qui écrivent dans le dossier de la classe passent par
+ *  Store.dir : le stockage y met ce dossier en lecture seule, et toute écriture est refusée au même endroit.
+ *  @param {DossierDeLaClasse} dossier @returns {DossierDeLaClasse} */
+function enLectureSeule(dossier) {
+  return filtrerLeDossier(dossier, { lire: () => true, ecrire: () => false, refus });
 }
 
 /** Le format du dossier de la classe : ACTUEL, CHEMIN, numero(texte), plusRecent, texte(), migrer, enLectureSeule. */

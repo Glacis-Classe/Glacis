@@ -23,6 +23,7 @@
      ecriture:chargee (la police cursive Marelle est chargée : coeur/ecriture-cursive.js)
      vue:changee      (dans afficherVue, la vue posée, avant le dessin : v)   dock:rendu (fin de Lanceur.rendre)
      classe:ouvrir / reglages:ouvrir (un écran sans élèves ou sans dossier propose d'ouvrir la fenêtre Élèves ou les Réglages ; abonnés : eleves/classe.js, accompagnement/reglages.js)
+     preparer:ouvrir  (« Ouvrir dans Préparer », depuis une activité de la Journée : la date du jour montré ; abonné : preparer/preparer.js)
      dock:epingle     (une tuile épinglée ou retirée depuis le menu du dock : clé)
      metiers:change   (eleves/metiers.js : les métiers de la semaine attribués ou retirés ; les widgets se redessinent)
      classe:niveaux   (eleves/classe.js : les niveaux de la classe ont changé ; le fichier Excel de l'emploi du temps suit)

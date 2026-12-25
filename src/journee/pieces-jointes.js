@@ -1,12 +1,13 @@
 /* Widget « Journée » de l'Accueil : le bouton au bout d'une activité qui a des pièces jointes, et sa liste (documents,
    consignes, sites, séances, fiches ; aussi ceux des activités du même moment), au-dessus ou au-dessous selon la place.
    Couche : fonctions (journee/). Emploie la visualisation (Visu, RESS_IC : ouvrir, nommer), les séances liées
-     (SeancesLiees.iconeHtml) et le socle.
+     (SeancesLiees.iconeHtml), le menu flottant (sa place, ses flèches) et le socle.
    Données : aucune ; reçoit la liste des pièces jointes à montrer.
    Accroches : aucune ; rendu.js et le widget des outils de la classe (widgets-classe.js) l'appellent.
    Pourquoi ainsi : ce bouton et sa liste sont ici et non dans seances-liees.js, que la visualisation emploie : sinon la
      visualisation et seances-liees.js s'emploieraient l'un l'autre. */
 import { svg } from "../coeur/icones.js";
+import { allerALaLigneVisee, placerPresDe } from "../coeur/menu-flottant.js";
 import { $, el, html } from "../coeur/page.js";
 import { SeancesLiees } from "./seances-liees.js";
 import { RESS_IC, Visu } from "./visualisation.js";
@@ -73,12 +74,13 @@ aria-haspopup="true">${svg("lien")}<b>${n}</b></button>`;
     if (!fenetre) {
       fenetre = el("div", {
         id: "listePiecesJointes",
-        class: "fenetrePiecesJointes",
+        class: "menuFlottant",
         popover: "auto",
         role: "menu",
         "aria-label": "Documents et séances joints",
       });
       document.body.append(fenetre);
+      fenetre.addEventListener("keydown", allerALaLigneVisee);
       // à la fermeture (clic ailleurs, Échap), le bouton redevient « replié » pour les lecteurs d'écran
       fenetre.addEventListener("toggle", evenement => {
         if (/** @type {ToggleEvent} */ (evenement).newState === "closed")
@@ -89,7 +91,7 @@ aria-haspopup="true">${svg("lien")}<b>${n}</b></button>`;
     // une ligne par document ou séance joint : icône, titre, nature (et activité d'origine)
     fenetre.innerHTML = html`${items.map(
       (/** @type {PieceJointe} */ { ressource: ressource, de: origine }, /** @type {number} */ indice) =>
-        html`<button type="button" role="menuitem" class="choixPieceJointe" data-type-ressource="${ressource.type}" data-numero-ressource="${indice}">${iconeDeLaPieceHtml(ressource)}
+        html`<button type="button" role="menuitem" class="ligneDeMenu" data-type-ressource="${ressource.type}" data-numero-ressource="${indice}">${iconeDeLaPieceHtml(ressource)}
       <span><b>${Visu.libelle(ressource)}</b><small>${natureDeLaPiece(ressource)}${origine && ` · ${origine.titre}`}</small></span></button>`
     )}`;
     // choisir une ligne ferme le menu et ouvre la ressource
@@ -104,23 +106,8 @@ aria-haspopup="true">${svg("lien")}<b>${n}</b></button>`;
     // afficher le menu près du bouton et donner le focus à la première ligne (clavier)
     fenetre.showPopover();
     bouton.setAttribute("aria-expanded", "true");
-    this.placer(fenetre, bouton);
+    placerPresDe(fenetre, bouton.getBoundingClientRect());
     fenetre.querySelector("[data-numero-ressource]")?.focus({ preventScroll: true });
-  },
-  /** Sous le bouton s'il y a la place, sinon au-dessus ; aligné à droite sur le bouton, sans sortir de l'écran.
-   *  @param {HTMLElement} fenetre @param {HTMLElement} bouton */
-  placer(fenetre, bouton) {
-    const rect = bouton.getBoundingClientRect(),
-      h = fenetre.offsetHeight,
-      w = fenetre.offsetWidth,
-      marge = 8;
-    const dessous = innerHeight - rect.bottom - marge,
-      dessus = rect.top - marge,
-      bas = h <= dessous || dessous >= dessus;
-    fenetre.dataset.cote = bas ? "dessous" : "dessus";
-    fenetre.style.left = Math.max(marge, Math.min(innerWidth - w - marge, rect.right - w)) + "px";
-    fenetre.style.top =
-      (bas ? Math.min(rect.bottom + 6, innerHeight - h - marge) : Math.max(marge, rect.top - h - 6)) + "px";
   },
 };
 

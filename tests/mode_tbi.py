@@ -293,8 +293,8 @@ async def controler_encre_apres_rechargement(page, pixels, nombre_traits):
         await encre(page, "blanc") == nombre_traits, f"encre relue depuis le dossier : {await encre(page, 'blanc')}"
     )
     verifier(
-        not await page.evaluate("!!document.querySelector('#tbEncreEcrire')") and await page.evaluate(pixels) > 200,
-        "hors du mode TBI : encre visible, pas d'outils",
+        await page.evaluate("!!document.querySelector('#tbEncreEcrire')") and await page.evaluate(pixels) > 200,
+        "hors du mode TBI : encre visible, le Tableau blanc garde ses outils d'encre",
     )
 
     # 9. surcouche : pastille, écrire, Toucher, encre par écran, Échap, Ctrl+Z, place de la barre ; sur les Tableaux, la pastille prend « Écrire »
@@ -454,7 +454,7 @@ async def controler_fin_de_la_presentation(contexte, page, errs):
         ),
         "sur les Tableaux, le stylo de la barre prend « Écrire »",
     )
-    await page.evaluate("ModeTBI.regler(false)")
+    await page.evaluate("ModeTBI.regler(false); Tableau.ouvrir('ops')")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate("!EncreTab.outil && !document.querySelector('#tbEncreEcrire')"),

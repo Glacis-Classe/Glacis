@@ -10,7 +10,8 @@ qu'il décrit (ligne « couvre: outil:minuteur, widget:minuteur »). Ce script r
 liste des fonctions visibles (outils, tableaux, rituels, outils de Préparer, widgets, fonctions du dock, applis
 intégrées), puis compare. Une fonction sans page est refusée, sauf si elle figure dans build/manuel-autorises.txt :
 cette liste ne fait que raccourcir (comme les autres plafonds du dépôt). Il refuse aussi une page qui décrit une
-fonction disparue, et une capture citée par un chapitre sans scène dans docs/manuel/scenes.json.
+fonction disparue, une capture citée par un chapitre sans scène dans docs/manuel/scenes.json, et une scène dont la
+classe d'exemple n'est pas dans docs/manuel/classes.json.
 Code de sortie 0 si tout va bien, 1 sinon. Bibliothèque standard seulement.
 """
 
@@ -25,6 +26,7 @@ SOURCES = RACINE / "src"
 MANUEL = RACINE / "docs" / "manuel"
 CHAPITRES = MANUEL / "chapitres"
 SCENES = MANUEL / "scenes.json"
+CLASSES = MANUEL / "classes.json"
 EMPREINTE = MANUEL / "empreinte.txt"
 AUTORISES = RACINE / "build" / "manuel-autorises.txt"
 
@@ -133,9 +135,9 @@ def lire_autorises():
 
 
 def empreinte_sources():
-    """Empreinte des sources du mode d'emploi (chapitres et scènes) : dit si le PDF doit être refabriqué."""
+    """Empreinte des sources du mode d'emploi (chapitres, scènes, classes d'exemple) : dit s'il faut refabriquer le PDF."""
     calcul = hashlib.sha256()
-    for fichier in sorted(CHAPITRES.glob("*.md")) + ([SCENES] if SCENES.exists() else []):
+    for fichier in sorted(CHAPITRES.glob("*.md")) + [source for source in (SCENES, CLASSES) if source.exists()]:
         calcul.update(fichier.read_bytes())
     return calcul.hexdigest()[:16]
 
@@ -158,9 +160,14 @@ def controler(fonctions, pages, autorises):
 
 
 def controler_scenes(pages):
-    """Chaque capture citée par un chapitre a sa scène dans docs/manuel/scenes.json."""
+    """Chaque capture citée a sa scène dans scenes.json, et la classe d'exemple d'une scène existe dans classes.json."""
     scenes = json.loads(SCENES.read_text(encoding="utf-8")) if SCENES.exists() else {}
-    erreurs = []
+    classes = json.loads(CLASSES.read_text(encoding="utf-8"))["classes"] if CLASSES.exists() else {}
+    erreurs = [
+        f"scenes.json, scène « {nom} » : classe « {scene['classe']} » absente de classes.json"
+        for nom, scene in scenes.items()
+        if scene.get("classe") and scene["classe"] not in classes
+    ]
     for chemin, (_, images) in pages.items():
         for image in images:
             if image not in scenes:

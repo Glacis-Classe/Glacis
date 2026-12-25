@@ -39,7 +39,6 @@ coeur/liens-barre.js pictogramme 2
 coeur/liens-icones.css bouton 2
 coeur/navigation.css bouton 3
 coeur/onglets.js pictogramme 1
-demarrage/demarrage-dossier.js console-sans-journal 1
 demarrage/demarrage.css bouton 1
 documents/documents-tuiles.js couleur-en-dur-js 1
 documents/documents.css bouton 6
@@ -55,8 +54,8 @@ journee/editeur-journee.css bouton 1
 journee/edt-excel.css bouton 4
 journee/edt-excel.js couleur-en-dur-js 15
 journee/journee-du-jour.css bouton 3
-journee/journee.css bouton 7
-journee/widgets.css bouton 17
+journee/journee.css bouton 5
+journee/widgets.css bouton 16
 outils/balance-nombres.js couleur-en-dur-js 8
 outils/comparer-nombres.js couleur-en-dur-js 5
 outils/couleurs-cuisenaire.js couleur-en-dur-js 14
@@ -101,8 +100,6 @@ preparer/structure-ecole-html.js couleur-en-dur-js 2
 preparer/structure-ecole-propositions.js couleur-en-dur-js 1
 preparer/structure-ecole.css bouton 3
 remplacant/edition-remplacant.css bouton 1
-remplacant/mode-remplacant.js couleur-en-dur-js 1
-remplacant/remplacant.css bouton 1
 resultats/resultats-bilan.js couleur-en-dur-js 12
 resultats/resultats-couleurs.js couleur-en-dur-js 16
 resultats/resultats-excel.js couleur-en-dur-js 2
@@ -120,7 +117,7 @@ rituels/seances-menu.js pictogramme 1
 rituels/serie-de-cartes.js couleur-en-dur-js 5
 styles/accueil.css bouton 5
 styles/barres.css bouton 4
-styles/charte.css bouton 5
+styles/charte.css bouton 2
 styles/design-ecrans.css bouton 1
 styles/design-fenetres.css bouton 1
 styles/verre.css bouton 4

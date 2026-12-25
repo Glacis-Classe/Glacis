@@ -8,7 +8,8 @@
      déclare rendre et ouvrir).
    Données : lit l'emploi du temps (Store « edt » : les jours) ; lit et écrit reglages/preferences.json, sections
      « preparerMasques » et « preparerBilanOuvert » (par Prefs).
-   Accroches : écoute « edt:change » (redessin différé), « vue:quitter » et « journee:rendu » (boutons de l'aperçu).
+   Accroches : écoute « edt:change » (redessin différé), « vue:quitter », « journee:rendu » (boutons de l'aperçu) et
+     « preparer:ouvrir » (« Ouvrir dans Préparer », depuis la Journée de l'Accueil).
    Pourquoi ainsi : Préparer ne connaît que ses outils (il ne dessine pas la grille horaire : elle l'emploierait aussi,
      une boucle de huit modules) ; le redessin attend qu'on ait fini d'écrire dans un champ. */
 import { lundiDe } from "../calendrier/calendrier.js";
@@ -243,6 +244,8 @@ document.addEventListener("focusout", () =>
 Crochets.sur("edt:change", () => {
   if (vue === "prep") Preparer.plusTard();
 });
+/* « Ouvrir dans Préparer », depuis une activité de la Journée : le jour de cette activité */
+Crochets.sur("preparer:ouvrir", date => Preparer.ouvrir("jour", date));
 /* quitter l'onglet avec une semaine type non enregistrée : on prévient */
 Crochets.sur("vue:quitter", (/** @type {string} */ ancienneVue, /** @type {string} */ nomVue) => {
   if (ancienneVue !== "prep" || nomVue === "prep" || !Preparer.sale) return true;
@@ -269,11 +272,13 @@ Crochets.sur("journee:rendu", () => {
     const bouton = el(
       "button",
       {
-        class: "btn",
+        type: "button",
+        class: "boutonPictogramme",
         id: "boutonApercuJournee",
-        title: "Voir une autre journée préparée, comme en classe (aperçu : rien n'est enregistré)",
+        title: "Autre jour : voir une autre journée préparée, comme en classe (aperçu : rien n'est enregistré)",
+        "aria-label": "Autre jour",
       },
-      html`${svg("calendrier")}<span>Autre jour</span>`
+      svg("calendrier")
     );
     bouton.onclick = () => Apercu.ouvrir(prochainJourDeClasse(maintenant()) || maintenant());
     frise.prepend(bouton);

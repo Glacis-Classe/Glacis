@@ -35,6 +35,7 @@ import { assurerIdsCreneaux } from "../journee/edt-modele.js";
 import { EdtChrono } from "./edt-chrono.js";
 import { calculerMise, hauteurDisponible, htmlAxe } from "./edt-grille-axe.js";
 import { ouvrirPanneauBande } from "./edt-grille-bandes.js";
+import { laisserLaPlaceAuxTitres } from "./edt-grille-cartes.js";
 import {
   activitesVisibles,
   brancherGrille,
@@ -57,7 +58,8 @@ import { Preparer } from "./preparer.js";
  *    parallele?: boolean, contenu?: string, variante?: string, detail?: string, ressources?: Ressource[],
  *    compte?: string, domaine?: string, lieu?: string, intervenant?: string, materiel?: string, modifType?: boolean,
  *    lettreSemaine?: string, enSemaineB?: ActiviteDeLaSemaineB,
- *    variantesParNiveau?: Object<string, {titre?: string}>}} Creneau */
+ *    enseignant?: import("../journee/presence-enseignant.js").MomentsParNiveau, avec?: string,
+ *    variantesParNiveau?: Object<string, import("../journee/edt-modele.js").VarianteDeNiveau>}} Creneau */
 /** Un jour (ou « le jour » de l'Accueil) de la grille : ce qu'il montre et comment lire et écrire ses activités.
  *  @typedef {{cle: string, titre?: string, sousTitre?: string, nomJour?: string, attr?: string, auj?: boolean,
  *    off?: boolean, un?: boolean, plan?: Creneau[], fond?: Creneau[], lire: () => Creneau[],
@@ -188,13 +190,7 @@ const EdtGrille = /** @type {GrilleEntiere} */ (
       corps.innerHTML = html`<div class="grilleEchelleHoraire">${lab}</div><div class="grilleZoneDesCreneaux"><div \
 class="grilleLignesDesHeures">${lignes}</div><div class="grilleColonnesDesJours">${colonnesHtml}</div>\
 <div class="grilleBandesDeCreneaux">${html.brut(bandesHtml)}</div>${maintHtml}</div>`;
-      /* une carte d'une ligne garde son titre entier : l'horaire (lisible sur l'axe) s'efface s'il manque de place */
-      corps.querySelectorAll(".grilleCarte.carteSurUneLigne:not(.carteDeFond)").forEach(carte => {
-        const titre = /** @type {HTMLElement} */ ($(".grilleCarteTitre, .grilleParagrapheDeTitres", carte)),
-          h = $(".grilleCarteHoraire", carte);
-        if (h && (titre.scrollWidth > titre.clientWidth + 1 || h.scrollWidth > h.clientWidth + 1))
-          carte.classList.add("grilleSansHoraire");
-      });
+      laisserLaPlaceAuxTitres(corps);
       brancherGrille(this, conteneurGrille, corps, mise);
       this.rouvrirLePanneau(mise);
     },

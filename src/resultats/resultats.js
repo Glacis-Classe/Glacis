@@ -29,7 +29,8 @@ import { AccesRapides } from "../coeur/acces-rapides.js";
 import { AideBulles } from "../coeur/aide-bulles.js";
 import { ApresGeste } from "../coeur/apres-geste.js";
 import { Code } from "../coeur/code-protection.js";
-import { modeRestreint } from "../coeur/edition.js";
+import { DonneesFermees } from "../coeur/donnees-fermees.js";
+import { ModeRemplacant, modeRestreint } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
@@ -76,7 +77,7 @@ import { RES_NIV } from "./programmes-niveaux.js";
  *  import("./resultats-organiser.js").MembresDeLOrganisation & import("./resultats-banque.js").MembresDeLaBanque & import("./resultats-bilan.js").MembresDuBilan &
  *  {excel: import("./resultats-excel.js").MembresDuClasseur}} ResultatsComplet */
 /** Les membres que ce module écrit lui-même (les autres viennent des parties). @typedef {{
- *    choisirVue: (nomVue: string) => void, retablir: (etat: Partial<ResultatsComplet>) => void,
+ *    choisirVue: (nomVue: string) => void, retablir: (etat: EtatDe<ResultatsComplet>) => void,
  *    declarerPartie: (partie: object) => void,
  *    vue: string, mode: string, disc: string, per: number, sousVue: string, eleve: string | null,
  *    modeAppreciations: string, perA: number, discA: string, copieDeTravail?: DonneesDesResultats,
@@ -203,7 +204,7 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
     this.vue = nomVue;
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {Partial<ResultatsComplet>} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {EtatDe<ResultatsComplet>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },
@@ -357,6 +358,11 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
     if (!conteneur || conteneur.classList.contains("hidden")) return;
     this.donnees();
     this.ecranPerime = false;
+    if (ModeRemplacant.actif()) {
+      if (AccesRapides.proprio === "vueResultats") AccesRapides.liberer();
+      conteneur.innerHTML = html`${DonneesFermees.html("Résultats des élèves")}`;
+      return DonneesFermees.brancher(conteneur);
+    }
     if (Code.defini() && !Code.actif()) {
       if (AccesRapides.proprio === "vueResultats") AccesRapides.liberer();
       conteneur.innerHTML = html`<div class="resultatsVerrou card"><p>Les résultats sont protégés par le code.</p><button

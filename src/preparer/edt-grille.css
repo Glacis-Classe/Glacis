@@ -281,8 +281,13 @@
 .grilleCarte.carteSurUneLigne .grilleParagrapheDeTitres {
   flex: 1;
   align-items: center;
+  margin-left: 0;
 }
-.grilleCarte.grilleSansHoraire .grilleCarteHoraire {
+.grilleCarte.carteSurUneLigne .grilleParagrapheDeTitres > span:first-child {
+  padding-left: 0;
+}
+.grilleCarte.grilleSansHoraire .grilleCarteHoraire,
+.grilleCarte.carteSurUneLigne.grilleSansNiveau .grilleParagrapheDeTitres small {
   display: none;
 }
 .grilleCarte.carteSurUneLigne .grilleParagrapheDeTitres small {
@@ -315,11 +320,13 @@
   --c: color-mix(in srgb, var(--muted) 70%, var(--paper));
   background: color-mix(in srgb, var(--muted) 8%, var(--paper));
 }
+/* un titre par niveau, chacun dans la voie de son niveau, sous son nom en tête du jour : les titres prennent toute la largeur de
+   la carte, le premier laisse sa place à l'icône ; un mot plus long que sa voie se coupe proprement */
 .grilleParagrapheDeTitres {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 0.5rem;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-left: -2.05rem;
   font-weight: 700;
   font-size: 0.92rem;
   line-height: 1.15;
@@ -330,9 +337,18 @@
   color: var(--c);
   font-weight: 800;
 }
+.grilleParagrapheDeTitres > span {
+  padding-right: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  hyphens: auto;
+}
 .grilleParagrapheDeTitres > span + span {
   border-left: 1.5px dotted color-mix(in srgb, var(--c) 45%, transparent);
   padding-left: 0.45rem;
+}
+.grilleParagrapheDeTitres > span:first-child {
+  padding-left: 2.05rem;
 }
 .grillePoigneeDeDuree {
   position: absolute;

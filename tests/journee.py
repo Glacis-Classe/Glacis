@@ -31,13 +31,13 @@ async def main():
         print(
             "boutons frise visibles:",
             await page.evaluate(
-                "[...document.querySelectorAll('#friseJournee .friseBas .btn')].filter(x=>x.offsetParent).map(x=>x.textContent)"
+                "[...document.querySelectorAll('#friseJournee .friseBas button')].filter(bouton => bouton.offsetParent).map(bouton => bouton.ariaLabel || bouton.textContent)"
             ),
         )
-        await page.locator("#rows .row").nth(8).click()
+        await page.locator("#rows .ouvrirLaCellule").nth(2).click()
         await page.wait_for_timeout(200)
-        print("menu:", await page.evaluate("$('.menuActivite').innerText.replace(/\\n/g,' | ')"))
-        await page.keyboard.press("Escape")
+        print("activité dépliée:", await page.evaluate("$('#rows .activiteDepliee').innerText.replace(/\\n/g,' | ')"))
+        await page.locator("#rows .ouvrirLaCellule").nth(2).click()
         await page.mouse.click(5, 1070)
         await page.click("#nowBtns .btn.actionPrincipale")
         await page.wait_for_timeout(300)

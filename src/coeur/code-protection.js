@@ -3,7 +3,7 @@
    Le code n'est pas stocké en clair : seule une empreinte (SHA-256) l'est.
    Déverrouillé, il se reverrouille après 30 minutes sans activité.
    =====================================================================
-   Couche : socle (coeur/). Emploie les dialogues, les panneaux et les préférences ; employé par Réglages, Résultats et
+   Couche : socle (coeur/). Emploie les dialogues, les panneaux, les préférences et l'écran « Données fermées » ; employé par Réglages, Résultats et
      tout ce qui est protégé.
    Données : écrit la préférence « codeHash » (empreinte du code) : le seul module qui l'écrit ; garde dans le navigateur
      le nombre de séries de codes faux et la fin de l'attente (clé PREFIXE_DES_CLES + "-code-attente").
@@ -13,7 +13,8 @@
    Accroches : Cadence (reverrouillage après 30 minutes sans activité). */
 import { Cadence } from "./cadence.js";
 import { Dialogue } from "./dialogues.js";
-import { PREFIXE_DES_CLES } from "./edition.js";
+import { DonneesFermees } from "./donnees-fermees.js";
+import { ModeRemplacant, PREFIXE_DES_CLES } from "./edition.js";
 import { Empreinte } from "./empreinte.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
@@ -82,7 +83,7 @@ function dureeTexte(secondes) {
 /** Le code de protection : defini, definir, supprimer, exiger (demande le code si besoin), verrouiller ; reverrouillage après 30 minutes. */
 const Code = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {{ouvert?: boolean}} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },
@@ -103,20 +104,31 @@ const Code = {
       return empreinteAncienne(PREFIXE_DES_CLES + ":" + code) === enregistree;
     return (await this.empreinte(code)) === enregistree;
   },
+  /** Vrai si le code vient d'être donné (jamais en mode remplaçant : le bon code en fait sortir). */
   actif() {
+    if (ModeRemplacant.actif()) return false;
     if (this.ouvert && Date.now() - this.derniere > 30 * 60000) this.verrouiller(false);
     return this.ouvert;
   },
-  /** Demande le code et refuse tant qu'il est faux. */
+  /** Avant un écran ou un geste réservé à l'enseignant : demande le code s'il y en a un, et refuse tant qu'il est faux.
+   *  En mode remplaçant, code ou non, l'écran reste fermé et le dit. @param {string} [raison] ce qu'on ouvre */
   async exiger(raison = "Code de protection") {
+    if (ModeRemplacant.actif()) {
+      DonneesFermees.dire(raison);
+      return false;
+    }
     if (!this.defini() || this.actif()) return true;
+    return this.demander(raison);
+  },
+  /** Demande le code, trois essais au plus ; vrai s'il est juste. @param {string} raison @param {string} [aide] */
+  async demander(raison, aide = "Entrez le code à 4 chiffres.") {
     const attente = AttenteCode.restante();
     if (attente) {
       toast(`Trop de codes faux. Réessayez dans ${dureeTexte(attente)}.`, "warn", 8000);
       return false;
     }
     for (let essai = 0; essai < 3; essai++) {
-      const code = await Dialogue.code(raison, essai ? "Code incorrect, réessayez." : "Entrez le code à 4 chiffres.");
+      const code = await Dialogue.code(raison, essai ? "Code incorrect, réessayez." : aide);
       if (code == null) return false;
       if (await this.codeJuste(code, Prefs.lire().codeHash)) {
         this.ouvert = true;

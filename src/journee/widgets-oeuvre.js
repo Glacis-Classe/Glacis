@@ -17,9 +17,10 @@ import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
+import { typographieFrancaise } from "../coeur/temps.js";
 import { CULTURE_QTYPES, CULTURE_TYPES } from "./culture-oeuvres.js";
 import { Visu } from "./visualisation.js";
-import { wgCultBadge, wgCultTypo } from "./widgets-culture-outils.js";
+import { wgCultBadge } from "./widgets-culture-outils.js";
 import { wgEcrireAccueil } from "./widgets-niveaux.js";
 import { Widgets } from "./widgets.js";
 
@@ -128,10 +129,10 @@ const IMAGE_DE_L_OEUVRE = /** @type {MembresDeLImage} */ (
         <button type="button" class="petitBoutonWidget autreOeuvre" title="Une autre œuvre">${svg("de")}<span>Autre</span></button>${boutonsImage}</div>
       <div class="corpsOeuvre">
         <div class="visuelOeuvre${image ? " img" : ""}" data-genre-oeuvre="${objet.k}">${svg(WG_OE_IC[objet.k] || "palette")}<span>${CULTURE_TYPES[objet.k] || ""}</span></div>
-        <div class="texteOeuvre"><div class="titreOeuvre">${wgCultTypo(objet.titre)}</div>
+        <div class="texteOeuvre"><div class="titreOeuvre">${typographieFrancaise(objet.titre)}</div>
           <div class="auteurOeuvre">${objet.artiste}<span class="dateOeuvre">${objet.date}</span>${lieuCourt}</div>
           ${lieu}
-          <ol class="questionsOeuvre">${questions.map(question => html`<li>${wgCultTypo(question)}</li>`)}</ol></div></div>`;
+          <ol class="questionsOeuvre">${questions.map(question => html`<li>${typographieFrancaise(question)}</li>`)}</ol></div></div>`;
     },
   })
 );

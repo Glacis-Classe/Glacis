@@ -18,11 +18,13 @@ import {
   SENS_REPR,
 } from "./dizaines.js";
 import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
+import { Tableau } from "./tableaux.js";
 
 /** @typedef {import("./dizaines.js").StyleBoites} StyleBoites */
 /** @typedef {import("./dizaines.js").CouleursDesColonnes} CouleursDesColonnes */
 /** Ce qu'AspectBoites (dizaines.js) a déjà et que ce panneau emploie. @typedef {{RANGS_C: string[][],
  *  regler: (modifier: (style: StyleBoites) => void) => void}} AspectDejaEcrit */
+/** L'aspect de chaque nombre, quand il y en a plusieurs. @typedef {import("./dizaines-aspect-nombres.js").MembresDesNombres} AspectDesNombres */
 /** Les membres que ce module ajoute à AspectBoites. @typedef {{rangeeHtml: (nom: string, cle: string, liste: string[], actuelle: string) => string,
  *  panneauHtml: (style: StyleBoites, couleurs: CouleursDesColonnes) => string,
  *  couleursDesElementsHtml: (style: StyleBoites, couleurs: CouleursDesColonnes) => string,
@@ -88,7 +90,7 @@ const reglageDeLaRangee = cle => teinte => {
   return style => (style.fond = teinte);
 };
 /** Le panneau « Aspect des éléments » : les membres que ce module ajoute à AspectBoites.
- *  @type {MembresDuPanneau & ThisType<MembresDuPanneau & AspectDejaEcrit>} */
+ *  @type {MembresDuPanneau & ThisType<MembresDuPanneau & AspectDejaEcrit & AspectDesNombres>} */
 const PanneauAspect = {
   /* une rangée de couleurs : pastilles, puis « Autre » ; cle = ce que la rangée règle (« rang-u », « couleur-deux », « fond »),
      posée en data-rangee-couleurs ; chaque pastille porte sa teinte (data-teinte), le sélecteur « Autre » data-autre-teinte */
@@ -103,29 +105,39 @@ const PanneauAspect = {
   /* le panneau : représentations (avec leur aperçu), jetons, couleurs de chaque rang, sens, total */
   /** @param {StyleBoites} style @param {CouleursDesColonnes} couleurs @returns {string} */
   panneauHtml(style, couleurs) {
-    return html`<div class="dizainesAspect">
-      <h4>Représentation</h4><div class="dizainesAspectRepresentations">${boutonsDeRepresentationHtml(style)}</div>
+    const placeDuTotal = Tableau.plusieursNombres() ? "à droite de ses éléments" : "sous les dizaines";
+    return html`<div class="dizainesAspect">${this.nombresHtml()}
+      <h4>${this.titreDesRepresentations()}</h4><div class="dizainesAspectRepresentations">${boutonsDeRepresentationHtml(style)}</div>
       ${formesDesJetonsHtml(style)}
       <h4>Couleurs des éléments</h4>
       ${this.couleursDesElementsHtml(style, couleurs)}
       ${sensDesElementsHtml(style)}
-      <label class="boutonBascule"><input type="checkbox" id="dizainesAspectTotal" ${style.total ? html`checked` : ""}> Afficher le nombre sous les dizaines</label></div>`;
+      <label class="boutonBascule"><input type="checkbox" id="dizainesAspectTotal" ${style.total ? html`checked` : ""}> Afficher le nombre ${placeDuTotal}</label></div>`;
   },
-  /* les couleurs de chaque rang, de la 2ᵉ couleur (5 + 5) et du fond des boîtes ; la monnaie garde ses couleurs */
+  /* les couleurs de chaque rang, de la 2ᵉ couleur (5 + 5) et du fond des boîtes ; la monnaie garde ses couleurs ; avec
+     plusieurs nombres, la couleur est celle du nombre (nombresHtml) : ni couleurs par rang, ni 2ᵉ couleur à choisir */
   /** @param {StyleBoites} style @param {CouleursDesColonnes} couleurs @returns {string} */
   couleursDesElementsHtml(style, couleurs) {
     if (style.repr === "monnaie")
       return html`<p class="small">La monnaie garde les vraies couleurs des pièces et des billets.</p>`;
     // ce qui change selon la représentation : 2ᵉ couleur des bûchettes (l'élastique), fond des boîtes
     const nomDesCinq = style.repr === "buchettes" ? "Élastique" : "5 suivantes",
-      boites = ["boite", "constellation"].includes(style.repr);
-    return html`<div class="aspectCouleursParRang">${this.RANGS_C.map(([niveauRang, valeur]) => this.rangeeHtml(valeur, `rang-${niveauRang}`, COULEURS_BOITES, couleurDuRang(style, niveauRang)))}
+      boites = ["boite", "constellation"].includes(style.repr),
+      fondHtml = boites ? this.rangeeHtml("Fond des boîtes", "fond", FONDS_BOITES, style.fond || FONDS_BOITES[0]) : "",
+      titreDeLaCase = style.repr === "buchettes" ? "Élastique de couleur" : "Deux couleurs : 5 + 5",
+      cinqHtml = html`<label class="boutonBascule"><input type="checkbox" id="aspectCinq"
+        ${style.cinq ? html`checked` : ""}> ${titreDeLaCase}</label>`;
+    if (Tableau.plusieursNombres()) return html`<div class="aspectCouleursParRang">${fondHtml}</div>${cinqHtml}`;
+    const rangees = this.RANGS_C.map(([niveauRang, nom]) =>
+      this.rangeeHtml(nom, `rang-${niveauRang}`, COULEURS_BOITES, couleurDuRang(style, niveauRang))
+    );
+    return html`<div class="aspectCouleursParRang">${rangees}
         ${style.cinq ? this.rangeeHtml(nomDesCinq, "couleur-deux", COULEURS_BOITES, style.couleur2) : ""}
-        ${boites ? this.rangeeHtml("Fond des boîtes", "fond", FONDS_BOITES, style.fond || FONDS_BOITES[0]) : ""}</div>
+        ${fondHtml}</div>
       <div class="aspectRaccourcis"><button class="btn" id="aspectColonnes" title="${couleurs.nom}">Comme les colonnes du tableau</button><button class="btn" id="dizainesAspectCouleurUnique"
         title="Toutes les \
 couleurs comme celle des dizaines">Une seule couleur</button></div>
-      <label class="boutonBascule"><input type="checkbox" id="aspectCinq" ${style.cinq ? html`checked` : ""}> ${style.repr === "buchettes" ? "Élastique de couleur" : "Deux couleurs : 5 + 5"}</label>`;
+      ${cinqHtml}`;
   },
   /** Branche les boutons de la fenêtre d'aspect. @param {HTMLElement} conteneur @param {CouleursDesColonnes} couleurs */
   brancher(conteneur, couleurs) {
@@ -146,6 +158,7 @@ couleurs comme celle des dizaines">Une seule couleur</button></div>
             this.regler(style => (style.forme = /** @type {string} */ (element.dataset.formeJeton))))
       );
     this.brancherLesRangs(conteneur);
+    this.brancherLesNombres(conteneur);
     // « Comme les colonnes du tableau » : chaque rang prend la couleur de sa colonne ; « Une seule couleur » reprend celle des dizaines
     $("#aspectColonnes", conteneur)?.addEventListener("click", () =>
       this.regler(style => {
@@ -173,22 +186,26 @@ couleurs comme celle des dizaines">Une seule couleur</button></div>
     /** @type {HTMLInputElement} */ ($("#dizainesAspectTotal", conteneur)).onchange = evenement =>
       this.regler(style => (style.total = /** @type {HTMLInputElement} */ (evenement.target).checked));
   },
-  /** Branche chaque rangée de couleurs (rangs, 2ᵉ couleur, fond) : une pastille à cliquer ou le sélecteur « Autre ».
+  /** Branche chaque rangée de couleurs (nombres, rangs, 2ᵉ couleur, fond) : une pastille à cliquer ou le sélecteur « Autre ».
    *  @param {HTMLElement} conteneur */
   brancherLesRangs(conteneur) {
     for (const rangee of /** @type {NodeListOf<HTMLElement>} */ (
       conteneur.querySelectorAll("[data-rangee-couleurs]")
     )) {
-      const choisir = reglageDeLaRangee(/** @type {string} */ (rangee.dataset.rangeeCouleurs));
+      const cle = /** @type {string} */ (rangee.dataset.rangeeCouleurs),
+        choisir = /** @param {string} teinte */ teinte =>
+          cle.startsWith("nombre-")
+            ? this.colorerLeNombre(Number(cle.slice("nombre-".length)), teinte)
+            : this.regler(reglageDeLaRangee(cle)(teinte));
       rangee
         .querySelectorAll("[data-teinte]")
         .forEach(
           element =>
             (element.onclick = () =>
-              this.regler(choisir(/** @type {string} */ (/** @type {HTMLElement} */ (element).dataset.teinte))))
+              choisir(/** @type {string} */ (/** @type {HTMLElement} */ (element).dataset.teinte)))
         );
       const autre = /** @type {HTMLInputElement|null} */ (rangee.querySelector("[data-autre-teinte]"));
-      if (autre) autre.onchange = () => this.regler(choisir(autre.value));
+      if (autre) autre.onchange = () => choisir(autre.value);
     }
   },
 };

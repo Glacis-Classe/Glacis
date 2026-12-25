@@ -1,0 +1,62 @@
+/* La carte « Ensuite » (journee/suite-du-moment.js) : une ligne par niveau quand ceux d'un cours double ou triple ne font pas
+   la même chose ; sinon, le matériel à sortir. La pastille et l'icône sont celles des colonnes (colonne-d-un-niveau.css). */
+.suiteParNiveau #iconeSuivante {
+  display: none;
+}
+.suiteParNiveau #nextTitre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.6rem;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.suiteDuNiveau {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.suiteDuNiveau .pastilleNiveau {
+  margin: 0;
+  font-size: 1em;
+}
+.suiteDuNiveau :is(b, small) {
+  display: block;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.suiteDuNiveau small {
+  font-size: max(0.95rem, 13px);
+  color: var(--muted);
+}
+/* en petit : le niveau et le nom de l'activité ; l'heure et le matériel sont dans la bulle */
+[data-type-widget="ensuite"][data-taille="petit"] .suiteParNiveau #nextTitre {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 1.05rem;
+}
+[data-taille="petit"] .suiteDuNiveau {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+[data-taille="petit"] .suiteDuNiveau :is(.iconeDeVoie, small) {
+  display: none;
+}
+/* le matériel à sortir pour l'activité suivante */
+#materielASortir {
+  margin-top: 0.25rem;
+  font-size: var(--rf-t-3);
+  color: var(--rf-texte2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#materielASortir b {
+  color: var(--rf-texte);
+}
+[data-type-widget="ensuite"][data-taille="petit"] #materielASortir {
+  display: none;
+}

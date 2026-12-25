@@ -21,6 +21,10 @@ interface DocumentPdf {
 interface VuePdf {
   width: number;
   height: number;
+  /** Un point de la page vue, dans le repère du PDF. */
+  convertToPdfPoint(x: number, y: number): number[];
+  /** Un point du PDF, dans la page vue. */
+  convertToViewportPoint(x: number, y: number): number[];
 }
 
 /** Un dessin de page en cours : sa fin, et de quoi l'arrêter. */

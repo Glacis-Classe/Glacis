@@ -16,6 +16,7 @@ Glacis sans page est refusée (règle : [`../REGLES_DU_CODE.md`](../REGLES_DU_CO
 |---|---|
 | `chapitres/NN-nom.md` | un chapitre par écran ou par famille de fonctions, dans l'ordre de leur numéro |
 | `scenes.json` | les captures : quoi ouvrir dans la classe de démonstration, quelle zone garder, où poser les repères |
+| `classes.json` | les classes d'exemple : une journée inventée, à un ou deux niveaux, pour les scènes qui montrent une séance en cours |
 | `manuel.css` | la mise en page A4 (police de lecture de Glacis, encre bleue) |
 | `Glacis-mode-d-emploi.pdf` | le résultat, à imprimer ou à mettre en ligne |
 | `empreinte.txt` | l'empreinte des chapitres et des scènes qui ont servi au PDF : dit s'il faut le refabriquer |
@@ -68,6 +69,8 @@ Une phrase qui dit à quoi sert l'écran, en mots d'enseignant.
 - **`zone`** (facultative) : l'élément à garder, élargi de `marge` pixels ; sans zone, tout l'écran.
 - **`reperes`** : pour chaque élément visé, un cadre pointillé rouge et une pastille numérotée. Un repère introuvable
   est signalé par `build/manuel.py` (la capture est prise quand même).
+- **`classe`** (facultative) : une classe d'exemple de `classes.json` (`cp`, `cp-ce1`). La capture se prend à son heure, avec
+  ses niveaux et sa journée ; sans elle, c'est la classe de démonstration telle qu'elle est.
 - **`taille`** (1366 × 768 par défaut) et **`attente`** (secondes avant la prise) sont facultatives.
 
 ## Fabriquer le PDF
@@ -79,4 +82,5 @@ python3 build/manuel.py --sans-captures   # le PDF seul
 ```
 
 Il faut la page construite (`python3 build/construire.py`, faite au besoin par le script) et Chromium (Playwright,
-comme pour les scénarios). Le PDF se refabrique **avant chaque publication** ; il est publié avec la page sur le site.
+comme pour les scénarios). Les captures sont ramenées à 256 couleurs, ce qui allège le PDF d'un tiers. Le PDF se refabrique **avant chaque publication**, une fois la version
+numérotée (sa page de garde donne le numéro) ; il est publié avec la page sur le site.

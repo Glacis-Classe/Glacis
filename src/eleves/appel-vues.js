@@ -3,7 +3,8 @@
    Données : aucune (des fonctions qui fabriquent du HTML à partir de ce qu'on leur donne).
    Accroches : aucune.
    Pourquoi ainsi : sortis d'appel.js pour que l'écran (appel.js) ne garde que ses gestes ; chaque morceau reçoit ce qu'il
-     montre et ne lit aucune donnée. */
+     montre et ne lit aucune donnée. « reserve » : les motifs et les autres jours, réservés à l'enseignant, ne sont pas
+     montrés à un remplaçant (coeur/droits-acces.js). */
 import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
@@ -82,15 +83,16 @@ const apTagsNoms = (ins, abs, ret) =>
  *  @returns {string[]} */
 const apOptionsMotif = choisi =>
   MOTIFS.map(motif => html`<option ${choisi === motif ? html`selected` : ""}>${motif}</option>`);
-/** un absent par ligne : motif à choisir, bouton « Arrivé·e »
- *  @param {string[]} abs @param {AppelDuJour} appelJour
+/** un absent par ligne : motif à choisir (réservé à l'enseignant), bouton « Arrivé·e »
+ *  @param {string[]} abs @param {AppelDuJour} appelJour @param {boolean} reserve vrai pour un remplaçant
  *  @returns {string[]} */
-const apLignesAbsents = (abs, appelJour) =>
+const apLignesAbsents = (abs, appelJour, reserve) =>
   abs.map(eleve => {
-    const motifs = apOptionsMotif(appelJour.motifs[eleve]?.motif || "Non précisé"),
+    const choix = apOptionsMotif(appelJour.motifs[eleve]?.motif || "Non précisé"),
+      motif = reserve ? "" : html`<select data-motif-eleve="${eleve}">${choix}</select>`,
       horloge = svg("horloge", "iconeSvg iconeDansTexte");
     const arrive = html`<button class="btn mini" data-ret="${eleve}" title="L'élève est arrivé après l'appel">${horloge}Arrivé·e</button>`;
-    return html`<div class="appelLigneEleve"><b>${eleve}</b><select data-motif-eleve="${eleve}">${motifs}</select>
+    return html`<div class="appelLigneEleve"><b>${eleve}</b>${motif}
             ${arrive}</div>`;
   });
 /** les élèves arrivés en retard : présents, avec un bouton pour annuler le retard
@@ -115,20 +117,23 @@ const apTitreAbsents = (ins, abs) => {
   if (!abs.length) return html`<h4>Tout le monde est là !</h4>`;
   return html`<h4>Absent${abs.length > 1 ? "s" : ""} (${abs.length})</h4>`;
 };
-/** la barre de l'appel : demi-journées, validation, « Refaire l'appel », présents, prévoir une absence, historique
- *  @param {{demi: NomDeDemi, cour: NomDeDemi, x: DemiAppel, ins: string[], abs: string[], touche: boolean|string|number|null}} contexte
+/** la barre de l'appel : demi-journées, validation, « Refaire l'appel », présents ; pour l'enseignant, prévoir une absence et
+ *  historique
+ *  @param {{demi: NomDeDemi, cour: NomDeDemi, x: DemiAppel, ins: string[], abs: string[], touche: boolean|string|number|null, reserve: boolean}} contexte
  *  @returns {string} */
-const apBarre = ({ demi, cour, x, ins, abs, touche }) => {
+const apBarre = ({ demi, cour, x, ins, abs, touche, reserve }) => {
   const bulle = "Tout le monde redevient présent pour cette demi-journée, appel à valider de nouveau";
   const refaire = touche
     ? html`<button class="btn" id="appelRefaire" title="${bulle}">${svg("actualiser")} Refaire l'appel</button>`
     : "";
   const presents = ins.length ? html`<b class="appelCompteurPresents">${ins.length - abs.length} présents</b>` : "";
-  const prevoir = html`<button class="btn" id="appelPrevoir">${svg("calendrier")}Prévoir une absence…</button>`;
+  const autresJours = reserve
+    ? ""
+    : html`<button class="btn" id="appelPrevoir">${svg("calendrier")}Prévoir une absence…</button><button class="btn" id="boutonHistoriqueAppel">Historique…</button>`;
   return html`<div class="appelBarre" data-tour="appel.barre"><div class="groupeTroisBoutons">${apBoutonsDemi(demi, cour)}</div>
         ${apBoutonValider(x, demi, !ins.length)}
         ${refaire}
-        <span style="flex:1"></span>${presents}${apDecompteNiveaux(ins, abs)}${prevoir}<button class="btn" id="boutonHistoriqueAppel">Historique…</button></div>`;
+        <span style="flex:1"></span>${presents}${apDecompteNiveaux(ins, abs)}${autresJours}</div>`;
 };
 /** la fenêtre « Prévoir une absence » : élève, dates, moment, motif, note
  *  @param {string[]} noms @param {string} debut

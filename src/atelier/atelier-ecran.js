@@ -73,7 +73,7 @@ const PARTIE_ECRAN_DE_L_ATELIER = {
       return html`<button type="button" data-icone-choisie="${cle}" title="${Atelier.ICONOM[cle]}" aria-label="${Atelier.ICONOM[cle]}">${html.brut(icoHtml)}</button>`;
     })}`;
     Atelier.palette(dansLEcran("#atelierBoiteZone"), "data-type-element", (/** @type {HTMLElement} */ bouton) => [
-      /** @type {string} */ (bouton.dataset.typeElement),
+      /** @type {SorteDElement} */ (bouton.dataset.typeElement),
       {},
     ]);
     Atelier.palette(dansLEcran("#atelierIconesZone"), "data-icone-choisie", (/** @type {HTMLElement} */ bouton) => [
@@ -234,7 +234,7 @@ const PARTIE_ECRAN_DE_L_ATELIER = {
     if (attache) $(`.atelierElement[data-id="${attache}"]`, pageVue)?.classList.add("aimant");
     /* un texte en cours d'écriture le reste (réglé depuis le ruban ou les réglages) : rien de ce qui est écrit ne se perd */
     if (Atelier.edition) {
-      const e = Atelier.element(Atelier.edition.id);
+      const e = /** @type {ElementDeTexte | undefined} */ (Atelier.element(Atelier.edition.id));
       if (e && Atelier.elementChoisi === e.id) Atelier.ecrire(e, Atelier.edition.debut, Atelier.edition.fin);
       else Atelier.edition = null;
     }

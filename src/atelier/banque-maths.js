@@ -2833,8 +2833,8 @@ import { AtelierBanque } from "./banque.js";
         /** Fabrique un problème avec deux schémas au choix. */
         const deux = (
           /** @type {string} */ enonce,
-          /** @type {import("./banque.js").ReglagesDObjet} */ schemaA,
-          /** @type {import("./banque.js").ReglagesDObjet} */ schemaB
+          /** @type {import("./banque.js").ReglagesDObjet<"barres">} */ schemaA,
+          /** @type {import("./banque.js").ReglagesDObjet<"barres">} */ schemaB
         ) => [
           {
             consigne: "Entoure le bon schéma, puis résous.",

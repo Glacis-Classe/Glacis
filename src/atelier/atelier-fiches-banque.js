@@ -10,6 +10,7 @@
 import { Atelier } from "./atelier.js";
 import { AtelierBanque } from "./banque.js";
 import { html } from "../coeur/page.js";
+import { typographieFrancaise } from "../coeur/temps.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 
 /** Un bloc d'un thème : sa consigne, son icône, ses objets [type, dx, dy, largeur, hauteur, réglages] et l'écart qui suit.
@@ -23,13 +24,13 @@ import { niveauxClasse } from "../eleves/eleves-et-appel.js";
  *    fabriquer: (contexte: import("./banque.js").FormatDeBanque) => SortieDeTheme | BlocDeFiche[] | BlocDeFiche[][] }} ThemeDeBanque */
 /** Le cadre utile d'une page (millimètres) : où commence et finit ce qu'on peut poser.
  *  @typedef {{ x: number, y: number, W: number, H: number }} SocleDePage */
-/** Ce qui crée un élément de la page : sorte, position, taille, réglages.
- *  @typedef {(type: string, x: number, y: number, w: number, h: number,
- *    plus?: Partial<import('./atelier.js').ReglagesDElement>) => import('./atelier.js').ElementAtelier} PoseurDElement */
+/** Ce qui crée un élément de la page : sorte, position, taille, réglages (et, pour une icône, la consigne qu'elle suit).
+ *  @typedef {<Sorte extends SorteDElement>(type: Sorte, x: number, y: number, w: number, h: number,
+ *    plus?: Partial<ReglagesParSorte[Sorte]> & { attache?: string }) => ElementAtelier} PoseurDElement */
 /** Le compte des consignes numérotées d'une fiche.
  *  @typedef {{ n: number }} NumeroDeConsigne */
 /** Un élément vu à l'écran, en millimètres, pour contrôler qu'il tient dans la page.
- *  @typedef {{ e: import('./atelier.js').ElementAtelier, x: number, y: number, w: number, h: number }} BoiteControlee */
+ *  @typedef {{ e: ElementAtelier, x: number, y: number, w: number, h: number }} BoiteControlee */
 
 const PARTIE_DES_FICHES_DE_LA_BANQUE = {
   /** Une fiche de la banque : un thème à un format (« a5 » ou « a4 »), avec sa note pour l'enseignant (Atelier.banque).
@@ -96,10 +97,8 @@ const PARTIE_DES_FICHES_DE_LA_BANQUE = {
 
   /* une page de fiche à partir des blocs d'un thème : en-tête (prénom, date, titre), consignes numérotées et leur icône,
      objets placés sous la consigne ; un texte sans hauteur est mesuré ; tout tombe sur la grille (multiples de 4 mm) */
-  /* typographie française des fiches de la banque : espace insécable devant ? ! : ; » et après « (pas de « ? » seul en début de ligne) */
-  /** @returns {string} */
-  insec: (/** @type {string} */ texte) =>
-    typeof texte === "string" ? texte.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : texte,
+  /** La typographie française d'un texte de la banque ; ce qui n'est pas un texte reste tel quel. @returns {string} */
+  insec: (/** @type {string} */ texte) => (typeof texte === "string" ? typographieFrancaise(texte) : texte),
 
   /** Compose une page de fiche à partir de ses blocs (titre, consignes, objets).
    *  @returns {import('./atelier.js').PageAtelier} */
@@ -111,21 +110,23 @@ const PARTIE_DES_FICHES_DE_LA_BANQUE = {
     /** @type {NumeroDeConsigne} */ numero = { n: 0 }
   ) {
     const socle = Atelier.socle(fmt),
-      els = /** @type {import('./atelier.js').ElementAtelier[]} */ ([]),
+      els = /** @type {ElementAtelier[]} */ ([]),
       estA4 = fmt === "a4",
       /** Crée un élément de la page. */
       element = /** @type {PoseurDElement} */ (
         (type, x, y, w, h, plus = {}) => {
-          const nouvelElement = /** @type {import('./atelier.js').ElementAtelier} */ ({
-            id: "e" + Atelier.compteur++,
-            type,
-            x,
-            y,
-            w,
-            h,
-            ...structuredClone(Atelier.TYPES[type].base),
-            ...plus,
-          });
+          const nouvelElement = /** @type {ElementAtelier} */ (
+            /** @type {unknown} */ ({
+              id: "e" + Atelier.compteur++,
+              type,
+              x,
+              y,
+              w,
+              h,
+              ...structuredClone(Atelier.TYPES[type].base),
+              ...plus,
+            })
+          );
           els.push(nouvelElement);
           return nouvelElement;
         }
@@ -239,9 +240,7 @@ const PARTIE_DES_FICHES_DE_LA_BANQUE = {
         rectPage = pageVue.getBoundingClientRect(),
         pixelsParMm = rectPage.width / Atelier.FORMATS[fmt].w;
       const boites = [...pageVue.querySelectorAll(".atelierElement")].map((/** @type {HTMLElement} */ elementVu) => {
-        const e = /** @type {import('./atelier.js').ElementAtelier} */ (
-            page.elements.find(element => element.id === elementVu.dataset.id)
-          ),
+        const e = /** @type {ElementAtelier} */ (page.elements.find(element => element.id === elementVu.dataset.id)),
           rect = elementVu.getBoundingClientRect(),
           avecCotes = e.type === "figure" && e.cotes;
         return {

@@ -2,5 +2,5 @@
   "cible": "6.2.0",
   "suffixe": "beta",
   "a_partir_de": "6.0.0",
-  "note": "Version préparée par les essais : les essais portent la version qu'ils préparent, 6.2.0-beta.1, 6.2.0-beta.2… (affichés « 6.2 · bêta N »), suffixe « rc » pour une version candidate. La 6.1.0 est publiée le 24 décembre 2026. Après la publication de la 6.2.0, inscrire ici la version suivante. Lu à la numérotation des essais ; voir build/numeros.py et docs/PUBLICATION.md."
+  "note": "Version préparée par les essais : les essais portent la version qu'ils préparent, 6.2.0-beta.1, 6.2.0-beta.2… (affichés « 6.2 · bêta N »), suffixe « rc » pour une version candidate. La 6.1.1 est la version stable du 25 décembre 2026. Après la publication de la 6.2.0, inscrire ici la version suivante. Lu à la numérotation des essais ; voir build/numeros.py et docs/PUBLICATION.md."
 }

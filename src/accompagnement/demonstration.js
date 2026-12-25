@@ -56,6 +56,7 @@ class FichierMemoire extends EntreeMemoire {
     this.blob = new Blob([]);
     this.modif = Date.now();
   }
+  /** @returns {"file"} */
   get kind() {
     return "file";
   }
@@ -92,6 +93,7 @@ class DossierMemoire extends EntreeMemoire {
     /** @type {Map<string, FichierMemoire | DossierMemoire>} */
     this.contenu = new Map();
   }
+  /** @returns {"directory"} */
   get kind() {
     return "directory";
   }

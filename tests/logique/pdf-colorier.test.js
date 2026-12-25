@@ -1,0 +1,156 @@
+// couvre: lecture/couleurs-du-texte.js lecture/pdf-bibliotheque.js lecture/pdf-colorier.js lecture/pdf-encres.js lecture/pdf-etat.js lecture/pdf-ordres.js lecture/pdf-polices.js
+// couvre: lecture/pdf-ponts.js lecture/pdf-reecriture.js lecture/pdf-signes.js lecture/pdf-texte.js
+/* Colorier les syllabes d'un PDF (lecture/pdf-*.js) : la couleur est posée, rien d'autre ne change, et ce qui ne se lit pas
+   reste comme il était. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { pdfMinuscule } from "./pdf-minuscule.mjs";
+import "../../src/lecture/syllabes-unites.js"; // une partie de Syllabes : elle se déclare en se chargeant
+import { couleursDuTexte } from "../../src/lecture/couleurs-du-texte.js";
+import { ouvrirPdf, texteDuFlux } from "../../src/lecture/pdf-bibliotheque.js";
+import { colorierPdf } from "../../src/lecture/pdf-colorier.js";
+import { ordresDuFlux } from "../../src/lecture/pdf-ordres.js";
+
+window.EcriturePdf = globalThis.EcriturePdf;
+const REGLAGES = { syllabes: ["#ff0000", "#0000ff"], muette: "#cccccc" },
+  ROUGE = "1 0 0",
+  BLEU = "0 0 1",
+  GRIS = "0.8 0.8 0.8";
+
+/** Le contenu d'un objet d'un PDF déjà colorié, et le bilan. */
+async function colorier(contenu, options = {}, reglages = {}) {
+  const { octets, bilan } = await colorierPdf(pdfMinuscule(contenu, options), { ...REGLAGES, ...reglages });
+  const { contexte, pages } = await ouvrirPdf(octets),
+    lire = cle => EcriturePdf.PDFName.of(cle),
+    dessin = pages[0].Resources().lookup(lire("XObject")).lookup(lire("X1"));
+  return { bilan, page: texteDuFlux(pages[0].lookup(lire("Contents"))), dessin: texteDuFlux(dessin), contexte };
+}
+/** Ce qu'un contenu écrit : pour chaque chaîne, son encre et ses octets (« 1 0 0:mai »). */
+function ecrits(contenu) {
+  const liste = [];
+  let encre = "0";
+  for (const { nom, valeurs } of ordresDuFlux(contenu)) {
+    if (["rg", "g", "scn"].includes(nom)) encre = valeurs.map(({ nombre }) => nombre).join(" ");
+    const morceaux = nom === "TJ" ? valeurs[0].liste : valeurs.slice(-1);
+    if (["TJ", "Tj"].includes(nom)) for (const { chaine } of morceaux) if (chaine) liste.push(`${encre}:${chaine}`);
+  }
+  return liste;
+}
+
+bloc("les ordres d'une page : chaînes, nombres, listes, images, chacun à sa place", () => {
+  const source = "% rien (\n/F1 12 Tf (a\\(b\\)\\351(c)) Tj <41 4> Tj [(x) -.5 (y)] TJ BI /W 1 ID a EI\x01b EI Q";
+  const ordres = [...ordresDuFlux(source)];
+  egal(
+    ordres.map(({ nom }) => nom),
+    ["Tf", "Tj", "Tj", "TJ", "BI", "Q"]
+  );
+  egal(ordres[1].valeurs, [{ chaine: "a(b)\xe9(c)" }]);
+  egal(ordres[2].valeurs, [{ chaine: "A@" }], "le dernier chiffre omis vaut zéro");
+  egal(ordres[3].valeurs, [{ liste: [{ chaine: "x" }, { nombre: -0.5 }, { chaine: "y" }] }]);
+  egal(source.slice(ordres[3].debut, ordres[3].fin), "[(x) -.5 (y)] TJ");
+  egal([...ordresDuFlux("[ (a ) ] >> Tj")].at(-1).nom, "Tj", "un flux abîmé ne bloque pas la lecture");
+});
+bloc("les couleurs d'un texte : accents séparés, lettres liées, coupures invisibles, signe illisible", () => {
+  const couleurs = texte =>
+    couleursDuTexte(texte, { syllabes: ["R", "B"], muette: "m" }).teintes.map(teinte => teinte ?? ".");
+  egal(couleurs("le chat").join(""), "RR.RRRm");
+  egal(couleurs("e\u0301cole").join(""), "RRBBRR");
+  egal(couleurs("gri\ufb00on").join(""), "RRRRBB", "« ff » d'un seul caractère : la couleur de sa première moitié");
+  egal(couleurs("mou\u00adton").join(""), "RRR.BBB");
+  egal(couleurs("la\ufffde vélo").join(""), "....." + "RRBB", "le mot collé à un signe illisible reste comme il est");
+});
+bloc("un mot : chaque syllabe prend sa couleur, octets et décalages gardés, encre du document remise", async () => {
+  const { page, bilan } = await colorier(
+    "BT /F1 20 Tf 50 700 Td 0.1 g [(m) 15 (ais) -8 (on)] TJ (, petit) Tj ET 9 9 9 9 re f"
+  );
+  egal(ecrits(page), [
+    `${ROUGE}:m`,
+    `${ROUGE}:ai`,
+    `${BLEU}:s`,
+    `${BLEU}:on`,
+    "0.1:, ",
+    `${ROUGE}:pe`,
+    `${BLEU}:ti`,
+    `${GRIS}:t`,
+  ]);
+  vrai(/15 +<6169>/.test(page) && / -8 +<6f6e>/.test(page), "les décalages entre lettres sont gardés");
+  vrai(page.endsWith("0.1 g  ET 9 9 9 9 re f"), "la suite de la page est recopiée telle quelle, à l'encre d'avant");
+  egal([bilan.lettres, bilan.coloriees, bilan.illisibles], [11, 11, 0]);
+});
+bloc("l'écriture claire, vive, d'une encre inconnue ou invisible garde sa couleur", async () => {
+  const intacts = ["1 g (maison) Tj", "1 0.5 0 rg (maison) Tj", "3 Tr (maison) Tj", "/Vif cs 1 scn (maison) Tj"];
+  for (const ordres of intacts) {
+    const contenu = `BT /F1 20 Tf ${ordres} ET`;
+    egal((await colorier(contenu)).page, contenu, ordres);
+  }
+  const { page } = await colorier("BT /F1 20 Tf /Noir cs 1 scn (maison.) Tj ET");
+  egal(ecrits(page), [`${ROUGE}:mai`, `${BLEU}:son`, "1:."], "l'encre noire d'imprimeur se recolorie");
+  vrai(page.includes("/Noir cs 1 scn [<2e>]"), "et son espace de couleur est remis");
+});
+bloc("un faux gras : le contour des lettres prend la couleur, puis retrouve la sienne", async () => {
+  const { page } = await colorier("BT /F1 20 Tf 2 Tr 0 g 0.2 G (la.) Tj ET");
+  vrai(page.includes("1 0 0 rg 1 0 0 RG [<6c61>] TJ  0 g  0.2 G [<2e>] TJ"), page);
+});
+bloc("les ordres « ' » et « \" » vont à la ligne avant d'écrire", async () => {
+  const { page } = await colorier("BT /F1 20 Tf 22 TL 50 700 Td (la) ' 3 1 (le) \" ET", {}, { ponts: true });
+  egal(page.match(/T\*/g).length, 2);
+  vrai(page.includes("3 Tw 1 Tc T*"), page);
+  vrai(/50\S* 673\.2 m/.test(page) || /51 673\.2 m/.test(page), "le premier pont est sous la deuxième ligne : " + page);
+});
+bloc(
+  "un signe pour deux lettres, « ff » à cheval sur deux syllabes : sa fin est redessinée dans l'autre couleur",
+  async () => {
+    const signes = "<000100020003000400050006> Tj",
+      { page, bilan } = await colorier(`BT /F2 20 Tf 50 700 Td ${signes} ET`, {
+        lettres: ["g", "r", "i", "ff", "o", "n"],
+      });
+    egal(ecrits(page).slice(0, 2), [`${ROUGE}:\0\x01\0\x02\0\x03\0\x04`, `${BLEU}:\0\x05\0\x06`]);
+    vrai(/q 1 0 0 1 80 700 cm 5 -20 25 60 re W n BT \/F2 20 Tf .* 0 0 1 rg <0004> Tj ET Q/.test(page), page);
+    egal(bilan.texte, "griffon\n");
+  }
+);
+bloc("une police sans table des lettres : rien n'est deviné, le document reste comme il était", async () => {
+  const contenu = "BT /F3 20 Tf 50 700 Td <00010002> Tj ET",
+    { page, bilan } = await colorier(contenu);
+  egal(page, contenu);
+  egal([bilan.lettres, bilan.illisibles], [0, 2]);
+});
+bloc("le vrai texte d'un signe (ActualText) : la cursive et ses traits de liaison", async () => {
+  const contenu = "BT /F2 20 Tf /Span <</ActualText <FEFF006C>>> BDC <00010002> Tj EMC <0003> Tj ET",
+    { page, bilan } = await colorier(contenu, { lettres: ["x", "y", "a"] });
+  egal(bilan.texte, "la\n");
+  egal(ecrits(page), [`${ROUGE}:\0\x01\0\x02`, `${ROUGE}:\0\x03`], "le trait de liaison prend la couleur de sa lettre");
+});
+bloc("un dessin réutilisé est colorié une fois, à sa place dans le texte, son cadre gardé", async () => {
+  const { page, dessin, bilan } = await colorier(
+    "/X1 Do /X1 Do BT /F1 20 Tf 50 700 Td (vélo) Tj ET".replace("é", "\xe9"),
+    {
+      dessin: "BT /F1 20 Tf (lapin) Tj ET",
+    }
+  );
+  egal(ecrits(dessin), [`${ROUGE}:la`, `${BLEU}:pin`]);
+  egal(ecrits(page), [`${ROUGE}:v\xe9`, `${BLEU}:lo`]);
+  egal(bilan.texte, "lapin\nvélo\n");
+});
+bloc("les ponts : un arc par syllabe, sous la ligne ; aucun pour une syllabe coupée en deux lignes", async () => {
+  const { page, bilan } = await colorier(
+    "q 2 0 0 2 0 0 cm BT /F1 10 Tf 50 300 Td (lapin) Tj ET " +
+      "BT /F2 10 Tf 50 200 Td <000100020003> Tj 0 -14 Td <0004000500060004> Tj ET",
+    { lettres: ["p", "a", "\u00ad", "r", "t", "i"] },
+    { ponts: true }
+  );
+  egal(page.match(/ c S/g).length, 3, "la-pin, tir ; « par » est coupé");
+  egal(bilan.sansPont, 1);
+  vrai(page.includes("1 0 0 RG 1.1 w 101 595.2 m"), "le pont suit l'échelle de la page : " + page);
+  vrai(/\nQ Q \n+q 1 J \[\] 0 d/.test(page), "un « q » resté ouvert est fermé avant de dessiner");
+});
+bloc("un PDF protégé ou abîmé est refusé, avec son motif", async () => {
+  // le motif du refus, ou « accepté »
+  const motif = octets =>
+    colorierPdf(octets, REGLAGES).then(
+      () => "accepté",
+      erreur => erreur.motif
+    );
+  egal(await motif(pdfMinuscule("", { racine: "/Encrypt << /Filter /Standard >>" })), "protege");
+  egal(await motif(new TextEncoder().encode("ceci n'est pas un PDF")), "illisible");
+});

@@ -4,10 +4,10 @@ navigateur ; chaque contrôle est lancé sur le dépôt minuscule par son option
   de sa taille réelle est refusé, puis resserré ; un fichier non modifié n'est jamais touché ; une hausse reste refusée.
 - G6 atelier au régime de src/ (build/plafonds.mjs --atelier) : un fichier d'atelier trop long, trop ramifié, trop
   profond ou une couleur en dur dans sa feuille est refusé ; le même fichier gelé à sa mesure du jour est accepté.
-- G2 typage d'office (build/typage.mjs) : un module nouveau qui n'est pas en mode strict, et un module que jsconfig.json
-  ne déclare pas, sont refusés ; un module ancien listé, ou nouveau et propre, passe.
-- HTML tamponné (build/typage.mjs, contrôle 5) : un texte posé par innerHTML ou el() est refusé ; un morceau html`…` passe.
-- Type vague (build/types-vagues.mjs, contrôle 6) : « * », « any », « Function » et « Object » au-delà du plafond du fichier
+- G2 typage d'office (build/typage.mjs) : un module sans types, un module qui oublie un « null » et un module que
+  jsconfig.json laisse de côté sont refusés ; un module bien typé passe.
+- HTML tamponné (build/typage.mjs, contrôle 4) : un texte posé par innerHTML ou el() est refusé ; un morceau html`…` passe.
+- Type vague (build/types-vagues.mjs, contrôle 5) : « * », « any », « Function » et « Object » au-delà du plafond du fichier
   sont refusés, « unknown » et « object » passent ; « --abaisser-vagues » baisse un plafond, et n'en donne un premier
   qu'avec « --semer »."""
 
@@ -170,45 +170,23 @@ code, sortie = lancer("plafonds.mjs", depot, "--verifier")
 verifier(code == 0, f"G6 : un fichier d'atelier sobre est refusé : {sortie.strip()[:200]}")
 
 # 3. Typage d'office (G2)
-CONFIG = {"compilerOptions": {"allowJs": True, "checkJs": True, "noEmit": True, "strict": False, "lib": ["es2023"]}}
+CONFIG = {"compilerOptions": {"allowJs": True, "checkJs": True, "noEmit": True, "strict": True, "lib": ["es2023"]}}
 SANS_TYPE = "export function double(valeur) {\n  return valeur * 2;\n}\n"
 AVEC_TYPE = "/** @param {number} valeur */\nexport function double(valeur) {\n  return valeur * 2;\n}\n"
+NUL_OUBLIE = "/** @param {?string} texte */\nexport function longueur(texte) {\n  return texte.length;\n}\n"
 depot = pathlib.Path(tempfile.mkdtemp())
 ecrire(depot, "jsconfig.json", json.dumps({**CONFIG, "include": ["src/z/**/*.js"]}))
-ecrire(depot, "jsconfig.strict.json", json.dumps({"extends": "./jsconfig.json", "compilerOptions": {"strict": True}}))
-ecrire(depot, "build/typage-strict.txt", "src/z/strict.js\n")
-ecrire(depot, "build/typage-anciens.txt", "# modules d'avant\nsrc/z/ancien.js\n")
-ecrire(depot, "src/z/strict.js", AVEC_TYPE)
-ecrire(depot, "src/z/ancien.js", SANS_TYPE)
+ecrire(depot, "src/z/module.js", AVEC_TYPE)
 code, sortie = lancer("typage.mjs", depot, "--verifier")
-verifier(code == 0, f"G2 : un module strict listé et un ancien non strict listé passent : {sortie.strip()[:300]}")
-ecrire(depot, "src/z/nouveau.js", SANS_TYPE)
-code, sortie = lancer("typage.mjs", depot, "--verifier")
-verifier(
-    code == 1 and "nouveau.js" in sortie and "un module nouveau naît strict" in sortie,
-    f"G2 : un module nouveau sans type n'est pas refusé (code {code}) : {sortie.strip()[:300]}",
-)
-ecrire(depot, "src/z/nouveau.js", AVEC_TYPE)
-code, sortie = lancer("typage.mjs", depot, "--verifier")
-verifier(
-    code == 1 and "nouveau.js" in sortie and "--ecrire" in sortie,
-    f"G2 : un module nouveau propre mais non listé n'est pas refusé (code {code}) : {sortie.strip()[:300]}",
-)
-code, sortie = lancer("typage.mjs", depot, "--ecrire")
-liste = (depot / "build" / "typage-strict.txt").read_text(encoding="utf-8")
-verifier(
-    code == 0 and "src/z/nouveau.js" in liste and "src/z/ancien.js" not in liste,
-    f"G2 : --ecrire doit lister le module nouveau et propre, seulement lui (code {code}) : {liste!r}",
-)
-ecrire(depot, "src/z/ancien.js", AVEC_TYPE)
-lancer("typage.mjs", depot, "--ecrire")
-anciens = (depot / "build" / "typage-anciens.txt").read_text(encoding="utf-8")
-verifier(
-    "src/z/ancien.js" not in anciens.replace("# modules d'avant", ""),
-    f"G2 : un ancien devenu strict reste dans la liste des anciens : {anciens!r}",
-)
-code, sortie = lancer("typage.mjs", depot, "--verifier")
-verifier(code == 0, f"G2 : après --ecrire, tout passe : {sortie.strip()[:300]}")
+verifier(code == 0, f"G2 : un module bien typé est refusé : {sortie.strip()[:300]}")
+for faute, texte in (("sans type", SANS_TYPE), ("qui oublie « null »", NUL_OUBLIE)):
+    ecrire(depot, "src/z/module.js", texte)
+    code, sortie = lancer("typage.mjs", depot, "--verifier")
+    verifier(
+        code == 1 and "src/z/module.js:" in sortie,
+        f"G2 : un module {faute} n'est pas refusé (code {code}) : {sortie.strip()[:300]}",
+    )
+ecrire(depot, "src/z/module.js", AVEC_TYPE)
 ecrire(depot, "src/y/hors.js", AVEC_TYPE)
 code, sortie = lancer("typage.mjs", depot, "--verifier")
 verifier(
@@ -216,7 +194,7 @@ verifier(
     f"G2 : un module que jsconfig.json ne déclare pas n'est pas refusé (code {code}) : {sortie.strip()[:300]}",
 )
 
-# 4. HTML tamponné (contrôle 5) : seul un MorceauHtml se pose comme HTML
+# 4. HTML tamponné (contrôle 4) : seul un MorceauHtml se pose comme HTML
 PAGE = (
     "/** @param {string} balise @param {object} attributs @param {string} [contenu] */\n"
     "export const el = (balise, attributs, contenu) => ({ balise, attributs, contenu });\n"
@@ -231,9 +209,6 @@ ECRAN = (
 )
 depot = pathlib.Path(tempfile.mkdtemp())
 ecrire(depot, "jsconfig.json", json.dumps({**CONFIG, "include": ["src/**/*.js", "src/**/*.d.ts"]}))
-ecrire(depot, "jsconfig.strict.json", json.dumps({"extends": "./jsconfig.json", "compilerOptions": {"strict": True}}))
-ecrire(depot, "build/typage-strict.txt", "src/coeur/page.js\nsrc/z/ecran.js\n")
-ecrire(depot, "build/typage-anciens.txt", "# modules d'avant\n")
 ecrire(depot, "src/coeur/morceau-html.d.ts", (RACINE / "src/coeur/morceau-html.d.ts").read_text(encoding="utf-8"))
 ecrire(depot, "src/coeur/page.js", PAGE)
 ecrire(depot, "src/z/ecran.js", ECRAN % "")
@@ -246,12 +221,12 @@ verifier(
     f"HTML tamponné : un texte posé comme HTML n'est pas refusé (code {code}) : {sortie.strip()[:300]}",
 )
 
-# 5. Type vague (contrôle 6) : le même dépôt, l'écran remis au propre
+# 5. Type vague (contrôle 5) : le même dépôt, l'écran remis au propre
 ecrire(depot, "src/z/ecran.js", ECRAN % "")
 PRECIS = "/** @param {unknown} valeur @param {object} [objet] @param {Object<string, number>} [nombres] */\n"
 VAGUE = "/** @param {*} valeur @param {Function} [rappel] @param {Object<string, any>} [objet] */\n"
 MONTRER = "%sexport function montrer(valeur, rappel, objet) {\n  return [valeur, rappel, objet];\n}\n"
-ecrire(depot, "build/typage-strict.txt", "src/coeur/page.js\nsrc/z/ecran.js\nsrc/z/vague.js\n")
+(depot / "build").mkdir()
 ecrire(depot, "src/z/vague.js", MONTRER % PRECIS.replace("[objet]", "[rappel]").replace("[nombres]", "[objet]"))
 code, sortie = lancer("typage.mjs", depot, "--verifier")
 verifier(code == 0, f"type vague : unknown, object et Object<string, number> sont refusés : {sortie.strip()[:300]}")

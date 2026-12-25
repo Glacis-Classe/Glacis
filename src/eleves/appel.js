@@ -17,6 +17,7 @@ import { rafraichirEntete } from "../coeur/application.js";
 import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
@@ -47,7 +48,7 @@ import { clesRemplacees, prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivi
 import { Tirage } from "./tirage.js";
 
 /** Les membres qu'Appel a dès ce module (l'historique du mois s'y ajoute : appel-historique.js décrit ses membres).
- *  @typedef {{retablir: (etat: object) => void,
+ *  @typedef {{retablir: (etat: EtatDe<AppelComplet>) => void,
  *    declarerPartie: (partie: object) => void, demi: ?NomDeDemi, conteneur?: ?HTMLElement,
  *    rendre: (zone?: HTMLElement) => void, brancher: (zone: HTMLElement, contexte: ContexteDeLEcran) => void,
  *    prevoir: () => Promise<void>}} MembresDuCoeurDAppel */
@@ -139,7 +140,7 @@ function brancherRefaire(zone, demi, maj_) {
 /** L'appel : écran à part, absences, motifs, retards, validation, historique du mois. `Appel.rendre` redessine l'écran. */
 const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {EtatDe<AppelComplet>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },
@@ -169,6 +170,7 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
       abs = x.absents.filter(eleve => ins.includes(eleve)),
       ret = appelJour.retards[demi].filter(eleve => ins.includes(eleve));
     const touche = !propose && (x.valide || x.absents.length || appelJour.retards[demi].length);
+    const reserve = ModeRemplacant.actif();
     const horsClasse = ecole
         ? ""
         : html`<p class="small">Pas de classe aujourd'hui d'après le calendrier : l'appel reste possible.</p>`,
@@ -176,15 +178,16 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
         ? html`<p class="appelProposition">Proposition : les absents du matin. Vérifiez qui est revenu, puis validez.</p>`
         : "";
     zone.innerHTML = html`<div class="appelOnglet">
-      ${apBarre({ demi, cour, x, ins, abs, touche })}
+      ${apBarre({ demi, cour, x, ins, abs, touche, reserve })}
       ${horsClasse}
       ${proposition}
       <div class="appelColonnes">
         <div class="tags appelNomsEleves" id="appelNoms">${apTagsNoms(ins, abs, ret)}</div>
         <div class="appelAbsents" data-tour="appel.retards">
           ${apTitreAbsents(ins, abs)}
-          ${apLignesAbsents(abs, appelJour)}
+          ${apLignesAbsents(abs, appelJour, reserve)}
           ${apLignesRetards(ret)}
+          ${reserve ? html`<p class="small">Les motifs et les jours passés sont réservés à l'enseignant.</p>` : ""}
         </div></div>
 </div>`;
     this.brancher(zone, { date: date, demi, cour, ins, abs, ret });
@@ -262,8 +265,8 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
       toast(`Appel ${demi === "matin" ? "du matin" : "de l'après-midi"} validé : ${ins.length - abs.length} présents.`);
     });
     brancherRefaire(zone, demi, maj_);
-    elementExige("#boutonHistoriqueAppel", zone).onclick = () => this.historique();
-    elementExige("#appelPrevoir", zone).onclick = () => this.prevoir();
+    $("#boutonHistoriqueAppel", zone)?.addEventListener("click", () => this.historique());
+    $("#appelPrevoir", zone)?.addEventListener("click", () => this.prevoir());
   },
   /* Absence annoncée : mêmes fichiers quotidiens, aucune validation anticipée de l’appel. */
   async prevoir() {

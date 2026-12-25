@@ -30,9 +30,6 @@ body.projectionContrastee {
   --trait: color-mix(in srgb, var(--accent) 40%, transparent);
   --line: var(--trait);
 }
-body.projectionContrastee .row.passe {
-  opacity: 0.8;
-}
 body.projectionContrastee :is(.journeeNote, .journeeContenu, .journeeMateriel)::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -89,11 +86,6 @@ input[type="number"] {
 .fondDeDialogue {
   background: color-mix(in srgb, var(--accent) 25%, rgba(10, 16, 26, 0.45));
   backdrop-filter: blur(3px);
-}
-.menuActivite {
-  border: 0;
-  border-radius: var(--r-m);
-  box-shadow: var(--ombre-haute);
 }
 .tag {
   border-radius: var(--rf-r-rond);
@@ -199,12 +191,13 @@ input[type="number"] {
   letter-spacing: -0.015em;
 }
 .progressionActivite .barre {
-  height: 1.1rem;
-  border: 0;
+  height: 0.7rem;
+}
+.progressionActivite .morceauDeTemps {
   background: color-mix(in srgb, var(--accent) 12%, var(--rf-blanc));
   box-shadow: inset 0 0.1rem 0.2rem color-mix(in srgb, var(--accent) 20%, transparent);
 }
-.progressionActivite .barre i {
+.progressionActivite .morceauDeTemps > i {
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 75%, var(--rf-blanc)), var(--accent));
 }
 #carteSuivante {
@@ -216,24 +209,6 @@ input[type="number"] {
 }
 #carteSuivante .grandeIcone {
   border-radius: 28%;
-}
-
-.row {
-  border-left: 0;
-  border-radius: var(--r-m);
-  position: relative;
-}
-.row .pictoActivite {
-  border-radius: 30%;
-}
-.row.cours {
-  background: var(--teinte2);
-}
-.row.pause {
-  background: transparent;
-}
-.row.pause .titreDeLigne {
-  color: var(--muted);
 }
 
 /* ---------- onglets (intercalaires) ---------- */
@@ -327,20 +302,6 @@ input[type="number"] {
   border-radius: 30%;
 }
 
-/* ---------- frise : repère de l'activité en cours ---------- */
-.row.cours {
-  box-shadow: none;
-}
-.row.cours::before {
-  content: "";
-  position: absolute;
-  left: 0.25rem;
-  top: 18%;
-  bottom: 18%;
-  width: 0.32rem;
-  border-radius: var(--rf-r-rond);
-  background: var(--accent);
-}
 .ongletsSegmentes {
   border-radius: var(--rf-r-l);
 }
@@ -353,7 +314,4 @@ input[type="number"] {
 }
 .ligneJour.journeePause {
   background: transparent;
-}
-.row {
-  padding-left: 1.1rem;
 }

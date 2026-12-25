@@ -94,6 +94,7 @@ L'erreur d'un abonné est notée et n'empêche pas les suivants.
 | `dock:rendu` | fin de `Lanceur.rendre` (`annoncer`) | — | `coeur/navigation.js` (noms sous les tuiles) |
 | `classe:ouvrir` | « Ajouter les élèves » de l'Appel ou du Tirage quand la classe est vide (`annoncer`) | — | `eleves/classe.js` (ouvre la fenêtre Élèves) |
 | `reglages:ouvrir` | « Ouvrir les Réglages » de Documents sans dossier (`annoncer`) | — | `accompagnement/reglages.js` |
+| `preparer:ouvrir` | « Ouvrir dans Préparer », dans l'activité dépliée du widget Journée (`journee/activite-depliee.js`, `annoncer`) | date du jour montré | `preparer/preparer.js` (« Ma journée », ce jour-là) |
 | `dock:epingle` | petit menu du dock, après « Garder dans le dock » / « Retirer du dock » (`annoncer`) | clé | `applis/applis.js` (épingles d'Explorer) |
 | `rafraichir` | fin de `toutRafraichir` (`annoncer`) | — | `journee/edt-modele.js` (identifiants des créneaux complétés une fois) |
 | `panneau:demande` | début de `Panneaux.ouvrir` et `basculer` (`traite`) | id | `coeur/fenetres.js` (fenêtre réduite restaurée) |
@@ -239,6 +240,10 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
   `blanc-bulles.js`, `blanc-fleches.js`, `lignes-modele.js`, `pages-enregistrees.js`) ; chaque partie ajoute ses membres et
   ne peut pas en remplacer un. De même `Geometrie.declarerPartie` (`geometrie-dessin.js`, `geometrie-gestes.js`) et
   `Manip.declarerPartie` (`manipulation-paquets.js`, `manipulation-gestes.js`).
+- **Les nombres de la Numération** (`tableaux/nombres-concurrents.js`) : `Tableau.nombre()` et `Tableau.poserNombre(n)` valent
+  pour le nombre qu'on règle (le seul, le plus souvent) ; `Tableau.nombres()` rend les un à trois nombres, `poserNombres(liste)`
+  les change sans en ajouter, `ajouterNombre(n)` et `retirerNombre(place)` changent leur compte. Un code qui agit sur « tout le
+  tableau » (tirage, corbeille, niveau) passe par `nombres()` et `poserNombres()`.
 - **`Tableau.declarerHistorique(h)`** (lot 9) : `HistoTab` s'y inscrit ; `Tableau.regler` et `Tableau.restaurer` lui
   signalent chaque réglage et chaque séance ouverte. **`Tableau.declarerProfils({html, brancher, numeration})`** (lot 9) :
   le cours double (`journee/cours-double.js`) y inscrit son sélecteur de profil (options de la Numération) et les réglages
@@ -280,6 +285,10 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
   `dossierRetenu()`, `pleinEcran(etat)`, `ouvrirSite(lien)`, `ouvrirNavigateur(url)`. `DossierBureau`/`FichierBureau`
   imitent `FileSystemDirectoryHandle`/`FileSystemFileHandle` (`getDirectoryHandle`, `getFileHandle`, `entries`,
   `getFile`, `createWritable`, `removeEntry`). Détail : [`../APPLICATION_WINDOWS.md`](../APPLICATION_WINDOWS.md).
+- **`ModeRemplacant`** (`coeur/edition.js`) : `actif()` ; **`DroitsAcces`** (`coeur/droits-acces.js`) : `lisible(cle)`,
+  `enregistrable(cle)` (à demander avant une écriture que Glacis fait de lui-même) ; **`DonneesFermees`** : `html(titre)` puis
+  `brancher(zone)` dans un écran, `dire(titre)` en boîte de dialogue. `Store.set` d'une donnée non ouverte ne change rien et
+  le dit ; `{enseignant: true}` : un changement qui vient quand même de l'enseignant (son cahier journal Word).
 - **`EDITION`** (`remplacant/edition-remplacant.js`) : `"classe"` ou `"remplacant"` ; `EditionRemp.actif`.
 - **`DEMO`** (`coeur/edition.js`) : vrai dans la classe de démonstration (`?classe-demo`) ; `PREFIXE_DES_CLES` vaut alors `"gldemo"`,
   `AppliBureau.actif` est faux, `Dossier.choisir()` refuse, `MisesAJour.auto()` ne fait rien.

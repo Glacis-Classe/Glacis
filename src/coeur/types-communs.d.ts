@@ -46,10 +46,12 @@ interface DossierDeLaClasse {
   values(): AsyncIterable<EntreeDeLaClasse>;
   keys(): AsyncIterable<string>;
   [Symbol.asyncIterator](): AsyncIterator<[string, EntreeDeLaClasse]>;
-  /** Vrai pour un dossier d'une version plus récente de Glacis, ouvert en lecture seule. */
+  /** Vrai pour un dossier où rien ne s'écrit : version plus récente de Glacis, mode remplaçant (coeur/dossier-filtre.js). */
   readonly lectureSeule?: boolean;
   /** Le vrai dossier derrière la lecture seule : pour la seule page de Glacis (coeur/mises-a-jour.js). */
   readonly dossierDOrigine?: DossierDeLaClasse;
+  /** En mode remplaçant, le dossier d'avant le filtre : pour les données que Store tient par clé (coeur/stockage-fichiers.js). */
+  readonly dossierEntier?: DossierDeLaClasse;
 }
 
 /** Le dossier tel que l'enseignant l'a choisi, avant d'être branché : il faut parfois redemander la permission d'y écrire. */
@@ -93,6 +95,7 @@ interface AccrochesDeGlacis {
   "panneau:demande": [id: string];
   "panneau:fermeture": [id: string, panneau: HTMLElement | null];
   "panneau:ouvert": [panneau: HTMLElement, id: string, dejaOuvert: boolean];
+  "preparer:ouvrir": [date: Date];
   "profils:change": [niveau: string | undefined];
   "profils:quitte": [];
   rafraichir: [];
@@ -110,6 +113,12 @@ interface AccrochesDeGlacis {
 /** Une partie d'un objet écrit en plusieurs modules (Store, Tableau, Numeration…), donnée à son declarerPartie : ses
  *  fonctions disent « this » pour l'objet entier. */
 type PartieDObjet<Ensemble> = object & ThisType<Ensemble>;
+
+/** Ce qu'un autre module peut remettre par « retablir » : des données de l'objet, une ou plusieurs, jamais ses fonctions.
+ *  Un nom mal écrit, une fonction ou une valeur du mauvais type est refusé. */
+type EtatDe<Objet> = {
+  [Nom in keyof Objet as Objet[Nom] extends (...recus: never[]) => unknown ? never : Nom]?: Objet[Nom];
+};
 
 /** Les préférences d'un outil telles qu'elles sont relues : chaque réglage peut manquer (un poste ancien, un réglage
  *  ajouté depuis). L'outil les complète de ses valeurs de départ et rend alors sa forme entière. */

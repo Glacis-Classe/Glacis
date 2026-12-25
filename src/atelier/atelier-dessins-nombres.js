@@ -32,7 +32,7 @@ const graduationsDeLaPiece = (piece, cote, largeur, hauteur) => {
 };
 
 /** Les dessins des éléments de nombres : un type d'élément donne le HTML ou le SVG qui le dessine.
- *  @type {Record<string, (e: import("./atelier.js").ElementAtelier) => string>} */
+ *  @type {TableParSorte<"droite" | "tabnombres" | "numeration" | "balance" | "operation" | "barres" | "materiel" | "horloge" | "monnaie", string>} */
 const DESSINS_DES_NOMBRES = {
   /** Dessine une droite graduée. */
   droite(e) {
@@ -399,7 +399,7 @@ const PARTIE_DES_NOMBRES = {
   /** Les fonds de couleur des cases d'une opération posée (la rangée des retenues est plus basse).
    *  @returns {string[]} */
   fondsDOperation(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeSorte<"operation">} */ e,
     /** @type {import('./atelier.js').PoseAtelier} */ pose,
     /** @type {number} */ cote
   ) {
@@ -438,7 +438,7 @@ const PARTIE_DES_NOMBRES = {
   },
   /** Les deux valeurs d'une comparaison en barres : celle qui manque se déduit de l'écart ; absentes ou
    *  incohérentes, on dessine quand même un schéma lisible (10 et 6). @returns {number[]} */
-  valeursComparees(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  valeursComparees(/** @type {ElementDeSorte<"barres">} */ e) {
     let valeurHaut = Atelier.valeurBarre(e.haut),
       valeurBas = Atelier.valeurBarre(e.bas);
     const ecart = Atelier.valeurBarre(e.ecart);

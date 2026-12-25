@@ -6,6 +6,8 @@
      Réglages.
    Boucle admise avec outils.js : la boîte à outils montre ces outils, qui la redessinent (Outils.rendre)
      quand on en ajoute ou en modifie un. */
+import { DonneesFermees } from "../coeur/donnees-fermees.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { iconeOutil } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
@@ -308,6 +310,8 @@ const OutilsPerso = {
   /** ---------- création / modification ----------
    *  @param {?string} id */
   editer(id) {
+    // les outils ajoutés et leurs images sont à l'enseignant : un remplaçant s'en sert sans les changer
+    if (ModeRemplacant.actif()) return DonneesFermees.dire("Modifier un outil personnel");
     const exist = id ? this.get(id) : null;
     this.brouillon = exist
       ? structuredClone(exist)

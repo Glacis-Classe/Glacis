@@ -36,7 +36,7 @@ function casesDecalees(table, axe, i, plus) {
 const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
   /* la zone mise en forme : la sélection du texte en cours d'écriture (le mot du curseur), sinon tout le texte */
   /** @returns {{ debut: number, fin: number, tout: boolean }} */
-  zone(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  zone(/** @type {ElementDeTexte} */ e) {
     if (Atelier.edition?.id !== e.id) return { debut: 0, fin: e.texte.length, tout: true };
     const x = Atelier.positionDEdition();
     if (x) Object.assign(Atelier.edition, x);
@@ -66,7 +66,7 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
   },
   /** Applique une forme à la zone d'un texte ; « null » sur tout le texte rend la couleur et la police d'origine. */
   formerLaZone(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeTexte} */ e,
     /** @type {{ debut: number, fin: number, tout: boolean }} */ zone,
     /** @type {string} */ k,
     /** @type {ValeurDeForme} */ valeur
@@ -78,18 +78,16 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
 
   /** Met en forme un élément qui n'est pas un texte (tableau, étiquettes…) : couleur, taille, gras, italique,
    *  souligné ou police de tous ses mots. Rend faux si cette forme ne le concerne pas. @returns {boolean} */
-  formerSansTexte(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {string} */ k,
-    /** @type {ValeurDeForme} */ valeur
-  ) {
-    const cle = /** @type {Record<string, string>} */ ({ gras: "gras", italique: "italique", souligne: "souligne" })[k];
+  formerSansTexte(/** @type {ElementAFormer} */ e, /** @type {string} */ k, /** @type {ValeurDeForme} */ valeur) {
+    const cle = /** @type {Record<string, "gras" | "italique" | "souligne">} */ ({
+      gras: "gras",
+      italique: "italique",
+      souligne: "souligne",
+    })[k];
     if (k === "couleur" && (e.couleur !== undefined || Atelier.aMots(e)))
       e.couleur = /** @type {string} */ (valeur) || COULEURS_ATELIER.encreNoire;
     else if (k === "taille" && e.taille !== undefined) e.taille = /** @type {number} */ (valeur);
-    else if (cle && Atelier.aMots(e))
-      /** @type {Record<string, unknown>} */ (e)[cle] =
-        valeur === undefined ? !(/** @type {Record<string, unknown>} */ (e)[cle]) : !!valeur;
+    else if (cle && Atelier.aMots(e)) e[cle] = valeur === undefined ? !e[cle] : !!valeur;
     else if (k === "police" && Atelier.aMots(e)) {
       if (valeur && valeur !== "lecture") e.police = /** @type {string} */ (valeur);
       else delete e.police;
@@ -125,12 +123,12 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
 
   /* la case touchée, sa ligne ou sa colonne (selon le choix du menu « Fond ») */
   pourCases(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeSorte<"tableau" | "operation">} */ e,
     /** @type {(rangee: number, colonne: number) => void} */ fonction
   ) {
     const caseActive = /** @type {import('./atelier-gestes.js').CaseTouchee} */ (Atelier.caseAct),
       pose = e.type === "operation" ? Atelier.poseOp(e) : null,
-      nombreRangees = pose ? pose.rangees : /** @type {number} */ (e.lignes),
+      nombreRangees = pose ? pose.rangees : /** @type {ElementDeSorte<"tableau">} */ (e).lignes,
       nombreColonnes = pose ? pose.colonnes : e.colonnes,
       premiereColonne = pose ? pose.de : 0;
     if (Atelier.portee === "ligne")
@@ -142,7 +140,9 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
 
   /** Remplit de couleur les cases choisies. */
   remplir(/** @type {?string} */ valeur) {
-    const e = Atelier.element(Atelier.elementChoisi);
+    const e = /** @type {ElementDeSorte<"tableau" | "operation"> | undefined} */ (
+      Atelier.element(Atelier.elementChoisi)
+    );
     Atelier.fermerPalette();
     if (!e || !["tableau", "operation"].includes(e.type)) return;
     if (Atelier.caseAct?.id !== e.id)
@@ -163,14 +163,14 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
   /* après un réglage, l'écriture d'une case de tableau reprend là où elle était */
   /** @returns {boolean} */
   saisieOuverte: () => !!$(".atelierSaisieCases", Atelier.dansAtelier("#atelierPageEnCours")),
-  reprendreCase: (/** @type {import('./atelier.js').ElementAtelier} */ e) => {
+  reprendreCase: (/** @type {ElementAtelier} */ e) => {
     if (e.type === "tableau" && Atelier.caseAct?.id === e.id)
       Atelier.ecrireCase(e, Atelier.caseAct.rangee, Atelier.caseAct.colonne);
   },
 
   /* les fonds de cases et les alignements suivent la ligne (axe 0) ou la colonne (axe 1) ajoutée ou retirée */
   decalerLesFonds(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeSorte<"tableau">} */ e,
     /** @type {number} */ axe,
     /** @type {number} */ i,
     /** @type {boolean} */ plus
@@ -188,24 +188,19 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
     return ligne ? caseTouchee.rangee : caseTouchee.colonne;
   },
   /* insérer ou supprimer une ligne ou une colonne d'un tableau, à la case touchée (sinon à la fin) */
-  rangee(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {string} */ sens,
-    /** @type {boolean} */ plus
-  ) {
+  rangee(/** @type {ElementAtelier} */ e, /** @type {string} */ sens, /** @type {boolean} */ plus) {
     if (e.type !== "tableau") return;
     Atelier.validerLigne();
     const ligne = sens === "l",
-      nombre = ligne ? /** @type {number} */ (e.lignes) : e.colonnes,
+      nombre = ligne ? e.lignes : e.colonnes,
       maximum = ligne ? 20 : 10;
     if (plus ? nombre >= maximum : nombre < 2) return; // de 1 à 20 lignes, de 1 à 10 colonnes
     const caseTouchee = Atelier.caseAct?.id === e.id,
       ici = caseTouchee ? Atelier.positionTouchee(ligne) : nombre - 1,
       i = plus ? ici + 1 : ici;
     e.cases ||= [];
-    const tableau = /** @type {import('./atelier.js').ElementTableau} */ (e);
-    if (ligne) Atelier.changerDeLignes(tableau, i, plus);
-    else Atelier.changerDeColonnes(tableau, i, plus);
+    if (ligne) Atelier.changerDeLignes(e, i, plus);
+    else Atelier.changerDeColonnes(e, i, plus);
     Atelier.decalerLesFonds(e, ligne ? 0 : 1, i, plus);
     if (caseTouchee) Atelier.garderLaCaseTouchee(e, sens, i);
     Atelier.ajuster(e);
@@ -213,8 +208,8 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
   },
   /** La taille de texte suivante (plus grande) ou précédente dans la liste des tailles, depuis celle de la zone
    *  choisie (texte) ou de l'élément. @returns {number} */
-  tailleVoisine(/** @type {import('./atelier.js').ElementAtelier} */ e, /** @type {boolean} */ plusGrande) {
-    let valeurAvant = +e.taille || 12;
+  tailleVoisine(/** @type {ElementAFormer} */ e, /** @type {boolean} */ plusGrande) {
+    let valeurAvant = +(/** @type {number} */ (e.taille)) || 12;
     if (Atelier.estTexte(e)) {
       const zone = Atelier.zone(e);
       valeurAvant =
@@ -224,21 +219,13 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
     return [...Atelier.TAILLES].reverse().find((/** @type {number} */ taille) => taille < valeurAvant) ?? 6;
   },
   /** La case touchée reste sur la ligne ou la colonne n° i, dans les bornes du tableau. */
-  garderLaCaseTouchee(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {string} */ sens,
-    /** @type {number} */ i
-  ) {
+  garderLaCaseTouchee(/** @type {ElementDeSorte<"tableau">} */ e, /** @type {string} */ sens, /** @type {number} */ i) {
     const caseTouchee = /** @type {import('./atelier-gestes.js').CaseTouchee} */ (Atelier.caseAct);
-    if (sens === "l") caseTouchee.rangee = Atelier.bornes(i, 0, /** @type {number} */ (e.lignes) - 1);
+    if (sens === "l") caseTouchee.rangee = Atelier.bornes(i, 0, e.lignes - 1);
     else caseTouchee.colonne = Atelier.bornes(i, 0, e.colonnes - 1);
   },
   /** Insère (plus) ou retire la ligne i d'un tableau ; sa hauteur suit, chaque ligne garde la sienne. */
-  changerDeLignes(
-    /** @type {import('./atelier.js').ElementTableau} */ e,
-    /** @type {number} */ i,
-    /** @type {boolean} */ plus
-  ) {
+  changerDeLignes(/** @type {ElementDeSorte<"tableau">} */ e, /** @type {number} */ i, /** @type {boolean} */ plus) {
     while (e.cases.length < i) e.cases.push([]);
     if (plus) e.cases.splice(i, 0, []);
     else e.cases.splice(i, 1);
@@ -247,11 +234,7 @@ const PARTIE_MISE_EN_FORME_DE_L_ATELIER = {
     e.h = hauteurLigne * e.lignes;
   },
   /** Insère (plus) ou retire la colonne i d'un tableau. */
-  changerDeColonnes(
-    /** @type {import('./atelier.js').ElementTableau} */ e,
-    /** @type {number} */ i,
-    /** @type {boolean} */ plus
-  ) {
+  changerDeColonnes(/** @type {ElementDeSorte<"tableau">} */ e, /** @type {number} */ i, /** @type {boolean} */ plus) {
     for (const ligne of e.cases) {
       if (!ligne) continue;
       while (ligne.length < i) ligne.push("");

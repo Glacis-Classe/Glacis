@@ -1,0 +1,107 @@
+/* Tableau › Lecture, vue « Document » : les pages coloriées, les ponts dessinés sur un aperçu, les parties laissées
+   telles quelles, la fenêtre des couleurs et celle d'enregistrement.
+   Lue après tableaux/lecture-page.css, dont elle change la page. */
+.lectureDocument {
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+  padding: 0.6rem 1rem 7rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.lectureDocumentNote {
+  position: sticky;
+  left: 0;
+  margin: 0 0 0.6rem;
+  text-align: center;
+  color: var(--muted);
+}
+.lectureDocumentNote:empty {
+  display: none;
+}
+.lectureDocument .lectureSection {
+  position: relative;
+  box-sizing: border-box;
+  margin: 0 auto 1.2rem;
+  background: var(--rf-blanc);
+  box-shadow: 0 0.3rem 1rem -0.3rem color-mix(in srgb, var(--rf-noir) 30%, transparent);
+}
+.pageDuPdf canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lectureDocument .feuilleDuDocument {
+  max-width: none;
+  font-size: 16px;
+  line-height: 1.3;
+  overflow: hidden;
+}
+.pontsDuDocument {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pontsDuDocument path {
+  fill: none;
+  stroke-linecap: round;
+}
+/* choisir ce qui reste tel quel */
+.lectureDocument.choixDesZones .pageDuPdf {
+  cursor: crosshair;
+  touch-action: none;
+}
+.lectureDocument.choixDesZones [data-paragraphe] {
+  cursor: pointer;
+}
+.lectureDocument.choixDesZones [data-paragraphe]:hover {
+  outline: 2px solid var(--accent);
+}
+.lectureDocument.choixDesZones .paragrapheEpargne,
+.zoneEpargnee {
+  outline: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.zoneEpargnee {
+  position: absolute;
+  border: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+.zoneEpargnee span {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.95rem;
+  background: var(--accent);
+  color: var(--rf-blanc);
+}
+/* une zone de texte de Word, montrée à la suite de son paragraphe */
+.zoneDeTexteWord {
+  border: 1px solid var(--rf-contour-case);
+  padding: 0.3em 0.5em;
+  margin: 0.4em 0;
+}
+/* fenêtres */
+.lectureTeintes {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 0.6rem 1.2rem;
+}
+.lectureTeintesEssai {
+  margin: 0.8rem 0;
+  font-size: 3rem;
+  text-align: center;
+  background: var(--rf-blanc);
+}
+.lectureListeDesMots .lectureFichier span {
+  color: var(--muted);
+}
+.lectureAvertissements {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  line-height: 1.5;
+}

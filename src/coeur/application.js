@@ -12,7 +12,7 @@
    - montrerReglages(rubrique) : ouvre les Réglages sur une rubrique (« dossier », « systeme »…) ;
    - rafraichirEntete() : redessine la date, l'heure et les présents de la barre de menus (geste déclaré par
      journee/rendu.js ; demandé par l'appel et le calendrier) ;
-   - activiteEnCours() : l'activité en cours de la journée et le temps qui reste (journee/rendu.js ; demandée par le
+   - activiteEnCours() : l'activité en cours de la journée et le temps qui reste (journee/moment-hors-de-l-accueil.js ; demandée par le
      minuteur). Ces deux gestes : avant, l'appel, le calendrier et le minuteur importaient la journée,
      qui les importe.
    Données : aucune.
@@ -61,7 +61,7 @@ function montrerReglages(rubrique) {
 function rafraichirEntete() {
   return Application.gestes.entete?.();
 }
-/** L'activité en cours de la journée (geste déclaré par journee/rendu.js : creneauCourant).
+/** L'activité en cours de la journée (geste déclaré par journee/moment-hors-de-l-accueil.js : creneauCourant).
  *  @returns {?ActiviteEnCours|undefined} l'activité, la suivante et les minutes qui restent ; null hors d'une activité */
 function activiteEnCours() {
   return Application.gestes.activite?.();

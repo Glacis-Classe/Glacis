@@ -21,6 +21,11 @@
                                               durcissement : chaque scénario 5 fois, sans relance, pendant que 2 processus
                                               occupent les processeurs ; bilan « k échec(s) sur 5 » par scénario
 
+    python3 tests/cibles.py --publication --machine 2/6 --compte-rendu 2.json
+                                              la part d'une machine sur six (comme dans « Vérifier »), puis
+                                              « --publication --controler DOSSIER » : chaque scénario a-t-il été joué ?
+                                              (tests/repartition.py, docs/TESTS.md § 5)
+
 Options : --moteur chromium|webkit, --jobs N (scénarios en même temps ; par défaut, le nombre de processeurs), --sortie LOG (copie de la sortie,
 « FIN » en dernière ligne : pour un lancement en arrière-plan), --sans-relance (pas de seconde chance).
 La sortie complète de chaque échec est gardée dans tests/sorties/echecs/<scénario>.<heure>.log.
@@ -38,6 +43,8 @@ config/, tests/commun.py et tout fichier inconnu lancent toute la suite ; la doc
 
 import argparse, ast, glob, json, os, pathlib, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import repartition
 
 ICI = pathlib.Path(__file__).resolve().parent
 RACINE = ICI.parent
@@ -64,7 +71,7 @@ SCENARIOS_DES_APPLIS = ["applis_integrees", "applis", "contrat_applis"]
 HORS_PUBLICATION = {}
 # Scénarios longs lancés en plusieurs parties en même temps (« --partie k/n » donné au scénario) : chaque partie
 # compte comme un scénario (jouée, relancée seule si elle échoue). Pas avec --carte ni --repeter, qui les lancent entiers.
-PARTIES = {"inventaire": 4}
+PARTIES = {"inventaire": 6}
 # Jeu joué sous WebKit (--moteur webkit sans nom de scénario) : 30 scénarios, au moins un par domaine couvert.
 # La liste commentée, avec ce que chaque scénario couvre, est dans docs/TESTS.md § 1 decies.
 JEU_WEBKIT = [
@@ -120,8 +127,8 @@ JEU_FUMEE = [
 # Outils et documents sans effet sur la page : ne lancent rien
 NEUTRES = re.compile(
     r"^(docs/|\.github/|\.gitlab/|\.gitlab-ci\.yml$|README|CHANGELOG|LICENSE|AGENTS\.md|CLA"
-    r"UDE\.md|.*\.md$|tests/(cibles|carte|couverture|tout|_mesure|garde_export|csp_serveur)\.py$"
-    r"|tests/carte-scenarios\.json$|build/(inventaire|verifier-documentation|numeroter-essai|publier-version|publier-appli|exporter-public|licences-rust|verifier-prenoms)\.py$"
+    r"UDE\.md|.*\.md$|tests/(cibles|repartition|carte|couverture|tout|_mesure|garde_export|csp_serveur)\.py$"
+    r"|tests/carte-scenarios\.json$|build/(inventaire|verifier-documentation|numeroter-essai|exporter-public|licences-rust|verifier-prenoms)\.py$"
     r"|build/forge\.json$|\.gitignore$)"
 )
 
@@ -364,6 +371,17 @@ def en_parties(noms):
     ]
 
 
+def lire_durees():
+    """La durée de chaque scénario, relevée par la carte."""
+    return {nom: fiche.get("duree", 60) for nom, fiche in lire_carte().get("scenarios", {}).items()}
+
+
+def duree_prevue(nom, durees):
+    """La durée relevée par la carte ; pour une partie, celle du scénario entier divisée par le nombre de parties."""
+    fichier, _, partie = nom.partition(":")
+    return durees.get(fichier, 60) / (int(partie.split("/")[1]) if partie else 1)
+
+
 def lancer(noms, jobs, env_base, ecrire, relance=True, carte=False, ordre_donne=False):
     """Joue les scénarios en parallèle (jobs à la fois), relance seuls ceux qui échouent, puis rend durées, échecs, rattrapés et durée totale."""
 
@@ -401,16 +419,12 @@ def lancer(noms, jobs, env_base, ecrire, relance=True, carte=False, ordre_donne=
             e["CARTE_SCENARIOS"], e["CARTE_NOM"] = str(RELEVES), nom
         return e
 
-    durees = {n: fiche.get("duree", 60) for n, fiche in lire_carte().get("scenarios", {}).items()}
+    durees = lire_durees()
     if not carte and not ordre_donne:
         noms = en_parties(noms)
 
-    def duree_prevue(nom):
-        """La durée relevée par la carte ; pour une partie, celle du scénario entier divisée par le nombre de parties."""
-        fichier, _, partie = nom.partition(":")
-        return durees.get(fichier, 60) / (int(partie.split("/")[1]) if partie else 1)
-
-    ordre = list(noms) if ordre_donne else sorted(noms, key=lambda n: -duree_prevue(n))  # les plus longs d'abord
+    # les plus longs d'abord
+    ordre = list(noms) if ordre_donne else sorted(noms, key=lambda nom: -duree_prevue(nom, durees))
     debut, res, echecs = time.time(), {}, []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         for fut in as_completed([pool.submit(jouer_un_scenario, n, env_de(n)) for n in ordre]):
@@ -554,8 +568,8 @@ def scenarios_demandes(args, tests, ecrire):
     return None
 
 
-def main():
-    """Choisit les scénarios (toute la suite, nommés, ou touchés par les changements), les joue, affiche le bilan."""
+def lire_arguments():
+    """Les options de la ligne de commande (voir l'en-tête)."""
     analyseur = argparse.ArgumentParser(description="Tests ciblés et suite en parallèle (docs/TESTS.md § 1 bis)")
     analyseur.add_argument("scenarios", nargs="*")
     analyseur.add_argument("--base", default="origin/essai")
@@ -570,7 +584,15 @@ def main():
     analyseur.add_argument("--sans-relance", action="store_true")
     analyseur.add_argument("--repeter", type=int, default=1)
     analyseur.add_argument("--charge", type=int, default=0)
-    args = analyseur.parse_args()
+    analyseur.add_argument("--machine")
+    analyseur.add_argument("--compte-rendu", type=pathlib.Path)
+    analyseur.add_argument("--controler", type=pathlib.Path)
+    return analyseur.parse_args()
+
+
+def main():
+    """Choisit les scénarios (toute la suite, nommés, ou touchés par les changements), les joue, affiche le bilan."""
+    args = lire_arguments()
     ecrire = Sortie(args.sortie)
     tests = tests_suite()
     if args.carte and not args.tous:
@@ -585,7 +607,7 @@ def main():
         ecrire(f"{len(fichiers)} fichier(s) modifié(s) depuis {args.base} → {len(choix)} scénario(s) sur {len(tests)}.")
         for n in notes:
             ecrire("  remarque : " + n)
-        durees = {n: fiche.get("duree", 60) for n, fiche in lire_carte().get("scenarios", {}).items()}
+        durees = lire_durees()
         for n in sorted(choix, key=lambda n: tests.index(n)):
             raisons = choix[n]
             ecrire(f"  {n} (≈ {durees.get(n, 60)} s) : " + ", ".join(dict.fromkeys(raisons))[:160])
@@ -599,6 +621,13 @@ def main():
                 ecrire("Aucun scénario à lancer (documentation : python3 build/verifier-documentation.py).")
             ecrire("FIN")
             return
+    if args.controler:
+        sys.exit(0 if repartition.controler(args.controler, en_parties(noms), args.moteur, ecrire) else 1)
+    if args.machine:
+        rang, nombre = repartition.lire_machine(args.machine)
+        toute_la_suite, durees = en_parties(noms), lire_durees()
+        noms = repartition.repartir(toute_la_suite, lambda nom: duree_prevue(nom, durees), nombre)[rang - 1]
+        ecrire(f"Machine {args.machine} : {len(noms)} scénarios sur {len(toute_la_suite)} (parties comprises).")
     # préparation : Chrome est trouvé, et la page est reconstruite si elle est plus ancienne que les sources
     env = dict(os.environ)
     env["MOTEUR"] = args.moteur
@@ -614,6 +643,8 @@ def main():
     res, echecs, rattrapes, duree = lancer(
         noms, max(1, args.jobs), env, ecrire, relance=not args.sans_relance, carte=args.carte
     )
+    if args.compte_rendu:
+        repartition.ecrire_le_compte_rendu(args.compte_rendu, args.machine or "1/1", args.moteur, res, echecs)
     noms = list(res)  # les parties des scénarios longs comptent chacune
     bilan = f"\n{len(noms)} scénario(s) en {duree / 60:.1f} min ({args.jobs} en parallèle) : {len(noms) - len(echecs) - len(rattrapes)} réussi(s) du premier coup"
     if rattrapes:

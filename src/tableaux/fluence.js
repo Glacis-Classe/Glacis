@@ -6,6 +6,8 @@
    Accroches : PrenomsSuivis.declarer (un prénom changé suit dans les mesures) ; ajoute ses boutons à ceux du tableau Lecture (Fluence.actionsLecture).
    Boucle admise avec lecture.js : la fluence est une partie du tableau Lecture (elle lit sa source et son curseur, la
      Lecture affiche ses boutons et lui passe ses touches) ; chacun emploie l'autre (règles du code, § 2). */
+import { DonneesFermees } from "../coeur/donnees-fermees.js";
+import { DroitsAcces } from "../coeur/droits-acces.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
@@ -331,6 +333,15 @@ const Fluence = {
    *  syllabaire (tableaux/lecture-syllabaire-minute.js, unite « syllabes »). La date, l'identifiant et le niveau sont
    *  ajoutés ici. */
   ajouterMesure(mesure) {
+    if (!DroitsAcces.enregistrable("fluence")) {
+      toast(
+        `Mesure non enregistrée : les résultats sont réservés à l'enseignant. Vous pouvez la noter dans votre message : ` +
+          `${mesure.eleve}, ${mesure.mclm} par minute.`,
+        "warn",
+        12000
+      );
+      return;
+    }
     const donnees = structuredClone(Store.get("fluence"));
     donnees.mesures = donnees.mesures || [];
     donnees.mesures.push({
@@ -367,6 +378,7 @@ const Fluence = {
   },
   /** Ouvre la fenêtre des résultats de fluence, élève par élève (le détail est dans fluence-resultats.js). */
   resultats() {
+    if (!DroitsAcces.lisible("fluence")) return DonneesFermees.dire("Fluence : résultats de la classe");
     return ouvrirLesResultats(this);
   },
   /* ----- avec Lecture : le bouton dans les actions, les clics sur les mots ----- */

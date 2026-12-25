@@ -11,6 +11,7 @@
      de code (décembre 2026). Ils emploient les membres d'EditeurPlan (lignes, date, rendre, charger, enregistrer) par this,
      comme avant. */
 import { Dialogue } from "../coeur/dialogues.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
@@ -99,21 +100,19 @@ const GESTES_DE_L_EDITEUR = {
     elementDeLaFenetre("#boutonEnregistrerJournee", zone).onclick = () => this.enregistrer();
     // « Revenir au type » : efface les changements de ce jour, après confirmation
     $("#boutonEmploiDuTempsType", zone)?.addEventListener("click", async () => {
-      if (
-        !(await Dialogue.confirmer("Effacer les modifications de ce jour et revenir à l'emploi du temps type ?", {
-          ok: "Revenir au type",
-        }))
-      )
-        return;
+      const [question, valider] = ModeRemplacant.actif()
+        ? ["Effacer vos changements de ce jour et revenir au programme de l'enseignant ?", "Revenir au programme"]
+        : ["Effacer les modifications de ce jour et revenir à l'emploi du temps type ?", "Revenir au type"];
+      if (!(await Dialogue.confirmer(question, { ok: valider }))) return;
       CahierJournal.effacerJour(this.date);
       this.charger();
       this.rendre();
     });
+    const champFichier = /** @type {?HTMLInputElement} */ ($("#champFichierCahierJournal", zone));
+    if (!champFichier) return; // un remplaçant n'importe pas de cahier journal
     elementDeLaFenetre("#boutonImporterCahierJournal", zone).onclick = () => {
-      if (EnLigne.reservee("cahier-journal")) return;
-      elementDeLaFenetre("#champFichierCahierJournal", zone).click();
+      if (!EnLigne.reservee("cahier-journal")) champFichier.click();
     };
-    const champFichier = elementDeLaFenetre("#champFichierCahierJournal", zone);
     champFichier.onchange = async () => {
       const fichier = champFichier.files?.[0];
       if (!fichier) return;

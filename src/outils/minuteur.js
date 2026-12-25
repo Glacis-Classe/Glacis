@@ -27,7 +27,7 @@ const MAX_MINUTEUR = 120 * 60000; // durée maximale : 2 h
 /** Le minuteur : compte à rebours à disque, avec alerte et son. `Minuteur.ouvrir()` ouvre sa fenêtre ; `Minuteur.fin` n'est pas nul tant qu'il marche. */
 const Minuteur = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {{manuel?: boolean, act?: string, ens?: string}} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

@@ -2,7 +2,7 @@
 
 import asyncio, os
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier
+from commun import JOURNEE_DEBOUT, url, lancer, verifier
 
 LIRE = """(async () => { const d = await navigator.storage.getDirectory(), r = await d.getDirectoryHandle('reglages'), f = await (await r.getFileHandle('emploi-du-temps.xlsx')).getFile();
   const F = await lireXlsx(await f.arrayBuffer()), S = F['Semaine type'], V = F['Variantes'], L = F['Listes'], g = L[0].findIndex(x => /^avec$/i.test(String(x).trim()));
@@ -124,7 +124,7 @@ async def verifier_le_fichier_excel_de_l_emploi_du_temps(page):
         and "Détail CE1" in contenu["s"]
         and "Avec l'enseignant" in contenu["s"]
         and "Activité CE1" in contenu["v"]
-        and contenu["avec"] == ["CP", "CE1", "les deux"],
+        and contenu["avec"] == ["CP", "CE1", "les deux", "autonomie"],
         f"fichier du cours double : {contenu}",
     )
     verifier(
@@ -155,10 +155,11 @@ async def verifier_plusieurs_activites_au_meme_moment(page):
     await page.evaluate(
         "Panneaux.fermer('reglages'); Panneaux.fermer('classe'); afficherVue('journee'); rendreJournee(true)"
     )
+    await page.evaluate(JOURNEE_DEBOUT)
     await page.wait_for_timeout(400)
     resultat = await page.evaluate(
         """(() => { const d = maintenant(); return [creneaux(d).map(s => s.titre), pisteNiveau(d, 'CE1').map(s => s.titre), etatJournee().plan[etatJournee().i].titre,
-      document.querySelector('#now .couloirs')?.textContent.replace(/\\s+/g, ' '), document.querySelector('#rows .row.cours .activitesMemeMoment')?.textContent.replace(/\\s+/g, ' ')]; })()"""
+      document.querySelector('#now .voiesDuMoment')?.textContent.replace(/\\s+/g, ' '), document.querySelector('#rows .rangeeDeLaJournee:has(.enCours) .colonnesDeLaRangee')?.textContent.replace(/\\s+/g, ' ')]; })()"""
     )
     verifier(
         resultat[0] == ["Accueil", "Lecture", "Phonologie", "Récréation"]
@@ -168,7 +169,7 @@ async def verifier_plusieurs_activites_au_meme_moment(page):
     )
     verifier(
         resultat[3] and "Grammaire" in resultat[3] and "9 h 30" in resultat[3] and "Copie" in resultat[3],
-        f"couloirs : {resultat[3]}",
+        f"colonnes de « En ce moment » : {resultat[3]}",
     )
     verifier(resultat[4] and "Grammaire" in resultat[4] and "Copie" in resultat[4], f"frise : {resultat[4]}")
 
@@ -219,7 +220,7 @@ async def verifier_le_cours_triple(page):
         "Activité CE2" in contenu["s"]
         and "Détail CE2" in contenu["s"]
         and "Activité CE2" in contenu["v"]
-        and contenu["avec"] == ["CP", "CE1", "CE2", "tous"],
+        and contenu["avec"] == ["CP", "CE1", "CE2", "tous", "autonomie"],
         f"fichier du cours triple : {contenu}",
     )
     resultat = await page.evaluate("Store.get('edt').jours.jeudi.map(s => s.titre)")
@@ -258,7 +259,7 @@ async def verifier_le_retour_a_une_classe_de_cp(page, errs, navigateur):
     verifier(
         "(non utilisé) Activité CE2" in contenu["s"]
         and "(non utilisé) Activité CE1" in contenu["s"]
-        and "(non utilisé) Avec l'enseignant" in contenu["s"],
+        and "Avec l'enseignant" in contenu["s"],
         f"retour à un niveau : {contenu['s']}",
     )
     print("erreurs:", errs or "aucune")

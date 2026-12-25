@@ -58,20 +58,10 @@
 [data-type-widget="maintenant"][data-taille="moyen"] #nowTitre {
   font-size: clamp(1.9rem, 10cqh, 3rem);
 }
-[data-type-widget="maintenant"][data-taille="moyen"] #nowHeure {
-  font-size: 1.35rem;
-}
-[data-type-widget="maintenant"][data-taille="moyen"] #ressourcesMaintenant {
+/* moyen : de la séance, seulement l'étape en cours (ou celle qu'on a touchée), en entier */
+[data-type-widget="maintenant"][data-taille="moyen"]
+  :is(.materielDuMoment, .objectifDeSeance, .etapeDeSeance:not(.ouverte), .apresLesEtapes) {
   display: none;
-}
-[data-type-widget="maintenant"][data-taille="moyen"] #nowDetail {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-[data-type-widget="maintenant"][data-taille="moyen"] .progressionActivite .texteProgression {
-  font-size: 1.25rem;
 }
 /* moyen : les boutons tiennent sur une ligne (le nom de l'activité suivante est dans le widget Ensuite) */
 [data-type-widget="maintenant"][data-taille="moyen"] .nowBtns {
@@ -96,7 +86,7 @@
   padding: 0.75rem 1.3rem 0.8rem 4.2rem;
   gap: 0.3rem;
 }
-[data-type-widget="maintenant"][data-taille="petit"] :is(.nowCorps, #nowBtns) {
+[data-type-widget="maintenant"][data-taille="petit"] :is(.nowCorps, #nowHint, #nowSousTitre, #nowBtns) {
   display: none;
 }
 [data-type-widget="maintenant"][data-taille="petit"] #nowEtiq {
@@ -123,14 +113,12 @@
 }
 [data-type-widget="maintenant"][data-taille="petit"] #nowHeure {
   font-size: clamp(0.9rem, 8cqh, 1.25rem);
-  margin-top: 0.1rem;
 }
 [data-type-widget="maintenant"][data-taille="petit"] .progressionActivite .barre {
   height: 0.75rem;
 }
-[data-type-widget="maintenant"][data-taille="petit"] .progressionActivite .texteProgression {
-  font-size: 1rem;
-  margin-top: 0.2rem;
+[data-type-widget="maintenant"][data-taille="petit"] .texteProgression {
+  font-size: 1.15rem;
 }
 
 /* ---------- Ensuite ---------- */
@@ -203,89 +191,7 @@
     font-size: max(0.9rem, 13px);
     gap: 0.3rem;
   }
-  #friseJournee .friseBas .btn svg.iconeSvg {
-    width: 1rem;
-    height: 1rem;
-  }
 }
-[data-type-widget="journee"][data-taille="moyen"] #rows {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  position: relative;
-  padding-right: 0.15rem;
-}
-[data-type-widget="journee"][data-taille="moyen"] .row {
-  flex: 0 0 auto;
-  min-height: 3.3rem;
-}
-[data-type-widget="journee"][data-taille="moyen"] .row.pause {
-  min-height: 2.4rem;
-}
-/* les activités du jour : les mêmes cartes que la grille de Préparer — teinte et
-   liseré de la matière (--c, posé par journee/rendu.js), horaire à côté du titre, pauses en bandes rayées, activité en
-   cours entourée de l'accent */
-#rows .row {
-  border: 1px solid transparent;
-  padding-right: 0.75rem;
-}
-#rows .row:not(.pause):not(.multi) {
-  background: color-mix(in srgb, var(--c) 12%, var(--paper));
-  border-color: color-mix(in srgb, var(--c) 26%, transparent);
-  border-left: 0.36rem solid var(--c);
-}
-#rows .row.pause,
-#rows .row.pause.cours {
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, var(--accent) 7%, var(--paper)) 0 0.55rem,
-    color-mix(in srgb, var(--accent) 3%, var(--paper)) 0.55rem 1.1rem
-  );
-  border-color: color-mix(in srgb, var(--accent) 14%, transparent);
-}
-#rows .row.multi {
-  background: transparent;
-}
-#rows .row .pictoActivite {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--rf-r-s);
-}
-#rows .row.pause .pictoActivite {
-  width: 1.8rem;
-  height: 1.8rem;
-}
-#rows .row .titreDeLigne .plageDeLigne {
-  margin-left: 0.6rem;
-  font-size: max(0.7em, 13px);
-  font-weight: 600;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-#rows .row.cours {
-  box-shadow:
-    0 0 0 3px var(--accent),
-    0 0.5rem 1.2rem -0.5rem color-mix(in srgb, var(--accent) 55%, transparent);
-  z-index: 1;
-}
-#rows .row.cours::before {
-  display: none;
-}
-#rows .row.visiteClicEnCours:not(.cours):not(.pause):not(.multi):hover {
-  background: color-mix(in srgb, var(--c) 17%, var(--paper));
-}
-#rows .carteActiviteLigne {
-  background: color-mix(in srgb, var(--c) 12%, var(--paper));
-  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
-  border-left: 0.32rem solid var(--c);
-  box-shadow: none;
-}
-#rows .carteActiviteLigne .pictoActivite {
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: var(--rf-r-s);
-}
-
 /* ---------- Horloge ---------- */
 .widgetHorloge {
   display: grid;
@@ -635,7 +541,7 @@
 .menuNotesVide {
   margin: 0.2rem 0.6rem 0.5rem;
 }
-.fenetreNoteWidget .choixPieceJointe > i[style] {
+.fenetreNoteWidget .ligneDeMenu > i[style] {
   color: var(--rf-texte);
 }
 .couleursNote {
@@ -1606,6 +1512,14 @@
     font-size: max(0.85rem, 13px);
   }
 }
+/* un widget couché (« Bandeau ») : son nom et ses tailles côte à côte, en haut ; en bas, la barre « Modifier l'accueil » les
+   cacherait */
+@container wg (max-height: 14rem) and (min-width: 48rem) {
+  .voileDeWidget {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
 .widgetDeGrille.widgetDeplace {
   z-index: var(--rf-z-vue);
 }
@@ -1838,78 +1752,4 @@ body.leger .widgetMinuteur.fini .chiffresMinuteur {
 .questionsNombre.lignes .carteQuestion {
   background: var(--lg);
   color: var(--ink);
-}
-
-/* COURS DOUBLE, widget « Journée » (20 novembre 2026) : une colonne par niveau dans la ligne d'un moment partagé, le nom
-   du niveau en tête de colonne, ses activités l'une sous l'autre, titres sur deux lignes au lieu d'être coupés */
-#rows .activitesMemeMoment.colonnesDeNiveaux {
-  display: flex;
-  gap: 0.45rem;
-  align-items: stretch;
-}
-#rows .voieNiveauLigne {
-  flex: 1 1 0;
-  display: flex;
-  gap: 0.35rem;
-  align-items: stretch;
-  min-width: 0;
-}
-#rows .voieNiveauLigne:has(> .plusieurs) {
-  flex-grow: 1.4;
-}
-#rows .voieNiveauLigne > .pastilleNiveau {
-  align-self: center;
-  margin: 0;
-  flex: none;
-  font-size: max(0.85rem, 13px);
-  padding: 0.15rem 0.4rem;
-}
-#rows .cartesDeLaVoie {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-#rows .cartesDeLaVoie .carteActiviteLigne {
-  flex: 1 1 auto;
-  padding: 0.25rem 0.5rem;
-}
-#rows .row.niveaux .cartesDeLaVoie .titreDeLigne {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 1.15;
-  font-size: max(1.05rem, 14px);
-}
-#rows .row.niveaux .cartesDeLaVoie .detailDeLigne {
-  font-size: max(0.85rem, 13px);
-}
-#rows .row.niveaux {
-  min-height: min-content;
-}
-/* plusieurs activités dans une colonne : une ligne chacune, horaire à côté du titre */
-#rows .cartesDeLaVoie.plusieurs .carteActiviteLigne {
-  grid-template-columns: 1.7rem minmax(0, 1fr);
-  gap: 0.45rem;
-  padding: 0.15rem 0.45rem;
-}
-#rows .cartesDeLaVoie.plusieurs .carteActiviteLigne .pictoActivite {
-  width: 1.7rem;
-  height: 1.7rem;
-}
-#rows .cartesDeLaVoie.plusieurs .carteActiviteLigne .pictoActivite svg {
-  width: 1.05rem;
-  height: 1.05rem;
-}
-#rows .row.niveaux .cartesDeLaVoie.plusieurs .titreDeLigne {
-  -webkit-line-clamp: 1;
-}
-#rows .row.niveaux .cartesDeLaVoie .heureDebutActivite {
-  font-size: max(0.8rem, 13px);
-  font-weight: 700;
-  color: var(--muted);
-  margin-right: 0.35rem;
-  font-variant-numeric: tabular-nums;
 }

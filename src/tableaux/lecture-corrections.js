@@ -12,6 +12,7 @@ import { toast } from "../coeur/messages.js";
 import { $, elementExige, esc, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Syllabes } from "../lecture/syllabes.js";
+import { poserLesTeintes } from "./lecture-couleurs.js";
 
 /* le message qui refuse un découpage dont les lettres ne font pas le mot */
 const COULEURS_DE_CORRECTION = Object.freeze({ refus: "#b0413e" });
@@ -59,6 +60,7 @@ async function corrigerUnMot(lecture, mot) {
       /** @type {HTMLElement} */ dialogue,
       /** @type {import("../coeur/dialogues.js").FermetureDeDialogue<{valeur: string, auto?: undefined} | {auto: true, valeur?: undefined}>} */ fermer
     ) => {
+      poserLesTeintes(elementExige("#lectureApercuZone", dialogue), lecture.reglages());
       const i = /** @type {HTMLInputElement} */ ($("#lecturePageActuelle", dialogue));
       setTimeout(() => {
         i.focus();

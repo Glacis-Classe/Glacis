@@ -36,7 +36,7 @@ function titreDuBouton(absent, dejaPasse) {
 /** Le tirage au sort des élèves : tour équitable, absents exclus, élèves hors tirage, élève « préparé ». `Tirage.ouvrir(onglet)` ouvre le panneau Élèves. */
 const Tirage = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {{prepare?: ?string}} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

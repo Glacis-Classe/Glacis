@@ -27,7 +27,7 @@ async def ouvrir(navigateur, requete, taille=(1920, 1080), demarrer=True):
     return page
 
 
-ETAT = "(()=>{const e=etatJournee();return {type:e.type,i:e.i,ih:e.rangHoraire,titre:e.plan?.[e.i]?.titre,debut:e.debut&&e.debut.toTimeString().slice(0,5),etiq:$('#nowEtiq')?.textContent,hint:$('#nowHint')?.textContent,prim:$('#nowBtns .btn.actionPrincipale')?.textContent.trim(),aVal:!!$('#nowBtns .btn.actionPrincipale.aValider')}})()"
+ETAT = "(()=>{const e=etatJournee();return {type:e.type,i:e.i,ih:e.rangHoraire,titre:e.plan?.[e.i]?.titre,debut:e.debut&&e.debut.toTimeString().slice(0,5),etiq:$('#nowEtiq')?.textContent,hint:$('#nowHint')?.textContent,prim:$('#nowBtns .btn.actionPrincipale')?.textContent.trim(),aVal:!!$('#nowBtns .btn.actionPrincipale.validationAttendue')}})()"
 STATUTS = "Object.fromEntries((Deroule.etat().journal||[]).filter(x=>x.statut).map(x=>[x.titre,x.statut]))"
 POSER = "(([i,h,m])=>{const sl=creneaux(maintenant());Deroule.modifier(d=>{d.enCours={i,titre:sl[i].titre,...(sl[i].id?{id:sl[i].id}:{}),depuis:new Date(2026,10,9,h,m).toISOString()}})})"
 PROP = "(async()=>{const s=Assistant.sonde();return (await Actions.proposees(s,{})).filter(o=>o.id==='valider').map(o=>({titre:o.titre,bouton:o.bouton,gestes:(o.gestes||[]).map(g=>g.nom)}))})()"
@@ -67,15 +67,15 @@ async def controler_pointeur_et_validation(page):
         [e, statuts],
     )
     # cocher et décocher des cases du tableau des activités
-    await page.evaluate("document.querySelector('#rows .row.cours .caseDeLigneFaite input').click()")
+    await page.evaluate("document.querySelector('#rows .enCours .caseDeLigneFaite input').click()")
     await page.wait_for_timeout(300)
     e = await page.evaluate(ETAT)
     verifier("case de l'activité en cours cochée : validée", e["titre"] == "Écriture", e)
-    await page.evaluate("document.querySelector('#rows .row:nth-child(3) .caseDeLigneFaite input').click()")
+    await page.evaluate("document.querySelector('#rows [data-rang=\"2\"] .caseDeLigneFaite input').click()")
     await page.wait_for_timeout(300)
     e = await page.evaluate(ETAT)
     verifier("décocher l'activité validée : on y revient", e["titre"] == "Lecture" and e["debut"] == "09:00", e)
-    await page.evaluate("document.querySelector('#rows .row:nth-child(6) .caseDeLigneFaite input').click()")
+    await page.evaluate("document.querySelector('#rows [data-rang=\"5\"] .caseDeLigneFaite input').click()")
     await page.wait_for_timeout(300)
     e = await page.evaluate(ETAT)
     verifier("cocher une autre activité ne déplace pas le pointeur", e["titre"] == "Lecture", e)

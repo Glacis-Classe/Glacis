@@ -10,6 +10,7 @@
    Pourquoi ainsi : charger reste lisible en trois étapes nommées (verserHorsLigne, lireCles, garderIllisible) ; Store
      est écrit en plusieurs fichiers (declarerPartie), un par sujet ; coeur/stockage.js n'importe pas celui-ci. */
 import { ConversionNoms } from "./conversion-noms.js";
+import { DroitsAcces } from "./droits-acces.js";
 import { PREFIXE_DES_CLES } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
@@ -41,9 +42,12 @@ function clesDuNavigateur() {
 }
 
 /** Les membres que ce module ajoute à Store (décrits un par un plus bas).
- *  @typedef {{lireCle: (cle: string) => Promise<*>, regarderCle: (cle: string) => Promise<unknown>, sousDossier: (chemin: string[], creer: boolean) => Promise<DossierDeLaClasse>,
- *    ecrire: (chemin: string, texte: string | Uint8Array<ArrayBuffer>) => Promise<void>,
- *    lire: (chemin: string, strict?: boolean) => Promise<string|null>,
+ *  @typedef {{lireCle: (cle: string) => Promise<*>, regarderCle: (cle: string) => Promise<unknown>,
+ *    sousDossier: (chemin: string[], creer: boolean, racine?: DossierDeLaClasse | null) => Promise<DossierDeLaClasse>,
+ *    dossierEntier: () => DossierDeLaClasse | null, lireFichier: (chemin: string, strict?: boolean) => Promise<string|null>,
+ *    ecrireFichier: (chemin: string, texte: string | Uint8Array<ArrayBuffer>) => Promise<void>,
+ *    ecrire: (chemin: string, texte: string | Uint8Array<ArrayBuffer>, racine?: DossierDeLaClasse | null) => Promise<void>,
+ *    lire: (chemin: string, strict?: boolean, racine?: DossierDeLaClasse | null) => Promise<string|null>,
  *    clesDesJours: () => Promise<string[]>, noterLesJours: () => Promise<void>, verserHorsLigne: (aVerser: string[]) => Promise<string[]>,
  *    lireCles: (cles: string[], aVerser: string[]) => Promise<Record<string, string|null>>,
  *    garderIllisible: (cle: string, texte: string, e: unknown) => Promise<void>, charger: (cles: string[]) => Promise<void>,
@@ -59,10 +63,11 @@ const FichiersDuStockage = {
    *  changement fait ici et pas encore écrit garde sa place ; il sera réuni avec le fichier au moment d'écrire
    *  (changeAilleurs). @param {string} cle */
   async lireCle(cle) {
+    if (!DroitsAcces.lisible(cle)) return null; // mode remplaçant : ce fichier est fermé
     const dejaLue = () => cle in this.memoire && (!this.dir || cle in this.connus || this.pasEncoreEcrite(cle));
     if (dejaLue()) return this.memoire[cle];
     if (this.dir) {
-      const texte = await this.lire(this.chemin(cle));
+      const texte = await this.lireFichier(this.chemin(cle));
       if (texte != null && !dejaLue()) {
         try {
           this.memoire[cle] = this.convertir(cle, JSON.parse(texte));
@@ -85,35 +90,51 @@ const FichiersDuStockage = {
   /** Une donnée telle qu'elle est aujourd'hui, sans la garder en mémoire : pour parcourir tous les jours de l'année sans les
    *  y laisser. Un fichier illisible est une erreur, pas une donnée vide. @param {string} cle */
   async regarderCle(cle) {
+    if (!DroitsAcces.lisible(cle)) return null; // mode remplaçant : ce fichier est fermé
     if (cle in this.memoire && (!this.dir || cle in this.connus || this.pasEncoreEcrite(cle))) return this.memoire[cle];
-    let texte = this.dir ? await this.lire(this.chemin(cle), true) : null;
+    let texte = this.dir ? await this.lireFichier(this.chemin(cle), true) : null;
     if (texte == null) siLeNavigateurLePermet(() => (texte = localStorage.getItem(PREFIXE_DES_CLES + ":" + cle)));
     return texte ? this.convertir(cle, JSON.parse(texte)) : null;
   },
-  /** Le sous-dossier au bout du chemin (liste de noms), créé si demandé. @param {string[]} chemin @param {boolean} creer */
-  async sousDossier(chemin, creer) {
-    let dossier = /** @type {DossierDeLaClasse} */ (this.dir); // l'appelant a vérifié qu'un dossier est relié
+  /** Le dossier sans les règles du mode remplaçant : pour les données que Store tient par clé, dont le droit est déjà
+   *  vérifié par get et set. Les autres modules passent par Store.dir, qui ne montre pas ce qui est fermé. */
+  dossierEntier() {
+    return this.dir?.dossierEntier ?? this.dir;
+  },
+  /** Lit le fichier d'une donnée tenue par Store. @param {string} chemin @param {boolean} [strict] */
+  lireFichier(chemin, strict) {
+    return this.lire(chemin, strict, this.dossierEntier());
+  },
+  /** Écrit le fichier d'une donnée tenue par Store. @param {string} chemin @param {string | Uint8Array<ArrayBuffer>} texte */
+  ecrireFichier(chemin, texte) {
+    return this.ecrire(chemin, texte, this.dossierEntier());
+  },
+  /** Le sous-dossier au bout du chemin (liste de noms), créé si demandé. @param {string[]} chemin @param {boolean} creer
+   *  @param {DossierDeLaClasse | null} [racine] le dossier de départ (celui de la classe) */
+  async sousDossier(chemin, creer, racine) {
+    let dossier = /** @type {DossierDeLaClasse} */ (racine || this.dir); // l'appelant a vérifié qu'un dossier est relié
     for (const nomSousDossier of chemin) dossier = await dossier.getDirectoryHandle(nomSousDossier, { create: creer });
     return dossier;
   },
   /** Écrit un texte dans un fichier du dossier de la classe (les sous-dossiers sont créés au besoin).
-   *  @param {string} chemin @param {string | Uint8Array<ArrayBuffer>} texte */
-  async ecrire(chemin, texte) {
+   *  @param {string} chemin @param {string | Uint8Array<ArrayBuffer>} texte @param {DossierDeLaClasse | null} [racine] */
+  async ecrire(chemin, texte, racine) {
     const parts = chemin.split("/"),
       nom = /** @type {string} */ (parts.pop());
-    const dossier = await this.sousDossier(parts, true);
+    const dossier = await this.sousDossier(parts, true, racine);
     const fichier = await dossier.getFileHandle(nom, { create: true });
     const ecriture = await fichier.createWritable();
     await ecriture.write(texte);
     await ecriture.close();
   },
   /** Le texte d'un fichier du dossier (null s'il manque ; strict : une autre erreur est relancée).
-   *  @param {string} chemin @param {boolean} [strict] @returns {Promise<string|null>} */
-  async lire(chemin, strict = false) {
+   *  @param {string} chemin @param {boolean} [strict] @param {DossierDeLaClasse | null} [racine]
+   *  @returns {Promise<string|null>} */
+  async lire(chemin, strict = false, racine) {
     try {
       const parts = chemin.split("/"),
         nom = /** @type {string} */ (parts.pop());
-      const dossier = await this.sousDossier(parts, false);
+      const dossier = await this.sousDossier(parts, false, racine);
       const fichier = await dossier.getFileHandle(nom);
       return await (await fichier.getFile()).text();
     } catch (e) {
@@ -144,7 +165,7 @@ const FichiersDuStockage = {
     for (const cle of clesDuNavigateur().filter(cleGardee => cleGardee.startsWith("jour:"))) {
       if (aVerser.includes(cle)) continue;
       // un fichier impossible à lire n'est pas un fichier absent : la journée est gardée, elle sera réunie avec lui
-      const texte = await this.lire(this.chemin(cle), true).catch(() => null);
+      const texte = await this.lireFichier(this.chemin(cle), true).catch(() => null);
       if (texte == null) HorsLigne.ajouter(cle);
     }
   },
@@ -198,7 +219,7 @@ const FichiersDuStockage = {
     for (const cle of cles) {
       if (aVerser.includes(cle)) continue; // même en échec : ne pas remplacer la copie récente par l'ancien fichier
       try {
-        textes[cle] = await this.lire(this.chemin(cle), true);
+        textes[cle] = await this.lireFichier(this.chemin(cle), true);
       } catch (e) {
         this.dir = null;
         toast(
@@ -229,7 +250,7 @@ const FichiersDuStockage = {
         deuxChiffres(date.getMinutes());
     JournalErreurs.rattrapee(e, "dossier : " + this.chemin(cle) + " illisible (copie : " + copie + ")");
     try {
-      await this.ecrire(copie, texte);
+      await this.ecrireFichier(copie, texte);
     } catch (erreurCopie) {
       JournalErreurs.rattrapee(erreurCopie, "dossier : copie de " + this.chemin(cle) + " illisible");
     }
@@ -280,7 +301,7 @@ const FichiersDuStockage = {
         delete this.memoire[cle]; // la valeur par défaut, sans créer le fichier
       else {
         const texteCree = JSON.stringify(this.get(cle), null, 2);
-        await this.ecrire(this.chemin(cle), texteCree);
+        await this.ecrireFichier(this.chemin(cle), texteCree);
         this.connus[cle] = texteCree;
         vus.add(this.chemin(cle));
       } // première fois : on crée le fichier
@@ -320,7 +341,7 @@ const FichiersDuStockage = {
     for (let i = 0; !lisible(texte) && (texte != null || vus.has(this.chemin(cle))) && i < this.REPRISES.length; i++) {
       await new Promise(fin => setTimeout(fin, this.REPRISES[i]));
       try {
-        texte = await this.lire(this.chemin(cle), true);
+        texte = await this.lireFichier(this.chemin(cle), true);
       } catch (e) {
         JournalErreurs.rattrapee(e, "dossier : relecture de " + this.chemin(cle));
       }

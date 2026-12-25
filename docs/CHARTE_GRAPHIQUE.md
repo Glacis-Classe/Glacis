@@ -49,6 +49,12 @@ et **aucune fonction perdue** en harmonisant.
 `--c-maths #d9601f` · `--c-eps #2a8f51` · `--c-anglais #0b8f8f` · `--c-musique #b83c86` · `--c-arts #c7486c` ·
 `--c-qlm #7048c2` · `--c-emc #b07a14` · `--c-pause #8a919b`. Elles ne changent pas avec le thème.
 
+**Couleurs des statuts du bilan** (`journee/journee-faites.css`, 24 décembre 2026) : `--statut-fait` vert (`--ok`) ·
+`--statut-partiel` orange `#d9891f` · `--statut-revoir` violet `#7048c2` · `--statut-nonfait` rouge (`--rf-manque`) ·
+`--statut-passe` gris `#7a838e`. Les mêmes dans la Journée et le bilan de Préparer, un peu plus foncées dans le fichier
+Word ; toujours avec leur signe, jamais la couleur seule. À l'écran, ce signe est **dessiné** (`signeDuStatut` : `coche`,
+`revoir`, `fermer`, `sauter` ; « ½ » reste écrit) ; dans les rapports et le fichier Word, il est écrit (✓ ½ ↻ ✕ ↷).
+
 ### 1.2 Charte de présentation (novembre 2026) — `styles/charte.css`
 
 | Variable | Valeur | Usage |
@@ -210,8 +216,8 @@ l'ancienne colonne des thèmes importés restent à adapter.
 - **Accueil** (ancienne Journée, 5.2.9) : **grille magnétique 4 × 4** de widgets aux **tailles fixes** (petit, moyen,
   grand), comme l'écran d'accueil de l'iPad ; écart de 1,1 rem ; chaque widget est une carte de **verre dépoli** (`--vr-verre-fort`,
   `--rf-r-xl`, arête et ombre de verre, § 1.5), sauf la feuille Seyès, opaque. La feuille Seyès « En ce moment » reste la pièce maîtresse de la disposition de départ.
-  Titre « Jeudi 5 novembre » + « Programme de la journée » ; boutons « Autre jour », « Rapport du jour », « Semaine » à
-  pictogramme, qui passent sous le titre s'il est long (jour sans classe), sans jamais le cacher.
+  Titre « Jeudi 5 novembre » ; « Autre jour », « Rapport du jour » et « Rapport de la semaine » en trois icônes dont le nom
+  vient au survol (25 décembre 2026).
 - **« Modifier l'accueil »** : petit bouton rond en verre, en bas à droite, qui montre son nom au survol ; en
   modification, chaque widget reçoit un **voile en pointillés** de la couleur du thème (nom en pastille, contrôle
   segmenté Petit · Moyen · Grand façon Apple, rond rouge `#ff5f57` pour retirer, à droite), une barre-pilule en verre en
@@ -237,12 +243,11 @@ l'ancienne colonne des thèmes importés restent à adapter.
   et en mouvement réduit), nom en gras sur halo papier ; Œuvre du jour : vignette teintée du type (pictogramme dessiné,
   jamais d'image fournie), titre en gras, auteur · date · lieu en gris, questions numérotées en accent ; l'image de
   l'enseignant remplace la vignette. Aucune couleur ni aucun rayon écrits en dur dans `journee/widgets-culture.css`.
-- **Fiche de préparation dans « En ce moment »** (12 novembre 2026) : sous le titre, l'objectif (étiquette en petites
-  capitales grises), puis la **bande des phases** en pilules de verre (numéro en pastille, nom, durée ; phase en cours
-  pleine, couleur du thème, les autres resserrées avec points de suspension, les passées pâlies), puis la phase en cours
-  dans une carte de verre fort : nom, modalité et durée, « encore n min » en accent, minuteur rond, ce que je fais, la
-  consigne des élèves en gras accent. En moyen : la bande et la ligne de la phase seulement. Les boutons tiennent sur une
-  ligne (pictogramme `fichePrep` pour la fiche entière). « Ensuite » : « À sortir : … » en gris sous l'horaire.
+- **Fiche de préparation dans « En ce moment »** (refait le 25 décembre 2026 : les phases ont le dessin des étapes, § 14) : le
+  numéro se coche, le titre dit la phase et sa modalité (« Manipulation · binômes »), la durée est au bout. La phase ouverte ajoute
+  le rôle de l'enseignant, la consigne des élèves (bulle au trait, gras accent), « encore 4 min » à la place de la durée et un
+  minuteur rond ; « Phase en cours » apparaît quand on en regarde une autre. Pas de bande de pilules ni de second objectif. La
+  fiche entière s'ouvre par le pictogramme `fichePrep`. « Ensuite » : « À sortir : … » en gris sous l'horaire.
 - **Préparer › Fiches de préparation** : bouton pilule séparé des trois niveaux par un filet, plein (sélection) quand il
   est ouvert ; liste en cartes teintées par la matière (liseré à gauche, pastille de la matière, lien en gras) ; éditeur
   en deux colonnes (formulaire, aperçu A4), phases en blocs sur piste grise, numéro en pastille. Fiche A4 : pastille de la
@@ -267,6 +272,8 @@ l'ancienne colonne des thèmes importés restent à adapter.
 | Composant | Règle | Référence |
 |---|---|---|
 | **Bouton** | pilule (`99rem`), fond tonal `--teinte`, liseré `inset 0 0 0 1px var(--trait)`, pas de gros contour gris ; principal (`.actionPrincipale`) plein accent, texte blanc ; **trois tailles** et pictogramme dessiné devant le nom (§ 13) | `styles/design.css`, `styles/composants.css` |
+| **Bouton double** (`.boutonDouble`, 24 décembre 2026) | l'action attendue et, collée à elle, une flèche qui ouvre les autres façons de la faire (« Valider » et « Noter autrement ») ; une seule pilule pleine en deux parties, séparées d'un filet clair |
+| **Menu flottant** (`.menuFlottant`, `.ligneDeMenu`, `coeur/menu-flottant.css`, 24 décembre 2026) | petite fenêtre de verre dense près d'un bouton ou du clic : dessin, nom, et dessous ce que le choix veut dire ; lignes de 44 px, ↑ ↓ Début Fin Échap ; ligne cochée cerclée de `--rf-sel` |
 | **Contrôle segmenté** (choix, onglets) | piste grise `rgba(118,118,128,.13)`, choix actif en pastille blanche ombrée qui **glisse** ; pictogramme actif couleur du thème ; **44 px en tout**, 36 px dans un bandeau d'options (§ 13) | `styles/composants.css`, `animations.js` (`Glis`) |
 | **Champ** | **un seul champ** (texte, nombre, date, liste, zone de texte) : 44 px, rayon `--rf-r-m`, contour `--rf-trait-fort`, fond blanc, chevron dessiné pour les listes, focus `--rf-sel` ; compact (36 px, rayon `--rf-r-s`) dans une liste serrée ou un tableau (§ 13) | `styles/composants.css` |
 | **Carte** | rayon `--rf-r-xl`, sans bordure ; **Accueil** : verre dépoli (`--vr-verre-fort`, flou) ; **cadre d'un écran de travail** (Tableaux, Rituels, Préparer, Résultats) : `--vr-cadre`, translucide **sans flou** (un flou plein écran ralentit les tracés) ; carte de travail à l'intérieur : papier opaque `--rf-papier` | `charte.css`, `verre.css` |
@@ -277,7 +284,8 @@ l'ancienne colonne des thèmes importés restent à adapter.
 | **Dialogue** | `Dialogue` : fond voilé, carte centrée, Annuler à gauche, action principale à droite (`.actionPrincipale`) | `coeur/dialogues.js` |
 | **Message** (`toast`) | depuis le 10 novembre 2026, seuls les avertissements (`warn`, bandeau orangé) s'affichent, en bas, avec « OK » ; dire quoi faire. Pas de bandeau noir d'information : l'interface montre d'elle-même le résultat d'un geste | `coeur/stockage.js` |
 | **Grille horaire** (Préparer › Emploi du temps, La semaine) | axe des heures commun ; cartes teintées de la couleur de la matière, liseré gauche plein (pointillé : en même temps ∥), hauteur selon la durée avec un minimum lisible ; récréations et pause méridienne en **bandes rayées** qui traversent les jours ; jour courant en pastille pleine de l'accent, trait « maintenant » ; chevauchement **en rouge** ; panneau d'édition à droite en **verre** (opaque en mode léger) ; activité visée par un glisser cerclée de l'accent (tiers droit : liseré « en même temps ») ; boutons ⧉ et « + » en pastilles à côté du nom du jour ; pas de vue en liste ; **périodes particulières** : barre en contrôle segmenté (nom en gras, jour et dates en petit ; périodes terminées pâlies, montrées par le bouton « Terminées (n) »), activité d'une période au liseré pointillé de l'accent (nom de la période en bas à droite dans La semaine), activités de l'année en fond pâle et pointillé sous une période, étiquette pleine de l'accent dans le calendrier ; **lot 6** : sous la grille, une bande de pastilles (matière, couleur, durée ; écart aux horaires officiels seulement à la demande, vert si juste, orangé sinon) avec les boutons « Horaires officiels » et « Total » en tête ; lieu et intervenant en petit bleu sur les grandes cartes ; badge « A/B » discret de l'accent ; impression A4 paysage sur le même axe, cartes teintées, pictogrammes en tuiles pour l'affichage de classe ; fin d'activité annoncée par une **lueur fixe** de la barre et de la carte « En ce moment » (pas d'animation continue) | `preparer/edt-grille.js`, `preparer/edt-grille.css`, `preparer/edt-horaires.js`, `preparer/edt-impression.js` |
-| **Le jour et le widget « Journée »** (11 novembre 2026) | **les mêmes cartes que la grille** : fond teinté de la matière (12 %), liseré gauche plein de sa couleur (pointillé : en même temps), petite tuile d'icône, horaire « 9 h 00 – 9 h 40 » en gris à côté du titre ; pauses en **bandes rayées** de l'accent ; activité en cours (Accueil) ou ouverte dans le panneau (Le jour) **entourée de l'accent** ; dans Le jour, description en gris sous le titre, champs « Séance du jour » et « Matériel » en verre léger teinté, « Documents joints » en pastilles ; pictogrammes dessinés, aucun émoji | `journee/journee.css`, `journee/rendu.js`, `journee/widgets.css`, `preparer/preparer.css` |
+| **Le jour, dans Préparer** (11 novembre 2026 ; le widget « Journée » a sa propre ligne depuis le 25 décembre 2026) | **les mêmes cartes que la grille** : fond teinté de la matière (12 %), liseré gauche plein de sa couleur (pointillé : en même temps), petite tuile d'icône, horaire « 9 h 00 – 9 h 40 » en gris à côté du titre ; pauses en **bandes rayées** de l'accent ; activité ouverte dans le panneau **entourée de l'accent** ; description en gris sous le titre, champs « Séance du jour » et « Matériel » en verre léger teinté, « Documents joints » en pastilles ; pictogrammes dessinés, aucun émoji | `journee/journee.css`, `preparer/preparer.css` |
+| **Le widget « Journée »** (25 décembre 2026) | **une demi-journée en grand**, l'autre sur une ligne. Heure à gauche, cellule teintée de la matière (sans liseré), tuile, titre, durée en gris ; ce qui est fini pâlit et maigrit, l'activité en cours est entourée de l'accent (3 px) avec son étape, l'heure qu'il est en pastille rouge. **Une seule mesure** (`--taille-journee`) règle tout : la plus grande où rien ne défile ; titres de 21 à 37 px à un niveau, jamais de texte sous 13 px. Une colonne par niveau ; trait plein au bas d'une cellule : l'enseignant est avec ce niveau. **Bandeau** : la même chose couchée, une ligne par niveau, une activité finie ou une pause réduite à sa case ou à son dessin. Toucher une activité la déplie sur place (au-dessus du bandeau, en verre dense) : étapes, matériel, quatre boutons de statut à la couleur du bilan, celui qui est donné est plein | `journee/journee-affichee.css`, `journee/bandeau-journee.css` |
 | **Grille d'outils** | façon iPad : grande tuile, nom dessous, description dans l'infobulle seulement ; tuiles qui apparaissent l'une après l'autre | `outils/outils.js`, `coeur/icones-outils.js` |
 | **Dock des tableaux** | palette en **verre** (`--vr-verre`, flou, arête claire), **tuiles mates** (pas de reflet ni de grossissement) ; contour sombre et point sous l'outil allumé ; petite languette de verre (poignée bleue quand un outil est allumé) ; **épinglé, il survole le tableau** sans réduire sa zone utile (11 novembre 2026) ; chaque tableau a **son** dock (lignages : Surligneur, Règle, Remplir, Gomme ; Numération : Faire un paquet, Casser ; Géométrie : Crayon, Gomme, Règle, Équerre, Compas, Figures, zoom) avec une **palette au-dessus de l'outil pris** (style commun `.menuDuDock`) ; sélectionner se fait sans outil | `tableaux/dock.css`, `tableaux/outils-lignes.*` |
 | **Menu « Séances »** | même menu natif (`popover`) dans les Rituels et chaque Tableau, **dans la barre de menus** à la suite des onglets, suivi de l'**enregistrement** et de l'**écrou** (choix des onglets) ; dans le menu : ouvrir, modifier, supprimer | `rituels/seances.js`, `tableaux/pages-enregistrees.js` |
@@ -551,7 +559,7 @@ l'une des listes de cette feuille (compacte, grande), on ne réécrit pas une ta
 | **Sélecteur segmenté** (`.boutonsSegmentes`, `.segmentsDeBoutons`, `.ongletsEnPiste`) | piste `--piste` en pilule, **44 px en tout** (36 px dans un bandeau d'options), choix en pastille blanche ombrée, **sans contour** ; la zone sensible de chaque choix va jusqu'au bord de la piste ; `.large` pour une série qui passe à la ligne |
 | **Onglets d'un écran** | dans la **barre de menus** (§ 5) pour les Tableaux, les Rituels, Préparer et les Résultats : `ongletsDansLaBarre()` (`coeur/onglets.js`). Les Réglages gardent leur liste de rubriques à gauche (autre composant : une liste, pas des onglets) |
 | **Pictogramme devant un nom** | `svg("nom", "ic icT")` : dessiné, de la couleur du texte ; **pas d'émoji dans une commande** (les émojis restent permis dans les contenus d'élève et les thèmes) ; un bouton sans texte prend aussi un pictogramme (`svg("fermer")`, `svg("crayonEdit")`, `svg("haut")`…), plus un symbole typographique (✕, ✎, ↑, lot D) |
-| **Pièces jointes d'une activité** (lot D) | bouton pilule de verre au bout de la ligne du widget « Journée » (trombone + nombre) ; liste en verre dense, ouverte **au-dessous** du bouton, ou **au-dessus** faute de place ; chaque ligne : tuile (couleur de la séance pour une séance liée), nom, nature |
+| **Pièces jointes d'une activité** (lot D) | bouton pilule de verre au bout d'une activité du widget « Journée » (trombone + nombre) ; liste en verre dense, ouverte **au-dessous** du bouton, ou **au-dessus** faute de place ; chaque ligne : tuile (couleur de la séance pour une séance liée), nom, nature |
 | **Petits textes** | jamais sous **13 px** : une taille inférieure à .92 rem s'écrit `max(X rem, 13px)` ; pour un texte nouveau, `--rf-t-1` ou `--rf-t-2` |
 | **Bandeau d'options** | deux lignes au plus ; une liste longue se resserre (`max-width`), son choix reste lisible en l'ouvrant |
 
@@ -782,6 +790,15 @@ l'élément `.geoAide` n'existe plus.
 **Bande numérique.** Quand le dock est épinglé, la bande se pose au-dessus de lui et les cases du tableau de numération se
 resserrent d'autant ; le dock simplement ouvert (au survol) passe par-dessus, le temps de choisir.
 
+**Plusieurs nombres dans la Numération** (24 décembre 2026). Une couleur dit à **quel nombre** appartient un élément, dizaines
+et unités confondues ; les colonnes gardent leurs couleurs de rang dans leurs titres seulement. Couleurs proposées dans
+l'ordre orange, violet, vert, rose, encre et jaune, en sautant celles des colonnes affichées. D'office, tous les
+nombres partagent le **fond blanc** : leur couleur seule les distingue, et la ligne qu'on vise en glissant un élément se
+marque. Pour comparer, un **couloir** par nombre, à sa hauteur dans le tableau : fond teinté, liseré plein à gauche, contour plus fort pour le nombre qu'on règle ; légende (nombre
+et phrase) à droite. Les rangs sont alignés d'un couloir à l'autre, la case est la même partout. Le **bandeau** du bas porte
+l'écriture et le bouton « Comparer » ; « Réunir » est un outil du dock (tuile turquoise) ; une réponse cachée est un « ? » qu'on touche. Seule couleur de
+surlignage : la colonne qui décide de l'ordre (`--rf-surligne`, atténuée).
+
 **Choix laissés ouverts.** L'Accueil, déjà conforme, n'est pas touché ; « Tourner » et « Retirer » (Géométrie) restent des
 boutons écrits (aucune icône du lexique) ; la bande jaune des étapes des Opérations est conservée (c'est l'explication de
 l'opération, pas une phrase d'aide) ; « Poser » reste le bouton plein des Opérations.
@@ -948,7 +965,8 @@ Même chiffre en pilule (`.assistantCompte`) sur l'onglet « Conseils ». Ni ani
 **Classe de démonstration** (lot 5, 12 novembre 2026) : bouton clair pleine largeur au pied de l'onglet Apprendre
 (`.assistantDemonstration`, `--rf-h-m`) ; cadre plein écran `.demoFond` (`--rf-z-dessus`) ; **ruban** `.demoRuban` en bas à gauche, pilule
 sombre (`--rf-texte` sur `--rf-papier` inversés), boutons clairs de `--rf-h-s`, au-dessus du voile d'un tutoriel et sous sa
-bulle. **Étape à essayer** : encart `.tourEssai` sur `--rf-sel-doux` (« À vous : … »), cerné de `--rf-sel` et suivi de
+bulle. Sur les tableaux, il s'arrête avant la languette du dock (texte sur deux lignes si la place manque) et s'efface tant que
+le dock est ouvert. **Étape à essayer** : encart `.tourEssai` sur `--rf-sel-doux` (« À vous : … »), cerné de `--rf-sel` et suivi de
 « C'est fait. » une fois le geste réussi ; le voile est percé sur la zone à cliquer.
 **Accès directs de la recherche** (lot 4) : sous le titre « Aller à », des lignes `.assistantAller` de `--rf-h-l` sur fond
 `--rf-sel-doux`, pictogramme `--rf-sel`, nom en gras et étiquette de la source en `--rf-t-2`, sur une ligne chacune.
@@ -964,7 +982,7 @@ CSS propriétaire : `accompagnement/assistant.css` ; habillage de verre : `style
 ## Ajustements des tableaux et de l’appel — essai du 7 novembre 2026
 
 - Géométrie (10 novembre 2026) : six tuiles mates (Crayon, Gomme, Règle, Équerre, Compas, Figures) et le zoom − 100 % +. Palette du Crayon : pastille du gris crayonné en premier, plus large et texturée, puis les couleurs ; palettes de longueurs (10, 15, 20 cm) et d’écartement du compas. Instruments transparents, ronds de rotation discrets mais toujours visibles (curseur de rotation), main sur le reste de l’instrument, croix rouge de retrait ; cadre de sélection en pointillés bleus. Icônes `equerre`, `compas`, `flecheTrace`, `deplacer`, `figures`, `zoomMoins`, `zoomPlus` dans `IC` uniquement.
-- Tableau blanc (10 novembre 2026) : trois tuiles (Bulle d’écriture, Banque d’images, Flèches) ; pas de Pointeur, Cache, Dessiner. Bulles comme de petites fenêtres : papier blanc, bordure fine, barre ivoire de déplacement avec poignée, A− A+ et croix discrètes (rouge au survol), réglure en fond comme le tableau avec lignages, coin d’agrandissement. Flèches : pointes pleines, poignées blanches cerclées de bleu, poignée jaune en losange (courbure, coude). Palette des flèches : `selectionLibre`… et `flecheSimple`, `flecheDouble`, `flecheCourbe`, `flecheCoude` dans `IC`. Cadre et sélection en `--rf-sel` ; les options Texte, Étiquettes, Image/PDF restent en haut.
+- Tableau blanc (10 novembre 2026, complété le 24 décembre) : « Écrire » et « Effacer », un filet, « Cache » et « Pointeur », un filet, puis Bulle d’écriture, Banque d’images et Flèches ; pas de Dessiner. Poignée du cache : pictogramme `hautBas` et « Glisser ». Bulles comme de petites fenêtres : papier blanc, bordure fine, barre ivoire de déplacement avec poignée, A− A+ et croix discrètes (rouge au survol), réglure en fond comme le tableau avec lignages, coin d’agrandissement. Flèches : pointes pleines, poignées blanches cerclées de bleu, poignée jaune en losange (courbure, coude). Palette des flèches : `selectionLibre`… et `flecheSimple`, `flecheDouble`, `flecheCourbe`, `flecheCoude` dans `IC`. Cadre et sélection en `--rf-sel` ; les options Texte, Étiquettes, Image/PDF restent en haut.
 - Historique d’appel : fenêtre et contenu opaques (`--rf-papier`) pour garder la grille lisible sur tout fond ; cases conservées, bleu pour les absences prévues. Autres panneaux inchangés.
 
 
@@ -978,7 +996,7 @@ Chaque figure géométrique posée garde la même petite croix rouge de retrait 
 
 ## Mode TBI/ENI — encre et surcouche (17 novembre 2026)
 
-- **Dock des tableaux** : en mode TBI, le groupe « Écrire » (tuile sarcelle `#0f8a8a`, stylo) et « Effacer » (tuile ardoise
+- **Dock des tableaux** : en mode TBI (et toujours sur le Tableau blanc), le groupe « Écrire » (tuile sarcelle `#0f8a8a`, stylo) et « Effacer » (tuile ardoise
   `#5a6470`, gomme) ouvre le dock, suivi d'un filet ; la palette au-dessus de l'outil pris suit les `.menuDuDock` du dock
   (pilules Stylo / Surligneur, pastilles de couleur, épaisseurs en points noirs croissants). Le dock reste sorti tant
   qu'un outil d'encre est pris.
@@ -1032,10 +1050,27 @@ Chaque figure géométrique posée garde la même petite croix rouge de retrait 
 
 - **Emploi du temps** : une colonne par niveau dans chaque jour ; le nom du niveau en tête de colonne est un bouton (« + » au
   survol : une activité de ce niveau à la fin du jour) ; « + Colonne » dans le coin de la grille (menu en verre : ajouter,
-  retirer).
-- **« En ce moment »** : titre « CP · CE1 » avec le pictogramme du groupe sur l'accent ; une colonne par niveau, côte à côte :
-  pastille du niveau et « avec l'enseignant » (carte blanche, bord accent) ou « Autonomie » en tête, pictogramme et titre
-  de l'activité en grand (1,55 rem), horaire s'il diffère, détail sur trois lignes au plus, « puis, à … » en gras.
+  retirer). Sur une carte d'une ligne, **le titre passe avant tout** : l'horaire (écrit sur l'axe) s'efface d'abord, puis le
+  nom des niveaux (écrit en tête du jour) ; le titre entier de chaque niveau est dans la bulle (25 décembre 2026).
+- **« En ce moment »** (refait le 24 décembre 2026) : une carte blanche par niveau, côte à côte : pastille du niveau, pictogramme
+  et titre de l'activité, « avec l'enseignant » (bord accent) ou bouton « Autonomie » ; dessous, la feuille de route du niveau.
+  Trois colonnes demandent toute la largeur : dans une carte étroite, un onglet par niveau. Troisième niveau : pastille
+  bleu-vert, tirée de `--rf-juste` et de l'accent.
+- **Une colonne se suffit** (24 décembre 2026) : sous le titre, le temps du niveau et sa frise ; en bas, « Précédente » (flèche
+  seule), « Valider CP » et sa flèche. En avance : « 6 min d'avance » en vert `--ok`. En attente : la colonne dit qui elle
+  attend et pourquoi, montre ce qui vient ; « Commencer sans attendre » reste un bouton secondaire. Quand la place manque, le mot
+  « Valider » puis l'horaire disparaissent avant que rien ne soit coupé ; les textes se bornent à la largeur de leur colonne
+  (`cqi`), jamais sous 13 px. « Tout valider » n'apparaît que si les niveaux sont au même créneau.
+- **Avec l'enseignant ou en autonomie** (25 décembre 2026) : une seule règle partout, **plein = avec l'enseignant**, pâle = en
+  autonomie, dans l'accent. Panneau de Préparer : une frise par niveau à l'échelle du temps, toutes alignées, un repère à glisser
+  de 5 en 5 minutes ; dessous, une phrase dit où est l'enseignant. Cartes de la grille : trait plein au bord de la voie d'un
+  niveau, le temps que l'enseignant est avec lui ; chaque titre reste dans la voie de son niveau, sous son nom. Feuille de route : un personnage au bout de chaque étape. En-tête d'« En ce moment » : le relais annoncé en texte,
+  puis en bouton plein quand c'est l'heure ; carte étroite : « Relais vers les CE1 ». Rien de réglé : aucun de ces signes.
+- **« Ensuite »** : une ligne par niveau (pastille, pictogramme, titre) quand leurs suites diffèrent, sinon la carte ordinaire.
+- **Feuille de route** (24 décembre 2026) : tout est proportionnel à `--taille-seance` (de 1 à 1,8 rem, la plus grande qui tient) ;
+  numéro cerclé qui devient une coche `--ok` ; étape en cours sur l'accent plein, texte blanc, détail en entier, les autres sur
+  une ligne ; durée à droite ; critères de réussite et matériel en gris. « Valider » reste à droite ; en « Large », les boutons
+  montent dans la ligne du haut.
 - **Widget Journée** : la ligne d'un moment partagé range les activités par niveau, une colonne chacun (pastille du niveau
   à gauche) ; une seule activité : titre sur deux lignes ; plusieurs : une ligne chacune, l'heure de début devant le titre.
 - **Calque de chronobiologie** : jauge de 8 px le long de chaque jour (vert `--ok` forte, ambre de l'EMC moyenne, gris des

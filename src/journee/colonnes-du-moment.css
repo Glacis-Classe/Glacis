@@ -1,0 +1,173 @@
+/* Cours double ou triple : la carte « En ce moment » en colonnes, une par niveau (journee/colonnes-du-moment.js). La carte ne
+   garde que son étiquette et les boutons de toute la classe, sur une ligne ; les colonnes prennent le reste. L'intérieur
+   d'une colonne est dans colonne-d-un-niveau.css, la carte sur toute la largeur dans moment-en-large.css. */
+
+/* ---------- la carte (en petit, elle garde le titre et le temps, sans colonnes) ---------- */
+.widgetDeGrille:not([data-taille="petit"]) #now.momentDouble {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  padding-block: 1rem;
+}
+.widgetDeGrille:not([data-taille="petit"]) #now.momentDouble .momentHaut {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+.widgetDeGrille:not([data-taille="petit"]) #now.momentDouble #nowProg {
+  grid-area: 2 / 1 / 3 / -1;
+}
+.widgetDeGrille:not([data-taille="petit"]) #now.momentDouble .nowCorps {
+  grid-area: 3 / 1 / 4 / -1;
+  margin-top: 0.6rem;
+}
+.widgetDeGrille:not([data-taille="petit"]) #now.momentDouble #nowHint {
+  grid-area: 4 / 1 / 5 / -1;
+}
+/* avant la classe et en aperçu, les boutons de la carte ordinaire, en bas ; pendant la classe, chaque colonne a les siens */
+.widgetDeGrille:not([data-taille="petit"]) #now.momentDouble #nowBtns {
+  grid-area: 5 / 1 / 6 / -1;
+}
+.widgetDeGrille:not([data-taille="petit"]) #now.momentDouble:has(.piedDeVoie) #nowBtns {
+  grid-area: 1 / 2;
+  margin: 0;
+}
+/* les colonnes disent déjà les niveaux, leur activité et leur temps : la hauteur va aux étapes */
+.widgetDeGrille:not([data-taille="petit"]) #now.momentDouble :is(.nowHead, #nowProg, #nowHeure, #nowReste) {
+  display: none;
+}
+#now.momentDouble #nowDetail {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+}
+/* chaque colonne défile pour elle, son en-tête et ses boutons restent en vue ; avec une fiche de préparation dessous, tout
+   défile ensemble */
+#now.momentDouble:not(.avecFiche) .nowCorps {
+  overflow: hidden;
+}
+#now.momentDouble:not(.avecFiche) :is(#nowDetail, .voiesDuMoment) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* ---------- le relais de l'enseignant (journee/relais.js) ---------- */
+.relaisDuMoment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 2.4rem;
+  margin-right: auto;
+  padding: 0.1rem 1rem 0.15rem 0.75rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-blanc);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+button.relaisDuMoment {
+  cursor: pointer;
+}
+button.relaisDuMoment:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+.relaisDuMoment.bientot {
+  background: color-mix(in srgb, var(--rf-reduire) 22%, var(--rf-blanc));
+  color: var(--rf-reduire-symbole);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rf-reduire) 70%, transparent);
+}
+.relaisDuMoment.maintenant {
+  background: var(--rf-reduire);
+}
+:is(.relaisDuMoment, .toutValider) i {
+  font-style: normal;
+}
+/* carte étroite : l'essentiel, « Relais CE1 dans 6 min », « Relais vers les CE1 », et « Tout » à côté */
+.widgetDeGrille:is([data-taille="moyen"], [data-taille="grand"]) .relaisDuMoment i,
+.widgetDeGrille:is([data-taille="moyen"], [data-taille="grand"]) .relaisDuMoment ~ .toutValider i {
+  display: none;
+}
+.widgetDeGrille:is([data-taille="moyen"], [data-taille="grand"]) .relaisDuMoment {
+  padding: 0.1rem 0.8rem 0.15rem 0.6rem;
+  font-size: 1.05rem;
+}
+.momentDouble:has(.relaisDuMoment) #nowEtiq {
+  flex: none;
+  white-space: nowrap;
+}
+.widgetDeGrille:is([data-taille="moyen"], [data-taille="grand"]) .relaisDuMoment span::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---------- les colonnes ---------- */
+.voiesDuMoment {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template: minmax(0, 1fr) / repeat(var(--nombre-de-voies), minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+/* ---------- trois niveaux : un onglet par niveau tant que la carte ne prend pas toute la largeur ---------- */
+.ongletsDesNiveaux {
+  display: none;
+  grid-column: 1 / -1;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.ongletDeNiveau {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: var(--rf-cible);
+  padding: 0.3rem 0.6rem;
+  border: 2px solid color-mix(in srgb, var(--accent) 14%, var(--rf-blanc));
+  border-radius: var(--rf-r-m);
+  background: var(--rf-blanc);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ongletDeNiveau[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.ongletDeNiveau .pastilleNiveau {
+  flex: none;
+  margin: 0;
+  font-size: 1.04em;
+}
+.titreDOnglet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.titreDOnglet small {
+  display: block;
+  font-size: max(0.95rem, 13px);
+  font-weight: 400;
+  color: var(--muted);
+}
+.titreDOnglet small:empty {
+  display: none;
+}
+.widgetDeGrille:is([data-taille="moyen"], [data-taille="grand"]) .ongletsDesNiveaux {
+  display: grid;
+}
+.widgetDeGrille:is([data-taille="moyen"], [data-taille="grand"]) .troisVoies {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.widgetDeGrille:is([data-taille="moyen"], [data-taille="grand"]) .troisVoies .voieDuMoment:not(.montree) {
+  display: none;
+}

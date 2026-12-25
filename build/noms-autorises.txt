@@ -99,8 +99,8 @@ styles/design-fenetres.css lot-en-lettre 1
 styles/verre.css lot-en-lettre 2
 tableaux/dizaines-aspect.js propriete-courte 4
 tableaux/manipulation-paquets-animation.js propriete-courte 2
-tableaux/manipulation.js propriete-courte 10
-tableaux/tableau-numeration.js propriete-courte 10
+tableaux/manipulation.js propriete-courte 6
+tableaux/tableau-numeration.js propriete-courte 7
 tableaux/tableaux-anciennes-operations.js propriete-courte 4
 tableaux/tableaux.js propriete-courte 12
 tests/logique/conversion-atelier.test.js propriete-abregee 2

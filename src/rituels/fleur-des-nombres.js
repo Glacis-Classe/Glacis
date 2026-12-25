@@ -35,7 +35,7 @@ import { alea, REPS, ritPrefs, ritRegler } from "./rituels.js";
  *  @typedef {{nombreAuCoeur: boolean, deux: boolean, cor: boolean}} ChoixDImpression */
 /** La fermeture de la fenêtre d'impression. @typedef {import("../coeur/dialogues.js").FermetureDeDialogue<ChoixDImpression>} FermetureDImpression */
 /** Les membres de la fleur des nombres (`col`, `cle`, `ordre`, `x`, `ids` : l'état gardé entre deux dessins).
- *  @typedef {{retablir: (etat: object) => void, vus: Set<string>, col?: [number, string], cle?: ?string, ordre?: string[],
+ *  @typedef {{retablir: (etat: EtatDe<MembresDeFleur>) => void, vus: Set<string>, col?: [number, string], cle?: ?string, ordre?: string[],
  *    x?: NombreDeFleur, ids?: string[], tirer: () => NombreDeFleur, tirerReglage: () => NombreDeFleur,
  *    disponibles: (x: NombreDeFleur) => string[], petales: (x: NombreDeFleur) => string[], preparer: () => NombreDeFleur,
  *    rendre: () => void, htmlTout: (ids: string[]) => string, dessiner: (x: NombreDeFleur) => void,
@@ -223,7 +223,7 @@ function optionsHtml({ prefs, niveau, src, tous }) {
  *  @type {MembresDeFleur & ThisType<MembresDeFleur>} */
 const RitFleur = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDeFleur>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

@@ -92,8 +92,8 @@ const LIGNES = {
   couleursL: { "*": REGLAGE },
   effacements: { "*": EFFACEMENTS },
 };
-/** La Numération (ReglagesDesMaths, tableaux.js) ; les couleurs gardées d'un paquet sont des listes
- *  emboîtées ; la forme du tracé n'est pas décrite : la règle stricte lui convient.
+/** La Numération (ReglagesDesMaths, tableaux.js) ; les couleurs gardées d'un paquet et la provenance de ses éléments
+ *  sont des listes emboîtées ; la forme du tracé n'est pas décrite : la règle stricte lui convient.
  *  @type {FormeAttendue} */
 const NUMERATION = {
   debut: COMPTE,
@@ -109,6 +109,12 @@ const NUMERATION = {
   cent: NOMBRE,
   mill: NOMBRE,
   cacheNombre: OUI_NON,
+  nombresEnPlus: [NOMBRE],
+  nombreActif: PETIT_COMPTE,
+  actionDesNombres: REGLAGE,
+  reponseMontree: OUI_NON,
+  representationsDifferentes: OUI_NON,
+  stylesDesNombres: [{ couleur: REGLAGE, repr: REGLAGE, forme: REGLAGE, sens: REGLAGE }],
   manip: {
     on: OUI_NON,
     items: [
@@ -121,6 +127,8 @@ const NUMERATION = {
         couleur: REGLAGE,
         couleurs: AUTRE,
         sens: REGLAGE,
+        nombre: PETIT_COMPTE,
+        provenance: AUTRE,
       },
     ],
   },
@@ -178,12 +186,15 @@ const OPERATIONS = {
 /** La Lecture et son syllabaire (tableaux/lecture.js, lecture-syllabaire.js). @type {FormeAttendue} */
 const LECTURE = {
   mode: REGLAGE,
+  blocs: OUI_NON,
   couleurs: NOMBRE,
   ponts: OUI_NON,
   muettes: OUI_NON,
   eFinal: OUI_NON,
   police: REGLAGE,
   taille: NOMBRE,
+  zoom: NOMBRE,
+  teintes: { premiere: REGLAGE, deuxieme: REGLAGE, troisieme: REGLAGE, muettes: REGLAGE },
   interligne: NOMBRE,
   source: { type: REGLAGE, nom: TEXTE, chemin: [TEXTE] },
   texte: TEXTE,

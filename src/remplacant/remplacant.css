@@ -1,6 +1,5 @@
-/* Mode remplaçant : bulle, schéma, barre, notice pour le remplaçant.
-   Contient aussi, faute d'avoir un meilleur endroit : les règles de la notice pour le remplaçant (.noticeDocument,
-   .sectionNotice, .noticeConfidentiel) et un onglet (.ongletsEnPiste .btn.msgT).
+/* Mode remplaçant : le bouton du haut et sa bulle, le panneau, la notice (.noticeDocument, .sectionNotice,
+   .noticeConfidentiel). L'arrivée, le message et « Pendant votre absence » : accueil-remplacant.css.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs du mode remplaçant employées à plusieurs endroits : écrites une seule fois, ici */
@@ -67,7 +66,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding-right: 0.4rem;
+  padding: 0 0.4rem;
 }
 .remplacantContenu h3 {
   margin: 1rem 0 0.4rem;
@@ -77,63 +76,13 @@
   width: 100%;
   font-family: inherit;
 }
-.ongletsEnPiste .btn.msgT {
-  border-color: var(--rmp-jaune);
-  font-weight: 700;
+/* deux champs vides l'un sous l'autre : leur bord les montre (plus fort que le champ commun, sans bord) */
+#contenuRemplacant textarea {
+  border: 1px solid var(--line);
 }
-.ongletsEnPiste .btn.msgT.on {
-  background: #ffe9a8;
-}
-.remplacantSchema {
-  display: grid;
-  justify-items: center;
-  gap: 0.3rem;
-  background: #f6f8fb;
-  border: 2px dashed #b9c4d2;
-  border-radius: var(--rf-r-m);
-  padding: 1rem;
-  text-align: center;
-}
-.remplacantBarre {
-  display: flex;
-  gap: 0.8rem;
-  align-items: center;
-  background: var(--rmp-blanc);
-  border-radius: var(--rf-r-m);
-  padding: 0.4rem 0.8rem;
-  box-shadow: 0 0.1rem 0.4rem color-mix(in srgb, var(--rf-noir) 12%, transparent);
-  font-size: 0.95rem;
-}
-.remplacantBarre .infoBarreSchema {
-  color: var(--muted);
-}
-.remplacantEtiquette {
-  display: inline-flex;
-  gap: 0.35rem;
-  align-items: center;
-  background: #fff3cd;
-  border: 2px solid var(--rmp-jaune);
-  border-radius: var(--rf-r-xl);
-  padding: 0.25rem 0.8rem;
-  font-weight: 700;
-  animation: rmpPulse 1.6s ease-in-out infinite;
-}
-.remplacantEtiquette svg.iconeSvg {
-  font-size: 1.2rem;
-}
-.remplacantFleche {
-  width: 2.8rem;
-  height: 3.2rem;
-  animation: rmpHaut 1.2s ease-in-out infinite;
-}
-@keyframes rmpHaut {
-  50% {
-    transform: translateY(-0.5rem);
-  }
-}
-.remplacantSchema p {
-  margin: 0.2rem 0 0;
-  max-width: 46rem;
+/* les Réglages sont à l'enseignant : le dock ne les propose pas pendant un remplacement */
+body.modeRemp #side .boutonLateral[data-act="reglages"] {
+  display: none;
 }
 .remplacantAller {
   display: flex;

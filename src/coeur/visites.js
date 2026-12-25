@@ -5,7 +5,8 @@
    ici, au socle ; le moteur y lit la liste et y déclare ce que les autres modules peuvent lui demander.
    - VISITES : {id: {titre, icone, si?, etapes}} ; ORDRE_VISITE : l'ordre du menu des visites ;
    - declarerVisite, placerVisite, retirerVisite, ordonnerVisites : les seules façons de les modifier ;
-   - Visites.enCours() : une visite est-elle affichée ? Visites.menu(zone, retour) : dessine le menu des visites.
+   - Visites.enCours() : une visite est-elle affichée ? Visites.menu(zone, retour) : dessine le menu des visites ;
+     Visites.lancer(id, retour) : lance une visite.
    Données : aucune.
    Accroches : aucune (les visites s'y déclarent). */
 
@@ -62,8 +63,10 @@ function retirerVisite(id) {
   recalculerOrdreVisites();
 }
 
-/** Ce que le moteur des visites répond : une visite est-elle affichée ? et le menu des visites, dessiné dans une zone.
- *  @typedef {{enCours: () => boolean, menu: (zone: HTMLElement, retour?: () => unknown) => void}} MoteurDesVisites */
+/** Ce que le moteur des visites répond : une visite est-elle affichée ? le menu des visites, dessiné dans une zone ; lancer
+ *  une visite.
+ *  @typedef {{enCours: () => boolean, menu: (zone: HTMLElement, retour?: () => unknown) => void,
+ *    lancer: (id: string, retour?: () => unknown) => void}} MoteurDesVisites */
 /** Le registre des visites guidées : declarer, et deux questions au tour (en cours, à proposer). */
 const Visites = {
   /** @type {?MoteurDesVisites} */
@@ -80,6 +83,10 @@ const Visites = {
    *  @param {HTMLElement} zone @param {() => unknown} [retour] */
   menu(zone, retour) {
     return this._moteur?.menu(zone, retour);
+  },
+  /** Lance une visite déclarée ; retour : ce qui se fait à la fin. @param {string} id @param {() => unknown} [retour] */
+  lancer(id, retour) {
+    return this._moteur?.lancer(id, retour);
   },
 };
 

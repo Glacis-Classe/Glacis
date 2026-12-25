@@ -23,7 +23,7 @@ Les prénoms des élèves ne sont jamais dans le dépôt : ils viennent de confi
 (fichier ignoré par Git). Sans ce fichier, config/classe.exemple.json (vide) est utilisé.
 """
 
-import base64, gzip, importlib, json, re, sys
+import base64, gzip, importlib, json, os, re, string, sys
 from collections import OrderedDict
 from pathlib import Path
 
@@ -152,10 +152,15 @@ LICENCES = [  # (titre, fichier) : textes montrés par Réglages › À propos �
     ),
     ("Police cursive Marelle : SIL Open Font License 1.1", VENDOR / "polices/LICENCE-Marelle.txt"),
     ("Lecteur PDF : pdf.js 4.10.38 (Mozilla Foundation), Apache License 2.0", VENDOR / "pdfjs/LICENSE"),
+    ("Écriture des PDF : @cantoo/pdf-lib 2.11.1, fflate et tslib", VENDOR / "pdf-ecriture/LICENCES.txt"),
     ("Cartes de géographie : bibliothèque de projection et fonds de carte", VENDOR / "geo/LICENCES.txt"),
     (
         "Banque d'images : OpenMoji, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/legalcode.fr)",
         VENDOR / "banque-cp/SOURCE.md",
+    ),
+    (
+        "Découpage des mots en syllabes : base Lexique 3.83 (New et Pallier), CC BY-SA 4.0",
+        VENDOR / "lexique/LICENCE.txt",
     ),
     (
         "Images de l'appli « Les sons » : émojis Noto (Google et Arjen Nienhuis), Apache License 2.0, recadrés et réduits",
@@ -218,12 +223,24 @@ def banque_cp():
     return catalogue, dessins
 
 
+def mots_connus():
+    """Les mots de vendor/lexique/mots.txt, à la suite, chacun sans les lettres qu'il partage avec le mot d'avant : leur
+    nombre est écrit devant, de 0 à Z. Une fois compressée, la liste pèse deux fois moins ; lue par lecture/mots-connus.js."""
+    precedent, morceaux = "", []
+    for mot in lire(VENDOR / "lexique/mots.txt").split():
+        communes = min(len(os.path.commonprefix([precedent, mot])), 35)
+        morceaux.append((string.digits + string.ascii_uppercase)[communes] + mot[communes:])
+        precedent = mot
+    return "".join(morceaux)
+
+
 def paquets_de_la_page():
-    """Les balises des paquets posées à la fin de la page (repère PAQUETS) : la page de chaque appli intégrée et les
-    dessins de la banque CP."""
+    """Les balises des paquets posées à la fin de la page (repère PAQUETS) : la page de chaque appli intégrée, les
+    dessins de la banque CP et les mots connus."""
     balises = [balise_de_paquet(appli["paquet"], appli["html"].encode("utf-8")) for appli in applis_integrees()]
     dessins = json.dumps(banque_cp()[1], ensure_ascii=False, separators=(",", ":"))
     balises.append(balise_de_paquet("paquet-banque-cp", dessins.encode("utf-8")))
+    balises.append(balise_de_paquet("paquet-mots-connus", mots_connus().encode("utf-8")))
     return "\n".join(balises)
 
 
@@ -455,6 +472,9 @@ def assembler(remplacant=False, en_ligne=False):
     # son fil de lecture (1,4 Mo), lui, est rangé compressé : il n'est lu que par Pdf.init, en adresse blob: (permise
     # par la politique de contenu pour un fil), et non comme un script de la page dont l'empreinte devrait être connue
     page = repere(page, "PDFWORKER", paquet(worker_pdf().encode("utf-8")))
+    # exécutée au premier PDF colorié (lecture/pdf-bibliotheque.js) ; empreinte du texte décompressé : politique_page.py
+    ecriture_pdf = (VENDOR / "pdf-ecriture/pdf-ecriture.min.js").read_bytes()
+    page = repere(page, "PDF_ECRITURE", balise_de_paquet("bibliothequeEcriturePdf", ecriture_pdf))
     page = repere(page, "PAQUETS", paquets_de_la_page())
     page = repere(page, "GEOJS", echap(lire(VENDOR / "geo/geo.min.js")))
     page = repere(page, "GEODATA", lire(VENDOR / "geo/cartes.json").replace("</", "<\\/"))

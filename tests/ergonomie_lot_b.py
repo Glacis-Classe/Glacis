@@ -152,13 +152,13 @@ async def verifier_l_horloge_dans_le_gabarit(resultat, etiquette, evaluer, ongle
     verifier(resultat == [True, True, True], f"{etiquette} Rappels s'agrandit : {resultat}")
     await evaluer(FERMER)
 
-    # ---------- barre de menus : nom de l'écran en texte principal ; activités passées moins estompées ; icône du lecteur audio ----------
+    # ---------- barre de menus : nom de l'écran en texte principal ; activités passées lisibles ; icône du lecteur audio ----------
     resultat = await evaluer(
-        "[getComputedStyle(document.querySelector('#barreTitre span')).color, document.body.classList.contains('barreTexteClair'), document.body.classList.contains('barreVoile'), getComputedStyle(document.querySelector('.row.passe')).opacity]"
+        "[getComputedStyle(document.querySelector('#barreTitre span')).color, document.body.classList.contains('barreTexteClair'), document.body.classList.contains('barreVoile'), getComputedStyle(document.querySelector('#rows .terminee .titreDActivite')).color]"
     )
     verifier(
-        resultat == ["rgb(32, 43, 55)", False, False, "0.8"],
-        f"{etiquette} thème d'origine : texte foncé, ni clair ni voile ; activité passée à 80 % : {resultat}",
+        resultat == ["rgb(32, 43, 55)", False, False, "rgb(89, 101, 117)"],
+        f"{etiquette} thème d'origine : texte foncé, ni clair ni voile ; activité passée en gris, sans transparence : {resultat}",
     )
     resultat = await evaluer(
         "[!!document.querySelector('#audioChoisir'), document.querySelector('#chipDocs svg').innerHTML.length > 20]"
@@ -247,7 +247,7 @@ async def verifier_l_anneau_de_focus(evaluer, onglet, etiquette, largeur, hauteu
         resultat == [False, "Nouveau nom"], f"{etiquette} à la sortie, plus d'étiquette et le title rendu : {resultat}"
     )
     await evaluer("t => { document.querySelector('#chipDocs').title = t; }", etiquette_documents)
-    await onglet.hover(".friseBas .btn")
+    await onglet.hover("#nowBtns .btn.actionPrincipale")
     await onglet.wait_for_timeout(600)
     verifier(
         not await evaluer("!!document.querySelector('.bulleEtiquette')"),

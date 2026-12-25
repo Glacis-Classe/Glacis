@@ -25,7 +25,8 @@ import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { EDT_XLSX } from "./edt-excel-lecture.js";
 import { EDT_COULEURS, EDT_JOURS, EdtXlsx } from "./edt-excel.js";
 import { EdtDonnees, trierPlan, typesActivites } from "./edt-modele.js";
-import { ecrireCaseAvec, ecrireCaseXlsx, remplirFeuille, XL_NS } from "./feuilles-excel-edt.js";
+import { adapterLesListes, ecrireCaseAvec, ecrireCaseXlsx, remplirFeuille, XL_NS } from "./feuilles-excel-edt.js";
+import { choixDePresence, presenceEnTexte } from "./presence-en-texte.js";
 import { Xlsx } from "../resultats/resultats-excel.js";
 
 /** @typedef {import("../coeur/xlsx-lecture.js").ArchiveZip} ArchiveZip */
@@ -54,8 +55,8 @@ import { Xlsx } from "../resultats/resultats-excel.js";
  *    exporter: () => Promise<boolean>, telecharger: () => Promise<void>}} MembresDeLExport */
 
 /** Le fichier Excel de l'emploi du temps suit les niveaux de la classe : colonnes « Activité CE1 », « Détail CE1 »…
- *  pour chaque niveau en plus du premier, liste « Avec l'enseignant » ; les colonnes d'un niveau retiré sont mises de
- *  côté (« (non utilisé) … »), rien n'est effacé. */
+ *  pour chaque niveau en plus du premier, liste « Avec l'enseignant » (qui sert aussi à un seul niveau, pour ses moments en
+ *  autonomie) ; les colonnes d'un niveau retiré sont mises de côté (« (non utilisé) … »), rien n'est effacé. */
 const EdtNiveaux = {
   /** adapte un classeur (ArrayBuffer) aux niveaux ; rend {blob, change}
    *  @param {ArrayBuffer} buf @param {string[]} niveaux @returns {Promise<{change: boolean, blob?: Blob}>} */
@@ -108,7 +109,7 @@ const EdtNiveaux = {
       feuille: (/** @type {RegExp} */ motif) =>
         chemins[/** @type {string} */ (Object.keys(chemins).find(cle => motif.test(texteDeRecherche(cle))))],
       extra: niveaux.slice(1),
-      avecListe: [...niveaux, niveaux.length === 2 ? "les deux" : "tous"],
+      avecListe: choixDePresence(niveaux),
       lib: { activite: "Activité", detail: "Détail" },
       modifs: {},
     };
@@ -150,9 +151,8 @@ const EdtNiveaux = {
     this.entetesDesNiveaux(contexteXl, feuilleXml, info);
     this.colonneNiveau(contexteXl, feuilleXml, info);
     if (feuilleXml.ajout.length) this.elargir(feuilleXml);
-    let xmlTexte = contexteXl.S.serializeToString(doc);
-    const xmlCorrige = xmlTexte.replace(/(Listes!\$G\$2:\$G\$)\d+/g, `$1${1 + contexteXl.avecListe.length}`);
-    if (xmlCorrige !== xmlTexte || feuilleXml.change) contexteXl.modifs[chemin] = xmlCorrige;
+    adapterLesListes(feuilleXml, contexteXl.avecListe, info.find(entree => entree.avec)?.colonne);
+    if (feuilleXml.change) contexteXl.modifs[chemin] = contexteXl.S.serializeToString(doc);
   },
   /** une colonne ajoutée en fin de première ligne @param {FeuilleEnCours} feuilleXml @param {string} texte */
   nouvelleColonne(feuilleXml, texte) {
@@ -181,7 +181,7 @@ const EdtNiveaux = {
         if (!info.some(entree => entree.kind === k && entree.colonneDeNiveau === niveau))
           this.nouvelleColonne(feuilleXml, `${contexteXl.lib[k]} ${niveau}`);
     const avecNiv = info.find(entree => entree.avec),
-      tav = `${contexteXl.extra.length ? "" : "(non utilisé) "}Avec l'enseignant`;
+      tav = "Avec l'enseignant";
     if (avecNiv) {
       if (avecNiv.texte !== tav) {
         ecrireCaseXlsx(feuilleXml.doc, avecNiv.cellule, tav);
@@ -370,11 +370,6 @@ EdtXlsx.declarerPartie(
     lignesClasseur(e, niveaux) {
       const typesActivite = typesActivites(),
         extra = niveaux.slice(1);
-      /* la colonne « Avec » : « tous » s'écrit « les deux » quand la classe a deux niveaux */
-      const avec = (/** @type {string|undefined} */ x) => {
-        if (x !== "tous") return x || "";
-        return niveaux.length === 2 ? "les deux" : "tous";
-      };
       /** Prépare une ligne de la feuille à partir d'un créneau. */
       const ligne = (/** @type {import("./edt-modele.js").CreneauDuPlan} */ creneau) => {
         const ligneObj = /** @type {Object<string, string>} */ ({
@@ -384,7 +379,7 @@ EdtXlsx.declarerPartie(
           type: creneau.type ? typesActivite[creneau.type]?.nom || creneau.type : "",
           icone: creneau.icone || "",
           detail: creneau.detail || "",
-          avec: avec(creneau.avec),
+          avec: presenceEnTexte(creneau, niveaux),
           niveau: creneau.niveau || "",
         });
         for (const niveau of extra) {

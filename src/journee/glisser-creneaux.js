@@ -25,11 +25,10 @@ import { html } from "../coeur/page.js";
 import { heureTexte, heureVers, minutesDepuisMinuit, plage } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { estUnCreneau, reprendreLesIdentifiants, retirerLesDoublons } from "./identifiants-creneaux.js";
+import { colonnesDeLaRangee, minutesDUneHeure, rangeesDeCreneaux } from "./rangees-de-creneaux.js";
 
 /** @typedef {import("./edt-modele.js").CreneauDuPlan} CreneauDuPlan */
-/** Une rangée de la liste (activités qui ont lieu au même moment) : les rangs de ses activités (k), son début et sa fin
- *  en minutes (debutEnMinutes, finEnMinutes) puis en « HH:MM » ; libre : un créneau libre de 5 minutes ou plus ; pause : une récréation.
- *  @typedef {{k: number[], debutEnMinutes: number, finEnMinutes: number, libre?: boolean, pause?: boolean, debut: string, fin: string}} RangeeDeCreneaux */
+/** @typedef {import("./rangees-de-creneaux.js").RangeeDeCreneaux} RangeeDeCreneaux */
 /** La case visée pendant le glisser : entre deux rangées (ins), créneau libre (lib), bord d'une rangée (cote), autre
  *  activité (ech) ; son élément et son numéro (rangée ou rang de l'activité).
  *  @typedef {{type: string, element: Element, numero: number}} CaseVisee */
@@ -48,44 +47,10 @@ function messageDeMemeLigne(creneau, liste, rangee, i, copie) {
 
 /** Les listes de créneaux : rangées (activités au même moment), échanger, à côté, vers un créneau libre, déplacer, pauses, identifiants (ids, nouvelId), html d'une liste. */
 const Creneaux = {
-  /** @param {string} h une heure « HH:MM » @returns {number} les minutes depuis minuit (24 h si l'heure manque) */
-  minutes(h) {
-    const minutes = minutesDepuisMinuit(h);
-    return Number.isFinite(minutes) ? minutes : 24 * 60;
-  },
-  /** rangées dans l'ordre des heures ; un trou de 5 minutes ou plus devient un « créneau libre »
-   *  @param {CreneauDuPlan[]} liste @returns {RangeeDeCreneaux[]} */
-  rangees(liste) {
-    const ordre = liste
-        .map((creneau, i) => i)
-        .sort(
-          (premier, second) =>
-            this.minutes(liste[premier].debut) - this.minutes(liste[second].debut) ||
-            (liste[premier].parallele ? 1 : 0) - (liste[second].parallele ? 1 : 0) ||
-            premier - second
-        ),
-      /** @type {Array<Omit<RangeeDeCreneaux, "debut" | "fin">>} */
-      rangees = [];
-    for (const i of ordre) {
-      const creneau = liste[i],
-        rangee = rangees.at(-1),
-        debut = this.minutes(creneau.debut),
-        fin = Math.max(debut, this.minutes(creneau.fin));
-      if (rangee && !rangee.pause && creneau.type !== "pause" && debut < rangee.finEnMinutes) {
-        rangee.k.push(i);
-        rangee.finEnMinutes = Math.max(rangee.finEnMinutes, fin);
-        continue;
-      }
-      if (rangee && debut - rangee.finEnMinutes >= 5 && debut < 24 * 60)
-        rangees.push({ libre: true, k: [], debutEnMinutes: rangee.finEnMinutes, finEnMinutes: debut });
-      rangees.push({ k: [i], debutEnMinutes: debut, finEnMinutes: fin, pause: creneau.type === "pause" });
-    }
-    return rangees.map(rangee => ({
-      ...rangee,
-      debut: heureVers(rangee.debutEnMinutes),
-      fin: heureVers(rangee.finEnMinutes),
-    }));
-  },
+  /** les minutes depuis minuit d'une heure « HH:MM » (24 h si l'heure manque) */
+  minutes: minutesDUneHeure,
+  /** rangées dans l'ordre des heures (rangees-de-creneaux.js) */
+  rangees: rangeesDeCreneaux,
   /** après chaque changement : dans une rangée, une seule activité « toute la classe » ; les autres sont en parallèle
    *  @param {CreneauDuPlan[]} liste @returns {CreneauDuPlan[]} */
   normaliser(liste) {
@@ -327,15 +292,18 @@ entre deux lignes, sur un créneau libre, ou sur le bord droit d'une ligne (en m
         return libres
           ? html`${avant}<div class="creneauLibre" data-lib="${numeroRangee}"><span>${heureTexte(rangee.debutEnMinutes)}</span> Créneau libre jusqu'à ${heureTexte(rangee.finEnMinutes)}</div>`
           : avant;
-      const cartes = rangee.k.map(i => carte(i, liste[i])).filter(Boolean);
-      if (!cartes.length) return avant;
+      const colonnes = colonnesDeLaRangee(rangee.k, liste).flatMap(rangs => {
+        const cartes = rangs.map(i => carte(i, liste[i])).filter(Boolean);
+        return cartes.length > 1 ? [html`<div class="colonneDeCreneaux">${cartes}</div>`] : cartes;
+      });
+      if (!colonnes.length) return avant;
       const cote =
         !rangee.pause &&
         html`<div class="coteEnMemeTemps" data-cote="${numeroRangee}" title="Lâcher ici : en même temps">∥</div>`;
       return [
         avant,
-        html`<div class="rangeeCartesCreneaux${cartes.length > 1 ? " multi" : ""}${rangee.pause ? " creneauPause" : ""}" \
-data-numero-rangee-creneaux="${numeroRangee}" style="--n:${cartes.length}">${cartes}${cote}</div>`,
+        html`<div class="rangeeCartesCreneaux${colonnes.length > 1 ? " multi" : ""}${rangee.pause ? " creneauPause" : ""}" \
+data-numero-rangee-creneaux="${numeroRangee}" style="--n:${colonnes.length}">${colonnes}${cote}</div>`,
       ];
     });
     return html`${morceaux}<div class="insertionCreneau" data-ins="${rangees.length}"></div>`;

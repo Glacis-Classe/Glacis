@@ -195,10 +195,6 @@
   background: #e8f0fc;
   color: #2a5ca8;
 }
-body.modeRemp .boutonLateral[data-act="preparer"],
-body.modeRemp #btnPrep {
-  display: none;
-}
 /* ---------- Aperçu d'une journée dans l'onglet Journée ---------- */
 #vueJournee .apercuJourBoutons {
   display: none;
@@ -207,7 +203,7 @@ body.modeRemp #btnPrep {
   display: inline-flex;
   gap: 0.35rem;
 }
-#vueJournee.apercu .friseBas > .btn {
+#vueJournee.apercu .friseBas > :is(.btn, .boutonPictogramme) {
   display: none;
 }
 #vueJournee.apercu #now,

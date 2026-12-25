@@ -12,6 +12,7 @@ import { ajouterJours, dateDuTexte } from "../calendrier/calendrier.js";
 import { toutRafraichir } from "../coeur/application.js";
 import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { DroitsAcces } from "../coeur/droits-acces.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, esc, html } from "../coeur/page.js";
@@ -366,7 +367,11 @@ const Classe = {
   changementEnCours: Promise.resolve(),
   /** Change un prénom dans la liste et dans toutes les données qui le portent, puis dit ce qui est fait.
    *  @param {string} ancien @param {string} nouveau @param {string} message */
-  changerPrenom(ancien, nouveau, message) {
+  async changerPrenom(ancien, nouveau, message) {
+    if (!DroitsAcces.enregistrable("eleves")) {
+      Store.refuser("eleves"); // mode remplaçant : un prénom changé à moitié séparerait l'élève de ses données
+      return this.rendre();
+    }
     /** Le changement lui-même, une fois le précédent fini. */
     const changer = async () => {
       const enPanne = await PrenomsSuivis.renommer(ancien, nouveau, {

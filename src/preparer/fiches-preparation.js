@@ -5,21 +5,18 @@
      fiches, l'éditeur avec son aperçu A4, l'impression et l'enregistrement en PDF (documents/export-pdf.js).
    · Une fiche se lie à une activité comme un document joint (s.ress : {type:"fiche", id, nom}), depuis la fiche
      (« Lier à une activité ») ou depuis l'activité (« Joindre › Fiche », Le jour, La semaine, Emploi du temps).
-   · « En ce moment » (Accueil) et l'écran « Consignes » lisent la même fiche : l'extrait suit la phase en cours
-     (d'après le temps écoulé, ou choisie d'un clic) ; « Consignes » montre en grand la consigne de cette phase.
-     Sans fiche liée, tous deux gardent leur fonctionnement d'avant (description de l'activité, consignes du jour).
-   · « Ensuite » rappelle le matériel de l'activité suivante.
+   · Pendant l'activité, l'Accueil et l'écran « Consignes » lisent la fiche liée (fiches-accueil.js) : ses phases sont les
+     étapes de la séance, à cocher ; « Consignes » montre en grand la consigne de la phase en cours.
    Les fiches sont rangées dans preparer/fiches-de-preparation.json (Store « fiches »).
    Couche : fonctions (preparer/) ; emploie Annuler, A4, le calendrier, les élèves, le minuteur (outils/), les consignes
-     (documents/consignes.js) et la journée (journee/cours-double.js, deroule.js, edt-modele.js, cahier-journal.js,
-     widgets.js) ; Préparer (ouvrir, rendre). La visualisation et les consignes en autonomie (journee/) les montrent :
-     les fiches s'y inscrivent (Visu.declarerFiches, Autonomie.declarerFiches  ; elles n'importent pas ce module).
+     (documents/consignes.js) et la journée (journee/deroule.js, edt-modele.js, cahier-journal.js, widgets.js) ;
+     Préparer (ouvrir, rendre). La visualisation (journee/) les montre : les fiches s'y inscrivent (Visu.declarerFiches ; elle
+     n'importe pas ce module).
    Données : propriétaire de preparer/fiches-de-preparation.json (Store « fiches », declarerDonnee) ; écrit le lien d'une
      fiche dans l'emploi du temps (EdtDonnees.ecrireEdt) ou dans un jour préparé (CJ.enregistrerPlan).
-   Accroches : écoute « journee:rendu » (« En ce moment ») et « edt:change ». */
+   Accroches : aucune. */
 import { dateDuTexte } from "../calendrier/calendrier.js";
 import { Code } from "../coeur/code-protection.js";
-import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
@@ -31,7 +28,6 @@ import { vue } from "../coeur/vues.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
-import { Autonomie } from "../journee/cours-double.js";
 import { couleur } from "../journee/deroule.js";
 import { EdtDonnees, planComplet, typesActivites } from "../journee/edt-modele.js";
 import { Visu } from "../journee/visualisation.js";
@@ -53,20 +49,17 @@ import { Preparer } from "./preparer.js";
 /** Une activité d'un jour préparé ou de l'emploi du temps : ce que ce module en lit.
  *  @typedef {{titre: string, contenu?: string, type: string, materiel?: string, niveau?: string, debut: string,
  *    fin: string, ressources?: Ressource[]}} ActiviteLiee */
+/** Une activité, ou rien : seules ses pièces jointes comptent. @typedef {?{ressources?: Ressource[]}|undefined} AvecDesRessources */
 /** Où une fiche est utilisée : un jour préparé (quoi « jour » et sa date) ou l'emploi du temps (quoi « type » et son
  *  jour de la semaine), à la place i du plan.
  *  @typedef {{quoi: string, date?: string, jour?: string, i: number, activite: ActiviteLiee}} UsageDeFiche */
-/** Ce que la partie de fiches-accueil.js apporte à FichesPrep (la phase en cours, l'extrait sur l'Accueil) et que ce
- *  module emploie. @typedef {{majAccueil: (e: import("../journee/deroule.js").EtatDeLaJournee) => void}} ApportsDeLaPartie */
 /** Les membres de FichesPrep, décrits un par un (le modèle de coeur/stockage-format.js : « this » est FichesPrep).
- *  @typedef {{courante: ?string, filtre: string, filtreMat: string, force: ?{cle: string, k: number}, sig: string,
- *    zone: ?ElementDePage, aOuvrir?: ?string, _ap?: number,
- *    declarerPartie: (partie: object) => void,
+ *  @typedef {{courante: ?string, filtre: string, filtreMat: string, zone: ?ElementDePage, aOuvrir?: ?string, _ap?: number,
  *    liste: () => Fiche[], trouver: (id: ?string|undefined) => ?Fiche, nouvelId: (prefixe: string) => string,
  *    nouvelle: (base?: Partial<Fiche>) => Fiche, phase: (nom?: string, modalite?: string) => PhaseDeFiche,
  *    enregistrer: (fiche: Fiche) => Fiche, modifier: (id: string, action: (fiche: Fiche) => void) => ?Fiche,
  *    total: (fiche: Fiche) => number, matiere: (fiche: Fiche) => {nom: string, icone: string},
- *    lien: (activite: ?ActiviteLiee|undefined) => ?Ressource, deActivite: (activite: ?ActiviteLiee|undefined) => ?Fiche,
+ *    lien: (activite: AvecDesRessources) => ?Ressource, deActivite: (activite: AvecDesRessources) => ?Fiche,
  *    usages: (id: string) => UsageDeFiche[], usageTexte: (usage: UsageDeFiche) => string,
  *    ecrireRess: (usage: UsageDeFiche, action: (ressources: Ressource[]) => Ressource[]) => Promise<boolean>,
  *    delier: (id: string, usage: UsageDeFiche) => Promise<boolean>,
@@ -92,26 +85,13 @@ function avertirDesLiens(usages) {
   return html`<br><span class="small">Elle est liée à ${usages.length} activité${pluriel} : ces liens seront retirés.</span>`;
 }
 
-/** Les fiches de préparation : liste, éditeur, aperçu A4, liens aux activités, extrait sur l'Accueil et consignes.
- *  @type {MembresDeFichesPrep & ThisType<MembresDeFichesPrep & ApportsDeLaPartie>} */
+/** Les fiches de préparation : liste, éditeur, aperçu A4, liens aux activités.
+ *  @type {MembresDeFichesPrep & ThisType<MembresDeFichesPrep>} */
 const FichesPrep = {
-  /** Une partie de l'objet écrite dans un autre fichier (fiches-accueil.js : la phase en cours, l'extrait sur
-   *  l'Accueil, les consignes) ajoute ses membres ; elle ne remplace rien. @param {object} partie */
-  declarerPartie(partie) {
-    for (const k of Object.keys(partie)) {
-      if (Object.hasOwn(this, k))
-        throw new Error(`FichesPrep.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
-      /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this))[k] =
-        /** @type {Record<string, unknown>} */ (partie)[k];
-    }
-  },
   /** L'identifiant de la fiche ouverte dans l'éditeur ; null : la liste. @type {?string} */
   courante: null,
   filtre: "",
   filtreMat: "",
-  /** La phase choisie d'un clic sur l'Accueil (fiches-accueil.js). @type {?{cle: string, k: number}} */
-  force: null,
-  sig: "",
   /** La zone de l'écran de Préparer où l'éditeur est dessiné. @type {?ElementDePage} */
   zone: null,
 
@@ -179,13 +159,13 @@ const FichesPrep = {
     return typesActivites()[fiche.type] || { nom: "Activité", icone: "etoile" };
   },
   /** La pièce jointe qui lie une fiche à l'activité (la première de ses pièces jointes).
-   *  @param {?ActiviteLiee|undefined} activite @returns {?Ressource} */
+   *  @param {AvecDesRessources} activite @returns {?Ressource} */
   lien(activite) {
     return (
       (activite?.ressources || []).find(ressource => ressource.type === "fiche" && this.trouver(ressource.id)) || null
     );
   },
-  /** La fiche liée à l'activité. @param {?ActiviteLiee|undefined} activite @returns {?Fiche} */
+  /** La fiche liée à l'activité. @param {AvecDesRessources} activite @returns {?Fiche} */
   deActivite(activite) {
     const ressource = this.lien(activite);
     return ressource ? this.trouver(ressource.id) : null;
@@ -317,7 +297,7 @@ const FichesPrep = {
           ? html`<h4 class="ficheChoixTitre">Ou une fiche déjà écrite</h4>\
 <div class="seancesLieesListe ficheChoixListe">${liste.map(
               fiche =>
-                html`<button type="button" class="seanceLieeChoix" data-fiche-choisie="${fiche.id}">\
+                html`<button type="button" class="ligneDeMenu" data-fiche-choisie="${fiche.id}">\
 <i style="--c:${couleur(fiche.type)}">${svg(this.matiere(fiche).icone)}</i><span>${fiche.titre || "Sans titre"}</span></button>`
             )}</div>`
           : ""
@@ -483,20 +463,7 @@ id="ficheSupprimer" title="Supprimer cette fiche" aria-label="Supprimer cette fi
     if (bouton) bouton.dataset.pdfNom = fiche.titre || "Fiche de préparation";
   },
 };
-/* l'Accueil se redessine (chaque seconde quand il est affiché) : l'extrait de la fiche suit la phase en cours */
-Crochets.sur("journee:rendu", e =>
-  /** @type {MembresDeFichesPrep & ApportsDeLaPartie} */ (FichesPrep).majAccueil(
-    /** @type {import("../journee/deroule.js").EtatDeLaJournee} */ (e)
-  )
-);
-/* une fiche ou un lien a changé : la fenêtre ouverte et la liste suivent */
-Crochets.sur("edt:change", () => {
-  FichesPrep.sig = "";
-});
-
-/* la visualisation (le titre d'une fiche jointe, l'ouvrir) et les consignes en autonomie (la consigne de la phase en
-   cours) montrent les fiches sans importer Préparer */
+/* la visualisation montre une fiche jointe (son titre, l'ouvrir) sans importer Préparer */
 Visu.declarerFiches(FichesPrep);
-Autonomie.declarerFiches(FichesPrep);
 
-export { fpMin, FichesPrep };
+export { FichesPrep };

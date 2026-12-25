@@ -1,0 +1,30 @@
+/* « Données fermées » : le sceau, le titre et la phrase montrés au remplaçant à la place d'un écran réservé à l'enseignant
+   (coeur/donnees-fermees.js), dans un écran ou dans une fenêtre de dialogue. */
+.donneesFermees {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  max-width: 34rem;
+  margin: 1.5rem auto;
+  text-align: center;
+}
+.donneesFermees h3,
+.donneesFermees p {
+  margin: 0;
+}
+.donneesFermees h3 {
+  font-size: 1.5rem;
+}
+.donneesFermeesSceau {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 2rem;
+}
+.donneesFermees .btn {
+  margin-top: 0.8rem;
+}

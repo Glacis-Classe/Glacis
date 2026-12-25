@@ -5,7 +5,7 @@ l'Accueil, « En ce moment » en colonnes côte à côte et le widget Journée a
 
 import asyncio
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier
+from commun import JOURNEE_DEBOUT, url, lancer, verifier
 
 EDT = """() => { Code.exiger = async () => true;
   Store.set('eleves', {...Store.get('eleves'), liste:['Alice','Bruno','Chloé','David','Emma','Félix'], horsTirage:[], niveaux:['CP','CE1'], niveau:{Emma:'CE1', 'Félix':'CE1'}});
@@ -68,6 +68,37 @@ async def ouvrir_les_colonnes(playwright):
     return navigateur, page, errs, resultat
 
 
+async def verifier_une_carte_basse_a_trois_niveaux(page):
+    """Vérifie qu'une activité courte laisse sa place aux trois titres : l'horaire (écrit sur l'axe) s'efface."""
+    await page.evaluate(
+        """(() => { const edt = structuredClone(Store.get('edt'));
+      edt.jours.vendredi.push({id:'courte', debut:'17:00', fin:'17:15', titre:'Calcul mental', type:'maths', icone:'nombres',
+        variantesParNiveau:{CE1:{titre:'Tables de multiplication'}, CE2:{titre:'Problèmes du jour'}}});
+      Store.set('edt', edt); Preparer.rendre(); })()"""
+    )
+    await page.wait_for_timeout(500)
+    resultat = await page.evaluate(
+        """(() => { const carte = [...document.querySelectorAll('#egType .grilleCarte')].find(c => c.title.startsWith('CP : Calcul'));
+      const titres = [...carte.querySelectorAll('.grilleParagrapheDeTitres > span')];
+      return { bulle: carte.title, basse: carte.matches('.carteSurUneLigne'), titres: titres.length,
+        horaire: getComputedStyle(carte.querySelector('.grilleCarteHoraire')).display,
+        place: titres.reduce((total, titre) => total + titre.clientWidth, 0) / carte.clientWidth }; })()"""
+    )
+    verifier(
+        resultat["basse"] and resultat["titres"] == 3 and resultat["horaire"] == "none" and resultat["place"] > 0.75,
+        f"carte basse à trois niveaux : les titres prennent la place de l'horaire : {resultat}",
+    )
+    verifier(
+        resultat["bulle"].startswith("CP : Calcul mental · CE1 : Tables de multiplication · CE2 : Problèmes du jour"),
+        "au survol : le titre entier de chaque niveau",
+    )
+    await page.evaluate(
+        """(() => { const edt = structuredClone(Store.get('edt'));
+      edt.jours.vendredi = edt.jours.vendredi.filter(activite => activite.id !== 'courte'); Store.set('edt', edt); Preparer.rendre(); })()"""
+    )
+    await page.wait_for_timeout(300)
+
+
 async def verifier_glisser_vers_le_cp(page, resultat):
     """Vérifie qu'une activité du CE1 glissée dans la colonne du CP passe au CP."""
     # glisser l'activité du CE1 dans la colonne du CP
@@ -108,6 +139,7 @@ async def verifier_glisser_vers_le_cp(page, resultat):
         "[niveauxClasse(), document.querySelectorAll('#egType .grilleJourEntete[data-jour-semaine=\"lundi\"] .grilleVoie').length]"
     )
     verifier(resultat == [["CP", "CE1", "CE2"], 3], f"trois colonnes : {resultat}")
+    await verifier_une_carte_basse_a_trois_niveaux(page)
     await page.click("#egType [data-cols]")
     await page.wait_for_timeout(300)
     await page.click('.grilleMenuColonnes [data-ret="CE2"]')
@@ -126,15 +158,16 @@ async def verifier_accueil(navigateur, page, errs, resultat):
         await page.set_viewport_size({"width": w, "height": h})
         await page.evaluate(EDT)
         await page.evaluate("afficherVue('journee'); rendreJournee(true)")
+        await page.evaluate(JOURNEE_DEBOUT)
         await page.wait_for_timeout(900)
         resultat = await page.evaluate(
-            """(() => { const c = [...document.querySelectorAll('#now .couloirs.couloirsEnColonnes .couloirNiveau')], n = document.querySelector('#now').getBoundingClientRect();
-          return [document.querySelector('#nowTitre').textContent, c.map(x => x.querySelector('.couloirTitre b').textContent.trim()), c.length > 1 && c[0].getBoundingClientRect().top === c[1].getBoundingClientRect().top,
-            c.every(x => x.getBoundingClientRect().bottom <= n.bottom), !!c[0].querySelector('.couloirAvecEnseignant'), !!c[1].querySelector('[data-auto]')]; })()"""
+            """(() => { const c = [...document.querySelectorAll('#now .voiesDuMoment > .voieDuMoment')], n = document.querySelector('#now').getBoundingClientRect();
+          return [document.querySelector('#nowTitre').textContent, c.map(x => x.querySelector('.titreDeVoie:not([aria-expanded=false]) b').textContent.trim()), c.length > 1 && c[0].getBoundingClientRect().top === c[1].getBoundingClientRect().top,
+            c.every(x => x.getBoundingClientRect().bottom <= n.bottom), !!c[0].querySelector('.voieAvecEnseignant'), !!c[1].querySelector('[data-autonomie-du-niveau]')]; })()"""
         )
         verifier(
             resultat[0] == "CP · CE1"
-            and resultat[1] == ["Lecture : le son [ch]", "Dictée de mots"]
+            and resultat[1] == ["Lecture\u00a0: le son [ch]", "Dictée de mots"]
             and resultat[2]
             and resultat[3]
             and resultat[4]
@@ -142,9 +175,10 @@ async def verifier_accueil(navigateur, page, errs, resultat):
             f"{w} : « En ce moment » en deux colonnes côte à côte, qui avec l'enseignant, autonomie : {resultat}",
         )
         resultat = await page.evaluate(
-            """(() => { const row = document.querySelector('#rows .row.niveaux'), suiv = row?.nextElementSibling, l = [...(row?.querySelectorAll('.voieNiveauLigne') || [])];
-          return [l.map(x => x.querySelector('.pastilleNiveau').textContent + ':' + x.querySelectorAll('.carteActiviteLigne').length), row && suiv && row.getBoundingClientRect().bottom <= suiv.getBoundingClientRect().top + 1,
-            [...(row?.querySelectorAll('.carteActiviteLigne') || [])].every(c => c.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + 1)]; })()"""
+            """(() => { const cellules = [...document.querySelectorAll('#rows .celluleDeLaJournee[data-niveau]')], rangee = cellules[0]?.closest('.rangeeDeLaJournee'),
+            suivante = rangee?.nextElementSibling, siennes = cellules.filter(cellule => rangee.contains(cellule)), niveaux = [...document.querySelectorAll('#rows .nomsDesNiveaux .pastilleNiveau')];
+          return [niveaux.map(({ textContent }) => textContent + ':' + siennes.filter(({ dataset }) => dataset.niveau === textContent).flatMap(cellule => [...cellule.querySelectorAll('.titreDActivite')]).length),
+            rangee && suivante && rangee.getBoundingClientRect().bottom <= suivante.getBoundingClientRect().top + 1, siennes.every(cellule => cellule.getBoundingClientRect().bottom <= rangee.getBoundingClientRect().bottom + 1)]; })()"""
         )
         verifier(
             resultat[0] == ["CP:1", "CE1:2"] and resultat[1] and resultat[2],

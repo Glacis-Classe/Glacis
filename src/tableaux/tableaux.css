@@ -310,4 +310,11 @@
   cursor: ns-resize;
   touch-action: none;
   font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.poigneeDuRideau svg {
+  width: 1.2em;
+  height: 1.2em;
 }

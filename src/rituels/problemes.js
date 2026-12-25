@@ -38,7 +38,7 @@ import { choix, PB_DEFAUT, pbPrefs, ritRegler } from "./rituels.js";
  *    monter: (zone: ?HTMLElement, probleme: ProblemeAffiche) => void}}} ProblemesInscrits */
 /** Les membres du rituel de problèmes ; ceux que problemes-dessins.js ajoute par declarerPartie y sont déclarés
  *  aussi.
- *  @typedef {{declarerPartie: (partie: object) => void, retablir: (etat: object) => void,
+ *  @typedef {{declarerPartie: (partie: object) => void, retablir: (etat: EtatDe<MembresDeProbleme>) => void,
  *    inscrits: ProblemesInscrits, inscrire: <N extends "tirage"|"manipulation">(nom: N, valeur: ProblemesInscrits[N]) => void,
  *    tirerPourObjectifs: (ids: string[]) => ProblemeAffiche|undefined,
  *    problemeGardeHorsAffichage: (ids: string[]) => ProblemeAffiche|undefined,
@@ -65,7 +65,7 @@ const Probleme = /** @type {MembresDeProbleme & ThisType<MembresDeProbleme>} */ 
     }
   },
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDeProbleme>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

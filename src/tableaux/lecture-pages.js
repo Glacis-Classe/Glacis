@@ -204,7 +204,8 @@ function allerAuParagraphe(lecture, k, numeroParagraphe) {
       fond?.querySelector(`.lectureParagraphe[data-lecture-paragraphe="${numeroParagraphe}"]`)
     );
   if (!fond || !paragraphe) return;
-  fond.scrollTo({ top: Math.max(0, paragraphe.offsetTop - fond.clientHeight * 0.12), behavior: "smooth" });
+  const haut = paragraphe.getBoundingClientRect().top - fond.getBoundingClientRect().top + fond.scrollTop;
+  fond.scrollTo({ top: Math.max(0, haut - fond.clientHeight * 0.12), behavior: "smooth" });
   paragraphe.classList.remove("lectureParagrapheSignale");
   void paragraphe.offsetWidth;
   paragraphe.classList.add("lectureParagrapheSignale");

@@ -27,7 +27,7 @@ import { RitSerie } from "./serie-de-cartes.js";
 /** Une carte du nombre du jour : sa question, la réponse attendue, son numéro dans la liste des questions et son nom.
  *  @typedef {{question: string, reponse: string, numero: number, k?: string}} CarteDeNombre */
 /** Les membres du rituel du nombre du jour.
- *  @typedef {{retablir: (etat: object) => void, n: ?number, cle: ?string, preparer: () => {n: number, decimales?: number},
+ *  @typedef {{retablir: (etat: EtatDe<MembresDuNombre>) => void, n: ?number, cle: ?string, preparer: () => {n: number, decimales?: number},
  *    cartes: (n: number, contexte?: ContexteDeCalcul) => CarteDeNombre[], questions: (contexte?: ContexteDeCalcul) => string[],
  *    libelle: (k: string) => string, choisir: () => Promise<void>,
  *    plan: (contexte?: ContexteDeCalcul, dec?: boolean) => Promise<void>,
@@ -159,7 +159,7 @@ const NB_DEC = [
  *  @type {MembresDuNombre & ThisType<MembresDuNombre>} */
 const RitNombre = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDuNombre>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },

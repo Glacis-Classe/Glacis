@@ -6,15 +6,16 @@
      Un widget posé sur d'autres les pousse : d'abord à la place qu'il quitte, sinon à la
      première place libre ; si l'un d'eux ne trouve plus de place, le geste est refusé ;
    · la disposition est enregistrée dans prefs.accueil (reglages/preferences.json, dans le
-     dossier de la classe) ; sans disposition enregistrée, l'Accueil reprend l'ancienne Journée ;
+     dossier de la classe) ; sans disposition enregistrée, l'Accueil prend celle de départ, qui dépend du nombre de
+     niveaux de la classe ;
    · édition remplaçant et mode remplaçant : l'Accueil s'affiche, il ne se modifie pas.
    L'identifiant interne de l'écran reste « journee » (vue, data-act, #vueJournee) : rien ne change
    pour les autres modules.
-   Couche : fonctions (journee/), le moteur des widgets : n'emploie que le socle. Les modules de widgets s'y déclarent
+   Couche : fonctions (journee/), le moteur des widgets : n'emploie que le socle et les niveaux de la classe. Les modules de widgets s'y déclarent
      (Widgets.declarer, declarerGroupesWidgets) ; widgets-installer.js installe la grille.
    Données : écrit la section « accueil » des préférences (par Prefs : widgets posés, tailles, places).
-   Accroches : émet « accueil:change » ; écoute « vue:affichee » et « metiers:change » (eleves/metiers.js : les métiers
-     de la semaine changent, les widgets se redessinent). */
+   Accroches : émet « accueil:change » ; écoute « vue:affichee », « metiers:change » (eleves/metiers.js : les métiers
+     de la semaine changent, les widgets se redessinent) et « classe:niveaux » (la disposition de départ en dépend). */
 import { Mouv } from "../coeur/animations.js";
 import { Crochets } from "../coeur/crochets.js";
 import { modeRestreint } from "../coeur/edition.js";
@@ -22,6 +23,7 @@ import { svg } from "../coeur/icones.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
+import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { DISPOSITION_DES_WIDGETS } from "./widgets-disposition.js";
 import { EDITION_DE_L_ACCUEIL } from "./widgets-edition.js";
 
@@ -41,6 +43,12 @@ const WG_DEFAUT = [
   { type: "maintenant", x: 1, y: 1, taille: "grand" },
   { type: "ensuite", x: 1, y: 4, taille: "moyen" },
   { type: "journee", x: 3, y: 1, taille: "grand" },
+];
+/** La même, à deux ou trois niveaux : « En ce moment » sur toute la largeur (une colonne par niveau, avec sa suite), la
+ *  journée en bandeau dessous. */
+const DISPOSITION_A_PLUSIEURS_NIVEAUX = [
+  { type: "maintenant", x: 1, y: 1, taille: "tresLarge" },
+  { type: "journee", x: 1, y: 4, taille: "bandeau" },
 ];
 /** Le moteur des widgets de l'Accueil : déclarer un widget, l'installer, le dessiner, la grille (places, tailles), la section « accueil » des préférences (ecrireAccueil). */
 const Widgets = {
@@ -75,8 +83,9 @@ const Widgets = {
 
   /* ----- la disposition ----- */
   disposition() {
-    const brut = Prefs.lire().accueil?.widgets;
-    return this.verifier(Array.isArray(brut) ? brut : WG_DEFAUT);
+    const brut = Prefs.lire().accueil?.widgets,
+      deDepart = niveauxClasse().length > 1 ? DISPOSITION_A_PLUSIEURS_NIVEAUX : WG_DEFAUT;
+    return this.verifier(Array.isArray(brut) ? brut : deDepart);
   },
   /** Écrit des parties de la section « accueil » des préférences (seul point d'écriture) ; les autres parties restent.
    *  @param {object} parties { widgets, notes, postit, devoirs… } */
@@ -243,7 +252,7 @@ const Widgets = {
       "div",
       { class: "barreDesWidgets", id: "barreDEditionDesWidgets", role: "toolbar", "aria-label": "Modifier l'accueil" },
       html`<button type="button" class="btn" id="boutonAjouterWidget">${svg("ajouter")}<span>Ajouter un widget</span></button>
-       <button type="button" class="btn" id="boutonDispositionDeDepart" title="Revenir à la disposition de départ : En ce moment, Ensuite et Journée">\
+       <button type="button" class="btn" id="boutonDispositionDeDepart" title="Revenir à la disposition de départ : En ce moment et Journée, selon le nombre de niveaux de la classe">\
 ${svg("annuler")}<span>Disposition de départ</span></button>
        <button type="button" class="btn actionPrincipale" id="boutonTerminerEdition">${svg("coche")}<span>Terminé</span></button>`
     );
@@ -274,5 +283,7 @@ Panneaux.garderEchap(() => Widgets.edition); // Échap quitte la modification de
 /* les métiers de la semaine viennent d'être attribués, ou retirés (eleves/metiers.js) : les widgets se redessinent
    (les métiers appellent Widgets.dessiner sans importer ce module) */
 Crochets.sur("metiers:change", () => Widgets.dessiner());
+/* la classe passe à deux ou trois niveaux, ou revient à un seul : la disposition de départ n'est plus la même */
+Crochets.sur("classe:niveaux", () => Widgets.dessiner());
 
 export { WG_DEFAUT, Widgets };

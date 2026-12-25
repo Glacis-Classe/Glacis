@@ -1,36 +1,32 @@
-/* Le cahier journal Word : lecture tolérante (lireCahierJournal, ses étapes sont dans lecture-cahier-journal.js ; la semaine
-   type et les horaires complétés ici) et création du fichier de la semaine (CJWord : rempli de ce qui est préparé).
-   Couche : fonctions (journee/). Emploie le modèle (edt-modele.js), les étapes de la lecture (lecture-cahier-journal.js),
-     le calendrier, les niveaux de la classe et le socle (fichiers-word.js : ouvrir, emballer et télécharger un .docx).
+/* Le cahier journal Word : lecture tolérante (lireCahierJournal ; ses étapes sont dans lecture-cahier-journal.js, ce qui se
+   déduit dans completer-cahier-journal.js) et création du fichier de la semaine (CJWord : rempli de ce qui est préparé).
+   Couche : fonctions (journee/). Emploie le modèle (edt-modele.js), les étapes de la lecture, la présence de l'enseignant
+     en toutes lettres (presence-en-texte.js), le calendrier, les niveaux de la classe et le socle (fichiers-word.js :
+     ouvrir, emballer et télécharger un .docx).
    Données : écrit et retire cahier-journal/<semaine>.docx dans le dossier de la classe (CJWord.ecrire, retirer) ; note le
      fichier créé dans les imports (EdtDonnees.enregistrerCj).
    Accroches : aucune ; l'action « cahier-journal » de l'assistant, qui crée le fichier de la semaine suivante, est dans
      action-cahier-journal.js.
-   Pourquoi ainsi : les étapes de la lecture (jours, tableaux, colonnes) sont à part, dans lecture-cahier-journal.js,
-     et l'action de l'assistant aussi (décembre 2026) ; lireCahierJournal et les compléments d'horaires restent ici, où la
-     page, les scénarios et les tests les trouvent ; l'ouverture d'un .docx, son enveloppe et son téléchargement sont dans
-     coeur/fichiers-word.js (communs aux autres modules Word). */
+   Pourquoi ainsi : les étapes de la lecture (jours, tableaux, colonnes), les compléments d'horaires et l'action de
+     l'assistant sont à part (décembre 2026, sous les 400 lignes de code) ; lireCahierJournal reste ici, où la page et les
+     scénarios la trouvent ; l'ouverture d'un .docx, son enveloppe et son téléchargement sont dans coeur/fichiers-word.js
+     (communs aux autres modules Word). */
 import { ajouterJours, lundiDe } from "../calendrier/calendrier.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { enfantsCorps, ouvrirWord, paquetWord, W_NS } from "../coeur/fichiers-word.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { esc } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
-import {
-  dateTexte,
-  heureTexte,
-  heureVers,
-  maintenant,
-  majuscule,
-  minutesDepuisMinuit,
-  MOIS,
-  texteDeRecherche,
-} from "../coeur/temps.js";
+import { dateTexte, heureTexte, maintenant, majuscule, minutesDepuisMinuit, MOIS } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse, nomClasse } from "../eleves/eleves-et-appel.js";
-import { creneaux, EdtDonnees, planComplet } from "./edt-modele.js";
-import { CJD, cjLireTableau, cjTesterJour, semaineTypeDuJour, texteNoeud } from "./lecture-cahier-journal.js";
+import { cjCompleterHoraires, cjCompleterSemaineType } from "./completer-cahier-journal.js";
+import { creneaux, EdtDonnees, edtType, planComplet } from "./edt-modele.js";
+import { CJD, cjLireTableau, cjTesterJour, texteNoeud } from "./lecture-cahier-journal.js";
+import { presenceEnTexte } from "./presence-en-texte.js";
+import { sansLaPresencePrevue } from "./reglages-de-la-presence.js";
 
 /** Le cahier journal Word de la semaine : son nom, le créer rempli de ce qui est préparé (ecrire), le retirer s'il n'a pas été modifié (retirer), l'exporter (exporter). */
 /** @typedef {import("./edt-modele.js").CreneauDuPlan} CreneauDuPlan */
@@ -42,6 +38,16 @@ const CahierJournalWord = {
   /** @param {Date} lundi */
   nom(lundi) {
     return `Cahier journal - semaine du ${lundi.getDate() === 1 ? "1er" : lundi.getDate()} ${MOIS[lundi.getMonth()]} ${lundi.getFullYear()}.docx`;
+  },
+  /** Le plan entier d'un jour ; une activité qui suit l'emploi du temps n'y dit pas avec qui elle se fait : la colonne
+   *  « Enseignant ou autonomie » reste vide, et la suivra donc encore à la relecture. @param {Date} date
+   *  @returns {CreneauDuPlan[]} */
+  planAEcrire(date) {
+    const plan = planComplet(date) || [],
+      propres = sansLaPresencePrevue(plan, edtType(date));
+    return plan.map((creneau, rang) =>
+      propres[rang].enseignant || propres[rang].avec ? creneau : { ...creneau, enseignant: undefined, avec: undefined }
+    );
   },
   /** toute la journée, activités en parallèle comprises (marquées « ∥ », relues ainsi) @param {Date} lundi */
   jours(lundi) {
@@ -56,7 +62,7 @@ const CahierJournalWord = {
           date,
           coursDouble()
             ? this.tousNiveaux(date)
-            : (planComplet(date) || []).filter(creneau => !creneau.niveau || niveaux.includes(creneau.niveau)),
+            : this.planAEcrire(date).filter(creneau => !creneau.niveau || niveaux.includes(creneau.niveau)),
         ]);
     }
     return resultat;
@@ -65,7 +71,7 @@ const CahierJournalWord = {
   tousNiveaux(date) {
     const niveaux = niveauxClasse(),
       out = /** @type {CreneauDuPlan[]} */ ([]);
-    for (const creneau of planComplet(date) || []) {
+    for (const creneau of this.planAEcrire(date)) {
       if (creneau.niveau && !niveaux.includes(creneau.niveau)) continue;
       if (
         !creneau.niveau &&
@@ -79,8 +85,8 @@ const CahierJournalWord = {
               ...creneau,
               variantesParNiveau: undefined,
               titre: /** @type {{titre: string}} */ (variante).titre,
-              detail: /** @type {{detail?: string}} */ (variante).detail || "",
-              contenu: "",
+              detail: variante.detail || "",
+              contenu: variante.contenu || "",
               materiel: "",
               diff: "",
               niveau,
@@ -129,8 +135,10 @@ const CahierJournalWord = {
   cell(w, contenuXml, fond) {
     return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fond ? `<w:shd w:val="clear" w:color="auto" w:fill="${fond}"/>` : ""}</w:tcPr>${contenuXml || "<w:p/>"}</w:tc>`;
   },
+  /* les largeurs des colonnes : horaire, (niveau), activité, séance, (enseignant ou autonomie), matériel, différenciation */
   W: [1450, 2900, 5500, 2900, 2648],
-  W2: [1350, 950, 2600, 5150, 2700, 2648],
+  W_PRESENCE: [1480, 2600, 4970, 1750, 2450, 2148],
+  W2: [1480, 850, 2400, 4520, 1800, 2300, 2048],
   /** le début d'un tableau : bordures, largeurs des colonnes, ligne des titres (répétée en haut de chaque page par Word)
    * @param {number[]} largeurs @param {string[]} titres */
   debutDuTableau(largeurs, titres) {
@@ -179,47 +187,61 @@ const CahierJournalWord = {
     return this.cell(largeur, titre + detail, fond);
   },
   /* une ligne du tableau ; une pause est grisée, sans contenu, et n'a pas de hauteur minimale */
-  /** @param {CreneauDuPlan} creneau @param {number[]} largeurs @param {boolean} dbl */
-  ligneDuTableau(creneau, largeurs, dbl) {
+  /** @param {CreneauDuPlan} creneau @param {number[]} largeurs @param {boolean} dbl @param {boolean} avecPresence */
+  ligneDuTableau(creneau, largeurs, dbl, avecPresence) {
     const estPause = creneau.type === "pause",
       horaire = `${heureTexte(minutesDepuisMinuit(creneau.debut))} – ${heureTexte(minutesDepuisMinuit(creneau.fin))}`,
       fond = estPause ? "ECEEF1" : null;
     /* une colonne de texte (séance, matériel, différenciation), vide pour une pause */
     const colonne = (/** @type {number|undefined} */ largeur, /** @type {string|undefined} */ texte) =>
       this.cell(largeur, estPause ? "" : this.paragraphe(texte || "", { taille: 19 }), fond);
+    const [largeurDeLActivite, largeurDeLaSeance] = largeurs.slice(dbl ? 2 : 1);
     return (
       `<w:tr><w:trPr><w:cantSplit/>${estPause ? "" : `<w:trHeight w:val="760" w:hRule="atLeast"/>`}</w:trPr>` +
       this.cell(largeurs[0], this.paragraphe(horaire, { taille: 18 }), fond) +
-      (dbl ? this.celluleDuNiveau(creneau, largeurs.at(-5), fond) : "") +
-      this.celluleDeLActivite(creneau, largeurs.at(-4), estPause, fond) +
-      colonne(largeurs.at(-3), creneau.contenu) +
+      (dbl ? this.celluleDuNiveau(creneau, largeurs[1], fond) : "") +
+      this.celluleDeLActivite(creneau, largeurDeLActivite, estPause, fond) +
+      colonne(largeurDeLaSeance, creneau.contenu) +
+      (avecPresence ? colonne(largeurs.at(-3), presenceEnTexte(creneau, niveauxClasse())) : "") +
       colonne(largeurs.at(-2), creneau.materiel) +
       colonne(largeurs.at(-1), creneau.diff) +
       `</w:tr>`
     );
   },
-  /** Écrit un tableau (une ligne par activité). @param {CreneauDuPlan[]} planJour */
-  table(planJour) {
-    // avec un cours double, une colonne « Niveau » s'ajoute et les largeurs changent
+  /** Écrit un tableau (une ligne par activité). Un cours double a deux colonnes de plus, « Niveau » et « Enseignant ou
+   *  autonomie » ; une classe à un seul niveau n'a la seconde que si un moment en autonomie est réglé cette semaine-là.
+   *  @param {CreneauDuPlan[]} planJour @param {boolean} [avecPresence] */
+  table(planJour, avecPresence = coursDouble()) {
     const dbl = coursDouble(),
-      largeurs = dbl ? this.W2 : this.W;
+      unSeulNiveau = avecPresence ? this.W_PRESENCE : this.W,
+      largeurs = dbl ? this.W2 : unSeulNiveau;
     const ent = [
       "Horaire",
       ...(dbl ? ["Niveau"] : []),
       "Activité",
       "Séance du jour (objectif, déroulé)",
+      ...(avecPresence ? ["Enseignant ou autonomie"] : []),
       "Matériel",
       "Différenciation",
     ];
     let x = this.debutDuTableau(largeurs, ent);
     // une ligne par activité
-    for (const creneau of planJour) x += this.ligneDuTableau(creneau, largeurs, dbl);
+    for (const creneau of planJour) x += this.ligneDuTableau(creneau, largeurs, dbl, avecPresence);
     return x + `</w:tbl>`;
+  },
+  /** Comment remplir la colonne « Enseignant ou autonomie », avec les niveaux de la classe. */
+  consigneDeLaPresence() {
+    const [premier, second] = niveauxClasse(),
+      exemple = second
+        ? `« ${premier} jusqu'à 9 h 20, puis ${second} »`
+        : "« enseignant jusqu'à 9 h 20, puis autonomie »";
+    return ` Colonne « Enseignant ou autonomie » : vide, elle suit l'emploi du temps ; sinon, par exemple, « autonomie » ou ${exemple}.`;
   },
   /** Écrit le document du cahier journal de la semaine. @param {Date} lundi */
   document(lundi) {
     const jours = this.jours(lundi),
-      cls = nomClasse();
+      cls = nomClasse(),
+      avecPresence = coursDouble() || jours.some(([, plan]) => plan.some(creneau => creneau.enseignant));
     let corps = "";
     jours.forEach(([date, planJour], indice) => {
       corps += this.paragraphe(
@@ -242,10 +264,11 @@ const CahierJournalWord = {
             "Enregistré dans « Glacis/cahier-journal », le fichier est relu tout seul." +
             (coursDouble()
               ? " Colonne « Niveau » : « Tous » pour toute la classe, ou un niveau ; plusieurs lignes peuvent avoir le même horaire, ou des horaires différents selon le niveau."
-              : ""),
+              : "") +
+            (avecPresence ? this.consigneDeLaPresence() : ""),
           { i: 1, taille: 16, couleur: "6B7480", espaceApres: 100 }
         );
-      corps += this.table(planJour) + this.paragraphe("", { espaceApres: 0 });
+      corps += this.table(planJour, avecPresence) + this.paragraphe("", { espaceApres: 0 });
     });
     return this.paquet(corps);
   },
@@ -309,12 +332,14 @@ const CahierJournalWord = {
     EdtDonnees.enregistrerCj(copie);
     return true;
   },
-  /** Exporte le cahier journal en Word. @param {Date} [date] */
+  /** Exporte le cahier journal en Word : dans le dossier de la classe, ou en téléchargement sans dossier et pour un
+   *  remplaçant, qui n'écrit pas dans les cahiers journaux de l'enseignant. @param {Date} [date] */
   async exporter(date) {
     const lundi = lundiDe(date || maintenant()),
       nom = this.nom(lundi);
     if (!this.jours(lundi).length) return toast("Pas de jour de classe cette semaine-là.", "warn");
-    if (Store.dir) {
+    const remplacant = ModeRemplacant.actif();
+    if (Store.dir && !remplacant) {
       try {
         if (
           (await this.existe(lundi)) &&
@@ -337,11 +362,10 @@ const CahierJournalWord = {
       }
     }
     telechargerFichier(this.document(lundi), nom);
-    toast(
-      `« ${nom} » téléchargé. Une fois rempli, importez-le avec « ✎ Horaires et activités › Importer un cahier journal ».`,
-      "",
-      9000
-    );
+    const suite = remplacant
+      ? ""
+      : " Une fois rempli, importez-le avec « ✎ Horaires et activités › Importer un cahier journal ».";
+    toast(`« ${nom} » téléchargé.${suite}`, "", 9000);
   },
 };
 
@@ -350,8 +374,9 @@ const CahierJournalWord = {
 /** @typedef {import("./lecture-cahier-journal.js").LectureEnCours} LectureEnCours */
 /** Les journées écrites dans un cahier journal Word.
  *  @param {ArrayBuffer} buf les octets du fichier .docx @param {string} nomFichier son nom (la semaine qu'il décrit)
+ *  @param {string[]} [incompris] reçoit ce qui n'a pas été compris dans la colonne « Enseignant ou autonomie »
  *  @returns {Promise<JoursLus>} les créneaux de chaque jour (« AAAA-MM-JJ ») */
-async function lireCahierJournal(buf, nomFichier) {
+async function lireCahierJournal(buf, nomFichier, incompris = []) {
   const { corps } = await ouvrirWord(buf);
   /* la lecture en cours : le jour de référence (d'après le nom du fichier, sinon le premier jour lu), les jours lus,
      ceux qui ont des horaires, le jour courant */
@@ -367,78 +392,8 @@ async function lireCahierJournal(buf, nomFichier) {
     else if (noeud.localName === "tbl") cjLireTableau(etat, noeud);
   }
   cjCompleterSemaineType(etat.jours, etat.avecHeures);
-  cjCompleterHoraires(etat.jours);
+  cjCompleterHoraires(etat.jours, incompris);
   return etat.jours;
 }
 
-/** Jour sans aucun horaire : on complète la semaine type (les activités reconnues reçoivent le contenu écrit).
- *  @param {Object<string, CreneauLu[]>} jours @param {Set<string>} avecHeures */
-function cjCompleterSemaineType(jours, avecHeures) {
-  for (const [jour, liste] of Object.entries(jours)) {
-    if (avecHeures.has(jour) || !liste.length) continue;
-    const base = structuredClone(semaineTypeDuJour(jour)),
-      /** @type {Set<number>} */
-      pris = new Set();
-    for (const creneau of liste) {
-      const j = base.findIndex(
-        (existant, i) => !pris.has(i) && texteDeRecherche(existant.titre) === texteDeRecherche(creneau.titre)
-      );
-      if (j < 0) continue;
-      pris.add(j);
-      for (const champ of /** @type {Array<"contenu"|"materiel"|"diff">} */ (["contenu", "materiel", "diff"]))
-        if (creneau[champ]) base[j][champ] = creneau[champ];
-    }
-    jours[jour] = base.length ? base : liste;
-  }
-}
-/** Complète le début et la fin d'une activité d'après sa voisine du groupe : une activité parallèle prend l'horaire de
- *  la précédente, les autres commencent à sa fin ; la première prend le début de la journée type (8 h 30 à défaut).
- *  @param {CreneauLu[]} groupe @param {number} rang @param {string} jour « AAAA-MM-JJ » */
-function cjCompleterHorairesDeLActivite(groupe, rang, jour) {
-  const creneau = groupe[rang];
-  if (!creneau.debut && creneau.parallele && rang > 0) {
-    creneau.debut = groupe[rang - 1].debut;
-    creneau.fin ||= groupe[rang - 1].fin;
-  }
-  const debutDeLaJournee = semaineTypeDuJour(jour)[0]?.debut || "08:30";
-  if (!creneau.debut) creneau.debut = rang > 0 ? groupe[rang - 1].fin || groupe[rang - 1].debut : debutDeLaJournee;
-  if (!creneau.fin) creneau.fin = groupe[rang + 1]?.debut || heureVers(minutesDepuisMinuit(creneau.debut) + 30);
-}
-/** Les activités d'un niveau, horaires complétés, champs vides retirés, sans celles qui n'ont pas d'horaire valable.
- *  @param {CreneauLu[]} groupe @param {string} jour « AAAA-MM-JJ » @returns {CreneauLu[]} */
-function cjHorairesDuGroupe(groupe, jour) {
-  groupe.forEach((creneau, rang) => cjCompleterHorairesDeLActivite(groupe, rang, jour));
-  groupe.forEach(creneau => {
-    for (const champ of /** @type {Array<"contenu"|"materiel"|"diff"|"detail">} */ ([
-      "contenu",
-      "materiel",
-      "diff",
-      "detail",
-    ]))
-      if (!creneau[champ]) delete creneau[champ];
-  });
-  return groupe.filter(
-    creneau => creneau.debut && creneau.fin && minutesDepuisMinuit(creneau.fin) > minutesDepuisMinuit(creneau.debut)
-  );
-}
-/** Horaires manquants : complétés niveau par niveau (colonne « Niveau » : plusieurs activités au même moment).
- *  @param {Object<string, CreneauLu[]|{plan: CreneauLu[], complet?: boolean}>} jours les jours lus, complétés sur place
- *    (un jour sans activité valable est retiré) */
-function cjCompleterHoraires(jours) {
-  for (const [jour, listeJour] of Object.entries(jours)) {
-    const premierNiveau = niveauxClasse()[0],
-      /** @type {Object<string, CreneauLu[]>} */
-      fils = {};
-    /** @type {CreneauLu[]} */ (listeJour).forEach(creneau =>
-      (fils[creneau.niveau && creneau.niveau !== premierNiveau ? creneau.niveau : ""] ||= []).push(creneau)
-    );
-    /** @type {CreneauLu[]} */
-    const tout = [];
-    for (const groupe of Object.values(fils)) tout.push(...cjHorairesDuGroupe(groupe, jour));
-    tout.sort((premier, second) => minutesDepuisMinuit(premier.debut) - minutesDepuisMinuit(second.debut));
-    if (!tout.length) delete jours[jour];
-    else jours[jour] = tout.some(creneau => creneau.niveau) ? { plan: tout, complet: true } : tout;
-  }
-}
-
-export { CahierJournalWord, lireCahierJournal, cjCompleterSemaineType, cjCompleterHoraires };
+export { CahierJournalWord, lireCahierJournal };

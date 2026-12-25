@@ -1,0 +1,222 @@
+/* Mode remplaçant : l'arrivée (trois repères), le message, le menu du bouton « Remplaçant·e » et « Pendant votre absence ».
+   Toutes les couleurs viennent de la charte (styles/charte.css) ; les statuts gardent celles du bilan (.st-fait…). */
+
+/* ---------- l'arrivée ---------- */
+.remplacantArrivee {
+  max-width: 54rem;
+  margin: 0 auto;
+}
+.remplacantArrivee h2 {
+  margin: 0.4rem 0 0;
+  font-size: 1.7rem;
+  color: var(--accent);
+}
+.remplacantChapeau {
+  margin: 0.2rem 0 1rem;
+  font-size: 1.15rem;
+}
+.remplacantReperes {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.remplacantReperes li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  background: var(--rf-papier);
+  border: 1px solid var(--line);
+  border-radius: var(--rf-r-l);
+}
+.remplacantRang {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--accent);
+  color: var(--rf-blanc);
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.remplacantReperes b {
+  font-size: 1.2rem;
+}
+.remplacantReperes p {
+  margin: 0.1rem 0 0;
+}
+
+/* ---------- les cinq gestes ---------- */
+.remplacantGestes {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.4rem 0 1rem;
+  padding-left: 1.6rem;
+  line-height: 1.45;
+}
+
+/* ---------- dans les Réglages ---------- */
+.reglageRepere {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.reglageMot {
+  width: 100%;
+}
+p.small.reglagePrenoms.alerte {
+  color: var(--rmp-rouge);
+  font-weight: 700;
+}
+
+/* ---------- le message ---------- */
+.remplacantBilan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.6rem 0;
+}
+.remplacantStatut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.8rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--soft);
+  font-weight: 700;
+}
+.remplacantStatut i {
+  font-style: normal;
+}
+.remplacantZone {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.8rem 0;
+}
+.remplacantZone > b {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.remplacantZone em {
+  font-style: normal;
+  font-weight: 400;
+}
+.remplacantZone small {
+  color: var(--muted);
+  font-size: max(0.9rem, 13px);
+}
+.remplacantZone small.alerte {
+  color: var(--rmp-rouge);
+  font-weight: 700;
+}
+
+/* ---------- pendant votre absence ---------- */
+.retourEnseignant > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.retourEnseignant h2 {
+  margin: 0.2rem 0;
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+.retourEnseignant h3 {
+  margin: 0.9rem 0 0.3rem;
+  font-size: 1.1rem;
+}
+.retourColonnes {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1.4rem;
+}
+.retourCompte {
+  margin: 0.3rem 0;
+  font-size: 1.15rem;
+}
+.retourCompte b {
+  font-size: 1.7rem;
+}
+.retourListe {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.retourListe li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--rf-papier);
+  border: 1px solid var(--line);
+  border-radius: var(--rf-r-m);
+}
+.retourListe i {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.retourListe div > span {
+  display: block;
+}
+.retourReporte {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ok);
+  font-weight: 700;
+}
+.retourVides,
+.retourGestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.retourEnseignant > .retourGestes {
+  justify-content: flex-end;
+  margin-top: 1.2rem;
+}
+.retourBloc {
+  display: block;
+  width: 100%;
+  margin-top: 0.8rem;
+  padding: 0.7rem 1rem;
+  background: var(--rf-papier);
+  border: 1px solid var(--line);
+  border-radius: var(--rf-r-l);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.retourBloc h3 {
+  margin-top: 0;
+}
+.retourBloc p {
+  margin: 0.2rem 0 0.5rem;
+}
+.retourEnveloppe {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  cursor: pointer;
+  text-align: center;
+}
+.retourEnveloppe > svg {
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--accent);
+}
+.retourLettre {
+  border-color: var(--accent);
+}

@@ -57,7 +57,9 @@
 import { dessinDePictogramme } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
+import { collectionEnMots } from "./comparaison-nombres.js";
 import { COULEURS_BOITES, styleBoites } from "./dizaines.js";
+import { stylesDesNombres } from "./styles-des-nombres.js";
 import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
 
 /** Un rang de la numération : « u » unités, « d » dizaines, « c » centaines, « m » milliers.
@@ -68,9 +70,12 @@ import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
  *  @typedef {string | number | null | ListeDeDescriptions} DescriptionDeCouleurs */
 /** Les 10 descriptions des éléments d'un paquet. @typedef {DescriptionDeCouleurs[]} ListeDeDescriptions */
 /** Un élément posé sur le tapis : place en fraction de la zone, rang d'une unité dans son groupe de dix (numero), couleur
- *  choisie d'une unité (couleur), couleurs gardées d'une dizaine ou plus (couleurs), sens propre d'un paquet formé.
+ *  choisie d'une unité (couleur), couleurs gardées d'une dizaine ou plus (couleurs), sens propre d'un paquet formé ; avec
+ *  plusieurs nombres, la place du sien (nombre : 1 ou 2 ; absent : le premier) et, pour un paquet fait d'éléments de
+ *  plusieurs nombres, celle de chacun (provenance).
  *  @typedef {{id: string, rang: Rang, x: number, y: number, numero?: number, couleur?: string,
- *    couleurs?: DescriptionDeCouleurs, sens?: "h" | "v"}} ElementManip */
+ *    couleurs?: DescriptionDeCouleurs, sens?: "h" | "v", nombre?: number,
+ *    provenance?: import("./provenance-des-elements.js").ListeDeProvenances}} ElementManip */
 /** L'état enregistré de la manipulation (prefs.tableau.maths.manip).
  *  @typedef {{on: boolean, items: ElementManip[]}} EtatManip */
 /** Le style des éléments (dizaines.js, styleBoites). @typedef {import("./dizaines.js").StyleBoites} StyleDeBoites */
@@ -85,9 +90,12 @@ import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
  *  @typedef {import("./tableaux.js").ReglagesDesMaths} ReglagesDeLaManipulation */
 /** Les réglages du tableau, tels que Tableau.regler les donne à celui qui les modifie, vus par la manipulation.
  *  @typedef {import("./tableaux.js").ReglagesDuTableau & {maths: ReglagesDeLaManipulation}} ReglagesDuTableau */
-/** Le geste en cours sur un élément (appui, déplacement) : null hors geste.
- *  @typedef {{x: number, y: number, bouge: boolean, etaitSel: boolean, ajout: boolean,
- *    els: {x: HTMLElement, gauche: number, haut: number}[]}} DeplacementEnCours */
+/** Un élément qu'on déplace : son dessin (x), sa place de départ (px) et le nombre dont il a pris l'aspect en chemin (null :
+ *  le sien). @typedef {{x: HTMLElement, gauche: number, haut: number, place?: number | null}} ElementDeplace */
+/** Le geste en cours sur un élément (appui, déplacement) : null hors geste ; ligne : celle du tableau au-dessus de laquelle
+ *  on est, sur le fond commun de plusieurs nombres.
+ *  @typedef {{x: number, y: number, bouge: boolean, etaitSel: boolean, ajout: boolean, els: ElementDeplace[],
+ *    ligne?: number | null}} DeplacementEnCours */
 
 /** Les membres que « Faire un paquet », « Casser » et leur animation ajoutent à Manip : leur description est écrite
  *  dans manipulation-paquets.js, manipulation-paquets-casse.js et manipulation-paquets-animation.js.
@@ -97,10 +105,18 @@ import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
 /** Les membres du dessin et des couleurs des éléments (manipulation-dessin.js) et du geste sur un élément
  *  (manipulation-items.js). @typedef {import("./manipulation-dessin.js").MembresDuDessin} MembresDuDessin */
 /** @typedef {import("./manipulation-items.js").MembresDesItems} MembresDesItems */
+/** Le rangement des éléments (manipulation-rangement.js) ; avec plusieurs nombres : à qui est chaque élément
+ *  (manipulation-nombres.js), les couloirs (manipulation-couloirs.js), le fond commun et « Réunir » (manipulation-reunir.js).
+ *  @typedef {import("./manipulation-rangement.js").MembresDuRangement} MembresDuRangement */
+/** @typedef {import("./manipulation-nombres.js").MembresDesNombresPoses} MembresDesNombresPoses */
+/** @typedef {import("./manipulation-couloirs.js").MembresDesCouloirs} MembresDesCouloirs */
+/** @typedef {import("./manipulation-reunir.js").MembresDuFondCommun} MembresDuFondCommun */
 
-/** Tout Manip : ses membres et ceux de ses parties (paquets, casse, animation, dessin, items, sélection de zone).
+/** Tout Manip : ses membres et ceux de ses parties (paquets, casse, animation, dessin, items, rangement, nombres,
+ *  couloirs, fond commun, sélection de zone).
  *  @typedef {MembresDeManip & MembresDesPaquets & MembresDeLaCasse & MembresDeLAnimation & MembresDuDessin &
- *    MembresDesItems & import("./manipulation-gestes.js").MembresDesGestes} ManipComplet */
+ *    MembresDesItems & MembresDuRangement & MembresDesNombresPoses & MembresDesCouloirs & MembresDuFondCommun &
+ *    import("./manipulation-gestes.js").MembresDesGestes} ManipComplet */
 
 /** Les membres de Manip écrits dans ce fichier. « this » y est Manip entier (ses parties comprises).
  *  @typedef {{
@@ -112,9 +128,8 @@ import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
  *    zoom: () => number, zoomer: (sens: number) => void, zoomDockHtml: () => string,
  *    formesHtml: (forme: FormeDeTrace, titre: string) => MorceauHtml, brancherDock: (dock: HTMLElement) => void,
  *    ecrire: (modifier: (etat: EtatManip) => unknown) => void, total: (items?: ElementManip[]) => number,
- *    id: () => string, garder: () => boolean, caseZ: (zone: HTMLElement) => number,
- *    ranger: (n: number, zone: HTMLElement) => ElementManip[], pas: (rang: Rang, sens: number) => unknown,
- *    majTotal: () => void, rendre: (zone: HTMLElement) => void, viderSel: () => void, supprimerSel: () => boolean,
+ *    id: () => string, garder: () => boolean, majTotal: () => void, numeroterLesUnites: () => void,
+ *    poserLesPieces: (plateau: HTMLElement, zone: HTMLElement) => void, rendre: (zone: HTMLElement) => void, viderSel: () => void, supprimerSel: () => boolean,
  *    COULEURS: string[]}} MembresDeManip */
 
 /** Rangs voisins de la manipulation : le rang supérieur (MANIP_SUP) et inférieur (MANIP_INF) de chaque rang.
@@ -128,13 +143,8 @@ const FORMES_SEL = {
   rect: { nom: "Rectangle", pictogramme: "selectionRectangle" },
   ovale: { nom: "Ovale", pictogramme: "selectionOvale" },
 };
-/** Le détail du total, en mots : « = 2 dizaines et 3 unités » (rien s'il n'y a aucun élément).
- *  @param {string[]} parts les rangs présents, chacun avec son nombre : « 2 dizaines » @returns {MorceauHtml | ""} */
-function detailDuTotalHtml(parts) {
-  if (!parts.length) return "";
-  const enMots = parts.length > 1 ? parts.slice(0, -1).join(", ") + " et " + parts.at(-1) : parts[0];
-  return html` <small>= ${enMots}</small>`;
-}
+/** Le détail du total : « = 2 dizaines et 3 unités » (rien s'il n'y a aucun élément). @param {string} enMots */
+const detailDuTotalHtml = enMots => (enMots ? html` <small>= ${enMots}</small>` : "");
 
 /** La manipulation du tableau Numération : éléments posés, déplacés, sélectionnés, mis en paquets, cassés, coloriés.
  */
@@ -266,11 +276,7 @@ const Manip = /** @type {ManipComplet & ThisType<ManipComplet>} */ ({
     /* les éléments se rangent de nouveau à leur nouvelle taille (comme quand le niveau change) */
     const zone = $("#surfaceDuTableau .tableauNumerationZone");
     if (zone) {
-      const elements = this.ranger(Tableau.nombre(), zone);
-      this.choisis.clear();
-      this.ecrire(etat => {
-        etat.items = elements;
-      });
+      this.rangerTout(zone);
       this.rendre(zone);
     }
     Tableau.outils();
@@ -338,132 +344,35 @@ stroke-dasharray="3 2.6">${dessinDePictogramme(choix.pictogramme)}</svg>${choix.
   garder() {
     return Tableau.prefs().maths.garderCouleurs !== false;
   },
-  /* taille d'une case selon le niveau : la place la plus grande possible (10 éléments du rang le plus haut sur deux rangées,
-     puis une rangée par rang inférieur) doit tenir dans la zone ; les dizaines, centaines, milliers restent lisibles */
-  caseZ(zone) {
-    return tailleCaseNiveau(zone);
-  },
-  /* disposition rangée : milliers, centaines, dizaines puis unités, de gauche à droite */
-  ranger(n, zone) {
-    const chiffres = Tableau.chiffres(n),
-      teinte = this.caseZ(zone),
-      largeurZone = zone.clientWidth,
-      hauteurZone = zone.clientHeight - 70,
-      items = [];
-    let x = 8,
-      y = 8,
-      hauteurLigne = 0;
-    for (const rang of /** @type {Rang[]} */ (["m", "c", "d", "u"])) {
-      if (!chiffres[rang]) continue;
-      if (x > 8) {
-        x = 8;
-        y += hauteurLigne + teinte * 0.8;
-        hauteurLigne = 0;
-      }
-      for (let k = 0; k < chiffres[rang]; k++) {
-        const tailleBloc = this.dessin(rang),
-          w = tailleBloc.w * teinte,
-          h = tailleBloc.h * teinte;
-        if (x + w > largeurZone - 8 && x > 8) {
-          x = 8;
-          y += hauteurLigne + teinte * 0.5;
-          hauteurLigne = 0;
-        }
-        items.push({
-          id: this.id(),
-          rang: rang,
-          x: x / largeurZone,
-          y: Math.min(y, hauteurZone - h) / Math.max(1, zone.clientHeight),
-          ...(rang === "u" ? { numero: k % 10 } : {}),
-        });
-        x += w + teinte * 0.5;
-        hauteurLigne = Math.max(hauteurLigne, h);
-      }
-    }
-    return items;
-  },
-  /* + / − d'un rang : on ajoute ou on retire un élément, sans échange (plus de 9 unités possibles) */
-  pas(rang, sens) {
-    const zone = $("#surfaceDuTableau .tableauNumerationZone");
-    if (!zone) return;
-    const elements = this.etat().items;
-    if (sens > 0) {
-      if (this.total() + RANGS[rang].valeur > Tableau.maxNombre())
-        return toast("C'est le plus grand nombre de ce niveau.", "warn");
-      const teinte = this.caseZ(zone),
-        tailleBloc = this.dessin(rang),
-        memes = elements.filter(bloc => bloc.rang === rang),
-        der = memes.at(-1);
-      let x = der ? der.x + (tailleBloc.w * teinte + teinte * 0.5) / zone.clientWidth : 0.02,
-        y = der ? der.y : 0.05 + 0.2 * ["m", "c", "d", "u"].indexOf(rang);
-      if (x * zone.clientWidth + tailleBloc.w * teinte > zone.clientWidth) {
-        x = 0.02;
-        y = Math.min(0.8, y + (tailleBloc.h * teinte + teinte * 0.5) / zone.clientHeight);
-      }
-      this.ecrire(etat =>
-        etat.items.push({
-          id: this.id(),
-          rang: rang,
-          x,
-          y,
-          ...(rang === "u" ? { numero: this.rangLibre(etat.items) } : {}),
-        })
-      );
-    } else {
-      const k = elements.map(bloc => bloc.rang).lastIndexOf(rang);
-      if (k < 0)
-        return toast(
-          `Plus de ${RANGS[rang].nom} à enlever${MANIP_SUP[rang] ? ` : cassez une ${RANGS[MANIP_SUP[rang]].singulier} (outil « Casser » du dock)` : ""}.`,
-          "warn"
-        );
-      this.ecrire(etat => etat.items.splice(k, 1));
-    }
-    this.majTotal();
-  },
-  /* le nombre du tableau suit les éléments ; un nombre posé autrement (bande, clavier…) les range de nouveau */
+  /* le nombre du tableau suit les éléments (chaque nombre, les siens) ; un nombre posé autrement (bande, clavier…) les
+     range de nouveau */
   majTotal() {
     Tableau.retablir({ _manipInterne: true });
     try {
-      Tableau.poserNombre(this.total());
+      Tableau.poserNombres(Tableau.nombres().map((_, place) => this.totalDuNombre(place)));
     } finally {
       Tableau.retablir({ _manipInterne: false });
     }
   },
-  /** Dessine tous les blocs dans la zone et branche leurs gestes. */
-  rendre(zone) {
-    const style = styleBoites();
-    let elements = this.etat().items;
-    if (this.total(elements) !== Tableau.nombre() && !Tableau._manipInterne) {
-      elements = this.ranger(Tableau.nombre(), zone);
-      Tableau.regler(
-        /** @param {ReglagesDuTableau} x */ x => {
-          x.maths.manip = { on: true, items: elements };
+  /* unités posées avant le 16 novembre 2026 : sans rang, elles en reçoivent un (une fois), dans l'ordre */
+  numeroterLesUnites() {
+    if (!this.etat().items.some(bloc => bloc.rang === "u" && bloc.numero == null)) return;
+    this.ecrire(etat => {
+      let n = 0;
+      etat.items.forEach(bloc => {
+        if (bloc.rang === "u") {
+          if (bloc.numero == null) bloc.numero = n % 10;
+          n++;
         }
-      );
-    }
-    /* unités posées avant le 16 novembre 2026 : sans rang, elles en reçoivent un (une fois), dans l'ordre */
-    if (elements.some(bloc => bloc.rang === "u" && bloc.numero == null)) {
-      this.ecrire(etat => {
-        let n = 0;
-        etat.items.forEach(bloc => {
-          if (bloc.rang === "u") {
-            if (bloc.numero == null) bloc.numero = n % 10;
-            n++;
-          }
-        });
       });
-      elements = this.etat().items;
-    }
-    zone.classList.add("avecManipulation");
-    zone.innerHTML = html`<div class="manipulationTapis${this.lasso ? " lasso" : ""}" data-outil-manipulation="${this.mode || ""}"></div>`;
-    const plateau = /** @type {HTMLElement} */ ($(".manipulationTapis", zone)),
-      teinte = this.caseZ(zone),
-      ids = new Set(elements.map(bloc => bloc.id));
-    [...this.choisis].forEach(id => {
-      if (!ids.has(id)) this.choisis.delete(id);
     });
-    for (const bloc of elements) {
-      const tailleBloc = this.dessinItem(bloc, style),
+  },
+  /** Pose le dessin de chaque élément sur le tapis et branche ses gestes. */
+  poserLesPieces(plateau, zone) {
+    const teinte = this.caseZ(zone),
+      styles = stylesDesNombres();
+    for (const bloc of this.etat().items) {
+      const tailleBloc = this.dessinItem(bloc, styles),
         dessinHtml = tailleBloc.svg, // un dessin fabriqué par le code (dizaines-dessins.js)
         piece = el(
           "div",
@@ -483,21 +392,33 @@ stroke-dasharray="3 2.6">${dessinDePictogramme(choix.pictogramme)}</svg>${choix.
       plateau.append(piece);
       this.brancherItem(piece, bloc, zone);
     }
-    const chiffres = { u: 0, d: 0, c: 0, m: 0 };
-    elements.forEach(bloc => chiffres[bloc.rang]++);
-    const parts = /** @type {Rang[]} */ (["m", "c", "d", "u"])
-      .filter(rang => chiffres[rang])
-      .map(rang => `${chiffres[rang]} ${chiffres[rang] > 1 ? RANGS[rang].nom : RANGS[rang].singulier}`);
-    if (style.total)
+  },
+  /** Dessine tous les blocs dans la zone et branche leurs gestes. */
+  rendre(zone) {
+    this.accorder(zone);
+    this.numeroterLesUnites();
+    const elements = this.etat().items;
+    zone.classList.add("avecManipulation");
+    zone.innerHTML = html`<div class="manipulationTapis${this.lasso ? " lasso" : ""}" data-outil-manipulation="${this.mode || ""}"></div>`;
+    const plateau = /** @type {HTMLElement} */ ($(".manipulationTapis", zone)),
+      ids = new Set(elements.map(bloc => bloc.id));
+    [...this.choisis].forEach(id => {
+      if (!ids.has(id)) this.choisis.delete(id);
+    });
+    this.dessinerLesCouloirs(plateau, zone);
+    this.poserLesPieces(plateau, zone);
+    /* avec plusieurs nombres, la légende de chaque couloir ou le bandeau disent la même chose */
+    if (styleBoites().total && !Tableau.plusieursNombres())
       zone.append(
         el(
           "div",
           { class: "dizainesTotal manipulationTotal" },
-          html`${this.total(elements).toLocaleString("fr-FR")}${detailDuTotalHtml(parts)}`
+          html`${this.total(elements).toLocaleString("fr-FR")}${detailDuTotalHtml(collectionEnMots(this.comptes(elements)))}`
         )
       );
     this.brancherLasso(plateau, zone);
     this.brancherCadre(plateau, zone);
+    this.animerLesPlaces(zone);
   },
   /* sélection : vider, retirer du tableau (Suppr, sans message ; ↶ ou Ctrl+Z les remet) */
   viderSel() {

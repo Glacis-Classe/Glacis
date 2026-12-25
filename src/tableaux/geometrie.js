@@ -40,7 +40,7 @@ import { Tableau, ZOOMS_TAB } from "./tableaux.js";
  *  @typedef {{centre: PointXY, rayon: number, instrument?: undefined, debut?: undefined, fin?: undefined, n?: undefined}} GuideCercle */
 /** Un guide du crayon : bord droit d'un instrument ou cercle du compas. @typedef {GuideDroit | GuideCercle} Guide */
 /** Les membres écrits dans geometrie.js : l'état, la pile ↶ ↷, la sélection, le zoom et les calculs d'une figure.
- *  @typedef {{retablir: (etat: Partial<MembresDeGeometrie>) => void, declarerPartie: (partie: object) => void,
+ *  @typedef {{retablir: (etat: EtatDe<MembresDeGeometrie>) => void, declarerPartie: (partie: object) => void,
  *    outil: string, selection: string|null, choisies: Set<string>, menu: string|null, annules: string[],
  *    retablis: string[], apercu: Figure|null, apercus: Map<string, Figure>, zone: Rectangle|null,
  *    vue: {centreX: number, centreY: number}, formes: Object<string, string>, instruments: string[],
@@ -95,7 +95,7 @@ function pointsDeLaFigure(figure) {
 const Geometrie = /** @type {GeometrieComplete} */ (
   /** @type {MembresDeGeometrie & ThisType<GeometrieComplete>} */ ({
     /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-     *  lieu d'écrire dans l'objet (chacun chez soi). @param {Partial<MembresDeGeometrie>} etat */
+     *  lieu d'écrire dans l'objet (chacun chez soi). @param {EtatDe<MembresDeGeometrie>} etat */
     retablir(etat) {
       Object.assign(this, etat);
     },

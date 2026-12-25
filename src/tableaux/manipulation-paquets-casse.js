@@ -10,6 +10,8 @@
 import { toast } from "../coeur/messages.js";
 import { PATRON, styleBoites } from "./dizaines.js";
 import { Manip, MANIP_INF } from "./manipulation.js";
+import { nombrePrincipal } from "./provenance-des-elements.js";
+import { stylesDesNombres } from "./styles-des-nombres.js";
 import { RANGS } from "./tableaux.js";
 
 /** @typedef {import("./manipulation.js").ElementManip} ElementManip */
@@ -19,6 +21,9 @@ import { RANGS } from "./tableaux.js";
 /** @typedef {import("./manipulation.js").ManipComplet} ManipComplet */
 /** @typedef {import("./manipulation.js").EtatManip} EtatManip */
 /** @typedef {import("./manipulation.js").DescriptionDeCouleurs} DescriptionDeCouleurs */
+/** @typedef {import("./couloirs-numeration.js").CadreDuNombre} CadreDuNombre */
+/** @typedef {import("./provenance-des-elements.js").Provenance} Provenance */
+/** @typedef {import("./provenance-des-elements.js").ListeDeProvenances} ListeDeProvenances */
 
 /** Les places des 10 éléments du rang inférieur dans le dessin de l'élément du rang supérieur : centres en fractions de
  *  sa boîte (pts), taille d'une place en fractions (largeurCase, hauteurCase) ; plat : la place n'a pas la forme de
@@ -36,10 +41,11 @@ import { RANGS } from "./tableaux.js";
  *    formes: (sup: Rang, style?: StyleDeBoites, zone?: {w: number, h: number}) => FormeDuGroupe[],
  *    formeCasse: (sup: Rang, style?: StyleDeBoites, zone?: {w: number, h: number}, ecart?: number,
  *      grille?: boolean) => FormeDuGroupe | null,
- *    placeLibre: (items: ElementManip[], style: StyleDeBoites, cote: number, largeurZone: number, hauteurZone: number,
- *      bas: number, formeChoisie: FormeDuGroupe, x: number, y: number) => [number, number, number],
+ *    placeLibre: (items: ElementManip[], zone: HTMLElement, cadre: CadreDuNombre, formeChoisie: FormeDuGroupe,
+ *      voulue: {x: number, y: number}) => [number, number, number],
  *    eclater: (etat: EtatManip, bloc: ElementManip, zone: HTMLElement) => string[],
  *    couleurDeLElement: (inf: Rang, x: DescriptionDeCouleurs | undefined, i: number) => CouleurDePlace,
+ *    aQui: (provenance: Provenance) => {nombre?: number, provenance?: ListeDeProvenances},
  *    places: (sup: Rang, style?: StyleDeBoites) => PlacesDuDessin,
  *    etendue: (sup: Rang, style: StyleDeBoites) => {x: number, y: number}}} MembresDeLaCasse */
 
@@ -201,20 +207,22 @@ const membresDeLaCasse = {
     const colonnes = colonnesDeLaGrille(tailleInf, ecart, zone);
     return groupe(dix(i => [(i % colonnes) * (tailleInf.w + ecart), Math.floor(i / colonnes) * (tailleInf.h + ecart)]));
   },
-  /* où poser le groupe d'un paquet défait (taille F, en cases) : à la place de l'élément cassé si elle est libre, sinon
-     à la place libre la plus proche (celle qui recouvre le moins les autres éléments), sans sortir de la zone ;
-     renvoie [x, y, recouvrement] (recouvrement : surface recouverte, 0 si la place est libre) */
-  placeLibre(items, style, cote, largeurZone, hauteurZone, bas, formeChoisie, x, y) {
-    const w = formeChoisie.w * cote,
+  /* où poser le groupe d'un paquet défait (taille formeChoisie, en cases) : à la place voulue si elle est libre, sinon
+     à la place libre la plus proche (celle qui recouvre le moins les autres éléments), sans sortir du cadre de son
+     nombre ; renvoie [x, y, recouvrement] (recouvrement : surface recouverte, 0 si la place est libre) */
+  placeLibre(items, zone, cadre, formeChoisie, { x, y }) {
+    const cote = this.caseZ(zone),
+      styles = stylesDesNombres(),
+      w = formeChoisie.w * cote,
       h = formeChoisie.h * cote,
       marge = cote * 0.35,
-      maxX = Math.max(4, largeurZone - 4 - w),
-      maxY = Math.max(4, bas - h),
-      borne = /** @param {number} valeur @param {number} maximum */ (valeur, maximum) =>
-        Math.max(4, Math.min(maximum, valeur));
+      minX = cadre.x + 4,
+      minY = cadre.y + 4,
+      maxX = Math.max(minX, cadre.x + cadre.w - 4 - w),
+      maxY = Math.max(minY, cadre.y + Math.max(40, cadre.h) - h);
     const occ = items.map(i => {
-      const taille = this.dessinItem(i, style);
-      return [i.x * largeurZone, i.y * hauteurZone, taille.w * cote, taille.h * cote];
+      const taille = this.dessinItem(i, styles);
+      return [i.x * zone.clientWidth, i.y * zone.clientHeight, taille.w * cote, taille.h * cote];
     });
     /** Mesure à quel point une position gêne les blocs déjà placés. @param {number} candX @param {number} candY */
     const cout = (candX, candY) =>
@@ -227,7 +235,7 @@ const membresDeLaCasse = {
       ) *
         1000 +
       Math.hypot(candX - x, candY - y);
-    let meilleur = /** @type {Point} */ ([borne(x, maxX), borne(y, maxY)]),
+    let meilleur = /** @type {Point} */ ([Math.max(minX, Math.min(maxX, x)), Math.max(minY, Math.min(maxY, y))]),
       best = cout(...meilleur);
     /** Le résultat de la recherche : la meilleure place et le nombre de chevauchements. */
     const fini = () =>
@@ -237,9 +245,9 @@ const membresDeLaCasse = {
         Math.floor((best - Math.hypot(meilleur[0] - x, meilleur[1] - y)) / 1000),
       ]);
     if (best < 1000 + Math.hypot(meilleur[0] - x, meilleur[1] - y)) return fini(); // la place de l'élément cassé est libre
-    const pas = Math.max(cote / 2, Math.max(largeurZone, hauteurZone) / 96);
-    for (let candY = 4; candY <= maxY; candY += pas)
-      for (let candX = 4; candX <= maxX; candX += pas) {
+    const pas = Math.max(cote / 2, Math.max(zone.clientWidth, zone.clientHeight) / 96);
+    for (let candY = minY; candY <= maxY; candY += pas)
+      for (let candX = minX; candX <= maxX; candX += pas) {
         const k = cout(candX, candY);
         if (k < best) {
           best = k;
@@ -254,10 +262,10 @@ const membresDeLaCasse = {
     const inf = MANIP_INF[bloc.rang];
     if (!inf) return [];
     const cote = this.caseZ(zone),
-      style = styleBoites(),
       largeurZone = zone.clientWidth,
       hauteurZone = zone.clientHeight,
-      bas = Math.max(40, hauteurZone - 70);
+      cadre = this.cadreDuNombre(zone, this.placeDuNombre(bloc)),
+      bas = Math.max(40, cadre.h);
     const k = etat.items.findIndex(i => i.id === bloc.id);
     if (k < 0) return [];
     etat.items.splice(k, 1);
@@ -269,22 +277,12 @@ const membresDeLaCasse = {
     /** @type {number} */
     let departY;
     let rec = Infinity;
-    const styleDuBloc = this.styleDe(bloc, style);
-    for (const formeEssai of this.formes(bloc.rang, styleDuBloc, {
-      w: (largeurZone - 8) / cote,
-      h: (bas - 8) / cote,
-    })) {
-      const [candX, candY, chevauchements] = this.placeLibre(
-        etat.items,
-        style,
-        cote,
-        largeurZone,
-        hauteurZone,
-        bas,
-        formeEssai,
-        bloc.x * largeurZone,
-        bloc.y * hauteurZone
-      );
+    const styleDuBloc = this.styleDe(bloc);
+    for (const formeEssai of this.formes(bloc.rang, styleDuBloc, { w: (cadre.w - 8) / cote, h: (bas - 8) / cote })) {
+      const [candX, candY, chevauchements] = this.placeLibre(etat.items, zone, cadre, formeEssai, {
+        x: bloc.x * largeurZone,
+        y: bloc.y * hauteurZone,
+      });
       if (chevauchements < rec) {
         [formeChoisie, departX, departY, rec] = [formeEssai, candX, candY, chevauchements];
       }
@@ -293,6 +291,7 @@ const membresDeLaCasse = {
     /* chaque élément reprend la couleur gardée à sa place (cs) ; un élément ordinaire donne des éléments ordinaires */
     const ids = /** @type {string[]} */ ([]),
       couleurs = bloc.couleurs,
+      provenance = this.provenanceDe(bloc),
       couleurDe = /** @param {number} i */ i =>
         Array.isArray(couleurs) ? (couleurs[i] ?? null) : this.couleurValide(couleurs);
     /** @type {FormeDuGroupe} */ (formeChoisie).pts.forEach(([candX, candY], i) => {
@@ -300,7 +299,7 @@ const membresDeLaCasse = {
         x = couleurDe(i);
       ids.push(id);
       const couleurPaquet = this.couleurDeLElement(inf, x, i);
-      const sensGarde = inf === "d" && styleDuBloc !== style ? { sens: styleDuBloc.sens } : {};
+      const sensGarde = inf === "d" && styleDuBloc.sens !== this.styleDuNombreDe(bloc).sens ? { sens: bloc.sens } : {};
       etat.items.push({
         id,
         rang: inf,
@@ -308,9 +307,15 @@ const membresDeLaCasse = {
         y: Math.min(0.95, (departY + candY * cote) / hauteurZone),
         ...couleurPaquet,
         ...sensGarde,
+        ...this.aQui(Array.isArray(provenance) ? provenance[i] : provenance),
       });
     });
     return ids;
+  },
+  /* à quel nombre est un élément qui sort d'un paquet, ou un paquet qu'on forme : rien à écrire pour le premier nombre */
+  aQui(provenance) {
+    const nombre = nombrePrincipal(provenance);
+    return { ...(nombre ? { nombre } : {}), ...(Array.isArray(provenance) ? { provenance } : {}) };
   },
   /* la couleur gardée pour le i-ème élément d'un paquet défait : une unité garde sa couleur ou son numéro */
   couleurDeLElement(inf, x, i) {

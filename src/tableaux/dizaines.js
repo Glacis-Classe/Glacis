@@ -436,9 +436,10 @@ function decompositionHtml(nombreDiz, nombreUnites) {
   return html` <small>= ${nombreDiz} dizaine${pluriel(nombreDiz)}${unites}</small>`;
 }
 /** Les couleurs des colonnes du tableau de numération (COULEURS_NUM). @typedef {{u: string, d: string, c: string, m: string, nom: string}} CouleursDesColonnes */
-/** Ce que le panneau (dizaines-aspect.js) apporte à AspectBoites.
+/** Ce que le panneau (dizaines-aspect.js) et l'aspect de chaque nombre (dizaines-aspect-nombres.js) apportent à AspectBoites.
  *  @typedef {{panneauHtml: (style: StyleBoites, couleurs: CouleursDesColonnes) => string,
- *    brancher: (conteneur: HTMLElement, couleurs: CouleursDesColonnes) => void}} PartieDeLAspect */
+ *    brancher: (conteneur: HTMLElement, couleurs: CouleursDesColonnes) => void, styleMontre: () => StyleBoites,
+ *    enregistrerLeStyle: (style: StyleBoites) => void}} PartieDeLAspect */
 /** Des membres désignés par leur nom (AspectBoites et ses parties). @typedef {Record<string, unknown>} MembresParNom */
 /** Les membres d'AspectBoites écrits dans ce module.
  *  @typedef {{RANGS_C: string[][], apres: (() => void)|null|undefined, corps: HTMLElement|null,
@@ -475,11 +476,9 @@ const AspectBoites = {
   },
   /** Modifie le style des éléments (fonction donnée) et redessine. @param {(style: StyleBoites) => void} modifier */
   regler(modifier) {
-    Tableau.regler(etat => {
-      const style = { ...styleBoites() };
-      etat.maths.boitesStyle = style;
-      modifier(style);
-    });
+    const style = { ...this.styleMontre() };
+    modifier(style);
+    this.enregistrerLeStyle(style);
     this.rendre();
     this.apres?.();
   },
@@ -487,7 +486,7 @@ const AspectBoites = {
   rendre() {
     const corps = this.corps;
     if (!corps?.isConnected) return;
-    const style = styleBoites();
+    const style = this.styleMontre();
     const couleurs = /** @type {Object<string, CouleursDesColonnes>} */ (COULEURS_NUM)[
       Tableau.prefs().couleursNum || "classique"
     ];

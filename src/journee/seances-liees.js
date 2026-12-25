@@ -30,7 +30,7 @@ function groupeDeSeancesHtml(groupe, seances) {
   const boutons = seances.map((/** @type {SeanceLiee} */ seance, /** @type {number} */ numero) =>
     seance.groupe !== groupe
       ? ""
-      : html`<button type="button" class="seanceLieeChoix" data-numero-seance="${numero}">\
+      : html`<button type="button" class="ligneDeMenu" data-numero-seance="${numero}">\
 <i style="--c:${seance.couleur || "var(--rf-sel)"}">${SeancesLiees.iconeHtml(seance)}</i>\
 <span>${seance.nom}</span></button>`
   );

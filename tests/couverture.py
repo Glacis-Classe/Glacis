@@ -47,9 +47,8 @@ def rapport():
     declares = {}  # module → tests qui le vérifient (lignes « couvre: », tests rapides)
     for fichier in sorted((RACINE / "tests" / "logique").glob("*.test.js")):
         txt = fichier.read_text(encoding="utf-8")
-        declaration = re.search(r"^// couvre:(.*)$", txt, re.M) or re.search(r"^// modules:(.*)$", txt, re.M)
-        for module in declaration.group(1).split() if declaration else []:
-            if module != "coeur/edition.js" or declaration.re.pattern.startswith("^// couvre"):
+        for declaration in re.findall(r"^// couvre:(.*)$", txt, re.M):
+            for module in declaration.split():
                 declares.setdefault(module, []).append("logique/" + fichier.name[:-8])
     for fichier in sorted((RACINE / "tests").glob("*.py")):
         for declaration in re.findall(r"^# couvre:(.*)$", fichier.read_text(encoding="utf-8"), re.M):

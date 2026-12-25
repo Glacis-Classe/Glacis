@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Une seule commande pour savoir si tout va bien (docs/LISIBILITE_DEBUTANT.md, 29 novembre 2026).
 
-    python3 build/verifier.py               construire, tests rapides et contrôles du code, types du cœur,
+    python3 build/verifier.py               construire, tests rapides et contrôles du code, types,
                                             documentation et mode d'emploi (~ 1 min)
     python3 build/verifier.py --scenarios   et, en plus, les scénarios touchés par vos changements (tests/cibles.py)
     python3 build/verifier.py --installer-garde   active la garde : cette vérification avant chaque « git commit »
@@ -33,7 +33,7 @@ ETAPES = [
         "npm run verifier:code pour le détail ; un test « ✗ » : lire son nom, il dit ce qui était attendu.",
     ),
     (
-        "types du cœur (TypeScript)",
+        "types (TypeScript)",
         ["node", "build/typage.mjs", "--verifier"],
         "Une ligne nomme le fichier, la ligne et ce que TypeScript attendait : écrire le bon type en JSDoc (@param, "
         "@returns) ou corriger le code ; jamais de @ts-ignore (docs/REGLES_DU_CODE.md § 7, npm run types).",

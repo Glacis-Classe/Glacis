@@ -17,10 +17,13 @@ code correspondant. Pour le détail d'un module :
 ## Accueil (ancienne Journée) — `#vueJournee`, grille de widgets (5.2.9)
 
 - L'écran d'accueil est une **grille magnétique de 4 × 4 cases** où se posent des **widgets** à tailles fixes, façon
-  iPad. Disposition de départ = l'ancienne Journée : **En ce moment** (grand), **Ensuite** (moyen), **Journée** (grand).
-- Widgets : **En ce moment** (petit : activité et temps restant ; moyen : + contenu et boutons ; grand : tout),
-  **Ensuite** (petit, moyen), **Journée** = cahier journal du jour (moyen : la liste défile jusqu'à l'activité en cours ;
-  grand : toute la journée), **Horloge** à aiguilles (petit, grand), **Date** (petit : page de calendrier ; moyen : jour,
+  iPad. Disposition de départ = l'ancienne Journée : **En ce moment** (grand), **Ensuite** (moyen), **Journée** (grand) ; dans une
+  classe à deux ou trois niveaux (25 décembre 2026) : **En ce moment** (très large) et **Journée** (bandeau) dessous, tant que
+  l'Accueil n'a pas été arrangé à la main.
+- Widgets : **En ce moment** (petit : activité et temps restant ; moyen : + étape en cours et boutons ; grand : toute la
+  séance ; large et très large, 24 décembre 2026 : toute la largeur de l'Accueil, sur deux ou trois rangées),
+  **Ensuite** (petit, moyen), **Journée** = cahier journal du jour (grand : une demi-journée, l'autre sur une ligne ; moyen : ce
+  qui est fini sur une ligne, puis la suite ; bandeau : la demi-journée couchée sur toute la largeur), **Horloge** à aiguilles (petit, grand), **Date** (petit : page de calendrier ; moyen : jour,
   mois, hier et demain).
 - **Outils de la classe** (2e lot) : **Raccourcis** (applis du dossier « Applis » dans l'application Windows, puis sites
   de Réglages › Sites internet ; un clic les ouvre), **Notes** (l'ancien Post-it, 14 novembre 2026 : les notes de Rappels › Notes sur
@@ -61,10 +64,12 @@ code correspondant. Pour le détail d'un module :
   et « Autre » seulement.
 - **« Modifier l'accueil »** (petit bouton en bas à droite) : glisser un widget (case d'arrivée en pointillés, rouge
   s'il n'y a pas de place ; les widgets recouverts vont à la place quittée, sinon à la première place libre), Petit /
-  Moyen / Grand, bouton rouge pour retirer, « Ajouter un widget », « Disposition de départ », « Terminé » ou Échap.
+  Moyen / Grand (et Large, Très large pour « En ce moment » ; les voisins prennent alors une taille plus petite s'il le
+  faut), bouton rouge pour retirer, « Ajouter un widget », « Disposition de départ », « Terminé » ou Échap.
   Disposition enregistrée dans `prefs.accueil` (dossier de la classe). Pas de modification en édition ou mode remplaçant.
 - **En ce moment** (feuille Seyès, pièce maîtresse) et **Ensuite** : l'activité **ne change qu'à la validation de l'enseignant**
-  (« Valider », case cochée, Page suivante ; pauses à l'heure ; l'assistant propose de valider passé le temps prévu, délai
+  (« Valider », case cochée, Page suivante ; la flèche à côté de « Valider » note l'activité en partie, à revoir ou pas
+  faite, puis passe à la suite, 24 décembre 2026 ; pauses à l'heure ; l'assistant propose de valider passé le temps prévu, délai
   réglable ; « Tout est fait jusqu'ici » en retard ; journée finie 15 min après sa fin prévue, 14 novembre 2026) ;
   barre de progression ; lieu et intervenant de l'activité ; bouton **minuteur jusqu'à la fin de l'activité** ; fin
   d'activité annoncée (option, désactivée par défaut : la barre et la carte s'allument quelques minutes avant, son doux
@@ -72,14 +77,53 @@ code correspondant. Pour le détail d'un module :
   tableau ou les rituels enregistrés, 12 novembre 2026), ouverte d'un clic telle qu'elle a été préparée. Dans le widget
   « Journée », un bouton au bout de chaque activité qui a des pièces jointes en ouvre la liste (au-dessous, ou au-dessus
   faute de place).
-- **Frise** de la journée (« Programme de la journée ») avec une **case « faite »** par activité (faite, en partie,
-  pas faite — même statut que le bilan) ; boutons « Autre jour » (aperçu d'une journée préparée : rien n'est noté),
-  « Rapport du jour », « Semaine ».
-- **Cours double ou triple** : activités au même moment côte à côte, couloirs par niveau, écran « autonomie ».
+- **Feuille de route de la séance** (24 décembre 2026) : le contenu écrit dans le cahier journal ou l'emploi du temps se lit en
+  objectif, étapes numérotées avec leur durée, réussite et matériel. Un clic sur le **numéro** coche l'étape (facultatif, gardé
+  avec la journée, sans donner de statut) ; l'étape en cours, la première non cochée ou celle de l'horaire, est ouverte en
+  entier ; toucher une autre l'ouvre ; la barre de temps est coupée selon les étapes. Le texte prend la plus grande taille qui
+  tient. « Faite en partie » rappelle les étapes qui restent, et le report n'écrit que celles-là.
+- **Widget Journée** (repensé le 25 décembre 2026) : **une demi-journée en grand**, celle du moment ; l'autre tient sur une ligne
+  et s'ouvre d'un clic. Une rangée par moment, une **colonne par niveau** quand ils ne font pas la même chose ; une **case
+  « faite »** par activité et par niveau (faite, en partie, à revoir, pas faite : même statut que le bilan). On y voit l'heure
+  qu'il est, l'étape en cours, le **matériel à sortir** pour l'activité suivante, et quand l'enseignant est avec chaque niveau
+  (trait plein). Le texte prend la plus grande taille qui tient : rien ne défile.
+- **Toucher une activité** (ou Entrée) la **déplie sur place** : séance entière, matériel et documents, ce qui a lieu en même
+  temps, les quatre choix pour la noter (toucher celui qui est donné le retire), « C'est l'activité en cours », « Ouvrir dans
+  Préparer » ; en bandeau, elle s'ouvre au-dessus. En cours double ou triple, ces gestes ne valent que pour le niveau touché.
+  Trois icônes en haut : « Autre jour » (aperçu d'une journée préparée : rien n'est noté), « Rapport du jour », « Rapport de la
+  semaine ».
+- **Cours double ou triple** : activités au même moment côte à côte ; dans « En ce moment », une colonne par niveau avec sa
+  séance, ses étapes à cocher et son matériel (trois niveaux dans une carte étroite : un onglet par niveau) ; écran « autonomie ».
+- **Chaque niveau avance à son rythme** (24 décembre 2026) : « Valider CP » note le créneau des CP et les fait passer à la suite,
+  sans toucher aux CE1 ; la flèche d'à côté et « Précédente » ne valent aussi que pour ce niveau. Un niveau en avance le voit
+  écrit (« 6 min d'avance ») et garde toute la durée prévue. Avant une récréation ou une activité commune, il **attend les
+  autres** ; pour une activité commune, « Commencer sans attendre ». « Tout valider » note tous les niveaux d'un coup quand ils
+  sont au même créneau. « Ensuite » donne une ligne par niveau quand leurs suites diffèrent ; la pastille, le minuteur et
+  l'assistant suivent le moins avancé. Une classe qui valide toujours tout le monde ensemble ne change rien à ses habitudes.
+- **Avec l'enseignant ou en autonomie** (25 décembre 2026) : en cours double ou triple, chaque niveau peut commencer avec
+  l'enseignant puis finir seul, ou l'inverse. Cela se règle dans le panneau d'une activité (« Emploi du temps », « La semaine »,
+  « Le jour ») par une frise par niveau : toucher un moment le bascule, glisser un repère déplace l'heure du relais ; un jour préparé
+  peut le dire étape par étape. **Le jour a le dernier mot** ; ce qu'il ne dit pas suit l'emploi du temps. Dans « En ce moment »,
+  la colonne où se trouve l'enseignant est marquée, chaque étape montre par un personnage avec qui elle se fait (le toucher la
+  change pour aujourd'hui), et l'en-tête annonce le **relais** (« Relais vers les CE1 dans 6 min »), puis le propose d'un clic
+  (« C'est l'heure du relais vers les CE1 », « Les CE1 sont prêts »). Rien de réglé : rien ne s'affiche.
+- **Une fiche de préparation liée** (25 décembre 2026) : ses **phases prennent la place des étapes** du cahier journal, dans « En ce
+  moment », dans la Journée et dans les consignes en grand : même dessin, mêmes coches, même « Il reste les étapes 3 et 4 » quand
+  on note « en partie », même report. L'objectif n'est écrit qu'une fois. La phase ouverte montre ce que fait l'enseignant, la
+  **consigne des élèves**, le temps qui lui reste et un minuteur ; toucher une autre phase l'ouvre, « Phase en cours » revient à
+  celle de l'horaire. Le matériel et la différenciation de la fiche complètent ceux de l'activité ; un bouton l'ouvre en entier.
+  En cours double, **chaque colonne lit la sienne**. Une phase « Autonomie » se fait sans l'enseignant.
+- **Consignes en grand** (25 décembre 2026) : l'écran des élèves, pour la classe ou pour un niveau en autonomie. Il montre, dans cet
+  ordre : la **consigne écrite pour aujourd'hui** (bouton « Consignes », une par ligne ; tout effacer la retire), celle de la
+  **fiche de préparation** (phase en cours), sinon les **étapes de la séance**, sans objectif ni durée ; sans étapes numérotées, son
+  texte ; rien de préparé, la description de l'emploi du temps. Le texte se rapetisse pour que tout tienne à l'écran.
+- **Bilan de tous les niveaux** : les activités propres aux autres niveaux ont leur ligne dans le bilan de Préparer, les rapports
+  du jour et de la semaine et le fichier Word ; la suite d'une activité se reporte au prochain créneau de la matière **à ce niveau**.
 - Après la classe : écran **Bilan + Préparer** (ce qui a été fait, reports, préparation du lendemain).
 - Tout ce qui se **modifie** est dans **Préparer** (choix retenu : la projection reste propre).
 - Code : `journee/widgets.js` (grille, mode Modifier), `journee/widgets-types.js` (widgets), `journee/widgets.css`,
-  `journee/deroule.js` (état), `journee/rendu.js` (affichage), `preparer/apres-classe.js` (`Apres`),
+  `journee/deroule.js` (état), `journee/avance-par-niveau.js` et `journee/bilan-par-niveau.js` (cours double),
+  `journee/rendu.js` (affichage), `preparer/apres-classe.js` (`Apres`),
   `journee/journee-faites.js`, `journee/visualisation.js`, `journee/cours-double.js`, `styles/charte.css`.
 
 ## Barre de menus (haut de l'écran), accès rapides et pastille « en ce moment → ensuite »
@@ -123,10 +167,11 @@ code correspondant. Pour le détail d'un module :
 
 | Tableau | Ce qu'il fait | Code |
 |---|---|---|
-| **Tableau blanc** | dock : Bulle d’écriture (un clic ouvre une petite fenêtre lignée, déjà en saisie, plusieurs possibles ; bordure fine, barre de déplacement, A− A+, croix discrète (↶ ou Ctrl+Z la remet) ; coin : largeur et nombre de lignes ; réglure et niveau d’écriture dans les options, comme le tableau avec lignages), Banque d’images, Flèches (outil et palette forme, couleur, épaisseur ; tracé à la souris comme dans un traitement de texte, Maj : 15° ; poignées d’extrémité et poignée jaune de courbure ou de coude, redessin sur place ; palette de mise en forme des flèches sélectionnées) ; sélection sans outil : clic, clic maintenu dans le vide (cadre), clic maintenu sur la sélection (déplacement), Suppr (↶ ou Ctrl+Z remet), Échap ; textes, étiquettes et image/PDF dans les options | `tableaux/tableaux.js`, `actions.js`, `blanc-enrichi.css` |
+| **Tableau blanc** | dock : Écrire et Effacer (encre, à la souris aussi, sans mode TBI), Cache coulissant, Pointeur géant, Bulle d’écriture (un clic ouvre une petite fenêtre lignée, déjà en saisie, plusieurs possibles ; bordure fine, barre de déplacement, A− A+, croix discrète (↶ ou Ctrl+Z la remet) ; coin : largeur et nombre de lignes ; réglure et niveau d’écriture dans les options, comme le tableau avec lignages), Banque d’images, Flèches (outil et palette forme, couleur, épaisseur ; tracé à la souris comme dans un traitement de texte, Maj : 15° ; poignées d’extrémité et poignée jaune de courbure ou de coude, redessin sur place ; palette de mise en forme des flèches sélectionnées) ; sélection sans outil : clic, clic maintenu dans le vide (cadre), clic maintenu sur la sélection (déplacement), Suppr (↶ ou Ctrl+Z remet), Échap ; textes, étiquettes et image/PDF dans les options | `tableaux/tableaux.js`, `actions.js`, `actions-dock.js`, `encre-tableaux.js`, `blanc-enrichi.css` |
 | **Tableau avec lignages** | feuille A5/A4 réaliste, Seyès et autres réglures, modèle en cursive (ligne par ligne, lettre par lettre, à repasser) ; dock : Surligneur, Règle, Remplir (interligne ou carreau, marge à part), Gomme, palettes ; « Effacer le modèle » quand un modèle est écrit | `tableaux.js`, `outils-lignes.js`, `coeur/ecriture-cursive.js` |
 | **Géométrie (essai)** | dock : Crayon (palette : gris crayonné d’abord, couleurs, « Autre couleur », épaisseur), Gomme, Règle et Équerre (palette 10, 15 ou 20 cm, graduations de 0,5 en 0,5 cm, entiers écrits), Compas (palette : écartement de 1 à 10 cm par demi-centimètre, qui règle aussi le compas sélectionné), Figures, Zoom (50 % à 300 % ; Ctrl + molette sous la souris ; molette ou bouton du milieu pour déplacer la vue agrandie) ; instruments translucides toujours saisissables, quel que soit l’outil (tout leur dessin les déplace, leurs ronds de côté les tournent ; plus de prise centrale), bande de 1,2 mm le long des bords où le crayon ou la gomme agissent ; un trait en cours n’emporte jamais l’instrument ; sélection sans outil (clic, zone, déplacement, Suppr, Échap) ; croix rouge de retrait ; dessin guidé même commencé hors de l’instrument ; figures aux mesures précises à la même échelle que les graduations ; ↶ ↷ et la corbeille communs aux tableaux reprennent la pile propre à la Géométrie | `geometrie.js`, `geometrie.css` |
 | **Numération** | un seul nombre pour le tableau, la bande et la représentation manipulable ; niveaux CP, CE1, CE2 ; sélection sans outil : clic court sur un élément, clic maintenu dans le vide (zone : rectangle, ovale ou forme libre, dans Réglages), clic maintenu sur la sélection (déplacement), Suppr ou ← efface (retrait, ↶ ou Ctrl+Z le remet ; sans sélection : zéro), Échap ; dock : Faire un paquet (palette au-dessus de l’outil : forme libre, rectangle, ovale), Casser (avec des éléments déjà sélectionnés, 12 novembre 2026 : paquet tout de suite dès deux éléments, et chaque dizaine sélectionnée cassée), Zoom des éléments (50 % à 300 %, indépendant du niveau) ; Masquer, Mystère ; « Formes et couleurs » (barre du tableau, mis en valeur par un dégradé pastel, aussi dans Réglages) : représentation (boîte de dix, double constellation, barre de dix, bûchettes en fagots, boulier, monnaie 1 € · 10 € · 100 €), jetons, couleur de chaque rang (unités, dizaines, centaines, milliers), 2ᵉ couleur du 5 + 5, fond des boîtes, couleur libre « Autre » | `tableaux.js`, `dizaines.js`, `manipulation.js` |
+| **Numération, plusieurs nombres** (24 décembre 2026) | deux ou trois nombres dans le même tableau : « + » de la première ligne libre (reprend le nombre écrit) ou « + Nombre » de la barre ; tous sur le même fond blanc, chacun avec sa ligne, sa couleur et sa case sur la bande ; pastilles 1er, 2e, 3e et croix ; une dizaine ou une unité déposée sur la ligne d’un autre nombre (ou, en comparant, dans son couloir) change de couleur en chemin et de nombre au lâcher ; **Comparer** (un couloir par nombre, signe ou ordre caché, phrase qui explique, colonne qui décide) ; **Réunir**, outil du dock (tous les éléments, rang par rang, ou seulement la sélection ; « 6 dizaines et 12 unités » qui suit « Faire un paquet », paquet mêlé qui sait à qui est chaque unité, ligne du résultat, somme cachée) ; « Formes et couleurs » : couleur de chaque nombre, représentation commune ou différente ; Masquer, Mystère, ↶ ↷, corbeille et séances suivent ; avec un seul nombre, rien ne change | `nombres-concurrents.js`, `nombres-concurrents-vue.js`, `manipulation-couloirs.js`, `couloirs-numeration.js`, `comparaison-nombres.js`, `styles-des-nombres.js` |
 | **Opérations** | jusqu'à 4 opérations posées, révélées pas à pas avec explication, matériel illustré | `operations*.js` |
 | **Lecture** | Word, PDF ou texte en syllabes de couleur, ponts, lettres muettes ; navigation ; **fluence** intégrée (MCLM) | `lecture.js`, `fluence.js`, `lecture/syllabes.js` |
 
@@ -136,7 +181,7 @@ code correspondant. Pour le détail d'un module :
 ## Mode TBI/ENI (17 novembre 2026) — réglage du poste
 
 - **Réglages › Apparence › Affichage** : « Mode TBI / ENI (sur ce poste) » ; « Écran tactile détecté » quand le navigateur
-  voit un écran tactile. Sans ce mode, aucun des outils ci-dessous n'existe.
+  voit un écran tactile. Sans ce mode, aucun des outils ci-dessous n'existe, sauf « Écrire » et « Effacer » du Tableau blanc.
 - **Tableaux** : « Écrire » (stylo ou surligneur, six couleurs, trois épaisseurs) et « Effacer » (trois tailles, « Toute
   l'encre ») au début du dock de chaque tableau, à la place de « Dessiner » ; un 2ᵉ appui, Échap ou un autre outil du dock
   les reposent ; le dock reste sorti pendant qu'on écrit. L'encre est gardée avec le tableau (séances, ↶ ↷, corbeille) et
@@ -174,7 +219,9 @@ rouage pour choisir les outils affichés. Code : `outils/*`, `coeur/fenetres.js`
   **Exporter vers Excel** : copie au format du modèle dans `Glacis/reglages`). Glacis est la seule référence : le
   fichier n'est plus relu tout seul.
 - **Cahier journal Word** : import des fichiers de la semaine, création du `.docx`, activités en parallèle (∥),
-  archives quotidiennes.
+  archives quotidiennes ; en cours double ou triple, une colonne « **Enseignant ou autonomie** » (« CP jusqu'à 9 h 20, puis CE1 »,
+  « les deux », « autonomie » ; vide, elle suit l'emploi du temps). La colonne « Avec l'enseignant » du fichier Excel écrit et
+  relit la même phrase ; un texte non compris est signalé à l'import, jamais deviné.
 - **Générateurs de fiches** (aperçu A4, Imprimer, **PDF**) : modèles d'écriture, graphisme, conjugaison, horloges,
   cartes de géographie, compteurs de réussite ; **plan de classe** ; **structure d'école**.
 - Code : `preparer/*`, `journee/edt-modele.js`, `journee/edt-excel.js`, `journee/edt-reglages.js`, `journee/glisser-creneaux.js`, `preparer/edition-creneaux.js`,
@@ -224,8 +271,16 @@ Code : `coeur/mises-a-jour.js`. Procédure de publication : `../PUBLICATION.md`.
 
 ## Mode et édition Remplaçant
 
-- **Mode remplaçant** (édition Classe, bouton de l'accueil) : notice de l'enseignant (sections confidentielles
-  repliées), message laissé au titulaire, verrou.
+- **Mode remplaçant** (page de la classe, « Je suis remplaçant·e ») : une couche sur Glacis, sans code. Tout s'ouvre sauf
+  ce que ferme la table `coeur/droits-acces.js` (résultats, fluence, motifs, jours passés, notes, règles des groupes,
+  Réglages) ; un écran fermé le dit (« Données fermées »). Le mode dure jusqu'à la sortie par le code de l'enseignant (ou
+  une question, sans code), même après une fermeture.
+  - **Remplaçant** : accueil avec trois repères (santé, appel, sortie), notice (sections confidentielles repliées),
+    « L'essentiel en 5 gestes », message à l'enseignant et mot pour le prochain remplaçant (un prénom y est signalé),
+    journée modifiable (rangée à côté de celle de l'enseignant).
+  - **Enseignant** : Réglages › Remplaçant (repères, mot, notice ou trame Word à remplir, pochette de quatre pages à
+    imprimer) ; au retour, « Pendant votre absence » (activités à reporter, message, appel, journée changée à garder ou non).
+  - Limite de cette version : les données sont fermées à l'écran, pas chiffrées dans le dossier.
 - **Édition Remplaçant** : **la même page** depuis le 12 novembre 2026 (plus de zip) ; même logiciel **sans aucune donnée
   de classe**, sans appel, cantine, Préparer ni Résultats, journée simplifiée, stockage navigateur séparé (`glremp`),
   dossier choisi par le remplaçant (« Données » dans les textes). On y entre par « Je suis remplaçant·e » sur une page

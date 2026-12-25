@@ -1,6 +1,6 @@
 /* Les étapes de la lecture tolérante d'un cahier journal Word (lireCahierJournal, dans cahier-journal-word.js) : les jours écrits librement (« Lundi 2 novembre »,
    « LUNDI 2 nov. », « Lundi 02/11 »), les tableaux et leurs colonnes reconnues par leur titre, les heures écrites
-   librement (la semaine type et les horaires complétés restent dans cahier-journal-word.js).
+   librement (la semaine type et les horaires complétés sont dans completer-cahier-journal.js).
    Couche : fonctions (journee/). Emploie le modèle (edt-modele.js), le calendrier, les niveaux de la classe et le socle
      (fichiers-word.js : ouvrir un .docx).
    Données : aucune ; lit les octets d'un .docx qu'on lui donne.
@@ -15,8 +15,10 @@ import { devinerType, edtType } from "./edt-modele.js";
 
 /** Une activité lue dans un tableau du cahier journal (ou reprise de la semaine type).
  *  @typedef {{debut: string, fin: string, titre: string, detail?: string, contenu?: string, materiel?: string,
- *    diff?: string, type?: string, icone?: string, niveau?: string, parallele?: boolean}
- *    & Partial<Pick<import("./edt-modele.js").CreneauDuPlan, "ressources"|"compte"|"modifType"|"report">>} CreneauLu */
+ *    diff?: string, type?: string, icone?: string, niveau?: string, parallele?: boolean, presence?: string}
+ *    & Partial<Pick<import("./edt-modele.js").CreneauDuPlan, "ressources"|"compte"|"modifType"|"report"|"enseignant"
+ *      |"avec">>} CreneauLu
+ *  presence : la colonne « Enseignant ou autonomie » telle qu'elle est écrite, lue une fois les horaires connus. */
 /** Les journées lues, par jour « AAAA-MM-JJ » : une liste d'activités, ou un plan à plusieurs niveaux.
  *  @typedef {Object<string, (CreneauLu[]|{plan: CreneauLu[], complet: boolean})>} JoursLus */
 /** La lecture en cours : le jour de référence, les jours lus, ceux qui ont des horaires, le jour courant.
@@ -123,6 +125,7 @@ const CJ_COLS = [
   ["niveau", /^(niveaux?|niv|pour)$/],
   ["titre", /activit|discipline|domaine|matiere|titre|enseignement/],
   ["contenu", /contenu|objectif|seance|deroul|ce que je fais|competence|programme|travail/],
+  ["presence", /^(enseignant ou autonomie|avec l enseignant|avec qui)$/],
   ["materiel", /materiel|document|support|ressource|a preparer/],
   ["diff", /differenc|adaptation|besoin|aide|pedagogie/],
 ];
@@ -227,6 +230,7 @@ function cjActivite(courant, cel, map) {
   const niveauTrouve = NIVEAUX.find(niveau => texteDeRecherche(niveau) === texteDeRecherche(colonne("niveau")));
   if (niveauTrouve) creneau.niveau = niveauTrouve;
   else if (par) creneau.parallele = true;
+  if (map.presence != null) creneau.presence = colonne("presence");
   return creneau;
 }
 

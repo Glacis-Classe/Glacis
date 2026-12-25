@@ -1,10 +1,12 @@
-// couvre: eleves/appel.js eleves/appel-statistiques.js eleves/appel-historique.js eleves/eleves-et-appel.js eleves/classe-donnees.js eleves/tirage.js
+// couvre: eleves/appel.js eleves/appel-statistiques.js eleves/appel-historique.js eleves/eleves-et-appel.js eleves/classe-donnees.js
+// couvre: eleves/tirage.js eleves/metiers.js eleves/cantine.js eleves/panneau-eleves.js
 /* Élèves, compléments (eleves/) : l'appel d'un jour (bascule, absence prévue, correction), les statistiques d'absences
    d'un mois, les fichiers .csv, les changements de la liste de la classe (renommer, retirer, coller une nouvelle liste)
    et le tirage au sort avec une graine fixe. Prénoms fictifs. */
-import "./page-vide.mjs";
+import "./page-glacis.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Store } from "../../src/coeur/stockage.js";
+import "../../src/coeur/stockage-fichiers.js"; // ajoute à Store la lecture des jours
 import { CAL_DEFAUT, Calendrier, dateDuTexte } from "../../src/calendrier/calendrier.js";
 import {
   appelAvecAbsencePrevue,
@@ -16,7 +18,17 @@ import {
 } from "../../src/eleves/eleves-et-appel.js";
 import { Appel, appelDe } from "../../src/eleves/appel.js";
 import "../../src/eleves/appel-historique.js"; // ajoute à Appel ses statistiques et son historique
-import { apAppelDeLaDemi, apDemisACompter, apPct, apPluriel } from "../../src/eleves/appel-statistiques.js";
+import {
+  apAppelDeLaDemi,
+  apAppelValide,
+  apChiffresDuMois,
+  apDemisACompter,
+  apLigneStatsEleve,
+  apPct,
+  apPluriel,
+  apTableauNiveaux,
+} from "../../src/eleves/appel-statistiques.js";
+import { Metiers } from "../../src/eleves/metiers.js";
 import { Tirage, titreDuBouton } from "../../src/eleves/tirage.js";
 import {
   dateEcrite,
@@ -27,6 +39,7 @@ import {
   prenomOublie,
   prenomsDuTexteColle,
 } from "../../src/eleves/classe-donnees.js";
+import { Classe } from "../../src/eleves/classe.js";
 
 Store.memoire.cal = structuredClone(CAL_DEFAUT);
 const CLASSE = ["Alice", "Bruno", "Chloé", "David"];
@@ -497,3 +510,92 @@ bloc("tirage : l'état ne garde que les élèves encore dans la classe", () => {
   egal(titreDuBouton(false, true), "Déjà tiré·e dans ce tour");
   egal(titreDuBouton(false, false), "");
 });
+
+/** Le texte d'un morceau de page, sans ses balises. */
+const texteDe = morceau =>
+  String(morceau)
+    .replace(/<[^>]+>/g, " ")
+    .replaceAll("&#39;", "'")
+    .replace(/\s+/g, " ")
+    .trim();
+
+bloc("élève renommé : métiers passés et du jour, cantine, tirage, groupes ; un doublon est refusé", async () => {
+  classe({ horsTirage: ["Bruno"] });
+  Store.memoire.metiers = {
+    postes: [{ id: "date", nom: "Date", nombre: 1 }],
+    semaines: { "2026-10-12": { date: ["Bruno"] }, "2026-11-02": { date: ["Alice"] } },
+    exclus: ["Bruno"],
+  };
+  Store.memoire.cantine = { habitudes: { lundi: ["Alice", "Bruno"] }, inscriptions: { "2026-11-06": ["Bruno"] } };
+  Store.memoire.prefs = { groupes: { exclus: ["Bruno"], jamais: [["Bruno", "Chloé"]] } };
+  Store.memoire.tirage = { passes: ["Bruno"], nombre: 1 };
+  Store.memoire[Store.cleJour()] = {
+    date: "2026-11-05",
+    absents: ["Bruno"],
+    remplacements: { Bruno: "David", Alice: "Bruno" },
+    cantine: { liste: ["Bruno"] },
+    groupes: { groupes: [["Alice", "Bruno"]], aPlacer: ["Bruno"] },
+  };
+  Classe.rendre = () => {}; // la fenêtre de la classe n'est pas ouverte
+  await Classe.renommer("Bruno", "  chloe ");
+  egal(Store.get("eleves").liste, CLASSE, "déjà pris, aux accents près");
+  await Classe.renommer("Bruno", " Basile ");
+  const jour = Store.get(Store.cleJour());
+  egal(Store.get("eleves").liste, ["Alice", "Basile", "Chloé", "David"]);
+  egal(Store.get("metiers").semaines["2026-10-12"], { date: ["Basile"] });
+  egal([Store.get("metiers").exclus, Store.get("tirage").passes], [["Basile"], ["Basile"]]);
+  egal(Store.get("cantine"), {
+    habitudes: { lundi: ["Alice", "Basile"] },
+    inscriptions: { "2026-11-06": ["Basile"] },
+  });
+  egal(Store.get("prefs").groupes, { exclus: ["Basile"], jamais: [["Basile", "Chloé"]] });
+  egal([jour.absents, jour.remplacements], [["Basile"], { Basile: "David", Alice: "Basile" }]);
+  egal([jour.cantine.liste, jour.groupes], [["Basile"], { groupes: [["Alice", "Basile"]], aPlacer: ["Basile"] }]);
+});
+
+bloc("élève retiré : il quitte les métiers de la semaine et la cantine, son passé reste", () => {
+  classe();
+  Store.memoire.metiers = {
+    postes: [{ id: "date", nom: "Date", nombre: 1 }],
+    semaines: { "2026-10-12": { date: ["Bruno"] }, "2026-11-02": { date: ["Bruno"] } },
+    exclus: ["Bruno"],
+  };
+  Metiers.retirerEleve("Bruno");
+  egal(Store.get("metiers").semaines, { "2026-10-12": { date: ["Bruno"] }, "2026-11-02": { date: [] } });
+  egal(Store.get("metiers").exclus, []);
+});
+
+bloc(
+  "tableaux du registre : arrivée et départ dans le mois, niveaux, taux ; un mois vide ne divise pas par zéro",
+  () => {
+    classe({
+      niveaux: ["CP", "CE1"],
+      niveau: { Bruno: "CE1" },
+      dates: { Bruno: { entree: "2026-11-12", sortie: "2026-11-20" }, Chloé: { sortie: "2026-12-04" } },
+    });
+    const totaux = (possibles, abs, mot, sansMotif, ret) => ({ possibles, abs, mot, sansMotif, ret });
+    const bilan = {
+      ...totaux(60, 6, 4, 2, 1),
+      noms: ["Alice", "Bruno"],
+      par: { Alice: totaux(40, 2, 2, 0, 1), Bruno: totaux(20, 4, 2, 2, 0) },
+      sansAppel: 3,
+      demis: 40,
+      debutMois: 1,
+      finMois: 1,
+      arrivees: 1,
+      departs: 2,
+    };
+    const ligne = eleve => texteDe(apLigneStatsEleve(bilan, eleve, "2026-11-01", "2026-11-30"));
+    egal(ligne("Alice"), "Alice CP tout le mois 40 2 · 2 95,0 % 1");
+    egal(ligne("Bruno"), "Bruno CE1 depuis le 12, jusqu'au 20 20 2 2 4 80,0 % ·");
+    egal(ligne("Chloé"), "Chloé CP 0 · · · — ·", "sans bilan, partie plus tard que le mois");
+    vrai(texteDe(apTableauNiveaux(bilan)).endsWith("CP 1 40 2 0 2 5,0 % 95,0 % CE1 1 20 2 2 4 20,0 % 80,0 %"));
+    const chiffres = texteDe(apChiffresDuMois(bilan, [{ demis: ["matin"] }, { demis: [] }]));
+    vrai(chiffres.includes("1 au début · 1 en fin de mois · 1 arrivée · 2 départs"), chiffres);
+    vrai(chiffres.includes("1 jour · 3 sans appel") && chiffres.includes("10,0 % d'absence effective"), chiffres);
+    egal(
+      [null, { matin: { valide: null } }, { matin: { valide: "8h40" }, apm: { valide: "13h50" } }].map(apAppelValide),
+      ["—", "––", "✓✓"]
+    );
+  }
+);

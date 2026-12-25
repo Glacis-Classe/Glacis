@@ -22,6 +22,8 @@ enregistrement en PDF).
 | `fenetre-document.js` | un document en fenêtre (`FenDoc`) |
 | `fenetre-document-rendu.js` | son rendu : PDF, Word, image (partie de `FenDoc`) |
 | `word-html.js` | affiche un `.docx` tel quel : titres, gras, listes, tableaux, images |
+| `odt-html.js` | la même chose pour un `.odt` (LibreOffice) |
+| `feuilles-word.js` | le format de la page d'un Word ou d'un LibreOffice, et son aperçu découpé en feuilles |
 | `presentation.js`, `presentation.css` | mode présentation : un PDF se projette page par page, en plein écran, sur fond noir |
 | `consignes.js` | une consigne par ligne, chacune avec un pictogramme deviné d'après ses mots |
 | `fiche-a4.js` | page A4, aperçu et impression communs aux fiches |

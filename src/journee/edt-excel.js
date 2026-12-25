@@ -26,11 +26,13 @@ import { el, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { lireXlsx } from "../coeur/xlsx-lecture.js";
+import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { APERCU_DE_L_IMPORT } from "./edt-excel-apercu.js";
 import { LECTURE_DES_FEUILLES, TYPES_NOMS } from "./edt-excel-feuilles.js";
-import { couleurGardee, diffVide, EDT_XLSX, emploiDuTempsImporte } from "./edt-excel-lecture.js";
+import { couleurGardee, diffVide, EDT_XLSX, emploiDuTempsImporte, garderLaPresence } from "./edt-excel-lecture.js";
 import { EdtDonnees, trierPlan, TYPES_BASE } from "./edt-modele.js";
 import { Creneaux } from "./glisser-creneaux.js";
+import { presenceEnTexte } from "./presence-en-texte.js";
 
 /** @typedef {import("./edt-excel-lecture.js").LigneDeTableau} LigneDeTableau */
 /** @typedef {import("./edt-excel-lecture.js").MatiereImportee} MatiereImportee */
@@ -42,8 +44,9 @@ import { Creneaux } from "./glisser-creneaux.js";
 /** Les feuilles d'un classeur ouvert, par nom. @typedef {Object<string, LignesDeFeuille>} FeuillesDuClasseur */
 /** Une colonne d'activité d'un autre niveau (« Activité CE1 ») : sa clé et le nom du niveau.
  *  @typedef {{cle: string, nom: string}} ColonneDeNiveau */
-/** Une ligne lue d'une feuille : son numéro (n), ses colonnes (get), les colonnes des autres niveaux.
- *  @typedef {LigneDeTableau & {n: number, niveaux?: ColonneDeNiveau[]}} LigneLue */
+/** Une ligne lue d'une feuille : son numéro (n), ses colonnes (get), les colonnes des autres niveaux, si la feuille n'a pas
+ *  de colonne « Avec l'enseignant ».
+ *  @typedef {LigneDeTableau & {n: number, niveaux?: ColonneDeNiveau[], sansPresence?: boolean}} LigneLue */
 /** Une feuille lue en tableau : ses colonnes par titre, ses lignes, les colonnes des autres niveaux.
  *  @typedef {{colonnes: Object<string, number>, rows: LigneLue[], niveaux?: ColonneDeNiveau[]}} TableauDeFeuille */
 /** Une ligne à vérifier : la feuille, le numéro de la ligne (null : toute la feuille), le message.
@@ -51,8 +54,10 @@ import { Creneaux } from "./glisser-creneaux.js";
 /** La lecture en cours : les lignes à vérifier, les types d'activités (par code) et leurs codes (par nom).
  *  @typedef {{alertes: AlerteDeLecture[], types: Object<string, MatiereImportee>, parNom: Object<string, string>}}
  *  RapportDeLecture */
-/** Un créneau lu dans le fichier (_devine : ce que Glacis a deviné, retiré au rapprochement).
- *  @typedef {import("./edt-modele.js").CreneauDuPlan & {_devine?: {type?: boolean, icone?: boolean}}} CreneauImporte */
+/** Un créneau lu dans le fichier (_devine : ce que Glacis a deviné, ou presence quand le fichier n'a pas de colonne « Avec
+ *  l'enseignant » ; retiré au rapprochement).
+ *  @typedef {import("./edt-modele.js").CreneauDuPlan & {_devine?: {type?: boolean, icone?: boolean, presence?: boolean}}}
+ *  CreneauImporte */
 /** Une période particulière lue : son nom, ses dates, son jour, sa portée et ses créneaux.
  *  @typedef {import("./edt-modele.js").PeriodeParticuliere} VarianteImportee */
 /** Un classeur lu : la semaine type (jours), les périodes et les types (null pour une grille), les lignes à vérifier.
@@ -122,6 +127,7 @@ const EDT_COULEURS = Object.freeze({
 
 /* ce que le fichier décrit d'un créneau ; le reste (description, documents joints, rituel rattaché…) n'existe que dans Glacis */
 const EDT_CHAMPS_FICHIER = ["debut", "fin", "titre", "type", "icone", "detail", "niveau", "variantesParNiveau", "avec"];
+/* « avec » dit en une phrase toute la présence de l'enseignant : ses moments (enseignant) ne se comparent pas à part */
 /** Les jours de la semaine type, dans l'ordre des feuilles. */
 const EDT_JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 /* un créneau retrouvé dans Glacis : sa matière et son icône quand le fichier ne les donne pas (devinées), puis les
@@ -135,7 +141,7 @@ function reprendreDeGlacis(activite, premier, typeDevine) {
   if (activite.icone === undefined) delete activite.icone;
   let garde = false;
   for (const k of Object.keys(premier))
-    if (k !== "id" && k !== "variante" && !EDT_CHAMPS_FICHIER.includes(k) && !(k in activite)) {
+    if (!["id", "variante", "enseignant", ...EDT_CHAMPS_FICHIER].includes(k) && !(k in activite)) {
       /** @type {Record<string, unknown>} */ (activite)[k] = structuredClone(
         premier[/** @type {keyof CreneauImporte} */ (k)]
       ); // recopié sans être lu
@@ -284,6 +290,7 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
      et matières de Glacis gardées). Pour chaque créneau retrouvé (Creneaux.ids) : matière et icône de Glacis si le
      fichier ne les donne pas, champs propres à Glacis gardés ; diff liste, jour par jour, ajouts, retraits, modifications. */
     valeurChamp(activite, k) {
+      if (k === "avec") return activite ? presenceEnTexte(activite, niveauxClasse()) : "";
       const valeur = activite?.[/** @type {keyof CreneauImporte} */ (k)];
       if (k !== "variantesParNiveau") return valeur ?? "";
       return valeur && Object.keys(valeur).length ? JSON.stringify(valeur) : "";
@@ -307,6 +314,7 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
           continue;
         }
         const garde = reprendreDeGlacis(activite, premier, typeDevine);
+        garderLaPresence(activite, premier, typeDevine.presence);
         const colonneHeures = this.champsChanges(premier, activite);
         if (colonneHeures.length) resultat.modifs.push({ activite, ancienne: premier, champs: colonneHeures, garde });
         else resultat.memes++;

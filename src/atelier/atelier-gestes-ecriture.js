@@ -25,11 +25,7 @@ const PARTIE_DE_L_ECRITURE_SUR_LA_PAGE = {
   },
 
   /** Ouvre l'écriture dans un élément de texte. */
-  ecrire(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {?number} */ debut = null,
-    /** @type {?number} */ fin = null
-  ) {
+  ecrire(/** @type {ElementDeTexte} */ e, /** @type {?number} */ debut = null, /** @type {?number} */ fin = null) {
     const elementVu = $(`.atelierElement[data-id="${e.id}"]`, Atelier.dansAtelier("#atelierPageEnCours")),
       zoneTexte = elementVu && $(".texteElementAtelier", elementVu);
     if (!zoneTexte) return;
@@ -87,7 +83,7 @@ const PARTIE_DE_L_ECRITURE_SUR_LA_PAGE = {
       );
     Atelier.edition = null;
     if (!elementVu) return;
-    const e = Atelier.element(elementVu.dataset.id),
+    const e = /** @type {ElementDeTexte | undefined} */ (Atelier.element(elementVu.dataset.id)),
       zoneTexte = $(".texteElementAtelier", elementVu);
     if (e && zoneTexte) {
       const morceaux = TexteRiche.lire(zoneTexte);
@@ -106,13 +102,13 @@ const PARTIE_DE_L_ECRITURE_SUR_LA_PAGE = {
   },
 
   /* un lignage se remplit comme sur les tableaux : on touche une ligne et on écrit dessus en cursive */
-  ecrireLigne(/** @type {import('./atelier.js').ElementAtelier} */ e, /** @type {number} */ k) {
+  ecrireLigne(/** @type {ElementDeSorte<"seyes">} */ e, /** @type {number} */ k) {
     Atelier.validerLigne();
     k = Math.max(0, Math.min(Atelier.nombreDeLignes(e) - 1, k));
     const pasLigne = e.pas,
       champ = document.createElement("input");
     champ.className = "atelierSaisieLibre champBrut";
-    champ.value = /** @type {import('./atelier.js').ElementLignage} */ (e).lignes?.[k]?.texte || "";
+    champ.value = e.lignes?.[k]?.texte || "";
     champ.dataset.id = e.id;
     champ.dataset.ligneNumero = String(k);
     champ.setAttribute("autocapitalize", "off");
@@ -152,14 +148,14 @@ const PARTIE_DE_L_ECRITURE_SUR_LA_PAGE = {
     if (e) {
       if (champ.dataset.rangee !== undefined)
         Atelier.ecrireDans(
-          /** @type {import('./atelier.js').ElementTableau} */ (e),
+          /** @type {ElementDeSorte<"tableau">} */ (e),
           +champ.dataset.rangee,
           +(/** @type {string} */ (champ.dataset.colonne)),
           champ.value
         );
       else
         Atelier.ligne(
-          /** @type {import('./atelier.js').ElementLignage} */ (e),
+          /** @type {ElementDeSorte<"seyes">} */ (e),
           +(/** @type {string} */ (champ.dataset.ligneNumero))
         ).texte = champ.value;
     }
@@ -168,7 +164,7 @@ const PARTIE_DE_L_ECRITURE_SUR_LA_PAGE = {
 
   /* un tableau se remplit sur la page : on touche une case et on écrit ; Entrée ou Tab passe à la case suivante */
   ecrireDans: (
-    /** @type {import('./atelier.js').ElementTableau} */ e,
+    /** @type {ElementDeSorte<"tableau">} */ e,
     /** @type {number} */ rangee,
     /** @type {number} */ colonne,
     /** @type {string} */ valeur
@@ -181,23 +177,19 @@ const PARTIE_DE_L_ECRITURE_SUR_LA_PAGE = {
   },
 
   /** Ouvre l'écriture dans une case du tableau. */
-  ecrireCase(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {number} */ rangee,
-    /** @type {number} */ colonne
-  ) {
+  ecrireCase(/** @type {ElementDeSorte<"tableau">} */ e, /** @type {number} */ rangee, /** @type {number} */ colonne) {
     // ce qui s'écrivait ailleurs est validé d'abord ; la case visée est ramenée dans le tableau
     Atelier.validerLigne();
-    rangee = Atelier.bornes(rangee, 0, /** @type {number} */ (e.lignes) - 1);
+    rangee = Atelier.bornes(rangee, 0, e.lignes - 1);
     colonne = Atelier.bornes(colonne, 0, e.colonnes - 1);
     const bordsGauches = Atelier.colonnesDuTableau(e),
-      hauteurLigne = e.h / /** @type {number} */ (e.lignes),
+      hauteurLigne = e.h / e.lignes,
       champ = document.createElement("input");
     Atelier.caseAct = { id: e.id, rangee: rangee, colonne: colonne };
     Atelier.majRuban();
     // la zone de saisie se pose sur la page, à la place exacte de la case, avec sa police, son fond et son alignement
     champ.className = "atelierSaisieLibre atelierSaisieCases champBrut";
-    champ.value = /** @type {import('./atelier.js').ElementTableau} */ (e).cases?.[rangee]?.[colonne] || "";
+    champ.value = e.cases?.[rangee]?.[colonne] || "";
     champ.dataset.id = e.id;
     champ.dataset.rangee = String(rangee);
     champ.dataset.colonne = String(colonne);
@@ -212,7 +204,7 @@ const PARTIE_DE_L_ECRITURE_SUR_LA_PAGE = {
       if (evenement.key === "Enter" || evenement.key === "Tab") {
         evenement.preventDefault();
         const n = rangee * e.colonnes + colonne + (evenement.shiftKey ? -1 : 1),
-          aSuivante = n >= 0 && n < /** @type {number} */ (e.lignes) * e.colonnes;
+          aSuivante = n >= 0 && n < e.lignes * e.colonnes;
         Atelier.validerLigne();
         Atelier.dessiner();
         if (aSuivante) Atelier.ecrireCase(e, Math.floor(n / e.colonnes), n % e.colonnes);

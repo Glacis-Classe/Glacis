@@ -53,19 +53,24 @@ Les préférences et les fichiers du jour sont partagés **par sections** (§ 2.
 | `graphemes` | `reglages/graphemes-etudies.json` | `lecture/graphemes-etudies.js` (`GraphemesEtudies.ecrire`) | `coches` : graphèmes étudiés par la classe et règles de lecture cochées (`groupes`, `e-ferme`, `c-doux`) ; une seule liste pour la classe |
 | `plans` | preparer/plans-de-classe.json | `preparer/plan-de-classe.js` | `plans`, `courant`, `voisins` ; `salle` : `{largeur, profondeur}` en centimètres, `meubles[].rotation` en degrés (écrits `l`, `p` et `r` avant le 4 décembre 2026, convertis à la lecture : § 5 bis) |
 | `structure` | preparer/structure-ecole.json | `preparer/structure-ecole.js` | `scenarios`, `courant` |
-| `fiches` | preparer/fiches-de-preparation.json | `preparer/fiches-preparation.js` | `fiches` : liste de `{id, titre, type (matière), seance, niveau, objectif, competence, materiel, phases:[{id, nom, duree (min), modalite, role, consigne}], aide, plus, bilan, cree, modifie}` ; une fiche est liée à une activité par une pièce jointe `{type:"fiche", id, nom}` dans `ressources` (jour préparé ou emploi du temps) |
+| `fiches` | preparer/fiches-de-preparation.json | `preparer/fiches-preparation.js` | `fiches` : liste de `{id, titre, type (matière), seance, niveau, objectif, competence, materiel, phases:[{id, nom, duree (min), modalite, role, consigne}], aide, plus, bilan, cree, modifie}` ; `modalite` : « Collectif », « Individuel », « Binômes », « Groupes », « Ateliers » ou « Autonomie » (depuis le 25 décembre 2026 : l'enseignant n'est pas avec ce groupe, voir § 2.1 bis) ; une fiche est liée à une activité par une pièce jointe `{type:"fiche", id, nom}` dans `ressources` (jour préparé ou emploi du temps) |
 | `atelier` | atelier/fiches.json | `atelier/atelier-fiches.js` | `fiches` : liste des fiches de l'Atelier, format au § 2.1 ter (gros : aussi en IndexedDB sans dossier) |
 | `resultats` | `resultats/resultats.json` | `resultats/resultats.js` (`Resultats.enregistrer`) | `competences`, `evals` (`{compétence: {élève: {code, date}}}`, codes `A`, `PA`, `NA`, `D`, `Abs` ; écrits `v` et `d` avant le 4 décembre 2026, convertis à la lecture : § 5 bis), `note`, `niveaux`, `appr` (appréciations : `{période: {élève: {generale, disciplines, positionnements}}}` ; écrits `g`, `disc` et `pos` avant le 4 décembre 2026, convertis à la lecture : § 5 bis), `lsu` (informations du livret : `nombrePeriodes`, `direction`, `enseignant`, `eleves`… ; écrits `nbPer`, `dir` et `ens` avant le 13 décembre 2026, convertis à la lecture : § 5 bis), réglages de notation |
-| `jour:AAAA-MM-JJ` | `suivi/AAAA-MM-JJ.json` | `eleves/eleves-et-appel.js` (`ecrireJour`, une section par module : § 2.1 bis) | **un fichier par jour** : `date`, `absents` (demi-journée en cours), `appel` (`{matin: {absents, valide}, apm, motifs, retards}`), `cantine` (`{liste, valide, maj}`), `deroule` (`{enCours, journal: [{id, i, titre, prevu, statut, note…}]}` ; `enCours` = l'activité en cours (écrit `cur` avant le 13 décembre 2026, converti à la lecture : § 5 bis), posée par les validations de l'enseignant : `{i, id, titre, depuis, ancre?, avant?}` ou `{fin:true, depuis}` (14 novembre 2026, `journee/deroule.js`) ; les anciens champs `i`, `debut`, `force` sont ignorés : `id` = identifiant du créneau ; une entrée sans `id`, écrite avant la 5.2, se retrouve par son rang et son titre, statuts `fait`, `partiel`, `nonfait`, `passe`), `remplacements` (remplaçants des métiers), `groupes` (groupes du jour), `rituel` (`{mot, phrase}` du jour), `remplacant` (journée tenue par un remplaçant), `messageRemplacant` |
+| `remplacement` | `suivi/remplacement.json` | `coeur/travail-remplacant.js` (`TravailRemplacant.ecrire`) | ce que le remplaçant a fait et que l'enseignant n'a pas encore revu : `jours` (`["AAAA-MM-JJ"]`), `programmes` (`{"AAAA-MM-JJ": {plan, source, maj}}` : les journées changées, affichées à la place de celles de `cj` jusqu'au choix de l'enseignant), `relais` (`{texte, jour}` : le mot pour le prochain remplaçant) |
+| `jour:AAAA-MM-JJ` | `suivi/AAAA-MM-JJ.json` | `eleves/eleves-et-appel.js` (`ecrireJour`, une section par module : § 2.1 bis) | **un fichier par jour** : `date`, `absents` (demi-journée en cours), `appel` (`{matin: {absents, valide}, apm, motifs, retards}`), `cantine` (`{liste, valide, maj}`), `deroule` (`{enCours, journal: [{id, i, titre, prevu, statut, note…}]}` ; `enCours` = l'activité en cours (écrit `cur` avant le 13 décembre 2026, converti à la lecture : § 5 bis), posée par les validations de l'enseignant : `{i, id, titre, depuis, ancre?, avant?}` ou `{fin:true, depuis}` (14 novembre 2026, `journee/deroule.js`) ; `enCoursParNiveau` et `niveau` d'une entrée : cours double, § 2.1 bis ; les anciens champs `i`, `debut`, `force` sont ignorés : `id` = identifiant du créneau ; une entrée sans `id`, écrite avant la 5.2, se retrouve par son rang et son titre, statuts `fait`, `partiel`, `revoir` (24 décembre 2026 : allée au bout, notion à reprendre ; une version plus ancienne la lit comme non cochée, sans l'effacer), `nonfait`, `passe` : `journee/statuts-du-bilan.js`), `remplacements` (remplaçants des métiers), `groupes` (groupes du jour), `rituel` (`{mot, phrase}` du jour), `remplacant` (journée tenue par un remplaçant), `messageRemplacant` |
 
 **Créneau** (élément de `edt.jours.*`, `edt.variantes.*.creneaux`, `cj.jours.*.plan`) : `{id, debut:"08:30", fin:"08:45", titre, type, icone, detail}`
 et, selon les cas, `niveau` (cours double), `parallele` (activité en même temps), `variante`, `ressources`
-(documents joints), `variantesParNiveau` (cours double : `{CE1: {titre, detail}}`, ce qui change pour chaque niveau ; `ress` et `niv` avant le 13 décembre 2026, convertis à la lecture : § 5 bis), `rituel` (rituel rattaché), `compte` (matière pour le volume horaire), `domaine` (« Questionner le monde » : `sci`, `hge` ou `moitie`, domaine des horaires officiels ; 20 novembre 2026), `lieu` et `intervenant` (textes libres, 40 caractères), pour un jour préparé (`cj.jours.*.plan`) `contenu` (« Séance du jour ») et `materiel` (« Matériel »), `b` (`{titre, type, icone, detail}` : contenu de la semaine B, lu seulement quand `edt.alternance.actif` ; `modifType` si la matière a été choisie à la main). Types : `rituel`, `francais`,
+(documents joints), `variantesParNiveau` (cours double : `{CE1: {titre, detail}}`, ce qui change pour chaque niveau ; `ress` et `niv` avant le 13 décembre 2026, convertis à la lecture : § 5 bis), `rituel` (rituel rattaché), `compte` (matière pour le volume horaire), `domaine` (« Questionner le monde » : `sci`, `hge` ou `moitie`, domaine des horaires officiels ; 20 novembre 2026), `lieu` et `intervenant` (textes libres, 40 caractères), `enseignant` (cours double ou triple, avec l'enseignant ou en autonomie : § 2.1 bis ; 6.2), pour un jour préparé (`cj.jours.*.plan`) `contenu` (« Séance du jour ») et `materiel` (« Matériel »), `b` (`{titre, type, icone, detail}` : contenu de la semaine B, lu seulement quand `edt.alternance.actif` ; `modifType` si la matière a été choisie à la main). Types : `rituel`, `francais`,
 `maths`, `eps`, `anglais`, `musique`, `arts`, `qlm`, `emc`, `pause` (`TYPES_BASE` ; avec ceux du fichier Excel : `typesActivites()`). Une journée est **toujours rangée
 dans l'ordre des heures** (`trierPlan`). `id` (« c » + 8 caractères) est unique dans la journée et suit le créneau quand il change
 d'horaire ou de nom ; le bilan du jour s'y rattache (`entreeBilan`). Un créneau sans `id` en reçoit un à l'enregistrement : celui du
 même créneau de la liste d'avant (relecture du fichier Excel, cahier journal Word), sinon un nouveau (`Creneaux.ids`) ; les données
 enregistrées avant la 5.2 en reçoivent une fois (`assurerIdsCreneaux`). Une activité qui change de jour reçoit un nouvel `id`.
+
+**En mode remplaçant**, `coeur/droits-acces.js` donne à chaque clé un droit (ouvert, passager, lecture, fermé), appliqué par
+`Store` et par le dossier que voient les modules (`coeur/dossier-filtre.js`). **Une donnée nouvelle est fermée tant qu'elle
+n'y est pas rangée** (`tests/logique/droits-acces.test.js` le rappelle).
 
 ### 2.1 bis Sections partagées : préférences et fichiers du jour
 
@@ -104,7 +109,7 @@ sections qu'elle a changées. Les deux tableaux ci-dessous sont comparés au cod
 | `fractions` | `outils/fractions.js` |
 | `groupes` | `eleves/panneau-eleves.js` |
 | `horloge` | `outils/horloge.js` |
-| `infosRemplacant` | `accompagnement/reglages.js` |
+| `infosRemplacant` | `remplacant/reglages-remplacant.js` |
 | `liens` | `coeur/liens-barre.js` |
 | `liensV` | `coeur/liens-barre.js` |
 | `maj` | `coeur/mises-a-jour.js` |
@@ -114,7 +119,7 @@ sections qu'elle a changées. Les deux tableaux ci-dessous sont comparés au cod
 | `modelesEcritureSauves` | `preparer/modeles-ecriture.js` |
 | `monnaie` | `outils/monnaie.js` |
 | `multiplication` | `outils/table-multiplication.js` |
-| `notice` | `remplacant/mode-remplacant.js` |
+| `notice` | `remplacant/notice-rangee.js` |
 | `numeration` | `tableaux/tableaux.js` |
 | `outilsMasques` | `outils/outils.js` |
 | `outilsPerso` | `outils/outils-perso.js` |
@@ -128,6 +133,7 @@ sections qu'elle a changées. Les deux tableaux ci-dessous sont comparés au cod
 | `raccourcis` | `accompagnement/raccourcis.js` |
 | `rappelsOnglet` | `entete/rappels.js` |
 | `rappelsVolume` | `entete/rappels.js` |
+| `reperesRemplacant` | `remplacant/reglages-remplacant.js` |
 | `rituelSeances` | `rituels/seances.js` |
 | `rituels` | `rituels/rituels.js` |
 | `rituelsMasques` | `rituels/rituels.js` |
@@ -155,10 +161,37 @@ sections qu'elle a changées. Les deux tableaux ci-dessous sont comparés au cod
 | `consignes` | `journee/cours-double.js` |
 | `deroule` | `journee/deroule.js` |
 | `groupes` | `eleves/panneau-eleves.js` |
-| `messageRemplacant` | `remplacant/mode-remplacant.js` |
-| `remplacant` | `remplacant/mode-remplacant.js` |
+| `messageRemplacant` | `remplacant/message.js` |
+| `remplacant` | `eleves/eleves-et-appel.js` |
 | `remplacements` | `eleves/metiers.js` |
 | `rituel` | `rituels/rituel-mot.js` |
+
+`consignes` est rangée par identifiant d'activité, puis par niveau (`_` : toute la classe) ; avant la 6.2, par rang
+d'activité, forme encore lue (`journee/consignes-du-jour.js`). `deroule.etapes` (6.2) garde les étapes cochées d'une séance :
+rangs des étapes (0 : la première) par identifiant d'activité, suivi de `/CE1` quand la même activité prévoit un travail à part
+pour ce niveau (`journee/etapes-cochees.js`) ; une version plus ancienne ne le lit pas et ne l'efface pas.
+
+**Cours double ou triple (6.2)** : `deroule.enCours` est le pointeur de la classe et de son premier niveau, comme avant.
+`deroule.enCoursParNiveau` (`{CE1: pointeur, CE2: pointeur}`, même forme que `enCours`, plus `seul: true` quand le niveau a
+commencé une activité commune sans attendre) n'existe **que tant que les niveaux sont décalés** ; il disparaît quand ils se
+retrouvent ou au premier geste de toute la classe. Dans `deroule.journal`, l'activité propre à un autre niveau que le premier a
+une entrée sans rang (`i`), retrouvée par son `id` ; une activité que plusieurs niveaux font avec un travail à part a une entrée
+par niveau (`niveau: "CE1"`) seulement tant que leurs statuts ou leurs notes diffèrent, sinon une seule, sans `niveau`. La suite
+reportée pour un niveau s'écrit dans `variantesParNiveau` du créneau d'arrivée quand il y a un travail à part, sinon dans le
+créneau. Une version plus ancienne suit la classe et le premier niveau ; elle n'efface pas le reste (`journee/pointeur.js`,
+`journee/avance-par-niveau.js`, `journee/bilan-du-jour.js`).
+
+**Avec l'enseignant ou en autonomie (6.2)** : un créneau de l'emploi du temps ou d'un jour préparé garde
+`enseignant: {CP: [{avec: true, jusqua: 20}, {avec: false}], CE1: […]}` : par niveau, une suite de moments ; `jusqua` se compte
+en minutes depuis le début du créneau, et le dernier moment n'en a pas (il va jusqu'au bout, même si la durée change). Rien
+d'écrit : rien n'est réglé, rien n'est affiché. **Un jour préparé n'écrit que les niveaux qui diffèrent de l'emploi du temps** ;
+les autres le suivent, même s'il change ensuite. L'ancien champ `avec` d'un créneau (`"tous"` ou un niveau, venu d'un fichier
+Excel) se lit encore, comme un seul moment, et disparaît au premier réglage. Une étape peut le dire elle-même dans le texte de
+la séance : « 2. Exercice (8 min, autonomie) ». `deroule.presences` (fichier du jour) garde ce qu'on change en classe pour une
+étape, sous la même clé que `deroule.etapes` : `{"<id>/CE1": {"1": true}}`. Le plus précis l'emporte : le changement fait en
+classe, puis le texte de l'étape, puis le jour préparé, puis l'emploi du temps. Une version plus ancienne ignore ces champs et
+ne les efface pas du déroulé (`journee/presence-enseignant.js`, `journee/reglages-de-la-presence.js`,
+`journee/presence-en-texte.js` pour Word et Excel).
 
 ### 2.1 ter Fiche de l'Atelier (fichier atelier/fiches.json, brouillon `atelier:brouillon`)
 
@@ -220,7 +253,7 @@ de départ : `Atelier.TYPES`, `atelier/atelier-geometrie.js` ; champs du volet :
 | `<fichier>.conflit-AAAA-MM-JJ-HHMMSS` | `Store.reprendreAilleurs`, `Store.garderEnConflit` | la version de ce poste d'un fichier qu'un autre poste a modifié en même temps (même section des deux côtés), ou qu'il allait enregistrer quand un poste plus récent a fait passer le dossier à un format qu'il ne connaît pas (§ 5 ter) ; jamais relue ni sauvegardée, à rouvrir à la main |
 | `reglages/emploi-du-temps.xlsx` | `EdtXlsx` | classeur Excel au format du modèle (fourni par l'appli, intégré à la construction : Mode d'emploi, Semaine type, Variantes, Types d'activités, Listes) ; **écrit par « Exporter vers Excel »**, lu seulement par « Importer depuis Excel… » (aperçu avant d'appliquer) : jamais relu tout seul depuis le lot 3 (décision D1) |
 | `reglages/outils/` | `OutilsPerso` | images des outils personnels |
-| `reglages/notice-remplacant.docx` | `Remplacant` | notice de l'enseignant pour le remplaçant (**sections PAI/santé repliées** à l'affichage) |
+| `reglages/notice-remplacant.docx` | `NoticeRangee` (`remplacant/notice-rangee.js`) | notice de l'enseignant pour le remplaçant (**sections PAI/santé repliées** à l'affichage) |
 | `cahier-journal/*.docx` | `CahierJournal.scanner`, `lireCahierJournal` | cahiers journaux Word de l'enseignant, importés (lecture tolérante) ; `CahierJournalWord` crée le fichier de la semaine |
 | `cahier-journal/archives/<année scolaire>/*.docx` | `ArchivesCJ` | un Word par journée passée (cahier journal et bilan, **sans prénom**), jamais écrasé, ignoré par l'import |
 | `rapports/rapport-du-AAAA-MM-JJ.md`, `rapports/rapport-semaine-du-AAAA-MM-JJ.md` | `JourneeFaites`, `Rapport` | rapports en Markdown |
@@ -291,6 +324,7 @@ de départ : `Atelier.TYPES`, `atelier/atelier-geometrie.js` ; champs du volet :
 |---|---|---|
 | `glacis:<clé>` | `coeur/stockage.js` | copie d'une clé `Store` (réglages de l'appareil `prefs`, `sons`, `themes` ; données de la classe seulement sans dossier ou en attente) |
 | `gl-edition:<chemin de la page>` | `coeur/edition.js` | édition retenue pour cette page : `classe` ou `remplacant` (commune aux deux éditions) |
+| `glacis-mode-remplacant` | `coeur/edition.js` (`ModeRemplacant`) | `1` pendant un remplacement sur ce poste ; retirée quand l'enseignant reprend la main |
 | `glacis-publication` | `coeur/edition.js` | **pas une clé du navigateur** : nom de la balise `<meta name="glacis-publication">` de la page, écrite par la construction (`classe`, ou `en-ligne` pour la version en ligne : `EN_LIGNE`) ; lue, jamais écrite |
 | `glacis-horsligne` | `coeur/stockage-navigateur.js` | liste des clés à verser dans le dossier |
 | `glacis-departs` | `coeur/stockage-navigateur.js` | `{clé: texte}` : version de départ de chaque clé à verser, pour réunir son contenu avec le fichier au retour du dossier ; `null` : elle est dans l'IndexedDB (`depart:<clé>`) ; effacée une fois la clé versée |
@@ -525,6 +559,7 @@ par les fonctions des modules concernés. Aucun nouveau fichier ; une clé du na
 - `prefs.tableau.blanc.elements` : les bulles conservent `texte` (écrit `txt` avant le 13 décembre 2026) séparé par retours à la ligne, `lignes` (1 à 12), `taille` (taille de l’écriture en rem, 2,6 pour une nouvelle bulle), et `largeur` en rem (34 pour une nouvelle bulle). Les éléments `fleche` ont `forme` (`simple`, `double`, `courbe`, `coude`), `couleur`, `trait` en pixels, `x`, `y`, `dx`, `dy` en fractions des dimensions du tableau, et (10 novembre 2026, facultatifs) `courbure` (flèche courbe, 0,35 si absente) et `coude` (place du coude en fraction de la largeur ; absente = coude au bout, comme les anciennes flèches ; 0,5 pour une nouvelle flèche coudée). `prefs.tableau.blanc.reglure` (`seyes` par défaut, `simple`, `carreaux`, `uni`) : réglure des bulles ; `prefs.tableau.blanc.styleFleche` = `{forme, couleur, trait}` : style de la prochaine flèche. La sélection est temporaire, hors données. Les séances conservent ces éléments par le format existant ; aucun changement de version du format.
 - `prefs.tableau.maths` (10 novembre 2026, rétrocompatible) : `selForme` (`libre` / `rect` / `ovale`, rectangle par défaut) pour la sélection de zone (clic maintenu dans le vide, réglée dans les Réglages de la Numération ; l’outil « Sélectionner » n’existe plus) et `paquetForme` (forme libre par défaut) pour « Faire un paquet » ; `boitesStyle.repr` accepte aussi `buchettes`, `perles`, `monnaie` ; `zoom` (un degré parmi 0,5 · 0,75 · 1 · 1,25 · 1,5 · 2 · 2,5 · 3 ; 1 par défaut) qui multiplie la taille de case du niveau ; `boitesStyle.couleursDesRangs` = `{u, d, c, m}` (écrit `coulR` avant le 4 décembre 2026, converti à la lecture : § 5 bis ; couleur de chaque rang, sinon `boitesStyle.couleur` commune comme avant) et `boitesStyle.fond` (fond des boîtes de dix et des cadres, blanc par défaut).
 - `prefs.tableau.maths` (20 novembre 2026, rétrocompatible) : `garderCouleurs` (faux : un paquet prend la couleur de son rang ; absent ou vrai : il garde les couleurs de ses éléments) et `pinceau` (couleur de l'outil « Colorier », `""` pour « D'origine ») ; dans `manip.items`, une unité peut avoir `c` (sa couleur choisie) et une dizaine, centaine ou millier `cs` : une couleur pour tout l'élément, ou la liste des 10 éléments qui l'ont formé, dans l'ordre de leurs places (unité : son rang `k` ou sa couleur ; dizaine, centaine : `null` pour l'élément ordinaire, une couleur ou à son tour 10 descriptions). Une dizaine ou une centaine formée par un paquet peut avoir `sens` (`h` couchée, `v` debout, 3 décembre 2026) : le sens de l'alignement de ses éléments (`tableaux/manipulation-paquets.js`), qui l'emporte sur le réglage « debout / couché » ; sans `sens`, elle suit le réglage. Sans `c` ni `cs`, l'élément a la couleur de son rang, comme avant (`tableaux/manipulation.js`).
+- `prefs.tableau.maths` (24 décembre 2026, rétrocompatible) : plusieurs nombres dans le tableau de numération (`tableaux/nombres-concurrents.js`). Le premier garde ses champs `unites`, `diz`, `cent`, `mill` ; `nombresEnPlus` (liste de un ou deux nombres) porte les suivants ; `nombreActif` (0 à 2 : celui qu'on règle), `actionDesNombres` (`comparer` : un couloir chacun ; `reunir` : les rangs mis ensemble ; absent : fond commun, chacun de son côté), `reponseMontree` (vrai : signe, ordre ou somme visible), `representationsDifferentes` (vrai : chaque nombre a la sienne) et `stylesDesNombres` (une entrée par ligne : `{couleur, repr, forme, sens}`, tous facultatifs). Dans `manip.items`, `nombre` (1 ou 2) est la place du nombre d'un élément, absent pour le premier ; `provenance` (dix places, emboîtées pour une centaine) dit à qui est chaque élément d'un paquet fait de plusieurs nombres. Avec un seul nombre, aucun de ces champs de nombres n'est écrit ; une version plus ancienne relit le premier nombre et ignore le reste.
 - `jour:AAAA-MM-JJ` accepte les dates futures avec la structure `appel` existante : absences du matin et de l’après-midi distinctes, motifs/notes conservés, `valide:null`. Aucun nouveau fichier ni clé. `absents()` lit la demi-journée courante depuis `appel`, avec repli sur l’ancien `absents`. Au changement de date, la boucle commune charge le fichier du nouveau jour avant de rendre les présents. Les statistiques ne parcourent que les demi-journées déjà commencées ; la grille distingue les absences futures en bleu.
 
 Le volet gauche, l’onglet d’aide, la recherche, les filtres et le contexte restent en mémoire de
@@ -534,7 +569,7 @@ conservant les autres préférences (par exemple une sauvegarde survenue pendant
 
 ### Effacements locaux — 8 novembre 2026
 
-Les éléments du matériel de numération posés sur le tableau, `prefs.tableau.maths.manip.items` : `{id, rang, x, y, numero, couleur, couleurs, sens}` ; `rang` : `u`, `d`, `c` ou `m` ; `numero` : la place d'une unité dans sa dizaine (0 à 9) ; `couleur` (une unité) ou `couleurs` (un élément plus haut : une couleur, ou la liste de celles de ses éléments) quand l'élément n'a pas la couleur de son rang. Écrits `r`, `k`, `c` et `cs` avant le 4 décembre 2026, convertis à la lecture : § 5 bis.
+Les éléments du matériel de numération posés sur le tableau, `prefs.tableau.maths.manip.items` : `{id, rang, x, y, numero, couleur, couleurs, sens, nombre}` ; `rang` : `u`, `d`, `c` ou `m` ; `numero` : la place d'une unité dans sa dizaine (0 à 9) ; `couleur` (une unité) ou `couleurs` (un élément plus haut : une couleur, ou la liste de celles de ses éléments) quand l'élément n'a pas la couleur de son rang. Écrits `r`, `k`, `c` et `cs` avant le 4 décembre 2026, convertis à la lecture : § 5 bis.
 
 Les réglages de numération `prefs.numeration` (et `numeration` de chaque `prefs.profils.<niveau>`) : `{rang, chiffres, flechesHautBas, flechesGaucheDroite}`, un code de rang (`u`, `d`, `c`, `m`) chacun : le rang le plus haut, puis le rang changé par les touches 0 à 9 et par les flèches ↑ ↓ et ← → ; `prefs.numeration` porte aussi `classes` (`{niveau: vrai | faux}`, les classes des nombres montrées par l'outil Tableau de numération). Écrits `hb`, `gd` et `cl` avant le 4 décembre 2026, convertis à la lecture : § 5 bis.
 

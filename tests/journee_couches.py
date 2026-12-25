@@ -37,11 +37,13 @@ async def ouvrir_la_journee_en_couches(nom, dossier, navigateur):
     )
     assert resultat == ["cours", True, "function"], f"accroche journee:rendu : {resultat}"
 
-    # ----- menu d'une activité : aide « Préparer » seulement dans l'édition de la classe
-    await page.evaluate("menuActivite(new MouseEvent('click', {clientX:200, clientY:200}), creneaux(maintenant()), 0)")
-    resultat = await page.evaluate("[!!$('.menuActivite'), !!$('.menuActivite .menuActiviteAide')]")
-    assert resultat == [True, not remp], f"menu d'une activité : {resultat}"
-    await page.evaluate("$('.menuActivite')?.remove()")
+    # ----- une activité dépliée : « Ouvrir dans Préparer » seulement dans l'édition de la classe
+    await page.evaluate("$('#rows .ouvrirLaCellule').click()")
+    resultat = await page.evaluate(
+        "[!!$('#rows .activiteDepliee'), $('#rows .activiteDepliee').textContent.includes('Ouvrir dans Préparer')]"
+    )
+    assert resultat == [True, not remp], f"activité dépliée : {resultat}"
+    await page.evaluate("$('#rows .ouvrirLaCellule').click()")
     return remp, contexte, page, erreurs, resultat
 
 
@@ -57,9 +59,10 @@ async def verifier_apercu_d_un_autre_jour(remp, page, resultat):
     await page.evaluate("Deroule.suivante()")
     resultat = await page.evaluate("Apercu.i")
     assert resultat == 1, f"aperçu : activité suivante : {resultat}"
-    await page.evaluate("menuActivite(new MouseEvent('click'), creneaux(Apercu.date), 3)")
-    resultat = await page.evaluate("[Apercu.i, !!$('.menuActivite')]")
-    assert resultat == [3, False], f"aperçu : menu = aller à l'activité : {resultat}"
+    await page.evaluate("$('#rows [data-rang=\"3\"] .ouvrirLaCellule').click()")
+    await page.get_by_role("button", name="Montrer cette activité").click()
+    resultat = await page.evaluate("[Apercu.i, !!$('#rows .statutAChoisir')]")
+    assert resultat == [3, False], f"aperçu : l'activité dépliée se montre, sans se noter : {resultat}"
     deroule_avant = await page.evaluate("JSON.stringify(jour().deroule || {})")
     await page.evaluate("Deroule.statut(0, creneaux(Apercu.date)[0], 'fait')")
     resultat = await page.evaluate("JSON.stringify(jour().deroule || {})")

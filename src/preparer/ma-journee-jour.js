@@ -3,6 +3,7 @@
    Données : lit l'emploi du temps et les jours préparés (journee/edt-modele.js) ; n'écrit rien.
    Accroches : aucune. */
 import { ajouterJours, Calendrier, memeJour } from "../calendrier/calendrier.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
 import { dateTexte, majuscule, texteDeLaDate } from "../coeur/temps.js";
@@ -40,9 +41,18 @@ function bilanDuJourPrecedent(jourDate, auj, etat) {
   return null;
 }
 
-/** la barre repliable du bilan, au-dessus de la préparation du jour @param {Date} dateBilan @param {Date} auj @param {boolean} ouvert @returns {string} */
+/** le bilan d'un jour passé garde les notes de l'enseignant : un remplaçant ne voit que le sien, celui d'aujourd'hui
+ *  @param {Date} dateBilan @param {Date} auj @returns {boolean} */
+function bilanReserve(dateBilan, auj) {
+  return ModeRemplacant.actif() && !memeJour(dateBilan, auj);
+}
+
+/** la barre repliable du bilan, au-dessus de la préparation du jour ; un bilan réservé à l'enseignant le dit
+ *  @param {Date} dateBilan @param {Date} auj @param {boolean} ouvert @returns {string} */
 function barreDuBilanHtml(dateBilan, auj, ouvert) {
   const jour = memeJour(dateBilan, auj) ? "Aujourd'hui" : majuscule(dateTexte(dateBilan));
+  if (bilanReserve(dateBilan, auj))
+    return html`<div class="preparerBilanBarre">${svg("verrou")}<b>Bilan · ${jour}</b><span class="small">Réservé à l'enseignant.</span></div>`;
   return html`<div class="preparerBilanBarre"><b>Bilan · ${jour}</b><span class="small" id="preparerBilanEtat"></span><button class="btn" id="preparerBilanBascule" aria-controls="apresClasseBilan" \
 aria-expanded="${String(ouvert)}">${ouvert ? "Masquer" : "Afficher"} le bilan</button></div>`;
 }
@@ -68,4 +78,12 @@ function sousLeJourHtml(jourDate, src, tags) {
 ${html.brut(tagsHtml)}${html.brut(periodesHtml)}</span>`;
 }
 
-export { sourceJour, classeCommencee, bilanDuJourPrecedent, barreDuBilanHtml, jourSansClasseHtml, sousLeJourHtml };
+export {
+  sourceJour,
+  classeCommencee,
+  bilanDuJourPrecedent,
+  bilanReserve,
+  barreDuBilanHtml,
+  jourSansClasseHtml,
+  sousLeJourHtml,
+};

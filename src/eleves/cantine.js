@@ -10,7 +10,8 @@
      prénoms (PrenomsSuivis). */
 import { Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { Actions } from "../coeur/actions.js";
-import { DOSSIER_NOM, PREFIXE_DES_CLES } from "../coeur/edition.js";
+import { DonneesFermees } from "../coeur/donnees-fermees.js";
+import { DOSSIER_NOM, ModeRemplacant, PREFIXE_DES_CLES } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
@@ -30,7 +31,7 @@ import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 /** Les membres que Cantine a dès ce module (les écrans « Inscrire à l'avance » et « Historique » s'y ajoutent : leurs
  *  modules décrivent leurs membres).
  *  @typedef {{onglet: string, dateI: ?Date, moisH: ?Date, selectionHistorique: ?string, corps?: ?HTMLElement,
- *    retablir: (etat: object) => void, declarerPartie: (partie: object) => void, cle: (date: Date) => string,
+ *    retablir: (etat: EtatDe<CantineComplete>) => void, declarerPartie: (partie: object) => void, cle: (date: Date) => string,
  *    habitudes: () => Object<string, string[]>, inscriptions: () => Object<string, string[]>, nomJour: (date?: Date) => string,
  *    etat: (date?: Date) => ?CantineDuJour, liste: (date?: Date) => ?string[],
  *    source: (date?: Date) => ?("appel"|"inscription"|"habitude"), ecrire: (liste: string[], valide: boolean, date?: Date) => void,
@@ -67,7 +68,7 @@ function absentsDuJourTexte(nombre) {
  *  redessine l'écran ; `retirerEleve` suit les changements de la classe. */
 const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
-   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {object} etat */
+   *  lieu d'écrire dans l'objet (règle « chacun chez soi »). @param {EtatDe<CantineComplete>} etat */
   retablir(etat) {
     Object.assign(this, etat);
   },
@@ -263,6 +264,10 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
         })
     );
     const zone = /** @type {HTMLElement} */ ($("#cantineZone", conteneur));
+    if (ModeRemplacant.actif() && this.onglet !== "appel") {
+      zone.innerHTML = html`${DonneesFermees.html("Cantine des autres jours")}`;
+      return DonneesFermees.brancher(zone);
+    }
     /** @type {Object<string, () => unknown>} */ ({
       appel: () => this.rendreAppel(zone),
       inscrire: () => this.rendreInscrire(zone),
@@ -305,6 +310,10 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
     // mangent : sur la liste et présents ; ne mangent pas : présents mais pas sur la liste ; les absents sont comptés à part
     const mangent = liste.filter(eleve => !abs.includes(eleve)),
       pas = eleves().filter(eleve => !liste.includes(eleve) && !abs.includes(eleve));
+    // la liste habituelle appartient à l'enseignant : un remplaçant s'en sert sans la changer
+    const memoriser = ModeRemplacant.actif()
+      ? ""
+      : html`<button class="btn" id="cantineListeMemoriser" title="Servira à pré-remplir chaque ${nomDuJour}">Mémoriser comme liste du ${nomDuJour}</button>`;
     // la fenêtre : date et état, prénoms à cliquer, bilan, boutons d'action
     zone.innerHTML = html`<div class="colonnePleineHauteur">
       <div class="cantineEntete"><b>${majuscule(dateTexte(date))}</b>${statut}</div>
@@ -314,7 +323,7 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       <div class="cantineActions">
         <button class="btn" id="cantineTous">Tout le monde</button><button class="btn" id="cantineAucun">Personne</button>
         ${hab ? html`<button class="btn" id="cantineListeHabituelle">Liste habituelle du ${nomDuJour}</button>` : ""}
-        <button class="btn" id="cantineListeMemoriser" title="Servira à pré-remplir chaque ${nomDuJour}">Mémoriser comme liste du ${nomDuJour}</button>
+        ${memoriser}
         <button class="btn actionPrincipale" id="cantineValider">${svg("coche")} Valider et enregistrer</button></div></div>`;
     // un clic sur un prénom l'ajoute ou le retire de la liste, enregistrée sans être validée
     this.puces(/** @type {HTMLElement} */ ($("#cantineEtiquettes", zone)), liste, abs, nom => {
@@ -338,11 +347,11 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       this.rendre();
     });
     // Mémoriser : la liste d'aujourd'hui devient la liste habituelle de ce jour de la semaine
-    elementExige("#cantineListeMemoriser", zone).onclick = () => {
+    $("#cantineListeMemoriser", zone)?.addEventListener("click", () => {
       this.memoriser(nomDuJour, this.liste() || []);
       toast(`Liste habituelle du ${nomDuJour} mémorisée.`);
       this.rendre();
-    };
+    });
     // Valider : la liste est écrite comme validée, puis enregistrée tout de suite sans attendre la minuterie de l'enregistrement
     elementExige("#cantineValider", zone).onclick = async () => {
       this.ecrire(this.liste() || [], true);

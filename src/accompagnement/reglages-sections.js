@@ -24,7 +24,6 @@ import { EditionRemp } from "../remplacant/edition-remplacant.js";
 import { Themes } from "../themes/themes-importes.js";
 
 /** @typedef {import("../coeur/preferences.js").PreferencesDeLaClasse} PreferencesDeLaClasse */
-/** La notice Word de la classe : son nom et sa date d'import. @typedef {{nom: string, date: string}} Notice */
 
 /* Réglages › Affichage : projection contrastée, mode léger, mode TBI (les deux derniers pour ce poste seulement) */
 function sectionAffichageHtml(/** @type {PreferencesDeLaClasse} */ preferences) {
@@ -71,18 +70,22 @@ function sectionDossierHtml() {
 /* Réglages › Code de protection : ce qu'il protège, et comment le retirer en cas d'oubli */
 function sectionCodeHtml() {
   const aideDuCode = Code.defini()
-    ? "Un code protège les réglages, les notes, les rapports et la modification du calendrier. " +
+    ? "Un code protège les réglages, les notes, les rapports et la modification du calendrier ; il ferme aussi les données " +
+      "sensibles pendant un remplacement. " +
       "Il se reverrouille après 30 minutes sans activité. Notez quelque part ce qui suit, au cas où vous l'oublieriez : " +
       "le code se retire depuis l'ordinateur, en ouvrant le fichier « " +
       DOSSIER_NOM +
       "/reglages/preferences.json » et en effaçant la ligne « codeHash »."
-    : "Aucun code : tout le monde peut ouvrir les réglages, les notes et les rapports.";
+    : "Aucun code : tout le monde peut ouvrir les réglages, les notes et les rapports. Pendant un remplacement, les données " +
+      "sensibles sont masquées, mais chacun peut quitter ce mode.";
   const boutonsDuCodeHtml = Code.defini()
     ? html`<button class="btn" id="reglagesCodeSupprimer">Supprimer le code</button>\
 <button class="btn" id="reglagesVerrou">${svg("verrou", "iconeSvg iconeDansTexte")}Verrouiller maintenant</button>`
     : "";
   return html`<section><h3>Code de protection</h3>
           <p class="small" style="margin-top:0">${aideDuCode}</p>
+          <p class="small">Dans cette version, les données sont fermées à l'écran seulement : une personne qui ouvre le dossier \
+« ${DOSSIER_NOM} » avec un autre logiciel peut les lire.</p>
           <div class="ligne"><button class="btn" id="reglagesCode">${Code.defini() ? "Changer le code" : "Définir un code"}</button>${boutonsDuCodeHtml}</div>
         </section>`;
 }
@@ -104,21 +107,6 @@ ordinateur">${svg("importer")} Importer une sauvegarde…</button>\
 function sectionSauvegardesHtml(/** @type {PreferencesDeLaClasse} */ preferences) {
   return html`<section><h3>Sauvegardes</h3>
           ${Store.dir ? sauvegardesDuDossierHtml(preferences) : html`<p class="small">Connectez le dossier « ${DOSSIER_NOM} » pour activer les sauvegardes.</p>`}
-        </section>`;
-}
-/* Réglages › Pour le remplaçant : le mot de l'enseignant et la notice Word de la classe */
-function sectionRemplacantHtml(/** @type {PreferencesDeLaClasse} */ preferences, /** @type {?Notice} */ notice) {
-  const laNoticeHtml = notice
-    ? html`Notice : ${notice.nom} (${dateTexte(new Date(notice.date))})`
-    : "Votre notice Word, affichée dans l'onglet « Notice de la classe ».";
-  return html`<section><h3>Pour le remplaçant</h3>
-          <p class="small" style="margin-top:0">Affiché quand quelqu'un choisit « Je suis remplaçant·e » au démarrage : habitudes de la classe, élèves à besoins particuliers, contacts utiles…</p>
-          <textarea id="reglagesMotRemplacant" rows="4" placeholder="Le mot de l'enseignant (court) : affiché en premier." \
-style="width:100%;font-size:1rem;padding:.4rem .6rem;border:2px solid var(--line);border-radius:var(--rf-r-s)">${preferences.infosRemplacant || ""}</textarea>
-          <div class="ligne" style="margin-top:.5rem">\
-            <button class="btn" id="reglagesNotice">${svg("fichier")} ${notice ? "Remplacer la notice (.docx)…" : "Importer la notice (.docx)…"}</button>
-            <span class="small">${laNoticeHtml}</span>
-            ${notice ? html`<button class="btn" id="reglagesNoticeApercu">Aperçu</button>` : ""}<input type="file" id="reglagesNoticeEntree" accept=".docx" class="hidden"></div>
         </section>`;
 }
 /* l'édition de la page (hors application Windows) : en version remplaçant, de quoi l'utiliser pour sa classe */
@@ -199,9 +187,8 @@ classeurs Excel) : sauvegardes bien plus lourdes</label>`;
 }
 /** Le second morceau des Réglages : sites, remplaçant, ce poste, aide, mises à jour, erreurs, à propos. */
 function htmlReglagesPoste(/** @type {PreferencesDeLaClasse} */ preferences) {
-  const notice = preferences.notice;
   return html`<section><h3>Sites internet</h3><div id="reglagesSitesInternet"></div></section>
-        ${sectionRemplacantHtml(preferences, notice)}
+        <section><h3>Pour le remplaçant</h3><div id="reglagesPourLeRemplacant"></div></section>
         <section><h3>Ce poste</h3>
           <div class="ligne"><input type="text" id="reglagesPoste" value="${Dossier.poste()}">\
 <span class="small">Nom de cet ordinateur. \

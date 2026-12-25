@@ -24,6 +24,17 @@ import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { BanqueImages } from "../tableaux/banque-images.js";
 import { Tableau } from "../tableaux/tableaux.js";
 
+/** Prépare l'écran d'une étape : ouvre le minuteur (ou le remet devant), et note s'il l'était déjà. */
+function montrerLeMinuteur() {
+  Panneaux.fermer("outils");
+  const fenetre = $("#panneau-minuteur");
+  Tour.noterMinuteurAvant(!!fenetre);
+  if (!fenetre) Minuteur.ouvrir();
+  else if (fenetre.classList.contains("reduit")) Fenetres.restaurer("minuteur");
+  else Panneaux.devant(fenetre);
+  Minuteur.deplier();
+}
+
 /* les visites de base (rituels, documents, rappels et message : visites-rituels-documents.js) ; Préparer et
    Résultats déclarent la leur (coeur/visites.js) */
 Object.entries({
@@ -36,21 +47,23 @@ Object.entries({
         cible: "#now",
         titre: "L'activité en cours",
         texte:
-          "L'Accueil réunit des widgets. Le grand widget En ce moment montre l'activité du moment, l'horaire prévu et ce que l'enseignant a préparé (contenu, matériel, documents).",
+          "L'Accueil réunit des widgets. Le grand widget En ce moment montre l'activité du moment, l'horaire prévu et la séance préparée : objectif, étapes, matériel, documents." +
+          " Cliquer sur le numéro d'une étape la coche : c'est un simple repère.",
       },
       {
         cible: "@journee.suivante",
         titre: "La journée avance quand vous validez",
         texte:
-          "L'activité reste à l'écran tant que vous ne l'avez pas validée. Ce bouton (Valider, suivi du nom de l'activité" +
-          " suivante) la note faite et passe à la suivante ; cocher sa case dans la journée fait de même. Les récréations" +
+          "L'activité reste à l'écran tant que vous ne l'avez pas validée. Ce bouton (Valider)" +
+          " la note faite et passe à la suivante ; cocher sa case dans la journée fait de même. La flèche à" +
+          " côté la note plutôt en partie, à revoir ou pas faite. Les récréations" +
           " passent seules. Quand le temps prévu est dépassé, le bouton est cerclé et l'assistant propose de valider.",
       },
       {
         cible: "@journee.precedente",
         titre: "On n'a pas fini ?",
         texte:
-          "« Précédente » remet l'activité précédente à l'écran, le temps de finir : sa coche s'en va. En retard de" +
+          "Cette flèche remet l'activité précédente à l'écran, le temps de finir : sa coche s'en va. En retard de" +
           " plusieurs activités sur l'horaire, un bouton Tout est fait jusqu'ici apparaît sous la carte pour" +
           " rejoindre l'activité prévue maintenant.",
       },
@@ -68,18 +81,18 @@ Object.entries({
       {
         cible: "#rows",
         clic: true,
-        titre: "La liste de la journée",
+        titre: "La journée",
         texte:
-          "Le widget Journée est le cahier journal du jour. Cliquez sur une activité pour dire que c'est elle qui est en" +
-          " cours. La case devant l'heure la marque faite (celle de l'activité en cours la valide) ; le" +
-          " « Rapport du jour » reprend ces coches.",
+          "Le widget Journée est le cahier journal du jour : une demi-journée en grand, l'autre d'un clic. Cliquez sur une" +
+          " activité pour la déplier : ses étapes, son matériel, de quoi la noter ou dire que c'est elle qui est en" +
+          " cours. Sa case la marque faite (celle de l'activité en cours la valide) ; le rapport du jour reprend ces coches.",
       },
       {
         cible: "#boutonApercuJournee",
         si: () => !Remplacant.restreint(),
         titre: "Voir une autre journée",
         texte:
-          "« Autre jour » ouvre l'aperçu d'une journée préparée, comme en classe, pour la vérifier : on la parcourt avec" +
+          "L'icône de calendrier ouvre l'aperçu d'une journée préparée, comme en classe, pour la vérifier : on la parcourt avec" +
           " « Suivante », sans rien enregistrer. La visite ne l'ouvre pas ; un bouton" +
           " Quitter l'aperçu ramène ensuite à aujourd'hui.",
       },
@@ -118,6 +131,7 @@ Object.entries({
           " retard. La visite ne marque personne absent.",
       },
       {
+        si: () => !Remplacant.restreint(),
         cible: "@appel.prevoir|#appelPrevoir",
         prep: () => {
           if (!document.querySelector(".fondDeDialogue") && (!Code.defini() || Code.actif())) Appel.prevoir();
@@ -223,7 +237,28 @@ Object.entries({
         cible: "#groupeOutilsDuDock",
         titre: "Les outils du tableau blanc",
         texte:
-          "Le dock présente Bulle d’écriture, Banque d’images et Flèches. Les textes libres, les étiquettes et l’import d’images ou PDF restent dans les options du haut.",
+          "Le dock présente Bulle d’écriture, Banque d’images et Flèches ; avant eux, de quoi écrire, cacher et montrer." +
+          " Les textes libres, les étiquettes et l’import d’images ou PDF restent dans les options du haut.",
+      },
+      {
+        cible: "#tbEncreEcrire",
+        prep: () => {
+          if (vue !== "tab" || Tableau.prefs().type !== "blanc") Tableau.ouvrir("blanc");
+        },
+        titre: "Écrire à la main",
+        texte:
+          "« Écrire » prend un stylo ou un surligneur : couleur et épaisseur se choisissent au-dessus. « Effacer » gomme" +
+          " l’encre. Un second clic sur l’outil, ou Échap, le repose. Ce qui est écrit est gardé avec le tableau.",
+      },
+      {
+        cible: "#tbRid",
+        prep: () => {
+          if (vue !== "tab" || Tableau.prefs().type !== "blanc") Tableau.ouvrir("blanc");
+        },
+        titre: "Cacher et montrer",
+        texte:
+          "« Cache » masque le bas du tableau : glissez sa poignée pour découvrir ligne après ligne. « Pointeur » fait" +
+          " suivre la souris par un gros rond, pour montrer un endroit à toute la classe.",
       },
       {
         cible: "#acBulle",
@@ -298,7 +333,7 @@ Object.entries({
         clic: true,
         titre: "Dessiner sur les autres tableaux",
         texte:
-          "Sur les autres tableaux, comme « Opérations », « Dessiner » ouvre cette palette de dessin libre : stylo, couleurs et épaisseur. Le dock propose aussi « Pointeur » et « Cache ».",
+          "Sur les autres tableaux, comme « Opérations », « Dessiner » ouvre cette palette de dessin libre : stylo, couleurs et épaisseur. « Pointeur » et « Cache » y sont aussi.",
       },
       {
         cible: '#dockDesOutils [data-outil-dessin="gomme"]',
@@ -351,16 +386,7 @@ Object.entries({
       {
         cible: "@minuteur.durees",
         clic: true,
-        /** Prépare l'écran : ouvre le minuteur (ou le remet devant). */
-        prep: () => {
-          Panneaux.fermer("outils");
-          const fenetre = $("#panneau-minuteur");
-          Tour.noterMinuteurAvant(!!fenetre);
-          if (!fenetre) Minuteur.ouvrir();
-          else if (fenetre.classList.contains("reduit")) Fenetres.restaurer("minuteur");
-          else Panneaux.devant(fenetre);
-          Minuteur.deplier();
-        },
+        prep: montrerLeMinuteur,
         titre: "Le minuteur",
         texte:
           "Choisissez une durée, ou « Fin de l’activité » ; « − 1 min », « + 1 min », « ± 10 s », « ± 5 min » l’ajustent," +
@@ -383,3 +409,5 @@ Object.entries({
   },
 }).forEach(([id, visite]) => declarerVisite(id, visite));
 ordonnerVisites(["journee", "appel", "rappels", "eleves", "tableau", "rituels", "outils", "documents", "message"]);
+
+export { montrerLeMinuteur };

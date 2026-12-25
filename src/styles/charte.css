@@ -158,7 +158,6 @@ body.navRepliee #app {
 }
 
 #friseJournee .friseHaut {
-  align-items: flex-start;
   gap: 1rem;
 }
 #friseTitre {
@@ -173,49 +172,8 @@ body.navRepliee #app {
 #friseTitre span {
   color: var(--accent);
 }
-#friseTitre .friseSous {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 1.05rem;
-  font-weight: 500;
-  color: var(--rf-texte2);
-}
 .friseBas {
   gap: 0.5rem;
-}
-.friseBas.friseBas .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 44px;
-  padding: 0.4rem 0.95rem;
-  border-radius: var(--rf-r-m);
-  background: var(--rf-blanc);
-  color: var(--rf-texte);
-  box-shadow:
-    0 0 0 1px var(--rf-trait),
-    0 2px 6px -3px color-mix(in srgb, var(--rf-ombre-chaude) 20%, transparent);
-  font-size: 1rem;
-  font-weight: 600;
-}
-.friseBas.friseBas .btn:hover {
-  background: var(--rf-blanc);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--rf-texte) 16%, transparent),
-    0 4px 10px -4px color-mix(in srgb, var(--rf-ombre-chaude) 25%, transparent);
-}
-.friseBas .btn svg.iconeSvg {
-  width: 1.15rem;
-  height: 1.15rem;
-  color: var(--rf-texte2);
-}
-.row .heureDeLigne {
-  display: inline-block;
-  min-width: 4.6rem;
-  padding: 0.12rem 0.55rem;
-  border-radius: var(--rf-r-s);
-  background: var(--rf-surface-fine);
-  text-align: center;
 }
 .nowBtns .btn {
   display: inline-flex;

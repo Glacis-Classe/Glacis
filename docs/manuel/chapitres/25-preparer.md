@@ -26,8 +26,36 @@ et **Emploi du temps**. Les flèches ‹ › de la date changent de jour.
 - **Bilan** : le compteur (« 0 / 13 renseignées ») dit combien d'activités du jour sont complétées ; **Afficher le
   bilan** ouvre le bilan de la journée.
 - **Voir en classe** montre la journée telle que la classe la voit.
-- **Fiches de préparation** ouvre les fiches de préparation ; **Cahier journal Word** exporte la journée en document
-  Word, et **Importer un .docx** reprend un cahier journal existant.
+- **Cahier journal Word** exporte la journée en document Word, et **Importer un .docx** reprend un cahier journal
+  existant.
+
+> **Astuce** : une séance écrite en lignes numérotées (« 1. Rappel (5 min) », « 2. Manipulation (20 min) : jetons »)
+> s'affiche en étapes à cocher dans la carte **En ce moment** de l'Accueil.
+
+### Avec l'enseignant ou en autonomie
+
+![La frise d'une activité en CP-CE1](images/preparer-enseignant.png)
+
+En cours double ou triple, on peut commencer avec un niveau, le laisser finir seul, puis rejoindre l'autre. Cela se règle
+dans le panneau de l'activité, sous **Avec l'enseignant ou en autonomie** : une frise par niveau.
+
+- **Toucher un morceau** de la frise le fait passer de **Enseignant** à **Autonomie**, et inversement.
+- **Le bouton +** ajoute un **relais** ; on glisse son repère orange pour changer l'heure.
+- La dernière ligne montre **où vous êtes** à chaque moment. Deux niveaux en même temps, Glacis le dit.
+- Dans **Emploi du temps**, le réglage vaut pour toutes les semaines. Dans **Le jour** ou **La semaine**, il vaut pour ce
+  jour-là, au besoin **étape par étape**, et c'est lui qui l'emporte. La flèche de retour, au bout de la ligne, reprend
+  celui de l'emploi du temps.
+- Rien de réglé : rien ne s'affiche en classe. Le cahier journal Word et le fichier Excel écrivent aussi ce réglage.
+
+### Les fiches de préparation
+
+**Fiches de préparation** ouvre les séances détaillées : objectif, matériel, **phases** avec leur durée, ce que vous faites,
+la **consigne pour les élèves**, la différenciation et le bilan. **Lier à une activité** rattache la fiche à un créneau du
+cahier journal ou de l'emploi du temps ; une fiche peut servir plusieurs fois.
+
+Pendant la classe, les phases de la fiche liée prennent la place des étapes : elles se cochent de la même façon, dans **En ce
+moment** et dans la **Journée**, et leur consigne s'affiche avec les **consignes en grand**. En cours double, chaque niveau
+peut avoir sa fiche. Une phase dont la modalité est **Autonomie** se fait sans vous.
 
 ## Graphisme
 

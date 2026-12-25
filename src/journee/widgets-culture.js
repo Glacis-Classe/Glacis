@@ -23,13 +23,13 @@ import { svg } from "../coeur/icones.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
-import { maintenant, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { maintenant, MOIS, texteDeLaDate, typographieFrancaise } from "../coeur/temps.js";
 import { FenDoc } from "../documents/fenetre-document.js";
 import { CULTURE_DOMAINES, CULTURE_FAITS, CULTURE_JOURNEES } from "./culture-ephemeride.js";
 import { CULTURE_OEUVRES } from "./culture-oeuvres.js";
 import { MARQUES_DE_LA_CARTE } from "./widgets-carte-marques.js";
 import { FONDS_DE_LA_CARTE } from "./widgets-carte.js";
-import { wgCultBadge, wgCultCycle, wgCultHash, wgCultNiv, wgCultRomain, wgCultTypo } from "./widgets-culture-outils.js";
+import { wgCultBadge, wgCultCycle, wgCultHash, wgCultNiv, wgCultRomain } from "./widgets-culture-outils.js";
 import { declarerGroupesWidgets } from "./widgets-edition.js";
 import { wgEcrireAccueil, wgEditeur } from "./widgets-niveaux.js";
 import { IMAGE_DE_L_OEUVRE } from "./widgets-oeuvre.js";
@@ -173,7 +173,7 @@ const WidgetCeJour = {
    *  @param {string} ilya @param {string} calc */
   faitHtml(fait, date, i, liste, cycle, ilya, calc) {
     return html`<div class="faitDuJour">
-          <p class="texteDuFait"><span class="dateDuFait">${this.jourTexte(date, fait.annee)},</span> ${wgCultTypo(fait.texte)}</p>
+          <p class="texteDuFait"><span class="dateDuFait">${this.jourTexte(date, fait.annee)},</span> ${typographieFrancaise(fait.texte)}</p>
           <div class="piedDuFait">${fait.annee ? this.boutonDesAnsHtml(cycle, ilya, calc) : ""}
             <span class="domaineDuFait${fait.perso ? " perso" : ""}">${domaineDuFait(fait)}</span>${rangDuFaitHtml(i, liste)}</div></div>`;
   },

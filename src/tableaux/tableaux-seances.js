@@ -11,6 +11,7 @@
 import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { toast } from "../coeur/messages.js";
 import { afficherVue } from "../coeur/vues.js";
+import { Manip } from "./manipulation.js";
 import { Tableau } from "./tableaux.js";
 
 /** @typedef {import("./tableaux.js").ReglagesDuTableau} ReglagesDuTableau */
@@ -43,6 +44,7 @@ Tableau.declarerPartie(
         return false;
       }
       this.reglerSeance(data);
+      Manip.oublierLeDecoupage();
       /* la séance ouverte s'annule par ↶ comme un geste : son dessin et ses réglages remplacent ceux d'avant */
       const calque = this.calques[data.type];
       if (calque) {

@@ -328,9 +328,7 @@ async def visites(navigateur, largeur, remp, mode_remplacant=False):
     if (
         mode_remplacant
     ):  # mode remplaçant de l'édition de la classe, sans écrire la journée (Remplacant.demarrer le ferait)
-        await onglet.evaluate(
-            "Remplacant.actif=true;document.body.classList.add('modeRemp');$('#chipRemp').classList.remove('hidden')"
-        )
+        await onglet.evaluate("ModeRemplacant.noter(true);Remplacant.montrerLeMode()")
     # Sans métiers attribués cette semaine, la visite des élèves n'en attribue pas (elle montre l'onglet).
     avant = await onglet.evaluate(DONNEES)
     await parcourir(onglet, "Tour.lancer('eleves')", "visite eleves sans métiers")
@@ -350,6 +348,8 @@ async def visites(navigateur, largeur, remp, mode_remplacant=False):
         )
         == []
     )
+    if mode_remplacant:  # hors du menu : le panneau du remplaçant la propose à part
+        noms.append("essentiel")
     ecarts = []
     for n in noms:
         ecarts += await parcourir(onglet, f"Tour.lancer('{n}')", "visite " + n)

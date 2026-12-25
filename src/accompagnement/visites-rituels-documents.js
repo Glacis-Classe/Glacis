@@ -138,7 +138,7 @@ Object.entries({
         clic: true,
         titre: "Votre message pour l'enseignant",
         texte:
-          "À tout moment, et surtout en fin de journée, cliquez sur ce bouton en haut de l'écran, puis sur « ✉ Message pour l'enseignant ». Merci !",
+          "À tout moment, et surtout en fin de journée, cliquez sur ce bouton en haut de l'écran : son menu propose d'écrire un message à l'enseignant. Merci !",
       },
     ],
   },

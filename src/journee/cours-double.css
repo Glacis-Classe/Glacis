@@ -1,126 +1,9 @@
-/* Plusieurs niveaux en même temps : couloirs de la Journée et écran d'autonomie.
+/* Plusieurs niveaux en même temps : l'écran d'autonomie.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
 :root {
   --cours-blanc: var(--rf-blanc);
-}
-.couloirs {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  margin-top: 0.2rem;
-}
-.couloirNiveau {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  background: var(--soft);
-  border-radius: var(--rf-r-m);
-  padding: 0.45rem 0.7rem;
-  border: 2px solid transparent;
-}
-.couloirNiveau.avec {
-  border-color: var(--accent);
-  background: var(--cours-blanc);
-}
-.couloirNiveau .pastilleNiveau {
-  font-size: 1rem;
-  margin: 0;
-  flex: none;
-}
-.couloirTitre {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-.couloirTitre {
-  min-width: 0;
-}
-.couloirTitre b {
-  font-size: 1.3rem;
-}
-.couloirTitre span {
-  font-size: 0.95rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.couloirAvecEnseignant {
-  font-style: normal;
-  font-size: 0.95rem;
-  color: var(--accent);
-  white-space: nowrap;
-}
-/* plusieurs niveaux en même temps (journee/cours-double.js, 20 novembre 2026) : une colonne par niveau, côte à côte */
-.iconeCouloirDouble {
-  display: none;
-}
-#now .couloirs.couloirsEnColonnes {
-  display: grid;
-  grid-template-columns: repeat(var(--nl), minmax(0, 1fr));
-  gap: 0.6rem;
-  align-items: stretch;
-}
-#now .couloirs.couloirsEnColonnes .couloirNiveau {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-  padding: 0.55rem 0.75rem 0.65rem;
-}
-#now .couloirs.couloirsEnColonnes .couloirNiveau:not(.avec) {
-  border-left: 0.35rem solid var(--c);
-}
-#now .enteteCouloirDouble {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 2rem;
-}
-#now .couloirs.couloirsEnColonnes .couloirNiveau .pastilleNiveau {
-  font-size: 1.25rem;
-  padding: 0.1rem 0.55rem;
-}
-#now .couloirs.couloirsEnColonnes .iconeCouloirDouble {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: var(--rf-r-s);
-  color: var(--rf-papier);
-  margin-right: 0.5rem;
-}
-#now .couloirs.couloirsEnColonnes .iconeCouloirDouble svg {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-#now .couloirs.couloirsEnColonnes .couloirTitre b {
-  display: flex;
-  align-items: center;
-  font-size: 1.55rem;
-  line-height: 1.15;
-}
-#now .couloirs.couloirsEnColonnes .couloirTitre .couloirHoraire {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--muted);
-  margin-top: 0.15rem;
-}
-#now .couloirs.couloirsEnColonnes .couloirTitre span {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  font-size: max(1rem, 13px);
-  margin-top: 0.15rem;
-}
-#now .couloirs.couloirsEnColonnes .couloirTitre .couloirSuite {
-  color: var(--ink);
-  font-weight: 600;
 }
 #vueAutonomie {
   background: var(--paper);
@@ -190,7 +73,8 @@
   display: flex;
   align-items: center;
   gap: 1.1rem;
-  font-size: 2.5rem;
+  /* --taille-consigne : en rem, choisie pour que toutes les consignes tiennent à l'écran (cours-double.js) */
+  font-size: calc(var(--taille-consigne, 2.5) * 1rem);
   line-height: 1.2;
   background: var(--cours-blanc);
   border: 2px solid var(--line);
@@ -201,8 +85,8 @@
   content: counter(au);
   display: grid;
   place-items: center;
-  width: 3.2rem;
-  height: 3.2rem;
+  width: calc(var(--taille-consigne, 2.5) * 1.28rem);
+  height: calc(var(--taille-consigne, 2.5) * 1.28rem);
   border-radius: 50%;
   background: var(--accent);
   color: var(--cours-blanc);
@@ -217,7 +101,7 @@
   display: none;
 }
 .pictoEtapeAutonomie {
-  font-size: 2.6rem;
+  font-size: calc(var(--taille-consigne, 2.5) * 1.04rem);
   color: var(--accent);
   display: grid;
   flex: none;

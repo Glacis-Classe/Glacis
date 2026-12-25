@@ -40,11 +40,18 @@ parce qu'une machine de GitHub est lente) :
    build/verifier.py`, étape par étape, car ce dépôt n'a pas le contrôle du journal), **toute la suite de
    scénarios dans Chromium** (`python tests/cibles.py --publication`, ce qui est dans `tests/tout.py` sauf
    `HORS_PUBLICATION`) et **le jeu WebKit dans WebKit** (`python tests/cibles.py --moteur webkit`, 30 scénarios), plus
-   `cargo audit`. Un scénario en échec est relancé seul jusqu'à deux fois ; un bilan et la sortie de chaque échec
-   restent 14 jours (artefacts `scenarios-chromium` et `scenarios-webkit`).
+   `cargo audit`. Les scénarios sont répartis sur huit machines (six pour Chromium, deux pour WebKit) ; les travaux
+   « Scénarios Chromium » et « Scénarios WebKit » ne sont verts que si chaque scénario de la suite a été joué une fois et a
+   réussi (`tests/repartition.py`). Un scénario en échec est relancé seul jusqu'à deux fois ; un bilan et la sortie de chaque échec
+   restent 14 jours (artefacts `scenarios-chromium-1` à `-6`, `scenarios-webkit-1` et `-2`).
+   Le **même commit** envoyé sur `essai` et `main` n'est vérifié qu'une fois (`site/outils/deja_verifie.py`) : la seconde
+   exécution attend la première et ne saute ses travaux que si la première les a tous réussis, sur ce commit exact, depuis
+   moins de 24 heures. Échec, annulation, exécution introuvable ou trop longue, panne de GitHub : tout est rejoué. « Run
+   workflow » et « Re-run all jobs » rejouent toujours tout.
 2. **« Publier »** n'en rejoue rien. Son job « « Vérifier » vert sur ce commit » (`site/outils/exiger_verifier.py`) lit
    l'API de GitHub : il faut une exécution de « Vérifier » **terminée en succès sur exactement le commit étiqueté**, avec
-   ses travaux « Scénarios Chromium » et « Scénarios WebKit » réussis (un commit vérifié avant leur arrivée est refusé).
+   ses travaux « Scénarios Chromium » et « Scénarios WebKit » réussis (un commit vérifié avant leur arrivée est refusé, une
+   exécution aux travaux sautés aussi : c'est l'autre, celle qui a tout joué, qui compte).
    Une exécution en cours est attendue (2 h au plus) ; une exécution absente est attendue 5 minutes, puis la publication
    s'arrête en disant quoi faire.
 
@@ -68,7 +75,9 @@ Avant de publier, lancer `python tests/cibles.py --publication` chez soi reste l
 valider « Publier ». Créer l'étiquette avant la fin de « Vérifier » marche aussi : « Publier » attend.
 
 **Republier le site** sans nouvelle version (après un changement de `site/` : page de présentation, films…) :
-Actions › Publier › Run workflow › `republier-le-site`. Le site est reconstruit à partir des Releases.
+Actions › Publier › Run workflow › branche `main`, `republier-le-site`. Le site est reconstruit à partir des Releases, avec
+les pages de `main`. L'environnement `publication` doit accepter la branche `main` (§ 4) : sinon GitHub refuse l'exécution
+aussitôt (« not allowed to deploy to publication »), sans rien changer au site.
 
 **Essayer sans rien publier** : un envoi sur la branche `fabrication`, ou Run workflow › `essai`. Toute la chaîne passe
 (le commit doit déjà avoir passé « Vérifier », donc venir de `essai` ou de `main`), avec des clés jetables ; rien n'est
@@ -160,7 +169,7 @@ fabriqués : ignorés par Git.
 ## 4. Clés et secrets
 
 Les secrets de publication n'existent que dans l'environnement `publication` (Settings › Environments) : étiquettes `v*`
-seulement, validation du responsable du projet avant chaque exécution. Le jeton de la Forge (`JETON_FORGE`) a son propre
+et branche `main` (pour republier le site) seulement, validation du responsable du projet avant chaque exécution. Le jeton de la Forge (`JETON_FORGE`) a son propre
 environnement, `forge` (§ 1 bis) : il n'approche jamais les clés de signature.
 
 | Secret | Sert à | Clé publique correspondante |
@@ -186,7 +195,8 @@ passe, clé USB).
 ## 5. Le site
 
 `site/` contient les pages de présentation (`index.html`, `prise-en-main.html`, `le-projet.html`,
-`telecharger.html`, et leurs images et films dans `vitrine/`), la page « introuvable », les en-têtes de Cloudflare
+`sous-le-capot.html`, `telecharger.html`, `fiche-direction.html`, qui s'imprime en une feuille recto verso, et leurs images
+et films dans `vitrine/`), la page « introuvable », les en-têtes de Cloudflare
 Pages (`_headers`) et le catalogue des applis (`applis/`). Ajouter une page au site : l'écrire dans `site/`, puis
 l'ajouter à la liste `PAGES` de `site/outils/regles.py` (elle reçoit la politique de contenu du bloc `__PAGE__`).
 

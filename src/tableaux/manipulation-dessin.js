@@ -1,13 +1,15 @@
 /* Numération, manipulation : le dessin des éléments posés sur le tapis et leurs couleurs : la couleur d'une unité (dont
-   « Deux couleurs : 5 + 5 »), les couleurs gardées d'un paquet (dizaine, centaine, millier), le style d'un élément (avec le
-   sens propre d'un paquet formé) et son dessin en cases.
+   « Deux couleurs : 5 + 5 »), les couleurs gardées d'un paquet (dizaine, centaine, millier), celles d'un paquet fait
+   d'éléments de plusieurs nombres (chacun la couleur du sien), le style d'un élément (avec le sens propre d'un paquet
+   formé) et son dessin en cases.
    Couche : fonctions (tableaux/).
-   Données : aucune (lit seulement les réglages de style, par styleBoites).
+   Données : aucune (lit seulement les réglages de style, par styleBoites et stylesDesNombres).
    Accroches : aucune.
    Pourquoi ainsi : sorti de manipulation.js (typé en strict, puis coupé) ; membres ajoutés à Manip par declarerPartie,
      comme les autres objets écrits en plusieurs fichiers. */
 import { couleurDuRang, dessinCentaine, dessinDiz, dessinMillier, jeton, styleBoites } from "./dizaines.js";
-import { Manip } from "./manipulation.js";
+import { Manip, MANIP_INF } from "./manipulation.js";
+import { stylesDesNombres } from "./styles-des-nombres.js";
 import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 
 /** @typedef {import("./manipulation.js").ElementManip} ElementManip */
@@ -16,6 +18,10 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 /** @typedef {import("./manipulation.js").DessinDeBloc} DessinDeBloc */
 /** @typedef {import("./manipulation.js").DescriptionDeCouleurs} DescriptionDeCouleurs */
 /** @typedef {import("./manipulation.js").ManipComplet} ManipComplet */
+/** @typedef {import("./provenance-des-elements.js").Provenance} Provenance */
+/** Les couleurs des unités d'un élément : une seule, ou celles de ses dix éléments.
+ *  @typedef {string | ListeDeTeintes} CouleursEmboitees */
+/** Les couleurs des dix éléments d'un paquet. @typedef {CouleursEmboitees[]} ListeDeTeintes */
 
 /** Les membres de Manip écrits dans ce fichier (le dessin et les couleurs des éléments). « this » y est Manip entier.
  *  @typedef {{
@@ -27,8 +33,11 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
  *    couleursDuMillier: (style: StyleDeBoites, couleurs: DescriptionDeCouleurs | undefined) => string[][][],
  *    desc: (bloc: ElementManip) => DescriptionDeCouleurs,
  *    normaliser: (liste: DescriptionDeCouleurs[]) => DescriptionDeCouleurs,
- *    styleDe: (bloc: ElementManip, style?: StyleDeBoites) => StyleDeBoites,
- *    dessinItem: (bloc: ElementManip, styleDesReglages?: StyleDeBoites) => DessinDeBloc,
+ *    teintesDe: (rang: Rang, couleurs: DescriptionDeCouleurs | undefined, provenance: Provenance,
+ *      styles: StyleDeBoites[]) => CouleursEmboitees,
+ *    styleDuNombreDe: (bloc: ElementManip, styles?: StyleDeBoites[]) => StyleDeBoites,
+ *    styleDe: (bloc: ElementManip, styles?: StyleDeBoites[]) => StyleDeBoites,
+ *    dessinItem: (bloc: ElementManip, styles?: StyleDeBoites[]) => DessinDeBloc,
  *    dessin: (rang: Rang, style?: StyleDeBoites, k?: number, teinte?: string | null) => DessinDeBloc}} MembresDuDessin */
 
 /** Les membres de Manip écrits dans ce fichier.
@@ -95,21 +104,40 @@ const membresDuDessin = {
       ? liste[0]
       : liste;
   },
-  /** Le style d'un élément : celui des réglages, avec le sens propre (« h » couché, « v » debout) d'une dizaine ou d'une
+  /** Les couleurs des unités d'un élément, emboîtées comme lui ; dans un paquet fait d'éléments de plusieurs nombres, chacun
+   *  garde la couleur du sien. */
+  teintesDe(rang, couleurs, provenance, styles) {
+    if (Array.isArray(provenance)) {
+      const inferieur = /** @type {Rang} */ (MANIP_INF[rang]);
+      return provenance.map((part, i) =>
+        this.teintesDe(inferieur, Array.isArray(couleurs) ? couleurs[i] : couleurs, part, styles)
+      );
+    }
+    const style = styles[provenance] || styles[0];
+    if (rang === "u") return this.couleurDeLUnite(style, couleurs);
+    if (rang === "d") return this.couleursDeLaDizaine(style, couleurs);
+    return rang === "c" ? this.couleursDeLaCentaine(style, couleurs) : this.couleursDuMillier(style, couleurs);
+  },
+  /** Le style du nombre auquel appartient un élément (celui des réglages, avec un seul nombre). */
+  styleDuNombreDe(bloc, styles = stylesDesNombres()) {
+    return styles[this.placeDuNombre(bloc)] || styles[0];
+  },
+  /** Le style d'un élément : celui de son nombre, avec le sens propre (« h » couché, « v » debout) d'une dizaine ou d'une
    *  centaine formée par un paquet, qui suit l'alignement de ses éléments (manipulation-paquets.js, sensDuPaquet). */
-  styleDe(bloc, style = styleBoites()) {
-    const sensPropre = (bloc.sens === "h" || bloc.sens === "v") && style.repr !== "monnaie";
+  styleDe(bloc, styles = stylesDesNombres()) {
+    const style = this.styleDuNombreDe(bloc, styles),
+      sensPropre = (bloc.sens === "h" || bloc.sens === "v") && style.repr !== "monnaie";
     return sensPropre && bloc.sens !== style.sens ? { ...style, sens: /** @type {"h" | "v"} */ (bloc.sens) } : style;
   },
   /* dessin d'un élément du tableau, avec ses couleurs et son sens */
-  dessinItem(bloc, styleDesReglages = styleBoites()) {
-    const style = this.styleDe(bloc, styleDesReglages);
+  dessinItem(bloc, styles = stylesDesNombres()) {
+    const style = this.styleDe(bloc, styles);
     if (bloc.rang === "u") return this.dessin("u", style, bloc.numero, this.couleurValide(bloc.couleur));
     if (bloc.couleurs == null || style.repr === "monnaie") return this.dessin(bloc.rang, style);
-    if (bloc.rang === "d")
-      return dessinDiz({ ...style, teintes: this.couleursDeLaDizaine(style, bloc.couleurs) }, 10, false);
-    if (bloc.rang === "c") return dessinCentaine(style, this.couleursDeLaCentaine(style, bloc.couleurs));
-    return dessinMillier(style, this.couleursDuMillier(style, bloc.couleurs));
+    const teintes = this.teintesDe(bloc.rang, bloc.couleurs, this.provenanceDe(bloc), styles);
+    if (bloc.rang === "d") return dessinDiz({ ...style, teintes: /** @type {string[]} */ (teintes) }, 10, false);
+    if (bloc.rang === "c") return dessinCentaine(style, /** @type {string[][]} */ (teintes));
+    return dessinMillier(style, /** @type {string[][][]} */ (teintes));
   },
   /** Le dessin d'un bloc de ce rang (couleur et taille). */
   dessin(rang, style = styleBoites(), k = 0, teinte = null) {

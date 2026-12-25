@@ -148,3 +148,4 @@ id apres
 id ligne
 id droite
 id zone
+classe cochee

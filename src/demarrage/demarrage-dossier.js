@@ -17,17 +17,23 @@ import { DossierRetenu } from "../coeur/stockage-navigateur.js";
 import { Dossier, Store } from "../coeur/stockage.js";
 import { EditionRemp } from "../remplacant/edition-remplacant.js";
 
-/** La demande d'accès au dossier retenu, juste après le clic : la promesse de la réponse (null sans dossier à demander). */
-function demanderLAcces() {
-  let perm = null;
-  if (!Store.dir && Dossier.handle) {
-    try {
-      perm = Dossier.handle.requestPermission({ mode: "readwrite" });
-    } catch (e) {
-      console.warn(e);
-    }
+/** L'accès au dossier retenu, demandé une seule fois par ouverture de Glacis. @type {?Promise<void>} */
+let demandeEnCours = null;
+/** Demande l'accès au dossier retenu, juste après le clic, puis le relie. « Commencer » l'attend avant de demander le
+ *  code, et le départ de la classe l'attend aussi : la question n'est posée qu'une fois. Un refus ou un dossier absent
+ *  n'arrête rien. @returns {Promise<void>} */
+function relierJusteApresLeClic() {
+  if (!Store.dir && Dossier.handle) demandeEnCours ??= demanderPuisRelier(Dossier.handle);
+  return demandeEnCours || Promise.resolve();
+}
+/** @param {DossierChoisi} dossier */
+async function demanderPuisRelier(dossier) {
+  try {
+    if ((await dossier.requestPermission({ mode: "readwrite" })) === "granted") await Dossier.brancher(dossier);
+  } catch (e) {
+    console.warn(e);
+    JournalErreurs.rattrapee(e, "démarrage : branchement du dossier");
   }
-  return perm;
 }
 /** Après le démarrage, sans dossier relié : le dossier retenu n'est pas joignable, ou un conseil pour en choisir un. */
 function direSiPasDeDossier() {
@@ -86,7 +92,7 @@ async function brancherLeDossierRetenu(delai) {
     // classe de démonstration : un dossier en mémoire, jamais celui retenu sur ce poste
     Dossier.retablir({ handle: Demonstration.dossier() });
     try {
-      await Dossier.brancher(/** @type {DossierChoisi} */ (/** @type {unknown} */ (Dossier.handle)));
+      await Dossier.brancher(/** @type {DossierChoisi} */ (Dossier.handle));
     } catch (e) {
       console.warn(e);
       JournalErreurs.rattrapee(e, "démarrage : dossier de démonstration");
@@ -124,4 +130,4 @@ function noteDuDossier() {
   return "";
 }
 
-export { demanderLAcces, direSiPasDeDossier, brancherLeDossierRetenu, noteDuDossier };
+export { relierJusteApresLeClic, direSiPasDeDossier, brancherLeDossierRetenu, noteDuDossier };

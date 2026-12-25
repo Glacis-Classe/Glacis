@@ -9,7 +9,8 @@
 
 import { ICONES } from "../coeur/icones.js";
 import { heureTexte, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
-import { NIVEAUX } from "../eleves/eleves-et-appel.js";
+import { niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { presenceEnTexte } from "./presence-en-texte.js";
 
 /** Le nom du fichier Excel de l'emploi du temps, dans le sous-dossier « reglages » du dossier de la classe. */
 const EDT_XLSX = "emploi-du-temps.xlsx";
@@ -17,6 +18,7 @@ const EDT_XLSX = "emploi-du-temps.xlsx";
 /** Une ligne d'une feuille de l'emploi du temps : on y lit une colonne par son nom (« debut », « du », « active »…).
  *  @typedef {{get: (colonne: string) => import("./edt-excel.js").ValeurDeCase|undefined}} LigneDeTableau */
 /** @typedef {import("./edt-excel.js").EmploiDuTemps} EmploiDuTemps */
+/** @typedef {import("./edt-excel.js").CreneauImporte} CreneauImporte */
 /** Une matière de l'emploi du temps, telle que l'aperçu de l'import la montre.
  *  @typedef {import("./edt-modele.js").TypeDActivite} MatiereImportee */
 
@@ -64,15 +66,15 @@ function texteRaccourciPourLApercu(texte) {
 }
 
 /** Un champ d'un créneau tel que l'aperçu l'affiche : heure, nom de la matière, « … » pour les autres niveaux, texte
- *  entre guillemets. @param {import("./edt-excel.js").CreneauImporte} activite
+ *  entre guillemets. @param {CreneauImporte} activite
  *  @param {string} k le champ @param {Object<string, MatiereImportee>} types */
 function valeurDuChamp(activite, k, types) {
   if (k === "debut" || k === "fin") return heureTexte(minutesDepuisMinuit(activite[k]));
   if (k === "type") return types[activite.type]?.nom || activite.type || "—";
   if (k === "variantesParNiveau") return "…";
-  return activite[/** @type {keyof import("./edt-excel.js").CreneauImporte} */ (k)]
-    ? `« ${texteRaccourciPourLApercu(activite[/** @type {keyof import("./edt-excel.js").CreneauImporte} */ (k)])} »`
-    : "vide";
+  const valeur =
+    k === "avec" ? presenceEnTexte(activite, niveauxClasse()) : activite[/** @type {keyof CreneauImporte} */ (k)];
+  return valeur ? `« ${texteRaccourciPourLApercu(valeur)} »` : "vide";
 }
 
 /** Une matière de l'aperçu : retirée (re), nouvelle (aj) ou modifiée (mo). @param {MatiereImportee} type */
@@ -87,10 +89,20 @@ function signeDuType(type) {
   return type.nouveau ? "+" : "~";
 }
 
-/** « Avec l'enseignant » : tous, ou un niveau. @param {string} avec */
-function avecLEnseignant(avec) {
-  if (/deux|tous|ensemble/.test(avec)) return "tous";
-  return NIVEAUX.find(niveau => texteDeRecherche(niveau) === avec) || avec.toUpperCase();
+/** La présence de l'enseignant, telle que Glacis l'a : gardée entière quand le fichier n'a pas de colonne pour elle, ou quand
+ *  il dit la même chose qu'avant (sa phrase est plus pauvre que le réglage).
+ *  @param {CreneauImporte} activite celle du fichier, complétée sur place @param {CreneauImporte} ancienne
+ *  @param {boolean} [sansColonne] */
+function garderLaPresence(activite, ancienne, sansColonne) {
+  const niveaux = niveauxClasse(),
+    inchangee =
+      activite.debut === ancienne.debut && presenceEnTexte(activite, niveaux) === presenceEnTexte(ancienne, niveaux);
+  if (!sansColonne && !inchangee) return;
+  for (const champ of /** @type {Array<"avec"|"enseignant">} */ (["avec", "enseignant"])) {
+    delete activite[champ];
+    if (ancienne[champ] !== undefined)
+      /** @type {Record<string, unknown>} */ (activite)[champ] = structuredClone(ancienne[champ]);
+  }
 }
 
 /** La couleur d'un type : celle de la feuille, sinon celle qu'il avait déjà (rien s'il n'en a pas).
@@ -146,7 +158,7 @@ export {
   valeurDuChamp,
   classeDuType,
   signeDuType,
-  avecLEnseignant,
+  garderLaPresence,
   couleurGardee,
   emploiDuTempsImporte,
   diffVide,

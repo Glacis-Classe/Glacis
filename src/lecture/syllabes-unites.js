@@ -19,10 +19,10 @@ import { Syllabes } from "./syllabes.js";
  *    consonneAPlusieursLettres: (reste: string, imposeeSuivante: string|undefined) => ?string,
  *    uniteVoyelle: (unites: Unite[], mot: string, imposees: Imposees, i: number, bout: number) => number,
  *    voyelleSuivieDeIl: (mot: string, i: number) => ?RegExpExecArray,
- *    semiVoyelle: (mot: string, imposees: Imposees, i: number) => boolean, apresDeuxConsonnesLiees: (mot: string, i: number) => boolean,
+ *    eMuetInterieur: (mot: string, i: number) => boolean, semiVoyelle: (mot: string, imposees: Imposees, i: number) => boolean, apresDeuxConsonnesLiees: (mot: string, i: number) => boolean,
  *    voyelleNasale: (mot: string, imposees: Imposees, i: number, bout: number) => ?string,
  *    nasaleFermee: (nasale: string, suivant: string, i: number) => boolean,
- *    voyelleGraphie: (mot: string, imposees: Imposees, i: number, bout: number) => ?string}} MembresDesUnites */
+ *    graphieEcartee: (mot: string, graphie: string, i: number, bout: number) => boolean, voyelleGraphie: (mot: string, imposees: Imposees, i: number, bout: number) => ?string}} MembresDesUnites */
 Syllabes.declarerPartie(
   /** @type {Partial<CalculDesSyllabes> & ThisType<CalculDesSyllabes>} */ ({
     /* une unité qui n'est pas une voyelle ou que F impose (lettre muette, apostrophe, h, consonne simple, double ou à
@@ -39,6 +39,10 @@ Syllabes.declarerPartie(
         unites.push({ texte: graphie, k: "C" });
         return graphie.length;
       }
+      if (Syllabes.eMuetInterieur(mot, i)) {
+        unites.push({ texte: "e", k: "M" });
+        return 1;
+      }
       if (!Syllabes.estVoy(lettre)) {
         if (mot[i + 1] === lettre && imposees[i + 1] !== "M" && i + 1 < bout) {
           // consonne double
@@ -50,6 +54,15 @@ Syllabes.declarerPartie(
         return 1;
       }
       return 0;
+    },
+    /* le « e » muet d'une finale ajoutée après une voyelle : paie-ment, oublie-ra, tue-rie */
+    eMuetInterieur(mot, i) {
+      return (
+        mot[i] === "e" &&
+        /[iuï]/.test(mot[i - 1] || "") &&
+        !/[qg]u$/.test(mot.slice(0, i)) &&
+        /^e(ment|ments|rai|ras?|rais|rait|raient|rons|rez|ront|rions|riez|ries?)$/.test(mot.slice(i))
+      );
     },
     /* une lettre qui fait une unité à elle seule : imposée par F, apostrophe, signe qui n'est pas une lettre, h muet ;
      sinon null */
@@ -67,6 +80,7 @@ Syllabes.declarerPartie(
       if (/^(ch|ph|th|gn|rh|sh|ck|kh)/.test(reste)) return reste.slice(0, 2);
       if (/^qu[aeiouyéèêëàâîïôû]/.test(reste)) return "qu";
       if (/^gu[eiyéèêë]/.test(reste)) return "gu";
+      if (/^gu[aoâ]/.test(reste)) return "gu"; // distinguait, fatigua (« ja-guar » : liste à part)
       if (/^ge[aoâôu]/.test(reste) && !imposeeSuivante) return "ge";
       return null;
     },
@@ -76,9 +90,15 @@ Syllabes.declarerPartie(
       /* voyelles */
       const trouveIl = Syllabes.voyelleSuivieDeIl(mot, i);
       if (trouveIl) {
-        unites.push({ texte: trouveIl[1], k: "V" }, { texte: trouveIl[2], k: "C" });
+        /* « ill » se coupe comme une consonne double : feuil-le, cail-lou (d'un seul tenant à l'oral) */
+        unites.push({ texte: trouveIl[1], k: "V" }, { texte: "il", k: "C", dbl: 1 });
+        if (trouveIl[2] === "ill") unites.push({ texte: "l", k: "C", dbl: 2 });
         return trouveIl[0].length;
       }
+      if (/^ï[aeou]/.test(mot.slice(i)) && i > 0) {
+        unites.push({ texte: "ï", k: "S" });
+        return 1;
+      } // pa-ïen, a-ïeul
       if (lettre === "i" && mot.startsWith("ll", i + 1) && i > 0 && !Syllabes.estVoy(mot[i - 1])) {
         unites.push({ texte: "i", k: "V" });
         return 1;
@@ -93,7 +113,7 @@ Syllabes.declarerPartie(
     },
     /* « ail », « eil », « ouill »… : la voyelle et son « il » / « ill » (pas « ue » sauf après c ou g), ou null */
     voyelleSuivieDeIl(mot, i) {
-      const trouveIl = /^(oeu|œu|eu|ou|ue|oe|œ|a|e)(ill|il(?![aeiouyéèêàâîïôû]))/.exec(mot.slice(i));
+      const trouveIl = /^(oeu|œu|eu|ou|ue|oe|œ|a|â|e)(ill|il(?![aeiouyéèêàâîïôû]))/.exec(mot.slice(i));
       if (!trouveIl || (trouveIl[1] === "ue" && !"cg".includes(mot[i - 1] || ""))) return null;
       return trouveIl;
     },
@@ -102,22 +122,17 @@ Syllabes.declarerPartie(
       const lettre = mot[i],
         apres = mot[i + 1];
       const suivant =
-        i + 1 < mot.length && Syllabes.estVoy(apres) && imposees[i + 1] !== "M" && "aeiouyéèêàâôû".includes(apres);
-      if (!suivant) return false;
+        i + 1 < mot.length && Syllabes.estVoy(apres) && imposees[i + 1] !== "M" && "aeiouyéèêàâôûî".includes(apres);
+      if (!suivant || Syllabes.eMuetInterieur(mot, i + 1)) return false;
       if ((lettre === "i" || lettre === "y") && apres !== "y" && !Syllabes.apresDeuxConsonnesLiees(mot, i)) return true;
-      return lettre === "u" && i > 0 && !"qg".includes(mot[i - 1]) && apres !== "e" && apres !== "y";
+      /* « u » fait sa propre syllabe devant une voyelle (nu-a-ge, tu-er, glu-ant), sauf devant i (nuit, pluie) */
+      return lettre === "u" && i > 0 && !"qg".includes(mot[i - 1]) && "iî".includes(apres);
     },
     /* deux consonnes avant la lettre i, la seconde l ou r (« bl », « tr »… ; pas une consonne double) */
     apresDeuxConsonnesLiees(mot, i) {
       const premiere = mot[i - 2],
         seconde = mot[i - 1];
-      return (
-        i >= 2 &&
-        !Syllabes.estVoy(seconde) &&
-        "lr".includes(seconde) &&
-        !Syllabes.estVoy(premiere) &&
-        premiere !== seconde
-      );
+      return i >= 2 && !Syllabes.estVoy(seconde) && "lr".includes(seconde) && "bcdfgptv".includes(premiere);
     },
     /* une voyelle nasale (an, on, in, ien…) à la lettre i, ou null */
     voyelleNasale(mot, imposees, i, bout) {
@@ -147,14 +162,18 @@ Syllabes.declarerPartie(
       if (suivant === "n" && dernier === "m") return false;
       return !(suivant === "m" && dernier === "n" && nasale !== "en");
     },
+    /* une graphie qui, dans ce mot, s'écrit pareil mais se lit en deux sons : co-o-pé-rer, vo-yiez */
+    graphieEcartee(mot, graphie, i, bout) {
+      if (graphie === "oo") return /^(micro|auto|radio)?(coo[pr]|zoo)/.test(mot);
+      return (graphie === "ey" || graphie === "ay") && i + 2 !== bout && Syllabes.estVoy(mot[i + 2]);
+    },
     /* « er » ou « ez » de fin de mot, ou une graphie de voyelle (eau, ou, oi…) à la lettre i, ou null */
     voyelleGraphie(mot, imposees, i, bout) {
       const reste = mot.slice(i);
       if ((reste.startsWith("er") || reste.startsWith("ez")) && i + 2 === bout && i > 0) return reste.slice(0, 2);
       else
         for (const graphie of SYL_VGRAPH) {
-          if (!reste.startsWith(graphie)) continue;
-          if ((graphie === "ey" || graphie === "ay") && i + 2 !== bout && Syllabes.estVoy(mot[i + 2])) continue;
+          if (!reste.startsWith(graphie) || Syllabes.graphieEcartee(mot, graphie, i, bout)) continue;
           if (graphie.length > 1 && [...graphie].slice(1).some((lettre, indice) => imposees[i + 1 + indice])) continue;
           return graphie;
         }

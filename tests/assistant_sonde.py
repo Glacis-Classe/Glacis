@@ -173,21 +173,15 @@ async def controler_pastille_allumee(page):
     await page.evaluate("Panneaux.fermer('assistant')")
 
 
-async def controler_remplacement_sans_appel(ctx, page, erreurs):
-    """En remplacement, ni l'appel ni la cantine n'apparaissent dans la sonde ni dans le point du jour."""
-    # Remplacement : ni appel ni cantine dans la sonde ni dans le point du jour.
+async def controler_remplacement(ctx, page, erreurs):
+    """En remplacement, le point du jour dit où en sont la journée, l'appel et la cantine ; aucune carte du registre."""
     await heure(page, 2026, 10, 9, 10, 0)
-    await page.evaluate("Remplacant.actif=true;document.body.classList.add('modeRemp')")
-    assert "etat" not in await page.evaluate("Assistant.sonde()")
+    await page.evaluate("ModeRemplacant.noter(true);Remplacant.montrerLeMode()")
+    assert "etat" in await page.evaluate("Assistant.sonde()"), "le remplaçant fait l'appel : il en voit l'état"
     await conseils(page)
     point = await page.locator("#assistantPointSection").inner_text()
     # depuis le 14 novembre 2026, la journée n'avance qu'à la validation : la lecture, vue à 9 h, est encore en cours
-    assert (
-        "En ce moment : Lecture" in point
-        and "1 activité de retard" in point
-        and "Appel" not in point
-        and "Cantine" not in point
-    ), point
+    assert "En ce moment : Lecture" in point and "1 activité de retard" in point and "Appel" in point, point
     assert (
         "Valider « Lecture » ?" not in await page.locator("#assistantConseils").inner_text()
     )  # en remplacement : pas de carte du registre
@@ -220,7 +214,7 @@ async def main():
             await controler_pastille_sans_dossier(page)
             await controler_point_du_jour_et_conseils(largeur, page)
             await controler_pastille_allumee(page)
-            await controler_remplacement_sans_appel(ctx, page, erreurs)
+            await controler_remplacement(ctx, page, erreurs)
         await navigateur.close()
     print("erreurs: aucune")
 

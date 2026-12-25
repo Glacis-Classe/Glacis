@@ -13826,6 +13826,64 @@
   "menus": [],
   "messages": []
  },
+ "numeration.ajouter-ligne": {
+  "dialogues": [],
+  "ecran": {
+   "bande": true,
+   "bandeA": 20,
+   "bandeDe": 0,
+   "cache": false,
+   "choisis": 0,
+   "colories": 0,
+   "dizaines": 5,
+   "encre": null,
+   "epingle": true,
+   "formePaquet": "libre",
+   "lignesLibres": "",
+   "niveau": "d",
+   "nombre": 40,
+   "outil": "deplacer",
+   "pinceau": null,
+   "seances": 0,
+   "tableau": true,
+   "taille": 1,
+   "unites": 3
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "numeration.ajouter-nombre": {
+  "dialogues": [],
+  "ecran": {
+   "bande": true,
+   "bandeA": 20,
+   "bandeDe": 0,
+   "cache": false,
+   "choisis": 0,
+   "colories": 0,
+   "dizaines": 1,
+   "encre": null,
+   "epingle": true,
+   "formePaquet": "libre",
+   "lignesLibres": "",
+   "niveau": "d",
+   "nombre": 0,
+   "outil": "deplacer",
+   "pinceau": null,
+   "seances": 0,
+   "tableau": true,
+   "taille": 1,
+   "unites": 3
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
  "numeration.annuler": {
   "dialogues": [],
   "ecran": {
@@ -14025,7 +14083,7 @@
    "taille": 1,
    "unites": 3
   },
-  "effet": 8,
+  "effet": 9,
   "fenetres": [],
   "impression": null,
   "impressions": 0,
@@ -20814,6 +20872,30 @@
   "menus": [],
   "messages": []
  },
+ "tab-lecture.affichage-document": {
+  "dialogues": [],
+  "ecran": {
+   "annuler": true,
+   "ecriture": "null",
+   "fichiers": 0,
+   "geoPosees": 0,
+   "geoSel": 0,
+   "ops": "[]",
+   "opsEtape": 0,
+   "posesBlanc": 0,
+   "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":2,\"ponts\":true,\"muettes\":true,\"eFinal\":true,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\",\"affichage\":\"document\"},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
+   "retablir": false,
+   "seances": 0,
+   "texteLecture": "",
+   "titreOps": "",
+   "type": "lecture"
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
  "tab-lecture.annuler": {
   "dialogues": [],
   "ecran": {
@@ -20827,6 +20909,30 @@
    "posesBlanc": 0,
    "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":2,\"ponts\":true,\"muettes\":true,\"eFinal\":true,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\"},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
    "retablir": true,
+   "seances": 0,
+   "texteLecture": "",
+   "titreOps": "",
+   "type": "lecture"
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-lecture.blocs": {
+  "dialogues": [],
+  "ecran": {
+   "annuler": true,
+   "ecriture": "null",
+   "fichiers": 0,
+   "geoPosees": 0,
+   "geoSel": 0,
+   "ops": "[]",
+   "opsEtape": 0,
+   "posesBlanc": 0,
+   "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":2,\"ponts\":true,\"muettes\":true,\"eFinal\":false,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\",\"blocs\":true},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
+   "retablir": false,
    "seances": 0,
    "texteLecture": "",
    "titreOps": "",
@@ -20856,7 +20962,7 @@
    "titreOps": "",
    "type": "lecture"
   },
-  "effet": 9,
+  "effet": 11,
   "fenetres": [],
   "impression": null,
   "impressions": 0,
@@ -21160,6 +21266,32 @@
  "tab-lecture.taper-texte": {
   "dialogues": [
    "Texte à lire"
+  ],
+  "ecran": {
+   "annuler": false,
+   "ecriture": "null",
+   "fichiers": 0,
+   "geoPosees": 0,
+   "geoSel": 0,
+   "ops": "[]",
+   "opsEtape": 0,
+   "posesBlanc": 0,
+   "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":2,\"ponts\":true,\"muettes\":true,\"eFinal\":true,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\"},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
+   "retablir": false,
+   "seances": 0,
+   "texteLecture": "",
+   "titreOps": "",
+   "type": "lecture"
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-lecture.teintes": {
+  "dialogues": [
+   "Couleurs des syllabes"
   ],
   "ecran": {
    "annuler": false,
@@ -21491,6 +21623,376 @@
    "texteLecture": "",
    "titreOps": "",
    "type": "lignes"
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.bulles": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "",
+   "choisis": 0,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 10,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
+   "reponse": "?",
+   "styles": null
+  },
+  "effet": 11,
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.choisir": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 0,
+   "action": "",
+   "choisis": 0,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 10,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
+   "reponse": "?",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.comparer": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "comparer",
+   "choisis": 0,
+   "couloirs": [
+    "#e0761e",
+    "#7048c2"
+   ],
+   "differentes": false,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 10,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "",
+   "reponse": "?",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.couleur": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "",
+   "choisis": 0,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 10,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
+   "reponse": "?",
+   "styles": [
+    {},
+    {
+     "couleur": "#2a8f51"
+    }
+   ]
+  },
+  "fenetres": [
+   "panneau-aspect"
+  ],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.couloir": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "comparer",
+   "choisis": 1,
+   "couloirs": [
+    "#e0761e",
+    "#7048c2"
+   ],
+   "differentes": false,
+   "elements": [
+    10,
+    8
+   ],
+   "hauteurDesUnites": 10,
+   "nombres": [
+    37,
+    35
+   ],
+   "phrase": "",
+   "reponse": "?",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.differentes": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "",
+   "choisis": 0,
+   "couloirs": [],
+   "differentes": true,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 9,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
+   "reponse": "?",
+   "styles": null
+  },
+  "fenetres": [
+   "panneau-aspect"
+  ],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.glisser": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "",
+   "choisis": 1,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    10,
+    8
+   ],
+   "hauteurDesUnites": 10,
+   "nombres": [
+    37,
+    35
+   ],
+   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
+   "reponse": "?",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.reponse": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "comparer",
+   "choisis": 0,
+   "couloirs": [
+    "#e0761e",
+    "#7048c2"
+   ],
+   "differentes": false,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 10,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "4 dizaines, c'est plus que 2 dizaines.",
+   "reponse": ">",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.retirer": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 0,
+   "action": "",
+   "choisis": 0,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    11
+   ],
+   "hauteurDesUnites": 0,
+   "nombres": [
+    47
+   ],
+   "phrase": "",
+   "reponse": "",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.reunir": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "reunir",
+   "choisis": 0,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 5,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "6 dizaines et 12 unités",
+   "reponse": "?",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.reunir-la-selection": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "",
+   "choisis": 12,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 5,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
+   "reponse": "?",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.somme": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 1,
+   "action": "",
+   "choisis": 0,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    11,
+    7
+   ],
+   "hauteurDesUnites": 10,
+   "nombres": [
+    47,
+    25
+   ],
+   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
+   "reponse": "72",
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.troisieme": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 2,
+   "action": "",
+   "choisis": 0,
+   "couloirs": [],
+   "differentes": false,
+   "elements": [
+    11,
+    7,
+    0
+   ],
+   "hauteurDesUnites": 7,
+   "nombres": [
+    47,
+    25,
+    0
+   ],
+   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
+   "reponse": "?",
+   "styles": null
   },
   "fenetres": [],
   "impression": null,

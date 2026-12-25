@@ -99,7 +99,7 @@ const PARTIE_MESURES_DE_L_ATELIER = {
     ),
 
   /** Place les étiquettes à découper, ligne après ligne. @returns {EtiquettesPlacees} */
-  placerEtiq(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  placerEtiq(/** @type {ElementDeSorte<"etiquettes">} */ e) {
     const corps = +e.taille || 16,
       taillePolice = corps * 0.3528,
       hauteurLigne = Math.round(taillePolice * 2.1 * 10) / 10,
@@ -134,10 +134,7 @@ const PARTIE_MESURES_DE_L_ATELIER = {
     }),
 
   /** Calcule l'échelle du graphique (maximum et pas). @returns {{ pas: number, max: number }} */
-  echelleGraph(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {Array<{ valeur: number }>} */ donnees
-  ) {
+  echelleGraph(/** @type {ElementDeSorte<"graphique">} */ e, /** @type {Array<{ valeur: number }>} */ donnees) {
     const maximum = Math.max(1, ...donnees.map(donnee => donnee.valeur)),
       pas =
         +e.pas > 0
@@ -164,7 +161,7 @@ const PARTIE_MESURES_DE_L_ATELIER = {
   annee: (/** @type {number} */ valeur) => (valeur < 0 ? "−" + Math.abs(valeur) : String(valeur)),
 
   /** Calcule la largeur de la plus longue étiquette. @returns {number} */
-  largeurEtiquette: (/** @type {import('./atelier.js').ElementAtelier} */ e) => {
+  largeurEtiquette: (/** @type {ElementDeSorte<"reponse">} */ e) => {
     if (!e.label) return 0;
     Atelier.c2d.font = `${(13 * 96) / 72}px "Glacis Lecture", sans-serif`;
     return Math.ceil(Atelier.c2d.measureText(e.label).width / Atelier.PX) + 2;
@@ -244,7 +241,7 @@ const PARTIE_MESURES_DE_L_ATELIER = {
   }),
 
   /** Place les pièces et les billets, ligne après ligne. @returns {MonnaiePlacee} */
-  placerMonnaie(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  placerMonnaie(/** @type {ElementDeSorte<"monnaie">} */ e) {
     const items = /** @type {Array<{ valeur: number, x: number, y: number, w: number, h: number }>} */ ([]),
       k = +e.billets || 0.4;
     let x = 0,

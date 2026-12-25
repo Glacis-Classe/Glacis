@@ -61,8 +61,6 @@ def documents_de_reference():
 # fichiers de l'atelier, absents du dépôt public (retirés à l'export) : là-bas, leur mention n'est pas un écart
 INTERNES = {
     "build/exporter-public.py",
-    "build/publier-appli.py",
-    "build/publier-version.py",
     "build/ranger-journal.py",
     "build/verifier-documentation.py",
     "docs/DECISIONS.md",

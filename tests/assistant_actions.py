@@ -320,7 +320,7 @@ async def verifier_une_action_desactivee(page, erreurs, ctx):
     await page.evaluate(
         "Actions.regler('metiers','auto'); Actions.ecrire(p => { p.journal = []; }); const m=structuredClone(Metiers.data()); m.semaines={}; Store.set('metiers', m)"
     )
-    await page.evaluate("Remplacant.actif=true;document.body.classList.add('modeRemp')")
+    await page.evaluate("ModeRemplacant.noter(true);Remplacant.montrerLeMode()")
     await conseils(page)
     assert await page.evaluate("Assistant.liste.filter(x=>x.action==='registre').length") == 0
     assert (

@@ -13,6 +13,25 @@ def pdf_pages(nombre, largeur=200, hauteur=300):
         for _ in range(nombre)
     ]
     objets.append(f"<< /Length {len(flux)} >>\nstream\n{flux}\nendstream")
+    return fichier_pdf(objets)
+
+
+def pdf_de_texte(pages, largeur=595, hauteur=842):
+    """PDF aux pages écrites en noir, en Helvetica 24 : pour chaque page, ses lignes (x, y, texte)."""
+    polices = "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>"
+    noeuds = " ".join(f"{3 + 2 * rang} 0 R" for rang in range(len(pages)))
+    objets = ["<< /Type /Catalog /Pages 2 0 R >>", f"<< /Type /Pages /Kids [{noeuds}] /Count {len(pages)} >>"]
+    for rang, lignes in enumerate(pages):
+        flux = "".join(f"BT /F1 24 Tf 1 0 0 1 {x} {y} Tm ({texte}) Tj ET\n" for x, y, texte in lignes)
+        objets.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {largeur} {hauteur}] /Resources {polices} /Contents {4 + 2 * rang} 0 R >>"
+        )
+        objets.append(f"<< /Length {len(flux)} >>\nstream\n{flux}\nendstream")
+    return fichier_pdf(objets)
+
+
+def fichier_pdf(objets):
+    """Un fichier PDF fait de ces objets, avec la table qui dit où chacun commence."""
     out, positions = b"%PDF-1.4\n", []
     for i, objet in enumerate(objets, 1):
         positions.append(len(out))

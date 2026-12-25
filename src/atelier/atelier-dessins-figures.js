@@ -17,7 +17,7 @@ const COULEURS_DES_FIGURES = Object.freeze({
 });
 
 /** Les dessins des figures et des frises : un type d'élément donne le HTML ou le SVG qui le dessine.
- *  @type {Record<string, (e: import("./atelier.js").ElementAtelier) => string>} */
+ *  @type {TableParSorte<"figure" | "quadrillage" | "frise" | "fraction", string>} */
 const DESSINS_DES_FIGURES = {
   /** Dessine une figure géométrique. */
   figure(e) {
@@ -77,7 +77,7 @@ const PARTIE_DES_FIGURES = {
   /** Le contour d'une figure : cercle, triangle rectangle, segment, carré ou polygone de ses sommets.
    *  @returns {string} */
   contourDeFigure(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeSorte<"figure">} */ e,
     /** @type {number[][]} */ sommets,
     /** @type {string} */ styleForme
   ) {
@@ -91,10 +91,7 @@ const PARTIE_DES_FIGURES = {
   },
   /** Les longueurs écrites d'une figure : la largeur dessous, la hauteur à droite (sauf segment et cercle).
    *  @returns {string} */
-  cotesDeFigure(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
-    /** @type {(valeur: number) => string} */ enCm
-  ) {
+  cotesDeFigure(/** @type {ElementDeSorte<"figure">} */ e, /** @type {(valeur: number) => string} */ enCm) {
     const police = `font-size="3.4" font-family="Glacis Lecture" fill="${COULEURS_ATELIER.encreGrise}"`;
     const basY = (e.forme === "segment" ? e.h / 2 : e.h) + 4.3;
     const largeur = `<text x="${e.w / 2}" y="${basY}" text-anchor="middle" ${police}>${enCm(e.w)}</text>`;
@@ -102,7 +99,7 @@ const PARTIE_DES_FIGURES = {
     return largeur + `<text x="${e.w + 1.5}" y="${e.h / 2 + 1.2}" ${police}>${enCm(e.h)}</text>`;
   },
   /** Fraction en disque : n parts égales dont les k premières sont colorées. @returns {string[]} */
-  fractionDisque(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  fractionDisque(/** @type {ElementDeSorte<"fraction">} */ e) {
     const n = e.n,
       k = e.partsColoriees,
       couleurPart = COULEURS_ATELIER.partColoriee,
@@ -134,7 +131,7 @@ const PARTIE_DES_FIGURES = {
   },
   /** Fraction sur une droite graduée de 0 à a, partagée en n parts par unité ; les fractions de « vides » sont des
    *  cases à remplir. @returns {string[]} */
-  fractionDroite(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  fractionDroite(/** @type {ElementDeSorte<"fraction">} */ e) {
     const n = e.n,
       morceaux = [];
     const departX = 4,
@@ -172,7 +169,7 @@ const PARTIE_DES_FIGURES = {
     return morceaux;
   },
   /** Fraction en bande découpée en n parts dont les k premières sont colorées. @returns {string[]} */
-  fractionBande(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  fractionBande(/** @type {ElementDeSorte<"fraction">} */ e) {
     const n = e.n,
       k = e.partsColoriees,
       couleurPart = COULEURS_ATELIER.partColoriee,
@@ -187,7 +184,7 @@ const PARTIE_DES_FIGURES = {
   },
   /* frise graduée en années : axe, graduations, évènements (traits puis étiquettes) */
   /** @returns {string} */
-  friseDates(/** @type {import('./atelier.js').ElementAtelier} */ e, /** @type {number} */ corps) {
+  friseDates(/** @type {ElementDeSorte<"frise">} */ e, /** @type {number} */ corps) {
     const taillePolice = corps * 0.3528,
       largeurFleche = 5,
       morceaux = [],
@@ -263,7 +260,7 @@ const PARTIE_DES_FIGURES = {
 
   /* frise en cases : une case par étape, bornes graduées dessous */
   /** @returns {string} */
-  friseCases(/** @type {import('./atelier.js').ElementAtelier} */ e, /** @type {number} */ corps) {
+  friseCases(/** @type {ElementDeSorte<"frise">} */ e, /** @type {number} */ corps) {
     const taillePolice = corps * 0.3528,
       largeurFleche = 5,
       morceaux = [],

@@ -105,14 +105,11 @@
     "src/journee/edt-excel.css": {
       "couleur-en-dur": 7
     },
-    "src/journee/frise-simultanee.css": {
-      "couleur-en-dur": 1
-    },
     "src/journee/journee-du-jour.css": {
-      "couleur-en-dur": 9
+      "couleur-en-dur": 6
     },
     "src/journee/journee-faites.css": {
-      "couleur-en-dur": 4
+      "couleur-en-dur": 3
     },
     "src/journee/journee.css": {
       "couleur-en-dur": 24,
@@ -124,7 +121,7 @@
       "rayon-en-dur": 1
     },
     "src/lecture/syllabes.js": {
-      "complexity": 17
+      "complexity": 16
     },
     "src/outils/balance.css": {
       "couleur-en-dur": 12
@@ -194,7 +191,7 @@
       "rayon-en-dur": 1
     },
     "src/remplacant/remplacant.css": {
-      "couleur-en-dur": 9
+      "couleur-en-dur": 5
     },
     "src/resultats/resultats.css": {
       "couleur-en-dur": 26
@@ -234,7 +231,7 @@
     },
     "src/styles/design.css": {
       "couleur-en-dur": 5,
-      "rayon-en-dur": 4
+      "rayon-en-dur": 3
     },
     "src/styles/leger.css": {
       "important": 10

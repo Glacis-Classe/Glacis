@@ -108,6 +108,7 @@ Tableau.declarerPartie(
         },
         acFlash: () => this.flash(),
         acMyst: () => this.mystere(),
+        acReunir: () => this.reunirLesNombres(),
         acPaquet: () => Manip.choisir("paquet"),
         acCasser: () => Manip.choisir("casser"),
         acColorier: () => Manip.choisir("colorier"),

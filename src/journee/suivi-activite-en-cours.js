@@ -24,8 +24,13 @@ let activiteRetenue = null;
 /** Retient l'activité en cours avant un changement de plan. */
 function memoriserActivite() {
   const etat = /** @type {EtatDeLaJournee} */ (etatJournee()),
-    creneau = etat.type === "cours" && !etat.apercu && etat.pointeur ? etat.plan[etat.i] : null;
-  activiteRetenue = creneau ? { id: creneau.id, titre: creneau.titre, debut: etat.debut } : null;
+    // celle du pointeur de la classe ; en cours double, etat.i est celle du niveau le moins avancé
+    place =
+      etat.type === "cours" && !etat.apercu && etat.pointeur
+        ? Deroule.resoudre(Deroule.etat().enCours, etat.plan)
+        : null,
+    creneau = place && etat.plan[place.i];
+  activiteRetenue = creneau ? { id: creneau.id, titre: creneau.titre, debut: place.debut } : null;
 }
 /** Le rang de l'activité retenue dans le plan : par son identifiant, à défaut par son titre (-1 : disparue).
  *  @param {ActiviteDuJour[]} plan @param {ActiviteRetenue} avant @returns {number} */

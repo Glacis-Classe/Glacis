@@ -1,0 +1,53 @@
+/* Noter une activité depuis l'Accueil : la flèche à côté de « Valider » et son menu (journee/menu-activite.js ; la fenêtre et
+   ses lignes ordinaires sont dans coeur/menu-flottant.css), la couleur de chaque statut */
+
+/* « Valider » et sa flèche (.boutonDouble, styles/composants.css) : au bout de la rangée */
+.nowBtns .boutonDouble {
+  margin-left: auto;
+}
+
+/* le menu */
+.menuActivite {
+  min-width: 20rem;
+  padding: 0.5rem;
+  font-size: var(--rf-t-3);
+}
+.menuActiviteEntete {
+  margin: 0;
+  padding: 0.25rem 0.6rem 0.5rem;
+}
+.menuActivite .ligneDeMenu {
+  min-height: var(--rf-h-l);
+}
+
+/* un statut : son signe en blanc sur sa couleur, un peu foncée pour rester lisible */
+:is(.choixDeStatut, .statutAChoisir, .activiteNotee)[data-statut="fait"] {
+  --couleur-du-statut: var(--statut-fait);
+}
+:is(.choixDeStatut, .statutAChoisir, .activiteNotee)[data-statut="partiel"] {
+  --couleur-du-statut: var(--statut-partiel);
+}
+:is(.choixDeStatut, .statutAChoisir, .activiteNotee)[data-statut="revoir"] {
+  --couleur-du-statut: var(--statut-revoir);
+}
+:is(.choixDeStatut, .statutAChoisir, .activiteNotee)[data-statut="nonfait"] {
+  --couleur-du-statut: var(--statut-nonfait);
+}
+.ligneDeMenu.choixDeStatut > i {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+:is(.ligneDeMenu.choixDeStatut, .activiteNotee) > i {
+  font-style: normal;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--couleur-du-statut) 80%, var(--rf-noir));
+  color: var(--rf-blanc);
+}
+:is(.choixDeStatut, .activiteNotee) > i svg.iconeSvg {
+  stroke-width: 2.6;
+}
+/* le statut déjà donné à cette activité */
+.choixDeStatut[aria-checked="true"] {
+  background: var(--rf-sel-doux);
+  box-shadow: inset 0 0 0 2px var(--rf-sel);
+}

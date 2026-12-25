@@ -12,6 +12,7 @@ import { Prefs } from "../coeur/preferences.js";
 import { heureTexte, heureVers, minutesDepuisMinuit } from "../coeur/temps.js";
 import { devinerType, typesActivites } from "../journee/edt-modele.js";
 import { Creneaux } from "../journee/glisser-creneaux.js";
+import { momentsDUnePartie, momentsReunis } from "../journee/reglages-de-la-presence.js";
 import { Visu } from "../journee/visualisation.js";
 import { Annuler } from "./annuler.js";
 import { EditionDesCreneaux } from "./edition-creneaux.js";
@@ -159,6 +160,9 @@ function brancherNiveauDocuments(grille, contexte) {
           maj(
             x => {
               if (valeur) {
+                // ses moments avec l'enseignant la suivent dans son nouveau niveau
+                const moments = x.enseignant?.[x.niveau || valeur];
+                if (moments) x.enseignant = { [valeur]: moments };
                 x.niveau = valeur;
                 delete x.parallele;
               } else delete x.niveau;
@@ -346,6 +350,8 @@ function brancherBoutons(grille, contexte) {
         const milieu = grille.pas(deb + duree / 2),
           y = structuredClone(x);
         delete y.id;
+        x.enseignant = momentsDUnePartie(creneau, 0, milieu - deb);
+        y.enseignant = momentsDUnePartie(creneau, milieu - deb, duree);
         x.fin = y.debut = heureVers(milieu);
         copie.push(y);
       },
@@ -357,6 +363,7 @@ function brancherBoutons(grille, contexte) {
       (x, copie) => {
         const k = copie.findIndex(creneau => creneau?.id && creneau.id === suivante?.id);
         if (k < 0) return;
+        x.enseignant = momentsReunis(x, copie[k]);
         x.fin = copie[k].fin;
         copie.splice(k, 1);
       },

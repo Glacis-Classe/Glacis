@@ -141,8 +141,8 @@
 }
 .ligneNumeration .celluleNombre {
   width: 9.5rem;
-  height: 6rem;
-  font-size: 4.4rem;
+  height: var(--hauteur-de-ligne, 6rem); /* resserrée par tableaux/dock.css et tableaux/nombres-concurrents.css */
+  font-size: var(--chiffres-de-ligne, 4.4rem);
 }
 .bande {
   position: absolute;

@@ -15,19 +15,26 @@
      addEventListener et removeEventListener de la fenêtre (sans effet : aucun évènement n'arrive).
    Les modules qui cherchent un élément précis de la page en se chargeant ont besoin de tests/logique/page-glacis.mjs. */
 
-/** Une mémoire qui se comporte comme localStorage : clés et valeurs en texte. */
-function fabriquerStockageLocal() {
-  const memoire = new Map();
-  return {
-    getItem: cle => (memoire.has(cle) ? memoire.get(cle) : null),
-    setItem: (cle, valeur) => memoire.set(cle, String(valeur)),
-    removeItem: cle => memoire.delete(cle),
-    clear: () => memoire.clear(),
-    key: rang => [...memoire.keys()][rang] ?? null,
-    get length() {
-      return memoire.size;
-    },
-  };
+/** Une mémoire qui se comporte comme localStorage : clés et valeurs en texte, et Object.keys rend les clés gardées. */
+class StockageLocal {
+  getItem(cle) {
+    return Object.hasOwn(this, cle) ? this[cle] : null;
+  }
+  setItem(cle, valeur) {
+    this[cle] = String(valeur);
+  }
+  removeItem(cle) {
+    delete this[cle];
+  }
+  clear() {
+    for (const cle of Object.keys(this)) delete this[cle];
+  }
+  key(rang) {
+    return Object.keys(this)[rang] ?? null;
+  }
+  get length() {
+    return Object.keys(this).length;
+  }
 }
 
 /** Une liste de classes CSS vraie (add, remove, toggle, contains), pour lire ensuite ce que le code a posé. */
@@ -65,7 +72,7 @@ function fabriquerElement(balise) {
   };
 }
 
-const memoireLocale = fabriquerStockageLocal();
+const memoireLocale = new StockageLocal();
 const racine = fabriquerElement("html");
 const corps = fabriquerElement("body");
 
@@ -99,5 +106,14 @@ globalThis.removeEventListener = () => {};
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 globalThis.requestAnimationFrame = rappel => setTimeout(rappel, 16);
 globalThis.cancelAnimationFrame = minuterie => clearTimeout(minuterie);
+
+/* une longue attente (message à l'écran, adresse d'un téléchargement à rendre) ne retient pas la fin d'un fichier de tests */
+const poserMinuterie = globalThis.setTimeout;
+/** Pose la minuterie ; longue, elle ne retient pas le processus. */
+globalThis.setTimeout = (rappel, delai, ...valeurs) => {
+  const minuterie = poserMinuterie(rappel, delai, ...valeurs);
+  if (delai >= 1000) minuterie.unref();
+  return minuterie;
+};
 
 export { fabriquerElement };

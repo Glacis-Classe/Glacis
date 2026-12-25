@@ -87,7 +87,7 @@ const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
   },
   /* un texte ou une consigne : un cadre posé à la page, un paragraphe par ligne */
   /** @returns {string} */
-  wordTexte(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  wordTexte(/** @type {ElementDeTexte} */ e) {
     const base = (/** @type {string} */ k) => TexteRiche.base(e, k),
       forme = (/** @type {import('./texte-riche.js').FormeDeTexte} */ morceau) =>
         Object.fromEntries(
@@ -121,7 +121,7 @@ const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
   },
   /* un tableau : un tableau Word flottant, posé à la page */
   /** @returns {string} */
-  wordTableau(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  wordTableau(/** @type {ElementDeSorte<"tableau">} */ e) {
     const x = Atelier.colonnesDuTableau(e),
       hauteurLigne = e.h / /** @type {number} */ (e.lignes),
       avecMots = Atelier.aMots(e),
@@ -146,7 +146,7 @@ const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
   /* une case du tableau : son fond, son alignement et ses mots, mis en forme comme ceux du tableau */
   /** @returns {string} */
   wordCase(
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeSorte<"tableau">} */ e,
     /** @type {number} */ rangee,
     /** @type {number} */ k,
     /** @type {number} */ largeur,
@@ -160,13 +160,13 @@ const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
     return (
       `<w:tc><w:tcPr><w:tcW w:w="${largeur}" w:type="dxa"/>${ombre}<w:vAlign w:val="center"/>` +
       `</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="${alignement}"/>` +
-      `</w:pPr>${this.wordRun(/** @type {import('./atelier.js').ElementTableau} */ (e).cases?.[rangee]?.[k] || "", formeCase)}</w:p></w:tc>`
+      `</w:pPr>${this.wordRun(/** @type {ElementDeSorte<"tableau">} */ (e).cases?.[rangee]?.[k] || "", formeCase)}</w:p></w:tc>`
     );
   },
   /* la mise en forme des mots d'une case : les titres en gras, les autres comme les mots du tableau */
   /** @returns {import('./texte-riche.js').FormeDeTexte} */
   wordFormeDeCase: (
-    /** @type {import('./atelier.js').ElementAtelier} */ e,
+    /** @type {ElementDeSorte<"tableau">} */ e,
     /** @type {boolean} */ estTitre,
     /** @type {boolean} */ avecMots
   ) => ({
@@ -179,7 +179,7 @@ const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
   }),
   /* un élément dessiné : son dessin en image PNG (polices et mise en forme des mots comprises) */
   /** @returns {Promise<Uint8Array>} */
-  async wordImage(/** @type {import('./atelier.js').ElementAtelier} */ e) {
+  async wordImage(/** @type {ElementAtelier} */ e) {
     // l'élément est dessiné comme à l'écran, puis rangé dans une image PNG à la taille exacte en mm
     const html = (Atelier.DESSIN[e.type] || Atelier.DESSIN.quadrillage)(e).trim(),
       toile = el("canvas"),
@@ -190,7 +190,7 @@ const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
     let src;
     // une image posée est reprise telle quelle
     if (html.startsWith("<img")) {
-      src = e.src;
+      src = /** @type {ElementDeSorte<"image">} */ (e).src;
     } else {
       // autrement le dessin devient un SVG autonome : les styles de la page n'y entrent pas, on y glisse donc les polices et la mise en forme des mots
       const formeMots = Atelier.formeMots(e),
@@ -227,7 +227,7 @@ const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
       if (e.type === "image" && e.enNoirEtBlanc) contexte.filter = "grayscale(1) contrast(1.15)";
       contexte.drawImage(image, 0, 0, largeurPx, hauteurPx);
     } finally {
-      if (src !== e.src) URL.revokeObjectURL(src);
+      if (src !== /** @type {ElementDeSorte<"image">} */ (e).src) URL.revokeObjectURL(src);
     }
     const blob = await new Promise(resoudre => toile.toBlob(resoudre, "image/png"));
     return new Uint8Array(await blob.arrayBuffer());

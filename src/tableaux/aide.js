@@ -22,6 +22,9 @@ const BULLES = {
     ["#acTxt", "Écrire un texte au clavier, en écriture scolaire."],
     ["#acEti", "Créer des étiquettes à déplacer : mots, syllabes, nombres."],
     ["#acImg", "Poser une image, ou une page de PDF, sur le tableau."],
+    ["#dockDesOutils.ouvert #tbEncreEcrire", "Écrire à la main ou surligner, même par-dessus un texte ou une image."],
+    ["#dockDesOutils.ouvert #tbRid", "Cacher le bas du tableau, puis glisser la poignée pour découvrir."],
+    ["#dockDesOutils.ouvert #tableauPointeur", "Montrer un endroit avec un gros rond qui suit la souris."],
   ],
   lignes: [
     [
@@ -40,6 +43,18 @@ const BULLES = {
     ["#boutonReglagesNumeration", "Les réglages de la bande, de la sélection, du retour d'outil et du clavier."],
     ["#boutonAspectNumeration", "La représentation : formes et couleurs du matériel."],
     ["#vueDesTableaux [data-rang-numeration]", "Le nombre : touche + ou − sur chaque rang, ou tape-le au clavier."],
+    [
+      "#boutonAjouterNombre",
+      "Ajoute un nombre dans le même tableau (jusqu'à trois), chacun à sa couleur, pour comparer ou additionner.",
+    ],
+    [
+      "#vueDesTableaux [data-choisir-nombre]",
+      "Le nombre que règlent les boutons, la bande et le clavier. Toucher ses éléments ou sa ligne le choisit aussi.",
+    ],
+    [
+      "#vueDesTableaux [data-comparer-les-nombres]",
+      "Comparer : chaque nombre a sa bande, et le signe reste caché sous le « ? ». Sans elle, le « ? » cache la somme.",
+    ],
     ["#acCache", "Masque le nombre pour que les élèves le cherchent d'abord ; un second clic le montre."],
     ["#acMyst", "Mystère : un nombre au hasard, caché, à trouver."],
   ],
@@ -72,9 +87,14 @@ const BULLES = {
   lecture: [
     ["#vueDesTableaux [data-lecture-mode]", "Syllabes écrites, ou syllabes orales (celles que l'on entend)."],
     ["#lectureCouleurs", "Les couleurs des syllabes : deux, trois, ou aucune."],
+    ["#lectureTeintes", "Choisir tes couleurs pour les syllabes et les lettres muettes."],
+    ["#lectureBlocs", "Garder « feuille » ou la fin de « lunette » d'un seul tenant, comme dans Lecture Piano."],
     ["#lecturePolice", "L'écriture du texte : script, cursive ou capitales."],
     ["#lectureTaille", "La taille du texte et l'interligne."],
     ["#acLOuv", "Ouvrir un document Word, LibreOffice, PDF ou texte."],
+    ["#acLEnr", "Garder une copie du document, syllabes en couleur, avec sa mise en page et ses images."],
+    ["#acLMots", "Les mots du document et leur découpage, à relire et à corriger."],
+    ["#acLZone", "Choisir ce qui ne doit pas être colorié : un rectangle sur un PDF, un paragraphe ailleurs."],
     ["#acLTxt", "Taper ou coller un texte."],
     ["#acLCor", "La liste des mots dont tu as corrigé le découpage (double-clic sur un mot pour le corriger)."],
   ],

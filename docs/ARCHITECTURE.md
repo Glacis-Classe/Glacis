@@ -102,14 +102,18 @@ toutes les animations de la page. Ajouter une exemption demande l'accord du resp
 | `rituels/progression-banque.js` | Catalogues et propositions en cinq périodes GS–CM2 ; données séparées des rendus |
 | `rituels/progression.js` | Contexte période/objectif, limite des nombres, fiches et bilans (`RitProgression`), appelés par `rituels-multi-niveaux.js`, `garder-imprimer.js`, `fleur-des-nombres.js` et `problemes.js`, où sont définis les rituels eux-mêmes (lot 3.4) |
 | `rituels/progression-problemes.js` | `RitProblemes` : situations et aides par objectif ; `Probleme` (`problemes.js`) les tire, `Probleme.fabriquer` garde le générateur historique |
-| `preparer/apres-classe.js` | `Apres` : écran du soir et préparation d'un jour. L'état et le déroulé qui suivent l'horaire, l'aperçu (`Apercu`) et le menu d'une activité sont dans `deroule.js`, l'affichage dans `rendu.js` (lot 3.5) |
+| `preparer/apres-classe.js` | `Apres` : écran du soir et préparation d'un jour. L'état et le déroulé qui suivent l'horaire, et l'aperçu (`Apercu`) sont dans `deroule.js`, les gestes d'une activité dans `activite-depliee.js`, l'affichage dans `rendu.js` et `journee-affichee.js` |
 | `journee/cahier-journal-word.js` | `lireCahierJournal` (lecture tolérante, appelée par `CahierJournal.importerFichier`), création du .docx |
 | `preparer/preparer.js` | L'onglet Préparer ; boutons de l'aperçu par l'accroche `journee:rendu` |
 | `preparer/edt-periodes.js` | `EdtPeriodes` : périodes particulières : barre, fenêtre, grille d'une période sur `EdtGrille` (l'année en fond), étiquettes du calendrier et de La semaine |
 | `preparer/edt-horaires.js` | `EdtHoraires` : volume horaire sous la grille, horaires officiels par niveau et par année (écart à la demande), cibles (`edt.cibles`) |
 | `preparer/edt-impression.js` | `EdtImpression` : emploi du temps en A4 paysage (affichage de classe, version détaillée), impression ou PDF, sur l'axe de `EdtGrille` |
 | `preparer/edt-semaine.js` | `EdtSemaine` : copier une journée, rituel rattaché à une matière (`compte`, puce), volume horaire ; appelé par `Preparer` et `EdtGrille` |
-| `journee/journee-faites.js` | Case « faite » par activité dans la frise (accroche `journee:rendu`), rapport du jour ; les comptes du rapport de la semaine sont dans `Rapport.texte` |
+| `coeur/menu-flottant.js` | Un menu près d'un bouton ou du clic : place, flèches, focus, fermeture ; un nouvel écran n'apporte que ses lignes (`ouvrirMenuFlottant`) |
+| `journee/journee-affichee.js` | Le widget Journée : `demi-journee.js` range le jour en rangées, `cellule-de-la-journee.js` dit ce que montre une activité, `liste-journee.js` (debout) ou `bandeau-journee.js` (couché) l'écrit, `activite-depliee.js` l'ouvre, `taille-de-la-journee.js` cherche la taille du texte |
+| `journee/menu-activite.js` | Noter l'activité en cours autrement que faite : la flèche de « Valider » |
+| `journee/statuts-du-bilan.js` | Les statuts d'une activité et les questions qu'on leur pose (`compteCommeFait`, `estAReprendre`) ; employé par le déroulé, la journée, les rapports, les archives Word, le bilan de Préparer et l'assistant : **ne jamais réécrire une liste de statuts ailleurs** |
+| `journee/journee-faites.js` | Rapport du jour ; les comptes du rapport de la semaine sont dans `Rapport.texte` |
 | `journee/archives-cahier-journal.js` | `journee/cahier-journal-word.js` (`CahierJournalWord.paquet`), accroche `dossier:branche`, bouton de la semaine (`ArchivesCJ.boutonSemaine`, appelé par `Preparer.rendreSemaine`) : un .docx par journée passée dans `cahier-journal/archives/<année>/` |
 | `entete/notes.js` | `Notes` : bloc-notes (titre, texte ou liste, couleur, épingle, archives) ; les onglets Alarmes / Notes du panneau sont dans `Rappels` |
 | `coeur/onglets.js` | Onglets en deux rangées (accroches `tableau:rendu`, `rituels:rendu`) |
@@ -147,6 +151,7 @@ modules ; l'erreur d'un abonné est notée dans le journal des erreurs sans bloq
 | `metiers:change` | `Metiers` (`eleves/metiers.js`), après l'attribution ou l'annulation des métiers de la semaine | widgets de l'Accueil redessinés |
 | `classe:niveaux` | Réglages › Classe (`eleves/classe.js`), après un changement des niveaux de la classe | le fichier Excel de l'emploi du temps suit (`EdtNiveaux.majFichier`) |
 | `zone:redessinee` | `journee/rendu.js`, après la réécriture de la date (« date ») ou d'une icône « En ce moment » / « Ensuite » (« nowIc », « nextIc ») ; lot H8 : remplace un observateur de mutations | les thèmes reposent leurs ornements (`themes/themes-importes.js`) |
+| `preparer:ouvrir` | l'activité dépliée du widget Journée (date du jour montré) | l'onglet Préparer s'ouvre sur « Ma journée » de ce jour |
 | `ecriture:chargee` | `Ecriture` (`coeur/ecriture-cursive.js`), quand la police cursive est arrivée | tableau blanc ou à lignages affiché, redessiné |
 | `panneau:demande` | début de `Panneaux.ouvrir` et `basculer` (`true` = traité) | fenêtre réduite restaurée |
 | `panneau:ouvert`, `panneau:fermeture` | fin de `Panneaux.ouvrir` (p, id, déjà ouvert), début de `Panneaux.fermer` | icône et verre, animations, fenêtres minimales et pastilles |
@@ -156,17 +161,23 @@ chaque écran s'y inscrit à son chargement. `declarerVue(id, {rendre, quitter, 
 (`coeur/vues.js`) ; `declarerVisite`, `placerVisite`, `retirerVisite` et `Visites.declarerMoteur` (`coeur/visites.js`) ;
 `Application.declarer({rafraichir, demarrer, reglages, entete, activite})` (`coeur/application.js` : `toutRafraichir`, `demarrer`,
 `montrerReglages`, et depuis le lot 11 `rafraichirEntete`, `activiteEnCours`) ; `ouvrirVue(v, …)` (`coeur/vues.js`, lot 11 : une
-vue déclare `ouvrir`, ex. Préparer sur un outil et une date) ; `ModeRemplacant.declarer` et `modeRestreint()` (`coeur/edition.js`) ; `Dossier.declarerRelecture`
+vue déclare `ouvrir`, ex. Préparer sur un outil et une date) ; `DonneesFermees.declarerSortie` (`coeur/donnees-fermees.js` : comment quitter le mode remplaçant) ; `Dossier.declarerRelecture`
 (cahiers journaux, documents) ; `Panneaux.garderEchap(f)` ; `Lanceur.declarerSource`, `Lanceur.declarerFonction` (dock).
 Le module qui s'inscrit **importe** le registre : esbuild exécute donc le registre avant lui.
+
+**Mode remplaçant : une couche au niveau du stockage (24 décembre 2026).** Aucun écran ne décide de ce qu'un remplaçant peut
+faire : la table `coeur/droits-acces.js` le dit, `Store.get` et `Store.set` l'appliquent aux données tenues par clé, et
+`Store.dir` devient un dossier filtré (`coeur/dossier-filtre.js`) pour la vingtaine de modules qui lisent des fichiers
+eux-mêmes. Un écran oublié ne peut donc ni montrer ni abîmer ce qui est fermé ; un écran soigné l'explique
+(`DonneesFermees`). Entrer et sortir : `coeur/passage-remplacant.js`. C'est au même endroit que passera le chiffrement.
 
 **Inscriptions entre dossiers (lot 11 de la restructuration, 26 novembre 2026).** La journée n'est plus un carrefour à
 double sens : les dossiers qu'elle emploie ne l'importent pas, ils reçoivent ce qu'il leur faut par inscription. Le
 déroulé (`journee/deroule.js`) reçoit l'écran de la journée et le bilan (`EcranJournee.declarer`, `declarerFin`) ; le
 modèle (`journee/edt-modele.js`) reçoit « Annuler » de Préparer et le suivi de l'activité en cours
 (`EdtDonnees.declarerHistorique`, `declarerSuivi`) ; le calendrier reçoit le prochain jour de classe et les périodes
-particulières (`Calendrier.declarerEmploiDuTemps`) ; la visualisation et les consignes en autonomie reçoivent les fiches de
-préparation (`Visu.declarerFiches`, `Autonomie.declarerFiches`) ; « joindre » (`preparer/ressources.js`) reçoit l'écran
+particulières (`Calendrier.declarerEmploiDuTemps`) ; la visualisation et la séance d'une activité reçoivent les fiches de
+préparation (`Visu.declarerFiches`, `FichesLiees.declarer`) ; « joindre » (`preparer/ressources.js`) reçoit l'écran
 « Le jour » (`Ressources.declarerJour`). Les modules qui ne s'affichent que dans Préparer y ont été rangés (« Après la
 classe » : `preparer/apres-classe.js`, l'édition d'un clic, joindre), les outils communs plus bas (`coeur/zip.js`,
 `coeur/geo-donnees.js`, `texteDeRecherche` et `heureVers` dans `coeur/temps.js`, `lundiDe` dans le calendrier, `documents/` pour la

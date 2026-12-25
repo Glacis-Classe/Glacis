@@ -1,5 +1,6 @@
 /* Temps et textes : l'heure de Glacis (simulée par « ?t= » dans les tests et la démonstration), les dates et les
-   heures écrites en français, et deux petits outils de texte (majuscule, texteDeRecherche). Les outils de la page
+   heures écrites en français, et trois petits outils de texte (majuscule,
+   typographieFrancaise, texteDeRecherche). Les outils de la page
    ($, el, esc) sont dans coeur/page.js.
    Couche : socle (coeur/). Emploie edition.js ; employé par presque tous les modules.
    Données : aucune.
@@ -34,6 +35,9 @@ const MOIS = [
 ];
 /** Le texte avec une majuscule initiale. @param {string} texte @returns {string} */
 const majuscule = texte => texte.charAt(0).toUpperCase() + texte.slice(1);
+/** La typographie française d'un texte à afficher : devant « : ; ? ! » et à l'intérieur des guillemets, une espace
+ *  insécable ; aucun de ces signes ne commence donc une ligne. @param {string} texte @returns {string} */
+const typographieFrancaise = texte => texte.replace(/« /g, "«\u00a0").replace(/ ([:;?!»])/g, "\u00a0$1");
 /** Une date en toutes lettres : « lundi 9 novembre 2026 ». @param {Date} date @returns {string} */
 const dateTexte = date =>
   `${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}`;
@@ -82,6 +86,7 @@ export {
   JOURS,
   MOIS,
   majuscule,
+  typographieFrancaise,
   dateTexte,
   MOIS_COURTS,
   dateCourte,

@@ -125,7 +125,7 @@ cause était dans Glacis (le panneau de Préparer).
 
 ## 1 quater. Tests rapides de la logique, sans navigateur (`tests/logique.py`)
 
-**Deux secondes** au lieu de minutes : les calculs se vérifient sans ouvrir Glacis. `python3 tests/logique.py` (dans
+**Quelques secondes** au lieu de minutes : les calculs se vérifient sans ouvrir Glacis. `python3 tests/logique.py` (dans
 la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:logique`.
 
 - **Les vrais modules** (depuis le 14 décembre 2026) : chaque fichier
@@ -146,7 +146,11 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
   `document` dont `querySelector` rend `null`, `Element` et `HTMLElement` vides, `matchMedia`,
   `requestAnimationFrame`. `tests/logique/page-glacis.mjs` y ajoute un élément inerte pour les seuls identifiants
   que des modules emploient en se chargeant ou pour un avertissement (`vueRituels`, `date`, `toasts`), chacun vérifié
-  dans `src/index.html`. Les données viennent du vrai `Store` (`Store.memoire.eleves = { liste: […] }`) : on ne remplace
+  dans `src/index.html`. `tests/logique/dossier-en-memoire.mjs` y ajoute le vrai `Store`, relié à un dossier de classe en
+  mémoire (`relierUnDossier({ "reglages/eleves.json": { … } })`, puis `lireFichier`, `poserFichier` pour jouer l'autre
+  poste, `refuserEcriture(/suivi/)` pour jouer le disque plein) : sauvegardes, restauration, reprises et conflits se
+  vérifient sans navigateur. Une minuterie d'une seconde ou plus ne retient jamais la fin d'un fichier de tests. Les
+  données viennent du vrai `Store` (`Store.memoire.eleves = { liste: […] }`) : on ne remplace
   plus une fonction d'un autre module dans le test ; un message se lit par l'accroche `Crochets.sur("message", …)`.
 - **Mise en forme** (depuis le lot 1, 25 novembre 2026) : `tests/logique.py` lance aussi `prettier --check` sur `src/` ;
   un fichier non mis en forme fait échouer la suite (« lancer `npm run forme`, seul, dans son propre envoi »). Sans
@@ -201,7 +205,9 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
     type, réglages, cases, bande, valeur, nom de réglage, image), nombre de la Numération (chiffres par rang, bornes du
     CP, du CE1 et du CE2, touches bornées au rang), gomme vectorielle (distance, trait et rectangle touchés, masque),
     figures aux mesures précises de la Géométrie, résultats des quatre opérations posées (entiers et décimaux), nombre
-    tapé dans « Poser », dessin des dizaines (un jeton par élément, représentation inconnue en boîte de dix) ;
+    tapé dans « Poser », dessin des dizaines (un jeton par élément, représentation inconnue en boîte de dix) ; plusieurs
+    nombres (`tests/logique/nombres-concurrents.test.js`) : signe, ordre et phrase, ajout et retrait, réponse cachée,
+    couleurs et représentations, bande élargie, découpage des couloirs sans recouvrement ;
   - `preparer/` (lot 10, `tests/logique/preparer.test.js`) : axe du temps de la grille horaire (bornes communes, bande
     d'une récréation commune, hauteur tenue, aller-retour minutes ↔ position), place des activités (voies du cours double,
     activités en même temps côte à côte, chevauchements, niveau absent), durées du volume horaire, tableau de conjugaison
@@ -418,9 +424,9 @@ relues fonction par fonction (aucune autre valeur n'a bougé), sur un code ident
 qui échoue est rejouée une seconde fois, seule (`rejouer_et_juger`), et la sortie le dit (« réussie à la relance »). L'horloge simulée de Playwright (`clock.set_system_time`) n'est pas employée : elle
 faisait partir les minuteurs de la page trop tôt (messages retirés avant d'être lus, chronomètre en avance).
 `python3 tests/inventaire.py --partie k/n` ne rejoue qu'une partie des écrans (répartis en n parties de même poids, un
-écran pèse son nombre de fonctions) ; `tests/cibles.py` lance l'inventaire en quatre parties en même temps (`PARTIES`),
+écran pèse son nombre de fonctions) ; `tests/cibles.py` lance l'inventaire en six parties (`PARTIES`, une par machine de « Vérifier »),
 chacune comptée, relancée et gardée en cas d'échec comme un scénario. Mesure sur 4 processeurs : 81 minutes pour les
-quatre parties ensemble. `--relever` et `--ajouter` refusent `--partie` (les parties s'écraseraient la référence). Un changement
+quatre parties d'alors ensemble. `--relever` et `--ajouter` refusent `--partie` (les parties s'écraseraient la référence). Un changement
 de `tests/inventaire_*.py` ou de `tests/inventaire-reference.json` ne lance plus que le scénario `inventaire` (avant :
 toute la suite).
 
@@ -448,11 +454,11 @@ sur 4 processeurs, `balance_minuteur_problemes`, `mode_leger` et `rituels_organi
 | Accueil et journée | `accueil_widgets`, `journee` |
 | Fenêtres et menus (`z-index`, vague 2) | `fenetres`, `refonte_navigation`, `onglets`, `dock_lanceur` |
 | `backdrop-filter` et `color-mix` | `ergonomie_lot_b` (verre), `mode_leger` (sans flou), `themes_moteur` (thèmes) |
-| Tableaux | `numeration`, `tableaux_traces`, `geometrie_instruments`, `tableau_nombres`, `reglettes` |
+| Tableaux | `numeration`, `numeration_nombres`, `tableaux_traces`, `geometrie_instruments`, `tableau_nombres`, `reglettes` |
 | Rituels | `rituels_progression`, `rituels_commandes`, `rituels_organisation` |
 | Outils | `outils`, `manipuler`, `balance_minuteur_problemes` |
 | Élèves et résultats | `metiers_images`, `metiers_historique`, `resultats` |
-| PDF et Word | `documents_pdf`, `documents_word` |
+| PDF et Word | `documents_pdf`, `documents_word`, `syllabes_bureautique`, `lecture_document` |
 | Applis (dont les sons) | `applis_integrees` |
 | Politique de contenu de la page (même moteur que Safari et l'iPad) | `csp_page` |
 | `popover` (widget Notes) | `rappels_notes` |
@@ -542,11 +548,21 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 ## 5. Tests sur GitHub
 
 - **`.github/workflows/verifier.yml` — « Vérifier »**, à chaque envoi sur `essai` ou `main` (et à la demande) : la page
-  est construite une fois (job « Page construite »), puis jouée par le job **« Scénarios Chromium »**
-  (`python tests/cibles.py --publication --jobs 4`, 90 min au plus) et le job **« Scénarios WebKit »**
-  (`python tests/cibles.py --moteur webkit --jobs 2`). Un scénario en échec est relancé seul jusqu'à deux fois ; si un
-  test reste rouge sur la machine lente de GitHub, on **relance « Vérifier »** (Re-run failed jobs). Artefacts
-  `scenarios-chromium` et `scenarios-webkit` (14 jours).
+  est construite une fois (job « Page construite »), puis jouée par six machines sous Chromium (« Chromium, machine k
+  sur 6 » : `python tests/cibles.py --publication --jobs 4 --machine k/6 --compte-rendu …`) et deux sous WebKit (`--moteur webkit
+  --jobs 2 --machine k/2`). Un scénario en échec est relancé seul jusqu'à deux fois ; si un test reste rouge sur la machine
+  lente de GitHub, on **relance « Vérifier »** (Re-run failed jobs : seuls la machine en échec et le contrôle sont rejoués).
+  Artefacts `scenarios-chromium-k` et `scenarios-webkit-k` (14 jours).
+- **Aucun scénario perdu** : les travaux **« Scénarios Chromium »** et **« Scénarios WebKit »** relisent les comptes rendus
+  de toutes les machines (`--controler DOSSIER`, `tests/repartition.py`) et repartent de la liste entière de `tests/tout.py` (ou de
+  `JEU_WEBKIT`) : une machine absente, un scénario oublié, joué deux fois, inconnu ou en échec, et le travail est rouge. Un
+  scénario ajouté à `tests/tout.py` est réparti tout seul. Essayer chez soi : `--machine 1/6 --compte-rendu
+  /tmp/rendus/1.json`, et ainsi de suite, puis `--controler /tmp/rendus`. Changer le nombre de machines : la ligne `machine: […]`
+  de `verifier.yml`, rien d'autre.
+- **Le même commit n'est vérifié qu'une fois** : envoyé en même temps sur `essai` et `main`, il lance deux « Vérifier » ; le
+  second attend le premier (« Même commit déjà vérifié ? », `site/outils/deja_verifie.py`) et saute ses travaux si le
+  premier les a tous réussis. Au moindre doute, et à toute relance à la main, tout est rejoué. Tests :
+  `site/outils/tests/test_repartition.py` et `test_deja_verifie.py`.
 - **`.github/workflows/publier.yml` — « Publier »** (étiquette `v*`, branche `fabrication`, « Run workflow › essai ») ne
   rejoue pas la suite : le job « « Vérifier » vert sur ce commit » exige que « Vérifier » soit vert sur exactement le même
   commit (`site/outils/exiger_verifier.py`, testé par `site/outils/tests/test_exiger_verifier.py`), puis le job **« Test
