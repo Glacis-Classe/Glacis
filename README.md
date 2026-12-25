@@ -54,9 +54,9 @@ reproductible à partir de lui ([`docs/PUBLICATION.md`](docs/PUBLICATION.md)) : 
 ## Intelligence artificielle
 
 - **Conception** : le code a été écrit avec l'aide d'**assistants de programmation par IA**, sous la direction de
-  Franck VARAULT, qui a choisi chaque fonction, relu le résultat et testé chaque version en classe avant sa
-  publication. Aucune image ni aucun dessin diffusé avec Glacis n'est produit par une IA : les dessins sont faits en
-  code ou viennent de composants libres crédités (`vendor/LICENCES.md`).
+  Franck VARAULT, qui a choisi chaque fonction, essayé en classe la plupart des fonctions courantes et validé chaque
+  version avant sa publication. Aucune image ni aucun dessin diffusé avec Glacis n'est produit par une IA : les dessins
+  sont faits en code ou viennent de composants libres crédités (`vendor/LICENCES.md`).
 - **Fonctionnement** : Glacis **n'utilise aucune IA**. L'« Assistant » est une aide intégrée (tutoriels, recherche),
   sans IA ; rien n'est envoyé hors de l'ordinateur, et les élèves ne manipulent aucun service d'IA.
 - **Données d'élèves** : Glacis ne transmet aucune donnée d'élève. Le code publié a été développé et testé avec des

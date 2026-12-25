@@ -1352,6 +1352,10 @@ details ul {
   color: var(--doux);
   margin-top: 14px;
 }
+/* une longue adresse passe à la ligne : sans cela, elle élargit la page sur un téléphone */
+.libre a {
+  overflow-wrap: anywhere;
+}
 footer {
   margin-top: clamp(70px, 10vw, 120px);
   padding: 26px 0 40px;
@@ -2116,6 +2120,13 @@ kbd {
 .corpsDuDetail > [class],
 .corpsDuDetail .extrait {
   margin-block: 0;
+}
+/* dans une carte, les paragraphes gardent l'écart de la carte */
+.carte .detail {
+  margin-block: 14px;
+}
+.carte .corpsDuDetail {
+  gap: 6px;
 }
 .corpsDuDetail .avantApres h3 {
   font-size: 1.1rem;

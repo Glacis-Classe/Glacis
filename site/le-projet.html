@@ -68,16 +68,27 @@
         <p>J'utilise aussi des machines sous divers systèmes d'exploitation, avec des configurations techniques assez différentes. Je voulais une application compatible partout, sans friction. C'est le cas de Glacis&nbsp;: je peux travailler sur Mac, puis utiliser mes données sous Linux ou Windows.</p>
         <p>Sont venues ensuite d'autres fonctions pour le CP&nbsp;: projeter et mettre en page une page de cahier A5, manipuler des quantités au tableau pour aider à comprendre et à visualiser les notions abordées.</p>
         <h3>Comment je l'ai fait.</h3>
-        <p>Développeur n'est pas mon métier, mais l'informatique me passionne. Ce projet m'a beaucoup appris&nbsp;: l'architecture d'un logiciel, sa chaîne de fabrication, la sécurité, le stockage des données. Le code a été écrit avec l'aide d'assistants de programmation par IA, sous ma direction.</p>
+        <p>Développeur n'est pas mon métier, mais l'informatique me passionne. Ce projet m'a beaucoup appris&nbsp;: l'architecture d'un logiciel, sa chaîne de fabrication, la sécurité, le stockage des données.</p>
+        <p>Je décide des fonctions, j'essaie et je valide chaque version. Des assistants de programmation par IA écrivent l'essentiel du code, à partir de mes demandes.</p>
+        <details class="detail" id="relecture">
+          <summary>Ce que je relis, et ce que je fais vérifier</summary>
+          <div class="corpsDuDetail">
+            <p>Je lis une partie du code&nbsp;: cela nourrit mon apprentissage, mais je n'ai pas le temps de tout relire ni de tout comprendre. Je concentre donc ma compréhension sur les fonctions et l'architecture&nbsp;: c'est ce qui me permet de diriger le développement.</p>
+            <p>Pour la même raison, j'ai fait nommer les fonctions en français dans le code. Elles ont plus de sens pour moi, et d'autres personnes peuvent s'y retrouver plus facilement.</p>
+            <p>Je fais aussi auditer régulièrement le code, en croisant plusieurs outils d'IA, et j'ai mis en place des contrôles automatiques qui empêchent sa qualité de reculer. C'est un peu lourd, mais cela me fait gagner du temps. Cela ne remplace pas le regard d'un développeur&nbsp;: vos remarques sur le code sont bienvenues.</p>
+          </div>
+        </details>
         <p>Je me suis beaucoup inspiré du travail observé sur <a href="https://educajou.forge.apps.education.fr/">Educajou</a> et sur <a href="https://lirecouleur.forge.apps.education.fr/">LireCouleur</a>, sans en reprendre le code.</p>
-        <p>Chaque fonction a d'abord été pensée pour mon usage en classe. Enseignant en cycle 2, j'ai un point de vue plus limité sur les besoins quotidiens du cycle 3 et des ULIS&nbsp;: vos retours sont bienvenus.</p>
+        <p>La plupart des fonctions ont d'abord été pensées pour mon usage en classe. D'autres viennent d'idées que j'ai eues ou d'usages observés ailleurs, que j'ai voulu essayer dans l'application.</p>
+        <p>Enseignant en cycle 2, j'ai un point de vue plus limité sur les besoins quotidiens du cycle 3 et des ULIS&nbsp;: vos retours sont bienvenus.</p>
         <p class="signature"><b>Franck VARAULT</b></p>
       </div>
       <div class="carte grande" data-r style="--i:1">
         <h3>Comment je vérifie chaque version.</h3>
         <ul class="liste">
-          <li><b>J'essaie d'abord chaque fonction en classe</b>, en maquette indépendante, avant de l'intégrer à Glacis.</li>
+          <li><b>J'essaie en classe la plupart des fonctions courantes</b>, souvent en version bêta. Les autres, surtout celles qui ne concernent pas le cycle&nbsp;2, je les essaie seulement dans l'application.</li>
           <li><b>Des tests automatiques</b> rejouent les écrans et les calculs avant chaque version.</li>
+          <li><b>Des règles à cliquet.</b> Comme la roue qui ne tourne que dans un sens&nbsp;: le nombre d'écarts tolérés est plafonné dans chaque fichier, et une modification qui le dépasse est refusée.</li>
           <li><b>Les versions bêta</b> passent d'abord chez ceux qui les demandent&nbsp;; le site ne propose que la version stable.</li>
           <li><b>Chaque mise à jour est signée</b>&nbsp;: Glacis refuse un fichier dont la signature ne correspond pas.</li>
           <li><b>Aucun prénom réel</b>&nbsp;: je développe et je teste tout avec une classe fictive.</li>
@@ -92,13 +103,27 @@
     <div class="contenu">
       <p class="ecrit" data-r>comment</p>
       <h2 data-r>Comment naît une fonction.</h2>
-      <p class="chapo" data-r>Chaque nouveauté suit le même chemin, de la classe à la classe.</p>
+      <p class="chapo" data-r>Le chemin des fonctions que j'utilise en classe.</p>
       <ol class="processus">
         <li class="carte" data-r style="--i:0"><b>J'observe en classe</b><span>Ce qui rendrait une notion plus transparente, ou une action plus lisible pour les élèves.</span></li>
         <li class="carte" data-r style="--i:1"><b>Je vérifie</b><span>Ce qui est faisable dans Glacis, au regard du langage utilisé et des contraintes, notamment de sécurité et de données.</span></li>
         <li class="carte" data-r style="--i:2"><b>Je teste un prototype en classe</b><span>Une maquette indépendante, essayée avec mes élèves.</span></li>
         <li class="carte" data-r style="--i:3"><b>Je l'intègre dans Glacis</b><span>Avec une phase de tests avant la publication.</span></li>
       </ol>
+      <details class="detail" id="exemple">
+        <summary>Un exemple&nbsp;: comment le tableau de numération a grandi</summary>
+        <div class="corpsDuDetail">
+          <p><b>Au départ, trois éléments côte à côte.</b> Le tableau, la bande numérique et les boîtes de dix partageaient l'écran, sans être liés. Un nombre montré dans les boîtes n'apparaissait pas dans le tableau&nbsp;: il fallait l'y envoyer avec un bouton.</p>
+          <figure class="extrait"><div class="ecran capture"><img src="vitrine/images/le-projet/numeration-au-depart.webp" alt="Une ancienne version du tableau de numération : 47 est montré par quatre boîtes de dix pleines et sept jetons, mais le tableau des dizaines et des unités est vide et la bande s'arrête à 20." width="1600" height="752" loading="lazy"></div><figcaption>Au départ&nbsp;: 47 est dans les boîtes, mais ni dans le tableau ni sur la bande.</figcaption></figure>
+          <p><b>Puis un seul nombre.</b> On le change à un endroit, et les trois le montrent aussitôt.</p>
+          <p><b>Puis la manipulation.</b> Les dizaines et les unités se déplacent. On peut poser plus de neuf unités, en entourer dix pour faire un paquet, ou casser une dizaine.</p>
+          <p><b>Puis d'autres représentations.</b> J'ai demandé d'autres façons de montrer un nombre. L'IA a proposé les bûchettes, le boulier et la monnaie&nbsp;: je les ai gardés.</p>
+          <p><b>Puis une dizaine qui garde la trace de ses unités.</b> Les dix unités rejoignent une à une leur place dans la dizaine. J'ai demandé qu'elle garde leurs couleurs, puis qu'elle suive leur alignement&nbsp;: une rangée couchée donne une dizaine couchée.</p>
+          <figure class="extrait"><div class="ecran capture"><img src="vitrine/images/le-projet/numeration-aujourdhui.webp" alt="Le tableau de numération d'aujourd'hui : 47 est montré par quatre dizaines et sept jetons, écrit 4 et 7 dans le tableau, et entouré sur la bande numérique." width="1600" height="857" loading="lazy"></div><figcaption>Aujourd'hui&nbsp;: le même nombre partout, et des éléments que l'on déplace.</figcaption></figure>
+          <p><b>Ce que je prépare.</b> Placer jusqu'à trois nombres dans le même tableau, pour les comparer ou les additionner. Je l'essaierai avec mes élèves avant de l'ajouter à la version stable.</p>
+          <p>Un essai dans ma classe me montre si un outil est clair et utilisable avec mes élèves. C'est un retour de terrain, pas une preuve qu'il fait mieux apprendre.</p>
+        </div>
+      </details>
     </div>
   </section>
 
