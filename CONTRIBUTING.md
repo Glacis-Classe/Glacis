@@ -18,7 +18,7 @@ quand quelque chose ne va pas.
 ## Ce qui n'est pas accepté pour le moment
 
 **Les contributions de code** (demandes de fusion) ne sont pas acceptées pour le moment. Glacis est jeune et je le
-développe seul : je veux encore le piloter selon mes choix pédagogiques et essayer moi-même chaque changement en classe
+développe seul : je veux encore le piloter selon mes choix pédagogiques et valider moi-même chaque changement
 avant de le publier. C'est aussi une aventure que j'ai envie de mener à ma façon et un projet personnel auquel je tiens.
 Une demande de fusion sera fermée avec un remerciement, sans jugement sur sa qualité. Ce choix pourra changer : cette
 page en sera alors mise à jour.
