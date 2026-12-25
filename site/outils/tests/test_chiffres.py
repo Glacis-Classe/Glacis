@@ -136,7 +136,7 @@ class EcritureDeLaPage(unittest.TestCase):
         self.assertIn("à venir", ecrire_une_page(page, VALEURS))
         lien = "https://glacis-classe.fr/appli/Glacis_6.1.0_amd64.deb"
         ecrite = ecrire_une_page(page, {**VALEURS, "canal": "stable", "version": "6.1", "lien_linux": lien})
-        self.assertIn(f'<a class="lien" href="{lien}">Télécharger Glacis 6.1 pour Linux</a><', ecrite)
+        self.assertIn(f'<a class="bouton" href="{lien}">Télécharger pour Linux</a><', ecrite)
         self.assertNotIn("à venir", ecrite)
 
     def test_repere_linux_de_la_page_publiee(self):

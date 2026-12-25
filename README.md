@@ -12,7 +12,7 @@ cantine, métiers) et suivre les élèves (résultats, appréciations, bilans de
 Version : dernière version stable : **6.1.1** (25 décembre 2026) ; **6.2 en préparation**.
 
 Un seul fichier (`Glacis.html`) à ouvrir dans Edge ou Chrome sur le PC de la classe relié au vidéoprojecteur, ou
-l'**application Windows** « Glacis » qui affiche la même page. Il fonctionne **sans Internet** et sans rien installer sur le poste de la classe.
+l'**application** « Glacis », pour Windows et pour Linux, qui affiche la même page. Il fonctionne **sans Internet** et sans rien installer sur le poste de la classe.
 Les données de la classe (élèves, appel, cahier journal, résultats, réglages…) sont rangées dans un dossier « Glacis »
 choisi par l'enseignant (par exemple synchronisé avec **Nuage**, le stockage en ligne d'apps.education.fr, ou sur une clé USB entre la maison et l'école), **jamais dans ce dépôt**.
 
@@ -26,7 +26,8 @@ fonctionne **sans Internet** et ne confie **aucune donnée d'élève** à un ser
 ## Utiliser Glacis en classe
 
 1. Télécharger la dernière version sur [**glacis-classe.fr**](https://glacis-classe.fr/) : l'**installateur Windows**
-   (Windows 10 ou 11), ou le fichier **`Glacis.html`** à ouvrir dans Edge ou Chrome, par exemple depuis une clé USB.
+   (Windows 10 ou 11), le **paquet Linux** (`.deb`, pour Ubuntu, Debian, Linux Mint ou Zorin OS), ou, sur Mac comme sur
+   tout autre ordinateur, le fichier **`Glacis.html`** à ouvrir dans Edge ou Chrome, par exemple depuis une clé USB.
 2. Au premier lancement, choisir le **dossier « Glacis »** où ranger les données de la classe (un dossier synchronisé par
    **Nuage** permet de travailler sur deux ordinateurs ; sinon, une clé USB entre la maison et l'école).
 3. Pour découvrir sans rien enregistrer : la **classe de démonstration** (classe fictive), puis la **Prise en main** et

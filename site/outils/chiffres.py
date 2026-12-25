@@ -254,14 +254,14 @@ def ecrire_telechargement(pages, chiffres):
     lien = html.escape(chiffres["lien"], quote=True)
     version = html.escape(chiffres["version"])
     pages = remplacer_bloc(
-        pages, "TELECHARGER", f'<a class="bouton" href="{lien}">Télécharger Glacis {version} pour Windows</a>{pastille}'
+        pages, "TELECHARGER", f'<a class="bouton" href="{lien}">Télécharger pour Windows</a>{pastille}'
     )
     if "lien_linux" in chiffres:  # sinon la page garde son texte : aucune version en ligne n'a de paquet Linux
         lien_linux = html.escape(chiffres["lien_linux"], quote=True)
         pages = remplacer_bloc(
             pages,
             "TELECHARGER_LINUX",
-            f'<a class="lien" href="{lien_linux}">Télécharger Glacis {version} pour Linux</a>{pastille}',
+            f'<a class="bouton" href="{lien_linux}">Télécharger pour Linux</a>{pastille}',
         )
     empreinte = (
         f"Glacis {version} · {chiffres['poids']}&nbsp;Mo · empreinte SHA-256&nbsp;: <code>{chiffres['sha256']}</code>"
