@@ -4,6 +4,7 @@
 - l'écriture d'un numéro : à trois nombres pour Tauri, courte pour la page (« 6.0 · bêta 30 ») ;
 - le canal d'une version et le dossier de l'application de chaque canal dans `appli/` ;
 - les paquets de l'application (installateur Windows et `.deb` de Linux) : plateformes de `latest.json` et noms ;
+- le nom sous lequel le site donne la page de Glacis à télécharger (`PAGE_A_TELECHARGER`) ;
 - les pages de présentation du site (liste `PAGES`) et les adresses sous lesquelles Cloudflare Pages les sert ;
 - la lecture d'un fichier `_headers` de Cloudflare Pages et les en-têtes qu'il joint à une adresse.
 
@@ -24,6 +25,13 @@ PAGES = ("index.html", "prise-en-main.html", "le-projet.html", "sous-le-capot.ht
 # Dossier de l'application de chaque canal, dans appli/ du dépôt et dans _site/appli/ : le canal stable est à la
 # racine (appli/latest.json), l'essai dans un sous-dossier (appli/essai/latest.json).
 DOSSIER_APPLI = {"stable": "", "essai": "essai"}
+
+# La page de Glacis à télécharger (mise à jour depuis Glacis, lien de telecharger.html), rangée à côté de Glacis.html, qui
+# s'ouvre en ligne : mêmes octets, sous un nom de texte. Cloudflare peut ajouter ses scripts (protection contre les robots,
+# mesure de fréquentation) à toute page HTML qu'il sert ; l'empreinte ne serait plus celle de versions.json, et Glacis
+# refuserait la mise à jour. Il ne touche pas à un fichier texte, et le compresse toujours. _headers rend son vrai nom au
+# fichier enregistré.
+PAGE_A_TELECHARGER = "Glacis.txt"
 
 # Les paquets de l'application : pour chaque plateforme de latest.json (celles que lit src/coeur/appli-bureau.js), le
 # milieu et l'extension du nom du fichier publié. Tauri les fabrique sous « Glacis_<version>_<milieu>.<extension> » ;

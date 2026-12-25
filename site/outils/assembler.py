@@ -1,8 +1,9 @@
 """Range dans site/ les paquets des versions publiées (un par canal), comme outils/signer.py les attend :
 
-    stable/Glacis.html, entrees/stable.json, appli/latest.json et appli/Glacis_<v>_x64-setup.exe (avec, pour Linux,
+    stable/Glacis.html (ouverte en ligne) et stable/Glacis.txt (les mêmes octets, à télécharger : voir PAGE_A_TELECHARGER
+        dans outils/regles.py), entrees/stable.json, appli/latest.json et appli/Glacis_<v>_x64-setup.exe (avec, pour Linux,
         Glacis_<v>_amd64.deb et .AppImage quand la version les a), essayer/
-    essai/Glacis.html, entrees/essai.json, appli/essai/latest.json et appli/essai/Glacis_<v>_x64-setup-essai.exe
+    essai/Glacis.html et essai/Glacis.txt, entrees/essai.json, appli/essai/latest.json et appli/essai/Glacis_<v>_x64-setup-essai.exe
         (et les paquets Linux « -essai »)
 
     python site/outils/assembler.py [--a-blanc] <paquet> [<paquet>]
@@ -20,7 +21,7 @@ de la branche de travail, où rien n'est signé).
 
 import json, shutil, sys, zipfile
 from pathlib import Path
-from regles import DOSSIER_APPLI, EXTENSIONS_PAQUETS, LIMITE_FICHIER_SITE, canal_de, ordre_version
+from regles import DOSSIER_APPLI, EXTENSIONS_PAQUETS, LIMITE_FICHIER_SITE, PAGE_A_TELECHARGER, canal_de, ordre_version
 from sceau import controler as controler_le_sceau
 
 SITE = Path(__file__).resolve().parent.parent
@@ -43,8 +44,9 @@ def lire_paquet(dossier):
 def ranger(dossier, fiche, fiche_appli, canal):
     """Page, fiche du canal, application et (stable) version en ligne, à leur place dans site/."""
     (SITE / canal).mkdir()
-    shutil.copyfile(dossier / "Glacis.html", SITE / canal / "Glacis.html")
-    fiche["fichiers"]["classe"]["url"] = f"{canal}/Glacis.html"
+    for nom in ("Glacis.html", PAGE_A_TELECHARGER):
+        shutil.copyfile(dossier / "Glacis.html", SITE / canal / nom)
+    fiche["fichiers"]["classe"]["url"] = f"{canal}/{PAGE_A_TELECHARGER}"
     (SITE / "entrees").mkdir(exist_ok=True)
     (SITE / "entrees" / f"{canal}.json").write_text(
         json.dumps(fiche, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

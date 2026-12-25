@@ -399,6 +399,8 @@ jobs:
           fi
           npx wrangler pages deploy ../../_site --project-name=glacis-classe --branch=main \
             --commit-hash="$GITHUB_SHA" --commit-message="Glacis $VERSION" --commit-dirty=true
+      - name: Fichiers en ligne identiques aux fichiers publiés
+        run: python site/outils/relire-en-ligne.py
 
   republier:
     name: Republier le site
@@ -444,3 +446,5 @@ jobs:
           fi
           npx wrangler pages deploy ../../_site --project-name=glacis-classe --branch=main \
             --commit-hash="$GITHUB_SHA" --commit-message="Site republié" --commit-dirty=true
+      - name: Fichiers en ligne identiques aux fichiers publiés
+        run: python site/outils/relire-en-ligne.py
