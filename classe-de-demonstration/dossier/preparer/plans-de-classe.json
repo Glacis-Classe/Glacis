@@ -1,0 +1,256 @@
+{
+  "plans": [
+    {
+      "id": "pnovembre",
+      "nom": "Novembre",
+      "salle": {
+        "largeur": 900,
+        "profondeur": 700
+      },
+      "meubles": [
+        {
+          "id": "mtableau",
+          "type": "tableau",
+          "x": 450,
+          "y": 12,
+          "rotation": 0,
+          "places": []
+        },
+        {
+          "id": "mbureau",
+          "type": "bureau",
+          "x": 770,
+          "y": 85,
+          "rotation": 0,
+          "places": []
+        },
+        {
+          "id": "mporte",
+          "type": "porte",
+          "x": 893,
+          "y": 610,
+          "rotation": 90,
+          "places": []
+        },
+        {
+          "id": "mfenetre1",
+          "type": "fenetre",
+          "x": 6,
+          "y": 230,
+          "rotation": 90,
+          "places": []
+        },
+        {
+          "id": "mfenetre2",
+          "type": "fenetre",
+          "x": 6,
+          "y": 480,
+          "rotation": 90,
+          "places": []
+        },
+        {
+          "id": "mcoin",
+          "type": "coin",
+          "x": 175,
+          "y": 600,
+          "rotation": 0,
+          "places": [],
+          "label": "Coin lecture"
+        },
+        {
+          "id": "mappui",
+          "type": "ronde",
+          "x": 500,
+          "y": 610,
+          "rotation": 0,
+          "places": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "metagere",
+          "type": "meuble",
+          "x": 720,
+          "y": 670,
+          "rotation": 0,
+          "places": [],
+          "label": "Jeux de maths"
+        },
+        {
+          "id": "mt11",
+          "type": "double",
+          "x": 165,
+          "y": 190,
+          "rotation": 0,
+          "places": [
+            "Kenza",
+            "Chloé"
+          ]
+        },
+        {
+          "id": "mt12",
+          "type": "double",
+          "x": 355,
+          "y": 190,
+          "rotation": 0,
+          "places": [
+            "Alice",
+            "Yanis"
+          ]
+        },
+        {
+          "id": "mt13",
+          "type": "double",
+          "x": 545,
+          "y": 190,
+          "rotation": 0,
+          "places": [
+            "Bruno",
+            "Inès"
+          ]
+        },
+        {
+          "id": "mt14",
+          "type": "double",
+          "x": 735,
+          "y": 190,
+          "rotation": 0,
+          "places": [
+            "Léon",
+            "Salomé"
+          ]
+        },
+        {
+          "id": "mt21",
+          "type": "double",
+          "x": 165,
+          "y": 305,
+          "rotation": 0,
+          "places": [
+            "Emma",
+            "Hugo"
+          ]
+        },
+        {
+          "id": "mt22",
+          "type": "double",
+          "x": 355,
+          "y": 305,
+          "rotation": 0,
+          "places": [
+            "Olivia",
+            "Joris"
+          ]
+        },
+        {
+          "id": "mt23",
+          "type": "double",
+          "x": 545,
+          "y": 305,
+          "rotation": 0,
+          "places": [
+            "Rosa",
+            "Paul"
+          ]
+        },
+        {
+          "id": "mt24",
+          "type": "double",
+          "x": 735,
+          "y": 305,
+          "rotation": 0,
+          "places": [
+            "Victoire",
+            "Maëlle"
+          ]
+        },
+        {
+          "id": "mt31",
+          "type": "double",
+          "x": 165,
+          "y": 420,
+          "rotation": 0,
+          "places": [
+            "Théo",
+            "Nolan"
+          ]
+        },
+        {
+          "id": "mt32",
+          "type": "double",
+          "x": 355,
+          "y": 420,
+          "rotation": 0,
+          "places": [
+            "Zélie",
+            "David"
+          ]
+        },
+        {
+          "id": "mt33",
+          "type": "double",
+          "x": 545,
+          "y": 420,
+          "rotation": 0,
+          "places": [
+            "Gaëlle",
+            "Rayan"
+          ]
+        },
+        {
+          "id": "mt34",
+          "type": "double",
+          "x": 735,
+          "y": 420,
+          "rotation": 0,
+          "places": [
+            "Farid",
+            "Ulysse"
+          ]
+        }
+      ],
+      "regles": [
+        {
+          "type": "separer",
+          "eleve": "Bruno",
+          "autreEleve": "Rayan",
+          "force": "obligatoire"
+        },
+        {
+          "type": "separer",
+          "eleve": "Joris",
+          "autreEleve": "Nolan",
+          "force": "souhaitee"
+        },
+        {
+          "type": "ensemble",
+          "eleve": "Alice",
+          "autreEleve": "Yanis",
+          "force": "souhaitee"
+        },
+        {
+          "type": "zone",
+          "eleve": "Léon",
+          "zone": "devant",
+          "force": "obligatoire"
+        },
+        {
+          "type": "zone",
+          "eleve": "Kenza",
+          "zone": "fenetre",
+          "force": "souhaitee"
+        }
+      ],
+      "gauchers": [
+        "Emma",
+        "Théo"
+      ],
+      "police": "script"
+    }
+  ],
+  "courant": "pnovembre",
+  "voisins": {}
+}

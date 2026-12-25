@@ -17,4 +17,13 @@ const optionsDeLangage = {
   },
 };
 
-export { fichiersIgnores, optionsDeLangage };
+/** Aucune voix de synthèse, dans la page comme dans les applis : une voix robotique lit mal à des élèves qui apprennent
+ *  à lire. Les noms du navigateur qui la font parler sont refusés, seuls ou pris à « window ». */
+const NOMS_DE_LA_VOIX = ["speechSynthesis", "SpeechSynthesisUtterance"];
+const messageDeLaVoix = "Pas de voix de synthèse dans Glacis ni dans ses applis (docs/REGLES_DU_CODE.md § 2).";
+const reglesSansVoix = {
+  "no-restricted-globals": ["error", ...NOMS_DE_LA_VOIX.map(name => ({ name, message: messageDeLaVoix }))],
+  "no-restricted-properties": ["error", ...NOMS_DE_LA_VOIX.map(property => ({ property, message: messageDeLaVoix }))],
+};
+
+export { fichiersIgnores, optionsDeLangage, reglesSansVoix };

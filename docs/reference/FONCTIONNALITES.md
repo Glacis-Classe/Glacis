@@ -337,9 +337,18 @@ livret, les bilans et Excel, la fluence, les Réglages (thème, dossier et sauve
 rapports, la cantine à l’avance, Explorer et les actions de l’assistant ; 2 de plus le 14 novembre 2026 : le dock (garder
 outils, sites et documents) et les sites (« Nouveau site », ouverture dans le navigateur).
 **Classe de démonstration et étapes interactives (lot 5, 12 novembre 2026)** : au pied de l’onglet Apprendre, « Classe de
-démonstration » ouvre une classe fictive (huit élèves, lundi 9 novembre 2026 à 10 h 40) par-dessus Glacis : tout s’y
-essaie, **rien n’est enregistré**, la vraie classe reste intacte dessous. Ruban du bas : « Voir la fin de journée »
-(16 h 45 : bilan et reprises à traiter) ou « Revenir au matin », et « Quitter ». Dans cette classe, sept étapes de cinq
+démonstration » ouvre une classe fictive par-dessus Glacis, le lundi 9 novembre 2026 à 10 h 40 : tout s’y essaie, **rien
+n’est enregistré**, la vraie classe reste intacte dessous. Depuis le 25 décembre 2026, c’est une classe complète : 24 élèves,
+plan de classe, emploi du temps, fiches de préparation, documents, tableaux et rituels liés, résultats. Ruban du bas : les
+quatre jours de la semaine du 9 au 13 novembre, chacun à son heure (lundi 10 h 40, mardi 8 h 35, jeudi 12 h 15, vendredi
+16 h 45, où restent le bilan et les reprises), « À neuf » et « Quitter ». Toucher le titre du ruban dit que la classe est inventée.
+**Tutoriel vivant (25 décembre 2026)** : dix-huit gestes à faire soi-même dans cette classe, du plus simple (lundi) au plus
+précis (vendredi). Un halo entoure le bouton à toucher, une phrase dit quoi faire, un tampon marque ce qui est réussi, même
+fait dans un autre ordre ou par un autre chemin ; « Chercher sans aide » éteint le halo, « Passer » va au geste suivant. Lundi :
+faire l’appel, ouvrir un document lié, faire une dizaine, valider une séance. Mardi : rituels, minuteur, tirage, groupes.
+Jeudi : la semaine, modifier un créneau, créer une séance, la lier, l’ouvrir. Vendredi : noter une réussite, bilan de la classe,
+fiche de la banque, bilan du jour, rapport du jour. Il s’ouvre d’office dans la version en ligne et, dans Glacis, depuis
+**Prise en main › Apprendre en faisant**. Dans cette classe, sept étapes de cinq
 tutoriels (appel, cantine, tirage au sort, minuteur, actions de l’assistant) disent « À vous » : la zone à cliquer est
 dégagée, le geste est attendu puis confirmé ; « Fais-le pour moi » le fait. Dans la vraie classe, ces étapes restent
 visuelles et proposent « Essayer en démonstration ». Absent de l’édition Remplaçant.

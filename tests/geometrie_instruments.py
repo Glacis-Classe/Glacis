@@ -390,9 +390,56 @@ async def verifier(navigateur, nom, dossier, largeur, hauteur):
     await verifier_halo_de_la_gomme(page, contexte, erreurs)
 
 
+async def poser(page, figs):
+    """Pose sur le tableau les figures données, avec l'aimant allumé."""
+    await page.evaluate(
+        "(figs)=>{Tableau.regler(t=>{t.geometrie={...(t.geometrie||{}),aimant:true,figures:figs}});Geometrie.dessiner()}",
+        figs,
+    )
+    await page.wait_for_timeout(150)
+
+
+async def glisser_instrument(page, dx, dy, instrument="equerre"):
+    """Glisse l'instrument de la distance donnée et rend l'angle et la position où il s'arrête."""
+    mesure = await page.evaluate(
+        "(type)=>{const f=Geometrie.reglages().figures.find(f=>f.type===type),q=Geometrie.monde(f,{x:14,y:14}),p=new DOMPoint(q.x,q.y).matrixTransform(Geometrie.svg.getScreenCTM());return [p.x,p.y]}",
+        instrument,
+    )
+    k = await page.evaluate("Geometrie.svg.getScreenCTM().a")
+    await page.mouse.move(*mesure)
+    await page.mouse.down()
+    for i in range(1, 9):
+        await page.mouse.move(mesure[0] + dx * k * i / 8, mesure[1] + dy * k * i / 8)
+    await page.mouse.up()
+    await page.wait_for_timeout(150)
+    return await page.evaluate(
+        "(type)=>{const f=Geometrie.reglages().figures.find(f=>f.type===type),A=Geometrie.monde(f,{x:0,y:0}),B=Geometrie.monde(f,{x:f.longueur||500,y:0});return [((f.angle%360)+360)%360, A.y, B.y, A.x]}",
+        instrument,
+    )
+
+
+async def regle_aimantee(page, regle):
+    """La règle se colle au côté d'un rectangle ; aimant éteint, elle garde son angle."""
+    rectangle = {"id": "c", "type": "rectangle", "x": 200, "y": 300, "w": 300, "h": 200, "angle": 0}
+    regle_penchee = {**regle, "x": 150, "y": 330, "angle": 4, "longueur": 500}
+    await poser(page, [rectangle, regle_penchee])
+    ang, ordonnee_a, ordonnee_b, _ = await glisser_instrument(page, 5, -40, "regle")
+    assert (ang < 0.01 or ang > 359.99) and abs(ordonnee_a - 300) < 0.01 and abs(ordonnee_b - 300) < 0.01, (
+        "règle collée au côté du rectangle",
+        ang,
+        ordonnee_a,
+        ordonnee_b,
+    )
+    await poser(page, [rectangle, regle_penchee])
+    await page.locator("#geometrieAimant").uncheck()
+    ang, *_ = await glisser_instrument(page, 5, -40, "regle")
+    assert abs(ang - 4) < 0.01, ("aimant éteint : la règle garde son angle", ang)
+
+
 async def equerre_aimantee(navigateur):
     """Équerre « magnétique » (29 novembre 2026) : déplacée près de la règle, presque parallèle, elle se colle contre
-    son bord et glisse le long ; sinon, contre un segment tracé ; loin de toute ligne, rien ne change."""
+    son bord et glisse le long ; sinon, contre un segment tracé ; la règle se colle de même au côté d'une figure ;
+    loin de toute ligne ou aimant éteint, rien ne change."""
     contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
     page = await contexte.new_page()
     erreurs = []
@@ -402,55 +449,32 @@ async def equerre_aimantee(navigateur):
     await page.evaluate("document.querySelector('#start').classList.add('hidden');Tableau.ouvrir('geometrie')")
     await page.wait_for_timeout(400)
 
-    async def poser(figs):
-        """Pose sur le tableau les figures données, avec l'aimant allumé."""
-        await page.evaluate(
-            "(figs)=>{Tableau.regler(t=>{t.geometrie={...(t.geometrie||{}),aimant:true,figures:figs}});Geometrie.dessiner()}",
-            figs,
-        )
-        await page.wait_for_timeout(150)
-
-    async def glisser_equerre(dx, dy):
-        """Glisse l'équerre de la distance donnée et rend l'angle et la position où elle s'arrête."""
-        mesure = await page.evaluate(
-            "(()=>{const f=Geometrie.reglages().figures.find(f=>f.type==='equerre'),q=Geometrie.monde(f,{x:14,y:14}),p=new DOMPoint(q.x,q.y).matrixTransform(Geometrie.svg.getScreenCTM());return [p.x,p.y]})()"
-        )
-        k = await page.evaluate("Geometrie.svg.getScreenCTM().a")
-        await page.mouse.move(*mesure)
-        await page.mouse.down()
-        for i in range(1, 9):
-            await page.mouse.move(mesure[0] + dx * k * i / 8, mesure[1] + dy * k * i / 8)
-        await page.mouse.up()
-        await page.wait_for_timeout(150)
-        return await page.evaluate(
-            "(()=>{const f=Geometrie.reglages().figures.find(f=>f.type==='equerre'),A=Geometrie.monde(f,{x:0,y:0}),B=Geometrie.monde(f,{x:f.longueur||500,y:0});return [((f.angle%360)+360)%360, A.y, B.y, A.x]})()"
-        )
-
     regle = {"id": "r", "type": "regle", "x": 100, "y": 200, "angle": 0, "longueur": 750}
     equerre = {"id": "e", "type": "equerre", "x": 200, "y": 280, "angle": 5, "longueur": 300}
-    await poser([regle, equerre])
-    ang, ordonnee_a, ordonnee_b, abscisse_a = await glisser_equerre(10, -12)
+    await poser(page, [regle, equerre])
+    ang, ordonnee_a, ordonnee_b, abscisse_a = await glisser_instrument(page, 10, -12)
     assert (ang < 0.01 or ang > 359.99) and abs(ordonnee_a - 265) < 0.01 and abs(ordonnee_b - 265) < 0.01, (
         "équerre collée contre le bord bas de la règle",
         ang,
         ordonnee_a,
         ordonnee_b,
     )
-    ang2, ay2, _, ax2 = await glisser_equerre(80, 3)
+    ang2, ay2, _, ax2 = await glisser_instrument(page, 80, 3)
     assert abs(ay2 - 265) < 0.01 and ax2 > abscisse_a + 60, ("elle glisse le long de la règle", ay2, abscisse_a, ax2)
     # sans règle : contre un segment presque parallèle
     seg = {"id": "s", "type": "segment", "x": 100, "y": 500, "w": 600, "h": 0, "angle": 0}
-    await poser([seg, {**equerre, "x": 200, "y": 512, "angle": 352}])
-    ang, ordonnee_a, ordonnee_b, _ = await glisser_equerre(5, 0)
+    await poser(page, [seg, {**equerre, "x": 200, "y": 512, "angle": 352}])
+    ang, ordonnee_a, ordonnee_b, _ = await glisser_instrument(page, 5, 0)
     assert (ang < 0.01 or ang > 359.99) and abs(ordonnee_a - 500) < 0.01, (
         "équerre posée sur le segment",
         ang,
         ordonnee_a,
         ordonnee_b,
     )
+    await regle_aimantee(page, regle)
     # loin de toute ligne : elle reste comme elle est (angle gardé)
-    await poser([regle, {**equerre, "x": 300, "y": 600, "angle": 20}])
-    ang, *_ = await glisser_equerre(10, 10)
+    await poser(page, [regle, {**equerre, "x": 300, "y": 600, "angle": 20}])
+    ang, *_ = await glisser_instrument(page, 10, 10)
     assert abs(ang - 20) < 0.01, ("loin de la règle, l'équerre garde son angle", ang)
     assert not erreurs, erreurs
     await contexte.close()

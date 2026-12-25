@@ -1,0 +1,341 @@
+/* La classe de démonstration : le cadre où elle s'ouvre dans la vraie page, son ruban, et le tutoriel vivant (la bulle, les
+   tampons, le halo). */
+.demoFond {
+  position: fixed;
+  inset: 0;
+  z-index: var(--rf-z-dessus);
+  background: var(--rf-papier);
+  display: grid;
+  place-items: center;
+}
+.demoFond iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.demoAttente {
+  font-size: var(--rf-t-4);
+  color: var(--rf-texte2);
+}
+
+/* ---------- le pied : la bulle du tutoriel, puis le ruban ---------- */
+.demoPied {
+  position: fixed;
+  left: 0.6rem;
+  bottom: 0.6rem;
+  z-index: calc(var(--rf-z-aide) + 52);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  max-width: calc(100vw - 1.2rem);
+  pointer-events: none; /* le vide à côté de la bulle laisse passer les clics */
+}
+.demoPied > * {
+  pointer-events: auto;
+}
+.demoRuban {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.9rem;
+  border-radius: var(--rf-r-m);
+  background: var(--rf-texte);
+  color: var(--rf-papier);
+  font-size: var(--rf-t-2);
+  box-shadow: var(--rf-ombre);
+}
+.demoRuban .btn {
+  flex: none;
+}
+/* « Installer Glacis » est un lien */
+:is(.demoRuban, .tutoBoutons) a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.demoTitre {
+  display: grid;
+  min-height: var(--rf-cible);
+  align-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+.demoTitre span {
+  max-width: 9.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* les jours de la semaine : un seul groupe de boutons, de même largeur */
+.demoJours {
+  display: flex;
+  gap: 0.25rem;
+}
+.demoJours .btn {
+  min-width: 4.9rem;
+}
+.tutoCrans {
+  display: flex;
+  gap: 0.2rem;
+  margin-top: 0.2rem;
+}
+.tutoCrans i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: var(--rf-r-rond);
+}
+.tutoCrans .fait {
+  border-color: var(--rf-papier);
+  background: var(--rf-juste);
+}
+/* sur ce qui se projette (tableaux, rituels, documents, applis), le ruban se réduit à son titre, au tutoriel et à la
+   sortie : les jours se choisissent sur les autres écrans */
+body:has(:is(#vueDesTableaux, #vueRituels, #vueDocument, #vueApplis, #vueAutonomie, #vueVisualisation):not(.hidden))
+  :is(.demoJours, #demoNeuf) {
+  display: none;
+}
+/* sur les tableaux, il partage le bas de l'écran avec le dock : il s'arrête avant la languette du milieu (4,75rem de
+   demi-largeur au survol) et s'efface tant que le dock est ouvert */
+body.vueTab .demoRuban {
+  max-width: calc(50vw - 6rem);
+  text-wrap: balance;
+}
+body.vueTab:has(#dockDesOutils.ouvert) .demoRuban {
+  visibility: hidden;
+}
+
+/* ---------- la bulle du tutoriel vivant ---------- */
+.tutoVivant {
+  width: 25rem;
+  max-width: 100%;
+  max-height: calc(100vh - 8rem);
+  overflow: auto;
+  padding: 0.8rem 0.9rem 0.9rem;
+  border-radius: var(--rf-r-l);
+  background: var(--rf-papier);
+  color: var(--rf-texte);
+  box-shadow:
+    0 0 0 1px var(--rf-trait),
+    var(--rf-ombre);
+  font-size: var(--rf-t-3);
+  line-height: 1.4;
+}
+.tutoVivant[hidden] {
+  display: none;
+}
+.tutoVivant:is([data-ecran="accueil"], [data-ecran="fin"]) {
+  width: 35rem;
+  padding: 1.4rem 1.6rem;
+}
+.tutoVivant[data-ecran="inventee"] {
+  width: 31rem;
+}
+body.vueTab .tutoVivant {
+  width: 21rem; /* à côté du dock des outils et de sa palette */
+}
+/* elle cacherait le bouton à toucher : elle passe à droite, à côté du dock de navigation */
+.tutoVivant.bulleDroite {
+  position: fixed;
+  right: calc(var(--rf-nav) + 1rem);
+  bottom: 0.6rem;
+}
+.tutoVivant :is(h2, h3, p) {
+  margin: 0;
+  text-wrap: pretty;
+}
+.tutoTitre {
+  font-size: var(--rf-t-5);
+  line-height: 1.15;
+}
+.tutoTitre + p {
+  margin-top: 0.4rem;
+}
+.tutoBoutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+.tutoInventee {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.9rem 0;
+  padding: 0.8rem 1rem 0.9rem;
+  border: 1px solid var(--rf-avis-trait);
+  border-radius: var(--rf-r-m);
+  background: var(--rf-avis);
+}
+[data-ecran="inventee"] .tutoInventee {
+  margin: 0;
+}
+.tutoInventee h3 {
+  font-size: var(--rf-t-4);
+}
+.tutoInventee p {
+  display: flex;
+  gap: 0.7rem;
+  font-size: var(--rf-t-2);
+}
+.tutoInventee svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--accent);
+}
+.tutoEntete {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.tutoEntete h2 {
+  flex: 1;
+  font-size: var(--rf-t-3);
+  color: var(--accent);
+}
+.tutoGeste {
+  display: flex;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+  padding: 0.7rem 0.8rem 0.8rem;
+  border-radius: var(--rf-r-m);
+  background: var(--rf-surface-douce);
+}
+.tutoGeste.fait {
+  background: color-mix(in srgb, var(--rf-juste) 10%, var(--rf-papier));
+}
+.tutoGeste > div {
+  flex: 1;
+}
+.tutoGeste h3 {
+  font-size: var(--rf-t-4);
+  line-height: 1.2;
+}
+.tutoGeste .dessinOutil {
+  flex: none;
+  width: 3.2rem;
+  height: 3.2rem;
+}
+.tutoGeste .tutoTampon {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.tutoAide {
+  font-weight: 700;
+  color: var(--rf-sel);
+}
+.tutoAide:not(:empty) {
+  margin-top: 0.35rem;
+}
+.tutoListe,
+.tutoTampons {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tutoListe .ligneDeMenu {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+}
+.tutoListe [aria-current="true"] {
+  font-weight: 700;
+}
+.tutoTampons {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.7rem 0.4rem;
+  font-size: var(--rf-t-1);
+  line-height: 1.2;
+  text-align: center;
+}
+.tutoTampons li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+}
+/* le tampon : sa place en pointillé, puis l'encre verte, un peu de travers comme posé à la main */
+.tutoTampon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1.5px dashed var(--rf-texte2);
+  border-radius: var(--rf-r-rond);
+  color: var(--rf-texte2);
+}
+.tutoTampon svg {
+  width: 58%;
+  height: 58%;
+}
+.tutoTampon.fait {
+  border: 2px solid var(--rf-juste-texte);
+  outline: 1px solid var(--rf-juste-texte);
+  outline-offset: -0.3rem;
+  background: color-mix(in srgb, var(--rf-juste) 8%, var(--rf-papier));
+  color: var(--rf-juste-texte);
+  rotate: -8deg;
+}
+li:nth-child(even) > .tutoTampon.fait {
+  rotate: 7deg;
+}
+
+/* ---------- le halo ---------- */
+.tutoHalo {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 3px solid var(--rf-sel);
+  border-radius: var(--rf-r-m);
+  background: none;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--rf-sel) 22%, transparent);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.leger) .tutoHalo {
+    animation: tutoHalo 1.4s ease-out infinite;
+  }
+  body:not(.leger) .tutoGeste.fait .tutoTampon {
+    animation: tutoTampon 0.34s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  body:not(.leger) .tutoVivant:not(.bulleDroite) {
+    animation: tutoArrivee 0.28s ease-out;
+  }
+}
+@keyframes tutoHalo {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--rf-sel) 70%, transparent);
+  }
+}
+@keyframes tutoTampon {
+  from {
+    transform: scale(2) rotate(22deg);
+    opacity: 0;
+  }
+}
+@keyframes tutoArrivee {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+@media print {
+  .demoPied,
+  .tutoHalo,
+  .demoFond {
+    display: none;
+  }
+}

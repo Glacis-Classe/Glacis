@@ -552,7 +552,7 @@ l'une des listes de cette feuille (compacte, grande), on ne réécrit pas une ta
 | Composant | Règle |
 |---|---|
 | **Bouton d'en-tête des fenêtres** (`.panneauEntete button`, lot P des dettes, 20 décembre 2026) | dessiné **une seule fois**, en tête de `styles/composants.css` (§ 0) : carré arrondi `--rf-r-rond` de 2,3 × 2,1 rem sur `--teinte2`, pictogramme `--accent`, au moins 32 px ; dans une fenêtre de verre, verre blanc à 45 % et liseré. Les pastilles fermer, agrandir et réduire et le rouage « Choisir les outils » gardent leurs teintes de survol dans leurs feuilles (`styles/design-fenetres.css`, `coeur/fenetres.css`, `styles/design.css`), faute de variable de charte pour ces teintes |
-| **Bouton à texte** (`.btn`) | **courant : 44 px**, texte `--rf-t-3` ; **compact : 36 px**, texte `--rf-t-2` (`.btn.mini`, bandeaux d'options, barres fines d'un outil, listes) ; **grand : 56 px**, texte `--rf-t-4` (`.btn.grand` et l'action que l'on touche **au tableau, devant la classe** : rituels, appel, cantine, minuteur, numération, droite graduée). Sur un écran de 1366 × 768 : au moins 36, 32 et 44 px |
+| **Bouton à texte** (`.btn`) | **courant : 44 px**, texte `--rf-t-3` ; **compact : 36 px**, texte `--rf-t-2` (`.btn.mini`, bandeaux d'options, barres fines d'un outil, listes) ; **grand : 56 px**, texte `--rf-t-4` (`.btn.grand` et l'action que l'on touche **au tableau, devant la classe** : rituels, appel, cantine, minuteur, numération, droite graduée). Sur une bande sombre : `.btn.surSombre` (papier plein) ; un nom et son complément dessous : `.btn.enEtages`. Sur un écran de 1366 × 768 : au moins 36, 32 et 44 px |
 | **Hors gabarit, voulu** (revu au § 14 : « Tirer au sort » entre dans le gabarit) | les gestes vedettes (« Tirer au sort », « Démarrer » du chronomètre, boutons de la carte « En ce moment »), les tuiles, le pavé du code, les flèches (`.nav`) et les liens (`.lien`) gardent leur dessin |
 | **Champ** | 44 px, rayon `--rf-r-m`, contour 1 px `--rf-trait-fort`, fond blanc, texte `--rf-t-3` ; liste déroulante : chevron dessiné ; **compact** (36 px, rayon `--rf-r-s`) dans une liste serrée ou un tableau ; **grand** à côté de grands boutons (numération) ; dans une fenêtre, le fond suit le verre (§ 1.4). Les champs d'élève (cases d'opération, tableau de numération) et les titres modifiables (minuteur, chronomètre) ne sont pas des champs de formulaire : classe `.champBrut` ou classes existantes |
 | **Pastille** (case à cocher dans son étiquette) | la même dans les bandeaux, les fenêtres et Préparer : pilule blanche de 36 px, contour `--rf-trait-fort`, rond vide ; cochée : pleine `--accent`, texte blanc ; **désactivée** : jamais pleine, estompée, point gris si elle est cochée. Écrire `<label class="ck"><input type="checkbox"> nom</label>`. Exceptions gardées : cases « fait » de la journée (`.caseDeLigneFaite`), listes des notes, choix des outils (`.ligneOutil`), interrupteurs (`.boutonBascule`) |
@@ -966,7 +966,16 @@ Même chiffre en pilule (`.assistantCompte`) sur l'onglet « Conseils ». Ni ani
 (`.assistantDemonstration`, `--rf-h-m`) ; cadre plein écran `.demoFond` (`--rf-z-dessus`) ; **ruban** `.demoRuban` en bas à gauche, pilule
 sombre (`--rf-texte` sur `--rf-papier` inversés), boutons clairs de `--rf-h-s`, au-dessus du voile d'un tutoriel et sous sa
 bulle. Sur les tableaux, il s'arrête avant la languette du dock (texte sur deux lignes si la place manque) et s'efface tant que
-le dock est ouvert. **Étape à essayer** : encart `.tourEssai` sur `--rf-sel-doux` (« À vous : … »), cerné de `--rf-sel` et suivi de
+le dock est ouvert. Il montre les quatre jours de la semaine en boutons à étages (`.btn.surSombre.enEtages` : le nom, l'heure, un
+cran par geste ; le jour affiché est plein, `aria-pressed`), « n sur 18 », « À neuf » et la sortie ; sur les écrans pleins
+(tableaux, rituels, documents, applis), il se réduit au titre, au compte et à la sortie.
+**Tutoriel vivant** (25 décembre 2026, piste « La semaine sert de plateau », choisie) : **bulle** `.tutoVivant` papier
+opaque, rayon `--rf-r-l`, posée au-dessus du ruban, à gauche ; elle passe à droite si elle cache le bouton à toucher. Le geste
+à faire est sur `--rf-sel-doux`, avec la tuile illustrée de l'écran où il se fait et une phrase `--rf-sel` qui dit où toucher ; le
+geste réussi est sur fond vert pâle, avec son **tampon** `.tutoTampon` (rond double, pictogramme du geste ; pointillé tant qu'il
+reste à faire). **Halo** `.tutoHalo` : un trait `--rf-sel` autour du seul bouton à toucher, qui bat doucement (fixe si les
+mouvements sont réduits) et laisse passer les clics. **« Une classe inventée »** : encadré jaune pâle, trois lignes, dès l'accueil,
+et par le titre du ruban ensuite. Ni points, ni chronomètre, ni son. **Étape à essayer** : encart `.tourEssai` sur `--rf-sel-doux` (« À vous : … »), cerné de `--rf-sel` et suivi de
 « C'est fait. » une fois le geste réussi ; le voile est percé sur la zone à cliquer.
 **Accès directs de la recherche** (lot 4) : sous le titre « Aller à », des lignes `.assistantAller` de `--rf-h-l` sur fond
 `--rf-sel-doux`, pictogramme `--rf-sel`, nom en gras et étiquette de la source en `--rf-t-2`, sur une ligne chacune.
@@ -976,7 +985,8 @@ et libellé sur une ligne). **Journal** « Ce que j'ai fait aujourd'hui » (`.as
 heure en gras, ligne annulée barrée et grise, bouton « Annuler » de `--rf-h-s`. **Réglage** (`.assistantReglage`) : une ligne par
 action, nom et pictogramme `--rf-sel`, phrase en `--rf-t-2`, sélecteur segmenté commun (`.boutonsSegmentes`). Une fenêtre de dialogue
 ouverte pendant que la bulle est dépliée se centre à droite de la bulle (au-dessus d'elle sous 1280 px de large).
-CSS propriétaire : `accompagnement/assistant.css` ; habillage de verre : `styles/verre.css`.
+CSS propriétaire : `accompagnement/assistant.css` ; la démonstration et son tutoriel : `accompagnement/demonstration.css` ; habillage
+de verre : `styles/verre.css`.
 
 
 ## Ajustements des tableaux et de l’appel — essai du 7 novembre 2026

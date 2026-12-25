@@ -24,7 +24,7 @@
 | **Canal** | **stable** (versions publiées) ou **essai** (versions à tester) sur le site des mises à jour |
 | **Charte** | règles visuelles ([`CHARTE_GRAPHIQUE.md`](CHARTE_GRAPHIQUE.md)) ; variables `--rf-*` de `styles/charte.css` |
 | **Classe (édition)** | `dist/Glacis.html`, l'édition de l'enseignant titulaire (`EDITION = "classe"`) |
-| **Version en ligne** | la page d'essai à ouvrir sur le site (`python3 build/construire.py --en-ligne`, `dist/en-ligne/`) : la classe de démonstration seule, sans fichier ni prénom de la classe ; les fonctions de la version installée y sont grisées et montrent un **aperçu** de captures (`coeur/en-ligne.js`, `EN_LIGNE`) |
+| **Version en ligne** | la page d'essai à ouvrir sur le site (`python3 build/construire.py --en-ligne`, `dist/en-ligne/`) : la classe de démonstration seule, sans fichier ni prénom d'une vraie classe ; les fonctions qui demandent un fichier, un site ou un réglage de l'enseignant y sont grisées et montrent un **aperçu** de captures (`coeur/en-ligne.js`, `EN_LIGNE`) |
 | **Code de protection** | code qui protège Réglages et Résultats (`Code`) ; seule son empreinte est gardée |
 | **Couche** | redéfinition ou complément d'une fonction d'un module par un **autre** module ; interdite (`build/dependances.mjs` pour un autre module, `eslint.config.js` pour un prototype du navigateur) ; il reste une exemption, `coeur/mode-leger.js` (le mode léger, qui ralentit les animations du navigateur) |
 | **Couloir** | colonne d'un niveau dans la Journée en cours double |

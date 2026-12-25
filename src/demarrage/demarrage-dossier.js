@@ -90,8 +90,8 @@ async function dossierInaccessible() {
 async function brancherLeDossierRetenu(delai) {
   if (DEMO) {
     // classe de démonstration : un dossier en mémoire, jamais celui retenu sur ce poste
-    Dossier.retablir({ handle: Demonstration.dossier() });
     try {
+      Dossier.retablir({ handle: await Demonstration.dossier() });
       await Dossier.brancher(/** @type {DossierChoisi} */ (Dossier.handle));
     } catch (e) {
       console.warn(e);

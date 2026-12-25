@@ -152,6 +152,8 @@ async def controler_les_couleurs_et_les_mots(page):
     )
     assert "deux couleurs" in await page.inner_text("#lectureCouleurs")
     await page.click("#acLMots")
+    # la fenêtre s'ouvre après la lecture de la liste des mots connus
+    await page.wait_for_selector("[data-mot]")
     mots = await page.evaluate("[...document.querySelectorAll('[data-mot]')].map(bouton => bouton.dataset.mot)")
     assert mots == ["fils", "zorglub", "blanc", "de", "lapin", "le", "les", "omelette", "titre", "une"], mots
     assert "deux façons" in await page.inner_text("[data-mot=fils]")
@@ -232,14 +234,22 @@ async def controler_les_autres_documents(page):
         f"{PONTS} === 5 && !document.querySelector('.feuilleDuDocument [style*=\"color:#\"]')",
     )
     await page.select_option("#lectureCouleurs", "2")
+    protege = pdf_pages(1).replace(b"/Root 1 0 R", b"/Root 1 0 R /Encrypt << /Filter /Standard >>")
     for nom, octets, attendu in (
         ("Image.pdf", pdf_pages(1), "ne contient pas de texte"),
+        ("Protégé.pdf", protege, "ouvrez une copie sans protection"),
+        ("Abîmé.pdf", b"rien", "vérifiez qu'il s'ouvre"),
         ("Abîmé.docx", b"rien", "Impossible de colorier"),
         ("Notes.txt", b"le lapin", "Choisissez un PDF"),
     ):
         await ouvrir(page, nom, octets)
         await jusqua(page, "!!document.querySelector('.lectureVide')")
         assert attendu in await page.inner_text(".lectureVide"), await page.inner_text(".lectureVide")
+    # les fichiers refusés sont notés dans le journal des erreurs ; une image sans texte n'est pas une erreur
+    notes = await page.evaluate(
+        "JournalErreurs.liste().filter(e => e.endroit.includes('non colorié')).map(e => e.message)"
+    )
+    assert len(notes) == 3 and not any("ne contient pas de texte" in note for note in notes), notes
 
 
 async def main():

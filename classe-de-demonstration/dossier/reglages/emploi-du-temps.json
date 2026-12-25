@@ -1,0 +1,608 @@
+{
+  "version": 1,
+  "jours": {
+    "lundi": [
+      {
+        "id": "clun08300",
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "icone": "calendrier",
+        "compte": "francais",
+        "detail": ""
+      },
+      {
+        "id": "clun08450",
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "icone": "calculMental",
+        "detail": ""
+      },
+      {
+        "id": "clun09000",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "clun09400",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Écriture",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": ""
+      },
+      {
+        "id": "clun10050",
+        "debut": "10:05",
+        "fin": "10:20",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "ballon",
+        "detail": ""
+      },
+      {
+        "id": "clun10200",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": ""
+      },
+      {
+        "id": "clun11050",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Dictée et grammaire",
+        "type": "francais",
+        "icone": "ardoise",
+        "detail": ""
+      },
+      {
+        "id": "clun11200",
+        "debut": "11:20",
+        "fin": "11:45",
+        "titre": "Compréhension et vocabulaire",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "clun11450",
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "icone": "repas",
+        "detail": ""
+      },
+      {
+        "id": "clun13450",
+        "debut": "13:45",
+        "fin": "13:55",
+        "titre": "Lecture offerte",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "clun13550",
+        "debut": "13:55",
+        "fin": "14:25",
+        "titre": "Anglais",
+        "type": "anglais",
+        "icone": "bulle",
+        "detail": ""
+      },
+      {
+        "id": "clun14250",
+        "debut": "14:25",
+        "fin": "15:10",
+        "titre": "EPS",
+        "type": "eps",
+        "icone": "ballon",
+        "lieu": "Cour",
+        "detail": ""
+      },
+      {
+        "id": "clun15100",
+        "debut": "15:10",
+        "fin": "15:25",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "ballon",
+        "detail": ""
+      },
+      {
+        "id": "clun15250",
+        "debut": "15:25",
+        "fin": "15:50",
+        "titre": "Le temps",
+        "type": "histoire",
+        "icone": "globe",
+        "domaine": "hge",
+        "detail": ""
+      },
+      {
+        "id": "clun15500",
+        "debut": "15:50",
+        "fin": "16:20",
+        "titre": "Écoute musicale",
+        "type": "musique",
+        "icone": "note",
+        "detail": ""
+      },
+      {
+        "id": "clun16200",
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "icone": "cahierJ",
+        "compte": "francais",
+        "detail": ""
+      }
+    ],
+    "mardi": [
+      {
+        "id": "cmar08300",
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "icone": "calendrier",
+        "compte": "francais",
+        "detail": ""
+      },
+      {
+        "id": "cmar08450",
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "icone": "calculMental",
+        "detail": ""
+      },
+      {
+        "id": "cmar09000",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "cmar09400",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Écriture",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": ""
+      },
+      {
+        "id": "cmar10050",
+        "debut": "10:05",
+        "fin": "10:20",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "ballon",
+        "detail": ""
+      },
+      {
+        "id": "cmar10200",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": ""
+      },
+      {
+        "id": "cmar11050",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Dictée et grammaire",
+        "type": "francais",
+        "icone": "ardoise",
+        "detail": ""
+      },
+      {
+        "id": "cmar11200",
+        "debut": "11:20",
+        "fin": "11:45",
+        "titre": "Compréhension et vocabulaire",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "cmar11450",
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "icone": "repas",
+        "detail": ""
+      },
+      {
+        "id": "cmar13450",
+        "debut": "13:45",
+        "fin": "13:55",
+        "titre": "Lecture offerte",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "cmar13550",
+        "debut": "13:55",
+        "fin": "14:30",
+        "titre": "La matière",
+        "type": "sciences",
+        "icone": "loupe",
+        "domaine": "sci",
+        "detail": ""
+      },
+      {
+        "id": "cmar14300",
+        "debut": "14:30",
+        "fin": "15:10",
+        "titre": "EPS",
+        "type": "eps",
+        "icone": "ballon",
+        "lieu": "Salle de motricité",
+        "detail": ""
+      },
+      {
+        "id": "cmar15100",
+        "debut": "15:10",
+        "fin": "15:25",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "ballon",
+        "detail": ""
+      },
+      {
+        "id": "cmar15250",
+        "debut": "15:25",
+        "fin": "15:50",
+        "titre": "Anglais",
+        "type": "anglais",
+        "icone": "bulle",
+        "detail": ""
+      },
+      {
+        "id": "cmar15500",
+        "debut": "15:50",
+        "fin": "16:20",
+        "titre": "Le temps",
+        "type": "histoire",
+        "icone": "globe",
+        "domaine": "hge",
+        "detail": ""
+      },
+      {
+        "id": "cmar16200",
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "icone": "cahierJ",
+        "compte": "francais",
+        "detail": ""
+      }
+    ],
+    "jeudi": [
+      {
+        "id": "cjeu08300",
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "icone": "calendrier",
+        "compte": "francais",
+        "detail": ""
+      },
+      {
+        "id": "cjeu08450",
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "icone": "calculMental",
+        "detail": ""
+      },
+      {
+        "id": "cjeu09000",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "cjeu09400",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Écriture",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": ""
+      },
+      {
+        "id": "cjeu10050",
+        "debut": "10:05",
+        "fin": "10:20",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "ballon",
+        "detail": ""
+      },
+      {
+        "id": "cjeu10200",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": ""
+      },
+      {
+        "id": "cjeu11050",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Dictée et grammaire",
+        "type": "francais",
+        "icone": "ardoise",
+        "detail": ""
+      },
+      {
+        "id": "cjeu11200",
+        "debut": "11:20",
+        "fin": "11:45",
+        "titre": "Compréhension et vocabulaire",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "cjeu11450",
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "icone": "repas",
+        "detail": ""
+      },
+      {
+        "id": "cjeu13450",
+        "debut": "13:45",
+        "fin": "13:55",
+        "titre": "Lecture offerte",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "cjeu13550",
+        "debut": "13:55",
+        "fin": "14:30",
+        "titre": "Maths : espace et géométrie",
+        "type": "maths",
+        "icone": "geometrie",
+        "detail": ""
+      },
+      {
+        "id": "cjeu14300",
+        "debut": "14:30",
+        "fin": "15:10",
+        "titre": "EPS",
+        "type": "eps",
+        "icone": "ballon",
+        "lieu": "Cour",
+        "detail": ""
+      },
+      {
+        "id": "cjeu15100",
+        "debut": "15:10",
+        "fin": "15:25",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "ballon",
+        "detail": ""
+      },
+      {
+        "id": "cjeu15250",
+        "debut": "15:25",
+        "fin": "15:50",
+        "titre": "Anglais",
+        "type": "anglais",
+        "icone": "bulle",
+        "detail": ""
+      },
+      {
+        "id": "cjeu15500",
+        "debut": "15:50",
+        "fin": "16:20",
+        "titre": "La matière",
+        "type": "sciences",
+        "icone": "loupe",
+        "domaine": "sci",
+        "detail": ""
+      },
+      {
+        "id": "cjeu16200",
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "icone": "cahierJ",
+        "compte": "francais",
+        "detail": ""
+      }
+    ],
+    "vendredi": [
+      {
+        "id": "cven08300",
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "icone": "calendrier",
+        "compte": "francais",
+        "detail": ""
+      },
+      {
+        "id": "cven08450",
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "icone": "calculMental",
+        "detail": ""
+      },
+      {
+        "id": "cven09000",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "icone": "livre",
+        "detail": ""
+      },
+      {
+        "id": "cven09400",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Écriture",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": ""
+      },
+      {
+        "id": "cven10050",
+        "debut": "10:05",
+        "fin": "10:20",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "ballon",
+        "detail": ""
+      },
+      {
+        "id": "cven10200",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": ""
+      },
+      {
+        "id": "cven11050",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Dictée et grammaire",
+        "type": "francais",
+        "icone": "ardoise",
+        "detail": ""
+      },
+      {
+        "id": "cven11200",
+        "debut": "11:20",
+        "fin": "11:45",
+        "titre": "Production d'écrits",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": ""
+      },
+      {
+        "id": "cven11450",
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "icone": "repas",
+        "detail": ""
+      },
+      {
+        "id": "cven13450",
+        "debut": "13:45",
+        "fin": "14:05",
+        "titre": "EMC",
+        "type": "emc",
+        "icone": "coeur",
+        "detail": ""
+      },
+      {
+        "id": "cven14050",
+        "debut": "14:05",
+        "fin": "14:30",
+        "titre": "Chant",
+        "type": "musique",
+        "icone": "note",
+        "detail": ""
+      },
+      {
+        "id": "cven14300",
+        "debut": "14:30",
+        "fin": "15:10",
+        "titre": "EPS",
+        "type": "eps",
+        "icone": "ballon",
+        "lieu": "Salle de motricité",
+        "detail": ""
+      },
+      {
+        "id": "cven15100",
+        "debut": "15:10",
+        "fin": "15:25",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "ballon",
+        "detail": ""
+      },
+      {
+        "id": "cven15250",
+        "debut": "15:25",
+        "fin": "16:20",
+        "titre": "Arts plastiques",
+        "type": "arts",
+        "icone": "palette",
+        "detail": ""
+      },
+      {
+        "id": "cven16200",
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "icone": "cahierJ",
+        "compte": "francais",
+        "detail": ""
+      }
+    ]
+  },
+  "types": {
+    "sciences": {
+      "nom": "Sciences et technologie",
+      "icone": "loupe",
+      "couleur": "#2e8b57"
+    },
+    "histoire": {
+      "nom": "Histoire et géographie",
+      "icone": "globe",
+      "couleur": "#8a6d3b"
+    }
+  }
+}

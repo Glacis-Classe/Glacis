@@ -1,0 +1,1048 @@
+{
+  "jours": {
+    "2026-11-09": {
+      "plan": [
+        {
+          "id": "clun08300",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels",
+          "type": "rituel",
+          "icone": "calendrier",
+          "compte": "francais",
+          "contenu": "Objectif : se repérer dans la date et dire la suite des nombres.\n1. Accueil (4 min) : chacun range ses affaires, place son étiquette de cantine et choisit un livre.\n2. Appel, cantine et métiers (4 min) : les nouveaux responsables de la semaine sont nommés.\n3. Date et météo (3 min) : hier, aujourd'hui, demain ; cette semaine, il n'y a pas école mercredi.\n4. Nombre du jour : 32 (4 min) : trente-deuxième jour d'école ; dizaines, unités, le nombre avant, le nombre après.",
+          "materiel": "Étiquettes de cantine, éphéméride, roue des jours",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rlundi",
+              "fichier": "rituels-lundi.rituels.json",
+              "nom": "Rituels du lundi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "clun08450",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "icone": "calculMental",
+          "contenu": "Objectif : connaitre les compléments à 10.\n1. Jeu des mains (3 min) : je montre des doigts, la classe montre ce qui manque pour faire 10.\n2. Ardoise (6 min) : huit calculs à trous, réponse cachée puis levée au signal.\n3. Deux problèmes à l'oral (5 min) : « 6 enfants sont dans la cour, 4 arrivent. Combien sont-ils ? » puis « Il y a 10 manteaux, 3 sont tombés. Combien sont encore accrochés ? »\n4. Bilan (1 min) : la paire que l'on veut retenir ce soir.",
+          "materiel": "Ardoises, feutres, boite de dix",
+          "diff": "Garder la boite de dix et ses jetons sous les yeux ; donner aussi 20 comme total à ceux qui répondent sans compter.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rlundi",
+              "fichier": "rituels-lundi.rituels.json",
+              "nom": "Rituels du lundi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "clun09000",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Lecture : v",
+          "type": "francais",
+          "icone": "livre",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-lec-v-1",
+              "nom": "Lire et écrire « v » (1)"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "plecturev",
+              "fichier": "Lecture - v.tableau.json",
+              "nom": "Lecture : v",
+              "couleur": "#2f6fd6"
+            },
+            {
+              "type": "doc",
+              "nom": "Lire v.pdf",
+              "chemin": "documents/Lecture/Lire v.pdf"
+            }
+          ]
+        },
+        {
+          "id": "clun09400",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Écriture : le v",
+          "type": "francais",
+          "icone": "crayon",
+          "contenu": "Objectif : tracer le « v » en cursive et l'attacher aux voyelles.\n1. Le geste (5 min) : en l'air, sur la table, puis sur l'ardoise ; je pars en pont, je descends, je remonte et je finis par une petite boucle.\n2. Modèle au tableau (4 min) : j'écris en disant le geste, la classe le redit.\n3. Cahier d'écriture (13 min) : une ligne de v, une ligne de va, une ligne de vélo.\n4. Regard sur son travail (3 min) : chacun entoure son plus beau « v » et dit pourquoi.",
+          "materiel": "Ardoises, cahiers d'écriture, modèle au tableau",
+          "diff": "Repasser d'abord un grand « v » pointillé ; pour aller plus loin, écrire livre et ouvre sans lever le crayon.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pecriturev",
+              "fichier": "Écriture - v.tableau.json",
+              "nom": "Écriture : v",
+              "couleur": "#1f9a4b"
+            }
+          ]
+        },
+        {
+          "id": "clun10050",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause",
+          "icone": "ballon"
+        },
+        {
+          "id": "clun10200",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Maths : grouper par dix",
+          "type": "maths",
+          "icone": "nombres",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-ma-dix-1",
+              "nom": "Grouper par dix pour compter vite"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pmaths34",
+              "fichier": "Maths - 34 cubes.tableau.json",
+              "nom": "Maths : 34 cubes",
+              "couleur": "#d23b3b"
+            }
+          ]
+        },
+        {
+          "id": "clun11050",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Dictée et grammaire",
+          "type": "francais",
+          "icone": "ardoise",
+          "contenu": "Objectif : écrire les syllabes entendues ; reconnaitre une phrase.\n1. Dictée de syllabes (6 min) : va, vi, vou, ève, vré, sur l'ardoise, avec correction après chaque syllabe.\n2. Dictée de mots (4 min) : vélo, vol.\n3. La phrase (5 min) : je dis trois suites de mots, la classe montre le pouce si c'est une phrase ; on cherche la majuscule et le point.",
+          "materiel": "Ardoises, trois bandes de phrases",
+          "diff": "Fournir les lettres mobiles à trois élèves ; faire ajouter le mot olive aux plus à l'aise."
+        },
+        {
+          "id": "clun11200",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Compréhension : Le Petit Chaperon rouge",
+          "type": "francais",
+          "icone": "livre",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-comp-chaperon-1",
+              "nom": "Le Petit Chaperon rouge, premier épisode"
+            },
+            {
+              "type": "doc",
+              "nom": "Le Petit Chaperon rouge, à lire à la classe.pdf",
+              "chemin": "documents/Lecture/Le Petit Chaperon rouge, à lire à la classe.pdf"
+            }
+          ]
+        },
+        {
+          "id": "clun11450",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause",
+          "icone": "repas"
+        },
+        {
+          "id": "clun13450",
+          "debut": "13:45",
+          "fin": "13:55",
+          "titre": "Lecture offerte : Les Musiciens de Brême",
+          "type": "francais",
+          "icone": "livre",
+          "contenu": "Objectif : écouter une histoire pour le plaisir.\n1. Retour au calme (2 min) : têtes posées, lumière baissée.\n2. Lecture (8 min) : Les Musiciens de Brême, des frères Grimm, jusqu'à l'arrivée devant la maison des voleurs.",
+          "materiel": "Le conte des frères Grimm"
+        },
+        {
+          "id": "clun13550",
+          "debut": "13:55",
+          "fin": "14:25",
+          "titre": "Anglais : What colour is it?",
+          "type": "anglais",
+          "icone": "bulle",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-an-colours-3",
+              "nom": "What colour is it?"
+            }
+          ]
+        },
+        {
+          "id": "clun14250",
+          "debut": "14:25",
+          "fin": "15:10",
+          "titre": "EPS : jeu des balles brulantes",
+          "type": "eps",
+          "icone": "ballon",
+          "lieu": "Cour",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-eps-balles-3",
+              "nom": "Jeu des balles brulantes (3)"
+            }
+          ]
+        },
+        {
+          "id": "clun15100",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause",
+          "icone": "ballon"
+        },
+        {
+          "id": "clun15250",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "Le temps : la semaine et le mois",
+          "type": "histoire",
+          "icone": "globe",
+          "domaine": "hge",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-hi-semaine",
+              "nom": "La semaine et le mois"
+            },
+            {
+              "type": "doc",
+              "nom": "Le calendrier de novembre.pdf",
+              "chemin": "documents/Le temps/Le calendrier de novembre.pdf"
+            }
+          ]
+        },
+        {
+          "id": "clun15500",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "Écoute musicale : L'Automne",
+          "type": "musique",
+          "icone": "note",
+          "contenu": "Objectif : reconnaitre ce qui change dans une musique (vite ou lent, fort ou doux).\n1. Première écoute (6 min) : L'Automne de Vivaldi, début du premier mouvement, yeux fermés.\n2. Ce que l'on a entendu (7 min) : violons, moments forts, moments doux ; je note les mots au tableau.\n3. Seconde écoute (10 min) : lever la main quand la musique devient douce, la baisser quand elle devient forte.\n4. Trace (7 min) : dessiner la musique avec des lignes, serrées ou larges.",
+          "materiel": "Enregistrement de L'Automne (Vivaldi), feuilles blanches, crayons de couleur",
+          "diff": "Donner deux images, le vent et le calme, à montrer pendant l'écoute ; faire nommer un autre instrument aux élèves qui en jouent."
+        },
+        {
+          "id": "clun16200",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "icone": "cahierJ",
+          "compte": "francais",
+          "contenu": "Objectif : dire ce que l'on a appris.\n1. Rappel (4 min) : chacun dit à son voisin un mot avec « v ».\n2. Devoirs (4 min) : lire la fiche « Lire v » à la maison ; la fiche est collée dans le cahier.\n3. Rangement (2 min) : les responsables ramassent les cahiers.",
+          "materiel": "Cahiers de liaison",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Devoirs de la semaine.pdf",
+              "chemin": "documents/Devoirs/Devoirs de la semaine.pdf"
+            }
+          ]
+        }
+      ],
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00"
+    },
+    "2026-11-10": {
+      "plan": [
+        {
+          "id": "cmar08300",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels",
+          "type": "rituel",
+          "icone": "calendrier",
+          "compte": "francais",
+          "contenu": "Objectif : se repérer dans la date et dire la suite des nombres.\n1. Accueil (4 min) : chacun range ses affaires et place son étiquette de cantine.\n2. Appel et cantine (3 min) : avec le responsable de la date et les facteurs.\n3. Date et météo (4 min) : demain, c'est le 11 novembre : pas d'école.\n4. Nombre du jour : 33 (4 min) : deux chiffres pareils, mais trois dizaines et trois unités.",
+          "materiel": "Éphéméride, roue des jours",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rmardi",
+              "fichier": "rituels-mardi.rituels.json",
+              "nom": "Rituels du mardi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "cmar08450",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "icone": "calculMental",
+          "contenu": "Objectif : connaitre les doubles jusqu'à 5 + 5.\n1. Doubles avec les doigts (4 min) : la même chose sur chaque main.\n2. Ardoise (7 min) : dix calculs, les doubles puis leurs voisins : 4 + 4, puis 4 + 5.\n3. Jeu du furet (3 min) : la suite des nombres de deux en deux jusqu'à 20.\n4. Bilan (1 min) : le double le plus facile, le double à revoir.",
+          "materiel": "Ardoises, dominos",
+          "diff": "Garder les dominos des doubles sur la table ; demander les doubles jusqu'à 10 + 10 aux plus à l'aise.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rmardi",
+              "fichier": "rituels-mardi.rituels.json",
+              "nom": "Rituels du mardi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "cmar09000",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Lecture : le vélo",
+          "type": "francais",
+          "icone": "livre",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-lec-v-2",
+              "nom": "Lire et écrire « v » (2)"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "ptextevelo",
+              "fichier": "Texte - le vélo.tableau.json",
+              "nom": "Texte : le vélo",
+              "couleur": "#2f6fd6"
+            },
+            {
+              "type": "doc",
+              "nom": "Le vélo.pdf",
+              "chemin": "documents/Lecture/Le vélo.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cmar09400",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Écriture : copier une phrase",
+          "type": "francais",
+          "icone": "crayon",
+          "contenu": "Objectif : copier une phrase mot par mot, sans oublier la majuscule et le point.\n1. Lecture de la phrase (4 min) : Léo a lavé le vélo. On compte les mots, on repère les espaces.\n2. Méthode (5 min) : je regarde le mot, je le dis, je l'écris sans regarder, je vérifie.\n3. Copie (13 min) : la phrase une fois, puis son mot préféré sur une ligne.\n4. Relecture (3 min) : le voisin vérifie la majuscule, les espaces et le point.",
+          "materiel": "Cahiers d'écriture, phrase au tableau",
+          "diff": "Copier seulement « le vélo » ; copier la phrase en changeant le prénom."
+        },
+        {
+          "id": "cmar10050",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause",
+          "icone": "ballon"
+        },
+        {
+          "id": "cmar10200",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Maths : dizaines et unités",
+          "type": "maths",
+          "icone": "nombres",
+          "contenu": "Problèmes du jour, lus à voix haute :\na) Léo a 8 billes. Il en gagne 5. Combien de billes a-t-il ?\nb) Il y a 12 gouters dans le panier. On en distribue 6. Combien en reste-t-il ?\nc) Une table a 4 pieds. Combien de pieds ont 2 tables ?",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-ma-dix-2",
+              "nom": "Dizaines et unités : 34, c'est 30 + 4"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pmaths304",
+              "fichier": "Maths - 30 + 4.tableau.json",
+              "nom": "Maths : 30 + 4",
+              "couleur": "#d23b3b"
+            },
+            {
+              "type": "doc",
+              "nom": "Dizaines et unités.pdf",
+              "chemin": "documents/Maths/Dizaines et unités.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cmar11050",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Dictée et grammaire",
+          "type": "francais",
+          "icone": "ardoise",
+          "contenu": "Objectif : écrire une phrase dictée ; reconnaitre un nom.\n1. Dictée (9 min) : Léo a lavé le vélo. Je dis la phrase entière, puis mot par mot, puis entière.\n2. Le nom (6 min) : je lis dix mots, on garde ceux qui nomment une personne, un animal ou une chose.",
+          "materiel": "Cahiers du jour, étiquettes de mots",
+          "diff": "Donner la phrase avec deux mots à compléter ; faire ajouter une phrase de son choix."
+        },
+        {
+          "id": "cmar11200",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Vocabulaire : la forêt",
+          "type": "francais",
+          "icone": "livre",
+          "contenu": "Objectif : employer les mots de la forêt pour raconter.\n1. Rappel du conte (5 min) : où marche la fillette ? Je note les mots trouvés.\n2. Mots nouveaux (8 min) : sentier, clairière, tronc, feuillage, mousse, avec une photo pour chacun.\n3. Tri (7 min) : ce que l'on voit au sol, ce que l'on voit en l'air.\n4. Réemploi (5 min) : raconter la promenade à son voisin avec trois mots de la liste.",
+          "materiel": "Cinq photos de forêt, affiche de mots",
+          "diff": "Deux mots seulement, avec leur photo ; chercher un mot de la même famille : feuille, feuillage."
+        },
+        {
+          "id": "cmar11450",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause",
+          "icone": "repas"
+        },
+        {
+          "id": "cmar13450",
+          "debut": "13:45",
+          "fin": "13:55",
+          "titre": "Lecture offerte : Les Musiciens de Brême",
+          "type": "francais",
+          "icone": "livre",
+          "contenu": "Objectif : écouter une histoire pour le plaisir.\n1. Rappel (2 min) : où avions-nous laissé les quatre animaux ?\n2. Lecture (8 min) : la fin du conte.",
+          "materiel": "Le conte des frères Grimm"
+        },
+        {
+          "id": "cmar13550",
+          "debut": "13:55",
+          "fin": "14:30",
+          "titre": "La matière : faire fondre un glaçon",
+          "type": "sciences",
+          "icone": "loupe",
+          "domaine": "sci",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-sc-glacon",
+              "nom": "Faire fondre un glaçon"
+            },
+            {
+              "type": "doc",
+              "nom": "Solide ou liquide.pdf",
+              "chemin": "documents/La matière/Solide ou liquide.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cmar14300",
+          "debut": "14:30",
+          "fin": "15:10",
+          "titre": "EPS : danser comme les feuilles",
+          "type": "eps",
+          "icone": "ballon",
+          "lieu": "Salle de motricité",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-eps-danse-2",
+              "nom": "Danser comme les feuilles (2)"
+            }
+          ]
+        },
+        {
+          "id": "cmar15100",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause",
+          "icone": "ballon"
+        },
+        {
+          "id": "cmar15250",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "Anglais : I like red",
+          "type": "anglais",
+          "icone": "bulle",
+          "contenu": "Objectif : dire une couleur que l'on aime.\n1. Rituel (4 min) : Hello! How are you? What day is it today?\n2. Rappel des couleurs (5 min) : avec les foulards, en chuchotant puis à voix haute.\n3. I like red (6 min) : je montre un cœur et une couleur ; la classe répète, puis cinq élèves.\n4. Le sondage (8 min) : chacun demande « Do you like blue? » à trois camarades et fait une croix.\n5. Bilan (2 min) : la couleur préférée de la classe.",
+          "materiel": "Foulards, cartes de couleur, une grille de sondage par élève",
+          "diff": "Répondre par yes ou no ; ajouter I don't like."
+        },
+        {
+          "id": "cmar15500",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "Le temps : le 11 novembre",
+          "type": "histoire",
+          "icone": "globe",
+          "domaine": "hge",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-hi-11nov",
+              "nom": "Le 11 novembre sur le calendrier"
+            },
+            {
+              "type": "doc",
+              "nom": "Le calendrier de novembre.pdf",
+              "chemin": "documents/Le temps/Le calendrier de novembre.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cmar16200",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "icone": "cahierJ",
+          "compte": "francais",
+          "contenu": "Objectif : dire ce que l'on a appris.\n1. Rappel (4 min) : trente-quatre, c'est combien de dizaines et d'unités ?\n2. Devoirs (4 min) : relire « Le vélo » à quelqu'un de la maison.\n3. Rangement (2 min) : pas d'école demain, on se retrouve jeudi.",
+          "materiel": "Cahiers de liaison",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Devoirs de la semaine.pdf",
+              "chemin": "documents/Devoirs/Devoirs de la semaine.pdf"
+            }
+          ]
+        }
+      ],
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00"
+    },
+    "2026-11-12": {
+      "plan": [
+        {
+          "id": "cjeu08300",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels",
+          "type": "rituel",
+          "icone": "calendrier",
+          "compte": "francais",
+          "contenu": "Objectif : se repérer dans la date et dire la suite des nombres.\n1. Accueil (4 min) : chacun range ses affaires et place son étiquette de cantine.\n2. Appel et cantine (3 min).\n3. Date et météo (4 min) : hier, c'était le 11 novembre ; qui a vu une cérémonie ?\n4. Nombre du jour : 34 (4 min) : on retrouve les cubes de lundi, 3 paquets de dix et 4 cubes.",
+          "materiel": "Éphéméride, roue des jours",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rjeudi",
+              "fichier": "rituels-jeudi.rituels.json",
+              "nom": "Rituels du jeudi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "cjeu08450",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "icone": "calculMental",
+          "contenu": "Objectif : ajouter 1, 2 ou 10 à un nombre.\n1. Sur la bande numérique (4 min) : avancer d'une case, de deux cases, de dix cases.\n2. Ardoise (8 min) : 23 + 1, 23 + 2, 23 + 10 ; puis quatre autres nombres.\n3. Bilan (3 min) : quand on ajoute 10, quel chiffre change ?",
+          "materiel": "Bande numérique, ardoises",
+          "diff": "Garder la bande numérique et les barres de dix ; ajouter 20 aux plus à l'aise.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rjeudi",
+              "fichier": "rituels-jeudi.rituels.json",
+              "nom": "Rituels du jeudi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "cjeu09000",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Lecture : ch",
+          "type": "francais",
+          "icone": "livre",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-lec-ch-1",
+              "nom": "Lire et écrire « ch » (1)"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "plecturech",
+              "fichier": "Lecture - ch.tableau.json",
+              "nom": "Lecture : ch",
+              "couleur": "#2f6fd6"
+            },
+            {
+              "type": "doc",
+              "nom": "Lire ch.pdf",
+              "chemin": "documents/Lecture/Lire ch.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cjeu09400",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Écriture : ch",
+          "type": "francais",
+          "icone": "crayon",
+          "contenu": "Objectif : tracer « ch » en cursive sans lever le crayon.\n1. Le geste (5 min) : le rond du c, la grande boucle du h, le pont ; en l'air, puis sur l'ardoise.\n2. Modèle au tableau (4 min) : la boucle monte à la troisième ligne.\n3. Cahier d'écriture (13 min) : une ligne de ch, une ligne de chou, une ligne de cheval.\n4. Regard sur son travail (3 min) : chacun entoure sa plus belle boucle.",
+          "materiel": "Ardoises, cahiers d'écriture, modèle au tableau",
+          "diff": "Tracer d'abord la grande boucle seule ; écrire « le chat » et « la vache » avec leur petit mot.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pecriturech",
+              "fichier": "Écriture - ch.tableau.json",
+              "nom": "Écriture : ch",
+              "couleur": "#1f9a4b"
+            }
+          ]
+        },
+        {
+          "id": "cjeu10050",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause",
+          "icone": "ballon"
+        },
+        {
+          "id": "cjeu10200",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Maths : comparer et ranger",
+          "type": "maths",
+          "icone": "nombres",
+          "contenu": "Problèmes du jour, réponse sur l'ardoise :\na) Dans la classe, 24 élèves. 14 mangent à la cantine. Combien rentrent à la maison ?\nb) Éva a 20 images et Léo 10 de plus. Combien d'images a Léo ?",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-ma-comparer",
+              "nom": "Comparer et ranger des nombres"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pmathscomparer",
+              "fichier": "Maths - 23 et 32.tableau.json",
+              "nom": "Maths : 23 et 32",
+              "couleur": "#d23b3b"
+            },
+            {
+              "type": "doc",
+              "nom": "Comparer et ranger.pdf",
+              "chemin": "documents/Maths/Comparer et ranger.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cjeu11050",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Dictée et grammaire",
+          "type": "francais",
+          "icone": "ardoise",
+          "contenu": "Objectif : écrire des mots avec « ch » ; choisir le ou la.\n1. Dictée de syllabes (4 min) : cha, chou, che, ruche.\n2. Dictée de mots (5 min) : chou, riche, vache.\n3. Le ou la (6 min) : je dis un nom, la classe répond le ou la ; on range dix étiquettes en deux colonnes.",
+          "materiel": "Ardoises, dix étiquettes de noms illustrées",
+          "diff": "Fournir l'étiquette « ch » ; faire trouver cinq noms de plus pour chaque colonne."
+        },
+        {
+          "id": "cjeu11200",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Compréhension : Le Petit Chaperon rouge",
+          "type": "francais",
+          "icone": "livre",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-comp-chaperon-2",
+              "nom": "Le Petit Chaperon rouge, deuxième épisode"
+            },
+            {
+              "type": "doc",
+              "nom": "Le Petit Chaperon rouge, à lire à la classe.pdf",
+              "chemin": "documents/Lecture/Le Petit Chaperon rouge, à lire à la classe.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cjeu11450",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause",
+          "icone": "repas"
+        },
+        {
+          "id": "cjeu13450",
+          "debut": "13:45",
+          "fin": "13:55",
+          "titre": "Lecture offerte : une fable",
+          "type": "francais",
+          "icone": "livre",
+          "contenu": "Objectif : écouter un texte ancien et en retrouver l'histoire.\n1. Lecture (4 min) : Le Corbeau et le Renard, de La Fontaine.\n2. Qui, où, quoi (4 min) : le fromage, la ruse, la leçon.\n3. Relecture (2 min) : la classe dit les derniers mots de chaque vers.",
+          "materiel": "Les Fables de La Fontaine"
+        },
+        {
+          "id": "cjeu13550",
+          "debut": "13:55",
+          "fin": "14:30",
+          "titre": "Maths : le plan de la classe",
+          "type": "maths",
+          "icone": "geometrie",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-ma-plan",
+              "nom": "Se repérer sur le plan de la classe"
+            },
+            {
+              "type": "doc",
+              "nom": "Le plan de ma classe.pdf",
+              "chemin": "documents/Maths/Le plan de ma classe.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cjeu14300",
+          "debut": "14:30",
+          "fin": "15:10",
+          "titre": "EPS : jeu des balles brulantes",
+          "type": "eps",
+          "icone": "ballon",
+          "lieu": "Cour",
+          "contenu": "Objectif : viser les espaces libres du camp adverse.\n1. Mise en train (7 min) : la rivière et les rochers.\n2. Lancers (8 min) : par-dessus le banc, puis dans une zone de couleur.\n3. Jeu (18 min) : quatre manches de trois minutes, les rôles changent à chaque manche.\n4. Bilan (4 min) : comment vider son camp plus vite ?\n5. Retour au calme (3 min) : marcher en silence et respirer lentement.",
+          "materiel": "24 balles en mousse, un banc, chasubles, feuille de score",
+          "diff": "Rapprocher la ligne de lancer ; viser une zone précise."
+        },
+        {
+          "id": "cjeu15100",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause",
+          "icone": "ballon"
+        },
+        {
+          "id": "cjeu15250",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "Anglais : jeu et chanson",
+          "type": "anglais",
+          "icone": "bulle",
+          "contenu": "Objectif : comprendre une couleur dans une consigne et chanter ensemble.\n1. Rituel (4 min) : la météo : It's rainy, it's sunny.\n2. Touch something… (7 min) : je donne une couleur, puis un élève mène le jeu.\n3. Chanson (11 min) : Rain, rain, go away ; écouter, répéter vers par vers, chanter avec les gestes.\n4. Bilan (3 min) : chacun dit un mot qu'il sait maintenant.",
+          "materiel": "Cartes de couleur, paroles de la comptine",
+          "diff": "Faire seulement les gestes de la chanson ; mener le jeu à la place de l'enseignant."
+        },
+        {
+          "id": "cjeu15500",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "La matière : lire un thermomètre",
+          "type": "sciences",
+          "icone": "loupe",
+          "domaine": "sci",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-sc-thermometre",
+              "nom": "Lire un thermomètre"
+            },
+            {
+              "type": "doc",
+              "nom": "Lire un thermomètre.pdf",
+              "chemin": "documents/La matière/Lire un thermomètre.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cjeu16200",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "icone": "cahierJ",
+          "compte": "francais",
+          "contenu": "Objectif : dire ce que l'on a appris.\n1. Rappel (4 min) : un mot avec « ch », un nombre plus grand que 40.\n2. Devoirs (4 min) : lire la fiche « Lire ch » à la maison.\n3. Rangement (2 min) : apporter des feuilles d'arbres demain pour les arts plastiques.",
+          "materiel": "Cahiers de liaison",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Devoirs de la semaine.pdf",
+              "chemin": "documents/Devoirs/Devoirs de la semaine.pdf"
+            }
+          ]
+        }
+      ],
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00"
+    },
+    "2026-11-13": {
+      "plan": [
+        {
+          "id": "cven08300",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels",
+          "type": "rituel",
+          "icone": "calendrier",
+          "compte": "francais",
+          "contenu": "Objectif : se repérer dans la date et dire la suite des nombres.\n1. Accueil (4 min) : chacun range ses affaires et place son étiquette de cantine.\n2. Appel et cantine (3 min).\n3. Date et météo (4 min) : combien de jours d'école cette semaine ?\n4. Nombre du jour : 35 (4 min) : on l'écrit de trois façons.",
+          "materiel": "Éphéméride, roue des jours",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rvendredi",
+              "fichier": "rituels-vendredi.rituels.json",
+              "nom": "Rituels du vendredi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "cven08450",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "icone": "calculMental",
+          "contenu": "Objectif : calculer vite et juste, et voir ses progrès.\n1. Échauffement (4 min) : compléments à 10 et doubles, à l'oral.\n2. Test d'une minute (3 min) : vingt calculs déjà travaillés ; je fais le plus de calculs possible.\n3. Correction (5 min) : chacun compte ses réussites et les note sur sa fiche de progrès.\n4. Bilan (3 min) : un calcul que je sais par cœur, un calcul à revoir.",
+          "materiel": "Feuilles du test, sablier d'une minute, fiches de progrès",
+          "diff": "Dix calculs au lieu de vingt ; continuer au verso avec des sommes jusqu'à 20.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rvendredi",
+              "fichier": "rituels-vendredi.rituels.json",
+              "nom": "Rituels du vendredi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "cven09000",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Lecture : le chou roule",
+          "type": "francais",
+          "icone": "livre",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-lec-ch-2",
+              "nom": "Lire et écrire « ch » (2)"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "ptextechou",
+              "fichier": "Texte - le chou roule.tableau.json",
+              "nom": "Texte : le chou roule",
+              "couleur": "#2f6fd6"
+            },
+            {
+              "type": "doc",
+              "nom": "Le chou roule.pdf",
+              "chemin": "documents/Lecture/Le chou roule.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cven09400",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Écriture : copier sans modèle",
+          "type": "francais",
+          "icone": "crayon",
+          "contenu": "Objectif : garder un mot entier en mémoire pour l'écrire.\n1. Mémoriser (6 min) : le mot est montré, lu, épelé, puis caché.\n2. Écrire (12 min) : le chou, la vache, le cheval ; on découvre le modèle pour vérifier.\n3. Une phrase (5 min) : Le chat a filé.\n4. Relecture (2 min) : souligner le mot dont on est fier.",
+          "materiel": "Cahiers d'écriture, cache en carton",
+          "diff": "Un mot à la fois, avec les syllabes de deux couleurs ; écrire une deuxième phrase de mémoire."
+        },
+        {
+          "id": "cven10050",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause",
+          "icone": "ballon"
+        },
+        {
+          "id": "cven10200",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Maths : faire le point et résoudre",
+          "type": "maths",
+          "icone": "nombres",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-ma-bilan",
+              "nom": "Faire le point sur les dizaines, puis résoudre"
+            },
+            {
+              "type": "doc",
+              "nom": "Je fais le point.pdf",
+              "chemin": "documents/Maths/Je fais le point.pdf"
+            },
+            {
+              "type": "doc",
+              "nom": "Je fais le point, ce qu'il faut dicter.pdf",
+              "chemin": "documents/Maths/Je fais le point, ce qu'il faut dicter.pdf"
+            },
+            {
+              "type": "doc",
+              "nom": "Problèmes.pdf",
+              "chemin": "documents/Maths/Problèmes.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cven11050",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Dictée et grammaire",
+          "type": "francais",
+          "icone": "ardoise",
+          "contenu": "Objectif : écrire une phrase dictée ; distinguer un seul et plusieurs.\n1. Dictée (9 min) : Le chat a vu le chou. La phrase entière, puis mot par mot, puis entière.\n2. Un seul ou plusieurs (6 min) : je montre des images, la classe lève un doigt ou deux mains ; on compare « le chat » et « les chats » à l'oral.",
+          "materiel": "Cahiers du jour, huit images",
+          "diff": "Donner les mots de la phrase en étiquettes à remettre dans l'ordre ; transformer la phrase avec plusieurs chats, à l'oral."
+        },
+        {
+          "id": "cven11200",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Production d'écrits : une phrase drôle",
+          "type": "francais",
+          "icone": "crayon",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-pe-phrase",
+              "nom": "Écrire une phrase drôle"
+            },
+            {
+              "type": "doc",
+              "nom": "J'écris une phrase.pdf",
+              "chemin": "documents/Écriture/J'écris une phrase.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cven11450",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause",
+          "icone": "repas"
+        },
+        {
+          "id": "cven13450",
+          "debut": "13:45",
+          "fin": "14:05",
+          "titre": "EMC : les droits de l'enfant",
+          "type": "emc",
+          "icone": "coeur",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-emc-droits",
+              "nom": "Les droits de l'enfant : aller à l'école"
+            }
+          ]
+        },
+        {
+          "id": "cven14050",
+          "debut": "14:05",
+          "fin": "14:30",
+          "titre": "Chant : Il pleut, il pleut, bergère",
+          "type": "musique",
+          "icone": "note",
+          "contenu": "Objectif : chanter ensemble, en écoutant les autres.\n1. Échauffement (5 min) : respirer, s'étirer, faire la sirène.\n2. Découverte (6 min) : j'interprète le premier couplet, on cherche l'histoire racontée.\n3. Apprentissage (11 min) : phrase par phrase, puis enchainées ; un groupe chante, l'autre bat la pulsation.\n4. Bilan (3 min) : le couplet en entier, tous ensemble.",
+          "materiel": "Paroles de la chanson traditionnelle",
+          "diff": "Fredonner la mélodie en gardant les gestes ; chanter le deuxième couplet en petit groupe."
+        },
+        {
+          "id": "cven14300",
+          "debut": "14:30",
+          "fin": "15:10",
+          "titre": "EPS : danser comme les feuilles",
+          "type": "eps",
+          "icone": "ballon",
+          "lieu": "Salle de motricité",
+          "contenu": "Objectif : se souvenir d'une danse à deux et la montrer.\n1. Mise en train (6 min) : marcher, tourner, se poser, sur la musique.\n2. Répétition (12 min) : retrouver la danse de mardi : début immobile, chute, fin immobile.\n3. Enrichir (8 min) : ajouter un moment où l'on tourne ensemble.\n4. Présentation (10 min) : la moitié de la classe danse, l'autre regarde et choisit un geste.\n5. Retour au calme (4 min) : allongés, écouter la fin de la musique.",
+          "materiel": "Musique instrumentale lente, foulards",
+          "diff": "Danser avec un foulard ; se décaler d'un temps avec son partenaire."
+        },
+        {
+          "id": "cven15100",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause",
+          "icone": "ballon"
+        },
+        {
+          "id": "cven15250",
+          "debut": "15:25",
+          "fin": "16:20",
+          "titre": "Arts plastiques : empreintes d'automne",
+          "type": "arts",
+          "icone": "palette",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-ap-empreintes",
+              "nom": "Empreintes d'automne"
+            }
+          ]
+        },
+        {
+          "id": "cven16200",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "icone": "cahierJ",
+          "compte": "francais",
+          "contenu": "Objectif : regarder sa semaine.\n1. Rappel (5 min) : trois réussites de la semaine, écrites au tableau.\n2. Devoirs (3 min) : lire « Le chou roule » à quelqu'un ce week-end.\n3. Rangement (2 min) : les responsables de la semaine sont applaudis.",
+          "materiel": "Cahiers de liaison",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Devoirs de la semaine.pdf",
+              "chemin": "documents/Devoirs/Devoirs de la semaine.pdf"
+            }
+          ]
+        }
+      ],
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00"
+    }
+  },
+  "imports": {},
+  "bilans": {},
+  "archives": {}
+}

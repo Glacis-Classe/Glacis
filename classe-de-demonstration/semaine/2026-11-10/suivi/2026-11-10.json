@@ -1,0 +1,150 @@
+{
+  "date": "2026-11-10",
+  "absents": [
+    "Hugo"
+  ],
+  "appel": {
+    "matin": {
+      "absents": [
+        "Hugo"
+      ],
+      "valide": "2026-11-10T08:38:00"
+    },
+    "apm": {
+      "absents": [
+        "Hugo"
+      ],
+      "valide": "2026-11-10T13:49:00"
+    },
+    "motifs": {
+      "Hugo": {
+        "motif": "Maladie"
+      }
+    },
+    "retards": {
+      "matin": [
+        "Zélie"
+      ],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Alice",
+      "Bruno",
+      "Emma",
+      "Farid",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Olivia",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Victoire",
+      "Yanis"
+    ],
+    "valide": true,
+    "maj": "2026-11-10T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "cmar08300",
+        "titre": "Accueil et rituels",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "cmar08450",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "id": "cmar09000",
+        "titre": "Lecture : le vélo",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait"
+      },
+      {
+        "i": 3,
+        "id": "cmar09400",
+        "titre": "Écriture : copier une phrase",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "revoir",
+        "note": "La majuscule et le point sont oubliés par la moitié de la classe."
+      },
+      {
+        "i": 5,
+        "id": "cmar10200",
+        "titre": "Maths : dizaines et unités",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 6,
+        "id": "cmar11050",
+        "titre": "Dictée et grammaire",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 7,
+        "id": "cmar11200",
+        "titre": "Vocabulaire : la forêt",
+        "prevu": "11 h 20 – 11 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 9,
+        "id": "cmar13450",
+        "titre": "Lecture offerte : Les Musiciens de Brême",
+        "prevu": "13 h 45 – 13 h 55",
+        "statut": "fait"
+      },
+      {
+        "i": 10,
+        "id": "cmar13550",
+        "titre": "La matière : faire fondre un glaçon",
+        "prevu": "13 h 55 – 14 h 30",
+        "statut": "fait",
+        "note": "Hypothèse la plus fréquente : « dans la main, ça va fondre ». Vérifiée !"
+      },
+      {
+        "i": 11,
+        "id": "cmar14300",
+        "titre": "EPS : danser comme les feuilles",
+        "prevu": "14 h 30 – 15 h 10",
+        "statut": "fait"
+      },
+      {
+        "i": 13,
+        "id": "cmar15250",
+        "titre": "Anglais : I like red",
+        "prevu": "15 h 25 – 15 h 50",
+        "statut": "partiel",
+        "note": "Le sondage n'est pas fini : deux questions restent."
+      },
+      {
+        "i": 14,
+        "id": "cmar15500",
+        "titre": "Le temps : le 11 novembre",
+        "prevu": "15 h 50 – 16 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 15,
+        "id": "cmar16200",
+        "titre": "Bilan de la journée",
+        "prevu": "16 h 20 – 16 h 30",
+        "statut": "fait"
+      }
+    ]
+  }
+}

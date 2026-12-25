@@ -1210,15 +1210,6 @@ html:not(.js) .pas .ecran {
 .feuille .essai {
   margin: 14px 0 0 10px;
 }
-.feuille .note {
-  font-size: 0.92rem;
-  color: var(--doux);
-  max-width: 36em;
-  margin: 22px auto 0;
-  background: rgba(var(--creme-rvb), 0.86);
-  border-radius: 14px;
-  padding: 10px 14px;
-}
 @media (max-width: 560px) {
   .feuille {
     padding: 44px 20px 36px 44px;
@@ -2393,10 +2384,69 @@ kbd {
 }
 /* Télécharger : la feuille arrive tout de suite */
 section#installer {
-  padding-top: clamp(44px, 6vw, 72px);
+  padding-top: clamp(24px, 3vw, 40px);
 }
-#installer .cartes {
-  margin-top: 26px;
+/* les trois systèmes côte à côte, d'un seul regard, chacun avec son bouton */
+.feuille.systemes {
+  max-width: 1080px;
+  padding-block: 32px 38px;
+}
+.systemes img {
+  width: 68px;
+  height: 68px;
+  margin-bottom: 8px;
+}
+.systemes .cursive {
+  margin-top: 0.35em;
+}
+.choixDuSysteme {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.choixDuSysteme li {
+  padding: 20px 18px 22px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rl);
+  background: var(--creme);
+  box-shadow: 0 14px 30px -22px rgba(var(--bleu-rvb), 0.5);
+}
+.choixDuSysteme h3 {
+  font-size: 1.4rem;
+}
+.choixDuSysteme p {
+  color: var(--doux);
+  margin-top: 12px;
+}
+.choixDuSysteme .bouton {
+  justify-content: center;
+  margin-top: 0;
+  padding-inline: 20px;
+}
+.systemes .config {
+  width: fit-content;
+}
+.systemes details {
+  background: var(--creme);
+  border-color: var(--trait);
+  text-align: left;
+}
+@media (max-width: 860px) {
+  .choixDuSysteme {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .systemes .cursive {
+    font-size: 1.6rem;
+  }
+  .choixDuSysteme .bouton {
+    padding-inline: 14px;
+    font-size: 1rem;
+  }
 }
 #comparer {
   padding-top: clamp(50px, 7vw, 90px);

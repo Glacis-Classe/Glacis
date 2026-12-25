@@ -54,32 +54,39 @@
     <!-- repère visé par le bouton « Ouvrir » des anciennes applications (…/#appli) -->
     <span id="appli"></span>
     <div class="contenu">
-      <div class="feuille" data-r>
+      <div class="feuille systemes" data-r>
         <img src="icone.svg" alt="" width="92" height="92">
-        <h2>Installer Glacis</h2>
-        <p class="cursive">sur Windows</p>
-        <p id="appliLien"><!--TELECHARGER--><span class="pastille">Bientôt disponible</span><!--/TELECHARGER--></p>
-        <p class="config">Windows&nbsp;10 ou&nbsp;11 (64&nbsp;bits)<i>·</i>sans droits d'administrateur<br>écran ou vidéoprojecteur de 1366&nbsp;×&nbsp;768 au&nbsp;moins</p>
-        <p class="note">Windows peut afficher «&nbsp;Windows a protégé votre ordinateur&nbsp;»&nbsp;: c'est l'avertissement habituel pour un logiciel qui n'a pas de certificat payant de Microsoft. Choisissez «&nbsp;Informations complémentaires&nbsp;» puis «&nbsp;Exécuter quand même&nbsp;». Ensuite, Glacis se met à jour de lui-même (Réglages › Mises à jour), et chaque mise à jour est signée&nbsp;: Glacis refuse un fichier dont la signature ne correspond pas.</p>
-        <p class="empreinte"><!--EMPREINTE--><!--/EMPREINTE--></p>
+        <h2>Télécharger Glacis</h2>
+        <p class="cursive">pour Windows, Linux et Mac</p>
+        <ul class="choixDuSysteme">
+          <li>
+            <h3>Windows</h3>
+            <p id="appliLien"><!--TELECHARGER--><span class="pastille">Bientôt disponible</span><!--/TELECHARGER--></p>
+            <p>L'application, pour Windows&nbsp;10 ou&nbsp;11 (64&nbsp;bits). Elle s'installe sans droits d'administrateur.</p>
+          </li>
+          <li>
+            <h3>Linux</h3>
+            <p id="appliLinux"><!--TELECHARGER_LINUX--><span class="pastille">À partir de la version 6.1</span><!--/TELECHARGER_LINUX--></p>
+            <p>L'application, en paquet .deb, pour Ubuntu&nbsp;22.04 et suivantes, Debian&nbsp;12, Linux Mint&nbsp;21 et&nbsp;22, Zorin&nbsp;OS&nbsp;17 et&nbsp;18. Le mot de passe d'administrateur est demandé.</p>
+          </li>
+          <li>
+            <h3>Mac</h3>
+            <p><a class="bouton" href="stable/Glacis.txt" download="Glacis.html">Télécharger pour Mac</a></p>
+            <p>Une page, Glacis.html, à ouvrir avec Chrome ou Edge. Elle fonctionne aussi sous Windows et Linux, sans rien installer.</p>
+          </li>
+        </ul>
+        <p class="config">Version <!--C:version-->6.0.1<!--/C--><i>·</i>gratuit<i>·</i>sans compte<i>·</i>écran ou vidéoprojecteur de 1366&nbsp;×&nbsp;768 au&nbsp;moins</p>
+        <details>
+          <summary>Windows affiche «&nbsp;Windows a protégé votre ordinateur&nbsp;»&nbsp;?</summary>
+          <p>C'est l'avertissement habituel pour un logiciel qui n'a pas de certificat payant de Microsoft. Choisissez «&nbsp;Informations complémentaires&nbsp;» puis «&nbsp;Exécuter quand même&nbsp;».</p>
+        </details>
+        <details>
+          <summary>Mises à jour et vérification du fichier</summary>
+          <p>Glacis se met à jour de lui-même (Réglages › Mises à jour), et chaque mise à jour est signée&nbsp;: Glacis refuse un fichier dont la signature ne correspond pas.</p>
+          <p class="empreinte">Installateur pour Windows&nbsp;: <!--EMPREINTE--><!--/EMPREINTE--></p>
+        </details>
       </div>
-      <div class="cartes">
-        <div class="carte" data-r>
-          <h3>Linux</h3>
-          <p>Paquet .deb pour Ubuntu 22.04 et suivantes, Debian 12, Linux Mint 21 et 22, Zorin OS 17 et 18.</p>
-          <p id="appliLinux"><!--TELECHARGER_LINUX--><span class="pastille">À partir de la version 6.1</span><!--/TELECHARGER_LINUX--></p>
-        </div>
-        <div class="carte" data-r style="--i:1">
-          <h3>Mac, ou tout ordinateur</h3>
-          <p>La page Glacis.html, à ouvrir avec Chrome ou Edge. Rangée dans votre dossier Glacis, elle s'y remplace en un clic à chaque nouvelle version.</p>
-          <p><a class="lien" href="stable/Glacis.txt" download="Glacis.html">Télécharger Glacis.html</a></p>
-        </div>
-        <div class="carte" data-r style="--i:2">
-          <h3>Sans rien installer</h3>
-          <p>La version en ligne s'ouvre dans le navigateur, avec une classe fictive. Rien n'est enregistré.</p>
-          <p><a class="lien" href="essayer/">Essayer dans le navigateur</a></p>
-        </div>
-      </div>
+      <p class="remarque" data-r><b>Sans rien télécharger&nbsp;:</b> la <a href="essayer/">version en ligne</a> s'ouvre dans le navigateur, avec une classe fictive. Rien n'est enregistré.</p>
     </div>
   </section>
 
@@ -95,11 +102,11 @@
               <tr><td></td><th scope="col">Application installée</th><th scope="col">Page Glacis.html</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Mises à jour</th><td>Proposées à l'ouverture. Un clic&nbsp;: Glacis s'installe et se relance.</td><td>Proposées à l'ouverture. Si la page n'est pas rangée dans votre dossier Glacis, le nouveau fichier est à enregistrer, puis à ouvrir.</td></tr>
+              <tr><th scope="row">Mises à jour</th><td>Proposées à l'ouverture. Un clic&nbsp;: Glacis s'installe et se relance. Sur Linux, le mot de passe d'administrateur est demandé.</td><td>Proposées à l'ouverture. Si la page n'est pas rangée dans votre dossier Glacis, le nouveau fichier est à enregistrer, puis à ouvrir.</td></tr>
               <tr><th scope="row">Dossier de la classe</th><td>Choisi une fois, retrouvé à chaque ouverture.</td><td>Le navigateur peut redemander l'autorisation à chaque ouverture.</td></tr>
               <tr><th scope="row">Navigateur</th><td>Aucun à ouvrir&nbsp;: Glacis a sa propre fenêtre.</td><td>Chrome ou Edge, avec ses onglets et ses extensions.</td></tr>
               <tr><th scope="row">Mémoire</th><td colspan="2">À titre d'exemple, sur Linux, au démarrage, l'application consomme 280&nbsp;Mo de mémoire vive, contre 505&nbsp;Mo si le navigateur n'est ouvert que pour Glacis.</td></tr>
-              <tr><th scope="row">Ordinateur</th><td>Windows 10 ou 11.</td><td>Windows, Mac ou Linux.</td></tr>
+              <tr><th scope="row">Ordinateur</th><td>Windows 10 ou 11, ou Linux (paquet .deb).</td><td>Windows, Mac ou Linux.</td></tr>
             </tbody>
           </table>
         </div>
@@ -140,8 +147,12 @@
           <p>Avec un TBI, oui&nbsp;: en mode TBI, on écrit au stylet par-dessus ce qui est affiché. Sans écran interactif, tout se pilote à la souris, depuis le fond de la classe. Les écrans numériques interactifs (ENI) seront pris en charge dans une prochaine version.</p>
         </details>
         <details data-r>
-          <summary>Et sur Mac, Linux ou tablette&nbsp;?</summary>
-          <p>Sur Mac, téléchargez la page <a href="stable/Glacis.txt" download="Glacis.html">Glacis.html</a> (dernière version stable) et ouvrez-la avec Chrome ou Edge (ou Brave, en activant «&nbsp;File System Access API&nbsp;» dans brave://flags). Firefox et Safari ne permettent pas à Glacis d'enregistrer votre classe dans un dossier de votre ordinateur. Sur Linux, un paquet .deb est proposé à partir de la version&nbsp;6.1&nbsp;; la page Glacis.html y fonctionne aussi. Il n'y a pas de version pour tablette.</p>
+          <summary>Quel navigateur sur Mac&nbsp;?</summary>
+          <p>Chrome ou Edge (ou Brave, en activant «&nbsp;File System Access API&nbsp;» dans brave://flags). Firefox et Safari ne permettent pas à Glacis d'enregistrer votre classe dans un dossier de votre ordinateur. Rangée dans votre dossier Glacis, la page Glacis.html s'y remplace en un clic à chaque nouvelle version.</p>
+        </details>
+        <details data-r>
+          <summary>Et sur tablette&nbsp;?</summary>
+          <p>Il n'y a pas de version pour tablette.</p>
         </details>
         <details data-r>
           <summary>Une mise à jour a affiché «&nbsp;signature refusée&nbsp;»&nbsp;?</summary>

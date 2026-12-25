@@ -21,6 +21,7 @@ import { bilanEnOrdre, nomAvecNiveau } from "./bilan-par-niveau.js";
 import { etatJournee } from "./deroule.js";
 import { creneaux, planDuJour } from "./edt-modele.js";
 import { hhmm, mdVersHtml, Rapport } from "./rapport.js";
+import { contenuPrepare } from "./seance-preparee.js";
 import { compterLesStatuts, resumeDuBilan, statutDuBilan, STATUTS, texteDuStatut } from "./statuts-du-bilan.js";
 
 /** @typedef {import("./deroule.js").ActiviteDuJour} ActiviteDuJour */
@@ -91,7 +92,7 @@ const JourneeFaites = {
     activites.forEach(({ creneau, entree }) => {
       const reel = entree?.debut && entree?.fin ? `${hhmm(entree.debut)} – ${hhmm(entree.fin)}` : "";
       lignes.push(
-        `| ${plage(creneau)} | ${cell(nomAvecNiveau(creneau))} | ${cell(creneau.contenu || creneau.detail)} ` +
+        `| ${plage(creneau)} | ${cell(nomAvecNiveau(creneau))} | ${cell(contenuPrepare(creneau) || creneau.detail)} ` +
           `| ${texteDuStatut(entree?.statut, "non cochée")} | ${reel} | ${cell(notesDuRapport(entree))} |`
       );
     });
@@ -104,7 +105,7 @@ const JourneeFaites = {
           "",
           ...groupes[cle].map(
             ({ creneau, e: entree }) =>
-              `- ${nomAvecNiveau(creneau)}${creneau.contenu ? " : " + creneau.contenu : ""}${entree?.reporte ? ` (reporté au ${dateTexte(dateDuTexte(entree.reporte.date))})` : ""}`
+              `- ${nomAvecNiveau(creneau)}${contenuPrepare(creneau) ? " : " + contenuPrepare(creneau) : ""}${entree?.reporte ? ` (reporté au ${dateTexte(dateDuTexte(entree.reporte.date))})` : ""}`
           )
         );
     };

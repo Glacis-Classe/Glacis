@@ -7,6 +7,7 @@
      « ponts », puis avant d'enregistrer : il ne le découvre pas une fois le document imprimé. */
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
@@ -103,6 +104,7 @@ async function enregistrerLeDocument(lecture, affiche, colorier) {
     if (choix === "telecharger") telechargerFichier(fichier, `${nom}.${affiche.extension}`);
     else await rangerLeDocument(dossier, nom, affiche.extension, fichier);
   } catch (erreur) {
+    JournalErreurs.rattrapee(erreur, "lecture : document colorié non enregistré");
     toast(`Document non enregistré : ${/** @type {Error} */ (erreur).message}`, "warn");
   }
 }

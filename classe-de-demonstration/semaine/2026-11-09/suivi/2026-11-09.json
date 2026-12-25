@@ -1,0 +1,148 @@
+{
+  "date": "2026-11-09",
+  "absents": [
+    "Hugo"
+  ],
+  "appel": {
+    "matin": {
+      "absents": [
+        "Hugo"
+      ],
+      "valide": "2026-11-09T08:38:00"
+    },
+    "apm": {
+      "absents": [
+        "Hugo"
+      ],
+      "valide": "2026-11-09T13:49:00"
+    },
+    "motifs": {
+      "Hugo": {
+        "motif": "Maladie"
+      }
+    },
+    "retards": {
+      "matin": [],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Bruno",
+      "Chloé",
+      "Emma",
+      "Farid",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Olivia",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Yanis"
+    ],
+    "valide": true,
+    "maj": "2026-11-09T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "clun08300",
+        "titre": "Accueil et rituels",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "clun08450",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "id": "clun09000",
+        "titre": "Lecture : v",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait",
+        "note": "Le « v » est reconnu par tous à l'oral ; « vou » est encore lu « vo » par trois élèves."
+      },
+      {
+        "i": 3,
+        "id": "clun09400",
+        "titre": "Écriture : le v",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 5,
+        "id": "clun10200",
+        "titre": "Maths : grouper par dix",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "fait",
+        "note": "Trois équipes sur six ont groupé d'elles-mêmes. Garder les barquettes pour mardi."
+      },
+      {
+        "i": 6,
+        "id": "clun11050",
+        "titre": "Dictée et grammaire",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "partiel",
+        "note": "Il manque les phrases à reconnaitre : à reprendre mardi."
+      },
+      {
+        "i": 7,
+        "id": "clun11200",
+        "titre": "Compréhension : Le Petit Chaperon rouge",
+        "prevu": "11 h 20 – 11 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 9,
+        "id": "clun13450",
+        "titre": "Lecture offerte : Les Musiciens de Brême",
+        "prevu": "13 h 45 – 13 h 55",
+        "statut": "fait"
+      },
+      {
+        "i": 10,
+        "id": "clun13550",
+        "titre": "Anglais : What colour is it?",
+        "prevu": "13 h 55 – 14 h 25",
+        "statut": "fait"
+      },
+      {
+        "i": 11,
+        "id": "clun14250",
+        "titre": "EPS : jeu des balles brulantes",
+        "prevu": "14 h 25 – 15 h 10",
+        "statut": "fait"
+      },
+      {
+        "i": 13,
+        "id": "clun15250",
+        "titre": "Le temps : la semaine et le mois",
+        "prevu": "15 h 25 – 15 h 50",
+        "statut": "fait"
+      },
+      {
+        "i": 14,
+        "id": "clun15500",
+        "titre": "Écoute musicale : L'Automne",
+        "prevu": "15 h 50 – 16 h 20",
+        "statut": "fait",
+        "note": "Beaucoup ont entendu « le vent »."
+      },
+      {
+        "i": 15,
+        "id": "clun16200",
+        "titre": "Bilan de la journée",
+        "prevu": "16 h 20 – 16 h 30",
+        "statut": "fait"
+      }
+    ]
+  }
+}

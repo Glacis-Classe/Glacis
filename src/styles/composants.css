@@ -255,6 +255,15 @@
 .btn.mini {
   border-radius: var(--rf-r-rond);
 }
+/* posé sur une bande sombre (ruban de la démonstration) : papier plein, sinon il se lirait mal */
+.btn.surSombre {
+  background: var(--rf-papier);
+  color: var(--rf-texte);
+}
+.btn.surSombre.on {
+  background: var(--accent);
+  color: var(--rf-papier);
+}
 /* groupes de boutons (segments) : une piste unique */
 .boutonsSegmentes {
   gap: 0;
@@ -298,6 +307,7 @@
     .actionsDuTableau,
     .groupeActionsTableau,
     .numerationEchange,
+    .demoRuban,
     .siteBar,
     .appliBar,
     .rappelJour,
@@ -331,6 +341,15 @@
   min-height: var(--rf-h-l);
   padding: 0.3rem 1.4rem;
   font-size: var(--rf-t-4);
+}
+/* en étages : un nom, puis un complément dessous (les jours du ruban de la démonstration) */
+.btn.enEtages {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.2rem 0.5rem 0.35rem;
+  border-radius: var(--rf-r-s);
+  line-height: 1.25;
 }
 /* bouton fait d'un pictogramme et d'un nom : même écart partout */
 .btn:has(> svg.iconeSvg:not(.iconeDansTexte)) {

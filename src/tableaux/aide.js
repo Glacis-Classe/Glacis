@@ -74,8 +74,8 @@ const BULLES = {
     ["#geometrieQuadrillage", "Montre ou cache le quadrillage."],
     [
       "#geometrieAimant",
-      "Les instruments se calent sur le quadrillage ; l'équerre se colle aussi contre la règle, ou contre une droite" +
-        " ou un segment tracé, et glisse le long. Un instrument se prend n'importe où pour le déplacer ; un clic le" +
+      "La règle et l'équerre se collent contre une ligne proche (trait droit, segment, droite, côté d'une figure," +
+        " autre règle) et glissent le long. Un instrument se prend n'importe où pour le déplacer ; un clic le" +
         " sélectionne ; glisser dans le vide sélectionne une zone.",
     ],
     [

@@ -1,0 +1,241 @@
+// couvre: accompagnement/classe-de-demonstration.js accompagnement/dossier-en-memoire.js
+/* La classe de démonstration : ses fichiers se tiennent (tout ce que les journées citent existe, les durées des fiches de
+   préparation remplissent leur créneau, ce que lisent les élèves se déchiffre avec les lettres déjà étudiées), et le
+   dossier est juste à chaque moment de la semaine, avec ce que le visiteur a noté. Le ruban et l'horloge sont vérifiés
+   dans le navigateur (assistant_demonstration, version_en_ligne). */
+import "./page-glacis.mjs";
+import fs from "node:fs";
+import zlib from "node:zlib";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { ClasseDeDemonstration } from "../../src/accompagnement/classe-de-demonstration.js";
+
+const RACINE = new URL("../../classe-de-demonstration/", import.meta.url);
+/** Les fichiers d'un dossier de la classe, par chemin : un texte, ou « PDF » (leur contenu ne compte pas ici). */
+const fichiersDe = dossier =>
+  Object.fromEntries(
+    fs
+      .readdirSync(new URL(dossier, RACINE), { recursive: true, withFileTypes: true })
+      .filter(entree => entree.isFile())
+      .map(entree => `${entree.parentPath}/${entree.name}`)
+      .map(chemin => [
+        chemin.slice(new URL(dossier, RACINE).pathname.length),
+        chemin.endsWith(".pdf") ? "PDF" : fs.readFileSync(chemin, "utf8"),
+      ])
+  );
+const BASE = fichiersDe("dossier/"),
+  JOURS = fs.readdirSync(new URL("semaine/", RACINE)).sort(),
+  SEMAINE = Object.fromEntries(JOURS.map(date => [date, fichiersDe(`semaine/${date}/`)])),
+  lire = chemin => JSON.parse(BASE[chemin]),
+  JOURNEES = lire("cahier-journal/journees.json").jours,
+  FICHES = lire("preparer/fiches-de-preparation.json").fiches,
+  ELEVES = lire("reglages/eleves.json").liste,
+  PREFERENCES = lire("reglages/preferences.json"),
+  TUTORIEL = JSON.parse(fs.readFileSync(new URL("tutoriel-vivant.json", RACINE), "utf8"));
+const [LUNDI, MARDI, JEUDI, VENDREDI] = JOURS;
+
+/* le paquet de la page, tel que build/construire.py le range : JSON, compressé, en base64 */
+const paquet = zlib
+    .gzipSync(JSON.stringify({ dossier: BASE, semaine: SEMAINE, tutorielVivant: TUTORIEL }))
+    .toString("base64"),
+  introuvables = document.getElementById;
+document.getElementById = identifiant =>
+  identifiant === "paquet-classe-de-demonstration" ? { textContent: paquet, remove() {} } : introuvables(identifiant);
+
+const lireDans = async (dossier, chemin) => JSON.parse((await dossier.lire(chemin)) || "null"),
+  suiviDe = (dossier, date) => lireDans(dossier, `suivi/${date}.json`),
+  duree = creneau => {
+    const [debut, fin] = [creneau.debut, creneau.fin].map(heure => heure.split(":").map(Number));
+    return fin[0] * 60 + fin[1] - debut[0] * 60 - debut[1];
+  };
+
+bloc("la semaine a quatre jours préparés, et tout ce que les activités citent est dans le dossier", () => {
+  egal(JOURS, ["2026-11-09", "2026-11-10", "2026-11-12", "2026-11-13"], "le mercredi 11 novembre est férié");
+  const seances = [...PREFERENCES.tableauPages, ...PREFERENCES.rituelSeances];
+  for (const date of JOURS)
+    for (const activite of JOURNEES[date].plan)
+      for (const piece of activite.ressources || []) {
+        const ici = `${date}, ${activite.titre} : ${piece.nom || piece.titre}`;
+        if (piece.type === "fiche")
+          vrai(
+            FICHES.some(fiche => fiche.id === piece.id),
+            `fiche absente (${ici})`
+          );
+        if (piece.type === "doc") vrai(BASE[piece.chemin], `document absent (${ici})`);
+        if (piece.type !== "seance") continue;
+        const [dossier, id] = [piece.outil === "rituels" ? "rituels" : "tableaux", piece.id];
+        vrai(BASE[`documents/${dossier}/${piece.fichier}`], `séance absente du dossier (${ici})`);
+        vrai(
+          seances.some(seance => seance.id === id && seance.nom === piece.nom),
+          `séance absente du menu (${ici})`
+        );
+      }
+});
+
+bloc("les étapes d'une fiche de préparation remplissent son créneau, et chaque fiche sert dans la semaine", () => {
+  const employees = new Set();
+  for (const date of JOURS)
+    for (const activite of JOURNEES[date].plan)
+      for (const piece of (activite.ressources || []).filter(ressource => ressource.type === "fiche")) {
+        const fiche = FICHES.find(candidate => candidate.id === piece.id);
+        employees.add(fiche.id);
+        egal(
+          fiche.phases.reduce((somme, phase) => somme + phase.duree, 0),
+          duree(activite),
+          `${date}, ${activite.titre}`
+        );
+      }
+  egal(
+    FICHES.filter(fiche => !employees.has(fiche.id)).map(fiche => fiche.titre),
+    [],
+    "fiches sans séance"
+  );
+});
+
+bloc("24 élèves inventés, et eux seuls, dans les suivis, la cantine, les métiers et les résultats", () => {
+  egal(ELEVES.length, 24);
+  const nommes = new Set(Object.keys(lire("suivi/fluence.json").eleves || {}));
+  for (const [chemin, texte] of [...Object.entries(BASE), ...Object.values(SEMAINE).flatMap(Object.entries)]) {
+    if (!/^suivi\/\d/.test(chemin)) continue;
+    const { absents, cantine, appel } = JSON.parse(texte);
+    for (const nom of [...absents, ...(cantine?.liste || []), ...(appel?.matin.absents || [])]) nommes.add(nom);
+  }
+  for (const evaluation of Object.values(lire("resultats/resultats.json").evals))
+    Object.keys(evaluation).forEach(nom => nommes.add(nom));
+  egal(
+    [...nommes].filter(nom => !ELEVES.includes(nom)),
+    []
+  );
+});
+
+/* ---------- ce que lisent les élèves ---------- */
+/** Les lettres et groupes étudiés avant cette semaine, puis « v » (lundi) et « ch » (jeudi). */
+const ETUDIES = ["ch", "ou", "eu", "a", "e", "é", "i", "y", "o", "u", "l", "r", "f", "j", "v"];
+/** Les mots d'un texte qu'on ne peut pas déchiffrer. Une lettre entre accolades ne s'entend pas : elle est grisée. */
+function motsIndechiffrables(texte, { avecCh }) {
+  const permis = avecCh ? ETUDIES : ETUDIES.filter(graphie => graphie !== "ch"),
+    motEntier = new RegExp(`^(${permis.join("|")})+$`),
+    pieges = /ai|au|oi|ei|oy|ay|eau|ll|rr|ff|e[lrfjv](?![aeiouyélr])/; // sons pas encore étudiés, « e » de « sel »
+  return texte
+    .toLowerCase()
+    .replace(/\{[^}]*\}/g, "")
+    .split(/[^\p{L}]+/u)
+    .filter(mot => mot && (!motEntier.test(mot) || pieges.test(mot)));
+}
+/** Les lignes à lire, à écrire ou à découper d'une page (classes « lu » et « texteLu », modèles d'écriture). */
+function textesDeLeleve(page) {
+  const lus = [...page.matchAll(/<(\w+) class="[^"]*\b(?:lu|texteLu)\b[^"]*"[^>]*>(.*?)<\/\1>/gs)].map(
+      trouve => trouve[2]
+    ),
+    ecrits = [...page.matchAll(/data-(?:modele|cursive)="([^"]*)"/g)].map(trouve => trouve[1]);
+  return [...lus, ...ecrits.map(texte => texte.replaceAll("chat", "cha{t}"))].map(texte =>
+    texte.replace(/<[^>]+>/g, " ")
+  );
+}
+bloc("tout ce que lisent les élèves se déchiffre avec les lettres étudiées ce jour-là", () => {
+  const sources = new URL("sources/documents/", RACINE);
+  let lignes = 0;
+  for (const dossier of ["Lecture", "Écriture", "Devoirs"])
+    for (const nom of fs.readdirSync(new URL(`${encodeURIComponent(dossier)}/`, sources))) {
+      const page = fs.readFileSync(
+        new URL(`${encodeURIComponent(dossier)}/${encodeURIComponent(nom)}`, sources),
+        "utf8"
+      );
+      for (const texte of textesDeLeleve(page)) {
+        lignes++;
+        egal(motsIndechiffrables(texte, { avecCh: !/^(Lire v|Le vélo)\./.test(nom) }), [], nom);
+      }
+    }
+  vrai(lignes > 40, `${lignes} lignes lues dans les pages`);
+  for (const { nom, fichier, type } of PREFERENCES.tableauPages) {
+    if (type !== "lecture" && type !== "lignes") continue;
+    const { prefs } = lire(`documents/tableaux/${fichier}`),
+      texte = type === "lecture" ? prefs.lecture.texte : Object.values(prefs.lignes.modele.lignes).join(" "),
+      avecCh = /ch/.test(nom);
+    egal(motsIndechiffrables(texte.replaceAll("chat", "cha{t}"), { avecCh }), [], nom);
+  }
+  egal(motsIndechiffrables("Le sel, la balle, un chat", { avecCh: true }), ["sel", "balle", "un", "chat"], "témoin");
+});
+
+/* ---------- le dossier, moment par moment ---------- */
+bloc("le lundi matin : ce qui est fini est validé, l'appel et la cantine attendent le visiteur", async () => {
+  const dossier = await ClasseDeDemonstration.dossier(new Date("2026-11-09T10:40")),
+    suivi = await suiviDe(dossier, LUNDI);
+  egal(suivi.appel ?? null, null, "appel à valider");
+  egal(suivi.cantine ?? null, null, "cantine à valider");
+  egal(suivi.absents, ["Hugo"], "l'absent du jour est déjà noté");
+  egal(suivi.deroule.enCours.titre, "Maths : grouper par dix");
+  const finies = JOURNEES[LUNDI].plan.filter(activite => activite.fin <= "10:40" && activite.type !== "pause");
+  egal(
+    suivi.deroule.journal.map(entree => entree.id),
+    finies.map(activite => activite.id)
+  );
+  egal(await suiviDe(dossier, MARDI), null, "demain n'est pas écrit");
+  egal(
+    Object.keys((await lireDans(dossier, "reglages/metiers.json")).semaines).includes(LUNDI),
+    false,
+    "métiers à donner"
+  );
+});
+
+bloc("pendant une pause, aucune activité n'est en cours ; la liste du tutoriel vient avec la classe", async () => {
+  const suivi = await suiviDe(await ClasseDeDemonstration.dossier(new Date("2026-11-12T12:15")), JEUDI);
+  egal(suivi.deroule.enCours ?? null, null, "à midi, l'Accueil dit la pause");
+  egal((await ClasseDeDemonstration.tutorielVivant()).gestes.length, TUTORIEL.gestes.length);
+});
+
+bloc("en fin de journée, il reste le bilan : les dernières activités ne sont pas validées", async () => {
+  const dossier = await ClasseDeDemonstration.dossier(new Date("2026-11-10T16:45")),
+    mardi = await suiviDe(dossier, MARDI),
+    prevues = JOURNEES[MARDI].plan.filter(activite => activite.type !== "pause");
+  vrai(mardi.appel.matin.valide && mardi.appel.apm.valide, "les deux appels sont validés");
+  vrai(mardi.deroule.journal.length < prevues.length, "le bilan a de quoi faire");
+  egal(
+    (await suiviDe(dossier, LUNDI)).deroule.journal.length,
+    JOURNEES[LUNDI].plan.filter(activite => activite.type !== "pause").length,
+    "la veille est complète"
+  );
+});
+
+bloc("ce que le visiteur a noté reste quand il avance, et s'efface quand il revient à ce jour-là", async () => {
+  const dossier = await ClasseDeDemonstration.dossier(new Date("2026-11-09T10:40")),
+    suivi = await suiviDe(dossier, LUNDI),
+    note = { ...suivi.deroule.journal[2], statut: "partiel", note: "à reprendre avec Bruno" };
+  suivi.deroule.journal[2] = note;
+  suivi.appel = {
+    matin: { absents: ["Hugo", "Emma"], valide: "2026-11-09T10:41:00" },
+    apm: null,
+    retards: { matin: [], apm: [] },
+    motifs: {},
+  };
+  dossier.poser(`suivi/${LUNDI}.json`, JSON.stringify(suivi));
+  dossier.poser(`suivi/${JEUDI}.json`, JSON.stringify({ date: JEUDI, absents: ["Farid"] })); // prévenu d'avance
+  await ClasseDeDemonstration.allerA(dossier, new Date("2026-11-12T10:40"));
+  const lundi = await suiviDe(dossier, LUNDI),
+    jeudi = await suiviDe(dossier, JEUDI);
+  egal(
+    lundi.deroule.journal.find(entree => entree.id === note.id),
+    note
+  );
+  egal(lundi.appel.matin.absents, ["Hugo", "Emma"]);
+  vrai(lundi.appel.apm.valide, "l'après-midi a eu lieu");
+  vrai(jeudi.appel.matin.absents.includes("Farid"), "l'absence prévue est dans l'appel de jeudi");
+  await ClasseDeDemonstration.allerA(dossier, new Date("2026-11-09T10:40"), { garder: false });
+  egal(
+    (await suiviDe(dossier, LUNDI)).deroule.journal[2].note ?? "",
+    JSON.parse(SEMAINE[LUNDI][`suivi/${LUNDI}.json`]).deroule.journal[2].note ?? ""
+  );
+  egal(await suiviDe(dossier, JEUDI), null, "jeudi est de nouveau à venir");
+});
+
+bloc("les métiers de la semaine et « ch » arrivent en leur temps, sauf si le visiteur a fait autrement", async () => {
+  const dossier = await ClasseDeDemonstration.dossier(new Date("2026-11-12T10:40")),
+    etudies = async () => (await lireDans(dossier, "reglages/graphemes-etudies.json")).coches;
+  vrai((await lireDans(dossier, "reglages/metiers.json")).semaines[LUNDI], "métiers donnés le lundi");
+  vrai(!(await etudies()).includes("ch"), "« ch » se découvre ce matin-là");
+  await ClasseDeDemonstration.allerA(dossier, new Date("2026-11-13T10:40"));
+  vrai((await etudies()).includes("ch"));
+  dossier.poser("reglages/graphemes-etudies.json", JSON.stringify({ coches: ["a", "p"] }));
+  await ClasseDeDemonstration.allerA(dossier, new Date("2026-11-13T16:45"));
+  egal(await etudies(), ["a", "p"]);
+  egal(VENDREDI, (await ClasseDeDemonstration.jours()).at(-1));
+});

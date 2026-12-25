@@ -72,7 +72,7 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | `@@VERSION@@` | `<meta name="glacis-version">` | `VERSION_APPLI` de `src/coeur/version.js` (lu par « Importer une mise à jour… » et par la publication) |
 | `@@LECTURE400@@`, `@@LECTURE700@@`, `@@MARELLE@@` | `styles/base.css` | polices en base64 (`vendor/polices/` : Glacis Lecture, Marelle) |
 | `@@PDFJS@@`, `@@PDFWORKER@@` | `src/index.html` | pdf.js 4.10.38 (module) et son worker, exécutés à la première ouverture d'un PDF ; le module, rangé **comme texte** (sa balise et le module recréé ont la même empreinte, que la politique de contenu connaît), annonce `pdfjs:pret` ; le worker, rendu classique par `worker_pdf()` (un worker module échoue en `file://`), est rangé **compressé** (paquet, voir ci-dessous) et lancé en adresse `blob:` |
-| `@@PAQUETS@@` | `src/index.html`, après le programme | les **paquets** : la page de chaque appli intégrée (`paquet-appli-<id>`) et les dessins SVG de la banque CP (`paquet-banque-cp`), chacun dans une balise `<script type="text/plain" data-paquet="gzip">` : gzip (date effacée : même empreinte d'une construction à l'autre) écrit en base64 (`paquet()` de `build/construire.py`). La page les décompresse au premier emploi (`paquetDeLaPage`, `coeur/page.js`, `DecompressionStream`), puis retire la balise |
+| `@@PAQUETS@@` | `src/index.html`, après le programme | les **paquets** : la page de chaque appli intégrée (`paquet-appli-<id>`) les dessins SVG de la banque CP (`paquet-banque-cp`), les mots connus (`paquet-mots-connus`) et la classe de démonstration (`paquet-classe-de-demonstration` : les fichiers de [`classe-de-demonstration/`](../classe-de-demonstration/LISEZ-MOI.md)), chacun dans une balise `<script type="text/plain" data-paquet="gzip">` : gzip (date effacée : même empreinte d'une construction à l'autre) écrit en base64 (`paquet()` de `build/construire.py`). La page les décompresse au premier emploi (`paquetDeLaPage`, `coeur/page.js`, `DecompressionStream`), puis retire la balise |
 | `@@GEOJS@@`, `@@GEODATA@@` | `src/index.html` | d3-geo + topojson et fonds de carte (`vendor/geo/`) |
 | `@@PONT_APPLIS@@` | `src/index.html` | pont des applis (`src/applis/pont-applis.js`), rangé comme texte |
 
@@ -118,18 +118,22 @@ deux éditions »).
 ## 3 ter. La version en ligne (5 décembre 2026)
 
 Demande du 5 décembre 2026 : une page « en ligne », ouverte sur le site, qui sert aussi de **version
-d'essai**. Pas de fichier de l'ordinateur, pas de prénom d'élève ; les fonctions de la version installée y sont
-**grisées** et un clic montre une capture de ce qu'elles font.
+d'essai**. Pas de fichier de l'ordinateur, pas de prénom d'élève ; les fonctions qui demandent un fichier, un site ou un réglage
+de l'enseignant y sont **grisées** et un clic montre une capture de ce qu'elles font.
 
 - **Même code** que la page ordinaire : `python build/construire.py --en-ligne` écrit `en-ligne` dans la balise
   `<meta name="glacis-publication">` (repère `@@PUBLICATION@@` de `src/index.html` ; `classe` sinon). `coeur/edition.js`
   la lit (`EN_LIGNE`) ; l'adresse de la page ne peut ni l'allumer ni l'éteindre.
-- La page est alors la **classe de démonstration** (`DEMO` vrai : dossier en mémoire, huit élèves fictifs, préfixe
-  `gldemo`), sans cadre autour : le ruban dit « Glacis en ligne » et « Quitter » devient « Installer Glacis » ; la
-  fenêtre **Prise en main** s'ouvre d'office au démarrage (`demarrage/demarrage.js`, demande du 6 décembre 2026).
+- La page est alors la **classe de démonstration** (`DEMO` vrai : dossier en mémoire, classe fictive complète et ses quatre
+  jours, préfixe `gldemo`), sans cadre autour : le ruban dit la version montrée (« Glacis 6.2 en ligne » ; « en préparation » si
+  elle n'est pas publiée) et « Quitter » devient « Installer Glacis » ; le **tutoriel vivant** s'ouvre d'office, à la place de la
+  Prise en main (décision du 25 décembre 2026).
+- **Liste du tutoriel** : `classe-de-demonstration/tutoriel-vivant.json` est dans la page et, à côté d'elle, en
+  `dist/en-ligne/tutoriel-vivant.json`, lu en premier. Tant que le dépôt en est à la version publiée,
+  `site/outils/assembler.py` y pose la liste du dépôt : une phrase se corrige en republiant le site, sans nouvelle version.
 - **Fonctions grisées** : chacune appelle `EnLigne.reservee(cle)` au début de son ouverture (`coeur/en-ligne.js`) ; le
-  grisé est dans `coeur/en-ligne.css`. Liste : Atelier, Résultats, Documents, Mes sites, rubriques des Réglages autres
-  qu'Apparence et Aide, import d'un cahier journal Word, et chaque champ « choisir un fichier » créé hors de la page.
+  grisé est dans `coeur/en-ligne.css`. Liste : Mes sites, rubriques des Réglages autres qu'Apparence et Aide, import d'un cahier journal Word, et chaque champ « choisir un fichier » créé hors de la page.
+  Documents, Résultats et Atelier s'ouvrent, avec les fichiers de la classe fictive (décision du 25 décembre 2026).
   Garde-fou commun : un clic sur un champ de fichier de la page, ou un fichier lâché, montre l'aperçu « fichier ».
 - **Aperçus** : texte et scènes de `APERCUS` (`coeur/en-ligne.js`) ; la construction copie les captures de ces scènes
   (`dist/manuel/images/<scène>.png`) en `dist/en-ligne/apercus/<scène>.jpg`. Le dossier `dist/en-ligne/` entier se
@@ -138,7 +142,8 @@ d'essai**. Pas de fichier de l'ordinateur, pas de prénom d'élève ; les foncti
   `python3 build/publier-en-ligne.py` construit la version en ligne et la contrôle (balise `en-ligne`, aucun aperçu
   manquant). L'action « Publier » la met dans le paquet de chaque version stable ; le site la sert à
   `https://glacis-classe.fr/essayer/` ([`PUBLICATION.md`](PUBLICATION.md)).
-- Contrôle : `tests/version_en_ligne.py` (construit la version en ligne si elle manque).
+- Contrôle : `tests/version_en_ligne.py` (construit la version en ligne si elle manque) et `tests/tutoriel_vivant.py` (chaque
+  geste de la liste se fait dans la page).
 
 ## 3 bis. La fabrication du programme par esbuild (lot 13)
 

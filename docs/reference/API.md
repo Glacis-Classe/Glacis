@@ -12,6 +12,7 @@ Les objets propres à un domaine (Résultats, Plan de classe…) sont décrits p
 | Fonction | Rôle |
 |---|---|
 | `maintenant()` | **La** date courante ; tient compte de `?t=AAAA-MM-JJTHH:MM` dans l'adresse (heure simulée pour les essais et les tests). Ne jamais utiliser `new Date()` pour « aujourd'hui ». |
+| `reglerLHorloge(instant)` | met la classe de démonstration à un autre moment ; sans effet ailleurs |
 | `texteDeLaDate(d)` | `"AAAA-MM-JJ"` (heure locale) ; clé de tous les fichiers datés |
 | `dateTexte(d)` | « jeudi 5 novembre 2026 » (« 1er » pour le premier) ; `majuscule(s)` met une majuscule |
 | `JOURS`, `MOIS` | noms en français (`JOURS[0]` = dimanche) |
@@ -54,7 +55,7 @@ alors lue au branchement du dossier : `CLES()` (`coeur/stockage.js`) se déduit 
 | `Dossier.supporte` | vrai si `showDirectoryPicker` existe ou dans l'application Windows |
 | `Dossier.choisir()` | fenêtre de choix du dossier « Glacis » (navigateur ou application) puis `brancher` |
 | `Dossier.brancher(h)` | crée les sous-dossiers, charge toutes les clés, purge le navigateur, verrou de poste, `toutRafraichir`, relit Excel / Word / documents, sauvegarde automatique, puis **⚓ `dossier:branche`** (attendue) |
-| `Dossier.recharger()` | relit tout depuis le dossier, puis **⚓ `dossier:recharge`** |
+| `Dossier.recharger({enSilence})` | relit tout depuis le dossier (`enSilence` : sans message), puis **⚓ `dossier:recharge`** |
 | `Dossier.relie()` | un dossier a déjà été relié sur ce poste (`glacis-dossier`) |
 | `Dossier.poste()`, `Dossier.posteId()` | nom et identifiant cachés de ce poste (verrou `reglages/poste-actif.json`) |
 | `Dossier.lirePostes()`, `Dossier.autrePoste()` | postes ouverts sur le même dossier (`reglages/postes/`) ; `autrePoste()` : le plus récent vu depuis moins de 3 min, ou `null` ; à consulter avant toute écriture automatique |
@@ -327,11 +328,15 @@ dossier ; une fois par clé).
 |---|---|
 | `Demonstration.ouvrir(tuto?)` | dans la vraie page : cadre `#demoFond` › `#demoCadre` sur `?classe-demo=1[&tuto=<id>]` ; sans effet si déjà ouvert ou si `DEMO` |
 | `Demonstration.fermer()` | retire le cadre, vide les clés `gldemo*` et la base `gldemo`, rend le focus (ampoule de l'assistant) |
-| `Demonstration.dossier()` | dans la page de démonstration : le `DossierMemoire` et ses fichiers fictifs (`reglages/…`, `suivi/2026-11-06.json`, `suivi/2026-11-09.json`) ; `soir()` choisit la variante de 16 h 45 |
-| `Demonstration.installer()` | ruban `#demoRuban` (`#demoMoment`, `#demoQuitter`), tutoriel `?tuto=` lancé (par le moteur inscrit) |
+| `Demonstration.dossier()` | asynchrone, dans la page de démonstration : le `DossierMemoire` de la classe fictive, à l'heure de la page et au thème de la vraie page |
+| `ClasseDeDemonstration.dossier(instant)`, `.jours()` | asynchrones (`accompagnement/classe-de-demonstration.js`) : la classe telle qu'elle est à ce moment de la semaine du 9 au 13 novembre 2026 ; ses jours d'école (`"2026-11-09"`…) |
+| `ClasseDeDemonstration.allerA(dossier, instant, {garder})` | pose les fichiers de ce moment ; ce que le visiteur a noté reste, sauf `garder: false` (retour à un jour passé) |
+| `Demonstration.installer()` | asynchrone : ruban `#demoRuban` (`poserLeRuban` : jours `[data-jour]`, `#demoInventee`, `#demoTutoriel`, `#demoNeuf`, `#demoQuitter` ou `#demoInstaller`), tutoriel `?tuto=` lancé (par le moteur inscrit) ; `?tuto=vivant` (`TUTO_VIVANT`) ouvre le tutoriel vivant |
+| `ClasseDeDemonstration.tutorielVivant()` | asynchrone : la liste des gestes (`classe-de-demonstration/tutoriel-vivant.json`), telle qu'elle est dans la page |
+| `TutorielVivant.installer(ruban)`, `.montrer(ecran)`, `.montrerLeJour(date)` | `accompagnement/tutoriel-vivant.js` : la bulle `#tutoVivant` ; écrans `"accueil"`, `"geste"`, `"inventee"`, `"fin"`, `"replie"` |
 | `Demonstration.declarerTutoriels(T)` | le moteur des tutoriels s'inscrit (`AideAssistant`, à son chargement ; lot 12 : la démonstration n'importe plus l'accompagnement) |
 | `Demonstration.quitter()` | message `glacis-demo:quitter` à la page hôte ; seule dans un onglet : retour à la page sans paramètre |
-| `DossierMemoire`, `FichierMemoire` | `getDirectoryHandle`, `getFileHandle`, `removeEntry`, `resolve`, `entries/values/keys`, `getFile`, `createWritable` ; `poser(chemin, texte)` |
+| `DossierMemoire` (`accompagnement/dossier-en-memoire.js`) | comme un dossier du navigateur : `getDirectoryHandle`, `getFileHandle`, `removeEntry`, `resolve`, `entries/values/keys`, `getFile`, `createWritable` ; en plus : `poser(chemin, contenu)` (texte ou octets), `lire(chemin)`, `retirer(chemin)` |
 
 Étape interactive d'un tutoriel : `etape.essai = {consigne, zone?, debut?(), fait(depart), faire()}` (`essaiTutoriel(id,
 titre, e)`, en fin de `accompagnement/tutoriels-reglages.js` ; un geste dont le tutoriel n'est pas encore ajouté attend

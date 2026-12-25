@@ -1,0 +1,145 @@
+{
+  "date": "2026-11-02",
+  "absents": [
+    "Ulysse"
+  ],
+  "appel": {
+    "matin": {
+      "absents": [
+        "Ulysse"
+      ],
+      "valide": "2026-11-02T08:38:00"
+    },
+    "apm": {
+      "absents": [
+        "Ulysse"
+      ],
+      "valide": "2026-11-02T13:49:00"
+    },
+    "motifs": {
+      "Ulysse": {
+        "motif": "Maladie"
+      }
+    },
+    "retards": {
+      "matin": [],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Bruno",
+      "Chloé",
+      "Emma",
+      "Farid",
+      "Hugo",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Olivia",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Yanis"
+    ],
+    "valide": true,
+    "maj": "2026-11-02T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "clun08300",
+        "titre": "Accueil et rituels",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "clun08450",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "id": "clun09000",
+        "titre": "Lecture",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait"
+      },
+      {
+        "i": 3,
+        "id": "clun09400",
+        "titre": "Écriture",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 5,
+        "id": "clun10200",
+        "titre": "Maths",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 6,
+        "id": "clun11050",
+        "titre": "Dictée et grammaire",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "partiel",
+        "note": "La dictée de mots n'a pas été corrigée."
+      },
+      {
+        "i": 7,
+        "id": "clun11200",
+        "titre": "Compréhension et vocabulaire",
+        "prevu": "11 h 20 – 11 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 9,
+        "id": "clun13450",
+        "titre": "Lecture offerte",
+        "prevu": "13 h 45 – 13 h 55",
+        "statut": "fait"
+      },
+      {
+        "i": 10,
+        "id": "clun13550",
+        "titre": "Anglais",
+        "prevu": "13 h 55 – 14 h 25",
+        "statut": "fait"
+      },
+      {
+        "i": 11,
+        "id": "clun14250",
+        "titre": "EPS",
+        "prevu": "14 h 25 – 15 h 10",
+        "statut": "fait"
+      },
+      {
+        "i": 13,
+        "id": "clun15250",
+        "titre": "Le temps",
+        "prevu": "15 h 25 – 15 h 50",
+        "statut": "fait"
+      },
+      {
+        "i": 14,
+        "id": "clun15500",
+        "titre": "Écoute musicale",
+        "prevu": "15 h 50 – 16 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 15,
+        "id": "clun16200",
+        "titre": "Bilan de la journée",
+        "prevu": "16 h 20 – 16 h 30",
+        "statut": "fait"
+      }
+    ]
+  }
+}

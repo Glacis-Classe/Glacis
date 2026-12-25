@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "type": "lignes",
+  "prefs": {
+    "type": "lignes",
+    "lignes": {
+      "taille": 8,
+      "marge": true,
+      "feuille": "",
+      "lignage": "seyes2",
+      "cote": "droite",
+      "aide": true,
+      "modele": {
+        "gris": false,
+        "pas": null,
+        "lignes": {
+          "0": "v  v  v  v",
+          "1": "va  ve  vi  vo  vu",
+          "2": "le vélo  la rive"
+        }
+      }
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T18:05:00"
+}

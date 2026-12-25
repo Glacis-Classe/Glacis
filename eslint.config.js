@@ -12,12 +12,13 @@
      n'a pas écrit (Array, Element, HTMLElement…). Le seul cas permis (coeur/mode-leger.js, Element.prototype.animate)
      a son bloc d'exemption plus bas. Redéfinir une fonction ou un objet d'un autre module de Glacis (les « couches »)
      est refusé par build/dependances.mjs (« chacun chez soi »).
+   - reglesSansVoix (build/eslint-commun.mjs) : aucune voix de synthèse.
    Taille et ramification (max-lines, complexity, max-depth, no-nested-ternary, no-empty) : règles standard en erreur,
      fichiers anciens gelés à leur valeur dans build/plafonds.json (build/plafonds-regles.mjs, npm run plafonds).
    Que chaque import soit exact (ni oublié, ni en trop, ni pris au mauvais module) est vérifié par build/imports.mjs. */
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { fichiersIgnores, optionsDeLangage } from "./build/eslint-commun.mjs";
+import { fichiersIgnores, optionsDeLangage, reglesSansVoix } from "./build/eslint-commun.mjs";
 import { reglesStrictes, blocsDesFichiersAnciens } from "./build/plafonds-regles.mjs";
 
 // plafonds des fichiers anciens (absent à la toute première mesure : seuils standard pour tous)
@@ -45,6 +46,7 @@ export default [
             "Un module ne complète pas le prototype d'un objet qu'il n'a pas écrit : appeler une fonction du module propriétaire (docs/ARCHITECTURE.md, « couches »).",
         },
       ],
+      ...reglesSansVoix,
       ...reglesStrictes,
     },
   },

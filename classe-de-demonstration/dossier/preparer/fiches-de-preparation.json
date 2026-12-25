@@ -1,0 +1,1135 @@
+{
+  "fiches": [
+    {
+      "id": "fp-lec-v-1",
+      "titre": "Lire et écrire « v » (1)",
+      "type": "francais",
+      "seance": "1 sur 2",
+      "niveau": "CP",
+      "objectif": "Associer le son [v] à la lettre « v », puis lire des syllabes et des mots qui la contiennent.",
+      "competence": "Français, lecture : décoder et encoder les correspondances entre lettres et sons étudiées ; oraliser les syllabes déchiffrées, puis les mots.",
+      "materiel": "Séance « Lecture : v », étiquettes-images (vélo, vache, avion, livre, olive, fleur), ardoises, fiche « Lire v »",
+      "aide": "Garder la main sur la gorge pour distinguer [v] et [f]. Lire la syllabe en deux temps, le doigt sous chaque lettre. Réduire la fiche aux trois premières lignes.",
+      "plus": "Lire les mots avec deux consonnes qui se suivent (livre, ouvre), puis inventer un mot qui n'existe pas et le faire lire à un camarade.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-lec-v-1-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je montre les cartes des lettres déjà étudiées, dans le désordre, puis quatre syllabes : flou, jeu, ré, four.",
+          "consigne": "Dis le son, puis lis la syllabe."
+        },
+        {
+          "id": "fp-lec-v-1-2",
+          "nom": "Découverte",
+          "duree": 10,
+          "modalite": "Collectif",
+          "role": "Je dis les mots des images en étirant la consonne et je fais chercher l'intrus : dans fleur, on entend [f]. Main sur la gorge : [v] vibre, [f] ne vibre pas. Je montre la lettre en script et en cursive.",
+          "consigne": "Écoute les mots. Quel son entends-tu dans chacun ? Où est l'intrus ?"
+        },
+        {
+          "id": "fp-lec-v-1-3",
+          "nom": "Manipulation",
+          "duree": 10,
+          "modalite": "Binômes",
+          "role": "Les élèves assemblent « v » et une voyelle avec les lettres mobiles, puis avec « ou » et « eu ». Je passe faire lire à voix haute.",
+          "consigne": "Fabrique une syllabe avec « v ». Lis-la à ton camarade."
+        },
+        {
+          "id": "fp-lec-v-1-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris l'affiche de référence avec le mot repère « vélo ».",
+          "consigne": "Répète avec moi : v, comme dans vélo."
+        },
+        {
+          "id": "fp-lec-v-1-5",
+          "nom": "Entraînement",
+          "duree": 10,
+          "modalite": "Individuel",
+          "role": "Je fais lire le groupe Lune à la table de besoin ; les autres lisent la fiche à voix basse, puis à un camarade.",
+          "consigne": "Lis les syllabes, puis les mots. Entoure la lettre « v » dans chaque mot."
+        }
+      ]
+    },
+    {
+      "id": "fp-ma-dix-1",
+      "titre": "Grouper par dix pour compter vite",
+      "type": "maths",
+      "seance": "2 sur 5",
+      "niveau": "CP",
+      "objectif": "Organiser une grande collection en paquets de dix pour la dénombrer sans se tromper.",
+      "competence": "Mathématiques, nombres entiers : comparer et dénombrer des collections en les organisant ; construire des collections de cardinal donné.",
+      "materiel": "Six sachets de cubes emboitables (34, 27, 41, 36, 52 et 45 cubes), ardoises, séance « Maths : 34 cubes »",
+      "aide": "Donner une collection plus petite (18 à 25) et un gabarit de dix cases pour former chaque paquet. Compter ensemble de dix en dix.",
+      "plus": "Donner 3 barres et 14 cubes seuls : faire découvrir que l'on peut encore former une dizaine.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-ma-dix-1-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je montre des boites de dix, plus ou moins remplies, pendant trois secondes.",
+          "consigne": "Combien de jetons ? Combien en manque-t-il pour faire dix ?"
+        },
+        {
+          "id": "fp-ma-dix-1-2",
+          "nom": "Recherche",
+          "duree": 15,
+          "modalite": "Groupes",
+          "role": "Six équipes de quatre, un sachet chacune. J'observe les façons de compter sans les corriger, je relance : es-tu sûr ? recompte.",
+          "consigne": "Trouvez combien il y a de cubes. Il faut pouvoir le prouver aux autres."
+        },
+        {
+          "id": "fp-ma-dix-1-3",
+          "nom": "Mise en commun",
+          "duree": 10,
+          "modalite": "Collectif",
+          "role": "Je fais comparer deux équipes : l'une a compté un par un, l'autre a fait des paquets. Je fais dire l'avantage des paquets de dix.",
+          "consigne": "Quelle équipe peut vérifier le plus vite ? Pourquoi ?"
+        },
+        {
+          "id": "fp-ma-dix-1-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris au tableau, avec les barres : 34 cubes, c'est 3 paquets de dix et 4 cubes tout seuls.",
+          "consigne": "Un paquet de dix s'appelle une dizaine. Un cube tout seul s'appelle une unité."
+        },
+        {
+          "id": "fp-ma-dix-1-5",
+          "nom": "Entraînement",
+          "duree": 10,
+          "modalite": "Binômes",
+          "role": "Je dicte deux nombres (23, puis 32). Je fais comparer les deux constructions : mêmes chiffres, pas le même nombre.",
+          "consigne": "Prends le nombre de cubes que je dis. Fais des barres de dix."
+        }
+      ]
+    },
+    {
+      "id": "fp-eps-balles-3",
+      "titre": "Jeu des balles brulantes (3)",
+      "type": "eps",
+      "seance": "3 sur 6",
+      "niveau": "CP",
+      "objectif": "Lancer loin et vite pour vider son camp, en respectant les règles du jeu.",
+      "competence": "EPS, coopérer et s'opposer : jouer en respectant les règles et les autres, lancer en direction d'un espace, tenir plusieurs rôles.",
+      "materiel": "24 balles en mousse, un banc ou un filet bas, 4 couleurs de chasubles, 2 sifflets, feuille de score",
+      "aide": "Rapprocher la ligne de lancer, donner des balles plus légères, jouer avec un camarade qui récupère les balles.",
+      "plus": "Viser une zone précise du camp adverse ; devenir arbitre et annoncer le score.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-eps-balles-3-1",
+          "nom": "Mise en train",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je lance le jeu de la rivière et des rochers, je fais courir, sauter et s'arrêter au signal.",
+          "consigne": "Au signal, reste immobile comme un rocher."
+        },
+        {
+          "id": "fp-eps-balles-3-2",
+          "nom": "Rappel des règles",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais redire les règles par deux élèves et je montre un lancer trop court.",
+          "consigne": "Une balle à la fois. On s'arrête au coup de sifflet."
+        },
+        {
+          "id": "fp-eps-balles-3-3",
+          "nom": "Situation de jeu",
+          "duree": 20,
+          "modalite": "Groupes",
+          "role": "Quatre équipes de six : deux jouent, une arbitre, une compte les balles. Je change les rôles toutes les trois minutes.",
+          "consigne": "Vide ton camp avant le coup de sifflet. L'équipe qui a le moins de balles gagne."
+        },
+        {
+          "id": "fp-eps-balles-3-4",
+          "nom": "Amélioration",
+          "duree": 7,
+          "modalite": "Ateliers",
+          "role": "Je propose deux ateliers de lancer : par-dessus le banc, puis dans une zone éloignée.",
+          "consigne": "Avance le pied opposé au bras qui lance. Regarde où tu veux envoyer la balle."
+        },
+        {
+          "id": "fp-eps-balles-3-5",
+          "nom": "Retour au calme",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais dire une réussite et une difficulté, puis je fais respirer lentement.",
+          "consigne": "Qu'est-ce qui t'a aidé à lancer plus loin ?"
+        }
+      ]
+    },
+    {
+      "id": "fp-hi-semaine",
+      "titre": "La semaine et le mois",
+      "type": "histoire",
+      "seance": "2 sur 4",
+      "niveau": "CP",
+      "objectif": "Se repérer dans le calendrier : les sept jours de la semaine, les semaines du mois de novembre.",
+      "competence": "Histoire, les représentations humaines du temps : savoir que l'année est divisée en mois, le mois en semaines, la semaine en jours ; utiliser divers calendriers.",
+      "materiel": "Fiche « Le calendrier de novembre », roue des jours, éphéméride de la classe",
+      "aide": "Donner un calendrier où les jours de la semaine d'aujourd'hui sont déjà colorés.",
+      "plus": "Chercher combien il y a de mardis en novembre, puis dire quel jour sera le 30.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-hi-semaine-1",
+          "nom": "Rappel",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "Je fais tourner la roue des jours et je fais dire hier, aujourd'hui, demain.",
+          "consigne": "Quel jour étions-nous hier ? Quel jour serons-nous demain ?"
+        },
+        {
+          "id": "fp-hi-semaine-2",
+          "nom": "Découverte",
+          "duree": 6,
+          "modalite": "Binômes",
+          "role": "Je distribue un calendrier de novembre et j'écoute ce que les élèves y reconnaissent.",
+          "consigne": "Que vois-tu sur cette page ? À quoi servent les nombres ?"
+        },
+        {
+          "id": "fp-hi-semaine-3",
+          "nom": "Mise en commun",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais montrer une ligne, puis une colonne : une ligne est une semaine, une colonne est toujours le même jour.",
+          "consigne": "Montre tous les lundis. Montre la semaine d'aujourd'hui."
+        },
+        {
+          "id": "fp-hi-semaine-4",
+          "nom": "Entraînement",
+          "duree": 7,
+          "modalite": "Individuel",
+          "role": "Je lis les consignes une à une. Je vérifie que chacun part du bon jour.",
+          "consigne": "Entoure la date d'aujourd'hui. Colorie les jours où nous venons à l'école."
+        },
+        {
+          "id": "fp-hi-semaine-5",
+          "nom": "Institutionnalisation",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je fais compléter à l'oral : une semaine a sept jours, novembre a trente jours.",
+          "consigne": "Répète : la semaine a sept jours."
+        }
+      ]
+    },
+    {
+      "id": "fp-comp-chaperon-1",
+      "titre": "Le Petit Chaperon rouge, premier épisode",
+      "type": "francais",
+      "seance": "1 sur 3",
+      "niveau": "CP",
+      "objectif": "Comprendre une histoire lue par l'enseignant : dire qui sont les personnages, où ils sont et ce que chacun veut.",
+      "competence": "Français, comprendre un texte : dégager le sens global, repérer les personnages et les lieux, comprendre ce qui est implicite.",
+      "materiel": "Texte « Le Petit Chaperon rouge, à lire à la classe », quatre marottes, affiche des personnages",
+      "aide": "Donner les marottes pendant l'écoute ; faire redire l'histoire en trois images avant de poser les questions.",
+      "plus": "Expliquer la ruse du loup à un camarade qui joue la fillette.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-comp-chaperon-1-1",
+          "nom": "Mise en place",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je réunis la classe au coin regroupement et je présente le titre, sans montrer d'image.",
+          "consigne": "Écoute l'histoire et fabrique des images dans ta tête."
+        },
+        {
+          "id": "fp-comp-chaperon-1-2",
+          "nom": "Écoute",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "Je lis le premier épisode deux fois, en marquant les paroles du loup et celles de la fillette.",
+          "consigne": "La deuxième fois, cherche ce que veut le loup."
+        },
+        {
+          "id": "fp-comp-chaperon-1-3",
+          "nom": "Recherche",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je pose les questions : qui ? où ? pourquoi le loup ne mange-t-il pas la fillette tout de suite ? Je fais justifier par le texte.",
+          "consigne": "Dis ce que le loup pense, mais ne dit pas à la fillette."
+        },
+        {
+          "id": "fp-comp-chaperon-1-4",
+          "nom": "Rappel de récit",
+          "duree": 5,
+          "modalite": "Groupes",
+          "role": "Quatre élèves rejouent la rencontre avec les marottes, les autres complètent.",
+          "consigne": "Raconte la rencontre, avec tes mots."
+        },
+        {
+          "id": "fp-comp-chaperon-1-5",
+          "nom": "Bilan",
+          "duree": 2,
+          "modalite": "Collectif",
+          "role": "Je fais imaginer la suite et j'écris une hypothèse sur l'affiche.",
+          "consigne": "Que va faire le loup maintenant ?"
+        }
+      ]
+    },
+    {
+      "id": "fp-an-colours-3",
+      "titre": "What colour is it?",
+      "type": "anglais",
+      "seance": "3 sur 6",
+      "niveau": "CP",
+      "objectif": "Comprendre et dire six couleurs en anglais, dans une question et une réponse courtes.",
+      "competence": "Langues vivantes, niveau pré-A1 : comprendre quelques mots familiers et des expressions très courantes, reproduire un modèle oral, échanger des informations simples.",
+      "materiel": "Cartes de couleur, six foulards (red, blue, yellow, green, black, white), sac opaque",
+      "aide": "Accepter une réponse montrée du doigt, puis un mot seul. Garder trois couleurs seulement.",
+      "plus": "Ajouter orange et grey ; mener le jeu à la place de l'enseignant.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-an-colours-3-1",
+          "nom": "Rituel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je salue, je demande la météo et le jour, je félicite en anglais.",
+          "consigne": "Hello! How are you today?"
+        },
+        {
+          "id": "fp-an-colours-3-2",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je sors les foulards un à un et je fais répéter en chuchotant, puis en chantant.",
+          "consigne": "Listen and repeat."
+        },
+        {
+          "id": "fp-an-colours-3-3",
+          "nom": "Découverte",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je cache un foulard dans le sac, j'en montre un coin et je pose la question. Je fais répondre toute la classe, puis un élève.",
+          "consigne": "What colour is it? It's red."
+        },
+        {
+          "id": "fp-an-colours-3-4",
+          "nom": "Entraînement",
+          "duree": 9,
+          "modalite": "Binômes",
+          "role": "Je fais jouer à tour de rôle avec les cartes. Je circule et je corrige la prononciation en redisant la phrase juste.",
+          "consigne": "Ask your partner: What colour is it?"
+        },
+        {
+          "id": "fp-an-colours-3-5",
+          "nom": "Bilan",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je lance le jeu « Touch something blue » pour finir en bougeant.",
+          "consigne": "Touch something green!"
+        }
+      ]
+    },
+    {
+      "id": "fp-lec-v-2",
+      "titre": "Lire et écrire « v » (2)",
+      "type": "francais",
+      "seance": "2 sur 2",
+      "niveau": "CP",
+      "objectif": "Lire des phrases, puis un petit texte avec « v », et montrer qu'on l'a compris.",
+      "competence": "Français, lecture : lire des mots, des phrases puis des textes déchiffrables ; marquer une courte pause à la fin des phrases.",
+      "materiel": "Séance « Texte : le vélo », fiche « Le vélo », ardoises, sablier d'une minute",
+      "aide": "Donner le texte avec les syllabes de deux couleurs et n'en lire que trois lignes.",
+      "plus": "Préparer une lecture à voix haute avec le ton, pour la lire à la classe.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-lec-v-2-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais lire en rythme quinze syllabes au tableau, d'abord ensemble, puis un élève à la fois.",
+          "consigne": "Lis la syllabe que je montre."
+        },
+        {
+          "id": "fp-lec-v-2-2",
+          "nom": "Découverte",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je dévoile les phrases du texte une à une. Je fais chercher la majuscule et le point.",
+          "consigne": "Lis la phrase dans ta tête, puis à voix haute."
+        },
+        {
+          "id": "fp-lec-v-2-3",
+          "nom": "Lecture à deux",
+          "duree": 12,
+          "modalite": "Binômes",
+          "role": "Je fais lire le groupe Lune à la table de besoin (lignes 1 à 3). Les binômes lisent chacun une phrase.",
+          "consigne": "L'un lit, l'autre suit avec son doigt et aide."
+        },
+        {
+          "id": "fp-lec-v-2-4",
+          "nom": "Mise en commun",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais justifier chaque réponse en montrant la phrase dans le texte.",
+          "consigne": "Qui a vu Léo ? Où le lis-tu ?"
+        },
+        {
+          "id": "fp-lec-v-2-5",
+          "nom": "Entraînement",
+          "duree": 10,
+          "modalite": "Individuel",
+          "role": "Je fais répondre par écrit : relier, puis choisir la phrase vraie. Je note les hésitations.",
+          "consigne": "Relie chaque phrase à son image. Coche la phrase vraie."
+        }
+      ]
+    },
+    {
+      "id": "fp-ma-dix-2",
+      "titre": "Dizaines et unités : 34, c'est 30 + 4",
+      "type": "maths",
+      "seance": "3 sur 5",
+      "niveau": "CP",
+      "objectif": "Passer du matériel à l'écriture chiffrée et à la décomposition d'un nombre jusqu'à 59.",
+      "competence": "Mathématiques, nombres entiers : connaitre la valeur des chiffres selon leur position ; associer différentes représentations d'un nombre.",
+      "materiel": "Barres de dix et cubes, séance « Maths : 30 + 4 », fiche « Dizaines et unités », ardoises",
+      "aide": "Garder les barres sous les yeux et rester sur les nombres jusqu'à 39.",
+      "plus": "Trouver tous les nombres que l'on peut écrire avec les chiffres 2, 4 et 5.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-ma-dix-2-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je montre des barres et des cubes, les élèves écrivent le nombre sur l'ardoise.",
+          "consigne": "Écris combien il y a de cubes en tout."
+        },
+        {
+          "id": "fp-ma-dix-2-2",
+          "nom": "Problèmes du jour",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je lis trois problèmes courts (voir la feuille de route). Je fais redire l'histoire avant de calculer.",
+          "consigne": "Raconte le problème avec tes mots. Que cherche-t-on ?"
+        },
+        {
+          "id": "fp-ma-dix-2-3",
+          "nom": "Découverte",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "J'écris 34 dans le tableau de numération : le 3 vaut trente, le 4 vaut quatre.",
+          "consigne": "Que raconte le chiffre 3 ? Et le chiffre 4 ?"
+        },
+        {
+          "id": "fp-ma-dix-2-4",
+          "nom": "Manipulation",
+          "duree": 10,
+          "modalite": "Binômes",
+          "role": "Un élève construit un nombre avec le matériel, l'autre l'écrit de trois façons.",
+          "consigne": "Écris : 3 dizaines et 4 unités, puis 30 + 4, puis 34."
+        },
+        {
+          "id": "fp-ma-dix-2-5",
+          "nom": "Entraînement",
+          "duree": 12,
+          "modalite": "Individuel",
+          "role": "Je reprends le groupe Lune avec le matériel ; je vérifie la première ligne de chacun.",
+          "consigne": "Entoure les dizaines, puis complète."
+        },
+        {
+          "id": "fp-ma-dix-2-6",
+          "nom": "Institutionnalisation",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je complète l'affiche : le chiffre des dizaines s'écrit à gauche.",
+          "consigne": "Lis avec moi : trente-quatre, c'est trente plus quatre."
+        }
+      ]
+    },
+    {
+      "id": "fp-sc-glacon",
+      "titre": "Faire fondre un glaçon",
+      "type": "sciences",
+      "seance": "2 sur 4",
+      "niveau": "CP",
+      "objectif": "Constater que la glace devient de l'eau liquide, et chercher où elle fond le plus vite.",
+      "competence": "Sciences et technologie : reconnaitre et identifier les états solide et liquide de l'eau.",
+      "materiel": "24 glaçons, 6 coupelles par lieu, gants, minuteur, fiche « Solide ou liquide ? »",
+      "aide": "Proposer des photos à ranger dans l'ordre avant de dessiner.",
+      "plus": "Imaginer comment garder un glaçon le plus longtemps possible, pour l'essayer jeudi.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-sc-glacon-1",
+          "nom": "Question",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je montre un glaçon et un verre d'eau. Je recueille les avis au tableau.",
+          "consigne": "Est-ce la même matière ? Comment le savoir ?"
+        },
+        {
+          "id": "fp-sc-glacon-2",
+          "nom": "Hypothèses",
+          "duree": 5,
+          "modalite": "Groupes",
+          "role": "Chaque équipe choisit trois lieux : près du radiateur, sur la table, dehors à l'ombre.",
+          "consigne": "Où le glaçon va-t-il fondre en premier ? Dites pourquoi."
+        },
+        {
+          "id": "fp-sc-glacon-3",
+          "nom": "Expérience",
+          "duree": 12,
+          "modalite": "Groupes",
+          "role": "Je lance le minuteur. J'envoie un élève par équipe observer toutes les trois minutes.",
+          "consigne": "Regarde sans toucher. Dis ce qui a changé."
+        },
+        {
+          "id": "fp-sc-glacon-4",
+          "nom": "Mise en commun",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais ranger les lieux du plus rapide au plus lent et je fais le lien avec la chaleur.",
+          "consigne": "Dans quel lieu fait-il le plus chaud ?"
+        },
+        {
+          "id": "fp-sc-glacon-5",
+          "nom": "Trace écrite",
+          "duree": 8,
+          "modalite": "Individuel",
+          "role": "Je fais dessiner avant et après, puis coller les mots solide et liquide.",
+          "consigne": "Dessine le glaçon au début, puis à la fin. Colle le bon mot sous chaque dessin."
+        }
+      ]
+    },
+    {
+      "id": "fp-hi-11nov",
+      "titre": "Le 11 novembre sur le calendrier",
+      "type": "histoire",
+      "seance": "3 sur 4",
+      "niveau": "CP",
+      "objectif": "Situer une commémoration sur le calendrier et comprendre qu'on se souvient ensemble.",
+      "competence": "Histoire, situer des évènements dans le temps : situer sur un calendrier des évènements particuliers (commémorations). EMC : identifier le drapeau, reconnaitre La Marseillaise.",
+      "materiel": "Fiche « Le calendrier de novembre », photographie du monument aux morts de la commune, drapeau, extrait de La Marseillaise",
+      "aide": "Donner le calendrier avec la semaine en couleur et deux étiquettes seulement.",
+      "plus": "Chercher un autre jour où l'on se souvient ensemble, avec l'aide de l'éphéméride.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-hi-11nov-1",
+          "nom": "Rappel",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "Je fais retrouver la date du jour et je fais dire ce que l'on fera demain.",
+          "consigne": "Montre aujourd'hui. Montre demain."
+        },
+        {
+          "id": "fp-hi-11nov-2",
+          "nom": "Découverte",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je montre le monument de la commune et je laisse les élèves décrire. Je dis en mots simples : il y a plus de cent ans, une grande guerre s'est arrêtée un 11 novembre, en 1918.",
+          "consigne": "As-tu déjà vu ce monument ? Que vois-tu dessus ?"
+        },
+        {
+          "id": "fp-hi-11nov-3",
+          "nom": "Échange",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "J'explique le mot commémoration : se souvenir ensemble. Je fais écouter le début de La Marseillaise et je montre le drapeau.",
+          "consigne": "Pourquoi se retrouve-t-on devant le monument ?"
+        },
+        {
+          "id": "fp-hi-11nov-4",
+          "nom": "Entraînement",
+          "duree": 7,
+          "modalite": "Individuel",
+          "role": "Je fais colorier le 11 novembre et placer trois étiquettes : avant-hier, hier, demain.",
+          "consigne": "Colorie la case du 11. Place les étiquettes."
+        },
+        {
+          "id": "fp-hi-11nov-5",
+          "nom": "Institutionnalisation",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je fais redire : le 11 novembre, on se souvient de la fin de la guerre. L'école est fermée.",
+          "consigne": "Répète la phrase avec moi."
+        }
+      ]
+    },
+    {
+      "id": "fp-eps-danse-2",
+      "titre": "Danser comme les feuilles (2)",
+      "type": "eps",
+      "seance": "2 sur 5",
+      "niveau": "CP",
+      "objectif": "Varier ses déplacements et ses vitesses pour danser une feuille qui tombe, seul puis à deux.",
+      "competence": "EPS, s'exprimer avec son corps : transformer sa motricité, oser se montrer et regarder les autres.",
+      "materiel": "Musique instrumentale lente, foulards, feuilles d'arbres, tapis au sol pour l'espace des spectateurs",
+      "aide": "Danser avec un foulard, qui donne le rythme de la chute ; imiter un camarade.",
+      "plus": "Ajouter un changement de niveau (haut, moyen, bas) ou danser en décalage.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-eps-danse-2-1",
+          "nom": "Mise en train",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "Je fais marcher sur la musique, lentement, puis très lentement, en occupant tout l'espace.",
+          "consigne": "Marche sans jamais toucher un camarade."
+        },
+        {
+          "id": "fp-eps-danse-2-2",
+          "nom": "Recherche",
+          "duree": 12,
+          "modalite": "Individuel",
+          "role": "Je lâche une feuille et je fais décrire sa chute, puis je propose trois mots : tournoyer, glisser, se poser.",
+          "consigne": "Danse la feuille : elle tourne, elle glisse, elle se pose."
+        },
+        {
+          "id": "fp-eps-danse-2-3",
+          "nom": "Composition",
+          "duree": 10,
+          "modalite": "Binômes",
+          "role": "Je demande une petite danse à deux : un début immobile, une chute, une fin immobile.",
+          "consigne": "Choisissez votre début et votre fin. Refaites la même danse deux fois."
+        },
+        {
+          "id": "fp-eps-danse-2-4",
+          "nom": "Présentation",
+          "duree": 8,
+          "modalite": "Groupes",
+          "role": "La moitié danse, l'autre regarde. Je fais dire un geste que l'on a aimé.",
+          "consigne": "Regarde et choisis un geste qui te plait."
+        },
+        {
+          "id": "fp-eps-danse-2-5",
+          "nom": "Retour au calme",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je fais s'allonger et écouter la musique jusqu'au silence.",
+          "consigne": "Pose-toi au sol comme la dernière feuille."
+        }
+      ]
+    },
+    {
+      "id": "fp-lec-ch-1",
+      "titre": "Lire et écrire « ch » (1)",
+      "type": "francais",
+      "seance": "1 sur 2",
+      "niveau": "CP",
+      "objectif": "Associer le son [ʃ] à son écriture « ch », puis lire des syllabes et des mots qui la contiennent.",
+      "competence": "Français, lecture : décoder et encoder les correspondances entre lettres et sons étudiées ; prendre conscience des lettres finales muettes.",
+      "materiel": "Séance « Lecture : ch », étiquettes-images (chat, cheval, vache, chou, bouche, jupe), ardoises, fiche « Lire ch »",
+      "aide": "Comparer [ʃ] et [ʒ] à l'oral, la main sur la gorge. Garder « ch » sur une seule étiquette mobile, jamais coupée en deux.",
+      "plus": "Lire les mots plus longs : fourche, farouche ; puis chercher des mots où l'on entend « ch » à la fin.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-lec-ch-1-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais lire huit mots avec « v », puis je dicte deux syllabes sur l'ardoise : vi, vou.",
+          "consigne": "Lis le mot, puis montre-moi la lettre « v »."
+        },
+        {
+          "id": "fp-lec-ch-1-2",
+          "nom": "Découverte",
+          "duree": 10,
+          "modalite": "Collectif",
+          "role": "Je fais repérer le son [ʃ] au début, au milieu, à la fin des mots, puis l'intrus : dans jupe, on entend [ʒ]. J'écris « ch » : deux lettres pour un seul son, comme « ou ».",
+          "consigne": "Lève la main quand tu entends [ʃ]. Est-ce au début ou à la fin du mot ?"
+        },
+        {
+          "id": "fp-lec-ch-1-3",
+          "nom": "Manipulation",
+          "duree": 10,
+          "modalite": "Binômes",
+          "role": "Les élèves assemblent « ch » avec chaque voyelle, avec « ou » et avec « eu ». Je fais lire au vol.",
+          "consigne": "Fabrique une syllabe avec « ch » et lis-la."
+        },
+        {
+          "id": "fp-lec-ch-1-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris l'affiche avec le mot repère « chat ». Je grise le t, que l'on n'entend pas.",
+          "consigne": "Répète : c et h ensemble, cela fait [ʃ], comme dans chat."
+        },
+        {
+          "id": "fp-lec-ch-1-5",
+          "nom": "Entraînement",
+          "duree": 10,
+          "modalite": "Individuel",
+          "role": "Le groupe Lune lit avec moi ; les autres lisent la fiche, puis la font lire à un camarade.",
+          "consigne": "Lis les syllabes, puis les mots. Entoure « ch » dans chaque mot."
+        }
+      ]
+    },
+    {
+      "id": "fp-ma-comparer",
+      "titre": "Comparer et ranger des nombres",
+      "type": "maths",
+      "seance": "4 sur 5",
+      "niveau": "CP",
+      "objectif": "Comparer deux nombres jusqu'à 59 en regardant d'abord les dizaines, puis ranger cinq nombres.",
+      "competence": "Mathématiques, nombres entiers : comparer, encadrer, intercaler des nombres avec les symboles =, < et > ; ordonner des nombres.",
+      "materiel": "Cartes-nombres de 1 à 59, bande numérique, barres et cubes, séance « Maths : 23 et 32 », fiche « Comparer et ranger »",
+      "aide": "Construire les deux nombres avec les barres avant de choisir le signe. Rester sur trois nombres à ranger.",
+      "plus": "Trouver tous les nombres entre 38 et 45, puis ceux qui ont autant de dizaines que d'unités.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-ma-comparer-1",
+          "nom": "Problèmes du jour",
+          "duree": 6,
+          "modalite": "Collectif",
+          "role": "Je lis deux problèmes courts, réponse sur l'ardoise. Je fais expliquer une réussite.",
+          "consigne": "Écris seulement la réponse, puis explique."
+        },
+        {
+          "id": "fp-ma-comparer-2",
+          "nom": "Découverte",
+          "duree": 9,
+          "modalite": "Collectif",
+          "role": "Je montre 23 et 32 avec les barres : lequel est le plus grand, et pourquoi ? J'introduis les signes < et >.",
+          "consigne": "Regarde d'abord les dizaines. Que peux-tu dire ?"
+        },
+        {
+          "id": "fp-ma-comparer-3",
+          "nom": "Jeu de bataille",
+          "duree": 12,
+          "modalite": "Binômes",
+          "role": "Je lance la bataille : chacun retourne une carte, le plus grand nombre gagne et on dit la phrase entière.",
+          "consigne": "Dis : 41 est plus grand que 38, car 4 dizaines, c'est plus que 3 dizaines."
+        },
+        {
+          "id": "fp-ma-comparer-4",
+          "nom": "Entraînement",
+          "duree": 14,
+          "modalite": "Individuel",
+          "role": "Je fais ranger cinq nombres du plus petit au plus grand, puis placer les nombres sur la bande.",
+          "consigne": "Range les nombres. Place-les ensuite sur la bande."
+        },
+        {
+          "id": "fp-ma-comparer-5",
+          "nom": "Institutionnalisation",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "Je complète l'affiche : je compare les dizaines ; si elles sont égales, je compare les unités.",
+          "consigne": "Répète la règle avec moi."
+        }
+      ]
+    },
+    {
+      "id": "fp-ma-plan",
+      "titre": "Se repérer sur le plan de la classe",
+      "type": "maths",
+      "seance": "1 sur 3",
+      "niveau": "CP",
+      "objectif": "Retrouver une place sur le plan de la classe et décrire une position avec les bons mots.",
+      "competence": "Mathématiques, espace et géométrie : connaitre et utiliser le vocabulaire des positions ; repérer la position de ses camarades sur un plan de la classe.",
+      "materiel": "Plan de la classe affiché avec Glacis (Préparer, Plan de classe), fiche « Le plan de ma classe », un petit ours en peluche",
+      "aide": "Coller le plan sur la table, tourné dans le bon sens, avec une gommette sur sa place.",
+      "plus": "Tracer sur le plan le chemin de sa table à la porte et le dire avec des mots.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-ma-plan-1",
+          "nom": "Découverte",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "J'affiche le plan de la classe sans les prénoms. Je fais trouver la porte, les fenêtres, le tableau, le bureau.",
+          "consigne": "Qu'est-ce que c'est ? À quel endroit serais-tu pour voir la classe ainsi ?"
+        },
+        {
+          "id": "fp-ma-plan-2",
+          "nom": "Recherche",
+          "duree": 12,
+          "modalite": "Groupes",
+          "role": "Je cache l'ours sous une table, je pose un repère sur le plan, puis j'inverse : un élève cache, un autre montre sur le plan.",
+          "consigne": "Trouve l'ours avec le plan. Dis : il est devant, derrière, à gauche, à droite."
+        },
+        {
+          "id": "fp-ma-plan-3",
+          "nom": "Mise en commun",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'affiche les prénoms et je fais vérifier : qui est devant toi ? qui est à ta droite ?",
+          "consigne": "Montre ta place sur le plan."
+        },
+        {
+          "id": "fp-ma-plan-4",
+          "nom": "Entraînement",
+          "duree": 10,
+          "modalite": "Individuel",
+          "role": "Je lis les consignes une à une et je fais tourner la feuille face au tableau si besoin.",
+          "consigne": "Colorie ta table en bleu. Mets une croix sur la porte."
+        }
+      ]
+    },
+    {
+      "id": "fp-sc-thermometre",
+      "titre": "Lire un thermomètre",
+      "type": "sciences",
+      "seance": "3 sur 4",
+      "niveau": "CP",
+      "objectif": "Lire une température sur un thermomètre à liquide et comparer deux lieux.",
+      "competence": "Sciences et technologie : lire la valeur de la température avec un thermomètre à liquide.",
+      "materiel": "Six thermomètres à liquide, outil Thermomètre de Glacis, fiche « Lire un thermomètre »",
+      "aide": "Donner un thermomètre dont les dizaines sont repassées en couleur.",
+      "plus": "Calculer la différence entre les deux lieux en comptant les graduations.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-sc-thermometre-1",
+          "nom": "Rappel",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "Je fais redire où le glaçon a fondu le plus vite, et pourquoi.",
+          "consigne": "Dans quel lieu faisait-il le plus chaud ?"
+        },
+        {
+          "id": "fp-sc-thermometre-2",
+          "nom": "Découverte",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "J'affiche le thermomètre au tableau. Je fais monter et descendre le liquide et je fais lire.",
+          "consigne": "Quand il fait plus chaud, que fait le liquide ?"
+        },
+        {
+          "id": "fp-sc-thermometre-3",
+          "nom": "Expérience",
+          "duree": 10,
+          "modalite": "Groupes",
+          "role": "Chaque équipe relève la température de la classe, puis celle de la cour. Je montre comment tenir le thermomètre par le haut et mettre l'œil au bon niveau.",
+          "consigne": "Attends que le liquide ne bouge plus, puis lis le nombre."
+        },
+        {
+          "id": "fp-sc-thermometre-4",
+          "nom": "Trace écrite",
+          "duree": 6,
+          "modalite": "Individuel",
+          "role": "Je fais colorier deux thermomètres et écrire les deux nombres.",
+          "consigne": "Colorie jusqu'au bon nombre. Écris la température."
+        },
+        {
+          "id": "fp-sc-thermometre-5",
+          "nom": "Bilan",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je fais comparer les deux mesures avec les mots plus chaud et plus froid.",
+          "consigne": "Où fait-il le plus froid ?"
+        }
+      ]
+    },
+    {
+      "id": "fp-comp-chaperon-2",
+      "titre": "Le Petit Chaperon rouge, deuxième épisode",
+      "type": "francais",
+      "seance": "2 sur 3",
+      "niveau": "CP",
+      "objectif": "Suivre la fin de l'histoire et expliquer comment la fillette et sa grand-mère sont sauvées.",
+      "competence": "Français, comprendre un texte : construire la chronologie d'un récit, justifier ses réponses par un retour au texte.",
+      "materiel": "Texte « Le Petit Chaperon rouge, à lire à la classe », cinq images à ranger, marottes",
+      "aide": "Ranger trois images seulement et s'appuyer sur les marottes.",
+      "plus": "Raconter l'histoire du point de vue du loup.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-comp-chaperon-2-1",
+          "nom": "Rappel de récit",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Un élève raconte le premier épisode avec les marottes, la classe complète.",
+          "consigne": "Raconte ce qui s'est passé lundi."
+        },
+        {
+          "id": "fp-comp-chaperon-2-2",
+          "nom": "Écoute",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "Je lis le deuxième épisode. Je m'arrête avant la fin et je fais prévoir.",
+          "consigne": "Écoute ce que remarque la fillette dans le lit."
+        },
+        {
+          "id": "fp-comp-chaperon-2-3",
+          "nom": "Recherche",
+          "duree": 8,
+          "modalite": "Groupes",
+          "role": "Chaque équipe range cinq images dans l'ordre de l'histoire et se met d'accord.",
+          "consigne": "Rangez les images. Dites ce qui se passe sur chacune."
+        },
+        {
+          "id": "fp-comp-chaperon-2-4",
+          "nom": "Mise en commun",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais expliquer la ruse du loup et l'erreur de la fillette. Je fais dire une émotion de chaque personnage.",
+          "consigne": "Comment la grand-mère est-elle sauvée ?"
+        }
+      ]
+    },
+    {
+      "id": "fp-lec-ch-2",
+      "titre": "Lire et écrire « ch » (2)",
+      "type": "francais",
+      "seance": "2 sur 2",
+      "niveau": "CP",
+      "objectif": "Lire à deux un petit texte avec « ch » et « v », puis montrer qu'on l'a compris.",
+      "competence": "Français, lecture : lire des phrases et de courts textes déchiffrables ; s'entrainer pour automatiser sa lecture.",
+      "materiel": "Séance « Texte : le chou roule », fiche « Le chou roule », sablier d'une minute",
+      "aide": "Lire le texte avec les syllabes de deux couleurs ; numéroter deux images seulement.",
+      "plus": "Inventer une phrase pour la suite de l'histoire et l'écrire.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-lec-ch-2-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais lire en rythme les syllabes de la semaine, celles avec « v » et celles avec « ch ».",
+          "consigne": "Lis la syllabe que je montre."
+        },
+        {
+          "id": "fp-lec-ch-2-2",
+          "nom": "Lecture d'une minute",
+          "duree": 7,
+          "modalite": "Individuel",
+          "role": "J'écoute quatre élèves lire des syllabes pendant une minute et je note le score dans Glacis. Les autres s'entrainent à deux.",
+          "consigne": "Lis le plus de syllabes possible, sans courir."
+        },
+        {
+          "id": "fp-lec-ch-2-3",
+          "nom": "Lecture à deux",
+          "duree": 13,
+          "modalite": "Binômes",
+          "role": "Je lis avec le groupe Lune les trois premières lignes. Les binômes préparent une lecture à voix haute.",
+          "consigne": "Lisez une phrase chacun. Recommencez en échangeant."
+        },
+        {
+          "id": "fp-lec-ch-2-4",
+          "nom": "Mise en commun",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je fais retrouver dans le texte ce qui arrive au chou, et qui le mange.",
+          "consigne": "Montre la phrase qui le dit."
+        },
+        {
+          "id": "fp-lec-ch-2-5",
+          "nom": "Entraînement",
+          "duree": 10,
+          "modalite": "Individuel",
+          "role": "Je fais numéroter les images dans l'ordre de l'histoire, puis compléter une phrase avec le bon mot.",
+          "consigne": "Numérote les images. Écris le mot qui manque."
+        }
+      ]
+    },
+    {
+      "id": "fp-ma-bilan",
+      "titre": "Faire le point sur les dizaines, puis résoudre",
+      "type": "maths",
+      "seance": "5 sur 5",
+      "niveau": "CP",
+      "objectif": "Montrer ce que l'on sait des nombres jusqu'à 59, puis résoudre quatre problèmes.",
+      "competence": "Mathématiques : écrire un nombre dicté, le décomposer, comparer ; résoudre des problèmes additifs en une étape du type parties-tout.",
+      "materiel": "Fiche « Je fais le point : dizaines et unités », fiche « Problèmes », cubes à disposition",
+      "aide": "Lire l'énoncé une phrase à la fois et le jouer avec des cubes ; deux problèmes au lieu de trois.",
+      "plus": "Écrire un problème pour la classe avec les nombres 24 et 6.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-ma-bilan-1",
+          "nom": "Présentation",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je dis à quoi sert cette feuille : voir ce que chacun sait, et ce que l'on doit reprendre. Je dis les trois réussites attendues.",
+          "consigne": "Fais ce que tu sais faire. Tu peux prendre des cubes."
+        },
+        {
+          "id": "fp-ma-bilan-2",
+          "nom": "Évaluation",
+          "duree": 14,
+          "modalite": "Individuel",
+          "role": "Je lis chaque consigne deux fois et je laisse du temps. Je note qui se sert du matériel.",
+          "consigne": "Écoute la consigne, puis travaille seul."
+        },
+        {
+          "id": "fp-ma-bilan-3",
+          "nom": "Premier problème",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je fais comprendre, modéliser avec des cubes ou un schéma, calculer, puis répondre par une phrase.",
+          "consigne": "Raconte l'histoire. Que cherche-t-on ? Dessine."
+        },
+        {
+          "id": "fp-ma-bilan-4",
+          "nom": "Recherche",
+          "duree": 15,
+          "modalite": "Binômes",
+          "role": "Trois problèmes à deux. Je fais expliquer avant de valider.",
+          "consigne": "Dessinez le problème, calculez, écrivez la réponse."
+        },
+        {
+          "id": "fp-ma-bilan-5",
+          "nom": "Mise en commun",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je compare deux schémas justes et différents. Je garde le plus clair pour l'affiche.",
+          "consigne": "Que montre ce dessin ?"
+        }
+      ]
+    },
+    {
+      "id": "fp-pe-phrase",
+      "titre": "Écrire une phrase drôle",
+      "type": "francais",
+      "seance": "2 sur 4",
+      "niveau": "CP",
+      "objectif": "Écrire une phrase qui a du sens, avec une majuscule et un point, en s'aidant d'étiquettes.",
+      "competence": "Français, écriture : composer des phrases à l'aide d'étiquettes que l'élève sait déchiffrer ; respecter les marques de la phrase (majuscule, point).",
+      "materiel": "Fiche « J'écris une phrase » et sa planche d'étiquettes illustrées, ciseaux, colle",
+      "aide": "Composer une seule phrase, avec trois étiquettes déjà triées ; dicter la sienne à l'adulte et la recopier.",
+      "plus": "Écrire une deuxième phrase qui raconte la suite.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-pe-phrase-1",
+          "nom": "Mise en situation",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "Je pose des étiquettes dans le désordre au tableau et je lis à voix haute : la classe remet la phrase dans l'ordre.",
+          "consigne": "Est-ce que cette phrase veut dire quelque chose ?"
+        },
+        {
+          "id": "fp-pe-phrase-2",
+          "nom": "Remettre dans l'ordre",
+          "duree": 7,
+          "modalite": "Individuel",
+          "role": "Je fais composer deux phrases avec les étiquettes à découper. Je valide avant le collage.",
+          "consigne": "Cherche la majuscule : elle commence la phrase. Cherche le point : il la finit."
+        },
+        {
+          "id": "fp-pe-phrase-3",
+          "nom": "Écriture",
+          "duree": 9,
+          "modalite": "Individuel",
+          "role": "Chacun choisit trois étiquettes et invente sa phrase. Je circule et je fais relire à voix haute.",
+          "consigne": "Dis ta phrase, pose tes étiquettes, relis, puis écris."
+        },
+        {
+          "id": "fp-pe-phrase-4",
+          "nom": "Partage",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Trois élèves lisent leur phrase. La classe vérifie la majuscule et le point.",
+          "consigne": "Lis ta phrase à la classe."
+        }
+      ]
+    },
+    {
+      "id": "fp-emc-droits",
+      "titre": "Les droits de l'enfant : aller à l'école",
+      "type": "emc",
+      "seance": "1 sur 2",
+      "niveau": "CP",
+      "objectif": "Comprendre que tous les enfants ont des droits, et en citer deux.",
+      "competence": "EMC, se reconnaitre comme individu et élève : savoir que les enfants ont des droits.",
+      "materiel": "Quatre images (école, soins, jeu, famille), affiche de la classe",
+      "aide": "Associer chaque droit à son image avant d'en parler.",
+      "plus": "Chercher un droit qui n'est pas sur les images.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-emc-droits-1",
+          "nom": "Question",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "Je demande ce que chaque enfant devrait avoir pour bien grandir. Je note tout.",
+          "consigne": "De quoi un enfant a-t-il besoin pour bien grandir ?"
+        },
+        {
+          "id": "fp-emc-droits-2",
+          "nom": "Découverte",
+          "duree": 6,
+          "modalite": "Groupes",
+          "role": "Je donne une image par équipe et je fais dire ce qu'elle montre.",
+          "consigne": "Que fait l'enfant sur l'image ? Pourquoi est-ce important ?"
+        },
+        {
+          "id": "fp-emc-droits-3",
+          "nom": "Échange",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "Je dis que des pays se sont mis d'accord sur ces droits et que l'on en parle chaque 20 novembre. J'explique le droit d'aller à l'école.",
+          "consigne": "Pourquoi l'école est-elle un droit, et pas seulement une obligation ?"
+        },
+        {
+          "id": "fp-emc-droits-4",
+          "nom": "Bilan",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je commence l'affiche avec deux droits, que l'on complètera la semaine prochaine.",
+          "consigne": "Cite un droit que tu as retenu."
+        }
+      ]
+    },
+    {
+      "id": "fp-ap-empreintes",
+      "titre": "Empreintes d'automne",
+      "type": "arts",
+      "seance": "1 sur 2",
+      "niveau": "CP",
+      "objectif": "Composer un arbre avec des empreintes de feuilles, en choisissant ses couleurs chaudes.",
+      "competence": "Arts plastiques : expérimenter des outils et des gestes, représenter le monde, parler de sa production. (Programme de 2020.)",
+      "materiel": "Feuilles d'arbres ramassées dans la cour, gouache (jaune, rouge, orange, brun), rouleaux, papier épais, reproduction de L'Automne d'Arcimboldo (1573)",
+      "aide": "Préparer la feuille avec un tronc déjà tracé ; travailler à deux pour l'encrage.",
+      "plus": "Superposer deux couleurs ou jouer sur la taille des feuilles pour donner de la profondeur.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-ap-empreintes-1",
+          "nom": "Observation",
+          "duree": 10,
+          "modalite": "Collectif",
+          "role": "Je montre le portrait fait de fruits et de feuilles. Je laisse décrire, puis je nomme l'artiste.",
+          "consigne": "Que vois-tu de loin ? Et de près ?"
+        },
+        {
+          "id": "fp-ap-empreintes-2",
+          "nom": "Essais",
+          "duree": 12,
+          "modalite": "Individuel",
+          "role": "Je montre le geste une fois : peu de peinture, on pose, on appuie, on soulève. Je laisse essayer sur un brouillon.",
+          "consigne": "Fais trois empreintes. Quelle feuille marche le mieux ?"
+        },
+        {
+          "id": "fp-ap-empreintes-3",
+          "nom": "Production",
+          "duree": 20,
+          "modalite": "Individuel",
+          "role": "Je rappelle la contrainte : un arbre, des couleurs chaudes, la page remplie. Je circule et je questionne les choix.",
+          "consigne": "Compose ton arbre avec tes empreintes."
+        },
+        {
+          "id": "fp-ap-empreintes-4",
+          "nom": "Rangement",
+          "duree": 6,
+          "modalite": "Collectif",
+          "role": "Les responsables ramassent les rouleaux, chacun lave sa table.",
+          "consigne": "Range ton matériel et pose ton travail à sécher."
+        },
+        {
+          "id": "fp-ap-empreintes-5",
+          "nom": "Mise en mots",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "J'affiche six productions. Je fais employer les mots empreinte, trace, couleur chaude.",
+          "consigne": "Dis ce que tu as réussi dans ton arbre."
+        }
+      ]
+    }
+  ]
+}

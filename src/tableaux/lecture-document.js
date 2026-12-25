@@ -138,7 +138,10 @@ async function rendreLeDocument(lecture, fond) {
     const { octets, affiche } = await colorierLeDocument(lecture, false);
     if (perime()) return;
     if (!affiche.bilan.texte.trim())
-      throw new Error(
+      return inviter(
+        lecture,
+        page,
+        "Impossible de colorier ce document",
         "Il ne contient pas de texte : c'est sans doute une image, ou un document numérisé. Glacis ne sait pas colorier une image."
       );
     page.innerHTML = html`<p class="small lectureDocumentNote">${noteDeLApercu(affiche)}</p>`;
@@ -149,7 +152,9 @@ async function rendreLeDocument(lecture, fond) {
     page.classList.toggle("choixDesZones", vueDocument.zonage);
     page.addEventListener("dblclick", evenement => corrigerLeMotClique(lecture, evenement));
   } catch (erreur) {
-    if (!perime()) inviter(lecture, page, "Impossible de colorier ce document", /** @type {Error} */ (erreur).message);
+    if (perime()) return;
+    JournalErreurs.rattrapee(erreur, "lecture : document non colorié");
+    inviter(lecture, page, "Impossible de colorier ce document", /** @type {Error} */ (erreur).message);
   }
 }
 

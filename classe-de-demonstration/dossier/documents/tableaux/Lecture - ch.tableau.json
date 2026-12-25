@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "lecture",
+  "prefs": {
+    "type": "lecture",
+    "lecture": {
+      "mode": "ecrites",
+      "couleurs": 2,
+      "ponts": true,
+      "muettes": true,
+      "eFinal": false,
+      "police": "script",
+      "taille": 3.4,
+      "interligne": 2.2,
+      "source": {
+        "type": "texte",
+        "nom": "Texte"
+      },
+      "vue": "page",
+      "texte": "cha   chi   cho   chu   ché\nchou   cheu   char   chal   chol\nle chat   la vache   le chou\nle cheval   la ruche   il louche"
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:41:00"
+}

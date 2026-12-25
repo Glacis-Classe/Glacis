@@ -12,7 +12,7 @@
     "forme:python": "ruff format tests build themes",
     "verifier:forme": "prettier --check \"src/**/*.{js,css}\" \"tests/**/*.{js,mjs}\" \"build/**/*.{js,mjs}\"",
     "verifier:forme:python": "ruff format --check --quiet tests build themes && ruff check --quiet tests build themes",
-    "verifier:code": "eslint src --max-warnings 0 && node build/imports.mjs --verifier && node build/dependances.mjs --verifier && node build/donnees.mjs --verifier && node build/forme-code.mjs --verifier && node build/noms.mjs --verifier && node build/echappement.mjs --verifier && node build/plafonds.mjs --verifier && node build/typage.mjs --verifier && node build/fabriquer.mjs --verifier && python3 build/vitrine.py --verifier && python3 build/feuilles-mortes.py --verifier && python3 build/noms-python.py --verifier",
+    "verifier:code": "eslint src --max-warnings 0 && eslint -c atelier-applis/eslint.config.js --max-warnings 0 atelier-applis && node build/imports.mjs --verifier && node build/dependances.mjs --verifier && node build/donnees.mjs --verifier && node build/forme-code.mjs --verifier && node build/noms.mjs --verifier && node build/echappement.mjs --verifier && node build/plafonds.mjs --verifier && node build/typage.mjs --verifier && node build/fabriquer.mjs --verifier && python3 build/vitrine.py --verifier && python3 build/feuilles-mortes.py --verifier && python3 build/noms-python.py --verifier",
     "imports": "node build/imports.mjs --ecrire",
     "vitrine": "python3 build/vitrine.py --verifier",
     "noms": "node build/noms.mjs",

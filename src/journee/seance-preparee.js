@@ -80,6 +80,10 @@ function seanceDeLActivite(activite) {
   };
 }
 
+/** Ce qui était prévu, en une phrase pour les rapports : le texte du cahier journal, sinon l'objectif de la fiche liée.
+ *  @param {ActiviteAPreparer} activite @returns {string} */
+const contenuPrepare = activite => activite.contenu || FichesLiees.lire(activite)?.objectif || "";
+
 /** Le matériel d'une activité : le sien, sinon celui de sa fiche. @param {ActiviteAPreparer} activite @returns {string} */
 const materielDeLActivite = activite => activite.materiel || FichesLiees.lire(activite)?.materiel || "";
 
@@ -96,6 +100,7 @@ export {
   aDesPhases,
   texteDeLaSeance,
   seanceDeLActivite,
+  contenuPrepare,
   materielDeLActivite,
   differenciationDeLActivite,
 };

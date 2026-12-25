@@ -315,8 +315,8 @@ Geometrie.declarerPartie(
           const figure = structuredClone(origine);
           figure.x += point.x - dep.pointDeReference.x;
           figure.y += point.y - dep.pointDeReference.y;
-          /* « Aimant » allumé, une équerre déplacée seule se colle à la règle ou à une ligne proche (aimanterEquerre) */
-          if (dep.origines.size === 1 && this.reglages().aimant) this.aimanterEquerre(figure);
+          /* « Aimant » allumé, une règle ou une équerre déplacée seule se colle à une ligne proche (geometrie-aimant.js) */
+          if (dep.origines.size === 1 && this.reglages().aimant) this.aimanterInstrument(figure);
           this.apercus.set(i, figure);
         }
       this.dessiner();

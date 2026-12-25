@@ -22,7 +22,6 @@
 import { COULEURS_ATELIER } from "./atelier-couleurs.js";
 import { AtelierBanque } from "./banque.js";
 import { ConversionNoms } from "../coeur/conversion-noms.js";
-import { EnLigne } from "../coeur/en-ligne.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { $ } from "../coeur/page.js";
@@ -298,7 +297,6 @@ const SOCLE_DE_L_ATELIER = {
   },
 
   ouvrir() {
-    if (EnLigne.reservee("atelier")) return; // version en ligne : les fiches vivent dans le dossier de la classe
     afficherVue("atelier");
   },
   /** @returns {Promise<void>} */

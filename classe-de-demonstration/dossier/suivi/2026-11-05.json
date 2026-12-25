@@ -1,0 +1,136 @@
+{
+  "date": "2026-11-05",
+  "absents": [],
+  "appel": {
+    "matin": {
+      "absents": [],
+      "valide": "2026-11-05T08:38:00"
+    },
+    "apm": {
+      "absents": [],
+      "valide": "2026-11-05T13:49:00"
+    },
+    "motifs": {},
+    "retards": {
+      "matin": [],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Chloé",
+      "Emma",
+      "Hugo",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Olivia",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Yanis",
+      "Zélie"
+    ],
+    "valide": true,
+    "maj": "2026-11-05T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "cjeu08300",
+        "titre": "Accueil et rituels",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "cjeu08450",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "id": "cjeu09000",
+        "titre": "Lecture",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait"
+      },
+      {
+        "i": 3,
+        "id": "cjeu09400",
+        "titre": "Écriture",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 5,
+        "id": "cjeu10200",
+        "titre": "Maths",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "revoir",
+        "note": "Grouper par dix : à reprendre lundi avec les cubes."
+      },
+      {
+        "i": 6,
+        "id": "cjeu11050",
+        "titre": "Dictée et grammaire",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 7,
+        "id": "cjeu11200",
+        "titre": "Compréhension et vocabulaire",
+        "prevu": "11 h 20 – 11 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 9,
+        "id": "cjeu13450",
+        "titre": "Lecture offerte",
+        "prevu": "13 h 45 – 13 h 55",
+        "statut": "fait"
+      },
+      {
+        "i": 10,
+        "id": "cjeu13550",
+        "titre": "Maths : espace et géométrie",
+        "prevu": "13 h 55 – 14 h 30",
+        "statut": "fait"
+      },
+      {
+        "i": 11,
+        "id": "cjeu14300",
+        "titre": "EPS",
+        "prevu": "14 h 30 – 15 h 10",
+        "statut": "fait"
+      },
+      {
+        "i": 13,
+        "id": "cjeu15250",
+        "titre": "Anglais",
+        "prevu": "15 h 25 – 15 h 50",
+        "statut": "fait"
+      },
+      {
+        "i": 14,
+        "id": "cjeu15500",
+        "titre": "La matière",
+        "prevu": "15 h 50 – 16 h 20",
+        "statut": "nonfait",
+        "note": "La séance d'EPS a débordé."
+      },
+      {
+        "i": 15,
+        "id": "cjeu16200",
+        "titre": "Bilan de la journée",
+        "prevu": "16 h 20 – 16 h 30",
+        "statut": "fait"
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "type": "lignes",
+  "prefs": {
+    "type": "lignes",
+    "lignes": {
+      "taille": 8,
+      "marge": true,
+      "feuille": "",
+      "lignage": "seyes2",
+      "cote": "droite",
+      "aide": true,
+      "modele": {
+        "gris": false,
+        "pas": null,
+        "lignes": {
+          "0": "ch  ch  ch",
+          "1": "cha  che  chi  cho",
+          "2": "le chat  la vache"
+        }
+      }
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T18:10:00"
+}

@@ -144,13 +144,16 @@ bloc("les ponts : un arc par syllabe, sous la ligne ; aucun pour une syllabe cou
   vrai(page.includes("1 0 0 RG 1.1 w 101 595.2 m"), "le pont suit l'échelle de la page : " + page);
   vrai(/\nQ Q \n+q 1 J \[\] 0 d/.test(page), "un « q » resté ouvert est fermé avant de dessiner");
 });
-bloc("un PDF protégé ou abîmé est refusé, avec son motif", async () => {
-  // le motif du refus, ou « accepté »
-  const motif = octets =>
+bloc("un PDF protégé ou abîmé est refusé, avec son motif et une phrase qui dit quoi faire", async () => {
+  // le motif du refus et sa phrase, ou « accepté »
+  const refus = octets =>
     colorierPdf(octets, REGLAGES).then(
-      () => "accepté",
-      erreur => erreur.motif
+      () => ({ motif: "accepté", message: "" }),
+      ({ motif, message }) => ({ motif, message })
     );
-  egal(await motif(pdfMinuscule("", { racine: "/Encrypt << /Filter /Standard >>" })), "protege");
-  egal(await motif(new TextEncoder().encode("ceci n'est pas un PDF")), "illisible");
+  const protege = await refus(pdfMinuscule("", { racine: "/Encrypt << /Filter /Standard >>" })),
+    illisible = await refus(new TextEncoder().encode("ceci n'est pas un PDF"));
+  egal([protege.motif, illisible.motif], ["protege", "illisible"]);
+  vrai(protege.message.includes("ouvrez une copie sans protection"), protege.message);
+  vrai(illisible.message.includes("vérifiez qu'il s'ouvre"), illisible.message);
 });

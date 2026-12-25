@@ -34,6 +34,7 @@ import { bilanEnOrdre, nomAvecNiveau } from "./bilan-par-niveau.js";
 import { EcranJournee } from "./deroule.js";
 import { EdtDonnees, planDuJour, prochainJourDeClasse } from "./edt-modele.js";
 import { lireMateriel } from "./lecture-seance.js";
+import { contenuPrepare } from "./seance-preparee.js";
 import {
   bilanDeLaSemaine,
   compterLesStatuts,
@@ -128,12 +129,13 @@ const noteDeLActivite = e =>
 function ligneDActivite(creneau, e, date) {
   const nom = nomAvecNiveau(creneau);
   const reel = e?.debut && e?.fin ? `${hhmm(e.debut)} – ${hhmm(e.fin)}` : "";
-  const note = noteDeLActivite(e);
+  const note = noteDeLActivite(e),
+    contenu = contenuPrepare(creneau);
   const ligne =
-    `| ${plage(creneau)} | ${caseMarkdown(nom)} | ${caseMarkdown(creneau.contenu || creneau.detail)} ` +
+    `| ${plage(creneau)} | ${caseMarkdown(nom)} | ${caseMarkdown(contenu || creneau.detail)} ` +
     `| ${texteDuStatut(e?.statut, "non renseignée")} | ${reel} | ${caseMarkdown(note)} |`;
   const statut = statutDuBilan(e?.statut);
-  const contenuRepris = creneau.contenu ? " : " + creneau.contenu : "",
+  const contenuRepris = contenu ? " : " + contenu : "",
     noteReprise = note ? " — " + note : "";
   const reprise = statut?.aReprendre
     ? `- ${majuscule(JOURS[date.getDay()])} · ${nom} (${statut.nom.toLowerCase()})${contenuRepris}${noteReprise}`

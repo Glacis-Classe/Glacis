@@ -87,7 +87,7 @@ function infosDuJourHtml(tags, rappels) {
   /** Un rappel du jour : son icône puis son texte. @param {{type: string, heure?: string, texte?: string}} rappel */
   const rappelHtml = rappel => {
     const icone = rappel.type === "alarme" ? html`${svg("cloche")} ${Rappels.heure(rappel.heure)}` : svg("notes");
-    return html`<span class="journeeRappel">${icone} ${rappel.texte}</span>`;
+    return html`<span class="journeeRappel">${icone} ${rappel.texte || Rappels.libelle(rappel)}</span>`;
   };
   const etiquettes = tags.map(texte => Calendrier.tagHtml(texte));
   return html`<div class="journeeInformations">${etiquettes.flatMap((etiquette, i) => [i ? " " : "", etiquette])}${rappels.map(rappelHtml)}</div>`;

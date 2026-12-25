@@ -23,7 +23,7 @@ Les prénoms des élèves ne sont jamais dans le dépôt : ils viennent de confi
 (fichier ignoré par Git). Sans ce fichier, config/classe.exemple.json (vide) est utilisé.
 """
 
-import base64, gzip, importlib, json, os, re, string, sys
+import base64, gzip, importlib, json, os, re, shutil, string, sys
 from collections import OrderedDict
 from pathlib import Path
 
@@ -37,6 +37,7 @@ from numeros import VERSION_JS
 
 RACINE = Path(__file__).resolve().parent.parent
 SRC, VENDOR, DIST = RACINE / "src", RACINE / "vendor", RACINE / "dist"
+TUTORIEL_VIVANT = RACINE / "classe-de-demonstration" / "tutoriel-vivant.json"
 
 
 def lire(chemin):
@@ -234,13 +235,37 @@ def mots_connus():
     return "".join(morceaux)
 
 
+def classe_de_demonstration():
+    """Les fichiers de la classe de démonstration, par chemin (classe-de-demonstration/LISEZ-MOI.md) : « dossier », la classe
+    telle qu'elle est avant la semaine ; « semaine », pour chaque jour, les fichiers tels qu'ils sont ce soir-là.
+    Un texte est écrit tel quel, un PDF en base64. « tutorielVivant » : la liste des gestes à faire."""
+
+    def contenu(fichier):
+        if fichier.suffix == ".pdf":
+            return {"base64": base64.b64encode(fichier.read_bytes()).decode()}
+        return lire(fichier)
+
+    def fichiers(dossier):
+        presents = [fichier for fichier in sorted(dossier.rglob("*")) if fichier.is_file()]
+        return {fichier.relative_to(dossier).as_posix(): contenu(fichier) for fichier in presents}
+
+    racine = RACINE / "classe-de-demonstration"
+    return {
+        "dossier": fichiers(racine / "dossier"),
+        "semaine": {jour.name: fichiers(jour) for jour in sorted((racine / "semaine").iterdir())},
+        "tutorielVivant": json.loads(lire(TUTORIEL_VIVANT)),
+    }
+
+
 def paquets_de_la_page():
     """Les balises des paquets posées à la fin de la page (repère PAQUETS) : la page de chaque appli intégrée, les
-    dessins de la banque CP et les mots connus."""
+    dessins de la banque CP, les mots connus et la classe de démonstration."""
     balises = [balise_de_paquet(appli["paquet"], appli["html"].encode("utf-8")) for appli in applis_integrees()]
     dessins = json.dumps(banque_cp()[1], ensure_ascii=False, separators=(",", ":"))
     balises.append(balise_de_paquet("paquet-banque-cp", dessins.encode("utf-8")))
     balises.append(balise_de_paquet("paquet-mots-connus", mots_connus().encode("utf-8")))
+    classe = json.dumps(classe_de_demonstration(), ensure_ascii=False, separators=(",", ":"))
+    balises.append(balise_de_paquet("paquet-classe-de-demonstration", classe.encode("utf-8")))
     return "\n".join(balises)
 
 
@@ -500,12 +525,13 @@ def scenes_des_apercus():
 
 
 def construire_en_ligne():
-    """Écrit dist/en-ligne/index.html (la version en ligne) et, à côté, le dossier apercus/ des captures.
+    """Écrit dist/en-ligne/index.html (la version en ligne) et, à côté, le tutoriel vivant et le dossier apercus/ des captures.
     Une capture absente n'arrête pas la construction : l'aperçu montre alors seulement son texte ; la liste est dite."""
     dossier = DIST / "en-ligne"
     (dossier / "apercus").mkdir(parents=True, exist_ok=True)
     page = assembler(en_ligne=True)
     (dossier / "index.html").write_text(page, encoding="utf-8")
+    shutil.copyfile(TUTORIEL_VIVANT, dossier / TUTORIEL_VIVANT.name)  # lu à la place de celui de la page
     manquantes = []
     for scene in scenes_des_apercus():
         source = CAPTURES_MANUEL / f"{scene}.png"

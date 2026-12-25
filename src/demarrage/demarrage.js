@@ -17,7 +17,7 @@ import { Application, demarre, demarrer, marquerDemarre, toutRafraichir } from "
 import { Cadence } from "../coeur/cadence.js";
 import { Code, majVerrou } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { DEMO, EN_LIGNE } from "../coeur/edition.js";
+import { DEMO } from "../coeur/edition.js";
 import { hydraterIcones } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
@@ -406,9 +406,7 @@ Application.declarer({ rafraichir: rafraichirLesEcrans, demarrer: demarrerLaClas
   if (DEMO) {
     if (new URLSearchParams(location.search).has("depart")) await Depart.fini;
     else await demarrer();
-    Demonstration.installer();
-    /* version en ligne : le visiteur découvre Glacis par la prise en main (demande du 6 décembre 2026) */
-    if (EN_LIGNE) PriseEnMain.ouvrir();
+    await Demonstration.installer();
   }
 })();
 /** Prépare l'accueil : icônes, stockage, thème, date, liens, puis les boutons. */

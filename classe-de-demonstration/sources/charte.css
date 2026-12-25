@@ -1,0 +1,367 @@
+/* La mise en page des documents de la classe de démonstration : une page A4, une bande d'en-tête de la couleur de la matière, des
+   exercices numérotés dont le titre est la consigne, un pied de page. Une seule feuille pour tous les documents : changer
+   une taille ici la change partout. charte.js ajoute ce qui se répète (en-tête, numéros, lignes Seyès, dessins). */
+@font-face {
+  font-family: "Glacis Lecture";
+  font-weight: 400;
+  src: url("../../vendor/polices/glacis-lecture-400.woff2");
+}
+@font-face {
+  font-family: "Glacis Lecture";
+  font-weight: 700;
+  src: url("../../vendor/polices/glacis-lecture-700.woff2");
+}
+@font-face {
+  font-family: "Marelle Baton";
+  src: url("polices/MarelleBaton-Regular.ttf");
+}
+@page {
+  size: A4;
+  margin: 0;
+}
+:root {
+  --texte: #1f2430;
+  --texte-second: #5b6170;
+  --discret: #8b909c;
+  --muette: #b4b7be;
+  --matiere: #2f6db5;
+  --matiere-pale: #e7eff9;
+  --defi: #b87d0e;
+  --defi-pale: #fdf3dc;
+  --filet: #c9cdd6;
+}
+.maths {
+  --matiere: #d32f45;
+  --matiere-pale: #fbe8eb;
+}
+.sciences {
+  --matiere: #2e8b57;
+  --matiere-pale: #e6f4ec;
+}
+.temps {
+  --matiere: #7a5a24;
+  --matiere-pale: #f5eddd;
+}
+.famille {
+  --matiere: #4a5a78;
+  --matiere-pale: #eaeef5;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  font-family: "Glacis Lecture";
+  color: var(--texte);
+  -webkit-print-color-adjust: exact;
+}
+.page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  padding: 12mm 14mm 14mm;
+  overflow: hidden;
+  break-after: page;
+  display: flex;
+  flex-direction: column;
+  gap: 5.5mm;
+}
+/* ---------- en-tête et pied de page (posés par charte.js) ---------- */
+.enTete {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4mm;
+  height: 17mm;
+  padding-right: 4mm;
+  border-radius: 5mm;
+  background: var(--matiere-pale);
+}
+.sequence {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 5mm;
+  border-radius: 5mm;
+  background: var(--matiere);
+  color: #fff;
+  font-size: 17pt;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.matiere {
+  flex: 1;
+  font-size: 10.5pt;
+  line-height: 1.3;
+}
+.matiere b {
+  display: block;
+  color: var(--matiere);
+  font-size: 13pt;
+}
+.visages {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  color: var(--texte-second);
+  font-size: 9pt;
+  white-space: nowrap;
+}
+.visages svg {
+  width: 8mm;
+  height: 8mm;
+}
+.identite {
+  display: flex;
+  gap: 8mm;
+  align-items: end;
+  font-size: 11pt;
+}
+.identite span {
+  flex: 1;
+  border-bottom: 0.3mm solid var(--discret);
+}
+.identite span.dateDeLaPage {
+  flex: 0 0 45mm;
+}
+.pied {
+  position: absolute;
+  right: 14mm;
+  bottom: 6mm;
+  left: 14mm;
+  display: flex;
+  justify-content: space-between;
+  color: var(--discret);
+  font-size: 7.5pt;
+}
+/* ---------- les exercices ---------- */
+.exercice > h2 {
+  display: flex;
+  align-items: center;
+  gap: 2.5mm;
+  margin-bottom: 3mm;
+  font-size: 12.5pt;
+}
+.numero {
+  display: grid;
+  place-items: center;
+  width: 8mm;
+  height: 8mm;
+  border-radius: 50%;
+  background: var(--matiere);
+  color: #fff;
+}
+.geste {
+  width: 7mm;
+  height: 7mm;
+  color: var(--matiere);
+}
+.competence {
+  margin-left: auto;
+  padding: 0.6mm 2.5mm;
+  border: 0.3mm solid var(--matiere);
+  border-radius: 1.5mm;
+  color: var(--matiere);
+  font-size: 9pt;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.contenu {
+  margin-left: 18mm;
+}
+.defi {
+  padding: 3mm 4mm;
+  border-radius: 4mm;
+  background: var(--defi-pale);
+  font-size: 11pt;
+}
+.defi > b:first-child {
+  color: var(--defi);
+}
+.jeRetiens {
+  padding: 3mm 5mm;
+  border: 0.4mm solid var(--matiere);
+  border-radius: 4mm;
+  font-size: 13pt;
+}
+.jeRetiens b {
+  color: var(--matiere);
+}
+/* ce que l'élève lit seul : grand, espacé */
+.lu {
+  font-size: 20pt;
+  line-height: 1.55;
+}
+.muette {
+  color: var(--muette);
+}
+.syllabes,
+.mots {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes, 6), 1fr);
+  gap: 1mm 4mm;
+}
+.texteLu {
+  padding: 4mm 7mm;
+  border-radius: 4mm;
+  background: var(--matiere-pale);
+  font-size: 21pt;
+  line-height: 1.6;
+}
+/* relier, cocher, numéroter */
+.relier {
+  display: grid;
+  gap: 1mm;
+}
+.relier > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.relier .mot::after,
+.relier .image::before {
+  content: "•";
+  color: var(--matiere);
+}
+.relier .mot::after {
+  margin-left: 4mm;
+}
+.relier .image {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+}
+.vignette {
+  display: inline-block;
+  width: auto;
+  height: 17mm;
+}
+.vignette.grande {
+  width: 25mm;
+  height: 25mm;
+}
+.relier .vignette {
+  width: 15mm;
+  height: 15mm;
+}
+.case {
+  display: inline-block;
+  width: 6mm;
+  height: 6mm;
+  margin-right: 3mm;
+  border: 0.45mm solid var(--texte);
+  border-radius: 1mm;
+  vertical-align: -0.6mm;
+}
+.trou {
+  display: inline-block;
+  width: var(--large, 30mm);
+  height: 9mm;
+  border-bottom: 0.4mm solid var(--texte);
+  vertical-align: baseline;
+}
+.casesNombres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4mm;
+}
+.casesNombres > * {
+  display: grid;
+  place-items: center;
+  width: 20mm;
+  height: 14mm;
+  border: 0.4mm solid var(--texte-second);
+  border-radius: 2mm;
+  font-size: 20pt;
+}
+.rangee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6mm;
+}
+.cadre {
+  border: 0.4mm solid var(--filet);
+  border-radius: 3mm;
+}
+.aDecouper {
+  border: 0.25mm solid var(--discret);
+}
+.legende {
+  color: var(--texte-second);
+  font-size: 10pt;
+}
+/* ---------- les étiquettes à découper ---------- */
+.etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+}
+.etiquettes > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  min-width: 17mm;
+  height: 31mm;
+  margin: 0 -0.25mm -0.25mm 0;
+  padding: 1.5mm 3.5mm 1mm;
+  border: 0.25mm solid var(--discret);
+}
+.etiquettes img,
+.etiquettes .dessinSimple {
+  width: 12mm;
+  height: 12mm;
+}
+.cursive {
+  display: block;
+}
+/* ---------- les pages pour l'enseignant ---------- */
+.aLire {
+  font-size: 14.5pt;
+  line-height: 1.55;
+}
+.aLire p + p {
+  margin-top: 2.4mm;
+}
+.aLire .paroles {
+  color: var(--matiere);
+}
+.aDicter {
+  font-size: 24pt;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.petit {
+  font-size: 11pt;
+  line-height: 1.45;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 2mm 3mm;
+  border: 0.3mm solid var(--filet);
+  text-align: left;
+  vertical-align: top;
+}
+th,
+td:first-child {
+  white-space: nowrap;
+}
+th {
+  background: var(--matiere-pale);
+  color: var(--matiere);
+}
+.calendrier td {
+  height: 21mm;
+  width: 14.28%;
+  font-size: 15pt;
+}
+.calendrier th {
+  text-align: center;
+}
+.calendrier .horsDuMois {
+  background: #f3f4f6;
+}

@@ -1,9 +1,10 @@
 /* =====================================================================
    VERSION EN LIGNE : LES FONCTIONS GRISÉES ET LEURS APERÇUS
    La version en ligne (python3 build/construire.py --en-ligne) est une classe de démonstration ouverte sur le site, qui
-   sert aussi de version d'essai. Elle n'ouvre aucun fichier de l'ordinateur et ne connaît aucun prénom de la classe.
-   Les fonctions qui ont besoin du dossier de la classe y sont grisées : un clic montre, à la place, un aperçu (une phrase
-   et les captures du mode d'emploi) et le lien vers la version installée.
+   sert aussi de version d'essai : la classe fictive a ses documents, ses résultats et ses fiches. Elle n'ouvre aucun
+   fichier de l'ordinateur et ne connaît aucun prénom d'une vraie classe. Les fonctions qui demandent un fichier, un site ou
+   un réglage de l'enseignant y sont grisées : un clic montre, à la place, un aperçu (une phrase et les captures du mode
+   d'emploi) et le lien vers la version installée.
 
    · EnLigne.reservee(cle) : au début de chaque fonction réservée à la version installée. Dans la version en ligne, montre
      l'aperçu de cette fonction et rend vrai (la fonction s'arrête là) ; partout ailleurs, rend faux sans rien faire.
@@ -33,30 +34,11 @@ const DECOUVRIR_LA_VERSION_INSTALLEE = `<a class="btn" href="${ADRESSE_VERSION_I
    @typedef {{titre: string, texte: string, scenes: string[]}} Apercu */
 /** @type {Record<string, Apercu>} */
 const APERCUS = {
-  documents: {
-    titre: "Documents de la classe",
-    texte:
-      "Vos PDF, fichiers Word et images sont rangés dans le dossier de la classe. Un clic les ouvre en fenêtre au tableau ; on peut aussi les lier à une activité de la journée.",
-    scenes: ["documents"],
-  },
   sites: {
     titre: "Mes sites",
     texte:
       "Vous enregistrez vos propres sites (ENT, manuels numériques…) et vous les ouvrez d'un clic, la page de Glacis restant derrière.",
     scenes: ["sites"],
-  },
-  atelier: {
-    titre: "Atelier",
-    texte:
-      "L'Atelier fabrique vos fiches d'exercices, de la GS au CM2, à partir d'une banque de modèles. Les fiches sont enregistrées dans le dossier de la classe et s'impriment.",
-    scenes: ["atelier"],
-  },
-  resultats: {
-    titre: "Résultats",
-    texte:
-      "Vous saisissez les évaluations ; Glacis propose les appréciations et dresse le bilan de chaque élève, avec import et export Excel. " +
-      "Les résultats restent dans le dossier de la classe, protégés par le code.",
-    scenes: ["resultats"],
   },
   reglages: {
     titre: "Réglages de la classe",

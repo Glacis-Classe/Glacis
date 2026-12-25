@@ -21,7 +21,6 @@
      même libellé ; piste : ranger Pdf et libelleDocument dans un module à part. */
 import { Crochets } from "../coeur/crochets.js";
 import { DOSSIER_NOM } from "../coeur/edition.js";
-import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
@@ -200,7 +199,6 @@ const Docs = /** @type {MembresDeDocs & ThisType<MembresDeDocs>} */ ({
   },
   /** Ouvre le panneau « Documents ». */
   ouvrirPanneau() {
-    if (EnLigne.reservee("documents")) return; // version en ligne : aucun dossier de la classe
     Panneaux.basculer("documents", { titre: "Documents", icone: "dossier", largeur: 62, h: 32 }, conteneur => {
       this.corps = conteneur;
       this.rendre();

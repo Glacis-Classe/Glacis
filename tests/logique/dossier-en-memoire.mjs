@@ -14,7 +14,7 @@ const { Store } = await import("../../src/coeur/stockage.js");
 await import("../../src/coeur/stockage-ecritures.js");
 await import("../../src/coeur/stockage-fichiers.js");
 await import("../../src/coeur/stockage-postes.js");
-const { DossierMemoire } = await import("../../src/accompagnement/demonstration.js");
+const { DossierMemoire } = await import("../../src/accompagnement/dossier-en-memoire.js");
 
 const messages = [];
 Crochets.sur("message", texte => messages.push(String(texte)));

@@ -31,7 +31,6 @@ import { ApresGeste } from "../coeur/apres-geste.js";
 import { Code } from "../coeur/code-protection.js";
 import { DonneesFermees } from "../coeur/donnees-fermees.js";
 import { ModeRemplacant, modeRestreint } from "../coeur/edition.js";
-import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { ongletsDansLaBarre } from "../coeur/onglets.js";
@@ -334,7 +333,6 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
 
   /* ---------- ouverture et cadre ---------- */
   async ouvrir() {
-    if (EnLigne.reservee("resultats")) return; // version en ligne : aucun résultat d'élève
     if (!(await Code.exiger("Résultats des élèves"))) return;
     afficherVue("res");
   },

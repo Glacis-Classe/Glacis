@@ -1,0 +1,64 @@
+{
+  "liste": [
+    {
+      "id": "nbesoins",
+      "type": "note",
+      "keep": true,
+      "titre": "Groupes de besoin de novembre",
+      "texte": "Lune (à étayer) : Bruno, Chloé, Hugo, Joris, Léon, Paul, Victoire et Yanis.\nÉtoile : David, Emma, Gaëlle, Nolan, Rayan, Rosa, Ulysse et Zélie.\nSoleil (à enrichir) : Alice, Farid, Inès, Kenza, Maëlle, Olivia, Salomé et Théo.\nÀ revoir après l'évaluation de vendredi.",
+      "couleur": "#cfe6ff",
+      "epingle": true,
+      "rappel": false,
+      "cree": "2026-11-05T17:00:00",
+      "modif": "2026-11-06T17:15:00",
+      "quand": "date",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "nmateriel",
+      "type": "note",
+      "keep": true,
+      "titre": "Matériel de la semaine",
+      "texte": "",
+      "couleur": "#fff4b8",
+      "epingle": false,
+      "rappel": false,
+      "cree": "2026-11-05T17:00:00",
+      "modif": "2026-11-06T17:15:00",
+      "quand": "date",
+      "date": "2026-11-09",
+      "items": [
+        {
+          "texte": "Lundi : 34 cubes par équipe, balles en mousse",
+          "ok": true
+        },
+        {
+          "texte": "Mardi : glaçons, assiettes, foulards",
+          "ok": false
+        },
+        {
+          "texte": "Jeudi : thermomètres, chasubles",
+          "ok": false
+        },
+        {
+          "texte": "Vendredi : gouache, rouleaux, feuilles d'arbres",
+          "ok": false
+        }
+      ]
+    },
+    {
+      "id": "nphoto",
+      "type": "note",
+      "keep": true,
+      "titre": "Photo de classe mardi 17",
+      "texte": "Distribuer le mot aux familles vendredi. Le photographe arrive à 9 heures.",
+      "couleur": "#d6f2d0",
+      "epingle": false,
+      "rappel": false,
+      "cree": "2026-11-05T17:00:00",
+      "modif": "2026-11-06T17:15:00",
+      "quand": "date",
+      "date": "2026-11-09"
+    }
+  ]
+}

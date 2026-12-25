@@ -12,7 +12,7 @@ Vérification : Glacis (page de la classe, date et heure arrêtées, hasard rejo
 donnée est relue et doit valoir le contenu de son fichier ; puis chaque donnée est réécrite telle quelle, et chaque
 fichier doit être identique, octet pour octet, à celui du témoin. Un fichier ajouté ou disparu compte aussi comme une
 différence. Pendant la restructuration, ce scénario prouve que les formats des fichiers ne changent pas.
-Ne sont pas comparés : sauvegardes automatiques, verrous et fichiers de présence des postes (ils portent l'heure réelle),
+Ne sont pas comparés : documents de la classe (PDF, séances : vérifiés par leurs propres scénarios), sauvegardes automatiques, verrous et fichiers de présence des postes (ils portent l'heure réelle),
 archives Word du cahier journal (fichiers binaires, vérifiés par leurs propres scénarios).
 """
 
@@ -25,7 +25,7 @@ from commun import url, lancer
 TEMOIN = pathlib.Path(__file__).resolve().parent / "dossier-temoin"
 HEURE = "2026-11-09T10:40"  # le lundi matin de la classe de démonstration
 HASARD_FIXE = "(() => { let g = 20261109; Math.random = () => { g |= 0; g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })()"
-IGNORES = ("sauvegardes/", "reglages/postes/", "reglages/poste-actif.json", "cahier-journal/archives/")
+IGNORES = ("documents/", "sauvegardes/", "reglages/postes/", "reglages/poste-actif.json", "cahier-journal/archives/")
 
 # fonctions communes, posées dans la page
 OUTILS = """window.__temoin = {
@@ -80,7 +80,7 @@ async def refaire():
     async with async_playwright() as playwright:
         navigateur, page, errs = await ouvrir(playwright)
         await page.evaluate("""(async () => { const r = await navigator.storage.getDirectory(); await __temoin.vider(r);
-          const demo = await __temoin.lire(Demonstration.dossier()); await __temoin.ecrire(r, demo); })()""")
+          const demo = await __temoin.lire(await Demonstration.dossier()); await __temoin.ecrire(r, demo); })()""")
         await brancher(page)
         await page.evaluate("(async () => { Metiers.attribuer(); await __temoin.reecrire(); })()")
         fichiers = await page.evaluate("(async () => __temoin.lire(await navigator.storage.getDirectory()))()")

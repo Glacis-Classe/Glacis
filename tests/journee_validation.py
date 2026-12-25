@@ -203,17 +203,15 @@ async def controler_avant_et_apres_la_classe(navigateur, statuts):
         ),
     )
 
-    # ----- démonstration : seulement des coches, pointeur sur Maths le matin -----
+    # ----- démonstration : pointeur sur les maths le matin ; le soir, le bilan des dernières activités est à faire -----
     for requete, attendu in [("?classe-demo=1", "matin"), ("?classe-demo=1&t=2026-11-09T16:45", "soir")]:
         page = await ouvrir(navigateur, requete, (1600, 900), demarrer=False)
         await page.wait_for_timeout(1000)
-        statuts = await page.evaluate("[...new Set((Deroule.etat().journal||[]).map(x=>x.statut))]")
         e = await page.evaluate(ETAT)
-        verifier(f"démonstration ({attendu}) : ni ½ ni ✕", statuts == ["fait"], statuts)
         verifier(
             f"démonstration ({attendu}) : moment",
             (
-                (e["type"] == "cours" and e["titre"] == "Maths" and e["debut"] == "10:30")
+                (e["type"] == "cours" and e["titre"] == "Maths : grouper par dix" and e["debut"] == "10:20")
                 if attendu == "matin"
                 else e["type"] == "apres"
             ),

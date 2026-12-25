@@ -13,6 +13,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import globals from "globals";
 import * as acorn from "acorn";
+import { reglesSansVoix } from "../build/eslint-commun.mjs";
 import { reglesStrictes, blocsDesFichiersAnciens, PREFIXE_ATELIER } from "../build/plafonds-regles.mjs";
 
 /** Les noms que déclare un motif de déclaration (« a », « { a, b: c } », « [a, , b] », « a = 1 »). */
@@ -72,6 +73,7 @@ const reglesDeTaille = enregistres.atelier
   : [];
 
 const reglesDeFond = {
+  ...reglesSansVoix,
   "no-undef": "error",
   "no-unused-vars": ["error", { vars: "local", args: "none", caughtErrors: "none", varsIgnorePattern: "^_" }],
   "no-redeclare": "error",

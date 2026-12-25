@@ -1,0 +1,164 @@
+{
+  "themeAuto": false,
+  "theme": "glacis",
+  "minuteur": {
+    "couleur": "#d9601f",
+    "son": true
+  },
+  "classe": "CP, école des Quatre-Vents",
+  "derniereSauvegarde": "2026-11-09T08:00:00",
+  "groupes": {
+    "taille": 4,
+    "exclus": null,
+    "jamais": [
+      [
+        "Bruno",
+        "Rayan"
+      ],
+      [
+        "Joris",
+        "Nolan"
+      ]
+    ]
+  },
+  "accueil": {
+    "devoirs": {
+      "2026-11-03": "Lire les syllabes : lou, rou, fou, jou\nMontrer la fiche de calcul",
+      "2026-11-05": "Lire les mots avec « ou »",
+      "2026-11-06": "Lire les syllabes : fra, fli, rou, jeu",
+      "2026-11-09": "Relire « Léa a ri » à quelqu'un\nApporter une photo de feuille d'automne",
+      "2026-11-10": "Lire la fiche « Lire v »",
+      "2026-11-12": "Relire « Le vélo » à quelqu'un",
+      "2026-11-13": "Lire la fiche « Lire ch »\nApporter des feuilles d'arbres",
+      "2026-11-16": "Lire « Le chou roule » à quelqu'un"
+    },
+    "jaifini": "Je relis mon travail.\nJe prends un livre de la bibliothèque.\nJe colorie ma fiche.\nJe joue aux étiquettes de lecture."
+  },
+  "tableauPages": [
+    {
+      "id": "plecturev",
+      "nom": "Lecture : v",
+      "couleur": "#2f6fd6",
+      "type": "lecture",
+      "fichier": "Lecture - v.tableau.json",
+      "date": "2026-11-08T17:20:00"
+    },
+    {
+      "id": "ptextevelo",
+      "nom": "Texte : le vélo",
+      "couleur": "#2f6fd6",
+      "type": "lecture",
+      "fichier": "Texte - le vélo.tableau.json",
+      "date": "2026-11-08T17:32:00"
+    },
+    {
+      "id": "plecturech",
+      "nom": "Lecture : ch",
+      "couleur": "#2f6fd6",
+      "type": "lecture",
+      "fichier": "Lecture - ch.tableau.json",
+      "date": "2026-11-08T17:41:00"
+    },
+    {
+      "id": "ptextechou",
+      "nom": "Texte : le chou roule",
+      "couleur": "#2f6fd6",
+      "type": "lecture",
+      "fichier": "Texte - le chou roule.tableau.json",
+      "date": "2026-11-08T17:50:00"
+    },
+    {
+      "id": "pecriturev",
+      "nom": "Écriture : v",
+      "couleur": "#1f9a4b",
+      "type": "lignes",
+      "fichier": "Écriture - v.tableau.json",
+      "date": "2026-11-08T18:05:00"
+    },
+    {
+      "id": "pecriturech",
+      "nom": "Écriture : ch",
+      "couleur": "#1f9a4b",
+      "type": "lignes",
+      "fichier": "Écriture - ch.tableau.json",
+      "date": "2026-11-08T18:10:00"
+    },
+    {
+      "id": "pmaths34",
+      "nom": "Maths : 34 cubes",
+      "couleur": "#d23b3b",
+      "type": "maths",
+      "fichier": "Maths - 34 cubes.tableau.json",
+      "date": "2026-11-08T18:20:00"
+    },
+    {
+      "id": "pmaths304",
+      "nom": "Maths : 30 + 4",
+      "couleur": "#d23b3b",
+      "type": "maths",
+      "fichier": "Maths - 30 + 4.tableau.json",
+      "date": "2026-11-08T18:26:00"
+    },
+    {
+      "id": "pmathscomparer",
+      "nom": "Maths : 23 et 32",
+      "couleur": "#d23b3b",
+      "type": "maths",
+      "fichier": "Maths - 23 et 32.tableau.json",
+      "date": "2026-11-08T18:31:00"
+    }
+  ],
+  "rituels": {
+    "sonsVus": [
+      "a",
+      "é",
+      "i",
+      "y",
+      "o",
+      "u",
+      "l",
+      "r",
+      "f",
+      "j",
+      "ou",
+      "e",
+      "eu",
+      "v"
+    ],
+    "motsOutils": "un, une, le, la, les, il, elle, et, est, a, dans, avec"
+  },
+  "rituelSeances": [
+    {
+      "id": "rlundi",
+      "fichier": "rituels-lundi.rituels.json",
+      "nom": "Rituels du lundi",
+      "couleur": "#2f6fd6",
+      "niveau": "CP",
+      "periode": 2
+    },
+    {
+      "id": "rmardi",
+      "fichier": "rituels-mardi.rituels.json",
+      "nom": "Rituels du mardi",
+      "couleur": "#2f6fd6",
+      "niveau": "CP",
+      "periode": 2
+    },
+    {
+      "id": "rjeudi",
+      "fichier": "rituels-jeudi.rituels.json",
+      "nom": "Rituels du jeudi",
+      "couleur": "#2f6fd6",
+      "niveau": "CP",
+      "periode": 2
+    },
+    {
+      "id": "rvendredi",
+      "fichier": "rituels-vendredi.rituels.json",
+      "nom": "Rituels du vendredi",
+      "couleur": "#2f6fd6",
+      "niveau": "CP",
+      "periode": 2
+    }
+  ]
+}

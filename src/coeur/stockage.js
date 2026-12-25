@@ -118,6 +118,14 @@ const BaseDuStore = {
   retablir(etat) {
     Object.assign(this, etat);
   },
+  /** Oublie les fichiers des jours gardés en mémoire : ils seront relus dans le dossier (la classe de démonstration, dont
+   *  les journées avancent toutes seules). */
+  oublierLesJours() {
+    const sansLesJours = (/** @type {Record<string, unknown>} */ parCle) =>
+      Object.fromEntries(Object.entries(parCle).filter(([cle]) => !cle.startsWith("jour:")));
+    this.memoire = sansLesJours(this.memoire);
+    this.connus = /** @type {Record<string, string>} */ (sansLesJours(this.connus));
+  },
   /** Le dossier de la classe : un dossier du navigateur, de l'application de bureau (DossierBureau) ou son enveloppe en lecture seule ; null : aucun.
    *  @type {DossierDeLaClasse | null} */
   dir: null,
@@ -396,8 +404,9 @@ const BaseDuDossier = {
     await Crochets.attendre("dossier:branche", Store.dir); // thèmes du dossier, archives du cahier journal…
     return true;
   },
-  /** Relit tout le dossier (bouton « Recharger depuis le dossier »). */
-  async recharger() {
+  /** Relit tout le dossier (bouton « Recharger depuis le dossier »). @param {{enSilence?: boolean}} [options] enSilence :
+   *  sans le dire à l'écran (la classe de démonstration change de jour) */
+  async recharger({ enSilence = false } = {}) {
     if (!Store.dir) return;
     await Store.vider();
     await Store.verifierFormat();
@@ -405,7 +414,7 @@ const BaseDuDossier = {
     toutRafraichir();
     await this.lancerSuite("cahiers");
     this.lancerSuite("documents");
-    toast("Données rechargées depuis le dossier.");
+    if (!enSilence) toast("Données rechargées depuis le dossier.");
     await Crochets.attendre("dossier:recharge");
   },
 };

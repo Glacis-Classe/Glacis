@@ -15,8 +15,8 @@
    Données : lit et écrit les figures et réglages de la Géométrie (prefs.tableau.geometrie, par Tableau.regler).
    Accroches : aucune ; s'inscrit auprès de Tableau comme type « geometrie » (Tableau.declarerType).
    Pourquoi ainsi : le dessin des figures (geometrie-dessin.js), les gestes sur la surface (geometrie-gestes.js), le dock
-     et ses palettes (geometrie-dock.js), les figures aux mesures précises (geometrie-figures.js) et les guides et
-     l'aimant des instruments (geometrie-guides.js) en sont sortis : ce module garde l'état, la pile ↶ ↷, la
+     et ses palettes (geometrie-dock.js), les figures aux mesures précises (geometrie-figures.js), les guides du
+     crayon (geometrie-guides.js) et l'aimant (geometrie-aimant.js) en sont sortis : ce module garde l'état, la pile ↶ ↷, la
      sélection, le zoom et les calculs d'une figure (bornes, centre, rotation). Il est typé en strict. */
 import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 import { Tableau, ZOOMS_TAB } from "./tableaux.js";
@@ -57,7 +57,8 @@ import { Tableau, ZOOMS_TAB } from "./tableaux.js";
 /** Tous les membres de la Géométrie : les siens, ceux de ses parties (dock, figures, guides) et le dessin.
  *  @typedef {MembresDeGeometrie & import("./geometrie-dessin.js").MembresDuDessinDeGeometrie &
  *    import("./geometrie-gestes.js").MembresDesGestesDeGeometrie & import("./geometrie-dock.js").MembresDuDock &
- *    import("./geometrie-figures.js").MembresDesFigures & import("./geometrie-guides.js").MembresDesGuides} GeometrieComplete */
+ *    import("./geometrie-figures.js").MembresDesFigures & import("./geometrie-guides.js").MembresDesGuides &
+ *    import("./geometrie-aimant.js").MembresDeLAimant} GeometrieComplete */
 
 const tableau = Tableau;
 

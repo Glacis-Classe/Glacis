@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "lecture",
+  "prefs": {
+    "type": "lecture",
+    "lecture": {
+      "mode": "ecrites",
+      "couleurs": 2,
+      "ponts": true,
+      "muettes": true,
+      "eFinal": false,
+      "police": "script",
+      "taille": 3.4,
+      "interligne": 2.2,
+      "source": {
+        "type": "texte",
+        "nom": "Texte"
+      },
+      "vue": "page",
+      "texte": "va   vi   vo   vu   vé\nvou   veu   vol   vil   vrou\nle vélo   la rive   l'olive\nle livre   la louve   il vole"
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:20:00"
+}

@@ -5,6 +5,9 @@
 
 racine=$(git rev-parse --show-toplevel) || exit 1
 cd "$racine" || exit 1
+# contrôles propres à l'atelier : identité, branche, clés privées (le dépôt public ne les a pas)
+atelier=.githooks/garde-atelier
+[ ! -f "$atelier" ] || sh "$atelier" || exit 1
 python=$(command -v python3 || command -v python)
 fichiers=$(git diff --cached --name-only --diff-filter=ACMRD)
 [ -z "$fichiers" ] && exit 0

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "lecture",
+  "prefs": {
+    "type": "lecture",
+    "lecture": {
+      "mode": "ecrites",
+      "couleurs": 2,
+      "ponts": true,
+      "muettes": true,
+      "eFinal": false,
+      "police": "script",
+      "taille": 3,
+      "interligne": 2.2,
+      "source": {
+        "type": "texte",
+        "nom": "Texte"
+      },
+      "vue": "page",
+      "texte": "Le vélo\nLéo a lavé le vélo.\nLe vélo file. Il vire, il vole !\nLéo a vu le fleuve, la rive, l'olive.\nLa louve a vu Léo.\nOuf ! Léo a filé."
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:32:00"
+}

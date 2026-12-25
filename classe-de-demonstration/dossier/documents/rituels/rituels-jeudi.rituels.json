@@ -1,0 +1,280 @@
+{
+  "format": "ma-classe-rituels",
+  "version": 1,
+  "date": "2026-11-08T18:50:00",
+  "nom": "Rituels du jeudi",
+  "couleur": "#2f6fd6",
+  "niveau": "CP",
+  "configuration": {
+    "mode": "entrainer",
+    "objectifs": {},
+    "tables": [
+      2,
+      5,
+      10
+    ],
+    "periode": 2,
+    "objectifsParPeriode": {
+      "2": {
+        "calcul": "petitplus",
+        "problemes": "partie"
+      }
+    },
+    "limite": 60
+  },
+  "reglages": {
+    "onglet": "calcul",
+    "flash": {
+      "min": 1,
+      "max": 10,
+      "representations": [
+        "boite",
+        "doigts",
+        "de"
+      ],
+      "duree": 2
+    },
+    "verifier": true,
+    "sonsVus": [
+      "a",
+      "é",
+      "i",
+      "y",
+      "o",
+      "u",
+      "l",
+      "r",
+      "f",
+      "j",
+      "ou",
+      "e",
+      "eu",
+      "v"
+    ],
+    "motsOutils": "un, une, le, la, les, il, elle, et, est, a, dans, avec"
+  },
+  "visibles": [
+    "nombre",
+    "calcul",
+    "flash"
+  ],
+  "series": {
+    "calcul": {
+      "nom": "Ajouter 1, 2 ou 10",
+      "cartes": [
+        {
+          "question": "23 + 1",
+          "reponse": 24,
+          "explication": "23 + 1 = 24",
+          "objectif": "petitplus"
+        },
+        {
+          "question": "23 + 2",
+          "reponse": 25,
+          "explication": "23 + 2 = 25",
+          "objectif": "petitplus"
+        },
+        {
+          "question": "23 + 10",
+          "reponse": 33,
+          "explication": "23 + 10 = 33",
+          "objectif": "plusdizaines"
+        },
+        {
+          "question": "35 + 1",
+          "reponse": 36,
+          "explication": "35 + 1 = 36",
+          "objectif": "petitplus"
+        },
+        {
+          "question": "41 + 2",
+          "reponse": 43,
+          "explication": "41 + 2 = 43",
+          "objectif": "petitplus"
+        },
+        {
+          "question": "17 + 10",
+          "reponse": 27,
+          "explication": "17 + 10 = 27",
+          "objectif": "plusdizaines"
+        },
+        {
+          "question": "28 + 10",
+          "reponse": 38,
+          "explication": "28 + 10 = 38",
+          "objectif": "plusdizaines"
+        }
+      ],
+      "exemple": {
+        "question": "12 + 1",
+        "reponse": 13,
+        "explication": "12 + 1 = 13",
+        "objectif": "petitplus"
+      },
+      "jusqua": 60,
+      "limite": null
+    },
+    "nombre": {
+      "n": 34
+    },
+    "fleur": {
+      "n": 34,
+      "decimales": 0
+    },
+    "pb": {
+      "texte": "Il y a <b class=\"problemeNombreGras\">10</b> manteaux au portemanteau. <b class=\"problemeNombreGras\">3</b> manteaux tombent. Combien de manteaux sont encore accrochés ?",
+      "reponse": "7 manteaux sont encore accrochés.",
+      "calculs": [
+        "3 + ? = 10",
+        "10 − 3 = ?"
+      ],
+      "resultat": 7,
+      "schemas": [
+        {
+          "k": "pt",
+          "tout": {
+            "valeur": 10
+          },
+          "parties": [
+            {
+              "valeur": 3
+            },
+            {
+              "valeur": 7,
+              "inconnue": true
+            }
+          ]
+        }
+      ],
+      "quantites": [
+        [
+          10,
+          "🧥"
+        ]
+      ],
+      "verification": "La partie trouvée est-elle plus petite que 10 ? Elle doit l'être.",
+      "pictogramme": "🧥",
+      "typeProbleme": "partie",
+      "categorie": "pt",
+      "objectif": "partie"
+    },
+    "fluence": [
+      {
+        "question": "5 + 5 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "5 + 5 = <b>10</b>"
+      },
+      {
+        "question": "2 + 2 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "2 + 2 = <b>4</b>"
+      },
+      {
+        "question": "9 + 1 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "9 + 1 = <b>10</b>"
+      },
+      {
+        "question": "3 + 3 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "3 + 3 = <b>6</b>"
+      },
+      {
+        "question": "8 + 2 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "8 + 2 = <b>10</b>"
+      },
+      {
+        "question": "4 + 4 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "4 + 4 = <b>8</b>"
+      },
+      {
+        "question": "12 + 1 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "12 + 1 = <b>13</b>"
+      },
+      {
+        "question": "7 + 3 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "7 + 3 = <b>10</b>"
+      },
+      {
+        "question": "4 + 5 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "4 + 5 = <b>9</b>"
+      },
+      {
+        "question": "6 + 4 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "6 + 4 = <b>10</b>"
+      },
+      {
+        "question": "15 + 2 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "15 + 2 = <b>17</b>"
+      },
+      {
+        "question": "1 + 9 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "1 + 9 = <b>10</b>"
+      },
+      {
+        "question": "10 + 5 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "10 + 5 = <b>15</b>"
+      },
+      {
+        "question": "3 + 4 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "3 + 4 = <b>7</b>"
+      },
+      {
+        "question": "2 + 8 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "2 + 8 = <b>10</b>"
+      },
+      {
+        "question": "20 + 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "20 + 10 = <b>30</b>"
+      },
+      {
+        "question": "5 + 4 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "5 + 4 = <b>9</b>"
+      },
+      {
+        "question": "14 + 1 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "14 + 1 = <b>15</b>"
+      },
+      {
+        "question": "3 + 7 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "3 + 7 = <b>10</b>"
+      },
+      {
+        "question": "23 + 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "23 + 10 = <b>33</b>"
+      }
+    ]
+  },
+  "verrous": {
+    "calcul": null,
+    "fluence": null,
+    "nombre": null,
+    "fleur": null,
+    "pb": null,
+    "lecture": null
+  },
+  "flash": {
+    "n": null,
+    "representation": null,
+    "phase": "vide",
+    "cartesMontrees": 0,
+    "serie": [],
+    "rangCarte": -1
+  },
+  "mot": {
+    "mot": "",
+    "phrase": ""
+  },
+  "affichage": {
+    "onglet": "calcul",
+    "cartes": null,
+    "fleur": {
+      "vus": [],
+      "ordre": []
+    },
+    "problemes": {
+      "phase": 0,
+      "aides": {}
+    },
+    "lecture": {
+      "i": -1,
+      "phase": "vide"
+    }
+  }
+}

@@ -5,13 +5,15 @@
      le code de protection, l'aide ; ce qui est déjà fait est coché tout seul (dossier relié, élèves saisis…) ; « Me
      montrer » lance le tutoriel de l'étape (il désigne les vraies commandes, sans rien changer) ; « C'est fait » coche
      une étape qui ne se devine pas (thème choisi, pas de TBI) ;
+   · en tête, le tutoriel vivant : la semaine de la classe de démonstration, à faire soi-même (tutoriel-vivant.js) ;
    · elle se rouvre depuis l'assistant (onglet Apprendre) et depuis les Réglages › Aide et raccourcis.
    Couche : haut (accompagnement/). Emploie le socle (Panneaux, Prefs, Store, Code, ModeTBI, vues), les élèves, l'emploi
-     le catalogue des tutoriels (AideAssistant) et les Réglages (ouvrirRubriqueReglages).
+     le catalogue des tutoriels (AideAssistant), la démonstration et les Réglages (ouvrirRubriqueReglages).
    Données : écrit la section « priseEnMain » des préférences ({faits: [étapes cochées à la main], ecartee: vrai}).
    Accroches : s'inscrit auprès du catalogue des tutoriels (AideAssistant.declarerPriseEnMain : une entrée en tête de
      l'onglet Apprendre) ; demarrage/demarrage.js branche le bouton de l'écran d'accueil. */
 import { AideAssistant } from "./assistant-tutoriels.js";
+import { Demonstration, TUTO_VIVANT } from "./demonstration.js";
 import { ouvrirRubriqueReglages } from "./reglages.js";
 import { Code } from "../coeur/code-protection.js";
 import { DEMO } from "../coeur/edition.js";
@@ -91,6 +93,14 @@ const ETAPES = [
   },
 ];
 
+/** L'invitation au tutoriel vivant ; rien dans la démonstration, où l'on y est déjà. */
+const invitationHtml = () =>
+  DEMO
+    ? ""
+    : html`<div class="priseEnMainVivant"><div><b>Apprendre en faisant</b>
+        <p>Une semaine dans une classe inventée : l'appel, une dizaine au tableau, une séance à créer et à lier… Glacis montre où toucher, vous faites. Rien ne change dans votre classe.</p></div>
+        <button type="button" class="btn actionPrincipale" id="priseEnMainVivant">${svg("cible")} Ouvrir le tutoriel vivant</button></div>`;
+
 /** La prise en main : `ouvrir()` (la fenêtre), `reste()` (étapes à faire), `boutonAccueil()` (le bouton de l'écran d'accueil). */
 /** @type {MembresDePriseEnMain & ThisType<MembresDePriseEnMain>} */
 const PriseEnMain = {
@@ -146,7 +156,7 @@ const PriseEnMain = {
     if (!corps?.isConnected) return;
     const n = ETAPES.length,
       nombreFaits = n - this.reste();
-    corps.innerHTML = html`<div class="priseEnMainTete"><b>${nombreFaits} / ${n}</b> étapes faites. Chaque « Me montrer » désigne les vraies commandes, sans rien changer.</div>
+    corps.innerHTML = html`${invitationHtml()}<div class="priseEnMainTete"><b>${nombreFaits} / ${n}</b> étapes faites. Chaque « Me montrer » désigne les vraies commandes, sans rien changer.</div>
       <ol class="priseEnMainListe">${ETAPES.map(
         etape => html`<li class="priseEnMainEtape${this.fait(etape) ? " fait" : ""}" data-pem="${etape.id}">
           <span class="priseEnMainCoche" aria-hidden="true">${this.fait(etape) ? svg("coche") : ""}</span>
@@ -169,6 +179,8 @@ const PriseEnMain = {
             ))
       );
     elementExige("#priseEnMainEcarter", corps).onclick = () => this.ecarter();
+    const vivant = $("#priseEnMainVivant", corps);
+    if (vivant) vivant.onclick = () => Demonstration.ouvrir(TUTO_VIVANT);
   },
   /** Montre une étape : lance son tutoriel ou ouvre la bonne rubrique des réglages. */
   montrer(id) {

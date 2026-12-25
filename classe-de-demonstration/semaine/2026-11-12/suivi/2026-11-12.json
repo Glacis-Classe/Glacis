@@ -1,0 +1,137 @@
+{
+  "date": "2026-11-12",
+  "absents": [],
+  "appel": {
+    "matin": {
+      "absents": [],
+      "valide": "2026-11-12T08:38:00"
+    },
+    "apm": {
+      "absents": [],
+      "valide": "2026-11-12T13:49:00"
+    },
+    "motifs": {},
+    "retards": {
+      "matin": [],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Chloé",
+      "Emma",
+      "Hugo",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Olivia",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Yanis",
+      "Zélie"
+    ],
+    "valide": true,
+    "maj": "2026-11-12T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "cjeu08300",
+        "titre": "Accueil et rituels",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "cjeu08450",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "id": "cjeu09000",
+        "titre": "Lecture : ch",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait"
+      },
+      {
+        "i": 3,
+        "id": "cjeu09400",
+        "titre": "Écriture : ch",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 5,
+        "id": "cjeu10200",
+        "titre": "Maths : comparer et ranger",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "revoir",
+        "note": "23 et 32 encore confondus dans le groupe Lune : reprendre avec les barres de dix."
+      },
+      {
+        "i": 6,
+        "id": "cjeu11050",
+        "titre": "Dictée et grammaire",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 7,
+        "id": "cjeu11200",
+        "titre": "Compréhension : Le Petit Chaperon rouge",
+        "prevu": "11 h 20 – 11 h 45",
+        "statut": "fait",
+        "note": "Bonne justification par le texte : « il a mis le bonnet de la grand-mère »."
+      },
+      {
+        "i": 9,
+        "id": "cjeu13450",
+        "titre": "Lecture offerte : une fable",
+        "prevu": "13 h 45 – 13 h 55",
+        "statut": "fait"
+      },
+      {
+        "i": 10,
+        "id": "cjeu13550",
+        "titre": "Maths : le plan de la classe",
+        "prevu": "13 h 55 – 14 h 30",
+        "statut": "fait"
+      },
+      {
+        "i": 11,
+        "id": "cjeu14300",
+        "titre": "EPS : jeu des balles brulantes",
+        "prevu": "14 h 30 – 15 h 10",
+        "statut": "fait"
+      },
+      {
+        "i": 13,
+        "id": "cjeu15250",
+        "titre": "Anglais : jeu et chanson",
+        "prevu": "15 h 25 – 15 h 50",
+        "statut": "fait"
+      },
+      {
+        "i": 14,
+        "id": "cjeu15500",
+        "titre": "La matière : lire un thermomètre",
+        "prevu": "15 h 50 – 16 h 20",
+        "statut": "fait",
+        "note": "La lecture par en dessous a été corrigée entre voisins."
+      },
+      {
+        "i": 15,
+        "id": "cjeu16200",
+        "titre": "Bilan de la journée",
+        "prevu": "16 h 20 – 16 h 30",
+        "statut": "fait"
+      }
+    ]
+  }
+}

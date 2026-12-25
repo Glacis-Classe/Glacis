@@ -1,0 +1,71 @@
+{
+  "habitudes": {
+    "lundi": [
+      "Bruno",
+      "Chloé",
+      "Emma",
+      "Farid",
+      "Hugo",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Olivia",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Yanis"
+    ],
+    "mardi": [
+      "Alice",
+      "Bruno",
+      "Emma",
+      "Farid",
+      "Hugo",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Olivia",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Victoire",
+      "Yanis"
+    ],
+    "jeudi": [
+      "Chloé",
+      "Emma",
+      "Hugo",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Olivia",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Yanis",
+      "Zélie"
+    ],
+    "vendredi": [
+      "Chloé",
+      "Emma",
+      "Farid",
+      "Hugo",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Yanis"
+    ]
+  },
+  "inscriptions": {}
+}

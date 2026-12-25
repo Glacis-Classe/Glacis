@@ -5,7 +5,8 @@
    Pourquoi ainsi : écrit par build/vitrine.py (jamais à la main), comme demarrage/vitrine.js qui réunit les parties. */
 import { AideAssistant } from "../accompagnement/assistant-tutoriels.js";
 import { Assistant } from "../accompagnement/assistant.js";
-import { Demonstration, DossierMemoire } from "../accompagnement/demonstration.js";
+import { Demonstration } from "../accompagnement/demonstration.js";
+import { DossierMemoire } from "../accompagnement/dossier-en-memoire.js";
 import { Raccourcis } from "../accompagnement/raccourcis.js";
 import { Recherche } from "../accompagnement/recherche.js";
 import { ouvrirReglages, RubriquesReglages } from "../accompagnement/reglages.js";

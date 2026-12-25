@@ -34,7 +34,7 @@ PAGE = """<!doctype html><meta charset="utf-8"><title>Essai du contrat</title>
 })();
 </script>
 """
-DOSSIERS = ("src", "build", "vendor", "themes", "config", "atelier-applis")
+DOSSIERS = ("src", "build", "vendor", "themes", "config", "atelier-applis", "classe-de-demonstration")
 # le construire.py de l'appli minimale : il recopie sa page modèle là où l'atelier range les pages construites
 CONSTRUIRE = """import pathlib
 ICI = pathlib.Path(__file__).resolve().parent

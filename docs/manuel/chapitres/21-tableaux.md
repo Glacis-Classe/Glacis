@@ -122,7 +122,8 @@ Une feuille quadrillée avec des **instruments** transparents que l'on déplace,
 (graduées de 0,5 en 0,5 cm, 10, 15 ou 20 cm), le **compas** (écartement de 1 à 10 cm, par demi-centimètre) et des
 **figures**. Le dock porte aussi le **crayon** (gris crayonné ou couleur), la **gomme** et le zoom du tableau.
 
-- **Quadrillage** montre ou cache le quadrillage ; **Aimant** colle l'équerre contre une ligne proche (règle, droite,
-  segment ou trait droit) et la laisse glisser le long de cette ligne.
+- **Quadrillage** montre ou cache le quadrillage ; **Aimant** colle la règle ou l'équerre contre une ligne proche
+  (trait droit tracé au crayon, segment, droite, côté d'un carré, d'un rectangle ou d'un triangle, autre règle) et la
+  laisse glisser le long de cette ligne.
 - **Tourner** fait pivoter la sélection de 15° ; **Retirer** supprime la sélection.
 - Les instruments se saisissent toujours, quel que soit l'outil en main ; leurs ronds de côté les font tourner.

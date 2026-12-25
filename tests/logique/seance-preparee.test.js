@@ -7,6 +7,7 @@ import { bloc, egal, vrai } from "./verifications.mjs";
 import { etapesPlacees, vueAvecSaVariante } from "../../src/journee/presence-enseignant.js";
 import {
   aDesPhases,
+  contenuPrepare,
   differenciationDeLActivite,
   estPreparee,
   FichesLiees,
@@ -111,3 +112,10 @@ bloc(
     egal(etapesPlacees(sansSeance(creneau), "CP"), [], "l'emploi du temps ne montre pas les phases");
   }
 );
+
+bloc("les rapports disent ce qui était prévu : le cahier journal d'abord, sinon l'objectif de la fiche liée", () => {
+  poserLesFiches([FICHE]);
+  egal(contenuPrepare({ ...AVEC_FICHE, contenu: "" }), "Compléter à 10.");
+  egal(contenuPrepare(AVEC_FICHE), CRENEAU.contenu);
+  egal(contenuPrepare({ ...CRENEAU, contenu: "" }), "");
+});

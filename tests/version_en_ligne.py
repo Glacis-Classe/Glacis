@@ -1,7 +1,7 @@
 """Version en ligne (python3 build/construire.py --en-ligne) : la page démarre seule en classe de démonstration, avec le
-ruban « Glacis en ligne » ; les fonctions réservées à la version installée (Atelier, Résultats, Documents, rubriques des
-Réglages) montrent leur aperçu au lieu de s'ouvrir ; aucun fichier de l'ordinateur n'entre (champ « choisir un fichier »,
-fichier lâché) ; la page ordinaire n'est pas touchée (Atelier s'y ouvre, aucun aperçu)."""
+ruban « Glacis 6.x en ligne » et l'accueil du tutoriel vivant ; Atelier, Résultats et Documents s'ouvrent sur la classe fictive ; les fonctions réservées à la
+version installée (rubriques des Réglages, sites, cahier journal Word) montrent leur aperçu au lieu de s'ouvrir ; aucun
+fichier de l'ordinateur n'entre (champ « choisir un fichier », fichier lâché) ; la page ordinaire n'est pas touchée."""
 
 import asyncio, subprocess, sys
 from playwright.async_api import async_playwright
@@ -32,20 +32,33 @@ async def apercu_puis_fermer(page, attendu):
     return True
 
 
-async def fonctions_grisees(page):
-    """Atelier, Résultats et Documents montrent leur aperçu ; aucun ne s'ouvre."""
-    await page.locator('#side [data-act="atelier"]').click()
-    await apercu_puis_fermer(page, "Atelier")
+async def titre_du_ruban(page):
+    """Le ruban dit la version montrée ; une version pas encore publiée se dit « en préparation »."""
+    numero = await page.evaluate("VERSION_APPLI")
+    attendu = "en préparation" if "-" in numero else "en ligne"
+    titre = await page.locator("#demoRuban .demoTitre b").inner_text()
     verifier(
-        await page.evaluate("document.querySelector('#vueAtelier')?.classList.contains('hidden') ?? true"),
-        "Atelier ouvert",
+        titre.startswith(f"Glacis {numero[:3]}") and titre.endswith(attendu), f"titre du ruban : {titre} ({numero})"
     )
-    await page.locator('#side [data-act="resultats"]').click()
-    await apercu_puis_fermer(page, "Résultats")
-    verifier(not await page.locator(".codeSecretPave").count(), "le code des Résultats est demandé")
+
+
+async def fonctions_ouvertes(page):
+    """Documents, Résultats et Atelier s'ouvrent sur la classe fictive, sans aperçu et sans demander de code."""
     await page.locator("#chipDocs").click()
-    await apercu_puis_fermer(page, "Documents de la classe")
-    verifier(not await page.locator("#panneau-documents").count(), "panneau Documents ouvert")
+    await page.get_by_text("Lecture", exact=True).last.click()
+    await page.get_by_text("Le vélo", exact=True).wait_for(state="visible")
+    await page.locator('#side [data-act="resultats"]').click()
+    await page.wait_for_function("document.querySelector('#vueResultats').innerText.includes('Zélie')")
+    verifier(not await page.locator(".codeSecretPave").count(), "le code des Résultats est demandé")
+    await page.locator('#side [data-act="atelier"]').click()
+    await page.wait_for_function("!document.querySelector('#vueAtelier').classList.contains('hidden')")
+    verifier(not await page.locator(".enLigneApercu").count(), "un aperçu cache une fonction ouverte")
+
+
+async def sites_reserves(page):
+    """Les sites enregistrés restent réservés à la version installée : un clic montre leur aperçu."""
+    await page.locator("#chipSites").click()
+    await apercu_puis_fermer(page, "Mes sites")
 
 
 async def reglages(page):
@@ -104,9 +117,7 @@ async def page_ordinaire(navigateur):
     await page.wait_for_selector("#demoRuban")
     verifier(not await page.evaluate("document.documentElement.classList.contains('enLigne')"), "page ordinaire grisée")
     verifier(await page.locator("#demoQuitter").count() == 1, "« Quitter » absent de la démonstration ordinaire")
-    verifier(
-        not await page.locator("#panneau-priseEnMain").count(), "prise en main ouverte dans la démonstration ordinaire"
-    )
+    verifier(not await page.locator("#tutoVivant").is_visible(), "tutoriel ouvert dans la démonstration ordinaire")
     await page.locator('#side [data-act="atelier"]').click()
     await page.wait_for_timeout(800)
     verifier(not await page.locator(".enLigneApercu").count(), "aperçu dans la page ordinaire")
@@ -126,12 +137,12 @@ async def main():
         verifier(
             await page.evaluate("document.documentElement.classList.contains('enLigne')"), "classe enLigne absente"
         )
-        verifier("Glacis en ligne" in await page.locator("#demoRuban").inner_text(), "ruban de la version en ligne")
+        await titre_du_ruban(page)
         verifier(await page.locator("#demoQuitter").count() == 0, "« Quitter » dans la version en ligne")
-        await page.wait_for_selector("#panneau-priseEnMain", timeout=8000)  # ouverte d'office dans la version en ligne
-        await page.locator('#panneau-priseEnMain button[aria-label="Fermer"]').first.click()
-        await page.wait_for_function("!document.querySelector('#panneau-priseEnMain')")
-        await fonctions_grisees(page)
+        await page.locator("[data-tuto=commencer]").wait_for(timeout=8000)  # ouvert d'office dans la version en ligne
+        await page.locator("[data-tuto=replier]").click()
+        await fonctions_ouvertes(page)
+        await sites_reserves(page)
         await reglages(page)
         await fichiers_dehors(page)
         await ruban_et_dock(page)

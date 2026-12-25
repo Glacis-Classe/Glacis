@@ -9,13 +9,17 @@
 import { DEMO } from "./edition.js";
 
 /* ---------- Horloge (paramètre ?t=AAAA-MM-JJTHH:MM pour simuler une heure) ---------- */
-/* la classe de démonstration vit le lundi 9 novembre 2026 à 10 h 20, jour de classe du calendrier fourni (accompagnement/demonstration.js) */
-const DECALAGE = (() => {
+/* la classe de démonstration s'ouvre le lundi 9 novembre 2026 à 10 h 40, jour de classe du calendrier fourni (accompagnement/demonstration.js) */
+let decalage = (() => {
   const dateForcee = new URLSearchParams(location.search).get("t") || (DEMO ? "2026-11-09T10:40" : null);
   return dateForcee ? new Date(dateForcee).getTime() - Date.now() : 0;
 })();
 /** La date et l'heure de Glacis (décalées par « ?t= » dans les tests et la démonstration). @returns {Date} */
-const maintenant = () => new Date(Date.now() + DECALAGE);
+const maintenant = () => new Date(Date.now() + decalage);
+/** Met la classe de démonstration à un autre moment ; sans effet dans une vraie classe. @param {Date} instant */
+function reglerLHorloge(instant) {
+  if (DEMO) decalage = instant.getTime() - Date.now();
+}
 /** Les noms des jours, du dimanche au samedi (index de getDay). */
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 /** Les noms des mois, de janvier à décembre. */
@@ -83,6 +87,7 @@ function horodatage(date = new Date()) {
 
 export {
   maintenant,
+  reglerLHorloge,
   JOURS,
   MOIS,
   majuscule,

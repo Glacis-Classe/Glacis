@@ -32,6 +32,12 @@ async def suivant(classe_fictive):
     await classe_fictive.wait_for_timeout(700)
 
 
+async def attendre_le_ruban(classe_fictive):
+    """Le ruban est de nouveau disponible : la classe est au moment demandé et tout est redessiné."""
+    await classe_fictive.wait_for_function("!document.querySelector('#demoRuban').inert")
+    await classe_fictive.wait_for_timeout(1200)  # le tour d'horloge qui suit (nouveau jour)
+
+
 async def cadre(page, moment=""):
     """Le cadre de démonstration, une fois sa classe fictive démarrée."""
     await page.wait_for_function("[...document.querySelectorAll('#demoCadre')].length === 1")
@@ -100,7 +106,7 @@ async def verifier_ouverture_de_la_demonstration(largeur, page, e):
     assert await page.locator("#panneau-assistant").count() == 0
     e = json.loads(
         await classe_fictive.evaluate(
-            """JSON.stringify({DEMO, PREFIXE_DES_CLES, EDITION, dir:Store.dir instanceof DossierMemoire ? "DossierMemoire" : Store.dir.constructor.name, eleves:eleves(), jour:texteDeLaDate(maintenant()), h:maintenant().getHours() * 60 + maintenant().getMinutes(),
+            """JSON.stringify({DEMO, PREFIXE_DES_CLES, EDITION, dir:Store.dir instanceof DossierMemoire ? "DossierMemoire" : Store.dir.constructor.name, eleves:eleves().length, jour:texteDeLaDate(maintenant()), h:maintenant().getHours() * 60 + maintenant().getMinutes(),
               bureau:AppliBureau.actif, classe:nomClasse(), alerte:document.querySelectorAll('.toast.warn, .toast.err').length, debut:!document.querySelector('#start:not(.hidden)')})"""
         )
     )
@@ -109,11 +115,11 @@ async def verifier_ouverture_de_la_demonstration(largeur, page, e):
         "PREFIXE_DES_CLES": "gldemo",
         "EDITION": "classe",
         "dir": "DossierMemoire",
-        "eleves": ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaëlle", "Hugo"],
+        "eleves": 24,
         "jour": "2026-11-09",
         "h": 640,
         "bureau": False,
-        "classe": "Classe de démonstration",
+        "classe": "CP, école des Quatre-Vents",
         "alerte": 0,
         "debut": True,
     }, e
@@ -240,10 +246,10 @@ async def verifier_geste_deja_fait(page, e, classe_fictive):
         == 2
     )  # écrit… en mémoire
 
-    # L'autre moment de la journée : 16 h 45, le bilan a de quoi faire ; la classe fictive repart de zéro. Depuis le
-    # 14 novembre 2026, ses activités ont été validées au fil de la journée (✓ seulement, ni ½ ni ✕) : pas de reprise.
-    await classe_fictive.locator("#demoMoment").click()
-    classe_fictive = await cadre(page, "16%3A45")
+    # Vendredi, 16 h 45, sans recharger la page : la classe est finie, le bilan a de quoi faire. Ce que le visiteur a fait
+    # lundi reste : ses métiers valent pour toute la semaine.
+    await classe_fictive.locator('#demoRuban [data-jour="2026-11-13"]').click()
+    await attendre_le_ruban(classe_fictive)
     e = json.loads(
         await classe_fictive.evaluate(
             "(async () => { const c = await Assistant.contexte(true); return JSON.stringify({h:maintenant().getHours(), moment:c.sonde.moment, appel:c.sonde.etat.appel.matin, cartes:Assistant.conseils(c).map(x => x.regle)}); })()"
@@ -252,15 +258,42 @@ async def verifier_geste_deja_fait(page, e, classe_fictive):
     assert (
         e["h"] == 16
         and e["moment"] == "apres"
-        and e["appel"] == {"valide": True, "absents": 1}
-        and e["cartes"][:2] == ["bilan", "metiers"]
-        and "reprises" not in e["cartes"]
+        and e["appel"]["valide"]
+        and e["cartes"][:2] == ["reprises", "bilan"]
+        and "metiers" not in e["cartes"]
     ), e
     await classe_fictive.evaluate("(Assistant.ouvrir(), Assistant.choisirOnglet('conseils'), 0)")
+    deja_faites = await classe_fictive.evaluate("Actions.prefs().journal.length")
     await classe_fictive.locator('#assistantConseils [data-regle-conseil="bilan"] [data-as-action]').click()
-    await classe_fictive.wait_for_function("!Assistant._enCours && Actions.prefs().journal.length === 1")
+    await classe_fictive.wait_for_function(
+        f"!Assistant._enCours && Actions.prefs().journal.length === {deja_faites + 1}"
+    )
     assert await classe_fictive.evaluate("(async () => (await Assistant.contexte(true)).bilan)()") == 0
     return e, classe_fictive
+
+
+async def verifier_les_jours_de_la_semaine(classe_fictive):
+    """Vérifie les quatre jours du ruban : l'horloge et la journée changent sans recharger la page, le travail du
+    visiteur reste quand il avance, et un jour repart à neuf quand le visiteur y revient."""
+    etat = """JSON.stringify({jour:texteDeLaDate(maintenant()), heure:maintenant().getHours(),
+      choisi:document.querySelector('#demoRuban [aria-pressed=true]')?.dataset.jour, titre:document.querySelector('#vueJournee').innerText,
+      temoin:window.__temoinDeLaPage === true})"""
+    await classe_fictive.evaluate("(window.__temoinDeLaPage = true, 0)")
+    for date, heure, activite in [
+        ("2026-11-10", 8, "dizaines et unités"),
+        ("2026-11-12", 12, "comparer et ranger"),
+        ("2026-11-13", 16, "droits de l'enfant"),
+    ]:
+        await classe_fictive.locator(f'#demoRuban [data-jour="{date}"]').click()
+        await attendre_le_ruban(classe_fictive)
+        releve = json.loads(await classe_fictive.evaluate(etat))
+        assert releve["jour"] == releve["choisi"] == date and releve["heure"] == heure and releve["temoin"], releve
+        assert activite in releve["titre"].replace("\n", " "), (date, releve["titre"][:300])
+    absents_du_lundi = "(async () => { await Store.lireCle('jour:2026-11-09'); return Store.get('jour:2026-11-09').appel.matin.absents.length; })()"
+    assert await classe_fictive.evaluate(absents_du_lundi) == 2  # l'appel fait par le visiteur
+    await classe_fictive.locator('#demoRuban [data-jour="2026-11-09"]').click()
+    await attendre_le_ruban(classe_fictive)
+    assert await classe_fictive.evaluate("jour().appel?.matin.valide ?? null") is None  # l'appel est de nouveau à faire
 
 
 async def verifier_quitter_la_demonstration(ctx, page, erreurs, avant, e, classe_fictive):
@@ -331,6 +364,7 @@ async def main():
 
             e = await verifier_minuteur_cantine_tirage(e, classe_fictive)
             e, classe_fictive = await verifier_geste_deja_fait(page, e, classe_fictive)
+            await verifier_les_jours_de_la_semaine(classe_fictive)
 
             e = await verifier_quitter_la_demonstration(ctx, page, erreurs, avant, e, classe_fictive)
 
@@ -343,7 +377,7 @@ async def main():
         await page.wait_for_function(
             "typeof demarre !== 'undefined' && demarre && !!document.querySelector('#demoRuban')"
         )
-        assert await page.evaluate("eleves().length") == 8
+        assert await page.evaluate("eleves().length") == 24
         await page.evaluate("(Assistant.ouvrir(), Assistant.choisirOnglet('apprendre'), 0)")
         await page.locator("#assistantRecherche").fill("appel")
         assert "à essayer ici" in await page.locator("[data-as-guide=appel]").inner_text()
@@ -369,7 +403,7 @@ async def main():
         await page.wait_for_function(
             "demarre && !!document.querySelector('#demoRuban') && document.querySelector('#start').classList.contains('hidden')"
         )
-        assert await page.evaluate("eleves().length") == 8 and await page.evaluate("PREFIXE_DES_CLES") == "gldemo"
+        assert await page.evaluate("eleves().length") == 24 and await page.evaluate("PREFIXE_DES_CLES") == "gldemo"
         assert not erreurs, erreurs
         await ctx.close()
 

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "type": "maths",
+  "prefs": {
+    "type": "maths",
+    "maths": {
+      "debut": 0,
+      "fin": 60,
+      "pas": 1,
+      "centaines": false,
+      "quad": false,
+      "numeration": true,
+      "bande": false,
+      "boites": true,
+      "cent": 0,
+      "mill": 0,
+      "diz": 2,
+      "unites": 3,
+      "nombresEnPlus": [
+        32
+      ],
+      "nombreActif": 0,
+      "actionDesNombres": "comparer",
+      "boitesStyle": {
+        "repr": "barre",
+        "couleur": "#d23b3b",
+        "cinq": false,
+        "sens": "v"
+      }
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T18:31:00"
+}

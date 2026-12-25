@@ -48,7 +48,7 @@ python3 tests/cibles.py --fumee          # le test de fumée que « Publier » j
   hors de toute fonction relevée (code de premier niveau, fonction jamais appelée), dans une fonction du démarrage
   commun, ou si le fichier a changé depuis la carte (empreinte Git différente). Une feuille de style suit le module
   JavaScript du même nom (à défaut, ceux de son dossier) ; un scénario modifié se
-  lance lui-même ; `src/styles/`, `src/index.html`, la construction, `vendor/`, `config/`, `tests/commun.py` et tout
+  lance lui-même ; `classe-de-demonstration/` lance les scénarios de la démonstration ; `src/styles/`, `src/index.html`, la construction, `vendor/`, `config/`, `tests/commun.py` et tout
   fichier inconnu lancent **toute la suite** ; la documentation ne lance rien. Un scénario absent de la carte (ajouté
   depuis) est lancé par prudence dès qu'un fichier de `src/` change.
 - **La carte** (`tests/carte.py`, actif seulement avec `--carte`) : pendant la suite, Chromium compte les fonctions
@@ -542,7 +542,7 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 
 | Script | Rôle |
 |---|---|
-| `tests/garde_fou_couches.py` | redéfinitions entre modules refusées par `build/dependances.mjs` (méthode, `Object.assign` même sur une constante en capitales, fonction ou variable d'un autre module ; rien pour un appel ou un commentaire) et prototypes du navigateur refusés par ESLint (sauf `coeur/mode-leger.js`) ; une redéfinition ajoutée au vrai code est refusée ; écritures suivies sur toute la chaîne partie d'un nom importé (`X.push()`, `X.splice()`, `X.find(…).m = …`), exceptions nommées en cliquet ; cliquet `html-brut` |
+| `tests/garde_fou_couches.py` | redéfinitions entre modules refusées par `build/dependances.mjs` (méthode, `Object.assign` même sur une constante en capitales, fonction ou variable d'un autre module ; rien pour un appel ou un commentaire) et prototypes du navigateur refusés par ESLint (sauf `coeur/mode-leger.js`) ; voix de synthèse refusée par ESLint, dans la page et dans les applis ; une redéfinition ajoutée au vrai code est refusée ; écritures suivies sur toute la chaîne partie d'un nom importé (`X.push()`, `X.splice()`, `X.find(…).m = …`), exceptions nommées en cliquet ; cliquet `html-brut` |
 | `tests/garde_fou_plafonds.py` | plafond collant (G1), typage d'office (G2), atelier des applis au régime de `src/` (G6), HTML tamponné (`build/typage.mjs`) et types vagues (`type-vague`, `build/types-vagues.mjs`) : fautes glissées refusées, cas voisins acceptés |
 
 ## 5. Tests sur GitHub

@@ -37,6 +37,7 @@ TESTS = [
     "assistant_recherche",
     "assistant_demonstration",
     "version_en_ligne",
+    "tutoriel_vivant",
     "assistant_entretien",
     "journal_contact",
     "geometrie_audio_blanc",

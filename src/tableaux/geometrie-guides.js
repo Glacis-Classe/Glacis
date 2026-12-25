@@ -1,8 +1,7 @@
-/* Géométrie, guides et aimant : les bords des instruments (règle, équerre) et le cercle du compas comme guides du
-   crayon, le collage de l'équerre sur une ligne (aimant), les contacts et le prolongement d'un tracé guidé.
+/* Géométrie, guides : les bords des instruments (règle, équerre) et le cercle du compas comme guides du crayon, les
+   contacts et le prolongement d'un tracé guidé (l'aimant des instruments est dans geometrie-aimant.js).
    Couche : fonctions (tableaux/).
-   Données : lit les figures de la Géométrie ; n'écrit rien (l'équerre aimantée est modifiée sur place par son
-     appelant).
+   Données : lit les figures de la Géométrie ; n'écrit rien.
    Accroches : aucune.
    Pourquoi ainsi : sorti de geometrie.js pour tenir le plafond de taille de ce fichier ; ce sont les calculs de
      géométrie pure des instruments. Membres ajoutés à Geometrie par declarerPartie, comme les autres objets écrits
@@ -14,21 +13,13 @@ import { GEO_MARGE, Geometrie } from "./geometrie.js";
 /** @typedef {import("./geometrie.js").Guide} Guide */
 /** @typedef {import("./geometrie.js").GuideDroit} GuideDroit */
 /** @typedef {import("./geometrie.js").GeometrieComplete} GeometrieComplete */
-/** Une ligne sur laquelle l'équerre peut se coller : une règle (avec sa normale), une droite, un segment ou un trait droit.
- *  @typedef {{debut: PointXY, fin: PointXY, n?: PointXY, droite?: boolean, regle: boolean}} LigneAimant */
-/** Le meilleur collage d'un côté de l'équerre : la ligne, l'écart d'angle, les deux bouts du côté et le score.
- *  @typedef {{ligne: LigneAimant, ecartAngle: number, premierPoint: PointXY, secondPoint: PointXY,
- *    score: number}} Collage */
 /** Là où un segment touche un guide : le guide, la fraction du segment et le point. @typedef {{guide: GuideDroit,
  *  parametre: number, point: PointXY}} Contact */
 /** Le tracé guidé en cours : le guide que le crayon suit. @typedef {{guide: Guide|null}} DepartDeTrace */
-/** Les membres que ce module ajoute à la Géométrie : guides, aimant, contacts et prolongement d'un tracé guidé.
+/** Les membres que ce module ajoute à la Géométrie : guides, contacts et prolongement d'un tracé guidé.
  *  @typedef {{projeter: (point: PointXY, depart: PointXY, bouton: PointXY) => PointXY, guides: () => Guide[],
  *    surGuide: (point: PointXY, guide: Guide|null, ecart?: number) => PointXY, guide: (point: PointXY) => Guide|null,
  *    surBord: (point: PointXY, id: string) => boolean, dansInstrument: (point: PointXY, id?: string) => boolean,
- *    lignesAimant: () => LigneAimant[],
- *    meilleurCollage: (figure: Figure, cotes: PointXY[][], longueur: number) => Collage|null,
- *    aimanterEquerre: (figure: Figure) => LigneAimant|null,
  *    contact: (depart: PointXY, bouton: PointXY, ecart: number) => Contact|null,
  *    poursuivre: (dep: DepartDeTrace, point: PointXY) => void}} MembresDesGuides */
 
@@ -54,26 +45,7 @@ function bordsDeLInstrument(figure) {
     ];
   return null;
 }
-/* une ligne : sa longueur, sa direction (de longueur 1) et sa normale */
-/** @param {{debut: PointXY, fin: PointXY}} ligne
- *  @returns {{longueurLigne: number, direction: PointXY, normale: PointXY}} */
-function reperesDeLaLigne(ligne) {
-  const longueurLigne = Math.hypot(ligne.fin.x - ligne.debut.x, ligne.fin.y - ligne.debut.y),
-    direction = {
-      x: (ligne.fin.x - ligne.debut.x) / longueurLigne,
-      y: (ligne.fin.y - ligne.debut.y) / longueurLigne,
-    };
-  return { longueurLigne, direction, normale: { x: -direction.y, y: direction.x } };
-}
-/* écart d'angle en degrés, à un demi-tour près (le côté peut être posé dans un sens ou dans l'autre) */
-/** @param {number} angleCote @param {number} angleLigne @returns {number} */
-function ecartDAngle(angleCote, angleLigne) {
-  let ecartAngle = (((angleCote - angleLigne) * 180) / Math.PI) % 180;
-  if (ecartAngle > 90) ecartAngle -= 180;
-  if (ecartAngle < -90) ecartAngle += 180;
-  return ecartAngle;
-}
-/** Les guides, l'aimant de l'équerre et le tracé guidé. */
+/** Les guides et le tracé guidé. */
 Geometrie.declarerPartie(
   /** @type {MembresDesGuides & ThisType<GeometrieComplete>} */ ({
     /** Projette un point sur le segment [début, fin]. @param {PointXY} point @param {PointXY} depart
@@ -162,116 +134,6 @@ Geometrie.declarerPartie(
           .filter(guide => guide.instrument === i)
           .every(guide => (point.x - guide.debut.x) * guide.n.x + (point.y - guide.debut.y) * guide.n.y <= 0)
       );
-    },
-    /* Équerre « magnétique » : pendant qu'on la déplace, un de ses côtés proche
-     d'une ligne et presque parallèle à elle s'y colle (tourné juste ce qu'il faut, plaqué contre elle) ; elle glisse
-     ensuite le long de la ligne. La règle d'abord, puis une droite, un segment ou un trait droit tracé. Rend la ligne
-     choisie (ou null). */
-    /** @returns {LigneAimant[]} */
-    lignesAimant() {
-      const figures = this.reglages().figures,
-        regles = /** @type {GuideDroit[]} */ (
-          this.guides().filter(
-            guide => guide.n && figures.find(figure => figure.id === guide.instrument)?.type === "regle"
-          )
-        ),
-        traits = figures.flatMap(
-          /** @param {Figure} figure @returns {{debut: PointXY, fin: PointXY, droite?: boolean}[]} */ figure => {
-            if (["segment", "droite"].includes(figure.type)) {
-              const depart = this.monde(figure, { x: 0, y: 0 }),
-                bouton = this.monde(figure, { x: figure.w || 0, y: figure.h || 0 });
-              return Math.hypot(bouton.x - depart.x, bouton.y - depart.y) > 20
-                ? [{ debut: depart, fin: bouton, droite: figure.type === "droite" }]
-                : [];
-            }
-            if (figure.type !== "trace" || (figure.points || []).length < 2) return [];
-            const points = /** @type {number[][]} */ (figure.points).map(([x, y]) => this.monde(figure, { x, y })),
-              depart = points[0],
-              bouton = points[points.length - 1],
-              longueur = Math.hypot(bouton.x - depart.x, bouton.y - depart.y);
-            /* un trait de crayon compte s'il est droit : aucun point à plus de 2 unités (0,4 mm) de la corde */
-            const droit =
-              longueur > 40 &&
-              points.every(
-                point =>
-                  Math.abs(
-                    (point.x - depart.x) * (bouton.y - depart.y) - (point.y - depart.y) * (bouton.x - depart.x)
-                  ) /
-                    longueur <=
-                  2
-              );
-            return droit ? [{ debut: depart, fin: bouton }] : [];
-          }
-        );
-      return [
-        ...regles.map(guide => ({ debut: guide.debut, fin: guide.fin, n: guide.n, regle: true })),
-        ...traits.map(trait => ({ ...trait, regle: false })),
-      ];
-    },
-    /* le côté de l'équerre le mieux placé pour se coller à une ligne : assez droit, assez près, une règle d'abord */
-    /** @param {Figure} figure @param {PointXY[][]} cotes @param {number} longueur @returns {Collage|null} */
-    meilleurCollage(figure, cotes, longueur) {
-      const ANGLE = 9,
-        PRES = 22;
-      /** @type {Collage|null} */
-      let mieux = null;
-      for (const ligne of this.lignesAimant()) {
-        const angleLigne = Math.atan2(ligne.fin.y - ligne.debut.y, ligne.fin.x - ligne.debut.x),
-          { longueurLigne, direction, normale } = reperesDeLaLigne(ligne);
-        for (const [premierPoint, secondPoint] of cotes) {
-          const pointA = this.monde(figure, premierPoint),
-            pointB = this.monde(figure, secondPoint),
-            angleCote = Math.atan2(pointB.y - pointA.y, pointB.x - pointA.x);
-          const ecartAngle = ecartDAngle(angleCote, angleLigne);
-          if (Math.abs(ecartAngle) > ANGLE) continue;
-          const marge = { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2 },
-            distance = (marge.x - ligne.debut.x) * normale.x + (marge.y - ligne.debut.y) * normale.y,
-            parametre = (marge.x - ligne.debut.x) * direction.x + (marge.y - ligne.debut.y) * direction.y;
-          if (
-            Math.abs(distance) > PRES ||
-            (!ligne.droite && (parametre < -longueur / 2 || parametre > longueurLigne + longueur / 2))
-          )
-            continue;
-          /* la règle d'abord : une ligne tracée ne l'emporte que si aucune règle n'est assez proche */
-          const score = Math.abs(distance) + Math.abs(ecartAngle) * 2 + (ligne.regle ? 0 : 1000);
-          if (!mieux || score < mieux.score)
-            mieux = {
-              ligne: ligne,
-              ecartAngle: ecartAngle,
-              premierPoint: premierPoint,
-              secondPoint: secondPoint,
-              score,
-            };
-        }
-      }
-      return mieux;
-    },
-    /** Colle l'équerre sur la ligne la plus proche. @param {Figure} figure @returns {LigneAimant|null} */
-    aimanterEquerre(figure) {
-      if (figure.type !== "equerre") return null;
-      const longueur = figure.longueur || 500,
-        cotes = [
-          [
-            { x: 0, y: 0 },
-            { x: longueur, y: 0 },
-          ],
-          [
-            { x: 0, y: 0 },
-            { x: 0, y: (longueur * 2) / 3 },
-          ],
-        ];
-      const mieux = this.meilleurCollage(figure, cotes, longueur);
-      if (!mieux) return null;
-      this.tourner(figure, -mieux.ecartAngle);
-      const { ligne: ligne } = mieux,
-        { normale } = reperesDeLaLigne(ligne),
-        pointA = this.monde(figure, mieux.premierPoint),
-        pointB = this.monde(figure, mieux.secondPoint),
-        marge = { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2 },
-        distance = (marge.x - ligne.debut.x) * normale.x + (marge.y - ligne.debut.y) * normale.y;
-      figure.x -= normale.x * distance;
-      figure.y -= normale.y * distance;
-      return ligne;
     },
     /** Cherche où le segment (début, fin) touche un guide. @param {PointXY} depart @param {PointXY} bouton
      *  @param {number} ecart @returns {Contact|null} */

@@ -9,7 +9,9 @@
     python site/outils/assembler.py [--a-blanc] <paquet> [<paquet>]
 
 Chaque paquet est un dossier écrit par outils/paquet.py (ou téléchargé d'une Release par outils/releases.py). Son canal
-se lit dans son numéro : une pré-version va sur le canal d'essai. La version en ligne (essayer/) vient du paquet stable.
+se lit dans son numéro : une pré-version va sur le canal d'essai. La version en ligne (essayer/) vient du paquet stable ;
+tant que le dépôt en est à cette même version, la liste de son tutoriel vivant vient du dépôt : une phrase corrigée est en
+ligne dès que le site est republié, sans nouvelle version.
 Ces dossiers sont fabriqués : ignorés par Git, refaits à chaque publication.
 
 L'essai suit la stable : quand l'application stable est au moins aussi récente que celle d'essai, appli/essai/latest.json
@@ -21,10 +23,12 @@ de la branche de travail, où rien n'est signé).
 
 import json, shutil, sys, zipfile
 from pathlib import Path
+from paquet import version_du_code
 from regles import DOSSIER_APPLI, EXTENSIONS_PAQUETS, LIMITE_FICHIER_SITE, PAGE_A_TELECHARGER, canal_de, ordre_version
 from sceau import controler as controler_le_sceau
 
 SITE = Path(__file__).resolve().parent.parent
+TUTORIEL_VIVANT = SITE.parent / "classe-de-demonstration" / "tutoriel-vivant.json"
 FABRIQUES = ("stable", "essai", "essayer", "entrees", "appli", "_site")
 
 
@@ -76,6 +80,8 @@ def ranger(dossier, fiche, fiche_appli, canal):
             sys.exit(f"{dossier} : essayer.zip absent (la version stable publie la version en ligne)")
         with zipfile.ZipFile(dossier / "essayer.zip") as archive:
             archive.extractall(SITE / "essayer")
+        if fiche["version"] == version_du_code():  # une liste plus récente citerait des boutons que la page n'a pas
+            shutil.copyfile(TUTORIEL_VIVANT, SITE / "essayer" / TUTORIEL_VIVANT.name)
     print(f"{canal} : {fiche['version']} rangée (page, fiche, {', '.join(noms)})")
 
 

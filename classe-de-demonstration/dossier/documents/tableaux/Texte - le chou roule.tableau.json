@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "lecture",
+  "prefs": {
+    "type": "lecture",
+    "lecture": {
+      "mode": "ecrites",
+      "couleurs": 2,
+      "ponts": true,
+      "muettes": true,
+      "eFinal": false,
+      "police": "script",
+      "taille": 3,
+      "interligne": 2.2,
+      "source": {
+        "type": "texte",
+        "nom": "Texte"
+      },
+      "vue": "page",
+      "texte": "Le chou roule\nLe chat a vu le chou. Il a léché le chou.\nLe chou a roulé, roulé, roulé…\nLe cheval a avalé le chou !\nLa vache a ri.\nLe chat a filé, farouche."
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:50:00"
+}

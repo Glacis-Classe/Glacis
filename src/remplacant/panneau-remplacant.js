@@ -8,6 +8,7 @@
    Pourquoi ainsi : la notice contient des informations de santé. Ses parties sensibles restent repliées (notice.js) et un
      avertissement invite à la lire avec le vidéoprojecteur éteint ou figé, même quand le repère « santé » y conduit. */
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -67,6 +68,7 @@ async function pageDeLaNotice() {
       return html`<div class="noteAlerte">${ALERTE_DE_LA_NOTICE}</div><div class="noticeDocument">${html.brut(pageHtml)}</div>`;
     }
   } catch (e) {
+    JournalErreurs.rattrapee(e, "remplaçant : notice de la classe");
     return html`<p class="small">Notice illisible (${/** @type {Error} */ (e).message}).</p>`;
   }
   const mot = Prefs.lire().infosRemplacant,

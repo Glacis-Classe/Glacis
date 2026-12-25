@@ -824,60 +824,6 @@ body.projectionContrastee .assistantAller {
   width: 1.15rem;
   height: 1.15rem;
 }
-.demoFond {
-  position: fixed;
-  inset: 0;
-  z-index: var(--rf-z-dessus);
-  background: var(--rf-papier);
-  display: grid;
-  place-items: center;
-}
-.demoFond iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-.demoAttente {
-  font-size: var(--rf-t-4);
-  color: var(--rf-texte2);
-}
-.demoRuban {
-  position: fixed;
-  left: 0.6rem;
-  bottom: 0.6rem;
-  z-index: calc(var(--rf-z-aide) + 52);
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.3rem 0.35rem 0.3rem 0.9rem;
-  border-radius: var(--rf-r-rond);
-  background: var(--rf-texte);
-  color: var(--rf-papier);
-  font-size: var(--rf-t-2);
-  box-shadow: var(--rf-ombre);
-}
-/* sur les tableaux, le ruban partage le bas de l'écran avec le dock : il s'arrête avant la languette du milieu (4,75rem de
-   demi-largeur au survol), quitte à écrire son texte sur deux lignes, et s'efface tant que le dock est ouvert */
-body.vueTab .demoRuban {
-  max-width: calc(50vw - 6rem);
-  text-wrap: balance;
-}
-body.vueTab:has(#dockDesOutils.ouvert) .demoRuban {
-  visibility: hidden;
-}
-.demoRuban .btn {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  min-height: var(--rf-h-s);
-  padding: 0.1rem 0.8rem;
-  font-size: var(--rf-t-2);
-  background: var(--rf-papier);
-  color: var(--rf-texte);
-  text-decoration: none; /* « Installer Glacis » de la version en ligne est un lien */
-}
 .tourEssai {
   margin: 0.5rem 0 0;
   padding: 0.5rem 0.7rem;
@@ -891,12 +837,6 @@ body.vueTab:has(#dockDesOutils.ouvert) .demoRuban {
 }
 .tourBulle[data-essai="fait"] .tourEssai {
   outline: 2px solid var(--rf-sel);
-}
-@media print {
-  .demoRuban,
-  .demoFond {
-    display: none;
-  }
 }
 /* pictogramme d'un bouton cité dans la bulle d'un tutoriel (Tour.textePicto, 29 novembre 2026) */
 .tourPicto {
@@ -913,6 +853,25 @@ body.vueTab:has(#dockDesOutils.ouvert) .demoRuban {
   height: 1.05em;
 }
 /* prise en main (accompagnement/prise-en-main.js, 29 novembre 2026) : la liste des premières étapes */
+/* en tête : le tutoriel vivant, à faire dans la classe de démonstration */
+.priseEnMainVivant {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--rf-r-m);
+  background: var(--rf-surface-douce);
+}
+.priseEnMainVivant b {
+  font-size: var(--rf-t-4);
+}
+.priseEnMainVivant p {
+  margin: 0.2rem 0 0;
+}
+.priseEnMainVivant .btn {
+  flex: none;
+}
 .priseEnMainTete {
   margin: 0 0 0.6rem;
 }

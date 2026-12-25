@@ -6,13 +6,7 @@
    ===================================================================== */
 html.enLigne
   :is(
-    #chipDocs,
     #chipSites,
-    [data-act="documents"],
-    [data-act="atelier"],
-    [data-act="resultats"],
-    [data-cle="f:atelier"],
-    [data-cle="f:resultats"],
     #reglagesRubrique-classe,
     #reglagesRubrique-dossier,
     #reglagesRubrique-sites,

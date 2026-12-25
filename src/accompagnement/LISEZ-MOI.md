@@ -21,13 +21,14 @@ et le panneau des **Réglages**. C'est la couche « haut » : il peut employer t
 | `assistant-conseils.js` | ce que l'assistant lit et conseille : le contexte, la sonde de la journée |
 | `assistant-tutoriels.js` | le **moteur** des tutoriels ; le catalogue est écrit dans les six `tutoriels-*.js` |
 | `tutoriels-accueil.js`, `tutoriels-atelier.js`, `tutoriels-classe.js`, `tutoriels-reglages.js`, `tutoriels-rituels-outils.js`, `tutoriels-tableaux.js` | les catalogues de tutoriels |
-| `demonstration.js` | une classe fictive où l'on essaie tout : rien n'est enregistré |
+| `demonstration.js`, `demonstration-ruban.js`, `classe-de-demonstration.js` | une classe fictive où l'on essaie tout : rien n'est enregistré |
+| `tutoriel-vivant.js` et ses trois parties (`-reussite`, `-guide`, `-bulle`) | dix-huit gestes à faire soi-même dans cette classe ; leur liste est dans `classe-de-demonstration/tutoriel-vivant.json` |
 | `prise-en-main.js` | les premières étapes après l'installation |
 | `recherche.js` | un seul moteur de recherche pour Explorer et l'assistant |
 | `raccourcis.js` | la table des touches et l'aide des raccourcis |
 | `reglages.js` | le panneau des Réglages et ses rubriques |
 
-La feuille de style de l'assistant est `assistant.css`.
+La feuille de style de l'assistant est `assistant.css` ; celle de la démonstration et du tutoriel vivant, `demonstration.css`.
 
 ## Ce que ce dossier ne fait pas
 

@@ -19,12 +19,6 @@ document.querySelectorAll("[data-imprimer]").forEach(bouton => {
   };
   const adresseWindows = fiche =>
     fiche && fiche.platforms && fiche.platforms["windows-x86_64"] && fiche.platforms["windows-x86_64"].url;
-  // « 6.0.0-beta.30 » s'affiche « 6.0 · bêta 30 » (même règle que outils/regles.py, version_courte)
-  const versionCourte = version =>
-    String(version)
-      .replace(/^(\d+\.\d+)\.0(?=$|-)/, "$1")
-      .replace(/-beta\.(\d+)$/, " · bêta $1")
-      .replace(/-rc\.(\d+)$/, " · version candidate $1");
   let fiche = await lireFiche("appli/latest.json"),
     estBeta = false;
   if (!adresseWindows(fiche)) {
@@ -37,7 +31,7 @@ document.querySelectorAll("[data-imprimer]").forEach(bouton => {
   const lien = document.createElement("a");
   lien.className = "bouton";
   lien.href = adresse;
-  lien.textContent = "Télécharger Glacis " + versionCourte(fiche.version) + " pour Windows";
+  lien.textContent = "Télécharger pour Windows";
   zoneDuLien.append(lien);
   if (estBeta) {
     const pastille = document.createElement("span");

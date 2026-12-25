@@ -37,7 +37,8 @@ pas donné.
 
 Choix des scénarios (fonction choisir) : un module JavaScript de src/ lance les scénarios qui l'ont fait travailler
 d'après la carte (tests/carte-scenarios.json, relevée par tests/carte.py), plus le socle ; une feuille de style suit le
-module JavaScript du même nom (à défaut, ceux de son dossier) ; src/styles/, src/index.html, la construction, vendor/,
+module JavaScript du même nom (à défaut, ceux de son dossier) ; classe-de-demonstration/ lance les scénarios de la
+démonstration ; src/styles/, src/index.html, la construction, vendor/,
 config/, tests/commun.py et tout fichier inconnu lancent toute la suite ; la documentation ne lance rien.
 """
 
@@ -65,6 +66,15 @@ SOCLE = [
 ]  # sans « remplacant » (édition hors 6.0, 22 novembre 2026) ; logique : sans navigateur, une seconde
 # Scénarios des applis intégrées : lancés dès qu'un fichier de l'atelier (atelier-applis/) change
 SCENARIOS_DES_APPLIS = ["applis_integrees", "applis", "contrat_applis"]
+# Scénarios qui ouvrent la classe de démonstration : lancés dès qu'un de ses fichiers (classe-de-demonstration/) change
+SCENARIOS_DE_LA_DEMONSTRATION = [
+    "logique",
+    "assistant_demonstration",
+    "version_en_ligne",
+    "tutoriel_vivant",
+    "journee_validation",
+    "dossier_temoin",
+]
 # Scénarios que l'action de publication ne lance pas (--publication), avec la raison. Tous les autres sont lancés.
 # Vide depuis le 14 décembre 2026 : l'inventaire a des tirages rejouables et passe en parties, l'historique des métiers
 # lit le titre de sa fenêtre seul et tire au hasard depuis une graine fixe.
@@ -143,7 +153,10 @@ def reussi(code, sortie):
 
 
 def git(*arguments):
-    resultat = subprocess.run(["git", *arguments], cwd=RACINE, capture_output=True, text=True)
+    """La sortie d'une commande Git (noms de fichiers accentués écrits tels quels), ou None si elle échoue."""
+    resultat = subprocess.run(
+        ["git", "-c", "core.quotePath=false", *arguments], cwd=RACINE, capture_output=True, text=True
+    )
     return resultat.stdout if resultat.returncode == 0 else None
 
 
@@ -299,6 +312,8 @@ def choisir(fichiers, carte, tests, base_commune=None):
             # canevas commun ou les outils de l'atelier : les scénarios des applis
             parties = chemin.parts[2:] if chemin.parts[1] == "_sources" else chemin.parts[1:]
             ajouter(SCENARIOS_DES_APPLIS + (mentionnent(parties[0]) if len(parties) > 1 else []), fichier)
+        elif fichier.startswith("classe-de-demonstration/"):
+            ajouter(SCENARIOS_DE_LA_DEMONSTRATION, fichier)
         elif fichier.startswith("tauri/"):
             ajouter(mentionnent("__TAURI__") + ["mises_a_jour", "csp_application"], fichier)
         else:
@@ -333,7 +348,7 @@ def construire_si_besoin():
     page = RACINE / "dist" / "Glacis.html"
     sources = [
         fichier
-        for dossier in ("src", "build", "themes", "vendor", "config", "atelier-applis")
+        for dossier in ("src", "build", "themes", "vendor", "config", "atelier-applis", "classe-de-demonstration")
         for fichier in (RACINE / dossier).rglob("*")
         if fichier.is_file()
     ]

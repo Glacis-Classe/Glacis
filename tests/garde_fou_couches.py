@@ -73,21 +73,25 @@ code, sortie = dependances(RACINE)
 verifier(code == 0, f"dépendances du code actuel refusées : {sortie.strip()[:300]}")
 
 SCRIPT_ESLINT = """import { ESLint } from "eslint";
-const eslint = new ESLint({ cwd: process.cwd() });
-const cas = JSON.parse(process.argv[1]);
+const [cas, regles, reglage] = JSON.parse(process.argv[1]);
+const eslint = new ESLint({ cwd: process.cwd(), overrideConfigFile: reglage });
 const rendu = [];
 for (const [fichier, code] of cas) {
   const [resultat] = await eslint.lintText(code, { filePath: fichier });
-  rendu.push(resultat.messages.filter(m => m.ruleId === "no-restricted-syntax" || m.ruleId === "no-extend-native").map(m => m.ruleId));
+  rendu.push(resultat.messages.map(m => m.ruleId).filter(regle => regles.includes(regle)));
 }
 console.log(JSON.stringify(rendu));
 """
 
 
-def regles_prototype(cas):
-    """Pour chaque (fichier, code) : les règles de prototype que l'ESLint du dépôt applique, liste par cas."""
+REGLES_DE_PROTOTYPE = ["no-restricted-syntax", "no-extend-native"]
+REGLES_DE_LA_VOIX = ["no-restricted-globals", "no-restricted-properties"]
+
+
+def regles_refusees(cas, regles, reglage="eslint.config.js"):
+    """Pour chaque (fichier, code) : celles de ces règles que l'ESLint du dépôt voit enfreintes, liste par cas."""
     execution = subprocess.run(
-        ["node", "--input-type=module", "-e", SCRIPT_ESLINT, json.dumps(cas)],
+        ["node", "--input-type=module", "-e", SCRIPT_ESLINT, json.dumps([cas, regles, reglage])],
         cwd=RACINE,
         capture_output=True,
         text=True,
@@ -164,7 +168,7 @@ cas = [
     ("src/z/a.js", "const ancien = Element.prototype.animate;\n// Element.prototype.x = 1 : un commentaire\n"),
     ("src/coeur/mode-leger.js", "Element.prototype.neuf = function () { return 1; };\n"),
 ]
-refus_element, refus_tableau, lecture_seule, exemption = regles_prototype(cas)
+refus_element, refus_tableau, lecture_seule, exemption = regles_refusees(cas, REGLES_DE_PROTOTYPE)
 verifier("no-restricted-syntax" in refus_element, f"Element.prototype.x = … non refusé : {refus_element}")
 verifier(
     "no-restricted-syntax" in refus_tableau and "no-extend-native" in refus_tableau,
@@ -172,6 +176,22 @@ verifier(
 )
 verifier(not lecture_seule, f"une lecture du prototype et un commentaire sont refusés : {lecture_seule}")
 verifier(not exemption, f"coeur/mode-leger.js n'est plus exempté : {exemption}")
+
+# 3 bis. La voix de synthèse est refusée dans la page (mode-leger.js compris) et dans les applis ; un enregistrement passe
+voix = [
+    'const phrase = new SpeechSynthesisUtterance("bonjour");\n',
+    "speechSynthesis.cancel();\n",
+    "window.speechSynthesis.cancel();\n",
+]
+for reglage, fichiers in {
+    "eslint.config.js": ["src/outils/exemple.js", "src/coeur/mode-leger.js"],
+    "atelier-applis/eslint.config.js": ["atelier-applis/_sources/les-sons/exemple.js"],
+}.items():
+    cas = [(fichier, code) for fichier in fichiers for code in voix]
+    for (fichier, code), refus in zip(cas, regles_refusees(cas, REGLES_DE_LA_VOIX, reglage)):
+        verifier(bool(refus), f"voix de synthèse non refusée dans {fichier} : {code.strip()}")
+    permis = regles_refusees([(fichiers[0], 'new Audio("son.mp3").play();\n')], REGLES_DE_LA_VOIX, reglage)
+    verifier(permis == [[]], f"un son enregistré est refusé dans {fichiers[0]} : {permis}")
 
 # 4. Dans le vrai dépôt, une redéfinition ajoutée à un module est refusée (copie temporaire de build/ et de src/)
 with tempfile.TemporaryDirectory() as dossier:

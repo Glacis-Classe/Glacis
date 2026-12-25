@@ -99,10 +99,10 @@ async def verifier_regle_et_crayon(page, tracer):
 
 async def verifier_gomme_dans_la_regle(largeur, dossier, page, tracer):
     """Vérifie que, gomme en main, l'intérieur de la règle la prend toujours."""
-    # Gomme en main, l'intérieur de la règle la prend toujours.
+    # Gomme en main, l'intérieur de la règle la prend toujours ; 40 unités, pour quitter l'aimant du trait tracé contre elle.
     abscisse_avant = await page.evaluate("Geometrie.reglages().figures[0].x")
-    await tracer([(400, 240), (420, 250)])
-    assert abs(await page.evaluate("Geometrie.reglages().figures[0].x") - abscisse_avant - 20) < 2
+    await tracer([(400, 240), (440, 250)])
+    assert abs(await page.evaluate("Geometrie.reglages().figures[0].x") - abscisse_avant - 40) < 2
     await page.locator("#tbAnnuler").click()
     # Les deux côtés de l'équerre et le cercle du compas servent aussi de guides.
     await page.locator("#geo-equerre").click()

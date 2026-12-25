@@ -20,7 +20,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 FICHIERS_DE_PRENOMS = ("config/classe.local.json", "config/classe.json")
-DEMONSTRATION = RACINE / "src" / "accompagnement" / "demonstration.js"
+DEMONSTRATION = RACINE / "classe-de-demonstration" / "dossier" / "reglages" / "eleves.json"
 TAILLE_MAXIMALE = 30 * 1024 * 1024  # au-delà, un fichier de l'historique n'est pas lu (installateurs, vidéos)
 
 
@@ -63,10 +63,10 @@ def lire_prenoms():
 
 
 def prenoms_fictifs():
-    """Les prénoms de la classe de démonstration (ELEVES de demonstration.js), en minuscules."""
-    texte = DEMONSTRATION.read_text(encoding="utf-8") if DEMONSTRATION.exists() else ""
-    liste = re.search(r"ELEVES:\s*\[([^\]]*)\]", texte)
-    return {prenom.casefold() for prenom in re.findall(r'"([^"]+)"', liste.group(1))} if liste else set()
+    """Les prénoms de la classe de démonstration, en minuscules."""
+    if not DEMONSTRATION.exists():
+        return set()
+    return {prenom.casefold() for prenom in json.loads(DEMONSTRATION.read_text(encoding="utf-8"))["liste"]}
 
 
 def motif(prenoms):

@@ -8,6 +8,7 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 import aide
 
@@ -121,6 +122,18 @@ class Rangement(unittest.TestCase):
         self.assertTrue((self.site / "appli" / "Glacis_6.0.1_x64-setup.exe").is_file())
         self.assertEqual(self.lire("appli/essai/latest.json")["version"], "6.0.1")
         self.assertTrue((self.site / "essayer" / "apercus" / "a.jpg").is_file())
+
+    def test_tutoriel_vivant_du_depot(self):
+        """La liste du dépôt se pose à côté de la version en ligne quand le dépôt est à la version publiée."""
+        with mock.patch.object(assembler, "version_du_code", lambda: "6.0.1"):
+            self.ranger("6.0.1")
+        self.assertTrue((self.site / "essayer" / "tutoriel-vivant.json").is_file())
+
+    def test_tutoriel_vivant_d_une_autre_version(self):
+        """Un dépôt déjà passé à la suite ne change pas la version en ligne : sa liste citerait des boutons absents."""
+        with mock.patch.object(assembler, "version_du_code", lambda: "6.1.0-beta.1"):
+            self.ranger("6.0.1")
+        self.assertFalse((self.site / "essayer" / "tutoriel-vivant.json").exists())
 
     def test_essai_plus_recent(self):
         """Une pré-version plus récente garde sa propre fiche d'application et son installateur."""

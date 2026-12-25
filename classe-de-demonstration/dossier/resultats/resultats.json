@@ -1,0 +1,1405 @@
+{
+  "competences": [
+    {
+      "id": "rlec1",
+      "disc": "francais",
+      "lib": "Lire des syllabes avec a, é, i, o, u, ou",
+      "dom": "Lecture — Identifier les mots",
+      "prog": "fr-id2",
+      "niv": "CP",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rlec2",
+      "disc": "francais",
+      "lib": "Lire des mots avec l, r, f, j",
+      "dom": "Lecture — Identifier les mots",
+      "prog": "fr-id2",
+      "niv": "CP",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "recr1",
+      "disc": "francais",
+      "lib": "Écrire les lettres étudiées en cursive",
+      "dom": "Écriture — Écriture cursive",
+      "prog": "fr-cu1",
+      "niv": "CP",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rdic1",
+      "disc": "francais",
+      "lib": "Écrire des syllabes dictées",
+      "dom": "Écriture — Encoder, écrire sous dictée",
+      "prog": "fr-en1",
+      "niv": "CP",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rcom1",
+      "disc": "francais",
+      "lib": "Comprendre une histoire entendue",
+      "dom": "Lecture — Comprendre un texte",
+      "prog": "fr-co1",
+      "niv": "CP",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rnum1",
+      "disc": "maths",
+      "lib": "Dénombrer une collection jusqu'à 20",
+      "dom": "Nombres entiers (jusqu'à 100)",
+      "prog": "ma-no1",
+      "niv": "CP",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rnum2",
+      "disc": "maths",
+      "lib": "Écrire les nombres jusqu'à 20",
+      "dom": "Nombres entiers (jusqu'à 100)",
+      "prog": "ma-no3",
+      "niv": "CP",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rcal1",
+      "disc": "maths",
+      "lib": "Trouver les compléments à 10",
+      "dom": "Calcul mental",
+      "prog": "ma-cm1",
+      "niv": "CP",
+      "per": [
+        1,
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rpb1",
+      "disc": "maths",
+      "lib": "Résoudre un problème d'ajout ou de retrait",
+      "dom": "Résolution de problèmes",
+      "prog": "ma-pb1",
+      "niv": "CP",
+      "per": [
+        1,
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rtps1",
+      "disc": "qlm",
+      "lib": "Nommer et ordonner les jours de la semaine",
+      "dom": "Se situer dans le temps",
+      "prog": "hi-4",
+      "niv": "CP",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "reps1",
+      "disc": "eps",
+      "lib": "Lancer loin et vers une cible",
+      "dom": "",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rlec3",
+      "disc": "francais",
+      "lib": "Lire des mots avec v et ch",
+      "dom": "Lecture — Identifier les mots",
+      "prog": "fr-id2",
+      "niv": "CP",
+      "per": [
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rdic2",
+      "disc": "francais",
+      "lib": "Écrire une phrase dictée",
+      "dom": "Écriture — Encoder, écrire sous dictée",
+      "prog": "fr-en1",
+      "niv": "CP",
+      "per": [
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rnum3",
+      "disc": "maths",
+      "lib": "Reconnaitre les dizaines et les unités",
+      "dom": "Nombres entiers (jusqu'à 100)",
+      "prog": "ma-no5",
+      "niv": "CP",
+      "per": [
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rnum4",
+      "disc": "maths",
+      "lib": "Comparer deux nombres jusqu'à 59",
+      "dom": "Nombres entiers (jusqu'à 100)",
+      "prog": "ma-no7",
+      "niv": "CP",
+      "per": [
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "rmat1",
+      "disc": "qlm",
+      "lib": "Lire une température",
+      "dom": "Sciences — Matière, masses, températures",
+      "prog": "sc-m3",
+      "niv": "CP",
+      "per": [
+        2
+      ],
+      "coef": 1
+    }
+  ],
+  "evals": {
+    "rlec1": {
+      "Alice": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Bruno": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Chloé": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "David": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Emma": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Farid": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Gaëlle": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Hugo": {
+        "code": "NA",
+        "date": "2026-10-12"
+      },
+      "Inès": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Joris": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Kenza": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Léon": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Maëlle": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Nolan": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Olivia": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Paul": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Rayan": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Rosa": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Salomé": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Théo": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Ulysse": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Victoire": {
+        "code": "NA",
+        "date": "2026-10-12"
+      },
+      "Yanis": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Zélie": {
+        "code": "A",
+        "date": "2026-10-12"
+      }
+    },
+    "rlec2": {
+      "Alice": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Bruno": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Chloé": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "David": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Emma": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Farid": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Gaëlle": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Hugo": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Inès": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Joris": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Kenza": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Léon": {
+        "code": "NA",
+        "date": "2026-10-13"
+      },
+      "Maëlle": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Nolan": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Olivia": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Paul": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Rayan": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Rosa": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Salomé": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Théo": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Ulysse": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Victoire": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Yanis": {
+        "code": "NA",
+        "date": "2026-10-13"
+      },
+      "Zélie": {
+        "code": "A",
+        "date": "2026-10-13"
+      }
+    },
+    "recr1": {
+      "Alice": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Bruno": {
+        "code": "NA",
+        "date": "2026-10-12"
+      },
+      "Chloé": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "David": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Emma": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Farid": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Gaëlle": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Hugo": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Inès": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Joris": {
+        "code": "NA",
+        "date": "2026-10-12"
+      },
+      "Kenza": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Léon": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Maëlle": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Nolan": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Olivia": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Paul": {
+        "code": "NA",
+        "date": "2026-10-12"
+      },
+      "Rayan": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Rosa": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Salomé": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Théo": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Ulysse": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Victoire": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Yanis": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Zélie": {
+        "code": "PA",
+        "date": "2026-10-12"
+      }
+    },
+    "rdic1": {
+      "Alice": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Bruno": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Chloé": {
+        "code": "NA",
+        "date": "2026-10-13"
+      },
+      "David": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Emma": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Farid": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Gaëlle": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Hugo": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Inès": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Joris": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Kenza": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Léon": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Maëlle": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Nolan": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Olivia": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Paul": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Rayan": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Rosa": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Salomé": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Théo": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Ulysse": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Victoire": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Yanis": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Zélie": {
+        "code": "D",
+        "date": "2026-10-13"
+      }
+    },
+    "rcom1": {
+      "Alice": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Bruno": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Chloé": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "David": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Emma": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Farid": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Gaëlle": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Hugo": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Inès": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Joris": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Kenza": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Léon": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Maëlle": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Nolan": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Olivia": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Paul": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Rayan": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Rosa": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Salomé": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Théo": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Ulysse": {
+        "code": "Abs",
+        "date": "2026-10-15"
+      },
+      "Victoire": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Yanis": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Zélie": {
+        "code": "A",
+        "date": "2026-10-15"
+      }
+    },
+    "rnum1": {
+      "Alice": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Bruno": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Chloé": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "David": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Emma": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Farid": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Gaëlle": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Hugo": {
+        "code": "NA",
+        "date": "2026-10-12"
+      },
+      "Inès": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Joris": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Kenza": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Léon": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Maëlle": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Nolan": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Olivia": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Paul": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Rayan": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Rosa": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Salomé": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Théo": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Ulysse": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Victoire": {
+        "code": "NA",
+        "date": "2026-10-12"
+      },
+      "Yanis": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Zélie": {
+        "code": "A",
+        "date": "2026-10-12"
+      }
+    },
+    "rnum2": {
+      "Alice": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Bruno": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Chloé": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "David": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Emma": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Farid": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Gaëlle": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Hugo": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Inès": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Joris": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Kenza": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Léon": {
+        "code": "NA",
+        "date": "2026-10-15"
+      },
+      "Maëlle": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Nolan": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Olivia": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Paul": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Rayan": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Rosa": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Salomé": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Théo": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Ulysse": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Victoire": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Yanis": {
+        "code": "NA",
+        "date": "2026-10-15"
+      },
+      "Zélie": {
+        "code": "A",
+        "date": "2026-10-15"
+      }
+    },
+    "rcal1": {
+      "Alice": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Bruno": {
+        "code": "NA",
+        "date": "2026-10-15"
+      },
+      "Chloé": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "David": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Emma": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Farid": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Gaëlle": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Hugo": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Inès": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Joris": {
+        "code": "NA",
+        "date": "2026-10-15"
+      },
+      "Kenza": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Léon": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Maëlle": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Nolan": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Olivia": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Paul": {
+        "code": "NA",
+        "date": "2026-10-15"
+      },
+      "Rayan": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Rosa": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Salomé": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Théo": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Ulysse": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Victoire": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Yanis": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Zélie": {
+        "code": "PA",
+        "date": "2026-10-15"
+      }
+    },
+    "rpb1": {
+      "Alice": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Bruno": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Chloé": {
+        "code": "NA",
+        "date": "2026-10-16"
+      },
+      "David": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Emma": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Farid": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Gaëlle": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Hugo": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Inès": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Joris": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Kenza": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Léon": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Maëlle": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Nolan": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Olivia": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Paul": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Rayan": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Rosa": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Salomé": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Théo": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Ulysse": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Victoire": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Yanis": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Zélie": {
+        "code": "D",
+        "date": "2026-10-16"
+      }
+    },
+    "rtps1": {
+      "Alice": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Bruno": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Chloé": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "David": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Emma": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Farid": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Gaëlle": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Hugo": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Inès": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Joris": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Kenza": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Léon": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Maëlle": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Nolan": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Olivia": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Paul": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Rayan": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Rosa": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Salomé": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Théo": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Ulysse": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Victoire": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Yanis": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Zélie": {
+        "code": "A",
+        "date": "2026-10-16"
+      }
+    },
+    "reps1": {
+      "Alice": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Bruno": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Chloé": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "David": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Emma": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Farid": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Gaëlle": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Hugo": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Inès": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Joris": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Kenza": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Léon": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Maëlle": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Nolan": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Olivia": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Paul": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Rayan": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Rosa": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Salomé": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Théo": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Ulysse": {
+        "code": "D",
+        "date": "2026-10-16"
+      },
+      "Victoire": {
+        "code": "PA",
+        "date": "2026-10-16"
+      },
+      "Yanis": {
+        "code": "A",
+        "date": "2026-10-16"
+      },
+      "Zélie": {
+        "code": "A",
+        "date": "2026-10-16"
+      }
+    }
+  },
+  "note": 0,
+  "niveaux": [
+    "CP"
+  ],
+  "appr": {
+    "1": {
+      "Alice": {
+        "generale": "Une très bonne première période. Alice lit déjà les syllabes avec aisance et aide volontiers ses camarades.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Bruno": {
+        "generale": "Bruno a de la curiosité et de bonnes idées à l'oral. La lecture des syllabes demande encore un entrainement régulier.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Chloé": {
+        "generale": "Chloé progresse à son rythme. Elle ose davantage prendre la parole ; continuons à lire un peu chaque jour.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "David": {
+        "generale": "Un début d'année sérieux. David s'applique dans son écriture et participe avec plaisir aux recherches en mathématiques.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Emma": {
+        "generale": "Emma travaille avec soin. Elle lit les syllabes simples et prend confiance quand elle lit devant les autres.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Farid": {
+        "generale": "Farid apprend vite et explique très bien comment il a trouvé. Un excellent début de CP.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Gaëlle": {
+        "generale": "Gaëlle est attentive et volontaire. L'écriture est lisible ; les compléments à 10 sont à consolider.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Hugo": {
+        "generale": "Hugo participe beaucoup à l'oral. Il lui faut encore du temps pour associer les lettres : nous y travaillons chaque jour.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Inès": {
+        "generale": "Une période remarquable. Inès lit de petits textes et cherche toujours une deuxième façon de résoudre un problème.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Joris": {
+        "generale": "Joris a fait de vrais efforts pour rester attentif. Les mathématiques lui plaisent ; la lecture des syllabes est à revoir.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Kenza": {
+        "generale": "Kenza est une élève autonome et appliquée. Elle lit et écrit les mots étudiés sans hésiter.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Léon": {
+        "generale": "Léon aime les histoires et les comprend bien. Il a besoin de manipuler pour compter et pour lire : il progresse ainsi.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Maëlle": {
+        "generale": "Très bon début d'année. Maëlle comprend finement les histoires et écrit déjà de petits mots seule.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Nolan": {
+        "generale": "Nolan est curieux de tout, surtout en sciences. Prendre son temps pour écrire l'aidera à mieux se relire.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Olivia": {
+        "generale": "Olivia lit et calcule avec aisance. Elle peut maintenant aider à expliquer une méthode au tableau.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Paul": {
+        "generale": "Paul a trouvé sa place dans la classe. Il lit les premières syllabes ; un entrainement court et quotidien reste nécessaire.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Rayan": {
+        "generale": "Rayan est dynamique et généreux dans les jeux collectifs. Le travail écrit devient plus soigné.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Rosa": {
+        "generale": "Rosa a une belle écriture et mémorise bien les mots étudiés. Elle peut participer davantage à l'oral.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Salomé": {
+        "generale": "Une excellente période. Salomé lit avec plaisir et choisit seule ses livres au coin lecture.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Théo": {
+        "generale": "Théo raisonne vite et bien en mathématiques. En lecture, il commence à mettre le ton.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Ulysse": {
+        "generale": "Ulysse travaille avec régularité. Les nombres jusqu'à 20 sont acquis ; la dictée de syllabes est à poursuivre.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Victoire": {
+        "generale": "Victoire est persévérante. Elle reconnait les lettres étudiées et commence à les assembler sans aide.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Yanis": {
+        "generale": "Yanis fait preuve de bonne volonté et progresse en lecture grâce au travail en petit groupe.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Zélie": {
+        "generale": "Zélie est à l'écoute et soigne son travail. Les syllabes sont lues sans erreur ; la vitesse viendra.",
+        "disciplines": {},
+        "positionnements": {}
+      }
+    }
+  },
+  "lsu": {}
+}

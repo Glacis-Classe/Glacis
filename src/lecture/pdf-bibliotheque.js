@@ -8,12 +8,19 @@
      est dans la politique de contenu de la page (build/politique_page.py). */
 import { paquetDeLaPage } from "../coeur/page.js";
 
+/** Ce que l'enseignant lit quand un PDF est refusé : ce qui se passe, et quoi faire. */
+const PHRASES_DU_REFUS = Object.freeze({
+  protege: "PDF protégé par un mot de passe ou contre les modifications : ouvrez une copie sans protection",
+  illisible:
+    "PDF abîmé, ou qui n'en est pas un : vérifiez qu'il s'ouvre dans votre lecteur de PDF, puis enregistrez-le de nouveau",
+});
+
 /** Un PDF que Glacis ne peut pas colorier : le motif dit pourquoi (« protege » : un mot de passe ou une interdiction de
  *  modifier ; « illisible » : fichier abîmé ou qui n'est pas un PDF). */
 class PdfRefuse extends Error {
   /** @param {"protege" | "illisible"} motif @param {unknown} [cause] */
   constructor(motif, cause) {
-    super(`PDF refusé : ${motif}`, { cause });
+    super(PHRASES_DU_REFUS[motif], { cause });
     this.motif = motif;
   }
 }

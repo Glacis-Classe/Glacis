@@ -127,6 +127,7 @@ atelier/atelier.css
 journee/widgets-francais.css
 journee/widgets-culture.css
 accompagnement/assistant.css
+accompagnement/demonstration.css
 styles/verre.css
 coeur/encre.css
 # Modules JavaScript : par ordre alphabétique. La liste n'est qu'un inventaire : l'ordre d'exécution vient des
@@ -139,12 +140,19 @@ accompagnement/assistant-conseils.js
 accompagnement/assistant-tutoriels.js
 accompagnement/assistant-volet.js
 accompagnement/assistant.js
+accompagnement/classe-de-demonstration.js
+accompagnement/demonstration-ruban.js
 accompagnement/demonstration.js
+accompagnement/dossier-en-memoire.js
 accompagnement/prise-en-main.js
 accompagnement/raccourcis.js
 accompagnement/recherche.js
 accompagnement/reglages-sections.js
 accompagnement/reglages.js
+accompagnement/tutoriel-vivant-bulle.js
+accompagnement/tutoriel-vivant-guide.js
+accompagnement/tutoriel-vivant-reussite.js
+accompagnement/tutoriel-vivant.js
 accompagnement/tutoriels-accueil.js
 accompagnement/tutoriels-atelier.js
 accompagnement/tutoriels-classe-outils.js
@@ -697,6 +705,7 @@ tableaux/encre-tableaux.js
 tableaux/fichier-de-tableau.js
 tableaux/fluence-resultats.js
 tableaux/fluence.js
+tableaux/geometrie-aimant.js
 tableaux/geometrie-dessin.js
 tableaux/geometrie-dock.js
 tableaux/geometrie-figures.js

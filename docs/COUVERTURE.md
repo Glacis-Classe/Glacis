@@ -47,7 +47,7 @@ Leurs fonctions sont appelées au chargement de Glacis (par au moins 90 % des sc
 
 | Module | Taille | Nature | Scénarios |
 |---|---|---|---|
-| `accompagnement/prise-en-main.js` | 8 Ko | ≈ 26 fonctions | `version_en_ligne` |
+| `accompagnement/prise-en-main.js` | 8 Ko | ≈ 26 fonctions | `tutoriel_vivant` |
 | `accompagnement/tutoriels-atelier.js` | 3 Ko | ≈ 1 fonctions | `assistant_tutoriels_1920`, `assistant_tutoriels_1366` |
 | `applis/applis-reglages.js` | 14 Ko | ≈ 54 fonctions | `inventaire`, `applis` |
 | `atelier/atelier-aide.js` | 3 Ko | ≈ 4 fonctions | `atelier_annuler`, `inventaire` |

@@ -7,7 +7,7 @@
 # Après un nettoyage : « python build/construire.py --abaisser-valeurs ». Un module absent n'a droit à rien.
 # N'augmenter un nombre qu'exceptionnellement, en expliquant pourquoi dans le message du commit.
 # actives : couleur-en-dur-js url-objet-sans-retour
-accompagnement/assistant.css bouton 12
+accompagnement/assistant.css bouton 11
 accompagnement/visites-guidees.js couleur-en-dur-js 2
 applis/applis-lancement.js couleur-en-dur-js 2
 applis/applis.css bouton 2
