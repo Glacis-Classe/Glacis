@@ -1,3 +1,8 @@
+/* La fiche pour la direction : le bouton ouvre la fenêtre d'impression, qui sait aussi enregistrer un PDF. */
+document.querySelectorAll("[data-imprimer]").forEach(bouton => {
+  bouton.addEventListener("click", () => window.print());
+});
+
 /* Lien de téléchargement (page Télécharger) : la version publiée (appli/latest.json), sinon la version bêta
    (appli/essai/latest.json). */
 (async () => {

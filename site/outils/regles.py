@@ -19,7 +19,7 @@ RACINE = Path(__file__).resolve().parent.parent
 # Pages de présentation, écrites à la main : la seule liste à compléter pour ajouter une page au site. Chacune est
 # copiée dans _site par outils/signer.py et reçoit la politique de contenu du bloc __PAGE__ de _headers
 # (docs/PUBLICATION.md § 5).
-PAGES = ("index.html", "prise-en-main.html", "le-projet.html", "sous-le-capot.html", "telecharger.html")
+PAGES = ("index.html", "prise-en-main.html", "le-projet.html", "sous-le-capot.html", "telecharger.html", "fiche-direction.html")
 
 # Dossier de l'application de chaque canal, dans appli/ du dépôt et dans _site/appli/ : le canal stable est à la
 # racine (appli/latest.json), l'essai dans un sous-dossier (appli/essai/latest.json).
