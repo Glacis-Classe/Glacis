@@ -11,6 +11,13 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), payment=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
 
+# La page de Glacis a telecharger (PAGE_A_TELECHARGER de outils/regles.py) : servie comme un texte, que Cloudflare ne
+# modifie pas, et enregistree sous son vrai nom.
+/stable/Glacis.txt
+  Content-Disposition: attachment; filename="Glacis.html"
+/essai/Glacis.txt
+  Content-Disposition: attachment; filename="Glacis.html"
+
 # Politique de contenu des pages de presentation (liste PAGES de outils/regles.py) : signer.py ecrit ce bloc pour chaque
 # page et chacune de ses adresses (/ et /index.html pour l accueil), avec les empreintes de ses scripts en ligne.
 # Le style et le script de la page sont des fichiers (vitrine/page.css, vitrine/page.js), autorises par 'self'.

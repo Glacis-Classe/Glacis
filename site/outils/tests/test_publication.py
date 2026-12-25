@@ -115,7 +115,9 @@ class Rangement(unittest.TestCase):
     def test_stable_seule(self):
         """Une stable seule : sa page, sa fiche, son installateur ; l'essai annonce la stable."""
         self.ranger("6.0.1")
-        self.assertEqual(self.lire("entrees/stable.json")["fichiers"]["classe"]["url"], "stable/Glacis.html")
+        self.assertEqual(self.lire("entrees/stable.json")["fichiers"]["classe"]["url"], "stable/Glacis.txt")
+        dossier = self.site / "stable"
+        self.assertEqual((dossier / "Glacis.txt").read_bytes(), (dossier / "Glacis.html").read_bytes())
         self.assertTrue((self.site / "appli" / "Glacis_6.0.1_x64-setup.exe").is_file())
         self.assertEqual(self.lire("appli/essai/latest.json")["version"], "6.0.1")
         self.assertTrue((self.site / "essayer" / "apercus" / "a.jpg").is_file())
@@ -125,7 +127,7 @@ class Rangement(unittest.TestCase):
         self.ranger("6.0.1", "6.1.0-beta.1")
         self.assertEqual(self.lire("appli/essai/latest.json")["version"], "6.1.0-beta.1")
         self.assertTrue((self.site / "appli" / "essai" / "Glacis_6.1.0-beta.1_x64-setup-essai.exe").is_file())
-        self.assertEqual(self.lire("entrees/essai.json")["fichiers"]["classe"]["url"], "essai/Glacis.html")
+        self.assertEqual(self.lire("entrees/essai.json")["fichiers"]["classe"]["url"], "essai/Glacis.txt")
 
     def test_essai_depasse(self):
         """Une pré-version dépassée par la stable n'est plus annoncée, et son installateur n'est plus publié."""

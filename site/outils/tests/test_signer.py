@@ -172,17 +172,21 @@ class Fiches(unittest.TestCase):
 class SitePrepare(unittest.TestCase):
     """Le dossier _site écrit par main(), à partir d'un site de test : l'adresse de la bêta quand la stable l'a dépassée."""
 
-    def preparer(self, *canaux):
-        """Prépare le site avec une page par canal (« stable », « essai ») et rend son dossier _site."""
+    def preparer(self, *canaux, entetes=False):
+        """Prépare le site avec une page par canal (« stable », « essai ») et rend son dossier _site ; `entetes` : avec un
+        fichier _headers."""
         dossier = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, dossier)
+        if entetes:
+            (dossier / "_headers").write_text("", encoding="utf-8")
         (dossier / "entrees").mkdir()
         for canal, version in canaux:
             page = f"<title>{version}</title>".encode()
             (dossier / canal).mkdir()
-            (dossier / canal / "Glacis.html").write_bytes(page)
+            for nom in ("Glacis.html", "Glacis.txt"):
+                (dossier / canal / nom).write_bytes(page)
             fichier = {
-                "url": f"{canal}/Glacis.html",
+                "url": f"{canal}/Glacis.txt",
                 "taille": len(page),
                 "sha256": hashlib.sha256(page).hexdigest(),
             }
@@ -198,6 +202,13 @@ class SitePrepare(unittest.TestCase):
         ):
             signer.main()
         return dossier / "_site"
+
+    def test_politique_de_la_page_ouverte_en_ligne(self):
+        """versions.json annonce Glacis.txt ; la page ouverte en ligne, Glacis.html, garde sa politique de contenu."""
+        with mock.patch.object(signer, "entetes", side_effect=lambda pages: "\n".join(pages)):
+            site = self.preparer(("stable", "6.0.1"), ("essai", "6.1.0-beta.3"), entetes=True)
+        self.assertEqual((site / "_headers").read_text(encoding="utf-8"), "essai/Glacis.html\nstable/Glacis.html")
+        self.assertTrue((site / "stable" / "Glacis.txt").is_file())
 
     def test_beta_publiee_sans_redirection(self):
         """Tant qu'une bêta est publiée, son adresse montre la bêta : une redirection la rendrait inaccessible."""

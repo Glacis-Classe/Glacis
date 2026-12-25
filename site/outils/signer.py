@@ -252,7 +252,7 @@ def main():
         if (ICI / nom).is_file():
             shutil.copyfile(ICI / nom, SITE / nom)
     if (ICI / "_headers").is_file():  # en-têtes de Cloudflare Pages, avec la politique de contenu
-        pages_glacis = {x["url"] for e in canaux.values() for x in e["fichiers"].values() if x["url"].endswith(".html")}
+        pages_glacis = {f"{dossier}/{page.name}" for dossier in dossiers for page in (ICI / dossier).glob("*.html")}
         if (ICI / PAGE_ESSAYER).is_file():
             pages_glacis.add(PAGE_ESSAYER)
         pages_glacis = sorted(pages_glacis)

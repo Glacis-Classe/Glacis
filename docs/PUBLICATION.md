@@ -161,6 +161,7 @@ Windows trop gros arrête l'assemblage.
 | `assembler.py` | contrôle le sceau des paquets, puis les range dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`, `essayer/`) |
 | `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`) et, quand la stable a rattrapé la bêta, la redirection de `/essai/` vers `/stable/` (`_redirects`) |
 | `chiffres.py` | écrit dans les pages de présentation (liste `PAGES`) la version, le poids, le lien et l'empreinte de l'installateur, le lien du `.deb` de Linux (`telecharger.html`), les applis (`index.html`) et les nombres d'outils ; chaque repère unique ne doit figurer qu'une fois sur l'ensemble du site |
+| `relire-en-ligne.py` | après la mise en ligne, relit sur le site `versions.json` et tout ce que téléchargent les mises à jour, et échoue si un octet diffère : un poste refuserait la mise à jour |
 | `vitrine/` | films et captures de la page de présentation ([`site/outils/vitrine/LISEZ-MOI.md`](../site/outils/vitrine/LISEZ-MOI.md)) |
 
 Tests : `python -m unittest discover -s site/outils/tests` (sans réseau). Les dossiers rangés par `assembler.py` sont
@@ -204,6 +205,12 @@ l'ajouter à la liste `PAGES` de `site/outils/regles.py` (elle reçoit la politi
 version stable a rattrapé la bêta, le dossier `essai/` n'est plus publié : `signer.py` écrit alors un fichier
 `_redirects` qui mène à la page stable, jusqu'à la bêta suivante. La règle n'existe jamais en même temps qu'une bêta :
 Cloudflare Pages suit une redirection même quand le fichier demandé existe.
+
+**La page à télécharger est `Glacis.txt`**, à côté de `Glacis.html` dans `stable/` et `essai/`. Les deux ont les mêmes
+octets : la première sert à la mise à jour et au lien de téléchargement, la seconde s'ouvre en ligne. Cloudflare ajoute en
+effet ses scripts (protection contre les robots, mesure de fréquentation) à toute page HTML : Glacis y verrait une autre
+empreinte que celle de `versions.json` et refuserait la mise à jour. Un fichier texte est servi tel quel, et compressé.
+`_headers` l'enregistre sous le nom `Glacis.html`.
 
 **Aucun thème n'est livré dans la page** (depuis la 6.0.1). Les collections qu'on y voit viennent du navigateur ou du
 dossier de la classe de celui qui regarde ; publier ne les retire pas : Réglages › Apparence › Thème, « Retirer la
