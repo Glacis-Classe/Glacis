@@ -159,7 +159,7 @@ Windows trop gros arrête l'assemblage.
 | `deposer.py` | dépose le paquet scellé dans la Release : brouillon, relecture, contrôle, publication |
 | `releases.py` | télécharge les paquets des versions en ligne depuis les Releases et contrôle leur sceau |
 | `assembler.py` | contrôle le sceau des paquets, puis les range dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`, `essayer/`) |
-| `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`) et, quand la stable a rattrapé la bêta, la redirection de `/essai/` vers `/stable/` (`_redirects`) |
+| `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`), l'empreinte de la feuille de style et du script dans leur adresse (`page.css?v=…` : Cloudflare les fait garder quatre heures par les navigateurs, une page neuve s'afficherait sinon avec l'ancienne mise en forme) et, quand la stable a rattrapé la bêta, la redirection de `/essai/` vers `/stable/` (`_redirects`) |
 | `chiffres.py` | écrit dans les pages de présentation (liste `PAGES`) la version, le poids, le lien et l'empreinte de l'installateur, le lien du `.deb` de Linux (`telecharger.html`), les applis (`index.html`) et les nombres d'outils ; chaque repère unique ne doit figurer qu'une fois sur l'ensemble du site |
 | `relire-en-ligne.py` | après la mise en ligne, relit sur le site `versions.json` et tout ce que téléchargent les mises à jour, et échoue si un octet diffère : un poste refuserait la mise à jour |
 | `vitrine/` | films et captures de la page de présentation ([`site/outils/vitrine/LISEZ-MOI.md`](../site/outils/vitrine/LISEZ-MOI.md)) |

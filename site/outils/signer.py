@@ -31,6 +31,10 @@ SITE = ICI / "_site"
 # quand une fiche n'existe pas, comme appli/latest.json tant qu'aucune version stable n'est publiée), fichiers pour les
 # moteurs de recherche.
 FICHIERS_DU_SITE = ("icone.svg", "404.html", "robots.txt", "sitemap.xml", "favicon.ico", "icone-192.png")
+# La feuille de style et les scripts des pages de présentation. Un navigateur les garde quatre heures (réglage de Cloudflare,
+# plus fort que _headers), alors qu'il relit les pages à chaque visite : une page neuve s'afficherait avec l'ancienne mise en
+# forme chez toute personne déjà venue.
+FICHIER_DE_MISE_EN_FORME = re.compile(r'\b(href|src)="(vitrine/[^"?#]+\.(?:css|js))"')
 EN_LIGNE = "https://glacis-classe.fr"
 # Version en ligne de démonstration (lien « Essayer en ligne » du bandeau) : dossier déposé par
 # outils/assembler.py, copié tel quel dans _site ; sa page reçoit la politique des pages Glacis.
@@ -210,6 +214,20 @@ def redirections(dossiers):
     return ""
 
 
+def page_a_publier(texte):
+    """Le texte d'une page de présentation où l'adresse de chaque feuille de style et de chaque script porte l'empreinte de
+    son contenu (« page.css?v=… ») : un fichier modifié change d'adresse, le navigateur ne peut pas ressortir l'ancien."""
+
+    def adresse_avec_empreinte(correspondance):
+        attribut, chemin = correspondance.groups()
+        if not (ICI / chemin).is_file():
+            sys.exit(f"page de présentation : fichier absent {chemin}")
+        version = hashlib.sha256((ICI / chemin).read_bytes()).hexdigest()[:12]
+        return f'{attribut}="{chemin}?v={version}"'
+
+    return FICHIER_DE_MISE_EN_FORME.sub(adresse_avec_empreinte, texte)
+
+
 def verifier_fichier(origine, x):
     """Arrête tout si le fichier annoncé par une fiche (adresse, taille, SHA-256) manque ou diffère : rien n'est publié."""
     chemin = ICI / x["url"]
@@ -249,7 +267,9 @@ def main():
     for dossier_de_canal in dossiers:
         shutil.copytree(ICI / dossier_de_canal, SITE / dossier_de_canal)
     for nom in PAGES + FICHIERS_DU_SITE:
-        if (ICI / nom).is_file():
+        if nom in PAGES and (ICI / nom).is_file():
+            (SITE / nom).write_text(page_a_publier((ICI / nom).read_text(encoding="utf-8")), encoding="utf-8")
+        elif (ICI / nom).is_file():
             shutil.copyfile(ICI / nom, SITE / nom)
     if (ICI / "_headers").is_file():  # en-têtes de Cloudflare Pages, avec la politique de contenu
         pages_glacis = {f"{dossier}/{page.name}" for dossier in dossiers for page in (ICI / dossier).glob("*.html")}

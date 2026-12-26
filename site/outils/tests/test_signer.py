@@ -69,6 +69,48 @@ class PolitiqueDeContenu(unittest.TestCase):
             signer.scripts_en_ligne("essai.html")
 
 
+class MiseEnFormeAJour(unittest.TestCase):
+    """Une page neuve ne doit jamais s'afficher avec l'ancienne feuille de style gardée par le navigateur."""
+
+    def dossier_du_site(self, style):
+        """Un site factice d'une feuille de style, lu par page_a_publier à la place du dépôt."""
+        dossier = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, dossier)
+        (dossier / "vitrine").mkdir()
+        (dossier / "vitrine" / "page.css").write_text(style, encoding="utf-8")
+        return mock.patch.object(signer, "ICI", dossier)
+
+    def publiee(self, style, page='<link rel="stylesheet" href="vitrine/page.css">'):
+        """La page publiée quand la feuille de style contient `style`."""
+        with self.dossier_du_site(style):
+            return signer.page_a_publier(page)
+
+    def test_l_adresse_suit_le_contenu(self):
+        """Même contenu, même adresse ; contenu modifié, adresse neuve."""
+        self.assertRegex(self.publiee("a{}"), r'href="vitrine/page\.css\?v=[0-9a-f]{12}"')
+        self.assertEqual(self.publiee("a{}"), self.publiee("a{}"))
+        self.assertNotEqual(self.publiee("a{}"), self.publiee("b{}"))
+
+    def test_fichier_absent_arrete(self):
+        with self.assertRaises(SystemExit):
+            self.publiee("a{}", '<script src="vitrine/absent.js"></script>')
+
+    def test_le_reste_de_la_page_ne_change_pas(self):
+        """Images, liens et adresses d'un autre site restent tels quels."""
+        page = '<img src="vitrine/une.webp"><a href="https://exemple.fr/vitrine/page.css">x</a><script>a()</script>'
+        self.assertEqual(self.publiee("a{}", page), page)
+
+    def test_chaque_page_publiee(self):
+        """Dans chaque vraie page, la feuille de style et le script portent leur empreinte."""
+        from regles import PAGES
+
+        for nom in PAGES:
+            page = signer.page_a_publier((signer.ICI / nom).read_text(encoding="utf-8"))
+            self.assertRegex(page, r'href="vitrine/page\.css\?v=[0-9a-f]{12}"', nom)
+            self.assertRegex(page, r'src="vitrine/page\.js\?v=[0-9a-f]{12}"', nom)
+            self.assertIsNone(signer.FICHIER_DE_MISE_EN_FORME.search(page), nom)
+
+
 class PolitiqueDeGlacis(unittest.TestCase):
     """Page Glacis en ligne : ses scripts et ceux des applis intégrées."""
 
