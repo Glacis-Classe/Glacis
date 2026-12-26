@@ -394,8 +394,11 @@ ECRAN_NOMBRES = {
   couloirs: [...document.querySelectorAll('.couloirDuNombre')].map(c => c.style.getPropertyValue('--couleur-du-nombre')),
   elements: Tableau.nombres().map((_, place) => Manip.elementsDuNombre(place).length), choisis: Manip.choisis.size,
   hauteurDesUnites: (hauts => Math.round(20 * (Math.max(...hauts) - Math.min(...hauts))))(Manip.etat().items.filter(b => b.rang === 'u').map(b => b.y)),
+  addition: Tableau.additionMontree(), lignes: document.querySelectorAll('.ligneNumeration').length,
+  formes: Tableau.nombres().map((_, place) => Manip.styleDe(Manip.elementsDuNombre(place)[0] || { nombre: place }).repr),
   differentes: !!m.representationsDifferentes, styles: m.stylesDesNombres || null }; })()""",
 }
+ADDITIONNER = {"clic": "[data-additionner-les-nombres]"}
 COMPARER = {"clic": "[data-comparer-les-nombres]", "prep": True}
 UNITES_CHOISIES = {
     "js": "Manip.choisis = new Set(Manip.etat().items.filter(b => b.rang === 'u').map(b => b.id)); Tableau.majNombre()",
@@ -433,6 +436,7 @@ F_NOMBRES = [
     ),
     ("retirer", "Retirer le nombre choisi", [{"clic": "[data-retirer-nombre]", "attendre": 500}], []),
     ("troisieme", "Ajouter un troisième nombre", [{"clic": "#boutonAjouterNombre", "attendre": 500}], []),
+    ("additionner", "Additionner : écrit l'addition, la somme reste cachée", [ADDITIONNER], []),
     ("comparer", "Comparer : le signe reste caché", [{"clic": "[data-comparer-les-nombres]"}], []),
     ("reponse", "Montrer le signe et sa phrase", [COMPARER, {"clic": "[data-montrer-la-reponse]"}], []),
     ("reunir", "Réunir tous les nombres", [{"clic": "#acReunir", "attendre": 500}], []),
@@ -442,11 +446,21 @@ F_NOMBRES = [
         [UNITES_CHOISIES, {"clic": "#acReunir", "attendre": 500}],
         [],
     ),
-    ("somme", "Montrer la somme", [{"clic": "[data-montrer-la-reponse]"}], []),
+    ("somme", "Montrer la somme", [{**ADDITIONNER, "prep": True}, {"clic": "[data-montrer-la-reponse]"}], []),
     (
         "differentes",
-        "Une représentation différente pour chaque nombre",
-        [FORMES_ET_COULEURS, {"cocher": "[data-representations-differentes]"}],
+        "Une forme différente pour chaque nombre",
+        [FORMES_ET_COULEURS, {"clic": "[data-formes-differentes]"}],
+        [],
+    ),
+    (
+        "forme",
+        "La forme d'un seul nombre, déjà posé",
+        [
+            FORMES_ET_COULEURS,
+            {"clic": "[data-aspect-pour='1']", "prep": True},
+            {"clic": ".dizainesAspect [data-representation=monnaie]"},
+        ],
         [],
     ),
     (

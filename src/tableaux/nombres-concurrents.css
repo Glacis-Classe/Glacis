@@ -1,5 +1,5 @@
 /* Tableau Numération avec plusieurs nombres : le fond commun (.fondCommun) ou, quand on compare, un couloir par nombre en face
-   de sa ligne du tableau ; le bandeau qui dit l'addition ou la comparaison, les pastilles de la barre d'options, la case de chaque nombre sur la bande.
+   de sa ligne du tableau ; l'addition (.additionPosee), le bandeau de la question posée, les pastilles de la barre d'options, la case de chaque nombre sur la bande.
    --couleur-du-nombre est posée par le programme (styles-des-nombres.js) sur ce qui appartient à un nombre : son couloir, sa
    ligne, sa case de la bande, sa pastille, son écriture dans le bandeau.
    Lue après tableaux/dock.css, qui place la bande et resserre les lignes quand il n'y a qu'un nombre. */
@@ -37,8 +37,8 @@ body.dockEpingle .plusieursNombres:has(.bande) {
   --hauteur-de-ligne: calc((100cqh - var(--haut-des-nombres) - var(--bas-des-nombres)) / var(--rangees));
   --chiffres-de-ligne: clamp(1.8rem, calc(var(--hauteur-de-ligne) * 0.62), 5rem);
 }
-/* sur le fond commun, une ligne de plus : celle du résultat */
-.plusieursNombres.fondCommun .tableNumeration {
+/* quand on additionne, une ligne de plus : celle du résultat */
+.plusieursNombres.additionPosee .tableNumeration {
   --rangees: calc(var(--nombres) + 1);
 }
 .plusieursNombres .ligneNumeration {
@@ -51,7 +51,7 @@ body.dockEpingle .plusieursNombres:has(.bande) {
 .plusieursNombres .celluleNombre.colonneAllumee {
   background: color-mix(in srgb, var(--rf-surligne) 28%, var(--rf-blanc));
 }
-.fondCommun .tableauNumerationNombre + .tableauNumerationNombre::before {
+.additionPosee .tableauNumerationNombre + .tableauNumerationNombre::before {
   content: "+";
   position: absolute;
   right: 100%;
@@ -140,7 +140,8 @@ body.dockEpingle .plusieursNombres:has(.bande) {
   color: var(--muted);
 }
 
-/* ---- le bandeau : l'écriture et la réponse à gauche, ce qu'on fait des nombres à droite ---- */
+/* ---- le bandeau : à droite, les deux questions ; à gauche, l'écriture et la réponse de celle qu'on pose. Sans question, il n'y
+   a que les deux boutons ---- */
 .bandeauDesNombres {
   position: absolute;
   left: 1.2rem;
@@ -153,6 +154,8 @@ body.dockEpingle .plusieursNombres:has(.bande) {
   height: var(--hauteur-du-bandeau);
   padding: 0 0.6rem 0 1.2rem;
   border-radius: var(--rf-r-l);
+}
+.bandeauDesNombres.questionPosee {
   background: var(--rf-blanc);
   box-shadow: 0 0.2rem 0.8rem color-mix(in srgb, var(--rf-noir) 12%, transparent);
 }

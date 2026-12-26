@@ -10,7 +10,6 @@ import { Mouv } from "../coeur/animations.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
-import { styleBoites } from "./dizaines.js";
 import { Manip, MANIP_INF } from "./manipulation.js";
 import { COULEURS_DU_LASSO } from "./tableaux-couleurs.js";
 import { Tableau } from "./tableaux.js";
@@ -40,10 +39,11 @@ Manip.declarerPartie(
     },
     /* donner la couleur c ("" : celle du rang) aux éléments ids ; leurs dessins changent sur place */
     peindre(/** @type {Iterable<string>} */ ids, /** @type {string} */ teinte) {
-      const ensemble = new Set(ids);
-      if (!ensemble.size) return;
-      if (styleBoites().repr === "monnaie")
-        return toast("La monnaie garde les vraies couleurs des pièces et des billets.", "warn");
+      const choisis = new Set(ids);
+      if (!choisis.size) return;
+      const poses = this.etat().items.filter(bloc => choisis.has(bloc.id)),
+        ensemble = new Set(poses.filter(bloc => this.styleDe(bloc).repr !== "monnaie").map(bloc => bloc.id));
+      if (!ensemble.size) return toast("La monnaie garde les vraies couleurs des pièces et des billets.", "warn");
       this.ecrire(etat =>
         etat.items.forEach(bloc => {
           if (!ensemble.has(bloc.id)) return;

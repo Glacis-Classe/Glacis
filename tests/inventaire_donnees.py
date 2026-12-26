@@ -2910,6 +2910,10 @@ ECRAN_ASP = {
     "hors": [],
     "etat": ETAT_ASP,
 }
+# ce qu'on a choisi pour un nombre en particulier
+FORMES_DES_NOMBRES = (
+    "JSON.stringify([Tableau.prefs().maths.stylesDesNombres, Tableau.prefs().maths.representationsDifferentes])"
+)
 F_ASP = [
     (
         "repr-constellation",
@@ -2989,6 +2993,23 @@ F_ASP = [
     ),
     ("sens-debout", "Éléments debout", [{"clic": '[data-sens="v"]'}], ["[data-sens]"]),
     ("total", "Afficher le nombre sous les dizaines", [{"cocher": "#dizainesAspectTotal"}], []),
+    (
+        "un-nombre",
+        "La forme d'un nombre pas encore posé",
+        [
+            {"clic": "[data-aspect-pour='1']", "prep": True},
+            {"clic": ".dizainesAspect [data-representation=monnaie]"},
+        ],
+        ["[data-aspect-pour]"],
+        FORMES_DES_NOMBRES,
+    ),
+    (
+        "formes-differentes",
+        "Une forme différente pour chaque nombre",
+        [{"clic": "[data-formes-differentes]"}],
+        [],
+        FORMES_DES_NOMBRES,
+    ),
     (
         "agrandir",
         "Agrandir ou rendre sa taille à la fenêtre",

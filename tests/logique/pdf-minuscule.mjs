@@ -19,14 +19,15 @@ const tableDesLettres = lettres => {
 };
 
 /** Les octets d'un PDF d'une page. contenu : les ordres de la page. Polices : /F1 (simple, 500 de large par lettre),
- *  /F2 (composée : le signe n est la n-ième des « lettres »), /F3 (composée, sans table : illisible). dessin : le contenu
+ *  /F2 (composée : le signe n est la n-ième des « lettres »), /F3 (composée, sans table : illisible),
+ *  /F4 (simple, sans table : le signe n porte le n-ième des « noms », « /e.fin /t »). dessin : le contenu
  *  du dessin réutilisé /X1, posé à (100, 100). racine : ce qui s'ajoute à la fin du fichier (« /Encrypt … »). */
-function pdfMinuscule(contenu, { lettres = [], dessin = "", racine = "" } = {}) {
+function pdfMinuscule(contenu, { lettres = [], noms = "", dessin = "", racine = "" } = {}) {
   const largeurs = Array(224).fill(500).join(" "),
     composee = "/Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [8 0 R]",
     objets = [
       "<< /Type /Catalog /Pages 2 0 R >>",
-      "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 600 800] /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >>" +
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 600 800] /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 12 0 R >>" +
         " /XObject << /X1 10 0 R >> /ColorSpace << /Noir [/Separation /Black /DeviceCMYK 11 0 R] /Vif [/Separation /Orange /DeviceCMYK 11 0 R] >> >> >>",
       "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
       flux(contenu),
@@ -37,6 +38,7 @@ function pdfMinuscule(contenu, { lettres = [], dessin = "", racine = "" } = {}) 
       tableDesLettres(lettres),
       flux(dessin, "/Type /XObject /Subtype /Form /BBox [0 0 600 800] /Matrix [1 0 0 1 100 100]"),
       "<< /FunctionType 2 /Domain [0 1] /N 1 >>",
+      `<< /Type /Font /Subtype /Type1 /FirstChar 1 /Widths [${largeurs}] /Encoding << /Differences [1 ${noms}] >> >>`,
     ];
   let texte = "%PDF-1.4\n";
   const places = objets.map((objet, rang) => {

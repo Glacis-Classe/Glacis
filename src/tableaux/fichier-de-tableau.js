@@ -112,6 +112,7 @@ const NUMERATION = {
   nombresEnPlus: [NOMBRE],
   nombreActif: PETIT_COMPTE,
   actionDesNombres: REGLAGE,
+  additionMontree: OUI_NON,
   reponseMontree: OUI_NON,
   representationsDifferentes: OUI_NON,
   stylesDesNombres: [{ couleur: REGLAGE, repr: REGLAGE, forme: REGLAGE, sens: REGLAGE }],

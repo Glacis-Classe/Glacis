@@ -54,9 +54,9 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
  *    selForme?: import("./manipulation.js").FormeDeTrace, paquetForme?: string,
  *    retourOutils?: Record<string, boolean>, garderCouleurs?: boolean, pinceau?: string,
  *    boitesStyle?: PreferencesLues<import("./dizaines.js").StyleBoites>, encre?: TraitEncre[],
- *    nombresEnPlus?: number[], nombreActif?: number, actionDesNombres?: string, reponseMontree?: boolean,
- *    stylesDesNombres?: StyleDUnNombre[], representationsDifferentes?: boolean}} ReglagesDesMaths */
-/** L'aspect choisi pour un nombre, quand il y en a plusieurs (styles-des-nombres.js) : sa couleur, sa représentation.
+ *    nombresEnPlus?: number[], nombreActif?: number, actionDesNombres?: string, additionMontree?: boolean,
+ *    reponseMontree?: boolean, stylesDesNombres?: StyleDUnNombre[], representationsDifferentes?: boolean}} ReglagesDesMaths */
+/** L'aspect choisi pour un nombre (styles-des-nombres.js) : sa couleur, sa représentation.
  *  @typedef {{couleur?: string, repr?: string, forme?: string, sens?: "h" | "v"}} StyleDUnNombre */
 /** Les réglages des opérations : colonnes (2 à 4), signe, taille des cases (rem) et nombre d'opérations de l'ancien
  *  tableau ; puis ceux des opérations posées d'aujourd'hui (operations.js) et l'encre.

@@ -41,7 +41,10 @@ const BULLES = {
     ["#vueDesTableaux [data-niv]", "Le niveau (CP, CE1, CE2) règle le nombre de rangs affichés."],
     ["#vueDesTableaux [data-aff]", "Ce qui s'affiche : le tableau de numération, la bande numérique, ou les deux."],
     ["#boutonReglagesNumeration", "Les réglages de la bande, de la sélection, du retour d'outil et du clavier."],
-    ["#boutonAspectNumeration", "La représentation : formes et couleurs du matériel."],
+    [
+      "#boutonAspectNumeration",
+      "Formes et couleurs du matériel, pour tous les nombres ou pour un seul, même déjà posé.",
+    ],
     ["#vueDesTableaux [data-rang-numeration]", "Le nombre : touche + ou − sur chaque rang, ou tape-le au clavier."],
     [
       "#boutonAjouterNombre",
@@ -52,8 +55,12 @@ const BULLES = {
       "Le nombre que règlent les boutons, la bande et le clavier. Toucher ses éléments ou sa ligne le choisit aussi.",
     ],
     [
+      "#vueDesTableaux [data-additionner-les-nombres]",
+      "Additionner : écrit l'addition, avec une ligne pour le résultat ; la somme reste cachée sous le « ? ».",
+    ],
+    [
       "#vueDesTableaux [data-comparer-les-nombres]",
-      "Comparer : chaque nombre a sa bande, et le signe reste caché sous le « ? ». Sans elle, le « ? » cache la somme.",
+      "Comparer : chaque nombre a sa bande, et le signe reste caché sous le « ? ».",
     ],
     ["#acCache", "Masque le nombre pour que les élèves le cherchent d'abord ; un second clic le montre."],
     ["#acMyst", "Mystère : un nombre au hasard, caché, à trouver."],

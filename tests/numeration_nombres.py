@@ -1,12 +1,12 @@
 """Tableaux › Numération, plusieurs nombres dans le même tableau : « + » (barre d'options, ou première ligne libre du tableau,
 dont le nombre déjà écrit est repris) ajoute un deuxième puis un troisième nombre, trois au plus, chacun à sa couleur, tous sur
-le même fond ; un élément déposé sur la ligne d'un nombre prend sa couleur au-dessus d'elle et lui appartient au lâcher (refusé
+le même fond, sans addition écrite tant qu'on ne la demande pas ; un élément déposé sur la ligne d'un nombre prend sa couleur au-dessus d'elle et lui appartient au lâcher (refusé
 si le nombre dépasse le plus grand du niveau), posé ailleurs il ne change rien ; ↶ le ramène ; le nombre réglé par la bande, le
 clavier et les boutons est celui qu'on a choisi ; « Comparer » donne à chacun son couloir, cache le signe jusqu'au clic, puis
 l'explique, et une dizaine y passe d'un couloir à l'autre ; « Réunir » rapproche seulement les éléments sélectionnés, ou tous
-sans sélection, sans changer les nombres : « Faire un paquet » de dix unités de deux couleurs, retenue dite dans la phrase,
-somme cachée puis montrée dans le tableau, paquet mêlé donné à un nombre, cassé, retiré ; représentation propre à chaque nombre,
-« Masquer », « Mystère », corbeille, séance enregistrée et rouverte ; retour à un seul nombre : l'écran et les réglages
+sans sélection, sans changer les nombres ; « Additionner » écrit l'addition : « Faire un paquet » de dix unités de deux couleurs,
+retenue dite dans la phrase, somme cachée puis montrée dans le tableau, paquet mêlé donné à un nombre, cassé, retiré ; forme
+propre à chaque nombre, choisie avant de l'ajouter ou changée après, réunis ou en paquets, sans rien perdre ; « Masquer », « Mystère », corbeille, séance enregistrée et rouverte ; retour à un seul nombre : l'écran et les réglages
 d'avant."""
 
 import asyncio, json
@@ -83,7 +83,11 @@ async def verifier_l_ajout(page):
         await page.locator(".ligneNumeration").nth(1).locator("input").nth(colonne).fill(chiffre)
     await page.click(".ajoutSurLaLigne")
     verifier(await vaut(page, NOMBRES, [47, 25]) == [47, 25], "le nombre écrit dans la ligne libre est repris")
-    verifier(await vaut(page, LIGNES, ["47", "25", ""]) == ["47", "25", ""], "une ligne par nombre, une au résultat")
+    verifier(await vaut(page, LIGNES, ["47", "25"]) == ["47", "25"], "une ligne par nombre, rien de plus")
+    ecrit = await page.evaluate(
+        "document.querySelector('.bandeauDesNombres').innerText.split('\\n').map(t => t.trim())"
+    )
+    verifier([mot for mot in ecrit if mot] == ["Additionner", "Comparer"], f"aucune addition écrite : {ecrit}")
     await jusqua(page, f"{PIECES} === 18")
     verifier(await page.locator(".couloirDuNombre").count() == 0, "les nombres partagent le même fond")
     couleurs = await page.evaluate(COULEURS)
@@ -114,7 +118,7 @@ async def verifier_le_depot_sur_une_ligne(page, couleurs):
 
     await glisser_points(page, await element_au_centre(page, dizaine), ligne, 8, en_chemin)
     verifier(await vaut(page, NOMBRES, [57, 15]) == [57, 15], "au lâcher, 57 et 15")
-    verifier(await vaut(page, LIGNES, ["57", "15", ""]) == ["57", "15", ""], "le tableau suit")
+    verifier(await vaut(page, LIGNES, ["57", "15"]) == ["57", "15"], "le tableau suit")
     verifier(await page.locator(".ligneVisee").count() == 0, "plus de ligne marquée")
     verifier(await page.evaluate(DEBORDEMENTS) == [0, 0], "la dizaine rejoint le 1er sans rien recouvrir")
     verifier(await page.evaluate("Tableau.nombreActif()") == 0, "le nombre qui la reçoit devient celui qu'on règle")
@@ -209,8 +213,14 @@ async def verifier_la_selection_reunie(page):
 
 
 async def verifier_l_addition(page, couleurs):
-    """Les nombres se réunissent ; dix unités de deux couleurs font une dizaine ; la somme se montre au clic."""
+    """L'addition s'écrit à la demande ; réunis, dix unités de deux couleurs font une dizaine ; la somme se montre au clic."""
     await cliquer_dock(page, "acReunir")
+    verifier(await vaut(page, LIGNES, ["47", "25"]) == ["47", "25"], "réunir n'écrit pas l'addition")
+    places = "JSON.stringify(Manip.etat().items)"
+    avant = await page.evaluate(places)
+    await page.click("[data-additionner-les-nombres]")
+    verifier(await vaut(page, LIGNES, ["47", "25", ""]) == ["47", "25", ""], "« Additionner » : une ligne au résultat")
+    verifier(await page.evaluate(places) == avant, "… sans déplacer un seul élément")
     verifier(await vaut(page, PHRASE, "6 dizaines et 12 unités") == "6 dizaines et 12 unités", "la collection en mots")
     await page.evaluate(f"Manip.paquetDe({DIX_UNITES}, null, {ZONE}, true); 0")
     verifier(
@@ -254,14 +264,15 @@ async def verifier_trois_nombres(page):
     await page.click("[data-montrer-la-reponse]")
     verifier(await vaut(page, REPONSE, "25<38<47") == "25<38<47", "du plus petit au plus grand")
     await page.click("#boutonAspectNumeration")
-    await page.click("[data-representations-differentes]")
+    await page.click("[data-formes-differentes]")
     representations = (
         "new Set(document.querySelectorAll('.pieceManipulable[data-rang-piece=d]').values().map(p => p.innerHTML)).size"
     )
-    verifier(await vaut(page, representations, 3) == 3, "une représentation par nombre")
+    verifier(await vaut(page, representations, 3) == 3, "une forme par nombre, en un clic")
+    await page.click("[data-aspect-pour='0']")
     await page.click("[data-choisir-nombre='1']")
-    titre = "[...document.querySelectorAll('.dizainesAspect h4')].some(t => t.textContent.includes('2e nombre'))"
-    verifier(await jusqua(page, titre), "le panneau règle le nombre choisi")
+    suit = "document.querySelector('[data-aspect-pour=\"1\"]').classList.contains('on')"
+    verifier(await jusqua(page, suit), "le panneau règle le nombre choisi")
     await page.click(".dizainesAspect [data-representation=perles]")
     verifier(
         await vaut(page, "Tableau.prefs().maths.stylesDesNombres[1].repr", "perles") == "perles", "sa représentation"
@@ -270,6 +281,39 @@ async def verifier_trois_nombres(page):
     verifier(await vaut(page, f"{COULEURS}[1]", "#d1497b") == "#d1497b", "sa couleur")
     await page.evaluate("Panneaux.fermer('aspect'); 0")
     verifier(await page.evaluate(DEBORDEMENTS) == [0, 0], "trois représentations : rien ne se recouvre")
+
+
+async def verifier_les_formes(page):
+    """La forme du 2e nombre se choisit avant de l'ajouter ; elle change ensuite avec des éléments déplacés, en paquet et
+    réunis, sans en perdre un seul ; ↶ rend la forme d'avant ; une forme choisie pour tous s'applique à tous."""
+    choisir = "[data-aspect-pour='{}']"
+    formes = "Manip.etat().items.map(bloc => Manip.styleDe(bloc).repr).filter((f, i, l) => l.indexOf(f) === i).sort()"
+    contenu = "JSON.stringify(Manip.etat().items.map(b => [b.id, b.rang, b.nombre, b.provenance]).sort())"
+    await page.click("#boutonAspectNumeration")
+    await page.click(choisir.format(1))
+    await page.click(".dizainesAspect [data-representation=monnaie]")
+    await page.evaluate("Tableau.ajouterNombre(25); 0")
+    verifier(await vaut(page, formes, ["boite", "monnaie"]) == ["boite", "monnaie"], "ajouté, il a la forme préparée")
+    await page.evaluate(f"Manip.paquetDe({DIX_UNITES}, null, {ZONE}, true); 0")
+    await jusqua(page, f"{PIECES} === 9")
+    for reunis in (False, True):
+        if reunis:
+            await cliquer_dock(page, "acReunir")
+            await jusqua(page, "Tableau.nombresReunis()")
+        avant = await page.evaluate(contenu)
+        for place, forme in ((0, "buchettes"), (1, "perles"), (0, "monnaie"), (1, "barre")):
+            await page.click(choisir.format(place))
+            await page.click(f".dizainesAspect [data-representation={forme}]")
+            verifier(forme in await page.evaluate(formes), f"nombre {place + 1} en {forme}, réunis {reunis}")
+            verifier(await page.evaluate(contenu) == avant, "… avec les mêmes éléments, dizaine mêlée comprise")
+            verifier(await page.evaluate(DEBORDEMENTS) == [0, 0], "… et rien ne se recouvre")
+    await page.click("#tbAnnuler")
+    verifier(await vaut(page, formes, ["monnaie", "perles"]) == ["monnaie", "perles"], "↶ rend la forme d'avant")
+    await page.click(choisir.format(""))
+    await page.click(".dizainesAspect [data-representation=boite]")
+    verifier(await vaut(page, formes, ["boite"]) == ["boite"], "« Tous les nombres » : la même forme pour tous")
+    await page.evaluate("Panneaux.fermer('aspect'); Tableau.retirerNombre(1); 0")
+    await page.evaluate("Tableau.regler(x => { delete x.maths.boitesStyle; }); Tableau.poserNombre(47); 0")
 
 
 async def verifier_que_rien_ne_se_recouvre(page):
@@ -326,6 +370,7 @@ async def main():
     async with async_playwright() as playwright:
         navigateur = await lancer(playwright)
         page, erreurs = await ouvrir(navigateur)
+        await verifier_les_formes(page)
         couleurs = await verifier_l_ajout(page)
         await verifier_le_depot_sur_une_ligne(page, couleurs)
         await verifier_le_nombre_actif(page)

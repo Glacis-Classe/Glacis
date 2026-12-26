@@ -33,7 +33,8 @@ import { RANGS, rangsActifs, Tableau } from "./tableaux.js";
  *    rangerDansSaBande: (place: number, zone: HTMLElement) => ElementManip[],
  *    placeDansSaBande: (zone: HTMLElement, place: number, rang: Rang, indice: number) => {x: number, y: number},
  *    elementsAReunir: (zone: HTMLElement) => ElementManip[], aRanger: boolean, rangerAuProchainRendu: () => void,
- *    rangerTout: (zone: HTMLElement) => void, rangerCeuxQuiChangent: (zone: HTMLElement) => void, accorder: (zone: HTMLElement) => void,
+ *    elementsDeplaces: () => boolean, noterLeRangement: () => void,
+ *    rangementDesNombres: (zone: HTMLElement) => ElementManip[], rangerTout: (zone: HTMLElement) => void, rangerCeuxQuiChangent: (zone: HTMLElement) => void, accorder: (zone: HTMLElement) => void,
  *    rangementRendu: string, placesRangees: string, aSaPlace: (zone: HTMLElement) => boolean,
  *    oublierLeDecoupage: () => void,
  *    placeDUnDePlus: (rang: Rang, memes: ElementManip[], zone: HTMLElement) => {x: number, y: number},
@@ -191,22 +192,30 @@ const membresDuRangement = {
       ? this.etat().items
       : nombres.flatMap((_, place) => this.rangerDansSaBande(place, zone));
   },
-  /** Tout se rangera au prochain rendu : un nombre de plus ou de moins, « Réunir », une autre représentation. */
+  /** Tout se rangera au prochain rendu : un nombre de plus ou de moins, « Réunir ». */
   rangerAuProchainRendu() {
     this.aRanger = true;
     this.noterLesPlaces();
+  },
+  /** Vrai si l'on a déplacé, ajouté ou échangé des éléments depuis leur dernier rangement. */
+  elementsDeplaces() {
+    return this.placesRangees !== placesEcrites(this.etat().items);
+  },
+  /** Les éléments posés sont là où le programme les a rangés. */
+  noterLeRangement() {
+    this.placesRangees = placesEcrites(this.etat().items);
+  },
+  /** Les éléments de tous les nombres, chacun à la place qui lui revient, nombre après nombre. */
+  rangementDesNombres(zone) {
+    if (!Tableau.plusieursNombres()) return this.ranger(Tableau.nombre(), zone);
+    return Tableau.nombres().flatMap((_, place) => this.rangerDansSaBande(place, zone));
   },
   /** Range tous les nombres de nouveau ; chaque élément garde son identifiant : on le suit des yeux jusqu'à sa nouvelle
    *  place (animerLesPlaces). */
   rangerTout(zone) {
     const avant = [...this.etat().items],
-      decoupage = Tableau.enCouloirs() && this.decoupageDesCouloirs(zone);
-    /** @type {ElementManip[]} */
-    let ranges;
-    if (Tableau.nombresReunis()) ranges = this.reunis(this.elementsAReunir(zone), zone);
-    else if (Tableau.plusieursNombres())
-      ranges = Tableau.nombres().flatMap((_, place) => this.rangerDansSaBande(place, zone));
-    else ranges = this.ranger(Tableau.nombre(), zone);
+      decoupage = Tableau.enCouloirs() && this.decoupageDesCouloirs(zone),
+      ranges = Tableau.nombresReunis() ? this.reunis(this.elementsAReunir(zone), zone) : this.rangementDesNombres(zone);
     for (const element of ranges) {
       const meme = avant.findIndex(ancien => ancien.id === element.id),
         place =
@@ -219,7 +228,7 @@ const membresDuRangement = {
     this.ecrire(etat => {
       etat.items = ranges;
     });
-    this.placesRangees = placesEcrites(ranges);
+    this.noterLeRangement();
     /* les éléments qu'on vient de poser peuvent demander un autre découpage : ils se placent alors d'après lui */
     if (decoupage && this.decoupageDesCouloirs(zone) !== decoupage) this.rangerTout(zone);
   },
@@ -257,7 +266,7 @@ const membresDuRangement = {
       avant = this.rangementRendu;
     this.rangementRendu = Tableau.plusieursNombres() ? rangement : "";
     if (!this.rangementRendu || !avant || rangement === avant) return true;
-    return Tableau.surFondCommun() && this.placesRangees !== placesEcrites(this.etat().items);
+    return Tableau.surFondCommun() && this.elementsDeplaces();
   },
   /** Les éléments viennent d'ailleurs, déjà placés (séance ouverte, ↶) : le prochain rendu les laisse où ils sont. */
   oublierLeDecoupage() {
@@ -309,14 +318,18 @@ const membresDuRangement = {
   placeSuivante(bloc, elements, zone) {
     const place = this.placeDuNombre(bloc),
       reunis = Tableau.nombresReunis(),
-      memes = elements.filter(
-        autre => autre.rang === bloc.rang && (reunis || this.provenanceDe(autre) === place)
-      ).length,
+      memes = elements.filter(autre => autre.rang === bloc.rang && (reunis || this.provenanceDe(autre) === place)),
       { w, h } = this.dessinItem(bloc),
       voulue = reunis
-        ? this.placeReunie(zone, bloc.rang, memes, memes + 1)
-        : this.placeDansSaBande(zone, place, bloc.rang, memes),
-      [x, y] = this.placeLibre(elements, zone, this.cadreDuNombre(zone, place), { pts: [], w, h }, voulue);
+        ? this.placesReunies([...memes, bloc], bloc.rang, zone).get(bloc.id)
+        : this.placeDansSaBande(zone, place, bloc.rang, memes.length),
+      [x, y] = this.placeLibre(
+        elements,
+        zone,
+        this.cadreDuNombre(zone, place),
+        { pts: [], w, h },
+        voulue || { x: 0, y: 0 }
+      );
     return { x: x / zone.clientWidth, y: y / Math.max(1, zone.clientHeight) };
   },
   /** Un élément de moins au nombre qu'on règle ; s'il n'y en a plus de ce rang, on conseille de casser un paquet. */

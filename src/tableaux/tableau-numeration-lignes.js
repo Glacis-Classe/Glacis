@@ -1,8 +1,8 @@
 /* Tableau Numération, le tableau de numération : ses colonnes (unités, dizaines…), une ligne par nombre, où l'on peut le
    taper, et ses lignes libres. Avec un seul nombre : sa ligne puis deux lignes libres, dont la première peut devenir un
-   deuxième nombre (« + »). Avec plusieurs : une ligne par nombre, à sa couleur. Sur le fond commun, une ligne de plus reçoit
-   le résultat de l'addition, écrit à la main ou montré, et déposer un élément sur la ligne d'un nombre le lui donne
-   (manipulation-lignes.js). Quand on compare, chaque ligne est en face de son couloir.
+   deuxième nombre (« + »). Avec plusieurs : une ligne par nombre, à sa couleur ; sur le fond commun, déposer un
+   élément sur la ligne d'un nombre le lui donne (manipulation-reunir.js). « Additionner » ajoute les signes « + » et une ligne
+   pour le résultat, écrit à la main ou montré. Quand on compare, chaque ligne est en face de son couloir.
    Couche : fonctions (tableaux/).
    Données : aucune en propre ; les nombres tapés sont enregistrés par Tableau.poserNombre.
    Accroches : aucune ; un appui n'importe où hors des cases sort de la saisie.
@@ -60,10 +60,10 @@ function ligneLibreHtml(colonnes, classe, enPlus = "") {
   )}${enPlus}</div>`;
 }
 
-/** Les lignes sous les nombres : deux lignes libres avec un seul nombre, celle du résultat sur le fond commun.
+/** Les lignes sous les nombres : deux lignes libres avec un seul nombre, celle du résultat quand on additionne.
  *  @param {string[]} colonnes */
 function lignesDuBasHtml(colonnes) {
-  if (Tableau.surFondCommun()) return ligneLibreHtml(colonnes, "ligneDuResultat");
+  if (Tableau.additionMontree()) return ligneLibreHtml(colonnes, "ligneDuResultat");
   if (Tableau.plusieursNombres()) return "";
   const ajout = html`<button type="button" class="ajoutSurLaLigne" data-ajouter-nombre title="Faire de cette ligne un deuxième nombre, à comparer ou à additionner"
     aria-label="Faire de cette ligne un deuxième nombre">${svg("ajouter")}</button>`;

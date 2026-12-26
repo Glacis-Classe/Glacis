@@ -21,29 +21,23 @@ const ACCENTS = {
   cedilla: "\u0327",
   tilde: "\u0303",
 };
-/** Les noms de signes qui ne s'écrivent pas comme leur lettre. */
-const NOMS_DE_SIGNES = new Map([
-  ["space", " "],
-  ["nbspace", " "],
-  ["quoteright", "’"],
-  ["quotesingle", "'"],
-  ["oe", "œ"],
-  ["OE", "Œ"],
-  ["ae", "æ"],
-  ["AE", "Æ"],
-  ["f_f", "ff"],
-  ["f_i", "fi"],
-  ["f_l", "fl"],
-  ["f_f_i", "ffi"],
-  ["f_f_l", "ffl"],
-  ["hyphen", "-"],
-  ["period", "."],
-  ["comma", ","],
-  ["exclam", "!"],
-  ["question", "?"],
-  ["colon", ":"],
-  ["semicolon", ";"],
-]);
+/** Les noms de signes qui ne s'écrivent pas comme leur lettre : « nom caractère », deux par deux. */
+const NOMS_DE_SIGNES = new Map(
+  (
+    "zero 0 one 1 two 2 three 3 four 4 five 5 six 6 seven 7 eight 8 nine 9 oe œ OE Œ ae æ AE Æ dotlessi ı " +
+    "quoteright ’ quoteleft ‘ quotesingle ' quotedbl \" quotedblleft “ quotedblright ” quotedblbase „ quotesinglbase ‚ " +
+    "guillemotleft « guillemotright » guilsinglleft ‹ guilsinglright › hyphen - minus − endash – emdash — underscore _ " +
+    "period . comma , colon : semicolon ; exclam ! question ? ellipsis … bullet • periodcentered · slash / backslash \\ " +
+    "parenleft ( parenright ) bracketleft [ bracketright ] braceleft { braceright } plus + equal = multiply × divide ÷ " +
+    "less < greater > asterisk * percent % ampersand & at @ numbersign # degree ° Euro € bar | asciitilde ~"
+  )
+    .split(" ")
+    .flatMap((nom, rang, suite) => (rang % 2 ? [] : [/** @type {[string, string]} */ ([nom, suite[rang + 1]])]))
+    .concat([
+      ["space", " "],
+      ["nbspace", " "],
+    ])
+);
 
 /** Le caractère d'un numéro Unicode écrit en hexadécimal, ou null s'il n'existe pas. @param {string} hexa */
 function caractereHexa(hexa) {
@@ -51,15 +45,23 @@ function caractereHexa(hexa) {
   return numero > 0 && numero <= 0x10ffff ? String.fromCodePoint(numero) : null;
 }
 
-/** La lettre d'un nom de signe (« eacute », « uni00E9 », « fi »), ou null s'il ne dit rien. @param {string} nom */
-function lettreDuNom(nom) {
+/** La lettre d'une partie de nom de signe (« eacute », « uni00E9 », « fi »), ou null. @param {string} nom */
+function lettreSimple(nom) {
   const connue = NOMS_DE_SIGNES.get(nom);
   if (connue) return connue;
   if (/^([A-Za-z]|ff|fi|fl|ffi|ffl)$/.test(nom)) return nom;
   const accentuee = /^([A-Za-z])(acute|grave|circumflex|dieresis|cedilla|tilde)$/.exec(nom);
   if (accentuee) return (accentuee[1] + ACCENTS[accentuee[2]]).normalize("NFC");
-  const unicode = /^(?:uni([\dA-F]{4})|u([\dA-F]{4,6}))(?:\.|$)/.exec(nom);
+  const unicode = /^(?:uni([\dA-F]{4})|u([\dA-F]{4,6}))$/.exec(nom);
   return unicode ? caractereHexa(unicode[1] ?? unicode[2]) : null;
+}
+
+/** La lettre d'un nom de signe, ou null s'il ne dit rien. Selon la règle d'Adobe, ce qui suit un point dit seulement la
+ *  forme (« e.fin », « e.debut » : les cursives scolaires en ont une par liaison) et « _ » joint des lettres liées.
+ *  @param {string} nom */
+function lettreDuNom(nom) {
+  const lettres = nom.split(".", 1)[0].split("_").map(lettreSimple);
+  return lettres.includes(null) ? null : lettres.join("");
 }
 
 /** Le texte d'une suite d'unités UTF-16 écrites en hexadécimal (« 00660069 » : « fi »). @param {string} hexa */

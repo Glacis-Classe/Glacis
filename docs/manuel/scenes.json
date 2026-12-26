@@ -487,7 +487,7 @@
   "reperes": []
  },
  "tableau-maths-comparer": {
-  "ouvrir": "Tableau.ouvrir('maths'); Tableau.poserNombre(47); Tableau.ajouterNombre(25); Tableau.choisirActionDesNombres('comparer'); Tableau.montrerLaReponse()",
+  "ouvrir": "Tableau.ouvrir('maths'); Tableau.poserNombre(47); Tableau.ajouterNombre(25); Tableau.comparerLesNombres(); Tableau.montrerLaReponse()",
   "attente": 1.2,
   "reperes": []
  },

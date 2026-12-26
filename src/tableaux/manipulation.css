@@ -82,6 +82,16 @@
 }
 
 /* panneau « Aspect des éléments » : une rangée de couleurs par rang, « Autre » ouvre le sélecteur du système */
+/* pour quel nombre : tous, ou l'un des trois ; un nombre pas encore posé s'efface un peu */
+.choixDuNombreARegler {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.choixDuNombreARegler .nombreAVenir:not(.on) {
+  color: var(--rf-texte2);
+  font-weight: 400;
+}
 .aspectCouleursParRang {
   display: grid;
   gap: 0.35rem;

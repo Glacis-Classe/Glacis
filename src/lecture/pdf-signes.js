@@ -225,4 +225,4 @@ function releverPage(releve, source, ressources) {
   return { contenu, signes: releve.signes };
 }
 
-export { SIGNE_ILLISIBLE, nouveauReleve, releverPage };
+export { nouveauReleve, releverPage };

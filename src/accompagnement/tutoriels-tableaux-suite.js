@@ -172,8 +172,9 @@ tutoTab(
       "Poser plusieurs nombres",
       "Le bouton + Nombre de la barre d’options ajoute un deuxième, puis un troisième nombre, chacun à sa couleur." +
         " Une dizaine déposée sur la ligne d’un autre nombre, dans le tableau, en prend la couleur. « Réunir », dans le" +
-        " dock, met ensemble les éléments sélectionnés, ou tous. « Comparer » donne une bande à chaque nombre. Un clic" +
-        " sur le point d’interrogation montre la réponse.",
+        " dock, met ensemble les éléments sélectionnés, ou tous. « Additionner » écrit l’addition ; « Comparer » donne" +
+        " une bande à chaque nombre. Un clic sur le point d’interrogation montre la réponse. Dans « Formes et" +
+        " couleurs », chaque nombre peut avoir son matériel.",
       null,
       () => {
         if (Tableau.plusieursNombres()) return;

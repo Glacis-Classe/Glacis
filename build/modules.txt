@@ -732,6 +732,7 @@ tableaux/lecture.js
 tableaux/lignes-modele.js
 tableaux/manipulation-couloirs.js
 tableaux/manipulation-dessin.js
+tableaux/manipulation-forme.js
 tableaux/manipulation-gestes.js
 tableaux/manipulation-items.js
 tableaux/manipulation-nombres.js

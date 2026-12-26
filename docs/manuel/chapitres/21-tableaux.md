@@ -90,11 +90,13 @@ touche le **+** au bord de cette ligne (ou **+ Nombre**, dans la barre).
   et 12 unités ». Avec des éléments **sélectionnés**, il ne rapproche que ceux-là. **Faire un paquet** avec dix unités donne
   « 7 dizaines et 2 unités » ; la nouvelle dizaine garde les couleurs de ses unités. Un second clic sur **Réunir** rend à
   chaque nombre ses éléments.
-- Sous les nombres, « 47 + 25 = ? » : un clic sur le **?** montre la somme, aussi dans le tableau.
+- **Additionner**, sous le tableau, écrit « 47 + 25 = ? » et ajoute une ligne pour le résultat. Un clic sur le **?** montre
+  la somme, aussi dans le tableau. Un second clic sur **Additionner** efface l'addition ; les éléments ne bougent pas.
 - **Comparer** donne à chaque nombre sa bande de couleur et écrit « 47 ? 25 ». Un clic sur le **?** montre le signe et dit
   pourquoi : « 4 dizaines, c'est plus que 2 dizaines. » Avec trois nombres, Glacis les range du plus petit au plus grand.
-- **Formes et couleurs** choisit la couleur de chaque nombre et, si on le souhaite, **une représentation différente pour
-  chacun** (l'un en boîtes de 10, l'autre en bûchettes).
+- **Formes et couleurs** donne à **un seul nombre**, ou à tous, ses boîtes de 10, ses bûchettes ou sa monnaie, et sa
+  couleur. On choisit d'abord le nombre, en haut de la fenêtre, puis sa forme. Cela marche avant de l'ajouter, comme
+  avec des éléments déjà posés, réunis ou en paquets : aucun n'est perdu.
 
 > **Astuce** : **Masquer** cache les nombres écrits, **Mystère** en tire d'autres au hasard. Les élèves cherchent alors
 > avec les seules dizaines et unités.

@@ -12,6 +12,7 @@
 import { $ } from "../coeur/page.js";
 import { ECART_DES_ELEMENTS, ECART_DES_RANGS } from "./couloirs-numeration.js";
 import { Manip } from "./manipulation.js";
+import { stylesDesNombres } from "./styles-des-nombres.js";
 import { Tableau } from "./tableaux.js";
 
 /** @typedef {import("./manipulation.js").ElementManip} ElementManip */
@@ -24,7 +25,8 @@ import { Tableau } from "./tableaux.js";
  *  @typedef {{forme: FormeDuGroupe, x: number, y: number, gene: number}} GroupePose */
 /** Les membres de Manip écrits dans ce fichier. « this » y est Manip entier.
  *  @typedef {{
- *    placeReunie: (zone: HTMLElement, rang: Rang, indice: number, combien: number) => {x: number, y: number},
+ *    groupesDeMemeForme: (elements: ElementManip[]) => {places: Set<number>, elements: ElementManip[]}[],
+ *    placesReunies: (elements: ElementManip[], rang: Rang, zone: HTMLElement) => Map<string, {x: number, y: number}>,
  *    reunis: (elements: ElementManip[], zone: HTMLElement) => ElementManip[],
  *    dansLOrdreDesNombres: (elements: ElementManip[]) => ElementManip[],
  *    formeDuGroupe: (elements: ElementManip[], parLigne: {unites: number, autres: number}) => FormeDuGroupe,
@@ -58,29 +60,58 @@ function sansSensPropre(bloc) {
 /** Les membres de Manip écrits dans ce fichier.
  *  @type {MembresDuFondCommun & ThisType<ManipComplet>} */
 const membresDuFondCommun = {
-  /** La place du énième élément d'un rang une fois les nombres réunis, en pixels : son bloc commence où commence celui du
-   *  premier nombre, et descend. combien : ceux de ce rang ; s'il y en a trop pour la hauteur, les lignes se serrent. */
-  placeReunie(zone, rang, indice, combien) {
-    const { cote, couloirs, reunis } = this.decoupageDesCouloirs(zone),
+  /** Les éléments d'un rang, regroupés par forme ; un seul groupe quand tous les nombres ont la même. places : les nombres
+   *  qui ont cette forme. */
+  groupesDeMemeForme(elements) {
+    const groupes = /** @type {Map<string, {places: Set<number>, elements: ElementManip[]}>} */ (new Map());
+    stylesDesNombres().forEach(({ repr, sens }, place) => {
+      const forme = `${repr} ${sens}`,
+        groupe = groupes.get(forme) || { places: new Set(), elements: [] };
+      groupe.places.add(place);
+      groupes.set(forme, groupe);
+    });
+    const liste = [...groupes.values()];
+    for (const bloc of elements) liste.find(({ places }) => places.has(this.placeDuNombre(bloc)))?.elements.push(bloc);
+    return liste.filter(groupe => groupe.elements.length);
+  },
+  /** La place de chaque élément d'un rang une fois les nombres réunis, en pixels : leur bloc commence où commence celui du
+   *  premier nombre, et descend ; des éléments d'une autre forme vont à la ligne. S'il y en a trop pour la hauteur, les
+   *  lignes se serrent. */
+  placesReunies(elements, rang, zone) {
+    const { cote, couloirs } = this.decoupageDesCouloirs(zone),
       premier = this.bandeDuNombre(zone, 0),
-      { parLigne, w, h, depart } = reunis[rang],
       haut = premier.y + couloirs[0].marge * cote,
-      lignes = Math.ceil(combien / parLigne),
-      place = zone.clientHeight - premier.y - h * cote - haut,
-      pas = Math.min((h + ECART_DES_ELEMENTS) * cote, place / Math.max(1, lignes - 1));
-    return {
-      x: premier.x + (depart + (indice % parLigne) * (w + ECART_DES_ELEMENTS)) * cote,
-      y: haut + Math.floor(indice / parLigne) * pas,
-    };
+      poses = /** @type {{id: string, colonne: number, ligne: number}[]} */ ([]);
+    let ligne = 0, // le haut de la prochaine ligne, en cases
+      derniere = { ligne: 0, h: 0 };
+    for (const { places, elements: siens } of this.groupesDeMemeForme(elements)) {
+      const blocs = [...places].map(place => couloirs[place].blocs[rang]),
+        parLigne = Math.max(...blocs.map(bloc => bloc.parLigne)),
+        { w, h, depart } = blocs[0];
+      siens.forEach(({ id }, i) => {
+        derniere = { ligne: ligne + Math.floor(i / parLigne) * (h + ECART_DES_ELEMENTS), h };
+        poses.push({ id, colonne: depart + (i % parLigne) * (w + ECART_DES_ELEMENTS), ligne: derniere.ligne });
+      });
+      ligne = derniere.ligne + h + ECART_DES_ELEMENTS;
+    }
+    const place = zone.clientHeight - premier.y - haut - derniere.h * cote,
+      serre = derniere.ligne ? Math.min(1, place / (derniere.ligne * cote)) : 1;
+    return new Map(
+      poses.map(pose => [
+        pose.id,
+        { x: premier.x + pose.colonne * cote, y: haut + Math.max(0, pose.ligne * serre) * cote },
+      ])
+    );
   },
   /** Les éléments rangés ensemble, rang par rang. */
   reunis(elements, zone) {
     const largeur = Math.max(1, zone.clientWidth),
       hauteur = Math.max(1, zone.clientHeight);
     return DU_PLUS_HAUT.flatMap(rang => {
-      const duRang = this.dansLOrdreDesNombres(elements.filter(bloc => bloc.rang === rang));
-      return duRang.map((bloc, indice) => {
-        const { x, y } = this.placeReunie(zone, rang, indice, duRang.length);
+      const duRang = this.dansLOrdreDesNombres(elements.filter(bloc => bloc.rang === rang)),
+        places = this.placesReunies(duRang, rang, zone);
+      return duRang.map(bloc => {
+        const { x, y } = /** @type {{x: number, y: number}} */ (places.get(bloc.id));
         return { ...sansSensPropre(bloc), x: x / largeur, y: y / hauteur };
       });
     });
@@ -196,3 +227,5 @@ const membresDuFondCommun = {
   },
 };
 Manip.declarerPartie(membresDuFondCommun);
+
+export { sansSensPropre };

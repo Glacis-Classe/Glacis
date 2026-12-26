@@ -1,16 +1,20 @@
 /* Numération, plusieurs nombres dans le même tableau (trois au plus) : leur liste, celui qu'on règle (le nombre actif), en
    ajouter un, en retirer un, et ce qu'on fait d'eux. Ils partagent d'abord le même fond, chacun à sa couleur : on peut les
-   réunir pour les additionner. « Comparer » les sépare en couloirs. La réponse est cachée, puis montrée.
+   réunir. Deux questions se posent à la demande, une à la fois : « Additionner » écrit l'addition, « Comparer » sépare les
+   nombres en couloirs. La réponse est cachée, puis montrée.
    Avec un seul nombre, rien ne change : ni l'écran, ni ce qui est enregistré.
    Couche : fonctions (tableaux/).
    Données : lit et écrit, par Tableau.regler, prefs.tableau.maths : unites, diz, cent et mill (le premier nombre),
-     nombresEnPlus (les suivants), nombreActif, actionDesNombres, reponseMontree.
+     nombresEnPlus (les suivants), nombreActif, actionDesNombres, additionMontree,
+     reponseMontree.
    Accroches : aucune.
    Pourquoi ainsi : le premier nombre garde ses quatre champs d'origine : une séance déjà enregistrée s'ouvre telle quelle, et
      une ancienne version de Glacis relit encore le premier nombre. Tout ce qui agit sur « le nombre » (bande, clavier,
      boutons, saisie) agit sur le nombre actif. Membres ajoutés à Tableau par declarerPartie. */
+import { suivreLeNombreActif } from "./dizaines-aspect-nombres.js";
 import { AspectBoites } from "./dizaines.js";
 import { Manip } from "./manipulation.js";
+import { NOMBRES_AU_PLUS } from "./styles-des-nombres.js";
 import { Tableau } from "./tableaux.js";
 
 /** @typedef {import("./tableaux.js").TableauEntier} TableauEntier */
@@ -25,11 +29,9 @@ import { Tableau } from "./tableaux.js";
  *    poserNombres: (nombres: number[]) => void, bornerLesNombres: () => void, choisirNombre: (place: number) => void,
  *    ajouterNombre: (valeur?: number) => void, retirerNombre: (place: number) => void,
  *    changerLesNombres: (nombres: number[], actif: number) => void,
- *    choisirActionDesNombres: (action: ActionDesNombres) => void, reunirLesNombres: () => void,
+ *    additionMontree: () => boolean, changerLAction: (modifier: (maths: ReglagesDesMaths) => void) => void,
+ *    comparerLesNombres: () => void, additionnerLesNombres: () => void, reunirLesNombres: () => void,
  *    montrerLaReponse: () => void}} MembresDesNombres */
-
-/** Trois nombres au plus : autant que de lignes dans le tableau de numération. */
-const NOMBRES_AU_PLUS = 3;
 
 /** Un nombre lu dans les réglages (ou un fichier reçu), entier, entre zéro et le plus grand du niveau.
  *  @param {unknown} valeur @param {number} max @returns {number} */
@@ -41,6 +43,7 @@ function oublierLesAutresNombres(maths) {
   delete maths.nombresEnPlus;
   delete maths.nombreActif;
   delete maths.actionDesNombres;
+  delete maths.additionMontree;
 }
 
 /** Plusieurs nombres dans la Numération (membres de Tableau). */
@@ -64,7 +67,7 @@ Tableau.declarerPartie(
     enCouloirs() {
       return this.actionDesNombres() === "comparer";
     },
-    /** Vrai si plusieurs nombres partagent le même fond, réunis ou non : pour les additionner. */
+    /** Vrai si plusieurs nombres partagent le même fond, réunis ou non. */
     surFondCommun() {
       return this.plusieursNombres() && !this.enCouloirs();
     },
@@ -78,6 +81,10 @@ Tableau.declarerPartie(
     actionDesNombres() {
       const action = this.prefs().maths.actionDesNombres;
       return this.plusieursNombres() && (action === "comparer" || action === "reunir") ? action : "";
+    },
+    /** Vrai si l'addition est écrite : signes « + », ligne du résultat, bandeau. */
+    additionMontree() {
+      return this.surFondCommun() && !!this.prefs().maths.additionMontree;
     },
     reponseMontree() {
       return !!this.prefs().maths.reponseMontree && this.plusieursNombres();
@@ -117,7 +124,7 @@ Tableau.declarerPartie(
       });
       Manip.marquerLeCouloirActif();
       this.majReperes();
-      AspectBoites.rendre(); // « Formes et couleurs », si le panneau est ouvert, règle ce nombre-là
+      suivreLeNombreActif();
     },
     /** Ajoute un nombre, qui devient le nombre actif. */
     ajouterNombre(valeur = 0) {
@@ -142,29 +149,53 @@ Tableau.declarerPartie(
           reglages.maths.nombreActif = actif;
         });
       this.rendre();
-      AspectBoites.rendre();
+      suivreLeNombreActif();
     },
-    /** Comparer ou réunir ; un second clic sur la même action rend à chaque nombre ses éléments, sur le fond commun. */
-    choisirActionDesNombres(action) {
-      const avant = this.actionDesNombres(),
-        nouvelle = avant === action ? "" : action,
-        autreQuestion = avant === "comparer" || nouvelle === "comparer";
-      Manip.viderSelection();
-      Manip.rangerAuProchainRendu();
-      this.regler(reglages => {
-        if (nouvelle) reglages.maths.actionDesNombres = nouvelle;
-        else delete reglages.maths.actionDesNombres;
-        if (autreQuestion) delete reglages.maths.reponseMontree; // le signe et la somme ne se répondent pas
-      });
+    /** Change ce qu'on fait des nombres : les comparer, écrire leur addition, les réunir. Les éléments ne se rangent que si
+     *  leur place dépend de ce qui change. */
+    changerLAction(modifier) {
+      const avant = this.actionDesNombres();
+      this.regler(({ maths }) => modifier(maths));
+      if (this.actionDesNombres() !== avant) {
+        Manip.viderSelection();
+        Manip.rangerAuProchainRendu();
+      }
       this.rendre();
       AspectBoites.rendre();
     },
-    /** « Réunir » : seulement les éléments sélectionnés (deux au moins) ; sans sélection, tous. */
+    /** « Comparer » : un couloir par nombre ; un second clic rend le fond commun. */
+    comparerLesNombres() {
+      const comparer = !this.enCouloirs();
+      this.changerLAction(maths => {
+        delete maths.additionMontree;
+        delete maths.reponseMontree; // le signe et la somme ne se répondent pas
+        if (comparer) maths.actionDesNombres = "comparer";
+        else delete maths.actionDesNombres;
+      });
+    },
+    /** « Additionner » : écrit l'addition, ou l'efface ; les éléments restent où ils sont, réunis ou non. */
+    additionnerLesNombres() {
+      const additionner = !this.additionMontree();
+      this.changerLAction(maths => {
+        if (maths.actionDesNombres === "comparer") delete maths.actionDesNombres;
+        delete maths.reponseMontree;
+        if (additionner) maths.additionMontree = true;
+        else delete maths.additionMontree;
+      });
+    },
+    /** « Réunir » : seulement les éléments sélectionnés (deux au moins) ; sans sélection, tous (un second clic les sépare). */
     reunirLesNombres() {
       const choisis = Manip.choisis.size,
         tous = choisis === Manip.etat().items.length;
       if (this.surFondCommun() && choisis > 1 && (!tous || this.nombresReunis())) Manip.reunirLaSelection();
-      else this.choisirActionDesNombres("reunir");
+      else {
+        const reunir = !this.nombresReunis();
+        this.changerLAction(maths => {
+          if (maths.actionDesNombres === "comparer") delete maths.reponseMontree;
+          if (reunir) maths.actionDesNombres = "reunir";
+          else delete maths.actionDesNombres;
+        });
+      }
     },
     /** Montre ou cache la réponse : le signe, l'ordre ou la somme. */
     montrerLaReponse() {
@@ -177,5 +208,3 @@ Tableau.declarerPartie(
     },
   })
 );
-
-export { NOMBRES_AU_PLUS };

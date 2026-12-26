@@ -1,13 +1,14 @@
 /* Numération, plusieurs nombres : ce qu'on en voit autour des éléments : les pastilles de la barre d'options (choisir le nombre
-   qu'on règle, en ajouter un, en retirer un) et le bandeau sous les nombres : l'écriture (47 + 25 = ? sur le fond commun,
-   47 ? 25 quand on compare) dont un clic montre la réponse, la phrase qui l'accompagne, et « Comparer ».
+   qu'on règle, en ajouter un, en retirer un) et, sous les nombres, « Additionner » et « Comparer ». Tant qu'on n'a touché ni
+   l'un ni l'autre, rien n'est écrit. Ensuite, le bandeau porte l'écriture (47 + 25 = ?, ou 47 ? 25) dont un clic montre
+   la réponse, et la phrase qui l'accompagne.
    Couche : fonctions (tableaux/).
    Données : aucune en propre ; lit les nombres de Tableau et les éléments posés de Manip.
    Accroches : aucune.
    Pourquoi ainsi : la réponse reste cachée tant qu'on ne la demande pas : les élèves cherchent d'abord, comme avec « Masquer »
-     et « Mystère ». Le bandeau dit toujours une question : l'addition sur le fond commun, la comparaison dans les
-     couloirs. « Réunir », qui agit sur les éléments, est un outil du dock (actions.js). Membres ajoutés à Tableau par
-     declarerPartie. */
+     et « Mystère ». Des nombres posés ensemble ne disent pas ce qu'on en fera : c'est l'enseignant qui pose la question. Le
+     bandeau garde sa place même vide : l'écrire ne déplace aucun élément. « Réunir », qui agit sur les éléments, est un
+     outil du dock (actions.js). Membres ajoutés à Tableau par declarerPartie. */
 import { svg } from "../coeur/icones.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
@@ -18,8 +19,7 @@ import {
   signeQuiCompare,
 } from "./comparaison-nombres.js";
 import { Manip } from "./manipulation.js";
-import { NOMBRES_AU_PLUS } from "./nombres-concurrents.js";
-import { couleurDuNombre } from "./styles-des-nombres.js";
+import { couleurDuNombre, NOMBRES_AU_PLUS } from "./styles-des-nombres.js";
 import { RANGS, rangsActifs, Tableau } from "./tableaux.js";
 
 /** @typedef {import("./tableaux.js").TableauEntier} TableauEntier */
@@ -75,6 +75,12 @@ function additionHtml() {
     <span class="phraseDuBandeau">${phrase}</span>`;
 }
 
+/** Allume le bouton de la question posée. @param {HTMLElement} bouton @param {boolean} posee */
+function marquerLaQuestion(bouton, posee) {
+  bouton.classList.toggle("on", posee);
+  bouton.setAttribute("aria-pressed", String(posee));
+}
+
 /** Ce qu'on voit des nombres autour des éléments (membres de Tableau). */
 Tableau.declarerPartie(
   /** @satisfies {MembresDeLaVueDesNombres & ThisType<TableauEntier>} */ ({
@@ -119,33 +125,37 @@ Tableau.declarerPartie(
       croix.title = `Retirer le ${ordinal(actif)} nombre`;
       croix.setAttribute("aria-label", croix.title);
     },
-    /** Construit le bandeau : l'écriture à gauche, « Comparer » à droite. */
+    /** Construit le bandeau : l'écriture à gauche, les deux questions à droite. */
     elBandeauDesNombres() {
       const bandeau = el(
         "div",
         { class: "bandeauDesNombres", "data-tour": "numeration.nombres" },
-        html`<div class="ecritureDuBandeau"></div><button type="button" class="btn" data-comparer-les-nombres
+        html`<div class="ecritureDuBandeau"></div><button type="button" class="btn" data-additionner-les-nombres
+            title="Additionner : écrit l'addition ; la somme reste cachée jusqu'au clic">${svg("ajouter")} Additionner</button
+          ><button type="button" class="btn" data-comparer-les-nombres
             title="Comparer : chaque nombre a sa bande ; le signe, ou leur ordre, reste caché jusqu'au clic">${svg("comparer")} Comparer</button>`
       );
-      elementExige("[data-comparer-les-nombres]", bandeau).onclick = () => this.choisirActionDesNombres("comparer");
+      elementExige("[data-additionner-les-nombres]", bandeau).onclick = () => this.additionnerLesNombres();
+      elementExige("[data-comparer-les-nombres]", bandeau).onclick = () => this.comparerLesNombres();
       return bandeau;
     },
-    /** Met le bandeau à jour : les nombres, la réponse, la phrase, « Comparer » allumé ou non. */
+    /** Met le bandeau à jour : la question posée (aucune d'abord), la réponse, la phrase, les deux boutons. */
     majBandeauDesNombres() {
       const bandeau = $("#surfaceDuTableau .bandeauDesNombres");
       if (!bandeau) return;
-      const enCouloirs = this.enCouloirs(),
-        ecriture = elementExige(".ecritureDuBandeau", bandeau),
-        bouton = elementExige("[data-comparer-les-nombres]", bandeau);
-      ecriture.innerHTML = html`${enCouloirs ? comparaisonHtml() : additionHtml()}`;
+      const compare = this.enCouloirs(),
+        additionne = this.additionMontree(),
+        ecriture = elementExige(".ecritureDuBandeau", bandeau);
+      bandeau.classList.toggle("questionPosee", compare || additionne);
+      ecriture.innerHTML = html`${compare ? comparaisonHtml() : ""}${additionne ? additionHtml() : ""}`;
       const reponse = $("[data-montrer-la-reponse]", ecriture);
       reponse?.addEventListener("click", () => {
         this.montrerLaReponse();
         const montree = $("#surfaceDuTableau .reponseDuBandeau.montree");
         if (montree) Physique.souder(montree);
       });
-      bouton.classList.toggle("on", enCouloirs);
-      bouton.setAttribute("aria-pressed", String(enCouloirs));
+      marquerLaQuestion(elementExige("[data-additionner-les-nombres]", bandeau), additionne);
+      marquerLaQuestion(elementExige("[data-comparer-les-nombres]", bandeau), compare);
     },
   })
 );

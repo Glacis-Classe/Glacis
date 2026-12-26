@@ -7,8 +7,8 @@
    Pourquoi ainsi : sorti d'actions.js, où cette liste faisait dépasser à outilsDock la longueur permise ; chaque outil est une
      constante ou une petite fonction, et la liste se lit d'un regard. */
 import { DOCK_ICONES } from "../coeur/icones-outils.js";
-import { styleBoites } from "./dizaines.js";
 import { Manip } from "./manipulation.js";
+import { stylesDesNombres } from "./styles-des-nombres.js";
 import { Tableau } from "./tableaux.js";
 
 /** @typedef {import("./actions.js").OutilDuDock} OutilDuDock */
@@ -56,7 +56,7 @@ const outilColorier = () => ({
 /** Les outils du dock de la Numération. La monnaie ne se colorie pas : elle garde ses vraies couleurs.
  *  @returns {OutilsDuDock} */
 function outilsDeLaNumeration() {
-  const monnaie = /** @type {{repr?: string}} */ (styleBoites()).repr === "monnaie";
+  const monnaie = stylesDesNombres().every(style => style.repr === "monnaie");
   return {
     seuls: true,
     liste: [

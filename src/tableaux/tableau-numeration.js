@@ -150,13 +150,15 @@ Tableau.declarerPartie(
       this.rendre();
     },
     /* Numération : chaque nombre est montré à la fois par le tableau (sa ligne), la bande (sa case) et la représentation
-     (unités, dizaines… à manipuler), toujours là ; avec plusieurs nombres, un bandeau sous eux les compare ou les additionne */
+     (unités, dizaines… à manipuler), toujours là ; avec plusieurs nombres, un bandeau sous eux propose de les
+     additionner ou de les comparer */
     fondMaths(/** @type {ReglagesDuTableau} */ etat, /** @type {HTMLElement} */ fond) {
       const { numeration, bande } = etat.maths,
         plusieurs = this.plusieursNombres(),
         zone = el("div", { class: "tableauNumerationZone" });
       fond.classList.toggle("plusieursNombres", plusieurs);
       fond.classList.toggle("fondCommun", this.surFondCommun());
+      fond.classList.toggle("additionPosee", this.additionMontree());
       fond.classList.toggle("sansTableDeNumeration", !numeration);
       fond.style.setProperty("--nombres", String(this.nombres().length));
       zone.style.right = numeration ? 2.5 + 9.7 * this.colonnesTableau().length + "rem" : "1.2rem";

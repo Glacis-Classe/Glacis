@@ -12,7 +12,7 @@ import { enregistrerPdf, fluxDuTexte, ouvrirPdf, texteDuFlux } from "./pdf-bibli
 import { epargnerLesZones, motsPlaces } from "./pdf-mots.js";
 import { dessinDesPonts, pontDeLaSyllabe } from "./pdf-ponts.js";
 import { reecrireFlux } from "./pdf-reecriture.js";
-import { nouveauReleve, releverPage, SIGNE_ILLISIBLE } from "./pdf-signes.js";
+import { nouveauReleve, releverPage } from "./pdf-signes.js";
 import { texteDesSignes } from "./pdf-texte.js";
 
 /** @typedef {import("./couleurs-du-texte.js").ReglagesDesCouleurs & {ponts?: boolean, epargnes?: ZoneDuPdf[]}} ReglagesDuColoriage */
@@ -107,7 +107,7 @@ async function colorierPdf(octets, { ponts = false, epargnes = [], ...reglages }
     if (!source) continue;
     const { contenu, signes } = releverPage(releve, source, page.Resources()),
       { texte, origines } = texteDesSignes(signes),
-      { teintes, syllabes, mots } = couleursDuTexte(texte, reglages);
+      { teintes, syllabes, mots, illisibles } = couleursDuTexte(texte, reglages);
     epargnerLesZones(
       signes,
       epargnes.filter(zone => zone.page === rang + 1)
@@ -118,7 +118,7 @@ async function colorierPdf(octets, { ponts = false, epargnes = [], ...reglages }
     renvois.forEach(renvoi => anciens.add(renvoi));
     bilan.lettres += signes.filter(signe => /\p{L}/u.test(signe.texte)).length;
     bilan.coloriees += signes.filter(signe => signe.teinte && /\p{L}/u.test(signe.texte)).length;
-    bilan.illisibles += signes.filter(signe => signe.texte === SIGNE_ILLISIBLE).length;
+    bilan.illisibles += illisibles;
     bilan.sansPont += arcs.sansPont;
     bilan.texte += texte + "\n";
     bilan.mots.push(...motsPlaces(mots, origines, rang + 1));

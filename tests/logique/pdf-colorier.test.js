@@ -77,6 +77,37 @@ bloc("un mot : chaque syllabe prend sa couleur, octets et décalages gardés, en
   vrai(page.endsWith("0.1 g  ET 9 9 9 9 re f"), "la suite de la page est recopiée telle quelle, à l'encre d'avant");
   egal([bilan.lettres, bilan.coloriees, bilan.illisibles], [11, 11, 0]);
 });
+bloc(
+  "le gris d'une consigne, le rouge et le bleu d'un titre se recolorient ; le gris pâle et le jaune non",
+  async () => {
+    const colorie = async encre => (await colorier(`BT /F1 20 Tf ${encre} rg (la) Tj ET`)).bilan.coloriees > 0;
+    for (const encre of ["0.357 0.38 0.439", "0.827 0.184 0.271", "0.184 0.427 0.71", "0.498 0.498 0.498"])
+      vrai(await colorie(encre), encre);
+    for (const encre of ["0.663 0.678 0.714", "0.89 0.635 0.102"]) vrai(!(await colorie(encre)), encre);
+  }
+);
+bloc("une adresse de site ou de messagerie n'est pas découpée en syllabes", () => {
+  const colorie = texte => couleursDuTexte(texte, { syllabes: ["R"] }).mots.map(({ mot }) => mot);
+  egal(colorie("voir http://mon-site.eklablog.com/lire ici, ou\nmon.site.fr et moi@ecole.fr."), [
+    "voir",
+    "ici",
+    "ou",
+    "et",
+  ]);
+  egal(
+    colorie("Il lit.La suite."),
+    ["Il", "lit", "La", "suite"],
+    "une espace oubliée après un point n'est pas une adresse"
+  );
+});
+bloc("une cursive scolaire : les noms de signes disent la lettre, puis sa forme (« e.fin »)", async () => {
+  const { bilan, page } = await colorier("BT /F4 20 Tf 50 700 Td <0102030405060708> Tj ET", {
+    noms: "/guillemotleft /l.prl /eacute.lis /f_f.lis /e.dls /t.lst /guillemotright.alt /g41",
+  });
+  egal(bilan.texte, "«léffet»\ufffd\n");
+  egal([bilan.lettres, bilan.illisibles], [5, 1], "un nom qui ne dit rien reste illisible");
+  vrai(page.includes(ROUGE), page);
+});
 bloc("l'écriture claire, vive, d'une encre inconnue ou invisible garde sa couleur", async () => {
   const intacts = ["1 g (maison) Tj", "1 0.5 0 rg (maison) Tj", "3 Tr (maison) Tj", "/Vif cs 1 scn (maison) Tj"];
   for (const ordres of intacts) {

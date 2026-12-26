@@ -17,9 +17,8 @@
  *  @typedef {{parLigne: number, w: number, h: number, depart: number}} BlocDuRang */
 /** Un couloir découpé : le blanc au-dessus de ses blocs (en cases) et le bloc de chaque rang.
  *  @typedef {{marge: number, blocs: Record<string, BlocDuRang>}} CouloirDecoupe */
-/** Le découpage : la taille d'une case (px), commune, chaque couloir, et le bloc de chaque rang une fois les nombres réunis
- *  (il commence au même endroit).
- *  @typedef {{cote: number, couloirs: CouloirDecoupe[], reunis: Record<string, BlocDuRang>}} DecoupageDesCouloirs */
+/** Le découpage : la taille d'une case (px), commune, et chaque couloir.
+ *  @typedef {{cote: number, couloirs: CouloirDecoupe[]}} DecoupageDesCouloirs */
 
 /** Le blanc entre deux éléments, et entre deux rangs (en cases). */
 const ECART_DES_ELEMENTS = 0.4,
@@ -92,19 +91,6 @@ function allongerLesLignes(couloirs, parLigne, largeur) {
   }
 }
 
-/** Les blocs des nombres réunis : dans chaque rang, autant d'éléments par ligne que dans la plus longue des lignes ; toutes les
- *  lignes tiennent alors l'une sous l'autre, dans la hauteur des couloirs ajoutés.
- *  @param {CouloirDecoupe[]} decoupes @param {RangAPrevoir[][]} couloirs @returns {Record<string, BlocDuRang>} */
-const blocsReunis = (decoupes, couloirs) =>
-  Object.fromEntries(
-    couloirs[0].map(({ rang }, i) => {
-      const parLigne = Math.max(
-        ...couloirs.map((rangs, place) => Math.min(decoupes[place].blocs[rang].parLigne, rangs[i].combien))
-      );
-      return [rang, { ...decoupes[0].blocs[rang], parLigne }];
-    })
-  );
-
 /** Découpe les couloirs : la case commune, puis les blocs de chaque nombre. La case ordinaire ne dépend pas des nombres ;
  *  agrandis au zoom, les éléments se serrent d'après ceux qui sont là, sans jamais se recouvrir.
  *  @param {RangAPrevoir[][]} prevus les rangs de chaque nombre, du plus haut aux unités, avec la place à prévoir
@@ -121,13 +107,13 @@ function decouperLesCouloirs(prevus, poses, cadre, zoom) {
   const largeurs = largeursDesRangs(couloirs, parLigne),
     decoupes = couloirs.map((rangs, place) => {
       const haute = Math.max(...rangs.map((rang, i) => hauteurDuBloc(rang, parLigne[place][i])));
-      const blocs = rangs.map(({ rang, w, h }, i) => {
+      const blocs = rangs.map(({ rang, w, h, combien }, i) => {
         const depart = largeurs.slice(0, i).reduce((somme, largeur) => somme + largeur + ECART_DES_RANGS, 0);
-        return [rang, { parLigne: parLigne[place][i], w, h, depart }];
+        return [rang, { parLigne: Math.min(parLigne[place][i], combien), w, h, depart }];
       });
       return { marge: Math.max(0, (hauteur - haute) / 2), blocs: Object.fromEntries(blocs) };
     });
-  return { cote, couloirs: decoupes, reunis: blocsReunis(decoupes, couloirs) };
+  return { cote, couloirs: decoupes };
 }
 
 export { ECART_DES_ELEMENTS, ECART_DES_RANGS, decouperLesCouloirs };

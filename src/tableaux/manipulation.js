@@ -106,16 +106,18 @@ import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
  *  (manipulation-items.js). @typedef {import("./manipulation-dessin.js").MembresDuDessin} MembresDuDessin */
 /** @typedef {import("./manipulation-items.js").MembresDesItems} MembresDesItems */
 /** Le rangement des éléments (manipulation-rangement.js) ; avec plusieurs nombres : à qui est chaque élément
- *  (manipulation-nombres.js), les couloirs (manipulation-couloirs.js), le fond commun et « Réunir » (manipulation-reunir.js).
+ *  (manipulation-nombres.js), les couloirs (manipulation-couloirs.js), le fond commun et « Réunir » (manipulation-reunir.js),
+ *  la forme des éléments posés (manipulation-forme.js).
  *  @typedef {import("./manipulation-rangement.js").MembresDuRangement} MembresDuRangement */
 /** @typedef {import("./manipulation-nombres.js").MembresDesNombresPoses} MembresDesNombresPoses */
 /** @typedef {import("./manipulation-couloirs.js").MembresDesCouloirs} MembresDesCouloirs */
 /** @typedef {import("./manipulation-reunir.js").MembresDuFondCommun} MembresDuFondCommun */
+/** @typedef {import("./manipulation-forme.js").MembresDeLaForme} MembresDeLaForme */
 
 /** Tout Manip : ses membres et ceux de ses parties (paquets, casse, animation, dessin, items, rangement, nombres,
  *  couloirs, fond commun, sélection de zone).
  *  @typedef {MembresDeManip & MembresDesPaquets & MembresDeLaCasse & MembresDeLAnimation & MembresDuDessin &
- *    MembresDesItems & MembresDuRangement & MembresDesNombresPoses & MembresDesCouloirs & MembresDuFondCommun &
+ *    MembresDesItems & MembresDuRangement & MembresDesNombresPoses & MembresDesCouloirs & MembresDuFondCommun & MembresDeLaForme &
  *    import("./manipulation-gestes.js").MembresDesGestes} ManipComplet */
 
 /** Les membres de Manip écrits dans ce fichier. « this » y est Manip entier (ses parties comprises).

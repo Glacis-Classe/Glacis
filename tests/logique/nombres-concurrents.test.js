@@ -1,7 +1,7 @@
 // couvre: tableaux/nombres-concurrents.js tableaux/comparaison-nombres.js tableaux/couloirs-numeration.js tableaux/styles-des-nombres.js tableaux/provenance-des-elements.js
 /* Numération avec plusieurs nombres, sans écran : ce qu'on dit de deux ou trois nombres (signe, ordre, rang qui les
    départage, collection en mots), la liste des nombres et le nombre qu'on règle (réglages d'un seul nombre inchangés,
-   valeurs d'un fichier reçu bornées), la couleur et la représentation de chacun, de quel nombre vient chaque part d'un paquet
+   valeurs d'un fichier reçu bornées), la couleur et la forme de chacun, posé ou pas encore, de quel nombre vient chaque part d'un paquet
    mêlé, le découpage des couloirs (tout tient, rien ne se recouvre, réunis ou non). L'écran est vérifié dans le navigateur (numeration_nombres). */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
@@ -22,7 +22,14 @@ import {
   provenanceValide,
   valeurPourLeNombre,
 } from "../../src/tableaux/provenance-des-elements.js";
-import { couleurDuNombre, stylesDesNombres } from "../../src/tableaux/styles-des-nombres.js";
+import {
+  couleurDuNombre,
+  formesDifferentes,
+  oublierLesFormesPropres,
+  proposerDesFormesDifferentes,
+  reglerLeStyleDuNombre,
+  stylesDesNombres,
+} from "../../src/tableaux/styles-des-nombres.js";
 import "../../src/tableaux/tableau-numeration.js";
 import { COULEURS_NUM, Tableau } from "../../src/tableaux/tableaux.js";
 
@@ -88,12 +95,17 @@ bloc("plusieurs nombres : un seul se lit comme avant ; les suivants, le nombre a
   egal([Tableau.enCouloirs(), Tableau.surFondCommun()], [false, true], "d'office, tous sur le même fond");
   tableau({ diz: 4, unites: 7, nombresEnPlus: [25], actionDesNombres: "reunir" });
   egal([Tableau.surFondCommun(), Tableau.nombresReunis()], [true, true], "réunis, toujours sur le même fond");
+  egal(Tableau.additionMontree(), false, "réunis ou non, l'addition n'est écrite que si on la demande");
+  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], additionMontree: true });
+  egal(Tableau.additionMontree(), true);
+  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], additionMontree: true, actionDesNombres: "comparer" });
+  egal(Tableau.additionMontree(), false, "on compare, ou on additionne");
   tableau({ diz: 4, unites: 7, nombresEnPlus: [25], actionDesNombres: "multiplier" });
   egal(Tableau.actionDesNombres(), "", "une action inconnue (fichier reçu) n'en est pas une");
   Store.memoire.prefs = {};
 });
 bloc("plusieurs nombres : enregistrer en laisse la trace juste, et revenir à un seul rend les réglages d'avant", () => {
-  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], actionDesNombres: "comparer", reponseMontree: true });
+  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], additionMontree: true, reponseMontree: true });
   const reglages = () => Store.memoire.prefs.tableau.maths;
   Tableau.enregistrerLesNombres([47, 25]);
   egal(reglages().reponseMontree, true, "nombres inchangés : la réponse reste montrée");
@@ -102,7 +114,7 @@ bloc("plusieurs nombres : enregistrer en laisse la trace juste, et revenir à un
   Tableau.enregistrerLesNombres([500, 500]);
   egal([Tableau.nombre(), reglages().nombresEnPlus], [109, [109]], "bornés au plus grand nombre du CP");
   Tableau.enregistrerLesNombres([12]);
-  const restes = Object.keys(reglages()).filter(cle => /nombre|reponse/i.test(cle));
+  const restes = Object.keys(reglages()).filter(cle => /nombre|reponse|addition/i.test(cle));
   egal([Tableau.nombres(), restes], [[12], []], "un seul nombre : aucun réglage de plus");
   Store.memoire.prefs = {};
 });
@@ -142,19 +154,48 @@ bloc(
     };
     egal(representations({}), ["boite", "boite", "boite"]);
     egal(new Set(representations({ representationsDifferentes: true })).size, 3, "une représentation chacun");
+    const monnaieAuDeuxieme = [{}, { repr: "monnaie" }];
+    egal(representations({ stylesDesNombres: monnaieAuDeuxieme }), ["boite", "monnaie", "boite"], "un seul choisi");
     egal(
-      representations({ representationsDifferentes: true, stylesDesNombres: [{}, { repr: "monnaie" }] }).slice(0, 2),
-      ["boite", "monnaie"],
-      "celle que l'enseignant a choisie"
+      representations({ stylesDesNombres: monnaieAuDeuxieme, actionDesNombres: "reunir" }),
+      ["boite", "monnaie", "boite"],
+      "réunis, chacun garde la sienne"
     );
+    const buchettesAuDernier = [{}, {}, { repr: "buchettes" }];
     egal(
-      representations({ representationsDifferentes: true, actionDesNombres: "reunir" }),
-      ["boite", "boite", "boite"],
-      "« Réunir » met ensemble des éléments qui se ressemblent"
+      new Set(representations({ representationsDifferentes: true, stylesDesNombres: buchettesAuDernier })).size,
+      3,
+      "une forme proposée n'est jamais celle qu'un autre nombre a choisie"
     );
     Store.memoire.prefs = {};
   }
 );
+bloc("formes et couleurs : un nombre peut avoir la sienne avant d'être posé ; tous la reprennent d'un coup", () => {
+  tableau({ diz: 4, unites: 7 });
+  egal([formesDifferentes(), stylesDesNombres()[0].repr], [false, "boite"], "au départ, la même pour tous");
+  reglerLeStyleDuNombre(1, { repr: "monnaie", couleur: "#123456" });
+  egal([formesDifferentes(), stylesDesNombres()[0].repr], [true, "boite"], "le 2e, à venir, a la sienne");
+  Tableau.enregistrerLesNombres([47, 25]);
+  egal(
+    stylesDesNombres().map(style => style.repr),
+    ["boite", "monnaie"],
+    "il l'a dès qu'il est posé"
+  );
+  oublierLesFormesPropres();
+  egal(
+    stylesDesNombres().map(style => style.repr),
+    ["boite", "boite"],
+    "la même forme pour tous"
+  );
+  egal([formesDifferentes(), couleurDuNombre(1)], [false, "#123456"], "sa couleur reste");
+  proposerDesFormesDifferentes();
+  egal(new Set(stylesDesNombres().map(style => style.repr)).size, 2, "une forme différente chacun");
+  Tableau.enregistrerLesNombres([47]);
+  reglerLeStyleDuNombre(0, { repr: "barre" });
+  const { repr, couleursDesRangs } = stylesDesNombres()[0];
+  egal([repr, couleursDesRangs], ["barre", undefined], "seul : sa forme, et les couleurs de toujours");
+  Store.memoire.prefs = {};
+});
 bloc("plusieurs nombres : une dizaine de deux nombres garde à qui est chaque unité", () => {
   const melee = provenanceDuPaquet([0, 0, 0, 0, 0, 0, 0, 1, 1, 1]);
   egal(provenanceDuPaquet(Array(10).fill(1)), 1, "dix unités d'un même nombre : une dizaine à lui");
@@ -177,14 +218,14 @@ bloc("plusieurs nombres : une dizaine de deux nombres garde à qui est chaque un
   );
   egal([provenanceValide("x", 3), provenanceValide(5, 3), provenanceValide(null, 3)], [0, 0, 0]);
 });
-/** Une fois les nombres réunis, chaque rang commence au même endroit et tient dans la hauteur des couloirs ajoutés. */
-function lesReunisTiennent(decoupage, couloirs, cadre) {
-  for (const [i, { rang: nom, h }] of couloirs[0].entries()) {
-    const reuni = decoupage.reunis[nom],
-      tous = couloirs.reduce((somme, rangs) => somme + rangs[i].combien, 0),
-      hauteur = Math.ceil(tous / reuni.parLigne) * (h + ECART_DES_ELEMENTS) - ECART_DES_ELEMENTS;
-    egal(reuni.depart, decoupage.couloirs[0].blocs[nom].depart, `${nom} : réunis, au même endroit`);
-    vrai(hauteur * decoupage.cote <= cadre.h * couloirs.length + 0.01, `${nom} : réunis, ils tiennent en hauteur`);
+/** Une fois les nombres réunis, les lignes de chacun, l'une sous l'autre, tiennent dans la hauteur des couloirs ajoutés. */
+function lesReunisTiennent({ cote, couloirs }, rangs, cadre) {
+  for (const [i, { rang: nom }] of rangs[0].entries()) {
+    const hauteur = couloirs.reduce((somme, { blocs }, place) => {
+      const { h, combien } = rangs[place][i];
+      return somme + Math.ceil(combien / blocs[nom].parLigne) * (h + ECART_DES_ELEMENTS);
+    }, -ECART_DES_ELEMENTS);
+    vrai(hauteur * cote <= cadre.h * couloirs.length + 0.01, `${nom} : réunis, ils tiennent en hauteur`);
   }
 }
 bloc("plusieurs nombres : le découpage des couloirs, où tout tient sans se recouvrir", () => {

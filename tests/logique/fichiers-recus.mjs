@@ -65,6 +65,7 @@ const TABLEAU_COMPLET = {
       nombresEnPlus: [25, 38],
       nombreActif: 1,
       actionDesNombres: "comparer",
+      additionMontree: true,
       reponseMontree: true,
       representationsDifferentes: true,
       stylesDesNombres: [{ couleur: "#112233", repr: "barre", forme: "rond", sens: "h" }],

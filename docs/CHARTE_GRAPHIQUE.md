@@ -795,8 +795,8 @@ et unités confondues ; les colonnes gardent leurs couleurs de rang dans leurs t
 l'ordre orange, violet, vert, rose, encre et jaune, en sautant celles des colonnes affichées. D'office, tous les
 nombres partagent le **fond blanc** : leur couleur seule les distingue, et la ligne qu'on vise en glissant un élément se
 marque. Pour comparer, un **couloir** par nombre, à sa hauteur dans le tableau : fond teinté, liseré plein à gauche, contour plus fort pour le nombre qu'on règle ; légende (nombre
-et phrase) à droite. Les rangs sont alignés d'un couloir à l'autre, la case est la même partout. Le **bandeau** du bas porte
-l'écriture et le bouton « Comparer » ; « Réunir » est un outil du dock (tuile turquoise) ; une réponse cachée est un « ? » qu'on touche. Seule couleur de
+et phrase) à droite. Les rangs sont alignés d'un couloir à l'autre, la case est la même partout. En bas à droite, deux
+boutons discrets, « Additionner » et « Comparer » ; le **bandeau** blanc et l'écriture n'apparaissent qu'une fois l'un d'eux touché (26 décembre 2026) ; « Réunir » est un outil du dock (tuile turquoise) ; une réponse cachée est un « ? » qu'on touche. Seule couleur de
 surlignage : la colonne qui décide de l'ordre (`--rf-surligne`, atténuée).
 
 **Choix laissés ouverts.** L'Accueil, déjà conforme, n'est pas touché ; « Tourner » et « Retirer » (Géométrie) restent des

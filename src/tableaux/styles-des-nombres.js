@@ -1,13 +1,13 @@
-/* Numération, plusieurs nombres : l'aspect de chacun. Chaque nombre a sa couleur (dizaines et unités confondues : on voit à
-   qui chaque élément appartient) ; la représentation est la même pour tous, ou propre à chacun, au choix.
+/* Numération : l'aspect de chaque nombre. Quand il y en a plusieurs, chacun a sa couleur (dizaines et unités confondues : on
+   voit à qui chaque élément appartient). La forme des éléments est la même pour tous, sauf pour un nombre à qui on en a
+   donné une : il la garde dans tous les cas, seul ou non, réuni aux autres ou comparé.
    Couche : fonctions (tableaux/).
    Données : lit et écrit prefs.tableau.maths.stylesDesNombres (couleur, représentation, forme et sens, par ligne du
-     tableau) et representationsDifferentes, par Tableau.regler.
+     tableau, posée ou pas encore) et representationsDifferentes (une forme proposée d'office à chacun), par Tableau.regler.
    Accroches : aucune.
-   Pourquoi ainsi : l'aspect commun (dizaines.js) reste celui du tableau à un seul nombre, retrouvé dès qu'on revient à un
-     seul. Les couleurs proposées d'office évitent celles des colonnes affichées : le rouge dit « dizaines », il ne peut pas
-     dire aussi « le deuxième nombre ». Une fois les nombres réunis, la représentation est commune : dix unités qui se
-     réunissent doivent se ressembler. */
+   Pourquoi ainsi : l'aspect commun (dizaines.js) reste celui de tout nombre à qui l'on n'a rien choisi. La forme d'un nombre
+     se choisit avant même de le poser. Les couleurs proposées d'office évitent celles des colonnes affichées : le rouge dit « dizaines », il ne peut pas
+     dire aussi « le deuxième nombre ». */
 import { STYLE_BOITES, styleBoites } from "./dizaines.js";
 import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 import { COULEURS_NUM, rangsActifs, Tableau } from "./tableaux.js";
@@ -15,6 +15,10 @@ import { COULEURS_NUM, rangsActifs, Tableau } from "./tableaux.js";
 /** @typedef {import("./dizaines.js").StyleBoites} StyleBoites */
 /** @typedef {import("./tableaux.js").StyleDUnNombre} StyleDUnNombre */
 
+/** Combien de nombres au plus dans le même tableau : au-delà, les couloirs seraient trop bas pour des éléments lisibles. */
+const NOMBRES_AU_PLUS = 3;
+/** Ce que la forme d'un nombre réunit : la représentation de la dizaine, le jeton et le sens. */
+const CLES_DE_LA_FORME = /** @type {const} */ (["repr", "forme", "sens"]);
 /** Les couleurs proposées d'office, dans l'ordre des nombres (moins celles des colonnes affichées). */
 const COULEURS_PROPOSEES = [
   COULEURS_TABLEAUX.orange,
@@ -62,56 +66,91 @@ function couleurDuNombre(place) {
   return COULEURS_PROPOSEES.filter(teinte => !prises.includes(teinte))[place];
 }
 
-/** Vrai si chaque nombre a sa propre représentation (réglage de « Formes et couleurs »). */
+/** Vrai si chaque nombre reçoit d'office une forme différente (réglage de « Formes et couleurs »). */
 const representationsDifferentes = () => !!Tableau.prefs().maths.representationsDifferentes;
 
-/** Vrai si chaque nombre se montre avec la sienne : non quand on les a réunis. */
-const chacunSaRepresentation = () => representationsDifferentes() && !Tableau.nombresReunis();
+/** Les places de tous les nombres possibles, posés ou pas encore. */
+const placesDesNombres = () => Array.from({ length: NOMBRES_AU_PLUS }, (_, place) => place);
 
-/** La représentation d'un nombre : celle du premier est la représentation commune ; les suivants ont la leur, choisie ou
- *  proposée d'office. @param {number} place @param {StyleBoites} commun @returns {Partial<StyleBoites>} */
-function representationDuNombre(place, commun) {
-  if (!place) return {};
-  const { repr, forme, sens } = choixDuNombre(place),
-    libres = REPRESENTATIONS_PROPOSEES.filter(proposee => proposee !== commun.repr);
-  return { repr: repr || libres[place - 1], forme: forme || commun.forme, sens: sens || STYLE_BOITES.sens };
+/** La représentation proposée d'office à un nombre : la première que ni l'aspect commun ni un autre nombre n'a.
+ *  @param {number} place 1 ou 2 @param {StyleBoites} commun @returns {string} */
+function representationProposee(place, commun) {
+  const prises = [commun.repr, ...placesDesNombres().map(autre => choixDuNombre(autre).repr)],
+    rang = placesDesNombres()
+      .slice(1, place)
+      .filter(autre => !choixDuNombre(autre).repr).length;
+  return REPRESENTATIONS_PROPOSEES.filter(proposee => !prises.includes(proposee))[rang] || commun.repr;
 }
 
-/** L'aspect des éléments de chaque nombre, dans l'ordre des nombres ; avec un seul nombre, l'aspect commun.
- *  @returns {StyleBoites[]} */
-function stylesDesNombres() {
-  const commun = styleBoites();
-  if (!Tableau.plusieursNombres()) return [commun];
-  const chacunLaSienne = chacunSaRepresentation();
-  return Tableau.nombres().map((_, place) => {
-    const couleur = couleurDuNombre(place);
-    return {
-      ...commun,
-      ...(chacunLaSienne ? representationDuNombre(place, commun) : {}),
-      couleur,
-      couleur2: eclaircir(couleur),
-      couleursDesRangs: null,
-    };
+/** La forme propre à un nombre : celle qu'on lui a choisie, ou celle proposée d'office ; rien s'il a la forme commune.
+ *  @param {number} place @param {StyleBoites} commun @returns {Partial<StyleBoites>} */
+function formeDuNombre(place, commun) {
+  const { repr, forme, sens } = choixDuNombre(place),
+    proposee = place && representationsDifferentes() ? representationProposee(place, commun) : "",
+    sienne = repr || proposee;
+  return {
+    ...(sienne ? { repr: sienne, sens: sens || STYLE_BOITES.sens } : {}),
+    ...(forme ? { forme } : {}),
+  };
+}
+
+/** L'aspect d'un nombre, posé ou pas encore. Seul dans le tableau, il garde les couleurs des colonnes.
+ *  @param {number} place @returns {StyleBoites} */
+function styleDuNombre(place) {
+  const commun = styleBoites(),
+    style = { ...commun, ...formeDuNombre(place, commun) };
+  if (!place && !Tableau.plusieursNombres()) return style;
+  const couleur = couleurDuNombre(place);
+  return { ...style, couleur, couleur2: eclaircir(couleur), couleursDesRangs: null };
+}
+
+/** L'aspect des éléments de chaque nombre posé, dans l'ordre des nombres. @returns {StyleBoites[]} */
+const stylesDesNombres = () => Tableau.nombres().map((_, place) => styleDuNombre(place));
+
+/** Vrai si les nombres, posés ou à venir, n'ont pas tous la même forme. */
+function formesDifferentes() {
+  const styles = placesDesNombres().map(styleDuNombre);
+  return CLES_DE_LA_FORME.some(cle => styles.some(style => style[cle] !== styles[0][cle]));
+}
+
+/** Change l'aspect d'un nombre, posé ou pas encore. @param {number} place @param {StyleDUnNombre} choix ce qui change */
+function reglerLeStyleDuNombre(place, choix) {
+  const choixDeTous = placesDesNombres().map(autre =>
+    autre === place ? { ...choixDuNombre(autre), ...choix } : choixDuNombre(autre)
+  );
+  Tableau.regler(reglages => {
+    reglages.maths.stylesDesNombres = choixDeTous;
   });
 }
 
-/** Les choix de tous les nombres, celui d'un nombre changé. @param {number} place @param {StyleDUnNombre} choix ce qui change
- *  @returns {StyleDUnNombre[]} */
-const choixDesNombres = (place, choix) =>
-  Tableau.nombres().map((_, i) => (i === place ? { ...choixDuNombre(i), ...choix } : choixDuNombre(i)));
-
-/** Change l'aspect d'un nombre. @param {number} place @param {StyleDUnNombre} choix ce qui change */
-function reglerLeStyleDuNombre(place, choix) {
+/** Une forme différente pour chaque nombre, proposée d'office ; chacune peut ensuite être changée. */
+function proposerDesFormesDifferentes() {
   Tableau.regler(reglages => {
-    reglages.maths.stylesDesNombres = choixDesNombres(place, choix);
+    reglages.maths.representationsDifferentes = true;
+  });
+}
+
+/** Tous les nombres reprennent la forme commune ; leurs couleurs restent. */
+function oublierLesFormesPropres() {
+  const couleurs = placesDesNombres().map(place => {
+    const { couleur } = choixDuNombre(place);
+    return couleur ? { couleur } : {};
+  });
+  Tableau.regler(({ maths }) => {
+    delete maths.representationsDifferentes;
+    if (couleurs.some(choix => choix.couleur)) maths.stylesDesNombres = couleurs;
+    else delete maths.stylesDesNombres;
   });
 }
 
 export {
+  NOMBRES_AU_PLUS,
+  CLES_DE_LA_FORME,
   couleurDuNombre,
-  representationsDifferentes,
-  chacunSaRepresentation,
+  styleDuNombre,
   stylesDesNombres,
-  choixDesNombres,
+  formesDifferentes,
   reglerLeStyleDuNombre,
+  proposerDesFormesDifferentes,
+  oublierLesFormesPropres,
 };

@@ -69,10 +69,10 @@ const SENS_DES_REPRESENTATIONS = /** @type {Map<string, string[]>} */ (
     ["perles", ["Tiges couchées", "Tiges debout"]],
   ])
 );
-/* le choix du sens des éléments (rien pour la monnaie) */
+/* le choix du sens des éléments (rien pour la monnaie, ni quand les nombres n'ont pas tous la même forme) */
 /** @param {StyleBoites} style @returns {string} */
 function sensDesElementsHtml(style) {
-  if (style.repr === "monnaie") return "";
+  if (!style.repr || style.repr === "monnaie") return "";
   const sens = SENS_DES_REPRESENTATIONS.get(style.repr) || ["Couchée", "Debout"];
   return html`<div class="groupeTroisBoutons"><button class="btn${style.sens !== "v" ? " on" : ""}" data-sens="h">${sens[0]}</button><button class="btn${style.sens === "v" ? " on" : ""}"
     data-sens="v">${sens[1]}</button></div>`;
@@ -106,8 +106,8 @@ const PanneauAspect = {
   /** @param {StyleBoites} style @param {CouleursDesColonnes} couleurs @returns {string} */
   panneauHtml(style, couleurs) {
     const placeDuTotal = Tableau.plusieursNombres() ? "à droite de ses éléments" : "sous les dizaines";
-    return html`<div class="dizainesAspect">${this.nombresHtml()}
-      <h4>${this.titreDesRepresentations()}</h4><div class="dizainesAspectRepresentations">${boutonsDeRepresentationHtml(style)}</div>
+    return html`<div class="dizainesAspect">${this.pourQuiHtml()}
+      <h4>Représentation</h4><div class="dizainesAspectRepresentations">${boutonsDeRepresentationHtml(style)}</div>
       ${formesDesJetonsHtml(style)}
       <h4>Couleurs des éléments</h4>
       ${this.couleursDesElementsHtml(style, couleurs)}
@@ -115,11 +115,12 @@ const PanneauAspect = {
       <label class="boutonBascule"><input type="checkbox" id="dizainesAspectTotal" ${style.total ? html`checked` : ""}> Afficher le nombre ${placeDuTotal}</label></div>`;
   },
   /* les couleurs de chaque rang, de la 2ᵉ couleur (5 + 5) et du fond des boîtes ; la monnaie garde ses couleurs ; avec
-     plusieurs nombres, la couleur est celle du nombre (nombresHtml) : ni couleurs par rang, ni 2ᵉ couleur à choisir */
+     plusieurs nombres, une couleur par nombre : ni couleurs par rang, ni 2ᵉ couleur à choisir */
   /** @param {StyleBoites} style @param {CouleursDesColonnes} couleurs @returns {string} */
   couleursDesElementsHtml(style, couleurs) {
+    const parNombreHtml = this.couleursDesNombresHtml();
     if (style.repr === "monnaie")
-      return html`<p class="small">La monnaie garde les vraies couleurs des pièces et des billets.</p>`;
+      return html`${parNombreHtml}<p class="small">La monnaie garde les vraies couleurs des pièces et des billets.</p>`;
     // ce qui change selon la représentation : 2ᵉ couleur des bûchettes (l'élastique), fond des boîtes
     const nomDesCinq = style.repr === "buchettes" ? "Élastique" : "5 suivantes",
       boites = ["boite", "constellation"].includes(style.repr),
@@ -127,7 +128,7 @@ const PanneauAspect = {
       titreDeLaCase = style.repr === "buchettes" ? "Élastique de couleur" : "Deux couleurs : 5 + 5",
       cinqHtml = html`<label class="boutonBascule"><input type="checkbox" id="aspectCinq"
         ${style.cinq ? html`checked` : ""}> ${titreDeLaCase}</label>`;
-    if (Tableau.plusieursNombres()) return html`<div class="aspectCouleursParRang">${fondHtml}</div>${cinqHtml}`;
+    if (parNombreHtml) return html`${parNombreHtml}<div class="aspectCouleursParRang">${fondHtml}</div>${cinqHtml}`;
     const rangees = this.RANGS_C.map(([niveauRang, nom]) =>
       this.rangeeHtml(nom, `rang-${niveauRang}`, COULEURS_BOITES, couleurDuRang(style, niveauRang))
     );

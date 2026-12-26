@@ -3,16 +3,15 @@
    Couche : fonctions (lecture/). N'emploie rien.
    Données : aucune.
    Accroches : aucune ; employé par pdf-signes.js, word-encres.js, word-tableaux.js, word-formes.js et odt-encres.js.
-   Pourquoi ainsi : un fond est jugé plus sévèrement qu'une encre : sur un orange ou un bleu moyen, le noir se lit, des
-     lettres rouges et bleues non. Un titre blanc sur un bandeau ou un texte pâle garde sa couleur, dans un PDF comme dans un document
-     Word ou LibreOffice : la même limite sert aux trois. Une encre foncée (noire, mais aussi bleue ou rouge vif) prend
-     les couleurs des syllabes. Avec une police de pictogrammes (Wingdings…), les « lettres » du fichier sont des dessins :
-     un « J » y est un visage qui sourit. */
+   Pourquoi ainsi : la même limite dit qu'une encre se lit sur du papier blanc et qu'un fond est trop foncé ou trop vif
+     pour des lettres rouges et bleues ; elle sert aux PDF comme aux documents Word et LibreOffice. Une encre qui se lit
+     bien (noire, grise comme les consignes d'une fiche, rouge ou bleue comme ses titres) prend les couleurs des
+     syllabes. Un titre blanc sur un bandeau, un gris pâle de bas de page ou un jaune gardent la leur. Avec une police
+     de pictogrammes (Wingdings…), les « lettres » du fichier sont des dessins : un « J » y est un visage qui sourit. */
 
 /** Une couleur : rouge, vert, bleu, de 0 à 1. @typedef {[number, number, number]} Rvb */
 
-const LIMITE_SOMBRE = 0.38,
-  LIMITE_DU_FOND = 0.55;
+const LIMITE_SOMBRE = 0.55;
 const POLICE_DE_PICTOGRAMMES = /wingdings|webdings|dingbats|marlett|^symbol$|opensymbol|segoe ui (?:emoji|symbol)/i;
 
 /** La clarté vue par l'œil, de 0 à 1. @param {Rvb} couleur */
@@ -39,7 +38,7 @@ function estSombreEcrite(couleur) {
  *  @param {string} couleur @returns {boolean} */
 function estFondSombre(couleur) {
   const rvb = couleurEcrite(couleur);
-  return rvb !== null && clarte(rvb) < LIMITE_DU_FOND;
+  return rvb !== null && clarte(rvb) < LIMITE_SOMBRE;
 }
 
 /** Vrai pour une police qui dessine des pictogrammes à la place des lettres. @param {?string} police */
