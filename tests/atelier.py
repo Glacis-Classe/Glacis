@@ -462,6 +462,15 @@ async def controler_sortie_word(evaluer):
         resultat == [True] * 6,
         f"Word : cadres de texte, tableaux, images posées, format de la page, cases écrites : {resultat}",
     )
+    # un caractère que le XML refuse, collé dans un mot dessiné : la fiche part quand même
+    resultat = await evaluer(
+        """(async () => { const mot = Atelier.inserer('barres', {parts: '12 ; 8', total: '2\\u000b0'});
+          const octets = await Atelier.wordImage(mot).then(image => image.length, erreur => String(erreur));
+          Atelier.P().elements.pop(); Atelier.choisir(null); return octets; })()"""
+    )
+    verifier(
+        isinstance(resultat, int) and resultat > 200, f"Word : un mot dessiné avec un caractère refusé : {resultat}"
+    )
     resultat = await evaluer(
         "(() => { const c = Atelier.inserer('reponse', {forme:'cases', label:'', nbc:4}), l = Atelier.inserer('reponse', {n:3, esp:8}); return [c.w, c.h, l.h] })()"
     )
@@ -946,6 +955,7 @@ async def controler_gestion_des_fiches(page, evaluer):
     await page.click('.fenetreDialogue [data-domaine-mes-fiches=""]')
     await page.wait_for_timeout(300)
     await page.locator(".fenetreDialogue [data-supprimer-fiche]").nth(1).click()
+    await page.wait_for_timeout(800)  # le temps que « Supprimer » laisse pour lire sa question
     await page.locator(".fenetreDialogue [data-supprimer-fiche]").nth(1).click()
     await page.wait_for_timeout(400)
     verifier(await evaluer("Atelier.fiches().length") == 1, "supprimer, en deux temps")
@@ -988,7 +998,7 @@ async def controler_boite_a_outils_et_imprimer(navigateur, ctx, page, errs, eval
     await evaluer("afficherVue('tab'), 0")
     await page.wait_for_timeout(700)
     resultat = await evaluer(
-        "(() => { const s = document.querySelector('#sauverLaPageDuTableau').getBoundingClientRect(), i = document.querySelector('#imprimerLeTableau').getBoundingClientRect(), ts = document.querySelector('#sauverLaPageDuTableau .tuileDOutil').getBoundingClientRect(), ti = document.querySelector('#imprimerLeTableau .tuileDOutil').getBoundingClientRect(); return [Math.round(i.width - s.width), Math.round(i.height - s.height), Math.round(ti.width - ts.width)] })()"
+        "(() => { const s = document.querySelector('#sauverLaPageDuTableau').getBoundingClientRect(), i = document.querySelector('#imprimerLeTableau').getBoundingClientRect(), ts = document.querySelector('#sauverLaPageDuTableau svg').getBoundingClientRect(), ti = document.querySelector('#imprimerLeTableau svg').getBoundingClientRect(); return [Math.round(i.width - s.width), Math.round(i.height - s.height), Math.round(ti.width - ts.width)] })()"
     )
     verifier(
         resultat == [0, 0, 0], f"Tableaux : le bouton Imprimer a la taille du bouton d'enregistrement : {resultat}"

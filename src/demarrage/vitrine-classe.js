@@ -25,6 +25,7 @@ import { Presentation } from "../documents/presentation.js";
 import { docxHtml } from "../documents/word-html.js";
 import { Appel, appelDe, basculerAbsent, ecrireAppel } from "../eleves/appel.js";
 import { Cantine } from "../eleves/cantine.js";
+import { Classe } from "../eleves/classe.js";
 import {
   absents,
   coursDouble,
@@ -38,12 +39,13 @@ import {
 import { iconeDuMetier, METIERS_ILLUSTRES } from "../eleves/metiers-images.js";
 import { Metiers } from "../eleves/metiers.js";
 import { ongletEleves, PanneauAppel } from "../eleves/panneau-eleves.js";
+import { chercherDansLesTextes } from "../eleves/prenom-dans-les-textes.js";
 import { Tirage } from "../eleves/tirage.js";
 import { Notes } from "../entete/notes.js";
 import { Rappels, Sonnerie } from "../entete/rappels.js";
 import { ArchivesCJ } from "../journee/archives-cahier-journal.js";
 import { entreeBilan, noterBilan } from "../journee/bilan-du-jour.js";
-import { CahierJournalWord, lireCahierJournal } from "../journee/cahier-journal-word.js";
+import { CahierJournalWord } from "../journee/cahier-journal-word.js";
 import { CahierJournal, EditeurPlan } from "../journee/cahier-journal.js";
 import { ConfigClasse } from "../journee/configuration-classe.js";
 import { Autonomie } from "../journee/cours-double.js";
@@ -64,6 +66,7 @@ import { Creneaux, GlisserC } from "../journee/glisser-creneaux.js";
 import { JourneeFaites } from "../journee/journee-faites.js";
 import { creneauCourant, sondeEmploiDuTemps } from "../journee/moment-hors-de-l-accueil.js";
 import { documentsLies, Rapport } from "../journee/rapport.js";
+import { ouvrirLeCahier, reprendreLeCahier } from "../journee/relecture-du-cahier.js";
 import { dessinerJournee, oublierDessinJournee, rendreJournee } from "../journee/rendu.js";
 import { WidgetNotes } from "../journee/widgets-classe.js";
 import { WgCarte, WgCulture, WidgetCarte, WidgetCeJour, WidgetOeuvre } from "../journee/widgets-culture.js";
@@ -73,6 +76,7 @@ import { colorierOdt } from "../lecture/odt-colorier.js";
 import { colorierWord } from "../lecture/word-colorier.js";
 import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { NoticeRangee } from "../remplacant/notice-rangee.js";
+import { PanneauRemplacant } from "../remplacant/panneau-remplacant.js";
 import { PROG_TOUT, RES_NIV } from "../resultats/programmes-niveaux.js";
 import { Propositions, tranche, TRANCHES } from "../resultats/propositions.js";
 import { ResultatsExcel, Xlsx } from "../resultats/resultats-excel.js";
@@ -102,6 +106,8 @@ const VITRINE_CLASSE = {
   CahierJournalWord,
   Calendrier,
   Cantine,
+  chercherDansLesTextes,
+  Classe,
   colorierOdt,
   colorierWord,
   ConfigClasse,
@@ -139,7 +145,6 @@ const VITRINE_CLASSE = {
   inscritsAuj,
   jour,
   JourneeFaites,
-  lireCahierJournal,
   lundiDe,
   Metiers,
   METIERS_ILLUSTRES,
@@ -154,8 +159,10 @@ const VITRINE_CLASSE = {
     return ongletEleves;
   },
   oublierDessinJournee,
+  ouvrirLeCahier,
   ouvrirReglages,
   PanneauAppel,
+  PanneauRemplacant,
   Pdf,
   pisteNiveau,
   planComplet,
@@ -171,6 +178,7 @@ const VITRINE_CLASSE = {
   Remplacant,
   rendreJournee,
   Reperes,
+  reprendreLeCahier,
   RES_NIV,
   Resultats,
   ResultatsExcel,

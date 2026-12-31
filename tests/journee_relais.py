@@ -135,7 +135,7 @@ async def aller_et_revenir(navigateur, erreurs):
     """Le cahier journal Word et le classeur Excel écrivent le réglage en toutes lettres et le relisent."""
     page = await ouvrir(navigateur, erreurs)
     await page.evaluate(REGLER, "Lecture")
-    lire_word = f"""async (octets) => await lireCahierJournal(await ({OCTETS})(CahierJournalWord.document(new Date(2026, 10, 2))), 'Cahier journal - semaine du 2 novembre 2026.docx')"""
+    lire_word = """async () => reprendreLeCahier(await ouvrirLeCahier(CahierJournalWord.document(new Date(2026, 10, 2)), 'Cahier journal - semaine du 2 novembre 2026.docx'), { toutSuivre: true }).jours"""
     relu = (await page.evaluate(lire_word))["2026-11-05"]["plan"]
     verifier(
         all(activite.get("enseignant") == {} for activite in relu), "Word : une colonne vide suit l'emploi du temps"

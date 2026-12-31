@@ -173,16 +173,18 @@ const Applis = /** @type {Explorer} */ (
       },
       /* sous la grille d'applis ou d'outils : « Choisir les … affichés » (et combien sont masqués), ou « Terminé » pendant le choix */
       barreDeChoixHtml(onglet) {
-        const quoi = onglet?.type === "applis" ? "applis" : "outils";
+        const applis = onglet?.type === "applis",
+          quoi = applis ? "applis" : "outils",
+          choisir = applis ? "Choisir les applis affichées" : "Choisir les outils affichés";
         if (this.choix)
           return html`<div class="explorerChoix on"><span>${svg("coche")} Cochez les ${quoi} à afficher : un clic sur une icône la montre ou la masque.</span><button type="button"
         class="btn actionPrincipale" data-choix>Terminé</button></div>`;
         const nMasq = this.masquesDe(onglet.type).length;
-        const pluriel = nMasq > 1 ? "s" : "";
-        const masques = nMasq ? html`<span class="small">${nMasq} masqué${pluriel}</span>` : html``;
-        const aide = `Décocher les ${quoi} à ne pas montrer (ils restent disponibles : il suffit de les recocher)`;
+        const accord = (applis ? "e" : "") + (nMasq > 1 ? "s" : "");
+        const masques = nMasq ? html`<span class="small">${nMasq} masqué${accord}</span>` : html``;
+        const aide = `Décocher les ${quoi} à ne pas montrer (${applis ? "elles" : "ils"} restent disponibles : il suffit de les recocher)`;
         return html`<div class="explorerChoix"><button type="button"
-      class="btn mini" data-choix title="${aide}">${svg("rouage")}<span>Choisir les ${quoi} affichés</span></button>${masques}</div>`;
+      class="btn mini" data-choix title="${aide}">${svg("rouage")}<span>${choisir}</span></button>${masques}</div>`;
       },
       /* les onglets (contrôle segmenté : la pastille glisse, coeur/animations.js) */
       rendreOnglets(fond, onglets) {

@@ -10,6 +10,7 @@ import { ajouterJours, dateDuTexte, lundiDe, memeJour } from "../calendrier/cale
 import { Actions } from "../coeur/actions.js";
 import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -45,6 +46,8 @@ function lignePlanSuivi(planDuJourLu, j) {
   const absents = j.absents?.length ? ` · ${j.absents.length} absent${sAuPluriel(j.absents.length)}` : "";
   return `Plan suivi : ${source}${remplacant}${absents}`;
 }
+const RAPPORT_DU_JOUR = declarerEcranProtege("Rapport du jour", { fenetres: ["rapportjour"] });
+
 /** Le rapport du jour (texte, ouvrir, ecrire). */
 const JourneeFaites = {
   /** le jour du rapport ouvert @type {?Date} */
@@ -137,7 +140,7 @@ const JourneeFaites = {
   },
   /** Ouvre le rapport du jour. @param {Date} [date] */
   async ouvrir(date) {
-    if (!(await Code.exiger("Rapport du jour"))) return;
+    if (!(await Code.exiger(RAPPORT_DU_JOUR))) return;
     this.jourOuvert = date || this.jourDefaut() || this.dernierJour();
     if (!this.jourOuvert) return toast("Aucun jour de classe à résumer.", "warn");
     Panneaux.fermer("rapportjour");

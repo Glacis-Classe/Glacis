@@ -8,6 +8,8 @@ from playwright.async_api import async_playwright
 from commun import RACINE, lancer, url, verifier
 
 PAGE_EN_LIGNE = RACINE / "dist" / "en-ligne" / "index.html"
+# la page qui conduit au bon fichier, selon l'ordinateur ; l'accueil du site laissait chercher
+PAGE_TELECHARGER = "https://glacis-classe.fr/telecharger"
 TITRE_APERCU = "document.querySelector('.enLigneApercu h3')?.textContent || ''"
 
 
@@ -27,6 +29,8 @@ async def apercu_puis_fermer(page, attendu):
     except Exception:
         verifier(False, f"aperçu « {attendu} » absent (titre lu : {await page.evaluate(TITRE_APERCU)!r})")
         return False
+    lien = await page.locator(".enLigneApercu a.btn").get_attribute("href")
+    verifier(lien == PAGE_TELECHARGER, f"« Découvrir la version installée » mène à {lien}")
     await page.locator(".enLigneApercu [data-fermer]").click()
     await page.wait_for_function("!document.querySelector('.enLigneApercu')")
     return True
@@ -139,6 +143,8 @@ async def main():
         )
         await titre_du_ruban(page)
         verifier(await page.locator("#demoQuitter").count() == 0, "« Quitter » dans la version en ligne")
+        installer = await page.locator("#demoInstaller").get_attribute("href")
+        verifier(installer == PAGE_TELECHARGER, f"« Installer Glacis » mène à {installer}")
         await page.locator("[data-tuto=commencer]").wait_for(timeout=8000)  # ouvert d'office dans la version en ligne
         await page.locator("[data-tuto=replier]").click()
         await fonctions_ouvertes(page)

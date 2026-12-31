@@ -3,15 +3,18 @@
    Couche : fonctions (preparer/). Membres ajoutés à Plan (Plan.declarerPartie, preparer/plan-de-classe.js).
    Données : n'écrit rien elle-même : chaque changement passe par Plan.modifier (preparer/plans-de-classe.json).
    Accroches : aucune.
-   Pourquoi ainsi : le formulaire est la plus grosse partie du plan de classe ; à part, chaque fichier reste lisible. */
+   Pourquoi ainsi : le formulaire est la plus grosse partie du plan de classe ; à part, chaque fichier reste lisible. Comme dans les
+     Groupes (eleves/groupes-regles.js), qui séparer de qui est l'affaire de l'enseignant : pendant un remplacement, les règles
+     s'appliquent sans se montrer. */
 
 import { Dialogue } from "../coeur/dialogues.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { A4 } from "../documents/fiche-a4.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
+import { eleves, encoreUnEleve } from "../eleves/eleves-et-appel.js";
 import { PL_MEUBLES, PL_REGLES, PL_ZONES } from "./plan-de-classe-donnees.js";
 import { Plan } from "./plan-de-classe.js";
 
@@ -121,7 +124,7 @@ Plan.declarerPartie(
       const puce = eleve =>
         html`<span class="planPastilleEleve${gauchers.includes(eleve) ? " g" : ""}" data-eleve-plan="${eleve}">${eleve}</span>`;
       const toutLeMonde = listeEleves.length ? html`<span class="small">Tout le monde est placé.</span>` : "";
-      const aucunEleve = html`<p class="small">Aucun élève : ajoutez-les dans Réglages › Élèves de la classe.</p>`;
+      const aucunEleve = html`<p class="small">Aucun élève : ajoutez-les dans Réglages › La classe.</p>`;
       const boutons = html`<button class="btn actionPrincipale" id="planPlacementAutomatique">${svg("eclair", "iconeSvg iconeDansTexte")}Placement automatique</button><button class="btn" \
 id="planViderLesPlaces">Vider les places</button>`;
       return html`<h3>Les élèves <span class="small">(${listeEleves.length})</span></h3>
@@ -130,8 +133,12 @@ id="planViderLesPlaces">Vider les places</button>`;
       <div class="editeurLigne">${boutons}</div>
       <p class="small">Le placement automatique suit les règles ci-dessous et évite de remettre côte à côte des élèves déjà voisins dans les plans précédents.</p>`;
     },
-    /** Les règles du plan (chacune avec sa force et son bouton pour la retirer) et la ligne pour en ajouter une. @param {PlanDeClasse} plan @param {string[]} listeEleves */
+    /** Les règles du plan (chacune avec sa force et son bouton pour la retirer) et la ligne pour en ajouter une ; pour un remplaçant,
+     *  seulement ce qu'elles font. @param {PlanDeClasse} plan @param {string[]} listeEleves */
     htmlRegles(plan, listeEleves) {
+      if (ModeRemplacant.actif())
+        return html`<h3>Les règles</h3>
+      <p class="small">Réservé à l'enseignant. Ses règles s'appliquent au placement automatique.</p>`;
       // une règle : sa phrase, sa force, le bouton qui la retire
       /** @param {RegleDePlacement} regle @param {number} i */
       const regleHtml = (regle, i) => {
@@ -274,6 +281,7 @@ data-supprimer-regle="${i}">${svg("fermer")}</button></div>`;
             meuble.places = meuble.places.map(() => null);
           })
         );
+      if (!$("#planAjouterRegle", formulaire)) return; // pour un remplaçant, les règles ne se montrent pas
       /** Lit le type de règle choisi. */
       const typeR = () => {
         const type = /** @type {HTMLInputElement} */ ($("#planRegleType", formulaire)).value;
@@ -304,6 +312,7 @@ data-supprimer-regle="${i}">${svg("fermer")}</button></div>`;
           regle.meuble = place.meuble.id;
           regle.rang = place.i;
         }
+        if (![regle.eleve, regle.autreEleve || regle.eleve].every(encoreUnEleve)) return this.rendreTout();
         this.modifier(brouillon => {
           brouillon.regles = [...(brouillon.regles || []), regle];
         });

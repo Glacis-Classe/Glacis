@@ -8,15 +8,43 @@
    Données : efface les clés du navigateur PREFIXE_DES_CLES + …, la base IndexedDB et, sur demande, le dossier de la classe (après une sauvegarde).
    Accroches : aucune. */
 import { Code } from "../coeur/code-protection.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { DOSSIER_NOM, PREFIXE_DES_CLES } from "../coeur/edition.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc } from "../coeur/page.js";
-import { Sauvegarde } from "../coeur/sauvegardes.js";
+import { $, elementExige, esc, html } from "../coeur/page.js";
+import { quelquesChemins } from "../coeur/pannes-du-dossier.js";
 import { DossierRetenu } from "../coeur/stockage-navigateur.js";
 import { Dossier, Store } from "../coeur/stockage.js";
-import { maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
+import { texteDeRecherche } from "../coeur/temps.js";
+import { effacerLeDossier, sauvegarderAvantDEffacer } from "./dossier-a-effacer.js";
+
+const REINITIALISATION = declarerEcranProtege("Réinitialisation : code de protection", { seulementUnGeste: true });
+
+/** Sauvegarde le dossier avant de l'effacer ; faux, et dit pourquoi, s'il manquerait un fichier à la sauvegarde. */
+async function toutEstSauvegarde() {
+  const manquants = await sauvegarderAvantDEffacer().catch(erreur => {
+    JournalErreurs.rattrapee(erreur, "réinitialisation : sauvegarde à relire");
+    return null;
+  });
+  if (!manquants) toast("La sauvegarde a échoué : rien n'a été effacé.", "warn", 9000);
+  else if (manquants.length)
+    toast(
+      `Rien n'a été effacé : la sauvegarde ne peut pas garder ${quelquesChemins(manquants)}. Rangez ailleurs ce que vous voulez garder, supprimez le reste, puis recommencez.`,
+      "warn",
+      15000
+    );
+  return manquants?.length === 0;
+}
+
+/** Les dossiers que l'ordinateur a refusé d'effacer. @param {string[]} restes */
+const direCeQuiReste = restes =>
+  DialogueProtege.confirmer(
+    html`Tout est effacé, sauf : <b>${restes.join(", ")}</b>.<br><span class="small">Un fichier y est sans doute ouvert dans un
+      autre logiciel (Excel, Word…). Fermez-le, puis recommencez la réinitialisation.</span>`,
+    { ok: "Compris" }
+  );
 
 /** La réinitialisation cachée (Réglages, protégée par le code) : effacer le poste ou le dossier, après une sauvegarde. */
 const Reinit = {
@@ -25,16 +53,14 @@ const Reinit = {
   /** Demande le code, puis ce qu'il faut effacer (ce navigateur, ou le navigateur et le dossier) et le mot «
    *  RÉINITIALISER », avant d'effacer. */
   async lancer() {
-    if (Code.defini()) {
-      Code.retablir({ ouvert: false });
-      if (!(await Code.exiger("Réinitialisation : code de protection"))) return;
-    }
+    if (!(await Code.exiger(REINITIALISATION, { redemander: true }))) return;
     const dossier = !!Store.dir;
     const aideDuDossierHtml = dossier
-      ? "Efface aussi les réglages, le calendrier, l'appel, le cahier journal et les rapports du dossier. " +
-        "Une sauvegarde complète est faite juste avant (Réglages › Restaurer). Les documents et les sauvegardes sont gardés."
+      ? "Efface aussi les données de la classe : réglages, élèves, calendrier, appel, cahier journal, rapports, résultats, " +
+        "fiches de préparation, fiches de l'Atelier, et ce que les applis ont gardé. Une sauvegarde complète est faite juste avant " +
+        "(Réglages › Dossier et sauvegardes). Les documents, les thèmes, les applis et les sauvegardes restent."
       : "Aucun dossier connecté dans ce navigateur.";
-    const portee = await Dialogue.ouvrir(
+    const portee = await DialogueProtege.ouvrir(
       `<h3>⚠ Réinitialiser Glacis</h3>
       <p class="small">Fonction de maintenance, pour remettre à zéro une copie de démonstration ou de test.</p>
       <label class="caseACocher reinitialisationOption"><input type="radio" name="rsP" value="nav" checked> <span><b>Ce navigateur seulement</b><br>` +
@@ -67,33 +93,11 @@ const Reinit = {
    *  du navigateur et sa base ; la page est rechargée. */
   async effacer(/** @type {boolean} */ dossier) {
     toast("Réinitialisation en cours…", "", 20000);
-    if (dossier && Store.dir) {
-      if (
-        !(await Sauvegarde.faire(
-          "avant-reinitialisation_" +
-            texteDeLaDate(maintenant()) +
-            "_" +
-            String(maintenant().getHours()).padStart(2, "0") +
-            "h" +
-            String(maintenant().getMinutes()).padStart(2, "0")
-        ))
-      ) {
-        return toast("La sauvegarde a échoué : rien n'a été effacé.", "warn", 9000);
-      }
-    }
+    const leDossierAussi = dossier && !!Store.dir;
+    if (leDossierAussi && !(await toutEstSauvegarde())) return;
     /* plus aucune écriture à partir d'ici */
     Store.geler();
-    clearInterval(/** @type {import("../coeur/stockage.js").VerrouDuPoste} */ (Dossier)._minuterieVerrou);
-    if (dossier && Store.dir) {
-      for (const sousDossier of ["reglages", "calendrier", "cahier-journal", "suivi", "rapports"]) {
-        try {
-          await Store.dir.removeEntry(sousDossier, { recursive: true });
-        } catch (e) {
-          console.warn(sousDossier, e);
-          JournalErreurs.rattrapee(e, "réinitialisation : suppression d'un sous-dossier");
-        }
-      }
-    }
+    const restes = leDossierAussi ? await effacerLeDossier() : [];
     try {
       for (const cle of Object.keys(localStorage))
         if (cle.startsWith(PREFIXE_DES_CLES + "")) localStorage.removeItem(cle);
@@ -131,6 +135,7 @@ const Reinit = {
       console.warn(e);
       JournalErreurs.rattrapee(e, "réinitialisation");
     }
+    if (restes.length) await direCeQuiReste(restes);
     setTimeout(() => location.reload(), 400);
   },
 };

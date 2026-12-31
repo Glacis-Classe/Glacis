@@ -51,6 +51,16 @@ const sansSaFiche = activite =>
     ? { ...activite, ressources: activite.ressources.filter(({ type }) => type !== "fiche") }
     : activite;
 
+/** Une activité avec un autre contenu, celui de la semaine B ou d'un autre niveau. Un pictogramme choisi à la main pour un
+ *  titre ne va pas à un autre titre, ni « matière choisie à la main » à une autre matière. @template {object} Activite @template {{titre?: string, type?: string}} Contenu
+ *  @param {Activite} activite @param {Contenu} contenu @returns {Activite & Contenu} */
+const avecCetAutreContenu = (activite, contenu) => ({
+  ...activite,
+  ...(contenu.titre ? { icone: undefined } : {}),
+  ...(contenu.type ? { modifType: undefined } : {}),
+  ...contenu,
+});
+
 /** L'activité sans séance, ni écrite ni en fiche : il n'en reste que le créneau. @template {ActiviteAPreparer} T
  *  @param {T} activite @returns {T} */
 const sansSeance = activite => sansSaFiche({ ...activite, contenu: "" });
@@ -95,6 +105,7 @@ const differenciationDeLActivite = activite =>
 export {
   FichesLiees,
   sansSaFiche,
+  avecCetAutreContenu,
   sansSeance,
   estPreparee,
   aDesPhases,

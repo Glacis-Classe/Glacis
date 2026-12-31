@@ -7,6 +7,7 @@
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
 import { Dialogue } from "../coeur/dialogues.js";
+import { melanger } from "../coeur/hasard.js";
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, esc, html } from "../coeur/page.js";
 import { RitChrono } from "./cartes-des-rituels.js";
@@ -81,7 +82,7 @@ const RitLecture = {
     const n = RitSerie.reglages("lecture").n;
     return [6, 8, 10, 12, 15, 20].includes(/** @type {number} */ (n)) ? /** @type {number} */ (n) : 0;
   },
-  /** Dessine le rituel : une série gardée (🔒) reprend le même ordre de mots ; boutons 🔒 et 🖨 sous la carte. */
+  /** Dessine le rituel : une série gardée (le cadenas) reprend le même ordre de mots ; boutons « Garder » et « Imprimer » sous la carte. */
   rendre() {
     const cle = this.cleListe(),
       verrou = RitMemo.verrou("lecture");
@@ -104,7 +105,7 @@ const RitLecture = {
   /** La série : N mots tirés de la liste (ou toute la liste), mélangés ; à la fin, toute la série à relire, en lignes de
    *  couleurs numérotées (socle commun des rituels en cartes). @returns {string[]} */
   tirer() {
-    const melangee = [...this.liste()].sort(() => Math.random() - 0.5),
+    const melangee = melanger(this.liste()),
       n = this.nombre();
     return n ? melangee.slice(0, n) : melangee;
   },
@@ -183,7 +184,7 @@ const RitLecture = {
     /* la liste, puis la liste mélangée, jusqu'à dix lignes : les bons lecteurs ne manquent pas de mots */
     const mots = [...liste];
     while (liste.length && mots.length < colonnes * 10) {
-      const melange = [...liste].sort(() => Math.random() - 0.5);
+      const melange = melanger(liste);
       if (melange[0] === mots.at(-1)) melange.push(/** @type {string} */ (melange.shift()));
       mots.push(...melange);
     }
@@ -229,7 +230,7 @@ const RitLecture = {
     // choix de la durée et de la répétition de la liste
     /** @type {?ChoixDeLecture} */
     const reponse = await Dialogue.ouvrir(
-      html`<h3>🖨 Imprimer : lecture de mots</h3>
+      html`<h3>${svg("imprimer", "iconeSvg iconeDansTexte")}Imprimer : lecture de mots</h3>
       <p class="small">Une grille de mots à lire, avec le total au bout de chaque ligne pour compter vite les mots lus.</p>
       <label>Durée <select id="impressionLectureDuree"><option value="1">1 minute</option><option value="2">2 minutes</option></select></label>
       <label class="caseACocher"><input type="checkbox" id="impressionLectureRepeter" checked> répéter la liste (mélangée) pour remplir la page</label>
@@ -252,7 +253,7 @@ const RitLecture = {
     let mots = [...this.mots];
     if (reponse.repeter && mots.length)
       while (mots.length < colonnes * lignes) {
-        const melange = [...this.mots].sort(() => Math.random() - 0.5);
+        const melange = melanger(this.mots);
         if (melange[0] === mots.at(-1)) melange.push(/** @type {string} */ (melange.shift()));
         mots.push(...melange);
       }

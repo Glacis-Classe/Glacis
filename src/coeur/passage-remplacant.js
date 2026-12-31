@@ -12,21 +12,29 @@ import { DroitsAcces } from "./droits-acces.js";
 import { ModeRemplacant } from "./edition.js";
 import { Dossier, Store } from "./stockage.js";
 
-/** Engage le mode : ce qui attend d'être enregistré l'est d'abord, puis les règles s'appliquent partout. */
-async function engagerLeMode() {
+/** Engage le mode : les écrans de l'enseignant se ferment, ce qui attend d'être enregistré l'est, puis les règles s'appliquent
+ *  partout. @param {{fermerLesEcrans?: () => void, suite?: boolean}} [options] fermerLesEcrans : appelé tant que ce qui s'écrivait
+ *    est encore à l'enseignant ; suite : une autre fenêtre a déjà engagé le mode, celle-ci la suit */
+async function engagerLeMode({ fermerLesEcrans = () => {}, suite = false } = {}) {
   if (ModeRemplacant.actif()) return;
-  await Store.vider();
-  ModeRemplacant.noter(true);
-  if (Store.dir) Store.retablir({ dir: DroitsAcces.dossier(Store.dir) });
+  ModeRemplacant.noterLePassage(true);
+  try {
+    fermerLesEcrans();
+    await Store.vider();
+  } finally {
+    ModeRemplacant.noterLePassage(false);
+    changerDeMode(true, suite);
+    if (Store.dir) Store.retablir({ dir: DroitsAcces.dossier(Store.dir) });
+  }
 }
 
 /** Quitte le mode : le travail du remplaçant est enregistré, ses essais sont oubliés, puis tout le dossier est relu (les
- *  données fermées ne l'avaient pas été). */
-async function quitterLeMode() {
+ *  données fermées ne l'avaient pas été). @param {boolean} [suite] vrai : une autre fenêtre l'a déjà quitté */
+async function quitterLeMode(suite = false) {
   if (!ModeRemplacant.actif()) return;
   await Store.vider();
   const dossier = Store.dossierEntier();
-  ModeRemplacant.noter(false);
+  changerDeMode(false, suite);
   const memoire = { ...Store.memoire },
     connus = { ...Store.connus };
   for (const cle of DroitsAcces.DONNEES_PAR_DROIT.passager) {
@@ -37,6 +45,13 @@ async function quitterLeMode() {
   await Store.prechargerGros();
   if (dossier) await Dossier.brancher(dossier);
   else toutRafraichir();
+}
+
+/** Le mode change dans cette fenêtre, et pour toutes les autres si c'est ici qu'on l'a demandé : une fenêtre qui en suit une
+ *  autre n'écrit rien dans le navigateur, elle pourrait y effacer un changement plus récent. @param {boolean} actif @param {boolean} suite */
+function changerDeMode(actif, suite) {
+  if (suite) ModeRemplacant.suivre(actif);
+  else ModeRemplacant.noter(actif);
 }
 
 export { engagerLeMode, quitterLeMode };

@@ -132,7 +132,7 @@ Rituels.declarerPartie({
     zone.innerHTML = html`<div class="flash"><div class="carteFlash" id="emplacementCarteFlash"></div>
       <div class="flashBoutons"><span class="small" id="flashCompteur"></span>${RitCommandes.html("oeil", "Montrer la réponse", { id: "boutonReponseFlash", etat: false, attrs: html`disabled` })}${RitCommandes.html("suivant", "Carte suivante", { id: "flSuiv", texte: "Suivant", classe: "actionPrincipale" })}
         ${RitCommandes.html("grille", "Imprimer le plan à plastifier : une case numérotée par carte, pour écrire le nombre vu", { id: "flPlan" })}
-        ${RitCommandes.html("correction", "Afficher le corrigé de la série : les nombres des cartes, dans les cases du plan", { id: "flCor" })}</div></div>`;
+        ${RitCommandes.html("coche", "Afficher le corrigé de la série : les nombres des cartes, dans les cases du plan", { id: "flCor" })}</div></div>`;
     elementExige("#flPlan").onclick = () => RitSerie.plan({ titre: "Flash Maths", grille: nombreCartes });
     elementExige("#flCor").onclick = () => this.finSerie();
     /** Lit les réglages du Flash Maths dans les champs et les enregistre. */

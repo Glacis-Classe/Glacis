@@ -4,7 +4,7 @@
    Accroches : s'inscrit dans OUTILS (id « monnaie ») ; images de monnaie-images.js ; mouvements de coeur/physique.js et
      de coeur/animations.js ; PIECES est aussi lu par rituels/fleur-des-nombres.js.
    Pourquoi ainsi (demandes et décisions d'origine) :
-   · total affiché ou caché · « 🎲 Un prix » à payer, vérifier, solution
+   · total affiché ou caché · « Un prix » à payer, vérifier, solution
    · « Sans prix » : on peut quitter « Un prix » et revenir au tapis libre ; le total
      retrouve l'affichage d'avant (retenu dans totalAvant) ;
    Monnaie « vivante » (17 novembre 2026, outils « vivants ») :
@@ -19,10 +19,11 @@
    · le tapis est mis à jour élément par élément (rien n'est réécrit), pour que les mouvements ne soient pas coupés. */
 import { svg } from "../coeur/icones.js";
 import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
-import { $, elementExige, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { armer, echangeables } from "./monnaie-echange.js";
+import { annuler, ecouterCtrlZ, majBoutonAnnuler, retenir } from "./monnaie-historique.js";
 import { decomposer, nouveauPrix, quitterPrix, solution, verifier } from "./monnaie-prix.js";
 import {
   ajouter,
@@ -135,7 +136,7 @@ const Monnaie = /** @type {OutilMonnaie} */ (
         }
       );
     },
-    /** l'en-tête dans le gabarit : la corbeille (vider le tapis), le tiroir ⚙ (centimes, billets de 200 € et 500 €) et « ? » ; les actions sont dans la capsule */
+    /** l'en-tête dans le gabarit : ↶, la corbeille (vider le tapis), le tiroir ⚙ (centimes, billets de 200 € et 500 €) et « ? » ; les actions sont dans la capsule */
     monterEnTete(fenetre) {
       this.fenetre = fenetre;
       const gabarit = Panneaux.gabarit(fenetre, {
@@ -143,11 +144,27 @@ const Monnaie = /** @type {OutilMonnaie} */ (
         reglages: { nom: "Réglages de la monnaie", construire: tiroir => this.dessinerTiroir(tiroir) },
         aide: () => this.bulles(),
       });
+      const boutonAnnuler = el(
+        "button",
+        {
+          type: "button",
+          class: "boutonPictogramme",
+          id: "monnaieAnnuler",
+          title: "Annuler le dernier geste (Ctrl+Z)",
+          "aria-label": "Annuler le dernier geste",
+        },
+        svg("annuler")
+      );
+      boutonAnnuler.onclick = () => annuler(this);
+      /** @type {HTMLElement} */ (gabarit.corbeille).before(boutonAnnuler);
+      majBoutonAnnuler(this);
       this.tiroir = gabarit.tiroir;
       fenetre.addEventListener("fermeture", () => (this.fenetre = this.tiroir = null));
     },
-    /** Vide le tapis : plus aucune pièce ni aucun billet, ni verdict. */
+    /** Vide le tapis : plus aucune pièce ni aucun billet, ni verdict ; ↶ remet tout. */
     vider() {
+      if (this.tapis.length) retenir(this);
+      this.solutionEnCours = undefined;
       this.tapis = [];
       this.verdict = "";
       this.note = "";
@@ -183,7 +200,8 @@ const Monnaie = /** @type {OutilMonnaie} */ (
         { sur: "#monnaieCasser", texte: "Casser : 1 pièce ou billet contre 10 plus petits qui valent autant." },
         { sur: "#monnaieRanger", texte: "Ranger le tapis : billets en haut, pièces dessous, par valeur." },
         { sur: "#monnaieBasculeTotal", texte: "Montrer ou cacher le total du tapis." },
-        { sur: "#mnVid", texte: "Vider le tapis." },
+        { sur: "#monnaieAnnuler", texte: "Annuler le dernier geste (Ctrl+Z)." },
+        { sur: "#mnVid", texte: "Vider le tapis : ↶ remet tout." },
         { sur: ".boutonReglagesPanneau", texte: "Réglages : centimes, billets de 200 € et 500 €." },
       ];
     },
@@ -301,11 +319,6 @@ prix</button>`;
       elementExige("#monnaieRanger", fenetre).onclick = () => ranger(this);
       elementExige("#monnaieEchanger", fenetre).onclick = () => armer(this, "echange");
       elementExige("#monnaieCasser", fenetre).onclick = () => armer(this, "casse");
-      corps
-        .querySelectorAll("[data-valeur-piece]")
-        .forEach(
-          element => (element.onclick = () => this.ajouter(+(/** @type {string} */ (element.dataset.valeurPiece))))
-        );
       this.rendreTapis();
     },
     /* ----- l'échelle du tapis et la taille des pièces ----- */
@@ -353,6 +366,7 @@ prix</button>`;
   })
 );
 
+ecouterCtrlZ(Monnaie);
 declarerOutils({
   id: "monnaie",
   rang: 90,

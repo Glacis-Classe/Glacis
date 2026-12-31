@@ -34,9 +34,18 @@ async def verifier(navigateur, largeur):
     # Tirage sans élèves.
     await page.evaluate("Panneaux.fermer('appel')")
     await page.evaluate("Tirage.ouvrir ? Tirage.ouvrir() : afficherOngletEleves('tirage')")
-    await page.evaluate("Tirage.tirer()")
+    # dit dès l'ouverture : « Tirer au sort » n'a rien à faire et s'éteint
     await page.wait_for_selector("#tirageAjouterEleves")
+    assert await page.locator("#btnTirer").is_disabled()
     assert "Aucun élève" in await page.locator("#tirageResultatsZone").inner_text()
+    # Les premiers prénoms arrivent : le tirage s'ouvre ; tous retirés du tirage, il le dit.
+    await page.evaluate(
+        "Store.set('eleves',{liste:['Alice','Bruno'],horsTirage:['Alice','Bruno'],niveaux:['CP']});Tirage.rendreTags()"
+    )
+    await page.click("#btnTirer")
+    assert "tous hors tirage" in await page.locator("#tirageResultatsZone").inner_text()
+    await page.evaluate("Panneaux.fermer('tirage')")
+    await verifier_la_cantine_sans_repas(page)
     # Anneau de focus d'une case nue.
     await page.evaluate(
         'document.body.insertAdjacentHTML(\'beforeend\',\'<input id="ckTest" type="checkbox" style="position:fixed;left:5px;top:5px">\')'
@@ -51,6 +60,26 @@ async def verifier(navigateur, largeur):
     assert sortie == "2px", sortie
     assert not erreurs, erreurs
     await contexte.close()
+
+
+async def verifier_la_cantine_sans_repas(page):
+    """La cantine ne se valide pas à zéro sans qu'on le dise : sans élèves, pas de bouton ; rien de noté, une question."""
+    await page.evaluate("Store.set('eleves',{liste:[],horsTirage:[],niveaux:['CP']});Cantine.ouvrir('appel')")
+    await page.wait_for_selector("#cantineAjouterEleves")
+    assert await page.locator("#cantineValider").count() == 0
+    await page.evaluate("Store.set('eleves',{liste:['Alice','Bruno'],horsTirage:[],niveaux:['CP']});Cantine.rendre()")
+    await page.click("#cantineValider")
+    await page.click(".fenetreDialogue [data-annuler]")
+    assert not await page.evaluate("Cantine.etat()?.valide"), "annuler laisse la cantine à valider"
+    await page.click("#cantineValider")
+    await page.click(".fenetreDialogue [data-ok]")
+    await page.wait_for_function("Cantine.etat()?.valide && Cantine.etat().liste.length === 0")
+    # « Personne » le dit déjà : pas de question
+    await page.click("#cantineAucun")
+    await page.click("#cantineValider")
+    await page.wait_for_function("Cantine.etat()?.valide")
+    assert await page.locator(".fenetreDialogue").count() == 0
+    await page.evaluate("Panneaux.fermer('cantine')")
 
 
 async def main():

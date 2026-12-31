@@ -13,6 +13,7 @@ import { heureTexte, minutesDepuisMinuit } from "../coeur/temps.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { lieuTexte } from "../journee/activites-du-moment.js";
 import { couleur } from "../journee/deroule.js";
+import { pictogrammeDuCreneau } from "../journee/pictogramme-du-creneau.js";
 import { momentsDansLaJournee, vueAvecSaVariante } from "../journee/presence-enseignant.js";
 import { sansSeance } from "../journee/seance-preparee.js";
 import { EdtSemaine } from "./edt-semaine.js";
@@ -73,7 +74,7 @@ function titreDuNiveau(item, niveau, niveaux) {
 function pastilleDocuments(documents) {
   if (!documents?.length) return "";
   const pluriel = documents.length > 1 ? "s" : "";
-  return html`<span class="grilleCarteRessources" title="${documents.length} document${pluriel} joint${pluriel}">📎</span>`;
+  return html`<span class="grilleCarteRessources" title="${documents.length} document${pluriel} joint${pluriel}">${svg("trombone")}</span>`;
 }
 
 /** Un trait bleu, au bord de la voie de chaque niveau, quand l'enseignant est avec lui ; rien sur une carte basse, ni quand
@@ -112,7 +113,7 @@ function dessinerCarte(bloc, top, h, numeroColonne, detail, quoi) {
     texteDetail = detail(item);
   const ouverture = html`<div class="grilleCarte${taille}${marquesDeCarte(item, bloc)}" data-col="${numeroColonne}" data-carte-rang="${bloc.i}" tabindex="0"
   style="${styleCarte(bloc, top, h)}" title="${bulleDeCarte(item, bloc, plage, titres)}">`;
-  const icone = html`<span class="grilleIcone">${svg(item.icone || "etoile")}</span>`,
+  const icone = html`<span class="grilleIcone">${svg(pictogrammeDuCreneau(item))}</span>`,
     horaire = html`<span class="grilleCarteHoraire">${plage}</span>`,
     poignee = html`<span class="grillePoigneeDeDuree" title="Tirer pour changer la durée"></span>`;
   // le détail n'a pas de place sous les titres d'un cours double
@@ -196,7 +197,7 @@ function dessinerCarteDeFond(bloc, top, h, numeroColonne) {
   const classes = `grilleCarte carteDeFond${h < 52 ? " carteSurUneLigne" : ""}${estPause ? " creneauPause" : ""}`,
     action = estPause ? "" : " : cliquer pour la remplacer pendant la période",
     bulle = `${item.titre} · ${plage} · emploi du temps de l'année${action}`;
-  const contenuHtml = html`<span class="grilleIcone">${svg(item.icone || "etoile")}</span><span class="grilleCarteTitre">${item.titre}</span>`;
+  const contenuHtml = html`<span class="grilleIcone">${svg(pictogrammeDuCreneau(item))}</span><span class="grilleCarteTitre">${item.titre}</span>`;
   return html`<div class="${classes}" data-col="${numeroColonne}" data-bloc-indice="${bloc.i}" style="${styleCarte(bloc, top, h)}"
   title="${bulle}">${contenuHtml}<span class="grilleCarteHoraire">${plage}</span></div>`;
 }

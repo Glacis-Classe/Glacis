@@ -3,9 +3,10 @@
    Fichier : suivi/fluence.json
    Couche : fonctions (tableaux/) ; lit les prénoms (eleves/) et le calendrier (calendrier/).
    Données : lit et écrit suivi/fluence.json (donnée « fluence », déclarée ici).
-   Accroches : PrenomsSuivis.declarer (un prénom changé suit dans les mesures) ; ajoute ses boutons à ceux du tableau Lecture (Fluence.actionsLecture).
+   Accroches : PrenomsSuivis.declarer (un prénom changé suit dans les mesures) ; écoute « eleve:efface » (l'élève qui lit) ; ajoute ses boutons à ceux du tableau Lecture (Fluence.actionsLecture).
    Boucle admise avec lecture.js : la fluence est une partie du tableau Lecture (elle lit sa source et son curseur, la
      Lecture affiche ses boutons et lui passe ses touches) ; chacun emploie l'autre (règles du code, § 2). */
+import { Crochets } from "../coeur/crochets.js";
 import { DonneesFermees } from "../coeur/donnees-fermees.js";
 import { DroitsAcces } from "../coeur/droits-acces.js";
 import { svg } from "../coeur/icones.js";
@@ -14,7 +15,8 @@ import { $, el, elementExige, html } from "../coeur/page.js";
 import { son } from "../coeur/son-et-ecran.js";
 import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { eleves, niveauDe } from "../eleves/eleves-et-appel.js";
+import { estUnEleve, niveauDe } from "../eleves/eleves-et-appel.js";
+import { brancherLEcrouDuMenu, menuDesElevesHtml } from "../eleves/menu-des-eleves.js";
 import { PrenomsSuivis } from "../eleves/prenoms-suivis.js";
 import { ouvrirLesResultats } from "./fluence-resultats.js";
 import { Minute } from "./lecture-syllabaire-minute.js";
@@ -51,10 +53,14 @@ import { Tableau } from "./tableaux.js";
 declarerDonnee("fluence", "suivi/fluence.json", { mesures: [] });
 PrenomsSuivis.declarer({
   lieu: "Fluence",
+  cle: "fluence",
   lire: () => /** @type {{mesures: MesureDeFluence[]}} */ (Store.get("fluence")),
   remplacer: (fluence, remplacer) => ({
     ...fluence,
-    mesures: fluence.mesures.map(mesure => ({ ...mesure, eleve: remplacer(mesure.eleve) })),
+    mesures: fluence.mesures.flatMap(mesure => {
+      const eleve = remplacer(mesure.eleve);
+      return eleve === null ? [] : { ...mesure, eleve };
+    }),
   }),
   ecrire: fluence => Store.set("fluence", fluence),
 });
@@ -183,7 +189,7 @@ const Fluence = {
   /* lecture finie : l'enseignant clique sur le dernier mot lu */
   htmlFin() {
     return html`<div class="fluenceChrono fini">${this.fmt(this.duree - this.ecoule)}</div>
-        <p class="fluenceMessage">${this.ecoule >= this.duree ? "⏰ Temps écoulé !" : "Lecture terminée."} Cliquez sur le <b>dernier mot lu</b>.</p>`;
+        <p class="fluenceMessage">${this.ecoule >= this.duree ? "Temps écoulé !" : "Lecture terminée."} Cliquez sur le <b>dernier mot lu</b>.</p>`;
   },
   /* résultats : mots lus, erreurs (corrigeables avec − et +) et mots correctement lus par minute, comparés aux repères du niveau de l'élève */
   htmlBilan() {
@@ -209,6 +215,7 @@ const Fluence = {
     /** Branche une action sur un bouton ou un champ, s'il existe dans l'état affiché.
      *  @param {string} id @param {string} evenement @param {(evenement: Event) => void} action */
     const sur = (id, evenement, action) => $(id, conteneur)?.addEventListener(evenement, action);
+    if (this.etat === "prep") brancherLEcrouDuMenu(conteneur, "fluence", "la fluence");
     sur("#fluenceEleve", "change", evenement => (this.eleve = champDe(evenement).value));
     sur("#fluenceDuree", "change", evenement => (this.duree = +champDe(evenement).value));
     sur("#fluenceTextePrepare", "change", evenement => (this.prepare = Boolean(champDe(evenement).checked)));
@@ -230,14 +237,11 @@ const Fluence = {
   },
   /* avant la lecture : l'élève, la durée, le texte préparé, le mot de départ */
   htmlAvantLecture() {
-    const choixEleves = eleves().map(
-      eleve => html`<option${eleve === this.eleve ? html` selected` : ""}>${eleve}</option>`
-    );
     const durees = [30, 60, 120].map(
       valeur =>
         html`<option value="${valeur}"${valeur === this.duree ? html` selected` : ""}>${valeur < 60 ? valeur + " s" : valeur / 60 + " min"}</option>`
     );
-    return html`<label class="fluenceEtiquetteEleve">Élève <select id="fluenceEleve"><option value="">— qui lit ? —</option>${choixEleves}</select></label>
+    return html`<div class="fluenceEtiquetteEleve">${menuDesElevesHtml("fluenceEleve", "fluence", this.eleve)}</div>
         <div class="fluenceReglages"><label>Durée <select id="fluenceDuree">${durees}</select></label>
           <label class="caseACocher"><input type="checkbox" id="fluenceTextePrepare"${this.prepare ? html` checked` : ""}> texte préparé</label></div>
         <p class="small">Départ : <b>« ${this.mot(this.debut)} »</b> · un clic sur un mot change le départ.</p>
@@ -342,6 +346,8 @@ const Fluence = {
       );
       return;
     }
+    if (!estUnEleve(mesure.eleve))
+      return toast("Mesure non enregistrée : cet élève n'est plus dans Glacis. Choisissez l'élève qui lit.", "warn");
     const donnees = structuredClone(Store.get("fluence"));
     donnees.mesures = donnees.mesures || [];
     donnees.mesures.push({
@@ -386,7 +392,7 @@ const Fluence = {
     if (!Lecture.reglages().source) return actions;
     actions.splice(2, 0, {
       id: "acLFlu",
-      contenu: Fluence.actif ? "⏱ Fluence (ouverte)" : "⏱ Fluence",
+      contenu: html`${svg("chrono", "iconeSvg iconeDansTexte")}${Fluence.actif ? "Fluence (ouverte)" : "Fluence"}`,
       title: "Chronomètre de fluence : mots correctement lus par minute, résultats par élève",
       faire: () => Fluence.basculer(),
       on: Fluence.actif,
@@ -432,6 +438,13 @@ const Fluence = {
 Minute.declarerFluence({
   enregistrer: (/** @type {MesureALire} */ mesure) => Fluence.ajouterMesure(mesure),
   resultats: () => Fluence.resultats(),
+});
+
+/* la mesure en cours d'un élève effacé ne vaut plus rien : le chronomètre repart sans élève */
+Crochets.sur("eleve:efface", prenom => {
+  if (Fluence.eleve !== prenom) return;
+  Fluence.eleve = "";
+  if (Fluence.actif) Fluence.raz();
 });
 
 export { Fluence };

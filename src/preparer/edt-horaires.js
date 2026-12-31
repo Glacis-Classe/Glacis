@@ -37,8 +37,11 @@ import { Store } from "../coeur/stockage.js";
 import { maintenant, minutesDepuisMinuit, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { EMPLOI_DU_TEMPS } from "../journee/code-emploi-du-temps.js";
 import { couleur } from "../journee/deroule.js";
-import { devinerType, EdtDonnees, TYPES_BASE, typesActivites } from "../journee/edt-modele.js";
+import { EdtDonnees, typeDeBase, typesActivites } from "../journee/edt-modele.js";
+import { iconeDAvant } from "../journee/pictogramme-du-creneau.js";
+import { avecCetAutreContenu } from "../journee/seance-preparee.js";
 import { Annuler } from "./annuler.js";
 import { EdtChrono } from "./edt-chrono.js";
 import { EdtSemaine } from "./edt-semaine.js";
@@ -167,28 +170,26 @@ const EdtHoraires = {
   SCI: /scien|vivant|matiere|objets?\b|technolog|experien|plantes?\b|animaux|animal|corps|sante|electri|meteo|\beau\b|\bair\b|aimant|machine|vegetal/,
   HGE: /histoire|geograph|espace|\btemps\b|\bemc\b|civique|morale|carte|paysage|frise|epoque|autrefois|patrimoine|citoyen/,
   /** La part de « Questionner le monde » dans une activité.
-   *  @param {Creneau|undefined} x @param {string|undefined} icone @param {string} [nomType] @returns {string} */
-  partQlm(x, icone, nomType = "") {
+   *  @param {Creneau|undefined} x @param {string} [nomType] @returns {string} */
+  partQlm(x, nomType = "") {
     if (["sci", "hge", "moitie"].includes(/** @type {string} */ (x?.domaine)))
       return /** @type {string} */ (x?.domaine);
-    for (const texte of [texteDeRecherche(x?.titre || ""), texteDeRecherche(nomType)]) {
+    const textes = [x?.titre || "", nomType];
+    let desDeuxCotes = false;
+    for (const texte of textes.map(texteDeRecherche)) {
       const estScience = this.SCI.test(texte),
         estHistGeo = this.HGE.test(texte);
       if (estScience !== estHistGeo) return estScience ? "sci" : "hge";
+      desDeuxCotes ||= estScience;
     }
-    return icone === "loupe" ? "sci" : "moitie";
-  },
-  /** le type et l'icône d'une activité x (matière typeTexte) : une matière créée est devinée d'après son nom
-   *  @param {string} typeTexte @param {Creneau|undefined} x @returns {{type: string, icone?: string}} */
-  typeEtIcone(typeTexte, x) {
-    if (/** @type {Record<string, unknown>} */ (TYPES_BASE)[typeTexte])
-      return { type: typeTexte, icone: x?.type === "rituel" ? typesActivites()[typeTexte]?.icone : x?.icone };
-    return devinerType(typesActivites()[typeTexte]?.nom || "");
+    const estALaLoupe =
+      x?.icone === "loupe" || (!desDeuxCotes && textes.some(texte => iconeDAvant(texte)?.icone === "loupe"));
+    return estALaLoupe ? "sci" : "moitie";
   },
   /** les domaines d'une activité x (matière t) dans la grille g : {domaine: part} ; null hors domaines
    *  @param {string} typeTexte @param {Creneau|undefined} x @param {string|null} cibles @returns {Object<string, number>|null} */
   parts(typeTexte, x, cibles) {
-    const { type, icone } = this.typeEtIcone(typeTexte, x);
+    const type = typeDeBase(typeTexte);
     const h = this.GRILLES[/** @type {string} */ (cibles)]?.h || {},
       simple = /** @type {Object<string, string>} */ ({
         francais: "fr",
@@ -202,7 +203,7 @@ const EdtHoraires = {
     if (type === "emc") return { [h.qlm ? "qlm" : "hge"]: 1 };
     if (type !== "qlm") return null;
     if (h.qlm) return { qlm: 1 };
-    const part = this.partQlm(x, icone, typesActivites()[typeTexte]?.nom);
+    const part = this.partQlm(x, typesActivites()[typeTexte]?.nom);
     return part === "moitie" ? { sci: 0.5, hge: 0.5 } : { [part]: 1 };
   },
   /** compatibilité : le domaine principal (la plus grande part) @param {string} type @param {string} icone @param {string|null} cibles @returns {string|null} */
@@ -213,9 +214,7 @@ const EdtHoraires = {
   /** une activité de questionner le monde (matière de base, rituel rattaché, ou matière créée qui en relève d'après son nom)
    *  @param {Creneau} creneau @returns {boolean} */
   estQlm(creneau) {
-    const matiere = EdtSemaine.matiereDe(creneau),
-      estDeBase = /** @type {Record<string, unknown>} */ (TYPES_BASE)[matiere];
-    return (estDeBase ? matiere : devinerType(typesActivites()[matiere]?.nom || "").type) === "qlm";
+    return typeDeBase(EdtSemaine.matiereDe(creneau)) === "qlm";
   },
   /** la grille d'un niveau partage-t-elle questionner le monde ? (le choix « Compte en » du panneau d'une activité) @returns {boolean} */
   partage() {
@@ -249,7 +248,8 @@ const EdtHoraires = {
     if (!activiteDuNiveau(creneau, creneauxJour, contexte.niveau, contexte.double)) return;
     if (creneau.enSemaineB && contexte.alternance) {
       this.ajouterAuDomaine(cumul, creneau, minutes / 2, contexte.cibles);
-      this.ajouterAuDomaine(cumul, { ...creneau, ...creneau.enSemaineB }, minutes / 2, contexte.cibles);
+      const autre = avecCetAutreContenu(creneau, creneau.enSemaineB);
+      this.ajouterAuDomaine(cumul, autre, minutes / 2, contexte.cibles);
     } else this.ajouterAuDomaine(cumul, creneau, minutes, contexte.cibles);
   },
   /** le temps de chaque domaine pour un niveau, récréations comprises @param {string} niveau @param {Creneau[][]} jours @returns {CalculDeNiveau} */
@@ -462,7 +462,7 @@ value="${EdtSemaine.duree(cible)}" aria-label="Cible ${this.DOMAINES[domaine]}" 
   },
   /** Écrit les heures visées et redessine. @param {(cibles: Record<string, Record<string, number>>) => void} action @param {string} message @returns {Promise<void>} */
   async ecrireCibles(action, message) {
-    if (!(await Code.exiger("Emploi du temps"))) return;
+    if (!(await Code.exiger(EMPLOI_DU_TEMPS))) return;
     await Annuler.lot(
       message,
       async () => {

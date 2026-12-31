@@ -74,6 +74,9 @@ const NOMS_DES_VOLETS = {
   finale: "consonne finale",
 };
 
+/** Combien de fois une syllabe se retire quand elle ne peut pas suivre la précédente (deux syllabes cochées : jamais de blocage). */
+const ESSAIS_PAR_SYLLABE = 40;
+
 /** Les réglages du syllabaire tant que l'enseignant n'a rien choisi. */
 /** @type {ReglagesDuSyllabaire} */
 const SYLLABAIRE_DEFAUT = { forme: "CV", mode: "classeur", police: "script", couleurs: true, pont: true, tempo: 2 };
@@ -164,18 +167,27 @@ const Syllabaire = {
       combinaisons = combinaisons.flatMap(debut => liste.map((_, position) => [...debut, position]));
     return combinaisons.filter(positions => !this.raison(positions.map((position, rang) => listes[rang][position])));
   },
-  /** Des syllabes lisibles tirées au hasard, deux voisines jamais pareilles (la grille du comptage en une minute).
+  /** Des syllabes lisibles tirées au hasard (la grille du comptage en une minute) : deux voisines jamais pareilles, et qui
+   *  ne forment pas ensemble un mot à éviter. Avec trop peu de graphèmes, la dernière tirée est gardée faute de mieux.
    *  @param {number} nombre @returns {{graphe: string, voyelle: boolean}[][]} chaque syllabe, graphème par graphème */
   tirerListe(nombre) {
     const listes = this.sortes().map(sorte => this.graphemesDuVolet(sorte));
     const possibles = this.combinaisonsLisibles();
+    const auHasard = () => possibles[Math.floor(Math.random() * possibles.length)];
+    const graphemes = (/** @type {number[]} */ positions) => positions.map((position, rang) => listes[rang][position]);
+    /** Vrai si deux syllabes peuvent se suivre. */
+    const seSuivent = (/** @type {number[]} */ avant, /** @type {number[]} */ apres) =>
+      avant.join() !== apres.join() && !syllabeAEviter([...graphemes(avant), ...graphemes(apres)]);
+    /** @type {number[][]} */
     const tirees = [];
     while (possibles.length && tirees.length < nombre) {
-      const positions = possibles[Math.floor(Math.random() * possibles.length)];
-      if (possibles.length > 1 && tirees.at(-1)?.cle === positions.join()) continue;
-      tirees.push({ cle: positions.join(), positions });
+      const precedente = tirees.at(-1);
+      let positions = auHasard();
+      for (let essai = 0; precedente && essai < ESSAIS_PAR_SYLLABE && !seSuivent(precedente, positions); essai++)
+        positions = auHasard();
+      tirees.push(positions);
     }
-    return tirees.map(({ positions }) =>
+    return tirees.map(positions =>
       positions.map((position, rang) => ({
         graphe: listes[rang][position],
         voyelle: this.sortes()[rang] === "voyelle",

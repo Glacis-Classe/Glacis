@@ -7,7 +7,8 @@ chaque fonction) est mise en route ; elle est relevée avant chaque navigation (
 d'un contexte ou du navigateur. Seul le grand script de Glacis (le programme fabriqué par esbuild) compte : chaque
 fonction appelée est rattachée à son module, et à sa place dans le fichier de src/, par la carte des sources
 (dist/Glacis.programme.map). Rien n'est écrit sur la sortie du scénario (le
-critère de réussite de tout.py y cherche « ERR ») ; les relevés vont dans CARTE_SCENARIOS/<scénario>.<pid>.json.
+critère de réussite de tout.py y cherche « ERR ») ; les relevés vont dans CARTE_SCENARIOS/<scénario>.<pid>.json, où
+tests/cibles.py les lit pour refaire la carte (tests/carte_des_fonctions.py).
 """
 
 import atexit, bisect, json, os, pathlib
@@ -144,6 +145,11 @@ def noter(resultat):
                 _releve.setdefault(debut[0], set()).add((debut[1], fin[1] + 1))
 
 
+def fonctions_relevees():
+    """Ce qui est relevé jusqu'ici : {module: {(début, fin), …}} ; vide si la page n'est pas à jour."""
+    return _releve
+
+
 async def _relever(page):
     """Relève la couverture de la page avant qu'elle navigue ou se ferme ; une page déjà partie n'est pas une erreur."""
     session = getattr(page, "_carte_cdp", None)
@@ -218,6 +224,8 @@ def _ecrire():
         return
     dossier = pathlib.Path(DOSSIER)
     dossier.mkdir(parents=True, exist_ok=True)
-    (dossier / f"{NOM}.{os.getpid()}.json").write_text(
-        json.dumps({module: sorted(plages) for module, plages in _releve.items()}), encoding="utf-8"
+    # « inventaire:droite » : le deux-points n'est pas permis dans un nom de fichier sous Windows
+    (dossier / f"{NOM.replace(':', '=')}.{os.getpid()}.json").write_text(
+        json.dumps({"scenario": NOM, "modules": {module: sorted(plages) for module, plages in _releve.items()}}),
+        encoding="utf-8",
     )

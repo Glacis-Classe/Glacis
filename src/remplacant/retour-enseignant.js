@@ -9,6 +9,8 @@
      Rien n'est jamais effacé ici : « Tout est vu » retire seulement l'annonce, le bilan et le rapport gardent tout. */
 import { dateDuTexte } from "../calendrier/calendrier.js";
 import { toutRafraichir } from "../coeur/application.js";
+import { Code } from "../coeur/code-protection.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -96,6 +98,8 @@ function programmeHtml(jour) {
     <div class="retourGestes"><button class="btn" data-programme="garder">Garder la trace</button><button class="btn" data-programme="revenir">Revenir à mon programme</button></div></section>`;
 }
 
+const PENDANT_VOTRE_ABSENCE = declarerEcranProtege("Pendant votre absence", { fenetres: ["retour"] });
+
 /** Le panneau « Pendant votre absence ». */
 const RetourDeLEnseignant = {
   /** Le jour montré (AAAA-MM-JJ). */
@@ -103,10 +107,11 @@ const RetourDeLEnseignant = {
   lettreOuverte: false,
   /** @type {?HTMLElement} */
   corps: null,
-  /** Ouvre le panneau sur le premier jour à revoir ; rien s'il n'y en a pas. */
-  ouvrir() {
+  /** Ouvre le panneau sur le premier jour à revoir ; rien s'il n'y en a pas. Le remplaçant écrit à l'enseignant : ses notes
+   *  et son message demandent le code. */
+  async ouvrir() {
     const jours = TravailRemplacant.aRevoir();
-    if (!jours.length) return;
+    if (!jours.length || !(await Code.exiger(PENDANT_VOTRE_ABSENCE))) return;
     this.jour = jours[0];
     this.lettreOuverte = false;
     const fenetre = $("#panneau-retour");

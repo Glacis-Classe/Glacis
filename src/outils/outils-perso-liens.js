@@ -21,7 +21,7 @@ import { el, elementExige, esc, html } from "../coeur/page.js";
 function boutonMicro(lien, rang) {
   const permis = Sites.micro(lien);
   const titre = `${permis ? "Interdire" : "Autoriser"} le micro et la caméra pour ce site`;
-  return html`<button class="btn mini epingle${permis ? " on" : ""}" data-micro="${rang}" title="${titre}" aria-pressed="${permis}">${svg("audio")}</button>`;
+  return html`<button class="btn mini epingle${permis ? " on" : ""}" data-micro="${rang}" title="${titre}" aria-pressed="${permis}">${svg("micro")}</button>`;
 }
 /** le bouton « presse-papiers » d'un site : allumé quand la lecture est permise
  *  @param {LienDeSite} lien @param {number} rang */

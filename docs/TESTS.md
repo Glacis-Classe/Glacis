@@ -1,11 +1,16 @@
 # Tests
 
-**En bref.** Les tests ouvrent la vraie page construite dans un **Chromium sans écran** (Playwright, Python), cliquent
-comme un utilisateur et vérifient le résultat **et l'absence d'erreur JavaScript**. Il y en a **121** au 21 novembre 2026 (`assistant_tutoriels` découpé en quatre)
-(`tests/tout.py` ; 65 dans la version 5.1.0), plus le garde-fou des couches et le vérificateur de documentation. La
-suite complète dure environ **35 minutes** d'un seul tenant et **33 minutes** en parallèle sur deux processeurs
-(`tests/cibles.py --tous`) : chaque Chromium occupe à peu près un processeur, le parallèle gagne peu sur une petite
-machine ; pendant le travail, `tests/cibles.py` ne lance que les scénarios concernés (§ 1 bis). Le **catalogue** de ce que vérifie chaque scénario est dans [`../tests/LISEZ-MOI.md`](../tests/LISEZ-MOI.md).
+**En bref.** Les scénarios ouvrent la vraie page construite dans un **Chromium sans écran** (Playwright, Python), cliquent
+comme un utilisateur et vérifient le résultat **et l'absence d'erreur JavaScript**. Leur liste est dans `tests/tout.py` ; ce
+que vérifie chacun, dans [`../tests/LISEZ-MOI.md`](../tests/LISEZ-MOI.md). Les tests rapides (§ 1 quater) n'ouvrent aucun
+navigateur et durent quelques secondes : c'est là qu'il faut ajouter une vérification de calcul.
+
+| Moment | Commande | Ce qui est joué |
+|---|---|---|
+| pendant le travail | `python3 tests/cibles.py` | les scénarios des fonctions changées, l'écran d'inventaire touché |
+| à la fin d'un lot, à la réunion | `python3 tests/cibles.py --lot` (à la réunion : `--lot --carte`) | tout, sauf l'inventaire, réduit aux écrans touchés |
+| avant une bêta ou une stable, avant et après une refonte d'écran ou un renommage | `python3 tests/cibles.py --tous --carte` | tout, inventaire entier compris |
+| à chaque envoi sur `essai` | l'action « Contrôle d'essai » (§ 5) | `build/verifier.py`, sans navigateur |
 
 ---
 
@@ -29,41 +34,63 @@ python tests/tout.py                                   # « Tout est bon. » att
 
 ## 1 bis. Tests ciblés et suite en parallèle (`tests/cibles.py`)
 
-Règle depuis le **21 novembre 2026** : pendant le travail, on ne lance que les scénarios concernés par les
-changements ; la **suite complète** reste obligatoire **avant chaque publication** (essai ou stable).
+Règle : pendant le travail, on ne lance que les scénarios concernés par les changements ; à la fin d'un lot, la suite sans
+l'inventaire ; la **suite entière**, inventaire compris, **avant chaque publication** (bêta ou stable).
+
+**Jamais deux suites sur le même programme** (règle du 30 décembre 2026) :
+
+1. Le lot joue **une** suite (`--lot --carte`), sur sa version finale, après la relecture. Une correction faite ensuite ne
+   rejoue que ce qu'elle touche : `python3 tests/cibles.py --base <commit de la suite>`.
+2. La réunion compare d'abord : `git diff --stat <commit de la suite> HEAD -- src tests build themes atelier-applis`. Si `essai`
+   n'a pas bougé depuis le départ de la branche, le programme est celui du lot : `build/verifier.py`, plus ce que désignent les
+   retouches de la réunion (même commande qu'au point 1). Si `essai` a bougé, une suite `--lot --carte` sur l'ensemble.
+3. Un changement qui laisse la page **identique à l'octet** (types, commentaires, outils) ne lance pas de scénario dans le
+   navigateur : la comparaison des deux pages est la preuve, `build/verifier.py` fait le reste.
 
 ```bash
-python3 tests/cibles.py --liste          # quels scénarios, et pourquoi (changements depuis origin/essai)
+python3 tests/cibles.py --liste          # quels scénarios, et pourquoi (changements depuis origin/essai) ; avec --lot ou --tous, combien et combien de temps
 python3 tests/cibles.py                  # les lancer, en parallèle
 python3 tests/cibles.py numeration       # tel scénario (ou plusieurs)
-python3 tests/cibles.py --tous --carte --sortie LOG   # suite complète + carte refaite (avant publication)
+python3 tests/cibles.py inventaire:droite   # un seul écran de l'inventaire
+python3 tests/cibles.py --lot            # fin de lot : tout, l'inventaire réduit aux écrans touchés
+python3 tests/cibles.py --tous --carte --sortie LOG   # suite entière + carte refaite (avant publication)
+python3 tests/cibles.py --carte          # relever seulement les scénarios qui n'ont pas encore de relevé
 python3 tests/cibles.py --publication    # ce que l'action « Vérifier » lance dans Chromium (suite sans HORS_PUBLICATION)
 python3 tests/cibles.py --fumee          # le test de fumée que « Publier » joue sur la page fabriquée (JEU_FUMEE)
 ```
 
-- **Choix** : dans un module JavaScript modifié, chaque passage changé est rattaché à la **fonction** qui le contient
-  (lignes du `git diff` comparées aux positions de la carte) ; on lance les scénarios qui ont appelé ces fonctions,
-  d'après `tests/carte-scenarios.json`, plus un **socle** (`chargement`, `remplacant`, `donnees_dossier`,
-  `depart_robuste`). Repli sur le **module entier** (tous les scénarios qui l'ont fait travailler) si le changement est
-  hors de toute fonction relevée (code de premier niveau, fonction jamais appelée), dans une fonction du démarrage
-  commun, ou si le fichier a changé depuis la carte (empreinte Git différente). Une feuille de style suit le module
-  JavaScript du même nom (à défaut, ceux de son dossier) ; un scénario modifié se
-  lance lui-même ; `classe-de-demonstration/` lance les scénarios de la démonstration ; `src/styles/`, `src/index.html`, la construction, `vendor/`, `config/`, `tests/commun.py` et tout
-  fichier inconnu lancent **toute la suite** ; la documentation ne lance rien. Un scénario absent de la carte (ajouté
-  depuis) est lancé par prudence dès qu'un fichier de `src/` change.
-- **La carte** (`tests/carte.py`, actif seulement avec `--carte`) : pendant la suite, Chromium compte les fonctions
-  appelées (couverture JavaScript), rattachées à leur module, et à leur place dans le fichier de `src/`, par la carte des
-  sources qu'esbuild écrit à côté de la page (`dist/Glacis.programme.map`, depuis le lot 13). Les fonctions
-  appelées par au moins 90 % des scénarios (démarrage commun) ne désignent aucun scénario. La carte garde, par module,
-  l'empreinte Git du fichier relevé et les positions (début, fin) des fonctions appelées avec leurs scénarios, et la durée
-  de chaque scénario. **La refaire** à chaque suite complète d'avant publication (`--tous --carte`) et la committer.
+- **Choix** (`tests/choix.py`, vérifié par `garde_choix`) : chaque passage changé d'un module est rattaché à la **fonction**
+  qui le contient, avant et après le changement ; on lance les scénarios qui appellent cette fonction, d'après
+  `tests/carte-scenarios.json`, plus un **socle** (`logique`, `chargement`, `donnees_dossier`,
+  `depart_robuste`, `eleve_temoin`). Une
+  ligne vide ou un commentaire ne désigne personne.
+- **Groupe réduit** : quand le changement n'est dans aucune fonction connue (une constante, une fonction neuve ou que rien
+  n'appelle) ou touche le démarrage commun (une fonction appelée par au moins 90 % des scénarios), personne n'est désigné. On
+  lance alors le plus petit groupe de scénarios qui, ensemble, font travailler toutes les fonctions du module. Ce groupe peut
+  laisser passer une faute que `--lot` verra : c'est le prix d'une réponse en quelques minutes.
+- **Inventaire** : un écran est joué s'il appelle la fonction changée et que trois écrans au plus l'appellent (`ECRANS_AU_PLUS`).
+  Au-delà, c'est du code commun : l'inventaire entier le verra avant la bêta. Un écran dont la description ou la
+  référence change est joué aussi.
+- **Les autres fichiers** : une feuille de style suit le module du même nom (à défaut, ceux de son dossier) ; un scénario
+  modifié se lance lui-même ; un fichier d'aide de `tests/` lance les scénarios qui l'emploient (au-delà de 30, tout) ; un type (`.d.ts`), un plafond, un contrôle de `build/` lancent les contrôles du code ;
+  `classe-de-demonstration/`, les scénarios de la démonstration. Ce qui fabrique la page (`FABRICATION`), `src/styles/`, `src/index.html`,
+  l'ordre des feuilles, `vendor/`, `config/`, `tests/commun.py` et tout fichier inconnu lancent **toute la suite**, sans
+  l'inventaire entier. La documentation, le site et les actions ne lancent rien.
+- **La carte** (`tests/carte_des_fonctions.py` ; relevé : `tests/carte.py`, actif seulement avec `--carte`) : pendant la suite,
+  Chromium compte les fonctions appelées ; la carte des sources qu'esbuild écrit à côté de la page
+  (`dist/Glacis.programme.map`) les ramène à leur place dans `src/`, et `tests/fonctions.mjs` leur donne un **nom**
+  (« `Deroule.modifier` », « `Deroule.modifier/forEach()` »). Un module peut donc changer sans périmer ce qu'on sait de lui.
+- **Qui la tient à jour** : celui qui joue la suite d'un lot (`--lot --carte`) et celui qui prépare une bêta (`--tous --carte`) ;
+  ils rangent `tests/carte-scenarios.json` avec leur envoi. Quand plusieurs branches avancent en même temps, seule la réunion la
+  refait : les relevés entreraient en conflit. Chaque scénario a son propre relevé, daté : **un scénario qui échoue garde le précédent**, les autres sont refaits.
+  Un module modifié pendant la suite garde aussi ce qu'on savait de lui. Un scénario jamais relevé est lancé par prudence dès que `src/` change, et la sortie le dit.
 - **Lancement** : file d'attente, les plus longs d'abord, `--jobs` scénarios à la fois (par défaut, le nombre de
   processeurs) ; les deux éditions sont reconstruites si la page est plus ancienne que les sources ; `CHROME` est
   cherché dans `/opt/pw-browsers` s'il n'est pas donné. Un scénario en échec est **relancé seul** (sans charge
   parallèle) jusqu'à deux fois : le bilan le compte « réussi à la relance », à recopier tel quel dans le journal.
 - **Arrière-plan** (outils qui coupent une commande à 120 s) : `--sortie LOG` écrit « FIN » en dernière ligne.
 - **Limites** : la carte suit le JavaScript de la page, pas le contenu des applis intégrées ni le rendu des styles
-  (rattachés par nom) ; un changement du démarrage commun n'est vérifié que par le socle jusqu'à la suite complète.
+  (rattachés par nom), ni les fenêtres détachées.
 - **Mouvements réduits** : écarté (21 novembre 2026). Sous `prefers-reduced-motion`, Glacis prend d'autres chemins
   (`Mouv.reduit()` : copies du glisser-déposer, effets des widgets…) ; les tests resteraient verts sans vérifier ce que
   voient les enseignants.
@@ -149,7 +176,24 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
   dans `src/index.html`. `tests/logique/dossier-en-memoire.mjs` y ajoute le vrai `Store`, relié à un dossier de classe en
   mémoire (`relierUnDossier({ "reglages/eleves.json": { … } })`, puis `lireFichier`, `poserFichier` pour jouer l'autre
   poste, `refuserEcriture(/suivi/)` pour jouer le disque plein) : sauvegardes, restauration, reprises et conflits se
-  vérifient sans navigateur. Une minuterie d'une seconde ou plus ne retient jamais la fin d'un fichier de tests. Les
+  vérifient sans navigateur. `tests/logique/dossier-a-pannes.mjs` y ajoute les **pannes** : chaque accès au dossier est
+  compté, et peut être coupé (`COUPURE`, comme une coupure de courant), refusé ou retardé (une promesse : le disque est lent,
+  et l'enseignant continue) ; `couperPartout` rejoue un geste en le
+  coupant avant son premier changement, puis avant le deuxième, jusqu'au bout, et rallume Glacis après chaque coupure ;
+  `refuserPartout` fait de même avec un refus, d'un instant ou durable, ou une clé retirée (`parti` : plus rien ne répond) ; `departRejouable` prépare une seule fois le dossier de
+  départ. `tests/logique/classe-sauvegardee.mjs` donne une classe qui a une sauvegarde et a changé depuis : un seul des deux
+  états est permis après une restauration. Ajouter une sorte de fichier à ces deux états suffit à l'éprouver partout.
+  `tests/logique/sauvegardes-posees.mjs` range dans le dossier des sauvegardes de toutes sortes, faites il y a tant de jours
+  (`finDeLaSauvegardeDuDemarrage` : attendre celle que Glacis fait en s'ouvrant).
+  Un fichier de tests s'arrête au bout de dix secondes : une épreuve qui rejoue un geste cent fois a le sien,
+  ou deux (`depuis` et `pas` : les étapes impaires, puis les paires dans le fichier « -suite »).
+  `tests/logique/au-hasard.mjs` joue une même vérification sur beaucoup de cas tirés au sort (`auHasard(300, ({ entier, choisir })
+  => …)`) : le tirage est toujours le même, un échec dit son numéro, et `HASARD_PREMIER=12 HASARD_TIRAGES=1` le rejoue ;
+  `HASARD_TIRAGES=5000` en joue davantage, à la main. Les fichiers `*-hasard.test.js` s'en servent pour un calcul dont on
+  sait vérifier le résultat sans le refaire de la même façon : groupes, syllabes, opérations posées, thermomètre.
+  `tests/logique/base-en-memoire.mjs` donne une base du navigateur et un stockage local qui se remplissent. Les fichiers
+  `epreuves-*.test.js` s'en servent : pour chaque panne, la donnée d'avant ou celle d'après, jamais ni l'une ni l'autre.
+  **Toute écriture nouvelle dans le dossier s'y ajoute.** Une minuterie d'une seconde ou plus ne retient jamais la fin d'un fichier de tests. Les
   données viennent du vrai `Store` (`Store.memoire.eleves = { liste: […] }`) : on ne remplace
   plus une fonction d'un autre module dans le test ; un message se lit par l'accroche `Crochets.sur("message", …)`.
 - **Mise en forme** (depuis le lot 1, 25 novembre 2026) : `tests/logique.py` lance aussi `prettier --check` sur `src/` ;
@@ -181,7 +225,7 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
   - `resultats/` (positionnement et seuils, bilan, coefficients, note, périodes, trimestres et semestres du livret,
     mise en forme des propositions ; 300 grilles tirées au hasard : longueur du livret, gabarits, prénom, phrase finie ;
     lot 7 : échange d'une compétence avec sa voisine de discipline, lien au programme, remplissage d'une colonne, libellé
-    court, dates proposées pour un découpage du livret) ;
+    court) ;
   - `eleves/` (niveaux, inscriptions datées, absents du matin et de l'après-midi, tirage équitable, hors tirage, préparé,
     cours double, demi-journée en cours (lot 7), métiers : sans métier, rotation, postes modifiés, remplaçant) ;
   - `journee/widgets.js` (disposition de l'Accueil lue dans le dossier et réparée, gestes : 1 000 au hasard) ;
@@ -199,6 +243,8 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
     ordre des contrôles d'une séance enregistrée) ;
   - `eleves/cantine.js` (liste du jour : appel, inscriptions, liste habituelle ; repas sans les absents ; action de
     l'assistant : proposer, valider d'un clic, annuler) ;
+  - `eleves/ordre-des-prenoms.js` (les trois ordres, chaque fonctionnalité à part ; élève ajouté, renommé, parti, revenu,
+    effacé ; fichier abîmé ; deux postes ; nombre de colonnes) ;
   - `tableaux/operations-illustration.js` avec `operations-posees.js` (environ 750 additions et soustractions jusqu'à
     9 999 : un dessin par étape, chaque pièce comptée, valeur gardée en dégroupant, différence et somme justes) ;
   - `tableaux/` (lot 9, `tests/logique/tableaux.test.js`) : fichier de tableau contrôlé avant d'être ouvert (sain, piégé :
@@ -208,6 +254,8 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
     tapé dans « Poser », dessin des dizaines (un jeton par élément, représentation inconnue en boîte de dix) ; plusieurs
     nombres (`tests/logique/nombres-concurrents.test.js`) : signe, ordre et phrase, ajout et retrait, réponse cachée,
     couleurs et représentations, bande élargie, découpage des couloirs sans recouvrement ;
+  - tout `src/` (`tests/logique/noms-des-commandes.test.js`) : un nom de commande écrit entre guillemets dans l'interface existe
+    ailleurs dans le programme (le bouton, l'onglet, le titre qui le porte) ; « Réglages › … » mène à une rubrique du sommaire ;
   - `preparer/` (lot 10, `tests/logique/preparer.test.js`) : axe du temps de la grille horaire (bornes communes, bande
     d'une récréation commune, hauteur tenue, aller-retour minutes ↔ position), place des activités (voies du cours double,
     activités en même temps côte à côte, chevauchements, niveau absent), durées du volume horaire, tableau de conjugaison
@@ -229,9 +277,19 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
     tout l'écran se teste dans le navigateur par `tests/atelier.py`).
   - tests de logique pure (14 décembre 2026, huit fichiers, ≈ 130 blocs, sans navigateur) : `tests/logique/resultats-notation.test.js`
     (sigles, positionnement selon les seuils, bilan d'un élève avec coefficients, contrôle des réglages saisis),
-    `resultats-livret.test.js` (données du livret, bilan complet, pastilles, propositions d'appréciations et leurs raisons),
+    `resultats-phrases.test.js`, puis un fichier par niveau, de `resultats-phrases-ps` à `-cm2` (27 décembre 2026 : les brouillons lus en
+    entier par `phrases-lues.mjs` ; chaque attendu seul, puis mêlé à d'autres : aucun morceau inconnu, aucun nom qui n'a pas été évalué),
+    `resultats-phrases-menu.test.js` (menu « Amorces » lu en entier : chaque phrase liée à ses attendus, absente si l'un d'eux n'est pas
+    évalué ; des démentis connus d'un thème à l'autre ne reviennent pas), `resultats-phrases-couples.test.js` (les couples de phrases qui
+    peuvent paraitre ensemble dans un thème, l'une au moins « à apprendre », trouvés par `couples-de-phrases.mjs` et comparés à ceux qui ont
+    été lus, `couples-relus.mjs` : un couple neuf se lit avant d'y être ajouté ; les phrases qu'un résultat voisin dément, `phrases-dementies.mjs`), `resultats-phrases-mots.test.js` (une table à part : pour chaque mot précis
+    d'une phrase, ce que doit contenir l'intitulé de chaque attendu qui la fait paraitre ; à compléter avec les phrases),
+    `rituels-phrases.test.js`, `banque-fiches.test.js` et `culture-ephemeride.test.js` (27 décembre 2026 : ce que lisent les élèves,
+    relu : décimaux en lettres, accords, rang du jour, corrigés des fiches, faits de « Ce jour-là »), `edt-matieres.test.js` (la matière devinée d'après une centaine d'intitulés courants),
+    `resultats-livret.test.js` (données du livret, informations retirées, bilan complet, pastilles, propositions d'appréciations et leurs raisons),
     `resultats-excel.test.js` (classeur écrit puis relu, case modifiée, code ou élève inconnu, feuille Compétences,
-    appréciations coupées à la longueur permise), `eleves-appel-classe.test.js` (bascule absent / présent, absence prévue,
+    appréciations plus longues que permis), `resultats-excel-parcours.test.js` et `-hasard` (27 décembre 2026 : le classeur lié,
+    fichier compris, voir plus bas), `eleves-appel-classe.test.js` (bascule absent / présent, absence prévue,
     correction, statistiques et fichiers .csv, liste de la classe, tirage à graine fixe), `eleves-groupes-metiers.test.js`
     (groupes au hasard à graine fixe, conflits, échanges, métiers et leur historique), `edt-horaires.test.js` (grilles
     officielles, volume horaire par domaine, cours doubles, semaines A / B, écart à la cible), `edt-excel-lecture.test.js`
@@ -319,6 +377,11 @@ du moment).
   `X.name` (`_DossierMemoire`) : comparer avec `instanceof`.
 
 ## 1 nonies. L'inventaire des fonctions : aucune fonction perdue (`tests/inventaire.py`, lot H0 de l'harmonisation)
+
+**Quand le jouer.** Il prend à lui seul la moitié du temps de la suite et voit une chose précise : une commande disparue ou
+qui ne fait plus rien. Il se joue donc **en entier** avant une bêta, avant une stable, et **avant et après** une refonte
+d'écran ou un renommage. Le reste du temps, seulement l'écran touché : `tests/cibles.py` le choisit ; à la main,
+`python3 tests/cibles.py inventaire:ÉCRAN` ou `python3 tests/inventaire.py --seul ÉCRAN`.
 
 **Pourquoi.** Règle du 27 novembre 2026 : « il ne faut pas que les décisions de design soient des régressions
 en terme de fonctionnalités ». Une maquette faite de mémoire perdait déjà des fonctions de la Numération et de la Droite
@@ -427,8 +490,8 @@ faisait partir les minuteurs de la page trop tôt (messages retirés avant d'êt
 écran pèse son nombre de fonctions) ; `tests/cibles.py` lance l'inventaire en six parties (`PARTIES`, une par machine de « Vérifier »),
 chacune comptée, relancée et gardée en cas d'échec comme un scénario. Mesure sur 4 processeurs : 81 minutes pour les
 quatre parties d'alors ensemble. `--relever` et `--ajouter` refusent `--partie` (les parties s'écraseraient la référence). Un changement
-de `tests/inventaire_*.py` ou de `tests/inventaire-reference.json` ne lance plus que le scénario `inventaire` (avant :
-toute la suite).
+de `tests/inventaire_*.py` ou de `tests/inventaire-reference.json` ne rejoue que les écrans dont la description ou la référence
+change (corrigé le 30 décembre 2026 : l'ancienne description ne se relisait plus, et les 58 écrans repassaient à chaque fois).
 
 ## 1 decies. Scénarios sous WebKit (`--moteur webkit`, 14 décembre 2026)
 
@@ -483,6 +546,88 @@ la section « Scénarios sous WebKit » des dettes connues) :
 **Sur GitHub** : le jeu de 30 scénarios est joué dans WebKit par « Vérifier » (job « Scénarios WebKit », deux scénarios à la
 fois : à quatre sur quatre processeurs, trois dépassaient leur délai) ; « Publier » n'en joue que le test de fumée
 (§ 5). Le jeu a aussi tourné dans le conteneur de travail (Ubuntu 24.04, Playwright 1.60 à 1.66).
+
+## 1 undecies. L'élève témoin (`tests/eleve_temoin.py`)
+
+Une élève inventée, Zoélie, est écrite **partout où Glacis garde un prénom** : une classe complète est ouverte, puis
+une vingtaine de gestes de l'enseignant (appel, tirage, groupes, métiers, fluence, plan de classe, cantine, bilan…) la font écrire par
+le programme lui-même. L'essai relit alors **tous** les fichiers du dossier de la classe et y cherche son prénom, même sans
+accent, même dans un classeur ou un document Word. Il dure moins de deux minutes.
+
+**Les lieux déclarés** (`tests/lieux_des_prenoms.py`). Chaque endroit qui peut porter un prénom y est inscrit, avec sa
+nature : **réglage** (la classe d'aujourd'hui), **historique** (ce qui s'est passé), **texte** (écrit à la main) ou
+**fabriqué** (un document ou une copie). L'essai échoue si un prénom est écrit ailleurs, si une donnée neuve n'est pas
+classée, si un lieu déclaré n'est plus jamais écrit, ou si un lieu dit « texte » porte le prénom seul : ce n'est pas une
+phrase de l'enseignant, mais un élève que Glacis désigne.
+
+**Ce que les gestes ne montrent pas** (`tests/eleve_temoin_ecritures.py`, `tests/ecritures.mjs`). L'essai lit aussi le
+programme : les fonctions qui enregistrent un réglage ou un historique doivent toutes être jouées par un geste ; les
+champs posés dans chaque donnée, et les fonctions qui écrivent un fichier directement, sont retenus dans
+`tests/eleve-temoin-champs.json`. Un champ neuf fait échouer l'essai une fois, le temps de se demander s'il peut porter un
+prénom. Un champ qui dit souvent un élève (`nom`, `liste`, `eleve`…) est retenu fonction par fonction : une nouvelle
+fonction qui le pose compte aussi, même si la donnée l'avait déjà.
+
+**Les cas difficiles.** Cinq situations, chacune sur sa copie du dossier : prénom corrigé, départ puis effacement,
+arrivée d'une homonyme d'une ancienne élève, retour après un départ, nouvelle année. Dans les quatre premières, **rien ne
+doit changer chez les autres élèves** (`tests/eleve_temoin_autres.py`) : leurs mesures, leurs notes, leur place et leur
+rang dans la liste se comparent entiers. Retirer du dossier la mesure de l'élève témoin ou vider sa place passe ; donner
+sa mesure à un autre se voit. Un texte qui la cite peut perdre son prénom, pas ses autres mots. Ce qui ne va pas encore est dans `tests/eleve-temoin-manques.json` : l'ancien prénom qui
+reste, ce qu'une élève effacée laisse, ce qu'une homonyme reçoit à tort, ce qu'une élève revenue a perdu. **Cette liste
+ne peut que baisser** : `tests/logique.py` la compare à celles d'`essai`, de `main` et du commit précédent. Il n'y admet
+qu'un texte libre qui n'existait pas encore, et refuse qu'on attende moins d'un lieu déjà déclaré (un réglage devenu « historique » ou « texte »). Un
+manque réparé s'en retire par `--abaisser`.
+
+**Effacer, revenir, laisser de côté.** L'essai efface l'élève par le vrai bouton, puis lit à l'écran la fenêtre qui s'ouvre :
+elle dit « C'est fait », et **chaque texte où son prénom reste écrit doit y être montré**. Une élève effacée ne garde donc plus que des textes et des documents dans
+la liste des manques. Il répond aussi aux deux façons à « Est-ce le même élève ? », par l'ajout et par une liste collée :
+l'homonyme ne reçoit rien, et l'ancienne n'a rien perdu. Il efface enfin les données d'une élève « laissée de côté » par une
+version d'avant, et les sauvegardes qui la contiennent.
+
+**Ce que l'enseignant lit** est dans `tests/chercher_un_prenom.py`, plus court : la question et son double-clic, une écriture
+refusée puis « Recommencer », les journées gardées pour un autre élève du même prénom, une recherche sans accent, les
+sauvegardes, la même chose sans dossier relié, et la fenêtre qui annonce la fin des motifs de santé. Il ouvre aussi Glacis dans
+deux fenêtres du navigateur, et des écrans sur cet élève : tout se ferme avant l'effacement, et rien ne peut l'enregistrer de nouveau.
+
+**Les cas qu'un scénario ne montre pas** sont en logique, sur un dossier en mémoire (`node --test tests/logique/…`) :
+`effacement` (écriture refusée pour un jour, les résultats, le plan ou la liste ; classeur ouvert dans Excel ; dossier qui
+disparaît en route ; autre poste), `arrivees`, `copies-de-sauvegarde`, `prenom-dans-les-textes`, `motifs-de-l-appel`. Un arrêt
+brutal de l'ordinateur au milieu d'un effacement n'est pas joué : l'ordre des écritures laisse l'élève parmi les anciens.
+
+**Quand il échoue** :
+- « lieu non déclaré » : une donnée garde désormais un prénom. Vérifier d'abord que le changement de prénom, le départ et
+  l'effacement la suivent (`PrenomsSuivis`), puis déclarer le lieu ;
+- « champs neufs », « champ qui dit souvent un élève », « fichier écrit directement » : s'il peut porter un prénom, déclarer son lieu et jouer le geste qui
+  l'écrit (ou le mettre dans la classe de départ, `tests/eleve_temoin_classe.py`) ; puis
+  `python3 tests/eleve_temoin.py --champs`, et relire la différence ;
+- « manque nouveau » : le lieu est déclaré, mais une de ces étapes l'oublie. Corriger le programme, pas la liste ;
+- « touche aux autres » : une de ces étapes a changé ou perdu la donnée d'un autre élève ;
+- « aucun geste ne joue » : ajouter le geste dans `tests/eleve_temoin_gestes.py`.
+
+**Limites** : l'essai lit le dossier de la classe, dans Chromium. Un prénom coupé en morceaux ou mis en image lui
+échappe, comme un champ dont le nom est calculé ou posé par une aide d'une aide, un prénom ajouté par `push`, ou qui reprend un nom banal déjà retenu pour la même donnée. Les textes
+écrits à la main comptent parmi les manques ; l'essai ne juge pas s'il faut les corriger.
+
+## 1 duodecies. Le classeur Excel des résultats
+
+`tests/logique/classeur-de-la-classe.mjs` relie une classe inventée à un dossier en mémoire et joue ce que font Excel, un autre
+poste ou un logiciel de synchronisation : changer une case, rendre le classeur illisible, le verrouiller, remettre une vieille
+copie, redémarrer Glacis.
+
+- `resultats-excel-parcours.test.js` suit une histoire à la fois : classeur illisible, note saisie, classeur revenu ; même case
+  changée des deux côtés ; Excel qui enregistre pendant que Glacis écrit ; classeur d'une ancienne version ou d'une autre grille.
+- `resultats-excel-feuilles-changees.test.js` : le classeur remanié par l'enseignant (ligne laissée vide, feuille triée, renommée ou
+  recopiée, colonne supprimée), une case retapée ou revenue à sa valeur d'avant, les copies plus anciennes que la dernière lecture.
+- `resultats-excel-hasard.test.js` tire au sort des suites de gestes sur un, puis deux postes (avec la même clé, puis chacun la
+  sienne), et vérifie après chacun que **rien de ce que Glacis contenait n'a disparu par le classeur**, qu'une valeur remplacée
+  l'est par une saisie d'Excel ou reste à vérifier, qu'aucun texte tapé dans Excel ne se perd, et que rien ne quitte la liste « À
+  vérifier » sans raison. Il ne suit pas les notes valables tapées dans Excel (trois codes : on ne sait pas d'où vient chacun), et
+  ne supprime ni n'ajoute de colonne : l'autre fichier le fait. Une copie enregistrée avant la dernière frappe, et que Glacis
+  n'avait jamais lue, ne se distingue pas toujours d'une retouche : si sa valeur est acceptée, ou si Excel tient le classeur, la
+  dernière frappe quitte la liste. Un échec donne le numéro du tirage et ses gestes. Avant de changer la règle
+  (`resultats-excel-fusion.js`), en jouer davantage :
+  `HASARD_TIRAGES=1000 node --test --test-timeout=0 tests/logique/resultats-excel-hasard.test.js`.
+- `tests/resultats_excel.py` rejoue l'essentiel dans le navigateur, fenêtre comprise ; `tests/classeur_excel.py` y change le classeur
+  comme un tableur, et sert aussi à l'élève témoin.
 
 ## 2. Écrire un test
 
@@ -547,6 +692,11 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 
 ## 5. Tests sur GitHub
 
+- **`.github/workflows/controle-essai.yml` — « Contrôle d'essai »** (dépôt de l'atelier), à chaque envoi sur `essai` et à la
+  demande : `python build/verifier.py` sur une machine neuve, puis l'identité et le message de tous les commits d'`essai` que `main`
+  n'a pas. Deux minutes et demie. Les fichiers d'actions eux-mêmes sont lus par `tests/logique/actions-github.test.js`. C'est le filet
+  d'un commit écrit ou réuni sans les crochets. Aucun scénario : les minutes du dépôt privé sont comptées.
+
 - **`.github/workflows/verifier.yml` — « Vérifier »**, à chaque envoi sur `essai` ou `main` (et à la demande) : la page
   est construite une fois (job « Page construite »), puis jouée par six machines sous Chromium (« Chromium, machine k
   sur 6 » : `python tests/cibles.py --publication --jobs 4 --machine k/6 --compte-rendu …`) et deux sous WebKit (`--moteur webkit
@@ -573,4 +723,4 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
   (`tests/cibles.py`) : `python3 tests/cibles.py MON_SCENARIO --repeter 3 --charge 2 --jobs 2`, sous Chromium **et** avec
   `--moteur webkit`, sans aucun échec. Pas `donnees_dossier` ni les scénarios qui lisent le dossier privé du navigateur
   (OPFS) : le WebKit de Playwright ne l'a pas.
-- Pendant le travail, la suite **locale** (`tests/cibles.py`) fait foi : aucun test ne tourne à chaque envoi.
+- Pendant le travail, la suite **locale** (`tests/cibles.py`) fait foi : aucun scénario ne tourne sur GitHub à chaque envoi.

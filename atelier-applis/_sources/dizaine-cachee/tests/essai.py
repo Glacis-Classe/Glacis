@@ -56,6 +56,27 @@ def poser(p, q):
     p.evaluate("q => window.__poser(q)", q); p.wait_for_timeout(350)
 
 
+# des gestes tirés au hasard (toujours les mêmes), à la suite ou avec une pause ; rend les gestes après lesquels le nombre a changé
+GESTES_AU_HASARD = """async () => {
+  let etat = 2027;
+  const hasard = n => (etat = (etat * 1103515245 + 12345) % 2147483648) % n,
+    barres = () => [...document.querySelectorAll("#zoneScene .cube.enDizaine")],
+    gestes = {
+      grouper: () => document.querySelector("#btnGrouper").click(),
+      ouvrir: () => barres()[hasard(Math.max(1, barres().length))]?.click(),
+      melanger: () => document.querySelector("#melanger").click(),
+    },
+    changements = [];
+  for (let numero = 0; numero < 60; numero++) {
+    const geste = ["grouper", "grouper", "grouper", "ouvrir", "melanger"][hasard(5)];
+    gestes[geste]();
+    if (hasard(3) === 0) await new Promise(suite => setTimeout(suite, [100, 500, 950][hasard(3)]));
+    const ecrit = document.querySelector("#nombreEcrit .nombreEntier").textContent,
+      cubes = document.querySelectorAll("#zoneScene .cube").length;
+    if (ecrit !== "22" || cubes !== 22) changements.push(`${numero} ${geste} : ${ecrit} écrit, ${cubes} cubes`);
+  }
+  return changements;
+}"""
 COLLES = "document.querySelectorAll('#zoneScene .cube.enDizaine').length"
 
 with sync_playwright() as pw:
@@ -129,6 +150,12 @@ with sync_playwright() as pw:
         p.check("#caseEcrire"); p.wait_for_timeout(200)
         verifier("masque" not in p.get_attribute("#carteEcris", "class") and "22" in p.inner_text("#nombreEcrit"), f"« J'écris » : {p.inner_text('#nombreEcrit')}")
         capture(p, "dizaine-1920-manipuler.png")
+        # le nombre ne change jamais quand on groupe, ouvre ou mélange, même en double clic : il se compte aussi cube par cube
+        p.dblclick("#btnGrouper"); p.wait_for_timeout(2400)
+        verifier(p.inner_text("#nombreObserve") == "2 barres et 2 cubes en vrac", f"Grouper, double clic : {p.inner_text('#nombreObserve')}")
+        p.locator("#zoneScene .cube.enDizaine").first.click()
+        r = p.evaluate(GESTES_AU_HASARD)
+        verifier(r == [], f"soixante gestes rapides (grouper, ouvrir, mélanger) : toujours 22 : {r[:3]}")
         # réglages et aide
         p.click('.canevasEntete [data-canevas="reglages"]'); p.wait_for_timeout(400)
         p.click('.canevasPanneau #selecteurSerie [data-valeur="6"]'); p.wait_for_timeout(200)

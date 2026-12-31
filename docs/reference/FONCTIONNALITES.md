@@ -134,8 +134,8 @@ code correspondant. Pour le détail d'un module :
   l'activité en cours et la suivante, avec une fine barre de temps (rouge si le temps prévu est dépassé) ; « Aperçu »
   pendant l'aperçu d'un autre jour ; cachée sur l'Accueil quand le widget « En ce moment » y est, hors des heures de
   classe et en bord à bord ; un clic ramène à l'Accueil (`rendrePastille`, `journee/rendu.js`).
-- Accès rapides : message et verrou du remplaçant, **rappels** (Alarmes, Notes ; « ! » jaune ou rouge), **présents**
-  (appel), **cantine**, **documents**, **sites**, puis la **date** (ouvre les activités autour de la date) et l'heure.
+- Accès rapides : message et verrou du remplaçant, **projecteur** (sauf en mode TBI), **documents**, **sites**, **rappels** (Alarmes, Notes ; cloche jaune ou rouge), **présents**
+  (appel), **cantine**, puis la **date** (ouvre les activités autour de la date) et l'heure.
 - Code : `coeur/acces-rapides.js`, `entete/rappels.js`, `entete/notes.js`, `eleves/appel.js`, `eleves/cantine.js`,
   `documents/documents.js`, `coeur/liens-barre.js`.
 
@@ -186,10 +186,11 @@ code correspondant. Pour le détail d'un module :
   l'encre ») au début du dock de chaque tableau, à la place de « Dessiner » ; un 2ᵉ appui, Échap ou un autre outil du dock
   les reposent ; le dock reste sorti pendant qu'on écrit. L'encre est gardée avec le tableau (séances, ↶ ↷, corbeille) et
   reste visible hors du mode. Deux doigts écrivent ensemble ; la paume posée pendant qu'un stylet écrit n'écrit pas.
-- **Surcouche** : pastille ronde en bas à gauche (sauf sur les Tableaux) et stylo de la barre de menus (`#chipEncre`) ;
-  feuille transparente sur tout l'écran, barre en verre : Écrire, Effacer, Toucher, ↶ ↷ (Ctrl+Z, Ctrl+Y), corbeille,
+- **Capsule** en bas à gauche, à portée de main (`#capsuleDeSurcouche`) : le feutre ouvre la surcouche, la lampe torche
+  allume le projecteur (il quitte la barre du haut). Sur les Tableaux, elle s'efface : « Écrire » et « Projecteur » sont dans le dock.
+- **Surcouche** : feuille transparente sur tout l'écran, barre en verre : Écrire, Effacer, Toucher, ↶ ↷ (Ctrl+Z, Ctrl+Y), corbeille,
   place de la barre (gauche, centre, droite), fermer (Échap). Une encre par écran (Accueil, rituel, appli, page d'une
-  présentation PDF), gardée le temps de la session. Sur les Tableaux, le stylo de la barre prend « Écrire » dans le dock.
+  présentation PDF), gardée le temps de la session.
 - Code : `coeur/mode-tbi.js`, `coeur/encre.js` et `.css`, `tableaux/encre-tableaux.js`, `tableaux/surcouche.js` ; test `mode_tbi`.
 
 ## Outils (fenêtres minimales réductibles)
@@ -204,9 +205,18 @@ rouage pour choisir les outils affichés. Code : `outils/*`, `coeur/fenetres.js`
 - **Tirage au sort** équitable (chacun passe une fois ; absents exclus ; élèves hors tirage jamais tirés au hasard mais
   dont le passage peut être préparé discrètement) ; **groupes** ; **métiers** de la semaine (rotation équitable,
   remplacement d'un absent, historique, métiers personnalisables, élèves sans métier).
-- **Appel** matin / après-midi (motifs, retards, validation, historique mensuel opaque) ; bouton **Prévoir une absence** (dates, matin/après-midi/journée, motif/note), jours futurs visibles dans la grille et exclus des statistiques jusqu’à leur date ; **cantine** (appel, inscriptions à
-  l'avance, habitudes, historique) ; **élèves de la classe** (ajouter, renommer partout, rattacher des données
-  restées à un ancien prénom, ordonner, retirer ; entrées et sorties datées).
+- **Appel** matin / après-midi (motifs, aucun médical : « Motif donné », le motif réel va dans le cahier d'appel ; retards, validation, historique mensuel opaque) ; bouton **Prévoir une absence** (dates, matin/après-midi/journée, motif/note), jours futurs visibles dans la grille et exclus des statistiques jusqu’à leur date ; **cantine** (appel, inscriptions à
+  l'avance, habitudes, historique ; les repas d'un élève parti restent comptés) ; **élèves de la classe** (ajouter, renommer partout, rattacher des données
+  restées à un ancien prénom, ordonner, retirer ; entrées et sorties datées : le dernier jour de présence est proposé d'après l'appel).
+- **Ordre des prénoms** : alphabétique, celui des réglages ou « Mon ordre » (glisser, flèches), un choix par fonctionnalité (appel, cantine,
+  tirage, groupes, métiers, résultats, fluence, minute des syllabes) ; en lignes ou en colonnes pour l'appel, la cantine et le tirage.
+  Seul l'affichage change : ni la liste de la classe, ni le classeur Excel, ni le plan de classe.
+- **Effacer un élève parti** : partout, classeur Excel compris, après avoir lu ce qui part ; un échec remet tout. **Chercher
+  un prénom** montre ensuite les phrases qui le citent, les fichiers à part, les sauvegardes qui le contiennent et leur date
+  de disparition (« Effacer aussi les copies… ») ; accents et majuscules ne comptent pas. Restaurer une copie qui ramène un
+  élève, ou un autre élève du même prénom (autre date d'entrée), le dit d'abord.
+- **« Est-ce le même élève ? »** quand un prénom déjà connu arrive (ajout, liste collée) : le même retrouve ses données, un
+  autre commence avec un dossier vide. Deux mêmes prénoms dans une liste collée : Glacis demande de les distinguer.
 - Code : `eleves/*`.
 
 ## Préparer — `#vPrep`
@@ -214,12 +224,14 @@ rouage pour choisir les outils affichés. Code : `outils/*`, `coeur/fenetres.js`
 - **Ma journée** : **Le jour** (plan de la journée dans les mêmes cartes que la grille : description de l'emploi du temps,
   « Séance du jour », « Matériel », « Documents joints » ; un clic ouvre le panneau commun de la grille ; bilan), **La semaine**
   (glisser d'un jour à l'autre, copier une journée, séance du jour dans le panneau, archives Word), **Emploi du temps** (semaine type,
-  **périodes particulières** créées dans l'appli (cycle piscine, sortie : nom, du… au…, jour, quelques activités ou toute la journée ; grille de la période avec l'année en fond, un clic sur une activité de l'année la remplace ; étiquette dans le calendrier et La semaine ; après leur fin, elles ne s'appliquent plus aux journées de classe et restent modifiables sous « Terminées »), **volume horaire** par matière sous la grille (« Total » ouvre le détail), **horaires officiels** à la demande seulement (décision D4 : écart par domaine et par niveau, récréations comprises ; grille du cycle 2 de 2015, de l'arrêté du 12 juin 2026 pour le CP, du cycle 3 ; cibles modifiables), rituel rattaché à une matière ; **Imprimer** : une page A4 paysage, « Affichage de classe » ou « Détaillée » (descriptions, lieu, semaine B, périodes), ou PDF ; **semaines A et B** en option (désactivée par défaut, Réglages › La classe) : une autre activité en semaine B, « Semaine A / B » sur La semaine ; **grille horaire** (seul affichage depuis la décision D2 révisée), aussi pour La semaine : axe des heures commun, bandes des pauses, jour courant et « maintenant » ; glisser une activité (5 minutes, autre jour), la lâcher sur une autre (échange, d'un jour à l'autre aussi ; tiers droit : en même temps), « + » en haut d'un jour, tirer son bord bas (durée, « Décaler la suite »), clic : panneau d'édition (titre, matière ou nouvelle matière, horaires, niveau, description, lieu et intervenant, autre activité en semaine B, documents, rituel rattaché, ∥ en même temps, scinder, fusionner, retirer), clic dans un créneau vide : nouvelle activité ; **récréations et pause méridienne** déplaçables (15 novembre 2026) : la bande commune se glisse pour tous les jours, un clic la règle (titre, horaires, retirer de tous les jours), une pause propre à un jour se glisse dans son jour, dans Le jour elle se glisse entre deux lignes ; l'activité juste avant et celle juste après suivent, aucune autre n'est recouverte ; **Importer depuis Excel…** : le modèle de
+  **périodes particulières** créées dans l'appli (cycle piscine, sortie : nom, du… au…, jour, quelques activités ou toute la journée ; grille de la période avec l'année en fond, un clic sur une activité de l'année la remplace ; étiquette dans le calendrier et La semaine ; après leur fin, elles ne s'appliquent plus aux journées de classe et restent modifiables sous « Terminées »), **volume horaire** par matière sous la grille (« Total » ouvre le détail), **horaires officiels** à la demande seulement (décision D4 : écart par domaine et par niveau, récréations comprises ; grille du cycle 2 de 2015, de l'arrêté du 12 juin 2026 pour le CP, du cycle 3 ; cibles modifiables), rituel rattaché à une matière ; **Imprimer** : une page A4 paysage, « Affichage de classe » ou « Détaillée » (descriptions, lieu, semaine B, périodes), ou PDF ; **pictogramme de chaque activité** choisi tout seul d'après son titre (118 dessins, de la maternelle au CM2 : « Dictée », « La monnaie », « Le temps » ; la matière à défaut), dans la grille, La semaine, l'Accueil et la journée projetée ; un clic dessus dans le panneau ouvre la palette (« Automatique » en premier, puis la même matière, puis les autres ; au choix, aussi pour les autres activités du même titre) ; seul un choix fait à la main s'enregistre ; **semaines A et B** en option (désactivée par défaut, Réglages › La classe) : une autre activité en semaine B, « Semaine A / B » sur La semaine ; **grille horaire** (seul affichage depuis la décision D2 révisée), aussi pour La semaine : axe des heures commun, bandes des pauses, jour courant et « maintenant » ; glisser une activité (5 minutes, autre jour), la lâcher sur une autre (échange, d'un jour à l'autre aussi ; tiers droit : en même temps), « + » en haut d'un jour, tirer son bord bas (durée, « Décaler la suite »), clic : panneau d'édition (titre, matière ou nouvelle matière, horaires, niveau, description, lieu et intervenant, autre activité en semaine B, documents, rituel rattaché, ∥ en même temps, scinder, fusionner, retirer), clic dans un créneau vide : nouvelle activité ; **récréations et pause méridienne** déplaçables (15 novembre 2026) : la bande commune se glisse pour tous les jours, un clic la règle (titre, horaires, retirer de tous les jours), une pause propre à un jour se glisse dans son jour, dans Le jour elle se glisse entre deux lignes ; l'activité juste avant et celle juste après suivent, aucune autre n'est recouverte ; **Importer depuis Excel…** : le modèle de
   Glacis ou une grille, jours en colonnes, avec un aperçu des différences jour par jour avant d'appliquer, annulable ;
   **Exporter vers Excel** : copie au format du modèle dans `Glacis/reglages`). Glacis est la seule référence : le
   fichier n'est plus relu tout seul.
 - **Cahier journal Word** : import des fichiers de la semaine, création du `.docx`, activités en parallèle (∥),
-  archives quotidiennes ; en cours double ou triple, une colonne « **Enseignant ou autonomie** » (« CP jusqu'à 9 h 20, puis CE1 »,
+  archives quotidiennes ; un jour relu garde tout ce que Word ne porte pas (documents joints, lieu, intervenant, domaine…) ;
+  relu tout seul, un cahier n'apporte que ce qui y a changé depuis sa dernière lecture (la même case changée des deux côtés :
+  Glacis garde la sienne et le dit), importé par un bouton il est suivi en entier, dit ce qu'il remplace et s'annule ; en cours double ou triple, une colonne « **Enseignant ou autonomie** » (« CP jusqu'à 9 h 20, puis CE1 »,
   « les deux », « autonomie » ; vide, elle suit l'emploi du temps). La colonne « Avec l'enseignant » du fichier Excel écrit et
   relit la même phrase ; un texte non compris est signalé à l'import, jamais deviné.
 - **Générateurs de fiches** (aperçu A4, Imprimer, **PDF**) : modèles d'écriture, graphisme, conjugaison, horloges,
@@ -231,10 +243,11 @@ rouage pour choisir les outils affichés. Code : `outils/*`, `coeur/fenetres.js`
 
 - Compétences liées à la **banque des attendus PS → CM2** ou libres ; saisie **A / PA / NA / D / Abs** au clic ou au
   clavier ; notation réglable (modèles LSU, acquis/en cours, feu tricolore, visages, lettres) ; note facultative.
-- Bilans par discipline, par élève, par compétence ; groupes de besoin ; impression ; **classeur Excel lié**.
-- **Appréciations** (générale et par discipline, propositions de brouillon) et informations du **livret LSU**
-  (l'export du fichier d'import LSU n'est pas développé).
-- Masquage immédiat au verrouillage ou après inactivité.
+- Bilans par discipline, par élève, par compétence ; groupes de besoin ; impression ; **classeur Excel lié** (les
+  changements faits dans Excel sont repris ; une case vidée n'efface rien, la même case changée des deux côtés est à vérifier).
+- **Appréciations** (générale et par discipline), aux longueurs et aux périodes du **livret LSU** : brouillon d'après la
+  grille, en mots simples pour les familles au CP ; menu « Amorces » par thème évalué ; langue vivante de la classe réglable ; aucun envoi vers le LSU, donc ni INE, ni accompagnement, ni nom de l'école demandés.
+- Masquage immédiat au verrouillage ou après inactivité, comme tous les écrans protégés par le code.
 - Code : `resultats/*`.
 
 ## Documents
@@ -258,7 +271,8 @@ Huit rubriques (`RubriquesReglages.LISTE`) : **Apparence** (thème, affichage : 
 sauvegardes** (dossier, sauvegardes, ce poste) · **Sites internet** · **Remplaçant** · **Code de protection** ·
 **Aide et raccourcis** (visites guidées, télécommande, raccourcis) · **Mises à jour, à propos** (mises à jour, journal
 des erreurs, À propos avec le crédit de Franck VARAULT ; l’aide de l’IA n’est mentionnée que sur la page de présentation publique, depuis le 15 novembre 2026). Réinitialisation cachée : 7 clics rapides sur « Version… », code redemandé,
-saisie de « RÉINITIALISER ». Code : `accompagnement/reglages.js` et les modules qui fournissent chaque section.
+saisie de « RÉINITIALISER » ; avec le dossier, une sauvegarde complète précède, et les documents, les thèmes, les applis et les
+sauvegardes restent. Code : `accompagnement/reglages.js` et les modules qui fournissent chaque section.
 
 ## Mises à jour
 
@@ -356,7 +370,7 @@ visuelles et proposent « Essayer en démonstration ». Absent de l’édition R
 sauvegarde a plus de sept jours ; « Copier le journal » quand des erreurs ont été notées sur ce poste ; « Écrire le rapport »
 de la semaine quand son dernier jour de classe est fini avec un bilan complet ; « Créer le fichier Word » du cahier journal
 de la semaine de classe suivante, pour qui tient déjà un cahier journal Word (annulable tant qu’il n’est pas modifié) ;
-rappel de fin de période dans les cinq derniers jours de classe avant des vacances (bilans du livret, informations du LSU,
+rappel de fin de période dans les cinq derniers jours de classe avant des vacances (bilans du livret,
 compétences sans évaluation ; gestes vers Résultats). Rien en
 remplacement.
 **Actions (lot 2, 12 novembre 2026)** : certaines cartes **font**, sur un clic, et un second bouton ouvre l’écran pour

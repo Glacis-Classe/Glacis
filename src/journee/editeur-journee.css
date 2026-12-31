@@ -43,7 +43,7 @@
 .ligneCreneauEditeur select {
   font-family: inherit;
   min-width: 0;
-  background: var(--editeur-blanc);
+  background-color: var(--editeur-blanc);
 }
 .ligneCreneauEditeur .btn {
   padding: 0.2rem 0;

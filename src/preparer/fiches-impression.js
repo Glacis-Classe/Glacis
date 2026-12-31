@@ -13,6 +13,7 @@ import { $, el, html } from "../coeur/page.js";
 import { dateTexte, majuscule, plage } from "../coeur/temps.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { bilanImprimeHtml } from "./bilan-de-la-fiche.js";
 import { COULEURS_PREPARER } from "./preparer-couleurs.js";
 
 /** Les couleurs de la fiche de préparation imprimée. */
@@ -127,10 +128,7 @@ function blocsDeLaFiche(fiches, fiche) {
 <b>Pour aider</b>${ligneHtml(fiche.aide)}</div><div>\
 <b>Pour aller plus loin</b>${ligneHtml(fiche.plus)}</div></div></div>`
     );
-  apres.push(
-    html`<div class="ficheBloc"><b>Bilan</b>\
-${fiche.bilan ? ligneHtml(fiche.bilan) : html`${[0, 1, 2].map(() => html`<div class="ficheLigneBilan"></div>`)}`}</div>`
-  );
+  apres.push(html`<div class="ficheBloc"><b>Bilan</b>${bilanImprimeHtml(fiche.bilan, ligneHtml)}</div>`);
   return { avant, lignes, apres };
 }
 

@@ -1,6 +1,7 @@
 """Couverture des données, restauration, copies incomplètes et refus sans copie de sécurité."""
 
 import asyncio
+import re
 from playwright.async_api import async_playwright
 from commun import url, lancer
 
@@ -109,9 +110,9 @@ async def verifier_alteration_refusee(page):
 
     # La restauration s'arrête si la copie de sécurité de l'état courant échoue.
     assert await page.evaluate("async () => Sauvegarde.faire('source')")
-    await page.evaluate("window._faire = Sauvegarde.faire; Sauvegarde.faire = async () => false; 0")
+    await page.evaluate("window._copie = Sauvegarde.copie; Sauvegarde.copie = async () => null; 0")
     assert await page.evaluate("async () => Sauvegarde.restaurer('source')") is False
-    await page.evaluate("Sauvegarde.faire = window._faire; 0")
+    await page.evaluate("Sauvegarde.copie = window._copie; 0")
 
     # Les anciens dossiers sans manifeste restent lisibles.
     await page.evaluate("Store.ecrire('sauvegardes/ancienne/reglages/eleves.json', JSON.stringify({liste:['Chloé']}))")
@@ -125,8 +126,8 @@ async def verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs):
     # ses octets cassés sont conservés dans une archive de sécurité non proposée.
     await page.evaluate("""async () => {
       await Store.ecrire(Store.chemin('resultats'), '{invalide');
-      window._faire = Sauvegarde.faire;
-      Sauvegarde.faire = async function(n, ...a) { window._avant = n; return window._faire.call(this,n,...a); };
+      window._copie = Sauvegarde.copie;
+      Sauvegarde.copie = async function(n, ...a) { window._avant = n; return window._copie.call(this,n,...a); };
     }""")
     assert await page.evaluate("async () => Sauvegarde.restaurer('source')")
     assert await page.evaluate("Store.get('resultats').note") == 10
@@ -135,20 +136,26 @@ async def verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs):
         == "{invalide"
     )
     assert await page.evaluate("async () => (await Sauvegarde.liste()).includes(window._avant)") is False
-    await page.evaluate("Sauvegarde.faire = window._faire; 0")
+    await page.evaluate("Sauvegarde.copie = window._copie; 0")
 
     # Panne pendant la restauration : aucun faux succès, état précédent conservé en copie.
     await page.evaluate("""async () => {
+      Store.set('eleves', {...Store.get('eleves'), liste:['Driss']}); // remplacé avant les résultats
       Store.set('resultats', {...Store.get('resultats'), note:20}); await Store.vider();
-      window._faire = Sauvegarde.faire;
-      Sauvegarde.faire = async function(n, ...a) { window._avant = n; return window._faire.call(this,n,...a); };
+      window._copie = Sauvegarde.copie;
+      Sauvegarde.copie = async function(n, ...a) { window._avant = n; return window._copie.call(this,n,...a); };
       window._ecrire = Store.ecrire;
-      Store.ecrire = async function(p,t) { if (p === this.chemin('resultats')) throw new Error('Panne de restauration'); return window._ecrire.call(this,p,t); };
+      let panne = false; // le dossier ne prend plus rien à partir des résultats : ni la suite, ni le retour en arrière
+      Store.ecrire = async function(p,t) {
+        panne ||= p === this.chemin('resultats');
+        if (panne) throw new Error('Panne de restauration');
+        return window._ecrire.call(this,p,t);
+      };
     }""")
     assert await page.evaluate("async () => Sauvegarde.restaurer('source')") is False
     assert await page.evaluate("Store.dir === null")
     await page.evaluate(
-        "Store.ecrire = window._ecrire; Sauvegarde.faire = window._faire; Store.dir = window._racine; 0"
+        "Store.ecrire = window._ecrire; Sauvegarde.copie = window._copie; Store.dir = window._racine; 0"
     )
     assert (
         await page.evaluate(
@@ -167,12 +174,14 @@ async def verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs):
     }""")
     assert resultat == [True, None, 10, 10, True], f"bascule interrompue non terminée au branchement : {resultat}"
     await verifier_bascule_ratee(page)
-    # La rotation garde huit copies valides et préserve les copies avant restauration.
+    # Le ménage garde huit copies datées, et préserve les copies avant restauration (moins de huit semaines).
     avant_rotation = await page.evaluate("async () => (await Sauvegarde.liste()).filter(n => n.startsWith('avant'))")
     for i in range(9):
-        assert await page.evaluate("async i => Sauvegarde.faire('rotation-' + i)", i)
+        assert await page.evaluate("async i => Sauvegarde.faire('2026-10-0' + (i + 1) + '_10h00')", i)
     liste = await page.evaluate("async () => Sauvegarde.liste()")
-    assert len([n for n in liste if not n.startswith("avant")]) == 8, liste
+    datees = [n for n in liste if re.match(r"\d{4}-\d\d-\d\d_\d\d[h-]", n)]
+    assert len(datees) == 8 and "2026-10-01_10h00" not in datees, liste
+    assert "controle" in liste, "une copie dont le nom ne porte pas de date n'est jamais effacée"
     assert all(n in liste for n in avant_rotation), liste
     # Ancien et nouveau nom dans la même heure : la copie la plus récente reste.
     await page.evaluate("""async () => {
@@ -189,15 +198,15 @@ async def verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs):
 
 
 async def verifier_bascule_ratee(page):
-    """Un remplacement échoue au milieu de la bascule : les fichiers déjà remplacés reprennent leur version d'avant,
+    """Un remplacement échoue pour de bon au milieu de la bascule : les fichiers déjà remplacés reprennent leur version d'avant,
     le dossier reste relié, la préparation est effacée, aucune sauvegarde fantôme n'apparaît."""
     await page.evaluate("""async () => {
       Store.set('resultats', {...Store.get('resultats'), note: 30});
       Store.set('plans', {plans: [{nom: 'Plan modifié'}], courant: null, voisins: {}});
       await Store.vider();
-      window._ecrire = Store.ecrire; window._pannes = 1;
+      window._ecrire = Store.ecrire;
       Store.ecrire = async function(p, t) {
-        if (p === this.chemin('resultats') && window._pannes-- > 0) throw new Error('Panne passagère');
+        if (p === this.chemin('resultats')) throw new Error('Fichier tenu par un autre logiciel');
         return window._ecrire.call(this, p, t);
       };
     }""")
@@ -242,6 +251,42 @@ async def verifier_documents(page):
         True,
         "Document original hors sauvegarde des données",
     ], f"documents dans les sauvegardes : {resultat}"
+
+
+async def verifier_themes_et_applis(page):
+    """Les thèmes et ce que les applis ont gardé : toujours sauvegardés, remis en place et repris par l'écran ; une appli
+    ouverte se ferme avant, pour ne pas récrire ce qu'elle a en mémoire ; la page de l'appli n'est pas touchée."""
+    await page.evaluate("""async () => {
+      const theme = { nom: 'Mer', bg: '#f7f4ec', accent: '#2f4fa8', soft: '#e6edfb', motif: '#cfe3ff' };
+      window._collection = nom => JSON.stringify({ format: 'ma-classe-themes', nom, themes: { mer: { ...theme, nom } } });
+      await Store.ecrire('themes/mer.json', _collection('Mer calme'));
+      await Store.ecrire('Applis/echecs/donnees/partie.json', '{"coups":3}');
+      await Store.ecrire('Applis/echecs/index.html', 'la page du jeu');
+      await Dossier.recharger();
+      if (!(await Sauvegarde.faire('avec-annexes'))) throw new Error('sauvegarde refusée');
+      await Store.ecrire('themes/mer.json', _collection('Mer agitée'));
+      await Store.ecrire('Applis/echecs/donnees/partie.json', '{"coups":9}');
+      await Store.ecrire('Applis/echecs/index.html', 'une page plus récente');
+      await Dossier.recharger();
+      Applis.lancer((await Applis.lireApplis()).find(appli => appli.id === 'echecs'));
+    }""")
+    await page.wait_for_function("Applis.scenes.length === 1")
+    resultat = await page.evaluate("""async () => {
+      const noms = () => Object.values(Store.get('themes').packs).map(collection => collection.nom);
+      const avant = noms();
+      const restauree = await Sauvegarde.restaurer('avec-annexes');
+      return [avant, restauree, noms(), await Store.lire('Applis/echecs/donnees/partie.json'),
+              await Store.lire('Applis/echecs/index.html'), await Store.lire('sauvegardes/avec-annexes/Applis/echecs/index.html')];
+    }""")
+    assert resultat == [
+        ["Mer agitée"],
+        True,
+        ["Mer calme"],
+        '{"coups":3}',
+        "une page plus récente",
+        None,
+    ], f"thèmes et applis dans les sauvegardes : {resultat}"
+    await page.wait_for_function("Applis.scenes.length === 0")
 
 
 async def verifier_import(page):
@@ -302,6 +347,33 @@ async def verifier_import(page):
     assert resultat[5] == 31, f"sauvegarde importée et restaurée : {resultat}"
 
 
+async def verifier_premier_dossier(navigateur):
+    """Un dossier vide choisi pour la première fois, dès l'écran d'accueil : la première sauvegarde se fait, sans fausse alerte."""
+    contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768})
+    page = await contexte.new_page()
+    erreurs = []
+    page.on("pageerror", lambda e: erreurs.append(str(e)))
+    await page.goto(url() + "?t=2026-11-05T10:20")
+    await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
+    await page.evaluate("""async () => {
+      // un vrai disque met quelques millisecondes à écrire ; le dossier privé du navigateur, presque rien
+      const creer = FileSystemFileHandle.prototype.createWritable;
+      FileSystemFileHandle.prototype.createWritable = async function (...reglages) {
+        await new Promise(suite => setTimeout(suite, 30));
+        return creer.apply(this, reglages);
+      };
+      window._messages = [];
+      Crochets.sur('message', texte => _messages.push(String(texte)));
+      await Dossier.brancher(await navigator.storage.getDirectory());
+    }""")
+    await page.wait_for_function("Sauvegarde.autoFaite === Store.dir", timeout=20000)
+    alertes = await page.evaluate("_messages.filter(texte => /impossible|restent à enregistrer/.test(texte))")
+    assert alertes == [], alertes
+    assert len(await page.evaluate("async () => Sauvegarde.liste()")) == 1
+    assert erreurs == [], erreurs
+    await contexte.close()
+
+
 async def verifier(navigateur, nom, dossier):
     """Vérifie les sauvegardes : altération refusée avant toute écriture, remplacement d'un fichier corrompu par une bonne sauvegarde."""
     contexte, page, erreurs = await ouvrir_les_sauvegardes(nom, dossier, navigateur)
@@ -309,6 +381,8 @@ async def verifier(navigateur, nom, dossier):
     await verifier_alteration_refusee(page)
 
     await verifier_documents(page)
+
+    await verifier_themes_et_applis(page)
 
     await verifier_import(page)
 
@@ -320,7 +394,9 @@ async def main():
     async with async_playwright() as playwright:
         navigateur = await lancer(playwright, args=["--allow-file-access-from-files"])
         try:
-            await asyncio.wait_for(verifier(navigateur, "Glacis.html", ""), 90)
+            await asyncio.wait_for(
+                asyncio.gather(verifier(navigateur, "Glacis.html", ""), verifier_premier_dossier(navigateur)), 90
+            )
             # édition Remplaçant hors 6.0 (décision du 22 novembre 2026) : la page de la classe seulement
         finally:
             await navigateur.close()

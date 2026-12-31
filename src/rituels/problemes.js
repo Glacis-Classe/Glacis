@@ -8,11 +8,13 @@
    Données : lit et écrit les réglages des problèmes (prefs.rituels.problemes, par ritPrefs et ritRegler) ; lit les
      prénoms de la classe (eleves, horsTirage).
    Accroches : reçoit du registre (Probleme.inscrire) le tirage (RitProblemes) et la manipulation (PbManip), qu'il
-     n'importe pas.
+     n'importe pas ; écoute « eleve:efface » (l'énoncé en cours est retiré au sort).
    Pourquoi ainsi : énoncés, données et dessins sont sortis dans problemes-enonces.js, problemes-donnees.js et
      problemes-dessins.js ; l'onglet Rituels, le Flash Maths et le mot et la phrase du jour, qui étaient
      ici, ont leur fichier (onglet-rituels.js, rituel-flash.js, rituel-mot.js).
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
+import { Crochets } from "../coeur/crochets.js";
+import { melanger } from "../coeur/hasard.js";
 import { $, elementExige, esc, html } from "../coeur/page.js";
 import { eleves, horsTirage } from "../eleves/eleves-et-appel.js";
 import { RitCommandes } from "./commandes.js";
@@ -112,8 +114,7 @@ const Probleme = /** @type {MembresDeProbleme & ThisType<MembresDeProbleme>} */ 
   prenoms(n) {
     const classe = this.prefs().prenoms ? eleves().filter(eleve => !horsTirage().includes(eleve)) : [];
     const base = classe.length >= n ? classe : ["Tom", "Lila", "Sami", "Inès", "Noé", "Jade"];
-    const melange = [...base].sort(() => Math.random() - 0.5);
-    return melange.slice(0, n);
+    return melanger(base).slice(0, n);
   },
   /* ---------- génération ---------- */
   /* un problème parmi les objectifs de la période (progression-problemes.js) */
@@ -319,6 +320,13 @@ const Probleme = /** @type {MembresDeProbleme & ThisType<MembresDeProbleme>} */ 
     }
     this.afficher();
   },
+});
+
+/* l'énoncé tiré au sort peut nommer cet élève : il s'oublie, à tous les niveaux. Un énoncé gardé par le cadenas reste, comme les
+   autres textes de l'enseignant ; « Chercher un prénom » le montre */
+Crochets.sur("eleve:efface", () => {
+  RitMemo.oublierPartout("pb");
+  Probleme.retablir({ problemeCourant: null });
 });
 
 export { Probleme };

@@ -15,6 +15,7 @@ const CLASSE = ["Alice", "Bruno", "Chloé", "David", "Emma"],
   VENDREDI = new Date(2026, 10, 6);
 /** Repart d'une classe de cinq élèves, sans cantine ni absent. */
 const raz = () => {
+  localStorage.clear();
   Store.memoire.eleves = { liste: [...CLASSE] };
   Store.memoire.cantine = {};
   delete Store.memoire[CLE_DU_JOUR];
@@ -49,6 +50,58 @@ bloc("appel de la cantine : sans doublon ni prénom inconnu, enregistré dans la
   egal(Store.memoire[CLE_DU_JOUR].cantine.liste, ["Alice", "Bruno"]);
   egal(Store.memoire[CLE_DU_JOUR].cantine.valide, true);
   egal(Store.memoire[CLE_DU_JOUR].absents, ["Emma"], "l'appel de la classe est gardé");
+});
+bloc(
+  "élève parti : ses repas passés restent quand on corrige le jour, et il n'est plus attendu après son départ",
+  () => {
+    raz();
+    // Zoé a mangé le mardi 3, son dernier jour ; Alice est arrivée le mercredi 4
+    Object.assign(Store.memoire.eleves, {
+      anciens: ["Zoé"],
+      dates: { Zoé: { entree: "2026-09-01", sortie: "2026-11-03" }, Alice: { entree: "2026-11-04" } },
+    });
+    const MARDI = new Date(2026, 10, 3);
+    Store.memoire["jour:2026-11-03"] = {
+      date: "2026-11-03",
+      absents: [],
+      cantine: { liste: ["Zoé", "Bruno"], valide: true },
+    };
+    egal(Cantine.elevesLe(MARDI), ["Bruno", "Chloé", "David", "Emma", "Zoé"]);
+    Cantine.ecrire([...Cantine.liste(MARDI), "Chloé"], true, MARDI);
+    egal(Store.memoire["jour:2026-11-03"].cantine.liste, ["Zoé", "Bruno", "Chloé"]);
+    Cantine.ecrire(["Bruno"], true, MARDI);
+    Cantine.ecrire(["Bruno", "Zoé"], true, MARDI);
+    egal(Store.memoire["jour:2026-11-03"].cantine.liste, ["Bruno", "Zoé"], "un repas retiré par erreur se remet");
+    Store.memoire.eleves.dates.Zoé.sortie = "2026-11-02";
+    vrai(Cantine.elevesLe(MARDI).includes("Zoé"), "un repas noté le lendemain de son départ reste à son nom");
+    Store.memoire.cantine.habitudes = { jeudi: ["Zoé", "Alice"] };
+    egal([Cantine.liste(), Cantine.nombre()], [["Alice"], 1], "la liste habituelle ne le compte plus");
+    delete Store.memoire["jour:2026-11-03"];
+  }
+);
+bloc("départ d'un élève : il sort des listes habituelles ; ses inscriptions restent, sans être comptées", () => {
+  raz();
+  Store.memoire.cantine = {
+    habitudes: { jeudi: ["Alice", "Bruno"] },
+    inscriptions: { "2026-11-09": ["Alice", "Bruno"] },
+  };
+  Object.assign(Store.memoire.eleves, {
+    liste: ["Bruno"],
+    anciens: ["Alice"],
+    dates: { Alice: { entree: "2026-09-01", sortie: "2026-11-05" } },
+  });
+  Cantine.retirerEleve("Alice");
+  egal(Store.memoire.cantine.habitudes, { jeudi: ["Bruno"] });
+  egal(Store.memoire.cantine.inscriptions, { "2026-11-09": ["Alice", "Bruno"] }, "gardées, si elle revient");
+  egal(Cantine.liste(new Date(2026, 10, 9)), ["Bruno"]);
+});
+bloc("un prénom qui n'est plus dans Glacis n'entre ni dans une liste habituelle, ni dans une inscription", () => {
+  raz();
+  Object.assign(Store.memoire.eleves, { anciens: ["Farid"] });
+  Cantine.memoriser("jeudi", ["Alice", "Zoé", "Farid"]);
+  egal(Cantine.habitudes(), { jeudi: ["Alice", "Farid"] });
+  Cantine.inscrire(VENDREDI, ["Bruno", "Zoé"]);
+  egal(Cantine.inscriptions(), { "2026-11-06": ["Bruno"] });
 });
 bloc("nombre de repas : les absents sont retirés", () => {
   raz();

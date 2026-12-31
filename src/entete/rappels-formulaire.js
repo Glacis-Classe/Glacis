@@ -55,7 +55,7 @@ const champ = (selecteur, racine) => /** @type {HTMLInputElement} */ ($(selecteu
 const ANNULER_ENREGISTRER_RAPPEL = html`<button class="btn" id="boutonAnnulerRappel">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerRappel">Enregistrer</button>`;
 /* formulaire : les trois façons de revenir d'un rappel */
 const QUAND_REVIENT = /** @type {[string, string][]} */ ([
-  ["date", "📅 Un jour précis"],
+  ["date", "Un jour précis"],
   ["semaine", "Chaque semaine"],
   ["classe", "Chaque jour de classe"],
 ]);

@@ -5,7 +5,7 @@
      ordre, suppression) ; « + » en ajoute une. « Organiser » : la liste des compétences, discipline par discipline.
      Compétences depuis la banque PROG_TOUT (PS → CM2) ou libres.
    - Appréciations (appreciations.js) : générale et par discipline, pour chaque élève et chaque période du livret ;
-     positionnements ; informations du LSU.
+     positionnements.
    - Bilan : par discipline et par élève (taux de réussite, positionnement NA/PA/A/D, note facultative sur 10 ou 20),
      fiche par élève avec ses appréciations, groupes de besoin par compétence ; impression ; classeur Excel lié
      (resultats-excel.js).
@@ -20,7 +20,7 @@
    Accroches : déclare la vue « res » (protégée par le code), la visite guidée « resultats » et la fonction «
      Résultats » du lanceur ; les parties s'ajoutent par declarerPartie (resultats-excel.js y met Resultats.excel) ;
      Resultats.ecrire prévient le classeur Excel ; s'inscrit auprès d'ApresGeste pour redessiner l'écran quand le
-     dossier a apporté d'autres résultats.
+     dossier a apporté d'autres résultats, ou quand la liste des élèves ou leur ordre a changé.
    Pourquoi ainsi : le module a été coupé (1 195 lignes de code) : la saisie est partie dans
      resultats-saisie.js, et le lien vers le classeur Excel est inversé (resultats-excel.js s'inscrit ici, ce module
      ne l'emploie plus). Aucune attente avant d'enregistrer : Store groupe déjà les écritures du dossier, et lui seul
@@ -30,6 +30,7 @@ import { AideBulles } from "../coeur/aide-bulles.js";
 import { ApresGeste } from "../coeur/apres-geste.js";
 import { Code } from "../coeur/code-protection.js";
 import { DonneesFermees } from "../coeur/donnees-fermees.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { ModeRemplacant, modeRestreint } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
@@ -40,6 +41,7 @@ import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { declarerVisite, placerVisite } from "../coeur/visites.js";
 import { afficherVue, declarerVue } from "../coeur/vues.js";
+import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 import { bullesResultats } from "./aide.js";
 import { RES_DISC } from "./programme-cp.js";
 import { RES_NIV } from "./programmes-niveaux.js";
@@ -50,28 +52,25 @@ import { RES_NIV } from "./programmes-niveaux.js";
  *  prog?: string, niv?: string, per?: number[], coef?: number}} Competence */
 /** Le code d'un élève pour une compétence, et le jour où il l'a reçu. @typedef {{code: string, date: string}} Evaluation */
 /** Les réglages de la notation (⚙) : valeur de chaque code en %, seuils du niveau, sigles, libellés, couleurs, coefficients,
- *  périodes calquées sur le livret. @typedef {{valeurs: Record<string, number>, seuils: Record<string, number>,
+ *  périodes calquées sur le livret, langue vivante de la classe (une clé de LANGUES). @typedef {{valeurs: Record<string, number>, seuils: Record<string, number>,
  *  libelles: Record<string, string>, sigles: Record<string, string>, couleurs: Record<string, string>, avecD: boolean,
- *  coef?: boolean, calquer?: boolean, note?: number}} ReglagesDeNotation */
+ *  coef?: boolean, calquer?: boolean, note?: number, langue?: string}} ReglagesDeNotation */
 /** L'appréciation d'un élève pour une période du livret : générale, par discipline, positionnements, rappel « à finir ».
  *  @typedef {{generale: string, disciplines: Record<string, string>, positionnements: Record<string, string>,
  *  rappel?: string | null}} Appreciation */
-/** Une personne du livret (direction, enseignant). @typedef {{civ?: string, nom?: string, prenom?: string}} PersonneDuLivret */
-/** Ce que le livret (LSU) sait d'un élève : son INE et ses accompagnements. @typedef {{ine?: string, acc?: string[]}} InfosLsuDeLEleve */
-/** Les informations du livret scolaire (LSU). @typedef {{nombrePeriodes: number, uai?: string, idBe?: string | number,
- *  direction: PersonneDuLivret, enseignant: PersonneDuLivret, eleves: Record<string, InfosLsuDeLEleve>,
- *  dates: Array<{debut?: string, fin?: string}>, classe?: string, ecole?: string}} LivretLsu */
+/** Le livret scolaire : le découpage de l'année choisi par l'école (5, 3 ou 2 périodes). @typedef {{nombrePeriodes: number}} LivretLsu */
 /** Les résultats enregistrés (resultats/resultats.json). @typedef {{competences: Competence[],
  *  evals: Record<string, Record<string, Evaluation>>, note: number, niveaux: string[] | null,
- *  appr: Record<number, Record<string, Appreciation>>, lsu: LivretLsu, reglages?: ReglagesDeNotation}} DonneesDesResultats */
+ *  appr: Record<number, Record<string, Appreciation>>, lsu: LivretLsu, reglages?: ReglagesDeNotation,
+ *  suiviDuClasseur?: import("./resultats-excel-trace.js").SuiviDuClasseur}} DonneesDesResultats */
 /** Le bilan d'un ensemble de compétences : nombre de codes comptés, réussite (0 à 1), niveau, note.
  *  @typedef {{n: number, pourcentage: number, positionnement: string, note: number}} BilanDeResultats */
 /** Une période proposée : son nom et les périodes de l'appli qu'elle couvre. @typedef {{n: string, periodes: number[]}} PeriodeDeResultats */
 /** Ce que les écrans de Résultats rendent à l'onglet (resultats-saisie.js, appreciations.js, reglages-resultats.js,
  *  propositions.js, resultats-excel.js) : tout `Resultats`. @typedef {MembresDeResultats &
  *  import("./resultats-saisie.js").MembresDeLaSaisie & import("./appreciations.js").MembresDesAppreciations & import("./appreciations-ecran.js").MembresDeLEcranDesAppreciations &
- *  import("./appreciations-redaction.js").MembresDeLaRedaction & import("./appreciations-livret.js").MembresDuLivret &
- *  import("./propositions.js").MembresDesPropositions & import("./reglages-resultats.js").MembresDesReglages &
+ *  import("./appreciations-redaction.js").MembresDeLaRedaction &
+ *  import("./propositions-menu.js").MembresDesPropositions & import("./reglages-resultats.js").MembresDesReglages &
  *  import("./resultats-notation.js").MembresDeLaNotation & import("./resultats-competence.js").MembresDeLaCompetence &
  *  import("./resultats-organiser.js").MembresDeLOrganisation & import("./resultats-banque.js").MembresDeLaBanque & import("./resultats-bilan.js").MembresDuBilan &
  *  {excel: import("./resultats-excel.js").MembresDuClasseur}} ResultatsComplet */
@@ -80,14 +79,14 @@ import { RES_NIV } from "./programmes-niveaux.js";
  *    declarerPartie: (partie: object) => void,
  *    vue: string, mode: string, disc: string, per: number, sousVue: string, eleve: string | null,
  *    modeAppreciations: string, perA: number, discA: string, copieDeTravail?: DonneesDesResultats,
- *    versionCopiee?: DonneesDesResultats, ecranPerime: boolean, suivreLeDossier: () => void,
+ *    versionCopiee?: DonneesDesResultats, ecranPerime: boolean, classeDessinee: string, suivreLeDossier: () => void,
  *    competence: (id: string) => Competence | undefined,
  *    donnees: () => DonneesDesResultats, enregistrer: (donnees: DonneesDesResultats) => void, ecrire: () => void,
  *    id: () => string, discInfo: (k: string) => DisciplineDeResultats, niveaux: () => string[],
  *    badgeNiv: (n?: string) => MorceauHtml | "", periodeActuelle: () => number,
  *    calque: () => boolean, pers: () => PeriodeDeResultats[], perApp: (per?: number) => number[], perCourante: () => number,
  *    perNomLong: (per?: number) => string, comps: (disc: string | null, per?: number) => Competence[],
- *    codeDe: (idCompetence: string, eleve: string) => string, poser: (idCompetence: string, eleve: string, code: string) => void,
+ *    codeDe: (idCompetence: string, eleve: string) => string,
  *    ouvrir: () => Promise<void>, rendre: () => void, segPer: () => MorceauHtml, boutonsPer: (competence: Competence) => MorceauHtml[],
  *    basculerPer: (per: Set<number>, k: number) => boolean, lierPer: (barre: ElementDePage) => void,
  *    vide: (zone: ElementDePage, titre: string, texte: string) => void}} MembresDeResultats */
@@ -196,6 +195,17 @@ function boutonsDeDroiteHtml() {
   return html`${reglages}${excel}${aide}`;
 }
 
+/** Les élèves dans l'ordre choisi pour Résultats, en un texte à comparer. */
+const classeADessiner = () => JSON.stringify(OrdreDesPrenoms.eleves("resultats"));
+
+const RESULTATS = declarerEcranProtege("Résultats des élèves", { refermer: refermerLesResultats });
+/** Glacis se verrouille : l'écran affiché demande le code ; caché derrière un autre, il se vide. */
+function refermerLesResultats() {
+  const conteneur = $("#vueResultats");
+  if (conteneur?.classList.contains("hidden")) conteneur.replaceChildren();
+  else Resultats.rendre();
+}
+
 /** L'onglet Résultats : compétences, évaluations, appréciations, bilan. Les parties écrites ailleurs s'y ajoutent par `Resultats.declarerPartie`. */
 const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ ({
   /** L'écran de Résultats affiché (« saisie », « appreciations », « bilan ») ; ne redessine rien. @param {string} nomVue */
@@ -229,6 +239,8 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
   /* ---------- données ---------- */
   /** Vrai quand l'écran a été dessiné avec une version des résultats qui n'est plus la bonne. */
   ecranPerime: false,
+  /** Les élèves et leur ordre, tels qu'ils étaient au dernier dessin (classeADessiner). */
+  classeDessinee: "",
   /** Les résultats, dans une copie de travail qu'on peut changer avant `ecrire`. Elle suit le dossier : dès que Store en a
    *  une autre version (dossier rechargé, autre poste, classe configurée), la copie est refaite. Ne pas garder ce qu'elle
    *  rend pendant une attente (une fenêtre ouverte) : le redemander après, sinon le changement irait dans une copie
@@ -322,33 +334,32 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
   codeDe(cid, e) {
     return this.donnees().evals[cid]?.[e]?.code || "";
   },
-  /** Enregistre le code d'un élève pour une compétence (un code vide l'efface). */
-  poser(cid, e, code) {
-    const donnees = this.donnees();
-    donnees.evals[cid] ||= {};
-    if (code) donnees.evals[cid][e] = { code: code, date: texteDeLaDate(maintenant()) };
-    else delete donnees.evals[cid][e];
-    this.ecrire();
-  },
 
   /* ---------- ouverture et cadre ---------- */
   async ouvrir() {
-    if (!(await Code.exiger("Résultats des élèves"))) return;
+    if (!(await Code.exiger(RESULTATS))) return;
     afficherVue("res");
   },
-  /** Redessine l'écran si le dossier a apporté d'autres résultats depuis le dernier dessin (rechargement, autre poste).
-   *  Un texte en cours d'écriture n'est pas interrompu : l'écran se redessine au premier geste fait hors du champ. */
+  /** Redessine l'écran si, depuis le dernier dessin, le dossier a apporté d'autres résultats (rechargement, autre poste), ou si
+   *  la liste des élèves ou leur ordre a changé (un départ, un prénom corrigé dans « Élèves de la classe »). Un texte en cours
+   *  d'écriture n'est pas interrompu : l'écran se redessine au premier geste fait hors du champ. */
   suivreLeDossier() {
     const conteneur = $("#vueResultats"),
       actif = /** @type {HTMLElement | null} */ (document.activeElement);
     if (!conteneur || conteneur.classList.contains("hidden")) return;
     this.donnees();
-    if (!this.ecranPerime || (conteneur.contains(actif) && actif?.matches("input, select, textarea"))) return;
-    const rangs = actif?.dataset;
+    const aJour = !this.ecranPerime && this.classeDessinee === classeADessiner();
+    if (aJour || (conteneur.contains(actif) && actif?.matches("input, select, textarea"))) return;
+    // la case de la grille où l'on tape les codes au clavier garde le curseur : celle du même élève, même s'il a changé de ligne
+    const rangCompetence = actif?.dataset.rangCompetence,
+      eleve = /** @type {?HTMLElement | undefined} */ (actif?.closest("[data-ligne-de-l-eleve]"))?.dataset
+        .ligneDeLEleve;
     this.rendre();
-    // la case de la grille où l'on tape les codes au clavier garde sa place
-    if (rangs?.rangCompetence)
-      $(`[data-rang-eleve="${rangs.rangEleve}"][data-rang-competence="${rangs.rangCompetence}"]`, conteneur)?.focus();
+    if (rangCompetence && eleve)
+      $(
+        `[data-ligne-de-l-eleve="${CSS.escape(eleve)}"] [data-rang-competence="${rangCompetence}"]`,
+        conteneur
+      )?.focus();
   },
   /** Dessine l'onglet Résultats : barre des vues, puis la saisie, les appréciations ou le bilan. */
   rendre() {
@@ -356,12 +367,13 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
     if (!conteneur || conteneur.classList.contains("hidden")) return;
     this.donnees();
     this.ecranPerime = false;
+    this.classeDessinee = classeADessiner();
     if (ModeRemplacant.actif()) {
       if (AccesRapides.proprio === "vueResultats") AccesRapides.liberer();
-      conteneur.innerHTML = html`${DonneesFermees.html("Résultats des élèves")}`;
+      conteneur.innerHTML = html`${DonneesFermees.html(RESULTATS.nom)}`;
       return DonneesFermees.brancher(conteneur);
     }
-    if (Code.defini() && !Code.actif()) {
+    if (!Code.permet()) {
       if (AccesRapides.proprio === "vueResultats") AccesRapides.liberer();
       conteneur.innerHTML = html`<div class="resultatsVerrou card"><p>Les résultats sont protégés par le code.</p><button
         class="btn actionPrincipale" id="resultatsEntrerCode">Entrer le code</button></div>`;
@@ -490,7 +502,7 @@ declarerVisite("resultats", {
 placerVisite("resultats", "preparer");
 
 ApresGeste.sur(() => Resultats.suivreLeDossier());
-declarerVue("res", { rendre: () => Resultats.rendre(), protegee: true });
+declarerVue("res", { rendre: () => Resultats.rendre() });
 
 Lanceur.declarerFonction({
   cle: "f:resultats",

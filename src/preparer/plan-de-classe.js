@@ -10,6 +10,7 @@
    Accroches : aucune. */
 import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
@@ -17,7 +18,7 @@ import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
 import { vue } from "../coeur/vues.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
+import { eleves, encoreUnEleve } from "../eleves/eleves-et-appel.js";
 import { dessinDuPlan } from "./plan-de-classe-dessin.js";
 import { dispositionDuModele } from "./plan-de-classe-disposition.js";
 import { PL_MEUBLES } from "./plan-de-classe-donnees.js";
@@ -199,9 +200,12 @@ id="planOuvrirFichier">${svg("importer", "iconeSvg iconeDansTexte")}Ouvrir un fi
       elementExige("#planImagePng", zone).onclick = () => this.png();
       elementExige("#planEtiquettes", zone).onclick = () => this.etiquettes();
       elementExige("#planExporter", zone).onclick = () => {
-        const plan = /** @type {PlanDeClasse} */ (this.courant());
+        const plan = /** @type {PlanDeClasse} */ (this.courant()),
+          sesRegles = ModeRemplacant.actif() ? { regles: [] } : {}; // celles de l'enseignant ne partent pas avec un remplaçant
         telechargerFichier(
-          new Blob([JSON.stringify({ maClassePlan: 1, plan }, null, 2)], { type: "application/json" }),
+          new Blob([JSON.stringify({ maClassePlan: 1, plan: { ...plan, ...sesRegles } }, null, 2)], {
+            type: "application/json",
+          }),
           `Plan de classe - ${plan.nom}.json`
         );
       };
@@ -274,7 +278,7 @@ data-action-meuble="sup">${svg("fermer")} Supprimer</button>`;
       if (!plan) return "";
       const places = this.places(plan).filter(place => place.nom).length;
       const libres = this.placesLibres(plan);
-      return `${places} élève${places > 1 ? "s" : ""} placés · ${libres} place${libres > 1 ? "s" : ""} libre${libres > 1 ? "s" : ""}`;
+      return `${places} élève${places > 1 ? "s" : ""} placé${places > 1 ? "s" : ""} · ${libres} place${libres > 1 ? "s" : ""} libre${libres > 1 ? "s" : ""}`;
     },
     /** Réagit à une commande de la barre (renommer, copier, supprimer…). @param {string} commande */
     async action(commande) {
@@ -320,13 +324,15 @@ data-action-meuble="sup">${svg("fermer")} Supprimer</button>`;
       );
       formulaire.querySelectorAll("[data-gaucher]").forEach(
         bouton =>
-          (bouton.onchange = () =>
+          (bouton.onchange = () => {
+            const n = /** @type {string} */ (bouton.dataset.gaucher);
+            if (bouton.checked && !encoreUnEleve(n)) return this.rendreTout();
             this.modifier(brouillon => {
-              const n = /** @type {string} */ (bouton.dataset.gaucher);
               brouillon.gauchers = bouton.checked
                 ? [...new Set([...(brouillon.gauchers || []), n])]
                 : (brouillon.gauchers || []).filter(eleve => eleve !== n);
-            }))
+            });
+          })
       );
       formulaire.querySelectorAll("[data-cle-reglage]").forEach(
         bouton =>

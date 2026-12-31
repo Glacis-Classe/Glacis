@@ -14,8 +14,9 @@
 import { ICONES } from "../coeur/icones.js";
 import { minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { defautDeLaLigne, defautDeLaVariante, iconeDuCreneau, ligneInactive } from "./edt-excel-lecture.js";
+import { defautDeLaLigne, defautDeLaVariante, ligneInactive } from "./edt-excel-lecture.js";
 import { devinerType, TYPES_BASE } from "./edt-modele.js";
+import { pictogrammeChoisi } from "./pictogramme-du-creneau.js";
 import { avecPourToutLeCreneau, partagerLesPresences, presenceDuTexte } from "./presence-en-texte.js";
 
 /** @typedef {import("./edt-excel.js").EdtXlsxEntier} EdtXlsxEntier */
@@ -150,10 +151,11 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
           n: ligneTableau.n,
           message: `type inconnu « ${nomType} » : type deviné d'après le nom`,
         });
-      const type = connu || typeDevine.type,
+      const type = connu || typeDevine,
         tDevine = !connu;
+      // une icône écrite dans le tableau : gardée si elle n'est pas celle que Glacis donne de lui-même à ce titre
       const iconeTexte = String(ligneTableau.get("icone")).trim(),
-        icone = iconeDuCreneau(iconeTexte, typeDevine, type, rapport);
+        icone = pictogrammeChoisi({ titre, type, icone: iconeTexte });
       if (iconeTexte && !ICONES[iconeTexte])
         rapport.alertes.push({ feuille: feuille, n: ligneTableau.n, message: `icône inconnue « ${iconeTexte} »` });
       // _devine marque ce que Glacis a deviné (type, icône) faute de valeur reconnue dans le fichier
@@ -162,7 +164,7 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
         fin,
         titre,
         type,
-        icone,
+        ...(icone ? { icone } : {}),
         detail: String(ligneTableau.get("detail") ?? "").trim(),
       });
       if (tDevine || !ICONES[iconeTexte] || ligneTableau.sansPresence)

@@ -92,12 +92,21 @@
   place-items: center;
   font-size: 1.9rem;
 }
-/* un métier en image (eleves/metiers-images.js) : la tuile remplit la case, sans le rond de couleur du pictogramme */
+/* un métier en image (eleves/metiers-images.js) : la gommette remplit la case, sans le fond de couleur du pictogramme */
 .metierIcone.metiersImage {
   background: none;
   padding: 0;
 }
-.metiersImage .dessinOutil {
+/* la gommette ronde d'un métier : la même dans le panneau, l'éditeur et le widget */
+.gommetteDeMetier {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 0.08rem 0.14rem color-mix(in srgb, var(--rf-texte) 40%, transparent);
+}
+.gommetteDeMetier svg {
+  display: block;
   width: 100%;
   height: 100%;
 }

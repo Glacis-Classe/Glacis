@@ -11,6 +11,7 @@
    Données : écrit la section « transition » des préférences (par Prefs) ; l'alternance A/B par EdtDonnees.ecrireEdt.
    Accroches : écoute « edt:change » (la section se redessine si les Réglages sont ouverts). */
 import { Calendrier } from "../calendrier/calendrier.js";
+import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
@@ -18,6 +19,7 @@ import { $, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { maintenant } from "../coeur/temps.js";
+import { EMPLOI_DU_TEMPS } from "./code-emploi-du-temps.js";
 import { EDT_XLSX } from "./edt-excel-lecture.js";
 import { EdtXlsx } from "./edt-excel.js";
 import { EdtDonnees, semaineAB } from "./edt-modele.js";
@@ -194,17 +196,20 @@ Valider » est mis en avant et l'assistant le propose (Ce que l'assistant peut f
 ${svg("importer")}<span>Importer depuis Excel…</span></button>\
 <button class="btn" data-edt-exp title="Écrire l'emploi du temps de Glacis dans un classeur Excel">${svg("exporter")}<span>Exporter vers Excel</span></button>`;
   },
-  /** Branche la section sur ses boutons. @param {ParentNode} zone @param {function(): void} [relancer] */
+  /** Branche la section sur ses boutons. Ils sont aussi dans Préparer, qui s'ouvre sans code : chacun le demande.
+   *  @param {ParentNode} zone @param {function(): void} [relancer] */
   brancher(zone, relancer) {
     zone.querySelectorAll(/** @type {"button"} */ ("[data-edt-imp]")).forEach(
       bouton =>
         (bouton.onclick = async () => {
+          if (!(await Code.exiger(EMPLOI_DU_TEMPS))) return;
           if (await EdtXlsx.choisirEtImporter()) relancer?.();
         })
     );
     zone.querySelectorAll(/** @type {"button"} */ ("[data-edt-exp]")).forEach(
       bouton =>
         (bouton.onclick = async () => {
+          if (!(await Code.exiger(EMPLOI_DU_TEMPS))) return;
           if (await EdtXlsx.exporter()) relancer?.();
         })
     );

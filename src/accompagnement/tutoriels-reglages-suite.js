@@ -92,7 +92,7 @@ AjouterTutoriel.reglagesSuite(
       "Ouvrir ou garder dans le dock",
       "Un clic sur une tuile ouvre l’outil, le site ou le document, et referme Explorer. Un clic droit propose de la" +
         " garder dans le dock (outils, applis, fonctions, sites et documents ; une petite épingle marque ce qui y est" +
-        " gardé) ou de la masquer. Dans les onglets Applis et Outils, « Choisir… » montre tout : décochez ce que vous" +
+        " gardé) ou de la masquer. Dans les onglets Applis et Outils, le rouage, sous la grille, montre tout : décochez ce que vous" +
         " ne voulez pas voir, recochez-le pour le retrouver. Dans l’onglet des sites web, la tuile Nouveau site en" +
         " enregistre un ; les documents viennent du dossier de la classe. Le tutoriel n’ouvre rien.",
     ],

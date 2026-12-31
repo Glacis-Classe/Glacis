@@ -8,7 +8,6 @@
         "fin": "08:45",
         "titre": "Accueil et rituels",
         "type": "rituel",
-        "icone": "calendrier",
         "compte": "francais",
         "detail": ""
       },
@@ -18,7 +17,6 @@
         "fin": "09:00",
         "titre": "Calcul mental",
         "type": "maths",
-        "icone": "calculMental",
         "detail": ""
       },
       {
@@ -27,7 +25,6 @@
         "fin": "09:40",
         "titre": "Lecture",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -36,7 +33,6 @@
         "fin": "10:05",
         "titre": "Écriture",
         "type": "francais",
-        "icone": "crayon",
         "detail": ""
       },
       {
@@ -45,7 +41,6 @@
         "fin": "10:20",
         "titre": "Récréation",
         "type": "pause",
-        "icone": "ballon",
         "detail": ""
       },
       {
@@ -54,7 +49,6 @@
         "fin": "11:05",
         "titre": "Maths",
         "type": "maths",
-        "icone": "nombres",
         "detail": ""
       },
       {
@@ -63,7 +57,6 @@
         "fin": "11:20",
         "titre": "Dictée et grammaire",
         "type": "francais",
-        "icone": "ardoise",
         "detail": ""
       },
       {
@@ -72,7 +65,6 @@
         "fin": "11:45",
         "titre": "Compréhension et vocabulaire",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -81,7 +73,6 @@
         "fin": "13:45",
         "titre": "Pause de midi",
         "type": "pause",
-        "icone": "repas",
         "detail": ""
       },
       {
@@ -90,7 +81,6 @@
         "fin": "13:55",
         "titre": "Lecture offerte",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -99,7 +89,6 @@
         "fin": "14:25",
         "titre": "Anglais",
         "type": "anglais",
-        "icone": "bulle",
         "detail": ""
       },
       {
@@ -108,7 +97,6 @@
         "fin": "15:10",
         "titre": "EPS",
         "type": "eps",
-        "icone": "ballon",
         "lieu": "Cour",
         "detail": ""
       },
@@ -118,7 +106,6 @@
         "fin": "15:25",
         "titre": "Récréation",
         "type": "pause",
-        "icone": "ballon",
         "detail": ""
       },
       {
@@ -127,7 +114,6 @@
         "fin": "15:50",
         "titre": "Le temps",
         "type": "histoire",
-        "icone": "globe",
         "domaine": "hge",
         "detail": ""
       },
@@ -137,7 +123,6 @@
         "fin": "16:20",
         "titre": "Écoute musicale",
         "type": "musique",
-        "icone": "note",
         "detail": ""
       },
       {
@@ -146,7 +131,6 @@
         "fin": "16:30",
         "titre": "Bilan de la journée",
         "type": "rituel",
-        "icone": "cahierJ",
         "compte": "francais",
         "detail": ""
       }
@@ -158,7 +142,6 @@
         "fin": "08:45",
         "titre": "Accueil et rituels",
         "type": "rituel",
-        "icone": "calendrier",
         "compte": "francais",
         "detail": ""
       },
@@ -168,7 +151,6 @@
         "fin": "09:00",
         "titre": "Calcul mental",
         "type": "maths",
-        "icone": "calculMental",
         "detail": ""
       },
       {
@@ -177,7 +159,6 @@
         "fin": "09:40",
         "titre": "Lecture",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -186,7 +167,6 @@
         "fin": "10:05",
         "titre": "Écriture",
         "type": "francais",
-        "icone": "crayon",
         "detail": ""
       },
       {
@@ -195,7 +175,6 @@
         "fin": "10:20",
         "titre": "Récréation",
         "type": "pause",
-        "icone": "ballon",
         "detail": ""
       },
       {
@@ -204,7 +183,6 @@
         "fin": "11:05",
         "titre": "Maths",
         "type": "maths",
-        "icone": "nombres",
         "detail": ""
       },
       {
@@ -213,7 +191,6 @@
         "fin": "11:20",
         "titre": "Dictée et grammaire",
         "type": "francais",
-        "icone": "ardoise",
         "detail": ""
       },
       {
@@ -222,7 +199,6 @@
         "fin": "11:45",
         "titre": "Compréhension et vocabulaire",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -231,7 +207,6 @@
         "fin": "13:45",
         "titre": "Pause de midi",
         "type": "pause",
-        "icone": "repas",
         "detail": ""
       },
       {
@@ -240,7 +215,6 @@
         "fin": "13:55",
         "titre": "Lecture offerte",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -249,7 +223,6 @@
         "fin": "14:30",
         "titre": "La matière",
         "type": "sciences",
-        "icone": "loupe",
         "domaine": "sci",
         "detail": ""
       },
@@ -259,7 +232,6 @@
         "fin": "15:10",
         "titre": "EPS",
         "type": "eps",
-        "icone": "ballon",
         "lieu": "Salle de motricité",
         "detail": ""
       },
@@ -269,7 +241,6 @@
         "fin": "15:25",
         "titre": "Récréation",
         "type": "pause",
-        "icone": "ballon",
         "detail": ""
       },
       {
@@ -278,7 +249,6 @@
         "fin": "15:50",
         "titre": "Anglais",
         "type": "anglais",
-        "icone": "bulle",
         "detail": ""
       },
       {
@@ -287,7 +257,6 @@
         "fin": "16:20",
         "titre": "Le temps",
         "type": "histoire",
-        "icone": "globe",
         "domaine": "hge",
         "detail": ""
       },
@@ -297,7 +266,6 @@
         "fin": "16:30",
         "titre": "Bilan de la journée",
         "type": "rituel",
-        "icone": "cahierJ",
         "compte": "francais",
         "detail": ""
       }
@@ -309,7 +277,6 @@
         "fin": "08:45",
         "titre": "Accueil et rituels",
         "type": "rituel",
-        "icone": "calendrier",
         "compte": "francais",
         "detail": ""
       },
@@ -319,7 +286,6 @@
         "fin": "09:00",
         "titre": "Calcul mental",
         "type": "maths",
-        "icone": "calculMental",
         "detail": ""
       },
       {
@@ -328,7 +294,6 @@
         "fin": "09:40",
         "titre": "Lecture",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -337,7 +302,6 @@
         "fin": "10:05",
         "titre": "Écriture",
         "type": "francais",
-        "icone": "crayon",
         "detail": ""
       },
       {
@@ -346,7 +310,6 @@
         "fin": "10:20",
         "titre": "Récréation",
         "type": "pause",
-        "icone": "ballon",
         "detail": ""
       },
       {
@@ -355,7 +318,6 @@
         "fin": "11:05",
         "titre": "Maths",
         "type": "maths",
-        "icone": "nombres",
         "detail": ""
       },
       {
@@ -364,7 +326,6 @@
         "fin": "11:20",
         "titre": "Dictée et grammaire",
         "type": "francais",
-        "icone": "ardoise",
         "detail": ""
       },
       {
@@ -373,7 +334,6 @@
         "fin": "11:45",
         "titre": "Compréhension et vocabulaire",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -382,7 +342,6 @@
         "fin": "13:45",
         "titre": "Pause de midi",
         "type": "pause",
-        "icone": "repas",
         "detail": ""
       },
       {
@@ -391,7 +350,6 @@
         "fin": "13:55",
         "titre": "Lecture offerte",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -400,7 +358,6 @@
         "fin": "14:30",
         "titre": "Maths : espace et géométrie",
         "type": "maths",
-        "icone": "geometrie",
         "detail": ""
       },
       {
@@ -409,7 +366,6 @@
         "fin": "15:10",
         "titre": "EPS",
         "type": "eps",
-        "icone": "ballon",
         "lieu": "Cour",
         "detail": ""
       },
@@ -419,7 +375,6 @@
         "fin": "15:25",
         "titre": "Récréation",
         "type": "pause",
-        "icone": "ballon",
         "detail": ""
       },
       {
@@ -428,7 +383,6 @@
         "fin": "15:50",
         "titre": "Anglais",
         "type": "anglais",
-        "icone": "bulle",
         "detail": ""
       },
       {
@@ -437,7 +391,6 @@
         "fin": "16:20",
         "titre": "La matière",
         "type": "sciences",
-        "icone": "loupe",
         "domaine": "sci",
         "detail": ""
       },
@@ -447,7 +400,6 @@
         "fin": "16:30",
         "titre": "Bilan de la journée",
         "type": "rituel",
-        "icone": "cahierJ",
         "compte": "francais",
         "detail": ""
       }
@@ -459,7 +411,6 @@
         "fin": "08:45",
         "titre": "Accueil et rituels",
         "type": "rituel",
-        "icone": "calendrier",
         "compte": "francais",
         "detail": ""
       },
@@ -469,7 +420,6 @@
         "fin": "09:00",
         "titre": "Calcul mental",
         "type": "maths",
-        "icone": "calculMental",
         "detail": ""
       },
       {
@@ -478,7 +428,6 @@
         "fin": "09:40",
         "titre": "Lecture",
         "type": "francais",
-        "icone": "livre",
         "detail": ""
       },
       {
@@ -487,7 +436,6 @@
         "fin": "10:05",
         "titre": "Écriture",
         "type": "francais",
-        "icone": "crayon",
         "detail": ""
       },
       {
@@ -496,7 +444,6 @@
         "fin": "10:20",
         "titre": "Récréation",
         "type": "pause",
-        "icone": "ballon",
         "detail": ""
       },
       {
@@ -505,7 +452,6 @@
         "fin": "11:05",
         "titre": "Maths",
         "type": "maths",
-        "icone": "nombres",
         "detail": ""
       },
       {
@@ -514,7 +460,6 @@
         "fin": "11:20",
         "titre": "Dictée et grammaire",
         "type": "francais",
-        "icone": "ardoise",
         "detail": ""
       },
       {
@@ -523,7 +468,6 @@
         "fin": "11:45",
         "titre": "Production d'écrits",
         "type": "francais",
-        "icone": "crayon",
         "detail": ""
       },
       {
@@ -532,7 +476,6 @@
         "fin": "13:45",
         "titre": "Pause de midi",
         "type": "pause",
-        "icone": "repas",
         "detail": ""
       },
       {
@@ -541,7 +484,6 @@
         "fin": "14:05",
         "titre": "EMC",
         "type": "emc",
-        "icone": "coeur",
         "detail": ""
       },
       {
@@ -550,7 +492,6 @@
         "fin": "14:30",
         "titre": "Chant",
         "type": "musique",
-        "icone": "note",
         "detail": ""
       },
       {
@@ -559,7 +500,6 @@
         "fin": "15:10",
         "titre": "EPS",
         "type": "eps",
-        "icone": "ballon",
         "lieu": "Salle de motricité",
         "detail": ""
       },
@@ -569,7 +509,6 @@
         "fin": "15:25",
         "titre": "Récréation",
         "type": "pause",
-        "icone": "ballon",
         "detail": ""
       },
       {
@@ -578,7 +517,6 @@
         "fin": "16:20",
         "titre": "Arts plastiques",
         "type": "arts",
-        "icone": "palette",
         "detail": ""
       },
       {
@@ -587,7 +525,6 @@
         "fin": "16:30",
         "titre": "Bilan de la journée",
         "type": "rituel",
-        "icone": "cahierJ",
         "compte": "francais",
         "detail": ""
       }
@@ -596,12 +533,12 @@
   "types": {
     "sciences": {
       "nom": "Sciences et technologie",
-      "icone": "loupe",
+      "icone": "matiere-sciences",
       "couleur": "#2e8b57"
     },
     "histoire": {
       "nom": "Histoire et géographie",
-      "icone": "globe",
+      "icone": "matiere-histoire",
       "couleur": "#8a6d3b"
     }
   }

@@ -552,6 +552,27 @@
   gap: 0.5rem;
   margin: 0.8rem 0;
 }
+.resultatsExcelAlerte {
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--rf-r-s);
+  background: color-mix(in srgb, var(--rs-orange) 14%, transparent);
+}
+.resultatsExcelAVerifier {
+  max-height: 40vh;
+  overflow: auto;
+}
+.resultatsExcelAVerifier table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.resultatsExcelAVerifier th,
+.resultatsExcelAVerifier td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--rf-texte) 15%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
 .resultatsInformationsCompletes {
   display: inline-flex;
   align-items: center;
@@ -653,21 +674,14 @@
   margin-left: 0.35rem;
 }
 .resultatsChamp input,
-.resultatsChamp select,
-.resultatsChampsTroisColonnes input,
-.resultatsChampsTroisColonnes select {
-  background: var(--paper);
+.resultatsChamp select {
+  background-color: var(--paper);
   color: inherit;
 }
 .resultatsChampsDeuxColonnes {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 0.8rem;
-}
-.resultatsChampsTroisColonnes {
-  display: grid;
-  grid-template-columns: 5.5rem 1fr 1fr;
-  gap: 0.5rem;
 }
 .resultatsChamp .resultatsProgramme {
   margin: 0.1rem 0 0.35rem;
@@ -744,17 +758,6 @@
   margin: 0 0.3rem;
   font-size: 1.45rem;
 }
-.resultatsAccompagnements {
-  display: flex;
-  gap: 0.3rem;
-}
-.resultatsAccompagnements b {
-  font-size: max(0.75rem, 13px);
-  padding: 0.08rem 0.45rem;
-  border-radius: var(--rf-r-rond);
-  background: color-mix(in srgb, var(--rs-violet) 14%, transparent);
-  color: #5b3fd6;
-}
 .resultatsAppreciationChamp {
   margin: 0.35rem 0 0.7rem;
 }
@@ -792,7 +795,7 @@
   padding: 0.1rem 0.3rem;
   border: 1px solid var(--line);
   border-radius: var(--rf-r-s);
-  background: var(--paper);
+  background-color: var(--paper);
   color: var(--muted);
 }
 .resultatsCompteur {
@@ -815,7 +818,7 @@
   gap: 0.35rem;
 }
 .resultatsPosition select {
-  background: var(--paper);
+  background-color: var(--paper);
   color: inherit;
   max-width: 15rem;
 }
@@ -871,15 +874,12 @@
   color: var(--rs-vert-fonce);
   background: color-mix(in srgb, var(--rs-vert) 14%, transparent);
 }
-.resultatsLivretAlerte {
-  box-shadow: inset 0 0 0 2px var(--rs-orange);
-}
 #vueResultats .preparerSousOnglets .btn svg {
   width: 1.1rem;
   height: 1.1rem;
   vertical-align: -0.2em;
 }
-/* informations du livret */
+/* réglages des résultats */
 .fenetreDialogue.resultatsLivretDialogue {
   width: min(56rem, 95vw);
   max-height: 92vh;
@@ -902,57 +902,6 @@
 }
 .resultatsGroupeChamps .segmentsDeBoutons {
   margin: 0.3rem 0;
-}
-.resultatsPeriodesDates {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 0 1rem;
-}
-.resultatsDates {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-weight: 400;
-}
-.resultatsDates input {
-  flex: 1;
-  min-width: 0;
-}
-.resultatsLivretEleves {
-  width: 100%;
-  border-collapse: collapse;
-}
-.resultatsLivretEleves th {
-  text-align: left;
-  padding: 0.25rem 0.5rem 0.25rem 0;
-  white-space: nowrap;
-}
-.resultatsLivretEleves td {
-  padding: 0.2rem 0.3rem;
-  border-top: 1px solid var(--line);
-}
-.resultatsLivretEleves th {
-  border-top: 1px solid var(--line);
-}
-.livretIdentifiantNational {
-  width: 8.5rem;
-  font-family: ui-monospace, monospace;
-  font-size: 0.92rem;
-  padding: 0.2rem 0.4rem;
-  border: 1.5px solid var(--line);
-  border-radius: var(--rf-r-s);
-  background: var(--paper);
-  color: inherit;
-}
-.livretAccompagnements {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-}
-.livretAccompagnements .btn.on {
-  background: var(--rs-violet);
-  border-color: var(--rs-violet);
-  color: var(--rs-blanc);
 }
 .resultatsLivretManque {
   padding: 0.4rem 0.8rem;

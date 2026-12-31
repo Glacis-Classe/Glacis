@@ -13,6 +13,7 @@ import { ClasseDeDemonstration } from "./classe-de-demonstration.js";
 import { fermerLesFenetres } from "./tutoriel-vivant-guide.js";
 import { TutorielVivant } from "./tutoriel-vivant.js";
 import { EN_LIGNE } from "../coeur/edition.js";
+import { ADRESSE_VERSION_INSTALLEE } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { decouperNumero, libelleDuNumero } from "../coeur/numeros-de-version.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
@@ -70,7 +71,7 @@ function rubanHtml() {
   const { faits, total } = TutorielVivant.compte();
   /* version en ligne : pas de vraie page derrière à retrouver, « Quitter » devient le lien vers la version installée */
   const sortie = EN_LIGNE
-    ? html`<a class="btn surSombre" id="demoInstaller" href="https://glacis-classe.fr/" target="_blank" rel="noopener">Installer Glacis</a>`
+    ? html`<a class="btn surSombre" id="demoInstaller" href="${ADRESSE_VERSION_INSTALLEE}" target="_blank" rel="noopener">Installer Glacis</a>`
     : html`<button type="button" class="btn surSombre" id="demoQuitter">Quitter</button>`;
   return html`<button type="button" class="demoTitre" id="demoInventee" title="Qui sont ces élèves ?"><b>${titreDuRuban()}</b><span>classe inventée, rien n’est enregistré</span></button>
     <span class="demoJours" role="group" aria-label="Jour de la semaine">${TutorielVivant.jours.map(boutonDuJourHtml)}</span>

@@ -1339,7 +1339,7 @@ etape(
         "Devant deux consonnes, ou une consonne qui finit le mot, e chante [è].",
         [("sel", "sèl"), ("terre", "tèrre"), ("veste", "vèste")],
     ),
-    syl=["el  er  es  ec  ef", "elle  esse  erre  ette  enne", "bel  ver  mes  sec  fer"],
+    syl=["el  er  es  ec  ef", "elle  esse  erre  ette  enne", "bel  ver  sel  sec  fer"],
     mots=[
         "elle",
         "belle",
@@ -1592,8 +1592,8 @@ etape(
         "cigale",
         "reçu",
         "merci",
-        "ourson",
-        "veston",
+        "façade",
+        "limace",
     ],
     code=["citron", "cerise", "glaçon", "garçon", "pouce", "police"],
 )
@@ -1899,7 +1899,7 @@ etape(
     "regle",
     ["dbl"],
     r"(mm|nn|ll|tt|pp|rr|ff|cc|bb|dd|gg)",
-    "La pomme de Annette roule dans la flaque près du ballon.",
+    "La pomme d'Annette roule dans la flaque près du ballon.",
     repere="carotte",
     regle=(
         "Deux consonnes pareilles se lisent comme une seule.",

@@ -19,6 +19,7 @@ import { coursDouble, ecrireJour, jour, marqueDuNiveau, niveauxClasse } from "..
 import { cleDesEtapesDe } from "./bilan-par-niveau.js";
 import { avecLaConsigne, consigneEcrite, consignesDeLaSeance } from "./consignes-du-jour.js";
 import { couleur, Deroule, etatJournee, tempsActivite } from "./deroule.js";
+import { pictogrammeDuCreneau } from "./pictogramme-du-creneau.js";
 import { FichesLiees, texteDeLaSeance } from "./seance-preparee.js";
 import { choisirLEtape, rangDeLEtapeMontree, seanceSuivie } from "./seance-suivie.js";
 
@@ -26,7 +27,7 @@ import { choisirLEtape, rangDeLEtapeMontree, seanceSuivie } from "./seance-suivi
 /** @typedef {import("./deroule.js").EtatDeLaJournee} EtatDeLaJournee */
 /** @typedef {import("./seance-suivie.js").SeanceSuivie} SeanceSuivie */
 /** L'activité montrée en autonomie : son titre, sa matière, son pictogramme.
- *  @typedef {{titre: string, type?: string, icone?: string}} ActiviteEnAutonomie */
+ *  @typedef {{titre: string, type?: string, icone?: string, modifType?: boolean}} ActiviteEnAutonomie */
 /** @typedef {import("./avance-par-niveau.js").CreneauDeNiveau} CreneauDeNiveau */
 /** Ce que l'écran montre (Autonomie.situation) ; prevu : ce que ce niveau, ou la classe, fait en ce moment, et ses horaires.
  *  @typedef {{e: EtatDeLaJournee, prevu: {debut: string, fin: string}, temps: ?{reste: number},
@@ -39,7 +40,7 @@ import { choisirLEtape, rangDeLEtapeMontree, seanceSuivie } from "./seance-suivi
 const TAILLES_DES_CONSIGNES = ["2.5", "2.3", "2.1", "1.9", "1.8", "1.7", "1.6", "1.5"];
 
 /** Une activité du plan, telle que l'écran la montre. @param {ActiviteDuJour} activite @returns {ActiviteEnAutonomie} */
-const enAutonomie = ({ titre, type, icone }) => ({ titre, type, icone });
+const enAutonomie = ({ titre, type, icone, modifType }) => ({ titre, type, icone, modifType });
 
 /** L'activité qu'un niveau fait en ce moment : de celles qu'il enchaîne pendant son créneau, la dernière commencée.
  *  @param {CreneauDeNiveau} creneau @param {number} ecoule minutes depuis le début du créneau */
@@ -211,7 +212,7 @@ const Autonomie = {
       phase = ecrites.length ? null : phaseAMontrer(seance),
       etapes = ecrites.length ? ecrites : (phase?.consignes ?? consignesDeLaSeance(seance.lue));
     const reste = temps ? Math.ceil(temps.reste) : null,
-      pictogramme = svg(activiteChoisie.icone || "etoile");
+      pictogramme = svg(pictogrammeDuCreneau(activiteChoisie));
     ecran.innerHTML = html`<div class="ecranAutonomie">
       <div class="autonomieEntete">${pastilleDuNiveauHtml(this.niveauMontre)}<span class="autonomieMention">${this.niveauMontre ? "En autonomie" : "Consignes"}</span><span style="flex:1"></span>
         <div class="tempsAutonomie${temps && temps.reste < 0 ? " dep" : ""}">${tempsAutonomieTexte(temps, reste, prevu)}</div></div>

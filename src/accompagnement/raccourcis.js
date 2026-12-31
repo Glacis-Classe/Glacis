@@ -51,7 +51,7 @@ function messageDeTouche(k, action, cede, ancienne) {
  *  pour: (k: string) => ActionDeRaccourci | null, lancer: (action: ActionDeRaccourci) => unknown,
  *  regler: (id: string, lettre: string) => ActionDeRaccourci | null, retablir: () => void, marquer: () => void,
  *  aide: () => MorceauHtml, brancher: (conteneur: ElementDePage, rendre: () => void) => void,
- *  capter: (bouton: ElementDePage, rendre: () => void) => void,
+ *  capter: (bouton: ElementDePage, rendre: () => void) => void, nePlusAttendre: () => void,
  *  _capte?: ((annule?: boolean) => unknown) | null}} MembresDesRaccourcis */
 
 /** @type {MembresDesRaccourcis & ThisType<MembresDesRaccourcis>} */
@@ -166,7 +166,7 @@ const Raccourcis = {
         "F · + − · flèches",
         "Projecteur allumé : fixer ou libérer le faisceau, sa taille, le déplacer (Échap l'éteint)",
       ],
-      ["Ctrl Z · Ctrl Y", "Annuler · rétablir (Tableaux, Préparer)"],
+      ["Ctrl Z · Ctrl Y", "Annuler · rétablir (Tableaux, Préparer ; la Monnaie annule seulement)"],
     ];
     const modif = this.LISTE.map(action => {
       const lettre = this.touche(action),
@@ -195,10 +195,14 @@ fixes</p>${fixes.map(([touches, fixe]) => html`<kbd>${touches}</kbd><span>${fixe
       rendre();
     });
   },
+  /** Une touche à changer attendait sa lettre : la frappe suivante redevient une frappe ordinaire. */
+  nePlusAttendre() {
+    this._capte?.(true);
+  },
   /* attendre la nouvelle touche : la frappe ne part ni dans les autres raccourcis ni dans la fenêtre (Échap ne la ferme pas) */
   /** @param {ElementDePage} bouton @param {() => void} rendre */
   capter(bouton, rendre) {
-    this._capte?.(true);
+    this.nePlusAttendre();
     const id = /** @type {string} */ (bouton.dataset.rac),
       action = this.LISTE.find(raccourci => raccourci.id === id);
     if (!action) return;

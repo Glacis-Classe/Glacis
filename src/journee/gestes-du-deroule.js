@@ -11,7 +11,9 @@
      appelle toujours par Deroule (Deroule.valider…), comme avant. Un cours double note d'un coup les activités de chaque
      niveau et remet les niveaux ensemble ; une classe à un niveau n'a que la sienne. */
 import { Code } from "../coeur/code-protection.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { ModeRemplacant } from "../coeur/edition.js";
 import { maintenant, minutesDepuisMinuit } from "../coeur/temps.js";
 import { activiteDuMoment, creneauxDuNiveau, sontDecales } from "./avance-par-niveau.js";
@@ -62,6 +64,8 @@ const niveauEnTete = ({ niveaux }) =>
   niveaux && sontDecales(niveaux)
     ? niveaux.reduce((premier, place) => (place.rang > premier.rang ? place : premier)).niveau
     : null;
+
+const NOTES_DE_L_ENSEIGNANT = declarerEcranProtege("Notes de l'enseignant", { seulementUnGeste: true });
 
 /** Les gestes de l'enseignant (membres de Deroule). */
 const GESTES = {
@@ -217,9 +221,9 @@ const GESTES = {
   async note(i, creneau) {
     if (Apercu.date) return Apercu.action("note", [i, creneau]);
     const champ = ModeRemplacant.actif() ? "noteRemplacant" : "note";
-    if (!ModeRemplacant.actif() && !(await Code.exiger("Notes de l'enseignant"))) return;
+    if (!ModeRemplacant.actif() && !(await Code.exiger(NOTES_DE_L_ENSEIGNANT))) return;
     const entreeDuBilan = Deroule.entree(i, creneau);
-    const texte = await Dialogue.saisir({
+    const texte = await (ModeRemplacant.actif() ? Dialogue : DialogueProtege).saisir({
       titre: `Note : ${creneau.titre}`,
       aide: ModeRemplacant.actif()
         ? "Elle sera transmise à l'enseignant dans le rapport."

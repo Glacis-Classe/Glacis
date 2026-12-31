@@ -68,7 +68,7 @@
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rf-noir) 15%, transparent);
 }
 .panneauEntete button[title^="Agrandir"],
-#cadreFenetreBoutons [data-niveau-configuration="agrandir"] {
+#cadreFenetreBoutons [data-action-cadre="agrandir"] {
   background: var(--rf-agrandir);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rf-noir) 15%, transparent);
 }
@@ -420,7 +420,8 @@ svg.iconeDansTexte {
   ) {
   box-sizing: border-box;
   min-height: var(--rf-h-m);
-  padding: 0.3rem 0.7rem;
+  /* une liste dit la place de sa flèche (plus bas) : cette règle, plus précise que celle des listes, la garde */
+  padding: 0.3rem var(--place-de-la-fleche, 0.7rem) 0.3rem 0.7rem;
   border: 1px solid var(--rf-trait-fort);
   border-radius: var(--rf-r-m);
   background-color: var(--rf-blanc);
@@ -478,7 +479,8 @@ select:where(:not([multiple], [size], .champBrut, .hidden)):where(
   ) {
   -webkit-appearance: none;
   appearance: none;
-  padding-right: 2rem;
+  --place-de-la-fleche: 2rem;
+  padding-right: var(--place-de-la-fleche);
   cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%235c6876' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -513,7 +515,7 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
   ),
 .resultatsCoefficientLigne {
   min-height: var(--rf-h-s);
-  padding: 0.1rem 0.5rem;
+  padding: 0.1rem var(--place-de-la-fleche, 0.5rem) 0.1rem 0.5rem;
   border-radius: var(--rf-r-s);
   font-size: var(--rf-t-2);
 }
@@ -535,7 +537,7 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
     td
   )
   select:where(:not(.champBrut)) {
-  padding-right: 1.7rem;
+  --place-de-la-fleche: 1.7rem;
   background-position: right 0.5rem center;
 }
 

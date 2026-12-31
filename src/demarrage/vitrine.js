@@ -13,13 +13,16 @@ import { Actions } from "../coeur/actions.js";
 import { Mouv } from "../coeur/animations.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
 import { demarre, demarrer, toutRafraichir } from "../coeur/application.js";
+import { AttenteCode } from "../coeur/attente-du-code.js";
 import { Cadence } from "../coeur/cadence.js";
 import { CadreFenetre } from "../coeur/cadre-fenetre.js";
+import { BASE_DU_NAVIGATEUR, peutCiterUnEleve, STOCKAGE_LOCAL } from "../coeur/cles-du-navigateur.js";
 import { Code } from "../coeur/code-protection.js";
 import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { EDT_DEFAUT } from "../coeur/donnees-par-defaut.js";
+import { EcransProteges } from "../coeur/ecrans-proteges.js";
 import { DEMO, Edition, EDITION, ModeRemplacant, PREFIXE_DES_CLES, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
 import { Encre } from "../coeur/encre.js";
 import { Fenetres } from "../coeur/fenetres.js";
@@ -57,6 +60,8 @@ const VITRINE = {
   Actions,
   afficherVue,
   AppliBureau,
+  AttenteCode,
+  BASE_DU_NAVIGATEUR,
   Cadence,
   CadreFenetre,
   CHEMINS,
@@ -75,6 +80,7 @@ const VITRINE = {
   Dialogue,
   Dossier,
   DossierRetenu,
+  EcransProteges,
   EDITION,
   Edition,
   EDT_DEFAUT,
@@ -102,12 +108,14 @@ const VITRINE = {
   ORDRE_VISITE,
   ouvrirFenetre,
   Panneaux,
+  peutCiterUnEleve,
   Physique,
   PREFIXE_DES_CLES,
   REMPLACANT_DISPONIBLE,
   rendreLiensBarre,
   Sauvegarde,
   Sites,
+  STOCKAGE_LOCAL,
   Store,
   svg,
   texteDeLaDate,

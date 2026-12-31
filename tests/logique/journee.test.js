@@ -10,7 +10,15 @@ import { heureVers, texteDeLaDate, texteDeRecherche } from "../../src/coeur/temp
 import { Store } from "../../src/coeur/stockage.js";
 import { etapesConsigne, pictoConsigne } from "../../src/documents/consignes.js";
 import { CAL_DEFAUT, Calendrier, lundiDe } from "../../src/calendrier/calendrier.js";
-import { creneaux, enMemeTemps, matiereDe, planComplet, prochainJourDeClasse } from "../../src/journee/edt-modele.js";
+import {
+  creneaux,
+  EdtDonnees,
+  enMemeTemps,
+  matiereDe,
+  planComplet,
+  prochainJourDeClasse,
+  trierPlan,
+} from "../../src/journee/edt-modele.js";
 import { entreeBilan, noterBilan } from "../../src/journee/bilan-du-jour.js";
 import { couleur, EcranJournee, indexHoraire, tempsActivite } from "../../src/journee/deroule.js";
 import {
@@ -26,7 +34,7 @@ import {
 } from "../../src/journee/statuts-du-bilan.js";
 import { avecLaConsigne, consigneEcrite, consignesDeLaSeance } from "../../src/journee/consignes-du-jour.js";
 import { lireSeance } from "../../src/journee/lecture-seance.js";
-import { cjCompleterHoraires, cjCompleterSemaineType } from "../../src/journee/completer-cahier-journal.js";
+import { reprendreLeJour } from "../../src/journee/reprise-du-cahier.js";
 
 const act = (debut, fin, x = {}) => ({ debut, fin, titre: "A", type: "francais", icone: "livre", ...x });
 /** Une classe de deux élèves dont les quatre jours suivent le même emploi du temps. */
@@ -231,30 +239,32 @@ bloc("l'écran de la journée s'inscrit auprès du déroulé ; la fin de journé
   EcranJournee.apresFin.splice(n);
   EcranJournee.declarer(avant);
 });
-bloc("cahier journal Word : horaires complétés niveau par niveau, semaine type complétée", () => {
+bloc("cahier journal Word : horaires complétés par Glacis, à défaut par les activités voisines", () => {
   semaine([act("08:30", "09:30", { titre: "Lecture" }), act("09:30", "10:30", { titre: "Maths" })]);
-  const jours = {
-    "2026-11-05": [
-      { titre: "Accueil", debut: "08:30", fin: "" },
-      { titre: "Lecture", debut: "", fin: "" },
-      { titre: "Dessin", debut: "10:00", fin: "10:30", contenu: "" },
-    ],
-  };
-  cjCompleterHoraires(jours);
+  // dans l'ordre des heures, comme le cahier journal les enregistre
+  const reprendre = lues => trierPlan(reprendreLeJour("2026-11-05", lues, { toutSuivre: true }).plan);
+  const complete = reprendre([
+    { titre: "Accueil", debut: "08:30", fin: "" },
+    { titre: "Poésie", debut: "", fin: "" },
+    { titre: "Dessin", debut: "10:00", fin: "10:30", contenu: "" },
+    { titre: "Maths", debut: "", fin: "" },
+  ]);
   egal(
-    jours["2026-11-05"].map(seance => [seance.titre, seance.debut, seance.fin]),
+    complete.map(seance => [seance.titre, seance.debut, seance.fin]),
     [
       ["Accueil", "08:30", "09:00"],
-      ["Lecture", "09:00", "10:00"],
+      ["Poésie", "09:00", "10:00"],
+      ["Maths", "09:30", "10:30"],
       ["Dessin", "10:00", "10:30"],
     ],
-    "un début manquant : la fin d'avant ; une fin manquante : le début suivant, sinon 30 min"
+    "un début manquant : la fin d'avant ; une fin manquante : le début suivant, sinon 30 min ; Maths : l'emploi du temps"
   );
-  vrai(!("contenu" in jours["2026-11-05"][2]), "un champ vide est retiré");
-  const autresJours = { "2026-11-05": [{ titre: "Maths", contenu: "Les doubles", materiel: "", diff: "" }] };
-  cjCompleterSemaineType(autresJours, new Set());
+  vrai(!("contenu" in complete.at(-1)), "un champ vide est retiré");
   egal(
-    autresJours["2026-11-05"].map(seance => [seance.titre, seance.contenu || ""]),
+    reprendre([{ titre: "Maths", debut: "", fin: "", contenu: "Les doubles", materiel: "", diff: "" }]).map(seance => [
+      seance.titre,
+      seance.contenu || "",
+    ]),
     [
       ["Lecture", ""],
       ["Maths", "Les doubles"],
@@ -262,3 +272,20 @@ bloc("cahier journal Word : horaires complétés niveau par niveau, semaine type
     "un jour sans horaire suit la semaine type, la séance écrite rejoint son activité"
   );
 });
+bloc(
+  "l'emploi du temps change : un jour où quelque chose est noté garde son plan, un jour sans note suit",
+  async () => {
+    const depart = { ...Store.memoire };
+    Store.memoire.cal = structuredClone(CAL_DEFAUT);
+    Store.memoire.edt = { jours: { jeudi: [{ id: "a", titre: "Lecture", debut: "08:30", fin: "09:30" }] } };
+    const jeudi = "2026-11-05",
+      avant = { [jeudi]: [{ id: "b", titre: "Calcul", debut: "08:30", fin: "09:30" }] },
+      geles = async deroule => {
+        Store.memoire["jour:" + jeudi] = { date: jeudi, absents: [], deroule };
+        return Object.keys(await EdtDonnees.plansAGeler(avant, jeudi));
+      };
+    egal(await geles({ enCours: { id: "b" }, debut: "08:30", journal: [] }), [], "commencé, rien de noté");
+    egal(await geles({ journal: [{ id: "b", statut: "fait" }] }), [jeudi], "une activité notée");
+    Object.assign(Store.memoire, depart);
+  }
+);

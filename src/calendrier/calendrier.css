@@ -281,8 +281,11 @@
   gap: 0.25rem;
   min-width: 0;
 }
+/* « À venir » a la place : le texte entier, sur plusieurs lignes (la fin dit souvent l'heure) */
 .calendrierEvenement .calendrierEtiquette {
   font-size: 0.95rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Éditeur d'un jour */

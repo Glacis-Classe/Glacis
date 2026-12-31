@@ -35,14 +35,21 @@ const FLR_PLAGES = {
   CM2: ["d2", "d3", "d3g"],
 };
 
-/** Le nombre tapé par l'enseignant (« 8,35 » devient 8,35) et son nombre de décimales, ou null s'il n'est pas valable.
+/** Le plus grand nombre de décimales d'un nombre de la fleur : les millièmes. */
+const DECIMALES_MAXIMUM = 3;
+/** Le nombre tapé par l'enseignant (« 8,35 » devient 8,35), arrondi au millième, et son nombre de décimales (« 2,50 » en
+ *  garde deux) ; null s'il n'est pas valable. Arrondi ici : tous les pétales parlent alors du même nombre.
  *  @param {string|number|null|undefined} saisie @returns {?{n: number, decimales: number}} */
 function nombreChoisi(saisie) {
   const texte = String(saisie).replace(/\s/g, "").replace(",", "."),
     valeur = parseFloat(texte);
-  return isFinite(valeur) && valeur >= 0
-    ? { n: valeur, decimales: Math.min(3, (texte.split(".")[1] || "").length) }
-    : null;
+  if (!isFinite(valeur) || valeur < 0) return null;
+  const arrondi = +valeur.toFixed(DECIMALES_MAXIMUM),
+    ecrites = (texte.split(".")[1] || "").length;
+  return {
+    n: arrondi,
+    decimales: ecrites <= DECIMALES_MAXIMUM ? ecrites : (String(arrondi).split(".")[1] || "").length,
+  };
 }
 
 /** Un nombre au hasard dans la plage du niveau et du palier : entier, ou décimal à deux ou trois décimales.

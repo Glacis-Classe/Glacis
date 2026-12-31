@@ -36,8 +36,8 @@ sans animations. \
 Ce réglage ne concerne que cet ordinateur.${ModeLeger.modeste() ? html` <b>Conseillé ici</b> : ce PC semble peu puissant.` : ""}</p>
           <label class="reglageModeTableauInteractif"><input type="checkbox" id="reglagesModeTableauInteractif"${ModeTBI.actif() ? html` checked` : ""}> Mode TBI / ENI (sur ce poste)</label>
           <p class="small">Pour un tableau blanc interactif ou un écran numérique interactif : « Écrire » et « Effacer » au début du dock des Tableaux (l'écriture est gardée avec le tableau, \
-comme ses éléments), et une pastille en bas à gauche pour écrire par-dessus les autres écrans (Rituels, \
-applis, documents…). \
+comme ses éléments), et une capsule en bas à gauche pour écrire par-dessus les autres écrans (Rituels, \
+applis, documents…) ou allumer le projecteur, qui quitte la barre du haut. \
 Ce réglage ne concerne que cet ordinateur.${ModeTBI.tactile() && !ModeTBI.actif() ? html` <b>Écran tactile détecté</b> sur ce poste.` : ""}</p>
         </section>`;
 }
@@ -95,7 +95,8 @@ function sauvegardesDuDossierHtml(/** @type {PreferencesDeLaClasse} */ preferenc
     ? ` Dernière : ${dateTexte(new Date(preferences.derniereSauvegarde))}.`
     : "";
   return html`<p class="small" style="margin-top:0">Copie automatique de vos données chaque vendredi \
-(et au moins une fois par semaine) dans « sauvegardes ». Les 8 dernières sont gardées.${derniereHtml}</p>
+(et au moins une fois par semaine) dans « sauvegardes ». Les 8 dernières sont gardées ; une copie faite avant une restauration, au moins huit semaines, et la plus récente \
+toujours.${derniereHtml}</p>
             ${htmlDocumentsSauvegardes()}
             <div class="ligne"><button class="btn" id="reglagesSauvegarde">Sauvegarder maintenant</button>\
 <select id="reglagesListe"><option value="">Restaurer une sauvegarde…</option></select>\
@@ -180,7 +181,8 @@ function htmlDocumentsSauvegardes() {
   const reste = inclus
     ? "Les documents de l'enseignant y sont aussi copiés."
     : `Pour garder aussi les documents, cochez la case ou copiez le dossier « ${DOSSIER_NOM} ».`;
-  return html`<p class="small">Les résultats, les préparations et les tableaux enregistrés sont toujours inclus. ${reste}</p>
+  return html`<p class="small">Toujours copiés : les données de la classe, les tableaux et les rituels enregistrés, vos thèmes et ce que \
+vos applis ont gardé (50 Mo au plus). Jamais copiées : les applis que vous avez ajoutées. ${reste}</p>
             <label class="reglageSauvegardeDocuments">\
 <input type="checkbox" id="reglagesSauvegardeDocuments"${inclus ? html` checked` : ""}> Inclure les documents (PDF, Word, images, \
 classeurs Excel) : sauvegardes bien plus lourdes</label>`;

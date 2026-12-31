@@ -63,7 +63,7 @@ function compteurDuRangHtml(rang, couleur, combien) {
   const { nom, singulier } = RANGS[rang];
   return html`<span class="tableauNumerationRang" style="--rc:${couleur}"><button class="btn"
     data-rang-numeration="${rang}" data-pas="-1" title="Une ${singulier} de moins">${svg("moins")}</button
-    ><span class="numerationChiffre"><b class="compteDuRang" id="toR-${rang}">${combien}</b
+    ><span class="compteurDuRang"><b class="compteDuRang" id="toR-${rang}">${combien}</b
     ><small>${nom}</small></span><button class="btn" data-rang-numeration="${rang}" data-pas="1"
     title="Une ${singulier} de plus">${svg("ajouter")}</button></span>`;
 }

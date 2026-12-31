@@ -10,7 +10,7 @@ import json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 ICI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent / "build"))
-import numeros  # noqa: E402
+import controles_du_code, eleve_temoin_manques, numeros  # noqa: E402
 
 # la même commande que « npm run test:logique » (package.json) : un bloc a 10 secondes au plus. Un fichier finit quand
 # plus rien n'attend : un bloc qui laisse une minuterie (un avertissement reste 4,5 s à l'écran) la simule
@@ -35,7 +35,16 @@ with tempfile.TemporaryDirectory() as dossier_temp:
     print(lancement.stderr.rstrip(), file=sys.stderr) if lancement.stderr.strip() else None
     exports = [json.loads(ligne) for ligne in export.read_text().splitlines()] if export.exists() else []
 
-erreurs = [] if lancement.returncode == 0 else ["tests de logique en échec"]
+# un test rouge se nomme, avec ce qu'il attendait (la ligne qui suit son nom) ; un rapport coupé net se montre par sa fin
+lignes_du_rapport = lancement.stdout.splitlines()
+tests_rouges = [
+    ligne[2:] + " : " + " ".join(lignes_du_rapport[rang + 1 : rang + 2]).strip()
+    for rang, ligne in enumerate(lignes_du_rapport)
+    if ligne.startswith("✗ ")
+]
+erreurs = [f"test de logique : {titre[:600]}" for titre in tests_rouges]
+if lancement.returncode != 0 and not tests_rouges:
+    erreurs.append("tests de logique interrompus : " + (lancement.stdout + lancement.stderr).strip()[-600:])
 
 # Mise en forme (docs/REGLES_DU_CODE.md § 3) : Prettier ne doit rien avoir à changer dans src/, ni dans les scripts
 # JavaScript de tests/ et de build/ (les pages des applis intégrées sont mises en forme à leur construction) ; ruff format ne doit rien avoir à changer dans le
@@ -188,6 +197,28 @@ print(
     ("✓ " if not sans_entete else "✗ ") + "en-têtes › tests, build et themes : chaque script dit ce qu'il fait en tête"
 )
 
+# La liste des manques de l'élève témoin ne peut que baisser (docs/TESTS.md § 1 undecies) : comparée à son histoire.
+manques_en_plus, versions_comparees = eleve_temoin_manques.comparer_a_l_histoire()
+if manques_en_plus:
+    erreurs.append(
+        "élève témoin, manque ajouté à la liste ou nature relâchée au lieu d'une correction : "
+        + " ; ".join(manques_en_plus[:3])
+        + (" …" if len(manques_en_plus) > 3 else "")
+    )
+# le contrôle voit-il encore ? une liste d'avant qui aurait un réglage de moins fait apparaître ce réglage
+liste_essai = '{"manques": {"partie": {"reglages/tirage.json": [".passes[]"]}}}'
+if len(eleve_temoin_manques.manques_ajoutes(liste_essai, '{"manques": {}}', set())) != 1:
+    erreurs.append("élève témoin : le contrôle de la liste des manques ne voit plus un ajout")
+if eleve_temoin_manques.natures_relachees({"a": "historique", "b": "réglage"}, {"a": "réglage", "b": "texte"}) != [
+    "a : réglage devenu historique"
+]:
+    erreurs.append("élève témoin : le contrôle des natures ne voit plus un réglage déclaré « historique »")
+if versions_comparees:
+    signe = "✗ " if manques_en_plus else "✓ "
+    print(f"{signe}élève témoin › la liste des manques n'a pas grossi (depuis {', '.join(versions_comparees)})")
+else:
+    print("– élève témoin › liste des manques non comparée : aucune version d'avant ne l'a")
+
 
 # Applis intégrées construites à la fabrication (build/applis_atelier.py), sur une copie de l'atelier : les pages
 # construites sont celles de la construction précédente (mêmes octets) ; tant que l'atelier ne change pas, rien n'est
@@ -243,22 +274,14 @@ if PRETTIER.exists() and (ICI.parent / "dist" / "applis").is_dir():
         + "applis intégrées › construites depuis l'atelier, refaites seulement quand une source change"
     )
 
-# ESLint et l'exactitude des import (npm run verifier:code).
+# Tous les contrôles du code (build/controles_du_code.py, npm run verifier:code).
 if (ICI.parent / "node_modules" / "eslint").exists():
-    verification_code = subprocess.run(
-        ["npm", "run", "-s", "verifier:code"], cwd=ICI.parent, capture_output=True, text=True
-    )
-    if verification_code.returncode != 0:
-        detail = [
-            ligne.strip()
-            for ligne in (verification_code.stdout + verification_code.stderr).splitlines()
-            if ligne.strip() and not ligne.strip().startswith(">")
-        ]
-        erreurs.append("code : " + " | ".join(detail[-6:])[:600] + " (npm run verifier:code pour le détail)")
-    print(
-        ("✓ " if verification_code.returncode == 0 else "✗ ")
-        + "code › ESLint, import / export exacts, trois couches, emploi au chargement hors boucle, plus grande boucle"
-    )
+    # chaque contrôle va jusqu'au bout, et la sortie de ceux en échec est montrée (sa fin, s'il y a beaucoup de fautes)
+    for nom_du_controle, controle_reussi, sortie_du_controle, conseil in controles_du_code.controler():
+        if not controle_reussi:
+            fautes = sortie_du_controle if len(sortie_du_controle) < 3000 else "… " + sortie_du_controle[-3000:]
+            erreurs.append(f"code › {nom_du_controle} :\n{fautes}\n  → {conseil}")
+        print(("✓ " if controle_reussi else "✗ ") + "code › " + nom_du_controle)
 
     # Contrôleur « chacun chez soi » (26 novembre 2026) : l'exemption des parties d'un même objet ne vaut que pour l'Atelier
     # (OBJETS_A_ETAT_PARTAGE dans build/dependances.mjs). Deux dépôts minuscules : une partie de « Atelier » qui écrit un membre

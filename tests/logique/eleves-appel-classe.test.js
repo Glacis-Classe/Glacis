@@ -16,7 +16,7 @@ import {
   erreurDesDatesPrevues,
   joursDeClasseDeLEleve,
 } from "../../src/eleves/eleves-et-appel.js";
-import { Appel, appelDe } from "../../src/eleves/appel.js";
+import { Appel, appelDe, basculerAbsent } from "../../src/eleves/appel.js";
 import "../../src/eleves/appel-historique.js"; // ajoute à Appel ses statistiques et son historique
 import {
   apAppelDeLaDemi,
@@ -32,11 +32,14 @@ import { Metiers } from "../../src/eleves/metiers.js";
 import { Tirage, titreDuBouton } from "../../src/eleves/tirage.js";
 import {
   dateEcrite,
+  eleveAjoute,
+  eleveEfface,
+  eleveMisAPart,
   eleveRetire,
   listeRemplacee,
   prenomChange,
+  prenomLaisseDeCote,
   prenomNettoye,
-  prenomOublie,
   prenomsDuTexteColle,
 } from "../../src/eleves/classe-donnees.js";
 import { Classe } from "../../src/eleves/classe.js";
@@ -84,6 +87,14 @@ bloc("bascule absent / présent : l'après-midi reprend le matin, un absent n'es
   egal(depart.apm, undefined, "l'appel d'origine n'est pas modifié");
   egal(appelBascule(apm, "apm", "Alice").apm.absents, ["Chloé"]);
 });
+bloc("bascule absent : un prénom qui n'est plus dans Glacis n'entre pas dans l'appel du jour", () => {
+  classe({ anciens: ["Emma"] });
+  basculerAbsent("Zoé");
+  egal(Store.get(Store.cleJour()).absents, []);
+  basculerAbsent("Emma");
+  basculerAbsent("Bruno");
+  egal(Store.get(Store.cleJour()).absents, ["Emma", "Bruno"]);
+});
 bloc("demi-journées à compter : à venir aucune, passé les deux, aujourd'hui selon l'heure", () => {
   const auj = new Date(2026, 10, 5, 10, 20);
   egal(apDemisACompter(dateDe("2026-11-06"), auj, 600), []);
@@ -119,7 +130,7 @@ bloc("pourcentages et pluriels des statistiques", () => {
     ["0 arrivée", "1 arrivée", "2 arrivées"]
   );
   egal(
-    ["Maladie", "Rendez-vous médical", "Autre"].map(motif => Appel.motivee(motif)),
+    ["Motif donné", "Raison familiale", "Autre"].map(motif => Appel.motivee(motif)),
     [true, true, true]
   );
   egal(
@@ -158,7 +169,7 @@ bloc("absence prévue sur l'appel d'un jour : matin seul, journée, motif et not
     retards: { matin: ["Alice"], apm: ["Alice"] },
     motifs: { Alice: { motif: "Autre", note: "avant" } },
   };
-  const matin = appelAvecAbsencePrevue(depart, { nom: "Alice", demi: "matin", motif: "Rendez-vous médical", note: "" });
+  const matin = appelAvecAbsencePrevue(depart, { nom: "Alice", demi: "matin", motif: "Raison familiale", note: "" });
   egal(matin.matin, { absents: ["Chloé", "Alice"], valide: null });
   egal(
     matin.apm,
@@ -168,10 +179,15 @@ bloc("absence prévue sur l'appel d'un jour : matin seul, journée, motif et not
   egal(matin.retards, { matin: [], apm: ["Alice"] });
   egal(
     matin.motifs.Alice,
-    { motif: "Rendez-vous médical", note: "avant" },
+    { motif: "Raison familiale", note: "avant" },
     "l'ancienne note est gardée si aucune nouvelle"
   );
-  const journee = appelAvecAbsencePrevue(depart, { nom: "Alice", demi: "jour", motif: "Maladie", note: "grippe" });
+  const journee = appelAvecAbsencePrevue(depart, {
+    nom: "Alice",
+    demi: "jour",
+    motif: "Motif donné",
+    note: "mot reçu",
+  });
   egal(
     [journee.matin.absents, journee.apm.absents],
     [
@@ -179,8 +195,8 @@ bloc("absence prévue sur l'appel d'un jour : matin seul, journée, motif et not
       ["Chloé", "Alice"],
     ]
   );
-  egal(journee.motifs.Alice, { motif: "Maladie", note: "grippe" });
-  const encore = appelAvecAbsencePrevue(journee, { nom: "Alice", demi: "apm", motif: "Maladie", note: "" });
+  egal(journee.motifs.Alice, { motif: "Motif donné", note: "mot reçu" });
+  const encore = appelAvecAbsencePrevue(journee, { nom: "Alice", demi: "apm", motif: "Motif donné", note: "" });
   egal(encore.apm.absents, ["Chloé", "Alice"], "pas de doublon");
   egal(depart.matin.absents, ["Chloé"], "l'appel d'origine n'est pas modifié");
 });
@@ -191,7 +207,7 @@ bloc("correction d'un élève : absent, en retard, présent ; motif et note", ()
     matin: { absents: ["Alice"], valide: 1 },
     apm: { absents: [], valide: 2 },
     retards: { matin: [], apm: ["Bruno"] },
-    motifs: { Alice: { motif: "Maladie" } },
+    motifs: { Alice: { motif: "Motif donné" } },
   };
   egal(
     ["matin", "apm"].map(demi => choixDeLaDemi(depart, "Alice", demi)),
@@ -211,12 +227,12 @@ bloc("correction d'un élève : absent, en retard, présent ; motif et note", ()
     depart,
     "Bruno",
     { matin: "abs", apm: "abs" },
-    { futur: true, motif: "Rendez-vous médical", note: "dentiste" }
+    { futur: true, motif: "Raison familiale", note: "le matin" }
   );
   egal([futur.matin.absents, futur.apm.absents], [["Alice", "Bruno"], ["Bruno"]]);
   egal([futur.matin.valide, futur.apm.valide], [null, null], "jour à venir : appel à valider de nouveau");
   egal(futur.retards.apm, [], "plus en retard");
-  egal(futur.motifs.Bruno, { motif: "Rendez-vous médical", note: "dentiste" });
+  egal(futur.motifs.Bruno, { motif: "Raison familiale", note: "le matin" });
   egal(depart.matin.absents, ["Alice"], "l'appel d'origine n'est pas modifié");
   const sansApm = { ...vide(), matin: { absents: ["Alice"], valide: null } };
   egal(
@@ -251,7 +267,7 @@ bloc("statistiques du mois : possibles, absences motivées ou non, retards, demi
     {
       matin: { absents: ["Alice", "Bruno"], valide: 1 },
       apm: { absents: ["Alice"], valide: 1 },
-      motifs: { Alice: { motif: "Maladie" }, Bruno: { motif: "Sans nouvelles" } },
+      motifs: { Alice: { motif: "Motif donné" }, Bruno: { motif: "Sans nouvelles" } },
       retards: { matin: ["Chloé"], apm: [] },
     },
     ["matin", "apm"]
@@ -343,7 +359,7 @@ bloc("fichiers .csv : statistiques et grille du mois, motifs entre parenthèses"
     {
       matin: { absents: ["Alice"], valide: 1 },
       apm: { absents: [], valide: 1 },
-      motifs: { Alice: { motif: "Maladie" } },
+      motifs: { Alice: { motif: "Motif donné" } },
       retards: { matin: [], apm: ["Bruno"] },
     },
     ["matin", "apm"]
@@ -351,32 +367,35 @@ bloc("fichiers .csv : statistiques et grille du mois, motifs entre parenthèses"
   const jours = [mardi];
   const bilan = Appel.stats(jours, "2026-11-01", "2026-11-30");
   const stats = Appel.lignesCsvStats(bilan);
-  egal(stats[0].split(";").length, 10);
-  egal(stats[1].split(";").slice(0, 2), ["Alice", "CP"]);
+  egal(stats[0].length, 10);
+  egal(stats[1].slice(0, 2), ["Alice", "CP"]);
   egal(
-    stats.find(ligne => ligne.startsWith("Classe;")).split(";")[4],
-    "6",
+    stats.find(([titre]) => titre === "Classe")[4],
+    6,
     "présences possibles de la classe : trois élèves, deux demi-journées"
   );
-  egal(stats.at(-3), "Absences (demi-journées);1");
+  egal(stats.at(-3), ["Absences (demi-journées)", 1]);
   const grille = Appel.lignesCsvGrille(bilan, jours);
-  egal(grille[0], "Élève;2026-11-03 matin;2026-11-03 après-midi;Absences motivées;Absences sans motif;Retards");
-  egal(grille[1], "Alice;Absent (Maladie);;1;0;0");
-  egal(grille[2], "Bruno;;Retard;0;0;1");
-  egal(grille[4], "David;non inscrit;non inscrit;0;0;0", "pas encore dans la classe");
+  egal(
+    grille[0].join(";"),
+    "Élève;2026-11-03 matin;2026-11-03 après-midi;Absences motivées;Absences sans motif;Retards"
+  );
+  egal(grille[1], ["Alice", "Absent (Motif donné)", "", 1, 0, 0]);
+  egal(grille[2], ["Bruno", "", "Retard", 0, 0, 1]);
+  egal(grille[4], ["David", "non inscrit", "non inscrit", 0, 0, 0], "pas encore dans la classe");
   const prevu = Appel.lignesCsvGrille(Appel.stats([], "2026-11-01", "2026-11-30"), [
     jourDuRegistre("2026-11-20", { matin: { absents: ["Chloé"], valide: null } }, [], { prevu: true }),
   ]);
-  egal(prevu[3].split(";").slice(0, 3), ["Chloé", "Absence prévue", ""], "absence annoncée pour un jour à venir");
+  egal(prevu[3].slice(0, 3), ["Chloé", "Absence prévue", ""], "absence annoncée pour un jour à venir");
 });
-bloc("liste de la classe : prénoms nettoyés, collés, sans doublon", () => {
+bloc("liste de la classe : prénoms nettoyés, collés, et ceux écrits deux fois", () => {
   egal([prenomNettoye("  Léa   Marie "), prenomNettoye(null), prenomNettoye(undefined)], ["Léa Marie", "", ""]);
   egal(
     prenomsDuTexteColle("Alice\r\nbruno; Chloé\tDavid\n\n  \nALICE\nÉmilie\nemilie"),
-    ["Alice", "bruno", "Chloé", "David", "Émilie"],
-    "doublons sans accent ni majuscule écartés"
+    { prenoms: ["Alice", "bruno", "Chloé", "David", "Émilie"], doublons: ["Alice", "Émilie"] },
+    "deux élèves peut-être : ils ne disparaissent pas en silence"
   );
-  egal(prenomsDuTexteColle("\n \n"), []);
+  egal(prenomsDuTexteColle("\n \n"), { prenoms: [], doublons: [] });
 });
 bloc("élève renommé : liste, hors tirage, anciens et dates suivent", () => {
   classe({ horsTirage: ["Alice"], anciens: ["Alice"], dates: { Alice: { entree: "2026-09-01" } } });
@@ -389,6 +408,9 @@ bloc("élève renommé : liste, hors tirage, anciens et dates suivent", () => {
   const double = structuredClone(Store.memoire.eleves);
   prenomChange(double, "Alice", "Alicia");
   egal(double.niveau, { Bruno: "CP", Alicia: "CE1" }, "cours double : le niveau suit");
+  const deCote = { liste: ["Zoé"], oublies: ["Zoe", "Lou"] };
+  prenomChange(deCote, "Zoe", "Zoé");
+  egal([deCote.liste, deCote.oublies], [["Zoé"], ["Lou"]], "laissé de côté puis rendu à son élève : plus de trace");
   const sans = { liste: ["A", "B"] };
   prenomChange(sans, "A", "C");
   egal(
@@ -410,13 +432,49 @@ bloc("élève retiré : ancien élève avec sa date de sortie, historique gardé
   eleveRetire(donnees, "Alice", "2026-11-04");
   egal(donnees.dates.Alice.entree, Calendrier.data().debut, "entrée par défaut : la rentrée");
 });
-bloc("ancien élève effacé : son prénom est noté « oublié », pour ne plus être proposé à un autre", () => {
-  const donnees = { liste: ["Alice"], anciens: ["Zoé", "Yanis"], dates: { Zoé: { entree: "2026-09-01" } } };
-  prenomOublie(donnees, "Zoé");
-  prenomOublie(donnees, "Zoé");
-  egal(donnees, { liste: ["Alice"], anciens: ["Yanis"], dates: {}, oublies: ["Zoé"] });
-  listeRemplacee(donnees, ["Alice", "Zoé"], "2026-11-05");
-  egal(donnees.oublies, [], "revenu dans la classe : ses données sont de nouveau les siennes");
+bloc(
+  "prénom sans élève laissé de côté : il n'est noté qu'une fois, et ne l'est plus s'il arrive dans la classe",
+  () => {
+    const donnees = { liste: ["Alice"] };
+    prenomLaisseDeCote(donnees, "Zoé");
+    prenomLaisseDeCote(donnees, "Zoé");
+    egal(donnees, { liste: ["Alice"], oublies: ["Zoé"] });
+    listeRemplacee(donnees, ["Alice", "Zoé"], "2026-11-05");
+    egal(donnees.oublies, []);
+  }
+);
+bloc("élève effacé : rien de lui ne reste dans la liste de la classe, pas même son prénom", () => {
+  const donnees = {
+    liste: ["Alice", "Bruno"],
+    horsTirage: ["Zoé", "Alice"],
+    anciens: ["Zoé", "Yanis"],
+    oublies: ["Zoé"],
+    dates: { Zoé: { entree: "2026-09-01" }, Alice: { entree: "2026-09-01" } },
+    niveau: { Zoé: "CP", Bruno: "CE1" },
+  };
+  eleveEfface(donnees, "Zoé");
+  egal(donnees, {
+    liste: ["Alice", "Bruno"],
+    horsTirage: ["Alice"],
+    anciens: ["Yanis"],
+    oublies: [],
+    dates: { Alice: { entree: "2026-09-01" } },
+    niveau: { Bruno: "CE1" },
+  });
+});
+bloc("un nouvel élève prend un prénom connu : l'autre reçoit un nom à part, avec ses dates", () => {
+  classe({ anciens: ["Zoé"], dates: { Zoé: { entree: "2026-09-01", sortie: "2026-10-02" } } });
+  const donnees = structuredClone(Store.memoire.eleves);
+  eleveMisAPart(donnees, "Zoé", "Zoé (jusqu'au 02/10/2026)", "2026-11-05");
+  egal(donnees.anciens, ["Zoé (jusqu'au 02/10/2026)"]);
+  egal(donnees.dates, { "Zoé (jusqu'au 02/10/2026)": { entree: "2026-09-01", sortie: "2026-10-02" } });
+  eleveMisAPart(donnees, "Alice", "Alice (jusqu'au 05/11/2026)", "2026-11-05");
+  egal(donnees.liste, ["Bruno", "Chloé", "David"], "encore dans la classe : l'élève en sort");
+  egal(donnees.dates["Alice (jusqu'au 05/11/2026)"].sortie, "2026-11-05");
+  eleveMisAPart(donnees, "Yanis", "Yanis (avant le 05/11/2026)", "2026-11-05");
+  egal(donnees.oublies, ["Yanis (avant le 05/11/2026)"], "sans élève : laissé de côté, pas compté au registre");
+  eleveAjoute(donnees, "Zoé", "2026-11-05");
+  egal(donnees.dates.Zoé, { entree: "2026-11-05" }, "la nouvelle commence à son entrée");
 });
 bloc("nouvelle liste collée : les partants deviennent anciens, les arrivants entrent aujourd'hui", () => {
   classe({ horsTirage: ["Alice", "David"], anciens: ["Zoé"], dates: { Alice: { entree: "2026-09-01" } } });
@@ -427,7 +485,7 @@ bloc("nouvelle liste collée : les partants deviennent anciens, les arrivants en
   egal(donnees.anciens, ["Alice", "David"], "Zoé revient : plus ancienne");
   egal(donnees.dates.Alice, { entree: "2026-09-01", sortie: "2026-11-05" });
   egal(donnees.dates.David.sortie, "2026-11-05");
-  egal(donnees.dates.Zoé, { entree: "2026-11-05" });
+  egal(donnees.dates.Zoé, { entree: Calendrier.data().debut }, "Zoé garde sa date d'entrée : ici, la rentrée");
   egal(donnees.dates.Éva, { entree: "2026-11-05" });
   egal(donnees.dates.Bruno, undefined, "Bruno reste : rien à changer");
 });
@@ -506,7 +564,7 @@ bloc("tirage : l'état ne garde que les élèves encore dans la classe", () => {
   Store.memoire.tirage = { passes: ["Alice", "Parti"], nombre: 2 };
   egal(Tirage.etat().passes, ["Alice"]);
   egal(Tirage.etat().nombre, 2);
-  egal(titreDuBouton(true, true), "Absent·e (onglet Appel)");
+  egal(titreDuBouton(true, true), "Absent·e à l'appel");
   egal(titreDuBouton(false, true), "Déjà tiré·e dans ce tour");
   egal(titreDuBouton(false, false), "");
 });

@@ -1,268 +1,222 @@
-/* Résultats · propositions : les amorces. Des phrases toutes prêtes pour l'appréciation générale et pour chaque
-   discipline, rangées selon les résultats de l'élève (positionnement NA, PA, A, D) ; puis attitude, progrès, conseils.
-   Formulations neutres (aucun accord masculin / féminin). S'y ajoutent les phrases modèles des propositions (PROPOS : points
-   forts, à consolider, évolution, absences, accompagnement, avec leurs repères {N}, {en}, {L} et {X}) et les écarts de
-   réussite qui font parler d'une évolution.
-   Couche : données pures (resultats/) : aucune dépendance. Lues par propositions.js (les amorces proposées dans le
-     champ de chaque appréciation) et propositions-analyse.js (les conseils et les phrases des propositions).
-   Données : aucune ; des textes rédigés par Franck VARAULT, à relire avant d'en changer un.
+/* Résultats · propositions : les phrases d'ensemble. Pour l'appréciation générale : bilan selon la position (NA, PA, A, D),
+   attitude, progrès, moments de l'année, suite. Pour une discipline : les phrases passe-partout, quand aucun thème ne convient.
+   S'y ajoutent les phrases modèles du brouillon (PROPOS, avec leurs repères {N}, {en}, {L} et {X}), les mots de chaque discipline
+   et de chaque langue vivante, et les écarts de réussite qui font parler d'une évolution. Les phrases qui parlent d'une notion
+   sont dans propositions-themes-*.js.
+   Couche : données pures (resultats/) : aucune dépendance. Lues par propositions-choix.js (les mots d'une discipline),
+     propositions-menu.js (les amorces proposées dans le champ de chaque appréciation), propositions-analyse.js (le brouillon) et
+     reglages-resultats.js (la liste des langues).
+   Données : aucune ; des textes acceptés par Franck VARAULT, à lui faire relire avant d'en changer un.
    Accroches : aucune (des constantes exportées).
-   Pourquoi ainsi : sorties de propositions.js (plus de 400 lignes de code) : les textes d'un côté, la logique de l'autre. */
+   Pourquoi ainsi : les textes d'un côté, la logique de l'autre. Formulations sans accord au masculin ni au féminin ; aucune ne juge
+     l'effort, ne promet un progrès ni n'annonce une aide : la grille n'en dit rien. */
 
-/** @type {Record<string, string>} */
+/** Une discipline dans une phrase ; la langue vivante a le nom de la langue réglée (LANGUES). @type {Record<string, string>} */
 const DISC_EN = {
   francais: "en français",
   maths: "en mathématiques",
-  qlm: "en Questionner le monde",
+  qlm: "dans « Questionner le monde »",
   sciences: "en sciences",
   hg: "en histoire-géographie",
   emc: "en enseignement moral et civique",
   eps: "en EPS",
-  anglais: "en langue vivante",
   arts: "en arts",
   evar: "en éducation à la vie affective",
   autre: "dans ce domaine",
 };
-/** @type {Record<string, string>} */
+/** Les disciplines qui se disent autrement en maternelle (« en langage »). @type {Record<string, string>} */
+const DISC_EN_MATERNELLE = {
+  francais: "en langage",
+  qlm: "dans l'exploration du monde",
+  eps: "dans les activités physiques",
+  arts: "dans les activités artistiques",
+};
+/** Les langues vivantes de l'école primaire, au choix dans « Réglages des résultats » : leur nom, et la langue dans une phrase
+ *  (« plusieurs » : la classe en apprend plusieurs, ou une langue qui n'est pas dans la liste).
+ *  @type {Record<string, {nom: string, dansUnePhrase: string}>} */
+const LANGUES = {
+  anglais: { nom: "Anglais", dansUnePhrase: "en anglais" },
+  allemand: { nom: "Allemand", dansUnePhrase: "en allemand" },
+  arabe: { nom: "Arabe", dansUnePhrase: "en arabe" },
+  chinois: { nom: "Chinois", dansUnePhrase: "en chinois" },
+  espagnol: { nom: "Espagnol", dansUnePhrase: "en espagnol" },
+  italien: { nom: "Italien", dansUnePhrase: "en italien" },
+  portugais: { nom: "Portugais", dansUnePhrase: "en portugais" },
+  russe: { nom: "Russe", dansUnePhrase: "en russe" },
+  plusieurs: { nom: "Une autre langue, ou plusieurs", dansUnePhrase: "en langue vivante" },
+};
+/** Ce que dit chaque position. @type {Record<string, string>} */
 const POS_NOM = { NA: "objectifs non atteints", PA: "partiellement atteints", A: "atteints", D: "dépassés" };
 
-/* ---------- amorces de l'appréciation générale ---------- */
-/** @type {{bilan: Record<string, string[]>, attitudePlus: string[], attitudeMoins: string[], progres: string[], conseils: string[]}} */
+/** Les amorces de l'appréciation générale. L'attitude, les progrès et les moments de l'année ne viennent jamais du brouillon :
+ *  la grille n'en dit rien, c'est à l'enseignant de les choisir.
+ *  @type {{bilan: Record<string, string[]>, attitudePlus: string[], attitudeMoins: string[], progres: string[],
+ *  moments: Array<{quand: string, phrases: string[]}>, suite: string[]}} */
 const AMORCES_G = {
   bilan: {
     NA: [
-      "Une période difficile : les apprentissages restent fragiles et demandent un accompagnement.",
-      "Les bases ne sont pas encore installées ; l'aide apportée en classe se poursuit.",
-      "Une période où les apprentissages ont été difficiles, mais les efforts sont là.",
+      "Une période difficile : la plupart des notions évaluées sont encore à apprendre.",
+      "Les apprentissages évalués restent fragiles ; ils sont à reprendre pas à pas.",
+      "{N} rencontre encore des difficultés dans une grande partie du travail évalué.",
     ],
     PA: [
-      "Une période d'apprentissages en cours : les bases se construisent.",
-      "Des progrès réels, avec encore des fragilités à consolider.",
-      "Une période encourageante : il faut poursuivre les efforts.",
+      "Une période d'apprentissages en cours : une partie des objectifs est atteinte.",
+      "Des réussites, et des points encore à consolider.",
+      "{N} réussit une partie du travail évalué ; le reste est à consolider.",
     ],
     A: [
-      "Une bonne période : les attendus sont atteints dans l'ensemble.",
-      "Une période de travail sérieux et régulier.",
-      "De bons résultats, obtenus grâce à un travail régulier.",
+      "Une bonne période : les objectifs évalués sont atteints.",
+      "De bons résultats dans l'ensemble des matières évaluées.",
+      "{N} réussit l'essentiel du travail évalué.",
     ],
     D: [
-      "Une excellente période : les acquisitions sont solides dans tous les domaines.",
-      "Une très belle période, avec des résultats remarquables.",
-      "Un travail de grande qualité tout au long de la période.",
+      "Une excellente période : les objectifs évalués sont dépassés.",
+      "De très beaux résultats dans l'ensemble des matières évaluées.",
+      "{N} réussit avec aisance le travail évalué et va plus loin.",
     ],
   },
   attitudePlus: [
-    "Le comportement en classe est agréable et la participation active.",
-    "Une grande curiosité et un réel plaisir d'apprendre.",
-    "L'écoute et l'attention en classe sont de qualité.",
-    "Le travail est soigné et les consignes sont bien suivies.",
-    "Une belle autonomie dans le travail.",
-    "Une attitude bienveillante envers les camarades.",
+    "{N} écoute les consignes et se met vite au travail.",
+    "{N} travaille avec attention, même sur un temps long.",
+    "{N} participe aux échanges et partage ses idées.",
+    "{N} s'organise et travaille sans aide.",
+    "Les cahiers et le matériel sont bien tenus.",
+    "Le travail demandé est terminé dans le temps prévu.",
+    "{N} aide les autres et travaille bien en groupe.",
+    "Les règles de la classe sont connues et respectées.",
+    "{N} reprend son travail après une erreur.",
+    "{N} ose se lancer dans un travail nouveau.",
+    "{N} pose des questions et cherche à comprendre.",
   ],
   attitudeMoins: [
-    "L'attention en classe doit encore progresser.",
-    "Il faut prendre davantage confiance en soi et oser participer.",
-    "Le soin apporté au travail doit encore progresser.",
-    "Les règles de vie de la classe doivent être mieux respectées.",
-    "Le travail doit être fait avec plus de calme et de concentration.",
-    "L'autonomie dans le travail reste à construire.",
+    "Écouter une consigne jusqu'au bout est encore à apprendre.",
+    "Rester sur un travail jusqu'au bout est encore difficile ; avancer par petites étapes est un bon début.",
+    "Prendre la parole devant la classe est encore difficile ; le faire en petit groupe est un bon début.",
+    "Commencer un travail sans l'aide de l'adulte est encore à apprendre.",
+    "Prendre soin de ses cahiers et de son matériel est le prochain objectif.",
+    "Terminer un travail dans le temps prévu est encore difficile.",
+    "Tenir compte des idées des autres, dans un groupe, est encore à apprendre.",
+    "Suivre les règles de la classe demande encore des rappels.",
+    "Reprendre un travail après une erreur est encore à apprendre.",
+    "{N} hésite encore à se lancer dans un travail nouveau.",
   ],
   progres: [
-    "Les progrès depuis le début de l'année sont nets.",
-    "De beaux progrès ; il faut garder cette motivation.",
-    "Les efforts fournis commencent à porter leurs fruits.",
-    "Une belle évolution depuis la période précédente.",
+    "Les résultats ont nettement progressé depuis la période précédente.",
+    "{N} réussit maintenant ce qui était encore difficile à la période précédente.",
+    "Les progrès sont réguliers depuis le début de l'année.",
+    "Les progrès sont réels, même modestes.",
+    "Les acquis de la période précédente sont conservés.",
+    "Les résultats sont plus fragiles qu'à la période précédente : parlons-en ensemble.",
   ],
-  conseils: [
+  moments: [
+    {
+      quand: "Entrée au CP",
+      phrases: [
+        "L'entrée au CP est réussie : les habitudes de la classe sont prises.",
+        "Les habitudes du CP se mettent en place peu à peu.",
+      ],
+    },
+    {
+      quand: "Arrivée en cours d'année",
+      phrases: ["Après une arrivée en cours d'année, les habitudes de la classe se prennent peu à peu."],
+    },
+    {
+      quand: "Découverte du français",
+      phrases: ["{N} découvre le français et comprend les consignes les plus courantes de la classe."],
+    },
+    {
+      quand: "Absences",
+      phrases: ["Plusieurs absences rendent ce bilan partiel."],
+    },
+    {
+      quand: "Rencontre",
+      phrases: ["Je vous propose un rendez-vous pour faire le point ensemble."],
+    },
+    {
+      quand: "Aide déjà en place, et dont la famille est prévenue",
+      phrases: ["L'aide mise en place dans la classe continue."],
+    },
+    {
+      quand: "Fin d'année",
+      phrases: [
+        "L'année se termine avec des acquis solides.",
+        "L'année se termine avec de vrais acquis ; certains points seront à reprendre à la rentrée.",
+        "Belles vacances !",
+      ],
+    },
+  ],
+  suite: [
     "Il faut continuer ainsi.",
-    "Il faut garder cette belle motivation pour la suite.",
-    "Un travail régulier à la maison, en particulier la lecture quotidienne, aidera à progresser.",
-    "Il faut poursuivre les efforts avec confiance.",
-    "Un accompagnement personnalisé est mis en place pour consolider les apprentissages.",
+    "Lire ensemble quelques minutes chaque jour aide à progresser en lecture.",
+    "Raconter chaque jour une chose apprise à l'école aide à la retenir.",
+    "Montrer à la maison ce que l'on sait faire est une bonne façon de réviser.",
   ],
 };
-/* ---------- amorces par discipline : selon le positionnement, et conseils ---------- */
-/** @type {Record<string, Record<string, string[]>>} */
-const AMORCES_D = {
-  commun: {
-    NA: [
-      "Les apprentissages {en} restent fragiles pour le moment.",
-      "Des difficultés persistent {en} : un accompagnement est mis en place.",
-    ],
-    PA: [
-      "Les acquisitions {en} sont en cours ; certaines notions restent à consolider.",
-      "Des progrès sont visibles {en} ; il faut poursuivre les efforts.",
-    ],
-    A: [
-      "Les compétences travaillées {en} sont acquises.",
-      "Bon travail {en} : les attendus de la période sont atteints.",
-    ],
-    D: [
-      "Très bonnes acquisitions {en}, au-delà des attendus.",
-      "Excellent travail {en} : les compétences sont maîtrisées avec aisance.",
-    ],
-    conseils: ["Un entraînement régulier aidera à progresser.", "Il faut continuer ainsi."],
-  },
-  francais: {
-    NA: [
-      "Le code alphabétique n'est pas encore installé : la combinatoire reste difficile.",
-      "La lecture de syllabes et de mots simples demande encore beaucoup d'aide.",
-      "L'écriture des sons étudiés reste fragile.",
-    ],
-    PA: [
-      "Le déchiffrage progresse, mais reste lent sur les mots nouveaux.",
-      "Les sons étudiés sont reconnus ; la fusion des syllabes est à consolider.",
-      "La copie et l'encodage demandent encore de l'attention.",
-    ],
-    A: [
-      "Les sons étudiés sont connus et le déchiffrage se met en place.",
-      "La lecture de mots et de petites phrases est assurée.",
-      "La compréhension des textes lus à voix haute est bonne.",
-    ],
-    D: [
-      "La lecture est déjà fluide et la compréhension fine.",
-      "Les sons sont maîtrisés : les mots nouveaux sont déchiffrés avec aisance.",
-      "Les productions écrites sont riches et soignées.",
-    ],
-    conseils: [
-      "Relire chaque soir les sons et les mots de la semaine aidera beaucoup.",
-      "Lire à voix haute quelques minutes chaque jour renforcera la fluidité.",
-      "Écrire de petits mots sous la dictée, à la maison, consolidera l'encodage.",
-      "Partager des lectures d'histoires développera le vocabulaire et la compréhension.",
-    ],
-  },
-  maths: {
-    NA: [
-      "La construction du nombre reste fragile : le dénombrement demande encore de l'aide.",
-      "La suite des nombres n'est pas encore stable.",
-      "Les problèmes restent difficiles à se représenter.",
-    ],
-    PA: [
-      "Le dénombrement progresse ; la décomposition des nombres est à consolider.",
-      "Les calculs simples sont en cours d'acquisition.",
-      "La résolution de problèmes demande encore un accompagnement.",
-    ],
-    A: [
-      "Les nombres étudiés sont bien connus et les calculs simples réussis.",
-      "La résolution de problèmes simples est en bonne voie.",
-      "Le travail en géométrie est soigné et précis.",
-    ],
-    D: [
-      "Une très bonne aisance avec les nombres et le calcul mental.",
-      "Les problèmes sont résolus avec méthode et rapidité.",
-      "Les nombres sont maîtrisés bien au-delà de ce qui est étudié en classe.",
-    ],
-    conseils: [
-      "Compter, ranger et comparer des objets au quotidien aidera beaucoup.",
-      "Jouer à des jeux de société avec des dés renforcera le calcul.",
-      "Réciter la suite des nombres, en avant et en arrière, sera utile.",
-      "S'entraîner au calcul mental quelques minutes par jour consolidera les acquis.",
-    ],
-  },
-  qlm: {
-    NA: [
-      "Les notions abordées restent difficiles à mobiliser.",
-      "Le vocabulaire pour décrire le monde qui l'entoure est encore à construire.",
-    ],
-    PA: [
-      "Les connaissances se construisent ; le vocabulaire spécifique est à consolider.",
-      "Les observations sont intéressantes mais encore peu précises.",
-    ],
-    A: [
-      "Les observations sont pertinentes et les notions étudiées sont acquises.",
-      "Une bonne participation aux expériences et aux découvertes.",
-    ],
-    D: [
-      "Une grande curiosité et des connaissances solides.",
-      "Des observations précises et des questions pertinentes.",
-    ],
-    conseils: [
-      "Observer la nature, le temps qui passe et les objets du quotidien nourrira la curiosité.",
-      "Nommer et classer ce que l'on observe enrichira le vocabulaire.",
-    ],
-  },
-  sciences: {
-    NA: ["La démarche scientifique reste difficile à suivre."],
-    PA: ["Les connaissances se construisent ; les observations sont à préciser."],
-    A: ["Les notions scientifiques étudiées sont acquises et la démarche est bien suivie."],
-    D: ["Une démarche d'investigation rigoureuse et une grande curiosité."],
-    conseils: ["Observer, manipuler et poser des questions au quotidien nourrira la curiosité scientifique."],
-  },
-  hg: {
-    NA: ["Les repères de temps et d'espace restent fragiles."],
-    PA: ["Les repères se construisent ; ils sont à consolider."],
-    A: ["Les repères de temps et d'espace étudiés sont acquis."],
-    D: ["Des repères solides et un réel intérêt pour l'histoire et la géographie."],
-    conseils: ["Lire des cartes, des plans et des frises ensemble aidera à mieux se repérer."],
-  },
-  emc: {
-    NA: ["Le respect des règles de vie de la classe reste à construire."],
-    PA: ["Les règles communes sont connues ; leur respect demande encore des rappels."],
-    A: ["Les règles de vie sont respectées et la participation aux échanges est positive."],
-    D: ["Une attitude exemplaire et une écoute remarquable des autres."],
-    conseils: ["Il faut continuer à écouter les autres et à prendre la parole à son tour."],
-  },
-  eps: {
-    NA: ["Les activités physiques demandent encore un accompagnement : la confiance en soi est à construire."],
-    PA: ["Les progrès sont réels ; la coordination et le respect des règles des jeux sont à consolider."],
-    A: ["Une bonne participation et des progrès dans les activités proposées."],
-    D: ["Une très grande aisance motrice et un bel esprit d'équipe."],
-    conseils: ["Bouger chaque jour (vélo, jeux de ballon, course) aidera à progresser."],
-  },
-  anglais: {
-    NA: ["La compréhension des consignes simples dans la langue étudiée reste difficile."],
-    PA: ["Quelques mots et expressions sont mémorisés ; la prise de parole est à encourager."],
-    A: ["Les comptines et le vocabulaire étudiés sont bien mémorisés."],
-    D: ["Une très bonne prononciation et une participation enthousiaste."],
-    conseils: ["Écouter des comptines et de petites histoires dans la langue étudiée aidera beaucoup."],
-  },
-  arts: {
-    NA: ["Les productions sont encore peu investies."],
-    PA: ["Les productions progressent ; il faut oser davantage."],
-    A: ["Des productions soignées et une bonne participation en chant."],
-    D: ["Une grande créativité et un vrai sens artistique."],
-    conseils: ["Dessiner, chanter et découvrir des œuvres en famille nourrira l'imagination."],
-  },
-  evar: {
-    NA: ["Exprimer ses émotions et respecter celles des autres reste difficile."],
-    PA: ["Les émotions sont de mieux en mieux nommées."],
-    A: ["Les émotions sont reconnues et les autres respectés."],
-    D: ["Une grande attention aux autres et une belle capacité à dire ce qui est ressenti."],
-    conseils: ["Mettre des mots sur les émotions du quotidien aidera à les comprendre."],
-  },
+
+/** Les phrases passe-partout d'une discipline : pour les compétences écrites par l'enseignant, ou quand aucun thème ne convient.
+ *  @type {Record<string, string[]>} */
+const PHRASES_COMMUNES = {
+  NA: ["Les apprentissages évalués {en} restent fragiles.", "Les notions évaluées {en} sont à reprendre pas à pas."],
+  PA: [
+    "Une partie du travail évalué {en} est réussie ; le reste est à consolider.",
+    "Plusieurs notions évaluées {en} sont acquises ; d'autres sont à revoir.",
+  ],
+  A: ["Ce qui a été évalué {en} est acquis.", "Bon travail {en} : les objectifs évalués sont atteints."],
+  D: [
+    "Très bon travail {en}, au-delà de ce qui était demandé.",
+    "Excellent travail {en} : les objectifs évalués sont dépassés.",
+  ],
 };
+/** Les conseils bons partout, quand aucun ne porte sur ce qui a été évalué. @type {string[]} */
+const CONSEILS_NEUTRES = [
+  "Un entrainement court et régulier aide à progresser.",
+  "Raconter chaque jour une chose apprise à l'école aide à la retenir.",
+];
 
 /** Les écarts de réussite qui font parler d'une évolution dans l'appréciation d'une discipline : un recul n'est signalé
  *  que s'il est net, ou si les acquis sont fragiles. */
 const SEUILS_EVOLUTION_DISCIPLINE = { monte: 0.15, reculFragile: -0.15, recul: -0.25 };
-/** @type {Record<string, string[]>} */
+/** Les phrases modèles du brouillon ({L} : les points cités, séparés par « ; » ; {X} : un seul point).
+ *  @type {Record<string, string[]>} */
 const PROPOS = {
-  fortsEn: ["{N} est particulièrement à l'aise {L}.", "Les réussites sont nettes {L}.", "Belles réussites {L}."],
-  fortsComp: ["Points forts : {L}.", "Belles réussites : {L}.", "{N} réussit bien : {L}."],
-  faiblesEn: [
-    "Des efforts restent à fournir {L}.",
-    "Le travail doit se poursuivre {L}.",
-    "Les acquis restent à consolider {L}.",
-  ],
-  faiblesComp: ["À consolider : {L}.", "Points à retravailler : {L}.", "Il faut encore consolider : {L}."],
+  fortUnique: ["Point fort : {L}.", "Belle réussite : {L}.", "Bien acquis : {L}.", "Parmi les réussites : {L}."],
+  forts: ["Points forts : {L}.", "Belles réussites : {L}.", "Bien acquis : {L}.", "Parmi les réussites : {L}."],
+  faibleUnique: ["À consolider : {L}.", "Encore à travailler : {L}.", "Prochain objectif : {L}."],
+  faibles: ["À consolider : {L}.", "Encore à travailler : {L}.", "Prochains objectifs : {L}."],
   monte: [
-    "Les progrès depuis la période précédente sont nets.",
+    "Les résultats progressent nettement depuis la période précédente.",
     "Belle progression par rapport à la période précédente.",
   ],
   baisse: [
-    "Les résultats sont un peu en retrait par rapport à la période précédente : restons attentifs.",
-    "Un léger recul par rapport à la période précédente, à surveiller.",
+    "Les résultats sont plus fragiles qu'à la période précédente.",
+    "Le travail évalué a été moins bien réussi qu'à la période précédente.",
   ],
   fortsG: ["Les réussites sont nettes {L}.", "Les résultats sont particulièrement bons {L}.", "{N} est à l'aise {L}."],
-  pointeG: ["Belle réussite, notamment {X}.", "Mention particulière {X}."],
+  pointeG: ["Une belle réussite : {X}.", "Point fort : {X}."],
   faiblesG: [
-    "Les efforts sont à poursuivre {L}.",
-    "Il faudra consolider les acquis {L}.",
-    "Le travail doit se poursuivre {L}.",
+    "Des points restent à consolider {L}.",
+    "Les acquis sont à consolider {L}.",
+    "Les difficultés se situent surtout {L}.",
   ],
-  prioriteG: ["En priorité, il faudra consolider : {X}.", "Point à travailler en priorité : {X}."],
+  prioriteG: ["À revoir : {X}.", "Prochain objectif : {X}."],
   absG: ["Plusieurs absences lors des évaluations rendent ce bilan partiel."],
-  accG: ["L'accompagnement mis en place ({L}) l'aide à progresser.", "L'accompagnement proposé ({L}) se poursuit."],
+  absenceUnique: ["Une absence lors des évaluations rend ce bilan partiel."],
+  evalueUnique: ["Évalué cette période : {L}."],
+  evalues: ["Les évaluations de la période ont porté sur : {L}.", "Évalué cette période : {L}."],
+  evaluesEntreAutres: [
+    "Les évaluations de la période ont porté, entre autres, sur : {L}.",
+    "Évalué cette période, entre autres : {L}.",
+  ],
 };
 
-export { DISC_EN, POS_NOM, AMORCES_G, AMORCES_D, SEUILS_EVOLUTION_DISCIPLINE, PROPOS };
+export {
+  DISC_EN,
+  DISC_EN_MATERNELLE,
+  LANGUES,
+  POS_NOM,
+  AMORCES_G,
+  PHRASES_COMMUNES,
+  CONSEILS_NEUTRES,
+  SEUILS_EVOLUTION_DISCIPLINE,
+  PROPOS,
+};

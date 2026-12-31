@@ -1,4 +1,5 @@
-// couvre: resultats/resultats-excel.js resultats/resultats-excel-lecture.js resultats/resultats-xlsx.js
+// couvre: resultats/resultats-excel.js resultats/resultats-excel-cases.js resultats/resultats-excel-feuilles.js resultats/resultats-excel-lecture.js
+// couvre: resultats/resultats-excel-phrases.js resultats/resultats-xlsx.js
 /* Résultats et Excel (resultats/resultats-excel.js) : ce que Glacis écrit dans le classeur, puis ce qu'il en relit quand
    l'enseignant l'a modifié. Élèves fictifs ; les feuilles sont de simples tableaux de lignes (pas de fichier .xlsx). */
 import "./page-vide.mjs";
@@ -14,11 +15,22 @@ import "../../src/resultats/resultats-competence.js";
 import "../../src/resultats/resultats-notation.js";
 import "../../src/resultats/resultats-organiser.js";
 import "../../src/resultats/appreciations-ecran.js";
-import "../../src/resultats/appreciations-livret.js";
 import "../../src/resultats/appreciations-redaction.js";
 import "../../src/resultats/propositions-analyse.js";
 import "../../src/resultats/resultats-excel-lecture.js";
 import { ResultatsExcel, Xlsx } from "../../src/resultats/resultats-excel.js";
+import { contenuDeGlacis } from "../../src/resultats/resultats-excel-contenu.js";
+import { POURQUOI } from "../../src/resultats/resultats-excel-fusion.js";
+import { feuillesSansLignesVides, REFUS } from "../../src/resultats/resultats-excel-cases.js";
+import { changementsLus, phraseDeRelecture, phrasesDeLImport } from "../../src/resultats/resultats-excel-phrases.js";
+import { feuilleDeLaTrace, suiviDuClasseur } from "../../src/resultats/resultats-excel-trace.js";
+import {
+  codesDuClasseur,
+  feuilleDAide,
+  feuilleDesAppreciations,
+  feuilleDesCompetences,
+  feuillesDesDisciplines,
+} from "../../src/resultats/resultats-excel-feuilles.js";
 import { colonneAppreciation, melangeHex } from "../../src/resultats/resultats-xlsx.js";
 
 const ELEVES = ["Alice", "Bruno", "Chloé"];
@@ -46,16 +58,21 @@ const valeurs = feuille =>
 /* le classeur complet tel que lireXlsx le rendrait : nom de feuille → lignes */
 const classeurLu = () => {
   const donnees = Resultats.donnees(),
+    contenu = [...contenuDeGlacis(Resultats, donnees, eleves()).values()],
+    { cle } = suiviDuClasseur(donnees),
     feuilles = [
-      ...ResultatsExcel.feuillesDisc(Resultats, donnees, eleves()),
-      ResultatsExcel.feuilleAppr(Resultats, donnees, eleves()),
-      ResultatsExcel.feuilleComp(Resultats, donnees),
-      ResultatsExcel.feuilleAide(Resultats),
+      ...feuillesDesDisciplines(Resultats, donnees, eleves()),
+      feuilleDesAppreciations(Resultats, donnees, eleves()),
+      feuilleDesCompetences(Resultats, donnees),
+      feuilleDAide(Resultats),
+      feuilleDeLaTrace({ cle, marque: "poste-1", sigles: [], contenu }),
     ];
   return Object.fromEntries(feuilles.map(feuille => [feuille.nom, valeurs(feuille)]));
 };
 const sansChangement = bilan =>
-  bilan.cases + bilan.comps + bilan.nouv + bilan.appr === 0 && !bilan.inconnus.size && !bilan.codes.size;
+  bilan.cases + bilan.comps + bilan.nouv + bilan.appr + bilan.vides.length + bilan.refusees.length === 0;
+/* ce que Glacis n'a pas pris, en bref : [élève, dans Excel, pourquoi] */
+const refus = bilan => bilan.refusees.map(({ eleve, excel, pourquoi }) => [eleve, excel, pourquoi]);
 
 bloc("noms de colonnes : A, B… Z, AA, AB…", () => {
   egal(
@@ -98,11 +115,11 @@ bloc("colonne des appréciations : générale, discipline, ou inconnue", () => {
 bloc("codes affichés : « dépassé » seulement s'il est réglé, couleurs réglées mélangées", () => {
   grille([], {}, { avecD: false });
   egal(
-    ResultatsExcel.codes().map(entree => entree.code),
+    codesDuClasseur(Resultats).map(entree => entree.code),
     ["A", "PA", "NA", "Abs"]
   );
   grille([], {}, { avecD: true, couleurs: { A: "#00ff00" } });
-  const codes = ResultatsExcel.codes();
+  const codes = codesDuClasseur(Resultats);
   egal(
     codes.map(entree => entree.code),
     ["A", "PA", "NA", "D", "Abs"]
@@ -111,26 +128,39 @@ bloc("codes affichés : « dépassé » seulement s'il est réglé, couleurs ré
   egal(codes[1].fond, Xlsx.codes[1].fond, "couleur d'origine gardée");
 });
 bloc("résumé d'une lecture : pluriels et morceaux absents", () => {
-  const bilan = (cases, nouv, appr, comps) => ({ cases, nouv, appr, comps, inconnus: new Set(), codes: new Set() });
-  egal(ResultatsExcel.changementsLus(bilan(0, 0, 0, 0)), []);
-  egal(ResultatsExcel.changementsLus(bilan(1, 0, 1, 0)), ["1 case", "1 appréciation"]);
-  egal(ResultatsExcel.changementsLus(bilan(3, 2, 4, 1)), [
+  const bilan = (cases, nouv, appr, comps) => ({ cases, nouv, appr, comps });
+  egal(changementsLus(bilan(0, 0, 0, 0)), []);
+  egal(changementsLus(bilan(1, 0, 1, 0)), ["1 case", "1 appréciation"]);
+  egal(changementsLus(bilan(3, 2, 4, 1)), [
     "3 cases",
     "2 nouvelles compétences",
     "4 appréciations",
     "des libellés ou des périodes",
   ]);
 });
-bloc("alertes d'une lecture : élèves et codes inconnus, quatre au plus montrés", () => {
-  grille([], {});
-  const bilan = { inconnus: new Set(["Zoé"]), codes: new Set(["?"]) };
-  const alertes = ResultatsExcel.alertesDeLecture(bilan);
-  egal(alertes[0], "élève inconnu : Zoé");
-  vrai(alertes[1].startsWith("codes non reconnus : ?"), alertes[1]);
-  const beaucoup = { inconnus: new Set(["a", "b", "c", "d", "e", "f"]), codes: new Set() };
-  egal(ResultatsExcel.alertesDeLecture(beaucoup), ["élèves inconnus : a, b, c, d"]);
-  egal(ResultatsExcel.alertesDeLecture({ inconnus: new Set(), codes: new Set() }), []);
+bloc("ce qu'on dit d'une relecture : rien s'il ne s'est rien passé, des nombres, jamais un prénom ni une note", () => {
+  const rien = { cases: 0, nouv: 0, appr: 0, comps: 0, nouvelles: 0 };
+  egal(phraseDeRelecture(rien, 0), "");
+  egal(phraseDeRelecture({ ...rien, cases: 2 }, 0), "Résultats relus depuis Excel : 2 cases.");
+  vrai(/^1 case vidée dans Excel : Glacis garde ce qu'elle contenait/.test(phraseDeRelecture(rien, 1)));
+  vrai(/^3 cases vidées .* faites-le dans Glacis\.$/.test(phraseDeRelecture(rien, 3)));
+  const uneSaisie = phraseDeRelecture({ ...rien, nouvelles: 1 }, 0);
+  vrai(/^1 saisie d'Excel est à vérifier.*bouton « Excel » des Résultats\.$/.test(uneSaisie), uneSaisie);
+  vrai(/^2 saisies d'Excel sont à vérifier/.test(phraseDeRelecture({ ...rien, nouvelles: 2 }, 0)));
 });
+bloc(
+  "ce qu'on dit d'un import : ce qui est pris, ce que Glacis garde, ce qui n'efface rien, ce qui n'est pas repris",
+  () => {
+    const bilan = { cases: 0, nouv: 0, appr: 0, comps: 0, gardees: 0, vides: [], refusees: [] };
+    egal(phrasesDeLImport(bilan), ["Rien de nouveau à reprendre."]);
+    const phrases = phrasesDeLImport({ ...bilan, cases: 1, gardees: 2, vides: [{}], refusees: [{}, {}] });
+    egal(phrases.length, 4);
+    egal(phrases[0], "Repris dans Glacis : 1 case.");
+    vrai(phrases[1].startsWith("2 cases plus récentes dans Glacis"), phrases[1]);
+    vrai(phrases[2].startsWith("1 case vide dans ce classeur : rien n'est effacé."), phrases[2]);
+    egal(phrases[3], "2 saisies de ce classeur sont à vérifier : Glacis ne les a pas gardées telles quelles :");
+  }
+);
 bloc("classeur écrit puis relu sans rien changer : aucune différence", () => {
   grille(
     [
@@ -141,10 +171,10 @@ bloc("classeur écrit puis relu sans rien changer : aucune différence", () => {
   );
   Resultats.appr(1, "Alice", true).generale = "Très bon début d'année.";
   const bilan = ResultatsExcel.appliquer(classeurLu());
-  vrai(sansChangement(bilan), JSON.stringify({ ...bilan, inconnus: [...bilan.inconnus], codes: [...bilan.codes] }));
+  vrai(sansChangement(bilan), JSON.stringify(bilan));
   egal(Resultats.codeDe("competenceUne", "Alice"), "A");
 });
-bloc("une case modifiée dans Excel : A → NA, case vidée, code écrit en toutes lettres", () => {
+bloc("une case modifiée dans Excel : A → NA, code en minuscules ; une case vidée n'efface pas la note", () => {
   grille([comp("competenceUne", "maths", "Compter")], { competenceUne: { Alice: "A", Bruno: "PA", Chloé: "NA" } });
   const feuilles = classeurLu(),
     lignes = feuilles["Mathématiques"];
@@ -152,17 +182,21 @@ bloc("une case modifiée dans Excel : A → NA, case vidée, code écrit en tout
   lignes[3][1] = ""; // Bruno : case vidée
   lignes[4][1] = "abs"; // Chloé : en minuscules
   const bilan = ResultatsExcel.appliquer(feuilles);
-  egal(bilan.cases, 3);
+  egal(bilan.cases, 2);
+  egal(
+    bilan.vides.map(({ eleve }) => eleve),
+    ["Bruno"]
+  );
   egal(Resultats.codeDe("competenceUne", "Alice"), "NA");
-  egal(Resultats.codeDe("competenceUne", "Bruno"), "");
+  egal(Resultats.codeDe("competenceUne", "Bruno"), "PA");
   egal(Resultats.codeDe("competenceUne", "Chloé"), "Abs");
 });
-bloc("code inconnu : noté au bilan, la case ne change pas", () => {
+bloc("sigle inconnu : à vérifier, la case ne change pas", () => {
   grille([comp("competenceUne", "maths", "Compter")], { competenceUne: { Alice: "A" } });
   const feuilles = classeurLu();
   feuilles["Mathématiques"][2][1] = "Z9";
   const bilan = ResultatsExcel.appliquer(feuilles);
-  egal([...bilan.codes], ["Z9"]);
+  egal(refus(bilan), [["Alice", "Z9", REFUS.sigle]]);
   egal(bilan.cases, 0);
   egal(Resultats.codeDe("competenceUne", "Alice"), "A");
 });
@@ -175,8 +209,24 @@ bloc("élève inconnu ou écrit sans accent ni majuscule", () => {
   lignes.push(["Inconnu", "A"]);
   const bilan = ResultatsExcel.appliquer(feuilles);
   egal(Resultats.codeDe("competenceUne", "Chloé"), "A");
-  egal([...bilan.inconnus], ["Inconnu"]);
+  egal(refus(bilan), [["Inconnu", "A", REFUS.eleve]]);
 });
+bloc(
+  "deux prénoms qui ne diffèrent que par un accent : chacun garde sa ligne, une ligne ambiguë est à vérifier",
+  () => {
+    Store.memoire.eleves = { liste: ["Léa", "Lea"] };
+    grille([comp("competenceUne", "maths", "Compter")], {});
+    const feuilles = classeurLu(),
+      lignes = feuilles["Mathématiques"];
+    lignes[2][1] = "A";
+    lignes[3][1] = "NA";
+    lignes.push(["LEA", "PA"]);
+    const bilan = ResultatsExcel.appliquer(feuilles);
+    egal([Resultats.codeDe("competenceUne", "Léa"), Resultats.codeDe("competenceUne", "Lea")], ["A", "NA"]);
+    egal(refus(bilan), [["LEA", "PA", REFUS.homonymes]]);
+    Store.memoire.eleves = { liste: [...ELEVES] };
+  }
+);
 bloc("colonne ajoutée dans Excel : une compétence créée, pas deux fois", () => {
   grille([comp("competenceUne", "maths", "Compter")], {});
   const feuilles = classeurLu(),
@@ -196,14 +246,16 @@ bloc("colonne ajoutée dans Excel : une compétence créée, pas deux fois", () 
 });
 bloc("feuille sans ligne de codes ou vide : ignorée", () => {
   grille([comp("competenceUne", "maths", "Compter")], { competenceUne: { Alice: "A" } });
-  const bilan = ResultatsExcel.appliquer({
-    Notes: [
-      ["Élève", "x"],
-      ["Alice", "NA"],
-    ],
-    Vide: [],
-    Rien: null,
-  });
+  const bilan = ResultatsExcel.appliquer(
+    feuillesSansLignesVides({
+      Notes: [
+        ["Élève", "x"],
+        ["Alice", "NA"],
+      ],
+      Vide: [],
+      "Lignes vides": [, , ["", "A"]],
+    })
+  );
   egal(bilan.cases, 0);
   egal(Resultats.codeDe("competenceUne", "Alice"), "A");
 });
@@ -220,26 +272,54 @@ bloc("feuille Compétences : libellé, domaine, périodes, coefficient relus", (
   const competence = Resultats.donnees().competences[0];
   egal([competence.dom, competence.lib, competence.per, competence.coef], ["Calcul", "Compter de 2 en 2", [1, 3], 2.5]);
 });
-bloc("coefficient : seulement de 0,1 à 100, 1 par défaut", () => {
-  const competence = { coef: 3 };
-  egal(ResultatsExcel.relireCoefficient(competence, [0, 0, 0, 0, 0, 0, 0, "0,05"]), 0);
-  egal(ResultatsExcel.relireCoefficient(competence, [0, 0, 0, 0, 0, 0, 0, "101"]), 0);
-  egal(ResultatsExcel.relireCoefficient(competence, [0, 0, 0, 0, 0, 0, 0, "abc"]), 0);
-  egal(ResultatsExcel.relireCoefficient(competence, [0, 0, 0, 0, 0, 0, 0, ""]), 0);
-  egal(competence.coef, 3, "inchangé");
-  egal(ResultatsExcel.relireCoefficient(competence, [0, 0, 0, 0, 0, 0, 0, "0,1"]), 1);
-  egal(competence.coef, 0.1);
-  egal(
-    ResultatsExcel.relireCoefficient({}, [0, 0, 0, 0, 0, 0, 0, "1"]),
-    0,
-    "1 = valeur par défaut : pas un changement"
-  );
+bloc("coefficient et périodes : ce qui ne va pas est à vérifier, « 1 » ne change rien par défaut", () => {
+  grille([comp("competenceUne", "maths", "Compter", { coef: 3 }), comp("competenceDeux", "maths", "Ranger")], {});
+  for (const [ecrit, coefficient, nombreDeRefus] of [
+    ["0,05", 3, 1],
+    ["101", 3, 1],
+    ["abc", 3, 1],
+    ["", 3, 0],
+    ["0,1", 0.1, 0],
+  ]) {
+    const feuilles = classeurLu();
+    feuilles["Compétences"][1][7] = ecrit;
+    const bilan = ResultatsExcel.appliquer(feuilles);
+    egal([Resultats.donnees().competences[0].coef, bilan.refusees.length], [coefficient, nombreDeRefus], ecrit);
+  }
+  const feuilles = classeurLu();
+  feuilles["Compétences"][2][5] = 46024; // « 1-2 » tapé dans Excel, devenu une date
+  const bilan = ResultatsExcel.appliquer(feuilles);
+  egal(refus(bilan), [["", "46024", REFUS.periode]]);
+  egal(Resultats.donnees().competences[1].per, [1]);
 });
-bloc("libellé vidé dans Excel : l'ancien est gardé", () => {
-  const competence = { lib: "Compter", dom: "", per: [1] };
-  egal(ResultatsExcel.relireCompetence(competence, ["competenceUne", "", "", "", "   ", "1"]), 0);
-  egal(competence.lib, "Compter");
+bloc("libellé, domaine ou périodes vidés dans Excel : gardés dans Glacis", () => {
+  grille([comp("competenceUne", "maths", "Compter", { dom: "Nombres", per: [1, 2] })], {});
+  const feuilles = classeurLu();
+  Object.assign(feuilles["Compétences"][1], { 3: "", 4: "   ", 5: "" });
+  const bilan = ResultatsExcel.appliquer(feuilles);
+  egal(bilan.vides.length, 3);
+  const [competence] = Resultats.donnees().competences;
+  egal([competence.dom, competence.lib, competence.per], ["Nombres", "Compter", [1, 2]]);
 });
+bloc(
+  "libellé changé en haut de sa colonne, ou dans une feuille « Compétences » aux colonnes déplacées : repris, l'ajout à vérifier",
+  () => {
+    grille([comp("competenceUne", "maths", "Compter"), comp("competenceDeux", "maths", "Ranger")], {});
+    const feuilles = classeurLu();
+    feuilles["Mathématiques"][0][1] = "Compter jusqu'à 30";
+    for (const ligne of feuilles["Compétences"]) ligne.splice(2, 0, "ma colonne");
+    feuilles["Compétences"][2][5] = "Ranger des nombres";
+    const bilan = ResultatsExcel.appliquer(feuilles);
+    egal([bilan.comps, bilan.refusees.map(({ excel }) => excel)], [2, ["ma colonne", "ma colonne"]]);
+    egal(
+      Resultats.donnees().competences.map(({ lib, dom }) => [lib, dom]),
+      [
+        ["Compter jusqu'à 30", ""],
+        ["Ranger des nombres", ""],
+      ]
+    );
+  }
+);
 bloc("feuille Appréciations : générale et par discipline, coupées à la longueur permise", () => {
   grille([comp("competenceUne", "maths", "Compter")], {});
   const feuilles = classeurLu(),
@@ -252,33 +332,48 @@ bloc("feuille Appréciations : générale et par discipline, coupées à la long
   lignes[alice][colonneMaths] = "Compte bien.";
   const bilan = ResultatsExcel.appliquer(feuilles);
   egal(bilan.appr, 2);
+  egal(
+    bilan.refusees.map(({ excel, pourquoi }) => [excel.length, pourquoi]),
+    [[LSU_LIM.generale + 50, POURQUOI.coupee]],
+    "le texte entier est gardé à vérifier"
+  );
   egal(Resultats.appr(1, "Alice").generale.length, LSU_LIM.generale);
   egal(Resultats.appr(1, "Alice").disciplines.maths, "Compte bien.");
   egal(ResultatsExcel.appliquer(feuilles).appr, 0, "relue à l'identique : rien à signaler");
 });
-bloc("appréciations : période illisible ou hors du livret ignorée, élève inconnu noté", () => {
-  grille([], {});
-  const bilan = ResultatsExcel.appliquer({
-    Appréciations: [
-      ["Élève", "Période", "Appréciation générale"],
-      ["Alice", "", "sans période"],
-      ["Alice", "Période 99", "hors livret"],
-      ["Inconnu", "Période 1", "bonjour"],
-      [null, "Période 1", "sans nom"],
-    ],
-  });
-  egal(bilan.appr, 0);
-  egal([...bilan.inconnus], ["Inconnu"]);
-});
+bloc(
+  "appréciations : période illisible ou hors du livret, élève inconnu, colonne inconnue : à vérifier, rien ne se perd",
+  () => {
+    grille([], {});
+    const bilan = ResultatsExcel.appliquer({
+      Appréciations: [
+        ["Élève", "Période", "Appréciation générale", "Mes remarques"],
+        ["Alice", "", "sans période"],
+        ["Alice", "Période 99", "hors livret"],
+        ["Inconnu", "Période 1", "bonjour"],
+        [null, "Période 1", "sans nom"],
+        ["Bruno", "Période 1", "", "une remarque à moi"],
+      ],
+    });
+    egal(bilan.appr, 0);
+    egal(refus(bilan), [
+      ["Alice", "sans période", REFUS.periode],
+      ["Alice", "hors livret", REFUS.periode],
+      ["Inconnu", "bonjour", REFUS.eleve],
+      ["", "sans nom", REFUS.sansNom],
+      ["Bruno", "une remarque à moi", REFUS.colonne],
+    ]);
+  }
+);
 bloc("feuilles de classeur : une feuille par discipline qui a des compétences, zone des valeurs", () => {
   grille([comp("competenceUne", "maths", "Compter"), comp("competenceDeux", "maths", "Ranger")], {});
-  const feuilles = ResultatsExcel.feuillesDisc(Resultats, Resultats.donnees(), eleves());
+  const feuilles = feuillesDesDisciplines(Resultats, Resultats.donnees(), eleves());
   egal(feuilles.length, 1, "pas de feuille pour les disciplines sans compétence");
   egal(feuilles[0].valeurs, "B3:C5");
   grille([], {});
-  egal(ResultatsExcel.feuillesDisc(Resultats, Resultats.donnees(), eleves()), []);
+  egal(feuillesDesDisciplines(Resultats, Resultats.donnees(), eleves()), []);
   grille([comp("competenceUne", "maths", "Compter")], {});
-  egal(ResultatsExcel.feuillesDisc(Resultats, Resultats.donnees(), [])[0].valeurs, "", "classe vide : pas de zone");
+  egal(feuillesDesDisciplines(Resultats, Resultats.donnees(), [])[0].valeurs, "", "classe vide : pas de zone");
 });
 bloc("classe vide : le classeur se lit sans erreur", () => {
   grille([comp("competenceUne", "maths", "Compter")], {});

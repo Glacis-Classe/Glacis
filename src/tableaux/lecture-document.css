@@ -79,6 +79,44 @@
   background: var(--accent);
   color: var(--rf-blanc);
 }
+/* choisir son texte : le doigt choisit, la page ne défile plus d'elle-même (lecture-document-gestes.js) */
+.lectureDocument.choixDuTexte {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lectureDocument.choixDuTexte .lectureSection {
+  cursor: crosshair;
+}
+.voileDeMot,
+.rectangleDuChoix {
+  position: absolute;
+  pointer-events: none;
+}
+.voileDeMot {
+  border-radius: calc(var(--rf-r-s) / 2);
+}
+.voileDeMot.motSurvole {
+  outline: 2px solid var(--accent);
+}
+.voileDeMot.motsPoses {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.voileDeMot.motsEnleves {
+  outline: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--rf-blanc) 65%, transparent);
+}
+.rectangleDuChoix {
+  border: 2px dashed var(--accent);
+}
+/* la fiche suivante se prépare ici, hors de la vue, à la place qu'elle aura */
+.coulisseDuDocument {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
 /* une zone de texte de Word, montrée à la suite de son paragraphe */
 .zoneDeTexteWord {
   border: 1px solid var(--rf-contour-case);

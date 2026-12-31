@@ -11,16 +11,19 @@
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { Calendrier } from "../calendrier/calendrier.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
 import { enLettres, nombreEnLettres } from "../coeur/nombres-en-lettres.js";
 import { $, elementExige, esc, html } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
 import { flrDroite, flrFmt, flrMateriel, flrMonnaie } from "../outils/fleur-dessins.js";
+import { unitesEnLettres } from "../outils/numeration-aides.js";
 import { NUM_RANGS } from "../outils/numeration-noms.js";
 import { RitCommandes } from "./commandes.js";
 import { fractionDeLaFleur, STYLE_DE_LA_FICHE_FLEUR, voisinsDuNombre } from "./fleur-fiche-textes.js";
 import { nombreChoisi, nombreSelonLePalier } from "./fleur-tirage.js";
 import { ritImprimer, RitMemo, ritTete } from "./garder-imprimer.js";
 import { Rituels } from "./onglet-rituels.js";
+import { motAccorde } from "./problemes-enonces-outils.js";
 import { RitProgression } from "./progression.js";
 import { COULEURS_DE_LA_FLEUR, COULEURS_DES_FICHES, COULEURS_DES_PETALES } from "./rituels-couleurs.js";
 import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
@@ -142,7 +145,7 @@ const FLR_PETALES = {
       /* les repères sont à une dizaine d'écart (un nombre de 2 ou 3 chiffres), une centaine (4 chiffres) ou un millier (5 chiffres et plus) */
       const k = Math.max(10, Math.min(1000, 10 ** (String(n).length - 2))),
         borneBasse = Math.floor(n / k) * k;
-      return `<div class="fleurFicheTexte">${flrFmt(borneBasse, 0)} &lt; <b>${flrFmt(n, 0)}</b> &lt; ${flrFmt(borneBasse + k, 0)}</div>`;
+      return `<div class="fleurFicheTexte">${flrFmt(borneBasse, 0)} ≤ <b>${flrFmt(n, 0)}</b> &lt; ${flrFmt(borneBasse + k, 0)}</div>`;
     },
   },
   classes: {
@@ -152,7 +155,7 @@ const FLR_PETALES = {
     h: n => {
       const groupes = flrFmt(n, 0).split(" "),
         noms = ["unités", "mille", "millions", "milliards"];
-      return `<div class="fleurFicheTexte">${groupes.map((groupe, i) => `<b>${groupe}</b> ${noms[groupes.length - 1 - i]}`).join(" · ")}</div>`;
+      return `<div class="fleurFicheTexte">${groupes.map((groupe, i) => `<b>${groupe}</b> ${motAccorde(+groupe, noms[groupes.length - 1 - i])}`).join(" · ")}</div>`;
     },
   },
   /* décimaux */
@@ -167,7 +170,7 @@ const FLR_PETALES = {
         .map((chiffre, j) => (+chiffre ? `${enLettres(+chiffre)} ${noms[j]}${+chiffre > 1 ? "s" : ""}` : ""))
         .filter(Boolean);
       const liaison = morceaux.length > 1 ? ", " : " et ";
-      return `<div class="fleurFicheTexte">${e ? `${nombreEnLettres(e)} unité${e > 1 ? "s" : ""}${morceaux.length ? liaison : ""}` : ""}${morceaux.length > 1 ? morceaux.slice(0, -1).join(", ") + " et " + morceaux.at(-1) : morceaux[0] || ""}</div>`;
+      return `<div class="fleurFicheTexte">${e ? `${unitesEnLettres(e)}${morceaux.length ? liaison : ""}` : ""}${morceaux.length > 1 ? morceaux.slice(0, -1).join(", ") + " et " + morceaux.at(-1) : morceaux[0] || ""}</div>`;
     },
   },
   tableauDec: { titre: "Dans le tableau", h: (n, nombreDecimales) => flrTableau(n, nombreDecimales) },
@@ -200,7 +203,7 @@ const FLR_PETALES = {
     h: (n, nombreDecimales) => {
       const e = Math.floor(n),
         arrondi = Math.floor(n * 10) / 10;
-      return `<div class="fleurFicheTexte">${e} &lt; <b>${flrFmt(n, nombreDecimales)}</b> &lt; ${e + 1}${nombreDecimales > 1 ? `<br>${flrFmt(arrondi, 1)} &lt; <b>${flrFmt(n, nombreDecimales)}</b> &lt; ${flrFmt(arrondi + 0.1, 1)}` : ""}</div>`;
+      return `<div class="fleurFicheTexte">${e} ≤ <b>${flrFmt(n, nombreDecimales)}</b> &lt; ${e + 1}${nombreDecimales > 1 ? `<br>${flrFmt(arrondi, 1)} ≤ <b>${flrFmt(n, nombreDecimales)}</b> &lt; ${flrFmt(arrondi + 0.1, 1)}` : ""}</div>`;
     },
   },
 };
@@ -415,7 +418,7 @@ const RitFleur = {
   async imprimer(x, ids) {
     /** @type {?ChoixDImpression} */
     const reponse = await Dialogue.ouvrir(
-      html`<h3>🖨 Imprimer : la fleur des nombres</h3>
+      html`<h3>${svg("imprimer", "iconeSvg iconeDansTexte")}Imprimer : la fleur des nombres</h3>
       <label class="caseACocher"><input type="checkbox" id="impressionNombreCoeur" checked> écrire le nombre au cœur de la fleur</label>
       <label class="caseACocher"><input type="checkbox" id="impressionDeuxFleurs"> deux fleurs par page (à couper en deux)</label>
       <label class="caseACocher"><input type="checkbox" id="impressionPageCorrection"> ajouter une page avec la fleur complétée</label>
@@ -466,12 +469,5 @@ const RitFleur = {
     ritImprimer({ titre: "Ma fleur des nombres", html: html`${pages}`, css: STYLE_DE_LA_FICHE_FLEUR });
   },
 };
-/* l'encadrement s'écrit « ≤ » (avant, posé par rituels/progression.js) */
-{
-  const entier = /** @type {(n: number) => string} */ (FLR_PETALES.encadre.h),
-    decimal = FLR_PETALES.encadreDec.h;
-  FLR_PETALES.encadre.h = n => entier(n).replace("&lt;", "≤");
-  FLR_PETALES.encadreDec.h = (n, nombreDecimales) => decimal(n, nombreDecimales).replace(/&lt; <b>/g, "≤ <b>");
-}
 
 export { FLR_PETALES, RitFleur };

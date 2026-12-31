@@ -68,7 +68,7 @@ async def verifier_le_formulaire(onglet):
     )
     verifier(
         await onglet.evaluate(
-            "document.querySelector('.planBarreOutils').textContent.includes('0 élève placés · 8 places libres')"
+            "document.querySelector('.planBarreOutils').textContent.includes('0 élève placé · 8 places libres')"
         ),
         "compte des places : la disposition de départ offre huit places",
     )
@@ -82,7 +82,7 @@ async def verifier_le_formulaire(onglet):
     )
     verifier(
         await onglet.evaluate("document.querySelector('.planBarreOutils .small:last-child').textContent")
-        == "0 élève placés · 8 places libres",
+        == "0 élève placé · 8 places libres",
         "compte des places : huit places libres",
     )
     # remplacer une disposition déjà posée (plus de 4 meubles) demande confirmation ; annuler ne change rien

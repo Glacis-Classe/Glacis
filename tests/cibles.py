@@ -5,9 +5,13 @@
                                               branche + fichiers modifiés non enregistrés), lancés en parallèle
     python3 tests/cibles.py --liste           seulement la liste, avec la raison de chaque choix
     python3 tests/cibles.py --base REF        comparer à REF plutôt qu'à origin/essai
-    python3 tests/cibles.py numeration outils ces scénarios-là
-    python3 tests/cibles.py --tous            toute la suite de tests/tout.py, en parallèle (avant une publication)
-    python3 tests/cibles.py --tous --carte    idem, et refait tests/carte-scenarios.json (modules utilisés, durées)
+    python3 tests/cibles.py numeration outils ces scénarios-là (un écran de l'inventaire : inventaire:droite)
+    python3 tests/cibles.py --lot             à la fin d'un lot : toute la suite, l'inventaire réduit aux écrans touchés ;
+                                              avec --liste (comme --tous) : combien de scénarios et de minutes, sans rien lancer
+    python3 tests/cibles.py --tous            toute la suite de tests/tout.py, inventaire entier (avant une bêta ou une stable)
+    python3 tests/cibles.py --tous --carte    idem, et refait la carte (tests/carte-scenarios.json : qui appelle quoi, durées) ;
+                                              aussi avec --lot ou des noms : seuls les scénarios joués sont refaits
+    python3 tests/cibles.py --carte           relève seulement les scénarios qui n'ont pas encore de relevé
     python3 tests/cibles.py --publication     la suite sauf les scénarios de HORS_PUBLICATION : ce que l'action
                                               « Vérifier » lance à chaque envoi sur essai ou main (docs/PUBLICATION.md)
     python3 tests/cibles.py --fumee           le test de fumée (JEU_FUMEE) : ce que l'action « Publier » lance sur la page
@@ -35,52 +39,30 @@ fois : il est alors compté « réussi à la relance » (à écrire tel quel dan
 reconstruites d'abord si la page est plus ancienne que les sources. CHROME est cherché dans /opt/pw-browsers s'il n'est
 pas donné.
 
-Choix des scénarios (fonction choisir) : un module JavaScript de src/ lance les scénarios qui l'ont fait travailler
-d'après la carte (tests/carte-scenarios.json, relevée par tests/carte.py), plus le socle ; une feuille de style suit le
-module JavaScript du même nom (à défaut, ceux de son dossier) ; classe-de-demonstration/ lance les scénarios de la
-démonstration ; src/styles/, src/index.html, la construction, vendor/,
-config/, tests/commun.py et tout fichier inconnu lancent toute la suite ; la documentation ne lance rien.
+Le choix des scénarios est dans tests/choix.py, la carte dans tests/carte_des_fonctions.py.
 """
 
-import argparse, ast, glob, json, os, pathlib, re, subprocess, sys, time
+import argparse, ast, datetime, glob, hashlib, json, os, pathlib, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import repartition
+from carte_des_fonctions import Carte, est_un_ecran
+from choix import choisir, fichiers_modifies, git, modules_suite
 
 ICI = pathlib.Path(__file__).resolve().parent
 RACINE = ICI.parent
-CARTE = ICI / "carte-scenarios.json"
 RELEVES = ICI / "sorties" / "carte"
 ECHECS = ICI / "sorties" / "echecs"  # sortie complète de chaque échec (le bilan n'en montre que la fin)
 DELAI = 900  # secondes au plus par scénario (un scénario bloqué ne bloque pas la suite)
 DELAIS = {
     "inventaire": 7200
 }  # l'inventaire rejoue plus de 460 fonctions (27 novembre 2026) : plus long sur une machine chargée
-SEUIL_UNIVERSEL = 0.9  # fonction appelée par au moins 90 % des scénarios : démarrage commun, ne désigne aucun scénario
-# Socle : lancé dès qu'un fichier de src/ change (démarrage, deux éditions, dossier, chargement interrompu)
-SOCLE = [
-    "logique",
-    "chargement",
-    "donnees_dossier",
-    "depart_robuste",
-]  # sans « remplacant » (édition hors 6.0, 22 novembre 2026) ; logique : sans navigateur, une seconde
-# Scénarios des applis intégrées : lancés dès qu'un fichier de l'atelier (atelier-applis/) change
-SCENARIOS_DES_APPLIS = ["applis_integrees", "applis", "contrat_applis"]
-# Scénarios qui ouvrent la classe de démonstration : lancés dès qu'un de ses fichiers (classe-de-demonstration/) change
-SCENARIOS_DE_LA_DEMONSTRATION = [
-    "logique",
-    "assistant_demonstration",
-    "version_en_ligne",
-    "tutoriel_vivant",
-    "journee_validation",
-    "dossier_temoin",
-]
 # Scénarios que l'action de publication ne lance pas (--publication), avec la raison. Tous les autres sont lancés.
 # Vide depuis le 14 décembre 2026 : l'inventaire a des tirages rejouables et passe en parties, l'historique des métiers
 # lit le titre de sa fenêtre seul et tire au hasard depuis une graine fixe.
 HORS_PUBLICATION = {}
 # Scénarios longs lancés en plusieurs parties en même temps (« --partie k/n » donné au scénario) : chaque partie
-# compte comme un scénario (jouée, relancée seule si elle échoue). Pas avec --carte ni --repeter, qui les lancent entiers.
+# compte comme un scénario (jouée, relancée seule si elle échoue). Avec --carte, l'inventaire passe écran par écran.
 PARTIES = {"inventaire": 6}
 # Jeu joué sous WebKit (--moteur webkit sans nom de scénario) : 30 scénarios, au moins un par domaine couvert.
 # La liste commentée, avec ce que chaque scénario couvre, est dans docs/TESTS.md § 1 decies.
@@ -134,13 +116,6 @@ JEU_FUMEE = [
     "onglets",
     "themes_moteur",  # les thèmes (color-mix)
 ]
-# Outils et documents sans effet sur la page : ne lancent rien
-NEUTRES = re.compile(
-    r"^(docs/|\.github/|\.gitlab/|\.gitlab-ci\.yml$|README|CHANGELOG|LICENSE|AGENTS\.md|CLA"
-    r"UDE\.md|.*\.md$|tests/(cibles|repartition|carte|couverture|tout|_mesure|garde_export|csp_serveur)\.py$"
-    r"|tests/carte-scenarios\.json$|build/(inventaire|verifier-documentation|numeroter-essai|exporter-public|licences-rust|verifier-prenoms)\.py$"
-    r"|build/forge\.json$|\.gitignore$)"
-)
 
 
 def tests_suite():
@@ -150,189 +125,6 @@ def tests_suite():
 
 def reussi(code, sortie):
     return code == 0 and "Traceback" not in sortie and "erreurs: aucune" in sortie and "ERR" not in sortie
-
-
-def git(*arguments):
-    """La sortie d'une commande Git (noms de fichiers accentués écrits tels quels), ou None si elle échoue."""
-    resultat = subprocess.run(
-        ["git", "-c", "core.quotePath=false", *arguments], cwd=RACINE, capture_output=True, text=True
-    )
-    return resultat.stdout if resultat.returncode == 0 else None
-
-
-def fichiers_modifies(base):
-    """Les fichiers changés depuis la base : commits de la branche, modifications non enregistrées et fichiers nouveaux."""
-    base_commune = (git("merge-base", base, "HEAD") or "").strip()
-    out = set()
-    for liste in (
-        git("diff", "--name-only", f"{base_commune}..HEAD") if base_commune else git("diff", "--name-only", base),
-        git("diff", "--name-only", "HEAD"),
-        git("ls-files", "--others", "--exclude-standard"),
-    ):
-        if liste is None:
-            sys.exit(f"Comparaison impossible avec « {base} » (git fetch origin essai, ou --base).")
-        out |= {ligne.strip() for ligne in liste.splitlines() if ligne.strip()}
-    return sorted(out)
-
-
-def lire_carte():
-    """La carte des scénarios (tests/carte-scenarios.json), ou une carte vide si elle manque ou est illisible."""
-    try:
-        return json.loads(CARTE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {"scenarios": {}}
-
-
-def modules_suite():
-    lignes = [ligne.strip() for ligne in (RACINE / "build" / "modules.txt").read_text(encoding="utf-8").splitlines()]
-    return [ligne for ligne in lignes if ligne and not ligne.startswith("#")]
-
-
-def _u16(texte):
-    return len(texte.encode("utf-16-le")) // 2
-
-
-def par_fonctions(fichier, module, base_commune, carte, tests):
-    """Scénarios qui ont appelé les fonctions touchées par les changements de src/<m> depuis mb, d'après la carte.
-    None si la carte ne permet pas de conclure (module changé depuis la carte, changement hors fonction relevée ou
-    dans une fonction du démarrage commun) : on se rabat alors sur le module entier."""
-    fonctions_module = carte.get("fonctions", {}).get(module)
-    if (
-        not fonctions_module
-        or not base_commune
-        or (git("rev-parse", f"{base_commune}:{fichier}") or "").strip() != fonctions_module.get("empreinte")
-    ):
-        return None
-    ancien, diff = git("show", f"{base_commune}:{fichier}"), git("diff", "-U0", base_commune, "--", fichier)
-    if ancien is None or diff is None:
-        return None
-    debuts = [0, 0]  # debuts[k] : début de la ligne k (1 = première), UTF-16
-    for ligne in ancien.splitlines(keepends=True):
-        debuts.append(debuts[-1] + _u16(ligne))
-    fonctions = [(debut, fin, None) for debut, fin in fonctions_module.get("communes", [])] + [
-        (debut, fin, set(indices)) for debut, fin, indices in fonctions_module.get("appelees", [])
-    ]
-    ordre, noms, repli = carte.get("ordre", []), set(), False
-    for debut, n in re.findall(r"^@@ -(\d+)(?:,(\d+))? ", diff, re.M):
-        debut, n = int(debut), 1 if n == "" else int(n)
-        if n == 0:
-            x = y = debuts[min(debut + 1, len(debuts) - 1)]
-        else:
-            x, y = debuts[min(debut, len(debuts) - 1)], debuts[min(debut + n, len(debuts) - 1)]
-        contenant = [fonction for fonction in fonctions if fonction[0] <= x and y <= fonction[1]]
-        choisies = [min(contenant, key=lambda fonction: fonction[1] - fonction[0])] if contenant else []
-        if y > x:
-            choisies += [
-                fonction
-                for fonction in fonctions
-                if fonction[0] < y and x < fonction[1] and not (fonction[0] <= x and y <= fonction[1])
-            ]
-        if not choisies or any(fonction[2] is None for fonction in choisies):
-            repli = True  # hors fonction relevée, ou démarrage commun
-        for fonction in choisies:
-            if fonction[2]:
-                noms |= {ordre[i] for i in fonction[2] if i < len(ordre)}
-    return None if repli else sorted(n for n in noms if n in tests)
-
-
-def choisir(fichiers, carte, tests, base_commune=None):
-    """Renvoie {scénario: [raisons]} et la liste des remarques. mb : commit de comparaison (fonctions modifiées)."""
-    scenarios = carte.get("scenarios", {})
-    mods = modules_suite()
-    modules_js = {module for module in mods if module.endswith(".js")}
-    textes = {
-        scenario: (ICI / f"{scenario}.py").read_text(encoding="utf-8")
-        for scenario in tests
-        if (ICI / f"{scenario}.py").exists()
-    }
-    choix, notes, tous = {}, [], []
-
-    def ajouter(noms, raison):
-        for n in noms:
-            if n in tests:
-                choix.setdefault(n, []).append(raison)
-
-    def par_module(module, raison):
-        """Ajoute au choix les scénarios que la carte dit avoir fait travailler ce module ; note s'il n'y en a aucun."""
-        noms = [scenario for scenario in tests if module in scenarios.get(scenario, {}).get("modules", [])]
-        if not noms:
-            notes.append(f"{module} : aucun scénario ne le fait travailler en propre (socle seulement)")
-        ajouter(noms, raison)
-
-    def mentionnent(mot):
-        return [scenario for scenario, texte in textes.items() if mot in texte]
-
-    src_touche = False
-    for fichier in fichiers:
-        chemin = pathlib.PurePosixPath(fichier)
-        if NEUTRES.match(fichier):
-            continue
-        if re.match(r"^tests/inventaire(_\w+\.py|-reference\.json)$", fichier):
-            ajouter(["inventaire"], fichier)  # données et référence de l'inventaire : ce scénario seul
-        elif fichier.startswith("tests/") and chemin.suffix == ".py" and chemin.parent.name == "tests":
-            if chemin.stem in tests:
-                ajouter([chemin.stem], fichier)
-            else:
-                tous.append(fichier)  # commun.py, requirements… : tout
-        elif fichier.startswith("tests/logique/"):
-            ajouter(["logique"], fichier)  # tests rapides de la logique (sans navigateur)
-        elif fichier.startswith("tests/fichiers/"):
-            ajouter(mentionnent(chemin.name) or mentionnent(chemin.parent.name), fichier)
-        elif fichier.startswith("src/"):
-            src_touche = True
-            module = fichier[4:]
-            if module in modules_js:
-                fin = par_fonctions(fichier, module, base_commune, carte, tests)
-                if fin is None:
-                    par_module(module, fichier + " (module)")
-                else:
-                    ajouter(fin, fichier + " (fonctions modifiées)")
-            elif module.endswith(".css") and module in mods:
-                if module.startswith("styles/"):
-                    tous.append(fichier)
-                elif module[:-4] + ".js" in modules_js:
-                    par_module(module[:-4] + ".js", fichier)
-                else:
-                    for j in sorted(j for j in modules_js if j.startswith(module.rsplit("/", 1)[0] + "/")):
-                        par_module(j, fichier)
-            elif module.startswith("applis/"):
-                par_module("applis/applis.js", fichier)
-                ajouter(mentionnent("pont"), fichier)
-            elif module.endswith(".md"):
-                continue
-            elif module.endswith(".js") and module in carte.get("fonctions", {}):
-                par_module(module, fichier + " (module retiré)")
-            else:
-                tous.append(fichier)  # index.html, fichier inconnu
-        elif fichier.startswith("themes/"):
-            src_touche = True
-            ajouter([scenario for scenario in tests if scenario.startswith("themes_")], fichier)
-        elif fichier.startswith("atelier-applis/"):
-            # une appli intégrée (ses sources ou sa fiche) : les scénarios des applis et ceux qui la nomment ; le
-            # canevas commun ou les outils de l'atelier : les scénarios des applis
-            parties = chemin.parts[2:] if chemin.parts[1] == "_sources" else chemin.parts[1:]
-            ajouter(SCENARIOS_DES_APPLIS + (mentionnent(parties[0]) if len(parties) > 1 else []), fichier)
-        elif fichier.startswith("classe-de-demonstration/"):
-            ajouter(SCENARIOS_DE_LA_DEMONSTRATION, fichier)
-        elif fichier.startswith("tauri/"):
-            ajouter(mentionnent("__TAURI__") + ["mises_a_jour", "csp_application"], fichier)
-        else:
-            tous.append(fichier)  # build/, vendor/, config/, inconnu : prudence
-    if tous:
-        for scenario in tests:
-            choix.setdefault(scenario, []).append(
-                "toute la suite (" + ", ".join(tous[:3]) + (" …" if len(tous) > 3 else "") + ")"
-            )
-        return choix, notes
-    if src_touche:
-        ajouter(SOCLE, "socle")
-        absents = [scenario for scenario in tests if scenario not in scenarios]
-        if absents:
-            ajouter(absents, "absent de la carte")
-            notes.append(
-                f"{len(absents)} scénario(s) absent(s) de la carte : lancés par prudence (refaire la carte avec --tous --carte)"
-            )
-    return choix, notes
 
 
 def trouver_chrome(env):
@@ -386,15 +178,27 @@ def en_parties(noms):
     ]
 
 
+def ecrans_de_l_inventaire():
+    """L'inventaire écran par écran (« inventaire:droite »…) : c'est ainsi qu'il est relevé et joué pendant le travail."""
+    import inventaire_donnees
+
+    return [f"inventaire:{ecran}" for ecran in inventaire_donnees.ECRANS]
+
+
 def lire_durees():
-    """La durée de chaque scénario, relevée par la carte."""
-    return {nom: fiche.get("duree", 60) for nom, fiche in lire_carte().get("scenarios", {}).items()}
+    """La durée de chaque scénario, relevée par la carte ; celle de l'inventaire entier est la somme de ses écrans."""
+    carte = Carte.lire()
+    durees = {nom: carte.duree(nom) for nom in carte.scenarios}
+    ecrans = [duree for nom, duree in durees.items() if est_un_ecran(nom)]
+    return {**durees, "inventaire": sum(ecrans)} if ecrans else durees
 
 
 def duree_prevue(nom, durees):
-    """La durée relevée par la carte ; pour une partie, celle du scénario entier divisée par le nombre de parties."""
+    """La durée relevée par la carte ; pour une partie (« inventaire:2/6 »), celle du scénario entier divisée d'autant."""
     fichier, _, partie = nom.partition(":")
-    return durees.get(fichier, 60) / (int(partie.split("/")[1]) if partie else 1)
+    if "/" in partie:
+        return durees.get(fichier, 60) / int(partie.split("/")[1])
+    return durees.get(nom, 60)
 
 
 def lancer(noms, jobs, env_base, ecrire, relance=True, carte=False, ordre_donne=False):
@@ -402,12 +206,13 @@ def lancer(noms, jobs, env_base, ecrire, relance=True, carte=False, ordre_donne=
 
     def jouer_un_scenario(nom, env):
         """Joue un scénario dans un processus à part (délai limité) ; garde la sortie complète s'il échoue.
-        Un nom « scénario:k/n » joue la partie k sur n du scénario."""
+        Un nom « scénario:k/n » joue la partie k sur n du scénario ; « inventaire:droite », un seul écran."""
         debut = time.time()
         fichier, _, partie = nom.partition(":")
+        precision = ["--partie" if "/" in partie else "--seul", partie] if partie else []
         try:
             resultat = subprocess.run(
-                [sys.executable, "-u", str(ICI / f"{fichier}.py"), *(["--partie", partie] if partie else [])],
+                [sys.executable, "-u", str(ICI / f"{fichier}.py"), *precision],
                 capture_output=True,
                 text=True,
                 cwd=ICI,
@@ -435,7 +240,7 @@ def lancer(noms, jobs, env_base, ecrire, relance=True, carte=False, ordre_donne=
         return e
 
     durees = lire_durees()
-    if not carte and not ordre_donne:
+    if not ordre_donne:
         noms = en_parties(noms)
 
     # les plus longs d'abord
@@ -487,71 +292,55 @@ def durcir(noms, args, env, ecrire):
     sys.exit(1 if echecs else 0)
 
 
-def refaire_carte(durees, tests):
-    """Relevés de tests/sorties/carte → tests/carte-scenarios.json : pour chaque module, les fonctions appelées (début,
-    fin, scénarios) et celles du démarrage commun ; pour chaque scénario, sa durée et ses modules (repli)."""
-    # lire le relevé de chaque scénario : quelles fonctions de quels modules ont été appelées
+def lire_les_releves():
+    """Ce que tests/carte.py a noté pendant la suite : {scénario: {module: {(début, fin), …}}}. Un scénario relancé a
+    plusieurs relevés : ils s'ajoutent."""
     releves = {}
-    for fichier_releve in RELEVES.glob("*.json"):
-        nom = fichier_releve.name.split(".")[0]
-        for module, plages in json.loads(fichier_releve.read_text(encoding="utf-8")).items():
-            releves.setdefault(nom, {}).setdefault(module, set()).update(tuple(x) for x in plages)
-    avec = [n for n in tests if n in releves]
-    # pour chaque fonction, la liste des scénarios qui l'appellent
-    qui = {}
-    for n in avec:
-        for module, plages in releves[n].items():
-            for plage in plages:
-                qui.setdefault((module, *plage), set()).add(n)
-    # une fonction appelée par presque tous les scénarios (SEUIL_UNIVERSEL) fait partie du démarrage commun
-    universel = {k for k, valeur in qui.items() if len(valeur) >= SEUIL_UNIVERSEL * len(avec)}
-    rang = {n: i for i, n in enumerate(tests)}
-    # par module : l'empreinte Git du fichier relevé, les fonctions communes et celles appelées (avec les rangs des scénarios)
-    fonctions = {}
-    for (module, debut, fin), valeur in sorted(qui.items()):
-        e = fonctions.setdefault(
-            module, {"empreinte": (git("hash-object", f"src/{module}") or "").strip(), "communes": [], "appelees": []}
-        )
-        if (module, debut, fin) in universel:
-            e["communes"].append([debut, fin])
-        else:
-            e["appelees"].append([debut, fin, sorted(rang[x] for x in valeur)])
-    # par scénario : sa durée arrondie à 5 s et les modules qu'il fait travailler au-delà du démarrage commun
-    scen = {}
-    for n in tests:
-        mods = sorted(
-            module
-            for module, plages in releves.get(n, {}).items()
-            if any((module, *plage) not in universel for plage in plages)
-        )
-        scen[n] = {"duree": 5 * round(durees.get(n, 60) / 5), "modules": mods}
-    j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
-    # le JSON est écrit à la main, une ligne par scénario et par module
-    lignes = [
-        "{",
-        '"lisez-moi":'
-        + j(
-            "Fabriqué par « python3 tests/cibles.py --tous --carte » (tests/carte.py) : ne pas modifier à la main. "
-            "scenarios : durée (secondes) et modules de src/ que le scénario fait travailler au-delà du démarrage commun ; "
-            "fonctions : par module, empreinte Git du fichier relevé, fonctions du démarrage commun [début, fin] et fonctions "
-            "appelées [début, fin, rangs dans ordre] (positions en unités UTF-16 dans le fichier de src/, depuis le lot 13)."
-        )
-        + ",",
-        '"commit":' + j((git("rev-parse", "--short", "HEAD") or "").strip()) + ",",
-        '"ordre":' + j(list(tests)) + ",",
-        '"scenarios":{',
-    ]
-    lignes += [
-        j(n) + ":" + j(valeur) + ("," if k < len(scen) - 1 else "") for k, (n, valeur) in enumerate(scen.items())
-    ]
-    lignes += ["},", '"fonctions":{']
-    lignes += [
-        j(module) + ":" + j(valeur) + ("," if k < len(fonctions) - 1 else "")
-        for k, (module, valeur) in enumerate(sorted(fonctions.items()))
-    ]
-    lignes += ["}", "}"]
-    CARTE.write_text("\n".join(lignes) + "\n", encoding="utf-8")
-    return len(avec), len(universel)
+    for fichier in RELEVES.glob("*.json"):
+        contenu = json.loads(fichier.read_text(encoding="utf-8"))
+        for module, plages in contenu["modules"].items():
+            deja = releves.setdefault(contenu["scenario"], {}).setdefault(module, set())
+            deja.update(tuple(plage) for plage in plages)
+    return releves
+
+
+def empreintes_des_modules():
+    """{module: empreinte de son texte} : ce que la page construite contient, au lancement de la suite."""
+    return {module: hashlib.sha256((RACINE / "src" / module).read_bytes()).hexdigest() for module in modules_suite()}
+
+
+def refaire_carte(durees, echecs, tests, ecrire, au_lancement):
+    """Range dans la carte le relevé des scénarios joués ; un scénario en échec garde son relevé précédent.
+    au_lancement : les empreintes des modules quand la suite est partie."""
+    carte = Carte.lire_pour_ecrire()
+    carte.oublier([*tests, *ecrans_de_l_inventaire()])
+    reussis = {nom: duree for nom, duree in durees.items() if nom not in echecs}
+    releve_le = f"{datetime.date.today().isoformat()} {(git('rev-parse', '--short', 'HEAD') or '').strip()}"
+    a_la_fin = empreintes_des_modules()
+    changes = sorted(nom for nom in au_lancement | a_la_fin if au_lancement.get(nom) != a_la_fin.get(nom))
+    perdues, gardes = carte.actualiser(lire_les_releves(), reussis, releve_le, changes)
+    carte.ecrire()
+    ecrire(
+        f"Carte refaite pour {len(reussis) - len(gardes)} scénario(s) sur {len(carte.scenarios)} → tests/carte-scenarios.json"
+    )
+    if echecs:
+        ecrire(f"  en échec, relevé précédent gardé : {', '.join(echecs)}")
+    if perdues:
+        ecrire(f"  {perdues} fonction(s) relevée(s) introuvable(s) dans src/ (modifié pendant la suite ?)")
+    if changes:
+        ecrire(f"  src/ modifié pendant la suite, ce qu'on savait de ces modules est gardé : {', '.join(changes)}")
+    if gardes:
+        ecrire(f"  aucun relevé, rien ne change pour eux (src/ modifié pendant la suite ?) : {', '.join(gardes)}")
+
+
+def scenarios_du_lot(args, tests, ecrire):
+    """La suite de fin de lot : tous les scénarios, et de l'inventaire les seuls écrans touchés depuis la base."""
+    choix, notes = choisir(fichiers_modifies(args.base), Carte.lire(), tests, commit_de_depart(args.base))
+    for note in notes:
+        ecrire("  remarque : " + note)
+    ecrans = sorted(nom for nom in choix if est_un_ecran(nom))
+    ecrire(f"Fin de lot : {len(tests) - 1} scénarios ; inventaire : {', '.join(ecrans) or 'aucun écran touché'}.")
+    return [nom for nom in tests if nom != "inventaire"] + ecrans
 
 
 def scenarios_demandes(args, tests, ecrire):
@@ -560,6 +349,8 @@ def scenarios_demandes(args, tests, ecrire):
     if args.tous:
         ecrire(f"Toute la suite : {len(tests)} scénarios.")
         return list(tests)
+    if args.lot:
+        return scenarios_du_lot(args, tests, ecrire)
     if args.fumee:
         inconnus = [n for n in JEU_FUMEE if n not in tests]
         if inconnus:
@@ -573,14 +364,25 @@ def scenarios_demandes(args, tests, ecrire):
             ecrire(f"  sans {nom} : {raison}")
         return noms
     if args.scenarios:
-        inconnus = [n for n in args.scenarios if not (ICI / f"{n}.py").exists()]
+        permis = {n for n in args.scenarios if (ICI / f"{n}.py").exists()} | set(ecrans_de_l_inventaire())
+        inconnus = [n for n in args.scenarios if n not in permis]
         if inconnus:
             sys.exit("Scénario(s) inconnu(s) : " + ", ".join(inconnus))
         return args.scenarios
     if args.moteur == "webkit":
         ecrire(f"Jeu WebKit : {len(JEU_WEBKIT)} scénarios sur {len(tests)}.")
         return list(JEU_WEBKIT)
+    if args.carte:
+        noms = [n for n in [*tests, *ecrans_de_l_inventaire()] if n != "inventaire"]
+        absents = Carte.lire().absents(noms)
+        ecrire(f"Jamais relevés : {len(absents)} sur {len(noms)}.")
+        return absents
     return None
+
+
+def commit_de_depart(base):
+    """Le dernier commit commun avec la base : c'est depuis lui que se comptent les changements."""
+    return (git("merge-base", base, "HEAD") or "").strip() or base
 
 
 def lire_arguments():
@@ -590,6 +392,7 @@ def lire_arguments():
     analyseur.add_argument("--base", default="origin/essai")
     analyseur.add_argument("--liste", action="store_true")
     analyseur.add_argument("--tous", action="store_true")
+    analyseur.add_argument("--lot", action="store_true")
     analyseur.add_argument("--carte", action="store_true")
     analyseur.add_argument("--publication", action="store_true")
     analyseur.add_argument("--fumee", action="store_true")
@@ -610,23 +413,25 @@ def main():
     args = lire_arguments()
     ecrire = Sortie(args.sortie)
     tests = tests_suite()
-    if args.carte and not args.tous:
-        sys.exit("--carte demande --tous : la carte se compare sur toute la suite.")
+    if args.carte and args.moteur != "chromium":
+        sys.exit("--carte : seul Chromium sait dire quelles fonctions sont appelées.")
+    if args.carte:
+        try:
+            Carte.lire_pour_ecrire()
+        except ValueError as erreur:
+            sys.exit(f"--carte : {erreur}")
     # quels scénarios lancer : toute la suite, ceux qui sont nommés, ou ceux que touchent les changements depuis la base
     noms = scenarios_demandes(args, tests, ecrire)
     if noms is None:
         fichiers = fichiers_modifies(args.base)
-        # le point de départ commun avec la base : la carte dit quels scénarios chaque fichier modifié concerne
-        base_commune = (git("merge-base", args.base, "HEAD") or "").strip() or args.base
-        choix, notes = choisir(fichiers, lire_carte(), tests, base_commune)
+        choix, notes = choisir(fichiers, Carte.lire(), tests, commit_de_depart(args.base))
         ecrire(f"{len(fichiers)} fichier(s) modifié(s) depuis {args.base} → {len(choix)} scénario(s) sur {len(tests)}.")
         for n in notes:
             ecrire("  remarque : " + n)
         durees = lire_durees()
-        for n in sorted(choix, key=lambda n: tests.index(n)):
-            raisons = choix[n]
-            ecrire(f"  {n} (≈ {durees.get(n, 60)} s) : " + ", ".join(dict.fromkeys(raisons))[:160])
-        noms = sorted(choix, key=lambda n: tests.index(n))
+        noms = sorted(choix, key=lambda n: (tests.index(n.partition(":")[0]), n))
+        for n in noms:
+            ecrire(f"  {n} (≈ {durees.get(n, 60)} s) : " + ", ".join(dict.fromkeys(choix[n]))[:160])
         if noms:
             ecrire(
                 f"Durée estimée : ≈ {sum(durees.get(n, 60) for n in noms) / max(1, args.jobs) / 60:.0f} min avec {args.jobs} en parallèle."
@@ -636,6 +441,13 @@ def main():
                 ecrire("Aucun scénario à lancer (documentation : python3 build/verifier-documentation.py).")
             ecrire("FIN")
             return
+    elif args.liste:  # avec --lot, --tous… : montrer ce qui serait joué, sans rien lancer
+        durees = lire_durees()
+        ecrire(f"{len(noms)} scénario(s), ≈ {sum(durees.get(n, 60) for n in noms) / max(1, args.jobs) / 60:.0f} min.")
+        ecrire("FIN")
+        return
+    if args.carte:  # un relevé par écran
+        noms = [n for n in noms if n != "inventaire"] + (ecrans_de_l_inventaire() if "inventaire" in noms else [])
     if args.controler:
         sys.exit(0 if repartition.controler(args.controler, en_parties(noms), args.moteur, ecrire) else 1)
     if args.machine:
@@ -648,6 +460,7 @@ def main():
     env["MOTEUR"] = args.moteur
     trouver_chrome(env)
     construire_si_besoin()
+    au_lancement = empreintes_des_modules() if args.carte else {}
     if args.carte:
         for fichier in RELEVES.glob("*.json"):
             fichier.unlink()
@@ -666,15 +479,8 @@ def main():
         bilan += f", {len(rattrapes)} réussi(s) à la relance seul ({', '.join(rattrapes)})"
     bilan += f", {len(echecs)} en échec" + (f" ({', '.join(echecs)})" if echecs else "")
     ecrire(bilan)
-    # la carte n'est refaite que si tous les scénarios ont réussi
     if args.carte:
-        if echecs:
-            ecrire("Carte non refaite : des scénarios échouent.")
-        else:
-            n, communes = refaire_carte(res, tests)
-            ecrire(
-                f"Carte refaite : {n} scénarios relevés, {communes} fonctions du démarrage commun écartées → tests/carte-scenarios.json"
-            )
+        refaire_carte(res, echecs, tests, ecrire, au_lancement)
     ecrire("Tout est bon." if not echecs else "Des scénarios échouent.")
     ecrire("FIN")
     sys.exit(1 if echecs else 0)

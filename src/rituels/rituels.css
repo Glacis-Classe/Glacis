@@ -349,6 +349,9 @@
   height: 0.9rem;
   background: var(--rf-fermer);
 }
+.procedureCubes .uniteCube.ajoute {
+  background: var(--rf-sel);
+}
 .procedureDessin .retire {
   opacity: 0.35;
   background: repeating-linear-gradient(45deg, var(--rf-texte) 0 2px, transparent 2px 6px);

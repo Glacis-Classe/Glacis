@@ -56,29 +56,27 @@ document.querySelectorAll("[data-imprimer]").forEach(bouton => {
     return observateur;
   };
 
-  /* apparitions : une fois, quand l'élément entre dans l'écran */
+  /* apparitions : une fois, quand l'élément entre dans l'écran ; un bloc plus haut que l'écran n'attend pas qu'on défile */
+  const HAUTEUR_DEJA_LISIBLE = 60;
   observerLaVue(
-    tous("[data-r],[data-ecran],[data-tuiles]"),
+    tous("[data-r],[data-ecran]"),
     (entree, observateur) => {
-      if (entree.isIntersecting) {
+      if (entree.intersectionRatio >= 0.18 || entree.intersectionRect.height >= HAUTEUR_DEJA_LISIBLE) {
         entree.target.classList.add("apparu");
         observateur.unobserve(entree.target);
       }
     },
-    { threshold: 0.18, rootMargin: "0px 0px -6% 0px" }
+    { threshold: [0, 0.03, 0.06, 0.1, 0.18], rootMargin: "0px 0px -6% 0px" }
   );
-  tous("[data-tuiles] li").forEach((tuile, rang) => tuile.style.setProperty("--i", rang));
 
   /* films : ils ne jouent que visibles ; bouton pause sur chacun */
   const ICONE_PAUSE =
     '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
   const ICONE_LIRE =
     '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.500v13a1 1 0 0 0 1.500.900l10.500-6.500a1 1 0 0 0 0-1.700L9.500 4.600A1 1 0 0 0 8 5.500z"/></svg>';
-  // Lance un film, sauf s'il a été mis en pause à la main, si les mouvements sont réduits (il attend alors un clic), ou
-  // s'il est dans une pile d'images et n'est pas celui qu'on regarde.
+  // Lance un film, sauf s'il a été mis en pause à la main ou si les mouvements sont réduits (il attend alors un clic).
   const jouerFilm = film => {
     if (film.dataset.arret || (mouvementsReduits && !film.dataset.voulu)) return;
-    if (film.parentElement.classList.contains("pile") && !film.classList.contains("ici")) return;
     const lecture = film.play();
     if (lecture) lecture.catch(() => {});
   };
@@ -115,159 +113,11 @@ document.querySelectorAll("[data-imprimer]").forEach(bouton => {
     entree => {
       const film = entree.target;
       film.dataset.vu = entree.isIntersecting ? "1" : "";
-      if (entree.isIntersecting && film.closest(".vue:not(.ici)") === null) jouerFilm(film);
+      if (entree.isIntersecting) jouerFilm(film);
       else film.pause();
     },
     { threshold: 0.45 }
   );
-
-  /* la journée : l'image suit le paragraphe qu'on lit */
-  tous("[data-defile]").forEach(defilement => {
-    const paragraphes = tous(".pas", defilement),
-      images = tous(".pile > img, .pile > video", defilement);
-    observerLaVue(
-      paragraphes,
-      entree => {
-        if (!entree.isIntersecting) return;
-        const rangLu = paragraphes.indexOf(entree.target);
-        paragraphes.forEach((paragraphe, rang) => paragraphe.classList.toggle("ici", rang === rangLu));
-        images.forEach((image, rang) => {
-          image.classList.toggle("ici", rang === rangLu);
-          if (image.tagName === "VIDEO") {
-            if (rang === rangLu) {
-              try {
-                image.currentTime = 0;
-              } catch {}
-              jouerFilm(image);
-            } else image.pause();
-          }
-        });
-      },
-      { rootMargin: "-45% 0px -45% 0px" }
-    );
-  });
-
-  /* onglets : le choix actif se remplit puis passe au suivant, jusqu'au premier clic */
-  tous("[data-onglets]").forEach(groupe => {
-    const onglets = tous("[role=tab]", groupe),
-      volets = onglets.map(onglet => document.getElementById(onglet.getAttribute("aria-controls")));
-    let rangActif = 0,
-      enRotation = !mouvementsReduits,
-      estVisible = false,
-      minuterie = 0;
-    const filmDuVolet = rang => volets[rang].querySelector("video");
-    // Affiche le volet `rang` ; `depuisClic` : le focus suit (clavier), sinon rien ne bouge d'autre.
-    const montrerVolet = (rang, depuisClic) => {
-      clearTimeout(minuterie);
-      const filmQuitte = filmDuVolet(rangActif);
-      if (filmQuitte) {
-        filmQuitte.pause();
-      }
-      rangActif = rang;
-      onglets.forEach((onglet, autreRang) => {
-        const estChoisi = autreRang === rang;
-        onglet.setAttribute("aria-selected", String(estChoisi));
-        onglet.tabIndex = estChoisi ? 0 : -1;
-        onglet.classList.remove("tourne");
-      });
-      volets.forEach((volet, autreRang) => volet.classList.toggle("ici", autreRang === rang));
-      const film = filmDuVolet(rang);
-      if (film) {
-        film.loop = !enRotation;
-        try {
-          film.currentTime = 0;
-        } catch {}
-        if (estVisible) jouerFilm(film);
-      }
-      if (enRotation && estVisible) lancerLaRotation();
-      if (depuisClic) onglets[rang].focus();
-    };
-    // Remplit le témoin de l'onglet actif pendant la durée de son film, puis passe au suivant.
-    const lancerLaRotation = () => {
-      clearTimeout(minuterie);
-      const onglet = onglets[rangActif],
-        film = filmDuVolet(rangActif);
-      const duree = film && isFinite(film.duration) && film.duration ? film.duration : film ? 11 : 6;
-      onglet.style.setProperty("--duree", duree + "s");
-      onglet.classList.remove("tourne");
-      void onglet.offsetWidth; // pour que l'animation reparte à zéro
-      onglet.classList.add("tourne");
-      minuterie = setTimeout(() => montrerVolet((rangActif + 1) % onglets.length), duree * 1000 + 250);
-    };
-    onglets.forEach((onglet, rang) => {
-      onglet.addEventListener("click", () => {
-        enRotation = false;
-        montrerVolet(rang, true);
-      });
-      onglet.addEventListener("keydown", evenement => {
-        const sens = evenement.key === "ArrowRight" ? 1 : evenement.key === "ArrowLeft" ? -1 : 0;
-        if (!sens) return;
-        evenement.preventDefault();
-        enRotation = false;
-        montrerVolet((rang + sens + onglets.length) % onglets.length, true);
-      });
-    });
-    observerLaVue(
-      [groupe],
-      entree => {
-        estVisible = entree.isIntersecting;
-        const film = filmDuVolet(rangActif);
-        if (estVisible) {
-          if (film) {
-            film.loop = !enRotation;
-            jouerFilm(film);
-          }
-          if (enRotation) lancerLaRotation();
-        } else {
-          clearTimeout(minuterie);
-          onglets[rangActif].classList.remove("tourne");
-          if (film) film.pause();
-        }
-      },
-      { threshold: 0.35 }
-    );
-    tous("video", groupe).forEach(film =>
-      film.addEventListener("loadedmetadata", () => {
-        if (enRotation && estVisible && film === filmDuVolet(rangActif)) lancerLaRotation();
-      })
-    );
-  });
-
-  /* en chiffres : chaque nombre compte jusqu'à sa valeur quand le bandeau arrive */
-  if (!mouvementsReduits)
-    tous(".nombres").forEach(bandeau => {
-      const nombres = tous("[data-compte]", bandeau)
-        .map(element => {
-          const texte = element.textContent.trim(),
-            decimales = (texte.split(",")[1] || "").length;
-          return { element, texte, decimales, valeur: parseFloat(texte.replace(",", ".")) };
-        })
-        .filter(nombre => isFinite(nombre.valeur) && nombre.valeur > 0);
-      observerLaVue(
-        [bandeau],
-        (entree, observateur) => {
-          if (!entree.isIntersecting) return;
-          observateur.disconnect();
-          const debut = performance.now(),
-            DUREE_DU_COMPTE = 1300;
-          // À chaque image : la valeur affichée monte en ralentissant (courbe en cube) jusqu'au texte d'origine.
-          const avancer = maintenant => {
-            const avancement = Math.min(1, (maintenant - debut) / DUREE_DU_COMPTE),
-              progression = 1 - Math.pow(1 - avancement, 3);
-            nombres.forEach(
-              nombre =>
-                (nombre.element.textContent =
-                  avancement < 1
-                    ? (nombre.valeur * progression).toFixed(nombre.decimales).replace(".", ",")
-                    : nombre.texte)
-            );
-            if (avancement < 1) requestAnimationFrame(avancer);
-          };
-          requestAnimationFrame(avancer);
-        },
-        { threshold: 0.5 }
-      );
-    });
 })();
 
 /* Petits films des tutoriels : chacun attend figé sur sa première image (son affiche), joue une fois au clic et s'arrête

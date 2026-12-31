@@ -12,6 +12,7 @@ import { heureTexte, minutesDepuisMinuit, typographieFrancaise } from "../coeur/
 import { coursDouble, marqueDuNiveau } from "../eleves/eleves-et-appel.js";
 import { rendreCarte } from "./carte-moment.js";
 import { couleur, Deroule } from "./deroule.js";
+import { pictogrammeDuCreneau } from "./pictogramme-du-creneau.js";
 import { materielDeLActivite } from "./seance-preparee.js";
 
 /** @typedef {import("./deroule.js").EtatDeLaJournee} EtatDeLaJournee */
@@ -27,11 +28,11 @@ function ligneDuNiveauHtml(place) {
   const suite = suiteDuNiveau(place),
     pastille = html`<span class="pastilleNiveau${marqueDuNiveau(place.niveau)}">${place.niveau}</span>`;
   if (!suite) return html`<div class="suiteDuNiveau">${pastille}<div><b>Fin de la journée</b></div></div>`;
-  const [{ type, icone }] = suite.activites,
+  const [activite] = suite.activites,
     materiel = suite.activites.map(materielDeLActivite).filter(Boolean),
     quand = [heureTexte(minutesDepuisMinuit(suite.debut)), ...materiel].join(" · ");
-  return html`<div class="suiteDuNiveau">${pastille}<span class="iconeDeVoie" style="background:${couleur(type)}">\
-${svg(icone || "etoile")}</span><div title="${suite.titre} · ${quand}"><b>${typographieFrancaise(suite.titre)}</b><small>${typographieFrancaise(quand)}</small></div></div>`;
+  return html`<div class="suiteDuNiveau">${pastille}<span class="iconeDeVoie" style="background-color:${couleur(activite.type)}">\
+${svg(pictogrammeDuCreneau(activite))}</span><div title="${suite.titre} · ${quand}"><b>${typographieFrancaise(suite.titre)}</b><small>${typographieFrancaise(quand)}</small></div></div>`;
 }
 
 /** Une seule activité pour toute la classe, avec le matériel à sortir ; sans suite, la fin de la journée. @param {ActiviteDuJour|undefined} suivante

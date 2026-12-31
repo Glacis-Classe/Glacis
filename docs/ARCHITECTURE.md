@@ -59,12 +59,13 @@ attente ou en cours d'écriture (`Store.enCours`) et la marque dans `HorsLigne`.
 
 Les racines des données sont déduites de `CHEMINS`, avec les historiques de suivi,
 les rapports et `documents/tableaux`. Les résultats et les préparations sont donc
-inclus. Les PDF, Word, images et classeurs Excel d'origine ne sont pas dupliqués
-par cette sauvegarde automatique : une copie complète nécessite aussi de copier
-le dossier de classe avec ses documents.
+inclus. Les PDF, Word, images et classeurs Excel d'origine n'y entrent que si la case
+« Inclure les documents » est cochée (Réglages) : sinon, une copie complète nécessite
+aussi de copier le dossier de classe avec ses documents. Les thèmes et ce que les applis ont
+gardé y sont aussi, à part (`coeur/sauvegardes-annexes.js`).
 
 Chaque nouvelle copie commence par `_en-cours.json`. Le manifeste versionné
-`_sauvegarde.json` est écrit en dernier : il liste les fichiers avec leur taille
+`_sauvegarde.json` est écrit après tous les fichiers de la classe : il liste les fichiers avec leur taille
 et leur empreinte SHA-256. Une copie interrompue n'est pas proposée dans la liste.
 La restauration vérifie tous les fichiers avant d'écrire, puis exige une copie
 de sécurité de l'état courant. Les anciennes sauvegardes sans manifeste restent
@@ -72,10 +73,16 @@ lisibles, avec contrôle des chemins et du JSON. Un état courant corrompu est
 archivé tel quel avant de restaurer une bonne copie ; cette archive n'est pas
 proposée comme sauvegarde restaurable.
 
-La restauration de plusieurs fichiers n'est pas atomique. Si une écriture échoue,
-le dossier est déconnecté et le message indique la copie de l'état précédent à
-utiliser après résolution de la panne. Les sauvegardes automatiques gardent les
-huit dernières copies terminées ; les copies avant restauration sont conservées.
+La restauration (`coeur/sauvegardes-restauration.js`) prépare les fichiers à côté, dans
+`sauvegardes/_restauration/`, les relit, puis remplace ceux du dossier en suivant un
+carnet. Si un remplacement échoue, les fichiers déjà remplacés reprennent leur version
+d'avant ; si même cela échoue, le dossier est déconnecté et le message indique la copie
+de l'état précédent. Une restauration coupée (Glacis fermé, ordinateur éteint) est
+terminée au branchement suivant du dossier. Ce qui doit rester d'aujourd'hui (le code de protection) est mis dans les
+fichiers avant leur préparation ; ce que Glacis refait lui-même (le classeur Excel des résultats) l'est après
+(`coeur/sauvegardes-heritage.js`). Les sauvegardes automatiques gardent les
+huit dernières copies terminées ; les copies avant restauration partent plus tard, sauf la plus
+récente ([le ménage](reference/DONNEES.md)).
 
 ## Objets écrits en plusieurs modules
 
@@ -103,7 +110,8 @@ toutes les animations de la page. Ajouter une exemption demande l'accord du resp
 | `rituels/progression.js` | Contexte période/objectif, limite des nombres, fiches et bilans (`RitProgression`), appelés par `rituels-multi-niveaux.js`, `garder-imprimer.js`, `fleur-des-nombres.js` et `problemes.js`, où sont définis les rituels eux-mêmes (lot 3.4) |
 | `rituels/progression-problemes.js` | `RitProblemes` : situations et aides par objectif ; `Probleme` (`problemes.js`) les tire, `Probleme.fabriquer` garde le générateur historique |
 | `preparer/apres-classe.js` | `Apres` : écran du soir et préparation d'un jour. L'état et le déroulé qui suivent l'horaire, et l'aperçu (`Apercu`) sont dans `deroule.js`, les gestes d'une activité dans `activite-depliee.js`, l'affichage dans `rendu.js` et `journee-affichee.js` |
-| `journee/cahier-journal-word.js` | `lireCahierJournal` (lecture tolérante, appelée par `CahierJournal.importerFichier`), création du .docx |
+| `journee/cahier-journal-word.js` | création du .docx de la semaine |
+| `journee/relecture-du-cahier.js` | relecture d'un cahier journal Word, appelée par `CahierJournal` : le fichier (`lecture-cahier-journal.js`, `colonnes-du-cahier.js`), puis chaque jour (`reprise-du-cahier.js`), rapproché de ce que Glacis sait (`connu-du-jour.js`), comparé à la dernière lecture (`ecart-du-cahier.js`) ; ce qu'il faut dire (`remarques-de-lecture.js`) |
 | `preparer/preparer.js` | L'onglet Préparer ; boutons de l'aperçu par l'accroche `journee:rendu` |
 | `preparer/edt-periodes.js` | `EdtPeriodes` : périodes particulières : barre, fenêtre, grille d'une période sur `EdtGrille` (l'année en fond), étiquettes du calendrier et de La semaine |
 | `preparer/edt-horaires.js` | `EdtHoraires` : volume horaire sous la grille, horaires officiels par niveau et par année (écart à la demande), cibles (`edt.cibles`) |
@@ -121,14 +129,14 @@ toutes les animations de la page. Ajouter une exemption demande l'accord du resp
 | `coeur/appli-bureau.js` | `AppliBureau` (application de bureau Tauri : `AppliBureau.actif`), `DossierBureau` / `FichierBureau` (mêmes méthodes que les dossiers du navigateur, sur les commandes Rust de `tauri/src-tauri/src/lib.rs`). `Dossier.choisir`, l'initialisation (`demarrage/demarrage.js`), `pleinEcran`, `Presentation`, `ouvrirFenetre` et `MiseAJour` (`appli/latest.json` et installateur lus par la page sur le site public, signature vérifiée et installation par la commande `installer_paquet`), le dossier retenu (`dossier_retenu`, fichier du profil de l'application ; chemin d'un ancien poste transmis par `reprendre_dossier`) ont une branche « application » ; ailleurs rien ne change. Voir `tauri/LISEZ-MOI.md` |
 | `accompagnement/reglages.js` | Réglages ; `RubriquesReglages` les range en rubriques (sommaire à gauche, une rubrique à la fois) d'après le titre `h3` de chaque section : une section nouvelle va dans « Autres réglages » tant qu'on ne l'ajoute pas à `RubriquesReglages.LISTE`. `RubriquesReglages.montrer(null, id)` ouvre une rubrique |
 | `coeur/fenetres.js` (Word) | `docxHtml` (`journee/visualisation.js`) garde les sauts de page en repères `.sautDePageWord` ; `FenDoc.paginerWord` en fait des feuilles A4 (`.visualisationPage[data-p]`), sinon remplit des feuilles à la largeur ; `majPage`, `allerPage` et la télécommande servent pour les PDF et les Word ; `FenDoc.versLecture` envoie un PDF ou un Word dans Tableau › Lecture, même hors du dossier |
-| `coeur/icones.js` | **Seule source des pictogrammes** : `ICONES` (catalogue du 4 novembre 2026 + noms historiques), `icone(nom)` (avertit une fois pour un nom inconnu, ne met pas d'étoile à la place), `svg(nom)` (décoratif, `aria-hidden`). Aucun autre module n'ajoute ni ne redessine d'icône ; `DOCK_ICONES` et `ONG_IC` ne font que choisir des noms |
-| `themes/themes-dossier.js` | `ThemesDossier` : un fichier par collection dans `Glacis/themes` (accroches `dossier:branche`, `dossier:recharge`) ; ornements, style, masques et import sont dans `Themes` (`themes-importes.js`) |
+| `coeur/icones.js` | **Seule source des pictogrammes** : `ICONES` (catalogue du 4 novembre 2026 + noms historiques), `icone(nom)` (avertit une fois pour un nom inconnu, ne met pas d'étoile à la place), `svg(nom)` (décoratif, `aria-hidden`). `declarerIcones` y ajoute les pictogrammes des matières (`journee/dessins-des-matieres.js`) ; aucun autre module n'en ajoute ni n'en redessine ; `DOCK_ICONES` et `ONG_IC` ne font que choisir des noms |
+| `themes/themes-dossier.js` | `ThemesDossier` : un fichier par collection dans `Glacis/themes` (accroches `dossier:branche`, `dossier:recharge`) ; un changement fait sans le dossier est noté, puis rangé à son retour ; ornements, style, masques et import sont dans `Themes` (`themes-importes.js`) |
 | `coeur/monnaie-images.js` | Pièces et billets dessinés (`MONNAIE_IMG`, SVG écrits par `build/dessiner-monnaie.py`, données seules) ; le glisser-déposer est dans `Monnaie` (`outils/monnaie.js`). Les fractions décimales sont dans `outils/fractions.js` |
 | `coeur/nombres-en-lettres.js` | Nombres écrits en toutes lettres, en orthographe rectifiée (« six-cent-trente-cinq » ; « million » et « milliard » restent séparés) ; au socle parce que les outils (horloge, thermomètre, fractions, numération) et les rituels (nombre du jour, fleur des nombres) l'emploient tous |
 | `outils/numeration-noms.js`, `numeration-aides.js`, `numeration.js`, `numeration-materiel.js` | Le tableau de numération en quatre modules : les noms des rangs, les aides (HTML calculé, testé sans écran), la fenêtre et le mode Chiffres, le mode Matériel (ajouté à `Numeration` par `declarerPartie`) |
 | `outils/manipuler.js` et ses trois outils | `Manipuler.declarerOutil(id, objet, normaliser)` : la Balance des nombres, le Triangle des opérations et les Réglettes s'inscrivent à Manipuler ; Manipuler n'importe plus aucun d'eux (la boucle de quatre modules est défaite, lot 5) |
 | `outils/outils-permanents.js`, `remplacant/notice.js` | Données et fonctions d'aide (outils permanents ; mise en forme de la notice) ; la grille des outils et la notice sont dans `Outils` et `Remplacant` |
-| `tableaux/actions.js`, `resultats/appreciations.js`, `resultats/reglages-resultats.js`, `resultats/propositions.js`, `eleves/metiers-historique.js` | **Parties** : `declarerPartie` n'ajoute que des méthodes nouvelles à `Tableau`, `Resultats`, `Metiers` (une partie qui en redéfinirait une est refusée au chargement) |
+| `tableaux/actions.js`, `resultats/appreciations.js`, `resultats/reglages-resultats.js`, `resultats/propositions-menu.js`, `eleves/metiers-historique.js` | **Parties** : `declarerPartie` n'ajoute que des méthodes nouvelles à `Tableau`, `Resultats`, `Metiers` (une partie qui en redéfinirait une est refusée au chargement) |
 | `remplacant/edition-remplacant.js` | plusieurs modules, seulement dans l'édition remplaçant |
 
 ## Points d'accroche
@@ -140,36 +148,62 @@ modules ; l'erreur d'un abonné est notée dans le journal des erreurs sans bloq
 | Accroche | Annoncée par | Abonnés |
 |---|---|---|
 | `dossier:branche`, `dossier:recharge` | `Dossier.brancher`, `Dossier.recharger` (attendues) | thèmes du dossier, archives du cahier journal |
+| `dossier:repris` | `coeur/stockage-postes.js` et `stockage-ecritures.js`, quand ce qu'un autre poste a enregistré entre dans une donnée d'ici (clé, valeur d'avant ; et ce que les deux postes avaient en commun, si la version d'ici est mise de côté) | « Annuler » de Préparer, la fiche de préparation ouverte, la fiche ouverte dans l'Atelier |
 | `vue:quitter` | début de `afficherVue` (`false` retient la vue ; `afficherVue(v, {force:true})` passe outre) | semaine type non enregistrée (Préparer) |
 | `vue:affichee` | fin de `afficherVue` (v, avant) | dock des Tableaux, animation d'arrivée |
 | `rafraichir` | fin de `toutRafraichir` | identifiants des créneaux complétés une fois |
 | `edt:change` | `EdtDonnees.ecrireEdt` / `ecrireCj`, après chaque écriture de l'emploi du temps ou du plan d'un jour ({edt} ou {jours}) | Journée et bilan de Préparer, Préparer (rendu différé), calendrier ouvert, minuteur, couleurs des types, section Excel des Réglages |
 | `tableau:rendu` | fin de `Tableau.rendre` | barre des pages enregistrées, onglets sur deux rangées |
+| `lecture:choisir`, `lecture:choix` | tableau Lecture, vue « Document » : l'enseignant commence à choisir son texte ; ↶, ↷ ou la corbeille ont changé ce choix | outil d'encre reposé ; fiche recoloriée sur place |
 | `rituels:rendu` | fin de `Rituels.rendre` | onglets sur deux rangées, séances, commandes |
 | `journee:rendu` | fin de `rendreJournee` (e = `etatJournee()`) | cases faites, boutons de l'aperçu, ressources de l'activité, édition remplaçant, widgets de l'Accueil (horloge, date) |
 | `accueil:change` | `Widgets`, après un changement enregistré de l'Accueil (taille, ajout, retrait, deplacement, defaut) | aucun pour l'instant |
+| `ordre:change` | `OrdreDesPrenoms` (`eleves/ordre-des-prenoms.js`), quand l'ordre ou la disposition des prénoms d'une fonctionnalité change, ici ou sur un autre poste | appel, cantine, fenêtre Élèves, menus de la fluence et de la minute des syllabes redessinés |
 | `metiers:change` | `Metiers` (`eleves/metiers.js`), après l'attribution ou l'annulation des métiers de la semaine | widgets de l'Accueil redessinés |
 | `classe:niveaux` | Réglages › Classe (`eleves/classe.js`), après un changement des niveaux de la classe | le fichier Excel de l'emploi du temps suit (`EdtNiveaux.majFichier`) |
 | `zone:redessinee` | `journee/rendu.js`, après la réécriture de la date (« date ») ou d'une icône « En ce moment » / « Ensuite » (« nowIc », « nextIc ») ; lot H8 : remplace un observateur de mutations | les thèmes reposent leurs ornements (`themes/themes-importes.js`) |
 | `preparer:ouvrir` | l'activité dépliée du widget Journée (date du jour montré) | l'onglet Préparer s'ouvre sur « Ma journée » de ce jour |
+| `verrou:ferme` | `Code.verrouiller` : le code cesse de valoir, avant que les écrans protégés se ferment (textes que l'enseignant écrivait) | texte rendu une fois le code redonné (`preparer/texte-rendu.js`) ; dernière feuille imprimée retirée de la page (`documents/fiche-a4.js`) |
+| `eleve:efface` | `EffacerUnEleve` (`eleves/effacer-un-eleve.js`) : l'élève n'est plus nulle part dans les données (son prénom) | ce qui garde un prénom hors d'une fenêtre l'oublie : élève choisi, feuille d'impression, « Annuler », énoncé tiré au sort ; puis la vue affichée se redessine |
+| `atelier:vider` | « Chercher un prénom » (`eleves/recherche-d-un-prenom.js`), attendu : l'enseignant vide la fiche en cours de l'Atelier | `atelier/atelier-fiches.js` revient à sa fiche de départ, et ce navigateur oublie l'autre |
+| `fenetres:fermees` | `EcransProteges.fermerLesFenetres` : Glacis a fermé ses fenêtres avant d'effacer un élève (textes que l'enseignant y écrivait) | textes rendus (`preparer/texte-rendu.js`) |
+| `verrou:ouvert` | `Code.ouvrir` : le bon code vient d'être donné | texte rendu, notes du bilan et bilan d'une fiche remontrés |
+| `verrou:texte` | `garderLeTexte` (`coeur/dialogue-protege.js`) : un texte validé dans une fenêtre, puis une question que le verrou a arrêtée | texte rendu une fois le code redonné (`preparer/texte-rendu.js`) |
 | `ecriture:chargee` | `Ecriture` (`coeur/ecriture-cursive.js`), quand la police cursive est arrivée | tableau blanc ou à lignages affiché, redessiné |
 | `panneau:demande` | début de `Panneaux.ouvrir` et `basculer` (`true` = traité) | fenêtre réduite restaurée |
 | `panneau:ouvert`, `panneau:fermeture` | fin de `Panneaux.ouvrir` (p, id, déjà ouvert), début de `Panneaux.fermer` | icône et verre, animations, fenêtres minimales et pastilles |
 
 **Inscriptions au socle (lot 3 de la restructuration, 25 novembre 2026).** Le socle (`coeur/`) ne connaît aucun écran :
-chaque écran s'y inscrit à son chargement. `declarerVue(id, {rendre, quitter, titre, suitLaLargeur, reglages, protegee})`
+chaque écran s'y inscrit à son chargement. `declarerVue(id, {rendre, quitter, titre, suitLaLargeur, reglages})`
 (`coeur/vues.js`) ; `declarerVisite`, `placerVisite`, `retirerVisite` et `Visites.declarerMoteur` (`coeur/visites.js`) ;
 `Application.declarer({rafraichir, demarrer, reglages, entete, activite})` (`coeur/application.js` : `toutRafraichir`, `demarrer`,
 `montrerReglages`, et depuis le lot 11 `rafraichirEntete`, `activiteEnCours`) ; `ouvrirVue(v, …)` (`coeur/vues.js`, lot 11 : une
 vue déclare `ouvrir`, ex. Préparer sur un outil et une date) ; `DonneesFermees.declarerSortie` (`coeur/donnees-fermees.js` : comment quitter le mode remplaçant) ; `Dossier.declarerRelecture`
-(cahiers journaux, documents) ; `Panneaux.garderEchap(f)` ; `Lanceur.declarerSource`, `Lanceur.declarerFonction` (dock).
+(cahiers journaux, documents) ; `declarerEcranProtege(nom, …)` (`coeur/ecrans-proteges.js` : ce que le code protège, et de
+quoi le fermer) ; `Panneaux.garderEchap(f)` ; `Lanceur.declarerSource`, `Lanceur.declarerFonction` (dock).
 Le module qui s'inscrit **importe** le registre : esbuild exécute donc le registre avant lui.
+
+**Le verrou ne connaît aucun écran (30 décembre 2026).** Un écran protégé s'inscrit une fois, avec ce qui reste à l'écran une
+fois le code donné : ses fenêtres, de quoi le redessiner, ou rien quand le code garde un seul geste. `Code.exiger` ne
+prend qu'un écran inscrit. « Verrouiller », les 30 minutes sans rien faire et le réveil de l'ordinateur passent tous par
+`Code.verrouiller`, dans cet ordre : ce qui s'enregistre en quittant un champ est enregistré, le code cesse de valoir, les
+écrans inscrits se ferment ou se redessinent (`EcransProteges.refermerTout`). Un texte que seul un bouton enregistre est
+rendu quand le code est redonné, si Glacis reste ouvert. Les fenêtres de dialogue d'un écran protégé passent par
+`DialogueProtege` (`coeur/dialogue-protege.js`) : une question posée après une lecture du dossier ne s'ouvre pas si Glacis
+s'est verrouillé entre-temps, et un texte validé juste avant elle est rendu lui aussi (`garderLeTexte`). Les fenêtres de
+Glacis ouvertes sur le poste se préviennent par l'événement « storage » du navigateur : le bouton « Verrouiller »
+(`Code.verrouillerPartout`) vaut pour toutes, et un code choisi, changé ou supprimé dans l'une vaut aussitôt dans les autres ;
+un code venu d'un autre ordinateur vaut dès que le dossier est relu (`Code.suivreLeCode`, au début de `toutRafraichir`) ; les 30 minutes se comptent dans chacune. Deux garde-fous : `tests/logique/ecrans-proteges.test.js` (rien ne demande le code sans
+inscription ; chaque fenêtre, chaque dialogue est classé protégé ou non) et `tests/verrou_ferme_tout.py` (chaque écran inscrit s'ouvre, puis se ferme).
 
 **Mode remplaçant : une couche au niveau du stockage (24 décembre 2026).** Aucun écran ne décide de ce qu'un remplaçant peut
 faire : la table `coeur/droits-acces.js` le dit, `Store.get` et `Store.set` l'appliquent aux données tenues par clé, et
 `Store.dir` devient un dossier filtré (`coeur/dossier-filtre.js`) pour la vingtaine de modules qui lisent des fichiers
 eux-mêmes. Un écran oublié ne peut donc ni montrer ni abîmer ce qui est fermé ; un écran soigné l'explique
 (`DonneesFermees`). Entrer et sortir : `coeur/passage-remplacant.js`. C'est au même endroit que passera le chiffrement.
+Le mode vaut pour toutes les fenêtres de Glacis du poste : quand l'une l'engage ou le quitte, chaque autre fait le passage
+entier (ce qui attend s'enregistre, les écrans se ferment, les règles changent) ; une fenêtre qui dormait relit le mode à son
+réveil, et à chaque changement de donnée.
 
 **Inscriptions entre dossiers (lot 11 de la restructuration, 26 novembre 2026).** La journée n'est plus un carrefour à
 double sens : les dossiers qu'elle emploie ne l'importent pas, ils reçoivent ce qu'il leur faut par inscription. Le
@@ -224,7 +258,7 @@ sections, journées d'un cahier journal, paragraphes de lecture).
 `declarerProgrammes`. Un module qui remet un autre objet dans un état connu (visites, tutoriels, séances reprises)
 appelle sa méthode `retablir(etat)` ou une méthode nommée (`Rappels.editer`, `Resultats.choisirVue`,
 `Lecture.ouvrirFichierLibre`, `Tableau.choisirOutilBlanc`…). Une partie d'un objet écrite dans un autre fichier
-(`tableaux/actions.js` pour `Tableau`, `resultats/propositions.js`, `appreciations.js` et `reglages-resultats.js` pour `Resultats`,
+(`tableaux/actions.js` pour `Tableau`, `resultats/propositions-menu.js`, `appreciations.js` et `reglages-resultats.js` pour `Resultats`,
 `eleves/metiers-historique.js` pour `Metiers`) se déclare par `declarerPartie`, qui refuse de remplacer un membre.
 
 **Un propriétaire par donnée (lot 4 b).** Chaque fichier du dossier n'est écrit (`Store.set`) que par son module
@@ -251,7 +285,7 @@ section partagée entre écrans passe par une fonction de son module : `ritRegle
 
 **Mises à jour** (`coeur/mises-a-jour.js`, Réglages › Mises à jour) : la fiche `versions.json` du site public `https://glacis-classe.fr/` (publié par l'action « Publier » de ce dépôt, `docs/PUBLICATION.md`) est un texte JSON (`contenu`) signé en Ed25519 (`signature`) ; `MiseAJour.CLES` contient la clé publique, la clé privée n'est que dans le secret `MAJ_CLE_PRIVEE` de l'environnement `publication`. Le fichier téléchargé doit avoir l'empreinte SHA-256 annoncée. Il remplace « Glacis.html » du dossier relié (ancien gardé dans `versions/`) ou s'enregistre ailleurs ; rien sans un clic. Versions stables seulement, sauf case « Proposer aussi les versions d'essai » cochée (`prefs.maj.essais`) ; la version stable plus récente passe toujours en premier ; proposition d'un clic sur l'écran d'accueil (`MiseAJour.ouverture`). Numéro de version : `src/coeur/version.js` seulement (`VERSION_APPLI`, aussi écrit dans `<meta name="glacis-version">`). Publication : l'action « Publier » du dépôt public construit les deux éditions sans configuration de classe, vérifie, signe et publie (`docs/PUBLICATION.md`).
 
-**Horloge unique** (`Cadence`, `coeur/cadence.js` ; à ne pas confondre avec l’outil `Horloge`) : `Cadence.chaque(s, f, {visible})` remplace les minuteries de fond de chaque module ; une seule minuterie, lancée au démarrage ; `{visible:true}` attend que la page soit affichée. Le changement de jour (minuit, ou l'ordinateur qui se réveille) est son préalable (`Cadence.declarerPrealable`) : le fichier du nouveau jour est lu avant toute autre tâche. La boucle de la journée ne redessine pas une page cachée (alarmes et minuteur continuent). Les minuteries d'un outil ouvert (minuteur, horloge qui avance, sonnerie) restent les siennes.
+**Horloge unique** (`Cadence`, `coeur/cadence.js` ; à ne pas confondre avec l’outil `Horloge`) : `Cadence.chaque(s, f, {visible})` remplace les minuteries de fond de chaque module ; une seule minuterie, lancée au démarrage ; `{visible:true}` attend que la page soit affichée. Le changement de jour (minuit, ou l'ordinateur qui se réveille) est son préalable (`Cadence.declarerPrealable`) : le fichier du nouveau jour est lu avant toute autre tâche, sauf celles qui ne peuvent pas attendre (`{sansAttendre:true}` : le verrou du code). La boucle de la journée ne redessine pas une page cachée (alarmes et minuteur continuent). Les minuteries d'un outil ouvert (minuteur, horloge qui avance, sonnerie) restent les siennes.
 
 `Store` a aussi deux réglages explicites : `Store.gerer(clé, f)` pour une clé enregistrée autrement
 (les collections de thèmes) et `Store.gele` pendant une réinitialisation (plus aucune écriture).

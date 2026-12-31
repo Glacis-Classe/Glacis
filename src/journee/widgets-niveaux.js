@@ -175,7 +175,7 @@ ${svg(tout ? "masque" : "oeil")}<span>${tout ? "Cacher les réponses" : "Tout mo
 };
 Widgets.declarer("calcul", 320, {
   nom: "Calcul mental",
-  icone: "calculMental",
+  icone: "nombres",
   groupe: "rituels",
   defaut: "moyen",
   description:

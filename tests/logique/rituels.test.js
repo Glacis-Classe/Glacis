@@ -1,16 +1,18 @@
-// couvre: coeur/page.js coeur/temps.js coeur/preferences.js eleves/eleves-et-appel.js rituels/rituels.js rituels/problemes-donnees.js rituels/problemes-enonces.js rituels/problemes.js rituels/problemes-dessins.js rituels/rituels-multi-niveaux.js rituels/rituel-date.js rituels/rituel-nombre.js rituels/rituel-fluence.js rituels/rituel-calcul.js rituels/rituel-lecture.js rituels/rituels-registre.js rituels/garder-imprimer.js outils/numeration-dessin.js outils/fleur-dessins.js rituels/fleur-des-nombres.js rituels/progression-banque.js rituels/progression.js rituels/progression-problemes.js rituels/organisation.js rituels/seances.js rituels/onglet-rituels.js rituels/serie-de-cartes.js rituels/cartes-des-rituels.js rituels/procedures-calcul.js rituels/rituel-mot.js rituels/problemes-manipuler.js
+// couvre: coeur/page.js coeur/temps.js coeur/preferences.js eleves/eleves-et-appel.js rituels/rituels.js rituels/problemes-donnees.js rituels/problemes-enonces.js rituels/problemes.js rituels/problemes-dessins.js rituels/rituels-multi-niveaux.js rituels/rituel-date.js rituels/rituel-nombre.js rituels/rituel-fluence.js rituels/rituel-calcul.js rituels/rituel-lecture.js rituels/rituels-registre.js rituels/garder-imprimer.js outils/numeration-dessin.js outils/fleur-dessins.js rituels/fleur-des-nombres.js rituels/progression-banque.js rituels/progression.js rituels/progression-problemes.js rituels/organisation.js rituels/seances.js rituels/textes-mis-en-forme.js rituels/onglet-rituels.js rituels/serie-de-cartes.js rituels/cartes-des-rituels.js rituels/procedures-calcul.js rituels/rituel-mot.js rituels/problemes-manipuler.js
 /* Rituels de maths (rituels/) : les cartes de calcul et les problèmes fabriqués au hasard sont justes et restent dans
    les nombres de la période ; une séance enregistrée dans le dossier est contrôlée avant d'être reprise. */
 import "./page-glacis.mjs";
 import { avecUneAutreValeur, valeurs } from "./fichiers-recus.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
+import { Crochets } from "../../src/coeur/crochets.js";
 import { Store } from "../../src/coeur/stockage.js";
 import { PB_NOMS_TYPES, PB_OBJETS } from "../../src/rituels/problemes-donnees.js";
-import { alea, choix } from "../../src/rituels/rituels.js";
+import { alea, choix, ritPrefs, ritRegler } from "../../src/rituels/rituels.js";
 import { contexteEnonce, ENONCES } from "../../src/rituels/problemes-enonces.js";
 import { ritNiveau } from "../../src/rituels/rituels-multi-niveaux.js";
 import { RIT_ANNEE, RIT_CALCULS, RIT_PROBLEMES } from "../../src/rituels/progression-banque.js";
 import { RitProgression } from "../../src/rituels/progression.js";
+import { RitMemo } from "../../src/rituels/garder-imprimer.js";
 import { RitFluence } from "../../src/rituels/rituel-fluence.js";
 import { Probleme } from "../../src/rituels/problemes.js";
 import { RitProblemes } from "../../src/rituels/progression-problemes.js";
@@ -256,6 +258,33 @@ bloc("séance reçue d'un collègue : une balise étrangère devient du texte, l
   const filtree = JSON.stringify(recue);
   egal(JSON.stringify(RitSeances.valider(recue)), filtree);
 });
+bloc("série gardée : relue du dossier, ses textes mis en forme sont filtrés à chaque usage", () => {
+  const verrous = {};
+  const garder = (id, data) => (verrous[RitMemo.cle(id)] = { data, le: "2026-11-05", niveau: ritNiveau() });
+  garder("calcul", { cartes: [{ question: PIEGE, reponse: PIEGE }], exemple: { question: "3 + 4", reponse: 7 } });
+  garder("fluence", [{ question: PIEGE, reponse: `<b class="pbN">5</b>`, explication: PIEGE }]);
+  garder("pb", { texte: `<b>3</b> billes${PIEGE}`, reponse: "5 billes" });
+  garder("nombre", { questions: [12, 15] });
+  // la clé d'une ancienne série ne nomme plus son rituel, et ses données peuvent être de n'importe quelle forme
+  verrous["ancienne-serie"] = { data: { cartes: [null, { question: { toString: 1 }, reponse: [PIEGE] }], texte: 12 } };
+  const avant = JSON.stringify(verrous);
+  ritRegler(prefs => (prefs.verrous = verrous));
+
+  const calcul = RitMemo.verrou("calcul").data;
+  egal(calcul.cartes, [{ question: PIEGE_EN_TEXTE, reponse: PIEGE_EN_TEXTE }]);
+  egal(calcul.exemple, { question: "3 + 4", reponse: 7 }, "un résultat en nombre reste un nombre");
+  egal(RitMemo.verrou("pb").data.texte, `<b>3</b> billes${PIEGE_EN_TEXTE}`);
+  egal(RitMemo.verrou("nombre").data, { questions: [12, 15] });
+  egal(RitMemo.verrou("lecture"), null, "aucune série gardée");
+  egal(
+    RitMemo.prendre("fluence", "une clé", () => vrai(false, "la série gardée passe avant une neuve")),
+    [{ question: PIEGE_EN_TEXTE, reponse: `<b class="problemeNombreGras">5</b>`, explication: PIEGE_EN_TEXTE }]
+  );
+  egal(RitMemo.verrous()["ancienne-serie"].data, { cartes: [null, { question: "", reponse: "" }], texte: "12" });
+  vrai(!/<img/.test(JSON.stringify(RitMemo.verrous())), "aucune balise étrangère");
+  egal(JSON.stringify(ritPrefs().verrous), avant, "ce que l'enseignant a gardé n'est pas réécrit");
+  ritRegler(prefs => delete prefs.verrous);
+});
 bloc("séance reçue d'un collègue : un schéma sans vrais nombres est refusé", () => {
   const partie = { valeur: 2 };
   const avecSchema = schema => recue =>
@@ -397,6 +426,9 @@ const graine = n => {
   let etat = n >>> 0;
   Math.random = () => (etat = (Math.imul(etat, 1664525) + 1013904223) >>> 0) / 4294967296;
 };
+/* Les trois empreintes ont été relevées de nouveau le 28 décembre 2026, quand les tirages sont passés à melanger
+   (coeur/hasard.js) : avec l'ancien tri au hasard remis dans melanger, les empreintes d'origine sortaient encore, donc seul
+   l'ordre tiré a changé. */
 /** Empreinte d'un texte (FNV-1a sur 32 bits) : une longue suite de tirages se compare en un nombre. */
 const empreinte = texte => {
   let empreinteCourante = 2166136261;
@@ -463,6 +495,15 @@ const enAnciennesClasses = texte =>
     .replaceAll("problemeNomPartie", "pbNom")
     .replaceAll("problemeObjet", "pbObj")
     .replaceAll("problemePiece", "pbPiece");
+/** Le même texte, avec les phrases d'avant le 27 décembre 2026 : « Combien de billes a Tom de plus que Léa ? » s'écrivait
+ *  « Combien de billes Tom a de plus que Léa ? ». Une fois remise, l'empreinte d'origine prouve que les nombres n'ont pas changé. */
+const enAnciennesQuestions = texte => texte.replace(/ a ([^\s"]+) de plus que ([^\s"]+) \?/g, " $1 a de plus que $2 ?");
+/** Les noms que les situations du cours moyen n'accordaient pas (« 1 graines ») avant le 27 décembre 2026. */
+const sansLesAccords = texte =>
+  texte
+    .replace(/(?<![\d,])1 graine\b/g, "1 graines")
+    .replace(/(?<![\d,])1 autre graine\b/g, "1 autres graines")
+    .replace(/(?<![\d,])1 objet reste\b/g, "1 objets restent");
 bloc("énoncés : tirage à graine fixe identique à celui d'avant la découpe (ordre des nombres au hasard)", () => {
   graine(2026);
   let acc = "";
@@ -470,17 +511,20 @@ bloc("énoncés : tirage à graine fixe identique à celui d'avant la découpe (
     for (const max of [5, 10, 20, 100])
       for (let k = 0; k < 5; k++) {
         Probleme.fabriquer(type, max);
-        acc += enAnciennesClasses(JSON.stringify(enAnciensNoms(Probleme.problemeCourant)));
+        acc += enAnciennesQuestions(enAnciennesClasses(JSON.stringify(enAnciensNoms(Probleme.problemeCourant))));
       }
-  egal(empreinte(acc), 480340590);
+  egal(empreinte(acc), 3799343718);
 });
 bloc("situations du cours moyen : tirage à graine fixe identique à celui d'avant la découpe de tirerUn", () => {
   graine(2027);
   let acc = "";
   reglerNiveau("CE2", 4);
   for (const id of Object.keys(RIT_PROBLEMES))
-    for (let k = 0; k < 3; k++) acc += enAnciennesClasses(JSON.stringify(enAnciensNoms(RitProblemes.tirerUn(id))));
-  egal(empreinte(acc), 1377539423);
+    for (let k = 0; k < 3; k++)
+      acc += sansLesAccords(
+        enAnciennesQuestions(enAnciennesClasses(JSON.stringify(enAnciensNoms(RitProblemes.tirerUn(id)))))
+      );
+  egal(empreinte(acc), 4149082447);
 });
 bloc(
   "schémas en barres : un SVG pour chaque type, seul, illustré et corrigé (les trois formes : parties-tout, comparaison, groupes)",
@@ -500,7 +544,7 @@ bloc(
             );
           }
     }
-    egal(empreinte(acc), 223036780);
+    egal(empreinte(acc), 2892445092);
   }
 );
 bloc("registre des rituels : les six onglets, dans l'ordre", () => {
@@ -571,6 +615,27 @@ bloc(
   }
 );
 
+bloc("problèmes : un élève effacé quitte l'énoncé en cours, à tous les niveaux ; un énoncé gardé reste", () => {
+  Store.memoire.eleves = { liste: ["Zéphyr", "Zéphyr"] };
+  const enonces = ["CP", "CE1"].map(niveau => {
+    reglerNiveau(niveau, 1);
+    Probleme.fabriquer("compEcart");
+    RitMemo.poser("pb", "", Probleme.problemeCourant);
+    return Probleme.problemeCourant.texte;
+  });
+  vrai(enonces.every(texte => texte.includes("Zéphyr")));
+  RitMemo.verrouiller("pb", true);
+  RitMemo.poser("essai", "", { cartes: [] });
+  Crochets.annoncer("eleve:efface", "Zéphyr");
+  egal(Probleme.problemeCourant, null);
+  egal(RitMemo.serieCourante("essai"), { cartes: [] }, "les autres séries restent");
+  egal(
+    Object.keys(RitMemo.memoire).filter(cle => JSON.parse(cle)[0] === "pb"),
+    []
+  );
+  vrai(RitMemo.serieCourante("pb").texte.includes("Zéphyr"), "le cadenas garde le sien");
+  RitMemo.verrouiller("pb", false);
+});
 bloc("problèmes : un prénom est échappé dans l'énoncé (HTML), gardé tel quel dans la réponse (texte)", () => {
   const prenomPiege = "Zoé & <Léo>";
   for (const [type, fabriquer] of Object.entries(ENONCES)) {

@@ -328,10 +328,14 @@ l'ancienne colonne des thèmes importés restent à adapter.
     piste ; l'onglet affiché en **capsule de verre**), puis, selon l'écran, le menu « Séances », l'**enregistrement**, le
     classeur **Excel** des résultats et l'écrou du choix des onglets. Quand la place manque, les noms se raccourcissent
     (« Journée », « Écriture », « Plan », « École ») ; l'écran lui-même commence par sa ligne d'options ;
-  - **à droite** : la pastille « en ce moment → ensuite » (capsule de verre), les **accès rapides en icônes** d'une seule
-    couleur (« ! » des rappels : jaune pour une note, rouge pour une alarme ; présents et cantine : icône + nombre, point
-    orange tant que l'appel n'est pas validé ; documents ; sites), la **date courte** (« Jeu. 5 nov. », la date entière
-    dans l'infobulle) et l'**heure** ;
+  - **à droite** : la pastille « en ce moment → ensuite » (capsule de verre), puis les **accès rapides en icônes**, en
+    groupes séparés par un filet : le **projecteur** (lampe torche), à part ; **ce qu'on ouvre** (documents, sites) ; **ce
+    qui renseigne** (rappels, présents, cantine : icône + nombre) ; enfin la **date courte** (« Jeu. 5 nov. », la date
+    entière dans l'infobulle) et l'**heure**. En **mode TBI**, le projecteur quitte la barre (capsule du bas ou dock) ;
+  - **icônes à l'encre et au lavis** (30 décembre 2026) : trait de la couleur du thème (`--bm-encre` : l'accent, ou le blanc sur un
+    fond sombre) et voile de la même encre dans leurs surfaces (§ 6.1), comme l'enregistrement et l'impression à gauche.
+    **La couleur vive est réservée aux signaux** : cloche jaune (note du jour) ou rouge clignotante (alarme), point
+    orange (appel à valider), projecteur allumé en bleu de sélection ;
   - **noms courts** des onglets des Tableaux (Blanc, Lignages…) ; quand la place manque, la barre se resserre par paliers :
     noms courts des rituels et pastille réduite (`.barreResserree`), puis seul l'onglet affiché garde son nom (`.barreTresResserree`) ;
   - sous la barre, la **ligne d'options** de l'écran ; sur les Tableaux, il n'y reste à droite que **↶ ↷ et la corbeille**
@@ -367,49 +371,76 @@ l'ancienne colonne des thèmes importés restent à adapter.
   `maison`, `rituel`, `tableau`, `eleves`, `ecran` = `pleinEcran`, `crayonEdit` = `crayon`…).
 - **Grille 24 × 24, trait seul** `currentColor`, épaisseur **1,8**, extrémités et jonctions **arrondies** ; mêmes tracés
   dans les onglets, les outils et les fenêtres.
+- **Lavis** (30 décembre 2026) : une surface de classe `lavis` reste vide dans un bouton ordinaire ; un voile de la couleur du trait la
+  teinte (16 %) là où l'icône est seule et doit se voir de loin : barre du haut, capsule du mode TBI, tuiles mates du dock
+  (`styles/base.css`). Un seul tracé pour toutes les places. Le **feutre** (`stylo`, pointe ronde et son trait) veut dire
+  écrire à l'encre, la **lampe torche** (`projecteur`) éclairer une partie de l'écran : mêmes dessins partout.
 - Utilisation : `svg(nom)` dans un bouton (pictogramme décoratif, `aria-hidden` ; le nom accessible est celui du
   bouton) ; `icone(nom)` signale une seule fois un nom inconnu dans la console et ne dessine rien.
 - **Ajouter** une icône : uniquement dans `IC`, dessinée sur la même grille ; vérifier qu'elle ne ressemble à aucune
   autre (le minuteur est un minuteur de classe carré à disque, le chronomètre est rond). `DOCK_ICONES` et `ONG_IC` ne
   font que **choisir** des noms d'`IC`.
-- **Pas d'emoji dans les commandes** : environ 295 restaient au 4 novembre (lot 2 de la refonte, à faire). Exceptions :
-  symboles qui font partie du contenu montré aux élèves (opérations, droite graduée) et emojis choisis par
-  l'enseignant (métiers, notes, modèle de notation « Visages »).
+- **Un seul dessin par sens** : deux noms pour un même dessin deviennent un alias (`ANCIENS_NOMS`, dans `icones.js`), gardé
+  parce que des données enregistrées citent l'ancien nom (un site, un créneau) ; dans le code, écrire le nom du dessin.
+- **Pas d'emoji dans les commandes**, ni dans un titre, une aide ou un rappel : `svg("cloche")`, `svg("epingle")`,
+  `svg("balai")`… Un `<option>` et un texte d'attente (`placeholder`) ne peuvent pas contenir de dessin : ils restent
+  écrits, sans emoji. Exceptions : symboles qui font partie du contenu montré aux élèves (opérations, droite graduée,
+  problèmes, consignes d'une fiche) et emojis choisis par l'enseignant (modèle de notation « Visages »).
 
-### 6.2 Icônes illustrées des outils et des fonctions — `coeur/icones-illustrees.js`
+### 6.2 Icônes illustrées : une seule gamme — `coeur/icones-gamme.js`, `coeur/icones-illustrees.js`
 
-Refonte du **14 novembre 2026**. Constat : des tuiles toutes construites de la même façon (fond coloré,
-pictogramme blanc) sont « moins lisibles et reconnaissables » ; référence donnée : le Dock de macOS.
+Gamme validée le **29 décembre 2026**. Constat : chaque icône avait son fond et sa manière ; prises ensemble, elles ne
+disaient pas « Glacis ». Elles reprennent maintenant l'icône du logiciel : une feuille Seyès, un trait d'encre.
 
-- **Ce qui est commun** (la cohérence) : la tuile carrée arrondie (≈ 23 % de rayon), une grille de **64**, le reflet et
-  l'ombre de la tuile (`styles/design.css` › `.outIllu`), une **seule palette** (`K` : encre, papier, rouge, orange,
-  jaune, vert, turquoise, bleu, indigo, violet, rose, gris), des formes **à plat**, arrondies, **sans contour** ni
-  dégradé dans le dessin.
-- **Ce qui change d'une icône à l'autre** (la reconnaissance) : son **objet** (la maison, le tableau vert dans son
-  cadre de bois, le disque rouge du minuteur, la pièce de deux euros, le clavier du piano…), en plusieurs couleurs et
-  **plein cadre**, sur un **fond qui lui est propre** : clair (Accueil, Explorer, Minuteur, Calendrier), sombre
-  (Horloge, Résultats, Piano) ou coloré. Deux voisines n'ont jamais la même silhouette ni le même fond.
-- Le **calendrier** montre le jour du mois ; **Plein écran** et **Réglages** restent gris (icônes « système »).
+- **Ce qui est commun**, écrit une seule fois dans `icones-gamme.js` : la **page de cahier** (papier crème, réglure bleue,
+  marge rouge, reflet en biais), le **trait d'encre** `#2f4fa8` de 2,5 sur une grille de **64**, bouts et angles ronds, et
+  **cinq crayons** (corail, miel, sauge, ciel, lilas) avec le papier. La tuile garde son arrondi (≈ 23 %) et son ombre
+  (`styles/design-fenetres.css` › `.outIllu`). Les lignes fines du cahier s'effacent sur une petite tuile (dock, titre, liste).
+- **La forme dit la famille** :
+
+| Famille | Forme | Où |
+|---|---|---|
+| Outils, Réglages, Plein écran | page de cahier | `ICONES_ILLUSTREES`, et chaque outil qui déclare la sienne |
+| Essentielles : Rituels, Tableaux, Élèves, Atelier, Préparer, Résultats, Documents | page de cahier **avec un dos**, d'une couleur propre à chacune (`dos`) | `ICONES_ILLUSTREES` |
+| Accueil et Explorer | deux **repères**, sur fond clair (`fond`) : les widgets dans un cadre, la mosaïque | `ICONES_ILLUSTREES` |
+| Applis (Échecs, La dizaine cachée, Labo des signes, Les sons) | **couverture** colorée, réglure et marge blanches | `atelier-applis/<appli>/icone.svg` |
+| Métiers des élèves | **gommette ronde** pastel à bord blanc, réservée à eux | `eleves/metiers-images.js` |
+
+- **Ce qui change** d'une icône à l'autre : son **objet**, un seul, assez gros pour se lire à 28 px. Deux icônes n'ont
+  jamais la même silhouette. L'objet dit ce que fait la fonction : Conversion montre une règle, une masse et un bécher ;
+  Comparer, « 7 > 4 » ; la Table de multiplication, une grille avec un « × ». Le crayon n'est que dans Préparer.
+- Le **calendrier** montre le jour du mois. Le dégradé du cadre de l'Accueil est écrit dans `index.html`, une seule fois,
+  car l'icône est posée plusieurs fois dans la page.
 - La même tuile sert partout : dock de navigation, grille des Outils, Explorer, et **en petit devant le titre** de la
-  fenêtre qu'elle ouvre.
-- **Ajouter** une icône : une entrée `{fond: [haut, bas], dessin}` dans `ICONES_ILLUSTREES`, avec les couleurs de `K` ;
-  la comparer aux autres sur une planche (104, 46 et 28 px) : silhouette et fond distincts, lisible à 46 px.
-  **Contraste** (30 novembre 2026, Accueil) : l'objet principal doit se détacher de son fond par sa **luminosité**, pas
-  seulement par sa teinte : rapport d'au moins **3** (calcul WCAG des deux couleurs principales, en haut et en bas du
-  dégradé). Un toit rouge sur un fond bleu de même luminosité (1,1) disparaissait au vidéoprojecteur ; il est donc sur
-  un ciel pâle. Les formes d'angle vif sont **arrondies** (sommet du toit, façade, porte en arche), comme la tuile.
-  **Sens** (30 novembre 2026) : l'objet doit dire ce que fait la fonction, pas seulement l'évoquer : Conversion montre une
-  règle, une masse « kg » et un bécher (longueurs, masses, contenances), Comparer des nombres « 7 > 4 », Table de
-  multiplication une grille avec un « × » ; Outils (équerre, compas) et Boîte à outils (règle, marteau) n'ont plus le
-  crayon jaune de Préparer. Deux icônes voisines ne partagent ni objet ni fond.
-- Les **tuiles mates** du dock des Tableaux et des boutons d'enregistrement (pictogramme blanc d'`IC` sur une couleur)
-  restent dans `coeur/icones-outils.js` (`DOCK_ICONES`, `tuileOutil`) : ce sont des commandes, pas des applications.
+  fenêtre qu'elle ouvre, Explorer compris.
+- **Ajouter** une icône : une entrée `{dessin}` dans `ICONES_ILLUSTREES` (ou `declarerIconesIllustrees` dans le module de
+  l'outil), écrite avec les aides de la gamme (`traitDEncre`, `formeCernee`, `disqueCerne`…) ; la page et le reflet sont
+  posés par `tuileIllustree`. La comparer aux autres à 104, 46 et 28 px. `tests/logique/gamme-des-icones.test.js` refuse
+  une couleur hors de la gamme, deux dessins pareils, deux dos de la même couleur, une encre peu lisible (rapport d'au
+  moins 3 sur le pastel d'une gommette).
+- Les **tuiles mates** du dock des Tableaux (pictogramme blanc d'`IC` sur une couleur) restent dans `coeur/icones-outils.js` (`DOCK_ICONES`, `tuileOutil`) : ce sont des commandes, pas des applications.
   Numération : « Faire un paquet » vert, « Casser » orange, « Colorier » rose framboise (`#d1497b`, pinceau ; sa palette
   de 8 pastilles et « D'origine » au-dessus de l'outil, comme celle du paquet).
 - **Refusés** : rendus 3D « synthétiques » et images de synthèse dans une appli diffusée. Les
   icônes sont donc dessinées en SVG dans le code : nettes à toute taille, sans poids ni droit d'image.
 
-### 6.3 Pièces et billets — `build/dessiner-monnaie.py`
+### 6.3 Pictogrammes des matières : `journee/dessins-des-matieres.js`
+
+Validés avec la gamme le **29 décembre 2026**. Un dessin par matière, par domaine et par sous-domaine des programmes, de la
+maternelle au CM2, au **trait** comme ceux du § 6.1 (grille 24, `currentColor` ; une petite surface pleine porte
+`fill="currentColor"`).
+
+- **Automatique d'abord** : l'intitulé du créneau donne le dessin le plus précis (« Dictée », « La monnaie », « Le temps ») ;
+  la matière seule donne le sien ; un intitulé inconnu donne l'étoile. Rien n'est à choisir d'ordinaire.
+- **Un choix à la main reste**, même si le titre change : palette ouverte par le pictogramme du panneau d'une activité.
+- **La tuile** (`journee/tuile-de-matiere.css`) garde la couleur de la matière, comme une page de cahier : marge blanche à
+  gauche et reflet en biais (10 % de blanc, pas plus : au-delà, le dessin perd son contraste) ; des lignes sur les plus
+  grandes (à partir de 54 px) ; **rien d'autre que la couleur sous 28 px**, ni en projection contrastée, ni à l'impression.
+- **Ajouter** un dessin : le tracé dans `dessins-des-matieres.js`, sa place et ses mots dans `arbre-des-matieres.js`, un
+  intitulé exact dans `intitules-des-programmes.js`. `tests/logique/edt-matieres.test.js` refuse un nom sans dessin, un dessin
+  sans usage, un intitulé qui change de matière.
+
+### 6.4 Pièces et billets — `build/dessiner-monnaie.py`
 
 - Dessins **en aplats** avec un contour sombre de 5 à 6 (sur 180 pour une pièce), comme dans un fichier de maths ; chiffres tracés de Glacis Lecture (Andika) gras.
 - Pièces : cuivre (1 à 5 c), or (10 à 50 c) avec un filet ; 1 € à couronne dorée et cœur blanc, 2 € à couronne argentée et cœur doré ; un reflet blanc en haut à gauche.
@@ -554,7 +585,7 @@ l'une des listes de cette feuille (compacte, grande), on ne réécrit pas une ta
 | **Bouton d'en-tête des fenêtres** (`.panneauEntete button`, lot P des dettes, 20 décembre 2026) | dessiné **une seule fois**, en tête de `styles/composants.css` (§ 0) : carré arrondi `--rf-r-rond` de 2,3 × 2,1 rem sur `--teinte2`, pictogramme `--accent`, au moins 32 px ; dans une fenêtre de verre, verre blanc à 45 % et liseré. Les pastilles fermer, agrandir et réduire et le rouage « Choisir les outils » gardent leurs teintes de survol dans leurs feuilles (`styles/design-fenetres.css`, `coeur/fenetres.css`, `styles/design.css`), faute de variable de charte pour ces teintes |
 | **Bouton à texte** (`.btn`) | **courant : 44 px**, texte `--rf-t-3` ; **compact : 36 px**, texte `--rf-t-2` (`.btn.mini`, bandeaux d'options, barres fines d'un outil, listes) ; **grand : 56 px**, texte `--rf-t-4` (`.btn.grand` et l'action que l'on touche **au tableau, devant la classe** : rituels, appel, cantine, minuteur, numération, droite graduée). Sur une bande sombre : `.btn.surSombre` (papier plein) ; un nom et son complément dessous : `.btn.enEtages`. Sur un écran de 1366 × 768 : au moins 36, 32 et 44 px |
 | **Hors gabarit, voulu** (revu au § 14 : « Tirer au sort » entre dans le gabarit) | les gestes vedettes (« Tirer au sort », « Démarrer » du chronomètre, boutons de la carte « En ce moment »), les tuiles, le pavé du code, les flèches (`.nav`) et les liens (`.lien`) gardent leur dessin |
-| **Champ** | 44 px, rayon `--rf-r-m`, contour 1 px `--rf-trait-fort`, fond blanc, texte `--rf-t-3` ; liste déroulante : chevron dessiné ; **compact** (36 px, rayon `--rf-r-s`) dans une liste serrée ou un tableau ; **grand** à côté de grands boutons (numération) ; dans une fenêtre, le fond suit le verre (§ 1.4). Les champs d'élève (cases d'opération, tableau de numération) et les titres modifiables (minuteur, chronomètre) ne sont pas des champs de formulaire : classe `.champBrut` ou classes existantes |
+| **Champ** | 44 px, rayon `--rf-r-m`, contour 1 px `--rf-trait-fort`, fond blanc, texte `--rf-t-3` ; liste déroulante : chevron dessiné, dans une place réservée à droite (`--place-de-la-fleche`, posée par la règle commune : ne pas écrire de `padding` sur un `select`) ; **compact** (36 px, rayon `--rf-r-s`) dans une liste serrée ou un tableau ; **grand** à côté de grands boutons (numération) ; dans une fenêtre, le fond suit le verre (§ 1.4). Les champs d'élève (cases d'opération, tableau de numération) et les titres modifiables (minuteur, chronomètre) ne sont pas des champs de formulaire : classe `.champBrut` ou classes existantes |
 | **Pastille** (case à cocher dans son étiquette) | la même dans les bandeaux, les fenêtres et Préparer : pilule blanche de 36 px, contour `--rf-trait-fort`, rond vide ; cochée : pleine `--accent`, texte blanc ; **désactivée** : jamais pleine, estompée, point gris si elle est cochée. Écrire `<label class="ck"><input type="checkbox"> nom</label>`. Exceptions gardées : cases « fait » de la journée (`.caseDeLigneFaite`), listes des notes, choix des outils (`.ligneOutil`), interrupteurs (`.boutonBascule`) |
 | **Sélecteur segmenté** (`.boutonsSegmentes`, `.segmentsDeBoutons`, `.ongletsEnPiste`) | piste `--piste` en pilule, **44 px en tout** (36 px dans un bandeau d'options), choix en pastille blanche ombrée, **sans contour** ; la zone sensible de chaque choix va jusqu'au bord de la piste ; `.large` pour une série qui passe à la ligne |
 | **Onglets d'un écran** | dans la **barre de menus** (§ 5) pour les Tableaux, les Rituels, Préparer et les Résultats : `ongletsDansLaBarre()` (`coeur/onglets.js`). Les Réglages gardent leur liste de rubriques à gauche (autre composant : une liste, pas des onglets) |
@@ -637,8 +668,14 @@ imprimés des élèves ni le dessin des thèmes, qui gardent leurs propres règl
 | `rouage` | réglages rares (tiroir) |
 | `aide` | bulles d'aide sur l'écran |
 | `imprimer`, `pdf` | imprimer, enregistrer en PDF |
-| `correction` | corrigé |
-| `grille` | vue d'ensemble, plan, tableau de numération |
+| `coche` | fait, réussi, corrigé |
+| `grille` | vue d'ensemble, plan |
+| `cloche` | rappel, alarme |
+| `presents` | l'appel du jour (`eleves` : la classe) |
+| `stylo`, `projecteur` | écrire par-dessus l'écran, éclairer une partie de l'écran |
+| `son`, `muet`, `micro`, `note` | son, son coupé, micro, musique |
+| `trombone`, `lien` | document joint, compétence liée au programme |
+| `balai` | recommencer à neuf (nouvelle classe) |
 | `precedent`, `suivant` | précédent, suivant, décaler |
 | `lectureMedia`, `pauseMedia` | démarrer, mettre en pause |
 | `ajouter`, `moins` | ajouter, retirer (pas-à-pas) |
@@ -1014,8 +1051,10 @@ Chaque figure géométrique posée garde la même petite croix rouge de retrait 
   tuiles mates comme le dock (Écrire, Effacer, Toucher — tuile brune `#8a6d3b`, main), puis ↶ ↷, corbeille rouge, place de
   la barre et fermer en boutons ronds ; elle se place à gauche (par défaut), au centre ou à droite, sans jamais faire
   sortir sa palette de l'écran.
-- **Pastille « Écrire »** : rond de verre de la hauteur d'une grande commande (`--rf-h-l`), stylo au trait, en bas à
-  gauche ; absente sur les Tableaux, pendant la surcouche et à l'impression.
+- **Capsule** (30 décembre 2026) : pilule de verre en bas à gauche, à portée de main au tableau, avec deux icônes à l'encre et au
+  lavis : le **feutre** (écrire par-dessus l'écran) et la **lampe torche** (projecteur, allumé en bleu de sélection) ; elle suit
+  la présentation d'un PDF ; absente sur les Tableaux (le dock a « Écrire » et, après « Pointeur », « Projecteur », tuile
+  bronze `#b7791f`), pendant la surcouche et à l'impression.
 - **Encre** : six couleurs de stylo (noir, rouge, bleu, vert, orange, violet), quatre de surligneur (jaune, vert, rose,
   bleu, à 40 % d'opacité) ; épaisseurs choisies pour un écran de 1080 lignes et proportionnelles à la hauteur de l'écran.
 

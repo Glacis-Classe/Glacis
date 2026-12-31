@@ -10,15 +10,18 @@
 import { ouvrirOdt } from "../coeur/fichiers-odt.js";
 import { attributWord, enfantWord, ouvrirWord } from "../coeur/fichiers-word.js";
 import { Pdf } from "../documents/documents.js";
+import { VIDE_DANS_UN_MOT } from "../lecture/couleurs-du-texte.js";
 
 /** Un paragraphe lu dans un document : son texte, puis ce qu'on en sait (titre, centré, page, saut de page, gras, hauteur
  *  des lettres) selon le format. @typedef {{ texte: string, titre?: boolean, centre?: boolean, page?: number,
  *  saut?: boolean, gras?: boolean, h?: number }} Paragraphe */
 
-/** Espaces insécables et tabulations ramenés à une espace simple, comme dans le texte affiché.
+/** Espaces insécables et tabulations ramenés à une espace simple, comme dans le texte affiché ; un mot aux ponts séparés
+ *  redevient entier.
  *  @param {string} texte @returns {string} */
 const textePropre = texte =>
   texte
+    .replace(VIDE_DANS_UN_MOT, "")
     .normalize("NFKC")
     .replace(/ | /g, " ")
     .replace(/[ \t]+/g, " ")
@@ -184,7 +187,7 @@ async function paragraphesPdf(pdf) {
     if (k < max) out.push({ texte: "", page: k + 1 });
   }
   if (pdf.numPages > max) out.push({ texte: `(les ${pdf.numPages - max} dernières pages ne sont pas affichées)` });
-  pdf.destroy();
+  Pdf.fermer(pdf);
   if (!out.some(paragraphe => paragraphe.texte))
     throw new Error("ce PDF ne contient pas de texte (c'est peut-être une image scannée)");
   /* titres : nettement plus gros que le texte courant, et courts */

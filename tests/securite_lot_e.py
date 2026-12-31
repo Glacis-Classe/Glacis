@@ -1,6 +1,7 @@
 """Sécurité : attente après des codes de protection faux, fiches de l'Atelier contrôlées avant d'entrer dans la page.
 
-- Code de protection : après 3 codes faux, il faut attendre 30 s avant de réessayer, puis 1 min, 2 min… (15 min au plus) ;
+- Code de protection : après 3 codes faux de suite, fenêtre annulée ou page rechargée entre eux ou non, il faut attendre
+  30 s avant de réessayer, puis 1 min, 2 min… (15 min au plus) ;
   pendant l'attente, aucun clavier n'est proposé ; l'attente est gardée dans le navigateur (elle tient au rechargement) ;
   le bon code l'efface ; le message d'échec ne dit plus comment retirer le code (la marche à suivre est dans Réglages).
 - Atelier : une fiche relue (atelier/fiches.json, brouillon) est contrôlée avant d'aller dans la page : identifiant
@@ -50,7 +51,7 @@ async def ouvrir_glacis(page):
 async def verifier_code(page):
     """F3 : attente après 3 codes faux, gardée au rechargement, effacée par le bon code, doublée à chaque série."""
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
-    await page.evaluate("window.reponse = 'attente'; Code.exiger('Essai').then(r => window.reponse = r), 0")
+    await page.evaluate("window.reponse = 'attente'; Code.demander('Essai').then(r => window.reponse = r), 0")
     for _ in range(3):
         await taper(page, "0000")
     await page.wait_for_function("window.reponse === false")
@@ -63,7 +64,7 @@ async def verifier_code(page):
 
     # pendant l'attente : refus immédiat, sans clavier
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
-    refus = await page.evaluate("Code.exiger('Essai')")
+    refus = await page.evaluate("Code.demander('Essai')")
     verifier(refus is False, "refus pendant l'attente")
     verifier(await page.locator(".codeSecretPave").count() == 0, "aucun clavier pendant l'attente")
     verifier("Trop de codes faux. Réessayez dans" in await toasts(page), "message d'attente")
@@ -72,7 +73,7 @@ async def verifier_code(page):
     await page.reload()
     await ouvrir_glacis(page)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
-    verifier(await page.evaluate("Code.exiger('Essai')") is False, "attente gardée après rechargement")
+    verifier(await page.evaluate("Code.demander('Essai')") is False, "attente gardée après rechargement")
     verifier(await page.locator(".codeSecretPave").count() == 0, "aucun clavier après rechargement")
 
     # attente finie : le bon code passe et efface l'attente
@@ -80,7 +81,7 @@ async def verifier_code(page):
         "(JSON.parse(localStorage.getItem(PREFIXE_DES_CLES + '-code-attente')).jusqua - Date.now()) / 1000"
     )
     await page.clock.fast_forward(int((reste + 1) * 1000))
-    await page.evaluate("window.reponse = 'attente'; Code.exiger('Essai').then(r => window.reponse = r), 0")
+    await page.evaluate("window.reponse = 'attente'; Code.demander('Essai').then(r => window.reponse = r), 0")
     await taper(page, "1234")
     await page.wait_for_function("window.reponse === true")
     verifier(await page.evaluate("localStorage.getItem(PREFIXE_DES_CLES + '-code-attente')") is None, "attente effacée")
@@ -88,9 +89,9 @@ async def verifier_code(page):
     # l'attente double à chaque série (2e série : 1 min), jusqu'à 15 min (7e série et suivantes)
     for series_avant, attendue in ((1, 60), (6, 900), (9, 900)):
         await page.evaluate(
-            f"Code.retablir({{ ouvert: false }}); localStorage.setItem(PREFIXE_DES_CLES + '-code-attente', JSON.stringify({{ series: {series_avant}, jusqua: 0 }}))"
+            f"Code.verrouiller(false); localStorage.setItem(PREFIXE_DES_CLES + '-code-attente', JSON.stringify({{ series: {series_avant}, jusqua: 0 }}))"
         )
-        await page.evaluate("window.reponse = 'attente'; Code.exiger('Essai').then(r => window.reponse = r), 0")
+        await page.evaluate("window.reponse = 'attente'; Code.demander('Essai').then(r => window.reponse = r), 0")
         for _ in range(3):
             await taper(page, "0000")
         await page.wait_for_function("window.reponse === false")
@@ -100,6 +101,38 @@ async def verifier_code(page):
         verifier(duree == attendue, f"attente après la série {series_avant + 1} : {duree} s au lieu de {attendue}")
     await page.evaluate("localStorage.removeItem(PREFIXE_DES_CLES + '-code-attente')")
     print("code de protection : attente après 3 codes faux, gardée, doublée, effacée par le bon code", flush=True)
+
+
+async def un_code_faux_puis_annuler(page):
+    """Demande le code, en tape un faux, puis annule la fenêtre."""
+    await page.evaluate("Code.demander('Essai'), 0")
+    await taper(page, "0000")
+    await page.locator(".fenetreDialogue [data-annuler]").click()
+    await page.wait_for_function("!document.querySelector('.codeSecretPave')")
+
+
+async def verifier_le_compte(page):
+    """Trois codes faux de suite donnent l'attente, même si la fenêtre a été annulée ou la page rechargée entre eux ; une
+    seule erreur n'en donne pas, et le bon code remet le compte à zéro."""
+    attente = "AttenteCode.restante()"
+    await page.evaluate("Code.verrouiller(false); document.querySelectorAll('.toast').forEach(t => t.remove())")
+    await un_code_faux_puis_annuler(page)
+    verifier(await page.evaluate(attente) == 0, "une seule erreur ne fait pas attendre")
+    await page.evaluate("Code.demander('Essai'), 0")
+    await taper(page, "1234")
+    await page.wait_for_function("Code.ouvert")
+    await page.evaluate("Code.verrouiller(false)")
+    await un_code_faux_puis_annuler(page)
+    await un_code_faux_puis_annuler(page)
+    verifier(await page.evaluate(attente) == 0, "le bon code a remis le compte à zéro")
+    await page.reload()
+    await ouvrir_glacis(page)
+    await page.evaluate("window.reponse = 'attente'; Code.demander('Essai').then(r => window.reponse = r), 0")
+    await taper(page, "0000")
+    await page.wait_for_function("window.reponse === false")
+    verifier(25 < await page.evaluate(attente) <= 30, "le troisième code faux fait attendre 30 s")
+    await page.evaluate("AttenteCode.effacer()")
+    print("code de protection : le compte tient à l'annulation et au rechargement", flush=True)
 
 
 async def verifier_atelier(page):
@@ -164,6 +197,7 @@ async def main():
             }""")
             await ouvrir_glacis(page)
             await verifier_code(page)
+            await verifier_le_compte(page)
             await verifier_atelier(page)
             verifier(not erreurs, erreurs)
         finally:

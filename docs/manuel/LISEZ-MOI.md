@@ -50,7 +50,8 @@ Une phrase qui dit à quoi sert l'écran, en mots d'enseignant.
 - **Le texte** : phrases courtes, présent, mots de l'interface en **gras** tels qu'ils s'affichent, touches entre
   accents graves (`O`, `Échap`). Les numérotés reprennent les numéros des repères de la capture.
 - Le Markdown compris est volontairement simple : titres `#` `##` `###`, paragraphes, listes à puces et numérotées,
-  **gras**, *italique*, accents graves, liens, images et encadrés `> `.
+  **gras**, *italique*, accents graves, liens, images, encadrés `> ` et tableaux `| … |` (une ligne de tirets sous les
+  titres). Une marque non comprise est refusée au commit (`build/texte_du_manuel.py`).
 
 ## Décrire une capture (scène)
 

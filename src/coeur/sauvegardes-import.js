@@ -7,10 +7,13 @@
    Pourquoi ainsi : la sauvegarde est copiée là où Glacis range les siennes, puis relue par le même contrôle (taille et
      empreinte de chaque fichier). Il n'y a donc qu'une façon de restaurer, et le manifeste est écrit en dernier : une copie
      interrompue n'apparaît jamais dans la liste. */
+import { JournalErreurs } from "./journal-erreurs.js";
 import { toast } from "./messages.js";
-import { cheminValide, estTexte, nomValide } from "./sauvegardes-fichiers.js";
+import { annexesAnnoncees } from "./sauvegardes-annexes.js";
+import { cheminValide, nomValide } from "./sauvegardes-fichiers.js";
 import { Sauvegarde } from "./sauvegardes.js";
 import { Store } from "./stockage.js";
+import { maintenant } from "./temps.js";
 
 const MANIFESTE = "_sauvegarde.json";
 
@@ -37,12 +40,14 @@ async function trouverLaSauvegarde(choisis) {
   return { nom, manifeste: await manifestes[0].text(), fichiers };
 }
 
-/** Les chemins que le manifeste annonce, tous permis et tous présents dans le dossier choisi ; sinon une erreur.
+/** Les chemins que le manifeste annonce, tous permis et tous présents dans le dossier choisi ; sinon une erreur. Les fichiers
+ *  abîmés, copiés à part, viennent aussi : ils ne servent pas à restaurer, leur absence n'empêche rien.
  *  @param {SauvegardeChoisie} choisie @returns {string[]} */
 function cheminsAnnonces({ manifeste, fichiers }) {
-  const { documents, fichiers: annonces } = JSON.parse(manifeste);
+  const { documents, fichiers: annonces, illisibles = [] } = JSON.parse(manifeste);
   if (!Array.isArray(annonces) || !annonces.length) throw new Error("cette sauvegarde est vide.");
-  return annonces.map(({ chemin }) => {
+  const abimes = illisibles.filter((/** @type {{chemin: string}} */ { chemin }) => fichiers.has(chemin));
+  return [...annonces, ...abimes].map(({ chemin }) => {
     if (!cheminValide(chemin, documents === true)) throw new Error("elle contient un chemin qui n'est pas permis.");
     if (!fichiers.has(chemin)) throw new Error(`il manque le fichier « ${chemin} ».`);
     return chemin;
@@ -51,7 +56,7 @@ function cheminsAnnonces({ manifeste, fichiers }) {
 
 /** Le nom à donner à la sauvegarde dans le dossier de la classe, et si elle y est déjà. Deux ordinateurs peuvent avoir fait
  *  une sauvegarde à la même minute : le nom ne suffit pas, le manifeste (l'empreinte de chaque fichier) tranche. Un dossier
- *  du même nom au contenu différent, même incomplet, n'est jamais touché : l'import prend le nom libre suivant.
+ *  du même nom au contenu différent, incomplet ou abîmé n'est jamais touché : l'import prend le nom libre suivant.
  *  @param {SauvegardeChoisie} choisie @returns {Promise<{nom: string, presente: boolean}>} */
 async function placeDansLeDossier({ nom, manifeste }) {
   const dossier = await Store.sousDossier(["sauvegardes"], true),
@@ -59,11 +64,24 @@ async function placeDansLeDossier({ nom, manifeste }) {
   for await (const [present] of dossier.entries()) pris.add(present);
   let candidat = nom;
   for (let numero = 2; pris.has(candidat); numero++) {
-    if ((await Store.lire(`sauvegardes/${candidat}/${MANIFESTE}`)) === manifeste)
+    const memeManifeste = (await Store.lire(`sauvegardes/${candidat}/${MANIFESTE}`)) === manifeste;
+    if (memeManifeste && (await Sauvegarde.contenu(candidat).catch(() => null)))
       return { nom: candidat, presente: true };
     candidat = `${nom} (${numero})`;
   }
   return { nom: candidat, presente: false };
+}
+
+/** Copie les annexes de la sauvegarde ; une qui manque ou se refuse n'empêche rien : la restauration dira qu'elle n'y est pas.
+ *  @param {SauvegardeChoisie} choisie @param {string} racine */
+async function copierLesAnnexes({ manifeste, fichiers }, racine) {
+  for (const { chemin } of annexesAnnoncees(JSON.parse(manifeste)))
+    try {
+      const fichier = fichiers.get(chemin);
+      if (fichier) await Store.ecrire(racine + chemin, new Uint8Array(await fichier.arrayBuffer()));
+    } catch (erreur) {
+      JournalErreurs.rattrapee(erreur, "sauvegardes : une annexe pas importée");
+    }
 }
 
 /** Copie la sauvegarde dans le dossier de la classe et la vérifie ; une copie qui échoue est effacée.
@@ -72,21 +90,17 @@ async function copierLaSauvegarde(choisie, nom) {
   const chemins = cheminsAnnonces(choisie),
     racine = `sauvegardes/${nom}/`;
   try {
-    await Store.ecrire(racine + "_en-cours.json", "{}");
+    await Store.ecrire(racine + "_en-cours.json", JSON.stringify({ version: 1, date: maintenant().toISOString() }));
     for (const chemin of chemins) {
       const fichier = /** @type {File} */ (choisie.fichiers.get(chemin)); // cheminsAnnonces l'a vérifié
-      await Store.ecrire(
-        racine + chemin,
-        estTexte(chemin) ? await fichier.text() : new Uint8Array(await fichier.arrayBuffer())
-      );
+      await Store.ecrire(racine + chemin, new Uint8Array(await fichier.arrayBuffer()));
     }
+    await copierLesAnnexes(choisie, racine);
     await Store.ecrire(racine + MANIFESTE, choisie.manifeste);
     await Sauvegarde.contenu(nom);
   } catch (erreur) {
     // sans manifeste valable, une copie qui ne s'efface pas reste hors de la liste : l'erreur d'origine compte plus
-    await Store.sousDossier(["sauvegardes"], false)
-      .then(dossier => dossier.removeEntry(nom, { recursive: true }))
-      .catch(() => null);
+    await Sauvegarde.effacer(nom).catch(() => null);
     throw erreur;
   }
 }

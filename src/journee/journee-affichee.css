@@ -154,7 +154,7 @@
   width: 1.75em;
   height: 1.75em;
   border-radius: var(--rf-r-tuile);
-  background: var(--c);
+  background-color: var(--c);
   color: var(--rf-blanc);
 }
 .celluleDeLaJournee .pictoActivite svg {

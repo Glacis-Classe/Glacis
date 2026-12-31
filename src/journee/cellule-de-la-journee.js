@@ -18,6 +18,7 @@ import { voieDuNiveau } from "./colonne-d-un-niveau.js";
 import { couleur, Deroule } from "./deroule.js";
 import { enMemeTemps } from "./edt-modele.js";
 import { lireMateriel } from "./lecture-seance.js";
+import { pictogrammeDuCreneau } from "./pictogramme-du-creneau.js";
 import { materielDeLActivite, texteDeLaSeance } from "./seance-preparee.js";
 import { morceauxDeLaSeance, rangDeLEtapeEnCours, seanceSuivie } from "./seance-suivie.js";
 import { signeDuStatut, statutDuBilan } from "./statuts-du-bilan.js";
@@ -220,7 +221,7 @@ function celluleHtml(cellule, { ouverte, avecPastille, seNote }) {
 ${commune ? "" : html` data-niveau="${niveau}"`} style="--c:${couleur(type)}">\
 ${seNote && type !== "pause" ? caseDuStatutHtml(cellule) : ""}\
 <button type="button" class="ouvrirLaCellule" aria-expanded="${ouverte}" title="${plage(creneau)} · toucher pour ouvrir">\
-<span class="pictoActivite">${svg(activites[0].icone || "etoile")}</span>\
+<span class="pictoActivite">${svg(pictogrammeDuCreneau(activites[0]))}</span>\
 <span class="texteDeLaCellule">${pastille}${titresHtml(creneau)}${sousLeTitreHtml(cellule)}</span>\
 <span class="dureeDActivite">${duree} min</span></button>${note}${traitHtml(trait)}</div>`;
 }

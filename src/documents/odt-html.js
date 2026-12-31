@@ -1,4 +1,4 @@
-/* Un document LibreOffice (.odt) affiché : titres, gras, italique, souligné, barré, couleurs, listes, tableaux, cadres,
+/* Un document LibreOffice (.odt) affiché : titres, gras, italique, creux, souligné, barré, couleurs, listes, tableaux, cadres,
    images.
    Couche : fonctions (documents/). Emploie le socle (fichiers-odt.js, html) et word-html.js (adresseDeLImage).
    Données : aucune ; lit les octets du fichier qu'on lui donne et rend du HTML.
@@ -21,7 +21,8 @@ import { adresseDeLImage } from "./word-html.js";
 
 /** @typedef {import("../coeur/fichiers-odt.js").EspaceOdt} EspaceOdt */
 /** La mise en forme d'un texte ; taille en points. @typedef {{taille: number, couleur: string, fond: string, gras: boolean,
- *  italique: boolean, souligne: boolean, barre: boolean, exposant: string}} AllureOdt */
+ *  maigre: boolean, italique: boolean, souligne: boolean, barre: boolean, creux: boolean, exposant: string}} AllureOdt */
+// maigre : vrai pour un passage que son style a sorti du gras, dans un titre par exemple
 /** Ce qu'il faut pour afficher un document : ses styles, ses images déjà lues (chemin -> adresse « data: ») et le rang de
  *  chaque paragraphe. @typedef {{chaineDe: import("../coeur/fichiers-odt.js").ChaineOdt, images: Map<string, string>,
  *    rangs: Map<Element, number>}} ContexteOdt */
@@ -41,9 +42,11 @@ const ALLURE_ORDINAIRE = {
   couleur: "",
   fond: "",
   gras: false,
+  maigre: false,
   italique: false,
   souligne: false,
   barre: false,
+  creux: false,
   exposant: "",
 };
 
@@ -63,16 +66,20 @@ function allureAvecStyle(autour, chaine) {
     choisir = (valeur, vrai, sinon) => (valeur === null ? sinon : vrai.test(valeur)),
     taille = /^([\d.]+)(pt|%)$/.exec(lire("forme", "font-size") ?? ""),
     position = lire("style", "text-position");
+  const gras = choisir(lire("forme", "font-weight"), /^(?:bold|[6-9]00)$/, autour.gras);
+  const fond = lire("forme", "background-color");
   let points = autour.taille;
   if (taille) points = taille[2] === "%" ? (points * Number(taille[1])) / 100 : Number(taille[1]);
   return {
     taille: points > 0 && points < 2000 ? points : autour.taille,
     couleur: couleurReconnue(lire("forme", "color")) || autour.couleur,
-    fond: couleurReconnue(lire("forme", "background-color")) || autour.fond,
-    gras: choisir(lire("forme", "font-weight"), /^(?:bold|[6-9]00)$/, autour.gras),
+    fond: fond === "transparent" ? "" : couleurReconnue(fond) || autour.fond,
+    gras,
+    maigre: !gras && (autour.gras || autour.maigre),
     italique: choisir(lire("forme", "font-style"), /^(?:italic|oblique)$/, autour.italique),
     souligne: choisir(lire("style", "text-underline-style"), /^(?!none)/, autour.souligne),
     barre: choisir(lire("style", "text-line-through-style"), /^(?!none)/, autour.barre),
+    creux: choisir(lire("style", "text-outline"), /^true$/, autour.creux),
     exposant: position === null ? autour.exposant : (/^(super|sub)/.exec(position)?.[1] ?? ""),
   };
 }
@@ -84,11 +91,13 @@ function texteOdtHtml(texte, allure, tailleAutour) {
     allure.taille !== tailleAutour && `font-size:${(allure.taille / tailleAutour).toFixed(2)}em`,
     allure.couleur && `color:${allure.couleur}`,
     allure.fond && `background:${allure.fond}`,
+    allure.maigre && "font-weight:normal",
     allure.exposant && `vertical-align:${allure.exposant}`,
   ].filter(Boolean);
   let morceauHtml = html`${texte}`;
   if (allure.gras) morceauHtml = html`<b>${morceauHtml}</b>`;
   if (allure.italique) morceauHtml = html`<i>${morceauHtml}</i>`;
+  if (allure.creux) morceauHtml = html`<span class="lettresCreuses">${morceauHtml}</span>`;
   if (allure.souligne) morceauHtml = html`<u>${morceauHtml}</u>`;
   if (allure.barre) morceauHtml = html`<s>${morceauHtml}</s>`;
   return styles.length ? html`<span style="${styles.join(";")}">${morceauHtml}</span>` : morceauHtml;
@@ -111,8 +120,11 @@ const cheminDeLImage = image => (attributOdt(image, "lien", "href") ?? "").repla
 /** Un signe du paragraphe qui n'est ni un texte ni un passage : espaces, retour à la ligne, appel de note… ; null si
  *  c'est autre chose. @param {Element} noeud @returns {?MorceauHtml} */
 function signeOdtHtml(noeud) {
-  const combien = Math.min(Number(attributOdt(noeud, "texte", "c") ?? 1) || 1, 500);
-  if (noeud.localName === "s") return html`${"\u00a0".repeat(combien)}`;
+  if (noeud.localName === "s") {
+    // le nombre d'espaces vient du fichier : un nombre impossible (« -5 ») ne doit pas empêcher de lire le reste
+    const combien = Number(attributOdt(noeud, "texte", "c") ?? 1) || 1;
+    return html`${"\u00a0".repeat(Math.max(1, Math.min(combien, 500)))}`;
+  }
   if (noeud.localName === "tab") return html`&emsp;`;
   if (noeud.localName === "line-break") return html`<br>`;
   if (noeud.localName === "soft-page-break") return repereDeSautHtml("enregistre");

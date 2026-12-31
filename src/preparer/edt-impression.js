@@ -18,6 +18,7 @@ import { heureTexte, majuscule } from "../coeur/temps.js";
 import { ExportPdf } from "../documents/export-pdf.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { niveauxClasse, nomClasse } from "../eleves/eleves-et-appel.js";
+import { pictogrammeDuCreneau } from "../journee/pictogramme-du-creneau.js";
 import { EdtGrille } from "./edt-grille.js";
 import { EdtPeriodes } from "./edt-periodes.js";
 import { COULEURS_PREPARER } from "./preparer-couleurs.js";
@@ -73,7 +74,7 @@ function corpsAffichageHtml({ creneau, h, titreHtml, plage, lieuHtml, teinte }) 
   if (h >= 34)
     horaire = `<span class="horaireImpressionEmploiDuTemps">${plage}${lieuHtml ? " · " + lieuHtml : ""}</span>`;
   return (
-    `<span class="iconeImpressionEmploiDuTemps" style="background:${teinte}">${svg(creneau.icone || "etoile")}</span>` +
+    `<span class="iconeImpressionEmploiDuTemps" style="background:${teinte}">${svg(pictogrammeDuCreneau(creneau))}</span>` +
     `<b class="titreImpressionEmploiDuTemps">${titreHtml}</b>${horaire}`
   );
 }
@@ -106,7 +107,7 @@ const EdtImpression = {
       <div class="boutonsDialogue"><button class="btn" data-annuler>Fermer</button><span style="flex:1">` +
         `</span>` +
         `<button class="btn" data-pdf title="Enregistrer en PDF, dans le dossier de votre choix">${svg("pdf")} PDF</button>` +
-        `<button class="btn actionPrincipale" data-imp>${svg("imprimante")} Imprimer</button></div>`,
+        `<button class="btn actionPrincipale" data-imp>${svg("imprimer")} Imprimer</button></div>`,
       (/** @type {ElementDePage} */ dialogue, /** @type {() => void} */ fermer) => {
         dialogue.classList.add("impressionEmploiDuTempsDialogue");
         dialogue.querySelectorAll("#impressionEmploiDuTempsVersion [data-version-impression]").forEach(

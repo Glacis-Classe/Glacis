@@ -181,7 +181,7 @@ tutoOutilPrep(
   "prep-horloges",
   "Préparer une fiche d’horloges",
   "Lire l’heure ou placer les aiguilles, avec le corrigé.",
-  "horlogeP",
+  "horloge",
   [
     [
       "#horlogesFormulaire",
@@ -208,7 +208,7 @@ tutoOutilPrep(
   "prep-cartes",
   "Préparer une carte de géographie",
   "France, Europe, monde : légendée, muette ou à étiquettes.",
-  "carteGeo",
+  "carte",
   [
     [
       "#cartesFormulaire",

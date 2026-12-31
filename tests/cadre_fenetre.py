@@ -89,6 +89,17 @@ async def controler_pastilles_sur_commencer(onglet):
         "[document.documentElement.classList.contains('fenetreAgrandie'), document.querySelector('#cadreFenetreBoutons [data-action-cadre=agrandir]').title, getComputedStyle(document.querySelector('#cadreFenetreBoutons .cadreIconeRestaurer')).display]"
     )
     assert resultat == [True, "Restaurer", "block"], f"fenêtre agrandie : {resultat}"
+    # chaque pastille a sa couleur, la même que dans les fenêtres de Glacis
+    couleurs = await onglet.evaluate(
+        """[...document.querySelectorAll('#cadreFenetreBoutons [data-action-cadre]')].map(bouton => {
+          const temoin = document.body.appendChild(document.createElement('i')), nom = bouton.dataset.actionCadre;
+          temoin.style.background = `var(--rf-${nom})`;
+          const pareilles = getComputedStyle(bouton).backgroundColor === getComputedStyle(temoin).backgroundColor;
+          temoin.remove();
+          return [nom, pareilles];
+        })"""
+    )
+    assert couleurs == [["reduire", True], ["agrandir", True], ["fermer", True]], f"couleurs : {couleurs}"
     # les trois pastilles
     for commande in ("reduire", "agrandir", "fermer"):
         await onglet.click(f"#cadreFenetreBoutons [data-action-cadre={commande}]")

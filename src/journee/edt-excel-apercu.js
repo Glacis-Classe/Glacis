@@ -8,11 +8,12 @@
    Pourquoi ainsi : l'aperçu forme un tout ; à part, il garde edt-excel.js sous les 400 lignes de code (décembre 2026).
      Ses membres restent ceux de EdtXlsx : qui importe edt-excel.js les a tous, comme avant. */
 import { dateDuTexte } from "../calendrier/calendrier.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { dateTexte, heureTexte, majuscule, minutesDepuisMinuit } from "../coeur/temps.js";
 import { classeDuType, EDT_XLSX, signeDuType, valeurDuChamp } from "./edt-excel-lecture.js";
+import { changerLaMatiere } from "./pictogramme-du-creneau.js";
 
 /** @typedef {import("./edt-excel.js").EdtXlsxEntier} EdtXlsxEntier */
 /** @typedef {import("./edt-excel.js").DiffDeLImport} DiffDeLImport */
@@ -85,7 +86,7 @@ const APERCU_DE_L_IMPORT = /** @type {MembresDeLApercu} */ (
       const { corps: corpsJours, nombreChangements } = this.apercuJours(diff, types);
       const corps = html`${corpsJours}${this.apercuAutres(diff)}`;
       const fenetreHtml = this.apercuHtml(e, diff, fichier, corps, nombreChangements);
-      return Dialogue.ouvrir(
+      return DialogueProtege.ouvrir(
         fenetreHtml,
         (/** @type {HTMLElement} */ dialogue, /** @type {(reponse: boolean) => void} */ fermer) => {
           dialogue.classList.add("dialogueApercuImport");
@@ -93,10 +94,7 @@ const APERCU_DE_L_IMPORT = /** @type {MembresDeLApercu} */ (
           const confirmer = (/** @type {string} */ k) => {
             const x = diff.devines[+k],
               valeur = /** @type {HTMLSelectElement} */ ($(`[data-dv-sel="${k}"]`, dialogue)).value;
-            if (valeur !== x.activite.type) {
-              x.activite.type = valeur;
-              x.activite.icone = types[valeur]?.icone || x.activite.icone;
-            }
+            if (valeur !== x.activite.type) changerLaMatiere(x.activite, { type: valeur, modifType: true });
             elementExige(`[data-matiere-devinee="${k}"]`, dialogue).classList.add("ok");
           };
           dialogue

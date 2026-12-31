@@ -8,6 +8,7 @@
    Accroches : aucune.
    Pourquoi ainsi : sortis de progression-banque.js (déjà au plafond de taille) ; les fabriques de cartes y sont aussi, pour
      que la banque (qui réunit tout dans RIT_CALCULS) les importe sans cycle. Les textes affichés sont dans procedures-calcul-bo.js. */
+import { motAccorde } from "./problemes-enonces-outils.js";
 import { alea } from "./rituels.js";
 
 /** Une carte de calcul : la question, la réponse et l'explication (plus, au besoin, `trou: true` pour un « … », et
@@ -62,13 +63,13 @@ const RIT_CALCULS_BO = {
       return ritCalc(
         `${nombre} − ${retirees * 10}`,
         nombre - retirees * 10,
-        `${dizaines} dizaines − ${retirees} dizaines, les unités restent.`
+        `${dizaines} dizaines − ${retirees} ${motAccorde(retirees, "dizaines")}, les unités restent.`
       );
     },
   },
   moinsunites: {
     nom: "Retirer un petit nombre à des dizaines entières",
-    pre: "Compléments à 10 et retrait d'une dizaine.",
+    pre: "Compléments à 10 et dizaines d'un nombre.",
     /** Tire une opération de cette procédure : la question, le résultat et l'explication. @param {{max: number}} contexte */
     generateur: contexte => {
       const nombre = alea(2, Math.floor(limiteDe(contexte) / 10)) * 10,
@@ -76,23 +77,24 @@ const RIT_CALCULS_BO = {
       return ritCalc(
         `${nombre} − ${retire}`,
         nombre - retire,
-        `${nombre} − 10 = ${nombre - 10}, puis ${nombre - 10} + ${10 - retire}`
+        `${nombre} = ${nombre - 10} + 10 ; 10 − ${retire} = ${10 - retire}, puis ${nombre - 10} + ${10 - retire}`
       );
     },
   },
   plusdeuxnombres: {
     nom: "Ajouter deux nombres inférieurs à 100",
-    pre: "Ajouter des dizaines entières, puis des unités.",
+    pre: "Ajouter des dizaines entières ; tables d'addition.",
     /** Tire une opération de cette procédure : la question, le résultat et l'explication. @param {{max: number}} contexte */
     generateur: contexte => {
       const limite = limiteDe(contexte),
         nombre = alea(11, limite - 21),
         ajout = alea(11, Math.min(99, limite - nombre)),
-        dizainesAjout = Math.floor(ajout / 10) * 10;
+        dizaines = nombre + ajout - (nombre % 10) - (ajout % 10),
+        unites = (nombre % 10) + (ajout % 10);
       return ritCalc(
         `${nombre} + ${ajout}`,
         nombre + ajout,
-        `${nombre} + ${dizainesAjout} = ${nombre + dizainesAjout}, puis + ${ajout - dizainesAjout}`
+        `dizaines : ${dizaines} ; unités : ${nombre % 10} + ${ajout % 10} = ${unites} ; ${dizaines} + ${unites}`
       );
     },
   },

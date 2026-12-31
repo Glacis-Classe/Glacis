@@ -12,6 +12,11 @@
   display: grid;
   place-items: center;
 }
+/* les deux bornes du clavier (coeur/dialogues.js) : la touche Tab les atteint, l'œil et la mise en page les ignorent */
+.borneDeDialogue {
+  position: absolute;
+  opacity: 0;
+}
 .fenetreDialogue {
   background: var(--paper);
   padding: 1.3rem 1.6rem;

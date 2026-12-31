@@ -5,51 +5,56 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de edt-grille-panneau.js pour tenir le plafond de taille de ce fichier. */
 import { Dialogue } from "../coeur/dialogues.js";
-import { ICONES, svg } from "../coeur/icones.js";
+import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { EDT_COULEURS } from "../journee/edt-excel.js";
 import { EdtDonnees, typesActivites } from "../journee/edt-modele.js";
+import { nomALEcran } from "./palette-des-pictogrammes.js";
 
 /** Une matière que l'enseignant crée : son nom, sa couleur et son icône.
  *  @typedef {{nom: string, couleur: string, icone: string}} NouvelleMatiere */
 
-/** Les icônes proposées pour une nouvelle matière (celles que le jeu d'icônes ne connaît pas sont écartées). */
+/** Les icônes proposées pour une nouvelle matière. */
 const ICONES_DE_MATIERE = [
-  "livre",
-  "crayon",
-  "ardoise",
-  "abc",
-  "calculMental",
-  "figures",
-  "globe",
-  "loupe",
-  "ampoule",
-  "note",
-  "palette",
-  "ballon",
-  "vague",
-  "coeur",
-  "bulle",
-  "etoile",
-  "soleil",
-  "horloge",
+  "matiere-livre",
+  "matiere-crayon",
+  "matiere-oral",
+  "matiere-vocabulaire",
+  "matiere-bibliotheque",
+  "matiere-calcul",
+  "matiere-compas",
+  "matiere-programmation",
+  "matiere-temps",
+  "matiere-espace",
+  "matiere-sciences",
+  "matiere-vivant",
+  "matiere-ordinateur",
+  "matiere-monde",
+  "matiere-ensemble",
+  "matiere-debat",
+  "matiere-langues",
+  "matiere-ballon",
+  "matiere-natation",
+  "matiere-danse",
+  "matiere-velo",
+  "matiere-palette",
+  "matiere-theatre",
+  "matiere-note",
+  "matiere-chant",
+  "matiere-date",
+  "matiere-etoile",
   "ecole",
   "groupe",
-  "main",
-  "cible",
-  "image",
-  "ordinateur",
   "bus",
 ];
 
 /** Propose de créer une nouvelle matière (nom, couleur, icône) ; rend son code, ou null si on annule.
  *  @returns {Promise<string | null>} */
 async function nouvelleMatiere() {
-  const couleurs = Object.entries(EDT_COULEURS),
-    icones = ICONES_DE_MATIERE.filter(cle => ICONES[cle]);
+  const couleurs = Object.entries(EDT_COULEURS);
   const ressource = /** @type {NouvelleMatiere | null} */ (
     await Dialogue.ouvrir(
       html`<h3>Nouvelle matière</h3><label class="grilleChamp">Nom<input id="grilleMatiereNom" placeholder="Ex. : Piscine, Chorale, Informatique" maxlength="40"></label>
@@ -60,15 +65,15 @@ ${couleurs.map(
  aria-label="${nom}" style="--c:${teinte}"></button>`
 )}</div></div>
   <div class="grilleChamp">Icône<div class="grilleNouvelleMatiereIcones">\
-${icones.map(
+${ICONES_DE_MATIERE.map(
   (icone, indice) => html`<button class="grilleNouvelleMatiereIcone${indice === 0 ? " on" : ""}" \
-data-icone-matiere="${icone}" aria-label="${icone}">${svg(icone)}</button>`
+data-icone-matiere="${icone}" title="${nomALEcran(icone)}" aria-label="${nomALEcran(icone)}">${svg(icone)}</button>`
 )}</div></div>
   <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><span style="flex:1"></span><button class="btn actionPrincipale" data-ok>Créer</button></div>`,
       (/** @type {HTMLElement} */ dialogue, /** @type {(matiere: NouvelleMatiere | null) => void} */ fermer) => {
         dialogue.classList.add("grilleNouvelleMatiereDialogue");
         let teinte = couleurs[6][1],
-          icone = icones[0];
+          icone = ICONES_DE_MATIERE[0];
         dialogue.querySelectorAll("[data-teinte-matiere]").forEach(
           bouton =>
             (bouton.onclick = () => {

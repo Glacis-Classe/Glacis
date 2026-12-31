@@ -3,7 +3,7 @@ code de protection redemandé (annuler : rien ne s'ouvre) ; « Tout effacer » g
 tapé (accents et majuscules indifférents) ; Annuler n'efface rien ; « Ce navigateur et le dossier » grisé sans dossier.
 Ce navigateur seulement : clés de Glacis effacées (celles d'une autre page gardées), base du navigateur supprimée,
 page rechargée sur l'écran d'accueil. Avec le dossier : sauvegarde complète faite AVANT, puis réglages, calendrier,
-cahier journal, suivi et rapports effacés. Aucun prénom d'élève.
+tout ce que Glacis a rangé effacé (le détail : tests/logique/dossier-a-effacer.test.js). Aucun prénom d'élève.
 Limite : « le dossier reste désigné » (clé « dossier » gardée dans la base) n'est pas vérifiable ici : recharger une page
 qui a gardé un dossier de test (navigator.storage) dans sa base ferme la page sous Chromium."""
 
@@ -118,7 +118,7 @@ async def verifier_ce_navigateur_seulement(page, evaluer_js, contexte, navigateu
     await evaluer_js("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()), 0")
     resultat = await evaluer_js("""async () => { const racine = await navigator.storage.getDirectory();
           for await (const n of racine.keys()) await racine.removeEntry(n, {recursive:true});
-          await Dossier.brancher(racine); await DossierRetenu.set('essai-reinit', 1); Store.set('prefs', {...Store.get('prefs'), essaiReinit:true}); await Store.vider();
+          await Dossier.brancher(racine); await DossierRetenu.set('essai-reinit', 1); Store.set('prefs', {...Store.get('prefs'), essaiReinit:true}); Store.set('fiches', {fiches:[]}); await Store.vider();
           const noms = []; for await (const n of racine.keys()) noms.push(n); return noms.sort(); }""")
     verifier("reglages" in resultat, f"dossier de test branché, réglages écrits : {resultat}")
     await ouvrir_dialogue(page)
@@ -138,7 +138,7 @@ async def verifier_ce_navigateur_seulement(page, evaluer_js, contexte, navigateu
           const db = await DossierRetenu.ouvrir(), cles = await new Promise(res => { const q = db.transaction('kv').objectStore('kv').getAllKeys(); q.onsuccess = () => res(q.result); });
           return {noms:noms.sort(), sv, gardeReglages, cles}; }""")
     verifier(
-        not any(n in resultat["noms"] for n in ["reglages", "calendrier", "cahier-journal", "suivi", "rapports"]),
+        resultat["noms"] == ["documents", "sauvegardes", "themes"],
         f"dossier : données de la classe effacées ({resultat['noms']})",
     )
     verifier(

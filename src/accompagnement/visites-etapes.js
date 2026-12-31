@@ -134,7 +134,7 @@ Object.entries({
         si: () => !Remplacant.restreint(),
         cible: "@appel.prevoir|#appelPrevoir",
         prep: () => {
-          if (!document.querySelector(".fondDeDialogue") && (!Code.defini() || Code.actif())) Appel.prevoir();
+          if (!document.querySelector(".fondDeDialogue") && Code.permet()) Appel.prevoir();
         },
         titre: "Prévoir une absence",
         texte:

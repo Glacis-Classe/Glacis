@@ -23,6 +23,7 @@ sys.path.insert(0, str(RACINE / "tests"))
 from commun import lancer, url  # noqa: E402
 from captures import HASARD_FIXE, HEURE, NETTOYER  # noqa: E402
 from construire import scenes_des_apercus  # noqa: E402
+from texte_du_manuel import chapitre_html, en_ligne  # noqa: E402
 
 MANUEL = RACINE / "docs" / "manuel"
 SORTIE = RACINE / "dist" / "manuel"
@@ -73,16 +74,7 @@ RETIRER_REPERES = "document.querySelectorAll('.manuelRepere').forEach(repere => 
 VERIFICATEUR = importlib.import_module("verifier-manuel")  # son nom a un tiret : chapitres et empreinte
 
 
-# ---------- du Markdown au HTML (le peu dont les chapitres ont besoin) ----------
-
-
-def en_ligne(texte):
-    """Mise en forme dans une ligne : **gras**, *italique*, `touche ou nom`, liens [texte](adresse)."""
-    texte = html.escape(texte, quote=False)
-    texte = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", texte)
-    texte = re.sub(r"(?<![\w*])\*(?!\s)(.+?)\*(?!\w)", r"<em>\1</em>", texte)
-    texte = re.sub(r"`(.+?)`", r"<kbd>\1</kbd>", texte)
-    return re.sub(r"\[(.+?)\]\((.+?)\)", r'<a href="\2">\1</a>', texte)
+# ---------- la mise en page d'une capture ----------
 
 
 def figure(legende, scene):
@@ -94,63 +86,6 @@ def figure(legende, scene):
         else f'<div class="absente">Capture « {scene} » à prendre : python3 build/manuel.py</div>'
     )
     return f"<figure>{contenu}<figcaption>{en_ligne(legende)}</figcaption></figure>"
-
-
-def fermer_liste(sortie, liste):
-    """Ferme la liste en cours (« ul » ou « ol ») s'il y en a une ; rend None (plus de liste ouverte)."""
-    if liste:
-        sortie.append(f"</{liste}>")
-    return None
-
-
-def bloc_html(ligne, liste, sortie):
-    """Traduit une ligne de chapitre et l'ajoute à « sortie » ; rend le type de liste resté ouvert (ou None)."""
-    image = re.match(r"!\[(.*)\]\(images/([\w-]+)\.png\)\s*$", ligne)
-    puce, numero = re.match(r"[-*] (.*)", ligne), re.match(r"\d+\. (.*)", ligne)
-    if puce or numero:
-        voulue = "ul" if puce else "ol"
-        if liste != voulue:
-            fermer_liste(sortie, liste)
-            sortie.append(f"<{voulue}>")
-        sortie.append(f"<li>{en_ligne((puce or numero).group(1))}</li>")
-        return voulue
-    liste = fermer_liste(sortie, liste)
-    titre = re.match(r"(#{1,3}) (.*)", ligne)
-    if titre:
-        niveau = len(titre.group(1))
-        sortie.append(f"<h{niveau}>{en_ligne(titre.group(2))}</h{niveau}>")
-    elif image:
-        sortie.append(figure(image.group(1), image.group(2)))
-    elif ligne.startswith("> "):
-        sortie.append(f'<p class="astuce">{en_ligne(ligne[2:])}</p>')
-    elif ligne.strip():
-        sortie.append(f"<p>{en_ligne(ligne)}</p>")
-    return liste
-
-
-def lignes_reunies(corps):
-    """Réunit les lignes coupées pour la lecture du source : une ligne qui ne commence ni un titre, ni une puce, ni une
-    image, ni un encadré (« > ») prolonge la précédente ; une ligne vide sépare les paragraphes."""
-    reunies = []
-    for ligne in corps.splitlines():
-        debut = re.match(r"(#{1,3} |[-*] |\d+\. |!\[|> )", ligne)
-        suite = ligne[2:] if ligne.startswith("> ") else ligne
-        if ligne.strip() and reunies and reunies[-1].strip() and not (debut and not ligne.startswith("> ")):
-            if not reunies[-1].startswith(("#", "![")):
-                reunies[-1] += " " + suite.strip()
-                continue
-        reunies.append(ligne)
-    return reunies
-
-
-def chapitre_html(texte):
-    """Un chapitre en HTML, sans son en-tête (lignes entre les deux « --- » du début : titre, couvre)."""
-    corps = re.sub(r"\A---\n.*?\n---\n", "", texte, flags=re.DOTALL)
-    sortie, liste = [], None
-    for ligne in lignes_reunies(corps):
-        liste = bloc_html(ligne, liste, sortie)
-    fermer_liste(sortie, liste)
-    return "\n".join(sortie)
 
 
 # ---------- les captures ----------
@@ -266,7 +201,7 @@ def document_html(fichiers):
         texte = fichier.read_text(encoding="utf-8")
         titre = re.search(r"^titre:\s*(.*)$", texte, re.MULTILINE)
         titres.append(en_ligne(titre.group(1)) if titre else fichier.stem)
-        corps.append(f'<section class="chapitre">{chapitre_html(texte)}</section>')
+        corps.append(f'<section class="chapitre">{chapitre_html(texte, figure)}</section>')
     sommaire = "".join(f"<li>{titre}</li>" for titre in titres)
     feuille = (MANUEL / "manuel.css").read_text(encoding="utf-8")
     polices = (RACINE / "vendor" / "polices").as_uri()

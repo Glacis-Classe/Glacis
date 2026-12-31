@@ -83,7 +83,7 @@ AjouterTutoriel.classe(
         " ici, il se ferme sans rien enregistrer.",
       null,
       () => {
-        if (!document.querySelector(".fondDeDialogue") && (!Code.defini() || Code.actif())) Appel.prevoir();
+        if (!document.querySelector(".fondDeDialogue") && Code.permet()) Appel.prevoir();
       },
     ],
     [
@@ -235,7 +235,7 @@ AjouterTutoriel.classe(
     [
       '#metiersHistorique|#ongletsDeLaClasse [data-mode="metiers"]',
       "Vérifier et remplacer",
-      "« Historique » montre qui a eu chaque métier, semaine après semaine ; « Sans métier » exclut des élèves ; «" +
+      "« Historique » montre qui a eu chaque métier, semaine après semaine ; « Élèves sans métier » dit qui n’en a pas ; «" +
         " Nouveau tirage des métiers » refait la semaine après confirmation. Un responsable absent reçoit un bouton" +
         " Remplacer. Le tutoriel n’effectue aucune de ces actions.",
     ],
@@ -323,7 +323,7 @@ AjouterTutoriel.classe(
     [
       "#chipRappel",
       "Traiter un rappel",
-      "Le « ! » devient jaune pour une note du jour et rouge clignotant quand une alarme sonne. Un bandeau propose" +
+      "La cloche devient jaune pour une note du jour et rouge clignotante quand une alarme sonne. Un bandeau propose" +
         " alors + 5 min, Couper le son ou C’est noté pour l’arrêter ; une note se coche une fois faite." +
         " Aucune alarme ne sonne pendant le tutoriel.",
       null,

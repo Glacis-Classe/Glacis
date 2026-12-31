@@ -7,6 +7,7 @@
 import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { DOSSIER_NOM } from "../coeur/edition.js";
+import { melanger } from "../coeur/hasard.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
@@ -36,9 +37,9 @@ import {
   CONTROLES_ENTETE,
   CONTROLES_REGLAGES,
   estObjet,
-  filtrerMiseEnForme,
   MANQUANTS,
 } from "./seances-controles.js";
+import { filtrerMiseEnForme } from "./textes-mis-en-forme.js";
 import { PAGES_COUL } from "../tableaux/pages-enregistrees.js";
 
 /** Une séance enregistrée, telle que la liste des préférences la retient : son fichier, son nom, sa couleur, son niveau et sa période.
@@ -145,7 +146,7 @@ const RitSeances = /** @type {MembresDeSeances & ThisType<MembresDeSeances>} */ 
     const cle = RitLecture.cleListe(),
       verrou = RitMemo.verrou("lecture");
     const lecture = verrou?.data || {
-      mots: RitLecture.cle === cle ? [...RitLecture.mots] : [...RitLecture.liste()].sort(() => Math.random() - 0.5),
+      mots: RitLecture.cle === cle ? [...RitLecture.mots] : melanger(RitLecture.liste()),
     };
     RitMemo.poser("lecture", cle, lecture);
     return lecture;

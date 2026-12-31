@@ -7,6 +7,7 @@
 import { RIT_CALCULS_BO, ritCalc, ritComplement } from "./calculs-cp-bo.js";
 import { RIT_CALCULS_TABLES } from "./calculs-tables-decimaux.js";
 import { Rituels } from "./onglet-rituels.js";
+import { motAccorde } from "./problemes-enonces-outils.js";
 import { alea, choix } from "./rituels.js";
 
 /** @typedef {import("./calculs-cp-bo.js").ContexteDeCalcul} ContexteDeCalcul */
@@ -238,7 +239,7 @@ const RIT_CALCULS = {
       return ritCalc(
         `${nombre} + ${nombreDizaines}`,
         nombre + nombreDizaines,
-        `Ajouter ${nombreDizaines / 10} dizaines, garder les unités.`
+        `Ajouter ${nombreDizaines / 10} ${motAccorde(nombreDizaines / 10, "dizaines")}, garder les unités.`
       );
     },
   },

@@ -5,7 +5,7 @@
      N : écran noir · L : pointeur · M : miniatures · Échap : quitter (retour à la fenêtre, même page)
    Couche : fonctions (documents/). Emploie documents.js (libelleDocument) et le socle (AppliBureau, Panneaux).
    Données : aucune ; la page suivante est préparée à l'avance pour un changement immédiat.
-   Accroches : Panneaux.garderEchap (Échap quitte la présentation avant de fermer une fenêtre) ; écoute « resize » et
+   Accroches : annonce « presentation:change » (ouverte ou fermée) ; Panneaux.garderEchap (Échap quitte la présentation avant de fermer une fenêtre) ; écoute « resize » et
      « fullscreenchange » tant qu'elle est ouverte ; ouverte par le bouton « Présenter » de la fenêtre du PDF ou F5
      (documents/fenetre-document.js) ; tableaux/surcouche.js, demarrage/telecommande.js et accompagnement/assistant.js
      lisent Presentation.actif.
@@ -13,6 +13,7 @@
      ressort à la fermeture, sauf si elle y était déjà.
    Boucle admise avec documents.js et fenetre-document.js : voir documents.js. */
 import { AppliBureau } from "../coeur/appli-bureau.js";
+import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
@@ -55,6 +56,14 @@ const Presentation = {
   _num: 0,
   /** Le dernier numéro de page dessiné. */
   _dessine: 0,
+  /** Là où poser ce qui doit rester visible par-dessus l'écran (l'encre, la capsule du mode TBI, le projecteur) :
+   *  l'élément affiché seul en plein écran, la présentation, sinon la page. En plein écran de travail (touche F),
+   *  toute la page est affichée : c'est encore elle. @returns {HTMLElement} */
+  hote() {
+    const seul = document.fullscreenElement;
+    if (seul && seul !== document.documentElement) return /** @type {HTMLElement} */ (seul);
+    return this.actif && this.ecran?.isConnected ? this.ecran : document.body;
+  },
   /** Ouvre la présentation plein écran d'un PDF, à la page où se trouvait sa fenêtre. */
   /** @param {FenetreDocument} fenetre */
   ouvrir(fenetre) {
@@ -135,6 +144,7 @@ const Presentation = {
     ecran.focus();
     this.afficher();
     this.bouger();
+    Crochets.annoncer("presentation:change", true);
   },
   /** Ferme la présentation et ramène la fenêtre du document à la même page. */
   fermer() {
@@ -159,6 +169,7 @@ const Presentation = {
       if (toile && box) box.scrollTop = toile.offsetTop - 16;
       fenetre.panneau.querySelector('[data-commande-document="pres"]')?.focus();
     }
+    Crochets.annoncer("presentation:change", false);
   },
   /** Exécute la commande d'un bouton de la barre : page précédente ou suivante, écran noir, pointeur, miniatures,
    *  fin. */

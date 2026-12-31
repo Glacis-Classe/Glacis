@@ -1,8 +1,13 @@
-"""Résultats ↔ classeur Excel lié dans le dossier : écriture à chaque saisie, relecture des modifications faites dans Excel."""
+"""Résultats ↔ classeur Excel lié dans le dossier : écriture à chaque saisie, relecture des modifications faites dans Excel,
+classeur illisible jamais écrasé, case vidée ou changée des deux côtés (la note de Glacis reste, celle d'Excel est à vérifier)."""
 
 import asyncio, os
 from playwright.async_api import async_playwright
+from classeur_excel import LIRE, dans_excel
 from commun import url, lancer, verifier
+
+FEUILLES = ["Français", "Mathématiques", "Appréciations", "Compétences", "Lisez-moi", "Suivi Glacis"]
+MESSAGES = "[...document.querySelectorAll('.toast')].map(message => message.textContent)"
 
 
 async def controler_saisie_dans_le_classeur(page):
@@ -23,34 +28,37 @@ async def controler_saisie_dans_le_classeur(page):
     await page.wait_for_timeout(300)
     await page.click('.fenetreDialogue [data-action-classeur="creer"]')
     await page.wait_for_timeout(800)
-    lire = "(async () => { const d = await navigator.storage.getDirectory(); const r = await d.getDirectoryHandle('resultats'); const f = await (await r.getFileHandle('resultats.xlsx')).getFile(); return await lireXlsx(await f.arrayBuffer()); })()"
-    feuilles = await page.evaluate(lire)
-    verifier(
-        list(feuilles.keys()) == ["Français", "Mathématiques", "Appréciations", "Compétences", "Lisez-moi"],
-        f"feuilles : {list(feuilles.keys())}",
-    )
+    feuilles = await page.evaluate(LIRE)
+    verifier(list(feuilles.keys()) == FEUILLES, f"feuilles : {list(feuilles.keys())}")
     # saisie dans l'appli → le classeur suit
     await page.evaluate("Resultats.poser('c1', 'Bruno', 'PA')")
     await page.wait_for_timeout(2800)
-    feuilles = await page.evaluate(lire)
+    feuilles = await page.evaluate(LIRE)
     verifier(feuilles["Français"][3][1] == "PA", f"le classeur ne suit pas la saisie : {feuilles['Français'][3]}")
 
 
 async def controler_relecture_et_export(page):
     """Une modification faite dans Excel est relue au retour dans l'appli ; le fichier exporté s'ouvre dans un tableur (openpyxl)."""
-    # modification « dans Excel » → relue au retour dans l'appli
+    # modification « dans Excel » → relue au retour dans l'appli ; la case vidée de Bruno garde la note de Glacis
     await page.wait_for_timeout(50)
-    await page.evaluate(
-        """(async () => { const d = await navigator.storage.getDirectory(), r = await d.getDirectoryHandle('resultats'), h = await r.getFileHandle('resultats.xlsx');
-      const f = await lireXlsx(await (await h.getFile()).arrayBuffer()); f["Mathématiques"][2][1] = "A"; f["Mathématiques"][4][1] = "D"; f["Français"][3][1] = "";
-      const w = await h.createWritable(); await w.write(Xlsx.creer(Object.entries(f).map(([nom, lignes]) => ({nom, lignes:lignes.map(L => [...(L || [])].map(v => v ?? ""))})))); await w.close(); })()"""
+    geste = (
+        'feuilles["Mathématiques"][2][1] = "A"; feuilles["Mathématiques"][4][1] = "D"; feuilles["Français"][3][1] = ""'
     )
+    await page.evaluate(dans_excel(geste))
     await page.evaluate("ResultatsExcel.verifier()")
-    await page.wait_for_timeout(500)
     valeurs = await page.evaluate(
         "[Resultats.codeDe('c2','Alice'), Resultats.codeDe('c2','Chloé'), Resultats.codeDe('c1','Bruno'), Store.get('resultats').evals.c2?.Alice?.code]"
     )
-    verifier(valeurs == ["A", "D", "", "A"], f"modifications Excel non relues : {valeurs}")
+    verifier(valeurs == ["A", "D", "PA", "A"], f"modifications Excel non relues : {valeurs}")
+    messages = await page.evaluate(MESSAGES)
+    verifier(
+        any("vidée" in message and "faites-le dans Glacis" in message for message in messages),
+        f"la case vidée n'est pas dite : {messages}",
+    )
+    feuilles = await page.evaluate(LIRE)
+    verifier(
+        feuilles["Français"][3][1] == "PA", f"la note n'est pas revenue dans le classeur : {feuilles['Français'][3]}"
+    )
     # le fichier produit s'ouvre dans un tableur (vérifié avec openpyxl)
     async with page.expect_download() as telechargement:
         await page.click("#resultatsLierExcel")
@@ -76,8 +84,62 @@ async def controler_relecture_et_export(page):
             and feuille_appreciations["B2"].value in ("P1", "P2"),
             "feuille Appréciations mal formée",
         )
+        verifier(
+            classeur["Suivi Glacis"].sheet_state == "hidden" and classeur["Français"].sheet_state == "visible",
+            "la feuille de suivi doit être masquée, et elle seule",
+        )
     except ImportError:
         print("openpyxl absent : vérification du format sautée")
+
+
+async def controler_classeur_illisible(page):
+    """Classeur abîmé : il n'est pas écrasé, la fenêtre le dit, et la saisie faite entre-temps l'attend."""
+    await page.evaluate(
+        """(async () => { const d = await navigator.storage.getDirectory(), r = await d.getDirectoryHandle('resultats'), h = await r.getFileHandle('resultats.xlsx');
+      window.__bonClasseur = await (await h.getFile()).arrayBuffer(); const w = await h.createWritable(); await w.write("abîmé"); await w.close(); })()"""
+    )
+    await page.evaluate("Resultats.poser('c1', 'Alice', 'A')")
+    await page.evaluate("ResultatsExcel.synchroniser()")
+    contenu = "(async () => { const d = await navigator.storage.getDirectory(), r = await d.getDirectoryHandle('resultats'); return (await (await r.getFileHandle('resultats.xlsx')).getFile()).text(); })()"
+    verifier(await page.evaluate(contenu) == "abîmé", "un classeur illisible a été écrasé")
+    await page.click("#resultatsLierExcel")
+    alerte = await page.text_content(".fenetreDialogue .resultatsExcelAlerte")
+    verifier("ne se lit pas" in alerte, f"la fenêtre ne dit pas que le classeur est illisible : {alerte}")
+    await page.keyboard.press("Escape")
+    await page.evaluate(
+        """(async () => { const d = await navigator.storage.getDirectory(), r = await d.getDirectoryHandle('resultats'), h = await r.getFileHandle('resultats.xlsx');
+      const w = await h.createWritable(); await w.write(window.__bonClasseur); await w.close(); })()"""
+    )
+    await page.evaluate("ResultatsExcel.verifier()")
+    feuilles = await page.evaluate(LIRE)
+    verifier(
+        [feuilles["Français"][2][1], feuilles["Français"][3][1]] == ["A", "PA"],
+        f"classeur revenu : la saisie faite entre-temps n'y est pas : {feuilles['Français'][2:4]}",
+    )
+
+
+async def controler_saisies_a_verifier(page):
+    """La même case changée des deux côtés : Glacis garde la sienne, montre l'autre, et la retire une fois traitée."""
+    await page.evaluate("Resultats.poser('c1', 'Bruno', 'A')")
+    await page.evaluate(dans_excel('feuilles["Français"][3][1] = "NA"'))
+    await page.evaluate("ResultatsExcel.synchroniser()")
+    verifier(await page.evaluate("Resultats.codeDe('c1', 'Bruno')") == "A", "la note de Glacis a été remplacée")
+    await page.click("#resultatsLierExcel")
+    await page.wait_for_selector(".fenetreDialogue .resultatsExcelAVerifier")
+    lignes = await page.evaluate(
+        "[...document.querySelectorAll('.fenetreDialogue .resultatsExcelAVerifier tbody tr')].map(ligne => [...ligne.cells].map(cellule => cellule.textContent.trim()))"
+    )
+    verifier(
+        len(lignes) == 1 and lignes[0][0] == "Bruno" and "NA" in lignes[0] and "A" in lignes[0],
+        f"saisie à vérifier absente de la fenêtre : {lignes}",
+    )
+    feuilles = await page.evaluate(LIRE)
+    verifier("À vérifier" in feuilles and feuilles["À vérifier"][1][0] == "Bruno", "feuille « À vérifier » absente")
+    await page.click('.fenetreDialogue [data-action-classeur="verifie"]')
+    await page.wait_for_timeout(100)
+    await page.evaluate("ResultatsExcel.synchroniser()")
+    feuilles = await page.evaluate(LIRE)
+    verifier(list(feuilles.keys()) == FEUILLES, f"la feuille « À vérifier » reste après coup : {list(feuilles.keys())}")
 
 
 async def main():
@@ -92,6 +154,8 @@ async def main():
         await page.goto(url() + "?t=2026-11-05T17:20")
         await controler_saisie_dans_le_classeur(page)
         await controler_relecture_et_export(page)
+        await controler_classeur_illisible(page)
+        await controler_saisies_a_verifier(page)
         print("erreurs:", errs or "aucune")
         await navigateur.close()
 

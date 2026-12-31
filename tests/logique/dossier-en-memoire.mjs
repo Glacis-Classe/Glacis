@@ -11,6 +11,7 @@ import "./page-glacis.mjs";
 
 const { Crochets } = await import("../../src/coeur/crochets.js");
 const { Store } = await import("../../src/coeur/stockage.js");
+await import("../../src/coeur/stockage-autre-classe.js");
 await import("../../src/coeur/stockage-ecritures.js");
 await import("../../src/coeur/stockage-fichiers.js");
 await import("../../src/coeur/stockage-postes.js");
@@ -31,11 +32,28 @@ function relierUnDossier(fichiers = {}) {
   localStorage.clear();
   clearTimeout(Store.minuterie);
   clearTimeout(Store.reprise);
-  for (const ensemble of [Store.attente, Store.enCours, Store.alertees, Store.aReprendre]) ensemble.clear();
+  for (const cles of [
+    Store.attente,
+    Store.enCours,
+    Store.alertees,
+    Store.aReprendre,
+    Store.sansCopie,
+    Store.illisiblesDits,
+  ])
+    cles.clear();
   for (const liste of [Store.conflits, Store.reunions, messages]) liste.length = 0;
   const dossier = new DossierMemoire("Glacis");
   for (const [chemin, valeur] of Object.entries(fichiers)) dossier.poser(chemin, enTexte(valeur));
-  Object.assign(Store, { ecrire: ecrireVraiment, gele: false, lectureSeule: null, reprise: null, departs: {} });
+  Object.assign(Store, {
+    ecrire: ecrireVraiment,
+    gele: false,
+    enPartance: null,
+    lectureSeule: null,
+    reprise: null,
+    departs: {},
+    reglagesRepris: {},
+  });
+  Store.sansCopieDit = false;
   Store.retablir({ dir: dossier, memoire: {}, connus: {} });
   return dossier;
 }

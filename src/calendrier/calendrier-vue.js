@@ -11,6 +11,7 @@ import { CROIX_DU_JOUR_COCHE, MOIS_PIC } from "./calendrier-dessins.js";
 import { ajouterJours, Calendrier, dateDuTexte, JOURS_COURTS, memeJour, VueCal } from "./calendrier.js";
 import { rafraichirEntete } from "../coeur/application.js";
 import { Code } from "../coeur/code-protection.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { svg } from "../coeur/icones.js";
 import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -68,7 +69,9 @@ const EditeurJour = {
       return html`<button class="boutonTypeEvenement${genre.id === this.typeChoisi ? " on" : ""}" data-genre-evenement="${genre.id}">${pastille}${genre.nom}</button>`;
     };
     const indication = `Texte (facultatif) : ${Calendrier.type(this.typeChoisi).nom}`;
-    const etiquettes = (j.tags || []).map(ligneEtiquette);
+    const etiquettes = (j.tags || []).map(ligneEtiquette),
+      ajouter = html`<input type="text" id="editionJourTexte" aria-label="Texte de l'étiquette" placeholder="${indication}">\
+<button class="btn actionPrincipale" id="editionJourAjouter">Ajouter</button>`;
     corps.innerHTML = html`<div class="calendrierEdition">
       <section><h3>Ce jour-là</h3>
         <div class="groupeTroisBoutons">${ecoleOuPas}
@@ -78,7 +81,7 @@ const EditeurJour = {
       <section><h3>Étiquettes</h3>
         <div class="liste">${etiquettes.length ? etiquettes : html`<span class="small">Aucune étiquette.</span>`}</div>
         <div class="types">${types.map(boutonGenre)}</div>
-        <div class="ligne"><input type="text" id="editionJourTexte" placeholder="${indication}"><button class="btn actionPrincipale" id="editionJourAjouter">Ajouter</button></div>
+        <div class="ligne">${ajouter}</div>
       </section>
       <section><h3>Note personnelle</h3>
         <textarea id="editionJourNote" placeholder="Visible seulement ici, en mode modification.">${j.note || ""}</textarea>
@@ -165,8 +168,21 @@ const ordinal = n => (n === 1 ? "1er" : n + "e");
 /** Un élément de la page déjà construite (il existe : l'écran vient d'être dessiné).
  *  @param {string} selecteur @param {ParentNode} [racine] @returns {HTMLInputElement} */
 const element = (selecteur, racine = document) => /** @type {HTMLInputElement} */ ($(selecteur, racine));
+/** Le calendrier reste ouvert, mais ne se modifie plus ; une étiquette tapée et pas encore ajoutée est rendue après le
+ *  code. */
+const MODIFIER_LE_CALENDRIER = declarerEcranProtege("Modifier le calendrier", {
+  fenetres: ["jour"],
+  saisies: "#editionJourTexte",
+  refermer: () => VueCal.quitterLaModification(),
+});
 VueCal.declarerPartie(
   /** @type {Partial<MembresDeVueCal> & ThisType<MembresDeVueCal>} */ ({
+    /* Glacis se verrouille : le calendrier ouvert se redessine tel que la classe le voit */
+    quitterLaModification() {
+      if (!this.edition) return;
+      this.edition = false;
+      this.rendre();
+    },
     /* une fenêtre d'outil (déplaçable, agrandissable) au lieu d'un plein écran */
     ouvrir() {
       if (!this.mois) {
@@ -350,7 +366,7 @@ VueCal.declarerPartie(
         };
         // entrer en modification demande le code ; en sortir non
         element("#calEdit", fenetre).onclick = async () => {
-          if (!this.edition && !(await Code.exiger("Modifier le calendrier"))) return;
+          if (!this.edition && !(await Code.exiger(MODIFIER_LE_CALENDRIER))) return;
           this.edition = !this.edition;
           if (!this.edition) Panneaux.fermer("jour");
           this.rendre();

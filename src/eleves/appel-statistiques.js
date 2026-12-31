@@ -218,7 +218,7 @@ const LEGENDE_GRILLE = html`<span class="appelHistoriqueLegende"><i data-etat-de
   data-etat-demi="sansAppel"></i> pas d'appel <i data-etat-demi="pasInscrit"></i> non inscrit</span>`;
 /** La phrase d'aide sous les statistiques. */
 const AIDE_STATISTIQUES =
-  "Tout est compté en demi-journées. Absence motivée : un motif est indiqué (maladie, rendez-vous, raison familiale, " +
+  "Tout est compté en demi-journées. Absence motivée : un motif est indiqué (motif donné, raison familiale, " +
   "absence prévenue, autre). Sans motif : « non précisé » ou « sans nouvelles ». Un retard n'est pas une absence. " +
   "Les demi-journées sans appel comptent comme présentes.";
 /** La phrase d'aide sous la grille du mois. */

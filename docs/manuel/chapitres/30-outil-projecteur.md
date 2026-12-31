@@ -9,12 +9,15 @@ une ligne de lecture, une case du tableau de numération, une image. Il marche *
 
 ![Le projecteur allumé sur l'écran d'accueil](images/projecteur.png)
 
-1. **L'icône du projecteur**, dans la barre de menus : elle l'allume et l'éteint. La touche `P` fait de même.
+1. **La lampe torche**, dans la barre de menus : elle allume et éteint le projecteur. La touche `P` fait de même.
 2. **Le faisceau** : il suit la souris ; un clic le **fixe** là où il est.
 3. **La capsule** de ses commandes, en bas de l'écran.
 
 On peut aussi l'allumer depuis la **boîte à outils** (languette « Outils » au bord gauche) : il s'allume alors au
 centre de l'écran.
+
+Sur un **écran interactif** (mode TBI), la lampe torche quitte la barre du haut pour rester à portée de main : elle est
+dans la **capsule**, en bas à gauche de l'écran, à côté du feutre ; sur les Tableaux, elle est dans le **dock**.
 
 ## Fixer le faisceau
 

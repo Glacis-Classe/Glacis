@@ -53,9 +53,11 @@ const CULTURE_FAITS = {
       "s",
       "la savante française Marguerite Perey annonce qu'elle a découvert un nouvel élément chimique, le francium.",
     ],
-    [1968, "e", "la sonde Surveyor 7 se pose sur la Lune."],
   ],
-  "01-10": [[1863, "i", "le premier métro du monde ouvre à Londres."]],
+  "01-10": [
+    [1863, "i", "le premier métro du monde ouvre à Londres."],
+    [1968, "e", "la sonde Surveyor 7 se pose sur la Lune, tout près d'un grand cratère."],
+  ],
   "01-11": [[1922, "s", "au Canada, un garçon malade du diabète est soigné pour la première fois avec de l'insuline."]],
   "01-12": [
     [1628, "l", "Charles Perrault naît. Il écrira « Le Petit Chaperon rouge » et « Le Chat botté »."],
@@ -153,7 +155,7 @@ const CULTURE_FAITS = {
     [1564, "s", "Galilée naît en Italie."],
     [1874, "x", "l'explorateur des pôles Ernest Shackleton naît."],
   ],
-  "02-16": [[1923, "a", "l'archéologue Howard Carter ouvre la chambre du trésor de Toutânkhamon, en Égypte."]],
+  "02-16": [[1923, "a", "l'archéologue Howard Carter ouvre la chambre où repose le pharaon Toutânkhamon, en Égypte."]],
   "02-17": [[1781, "s", "René Laennec naît. Ce médecin inventera le stéthoscope, pour écouter le cœur."]],
   "02-18": [
     [1930, "e", "Clyde Tombaugh découvre Pluton."],
@@ -164,7 +166,9 @@ const CULTURE_FAITS = {
     [1962, "e", "John Glenn est le premier Américain à faire le tour de la Terre en fusée."],
     [1986, "e", "la station spatiale Mir est lancée."],
   ],
-  "02-21": [[1804, "i", "en Angleterre, la première locomotive à vapeur roule sur des rails."]],
+  "02-21": [
+    [1804, "i", "au pays de Galles, une locomotive à vapeur tire un train sur des rails pour la première fois."],
+  ],
   "02-22": [
     [1857, "s", "Heinrich Hertz naît. Il découvrira les ondes radio."],
     [1864, "l", "Jules Renard naît. Il écrira « Poil de carotte »."],
@@ -307,11 +311,7 @@ const CULTURE_FAITS = {
   "05-01": [[1851, "i", "la première Exposition universelle ouvre à Londres, dans un immense palais de verre."]],
   "05-02": [[1952, "i", "le Comet fait le premier voyage d'un avion de ligne à réaction avec des passagers."]],
   "05-03": [
-    [
-      1977,
-      "s",
-      "Maryam Mirzakhani naît. Elle sera la première femme à recevoir la médaille Fields, un très grand prix de mathématiques.",
-    ],
+    [1919, "m", "le chanteur américain Pete Seeger naît. Il créera avec un ami la chanson « Si j'avais un marteau »."],
   ],
   "05-04": [[1958, "a", "l'artiste Keith Haring naît. Il dessinera des personnages tout simples et joyeux."]],
   "05-05": [
@@ -334,6 +334,11 @@ const CULTURE_FAITS = {
     [1820, "s", "Florence Nightingale naît. Elle changera la façon de soigner les malades."],
     [1899, "l", "le poète Maurice Carême naît en Belgique."],
     [1845, "m", "le compositeur Gabriel Fauré naît."],
+    [
+      1977,
+      "s",
+      "Maryam Mirzakhani naît en Iran. Elle sera la première femme à recevoir la médaille Fields, un très grand prix de mathématiques.",
+    ],
   ],
   "05-13": [
     [1882, "a", "le peintre Georges Braque naît."],
@@ -443,7 +448,9 @@ const CULTURE_FAITS = {
     [1997, "e", "la sonde Mars Pathfinder se pose sur Mars avec son petit robot."],
     [2012, "s", "des savants annoncent la découverte du boson de Higgs, une minuscule particule."],
   ],
-  "07-05": [[1996, "s", "la brebis Dolly naît : c'est le premier mammifère cloné."]],
+  "07-05": [
+    [1996, "s", "la brebis Dolly naît : c'est le premier mammifère cloné à partir d'une cellule d'un animal adulte."],
+  ],
   "07-06": [[1885, "s", "Louis Pasteur soigne pour la première fois un enfant mordu par un chien malade de la rage."]],
   "07-07": [[1860, "m", "le compositeur Gustav Mahler naît."]],
   "07-08": [
@@ -480,10 +487,7 @@ const CULTURE_FAITS = {
   "07-18": [
     [1976, "p", "Nadia Comaneci obtient la première note parfaite, 10 sur 10, en gymnastique aux Jeux olympiques."],
   ],
-  "07-19": [
-    [1834, "a", "le peintre Edgar Degas naît à Paris."],
-    [1799, "l", "la comtesse de Ségur naît. Elle écrira « Les Malheurs de Sophie »."],
-  ],
+  "07-19": [[1834, "a", "le peintre Edgar Degas naît à Paris."]],
   "07-20": [
     [1969, "e", "le module lunaire d'Apollo 11 se pose sur la Lune."],
     [1976, "e", "la sonde Viking 1 se pose sur Mars."],
@@ -566,7 +570,13 @@ const CULTURE_FAITS = {
     ],
   ],
   "08-28": [[1749, "l", "l'écrivain allemand Johann Wolfgang von Goethe naît."]],
-  "08-29": [[1831, "s", "Michael Faraday réussit à produire de l'électricité avec un aimant qui bouge."]],
+  "08-29": [
+    [
+      1831,
+      "s",
+      "Michael Faraday enroule deux fils autour d'un anneau de fer. Quand il branche l'un à une pile, un courant apparaît un instant dans l'autre.",
+    ],
+  ],
   "08-30": [[1797, "l", "Mary Shelley naît. Elle écrira « Frankenstein »."]],
   "08-31": [[1870, "h", "Maria Montessori naît en Italie. Elle inventera une nouvelle façon d'apprendre à l'école."]],
   /* ----- septembre ----- */
@@ -574,11 +584,13 @@ const CULTURE_FAITS = {
     [
       1859,
       "e",
-      "l'astronome Richard Carrington observe d'énormes taches sur le Soleil, pendant une très forte tempête solaire.",
+      "l'astronome Richard Carrington voit un éclair très brillant sur le Soleil : c'est la première éruption solaire jamais observée.",
     ],
     [1902, "a", "le film « Le Voyage dans la Lune », de Georges Méliès, sort au cinéma."],
   ],
-  "09-02": [[1752, "h", "au Royaume-Uni, le lendemain du 2 septembre est le 14 septembre : on change de calendrier."]],
+  "09-02": [
+    [1752, "h", "en Grande-Bretagne, le lendemain du 2 septembre est le 14 septembre : on change de calendrier."],
+  ],
   "09-03": [[1976, "e", "la sonde Viking 2 se pose sur Mars."]],
   "09-04": [[1882, "i", "Thomas Edison allume la première centrale électrique d'une ville, à New York."]],
   "09-05": [
@@ -646,7 +658,7 @@ const CULTURE_FAITS = {
     [
       1995,
       "e",
-      "deux astronomes annoncent la découverte de la première planète qui tourne autour d'une autre étoile que le Soleil.",
+      "deux astronomes suisses annoncent la découverte de la première planète qui tourne autour d'une étoile semblable au Soleil.",
     ],
   ],
   "10-07": [

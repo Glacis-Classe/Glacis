@@ -128,20 +128,45 @@ const Edition = {
 
 /** Le mode remplaçant de la classe : est-il en cours sur ce poste ? Il dure tant que l'enseignant ne l'a pas quitté, même
  *  si Glacis est fermé puis rouvert : il est donc gardé dans le navigateur, et lu ici, avant tout le reste. Il s'engage et
- *  se quitte par remplacant/mode-remplacant.js ; ce qu'il ouvre et ce qu'il ferme : coeur/droits-acces.js. */
+ *  se quitte par remplacant/mode-remplacant.js ; ce qu'il ouvre et ce qu'il ferme : coeur/droits-acces.js.
+ *  Il vaut pour toutes les fenêtres de Glacis de ce poste. Chacune ne change de règles que par un passage entier
+ *  (coeur/passage-remplacant.js) : actif() dit donc ce qu'elle suit, et changeAilleurs() ce qu'il lui reste à suivre. */
 const ModeRemplacant = {
   cle: PREFIXE_DES_CLES + "-mode-remplacant",
   /** Vrai pendant le mode ; null tant que le navigateur n'a pas été lu. @type {?boolean} */
   _actif: null,
+  /** Faux si le navigateur a refusé de garder le mode : il ne vaut que pour cette fenêtre, le temps de la page. */
+  _partage: !DEMO, // la classe de démonstration vide ses clés à chaque ouverture : chaque fenêtre suit la sienne
+  /** Vrai du début du passage jusqu'à ce que le mode soit actif : ce qui attend s'enregistre encore, mais aucun écran de
+   *  l'enseignant ne s'ouvre plus. */
+  sEngage: false,
+  /** Ce que le navigateur en garde, pour toutes les fenêtres. */
+  enregistre() {
+    try {
+      return localStorage.getItem(this.cle) === "1";
+    } catch {
+      this._partage = false; // stockage du navigateur refusé : le mode ne dure que le temps de la page
+      return false;
+    }
+  },
   /** Vrai si le mode remplaçant est engagé sur ce poste. */
   actif() {
-    if (this._actif === null)
-      try {
-        this._actif = localStorage.getItem(this.cle) === "1";
-      } catch {
-        this._actif = false; // stockage du navigateur refusé : le mode ne dure que le temps de la page
-      }
+    this._actif ??= this.enregistre();
     return this._actif;
+  },
+  /** Vrai si une autre fenêtre a engagé ou quitté le mode, et que celle-ci ne l'a pas encore suivie. */
+  changeAilleurs() {
+    if (!this._partage || this.sEngage) return false;
+    const enregistre = this.enregistre();
+    return this._partage && enregistre !== this.actif();
+  },
+  /** Cette fenêtre suit l'autre : elle prend le mode tel que le navigateur le garde, sans rien y écrire. @param {boolean} actif */
+  suivre(actif) {
+    this._actif = actif;
+  },
+  /** Le début et la fin du passage vers le mode. @param {boolean} commence */
+  noterLePassage(commence) {
+    this.sEngage = commence;
   },
   /** Engage le mode (vrai) ou le quitte (faux), et s'en souvient sur ce poste. @param {boolean} actif */
   noter(actif) {
@@ -150,7 +175,7 @@ const ModeRemplacant = {
       if (actif) localStorage.setItem(this.cle, "1");
       else localStorage.removeItem(this.cle);
     } catch {
-      // stockage du navigateur refusé : le mode ne dure que le temps de la page
+      this._partage = false; // stockage du navigateur refusé : le mode ne dure que le temps de la page
     }
   },
 };

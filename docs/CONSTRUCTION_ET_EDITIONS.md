@@ -140,8 +140,8 @@ de l'enseignant y sont **grisées** et un clic montre une capture de ce qu'elles
   publie ensemble. **Rien n'est publié sans l'accord du responsable du projet.**
 - **Publication** : `python3 build/manuel.py --apercus` prend les captures des aperçus, puis
   `python3 build/publier-en-ligne.py` construit la version en ligne et la contrôle (balise `en-ligne`, aucun aperçu
-  manquant). L'action « Publier » la met dans le paquet de chaque version stable ; le site la sert à
-  `https://glacis-classe.fr/essayer/` ([`PUBLICATION.md`](PUBLICATION.md)).
+  manquant). L'action « Publier » la met dans le paquet de chaque version, bêtas comprises ; le site sert celle de la plus
+  récente à `https://glacis-classe.fr/essayer/` ([`PUBLICATION.md`](PUBLICATION.md)).
 - Contrôle : `tests/version_en_ligne.py` (construit la version en ligne si elle manque) et `tests/tutoriel_vivant.py` (chaque
   geste de la liste se fait dans la page).
 

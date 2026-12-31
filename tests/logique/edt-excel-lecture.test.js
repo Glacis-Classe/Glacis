@@ -11,7 +11,6 @@ import {
   defautDeLaLigne,
   diffVide,
   emploiDuTempsImporte,
-  iconeDuCreneau,
   ligneInactive,
   texteRaccourciPourLApercu,
   valeurDuChamp,
@@ -60,7 +59,7 @@ bloc("classeur minimal : un jour, deux créneaux, matières devinées", () => {
   vrai(analyse.jours.lundi[0]._devine.type, "type deviné d'après le titre");
   vrai(!analyse.jours.lundi[1]._devine.type, "type du fichier : pas deviné");
   egal(analyse.alertes, []);
-  egal(analyse.types.maths, { nom: "Maths", icone: "nombres" }, "types de base présents");
+  egal(analyse.types.maths, { nom: "Maths", icone: "matiere-maths" }, "types de base présents");
 });
 bloc("lignes inutilisables : alerte et ligne écartée", () => {
   const analyse = analyser(
@@ -225,28 +224,11 @@ bloc("lignes inactives : non, n, 0, false", () => {
   );
   egal(ligneInactive(ligne(false)), true, "case Excel booléenne");
 });
-bloc("couleur gardée, défauts de ligne, icône d'un créneau", () => {
+bloc("couleur gardée, défauts de ligne", () => {
   egal(couleurGardee("#fff", { couleur: "#000" }), { couleur: "#fff" });
   egal(couleurGardee(null, { couleur: "#000" }), { couleur: "#000" });
   egal(couleurGardee(null, undefined), {});
   egal(defautDeLaLigne({ get: () => "" }, "08:30", "09:00", "Lecture"), null);
-  const rapport = { types: { maths: { icone: "nombres" } } };
-  egal(
-    iconeDuCreneau("nombres", { type: "x", icone: "etoile" }, "maths", rapport),
-    "nombres",
-    "icône du tableau connue"
-  );
-  egal(
-    iconeDuCreneau("???", { type: "maths", icone: "calcul" }, "maths", rapport),
-    "calcul",
-    "type deviné = type retenu"
-  );
-  egal(iconeDuCreneau("", { type: "francais", icone: "livre" }, "maths", rapport), "nombres", "icône du type");
-  egal(
-    iconeDuCreneau("", { type: "francais", icone: "livre" }, "inconnu", rapport),
-    "livre",
-    "icône devinée en dernier"
-  );
 });
 bloc("texte raccourci de l'aperçu et valeur d'un champ", () => {
   egal(texteRaccourciPourLApercu("court"), "court");
@@ -370,12 +352,35 @@ bloc("rapprocher : une matière devinée est signalée, une matière de Glacis e
     avant
   );
   egal(e.jours.lundi[0].type, "musique", "le fichier ne dit rien : la matière de Glacis reste");
-  egal(e.jours.lundi[0].icone, "note");
+  egal(e.jours.lundi[0].icone, undefined, "l'icône de sa matière : elle se calcule");
   egal(diff.devines.length, 0, "créneau déjà connu : rien à confirmer");
   const neuf = lecteur.rapprocher(analyser(classeur([["Lundi", "8h30", "9h", "Dictée", "", "", "", "", "", "", ""]])), {
     jours: {},
   });
   egal(neuf.diff.devines.length, 1, "créneau nouveau, matière devinée : à confirmer");
+});
+bloc("colonne « Icône » : seul un pictogramme choisi à la main se lit, se garde et se dit changé", () => {
+  const ligne = (titre, matiere, icone) => ["Lundi", "8h30", "9h", titre, matiere, icone, "", "", "", "", ""],
+    lire = lignes => analyser(classeur(lignes)),
+    lundi = (analyse, avant) => lecteur.rapprocher(analyse, avant);
+  const icone = analyse => analyse.jours.lundi[0].icone;
+  egal(icone(lire([ligne("Dictée", "Français", "ardoise")])), undefined, "celle que l'ancienne règle donnait");
+  egal(icone(lire([ligne("Dictée", "Français", "livre")])), undefined, "celle de la matière");
+  egal(icone(lire([ligne("Dictée", "Français", "coeur")])), "coeur", "une autre : choisie");
+  egal(icone(lire([ligne("Dictée", "Français", "matiere-poesie")])), "matiere-poesie");
+  /* Glacis garde une icône choisie que le fichier ne dit pas ; une ancienne icône devinée ne compte pas pour un changement */
+  const avant = {
+    jours: {
+      lundi: [{ id: "c-dictee", titre: "Dictée", debut: "08:30", fin: "09:00", type: "francais", icone: "coeur" }],
+    },
+  };
+  const garde = lundi(lire([ligne("Dictée", "Français", "")]), avant);
+  egal([garde.e.jours.lundi[0].icone, garde.diff.vide], ["coeur", true]);
+  const ancienne = structuredClone(avant);
+  ancienne.jours.lundi[0].icone = "ardoise";
+  egal(lundi(lire([ligne("Dictée", "Français", "")]), ancienne).diff.vide, true, "rien n'a changé");
+  const choisie = lundi(lire([ligne("Dictée", "Français", "matiere-poesie")]), ancienne).diff;
+  egal(choisie.jours[0].modifs[0].champs, ["icone"]);
 });
 bloc("rapprocher : une grille ne touche ni aux périodes ni aux types de Glacis", () => {
   const ancien = {
@@ -459,7 +464,11 @@ bloc("types complets : ceux de base d'abord, couleur en minuscules", () => {
     maths: { nom: "Calcul", icone: "nombres", couleur: "#ABCDEF" },
     "x-a": { nom: "A", icone: "etoile" },
   });
-  egal(complets.maths, { nom: "Calcul", icone: "nombres", couleur: "#abcdef" });
+  egal(
+    complets.maths,
+    { nom: "Calcul", icone: "matiere-maths", couleur: "#abcdef" },
+    "icône d'avant : celle d'aujourd'hui"
+  );
   egal(complets["x-a"], { nom: "A", icone: "etoile" });
   egal(complets.pause.nom, "Pause");
   egal(Object.keys(lecteur.typesComplets(undefined)).length, 10);

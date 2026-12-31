@@ -28,14 +28,6 @@
   border-radius: var(--rf-r-s);
   cursor: pointer;
 }
-:is(#sauverLaPageDuTableau, #imprimerLeTableau) .tuileDOutil {
-  width: 2.35rem;
-  height: 2.35rem;
-}
-:is(#sauverLaPageDuTableau, #imprimerLeTableau) .tuileDOutil svg {
-  width: 1.8rem;
-  height: 1.8rem;
-}
 :is(#sauverLaPageDuTableau, #imprimerLeTableau):hover {
   background: var(--soft);
 }

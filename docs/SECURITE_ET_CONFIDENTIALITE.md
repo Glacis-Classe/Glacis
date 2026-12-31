@@ -20,7 +20,8 @@ secrets GitHub. Le PC de classe est en libre accès : Réglages et Résultats so
 | Informations de santé (PAI) | uniquement dans la notice du remplaçant (`reglages/notice-remplacant.docx`) ; sections **repliées** à l'affichage ; un prénom écrit dans les repères ou le mot de l'enseignant, lus sans code, est signalé |
 | Remplacement | le remplaçant entre sans code ; une seule table (`coeur/droits-acces.js`), appliquée au stockage, ferme les résultats, la fluence, les jours passés, les sauvegardes et les archives. **Limite, écrite dans les Réglages** : Glacis les ferme à l'écran, les fichiers du dossier restent lisibles avec un autre logiciel |
 | Archives du cahier journal | un Word par journée, **sans prénom** (test `archives_cahier_journal`) |
-| Fichiers Excel des résultats, données LSU | restent dans le dossier de la classe (`resultats/`) |
+| Fichiers Excel des résultats | restent dans le dossier de la classe (`resultats/`) ; la feuille masquée « Suivi Glacis » ne porte que des empreintes, sans prénom ni note lisibles ; un bandeau ne donne que des nombres, le détail est dans la fenêtre « Résultats et Excel » |
+| Aucune information demandée sans usage | ni INE, ni accompagnement (PPRE, PAP…), ni nom de la direction : la fenêtre « Livret (LSU) » qui les demandait est retirée ; ce qu'elle avait enregistré est effacé du dossier après un avertissement (`resultats/informations-lsu-retirees.js`, test `informations_lsu_retirees`) ; les sauvegardes déjà faites le gardent |
 
 Le choix du stockage du dossier (dossier synchronisé par Nuage, disque, clé USB) appartient à l'enseignant ; l'application
 n'y ajoute aucun transfert. Les règles de protection des données personnelles qui s'appliquent à l'école (RGPD,
@@ -29,17 +30,27 @@ protection des données** si la diffusion aux collègues ou une version en ligne
 
 ## 2. Code de protection
 
-- Protège **Réglages**, **Résultats**, les notes, les rapports et la modification du calendrier (`Code.exiger`).
-- Code à **4 chiffres** (pavé numérique, trois essais, puis **attente croissante** : 30 s, 1 min, 2 min… jusqu'à 15 min,
+- Protège **Réglages**, **Résultats**, les notes, le bilan des fiches de préparation, les rapports et la modification du calendrier. Chaque écran protégé
+  **s'inscrit une fois** (`declarerEcranProtege`, `coeur/ecrans-proteges.js`) avec de quoi se fermer ; `Code.exiger` ne prend
+  qu'un écran inscrit. Supprimer une fiche de préparation dont le bilan est écrit demande aussi le code.
+- **Le verrou ferme tous les écrans protégés** : au clic (accès rapides de la barre de menus ; dans toutes les fenêtres de
+  Glacis ouvertes sur ce poste), après **30 minutes** sans un
+  geste, ou au réveil de l'ordinateur si ce délai est passé. Rien n'est enregistré par la fermeture, sauf un champ qui
+  s'enregistre toujours en le quittant ; un texte en cours, ou validé juste avant une question restée sans réponse, est rendu quand
+  le code est redonné, si Glacis reste ouvert. Une question demandée par un travail commencé avant le verrou ne s'ouvre pas
+  (`DialogueProtege`), et Glacis le dit. Un code choisi, changé ou supprimé vaut aussitôt dans toutes les fenêtres de Glacis
+  ouvertes sur ce poste, et sur un autre ordinateur dès que le dossier y est relu. La dernière feuille préparée pour l'imprimante est retirée de la page. Tests :
+  `ecrans-proteges.test.js` (logique), `verrou_ferme_tout`, `verrou_gestes`, `verrou_suites`, `verrouillage_resultats`.
+- Code à **4 chiffres** (pavé numérique, trois codes faux de suite, puis **attente croissante** : 30 s, 1 min, 2 min… jusqu'à 15 min,
   gardée dans le navigateur, clé `glacis-code-attente` ; audit de sécurité, lot E) ; seule une **empreinte SHA-256** (de `"glacis:" + code`) est
   stockée (`prefs.codeHash`) ; un code enregistré autrefois par une page sans SHA-256 (empreinte courte « f… ») se vérifie
   toujours (`Code.codeJuste`), mais aucune nouvelle empreinte ne prend cette forme ; code oublié : retirer la ligne `codeHash` de `reglages/preferences.json` (écrit dans Réglages › Code de
-  protection, plus dans le message d'échec) ; reverrouillage après **30 minutes** d'inactivité ;
-  verrouillage manuel (accès rapides de la barre de menus) ; Résultats masqués immédiatement au verrouillage (test `verrouillage_resultats`).
+  protection, plus dans le message d'échec).
 - Ce n'est **pas un chiffrement** : les fichiers JSON du dossier restent lisibles par qui a accès au dossier, et 4 chiffres
   se devinent. La protection vise l'usage quotidien sur un PC en libre accès, pas un attaquant.
 - **Réinitialisation cachée** (7 clics sur « Version… ») : code redemandé, saisie de « RÉINITIALISER », sauvegarde
-  complète avant d'effacer le dossier ; doit rester **inaccessible à un utilisateur ordinaire**.
+  complète, relue, avant d'effacer toutes les données de la classe et ce que les applis ont gardé (les documents, les thèmes,
+  les applis et les sauvegardes restent) ; doit rester **inaccessible à un utilisateur ordinaire**.
 
 ## 3. Réseau
 
@@ -79,8 +90,8 @@ Windows, ce code aurait les mêmes droits que la page). Règles, tenues par le s
 | Vignette d'un `.tableau.json` | `documents/documents.js` | image intégrée seulement (`imageIntegree`), posée par le DOM |
 | Image posée sur un tableau | `tableaux/actions.js` | `src` passé par `imageIntegree`, largeur en nombre, posés par le DOM (défense même si les réglages ont été modifiés) |
 | Plan de classe (« Ouvrir un fichier ») | `Plan.planImporte` (`preparer/plan-de-classe.js`) | plan recopié champ par champ : nombres bornés, meubles, règles et zones pris dans les listes de l'appli, identifiants refaits |
-| Séance de rituels (`.rituels.json`) | `RitSeances.valider` (`rituels/seances.js`), à la lecture et à la reprise | type de chaque champ, listes de valeurs et nombres bornés contrôlés (cartes, problème, schémas, affichage repris), fichier refusé avec un message sinon ; les textes posés en HTML (questions, réponses et explications, énoncé du problème) passent par `filtrerMiseEnForme` (`rituels/seances-controles.js`) : seules les balises que Glacis y écrit (`<b>`, `<i>` et leurs deux classes) restent, toute autre s'affiche comme du texte ; pictogrammes et quantités échappés au dessin |
-| Classeur de résultats (`.xlsx`) | `ResultatsExcel.importer` (`resultats/resultats-excel-lecture.js`) | élèves et codes comparés à ceux de la classe ; un nom ou un code inconnu n'est que montré, comme du texte, dans l'avertissement |
+| Séance de rituels (`.rituels.json`) | `RitSeances.valider` (`rituels/seances.js`), à la lecture et à la reprise | type de chaque champ, listes de valeurs et nombres bornés contrôlés (cartes, problème, schémas, affichage repris), fichier refusé avec un message sinon ; les textes posés en HTML (questions, réponses et explications, énoncé du problème) passent par `filtrerMiseEnForme` (`rituels/textes-mis-en-forme.js`), comme ceux d'une série gardée : seules les balises que Glacis y écrit (`<b>`, `<i>` et leurs deux classes) restent, toute autre s'affiche comme du texte ; pictogrammes et quantités échappés au dessin |
+| Classeur de résultats (`.xlsx`) | `ResultatsExcel.importer` (`resultats/resultats-excel-lecture.js`) | élèves et codes comparés à ceux de la classe ; un nom ou un code inconnu n'est que montré, comme du texte, dans la fenêtre « Résultats et Excel » et la feuille « À vérifier » |
 | Thème importé | `nettoyerForme` (`themes/nettoyage-dessins.js`) | dessin filtré par liste blanche, déjà en place |
 | Emploi du temps et configuration Excel | `journee/edt-excel.js`, `journee/configuration-classe.js` | couleurs et icônes vérifiées, textes échappés, déjà en place |
 

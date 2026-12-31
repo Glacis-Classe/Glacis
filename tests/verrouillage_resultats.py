@@ -26,7 +26,8 @@ async def controler_verrou_au_demarrage(page):
     await page.locator(".codeSecretPave").wait_for()
     assert await page.locator("#start").is_visible()
     await taper("1234")
-    await page.wait_for_function("!document.querySelector('#start').offsetParent")
+    # le code se referme 120 ms après le quatrième chiffre : une autre fenêtre ouverte avant l'annulerait
+    await page.locator("#start").wait_for(state="hidden")
     await page.evaluate("Code.verrouiller(false)")  # la suite part d'une classe ouverte, résultats fermés
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
 
@@ -67,16 +68,17 @@ async def controler_verrou_au_demarrage(page):
 
 
 async def controler_expiration_du_minuteur(ouvrir, est_verrouille, nom, contexte, page, erreurs):
-    """Expiration réelle du minuteur, avec le dialogue LSU et un brouillon ouvert."""
-    # Expiration réelle du minuteur, avec le dialogue LSU et un brouillon ouvert.
+    """Expiration réelle du minuteur, avec la fenêtre des réglages ouverte et une saisie en attente."""
+    # Expiration réelle du minuteur : la fenêtre se ferme, ce qui y était écrit n'est pas enregistré.
     await ouvrir()
     await page.click('[data-vue-resultats="appr"]')
-    avant = await page.evaluate("Resultats.lsu().uai || ''")
-    await page.click("#resultatsInfosLivret")
-    await page.fill("#livretCodeEtablissement", "0571234A")
+    avant = await page.evaluate("Resultats.reg().seuils.A")
+    await page.click("#resultatsReglages")
+    await page.fill("#resultatsSeuilA", str(avant + 5))
     await page.clock.fast_forward(31 * 60000)
     await est_verrouille()
-    assert await page.evaluate("Resultats.lsu().uai || ''") == avant
+    assert not await page.locator(".fondDeDialogue").count()
+    assert await page.evaluate("Resultats.reg().seuils.A") == avant
     print(f"{nom} : verrouillage manuel, refus du code et expiration avec dialogue vérifiés", flush=True)
 
     # Une activité récente prolonge l'accès ; l'expiration constatée hors du

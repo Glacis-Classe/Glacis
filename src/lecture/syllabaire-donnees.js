@@ -2,7 +2,7 @@
    Dit quels graphèmes peuvent ouvrir une syllabe (attaques), la porter (voyelles) ou la fermer (finales), et quelles
    rencontres ne se lisent pas comme les élèves l'ont appris (« ci », « ge », « el », « onr ») : le tirage au hasard les
    évite, le classeur les signale.
-   Couche : fonctions (lecture/). Module de données : des listes et deux petites règles, aucun autre module.
+   Couche : fonctions (lecture/). Module de données : des listes et quelques petites règles, aucun autre module.
    Données : ne lit ni n'écrit rien (la liste des graphèmes étudiés de la classe est dans lecture/graphemes-etudies.js).
    Accroches : aucune ; employé par lecture/graphemes-etudies.js et tableaux/lecture-syllabaire.js.
    Pourquoi ainsi : un syllabaire de classe ne doit jamais faire lire une syllabe que les élèves ne savent pas encore
@@ -71,8 +71,19 @@ const VOYELLES = [
  *  souvent muets en fin de mot : ils ne sont pas proposés. */
 const FINALES = ["l", "r", "f", "s", "c", "p", "b"];
 
-/** Les syllabes que le tirage ne propose jamais (mots grossiers ou moqueurs) ; la liste pourra se compléter. */
-const SYLLABES_A_EVITER = ["cu", "cul", "con", "pet", "caca", "pipi", "zizi", "cucu"];
+/** Les mots grossiers ou moqueurs que le tirage ne propose jamais, écrits sans leurs lettres muettes et comparés AU SON :
+ *  « kaka », « pyne » ou « niké » sont refusés comme le mot lui-même. */
+// prettier-ignore
+const MOTS_A_EVITER_AU_SON = [
+  "caca", "pipi", "popo", "cucu", "cul", "cu", "pisse", "pété", "peté", "pète", "bouse",
+  "zizi", "kéké", "zob", "zobi", "teub", "bite", "pine", "vagin", "chatte", "néné", "nichon", "pipe",
+  "con", "conne", "ducon", "pute", "putain", "tepu", "pédé", "pédo", "salau", "gueule", "foutu", "cocu", "puceau",
+  "nique", "niqué", "baise", "baisé", "suce", "sucé", "gode", "sodo",
+  "téton", "fesse", "catin", "poufe", "cuni", "zébi", "teubé", "meuf", "renoi", "homo", "bédo", "sida",
+  "nazi", "facho", "boche", "bico", "bougnou", "naze", "moche", "boudin",
+];
+/** Les syllabes à éviter comparées à l'ÉCRITURE seulement : leur son est aussi celui d'une syllabe utile (« pè », « que »). */
+const SYLLABES_A_EVITER = ["pet", "queu", "fuc", "prou"];
 
 /** L'ordre du guide « Pour enseigner la lecture et l'écriture au CP » (Éduscol, 2019) : le choix « Cocher jusqu'à… »
  *  coche d'un coup tout ce qui vient avant l'étape choisie. Une classe qui suit une autre méthode coche à la main. */
@@ -158,10 +169,48 @@ function raisonDeLaFinale(voyelle, coches) {
   return "";
 }
 
-/** Vrai si la syllabe (ou le mot inventé) est dans la liste des syllabes à éviter.
+/** Ce que chaque graphème fait entendre, du plus long au plus court : un signe par son, le même pour deux écritures du même
+ *  son (« q » : g dur ; majuscules : ch, gn, s dur, ou et les voyelles nasales). « é » et « è » se confondent, comme « e » et « eu » : mieux
+ *  vaut refuser une syllabe de trop. @type {Array<[RegExp, string]>} */
+const SONS_DES_GRAPHEMES = [
+  [/ph/g, "f"],
+  [/ch/g, "C"],
+  [/gn/g, "G"],
+  [/h/g, ""],
+  [/qu/g, "k"],
+  [/gu(?=[eéèêiy])/g, "q"],
+  [/g(?=[eéèêiy])/g, "j"],
+  [/g/g, "q"],
+  [/ss|c(?=[eéèêiy])/g, "S"],
+  [/c/g, "k"],
+  [/([bdfklmnprt])\1/g, "$1"],
+  [/eau|au/g, "o"],
+  [/œu|eu/g, "e"],
+  [/ou/g, "U"],
+  [/oin/g, "wI"],
+  [/oi/g, "wa"],
+  [/(ain|ein|in|un)(?![aeéèêiouyU])/g, "I"],
+  [/(an|en)(?![aeéèêiouyU])/g, "A"],
+  [/on(?![aeéèêiouyU])/g, "O"],
+  [/ai|ei|è|ê/g, "é"],
+  [/y/g, "i"],
+];
+/** Ce qu'on entend quand un mot est lu, en signes (« pute » et « putte » : « put »).
+ *  @param {string} mot @param {string} sEntreVoyelles « z » pour un lecteur, « s » pour un élève qui lit syllabe par syllabe
+ *  @returns {string} */
+function sonDuMot(mot, sEntreVoyelles) {
+  return SONS_DES_GRAPHEMES.reduce((texte, [ecriture, son]) => texte.replace(ecriture, son), mot)
+    .replace(/(?<=[aeéiouUIAO])s(?=[aeéiouUIAO])/g, sEntreVoyelles)
+    .replace(/(?<=[aeéiouUIAO].*)e$/, "") // le « e » muet de la fin
+    .replaceAll("S", "s");
+}
+const SONS_A_EVITER = new Set(MOTS_A_EVITER_AU_SON.map(mot => sonDuMot(mot, "z")));
+
+/** Vrai si la syllabe (ou le mot inventé) est à éviter : écrite dans la liste, ou lue comme un mot grossier ou moqueur.
  *  @param {string[]} morceaux les graphèmes, dans l'ordre @returns {boolean} */
 function syllabeAEviter(morceaux) {
-  return SYLLABES_A_EVITER.includes(morceaux.join(""));
+  const mot = morceaux.join("");
+  return SYLLABES_A_EVITER.includes(mot) || ["z", "s"].some(son => SONS_A_EVITER.has(sonDuMot(mot, son)));
 }
 
 /** Les règles qu'on coche comme des graphèmes : elles permettent des rencontres jusque-là refusées. */
@@ -176,7 +225,6 @@ export {
   GROUPES,
   VOYELLES,
   FINALES,
-  SYLLABES_A_EVITER,
   PROGRESSION_EDUSCOL,
   raisonDIllisibilite,
   syllabeAEviter,

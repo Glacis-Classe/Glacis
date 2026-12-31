@@ -142,6 +142,9 @@ async def verifier_reprises(navigateur):
     await page.goto(url("Glacis.html", ""))
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.evaluate("async () => Dossier.brancher(await navigator.storage.getDirectory())")
+    # le dossier neuf reçoit sa première sauvegarde, puis sa date : la suite compte les écritures, elle attend leur fin
+    await page.wait_for_function("Sauvegarde.autoFaite && Store.get('prefs').derniereSauvegarde && !Store.attente.size")
+    await page.evaluate("async () => Store.vider()")
     alertes = (
         "[...document.querySelectorAll('.toast')].filter(t => /Impossible d.enregistrer/.test(t.textContent)).length"
     )

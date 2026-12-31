@@ -16,6 +16,15 @@ import { Store } from "./stockage.js";
  *    liens?: {nom: string, url: string, barre?: boolean, dock?: boolean, ouverture?: string, icone?: string,
  *      couleur?: string, lettres?: string, micro?: boolean, papier?: boolean, fenetre?: boolean}[],
  *    liensV?: number, dock?: {epingles?: string[], atelier?: number}, [section: string]: *}} PreferencesDeLaClasse */
+/** Pose des sections dans des préférences ; une valeur undefined retire la section.
+ *  @param {PreferencesDeLaClasse} prefs @param {Record<string, unknown>} sections */
+function poser(prefs, sections) {
+  for (const [nom, valeur] of Object.entries(sections)) {
+    if (valeur === undefined) delete prefs[nom];
+    else prefs[nom] = valeur;
+  }
+}
+
 /** Les préférences de l'interface : lire(), ecrire({section: valeur}) ; une section par module (docs/reference/DONNEES.md § 2.1 bis). */
 const Prefs = {
   /** Toutes les préférences, pour les lire. L'objet rendu est celui de Store : ne pas le modifier (build/donnees.mjs
@@ -28,21 +37,20 @@ const Prefs = {
    *  @param {Record<string, unknown>} sections { nom: valeur } ; les noms s'écrivent en clair (contrôlés par build/donnees.mjs) */
   ecrire(sections) {
     const prefs = Store.get("prefs");
-    for (const [k, valeur] of Object.entries(sections)) {
-      if (valeur === undefined) delete prefs[k];
-      else prefs[k] = valeur;
-    }
+    poser(prefs, sections);
     Store.set("prefs", prefs);
+  },
+  /** Reprend des sections qu'une autre fenêtre de Glacis vient d'écrire : en mémoire seulement, elle les enregistre elle-même
+   *  (coeur/code-protection.js seulement). @param {Record<string, unknown>} sections comme pour ecrire */
+  apprendre(sections) {
+    poser(Store.get("prefs"), sections);
   },
   /** Remet des sections telles qu'une visite guidée les avait trouvées (accompagnement/visites-guidees.js seulement) :
    *  la visite change le tableau, les rituels… pour les montrer, puis rend tout comme avant. Une copie est enregistrée.
    *  @param {Record<string, unknown>} sections { nom: valeur d'avant, ou undefined si la section n'existait pas } */
   retablir(sections) {
     const prefs = structuredClone(Store.get("prefs"));
-    for (const [k, valeur] of Object.entries(sections)) {
-      if (valeur === undefined) delete prefs[k];
-      else prefs[k] = valeur;
-    }
+    poser(prefs, sections);
     Store.set("prefs", prefs);
   },
 };

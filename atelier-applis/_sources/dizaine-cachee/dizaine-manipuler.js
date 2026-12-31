@@ -9,9 +9,12 @@
    ===================================================================== */
 const Manip = {
   scene: null,
+  /* le rangement annoncé (les dix cubes sont entourés), tant qu'il n'est pas fait : sa minuterie */
+  rangementAnnonce: null,
   generateur: hasard(Math.floor(Math.random() * 1e6)),
   /** Pose la scène du mode Manipuler avec deux barres et quatorze cubes. */
   monter(hote) {
+    this.renoncerAuRangement();
     this.scene = new Scene(hote);
     this.scene.poser(2, 14, Math.floor(Math.random() * 1e6));
     this.ecouter();
@@ -47,8 +50,9 @@ const Manip = {
     return this.scene.barres * 10 + this.scene.libres.length;
   },
   /** Cherche dix cubes en vrac, les entoure puis les range en barre ; sinon secoue les cubes et dit combien il en
-   *  manque. */
+   *  manque. Un second clic avant qu'ils soient rangés ne fait rien : les mêmes cubes seraient rangés deux fois. */
   grouper() {
+    if (this.rangementAnnonce) return;
     // moins de dix cubes libres : on les secoue et on dit combien il en manque ; sinon on en entoure dix et on les range
     const scene = this.scene,
       cubesLibres = scene.libres;
@@ -71,34 +75,51 @@ const Manip = {
       "Voici dix cubes en vrac : c'est une dizaine cachée.",
       "On les range en barre : rien ne change, la dizaine était déjà là."
     );
-    setTimeout(() => {
-      scene.effacerLassos();
-      const numeroBarre = scene.barres;
-      [...groupe]
-        .sort((premier, second) => second.fractionY - premier.fractionY)
-        .forEach((cube, i) =>
-          Object.assign(cube, {
-            place: "barre",
-            numeroBarre,
-            i,
-            delai: i * 45,
-          })
-        );
-      scene.marges.debut = numeroBarre + 1;
-      scene.items.forEach(cube => {
-        cube.element.style.transitionDelay = (cube.delai || 0) + "ms";
-      });
-      scene.placer();
-      setTimeout(
-        () =>
-          scene.items.forEach(cube => {
-            cube.element.style.transitionDelay = "";
-            cube.delai = 0;
-          }),
-        1300
-      );
-      this.compter();
+    this.rangementAnnonce = setTimeout(() => {
+      this.rangementAnnonce = null;
+      this.rangerEnBarre(groupe);
     }, 900);
+  },
+  /** Les dix cubes entourés deviennent une barre, à droite des autres. */
+  rangerEnBarre(groupe) {
+    const scene = this.scene,
+      numeroBarre = scene.barres;
+    scene.effacerLassos();
+    [...groupe]
+      .sort((premier, second) => second.fractionY - premier.fractionY)
+      .forEach((cube, i) =>
+        Object.assign(cube, {
+          place: "barre",
+          numeroBarre,
+          i,
+          delai: i * 45,
+        })
+      );
+    scene.marges.debut = numeroBarre + 1;
+    scene.items.forEach(cube => {
+      cube.element.style.transitionDelay = (cube.delai || 0) + "ms";
+    });
+    scene.placer();
+    setTimeout(
+      () =>
+        scene.items.forEach(cube => {
+          cube.element.style.transitionDelay = "";
+          cube.delai = 0;
+        }),
+      1300
+    );
+    this.compter();
+  },
+  /** Le nombre change : ce que disait le dernier message (« il en manque 7 ») n'est plus vrai ; un rangement annoncé, si. */
+  oublierLeMessage() {
+    if (!this.rangementAnnonce) message("");
+  },
+  /** Les cubes entourés changent de place ou s'en vont : le rangement annoncé n'a plus lieu, et le message qui l'annonce s'efface. */
+  renoncerAuRangement() {
+    if (this.rangementAnnonce) message("");
+    clearTimeout(this.rangementAnnonce);
+    this.rangementAnnonce = null;
+    this.scene?.effacerLassos();
   },
   /** Ouvre une barre : ses dix cubes partent en vrac, les barres suivantes se décalent. */
   ouvrir(numeroBarre) {
@@ -122,6 +143,7 @@ const Manip = {
   /** Ajoute un cube en vrac, à la place la plus libre. */
   ajouterCube() {
     if (this.total() >= 99) return;
+    this.oublierLeMessage();
     const cube = this.scene.cube(Object.assign(this.scene.placeLibre(this.generateur), { place: "libre" }));
     cube.element.style.opacity = "0";
     this.scene.placerUn(cube);
@@ -137,6 +159,7 @@ const Manip = {
   /** Ajoute une barre de dix cubes à droite des autres. */
   ajouterBarre() {
     if (this.total() > 89) return;
+    this.oublierLeMessage();
     const numeroBarre = this.scene.barres;
     for (let i = 0; i < 10; i++) {
       const cube = this.scene.cube({ place: "barre", numeroBarre, i });
@@ -149,11 +172,13 @@ const Manip = {
   },
   /** Remet les cubes en vrac à de nouvelles places. */
   melanger() {
+    this.renoncerAuRangement();
     this.scene.libres.forEach(cube => Object.assign(cube, this.scene.placeLibre(this.generateur), { place: "libre" }));
     this.scene.placer();
   },
   /** Vide la feuille. */
   vider() {
+    this.renoncerAuRangement();
     this.scene.vider();
     this.scene.marges.debut = 0;
     this.compter();
@@ -163,6 +188,8 @@ const Manip = {
   auHasard() {
     const nombreBarres = entre(this.generateur, 0, 3),
       nombreVrac = entre(this.generateur, 8, 24);
+    this.renoncerAuRangement();
+    message("");
     this.scene.poser(nombreBarres, nombreVrac, Math.floor(this.generateur() * 1e6));
     this.ecouter();
     this.compter();

@@ -4,6 +4,7 @@
    Accroches : aucune.
    Pourquoi ainsi : tirerUn est coupé en une méthode par famille de situations ; l'ordre des tirages au hasard est celui d'avant.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
+import { motAccorde } from "./problemes-enonces-outils.js";
 import { Probleme } from "./problemes.js";
 import { RitProgression } from "./progression.js";
 import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
@@ -26,6 +27,29 @@ import { alea, choix } from "./rituels.js";
 /** Un problème tiré : un problème posé (ou fabriqué par Probleme.fabriquer), son type et son objectif.
  *  @typedef {import("./problemes.js").ProblemeAffiche & {typeProbleme: string, objectif: string}} ProblemeTire */
 
+/** Des sachets de graines, dont la classe sème une partie ; en trois étapes, elle en reçoit ensuite d'autres.
+ *  @param {boolean} troisEtapes @param {number} n le nombre de sachets @param {number} k les graines d'un sachet
+ *  @param {FonctionPoser} poser @returns {ProblemePose} */
+function grainesSemees(troisEtapes, n, k, poser) {
+  const total = n * k,
+    seme = alea(1, total - 1),
+    ajout = alea(1, 9),
+    resultat = total - seme + (troisEtapes ? ajout : 0),
+    recu = troisEtapes ? ` Puis elle reçoit ${ajout} ${motAccorde(ajout, "autres graines")}.` : "";
+  return poser(
+    `La classe possède ${n} sachets de ${k} graines. Elle sème ${seme} ${motAccorde(seme, "graines")}.${recu} ` +
+      `Combien de graines a-t-elle à la fin ?`,
+    resultat,
+    "graines",
+    [
+      `${n} × ${k} = ${total}`,
+      `${total} − ${seme} = ${total - seme}`,
+      ...(troisEtapes ? [`${total - seme} + ${ajout} = ${resultat}`] : []),
+    ],
+    "Quelle quantité faut-il connaître avant de retirer les graines semées ?",
+    `Sachets → graines disponibles → graines restantes${troisEtapes ? " → graines reçues" : ""}.`
+  );
+}
 /** Le tirage d'un problème pour un objectif de la période : situations du cours moyen, aides, nombres respectant la limite.
  *  @type {MembresDuTirage & ThisType<MembresDuTirage>} */
 const RitProblemes = {
@@ -57,7 +81,7 @@ const RitProblemes = {
     ) => ({
       texte: texte,
       resultat: resultat,
-      reponse: `${nombreALaFrancaise(resultat)} ${unite}`,
+      reponse: `${nombreALaFrancaise(resultat)} ${motAccorde(resultat, unite)}`,
       calcSol: calculs,
       schemas: [],
       aide,
@@ -111,23 +135,7 @@ const RitProblemes = {
         "La taille de chaque groupe est connue ; cherche-t-on des graines ou des pots ?",
         `Former des groupes de ${k} à partir de ${total}.`
       );
-    if (id === "mixte" || id === "troisEtapes") {
-      const seme = alea(1, total - 1),
-        ajout = alea(1, 9),
-        resultat = total - seme + (id === "troisEtapes" ? ajout : 0);
-      probleme = poser(
-        `La classe possède ${n} sachets de ${k} graines. Elle sème ${seme} graines.${id === "troisEtapes" ? ` Puis elle reçoit ${ajout} autres graines.` : ""} Combien de graines a-t-elle à la fin ?`,
-        resultat,
-        "graines",
-        [
-          `${n} × ${k} = ${total}`,
-          `${total} − ${seme} = ${total - seme}`,
-          ...(id === "troisEtapes" ? [`${total - seme} + ${ajout} = ${resultat}`] : []),
-        ],
-        "Quelle quantité faut-il connaître avant de retirer les graines semées ?",
-        `Sachets → graines disponibles → graines restantes${id === "troisEtapes" ? " → graines reçues" : ""}.`
-      );
-    }
+    if (id === "mixte" || id === "troisEtapes") probleme = grainesSemees(id === "troisEtapes", n, k, poser);
     if (id === "compMult") {
       const inverse = contexte.periode >= 3 && Math.random() < 0.5; // dès la période 3, une fois sur deux : on cherche le plus petit ruban
       probleme = inverse
@@ -248,13 +256,14 @@ const RitProblemes = {
       total = alea(3, 8) * capacite + alea(1, capacite - 1),
       prix = alea(2, 7),
       nombreBoites = Math.ceil(total / capacite),
-      resultat = nombreBoites * prix;
+      resultat = nombreBoites * prix,
+      reste = total % capacite;
     probleme = poser(
       `Il faut ranger ${total} objets dans des boîtes pouvant contenir ${capacite} objets chacune. Une boîte coûte ${prix} €. Quelle est la dépense minimale pour acheter assez de boîtes ?`,
       resultat,
       "€",
       [
-        `${Math.floor(total / capacite)} boîtes ne suffisent pas : ${total % capacite} objets restent`,
+        `${Math.floor(total / capacite)} boîtes ne suffisent pas : ${reste} ${reste > 1 ? "objets restent" : "objet reste"}`,
         `${nombreBoites} boîtes sont nécessaires`,
         `${nombreBoites} × ${prix} € = ${resultat} €`,
       ],

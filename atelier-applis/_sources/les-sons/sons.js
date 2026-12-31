@@ -59,7 +59,13 @@ const etat = {
 };
 const son = () => etape(etat.id);
 const activite = () => deroule(son())[etat.rang];
-const aujourdhui = () => new Date().toISOString().slice(0, 10);
+/** La date d'ici (« 2026-11-05 »), et non celle de Londres, en retard d'un jour entre minuit et 1 h, ou 2 h en été. */
+const aujourdhui = () => {
+  const date = new Date();
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(nombre => String(nombre).padStart(2, "0"))
+    .join("-");
+};
 const dateCourte = iso =>
   new Date(iso + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "");
 

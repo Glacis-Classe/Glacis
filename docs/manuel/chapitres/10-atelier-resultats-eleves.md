@@ -49,13 +49,48 @@ La page est au centre ; les éléments à poser sont à gauche ; les réglages d
 
 Une appréciation **générale** et une par **discipline**, pour chaque élève et chaque période. On écrit élève par élève,
 ou discipline par discipline pour toute la classe. Le **positionnement** de chaque discipline est calculé d'après la
-grille et peut être corrigé. Les informations du livret (école, classe, périodes, accompagnements) se renseignent aussi
-ici.
+grille et peut être corrigé. Glacis n'envoie rien au livret scolaire unique (LSU) : on y recopie ses textes.
+
+- **Proposer** écrit un brouillon d'après la grille : ce qui est réussi, ce qui reste à consolider et, tant que les
+  objectifs ne sont pas atteints, un conseil sur le premier point fragile cité. Au **CP**, les compétences y ont un nom
+  simple, pour les familles ; aux autres niveaux, le texte officiel est cité en entier. Un libellé que vous avez réécrit
+  est cité tel quel ; ses phrases et ses conseils restent ceux de l'attendu auquel il est lié.
+- **Amorces…** donne des phrases rangées par **thème évalué**, à la position atteinte. Un thème qui n'a pas été évalué
+  n'y est pas. Les phrases **D** (dépassé) vont plus loin que l'attendu : à choisir si vous l'avez vu en classe.
+- Quelques compétences comptent dans la réussite sans jamais être citées. Au CP : confiance en soi, respect des adultes,
+  autonomie, intégrité, hygiène, intimité, bibliothèque ; ailleurs : hygiène (petite et moyenne sections), lieux de
+  lecture (CE2), puberté et reproduction (CM1, CM2). Elles se disent plutôt de vive voix.
+- En **vie affective**, Glacis n'écrit pas de brouillon et n'a pas de menu « Amorces » ; l'appréciation générale qu'il
+  propose n'en tient pas compte. Ce que vous voulez en dire s'écrit avec vos mots. Une de ses compétences rangée par vous
+  dans une autre discipline y compte, sans être citée.
+- Le **rouage** règle la **langue vivante** de la classe : « en anglais », « en allemand »…
+
+Un texte qui ne tient pas dans le champ n'est pas coupé : Glacis dit de combien il dépasse.
 
 ### Bilan
 
 Le bilan est **par discipline et par élève** : taux de réussite, positionnement, note facultative sur 10 ou 20, fiche
 de chaque élève avec ses appréciations, et **groupes de besoin** par compétence. On peut l'imprimer.
+
+### Le classeur Excel
+
+L'icône **Excel**, à droite des onglets, crée le classeur `resultats.xlsx` dans le dossier de la classe. Glacis y écrit chaque
+saisie, et reprend ce que vous changez dans Excel quand vous revenez.
+
+- **Pour effacer** une note ou un texte, faites-le dans Glacis. Une case vidée dans Excel n'efface rien : la note y revient.
+- **La même case changée des deux côtés** : Glacis garde sa note et range celle d'Excel dans la liste **À vérifier** (la même
+  fenêtre, et une feuille du classeur). Une ligne s'en va quand Glacis dit la même chose, quand vous tapez une nouvelle valeur
+  dans la même case d'Excel, ou quand vous l'effacez de la feuille. Le bouton **Tout est vérifié** vide la liste.
+- **Une case revenue à sa valeur d'avant** : Glacis la suit, mais garde l'autre valeur dans **À vérifier**. Il ne peut pas savoir si
+  vous avez corrigé une erreur ou rouvert une vieille copie.
+- **Le classeur ne se lit pas** (abîmé, protégé par un mot de passe) : Glacis vous le dit, n'écrit rien dessus et garde vos
+  saisies. Il les y écrira quand le classeur sera de nouveau lisible.
+- **Deux ordinateurs** : laissez la synchronisation finir avant de changer d'ordinateur. Si le classeur arrive avant ou après les
+  notes de Glacis, Glacis garde ce qu'il a et met à vérifier ce qui a été tapé dans Excel.
+- **Un classeur ancien**, fait avec une version d'avant ou sans sa feuille masquée « Suivi Glacis » : Glacis reprend ce qui lui manque
+  et met à vérifier ce qui diffère, car il ne sait pas quelle valeur est la plus récente.
+
+> **Attention** : Glacis réécrit tout le classeur. Gardez vos calculs et vos propres feuilles dans un autre fichier.
 
 ## Élèves : tirage, groupes, métiers
 
@@ -72,3 +107,59 @@ fenêtre.
 - **Métiers** : chaque semaine, chaque élève reçoit un métier à tour de rôle (voir le chapitre sur les métiers).
 
 Le tirage est aussi proposé en carte sur l'écran d'accueil.
+
+## L'ordre des prénoms
+
+La roue dentée d'une fenêtre choisit l'ordre de ses prénoms. Chaque fenêtre garde le sien : l'appel peut suivre votre
+registre, et la cantine l'ordre alphabétique.
+
+- **Alphabétique** : de A à Z, sur le prénom.
+- **Celui des réglages** : l'ordre de la liste des élèves de la classe. C'est le choix de départ.
+- **Mon ordre** : vous placez chaque prénom, en le glissant ou avec ses flèches. Un nouvel élève arrive à la fin. Vous pouvez
+  passer à un autre choix : votre ordre est gardé.
+- **En lignes** ou **En colonnes** : dans l'appel, la cantine et le tirage. Les colonnes se lisent de haut en bas ; leur nombre
+  suit la largeur de la fenêtre.
+
+Où le trouver : la roue dentée de l'**Appel**, de la **Cantine** et de la fenêtre **Élèves** (un choix pour le tirage, un pour
+les groupes, un pour les métiers) ; les **réglages des résultats** ; la petite roue dentée à côté du menu **Élève**, pour la
+**fluence** et la **minute des syllabes**.
+
+> **À savoir** : cet ordre ne change que ce que vous voyez. La liste des élèves de la classe, le classeur Excel des résultats et le
+> plan de classe restent dans l'ordre des réglages.
+
+## La liste de la classe
+
+La roue dentée, rubrique **La classe**, puis **Modifier la liste des élèves…**. On y ajoute un élève, on change un
+prénom (il change partout), on règle l'ordre de l'appel.
+
+- **Un élève s'en va** : la croix de sa ligne (**Retirer de la classe**), puis son dernier jour de présence. Il passe dans les **anciens élèves** : ses
+  absences comptent encore dans les statistiques du registre. **Réintégrer** le remet dans la classe : il retrouve ses
+  résultats, ses appels et sa place ; ses habitudes de cantine et son métier sont à redonner.
+- **Effacer un ancien élève** : **Effacer…** montre d'abord tout ce qui va partir : appels, cantine, résultats, places,
+  métiers, classeur Excel des résultats. Fermez avant ce classeur, et Glacis sur les autres ordinateurs ou dans un autre
+  onglet. C'est définitif. Les fenêtres ouvertes dans Glacis se ferment seules ; un texte que vous y écriviez vous est rendu.
+  Si un fichier résiste, Glacis remet tout comme avant ; s'il n'y arrive pas (clé USB retirée), il dit quels fichiers restent
+  à remettre, et le fait quand le dossier revient : laissez-le ouvert.
+- **Des journées d'avant son entrée** portent le même prénom ? Glacis vous demande s'il faut les effacer aussi : elles sont
+  peut-être à un autre élève.
+- **Ce que Glacis n'efface pas seul** : vos phrases (cahier journal, notes, appréciations). La fenêtre **Chercher un
+  prénom** s'ouvre et montre celles qui le citent encore, avec leur endroit : à vous de les corriger. Elle lit aussi les
+  documents Word (.docx), Excel (.xlsx) et LibreOffice (.odt, .ods) du dossier de la classe ; pour les autres (PDF, images,
+  anciens .doc…), elle dit combien elle en a laissé. Elle montre aussi la **fiche en cours de l'Atelier**, même si vous ne
+  l'avez pas enregistrée, et peut la vider ; un autre ordinateur a la sienne, à chercher là-bas. Elle ne voit pas ce que vous
+  avez imprimé ou envoyé.
+- **Les sauvegardes** gardent l'élève encore deux mois environ. La même fenêtre dit vers quelle date il en aura disparu ; la
+  dernière copie « Avant restauration » reste, elle, sans limite de temps. **Effacer aussi les copies…** les efface tout de
+  suite, après en avoir fait une neuve ; on ne peut alors plus revenir à un jour d'avant. Glacis cherche l'élève dans les
+  données de ces copies, pas dans vos phrases ni dans ce que vos applis ont enregistré.
+- **Restaurer une ancienne sauvegarde** : si elle ramène des prénoms qui ne sont plus dans Glacis, il les nomme avant que vous
+  acceptiez. Il signale aussi un prénom d'aujourd'hui qui y a une autre date d'entrée : c'est peut-être un autre élève.
+- **Un prénom déjà connu arrive** : Glacis demande **Est-ce le même élève ?** Oui : il retrouve ses données. Non : son
+  dossier commence vide, et l'autre garde les siennes sous un nom à part, par exemple « Emma (jusqu'au 03/07/2026) ».
+- **Nouvelle année** : **Remplacer toute la liste (nouvelle année)…**, un prénom par ligne. Si deux élèves ont le même,
+  ajoutez l'initiale du nom : « Emma B. », « Emma T. ».
+- **Chercher un prénom…** s'ouvre aussi depuis cette liste, à tout moment. Les accents et les majuscules ne comptent pas.
+
+> **À savoir** : l'appel ne propose aucun motif de santé. **Motif donné** suffit ; le motif réel va dans le cahier d'appel.
+> « Maladie » et « Rendez-vous médical », notés avec une version d'avant, deviennent « Motif donné » à l'ouverture de Glacis ;
+> une fenêtre le dit, avec les jours où une note est à relire, jusqu'à ce que vous répondiez **J'ai compris**.

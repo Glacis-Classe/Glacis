@@ -343,13 +343,17 @@ function sectionLiens(contenu) {
   if (!zone) return;
   /** Dessine la liste des sites et le formulaire d'ajout. */
   const rendre = () => {
-    const liens = Prefs.lire().liens || [];
+    const liens = Prefs.lire().liens || [],
+      dessin = (/** @type {string} */ nom) => svg(nom, "iconeSvg iconeDansTexte");
     zone.innerHTML = html`<div class="applis listeDesLiens">${liens.length ? "" : html`<div class="small">Aucun site enregistré.</div>`}</div>
       <div class="ligne"><input type="text" id="lienNom" placeholder="Nom (ex. Mon ENT)" style="min-width:11rem"><input type="text" id="lienAdresse" placeholder="Adresse : https://…"
         style="flex:1;min-width:14rem"><button class="btn" id="lienAjouter">Ajouter</button></div>
       <p class="small">Un clic sur le premier bouton change la façon d'ouvrir le site : ↗ navigateur : le navigateur de l'ordinateur (Chrome, Edge…), pas Glacis (c'est le choix des nouveaux \
-sites) · ▣ ici : dans Glacis (les 2 derniers ouverts restent en arrière-plan) · ⧉ fenêtre : dans sa propre fenêtre (si un site refuse de s'afficher dans Glacis). 🎤 : autoriser le micro et la \
-caméra · 📋 : autoriser le site à lire le presse-papiers (son bouton « Coller » ; Ctrl+V colle toujours) · 📌 : dans le menu « Sites » de la barre du haut · clic sur l'icône : la changer (icône, \
+sites) · ▣ ici : dans Glacis (les 2 derniers ouverts restent en arrière-plan) · ⧉ fenêtre : dans sa propre fenêtre (si un site refuse de s'afficher dans Glacis). \
+${dessin("micro")}: autoriser le micro et la \
+caméra · ${dessin("dupliquer")}: autoriser le site à lire le presse-papiers (son bouton « Coller » ; \
+Ctrl+V colle toujours) · \
+${dessin("epingle")}: dans le menu « Sites » de la barre du haut · clic sur l'icône : la changer (icône, \
 couleur ou lettres). Un site se garde aussi dans le dock : clic droit sur lui dans Explorer ou dans le menu « Sites ».</p>`;
     const grille = /** @type {ElementDePage} */ ($(".applis", zone));
     liens.forEach((lien, i) => grille.append(ligneLien(lien, i)));

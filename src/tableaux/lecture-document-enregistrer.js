@@ -12,10 +12,12 @@ import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
-import { genesDesCouleurs } from "./lecture-couleurs.js";
+import { POSES } from "../lecture/mots-choisis.js";
+import { combienDeTeintes, genesDesCouleurs } from "./lecture-couleurs.js";
+import { cleDuDocument, enChoix, motsChoisis, poseEnCours } from "./lecture-document-choix.js";
 
 /** @typedef {import("./lecture.js").MembresDeLecture} Lecture */
-/** @typedef {import("./lecture-document.js").DocumentAffiche} DocumentAffiche */
+/** @typedef {import("./lecture-document-coloriage.js").DocumentAffiche} DocumentAffiche */
 
 /** Le type de chaque sorte de document. @type {Readonly<Record<string, string>>} */
 const TYPES_DE_DOCUMENT = Object.freeze({
@@ -28,12 +30,22 @@ const LOGICIELS_SANS_PONT = Object.freeze({ docx: "Word", odt: "LibreOffice" });
 /** Combien d'essais pour trouver un nom de fichier libre. */
 const NOMS_ESSAYES = 200;
 
-/** Prévient, quand l'enseignant coche « ponts », que son document n'en gardera pas ; rien pour un PDF.
- *  @param {Lecture} lecture */
+/** Le dernier document dont l'enseignant sait que ses ponts ne seront pas gardés. @type {?string} */
+let documentPrevenu = null;
+
+/** Prévient, quand l'enseignant pose des ponts, que son document n'en gardera pas ; une fois par document, car il change
+ *  souvent de pose en choisissant son texte. Rien pour un PDF. @param {Lecture} lecture */
 function prevenirPourLesPonts(lecture) {
-  const extension = String(lecture.reglages().source?.nom ?? "").match(/\.(docx|odt)$/i)?.[1] ?? "",
-    message = messageDesPonts(extension.toLowerCase());
-  if (message && lecture.reglages().ponts) toast(message, "warn", 12000);
+  const { source, ponts } = lecture.reglages(),
+    logiciel = LOGICIELS_SANS_PONT[/\.(docx|odt)$/i.exec(source?.nom ?? "")?.[1].toLowerCase() ?? ""],
+    cle = cleDuDocument(source);
+  if (!logiciel || !ponts || cle === documentPrevenu) return;
+  documentPrevenu = cle;
+  toast(
+    `Les ponts arrondis se voient seulement à l'écran : ${logiciel} ne sait pas les garder. Dans la copie, chaque syllabe aura un trait droit.`,
+    "warn",
+    7000
+  );
 }
 
 /** Ce que deviennent les ponts dans un document enregistré, ou rien. @param {string} extension @returns {string} */
@@ -42,9 +54,51 @@ function messageDesPonts(extension) {
   if (!logiciel) return "";
   return (
     `Les ponts arrondis se voient seulement à l'écran : ${logiciel} ne sait pas les garder. Dans le document enregistré, ` +
-    `chaque syllabe aura un trait droit de sa couleur. Pour de vrais ponts, enregistrez d'abord votre document en PDF ` +
-    `depuis ${logiciel}, puis ouvrez ce PDF ici.`
+    `chaque syllabe aura un trait droit de sa couleur, séparé du suivant par un petit vide, sauf sous un texte déjà ` +
+    `souligné. Pour de vrais ponts, enregistrez d'abord votre document en PDF depuis ${logiciel}, puis ouvrez ce PDF ici.`
   );
+}
+
+/** Ce que la copie aura : des couleurs (ou leurs lettres en noir et blanc), des ponts, sur toute la fiche ou sur les mots
+ *  choisis. @param {import("./lecture.js").ReglagesDeLecture} reglages */
+function posesDeLaCopie(reglages) {
+  const choisis = Object.values(motsChoisis(String(cleDuDocument(reglages.source)))).flatMap(mots =>
+      Object.values(mots)
+    ),
+    // « muettes seules » ne pose rien quand les lettres muettes ne sont pas grisées
+    poses = (enChoix() ? choisis : [poseEnCours(reglages)])
+      .filter(nom => nom !== "muettes" || reglages.muettes)
+      .map(nom => POSES[nom]);
+  return {
+    vide: !poses.length,
+    couleurs: poses.some(({ couleurs }) => couleurs),
+    ponts: poses.some(({ ponts }) => ponts),
+  };
+}
+
+/** Ce qui gênera à l'impression en noir et blanc : des couleurs qui donnent le même gris, des lettres grasses qui poussent
+ *  les autres, des lettres qui n'ont pu changer. @param {import("./lecture.js").ReglagesDeLecture} reglages
+ *  @param {string} extension @param {boolean} ponts vrai si la copie en aura @param {number} [sansTrace] les lettres
+ *  restées en noir ordinaire @returns {string[]} */
+function genesDuNoirEtBlanc(reglages, extension, ponts, sansTrace = 0) {
+  const messages = genesDesCouleurs(reglages),
+    logiciel = LOGICIELS_SANS_PONT[extension],
+    aTrois = combienDeTeintes(reglages) === 3;
+  if (logiciel && reglages.impression === "noir")
+    messages.push(
+      `${aTrois ? "Une syllabe sur trois" : "Une syllabe sur deux"} est écrite sur un fond gris clair, d'une autre nuance dans une ` +
+        "case déjà colorée. Ce fond remplace la couleur d'un coup de surligneur."
+    );
+  if (logiciel && reglages.impression === "noir" && aTrois)
+    messages.push(
+      `Les lettres grasses sont plus larges : dans ${logiciel}, un mot peut passer à la ligne suivante.` +
+        (ponts ? "" : " Avec « noir, fond gris », la mise en page ne bouge pas.")
+    );
+  if (sansTrace)
+    messages.push(
+      `Lettres restées en noir ordinaire, car leur police ne peut être ni grasse ni creuse : ${sansTrace}.`
+    );
+  return messages;
 }
 
 /** Ce que l'enseignant doit savoir avant d'enregistrer. @param {Lecture} lecture @param {DocumentAffiche} affiche
@@ -52,11 +106,15 @@ function messageDesPonts(extension) {
 function avertissements(lecture, { extension, bilan }) {
   const reglages = lecture.reglages(),
     { illisibles = 0, sansPont = 0 } = bilan,
-    messages = genesDesCouleurs(reglages);
-  if (reglages.ponts) messages.unshift(messageDesPonts(extension));
-  if (reglages.ponts && extension === "odt")
+    copie = posesDeLaCopie(reglages),
+    messages = copie.couleurs ? genesDuNoirEtBlanc(reglages, extension, copie.ponts, bilan.sansTrace) : [];
+  if (copie.ponts) messages.unshift(messageDesPonts(extension));
+  if (copie.vide)
+    messages.unshift("Rien n'est encore colorié, ni souligné d'un pont : la copie sera pareille à l'original.");
+  if (copie.ponts && LOGICIELS_SANS_PONT[extension])
     messages.push(
-      "Avec les traits, LibreOffice peut passer un mot à la ligne suivante quand une ligne est très pleine."
+      `Les petits vides élargissent un peu les mots : ${LOGICIELS_SANS_PONT[extension]} peut en passer un à la ligne suivante ` +
+        "quand une ligne est très pleine. Un mot ainsi séparé ne se trouve plus par une recherche, et le correcteur ne le relit pas."
     );
   if (LOGICIELS_SANS_PONT[extension])
     messages.push(
@@ -76,7 +134,8 @@ function avertissements(lecture, { extension, bilan }) {
 async function enregistrerLeDocument(lecture, affiche, colorier) {
   if (!affiche) return toast("Le document n'est pas encore colorié : attendez qu'il s'affiche.", "warn");
   const { source } = lecture.reglages(),
-    nom = affiche.nom.replace(/\.[^.]+$/, "") + " - syllabes",
+    enNoir = lecture.reglages().impression === "noir",
+    nom = affiche.nom.replace(/\.[^.]+$/, "") + (enNoir ? " - syllabes, noir et blanc" : " - syllabes"),
     dossier = ["documents", ...(source?.chemin ?? [])],
     messages = avertissements(lecture, affiche);
   const choix = await Dialogue.ouvrir(

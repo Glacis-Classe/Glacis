@@ -1,79 +1,101 @@
-/* Résultats ↔ classeur Excel : « Glacis/resultats/resultats.xlsx ».
-   - Écriture : chaque saisie dans Glacis met le classeur à jour (une feuille par discipline : élèves × compétences,
-     cases avec les sigles réglés (A, PA, NA, D, Abs par défaut) ; une feuille « Appréciations » : élève × période du
-     livret, générale et par discipline ; une feuille « Compétences » ; une feuille « Lisez-moi »). Le fichier .xlsx
-     lui-même est fabriqué par resultats-xlsx.js.
-   - Lecture : quand le classeur a été modifié (Excel, OnlyOffice, LibreOffice), Glacis relit les cases au retour au
-     premier plan (et toutes les minutes) ; la fusion dans les résultats est dans resultats-excel-lecture.js. Une
-     colonne ajoutée dans Excel (titre en ligne 1, code vide) devient une compétence.
+/* Résultats ↔ classeur Excel : « Glacis/resultats/resultats.xlsx », le classeur lié : quand le lire, quand l'écrire.
+   - Écriture : chaque saisie dans Glacis met le classeur à jour, une fois resultats.json enregistré ; s'il est ouvert ailleurs, la
+     saisie attend, même si Glacis est fermé d'ici là.
+   - Lecture : quand le classeur a été modifié (Excel, OnlyOffice, LibreOffice), Glacis le relit au retour au premier plan, toutes
+     les minutes, et toujours avant d'écrire dessus. Un classeur qui ne se lit pas n'est ni repris, ni remplacé.
    - Sans dossier : export d'une copie et import ponctuel d'un classeur. Le classeur contient les noms des élèves : il
      reste dans le dossier de la classe.
-   Couche : fonctions (resultats/). Emploie coeur/ (stockage, cadence, dialogues), resultats-xlsx.js (fabriquer le
-     .xlsx) et resultats.js (la grille).
-   Données : écrit et lit resultats/resultats.xlsx dans le dossier de la classe ; garde {modif, taille} du classeur
-     déjà relu dans le navigateur (clé PREFIXE_DES_CLES + « -resxl ») ; un classeur relu met les résultats à jour par
-     Resultats.enregistrer.
+   Couche : fonctions (resultats/). Emploie coeur/ (stockage, cadence, messages), eleves/ (la liste de la classe), resultats.js (la
+     grille) et les modules resultats-excel-*.js.
+   Données : écrit et lit resultats/resultats.xlsx dans le dossier de la classe ; garde {modif, taille, marque, enAttente} dans le
+     navigateur (clé PREFIXE_DES_CLES + « -resxl »).
    Accroches : s'ajoute à Resultats (declarerPartie : Resultats.excel) : Resultats.ecrire appelle planifier, le bouton
      Excel de l'onglet ouvre fenetre ; relecture au retour au premier plan (focus de la fenêtre) et toutes les minutes
-     (Cadence.chaque) ; reçoit la lecture par ResultatsExcel.declarerPartie ; Xlsx sert aussi au modèle d'emploi du
-     temps (journee/configuration-classe.js).
-   Pourquoi ainsi : resultats.js n'emploie plus ce module : l'écran des Résultats ne dépend pas du classeur ; coupé en
-     trois modules (plus de 700 lignes de code) : fabriquer le classeur, le lire, le garder à jour. */
+     (Cadence.chaque) ; « rafraichir » (la liste des élèves a pu changer) ; la
+     restauration d'une sauvegarde (sauvegardes-heritage.js) ; reçoit la lecture et la fenêtre par ResultatsExcel.declarerPartie ; Xlsx sert aussi au modèle
+     d'emploi du temps (journee/configuration-classe.js).
+   Pourquoi ainsi : resultats.js n'emploie plus ce module : l'écran des Résultats ne dépend pas du classeur. Chaque métier a
+     son module : ce qu'on met dans les feuilles (-feuilles, -trace, -a-verifier), le fichier .xlsx (resultats-xlsx.js), la
+     lecture (-lecture, -cases), la règle de fusion (-fusion), ce qu'on dit (-phrases), la fenêtre (-fenetre) ; ici, le seul
+     endroit qui écrit le classeur lié, et une seule action à la fois. */
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { Crochets } from "../coeur/crochets.js";
+import { DroitsAcces } from "../coeur/droits-acces.js";
 import { PREFIXE_DES_CLES } from "../coeur/edition.js";
-import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { elementExige, esc } from "../coeur/page.js";
-import { Store } from "../coeur/stockage.js";
+import { declarerHeritage, declarerSuite } from "../coeur/sauvegardes-heritage.js";
+import { Sauvegarde } from "../coeur/sauvegardes.js";
+import { Dossier, Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
-import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
-import { ClasseurXlsx, melangeHex } from "./resultats-xlsx.js";
+import { anciens, eleves, inscription } from "../eleves/eleves-et-appel.js";
+import { feuilleAVerifier, ligneDansLaTrace, saisiesQuiRestent, seMontre } from "./resultats-excel-a-verifier.js";
+import { contenuDeGlacis } from "./resultats-excel-contenu.js";
+import {
+  codesDuClasseur,
+  feuilleDAide,
+  feuilleDesAppreciations,
+  feuilleDesCompetences,
+  feuillesDesDisciplines,
+} from "./resultats-excel-feuilles.js";
+import { phraseDeRelecture } from "./resultats-excel-phrases.js";
+import { feuilleDeLaTrace, suiviDuClasseur } from "./resultats-excel-trace.js";
+import { ClasseurXlsx } from "./resultats-xlsx.js";
 import { Resultats } from "./resultats.js";
 
-/** Ce qu'on mélange à la couleur d'un code pour en tirer, dans le classeur, le texte (foncé) et le fond (clair).
- *  @type {Readonly<Record<string, string>>} */
-const COULEURS_MELANGE_EXCEL = Object.freeze({ assombrir: "#000000", eclaircir: "#ffffff" });
-
-/** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
-/** @typedef {import("./resultats.js").Competence} Competence */
-/** @typedef {import("./programme-cp.js").Attendu} Attendu */
-/** @typedef {import("./resultats.js").DonneesDesResultats} Donnees */
-/** @typedef {import("./resultats-xlsx.js").CodeXlsx} CodeXlsx */
-/** @typedef {import("./resultats-xlsx.js").FeuilleXlsx} FeuilleXlsx */
+/** @typedef {import("./resultats-excel-a-verifier.js").SaisieAVerifier} SaisieAVerifier */
+/** @typedef {import("./resultats-excel-lecture.js").BilanDeLecture} BilanDeLecture */
+/** @typedef {import("./resultats.js").DonneesDesResultats} DonneesDesResultats */
+/** L'écriture d'un fichier, qu'on peut abandonner tant qu'elle n'est pas fermée : le fichier reste alors comme il était.
+ *  @typedef {Awaited<ReturnType<FichierDeLaClasse["createWritable"]>> & {abort: () => Promise<void>}} EcritureQuiSAnnule */
+/** Ce que ce poste sait du classeur lié (voir `connu`). @typedef {{modif?: number, taille?: number, marque?: string, enAttente?: boolean}} SuiviDuPoste */
 /** Le fichier Excel des résultats tout entier : ses membres (ce module) et la lecture (resultats-excel-lecture.js).
- *  @typedef {typeof classeurExcel & import("./resultats-excel-lecture.js").MembresDeLaLecture} ResultatsExcelComplet */
+ *  @typedef {typeof classeurExcel & import("./resultats-excel-lecture.js").MembresDeLaLecture &
+ *    import("./resultats-excel-fenetre.js").MembresDeLaFenetre} ResultatsExcelComplet */
 /** Le fichier Excel des résultats : ce que Resultats.excel offre aux autres modules. @typedef {ResultatsExcelComplet} MembresDuClasseur */
 
+/** Le nom du classeur lié, dans le dossier « resultats » de la classe. */
 const RES_XLSX = "resultats.xlsx";
+const CHEMIN_DU_CLASSEUR = "resultats/" + RES_XLSX;
 /** L'écriture d'un classeur .xlsx (resultats-xlsx.js), sous le nom que les autres dossiers emploient (journée, vitrine). */
 const Xlsx = ClasseurXlsx;
 
-/** Le texte de la fenêtre « Excel » selon l'état : pas de dossier, classeur lié (et sa date), ou classeur à créer.
- *  @param {File|null} fichier le classeur lié, s'il existe
- *  @param {string} quand sa date de dernière modification, en toutes lettres */
-function etatDuClasseurHtml(fichier, quand) {
-  if (!Store.dir)
-    return (
-      `<p class="small">Glacis n'est pas relié au dossier de la classe : le classeur ne peut pas être suivi` +
-      ` automatiquement. Vous pouvez exporter une copie ou importer un classeur.</p>`
-    );
-  if (fichier)
-    return (
-      `<p class="resultatsInformationsCompletes"><b>Classeur lié</b> · « Glacis/resultats/${RES_XLSX} » · modifié ${esc(quand)}</p>` +
-      `<p class="small">Chaque saisie dans Glacis met le classeur à jour ; ce que vous écrivez dans Excel (puis` +
-      ` enregistrez) revient dans Glacis quand vous y revenez. Fermez le classeur avant de saisir dans l'appli.</p>`
-    );
-  return (
-    `<p class="small">Créez le classeur : une feuille par discipline (élèves × compétences), une feuille pour les` +
-    ` appréciations, mise à jour à chaque saisie, et relue quand vous le modifiez dans Excel, OnlyOffice ou LibreOffice.</p>`
-  );
+/** Ce qu'on dit quand le classeur lié ne s'ouvre pas ; ce qui attend sera écrit plus tard. */
+const PANNES = Object.freeze({
+  lecture:
+    "Le classeur Excel des résultats n'est pas accessible en ce moment : Glacis garde vos saisies et réessaie tout seul.",
+  ecriture: "Le classeur Excel des résultats est ouvert ailleurs : il sera mis à jour quand vous l'aurez fermé.",
+});
+/** La clé du navigateur où ce poste garde ce qu'il sait du classeur lié. */
+const CLE_DU_SUIVI = PREFIXE_DES_CLES + "-resxl";
+/** Ce que ce poste sait du classeur lié, quand le navigateur ne peut pas le garder. @type {SuiviDuPoste} */
+let suiviDeSecours = {};
+/** Le début des marques de ce poste. */
+const debutDeMarque = () => Dossier.posteId().slice(0, 8) + "-";
+/** La marque d'un nouvel exemplaire du classeur : ce poste, et l'instant. */
+const nouvelleMarque = () => debutDeMarque() + Date.now();
+/** Ces saisies à vérifier, sans celles que Glacis dit maintenant lui aussi ni celles d'un élève effacé.
+ *  @param {DonneesDesResultats} donnees @param {SaisieAVerifier[]} saisies */
+function saisiesEncoreAVerifier(donnees, saisies) {
+  const presents = eleves();
+  if (!presents.length) return saisies; // la liste des élèves n'est pas là : on ne sait pas qui est parti
+  if (!saisies.length) return saisies;
+  const contenu = contenuDeGlacis(Resultats, donnees, presents),
+    entreeDe = (/** @type {string} */ prenom) => inscription(prenom).entree;
+  return saisiesQuiRestent(saisies, contenu, { presents, anciens: anciens(), entreeDe });
 }
-
+/** Les résultats prêts à être écrits : la clé des empreintes créée la première fois, et la liste des saisies à vérifier sans celles
+ *  que Glacis dit maintenant lui aussi. Ce qui change est enregistré. */
+function donneesSuivies() {
+  const donnees = Resultats.donnees(),
+    avant = JSON.stringify(donnees.suiviDuClasseur),
+    suivi = suiviDuClasseur(donnees);
+  suivi.aVerifier = saisiesEncoreAVerifier(donnees, suivi.aVerifier);
+  if (JSON.stringify(suivi) !== avant && !Store.lectureSeule) Resultats.enregistrer(structuredClone(donnees));
+  return Resultats.donnees();
+}
 /** Le fichier Excel des résultats (resultats/) : le lire, l'écrire, le comparer à ce qui est enregistré. */
 const classeurExcel = {
   /** Une partie du classeur écrite dans un autre module (resultats/resultats-excel-lecture.js) y ajoute ses membres ;
@@ -86,373 +108,307 @@ const classeurExcel = {
         /** @type {Record<string, unknown>} */ (partie)[k];
     }
   },
-  /** Vrai quand le classeur n'a pas pu être écrit parce qu'il est ouvert ailleurs. @type {boolean} */
-  _bloque: false,
-  /** Vrai pendant l'enregistrement d'un classeur qu'on vient de lire (rien à réécrire). @type {boolean} */
-  _import: false,
-  /** Vrai pendant une synchronisation ou une vérification. @type {boolean} */
-  _encours: false,
+  /** Le dossier dont on suit le classeur : un autre dossier relié, et tout ce qui suit repart de zéro. @type {unknown} */
+  _dossier: null,
+  /** Vrai quand le classeur lié a été lu ou écrit depuis que ce dossier est relié. @type {boolean} */
+  _lu: false,
+  /** La dernière panne dite, tant qu'elle dure. @type {string} */
+  _panne: "",
+  /** Pourquoi le classeur ne se lit pas en ce moment, tel qu'on le lit ; « » s'il se lit. @type {string} */
+  illisible: "",
+  /** Les cases vidées dans Excel déjà dites depuis la dernière écriture du classeur. @type {Set<string>} */
+  _dejaDit: new Set(),
+  /** Vrai le temps d'une restauration : rien ne se lit ni ne s'écrit dans le classeur. @type {boolean} */
+  _enPause: false,
+  /** Combien de saisies Glacis a reçues : pour savoir si l'une d'elles est arrivée pendant une écriture. @type {number} */
+  _saisies: 0,
+  /** Ce qui est en cours sur le classeur lié. @type {Promise<boolean> | null} */
+  _passe: null,
   /** L'attente avant la prochaine synchronisation. @type {ReturnType<typeof setTimeout> | undefined} */
   minuterie: undefined,
   /** L'attente avant la prochaine vérification, au retour dans l'appli. @type {ReturnType<typeof setTimeout> | undefined} */
   _fx: undefined,
-  /** Les codes tels qu'ils s'affichent (sigles, couleurs réglées dans le rouage des Résultats). @returns {CodeXlsx[]} */
-  codes() {
-    const resultats = Resultats,
-      reglages = resultats.reg();
-    return ["A", "PA", "NA", "D", "Abs"]
-      .filter(code => code !== "D" || reglages.avecD)
-      .map(code => {
-        const couleurReglee = reglages.couleurs?.[code],
-          defaut = Xlsx.codes.find(codeXlsx => codeXlsx.sigle === code);
-        return {
-          code,
-          sigle: resultats.sig(code, reglages),
-          texte: couleurReglee
-            ? melangeHex(couleurReglee, COULEURS_MELANGE_EXCEL.assombrir, 0.82)
-            : /** @type {CodeXlsx} */ (defaut).texte,
-          fond: couleurReglee
-            ? melangeHex(couleurReglee, COULEURS_MELANGE_EXCEL.eclaircir, 0.16)
-            : /** @type {CodeXlsx} */ (defaut).fond,
-        };
-      });
+  /** Les saisies d'Excel que Glacis n'a pas prises, à vérifier (celles d'un ancien élève attendent son retour).
+   *  @returns {SaisieAVerifier[]} */
+  get aVerifier() {
+    const donnees = Resultats.donnees();
+    return donnees.suiviDuClasseur ? suiviDuClasseur(donnees).aVerifier.filter(seMontre) : [];
   },
-  FEUILLE_C: "Compétences",
-  FEUILLE_L: "Lisez-moi",
-  FEUILLE_A: "Appréciations",
   /* ---------- fabrication du classeur ---------- */
-  classeur() {
-    const resultats = Resultats,
-      donnees = resultats.donnees(),
-      listeEleves = eleves();
+  /** Fabrique le classeur : ses feuilles, et la trace cachée de ce qu'il contient. @param {{marque?: string, lie?: boolean}} [exemplaire] sa
+   *  marque ; `lie` : c'est le classeur lié, avec les saisies à vérifier (une copie exportée n'en a pas) */
+  classeur({ marque = nouvelleMarque(), lie = false } = {}) {
+    const donnees = donneesSuivies(),
+      aVerifier = lie ? this.aVerifier : [],
+      listeEleves = eleves(),
+      codes = codesDuClasseur(Resultats);
     const feuilles = [
-      ...this.feuillesDisc(resultats, donnees, listeEleves),
-      this.feuilleAppr(resultats, donnees, listeEleves),
-      this.feuilleComp(resultats, donnees),
-      this.feuilleAide(resultats),
+      ...feuillesDesDisciplines(Resultats, donnees, listeEleves),
+      feuilleDesAppreciations(Resultats, donnees, listeEleves),
+      feuilleDesCompetences(Resultats, donnees),
+      ...(aVerifier.length ? [feuilleAVerifier(aVerifier)] : []),
+      feuilleDAide(Resultats),
+      feuilleDeLaTrace({
+        cle: suiviDuClasseur(donnees).cle,
+        marque,
+        sigles: codes.map(({ sigle, code }) => [sigle, /** @type {string} */ (code)]),
+        contenu: [...contenuDeGlacis(Resultats, donnees, listeEleves).values(), ...aVerifier.map(ligneDansLaTrace)],
+      }),
     ];
-    return Xlsx.creer(feuilles, this.codes());
-  },
-  /** une feuille par discipline qui a des compétences : élèves × compétences, cases avec les sigles réglés
-   *  @param {ResultatsComplet} resultats
-   *  @param {Donnees} donnees
-   *  @param {string[]} listeEleves
-   *  @returns {FeuilleXlsx[]}
-   */
-  feuillesDisc(resultats, donnees, listeEleves) {
-    const feuilles = [];
-    for (const discipline of RES_DISC) {
-      const competences = donnees.competences.filter(competence => competence.disc === discipline.k);
-      if (!competences.length) continue;
-      const lignes = [
-        [{ valeur: "Élève", style: 1 }, ...competences.map(competence => ({ valeur: competence.lib, style: 1 }))],
-        [
-          { valeur: "code (ne pas modifier)", style: 2 },
-          ...competences.map(competence => ({ valeur: competence.id, style: 2 })),
-        ],
-        ...listeEleves.map(eleve => [
-          { valeur: eleve, style: 4 },
-          ...competences.map(competence => {
-            const valeur = resultats.codeDe(competence.id, eleve);
-            return { valeur: valeur ? resultats.sig(valeur) : "", style: 3 };
-          }),
-        ]),
-      ];
-      feuilles.push({
-        nom: Xlsx.nomFeuille(discipline.n),
-        lignes,
-        largeurs: [22, ...competences.map(() => 15)],
-        hauteurs: { 0: 75 },
-        figer: [2, 1],
-        valeurs:
-          competences.length && listeEleves.length
-            ? `B3:${Xlsx.colonne(competences.length)}${listeEleves.length + 2}`
-            : "",
-      });
-    }
-    return feuilles;
-  },
-  /** la feuille des appréciations : une ligne par élève et par période du livret
-   *  @param {ResultatsComplet} resultats
-   *  @param {Donnees} donnees
-   *  @param {string[]} listeEleves
-   *  @returns {FeuilleXlsx}
-   */
-  feuilleAppr(resultats, donnees, listeEleves) {
-    /* appréciations : une ligne par élève et par période du livret, jusqu'à la période en cours */
-    const nombreA = resultats.decoupe().periodes.length,
-      jusqu = Math.min(
-        nombreA,
-        Math.max(
-          1,
-          resultats.perLsuDe(resultats.periodeActuelle()),
-          ...Object.keys(donnees.appr || {})
-            .map(Number)
-            .filter(cle => cle <= nombreA)
-        )
-      );
-    const disciplines = RES_DISC.filter(
-      discipline =>
-        donnees.competences.some(competence => competence.disc === discipline.k) ||
-        Object.values(donnees.appr || {}).some(periode =>
-          Object.values(periode).some(appreciation => appreciation.disciplines?.[discipline.k]?.trim())
-        )
-    );
-    const lignesA = [
-      [
-        { valeur: "Élève", style: 1 },
-        { valeur: "Période", style: 1 },
-        { valeur: "Appréciation générale", style: 1 },
-        ...disciplines.map(discipline => ({ valeur: discipline.n, style: 1 })),
-      ],
-    ];
-    for (let i = 1; i <= jusqu; i++)
-      listeEleves.forEach(eleve => {
-        const appreciation = resultats.appr(i, eleve);
-        lignesA.push([
-          { valeur: eleve, style: 4 },
-          { valeur: resultats.perNom(i), style: 3 },
-          { valeur: appreciation?.generale || "", style: 5 },
-          ...disciplines.map(discipline => ({ valeur: appreciation?.disciplines?.[discipline.k] || "", style: 5 })),
-        ]);
-      });
-    return { nom: this.FEUILLE_A, lignes: lignesA, largeurs: [22, 9, 70, ...disciplines.map(() => 45)], figer: [1, 2] };
-  },
-  /** la feuille des compétences : code, discipline, niveau, domaine, libellé, périodes, lien au programme, coefficient
-   *  @param {ResultatsComplet} resultats
-   *  @param {Donnees} donnees
-   *  @returns {FeuilleXlsx}
-   */
-  feuilleComp(resultats, donnees) {
-    return {
-      nom: this.FEUILLE_C,
-      largeurs: [11, 20, 8, 28, 44, 10, 70, 12],
-      figer: [1, 0],
-      lignes: [
-        ["Code", "Discipline", "Niveau", "Domaine", "Libellé", "Périodes", "Lien au programme", "Coefficient"].map(
-          titre => ({ valeur: titre, style: 1 })
-        ),
-        ...donnees.competences.map(competence => {
-          const programme = /** @type {Attendu | undefined} */ (competence.prog && PROG_PAR_ID[competence.prog]);
-          return [
-            { valeur: competence.id, style: 2 },
-            { valeur: resultats.discInfo(competence.disc).n, style: 5 },
-            { valeur: competence.niv || programme?.n || "", style: 5 },
-            { valeur: competence.dom || "", style: 5 },
-            { valeur: competence.lib, style: 5 },
-            { valeur: (competence.per || []).join(", "), style: 5 },
-            { valeur: programme ? `${programme.n} · ${programme.dom} : ${programme.titre}` : "", style: 5 },
-            { valeur: +(/** @type {number} */ (competence.coef)) || 1, style: 3 },
-          ];
-        }),
-      ],
-    };
-  },
-  /** la feuille « Lisez-moi » : comment utiliser le classeur
-   *  @param {ResultatsComplet} resultats
-   *  @returns {FeuilleXlsx}
-   */
-  feuilleAide(resultats) {
-    const aide = [
-      "Glacis · résultats de la classe",
-      "",
-      "Une feuille par discipline : une ligne par élève, une colonne par compétence.",
-      `Codes : ${this.codes()
-        .map(entree => `${entree.sigle} (${resultats.lib(/** @type {string} */ (entree.code)).toLowerCase()})`)
-        .join(", ")}. Une case vide = pas encore évalué.`,
-      "Glacis relit ce classeur quand vous revenez dans l'appli : enregistrez-le (format .xlsx) dans « Glacis/resultats ».",
-      "Ajouter une compétence : écrivez son libellé en ligne 1 d'une colonne vide et laissez la ligne « code » vide.",
-      "Ne modifiez pas les codes (ligne 2) ni les noms des élèves (colonne A) : ils servent à retrouver chaque case.",
-      "Feuille « Compétences » : vous pouvez y changer le libellé, le domaine, les périodes (ex. 1, 2) et le coefficient.",
-      "Feuille « Appréciations » : une ligne par élève et par période du livret ; 1 500 caractères au plus pour l'appréciation générale, 600 par discipline.",
-      "Saisissez soit dans Excel, soit dans Glacis, pas les deux en même temps : fermez le classeur avant de saisir dans l'appli.",
-      "Ce classeur contient les noms des élèves : ne le diffusez pas.",
-    ];
-    return {
-      nom: this.FEUILLE_L,
-      largeurs: [120],
-      lignes: aide.map((ligne, i) => [i ? ligne : { valeur: ligne, style: 6 }]),
-    };
+    return Xlsx.creer(feuilles, codes);
   },
   /* ---------- fichier lié dans le dossier ---------- */
+  /** Ce que ce poste sait du classeur lié : sa date et sa taille à la dernière lecture ou écriture, la marque du dernier exemplaire
+   *  écrit ici, et si des saisies de Glacis attendent d'y être écrites. @returns {SuiviDuPoste} */
   connu() {
     try {
-      return JSON.parse(localStorage.getItem(PREFIXE_DES_CLES + "-resxl") || "null");
+      return JSON.parse(localStorage.getItem(CLE_DU_SUIVI) || "null") || suiviDeSecours;
     } catch {
-      return null;
+      return suiviDeSecours;
     }
   },
-  /** Retient la date et la taille du fichier lu, pour savoir plus tard s'il a été modifié ailleurs.
-   *  @param {File} fichier
-   *  @returns {void}
-   */
-  retenir(fichier) {
+  /** Retient ce qui a changé dans ce que ce poste sait du classeur. @param {SuiviDuPoste} changements */
+  retenir(changements) {
+    suiviDeSecours = { ...this.connu(), ...changements };
     try {
-      localStorage.setItem(
-        PREFIXE_DES_CLES + "-resxl",
-        JSON.stringify({ modif: fichier.lastModified, taille: fichier.size })
-      );
+      localStorage.setItem(CLE_DU_SUIVI, JSON.stringify(suiviDeSecours));
     } catch {
-      // stockage du navigateur indisponible : on ne saura simplement pas si le classeur a changé
+      // stockage du navigateur indisponible : retenu jusqu'à la fermeture de la page
     }
   },
-  /** Retrouve (ou crée) le fichier du classeur dans le dossier « resultats » ; null si c'est impossible.
-   *  @param {boolean} [creer]
-   *  @returns {Promise<FichierDeLaClasse | null>}
-   */
-  async handle(creer) {
+  /** Vrai si ce fichier doit être lu avant d'écrire : pas encore lu dans cette séance, ou changé depuis. @param {File} fichier */
+  aRelire(fichier) {
+    const { modif, taille } = this.connu();
+    return !this._lu || modif !== fichier.lastModified || taille !== fichier.size;
+  },
+  /** Retrouve (ou crée) le fichier du classeur dans le dossier « resultats » ; null s'il n'y en a pas. Une autre panne (dossier
+   *  débranché, accès refusé) est une erreur : elle ne doit pas passer pour un classeur absent. @param {boolean} [creer]
+   *  @returns {Promise<FichierDeLaClasse | null>} */
+  async handle(creer = false) {
     if (!Store.dir) return null;
-    return Store.sousDossier(["resultats"], !!creer)
-      .then(dossier => dossier.getFileHandle(RES_XLSX, { create: !!creer }))
-      .catch(() => null);
-  },
-  /** Écrit le classeur dans le dossier ; dit si cela a réussi (échec : le classeur est ouvert ailleurs).
-   *  @param {boolean} [creer]
-   *  @returns {Promise<boolean>}
-   */
-  async ecrire(creer) {
-    const h = await this.handle(creer);
-    if (!h) return false;
+    if (this._dossier !== Store.dir)
+      Object.assign(this, {
+        _dossier: Store.dir,
+        _lu: false,
+        _panne: "",
+        illisible: "",
+        _dejaDit: new Set(),
+      });
     try {
-      const w = await h.createWritable();
-      await w.write(this.classeur());
-      await w.close();
-      this.retenir(await h.getFile());
-      this._bloque = false;
-      return true;
-    } catch (err) {
-      console.warn("résultats xlsx", err);
-      JournalErreurs.rattrapee(err, "résultats : fichier Excel");
-      if (!this._bloque)
-        toast(
-          "Le classeur Excel des résultats est ouvert ailleurs : il sera mis à jour quand vous l'aurez fermé.",
-          "warn",
-          7000
-        );
-      this._bloque = true;
-      return false;
+      const dossier = await Store.sousDossier(["resultats"], creer);
+      return await dossier.getFileHandle(RES_XLSX, { create: creer });
+    } catch (erreur) {
+      if (/** @type {DOMException} */ (erreur).name === "NotFoundError") return null;
+      throw erreur;
     }
   },
-  /* une saisie dans l'appli : mise à jour du classeur un peu plus tard */
+  /** Lance une action sur le classeur lié quand la précédente est finie : jamais deux à la fois. Une panne est dite, et rend faux.
+   *  @param {() => Promise<boolean>} action @returns {Promise<boolean>} */
+  async aSonTour(action) {
+    while (this._passe) await this._passe;
+    this._passe = action()
+      .then(reussie => {
+        if (reussie) this._panne = "";
+        return reussie;
+      })
+      .catch(erreur => this.signalerPanne(erreur))
+      .finally(() => (this._passe = null));
+    return this._passe;
+  },
+  /** Vrai si Glacis peut enregistrer les résultats : le dossier est relié et lu, et rien ne l'interdit. */
+  peutEcrire: () =>
+    !ResultatsExcel._enPause &&
+    !!Store.dir &&
+    !Store.lectureSeule &&
+    !Dossier.enAttente() &&
+    DroitsAcces.enregistrable("resultats"),
+  /** Écrit le classeur dans le dossier (`creer` : même s'il n'y en a pas encore) ; dit si cela a réussi. Ce qui y a été changé
+   *  dans Excel est lu d'abord : un classeur qui ne se lit pas n'est jamais remplacé. @param {boolean} [creer] */
+  ecrire(creer) {
+    return this.aSonTour(async () => {
+      this._panne = ""; // l'enseignant l'a demandé : si cela échoue encore, le lui redire
+      const h = this.peutEcrire() && (await this.handle(creer));
+      if (!h) return false;
+      const fichier = await h.getFile();
+      this.retenir({ enAttente: true });
+      if (creer && !fichier.size) this.adopter(fichier);
+      if (this.aRelire(fichier) && !(await ResultatsExcel.importer(fichier, true))) return false;
+      return this.remplacer(h);
+    });
+  },
+  /** Écrit tout de suite le classeur lié, s'il y en a un ; faux s'il n'a pas pu être écrit (ouvert dans Excel, illisible…). Une
+   *  écriture abandonnée parce que le fichier venait de changer est refaite une fois. */
+  async ecrireSIlExiste() {
+    const existe = await this.handle().then(Boolean, () => true); // un dossier qui ne répond pas n'est pas un classeur absent
+    return !existe || (await this.ecrire()) || (await this.ecrire());
+  },
+  /** Remplace le classeur lié sans reprendre ce qu'il contient : l'enseignant l'a demandé, parce qu'il ne se lit pas. */
+  repartirDeZero() {
+    return this.aSonTour(async () => {
+      const h = this.peutEcrire() && (await this.handle());
+      if (!h) return false;
+      this.adopter(await h.getFile());
+      return this.remplacer(h);
+    });
+  },
+  /** Tient ce fichier pour lu : ce qu'il contient peut être remplacé. @param {File} fichier */
+  adopter(fichier) {
+    this._lu = true;
+    this.retenir({ modif: fichier.lastModified, taille: fichier.size });
+  },
+  /** Attend que les résultats soient dans leur fichier ; dit s'ils y sont. Le classeur ne passe jamais devant : une saisie reprise
+   *  d'Excel, puis perdue par une coupure de courant, y serait encore, et la prochaine lecture la reprendrait. */
+  async resultatsEnregistres() {
+    donneesSuivies(); // la clé des empreintes aussi
+    for (let essai = 0; essai < 3 && Store.pasEncoreEcrite("resultats"); essai++) await Store.vider();
+    return !Store.pasEncoreEcrite("resultats");
+  },
+  /** Remplace le classeur par ce que Glacis contient ; dit si cela a réussi. @param {FichierDeLaClasse} h @returns {Promise<boolean>} */
+  async remplacer(h) {
+    if (!(await this.resultatsEnregistres())) return false;
+    try {
+      return await this.ecrireDans(h);
+    } catch (erreur) {
+      return this.signalerPanne(erreur, PANNES.ecriture);
+    }
+  },
+  /** Seul endroit qui écrit le classeur lié : juste avant de finir, on vérifie que personne n'y a touché depuis la lecture.
+   *  @param {FichierDeLaClasse} h @returns {Promise<boolean>} */
+  async ecrireDans(h) {
+    const saisies = this._saisies,
+      marque = nouvelleMarque(),
+      classeur = this.classeur({ marque, lie: true }),
+      ecriture = /** @type {EcritureQuiSAnnule} */ (await h.createWritable());
+    try {
+      await ecriture.write(classeur);
+      const present = await h.getFile();
+      if (this.aRelire(present)) {
+        await ecriture.abort(); // changé pendant ce temps : la prochaine passe le relira, puis écrira
+        return false;
+      }
+      await ecriture.close();
+    } catch (erreur) {
+      await ecriture.abort().catch(() => {}); // déjà fermée : rien à défaire
+      throw erreur;
+    }
+    const ecrit = await h.getFile();
+    if (ecrit.size === classeur.size) this.adopter(ecrit);
+    else this._lu = false; // Excel l'a déjà réenregistré : il sera relu
+    this.retenir({ marque, enAttente: saisies !== this._saisies });
+    Object.assign(this, { illisible: "", _dejaDit: new Set() });
+    return true;
+  },
+  /** Le classeur ne s'ouvre pas : noté, et dit une fois tant que cela dure. @param {unknown} erreur @param {string} [message] */
+  signalerPanne(erreur, message = PANNES.lecture) {
+    console.warn("résultats xlsx", erreur);
+    JournalErreurs.rattrapee(erreur, "résultats : fichier Excel");
+    if (this._panne !== message) toast(message, "warn", 7000);
+    this._panne = message;
+    return false;
+  },
+  /** Une saisie dans Glacis : le classeur suivra un peu plus tard, même si Glacis est fermé d'ici là. */
   planifier() {
-    if (this._import || !Store.dir) return;
+    this._saisies++;
+    this.retenir({ enAttente: true });
+    if (!Store.dir) return;
     clearTimeout(this.minuterie);
     this.minuterie = setTimeout(() => this.synchroniser(), 1800);
   },
-  /** Relit le classeur s'il a été modifié dans Excel, puis le réécrit avec les saisies de l'appli. */
-  async synchroniser() {
-    if (this._encours) return;
-    this._encours = true;
-    try {
-      const h = await this.handle();
-      if (!h) return;
-      const fichier = await h.getFile(),
-        k = this.connu();
-      if (!k || k.modif !== fichier.lastModified || k.taille !== fichier.size)
-        await ResultatsExcel.importer(fichier, true); // modifié dans Excel d'abord
-      await this.ecrire();
-    } finally {
-      this._encours = false;
-    }
+  /** Après une saisie : laisse finir ce qui est en cours, puis fait une passe, qui écrira cette saisie. */
+  synchroniser() {
+    return this.aSonTour(() => this.passer());
   },
-  /* retour dans l'appli : le classeur a-t-il été modifié ? */
-  async verifier() {
-    if (this._encours || !Store.dir) return;
-    this._encours = true;
-    try {
-      const h = await this.handle();
-      if (!h) return;
-      const fichier = await h.getFile(),
-        k = this.connu();
-      if (!k || k.modif !== fichier.lastModified || k.taille !== fichier.size)
-        await ResultatsExcel.importer(fichier, true);
-      else if (this._bloque) await this.ecrire();
-    } catch (err) {
-      console.warn("résultats xlsx", err);
-      JournalErreurs.rattrapee(err, "résultats : fichier Excel");
-    } finally {
-      this._encours = false;
-    }
+  /** Une passe sur le classeur lié ; si quelque chose est déjà en cours sur lui, cela suffit. */
+  verifier() {
+    return this._passe || this.synchroniser();
+  },
+  /** Relit le classeur s'il a changé, puis y écrit ce qui attend. Rien ne se fait tant que le dossier n'est pas lu, ni quand Glacis
+   *  n'a pas le droit d'enregistrer les résultats. */
+  async passer() {
+    const h = this.peutEcrire() && (await this.handle());
+    if (!h) return false;
+    const fichier = await h.getFile();
+    if (this.aRelire(fichier) && !(await ResultatsExcel.importer(fichier, true))) return false;
+    return !this.connu().enAttente || this.remplacer(h);
+  },
+  /** Le classeur lié ne se lit pas : rien n'y est écrit, et on le dit une fois, avec le geste qui répare.
+   *  @param {string} cause @param {string} geste */
+  signalerIllisible(cause, geste) {
+    if (!this.illisible)
+      toast(
+        `Le classeur Excel des résultats ne se lit pas : ${cause}. Glacis n'écrit rien dessus, garde vos saisies et réessaie tout seul. ${geste}`,
+        "warn",
+        12000
+      );
+    this.illisible = `${cause}. ${geste}`;
+  },
+  /** Après une lecture du classeur lié : retient ce fichier et dit ce qui a changé ; le classeur sera réécrit s'il a quelque chose à
+   *  retrouver (une case vidée, une saisie à ranger, sa trace, ou des notes : c'est une vieille copie).
+   *  @param {File} fichier @param {BilanDeLecture} bilan */
+  apresLecture(fichier, bilan) {
+    const vides = bilan.vides.filter(({ repere }) => this.pasEncoreDit(repere)).length,
+      { nouvelles, trace } = bilan,
+      aReecrire = vides || nouvelles || !trace?.verifiee || this.estUneVieilleCopie(fichier, trace.marque);
+    this.adopter(fichier);
+    if (aReecrire) this.retenir({ enAttente: true });
+    if (this.illisible) toast("Le classeur Excel des résultats se lit de nouveau.");
+    this.illisible = "";
+    const phrase = phraseDeRelecture(bilan, vides);
+    if (phrase) toast(phrase, vides || nouvelles ? "warn" : undefined, 10000);
+  },
+  /** « Tout est vérifié » : vide la liste des saisies à vérifier ; la feuille du classeur suivra. */
+  viderAVerifier() {
+    const suivi = suiviDuClasseur(Resultats.donnees());
+    suivi.aVerifier = suivi.aVerifier.filter(saisie => !seMontre(saisie));
+    Resultats.ecrire();
+  },
+  /** La liste des élèves a pu changer : les saisies à vérifier d'un élève parti sont mises de côté, celles d'un effacé s'en vont. */
+  suivreLaClasse() {
+    const donnees = Resultats.donnees(),
+      avant = JSON.stringify(donnees.suiviDuClasseur?.aVerifier || []);
+    if (avant === "[]" || !this.peutEcrire()) return;
+    if (JSON.stringify(donneesSuivies().suiviDuClasseur?.aVerifier) !== avant) this.planifier();
+  },
+  /** Vrai la première fois qu'on veut dire que cette case a été vidée, depuis la dernière écriture. @param {string} repere */
+  pasEncoreDit(repere) {
+    return !this._dejaDit.has(repere) && !!this._dejaDit.add(repere);
+  },
+  /** Vrai si ce fichier est plus ancien que le dernier connu, ou si ce poste a écrit un autre exemplaire depuis celui-ci.
+   *  @param {File} fichier @param {string} marque */
+  estUneVieilleCopie(fichier, marque) {
+    const connu = this.connu();
+    return fichier.lastModified < (connu.modif ?? 0) || (marque.startsWith(debutDeMarque()) && marque !== connu.marque);
+  },
+  /** Avant une restauration : reprend une dernière fois ce qui a été changé dans Excel, pour que la copie de sécurité l'ait, puis
+   *  laisse le classeur. S'il attend d'être refait, ce poste s'en souvient, même si Glacis se ferme au milieu. */
+  async avantUneRestauration() {
+    await this.synchroniser();
+    clearTimeout(this.minuterie);
+    this._enPause = true;
+    while (this._passe) await this._passe;
+    this.retenir({ enAttente: true });
+  },
+  /** Après : le classeur est refait d'après les résultats restaurés. Ouvert ailleurs, c'est dit, et il le sera plus tard. */
+  async apresUneRestauration() {
+    this._enPause = false;
+    await this.ecrireSIlExiste();
+  },
+  /** Les résultats qu'une sauvegarde ramène gardent ce que Glacis a déjà lu du classeur d'aujourd'hui : s'il est relu avant d'être
+   *  refait, ce qu'il contenait ne passe pas pour une saisie nouvelle.
+   *  @param {Record<string, unknown>} restaures @param {Set<string>} chemins */
+  heriterDuSuivi(restaures, chemins) {
+    const suivi = Resultats.donnees().suiviDuClasseur;
+    if (!suivi || chemins.has(CHEMIN_DU_CLASSEUR)) return; // la sauvegarde a son classeur, et le suivi qui va avec
+    const { cle, copies } = suiviDuClasseur(Resultats.donnees());
+    restaures.suiviDuClasseur = {
+      ...suiviDuClasseur(/** @type {DonneesDesResultats} */ (/** @type {unknown} */ (restaures))),
+      cle,
+      copies,
+    };
   },
   /** Télécharge une copie du classeur (.xlsx). */
   telecharger() {
     telechargerFichier(this.classeur(), `resultats-${texteDeLaDate(maintenant())}.xlsx`);
-  },
-  /* ---------- fenêtre « Excel » ---------- */
-  async fenetre() {
-    // le classeur lié (s'il existe) et sa date de dernière modification
-    const h = await this.handle(),
-      fichier = h && (await h.getFile().catch(() => null));
-    const quand = fichier
-      ? new Date(fichier.lastModified).toLocaleString("fr-FR", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "";
-    // la fenêtre : texte selon l'état (pas de dossier, classeur lié, pas encore créé), puis les boutons possibles
-    const reponse = await Dialogue.ouvrir(
-      `<h3>Résultats et Excel</h3>
-      ${etatDuClasseurHtml(fichier, quand)}
-      <div class="resultatsExcelBoutons">${Store.dir && !fichier ? `<button class="btn actionPrincipale" data-action-classeur="creer">Créer le classeur lié</button>` : ""}
-        ${
-          fichier
-            ? `<button class="btn actionPrincipale" data-action-classeur="relire">Relire maintenant</button>\
-<button class="btn" data-action-classeur="ecrire">Réécrire depuis Glacis</button>`
-            : ""
-        }
-        <button class="btn" data-action-classeur="exporter">${svg("exporter", "iconeSvg iconeDansTexte")}Exporter une copie (.xlsx)</button>
-        <button class="btn" data-action-classeur="importer">Importer un classeur…</button><input type="file" accept=".xlsx" class="hidden" id="resultatsExcelImport"></div>
-      <p class="small">Le classeur contient les noms des élèves : il reste dans le dossier de la classe et ne se diffuse pas.</p>
-      <div class="boutonsDialogue"><span style="flex:1"></span><button class="btn" data-annuler>Fermer</button></div>`,
-      (
-        /** @type {ElementDePage} */ boite,
-        /** @type {(reponse: {action: string, fichier?: File} | null) => void} */ fermer
-      ) => {
-        // « Importer » ouvre le sélecteur de fichiers caché ; les autres boutons ferment la fenêtre en rendant leur choix
-        boite
-          .querySelectorAll("[data-action-classeur]")
-          .forEach(
-            (/** @type {ElementDePage} */ bouton) =>
-              (bouton.onclick = () =>
-                /** @type {string} */ (bouton.dataset.actionClasseur) === "importer"
-                  ? elementExige("#resultatsExcelImport", boite).click()
-                  : fermer({ action: /** @type {string} */ (bouton.dataset.actionClasseur) }))
-          );
-        elementExige("#resultatsExcelImport", boite).onchange = evenement =>
-          /** @type {FileList} */ (/** @type {HTMLInputElement} */ (evenement.target).files)[0] &&
-          fermer({
-            action: "fichier",
-            fichier: /** @type {FileList} */ (/** @type {HTMLInputElement} */ (evenement.target).files)[0],
-          });
-        elementExige("[data-annuler]", boite).onclick = () => fermer(null);
-      }
-    );
-    // faire ce qui a été choisi après la fermeture, puis redessiner les Résultats
-    if (!reponse) return;
-    await this.faireLeChoix(reponse, fichier);
-    Resultats.rendre();
-  },
-  /** Fait ce qui a été choisi dans la fenêtre « Excel » : créer, relire, réécrire, exporter ou importer.
-   *  @param {{action: string, fichier?: File}} reponse
-   *  @param {File | null} fichier
-   *  @returns {Promise<void>}
-   */
-  async faireLeChoix(reponse, fichier) {
-    if (reponse.action === "creer") {
-      if (await this.ecrire(true))
-        toast(
-          `Classeur créé : « Glacis/resultats/${RES_XLSX} ». Ouvrez-le avec Excel ou OnlyOffice : Glacis suivra vos modifications.`
-        );
-    } else if (reponse.action === "relire" && fichier) await ResultatsExcel.importer(fichier, true);
-    else if (reponse.action === "ecrire") {
-      if (await this.ecrire()) toast("Classeur réécrit depuis Glacis.");
-    } else if (reponse.action === "exporter") this.telecharger();
-    else if (reponse.action === "fichier") {
-      if (await ResultatsExcel.importer(/** @type {File} */ (reponse.fichier), false)) this.planifier();
-    }
   },
 };
 /** Le fichier Excel des résultats, lecture comprise (resultats-excel-lecture.js l'y ajoute par `declarerPartie`). */
@@ -472,7 +428,22 @@ Cadence.chaque(
   { visible: true }
 );
 
+Crochets.sur("rafraichir", () => ResultatsExcel.suivreLaClasse());
+
+/* restaurer une sauvegarde : le classeur suit les résultats */
+declarerSuite({
+  chemin: CHEMIN_DU_CLASSEUR,
+  avant: () => ResultatsExcel.avantUneRestauration(),
+  apres: () => ResultatsExcel.apresUneRestauration(),
+});
+declarerHeritage(Store.chemin("resultats"), (restaures, chemins) => ResultatsExcel.heriterDuSuivi(restaures, chemins));
+Sauvegarde.declarerMiseEnGarde(async () =>
+  (await ResultatsExcel.handle())
+    ? "Le classeur Excel des résultats sera réécrit d'après cette sauvegarde : fermez-le s'il est ouvert."
+    : ""
+);
+
 /* Resultats.ecrire et le bouton Excel passent par Resultats.excel : resultats.js n'emploie plus ce module */
 Resultats.declarerPartie({ excel: ResultatsExcel });
 
-export { Xlsx, ResultatsExcel };
+export { RES_XLSX, Xlsx, saisiesEncoreAVerifier, ResultatsExcel };

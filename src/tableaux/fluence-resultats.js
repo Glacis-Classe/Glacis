@@ -13,8 +13,9 @@ import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
-import { telechargerFichier } from "../coeur/telechargement.js";
+import { telechargerLeTableau } from "../coeur/tableau-csv.js";
 import { badgeDuNiveau, coursDouble, eleves } from "../eleves/eleves-et-appel.js";
+import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 
 /** @typedef {import("./fluence.js").MesureDeFluence} MesureDeFluence */
 
@@ -78,7 +79,10 @@ function htmlDesResultats() {
     .slice()
     .sort((premier, second) => premier.date.localeCompare(second.date) || premier.id.localeCompare(second.id));
   const elevesMesures = new Set(mesures.map(({ eleve }) => eleve));
-  const noms = [...eleves(), ...[...elevesMesures].filter(nom => !eleves().includes(nom))];
+  const noms = OrdreDesPrenoms.ranger("fluence", [
+    ...eleves(),
+    ...[...elevesMesures].filter(nom => !eleves().includes(nom)),
+  ]);
   const sans = noms.filter(eleve => !elevesMesures.has(eleve)),
     avec = noms.filter(eleve => elevesMesures.has(eleve));
   if (!avec.length) return html`<p>Aucune mesure enregistrée pour l'instant.</p>`;
@@ -122,16 +126,12 @@ async function ouvrirLesResultats(fluence) {
       brancher();
       elementExige("#fluenceExportTableur", dialogue).onclick = () => {
         const mesures = /** @type {MesureDeFluence[]} */ (Store.get("fluence").mesures || []);
-        const csv =
-          "﻿Date;Élève;Niveau;Texte;Lus;Unité;Erreurs;Secondes;Par minute;Préparé\n" +
-          mesures
-            .map(({ date, eleve, niveau, texte, mots, unite, erreurs, secondes, mclm, prepare }) =>
-              [date, eleve, niveau, texte, mots, unite || "mots", erreurs, secondes, mclm, prepare ? "oui" : "non"]
-                .map(valeur => `"${String(valeur).replace(/"/g, '""')}"`)
-                .join(";")
-            )
-            .join("\n");
-        telechargerFichier(new Blob([csv], { type: "text/csv" }), "fluence.csv");
+        const titres = "Date;Élève;Niveau;Texte;Lus;Unité;Erreurs;Secondes;Par minute;Préparé".split(";"),
+          lignes = mesures.map(({ date, eleve, niveau, texte, mots, unite, erreurs, secondes, mclm, prepare }) => [
+            ...[date, eleve, niveau, texte, mots],
+            ...[unite || "mots", erreurs, secondes, mclm, prepare ? "oui" : "non"],
+          ]);
+        telechargerLeTableau([titres, ...lignes], "fluence.csv");
       };
     }
   );

@@ -48,7 +48,7 @@ preparer/conjugaison-donnees.js propriete-courte 2
 preparer/edt-horaires.js propriete-courte 16
 preparer/modeles-ecriture-donnees.js propriete-courte 1
 preparer/modeles-ecriture-donnees.js propriete-abregee 1
-resultats/propositions-amorces.js propriete-courte 2
+resultats/propositions-amorces.js propriete-courte 1
 resultats/resultats-banque.js propriete-abregee 1
 resultats/resultats-notation.js propriete-courte 3
 rituels/aide.js propriete-courte 1

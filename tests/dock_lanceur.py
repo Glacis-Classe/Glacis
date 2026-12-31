@@ -278,15 +278,21 @@ async def verifier_aide_du_clic_droit(page, evaluer, resultat):
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(300)
 
-    # --- 6. icônes : toutes différentes, fonds variés ---
-    resultat = await evaluer(
-        """(() => { const l = Object.entries(ICONES_ILLUSTREES).map(([k, d]) => [k, d.fond.join(), typeof d.dessin === 'function' ? d.dessin() : d.dessin]);
-        return {n:l.length, dessins:new Set(l.map(x => x[2])).size, fonds:new Set(l.map(x => x[1])).size, vides:l.filter(x => x[2].length < 60).map(x => x[0]),
-          outils:OUTILS.filter(o => !ICONES_ILLUSTREES[o.id]).map(o => o.id)}; })()"""
+    # --- 6. icônes : chaque outil a la sienne (la gamme elle-même : tests/logique/gamme-des-icones.test.js) ---
+    sans_icone = await evaluer("OUTILS.filter(outil => !ICONES_ILLUSTREES[outil.id]).map(outil => outil.id)")
+    verifier(not sans_icone, f"chaque outil a son icône illustrée : {sans_icone}")
+    verifier(
+        await evaluer(
+            """(() => { const cadre = document.querySelector('#side [data-act=journee] .outIllu rect');
+        const degrade = document.getElementById('degradeDuCadreDAccueil');
+        return cadre.getAttribute('fill') === 'url(#degradeDuCadreDAccueil)' && getComputedStyle(degrade.closest('svg')).display !== 'none'; })()"""
+        ),
+        "le cadre de l'Accueil a son dégradé, dans un dessin affiché",
     )
-    verifier(resultat["n"] == resultat["dessins"] and not resultat["vides"], f"un dessin par icône : {resultat}")
-    verifier(resultat["fonds"] >= 14, f"des fonds variés : {resultat['fonds']}")
-    verifier(not resultat["outils"], f"chaque outil a son icône illustrée : {resultat['outils']}")
+    verifier(
+        await evaluer("getComputedStyle(document.querySelector('#side .lignesFinesDuCahier')).display") == "none",
+        "les lignes fines du cahier s'effacent dans le dock",
+    )
     verifier(
         await evaluer(
             "[...document.querySelectorAll('#side .tuileBoutonLateral svg')].every(s => s.getAttribute('viewBox') === '0 0 64 64')"

@@ -17,7 +17,7 @@ async def preparer_l_ecran_et_mesurer_le_dock(page, decore, largeur, remp):
         # Thème fictif enrichi : aucun fichier ni donnée de classe réel.
         await page.evaluate("""() => {
           const dessin={viewBox:'0 0 100 100',svg:'<rect width="100" height="100" fill="#e7d8c7"/><circle cx="60" cy="50" r="35" fill="#bf7541"/>'};
-          const theme={...THEMES.automne,nom:'Essai automne',fond:'dessin',bandeau:['dessin'],colonne:['dessin']};
+          const theme={...THEMES.glacis,nom:'Essai automne',fond:'dessin',bandeau:['dessin'],colonne:['dessin']};
           Store.set('themes',{packs:{essai:{nom:'Essai',illustrations:{dessin},themes:{automne:theme}}}});
           const p=Store.get('prefs');p.themeAuto=false;p.theme='essai/automne';Store.set('prefs',p);appliquerTheme();
         }""")

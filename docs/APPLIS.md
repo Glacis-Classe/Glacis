@@ -45,7 +45,7 @@ Glacis/Applis/
 │   ├── appli.json           ← facultatif : {"nom":"Mon appli", "description":"Lecture", "couleur":"#7048c2", "icone":"icone.png", "entree":"index.html"}
 │   ├── icone.png            ← facultatif (ou icone.svg / .webp / .jpg) ; sinon pastille aux initiales
 │   ├── sons/…, images/…     ← fichiers de l'appli, liens relatifs ordinaires
-│   └── donnees/             ← DONNÉES de l'appli, écrites par le pont (jamais servies par adresse)
+│   └── donnees/             ← DONNÉES de l'appli, écrites par le pont (jamais servies par adresse), copiées dans les sauvegardes
 └── jeu-des-sons.html        ← une page seule fonctionne aussi (données dans Applis/jeu-des-sons/donnees/)
 ```
 

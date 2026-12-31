@@ -58,6 +58,8 @@ interface DossierDeLaClasse {
 interface DossierChoisi extends DossierDeLaClasse {
   queryPermission(options?: { mode?: "read" | "readwrite" }): Promise<string>;
   requestPermission(options?: { mode?: "read" | "readwrite" }): Promise<string>;
+  /** Vrai si l'autre est le même dossier, au même endroit. */
+  isSameEntry(autre: { name: string; kind?: string }): Promise<boolean>;
 }
 
 /** Une entrée du dossier : un sous-dossier (kind « directory ») ou un fichier (kind « file »). */
@@ -88,21 +90,33 @@ interface AccrochesDeGlacis {
   "dock:rendu": [];
   "dossier:branche": [dossier: DossierDeLaClasse | null];
   "dossier:recharge": [];
+  "dossier:repris": [cle: string, avant: unknown, enCommun?: unknown];
   "ecriture:chargee": [];
   "edt:change": [changement: { edt?: boolean; jours?: string[] }];
+  "eleve:efface": [prenom: string];
+  "atelier:vider": [];
+  "fenetres:fermees": [textes: { champ: string; texte: string }[]];
   "journee:rendu": [etat: { type: string }];
+  "lecture:choisir": [];
+  "lecture:choix": [];
   "metiers:change": [];
+  "ordre:change": [fonctionnalite: string];
   "panneau:demande": [id: string];
   "panneau:fermeture": [id: string, panneau: HTMLElement | null];
   "panneau:ouvert": [panneau: HTMLElement, id: string, dejaOuvert: boolean];
   "preparer:ouvrir": [date: Date];
+  "projecteur:demande": [auCentre: boolean];
   "profils:change": [niveau: string | undefined];
   "profils:quitte": [];
   rafraichir: [];
   "reglages:ouvrir": [];
   "rituels:rendu": [];
   "tableau:rendu": [];
+  "presentation:change": [ouverte: boolean];
   "tbi:change": [actif: boolean];
+  "verrou:ferme": [textes: { champ: string; texte: string }[]];
+  "verrou:ouvert": [];
+  "verrou:texte": [texte: { champ: string; texte: string }];
   "vue:affichee": [vue: string, avant: string];
   "vue:changee": [vue: string];
   "vue:quitter": [ancienneVue: string, vue: string];

@@ -11,6 +11,7 @@ import { heureTexte, minutesDepuisMinuit, typographieFrancaise } from "../coeur/
 import { marqueDuNiveau, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { caseDuStatutHtml, celluleHtml } from "./cellule-de-la-journee.js";
 import { couleur } from "./deroule.js";
+import { pictogrammeDuCreneau } from "./pictogramme-du-creneau.js";
 import { compterLesStatuts, estAReprendre } from "./statuts-du-bilan.js";
 
 /** @typedef {import("./demi-journee.js").Rangee} Rangee */
@@ -47,8 +48,8 @@ function resumeHtml(rangees) {
     parTitre = new Map(activites.map(({ creneau }) => [creneau.titre, creneau]));
   if (!statuts.every(Boolean))
     return html`${[...parTitre.values()].map(
-      ({ type, titre, activites: [{ icone }] }) =>
-        html`<span class="activiteEnBref"><i style="--c:${couleur(type)}">${svg(icone || "etoile")}</i>${typographieFrancaise(titre)}</span>`
+      ({ type, titre, activites: [activite] }) =>
+        html`<span class="activiteEnBref"><i style="--c:${couleur(type)}">${svg(pictogrammeDuCreneau(activite))}</i>${typographieFrancaise(titre)}</span>`
     )}`;
   const aReprendre = statuts.filter(estAReprendre).length,
     faites = compterLesStatuts(statuts).fait,

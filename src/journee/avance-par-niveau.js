@@ -12,7 +12,7 @@ import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { creneaux, planComplet, seChevauchent } from "./edt-modele.js";
 import { placeDuPointeur } from "./pointeur.js";
 import { presenceDifferente } from "./presence-enseignant.js";
-import { sansSaFiche } from "./seance-preparee.js";
+import { avecCetAutreContenu, sansSaFiche } from "./seance-preparee.js";
 
 /** @typedef {import("./edt-modele.js").CreneauDuPlan} ActiviteDuJour */
 /** @typedef {import("./pointeur.js").PointeurDuDeroule} PointeurDuDeroule */
@@ -34,7 +34,8 @@ import { sansSaFiche } from "./seance-preparee.js";
 function vueParLeNiveau(creneau, niveau) {
   const variante = creneau.variantesParNiveau?.[niveau];
   if (!variante) return { ...creneau, niveau };
-  return { ...sansSaFiche(creneau), contenu: "", materiel: "", diff: "", detail: "", ...variante, niveau };
+  const sansSesTextes = { ...sansSaFiche(creneau), contenu: "", materiel: "", diff: "", detail: "" };
+  return { ...avecCetAutreContenu(sansSesTextes, variante), niveau };
 }
 
 /** Un niveau a-t-il son propre travail pendant un créneau de la classe ? @param {ActiviteDuJour} creneau

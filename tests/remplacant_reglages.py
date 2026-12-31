@@ -66,7 +66,7 @@ async def verifier_la_trame(page):
     )
     texte = await page.locator("#contenuRemplacant").inner_text()
     verifier("Nombre d'élèves : 3" in texte, "la trame reprend ce que Glacis sait déjà")
-    await page.evaluate("Panneaux.fermer('remp'), 0")
+    await page.evaluate("Panneaux.fermer('apercuRemplacant'), 0")
 
 
 async def verifier_la_pochette(page):

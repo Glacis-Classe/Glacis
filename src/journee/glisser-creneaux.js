@@ -24,6 +24,7 @@ import { toast } from "../coeur/messages.js";
 import { html } from "../coeur/page.js";
 import { heureTexte, heureVers, minutesDepuisMinuit, plage } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { aGardeSaPlace, direQueCelaAChange, rangDeLActiviteAffichee, rangPourUnGeste } from "./activite-affichee.js";
 import { estUnCreneau, reprendreLesIdentifiants, retirerLesDoublons } from "./identifiants-creneaux.js";
 import { colonnesDeLaRangee, minutesDUneHeure, rangeesDeCreneaux } from "./rangees-de-creneaux.js";
 
@@ -44,6 +45,15 @@ function messageDeMemeLigne(creneau, liste, rangee, i, copie) {
     precision = copie[i].niveau || "en parallèle";
   return html`« ${creneau.titre} » a lieu en même temps que « ${voisin?.titre || ""} » (${precision}).`;
 }
+
+/** Les deux listes ont-elles les mêmes activités, aux mêmes places ? Leurs lignes et leurs créneaux libres sont alors les
+ *  mêmes. @param {CreneauDuPlan[]} actuelle @param {CreneauDuPlan[]} affichees @returns {boolean} */
+const memesPlaces = (actuelle, affichees) =>
+  actuelle.length === affichees.length &&
+  affichees.every((affichee, rang) => {
+    const rangActuel = rangDeLActiviteAffichee(actuelle, affichee);
+    return rangActuel === rang && aGardeSaPlace(actuelle[rang], affichee);
+  });
 
 /** Les listes de créneaux : rangées (activités au même moment), échanger, à côté, vers un créneau libre, déplacer, pauses, identifiants (ids, nouvelId), html d'une liste. */
 const Creneaux = {
@@ -312,8 +322,10 @@ data-numero-rangee-creneaux="${numeroRangee}" style="--n:${colonnes.length}">${c
 
 /** le geste : clic maintenu sur une poignée [data-poi] (ou la carte entière si poignee = false) */
 const GlisserC = {
-  /** Branche les gestes de déplacement sur les cartes. @param {Element} zone @param {ListeGlissee} liste */
+  /** Branche les gestes de déplacement sur les cartes, juste après leur dessin : la liste lue ici est celle que l'on voit.
+   *  @param {Element} zone @param {ListeGlissee} liste */
   brancher(zone, { lire, ecrire, poignee = true }) {
+    const affichees = [...lire()];
     zone.querySelectorAll("[data-rang-creneau]").forEach((/** @type {HTMLElement} */ cartePose) => {
       if (poignee && !cartePose.querySelector("[data-poi]")) return;
       cartePose.addEventListener("pointerdown", evenement => {
@@ -368,7 +380,8 @@ const GlisserC = {
           zone.classList.remove("glissementEnCours");
           document.body.classList.remove("corpsEnGlissement");
           cible?.element.classList.remove("survolCreneau", "survolCote");
-          if (cible) this.lacher(+(/** @type {string} */ (cartePose.dataset.rangCreneau)), cible, lire, ecrire);
+          if (cible)
+            this.lacher(+(/** @type {string} */ (cartePose.dataset.rangCreneau)), cible, affichees, { lire, ecrire });
         };
         addEventListener("pointermove", bouger, { passive: false });
         addEventListener("pointerup", fin);
@@ -419,12 +432,24 @@ const GlisserC = {
     }
     return ecrire(copie, html`« ${creneau.titre} » : ${plage(copie[i])}.`);
   },
-  /** Pose le créneau à l'endroit visé. @param {number} i @param {CaseVisee} zoneCible @param {ListeGlissee["lire"]} lire
+  /** Pose le créneau à l'endroit visé, s'il y est toujours : un autre poste a pu changer la liste depuis son dessin.
+   *  @param {number} rang celui de la carte tenue, dans la liste affichée @param {CaseVisee} caseVisee
+   *  @param {CreneauDuPlan[]} affichees la liste que l'on voit @param {ListeGlissee} liste */
+  lacher(rang, caseVisee, affichees, { lire, ecrire }) {
+    const actuelle = lire(),
+      echange = caseVisee.type === "ech",
+      i = rangPourUnGeste(actuelle, affichees[rang]),
+      numero = i >= 0 && echange ? rangPourUnGeste(actuelle, affichees[caseVisee.numero]) : caseVisee.numero;
+    if (i < 0 || numero < 0) return;
+    /* entre deux lignes, sur un créneau libre ou à côté d'une ligne : la case visée se compte dans la journée entière */
+    if (!echange && !memesPlaces(actuelle, affichees)) return direQueCelaAChange("Cette journée");
+    this.poser(i, { ...caseVisee, numero }, structuredClone(actuelle), ecrire);
+  },
+  /** Le changement que demande la case visée, puis son écriture. @param {number} i @param {CaseVisee} zoneCible
+   *  @param {CreneauDuPlan[]} liste une copie : la liste d'origine ne change que par ecrire
    *  @param {ListeGlissee["ecrire"]} ecrire */
-  lacher(i, zoneCible, lire, ecrire) {
-    // on travaille sur une copie : la liste d'origine ne change que par ecrire
-    const liste = structuredClone(lire()),
-      rangees = Creneaux.rangees(liste),
+  poser(i, zoneCible, liste, ecrire) {
+    const rangees = Creneaux.rangees(liste),
       creneau = liste[i];
     /** @type {?CreneauDuPlan[]} */
     let copie = null,

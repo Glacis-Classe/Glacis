@@ -1,4 +1,4 @@
-// couvre: preparer/plan-de-classe.js preparer/plan-de-classe-formulaire.js preparer/plan-de-classe-placement.js preparer/plan-de-classe-sorties.js
+// couvre: preparer/plan-de-classe.js preparer/plan-de-classe-formulaire.js preparer/plan-de-classe-placement.js preparer/plan-de-classe-sorties.js preparer/plan-de-classe-gestes.js
 /* Préparer › Plan de classe : la logique sans écran. Données du plan (nouveau, modifier, plan importé d'un fichier),
    modèles de disposition, géométrie des places et des voisins, règles de placement et leur coût, placement
    automatique (tirage rendu fixe), phrases des règles, dessin du plan en SVG, étiquettes et impression, annonces.
@@ -12,6 +12,7 @@ import { A4 } from "../../src/documents/fiche-a4.js";
 import { PL_MEUBLES, PL_REGLES, PL_ZONES } from "../../src/preparer/plan-de-classe-donnees.js";
 import { Plan } from "../../src/preparer/plan-de-classe.js";
 import "../../src/preparer/plan-de-classe-formulaire.js";
+import "../../src/preparer/plan-de-classe-gestes.js";
 import "../../src/preparer/plan-de-classe-placement.js";
 import "../../src/preparer/plan-de-classe-sorties.js";
 
@@ -105,6 +106,17 @@ bloc("plans : premier plan, nouveau plan, plan courant, modification sans dessin
     throw new Error("sans plan, l'action ne doit pas être appelée");
   });
 });
+bloc("plans : un prénom glissé se pose s'il est encore là d'où il part, ou encore dans la classe", () => {
+  nouvelleClasse();
+  Store.memoire.plans = { plans: [petitPlan()], courant: "p1", voisins: {} };
+  Plan.modifier(({ meubles }) => (meubles.find(({ id }) => id === "sa").places[0] = "Zoé"), false);
+  const simple = { meuble: "sa", i: 0 };
+  vrai(Plan.peutPrendrePlace("Alice", null), "de la liste : une élève de la classe");
+  vrai(!Plan.peutPrendrePlace("Zoé", null), "de la liste : elle n'est plus dans Glacis");
+  vrai(Plan.peutPrendrePlace("Zoé", simple), "un plan reçu a ses prénoms : ils changent de place");
+  vrai(!Plan.peutPrendrePlace("Alice", simple), "Alice n'est plus à cette place");
+  vrai(!Plan.peutPrendrePlace("Alice", { meuble: "retiré", i: 0 }));
+});
 bloc("plans : une partie ajoute des membres, jamais ne remplace", () => {
   let erreur = "";
   try {
@@ -174,7 +186,7 @@ bloc("places : position tournée avec la table, voisins, places libres, élèves
     Plan.nonPlaces(plan),
     CLASSE.filter(prenom => prenom !== "Alice")
   );
-  egal(Plan.compteDesPlacesHtml(plan), "1 élève placés · 3 places libres", "le compte, au singulier comme au pluriel");
+  egal(Plan.compteDesPlacesHtml(plan), "1 élève placé · 3 places libres", "le compte, au singulier comme au pluriel");
   egal(Plan.compteDesPlacesHtml(null), "");
 });
 bloc("plan importé : tout est recopié champ par champ, borné, nettoyé", () => {

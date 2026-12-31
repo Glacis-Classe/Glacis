@@ -1,12 +1,13 @@
 /* RITUELS : garder la série en cours, la verrouiller, l'imprimer
    · la série tirée reste la même quand on change d'onglet (tant que le niveau et le palier ne changent pas)
-   · 🔒 Garder : elle ne change plus du tout, même après fermeture (prefs.rituels.verrous)
-   · 🖨 Imprimer : fiche élève (prénom, date, cases à remplir), une ou deux par page, corrigé en option
+   · Garder (le cadenas) : elle ne change plus du tout, même après fermeture (prefs.rituels.verrous)
+   · Imprimer : fiche élève (prénom, date, cases à remplir), une ou deux par page, corrigé en option
    Couche : fonctions (rituels/).
    Données : lit et écrit prefs.rituels.verrous (les séries gardées, par ritPrefs et ritRegler) ; les séries tirées ne vivent qu'en mémoire (RitMemo.memoire).
    Accroches : aucune.
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, esc, html } from "../coeur/page.js";
 import { feuilleDeCharte } from "../coeur/palette.js";
@@ -17,6 +18,7 @@ import { RitPdf } from "./pdf.js";
 import { COULEURS_DES_FICHES } from "./rituels-couleurs.js";
 import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
 import { ritPrefs, ritRegler } from "./rituels.js";
+import { serieFiltree } from "./textes-mis-en-forme.js";
 
 /** Les couleurs propres à la fiche imprimée d'un rituel : mentions discrètes, repères (numéros, compte de mots) et
  *  ligne des champs à remplir. */
@@ -35,7 +37,7 @@ const COULEURS_DE_LA_FICHE = Object.freeze({
 /** Les membres de la mémoire des séries.
  *  @typedef {{memoire: Record<string, SerieEnMemoire>, cle: (id: string) => string, verrous: () => Record<string, SerieGardee>,
  *    verrou: (id: string) => ?SerieGardee, prendre: <T>(id: string, cle: string, gen: () => T) => T,
- *    poser: (id: string, cle: string, data: DonneesDeTirage) => void, oublier: (id: string) => void,
+ *    poser: (id: string, cle: string, data: DonneesDeTirage) => void, oublier: (id: string) => void, oublierPartout: (id: string) => void,
  *    serieCourante: (id: string) => DonneesDeTirage,
  *    verrouiller: (id: string, actif: boolean) => void, boutons: (id: string) => string,
  *    brancher: (racine: ConteneurDeBoutons, id: string, apres: () => void) => void}} MembresDeMemoire */
@@ -50,13 +52,15 @@ const RitMemo = {
     const progression = Rituels.inscrits.progression;
     return JSON.stringify([id, ritNiveau(), ritPalier(), progression ? progression.scope(id) : ""]);
   },
-  /** Les séries gardées (par clé). */
+  /** Les séries gardées (par clé), filtrées : leurs textes se posent à l'écran sans autre contrôle. */
   verrous() {
-    return ritPrefs().verrous || {};
+    const gardees = Object.entries(ritPrefs().verrous || {});
+    return Object.fromEntries(gardees.map(([cle, serie]) => [cle, serieFiltree(serie)]));
   },
-  /** La série gardée du rituel, ou null. @param {string} id */
+  /** La série gardée du rituel, filtrée, ou null. @param {string} id */
   verrou(id) {
-    return this.verrous()[this.cle(id)] || null;
+    const serie = ritPrefs().verrous?.[this.cle(id)];
+    return serie ? serieFiltree(serie) : null;
   },
   /** Rend la série gardée, sinon celle en mémoire si la clé n'a pas changé, sinon en génère une nouvelle.
    *  @template T @param {string} id @param {string} cle @param {() => T} gen @returns {T} */
@@ -77,6 +81,10 @@ const RitMemo = {
   /** Oublie la série en mémoire du rituel (une nouvelle sera tirée). @param {string} id */
   oublier(id) {
     delete this.memoire[this.cle(id)];
+  },
+  /** Oublie les séries en mémoire du rituel, à tous les niveaux et à tous les paliers. @param {string} id */
+  oublierPartout(id) {
+    for (const cle of Object.keys(this.memoire)) if (JSON.parse(cle)[0] === id) delete this.memoire[cle];
   },
   /** Les données de la série d'un rituel : celle gardée, sinon celle tirée et restée en mémoire, sinon rien. @param {string} id */
   serieCourante(id) {
@@ -101,7 +109,7 @@ const RitMemo = {
     toast(
       actif
         ? "Série gardée : elle ne changera plus jusqu'à ce que vous la libériez."
-        : "Série libérée : « 🎲 Nouveau » en tire une autre."
+        : "Série libérée : le dé en tire une autre."
     );
     /* nombre du jour et fleur des nombres partagent la série gardée */
     if (!["nombre", "fleur"].includes(id)) return;
@@ -236,9 +244,8 @@ const ritTete = (titre, niveau) =>
 /** Une question en html imprimable : les trous deviennent des cases ; sinon une ligne pour répondre.
  *  @param {string} question @param {number} i son rang dans la série @returns {string} */
 function ritItem(question, i) {
-  let questionHtml = String(question).replace(/<i class=['"]eqT['"]>…<\/i>/g, '<span class="caseReponseVide"></span>');
-  const trou = /class="caseReponseVide"/.test(questionHtml) || /…/.test(questionHtml);
-  questionHtml = questionHtml.replace(/…/g, '<span class="caseReponseVide"></span>');
+  const trou = /…/.test(question),
+    questionHtml = String(question).replace(/…/g, '<span class="caseReponseVide"></span>');
   return trou
     ? html`<div class="itemFiche"><span class="numeroDeQuestion">${i + 1}</span><span>${html.brut(questionHtml)}</span></div>`
     : html`<div class="itemFiche itemQuestion"><span class="numeroDeQuestion">${i + 1}</span><span>${html.brut(questionHtml)}</span><span class="ligneDeReponse"></span></div>`;
@@ -263,7 +270,7 @@ async function ritImprimerCartes({ titre, consigne, cartes, pied = "", tete = ""
     petit = n <= 12;
   const reponse = /** @type {?{deux: boolean, cor: boolean}} */ (
     await Dialogue.ouvrir(
-      html`<h3>🖨 Imprimer : ${titre}</h3>
+      html`<h3>${svg("imprimer", "iconeSvg iconeDansTexte")}Imprimer : ${titre}</h3>
     <p class="small">${n} question${n > 1 ? "s" : ""} · fiche avec prénom et date, cases à remplir.</p>
     <label class="caseACocher"><input type="checkbox" id="impressionDeuxFleurs"${petit ? html` checked` : ""}> deux fiches par page (à couper en deux)</label>
     <label class="caseACocher"><input type="checkbox" id="impressionPageCorrection"> ajouter une page de correction</label>

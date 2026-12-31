@@ -54,7 +54,7 @@ Actions.declarer({
   niveaux: ["proposer", "auto"],
   description:
     "La journée n’avance que quand vous validez l’activité en cours. Quand son temps prévu est dépassé (délai réglable " +
-    "dans Réglages › Emploi du temps), l’assistant propose de la valider. « Automatique » : la journée passe seule à " +
+    "dans Réglages › La classe), l’assistant propose de la valider. « Automatique » : la journée passe seule à " +
     "l’activité suivante, sans la cocher.",
   /** Dit quand l'action se déclenche. */
   quand() {

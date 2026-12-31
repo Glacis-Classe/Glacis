@@ -1,8 +1,8 @@
 """Mode TBI/ENI (17 novembre 2026) : réglage du poste ; « Écrire » et « Effacer » dans le dock des Tableaux (encre gardée avec
 chaque tableau : ↶ ↷, corbeille, séances, dossier rechargé ; Géométrie par sa propre pile) ; contacts suivis à part (deux
 doigts), stylet sensible à l'appui ; outils absents hors du mode, encre toujours visible ; surcouche des autres écrans
-(pastille, stylo de la barre de menus, Toucher, encre par écran gardée le temps de la session, Échap, Ctrl+Z ; sur les Tableaux,
-le stylo prend « Écrire »). Deux éditions."""
+(capsule avec la lampe torche, Toucher, encre par écran gardée le temps de la session, Échap, Ctrl+Z ; sur les Tableaux,
+la torche passe dans le dock). Deux éditions."""
 
 import asyncio, base64
 from playwright.async_api import async_playwright
@@ -43,7 +43,7 @@ async def encre(page, nom_tableau):
 
 
 async def controler_hors_du_mode_tbi(page):
-    """Hors du mode TBI : ni outils d'encre, ni pastille, ni stylo dans la barre."""
+    """Hors du mode TBI : ni outils d'encre, ni capsule."""
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.click("#btnStart")
     await page.wait_for_timeout(700)
@@ -53,13 +53,13 @@ async def controler_hors_du_mode_tbi(page):
     await page.wait_for_timeout(600)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t => t.remove())")
 
-    # 1. hors du mode : ni outils d'encre, ni pastille, ni stylo dans la barre ; « Dessiner » toujours là
+    # 1. hors du mode : ni outils d'encre, ni capsule ; le projecteur est dans la barre, « Dessiner » dans le dock
     await page.evaluate("Tableau.ouvrir('ops')")
     await page.wait_for_timeout(500)
     resultat = await page.evaluate(
-        "[!!document.querySelector('#tbEncreEcrire'), !!document.querySelector('#tbDes'), getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display, document.querySelector('#chipEncre').classList.contains('hidden')]"
+        "[!!document.querySelector('#tbEncreEcrire'), !!document.querySelector('#tbDes'), getComputedStyle(document.querySelector('#capsuleDeSurcouche')).display, getComputedStyle(document.querySelector('#chipProjecteur')).display !== 'none', !!document.querySelector('#tableauProjecteur')]"
     )
-    verifier(resultat == [False, True, "none", True], f"sans le mode TBI : {resultat}")
+    verifier(resultat == [False, True, "none", True, False], f"sans le mode TBI : {resultat}")
 
     # 2. Réglages › Affichage : la case du poste
     await page.evaluate("ouvrirReglages()")
@@ -67,11 +67,11 @@ async def controler_hors_du_mode_tbi(page):
     await page.check("#reglagesModeTableauInteractif")
     await page.wait_for_timeout(200)
     resultat = await page.evaluate(
-        "[document.body.classList.contains('pageModeTableauInteractif'), localStorage.getItem(PREFIXE_DES_CLES + '-tbi'), getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display, document.querySelector('#chipEncre').classList.contains('hidden')]"
+        "[document.body.classList.contains('pageModeTableauInteractif'), localStorage.getItem(PREFIXE_DES_CLES + '-tbi'), getComputedStyle(document.querySelector('#capsuleDeSurcouche')).display, getComputedStyle(document.querySelector('#chipProjecteur')).display, !!document.querySelector('#tableauProjecteur')]"
     )
     verifier(
-        resultat == [True, "1", "none", False],
-        f"mode TBI activé (pastille cachée sur les Tableaux, stylo dans la barre) : {resultat}",
+        resultat == [True, "1", "none", "none", True],
+        f"mode TBI activé (sur les Tableaux : pas de capsule, le projecteur passe de la barre au dock) : {resultat}",
     )
     await page.evaluate("Panneaux.fermer('reglages')")
     await page.wait_for_timeout(300)
@@ -297,20 +297,20 @@ async def controler_encre_apres_rechargement(page, pixels, nombre_traits):
         "hors du mode TBI : encre visible, le Tableau blanc garde ses outils d'encre",
     )
 
-    # 9. surcouche : pastille, écrire, Toucher, encre par écran, Échap, Ctrl+Z, place de la barre ; sur les Tableaux, la pastille prend « Écrire »
+    # 9. surcouche : capsule, écrire, Toucher, encre par écran, Échap, Ctrl+Z, place de la barre
     await page.evaluate("ModeTBI.regler(true)")
     await page.wait_for_timeout(200)
     await page.evaluate("afficherVue('journee')")
     await page.wait_for_timeout(500)
     verifier(
-        await page.evaluate("getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display") == "grid",
-        "pastille sur l'Accueil",
+        await page.evaluate("getComputedStyle(document.querySelector('#capsuleDeSurcouche')).display") == "flex",
+        "capsule sur l'Accueil",
     )
-    await page.click("#pastilleDeSurcouche")
+    await page.click("#capsuleEcrire")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate(
-            "Surcouche.ouverte && !!document.querySelector('#coucheDeSurcouche .enVivant.prend') && getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display === 'none'"
+            "Surcouche.ouverte && !!document.querySelector('#coucheDeSurcouche .enVivant.prend') && getComputedStyle(document.querySelector('#capsuleDeSurcouche')).display === 'none'"
         ),
         "surcouche ouverte, Écrire pris",
     )
@@ -354,7 +354,7 @@ async def controler_surcouche_d_ecriture(page):
     )
     await page.evaluate("afficherVue('rit')")
     await page.wait_for_timeout(600)
-    await page.click("#chipEncre")
+    await page.click("#capsuleEcrire")
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate("Surcouche.ouverte && Surcouche.cle.startsWith('rit|') && Surcouche.traits().length === 0"),
@@ -364,16 +364,33 @@ async def controler_surcouche_d_ecriture(page):
     await page.wait_for_timeout(200)
     await page.evaluate("afficherVue('journee')")
     await page.wait_for_timeout(500)
-    await page.click("#pastilleDeSurcouche")
+    await page.click("#capsuleEcrire")
     await page.wait_for_timeout(300)
     verifier(await page.evaluate("Surcouche.traits().length") == 1, "l'encre de l'Accueil est retrouvée")
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(200)
 
 
+async def controler_projecteur_dans_la_presentation(page):
+    """La lampe torche éclaire la page présentée ; un clic fixe le faisceau sans tourner la page ; Échap n'éteint qu'elle."""
+    await page.click("#capsuleEclairer")
+    await page.wait_for_timeout(200)
+    resultat = await page.evaluate(
+        "[Projecteur.allume, !!document.querySelector('#prsMode #projecteurVoileCalque:not([hidden])'), document.querySelector('#capsuleEclairer').getAttribute('aria-pressed')]"
+    )
+    verifier(resultat == [True, True, "true"], f"le projecteur éclaire la présentation : {resultat}")
+    await page.mouse.click(900, 400)
+    await page.wait_for_timeout(200)
+    resultat = await page.evaluate("[Projecteur.fixe, Presentation.n]")
+    verifier(resultat == [True, 1], f"un clic fixe le faisceau, la page ne tourne pas : {resultat}")
+    await page.keyboard.press("Escape")
+    await page.wait_for_timeout(200)
+    verifier(await page.evaluate("!Projecteur.allume && Presentation.actif"), "Échap éteint d'abord le projecteur")
+
+
 async def controler_presentation_d_un_pdf(page):
-    """Présentation d'un PDF : la pastille et la feuille passent dans la présentation, une encre par page."""
-    # présentation d'un PDF : la pastille et la feuille passent dans la présentation ; une encre par page ; écrire ne tourne pas la page
+    """Présentation d'un PDF : la capsule et la feuille passent dans la présentation, une encre par page."""
+    # une encre par page ; ni écrire ni éclairer ne tourne la page
     await page.evaluate(
         """async b64 => {
       await FenDoc.ouvrir({type:'doc', nom:'diaporama.pdf', fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type:'application/pdf'})});
@@ -387,10 +404,11 @@ async def controler_presentation_d_un_pdf(page):
     await page.wait_for_function("Presentation.actif && Presentation._dessine === 1", timeout=8000)
     await page.wait_for_timeout(300)
     verifier(
-        await page.evaluate("!!document.querySelector('#prsMode #pastilleDeSurcouche')"),
-        "pastille dans la présentation",
+        await page.evaluate("!!document.querySelector('#prsMode #capsuleDeSurcouche')"),
+        "capsule dans la présentation",
     )
-    await page.click("#pastilleDeSurcouche")
+    await controler_projecteur_dans_la_presentation(page)
+    await page.click("#capsuleEcrire")
     await page.wait_for_timeout(300)
     await trait(page, [(500, 300), (700, 340)])
     await page.wait_for_timeout(200)
@@ -428,13 +446,22 @@ async def controler_presentation_d_un_pdf(page):
 
 
 async def controler_fin_de_la_presentation(contexte, page, errs):
-    """Fin de la présentation : la pastille revient ; aller aux Tableaux ferme la surcouche."""
+    """Fin de la présentation : la capsule revient ; aller aux Tableaux ferme la surcouche ; la torche est dans le dock."""
     verifier(
         await page.evaluate(
-            "!Presentation.actif && document.querySelector('#pastilleDeSurcouche')?.parentNode === document.body"
+            "!Presentation.actif && document.querySelector('#capsuleDeSurcouche')?.parentNode === document.body"
         ),
-        "fin de la présentation : la pastille revient",
+        "fin de la présentation : la capsule revient",
     )
+    # plein écran de travail (touche F) : toute la page est affichée, la capsule y reste visible
+    await page.evaluate("document.documentElement.requestFullscreen()")
+    await page.wait_for_timeout(400)
+    resultat = await page.evaluate(
+        "[!!document.fullscreenElement, getComputedStyle(document.querySelector('#capsuleDeSurcouche')).display]"
+    )
+    verifier(resultat == [True, "flex"], f"plein écran : la capsule reste là : {resultat}")
+    await page.evaluate("document.exitFullscreen()")
+    await page.wait_for_timeout(300)
     await page.evaluate(
         "document.querySelectorAll('.panel[id^=panneau-doc-]').forEach(p => Panneaux.fermer(cleDuPanneau(p)))"
     )
@@ -442,18 +469,25 @@ async def controler_fin_de_la_presentation(contexte, page, errs):
     await page.wait_for_timeout(600)
     verifier(not await page.evaluate("Surcouche.ouverte"), "aller aux Tableaux ferme la surcouche")
     verifier(
-        await page.evaluate("getComputedStyle(document.querySelector('#pastilleDeSurcouche')).display") == "none",
-        "pas de pastille sur les Tableaux",
+        await page.evaluate("getComputedStyle(document.querySelector('#capsuleDeSurcouche')).display") == "none",
+        "pas de capsule sur les Tableaux",
     )
-    await page.evaluate("EncreTab.relacher(); Tableau.outils()")
-    await page.click("#chipEncre")
-    await page.wait_for_timeout(400)
+    await page.evaluate("Tableau.afficherDock(true)")
+    await page.click("#tableauProjecteur")
+    await page.wait_for_timeout(300)
+    resultat = await page.evaluate(
+        "[Projecteur.allume, document.querySelector('#tableauProjecteur').classList.contains('on'), !!document.querySelector('body > #projecteurVoileCalque')]"
+    )
     verifier(
-        await page.evaluate(
-            "EncreTab.outil === 'ecrire' && document.querySelector('#dockDesOutils').classList.contains('ouvert')"
-        ),
-        "sur les Tableaux, le stylo de la barre prend « Écrire »",
+        resultat == [True, True, True], f"sur les Tableaux, la lampe torche du dock allume le projecteur : {resultat}"
     )
+    await page.evaluate("Tableau.outils()")
+    verifier(
+        await page.evaluate("document.querySelector('#tableauProjecteur').classList.contains('on')"),
+        "le dock redessiné garde l'état du projecteur",
+    )
+    await page.keyboard.press("Escape")
+    await page.wait_for_timeout(200)
     await page.evaluate("ModeTBI.regler(false); Tableau.ouvrir('ops')")
     await page.wait_for_timeout(300)
     verifier(

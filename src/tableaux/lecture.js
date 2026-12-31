@@ -25,6 +25,7 @@ import { Fluence } from "./fluence.js";
 import { choisirUnDocument, ouvrirLaSource, ouvrirUnDocument, saisirUnTexte } from "./lecture-choix.js";
 import { corrigerUnMot, listerLesCorrections } from "./lecture-corrections.js";
 import { poserLesTeintes } from "./lecture-couleurs.js";
+import { cleDuDocument } from "./lecture-document-choix.js";
 import { rendreLeDocument, toucheDeLaVueDocument } from "./lecture-document.js";
 import { extraireParagraphes } from "./lecture-extraire.js";
 import { actionsDeLecture, optionsDeLecture } from "./lecture-options.js";
@@ -36,10 +37,12 @@ import { Tableau } from "./tableaux.js";
 /** Le document lu : un texte tapé (« texte »), un fichier de l'ordinateur (« fichier », sans dossier) ou un document du
  *  dossier « documents » (« doc », avec son chemin). @typedef {{type: "texte" | "fichier" | "doc", nom?: string, chemin?: string[]}} SourceDeLecture */
 /** Un document du dossier « documents » que le tableau sait lire. @typedef {{chemin: string[], nom: string}} DocumentLisible */
-/** Les réglages du tableau Lecture (prefs.tableau.lecture), enregistrés avec le tableau.
+/** Les réglages du tableau Lecture (prefs.tableau.lecture), enregistrés avec le tableau. couleurs : combien se suivent (2 ou
+ *  3), 0 pour aucune ; alternance : combien il y en avait avant de passer à aucune.
  *  @typedef {{mode: "ecrites" | "orales", blocs?: boolean, couleurs: number, ponts: boolean, muettes: boolean, eFinal: boolean,
  *    police: string, taille: number, interligne: number, source: SourceDeLecture | null, texte: string, vue: string,
- *    affichage?: string, zoom?: number, teintes?: import("./lecture-couleurs.js").TeintesDeLecture, recents?: DocumentLisible[], positions?: Record<string, number>,
+ *    affichage?: string, zoom?: number, alternance?: number,
+ *    impression?: "couleur" | "noir", teintes?: import("./lecture-couleurs.js").TeintesDeLecture, recents?: DocumentLisible[], positions?: Record<string, number>,
  *    syllabaire?: import("./lecture-syllabaire.js").ReglagesDuSyllabaire}} ReglagesDeLecture */
 /** Un bouton du dock du tableau (nom, titre, geste, allumé ou non).
  *  @typedef {{id: string, contenu: string, title: string, faire: () => void, on?: boolean}} ActionDeLecture */
@@ -121,10 +124,7 @@ const Lecture = {
   },
   /** Clé qui identifie un document source (pour retrouver sa position de lecture). */
   cle(src) {
-    if (!src) return null;
-    if (src.type === "doc") return "doc:" + [...(src.chemin || []), src.nom].join("/");
-    if (src.type === "fichier") return "f:" + src.nom;
-    return "texte";
+    return cleDuDocument(src);
   },
   /* ----- lecture des fichiers ----- */
   /** Les paragraphes d'un document, sans ligne vide en trop. */

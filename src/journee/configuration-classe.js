@@ -16,7 +16,7 @@
    Accroches : aucune ; les Réglages (accompagnement/reglages.js) l'appellent.
    Pourquoi ainsi : l'adaptation du fichier Excel aux niveaux (EdtNiveaux) est dans edt-excel-export.js : ce module et Excel ne s'emploient pas l'un l'autre. */
 import { toutRafraichir } from "../coeur/application.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { DOSSIER_NOM } from "../coeur/edition.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
@@ -100,7 +100,7 @@ les rituels, les outils et les résultats s'adaptent.</p>
           <span class="small">${aide}</span></div>
         <div class="ligne"><label class="small" for="configurationNomClasse">Nom de la classe</label>\
 <input type="text" id="configurationNomClasse" value="${nomC}" placeholder="${niveauxActuels.join("-")} B" \
-  maxlength="30"><span class="small">Affiché dans le cahier journal et le livret.</span></div>`;
+  maxlength="30"><span class="small">Affiché dans le cahier journal.</span></div>`;
       // un clic sur un niveau l'ajoute ou le retire : un niveau au moins, trois au plus
       contexte.querySelectorAll("[data-niveau-configuration]").forEach(
         bouton =>
@@ -171,12 +171,12 @@ les rituels, les outils et les résultats s'adaptent.</p>
           k: "nom",
           titre: "Nom de la classe",
           oui: !nomC || !niveaux.every(niveau => nomC.toUpperCase().includes(niveau)),
-          texte: `« ${niveaux.join("-")} » dans le cahier journal et le livret${nomC ? ` (au lieu de « ${nomC} »)` : ""}.`,
+          texte: `« ${niveaux.join("-")} » dans le cahier journal${nomC ? ` (au lieu de « ${nomC} »)` : ""}.`,
         },
       ].filter(Boolean)
     );
     // la fenêtre : une case par réglage ; la réponse est l'ensemble des cases cochées, ou null si on annule
-    const reponse = await Dialogue.ouvrir(
+    const reponse = await DialogueProtege.ouvrir(
       html`<h3>${this.nom(niveaux)} : réglages proposés</h3>
       <p class="small">${niveauxActuels.join() === niveaux.join() ? "" : `Aujourd'hui : ${this.nom(niveauxActuels)}. `}Cochez \
 ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction par fonction.</p>

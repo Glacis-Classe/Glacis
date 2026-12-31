@@ -1,4 +1,5 @@
-/* PRÉPARER › PLAN DE CLASSE, les prénoms : la place d'un élève, ses règles et ses voisins le suivent quand son prénom change.
+/* PRÉPARER › PLAN DE CLASSE, les prénoms : la place d'un élève, ses règles et ses voisins le suivent quand son prénom change,
+   et s'en vont quand il est effacé.
    Couche : fonctions (preparer/). Emploie plan-de-classe.js (les données) et eleves/prenoms-suivis.js, où il s'inscrit.
    Données : lit et écrit les plans (preparer/plans-de-classe.json) par Plan.sauver.
    Accroches : PrenomsSuivis.declarer. */
@@ -16,16 +17,17 @@ function planRemplace(plan, remplacer) {
   const placeRemplacee = (/** @type {?string} */ prenom) => {
     if (!prenom) return prenom;
     const nouveau = remplacer(prenom);
-    return nouveau !== prenom && assis.has(nouveau) ? null : nouveau;
+    return nouveau !== null && nouveau !== prenom && assis.has(nouveau) ? null : nouveau;
   };
   return {
     ...plan,
     meubles: plan.meubles.map(meuble => ({ ...meuble, places: meuble.places.map(placeRemplacee) })),
-    regles: plan.regles?.map(regle => ({
-      ...regle,
-      eleve: remplacer(regle.eleve),
-      ...(regle.autreEleve ? { autreEleve: remplacer(regle.autreEleve) } : {}),
-    })),
+    regles: plan.regles?.flatMap(regle => {
+      const eleve = remplacer(regle.eleve),
+        autreEleve = regle.autreEleve && remplacer(regle.autreEleve);
+      if (eleve === null || autreEleve === null) return []; // une règle sur un élève effacé ne dit plus rien
+      return { ...regle, eleve, ...(autreEleve ? { autreEleve } : {}) };
+    }),
     gauchers: prenomsRemplaces(plan.gauchers, remplacer),
   };
 }
@@ -35,7 +37,9 @@ function voisinsRemplaces(voisins, remplacer) {
   /** @type {Object<string, number>} */
   const suite = {};
   for (const [couple, nombre] of Object.entries(voisins)) {
-    const [premier, second] = couple.split("|").map(remplacer).sort();
+    const prenoms = couple.split("|").map(prenom => remplacer(prenom));
+    if (prenoms.includes(null)) continue;
+    const [premier, second] = prenoms.sort();
     if (premier !== second) suite[`${premier}|${second}`] = (suite[`${premier}|${second}`] || 0) + nombre;
   }
   return suite;
@@ -50,6 +54,7 @@ const plansRemplaces = (donnees, remplacer) => ({
 
 PrenomsSuivis.declarer({
   lieu: "Plan de classe",
+  cle: "plans",
   lire: () => Plan.data(),
   remplacer: plansRemplaces,
   ecrire: donnees => Plan.sauver(donnees),

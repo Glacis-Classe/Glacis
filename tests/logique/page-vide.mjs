@@ -12,7 +12,8 @@
    - Element et HTMLElement : des classes vides, pour les modules qui complètent leur prototype en se chargeant
      (coeur/mode-leger.js, coeur/etiquettes.js) ;
    - matchMedia (aucune préférence d'affichage), requestAnimationFrame (une image toutes les 16 ms),
-     addEventListener et removeEventListener de la fenêtre (sans effet : aucun évènement n'arrive).
+     addEventListener et removeEventListener de la fenêtre (aucun évènement n'arrive, sauf ceux que l'essai fait arriver avec
+     evenementDeLaFenetre : « pagehide », la fermeture).
    Les modules qui cherchent un élément précis de la page en se chargeant ont besoin de tests/logique/page-glacis.mjs. */
 
 /** Une mémoire qui se comporte comme localStorage : clés et valeurs en texte, et Object.keys rend les clés gardées. */
@@ -65,6 +66,7 @@ function fabriquerElement(balise) {
     append() {},
     appendChild: enfant => enfant,
     remove() {},
+    focus() {},
     addEventListener() {},
     removeEventListener() {},
     querySelector: () => null,
@@ -101,7 +103,13 @@ globalThis.document = {
   addEventListener() {},
   removeEventListener() {},
 };
-globalThis.addEventListener = () => {};
+/** Ce que les modules écoutent sur la fenêtre. @type {{type: string, fonction: (evenement: object) => void}[]} */
+const ecoutes = [];
+/** Fait arriver un évènement à la fenêtre. @param {string} type @param {() => void} [preventDefault] */
+function evenementDeLaFenetre(type, preventDefault = () => {}) {
+  for (const ecoute of ecoutes) if (ecoute.type === type) ecoute.fonction({ type, preventDefault });
+}
+globalThis.addEventListener = (type, fonction) => ecoutes.push({ type, fonction });
 globalThis.removeEventListener = () => {};
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 globalThis.requestAnimationFrame = rappel => setTimeout(rappel, 16);
@@ -116,4 +124,4 @@ globalThis.setTimeout = (rappel, delai, ...valeurs) => {
   return minuterie;
 };
 
-export { fabriquerElement };
+export { evenementDeLaFenetre, fabriquerElement };

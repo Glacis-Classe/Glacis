@@ -263,8 +263,8 @@ tutoTab(
     [
       '#zoneOptionsDuTableau [data-lecture-affichage="document"]|#zoneOptionsDuTableau',
       "Colorer le document lui-même",
-      "« Document » garde la mise en page et les images d’un PDF, d’un Word ou d’un LibreOffice. Vous relisez les mots," +
-        " puis vous enregistrez une copie coloriée ; l’original ne change pas.",
+      "« Document » garde la mise en page et les images d’un PDF, d’un Word ou d’un LibreOffice. Vous coloriez toute" +
+        " la fiche ou seulement le texte choisi, puis vous enregistrez une copie ; l’original ne change pas.",
     ],
     [
       "#lectureTaille|#zoneOptionsDuTableau",

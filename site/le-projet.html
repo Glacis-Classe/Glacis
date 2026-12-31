@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="vitrine/page.css">
 </head>
 <body>
+<a class="allerAuContenu bouton" href="#haut">Aller au contenu</a>
 <div class="fond" aria-hidden="true"></div>
 
 <!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut. Dessous, le sommaire de la page
@@ -37,7 +38,7 @@
     <a href="sous-le-capot.html">Sous le capot</a>
   </nav>
   <div class="barreActions">
-    <a class="bouton clair" href="essayer/">Essayer</a>
+    <a class="bouton clair grandEcran" href="essayer/">Essayer</a>
     <a class="bouton" href="telecharger.html">Télécharger</a>
   </div>
 </header>
@@ -49,12 +50,12 @@
   <a href="#libre">Licence et marque</a>
 </nav>
 
-<main id="haut">
+<main id="haut" tabindex="-1">
   <div class="tete">
     <div class="contenu">
       <p class="ecrit">le projet</p>
-      <p class="accroche">Qui fait Glacis, et comment.</p>
-      <p class="chapo">J'enseigne en cycle 2 et je conçois Glacis pour ma classe, sur mon temps libre. Il est libre&nbsp;: chacun peut l'utiliser, le lire et le reprendre.</p>
+      <h1 class="accroche">Qui fait Glacis, et comment.</h1>
+      <p class="chapo">J’enseigne en cycle 2 et je conçois Glacis pour ma classe, sur mon temps libre. Il est libre&nbsp;: chacun peut l’utiliser, le lire et le reprendre.</p>
     </div>
   </div>
 
@@ -62,36 +63,36 @@
   <section id="pourquoi">
     <div class="contenu cartes">
       <div class="carte grande auteur" data-r>
-        <h3>Pourquoi j'ai fait Glacis.</h3>
-        <p>Glacis est né du besoin d'organiser les activités et la gestion de la classe, et du plaisir de créer une application. C'est un projet plaisir, que je développe sur mon temps libre.</p>
-        <p>Tout a commencé par quelques petites applications web, chacune dans un seul fichier&nbsp;: un chronomètre, un minuteur, un tirage au sort. Ma frustration venait de la friction ressentie en passant de l'une à l'autre, de mon navigateur à mes lecteurs de documents. Je voulais aussi tout au même endroit. J'ai donc rassemblé ces applications en une seule.</p>
-        <p>J'utilise aussi des machines sous divers systèmes d'exploitation, avec des configurations techniques assez différentes. Je voulais une application compatible partout, sans friction. C'est le cas de Glacis&nbsp;: je peux travailler sur Mac, puis utiliser mes données sous Linux ou Windows.</p>
-        <p>Sont venues ensuite d'autres fonctions pour le CP&nbsp;: projeter et mettre en page une page de cahier A5, manipuler des quantités au tableau pour aider à comprendre et à visualiser les notions abordées.</p>
-        <h3>Comment je l'ai fait.</h3>
-        <p>Développeur n'est pas mon métier, mais l'informatique me passionne. Ce projet m'a beaucoup appris&nbsp;: l'architecture d'un logiciel, sa chaîne de fabrication, la sécurité, le stockage des données.</p>
-        <p>Je décide des fonctions, j'essaie et je valide chaque version. Des assistants de programmation par IA écrivent l'essentiel du code, à partir de mes demandes.</p>
+        <h3>Pourquoi j’ai fait Glacis.</h3>
+        <p>Glacis est né du besoin d’organiser les activités et la gestion de la classe, et du plaisir de créer une application. C’est un projet plaisir, que je développe sur mon temps libre.</p>
+        <p>Tout a commencé par quelques petites applications web, chacune dans un seul fichier&nbsp;: un chronomètre, un minuteur, un tirage au sort. Ma frustration venait de la friction ressentie en passant de l’une à l’autre, de mon navigateur à mes lecteurs de documents. Je voulais aussi tout au même endroit. J’ai donc rassemblé ces applications en une seule.</p>
+        <p>J’utilise aussi des machines sous divers systèmes d’exploitation, avec des configurations techniques assez différentes. Je voulais retrouver ma classe sur chacune. C’est le cas&nbsp;: je peux travailler sur Mac, puis reprendre mes données sous Linux ou Windows.</p>
+        <p>Sont venues ensuite d’autres fonctions pour le CP&nbsp;: projeter et mettre en page une page de cahier A5, manipuler des quantités au tableau pour aider à comprendre et à visualiser les notions abordées.</p>
+        <h3>Comment je l’ai fait.</h3>
+        <p>Je ne suis pas développeur de métier, mais l’informatique me passionne. Ce projet m’a beaucoup appris&nbsp;: l’architecture d’un logiciel, sa chaîne de fabrication, la sécurité, le stockage des données.</p>
+        <p>Je décide des fonctions, j’essaie et je valide chaque version. Des assistants de programmation par IA écrivent l’essentiel du code, à partir de mes demandes.</p>
         <details class="detail" id="relecture">
           <summary>Ce que je relis, et ce que je fais vérifier</summary>
           <div class="corpsDuDetail">
-            <p>Je lis une partie du code&nbsp;: cela nourrit mon apprentissage, mais je n'ai pas le temps de tout relire ni de tout comprendre. Je concentre donc ma compréhension sur les fonctions et l'architecture&nbsp;: c'est ce qui me permet de diriger le développement.</p>
-            <p>Pour la même raison, j'ai fait nommer les fonctions en français dans le code. Elles ont plus de sens pour moi, et d'autres personnes peuvent s'y retrouver plus facilement.</p>
-            <p>Je fais aussi auditer régulièrement le code, en croisant plusieurs outils d'IA, et j'ai mis en place des contrôles automatiques qui empêchent sa qualité de reculer. C'est un peu lourd, mais cela me fait gagner du temps. Cela ne remplace pas le regard d'un développeur&nbsp;: vos remarques sur le code sont bienvenues.</p>
+            <p>Je lis une partie du code&nbsp;: cela nourrit mon apprentissage, mais je n’ai pas le temps de tout relire ni de tout comprendre. Je concentre donc ma compréhension sur les fonctions et l’architecture&nbsp;: c’est ce qui me permet de diriger le développement.</p>
+            <p>Pour la même raison, j’ai fait nommer les fonctions en français dans le code. Elles ont plus de sens pour moi, et d’autres personnes peuvent s’y retrouver plus facilement.</p>
+            <p>Je fais aussi auditer régulièrement le code, en croisant plusieurs outils d’IA, et j’ai mis en place des contrôles automatiques qui empêchent sa qualité de reculer. C’est un peu lourd, mais cela me fait gagner du temps. Cela ne remplace pas le regard d’un développeur&nbsp;: vos remarques sur le code sont bienvenues.</p>
           </div>
         </details>
         <p>Je me suis beaucoup inspiré du travail observé sur <a href="https://educajou.forge.apps.education.fr/">Educajou</a> et sur <a href="https://lirecouleur.forge.apps.education.fr/">LireCouleur</a>, sans en reprendre le code.</p>
-        <p>La plupart des fonctions ont d'abord été pensées pour mon usage en classe. D'autres viennent d'idées que j'ai eues ou d'usages observés ailleurs, que j'ai voulu essayer dans l'application.</p>
-        <p>Enseignant en cycle 2, j'ai un point de vue plus limité sur les besoins quotidiens du cycle 3 et des ULIS&nbsp;: vos retours sont bienvenus.</p>
+        <p>La plupart des fonctions ont d’abord été pensées pour mon usage en classe. D’autres viennent d’idées que j’ai eues ou d’usages observés ailleurs, que j’ai voulu essayer dans l’application.</p>
+        <p>Enseignant en cycle 2, j’ai un point de vue plus limité sur les besoins quotidiens du cycle 3 et des ULIS&nbsp;: vos retours sont bienvenus.</p>
         <p class="signature"><b>Franck VARAULT</b></p>
       </div>
       <div class="carte grande" data-r style="--i:1">
         <h3>Comment je vérifie chaque version.</h3>
         <ul class="liste">
-          <li><b>J'essaie en classe la plupart des fonctions courantes</b>, souvent en version bêta. Les autres, surtout celles qui ne concernent pas le cycle&nbsp;2, je les essaie seulement dans l'application.</li>
+          <li><b>J’essaie en classe la plupart des fonctions courantes</b>, souvent en version bêta. Les autres, surtout celles qui ne concernent pas le cycle&nbsp;2, je les essaie seulement dans l’application.</li>
           <li><b>Des tests automatiques</b> rejouent les écrans et les calculs avant chaque version.</li>
-          <li><b>Des règles à cliquet.</b> Comme la roue qui ne tourne que dans un sens&nbsp;: le nombre d'écarts tolérés est plafonné dans chaque fichier, et une modification qui le dépasse est refusée.</li>
-          <li><b>Les versions bêta</b> passent d'abord chez ceux qui les demandent&nbsp;; le site ne propose que la version stable.</li>
+          <li><b>Des règles à cliquet.</b> Comme la roue qui ne tourne que dans un sens&nbsp;: le nombre d’écarts tolérés est plafonné dans chaque fichier, et une modification qui le dépasse est refusée.</li>
+          <li><b>Les versions bêta</b> passent d’abord chez ceux qui les demandent&nbsp;; le site ne propose que la version stable.</li>
           <li><b>Chaque mise à jour est signée</b>&nbsp;: Glacis refuse un fichier dont la signature ne correspond pas.</li>
-          <li><b>Aucun prénom réel</b>&nbsp;: je développe et je teste tout avec une classe fictive.</li>
+          <li><b>Aucun prénom réel</b>&nbsp;: les données de développement et de test viennent d’une classe fictive.</li>
         </ul>
         <p>Le détail, pour les curieux&nbsp;: <a href="sous-le-capot.html">Sous le capot</a>.</p>
       </div>
@@ -101,27 +102,26 @@
   <!-- ============ Comment naît une fonction ============ -->
   <section id="processus">
     <div class="contenu">
-      <p class="ecrit" data-r>comment</p>
       <h2 data-r>Comment naît une fonction.</h2>
-      <p class="chapo" data-r>Le chemin des fonctions que j'utilise en classe.</p>
+      <p class="chapo" data-r>Le chemin des fonctions que j’utilise en classe.</p>
       <ol class="processus">
-        <li class="carte" data-r style="--i:0"><b>J'observe en classe</b><span>Ce qui rendrait une notion plus transparente, ou une action plus lisible pour les élèves.</span></li>
+        <li class="carte" data-r style="--i:0"><b>J’observe en classe</b><span>Ce qui rendrait une notion plus transparente, ou une action plus lisible pour les élèves.</span></li>
         <li class="carte" data-r style="--i:1"><b>Je vérifie</b><span>Ce qui est faisable dans Glacis, au regard du langage utilisé et des contraintes, notamment de sécurité et de données.</span></li>
         <li class="carte" data-r style="--i:2"><b>Je teste un prototype en classe</b><span>Une maquette indépendante, essayée avec mes élèves.</span></li>
-        <li class="carte" data-r style="--i:3"><b>Je l'intègre dans Glacis</b><span>Avec une phase de tests avant la publication.</span></li>
+        <li class="carte" data-r style="--i:3"><b>Je l’intègre dans Glacis</b><span>Avec une phase de tests avant la publication.</span></li>
       </ol>
       <details class="detail" id="exemple">
         <summary>Un exemple&nbsp;: comment le tableau de numération a grandi</summary>
         <div class="corpsDuDetail">
-          <p><b>Au départ, trois éléments côte à côte.</b> Le tableau, la bande numérique et les boîtes de dix partageaient l'écran, sans être liés. Un nombre montré dans les boîtes n'apparaissait pas dans le tableau&nbsp;: il fallait l'y envoyer avec un bouton.</p>
+          <p><b>Au départ, trois éléments côte à côte.</b> Le tableau, la bande numérique et les boîtes de dix partageaient l’écran, sans être liés. Un nombre montré dans les boîtes n’apparaissait pas dans le tableau&nbsp;: il fallait l’y envoyer avec un bouton.</p>
           <figure class="extrait"><div class="ecran capture"><img src="vitrine/images/le-projet/numeration-au-depart.webp" alt="Une ancienne version du tableau de numération : 47 est montré par quatre boîtes de dix pleines et sept jetons, mais le tableau des dizaines et des unités est vide et la bande s'arrête à 20." width="1600" height="752" loading="lazy"></div><figcaption>Au départ&nbsp;: 47 est dans les boîtes, mais ni dans le tableau ni sur la bande.</figcaption></figure>
           <p><b>Puis un seul nombre.</b> On le change à un endroit, et les trois le montrent aussitôt.</p>
           <p><b>Puis la manipulation.</b> Les dizaines et les unités se déplacent. On peut poser plus de neuf unités, en entourer dix pour faire un paquet, ou casser une dizaine.</p>
-          <p><b>Puis d'autres représentations.</b> J'ai demandé d'autres façons de montrer un nombre. L'IA a proposé les bûchettes, le boulier et la monnaie&nbsp;: je les ai gardés.</p>
-          <p><b>Puis une dizaine qui garde la trace de ses unités.</b> Les dix unités rejoignent une à une leur place dans la dizaine. J'ai demandé qu'elle garde leurs couleurs, puis qu'elle suive leur alignement&nbsp;: une rangée couchée donne une dizaine couchée.</p>
-          <figure class="extrait"><div class="ecran capture"><img src="vitrine/images/le-projet/numeration-aujourdhui.webp" alt="Le tableau de numération d'aujourd'hui : 47 est montré par quatre dizaines et sept jetons, écrit 4 et 7 dans le tableau, et entouré sur la bande numérique." width="1600" height="857" loading="lazy"></div><figcaption>Aujourd'hui&nbsp;: le même nombre partout, et des éléments que l'on déplace.</figcaption></figure>
-          <p><b>Ce que je prépare.</b> Placer jusqu'à trois nombres dans le même tableau, pour les comparer ou les additionner. Je l'essaierai avec mes élèves avant de l'ajouter à la version stable.</p>
-          <p>Un essai dans ma classe me montre si un outil est clair et utilisable avec mes élèves. C'est un retour de terrain, pas une preuve qu'il fait mieux apprendre.</p>
+          <p><b>Puis d’autres représentations.</b> J’ai demandé d’autres façons de montrer un nombre. L’IA a proposé les bûchettes, le boulier et la monnaie&nbsp;: je les ai gardés.</p>
+          <p><b>Puis une dizaine qui garde la trace de ses unités.</b> Les dix unités rejoignent une à une leur place dans la dizaine. J’ai demandé qu’elle garde leurs couleurs, puis qu’elle suive leur alignement&nbsp;: une rangée couchée donne une dizaine couchée.</p>
+          <figure class="extrait"><div class="ecran capture"><img src="vitrine/images/le-projet/numeration-aujourdhui.webp" alt="Le tableau de numération d'aujourd'hui : 47 est montré par quatre dizaines et sept jetons, écrit 4 et 7 dans le tableau, et entouré sur la bande numérique." width="1600" height="857" loading="lazy"></div><figcaption>Aujourd’hui&nbsp;: le même nombre partout, et des éléments que l’on déplace.</figcaption></figure>
+          <p><b>Ce que je prépare.</b> Placer jusqu’à trois nombres dans le même tableau, pour les comparer ou les additionner. Je l’essaierai avec mes élèves avant de l’ajouter à la version stable.</p>
+          <p>Un essai dans ma classe me montre si un outil est clair et utilisable avec mes élèves. C’est un retour de terrain, pas une preuve qu’il fait mieux apprendre.</p>
         </div>
       </details>
     </div>
@@ -130,26 +130,24 @@
   <!-- ============ Choix pédagogiques ============ -->
   <section id="choix">
     <div class="contenu">
-      <p class="ecrit" data-r>choix pédagogiques</p>
       <h2 data-r>Ce que je cherche à faire en classe.</h2>
       <div class="cartes">
         <div class="carte" data-r style="--i:0"><h3>Le moins de friction possible</h3><p>En classe comme pendant la préparation&nbsp;: tout est dans la même application, au même endroit.</p></div>
-        <div class="carte" data-r style="--i:1"><h3>La journée, pour les élèves et pour l'enseignant</h3><p>L'emploi du temps et le cahier journal aident les élèves à se retrouver dans la journée. Pour l'enseignant, ils permettent de prévoir les consignes à afficher et de joindre les documents à chaque créneau.</p></div>
-        <div class="carte" data-r style="--i:2"><h3>Tout au même endroit</h3><p>Élèves, emploi du temps, cahier journal, documents&nbsp;: un seul dossier, rangé automatiquement, que l'on peut synchroniser pour le retrouver à l'école et à la maison.</p></div>
-        <div class="carte" data-r style="--i:0"><h3>En maths, de la manipulation à l'abstraction</h3><p>Les outils et les tableaux apportent vite de quoi étayer les apprentissages en collectif. Après la manipulation des élèves, ils font le lien, plus visuel, entre la représentation et son abstraction.</p></div>
+        <div class="carte" data-r style="--i:1"><h3>La journée, pour les élèves et pour l’enseignant</h3><p>L’emploi du temps et le cahier journal aident les élèves à se retrouver dans la journée. Pour l’enseignant, ils permettent de prévoir les consignes à afficher et de joindre les documents à chaque créneau.</p></div>
+        <div class="carte" data-r style="--i:2"><h3>Tout au même endroit</h3><p>Élèves, emploi du temps, cahier journal, documents&nbsp;: un seul dossier, rangé automatiquement, que l’on peut synchroniser pour le retrouver à l’école et à la maison.</p></div>
+        <div class="carte" data-r style="--i:0"><h3>En maths, de la manipulation à l’abstraction</h3><p>Les outils et les tableaux apportent vite de quoi étayer les apprentissages en collectif. Après la manipulation des élèves, ils font le lien, plus visuel, entre la représentation et son abstraction.</p></div>
         <div class="carte" data-r style="--i:1"><h3>En français, la page du cahier</h3><p>Le tableau Lignages prépare des pages de présentation, pour que les élèves se retrouvent plus facilement dans leur cahier.</p></div>
-        <div class="carte" data-r style="--i:2"><h3>Un tableau blanc polyvalent</h3><p>Il crée rapidement des étiquettes, qui servent autant en production d'écrits qu'en grammaire ou en orthographe.</p></div>
+        <div class="carte" data-r style="--i:2"><h3>Un tableau blanc polyvalent</h3><p>Il crée rapidement des étiquettes, qui servent autant en production d’écrits qu’en grammaire ou en orthographe.</p></div>
       </div>
     </div>
   </section>
 
   <section id="libre">
     <div class="contenu libre">
-      <p class="ecrit" data-r>un logiciel libre</p>
       <h2 data-r>Un logiciel libre, un nom protégé.</h2>
-      <p data-r>Logiciel libre sous licence <a href="https://www.gnu.org/licenses/gpl-3.0.fr.html">GNU GPL version 3 ou ultérieure</a>&nbsp;; documentation sous licence CC BY-SA 4.0. Glacis est une ressource de la <a href="https://forge.apps.education.fr/">Forge des communs numériques éducatifs</a>&nbsp;: son code source est sur <a href="https://forge.apps.education.fr/franckvarault/glacis">forge.apps.education.fr/franckvarault/glacis</a> et sur <a href="https://github.com/Glacis-Classe/Glacis">github.com/Glacis-Classe/Glacis</a>. Les fichiers de mise à jour sont signés&nbsp;: Glacis refuse un fichier dont la signature ou l'empreinte ne correspond pas. Ce site ne contient aucune donnée d'élève&nbsp;: les prénoms visibles sur les images sont ceux d'une classe de démonstration.</p>
-      <p data-r>Le code est libre&nbsp;: chacun peut le lire, le modifier et le partager. J'ai seulement protégé le nom «&nbsp;Glacis&nbsp;» (marque déposée à l'INPI), pour qu'une copie modifiée ne puisse pas se faire passer pour Glacis dans les écoles. Une version modifiée porte un autre nom et une autre icône, et garde la mention de mon nom.</p>
-      <p data-r>Vos remarques et suggestions m'aident&nbsp;: écrivez-moi par un ticket sur la Forge ou par courriel, à <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
+      <p data-r>Logiciel libre sous licence <a href="https://www.gnu.org/licenses/gpl-3.0.fr.html">GNU GPL version 3 ou ultérieure</a>&nbsp;; documentation sous licence CC BY-SA 4.0. Glacis est une ressource de la <a href="https://forge.apps.education.fr/">Forge des communs numériques éducatifs</a>&nbsp;: son code source est sur <a href="https://forge.apps.education.fr/franckvarault/glacis">forge.apps.education.fr/franckvarault/glacis</a> et sur <a href="https://github.com/Glacis-Classe/Glacis">github.com/Glacis-Classe/Glacis</a>. Les fichiers de mise à jour sont signés&nbsp;: Glacis refuse un fichier dont la signature ou l’empreinte ne correspond pas. Ce site ne contient aucune donnée d’élève&nbsp;: les prénoms visibles sur les images sont ceux d’une classe de démonstration.</p>
+      <p data-r>Le code est libre&nbsp;: chacun peut le lire, le modifier et le partager. J’ai seulement protégé le nom «&nbsp;Glacis&nbsp;» (marque déposée à l’INPI), pour qu’une copie modifiée ne puisse pas se faire passer pour Glacis dans les écoles. Une version modifiée porte un autre nom et une autre icône, et garde la mention de mon nom.</p>
+      <p data-r>Vos remarques et suggestions m’aident&nbsp;: écrivez-moi par un ticket sur la Forge ou par courriel, à <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
     </div>
   </section>
 

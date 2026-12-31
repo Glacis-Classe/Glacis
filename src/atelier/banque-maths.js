@@ -2362,7 +2362,7 @@ import { AtelierBanque } from "./banque.js";
             ...(estA4
               ? probleme(
                   largeurPage,
-                  "Une ramette de 1 000 feuilles pèse 4,5 kg. Combien pèse une feuille ? Donne la réponse en kg, puis en g.",
+                  "Deux ramettes de papier (1 000 feuilles en tout) pèsent 4,5 kg. Combien pèse une feuille ? Donne la réponse en kg, puis en g.",
                   "Une feuille pèse ........ kg, soit ........ g.",
                   36
                 )

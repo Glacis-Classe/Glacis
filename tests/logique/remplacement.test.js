@@ -12,7 +12,7 @@ import { TravailRemplacant } from "../../src/coeur/travail-remplacant.js";
 import { prenomsCites } from "../../src/eleves/prenoms-cites.js";
 import { CahierJournal } from "../../src/journee/cahier-journal.js";
 import "../../src/journee/deroule.js";
-import { creneaux, EdtDonnees } from "../../src/journee/edt-modele.js";
+import { assurerIdsCreneaux, creneaux, EdtDonnees } from "../../src/journee/edt-modele.js";
 import { Annuler } from "../../src/preparer/annuler.js";
 import { reperes } from "../../src/remplacant/arrivee.js";
 import { activitesTenues, changementsDuProgramme, pastillesDesStatuts } from "../../src/remplacant/compte-rendu.js";
@@ -75,6 +75,31 @@ bloc("programme : au retour, la journée que l'enseignant enregistre prend la pl
   egal(Store.memoire.cj.jours[AUJOURD_HUI].plan.length, 2);
   egal(TravailRemplacant.programme(AUJOURD_HUI), null);
 });
+
+bloc(
+  "programme : au retour, rien d'automatique ne retire la journée du remplaçant avant le choix de l'enseignant",
+  () => {
+    classe();
+    changer([PLAN[0]]);
+    ModeRemplacant.noter(false);
+    const nouveau = [creneau("sortie", "Sortie", "08:30", "11:30", "eps")];
+    // un cahier journal Word relu tout seul change le programme de l'enseignant, pas la journée qui a eu lieu
+    const lus = { [AUJOURD_HUI]: { plan: structuredClone(nouveau), complet: true } };
+    CahierJournal.enregistrerJours(lus, "Cahier journal : semaine.docx", { enseignant: true });
+    egal(Store.memoire.cj.jours[AUJOURD_HUI].plan[0].titre, "Sortie", "le programme de l'enseignant suit son cahier");
+    egal(titresDuJour(), ["Lecture"], "la journée du remplaçant reste montrée");
+    // une journée remise dans l'ordre des heures, des identifiants complétés : le rangement de Glacis, pas un choix
+    const sansOrdre = structuredClone([PLAN[1], PLAN[0]]);
+    sansOrdre.forEach(activite => delete activite.id);
+    Store.memoire.cj.jours[AUJOURD_HUI] = { plan: sansOrdre };
+    egal(CahierJournal.reordonner(), 1);
+    egal(titresDuJour(), ["Lecture"], "après la remise en ordre");
+    Store.memoire.cj.jours[AUJOURD_HUI] = { plan: structuredClone(sansOrdre) };
+    egal(assurerIdsCreneaux(), 1);
+    egal(titresDuJour(), ["Lecture"], "après les identifiants complétés");
+    egal(TravailRemplacant.aRevoir(), [AUJOURD_HUI], "toujours à revoir");
+  }
+);
 
 bloc("travail : un jour noté une fois, seulement en remplacement ; « Tout est vu » le retire", () => {
   classe(false);

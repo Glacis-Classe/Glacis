@@ -20,14 +20,24 @@ et **Emploi du temps**. Les flèches ‹ › de la date changent de jour.
 - Pour chaque activité, on écrit la **séance du jour** (« ce que je fais ce jour-là ») et le **matériel à préparer**. Ce
   qui est écrit ici ne vaut que pour ce jour : l'emploi du temps ne change pas.
 - Les **documents joints** s'ajoutent sous chaque activité : **Consignes**, **Document**, **Site**, **Séance**,
-  **Fiche**.
+  **Fiche**. Un document n'en remplace jamais un autre : le second « scan.pdf » est rangé sous le nom « scan (2).pdf ».
 - Un clic sur une activité ouvre son panneau (titre, matière, horaires, description), le même que dans l'emploi du
   temps.
+- Le **pictogramme** suit le titre : « Dictée », « La monnaie », « Le temps » ont chacun le leur. Pour en prendre un autre,
+  cliquez dessus en haut du panneau ; il reste, même si le titre change. **Automatique** y revient. Dans
+  **Emploi du temps**, une case à cocher change aussi les autres activités du même titre.
 - **Bilan** : le compteur (« 0 / 13 renseignées ») dit combien d'activités du jour sont complétées ; **Afficher le
   bilan** ouvre le bilan de la journée.
 - **Voir en classe** montre la journée telle que la classe la voit.
 - **Cahier journal Word** exporte la journée en document Word, et **Importer un .docx** reprend un cahier journal
-  existant.
+  existant : il est suivi en entier, et une case que vous videz est vidée ; **Annuler**, en haut de Préparer, revient en
+  arrière. Ce que Word n'affiche pas (documents joints, lieu, intervenant, matière choisie) reste sur l'activité, même si
+  vous changez son heure.
+- Un cahier rangé dans **Glacis/cahier-journal** est relu tout seul quand vous l'enregistrez. Glacis n'y reprend alors que ce
+  que vous avez changé dans Word depuis la dernière fois : ce que vous avez préparé dans Glacis entre-temps reste. Si la même
+  case a changé des deux côtés, Glacis garde la sienne. Un seul bandeau dit ce qui a été gardé et ce qui n'a pas été compris
+  (une heure mal écrite, une colonne ajoutée) ; quand tout va bien, il n'y en a pas. Pendant un remplacement, il attend votre
+  retour.
 
 > **Astuce** : une séance écrite en lignes numérotées (« 1. Rappel (5 min) », « 2. Manipulation (20 min) : jetons »)
 > s'affiche en étapes à cocher dans la carte **En ce moment** de l'Accueil.

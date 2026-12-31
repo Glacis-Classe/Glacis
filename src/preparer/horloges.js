@@ -359,7 +359,7 @@ indique d'écrire 15 h, 18 h…</p>`;
 Preparer.declarerOutil("horloges", {
   rang: 50,
   nom: "Horloges",
-  icone: "horlogeP",
+  icone: "horloge",
   aide: "Lire l'heure ou placer les aiguilles : une fiche et son corrigé.",
   rendre: /** @param {ElementDePage} zone */ zone => GenHorloges.rendre(zone),
 });

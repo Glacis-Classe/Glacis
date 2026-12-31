@@ -10,6 +10,7 @@
 import { Dialogue } from "../coeur/dialogues.js";
 import { FichesLiees } from "../journee/seance-preparee.js";
 import { FichesPrep } from "./fiches-preparation.js";
+import { montrerLAutreTexte, rendreLeTexte } from "./texte-rendu.js";
 
 /** @typedef {import("./fiches-preparation.js").PhaseDeFiche} PhaseDeFiche */
 /** @typedef {import("../journee/lecture-seance.js").EtapeDeSeance} EtapeDeSeance */
@@ -47,24 +48,45 @@ function lireLaFiche(activite) {
   };
 }
 
+/** Range la consigne qui vient d'être écrite. Pendant la saisie, un autre poste a pu retirer la phase, ou écrire sa consigne :
+ *  aucun des deux textes ne se perd sans être montré. @param {import("./fiches-preparation.js").Fiche} fiche telle qu'elle
+ *  était à l'ouverture @param {number} rang celui de la phase @param {string} consigne */
+function rangerLaConsigne(fiche, rang, consigne) {
+  const phase = fiche.phases[rang],
+    actuelle = FichesPrep.trouver(fiche.id),
+    phaseActuelle = actuelle?.phases.find(({ id }) => id === phase.id);
+  if (!phaseActuelle) {
+    const [disparue, quoi] = actuelle
+      ? [{ titre: nomDeLaPhase(phase, rang) }, "Cette phase a été retirée"]
+      : [fiche, "Cette fiche de préparation a été supprimée"];
+    if (consigne) rendreLeTexte(disparue, "Consignes", consigne, quoi);
+    return;
+  }
+  const dAilleurs = (phaseActuelle.consigne || "").trim();
+  FichesPrep.modifier(fiche.id, copie => {
+    for (const autre of copie.phases) if (autre.id === phase.id) autre.consigne = consigne;
+  });
+  if (dAilleurs && ![(phase.consigne || "").trim(), consigne].includes(dAilleurs))
+    montrerLAutreTexte("Consignes", dAilleurs);
+}
+
 /** Réécrit la consigne d'une phase, dans sa fiche ; faux si l'on renonce. @param {string} id celui de la fiche
  *  @param {number} rang celui de la phase @returns {Promise<boolean>} */
 async function ecrireLaConsigne(id, rang) {
-  const phase = FichesPrep.trouver(id)?.phases[rang];
-  if (!phase) return false;
-  const texte = await Dialogue.saisir({
-    titre: `Consignes : ${nomDeLaPhase(phase, rang)}`,
-    multi: true,
-    valeur: phase.consigne || "",
-    ok: "Enregistrer",
-    aide: "Une consigne par ligne. Elle est enregistrée dans la fiche de préparation de cette séance.",
-  });
+  const fiche = FichesPrep.trouver(id),
+    phase = fiche?.phases[rang];
+  if (!fiche || !phase) return false;
+  const consigne = phase.consigne || "",
+    texte = await Dialogue.saisir({
+      titre: `Consignes : ${nomDeLaPhase(phase, rang)}`,
+      multi: true,
+      valeur: consigne,
+      ok: "Enregistrer",
+      aide: "Une consigne par ligne. Elle est enregistrée dans la fiche de préparation de cette séance.",
+    });
   if (texte == null) return false;
-  // la phase de l'ouverture, même si la fiche a changé pendant qu'on écrivait
-  FichesPrep.modifier(id, fiche => {
-    const ecrite = fiche.phases.find(autre => autre.id === phase.id);
-    if (ecrite) ecrite.consigne = texte.trim();
-  });
+  // rien de changé ici : la consigne qu'un autre poste vient peut-être d'écrire reste
+  if (texte.trim() !== consigne.trim()) rangerLaConsigne(fiche, rang, texte.trim());
   return true;
 }
 

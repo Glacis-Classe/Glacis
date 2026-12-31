@@ -66,6 +66,9 @@ const membresDeLOrganisation = {
     const coefficient = coef
       ? html`<td><input class="resultatsCoefficientLigne" type="number" min="0.5" max="10" step="0.5" value="${+(/** @type {number} */ (competence.coef)) || 1}" title="Coefficient"></td>`
       : "";
+    // ce qui part avec la compétence, dit au survol du bouton
+    let nombreEfface = "";
+    if (n) nombreEfface = n > 1 ? ` (et ses ${n} évaluations)` : " (et son évaluation)";
     const evaluees = n
       ? html`<button class="btn mini" data-voir-colonne title="Voir la colonne dans la grille">${n} ${svg("coche", "iconeSvg iconeDansTexte")}</button>`
       : html`<span class="small">—</span>`;
@@ -75,7 +78,7 @@ const membresDeLOrganisation = {
         <td class="resultatsPeriodesCompetence">${this.boutonsPer(competence)}</td>${coefficient}
         <td class="resultatsLienProgramme">${this.lienDeLaLigneHtml(programme)}</td>
         <td class="resultatsNombreEvaluations">${evaluees}</td>
-        <td><button class="btn mini" data-retirer title="Supprimer${n ? ` (et ses ${n} évaluations)` : ""}">${svg("corbeille")}</button></td></tr>`;
+        <td><button class="btn mini" data-retirer title="Supprimer${nombreEfface}">${svg("corbeille")}</button></td></tr>`;
   },
   /** Le lien au programme dans une ligne de la liste : l'attendu lié, puis « Lier » ou « Changer » et « Retirer ». */
   lienDeLaLigneHtml(programme) {

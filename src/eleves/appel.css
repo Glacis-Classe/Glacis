@@ -68,7 +68,7 @@
 .appelLigneEleve select,
 .appelEditionJour select {
   font: inherit;
-  background: var(--ap-blanc);
+  background-color: var(--ap-blanc);
 }
 .appelEditionJour input[type="text"] {
   font: inherit;

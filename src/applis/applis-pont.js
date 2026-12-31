@@ -7,12 +7,14 @@
    Erreurs : l'opération « erreur » (une erreur de l'appli, signalée par son pont) est notée dans le journal des erreurs,
      avec le nom de l'appli, même sans dossier connecté.
    Accroches : Applis.init écoute l'événement « message » de la page ; chaque message passe par pontMessage, qui ne répond
-     qu'à une appli ouverte et seulement pour SON dossier « donnees » (chemins contrôlés par cheminSur).
+     qu'à une appli ouverte et seulement pour SON dossier « donnees » (chemins contrôlés par cheminSur). S'inscrit auprès de
+     stockage-autre-classe.js (declarerUnTravailGarde).
    Pourquoi ainsi : une appli tourne dans un cadre à part ; elle ne touche pas au disque, elle demande à Glacis, qui vérifie
      d'où vient le message, le nom du dossier et la taille (MAX_OCTETS). Format des messages : docs/APPLIS.md. */
 import { Applis } from "./applis.js";
 import { DOSSIER_NOM, PREFIXE_DES_CLES } from "../coeur/edition.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { declarerUnTravailGarde } from "../coeur/stockage-autre-classe.js";
 import { Store } from "../coeur/stockage.js";
 import { VERSION_APPLI } from "../coeur/version.js";
 import { vue } from "../coeur/vues.js";
@@ -42,6 +44,8 @@ import { vue } from "../coeur/vues.js";
  *    pontNavigateur(appli: Appli, message: MessageDuPont): ReponseDuPont,
  *  }} MembresDuPont */
 
+/** Où le navigateur garde les fichiers des applis, sans dossier connecté. */
+const FICHIERS_SANS_DOSSIER = PREFIXE_DES_CLES + "-appli:";
 /* les opérations du pont sur les fichiers de l'appli, et la méthode qui fait chacune */
 const OPERATIONS_DE_FICHIER = {
   lire: "pontLire",
@@ -221,7 +225,7 @@ Applis.declarerPartie(
     /* sans dossier connecté (iPad, page ouverte seule) : les fichiers de texte d'une appli intégrée sont gardés dans ce
      navigateur (clé PREFIXE_DES_CLES + « -appli:<id>:<chemin> », 2 Mo au plus par fichier) */
     pontNavigateur(appli, message) {
-      const base = PREFIXE_DES_CLES + "-appli:" + appli.id + ":",
+      const base = FICHIERS_SANS_DOSSIER + appli.id + ":",
         /** Le chemin du fichier demandé, converti en clé du navigateur (appli intégrée sans dossier connecté). */
         cle = () => {
           const morceaux = this.cheminSur(message.chemin);
@@ -275,3 +279,9 @@ Applis.declarerPartie(
     },
   })
 );
+/* choisir le dossier d'une autre classe : les applis n'y retrouvent pas ce qu'elles ont gardé dans celle-ci */
+declarerUnTravailGarde({
+  nom: "ce que des applis ont enregistré sans le dossier",
+  cles: [FICHIERS_SANS_DOSSIER],
+  attend: () => Object.keys(localStorage).some(cle => cle.startsWith(FICHIERS_SANS_DOSSIER)),
+});

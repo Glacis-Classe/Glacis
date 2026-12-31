@@ -1,5 +1,5 @@
 // couvre: eleves/prenoms-suivis.js eleves/prenoms-a-rattacher.js resultats/resultats-prenoms.js preparer/plan-de-classe-prenoms.js eleves/classe.js
-/* Un prénom modifié suit dans toutes les données qui le portent (résultats, livret, plan de classe, fluence, appel, cantine,
+/* Un prénom modifié suit dans toutes les données qui le portent (résultats, plan de classe, fluence, appel, cantine,
    métiers, groupes, tirage, tous les jours), et les données restées à un prénom sans élève se retrouvent. Le même parcours,
    dans la vraie page et avec un vrai dossier : tests/prenom_modifie.py. Prénoms fictifs. */
 import "./page-glacis.mjs";
@@ -9,7 +9,7 @@ import { ModeRemplacant } from "../../src/coeur/edition.js";
 import { DEFAUTS, Store } from "../../src/coeur/stockage.js";
 import "../../src/coeur/stockage-fichiers.js"; // ajoute à Store lireCle et clesDesJours
 import { Prefs } from "../../src/coeur/preferences.js";
-import { clesRemplacees, prenomsRemplaces, PrenomsSuivis } from "../../src/eleves/prenoms-suivis.js";
+import { clesRemplacees, memePrenom, prenomsRemplaces, PrenomsSuivis } from "../../src/eleves/prenoms-suivis.js";
 import { Classe } from "../../src/eleves/classe.js";
 import { eleveRessemblant, PrenomsARattacher } from "../../src/eleves/prenoms-a-rattacher.js";
 import "../../src/eleves/cantine.js";
@@ -57,7 +57,6 @@ function classeComplete() {
       ...structuredClone(DEFAUTS.resultats),
       evals: { lire: { Alice: { code: "A", date: "2026-10-01" }, Bruno: { code: "PA", date: "2026-10-01" } } },
       appr: { 1: { Alice: { generale: "Bon début.", disciplines: {}, positionnements: {}, rappel: null } } },
-      lsu: { ...structuredClone(DEFAUTS.resultats.lsu), eleves: { Alice: { ine: "123", acc: ["PAP"] } } },
     },
     plans: {
       plans: [
@@ -82,7 +81,7 @@ function classeComplete() {
         matin: { absents: ["Alice"], valide: "08:40" },
         apm: null,
         retards: { matin: [], apm: ["Alice"] },
-        motifs: { Alice: { motif: "Maladie" } },
+        motifs: { Alice: { motif: "Motif donné" } },
       },
       cantine: { liste: ["Alice", "Bruno"] },
       groupes: { groupes: [["Alice", "Bruno"]], aPlacer: ["Chloé"] },
@@ -118,7 +117,6 @@ bloc("élève renommé : plus aucune donnée à l'ancien prénom, rien de perdu,
   egal(occurrences("Maëlle"), avant, "le nouveau est partout où était l'ancien");
   const { memoire } = Store;
   egal(memoire.resultats.evals.lire.Maëlle, { code: "A", date: "2026-10-01" });
-  egal(memoire.resultats.lsu.eleves, { Maëlle: { ine: "123", acc: ["PAP"] } });
   egal(memoire.plans.plans[0].meubles[0].places, ["Maëlle", null]);
   egal(memoire.plans.voisins, { "Bruno|Maëlle": 2 }, "la mémoire des voisins garde ses prénoms dans l'ordre");
   egal(memoire.eleves.niveau, { Maëlle: "CE1" });
@@ -133,6 +131,62 @@ bloc("aller et retour : les données reviennent à l'identique", async () => {
   await Classe.renommer("Bruno", "Basile");
   await Classe.renommer("Basile", "Bruno");
   egal(Store.memoire.resultats, avant);
+});
+bloc("effacer un prénom : « personne » à sa place, partout, et rien d'autre ne change", () => {
+  const sansAlice = prenom => (prenom === "Alice" ? null : prenom);
+  egal(prenomsRemplaces(["Alice", "Bruno"], sansAlice), ["Bruno"]);
+  egal(clesRemplacees({ Alice: 1, Bruno: 2 }, sansAlice), { Bruno: 2 });
+  classeComplete();
+  for (const { changer } of PrenomsSuivis.sources) changer(sansAlice);
+  const { memoire } = Store;
+  egal(memoire.resultats.evals, { lire: { Bruno: { code: "PA", date: "2026-10-01" } } });
+  egal(memoire.plans.plans[0].meubles[0].places, [null, null], "sa place est libre");
+  egal([memoire.plans.plans[0].regles, memoire.plans.voisins], [[], {}], "une règle à deux n'a plus de sens seule");
+  egal(memoire.prefs.groupes.jamais, [], "ni un couple à séparer");
+  egal(memoire.metiers.semaines["2026-11-02"].date, []);
+  egal(memoire.fluence.mesures, []);
+});
+bloc(
+  "le même prénom, aux accents et aux majuscules près ; dans un autre alphabet, deux prénoms restent deux prénoms",
+  () => {
+    const compares = [
+      ["Chloé", "chloe", true],
+      ["Anne-Lise", "Anne Lise", true],
+      ["N'Golo", "N’Golo", true],
+      ["Emma B.", "Emma B", true],
+      ["Emma", "Emma B.", false],
+      ["Мила", "мила", true],
+      ["Мила", "Анна", false],
+      ["مريم", "سارة", false],
+      ["Мила B.", "Анна B.", false],
+      ["?", "!", false],
+    ];
+    for (const [premier, second, pareil] of compares)
+      egal(memePrenom(premier, second), pareil, `${premier} et ${second}`);
+  }
+);
+bloc("un changement se remet : ce que le changement avait touché, et seulement cela", () => {
+  classeComplete();
+  const { resultats } = Store.memoire,
+    avant = structuredClone(resultats),
+    source = PrenomsSuivis.sources.find(({ cle }) => cle === "resultats"),
+    remettre = source.changer(prenom => (prenom === "Alice" ? null : prenom));
+  Store.memoire.resultats.note = 3; // changé entre-temps, par l'enseignant ou par un autre poste
+  egal(remettre(), true);
+  egal(Store.memoire.resultats, { ...avant, note: 3 });
+  const deNouveau = source.changer(prenom => (prenom === "Alice" ? null : prenom));
+  Store.memoire.resultats.evals = structuredClone(avant.evals); // déjà revenue, par un autre poste
+  egal(deNouveau(), true, "une partie déjà comme avant est bien remise");
+  egal(Store.memoire.resultats, { ...avant, note: 3 });
+  const encore = source.changer(prenom => (prenom === "Alice" ? null : prenom));
+  Store.memoire.resultats.evals.lire.Bruno.code = "A"; // dans la partie même qu'il faudrait remettre
+  egal(encore(), false, "une partie changée depuis ne se remet pas en écrasant ce travail : on le dit");
+  egal(Store.memoire.resultats.evals.lire.Bruno.code, "A");
+  egal(
+    source.changer(prenom => prenom),
+    null,
+    "rien à changer, rien à remettre"
+  );
 });
 bloc("deux prénoms modifiés coup sur coup : le second attend la fin du premier", async () => {
   classeComplete();
@@ -164,6 +218,7 @@ bloc("un module en échec n'arrête pas les autres, et l'enseignant sait lequel"
   classeComplete();
   PrenomsSuivis.declarer({
     lieu: "Module en panne",
+    cle: "panne",
     lire: () => {
       throw new Error("illisible");
     },
@@ -195,7 +250,18 @@ bloc("renommé avec la 6.1 : le prénom sans élève est trouvé, avec les endro
   egal(String(PrenomsARattacher.html(["Alicia"])), "", "plus rien à montrer");
   Store.memoire.eleves.oublies = ["Yanis"];
   Store.memoire["jour:2026-09-14"].absents.push("Yanis");
-  egal((await PrenomsSuivis.sansEleve()).size, 0, "un prénom laissé de côté n'est plus proposé");
+  await PrenomsARattacher.chercher();
+  const replies = String(PrenomsARattacher.html(["Alicia"]));
+  egal(replies.includes("reglagesAlerte"), false, "un prénom laissé de côté n'alerte plus");
+  vrai(replies.includes("<details") && replies.includes("Yanis"), "mais ses données se retrouvent, repliées");
+  egal(replies.includes("data-laisser-de-cote"), false, "déjà laissé de côté : il reste à rattacher ou à effacer");
+  Store.memoire["jour:2026-09-14"].absents = [];
+  await PrenomsARattacher.chercher();
+  const sansDonnee = String(PrenomsARattacher.html(["Alicia"]));
+  vrai(
+    sansDonnee.includes("Yanis") && sansDonnee.includes("data-effacer"),
+    "sans donnée non plus, il ne reste pas caché"
+  );
 });
 bloc("rattacher des résultats à un élève qui en a déjà : réunis, sans rien perdre", () => {
   const appreciation = (generale, extra = {}) => ({ generale, disciplines: {}, positionnements: {}, ...extra });
@@ -215,7 +281,7 @@ bloc("rattacher des résultats à un élève qui en a déjà : réunis, sans rie
         Léa: appreciation("Bon début.", { disciplines: { francais: "Écrit." }, positionnements: { maths: "3" } }),
       },
     },
-    lsu: { nombrePeriodes: 3, eleves: { Lea: { ine: "123", acc: ["PAP"] }, Léa: { acc: ["RASED"] } } },
+    lsu: { nombrePeriodes: 3 },
   };
   const suite = resultatsRemplaces(donnees, remplacer("Lea", "Léa"));
   egal(suite.evals.lire, { Léa: { code: "A", date: "2026-11-03" } }, "la plus récente des deux");
@@ -227,7 +293,7 @@ bloc("rattacher des résultats à un élève qui en a déjà : réunis, sans rie
       positionnements: { maths: "3" },
     }),
   });
-  egal(suite.lsu, { nombrePeriodes: 3, eleves: { Léa: { ine: "123", acc: ["PAP", "RASED"] } } });
+  egal(suite.lsu, { nombrePeriodes: 3 });
 });
 bloc("rattacher un plan de classe : l'élève n'est jamais assis deux fois", () => {
   const plan = {

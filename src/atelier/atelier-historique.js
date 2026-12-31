@@ -3,12 +3,13 @@
    Couche : fonctions (atelier/), partie de Atelier (voir atelier.js). Emploie coeur/temps.js ($).
    Données : rien ne s'enregistre : l'historique vit le temps de la séance et repart de zéro quand une autre fiche s'ouvre.
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.garder (atelier-fiches.js), appelé après chaque
-     changement, note l'état (noterHisto) ; Atelier.charger l'oublie (oublierHisto).
+     changement, note l'état (noterHisto) ; Atelier.charger l'oublie (oublierHisto) ; écoute « eleve:efface ».
    Pourquoi ainsi : un seul point de passage (garder) plutôt qu'un appel dans chacun des gestes ; l'empreinte de la fiche
      dit s'il y a eu changement (un zoom, une page affichée ou un élément choisi n'en sont pas). Une copie garde les
      mêmes chaînes que la fiche : les images ne sont pas recopiées à chaque pas. Les frappes d'un même mot, ou les pas
      d'un même champ, forment un seul pas d'annulation. */
 import { Atelier } from "./atelier.js";
+import { Crochets } from "../coeur/crochets.js";
 import { $ } from "../coeur/page.js";
 
 /** Une photo de la fiche : son contenu, la page et l'élément choisis, son empreinte.
@@ -154,4 +155,10 @@ const PARTIE_HISTORIQUE_DE_L_ATELIER = {
   },
 };
 Atelier.declarerPartie(PARTIE_HISTORIQUE_DE_L_ATELIER);
+/* « Annuler » ne ramène pas une fiche d'avant l'effacement d'un élève : l'historique repart de la fiche telle qu'elle est */
+Crochets.sur("eleve:efface", () => {
+  if (!Atelier.histo.base) return;
+  Atelier.oublierHisto();
+  Atelier.noterHisto();
+});
 /** Les membres de l'historique (« Atelier » entier : atelier.js). @typedef {typeof PARTIE_HISTORIQUE_DE_L_ATELIER} MembresDeLHistorique */

@@ -41,7 +41,7 @@ const RitPdf = {
           boutonOk = boite.querySelector("[data-ok]");
         if (titre)
           titre.textContent = /** @type {string} */ (titre.textContent).replace(
-            /^(🖨\s*)?Imprimer\s*:/,
+            /^\s*Imprimer\s*:/,
             "Enregistrer en PDF :"
           );
         if (boutonOk) boutonOk.textContent = "Enregistrer en PDF";

@@ -16,6 +16,9 @@
      juste avant et celle juste après suivent, aucune autre n'est recouverte (Creneaux.bougerPause, glisser-creneaux.js).
    Chaque colonne fournit lire() et ecrire(nv, msg) (ma-journee.js : PreparerJournee.enregistrerType pour l'emploi du temps,
    CJ.enregistrerPlan pour un jour) ; chaque geste est un geste d'Annuler (preparer/annuler.js).
+   · UN GESTE VISE CE QUE L'ON VOIT : la grille garde les activités qu'elle a dessinées (affichees). Une carte porte son rang
+     parmi elles ; au moment d'écrire, l'activité se retrouve dans lire() par son identifiant (journee/activite-affichee.js),
+     car un autre poste a pu changer la liste depuis le dessin.
    · LE PANNEAU EST COMMUN (11 novembre 2026, harmonisation) : « Le jour » (preparer/apres-classe.js, quoi « jour ») l'ouvre aussi,
      dans Préparer et sur l'Accueil après la classe ; pour un jour (La semaine, Le jour), il porte en plus la « Séance du
      jour » (contenu) et le « Matériel » ; le rituel rattaché (volume horaire) n'est que dans l'emploi du temps.
@@ -31,6 +34,7 @@ import { Prefs } from "../coeur/preferences.js";
 import { maintenant } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { direQuElleNEstPlusLa, rangDeLActiviteAffichee } from "../journee/activite-affichee.js";
 import { assurerIdsCreneaux } from "../journee/edt-modele.js";
 import { EdtChrono } from "./edt-chrono.js";
 import { calculerMise, hauteurDisponible, htmlAxe } from "./edt-grille-axe.js";
@@ -64,11 +68,13 @@ import { Preparer } from "./preparer.js";
  *  @typedef {{cle: string, titre?: string, sousTitre?: string, nomJour?: string, attr?: string, auj?: boolean,
  *    off?: boolean, un?: boolean, plan?: Creneau[], fond?: Creneau[], lire: () => Creneau[],
  *    ecrire: (plan: Creneau[], message?: string) => unknown, outils?: string, sous?: string,
- *    vide?: string}} ColonneDeGrille */
-/** L'activité choisie : une activité (sa colonne, son identifiant, son rang) ou une bande commune (ses horaires ;
- *  enEcriture : ses jours s'enregistrent l'un après l'autre, elle n'est pas encore commune à tous).
- *  @typedef {{cle?: string, id?: string, i?: number, nouveau?: boolean, bande?: boolean, debut?: string,
- *    fin?: string, enEcriture?: boolean}} Selection */
+ *    vide?: string, demanderLeCode?: () => Promise<boolean>|null}} ColonneDeGrille demanderLeCode : le code à demander avant
+ *  de calculer un changement (null : rien à demander) */
+/** L'activité choisie : une activité (sa colonne, son identifiant, et ce que l'on voyait d'elle quand elle n'en a pas) ou
+ *  une bande commune (ses horaires ; enEcriture : ses jours s'enregistrent, elle n'est pas encore commune à tous).
+ *  nouveau : elle vient d'être créée ; curseurDonne : son titre a déjà reçu le curseur.
+ *  @typedef {{cle?: string, id?: string, affichee?: Creneau, nouveau?: boolean, curseurDonne?: boolean, bande?: boolean,
+ *    debut?: string, fin?: string, enEcriture?: boolean}} Selection */
 /** Ce que l'axe du temps lit d'une activité : ses horaires (et son type, pour reconnaître une pause).
  *  @typedef {Pick<Creneau, "debut" | "fin"> & Partial<Creneau>} PlageHoraire */
 /** Une récréation ou la pause méridienne présente à la même heure dans tous les jours (horaires en minutes).
@@ -88,9 +94,9 @@ import { Preparer } from "./preparer.js";
 /** Ce qu'une carte écrit à côté de son titre (la description d'une activité, la séance d'un jour) : une fonction de
  *  l'activité.
  *  @typedef {(creneau: Creneau) => string|undefined} DetailDeCarte */
-/** Ce que la grille retient d'un dessin à l'autre.
- *  @typedef {{selection: Selection|null, colonnes: ColonneDeGrille[], L: Mise, finGeste: number, quoi?: string,
- *    detail?: DetailDeCarte}} EtatDeLaGrille */
+/** Ce que la grille retient d'un dessin à l'autre (affichees, fondsAffiches : les activités dessinées de chaque colonne).
+ *  @typedef {{selection: Selection|null, colonnes: ColonneDeGrille[], affichees: Creneau[][], fondsAffiches: Creneau[][],
+ *    L: Mise, finGeste: number, quoi?: string, detail?: DetailDeCarte}} EtatDeLaGrille */
 /** Les membres de la grille écrits dans ce fichier (« this » y est la grille entière, avec ses parties).
  *  @typedef {EtatDeLaGrille & {
  *    retablir: (etat: Partial<EtatDeLaGrille>) => void,
@@ -135,6 +141,8 @@ const EdtGrille = /** @type {GrilleEntiere} */ (
     PAS: 5,
     selection: null,
     colonnes: [],
+    affichees: [],
+    fondsAffiches: [],
     /* pas encore d'axe : aucun geste ne peut avoir lieu avant le premier dessin, qui le pose */
     L: /** @type {Mise} */ (/** @type {unknown} */ (null)),
     finGeste: 0,
@@ -173,6 +181,7 @@ const EdtGrille = /** @type {GrilleEntiere} */ (
       const corps = /** @type {HTMLElement} */ ($(".grilleCorpsDuJour", conteneurGrille));
       const hauteurTotale = hauteurDisponible(conteneurGrille, corps, reserve);
       const { plans, fonds } = activitesVisibles(colonnesDeLaGrille, niveaux);
+      Object.assign(this, { affichees: plans, fondsAffiches: fonds });
       const vus = plans
           .map((plan, indice) => [...plan, ...fonds[indice]])
           .filter((plan, indice) => !colonnesDeLaGrille[indice].off && plan.length),
@@ -206,21 +215,25 @@ class="grilleLignesDesHeures">${lignes}</div><div class="grilleColonnesDesJours"
           if (this.selection === choix) ouvrirPanneauBande(this, bande);
         });
       else if (choix && !choix.bande) this.panneau();
-      else if (!choix?.enEcriture) $("#panneauEdit")?.remove();
+      else if (!choix?.enEcriture) redessinerApresLeGeste(() => this.selection === choix && this.fermer());
     },
     /** Une activité chevauche-t-elle une autre de son fil, ou une pause ? (edt-grille-places.js) */
     chevauche(autre, creneau) {
       return chevauche(autre, creneau);
     },
     /* ---------- le panneau d'édition unique ---------- */
-    ouvrir(numeroColonne, i) {
-      const item = this.colonnes[numeroColonne]?.lire()[i];
-      if (!item) return;
-      if (!item.id) {
-        assurerIdsCreneaux();
+    ouvrir(numeroColonne, rang) {
+      const colonne = this.colonnes[numeroColonne],
+        affichee = this.affichees[numeroColonne]?.[rang];
+      if (!colonne || !affichee) return;
+      if (!affichee.id) assurerIdsCreneaux();
+      const plan = colonne.lire(),
+        activite = plan[rangDeLActiviteAffichee(plan, affichee)];
+      if (!activite) {
+        direQuElleNEstPlusLa(affichee);
+        return Preparer.rendre();
       }
-      const id = this.colonnes[numeroColonne].lire()[i]?.id;
-      this.selection = { cle: this.colonnes[numeroColonne].cle, id, i };
+      this.selection = { cle: colonne.cle, id: activite.id, affichee: activite };
       this.panneau();
     },
     /** Ferme le panneau d'édition et ôte la sélection. */

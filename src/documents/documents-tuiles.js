@@ -154,7 +154,7 @@ Docs.declarerPartie(
           toile.style.cssText = "width:100%;height:100%;object-fit:contain";
           const zoneVignette = /** @type {HTMLElement} */ ($(".vignetteImage", tuile));
           zoneVignette.replaceChildren(toile);
-          pdf.destroy();
+          Pdf.fermer(pdf);
         } catch (e) {
           console.warn("vignette", entree.nom, e);
           JournalErreurs.rattrapee(e, "documents : vignette d'un PDF");

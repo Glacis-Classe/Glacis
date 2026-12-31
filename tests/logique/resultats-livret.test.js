@@ -1,11 +1,12 @@
-// couvre: resultats/appreciations.js resultats/propositions.js resultats/propositions-analyse.js resultats/appreciations-livret.js resultats/appreciations-ecran.js
-/* Résultats, compléments (resultats/) : données du livret, bilan complet d'un élève, pastilles, dates des périodes
-   d'après le calendrier, informations manquantes, analyse d'un élève par discipline (points forts, à consolider,
+// couvre: resultats/appreciations.js resultats/propositions.js resultats/propositions-analyse.js resultats/informations-lsu-retirees.js resultats/appreciations-ecran.js
+/* Résultats, compléments (resultats/) : données du livret, bilan complet d'un élève, pastilles, informations de
+   l'ancienne fenêtre du livret effacées, analyse d'un élève par discipline (points forts, à consolider,
    évolution) et brouillons d'appréciation. Élèves fictifs. */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Store } from "../../src/coeur/stockage.js";
 import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
+import { informationsLsuSaisies, sansInformationsLsu } from "../../src/resultats/informations-lsu-retirees.js";
 import { LSU_LIM, Resultats } from "../../src/resultats/resultats.js";
 import { Propositions, tranche, TRANCHES } from "../../src/resultats/propositions.js";
 import "../../src/resultats/reglages-resultats.js";
@@ -15,7 +16,6 @@ import "../../src/resultats/resultats-competence.js";
 import "../../src/resultats/resultats-notation.js";
 import "../../src/resultats/resultats-organiser.js";
 import "../../src/resultats/appreciations-ecran.js";
-import "../../src/resultats/appreciations-livret.js";
 import "../../src/resultats/appreciations-redaction.js";
 import "../../src/resultats/propositions-analyse.js";
 import "../../src/resultats/resultats-excel-lecture.js";
@@ -39,7 +39,7 @@ const grille = (competences, evals = {}, reglages = {}) => {
 bloc("données du livret : valeurs par défaut posées, découpage inconnu ramené à 5 périodes", () => {
   grille([]);
   const livret = Resultats.lsu();
-  egal([livret.nombrePeriodes, livret.direction, livret.enseignant, livret.eleves, livret.dates], [5, {}, {}, {}, []]);
+  egal(livret, { nombrePeriodes: 5 }, "rien d'autre que le découpage");
   livret.nombrePeriodes = 7;
   egal(Resultats.lsu().nombrePeriodes, 5);
   livret.nombrePeriodes = 3;
@@ -60,6 +60,15 @@ bloc("appréciation d'un élève : lue sans être créée, créée à la demande
   creee.generale = "Bien.";
   egal(Resultats.appr(1, "Alice").generale, "Bien.");
   egal(Resultats.appr(2, "Alice"), null, "une autre période n'est pas touchée");
+});
+bloc("appréciation d'un prénom qui n'est plus dans Glacis : ce qu'on y écrit n'entre pas dans les résultats", () => {
+  grille([]);
+  Resultats.appr(1, "Zéphyr", true).generale = "Bien.";
+  egal([Resultats.donnees().appr, Resultats.appr(1, "Zéphyr")], [{}, null]);
+  Store.memoire.eleves = { liste: [...ELEVES], anciens: ["Zéphyr"] };
+  Resultats.appr(1, "Zéphyr", true).generale = "Bien.";
+  egal(Resultats.appr(1, "Zéphyr").generale, "Bien.", "un ancien élève garde les siennes");
+  Store.memoire.eleves = { liste: [...ELEVES] };
 });
 bloc("positionnement d'un élève dans le livret : automatique d'après le bilan, ou choisi par l'enseignant", () => {
   grille(
@@ -153,58 +162,37 @@ bloc("pastille d'un élève et compteur de la période : complet, à finir, pas 
     Resultats.pastille("Alice", 1, disciplines)
   );
 });
-bloc("dates des périodes d'après le calendrier : lendemain des vacances, veille des suivantes", () => {
-  grille([]);
-  const cinq = Resultats.datesCal();
-  egal(cinq.length, 5);
-  egal(cinq[0], { debut: "2026-09-01", fin: "2026-10-16" }, "de la rentrée à la veille de la Toussaint");
-  egal(cinq[1], { debut: "2026-11-02", fin: "2026-12-18" }, "de la Toussaint à la veille de Noël");
-  egal(cinq[4].fin, "2027-07-02", "la dernière période finit avec l'année");
-  egal(cinq[4].debut, "2027-05-03", "le pont de l'Ascension n'ouvre pas de période");
-  Resultats.donnees().lsu.nombrePeriodes = 3;
-  egal(
-    Resultats.datesCal().map(periode => [periode.debut, periode.fin]),
-    [
-      ["2026-09-01", "2026-12-18"],
-      ["2027-01-04", "2027-02-19"],
-      ["2027-03-08", "2027-07-02"],
-    ],
-    "trimestres : P1+P2, P3, P4+P5"
-  );
-  Resultats.donnees().lsu.nombrePeriodes = 2;
-  egal(Resultats.datesCal().length, 2);
-  egal(Resultats.datesCal()[1].fin, "2027-07-02");
-});
-bloc("informations manquantes pour le livret : UAI, classe, direction, dates, INE", () => {
-  grille([]);
-  egal(Resultats.lsuManque(), [
-    "l'UAI de l'école",
-    "l'identifiant de la classe (ONDE)",
-    "le directeur ou la directrice",
-    "l'enseignant ou l'enseignante",
-    "les dates des périodes",
-    "l'INE de 3 élèves",
-  ]);
-  const livret = Resultats.lsu();
-  livret.uai = "0570001A";
-  livret.idBe = "12345";
-  livret.direction = { nom: "Martin", prenom: "Jeanne" };
-  livret.enseignant = { nom: "Durand", prenom: "Paul" };
-  livret.dates = [1, 2, 3, 4, 5].map(rang => ({ debut: "2026-09-0" + rang, fin: "2026-10-0" + rang }));
-  livret.eleves = { Alice: { ine: "1234567890A" }, Bruno: { ine: "12345678901" }, Chloé: { ine: "abc" } };
-  egal(Resultats.lsuManque(), ["l'INE de 1 élève"], "INE de 11 caractères, chiffres et majuscules");
-  livret.eleves.Chloé.ine = "0987654321Z";
-  egal(Resultats.lsuManque(), []);
-  livret.uai = "057001A";
-  livret.idBe = "12a";
-  livret.direction = { nom: "Martin", prenom: "" };
-  livret.dates[3] = { debut: "2026-09-04" };
-  egal(Resultats.lsuManque(), [
-    "l'UAI de l'école",
-    "l'identifiant de la classe (ONDE)",
-    "le directeur ou la directrice",
-    "les dates des périodes",
-  ]);
+bloc("informations de l'ancienne fenêtre du livret : reconnues, puis effacées sans toucher au reste", () => {
+  egal(informationsLsuSaisies(undefined), false);
+  egal(informationsLsuSaisies({}), false);
+  const vide = {
+    nombrePeriodes: 3,
+    uai: "",
+    direction: { civ: "MME", nom: "", prenom: "" },
+    enseignant: {},
+    eleves: {},
+  };
+  egal(informationsLsuSaisies(vide), false, "la civilité était choisie d'avance : rien n'a été saisi");
+  egal(informationsLsuSaisies({ ...vide, eleves: { Alice: { ine: "", acc: [] } } }), false);
+  for (const saisie of [
+    { ecole: "École des Tilleuls" },
+    { uai: "0570001A" },
+    { classe: "CP" },
+    { idBe: "12345" },
+    { direction: { civ: "MME", nom: "Martin" } },
+    { enseignant: { prenom: "Paul" } },
+    { eleves: { Alice: { ine: "1234567890A" } } },
+    { eleves: { Alice: {}, Bruno: { acc: ["PPRE"] } } },
+  ])
+    egal(informationsLsuSaisies({ ...vide, ...saisie }), true, JSON.stringify(saisie));
+  grille([competenceDe("compter", "maths", "Compter")], { compter: { Alice: "A" } });
+  const donnees = Resultats.donnees();
+  Resultats.appr(1, "Alice", true).generale = "Bien.";
+  const eleves = { Alice: { ine: "1234567890A", acc: ["PAP"] } };
+  donnees.lsu = { ...vide, uai: "0570001A", dates: [{ debut: "2026-09-01" }], eleves };
+  const avant = structuredClone(donnees);
+  egal(sansInformationsLsu(donnees), { ...avant, lsu: { nombrePeriodes: 3 } }, "seul le découpage du livret reste");
+  egal(donnees, avant, "les données lues ne sont pas modifiées");
 });
 bloc("remarques d'une page : celles qui sont écrites, puis effacées sans toucher au reste", () => {
   grille([]);
@@ -253,18 +241,15 @@ const grilleDeMaths = () => {
 bloc("analyse d'un élève dans une discipline : points forts, à consolider, absences", () => {
   grilleDeMaths();
   const analyse = Propositions.analyse("Alice", "maths", 1);
-  egal(analyse.nEv, 4, "l'absence n'est pas une évaluation");
+  egal(analyse.bilan.n, 4, "l'absence n'est pas une évaluation");
   egal(analyse.abs, 1);
   egal(analyse.evol, null, "première période : pas d'évolution");
   egal(
-    analyse.forts.map(fort => [fort.dom, fort.niveau]),
-    [[true, "D"]],
-    "le domaine « nombres » est le point fort"
+    analyse.forts.map(({ evaluees, niveau }) => [evaluees.map(({ competence }) => competence.id), niveau]),
+    [[["nombreUn", "nombreDeux"], "D"]],
+    "le domaine des nombres est le point fort"
   );
-  vrai(
-    analyse.forts[0].nom.startsWith("les nombres") || analyse.forts[0].nom.includes("nombres"),
-    analyse.forts[0].nom
-  );
+  vrai(analyse.forts[0].nom.includes("nombres"), analyse.forts[0].nom);
   egal(analyse.faibles.length, 1);
   egal(analyse.faibles[0].niveau, "NA", "la géométrie est à consolider");
   egal(Propositions.analyse("Chloé", "maths", 1), null, "rien d'évalué : pas d'analyse");

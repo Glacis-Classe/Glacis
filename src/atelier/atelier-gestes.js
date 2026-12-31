@@ -97,7 +97,7 @@ const PARTIE_GESTES_DE_L_ATELIER = {
       socle = Atelier.socle(),
       els = Atelier.P().elements,
       nouvelElement = /** @type {ElementAtelier} */ ({
-        id: "nouvelElement" + Atelier.compteur++,
+        id: "e" + Atelier.compteur++,
         type,
         w: Math.min(typeInfo.w, socle.W),
         h: typeInfo.h,

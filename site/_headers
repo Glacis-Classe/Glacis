@@ -8,7 +8,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), payment=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), payment=()
   Cross-Origin-Opener-Policy: same-origin
 
 # La page de Glacis a telecharger (PAGE_A_TELECHARGER de outils/regles.py) : servie comme un texte, que Cloudflare ne
@@ -17,6 +17,14 @@
   Content-Disposition: attachment; filename="Glacis.html"
 /essai/Glacis.txt
   Content-Disposition: attachment; filename="Glacis.html"
+
+# L application, dans le navigateur ou a telecharger : hors des moteurs de recherche, qui doivent mener a la page d accueil.
+/essayer/*
+  X-Robots-Tag: noindex
+/stable/*
+  X-Robots-Tag: noindex
+/essai/*
+  X-Robots-Tag: noindex
 
 # Politique de contenu des pages de presentation (liste PAGES de outils/regles.py) : signer.py ecrit ce bloc pour chaque
 # page et chacune de ses adresses (/ et /index.html pour l accueil), avec les empreintes de ses scripts en ligne.

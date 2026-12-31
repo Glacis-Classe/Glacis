@@ -55,7 +55,7 @@ const BarreSortie = {
   /** Le groupe du corrigé : œil (le voir), imprimer le corrigé, PDF du corrigé.
    *  @param {{ voir: string, imprimer: string }} ids @param {string} nom nom du fichier PDF @returns {string} */
   corrige({ voir, imprimer }, nom) {
-    const marque = html`<span class="sortieMarque" aria-hidden="true">${svg("correction")}</span>`;
+    const marque = html`<span class="sortieMarque" aria-hidden="true">${svg("coche")}</span>`;
     const imprimerLeCorrige = icone(imprimer, "imprimer", "Imprimer le corrigé", html` data-imprimer`);
     return html`<span class="sortieCorr" role="group" aria-label="Corrigé">${marque}${this.voirCorrige(voir)}${imprimerLeCorrige}${this.pdf(imprimer, nom, true)}</span>`;
   },

@@ -9,6 +9,15 @@ LIRE = """(async () => { const d = await navigator.storage.getDirectory(), r = a
   return {s:S[0].filter(Boolean), v:V[0].filter(Boolean), avec:L.slice(1, 7).map(l => l?.[g] ?? '').filter(x => x !== '')}; })()"""
 
 
+def le_fichier_dit(condition):
+    """Question à poser jusqu'à « oui » : le fichier Excel remplit-il cette condition ? Lu pendant que Glacis l'écrit, il est
+    introuvable ou illisible un instant : c'est « pas encore », pas une panne."""
+    return (
+        f"{LIRE}.then(contenu => {condition}, "
+        "erreur => { if (['NotFoundError', 'NotReadableError'].includes(erreur.name)) return false; throw erreur; })"
+    )
+
+
 async def verifier_les_contenus_de_depart(page):
     """Vérifie les contenus de départ neutres : aucun site ajouté d'office."""
     # contenus de départ neutres (audit avant publication, 18 novembre 2026) : aucun site d'office, aucune méthode du commerce
@@ -83,6 +92,32 @@ async def verifier_la_fenetre_de_l_appel(page):
     await page.evaluate("Panneaux.fermer('appel'); Panneaux.fermer('tirage')")
 
 
+async def verifier_les_groupes_refaits(page):
+    """Un prénom choisi, puis « Refaire » : le prénom suivant est choisi à son tour, et chaque élève garde un groupe et un seul."""
+    quatre_eleves = await page.evaluate("Store.get('eleves').liste")
+    changer_la_liste = "liste => Store.set('eleves', {...Store.get('eleves'), liste})"
+    await page.evaluate(changer_la_liste, [*quatre_eleves, "Emma", "Farid", "Gaëlle", "Hugo", "Inès", "Jules"])
+    await page.evaluate("Tirage.ouvrir('groupes')")
+    await page.click("#groupesLancer")
+    prenoms = page.locator(".groupeCadre .groupeEleves .tag")
+    await prenoms.first.click()
+    for rang in (5, 0):
+        await page.click("#groupesLancer")
+        await prenoms.nth(rang).click()
+        verifier(
+            await page.locator(".groupeCadre .elementChoisi").count() == 1, "après « Refaire », un seul prénom choisi"
+        )
+    await page.locator("[data-groupe-tirage]").last.click()
+    ecarts = await page.evaluate(
+        """(() => { const montres = [...document.querySelectorAll('.groupeCadre [data-eleve]')].map(b => b.dataset.eleve),
+          attendus = eleves().filter(eleve => !absents().includes(eleve));
+          return [montres.length - attendus.length, attendus.filter(eleve => !montres.includes(eleve)).length]; })()"""
+    )
+    verifier(ecarts == [0, 0], f"chaque élève présent dans un seul groupe : [en trop, oubliés] = {ecarts}")
+    await page.evaluate("Panneaux.fermer('tirage')")
+    await page.evaluate(changer_la_liste, quatre_eleves)
+
+
 async def verifier_le_fichier_excel_de_l_emploi_du_temps(page):
     """Vérifie le fichier Excel de l'emploi du temps pour une classe à un niveau."""
     # fichier Excel de l'emploi du temps (export), classe à un niveau : colonnes des autres niveaux mises de côté
@@ -133,6 +168,48 @@ async def verifier_le_fichier_excel_de_l_emploi_du_temps(page):
     )
 
 
+async def verifier_le_fichier_excel_ouvert_ailleurs(page):
+    """Le fichier ouvert dans Excel ne reçoit pas les niveaux : Glacis le dit et propose de réessayer, une fois fermé."""
+    await page.evaluate(
+        """(() => { const prototype = FileSystemFileHandle.prototype; window.ecrireVraiment = prototype.createWritable;
+          prototype.createWritable = function (...choix) {
+            if (this.name === 'emploi-du-temps.xlsx') throw new DOMException('ouvert ailleurs', 'NoModificationAllowedError');
+            return ecrireVraiment.apply(this, choix); };
+          Store.set('eleves', {...Store.get('eleves'), niveaux: ['CP']}); Crochets.annoncer('classe:niveaux'); })()"""
+    )
+    await page.wait_for_selector(".fenetreDialogue [data-ok]")
+    verifier(
+        await page.locator(".fenetreDialogue [data-ok]").inner_text() == "Réessayer",
+        "le fichier ouvert ailleurs : « Réessayer »",
+    )
+    contenu = await page.evaluate(LIRE)
+    verifier("Activité CE1" in contenu["s"], f"le fichier ouvert ailleurs reste intact : {contenu['s']}")
+    # une fenêtre déjà ouverte garde sa place et ce qu'on y écrit : le message en bas de l'écran suffit
+    await page.click(".fenetreDialogue [data-annuler]")
+    await page.wait_for_selector(".toast:has-text('garde ses anciens niveaux')")
+    await page.evaluate("document.querySelector('#toasts').replaceChildren(); void Dialogue.saisir({titre: 'Un nom'})")
+    await page.fill("#champTexteDialogue", "texte long")
+    await page.evaluate("Crochets.annoncer('classe:niveaux')")
+    await page.wait_for_selector(".toast:has-text('garde ses anciens niveaux')")
+    verifier(await page.input_value("#champTexteDialogue") == "texte long", "la fenêtre ouverte garde ce qu'on y écrit")
+    await page.click(".fenetreDialogue [data-annuler]")
+    await page.evaluate("document.querySelector('#toasts').replaceChildren(); Crochets.annoncer('classe:niveaux')")
+    await page.wait_for_selector(".fenetreDialogue [data-ok]")
+    # les niveaux changent encore pendant la question : « Réessayer » écrit ceux de maintenant
+    await page.evaluate(
+        "Store.set('eleves', {...Store.get('eleves'), niveaux: ['CP', 'CE2']});"
+        "FileSystemFileHandle.prototype.createWritable = ecrireVraiment; 0"
+    )
+    await page.click(".fenetreDialogue [data-ok]")
+    await page.wait_for_function(
+        le_fichier_dit("contenu.s.includes('(non utilisé) Activité CE1') && contenu.s.includes('Activité CE2')")
+    )
+    await page.evaluate(
+        "Store.set('eleves', {...Store.get('eleves'), niveaux: ['CP', 'CE1']}); Crochets.annoncer('classe:niveaux')"
+    )
+    await page.wait_for_function(le_fichier_dit("contenu.s.includes('Activité CE1')"))
+
+
 async def verifier_plusieurs_activites_au_meme_moment(page):
     """Vérifie plusieurs activités au même moment, avec des horaires propres à un niveau."""
     # plusieurs activités au même moment, avec des horaires propres à un niveau
@@ -149,7 +226,7 @@ async def verifier_plusieurs_activites_au_meme_moment(page):
     )
     await page.evaluate(
         """(() => { const e = structuredClone(Store.get('edt')), T = (debut, fin, titre, niveau) => ({debut, fin, titre, type:"francais", icone:"livre", ...(niveau ? {niveau} : {})});
-      e.jours = {...e.jours, jeudi:[T("08:30","09:00","Accueil"), T("09:00","10:00","Lecture","CP"), T("09:00","09:30","Grammaire","CE1"), T("09:30","10:15","Copie","CE1"), T("10:00","10:15","Phonologie"), T("10:15","10:30","Récréation")]};
+      e.jours = {...e.jours, jeudi:[T("08:30","09:00","Accueil"), T("09:00","10:00","Lecture","CP"), T("09:00","09:30","Grammaire","CE1"), {...T("09:30","10:15","Copie","CE1"), icone:"crayon"}, T("10:00","10:15","Phonologie"), T("10:15","10:30","Récréation")]};
       e.variantes = []; Store.set('edt', e); const c = structuredClone(Store.get('cj')); c.jours = {}; Store.set('cj', c); })()"""
     )
     await page.evaluate(
@@ -190,21 +267,26 @@ async def verifier_la_preparation_d_un_jour(page):
     await page.wait_for_timeout(300)
     verifier(await page.locator("#panneau-plan .editeurNiveauCreneau").count() == 6, "choix du niveau dans l'éditeur")
     await page.evaluate(
-        "document.querySelectorAll('#panneau-plan .ligneCreneauEditeur')[3].querySelector('[data-champ=titre]').value = 'Copie du poème'; document.querySelectorAll('#panneau-plan .ligneCreneauEditeur')[3].querySelector('[data-champ=titre]').dispatchEvent(new Event('change'))"
+        "document.querySelectorAll('#panneau-plan .ligneCreneauEditeur')[3].querySelector('[data-champ=titre]').value = 'Lecture du poème'; document.querySelectorAll('#panneau-plan .ligneCreneauEditeur')[3].querySelector('[data-champ=titre]').dispatchEvent(new Event('change'))"
     )
     await page.click("#boutonEnregistrerJournee")
     await page.wait_for_timeout(300)
-    resultat = await page.evaluate("planComplet(maintenant()).filter(s => s.niveau === 'CE1').map(s => s.titre)")
-    verifier(resultat == ["Grammaire", "Copie du poème"], f"éditeur : {resultat}")
+    resultat = await page.evaluate(
+        "planComplet(maintenant()).filter(s => s.niveau === 'CE1').map(s => [s.titre, s.type, s.icone ?? ''])"
+    )
+    verifier(
+        [ligne[0] for ligne in resultat] == ["Grammaire", "Lecture du poème"] and resultat[1][1:] == ["francais", ""],
+        f"éditeur : le nouveau titre, sans l'icône devinée d'après l'ancien : {resultat}",
+    )
     # cahier journal Word : colonne Niveau, relu à l'identique
     resultat = await page.evaluate(
-        """(async () => { const b = CahierJournalWord.document(lundiDe(maintenant())), j = await lireCahierJournal(await b.arrayBuffer(), 'x.docx'), k = texteDeLaDate(maintenant()), x = j[k];
-      return [Array.isArray(x) ? 'liste' : x.complet, (x.plan || x).map(s => s.titre + ':' + (s.niveau || '') + ':' + s.debut)]; })()"""
+        """(async () => { const b = CahierJournalWord.document(lundiDe(maintenant())), j = reprendreLeCahier(await ouvrirLeCahier(b, 'x.docx'), { toutSuivre: true }).jours, k = texteDeLaDate(maintenant()), x = j[k];
+      return [x.complet, x.plan.map(s => s.titre + ':' + (s.niveau || '') + ':' + s.debut)]; })()"""
     )
     verifier(
         resultat[0] is True
         and "Grammaire:CE1:09:00" in resultat[1]
-        and "Copie du poème:CE1:09:30" in resultat[1]
+        and "Lecture du poème:CE1:09:30" in resultat[1]
         and "Lecture:CP:09:00" in resultat[1],
         f"cahier journal Word : {resultat}",
     )
@@ -280,7 +362,9 @@ async def main():
         await page.wait_for_timeout(700)
         await verifier_les_contenus_de_depart(page)
         await verifier_la_fenetre_de_l_appel(page)
+        await verifier_les_groupes_refaits(page)
         await verifier_le_fichier_excel_de_l_emploi_du_temps(page)
+        await verifier_le_fichier_excel_ouvert_ailleurs(page)
         await verifier_plusieurs_activites_au_meme_moment(page)
         await verifier_la_preparation_d_un_jour(page)
         await verifier_le_cours_triple(page)

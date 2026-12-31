@@ -17,6 +17,7 @@ import { boutonDeLaFiche, boutonDeValidation, boutonPrecedente, rendreMaterielDu
 import { Autonomie } from "./cours-double.js";
 import { couleur, Deroule, EcranJournee, tempsActivite } from "./deroule.js";
 import { avancerLaPhase, feuilleDeRoute } from "./feuille-de-route.js";
+import { pictogrammeDuCreneau } from "./pictogramme-du-creneau.js";
 import { attendSaValidation, decoupeDuTemps, segmentsHtml, texteDuTempsQuiReste } from "./progression-activite.js";
 import { estPreparee, texteDeLaSeance } from "./seance-preparee.js";
 import { avecLEnseignantMaintenant, rangDeLEtapeEnCours, seanceSuivie } from "./seance-suivie.js";
@@ -131,8 +132,8 @@ function derniereNoteeHtml({ place: { piste, k } }) {
 }
 
 /** Le pictogramme d'une activité, sur sa couleur. @param {ActiviteDuJour} creneau */
-const pictogrammeHtml = ({ type, icone }) =>
-  html`<span class="iconeDeVoie" style="background:${couleur(type)}">${svg(icone || "etoile")}</span>`;
+const pictogrammeHtml = creneau =>
+  html`<span class="iconeDeVoie" style="background-color:${couleur(creneau.type)}">${svg(pictogrammeDuCreneau(creneau))}</span>`;
 
 /** Le titre d'une activité d'une colonne : un bouton qui l'ouvre quand le niveau en enchaîne plusieurs.
  *  @param {VoieDuNiveau} voie @param {number} rang */

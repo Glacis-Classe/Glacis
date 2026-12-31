@@ -136,11 +136,6 @@ const ActivitesDate = {
     Dialogue.ouvrir(
       html`<div class="rituelDateActivites"><h3>Autour de la date</h3><div class="rituelDateReglages"><label>Niveau <select id="rituelDateNiveau">${NIVEAUX.map(niveauPropose => html`<option${niveauPropose === niveau ? html` selected` : ""}>${niveauPropose}</option>`)}</select></label><span class="small">Choisir une question à travailler à l'oral ou sur ardoise.</span></div><p class="rituelDateTexte">${dateTexte(date)}</p><div id="rituelDateCartes"></div><div class="boutonsDialogue"><button class="btn" id="rituelDateQuestions" title="Choisir les questions de ce niveau">${svg("liste", "iconeSvg iconeDansTexte")}<span>Questions…</span></button><button class="btn" id="rituelDatePlan" title="Imprimer le plan à plastifier : un encadré numéroté de couleur par question">${svg("grille", "iconeSvg iconeDansTexte")}<span>Plan</span></button><button class="btn" id="rituelDateCorrige" title="Afficher le corrigé du plan : les mêmes encadrés, avec seulement ce que les élèves devaient écrire">${svg("coche", "iconeSvg iconeDansTexte")}<span>Corrigé</span></button><span style="flex:1"></span><button class="btn" id="rituelDateCalendrier">Ouvrir le calendrier</button><button class="btn actionPrincipale" data-ok>Fermer</button></div></div>`,
       (/** @type {HTMLElement} */ boite, /** @type {FermetureDeLaDate} */ fermer) => {
-        boite.setAttribute("role", "dialog");
-        boite.setAttribute("aria-modal", "true");
-        boite.setAttribute("aria-label", "Activités autour de la date");
-        boite.tabIndex = -1;
-        boite.focus();
         /* socle commun des rituels en cartes (RitSerie) : questions choisies, couleur et numéro de chacune (comme le plan) */
         const cartes = () =>
           /** @type {Array<{k: string, numero: number, valeur: [string, string]}>} */ (

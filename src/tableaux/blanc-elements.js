@@ -10,6 +10,7 @@
 import { Dialogue } from "../coeur/dialogues.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { EnLigne } from "../coeur/en-ligne.js";
+import { melanger } from "../coeur/hasard.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html, imageIntegree } from "../coeur/page.js";
@@ -109,10 +110,9 @@ Tableau.declarerPartie(
       );
       const texte = /** @type {string|undefined} */ (choix?.texte);
       if (!texte?.trim()) return;
-      const mots = (texte.includes(",") ? texte.split(",") : texte.split(/\s+/))
-        .map(morceau => morceau.trim())
-        .filter(Boolean)
-        .sort(() => Math.random() - 0.5);
+      const mots = melanger(
+        (texte.includes(",") ? texte.split(",") : texte.split(/\s+/)).map(morceau => morceau.trim()).filter(Boolean)
+      );
       this.regBlanc(objets =>
         mots.forEach((mot, i) =>
           objets.push({

@@ -15,6 +15,7 @@
 //! Module sans dépendance : testé seul par `rustc --test src/chemins.rs` (voir tauri/LISEZ-MOI.md).
 
 use std::fs;
+use std::io;
 use std::path::{Component, Path, PathBuf};
 
 /// Les morceaux d'un chemin absolu, comparables entre eux ; erreur s'il n'est pas absolu ou s'il contient « .. »
@@ -241,6 +242,35 @@ pub fn chemin_temporaire(cible: &Path) -> Option<PathBuf> {
     Some(cible.with_file_name(nom_temporaire))
 }
 
+/// Ce que le disque dit de `cible`, un chemin du dossier `racine` : rien s'il n'y a rien là (ou si rien ne peut y être :
+/// nom impossible, fichier à la place d'un dossier du chemin, chemin hors du dossier), une erreur s'il ne répond pas. Les
+/// deux ne se confondent jamais : la page crée ce qui manque, elle attend ce qui ne répond pas (Nuage arrêté, clé
+/// retirée avec tout le dossier, fichier tenu).
+pub fn nature(racine: &Path, cible: &Path) -> Result<Option<fs::Metadata>, String> {
+    let chemin = match dans_racine(racine, cible) {
+        Ok(chemin) => chemin,
+        Err(_) if racine.is_dir() => return Ok(None),
+        Err(refus) => return Err(refus),
+    };
+    rien_ou_erreur(fs::metadata(chemin))
+}
+
+/// La réponse du disque : ce qu'il a trouvé, rien, ou une erreur.
+fn rien_ou_erreur<T>(reponse: io::Result<T>) -> Result<Option<T>, String> {
+    match reponse {
+        Ok(trouve) => Ok(Some(trouve)),
+        Err(refus) if rien_a_cet_endroit(refus.kind()) => Ok(None),
+        Err(refus) => Err(refus.to_string()),
+    }
+}
+
+fn rien_a_cet_endroit(refus: io::ErrorKind) -> bool {
+    matches!(
+        refus,
+        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory | io::ErrorKind::InvalidFilename
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -459,6 +489,37 @@ mod tests {
         assert!(!version_installable("6.0.0\\x"));
         assert!(!version_installable("6.0.0 "));
         assert!(!version_installable("6.0.0;calc"));
+    }
+
+    #[test]
+    fn absent_n_est_pas_illisible() {
+        let d = tmp("nature");
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join("notes.json"), "douze").unwrap();
+        assert_eq!(nature(&d, &d.join("notes.json")).unwrap().unwrap().len(), 5);
+        assert!(nature(&d, &d).unwrap().unwrap().is_dir());
+        assert!(nature(&d, &d.join("absent.json")).unwrap().is_none());
+        assert!(nature(&d, &d.join("notes.json/dedans")).unwrap().is_none());
+        assert!(nature(&d, &std::env::temp_dir()).unwrap().is_none(), "hors du dossier");
+        let nom_trop_long = "a".repeat(300);
+        assert!(nature(&d, &d.join(nom_trop_long)).unwrap().is_none(), "nom impossible");
+        for panne in [
+            io::ErrorKind::PermissionDenied,
+            io::ErrorKind::TimedOut,
+            io::ErrorKind::Other,
+        ] {
+            assert!(rien_ou_erreur::<()>(Err(io::Error::from(panne))).is_err(), "{panne:?}");
+        }
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// Clé USB retirée, Nuage arrêté : tout le dossier est parti, chaque fichier ne doit pas passer pour absent.
+    #[test]
+    fn dossier_parti_est_une_erreur() {
+        let d = tmp("parti");
+        fs::remove_dir_all(&d).unwrap();
+        assert!(nature(&d, &d.join("reglages/eleves.json")).is_err());
+        assert!(nature(&d, &d).is_err());
     }
 
     #[test]

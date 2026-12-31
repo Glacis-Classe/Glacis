@@ -1,0 +1,410 @@
+{
+  "explication": "Ce qui manque encore quand un élève change de prénom, part, est effacé ou revient : les endroits du dossier de la classe où son prénom reste, ou ce qu'il perd (tests/eleve_temoin.py, tests/lieux_des_prenoms.py). Cette liste ne peut que baisser : « python3 tests/eleve_temoin.py --abaisser » en retire ce qui est réparé, et tests/logique.py refuse ce qu'on y ajoute, sauf un texte libre nouveau.",
+  "manques": {
+    "partie, encore dans les réglages": {
+      "preparer/plans-de-classe.json": [
+        ".plans[].gauchers[]",
+        ".plans[].meubles[].places[]",
+        ".plans[].regles[].autreEleve",
+        ".plans[].regles[].eleve",
+        ".voisins.{prénom}"
+      ],
+      "reglages/cantine.json": [
+        ".inscriptions.*[]"
+      ],
+      "reglages/preferences.json": [
+        ".groupes.exclus[]",
+        ".groupes.jamais[][]"
+      ],
+      "reglages/tirage.json": [
+        ".passes[]"
+      ]
+    },
+    "prénom corrigé, l'ancien reste": {
+      "Applis/*/donnees/*": [
+        "contenu"
+      ],
+      "atelier/fiches.json": [
+        ".fiches[].nom",
+        ".fiches[].note",
+        ".fiches[].pages[].elements[].**"
+      ],
+      "cahier-journal/archives/*.docx": [
+        "contenu"
+      ],
+      "cahier-journal/journees.json": [
+        ".bilans.*",
+        ".jours.*.plan[].contenu",
+        ".jours.*.plan[].detail",
+        ".jours.*.plan[].diff",
+        ".jours.*.plan[].intervenant",
+        ".jours.*.plan[].lieu",
+        ".jours.*.plan[].materiel",
+        ".jours.*.plan[].ressources[].nom",
+        ".jours.*.plan[].ressources[].texte",
+        ".jours.*.plan[].ressources[].titre",
+        ".jours.*.plan[].titre",
+        ".jours.*.plan[].variantesParNiveau.*.contenu",
+        ".jours.*.plan[].variantesParNiveau.*.detail",
+        ".jours.*.plan[].variantesParNiveau.*.titre"
+      ],
+      "calendrier/calendrier-*.json": [
+        ".jours.*.note",
+        ".jours.*.tags[].texte"
+      ],
+      "documents/rituels/*.rituels.json": [
+        ".mot.*",
+        ".nom",
+        ".reglages.**",
+        ".series.**",
+        ".verrous.**"
+      ],
+      "documents/tableaux/*.tableau.json": [
+        ".prefs.**"
+      ],
+      "preparer/fiches-de-preparation.json": [
+        ".fiches[].aide",
+        ".fiches[].bilan",
+        ".fiches[].competence",
+        ".fiches[].materiel",
+        ".fiches[].objectif",
+        ".fiches[].phases[].consigne",
+        ".fiches[].phases[].nom",
+        ".fiches[].phases[].role",
+        ".fiches[].plus",
+        ".fiches[].seance",
+        ".fiches[].titre"
+      ],
+      "preparer/plans-de-classe.json": [
+        ".plans[].meubles[].label",
+        ".plans[].nom"
+      ],
+      "preparer/structure-ecole.json": [
+        ".scenarios[].classes[].enseignant",
+        ".scenarios[].classes[].nom",
+        ".scenarios[].nom"
+      ],
+      "rapports/*.md": [
+        "contenu"
+      ],
+      "reglages/*.xlsx": [
+        "contenu"
+      ],
+      "reglages/emploi-du-temps.json": [
+        ".jours.*[].contenu",
+        ".jours.*[].detail",
+        ".jours.*[].diff",
+        ".jours.*[].intervenant",
+        ".jours.*[].lieu",
+        ".jours.*[].materiel",
+        ".jours.*[].ressources[].nom",
+        ".jours.*[].ressources[].texte",
+        ".jours.*[].ressources[].titre",
+        ".jours.*[].titre",
+        ".jours.*[].variantesParNiveau.*.contenu",
+        ".jours.*[].variantesParNiveau.*.detail",
+        ".jours.*[].variantesParNiveau.*.titre",
+        ".variantes[].creneaux[].contenu",
+        ".variantes[].creneaux[].detail",
+        ".variantes[].creneaux[].diff",
+        ".variantes[].creneaux[].intervenant",
+        ".variantes[].creneaux[].lieu",
+        ".variantes[].creneaux[].materiel",
+        ".variantes[].creneaux[].ressources[].nom",
+        ".variantes[].creneaux[].ressources[].texte",
+        ".variantes[].creneaux[].ressources[].titre",
+        ".variantes[].creneaux[].titre",
+        ".variantes[].creneaux[].variantesParNiveau.*.contenu",
+        ".variantes[].creneaux[].variantesParNiveau.*.detail",
+        ".variantes[].creneaux[].variantesParNiveau.*.titre",
+        ".variantes[].nom"
+      ],
+      "reglages/metiers.json": [
+        ".postes[].nom"
+      ],
+      "reglages/preferences.json": [
+        ".accueil.cejour.*",
+        ".accueil.devoirs.*",
+        ".accueil.jaifini",
+        ".classe",
+        ".infosRemplacant",
+        ".liens[].nom",
+        ".modeleEcriture.lignes[].texte",
+        ".modelesEcritureSauves[].modele.lignes[].texte",
+        ".modelesEcritureSauves[].nom",
+        ".notice.nom",
+        ".outilsPerso[].desc",
+        ".outilsPerso[].faces[].nom",
+        ".outilsPerso[].nom",
+        ".prep.**",
+        ".reperesRemplacant.*",
+        ".rituelSeances[].nom",
+        ".rituels.motsOutils",
+        ".rituels.verrous.*.data.**",
+        ".syllabes.{prénom}",
+        ".tableau.lecture.texte",
+        ".tableauPages[].nom"
+      ],
+      "reglages/rappels.json": [
+        ".liste[].items[].texte",
+        ".liste[].texte",
+        ".liste[].titre"
+      ],
+      "resultats/*.xlsx": [
+        "contenu"
+      ],
+      "resultats/resultats.json": [
+        ".appr.*.{prénom}.disciplines.*",
+        ".appr.*.{prénom}.generale",
+        ".competences[].dom",
+        ".competences[].lib",
+        ".suiviDuClasseur.aVerifier[].excel",
+        ".suiviDuClasseur.aVerifier[].glacis",
+        ".suiviDuClasseur.aVerifier[].lieu"
+      ],
+      "suivi/????-??-??.json": [
+        ".appel.motifs.{prénom}.note",
+        ".consignes.*.*",
+        ".deroule.journal[].note",
+        ".deroule.journal[].noteRemplacant",
+        ".deroule.journal[].titre",
+        ".messageRemplacant",
+        ".rituel.mot",
+        ".rituel.phrase"
+      ],
+      "suivi/fluence.json": [
+        ".mesures[].premier",
+        ".mesures[].texte"
+      ],
+      "suivi/remplacement.json": [
+        ".programmes.*.plan[].contenu",
+        ".programmes.*.plan[].detail",
+        ".programmes.*.plan[].diff",
+        ".programmes.*.plan[].intervenant",
+        ".programmes.*.plan[].lieu",
+        ".programmes.*.plan[].materiel",
+        ".programmes.*.plan[].ressources[].nom",
+        ".programmes.*.plan[].ressources[].texte",
+        ".programmes.*.plan[].ressources[].titre",
+        ".programmes.*.plan[].titre",
+        ".programmes.*.plan[].variantesParNiveau.*.contenu",
+        ".programmes.*.plan[].variantesParNiveau.*.detail",
+        ".programmes.*.plan[].variantesParNiveau.*.titre",
+        ".relais.texte"
+      ]
+    },
+    "homonyme d'une ancienne, reçoit": {},
+    "revenue, a perdu": {
+      "les dates de son absence de l'école": [
+        ""
+      ],
+      "reglages/cantine.json": [
+        ".habitudes.*[]"
+      ],
+      "reglages/eleves.json": [
+        ".horsTirage[]"
+      ],
+      "reglages/metiers.json": [
+        ".exclus[]",
+        ".semaines.*.*[]"
+      ]
+    },
+    "nouvelle année, l'ancienne classe reste": {
+      "preparer/plans-de-classe.json": [
+        ".plans[].gauchers[]",
+        ".plans[].meubles[].places[]",
+        ".plans[].regles[].autreEleve",
+        ".plans[].regles[].eleve",
+        ".voisins.{prénom}"
+      ],
+      "reglages/cantine.json": [
+        ".habitudes.*[]",
+        ".inscriptions.*[]"
+      ],
+      "reglages/metiers.json": [
+        ".exclus[]"
+      ],
+      "reglages/preferences.json": [
+        ".groupes.exclus[]",
+        ".groupes.jamais[][]"
+      ],
+      "reglages/tirage.json": [
+        ".passes[]"
+      ]
+    },
+    "effacée, encore écrite": {
+      "Applis/*/donnees/*": [
+        "contenu"
+      ],
+      "atelier/fiches.json": [
+        ".fiches[].nom",
+        ".fiches[].note",
+        ".fiches[].pages[].elements[].**"
+      ],
+      "cahier-journal/archives/*.docx": [
+        "contenu"
+      ],
+      "cahier-journal/journees.json": [
+        ".bilans.*",
+        ".jours.*.plan[].contenu",
+        ".jours.*.plan[].detail",
+        ".jours.*.plan[].diff",
+        ".jours.*.plan[].intervenant",
+        ".jours.*.plan[].lieu",
+        ".jours.*.plan[].materiel",
+        ".jours.*.plan[].ressources[].nom",
+        ".jours.*.plan[].ressources[].texte",
+        ".jours.*.plan[].ressources[].titre",
+        ".jours.*.plan[].titre",
+        ".jours.*.plan[].variantesParNiveau.*.contenu",
+        ".jours.*.plan[].variantesParNiveau.*.detail",
+        ".jours.*.plan[].variantesParNiveau.*.titre"
+      ],
+      "calendrier/calendrier-*.json": [
+        ".jours.*.note",
+        ".jours.*.tags[].texte"
+      ],
+      "documents/rituels/*.rituels.json": [
+        ".mot.*",
+        ".nom",
+        ".reglages.**",
+        ".series.**",
+        ".verrous.**"
+      ],
+      "documents/tableaux/*.tableau.json": [
+        ".prefs.**"
+      ],
+      "preparer/fiches-de-preparation.json": [
+        ".fiches[].aide",
+        ".fiches[].bilan",
+        ".fiches[].competence",
+        ".fiches[].materiel",
+        ".fiches[].objectif",
+        ".fiches[].phases[].consigne",
+        ".fiches[].phases[].nom",
+        ".fiches[].phases[].role",
+        ".fiches[].plus",
+        ".fiches[].seance",
+        ".fiches[].titre"
+      ],
+      "preparer/plans-de-classe.json": [
+        ".plans[].meubles[].label",
+        ".plans[].nom"
+      ],
+      "preparer/structure-ecole.json": [
+        ".scenarios[].classes[].enseignant",
+        ".scenarios[].classes[].nom",
+        ".scenarios[].nom"
+      ],
+      "rapports/*.md": [
+        "contenu"
+      ],
+      "reglages/*.xlsx": [
+        "contenu"
+      ],
+      "reglages/emploi-du-temps.json": [
+        ".jours.*[].contenu",
+        ".jours.*[].detail",
+        ".jours.*[].diff",
+        ".jours.*[].intervenant",
+        ".jours.*[].lieu",
+        ".jours.*[].materiel",
+        ".jours.*[].ressources[].nom",
+        ".jours.*[].ressources[].texte",
+        ".jours.*[].ressources[].titre",
+        ".jours.*[].titre",
+        ".jours.*[].variantesParNiveau.*.contenu",
+        ".jours.*[].variantesParNiveau.*.detail",
+        ".jours.*[].variantesParNiveau.*.titre",
+        ".variantes[].creneaux[].contenu",
+        ".variantes[].creneaux[].detail",
+        ".variantes[].creneaux[].diff",
+        ".variantes[].creneaux[].intervenant",
+        ".variantes[].creneaux[].lieu",
+        ".variantes[].creneaux[].materiel",
+        ".variantes[].creneaux[].ressources[].nom",
+        ".variantes[].creneaux[].ressources[].texte",
+        ".variantes[].creneaux[].ressources[].titre",
+        ".variantes[].creneaux[].titre",
+        ".variantes[].creneaux[].variantesParNiveau.*.contenu",
+        ".variantes[].creneaux[].variantesParNiveau.*.detail",
+        ".variantes[].creneaux[].variantesParNiveau.*.titre",
+        ".variantes[].nom"
+      ],
+      "reglages/metiers.json": [
+        ".postes[].nom"
+      ],
+      "reglages/preferences.json": [
+        ".accueil.cejour.*",
+        ".accueil.devoirs.*",
+        ".accueil.jaifini",
+        ".classe",
+        ".infosRemplacant",
+        ".liens[].nom",
+        ".modeleEcriture.lignes[].texte",
+        ".modelesEcritureSauves[].modele.lignes[].texte",
+        ".modelesEcritureSauves[].nom",
+        ".notice.nom",
+        ".outilsPerso[].desc",
+        ".outilsPerso[].faces[].nom",
+        ".outilsPerso[].nom",
+        ".prep.**",
+        ".reperesRemplacant.*",
+        ".rituelSeances[].nom",
+        ".rituels.motsOutils",
+        ".rituels.verrous.*.data.**",
+        ".syllabes.{prénom}",
+        ".tableau.lecture.texte",
+        ".tableauPages[].nom"
+      ],
+      "reglages/rappels.json": [
+        ".liste[].items[].texte",
+        ".liste[].texte",
+        ".liste[].titre"
+      ],
+      "resultats/*.xlsx": [
+        "contenu"
+      ],
+      "resultats/resultats.json": [
+        ".appr.*.{prénom}.generale",
+        ".competences[].dom",
+        ".competences[].lib"
+      ],
+      "sauvegardes/*": [
+        "copie"
+      ],
+      "suivi/????-??-??.json": [
+        ".appel.motifs.{prénom}.note",
+        ".consignes.*.*",
+        ".deroule.journal[].note",
+        ".deroule.journal[].noteRemplacant",
+        ".deroule.journal[].titre",
+        ".messageRemplacant",
+        ".rituel.mot",
+        ".rituel.phrase"
+      ],
+      "suivi/fluence.json": [
+        ".mesures[].premier",
+        ".mesures[].texte"
+      ],
+      "suivi/remplacement.json": [
+        ".programmes.*.plan[].contenu",
+        ".programmes.*.plan[].detail",
+        ".programmes.*.plan[].diff",
+        ".programmes.*.plan[].intervenant",
+        ".programmes.*.plan[].lieu",
+        ".programmes.*.plan[].materiel",
+        ".programmes.*.plan[].ressources[].nom",
+        ".programmes.*.plan[].ressources[].texte",
+        ".programmes.*.plan[].ressources[].titre",
+        ".programmes.*.plan[].titre",
+        ".programmes.*.plan[].variantesParNiveau.*.contenu",
+        ".programmes.*.plan[].variantesParNiveau.*.detail",
+        ".programmes.*.plan[].variantesParNiveau.*.titre",
+        ".relais.texte"
+      ]
+    },
+    "nouvelle année, une homonyme reçoit": {},
+    "écritures d'un prénom qu'aucun geste ne joue": {}
+  }
+}

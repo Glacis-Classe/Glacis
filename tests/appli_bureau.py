@@ -140,12 +140,24 @@ async def verifier_le_fichier_absent_et_binaire(page):
 
 async def verifier_le_dossier_deja_retenu(page):
     """Vérifie qu'un dossier déjà retenu n'est jamais remplacé par la reprise d'un ancien chemin."""
-    # un dossier déjà retenu n'est jamais remplacé par cette voie
-    await page.evaluate("localStorage.setItem('glacis-bureau-dossier', 'C:/Autre')")
+    # un dossier déjà retenu n'est jamais remplacé par cette voie. Le navigateur garde encore les copies d'un autre dossier
+    # (application fermée juste après le choix du nouveau) : elles s'oublient, la page se rouvre, rien n'entre dans celui-ci
+    await page.evaluate(
+        """() => { localStorage.setItem('glacis-bureau-dossier', 'C:/Autre'); const p = Store.get('prefs');
+          localStorage.setItem('glacis:prefs', JSON.stringify({ ...p, nomClasse: 'CP d’avant', ecole: 'École d’avant' })); }"""
+    )
+    await page.goto(url() + "?t=2026-11-05T10:20")
+    await page.wait_for_function(
+        "localStorage.getItem('glacis-bureau-dossier') === 'C:/Drive/Glacis' && !!window.Store?.dir", timeout=8000
+    )
     await demarrer(page)
     await page.wait_for_function("!!Store.dir", timeout=8000)
-    assert await page.evaluate("JSON.parse(window.name).retenu") == "C:/Drive/Glacis", "dossier retenu remplacé"
-    await page.evaluate("localStorage.setItem('glacis-bureau-dossier', 'C:/Drive/Glacis')")
+    resultat = await page.evaluate(
+        "[JSON.parse(window.name).retenu, Store.get('prefs').nomClasse, Store.get('prefs').ecole]"
+    )
+    assert resultat[:2] == ["C:/Drive/Glacis", "CP bureau"] and resultat[2] != "École d’avant", (
+        f"dossier retenu : {resultat}"
+    )
     # ----- plein écran : bouton caché, touche F → fenêtre
     resultat = await page.evaluate("getComputedStyle(document.querySelector('.boutonLateral[data-act=ecran]')).display")
     assert resultat == "none", f"bouton plein écran : {resultat}"

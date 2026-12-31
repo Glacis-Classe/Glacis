@@ -1,328 +1,281 @@
-/* Résultats ↔ classeur Excel : la lecture. Quand le classeur a été modifié (Excel, OnlyOffice, LibreOffice), ses cases
-   reviennent dans les résultats : une feuille « Compétences » (libellé, domaine, périodes, coefficient), une feuille
-   « Appréciations » (colonnes reconnues par leur titre) et une feuille par discipline (une colonne ajoutée dans Excel,
-   titre en ligne 1 et code vide, devient une compétence). Un élève ou un code inconnu est noté au bilan de lecture.
+/* Résultats ↔ classeur Excel : la lecture. Quand le classeur a été modifié (Excel, OnlyOffice, LibreOffice), les cases
+   changées depuis la dernière écriture de Glacis reviennent dans les résultats ; une case vidée n'efface rien ; ce que Glacis
+   ne prend pas est rendu au bilan, pour être vérifié.
    Couche : fonctions (resultats/), partie de `ResultatsExcel` (resultats-excel.js, `declarerPartie`). Emploie coeur/
-     (xlsx-lecture, messages, temps), eleves/ (la liste de la classe) et resultats.js (la grille).
-   Données : lit un classeur ; met à jour compétences, évaluations et appréciations de resultats/resultats.json par
-     Resultats.enregistrer ; ne touche pas au dossier de la classe (c'est resultats-excel.js qui lit le fichier lié).
-   Accroches : ajoute ses membres à ResultatsExcel (`importer`, appelé par la fenêtre « Excel », le retour dans l'appli
-     et la minuterie ; `appliquer`, `changementsLus`, `alertesDeLecture`…).
-   Pourquoi ainsi : sortie de resultats-excel.js (plus de 700 lignes de code). */
+     (xlsx-lecture, messages), eleves/ (la liste de la classe), resultats.js (la grille), resultats-excel-cases.js (lire les
+     feuilles), resultats-excel-trace.js et resultats-excel-fusion.js (décider).
+   Données : lit un classeur ; met à jour compétences, évaluations, appréciations et suivi du classeur de
+     resultats/resultats.json par Resultats.enregistrer ; ne touche pas au dossier de la classe (c'est resultats-excel.js qui
+     lit et écrit le fichier lié).
+   Accroches : ajoute `importer` (appelé par la fenêtre « Excel », le retour dans l'appli et la minuterie) et `appliquer` à
+     ResultatsExcel.
+   Pourquoi ainsi : un classeur illisible, une vieille copie ou une case vidée ne doivent jamais coûter une note. Un classeur
+     qu'on ne comprend pas n'est donc ni repris, ni remplacé (ClasseurIllisible dit la cause et le geste). */
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
-import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { lireXlsx } from "../coeur/xlsx-lecture.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
-import { RES_DISC } from "./programme-cp.js";
-import { ResultatsExcel } from "./resultats-excel.js";
-import { ClasseurXlsx, colonneAppreciation, rxNorm } from "./resultats-xlsx.js";
-import { LSU_LIM, Resultats } from "./resultats.js";
+import {
+  ligneDansLaTrace,
+  repereSansPrenom,
+  saisiesNonCorrigees,
+  saisiesNonEffacees,
+  saisiesReunies,
+} from "./resultats-excel-a-verifier.js";
+import {
+  casesDuClasseur,
+  codesDesCompetences,
+  feuilleEnDefaut,
+  feuillesSansLignesVides,
+} from "./resultats-excel-cases.js";
+import { contenuDeGlacis } from "./resultats-excel-contenu.js";
+import { memoireDuClasseur, POURQUOI, sortDeLaCase } from "./resultats-excel-fusion.js";
+import {
+  copieDeCetteMarque,
+  jetonDeLaValeur,
+  jetonDuRepere,
+  noterLaCase,
+  retenirLaCopie,
+  suiviDuClasseur,
+  traceDuClasseur,
+} from "./resultats-excel-trace.js";
+import { ResultatsExcel, saisiesEncoreAVerifier } from "./resultats-excel.js";
+import { Resultats } from "./resultats.js";
 
-/** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
-/** @typedef {import("./resultats.js").Competence} Competence */
-/** @typedef {import("./resultats.js").DonneesDesResultats} Donnees */
 /** @typedef {import("./resultats-excel.js").ResultatsExcelComplet} ResultatsExcelComplet */
-/** Ce que la lecture d'un classeur a changé. @typedef {{cases: number, comps: number, nouv: number, appr: number, inconnus: Set<string>, codes: Set<string>}} BilanDeLecture */
-/** Ce que la lecture d'un classeur emploie tout du long. @typedef {{R: ResultatsComplet, donnees: Donnees, parNom: Map<string, string>,
- *  parId: Map<string, Competence>, bilan: BilanDeLecture, auj: string, code: (cellule: unknown) => string | null | undefined}} ContexteDeLecture */
-/** Les lignes lues de chaque feuille du classeur, rangées par nom de feuille. @typedef {Record<string, unknown[][]>} FeuillesLues */
+/** @typedef {import("./resultats-excel-a-verifier.js").SaisieAVerifier} SaisieAVerifier */
+/** @typedef {import("./resultats-excel-contenu.js").CaseDeGlacis} CaseDeGlacis */
+/** @typedef {import("./resultats-excel-fusion.js").CaseLue} CaseLue */
+/** @typedef {import("./resultats-excel-fusion.js").DecisionPourLaCase} DecisionPourLaCase */
+/** @typedef {import("./resultats-excel-fusion.js").MemoireDuClasseur} MemoireDuClasseur */
+/** @typedef {import("./resultats-excel-trace.js").CopieSuivie} CopieSuivie */
+/** @typedef {import("./resultats-excel-trace.js").FeuillesLues} FeuillesLues */
+/** @typedef {import("./resultats-excel-trace.js").TraceDuClasseur} TraceDuClasseur */
+/** Ce que la lecture d'un classeur a changé (`cases`, `appr`, `comps` : des nombres ; `nouv` : les compétences créées), les
+ *  cases vidées dans Excel et les cases plus récentes dans Glacis (gardées toutes les deux), ce que Glacis n'a pas pris, les cases
+ *  où l'enseignant vient de taper autre chose (`corrigees` ; `refusee` : Glacis n'a pas pris cette valeur-là non plus, ou pas en entier), et combien de saisies s'ajoutent à la
+ *  liste à vérifier (`nouvelles` ; classeur lié seulement). @typedef {{cases: number, comps: number, nouv: number, appr: number, vides: CaseLue[], gardees: number,
+ *    refusees: SaisieAVerifier[], corrigees: {repere: string, refusee?: boolean}[], nouvelles: number, trace: TraceDuClasseur | null,
+ *    memoire: MemoireDuClasseur | null}} BilanDeLecture */
+/** Ce qu'a donné une case du classeur : la valeur prise dans Glacis, les saisies à vérifier, et si la sienne en est une.
+ *  @typedef {{prise?: string, saisies: SaisieAVerifier[], refusee?: boolean}} SuiteDUneCase */
+/** Ce qu'il faut pour comparer un classeur à Glacis : `copie`, ce que Glacis en a déjà lu, et `memoire`, qui en juge (null : pas de
+ *  trace vérifiée) ; `contenu`, ce que Glacis contient. @typedef {{cle: string, copie: CopieSuivie | null,
+ *    memoire: MemoireDuClasseur | null, contenu: Map<string, CaseDeGlacis>, aLaMain: boolean, quand: number}} Comparaison */
 /** Ce que ces membres ajoutent à ResultatsExcel (voir resultats-excel.js). @typedef {{
- *    appliquer: (feuilles: FeuillesLues) => BilanDeLecture,
- *    lireCompetences: (feuilleCompetences: unknown[][] | undefined, contexte: ContexteDeLecture) => void,
- *    relireCompetence: (competence: Competence, ligne: unknown[]) => number,
- *    relireCoefficient: (competence: Competence, ligne: unknown[]) => number,
- *    lireAppreciations: (feuilleAppreciations: unknown[][] | undefined, contexte: ContexteDeLecture) => void,
- *    relireAppreciation: (resultats: ResultatsComplet, i: number, e: string, colonne: string, valeur: unknown) => boolean,
- *    lireDisciplines: (feuilles: FeuillesLues, contexte: ContexteDeLecture) => void,
- *    lireFeuilleDeDiscipline: (nom: string, lignes: unknown[][], contexte: ContexteDeLecture) => void,
- *    competenceDeLaColonne: (id: string, lib: string, disc: string, contexte: ContexteDeLecture) => Competence | null,
- *    relireCasesDeLEleve: (e: string, ligne: unknown[], colonnes: Array<Competence | null>, contexte: ContexteDeLecture) => void,
- *    importer: (fichier: File, auto: boolean) => Promise<boolean>,
- *    changementsLus: (bilan: BilanDeLecture) => string[], alertesDeLecture: (bilan: BilanDeLecture) => string[]}} MembresDeLaLecture */
+ *    appliquer: (feuilles: FeuillesLues, options?: {aLaMain?: boolean, quand?: number}) => BilanDeLecture,
+ *    importer: (fichier: File, auto: boolean) => Promise<BilanDeLecture | null>}} MembresDeLaLecture */
+
+/** Un classeur que Glacis ne peut pas lire : la cause (le message) et ce que l'enseignant peut faire (`geste`). */
+class ClasseurIllisible extends Error {
+  /** @param {string} cause telle qu'on la lit après « Le classeur Excel des résultats ne se lit pas : » @param {string} geste */
+  constructor(cause, geste) {
+    super(cause);
+    this.geste = geste;
+  }
+}
+/** Le geste qui répare presque toujours, et celui qui repart de ce que Glacis contient. */
+const GESTE_REENREGISTRER = "Si cela dure, ouvrez-le dans Excel et enregistrez-le à nouveau, au format .xlsx.",
+  GESTE_REPARTIR = "Pour repartir d'un classeur neuf : bouton « Excel » des Résultats, « Réécrire depuis Glacis ».";
+/** Les premiers octets d'un classeur chiffré par un mot de passe, ou enregistré dans l'ancien format .xls. */
+const DEBUT_CHIFFRE_OU_ANCIEN = "d0cf11e0";
+
+/** Les feuilles d'un fichier .xlsx, ou une erreur ClasseurIllisible qui dit la cause. @param {File} fichier
+ *  @returns {Promise<FeuillesLues>} */
+async function feuillesDuFichier(fichier) {
+  let octets;
+  try {
+    octets = await fichier.arrayBuffer();
+  } catch {
+    throw new ClasseurIllisible("un autre logiciel le garde fermé", "Fermez-le dans Excel.");
+  }
+  if (!octets.byteLength) throw new ClasseurIllisible("il est vide", GESTE_REPARTIR);
+  const debut = [...new Uint8Array(octets.slice(0, 4))].map(octet => octet.toString(16).padStart(2, "0")).join("");
+  if (debut === DEBUT_CHIFFRE_OU_ANCIEN)
+    throw new ClasseurIllisible(
+      "il est protégé par un mot de passe, ou enregistré dans l'ancien format .xls",
+      "Dans Excel, enregistrez-le sans mot de passe, au format .xlsx."
+    );
+  let feuilles;
+  try {
+    feuilles = feuillesSansLignesVides(/** @type {FeuillesLues} */ (await lireXlsx(octets)));
+  } catch {
+    throw new ClasseurIllisible(
+      "il est incomplet ou abîmé (peut-être une copie pas encore finie)",
+      GESTE_REENREGISTRER
+    );
+  }
+  const defaut = feuilleEnDefaut(feuilles);
+  if (defaut) throw new ClasseurIllisible(defaut, "Annulez ce changement dans Excel, puis enregistrez.");
+  return feuilles;
+}
+/** Une panne que rien n'avait prévue : notée, et dite comme un classeur qui ne se lit pas, pour que l'enseignant puisse en sortir.
+ *  @param {unknown} erreur */
+function lectureEnPanne(erreur) {
+  JournalErreurs.rattrapee(erreur, "résultats : lecture du classeur Excel");
+  return new ClasseurIllisible("quelque chose y empêche Glacis de le comprendre", GESTE_REPARTIR);
+}
+/** Refuse un classeur lié qui n'est pas celui de cette grille : pas de trace qu'on puisse vérifier, et pas une compétence en
+ *  commun (résultats remis à zéro, classeur d'une autre classe). L'écraser perdrait tout ce qu'il contient.
+ *  @param {FeuillesLues} feuilles */
+function refuserUnAutreClasseur(feuilles) {
+  const donnees = Resultats.donnees(),
+    codes = codesDesCompetences(feuilles);
+  if (!codes.length || traceDuClasseur(feuilles, suiviDuClasseur(donnees).cle)?.verifiee) return;
+  if (donnees.competences.some(competence => codes.includes(competence.id))) return;
+  throw new ClasseurIllisible("aucune de ses compétences n'est dans Glacis", GESTE_REPARTIR);
+}
+
+/** Une case que Glacis n'a pas prise, telle qu'on la montre à l'enseignant. @param {CaseLue} caseLue
+ *  @param {CaseDeGlacis | undefined} caseDeGlacis @param {string} pourquoi @returns {SaisieAVerifier} */
+function saisieDeLaCase(caseLue, caseDeGlacis, pourquoi) {
+  const { repere, eleve, lieu, valeur, vue } = caseLue;
+  return {
+    eleve,
+    lieu: caseDeGlacis?.lieu || lieu,
+    excel: vue,
+    glacis: caseDeGlacis?.vue || "",
+    pourquoi,
+    dansLaClasse: eleves().includes(eleve),
+    repere: repereSansPrenom(caseLue),
+    empreinte: jetonDeLaValeur(suiviDuClasseur(Resultats.donnees()).cle, repere, valeur),
+  };
+}
+
+/** Prend dans Glacis la valeur d'une case ; rend aussi les saisies à vérifier que cela laisse : le texte entier s'il a fallu le couper, et
+ *  la valeur remplacée quand la case revient à une plus ancienne (`pourquoi`). @param {CaseLue} caseLue @param {CaseDeGlacis} caseDeGlacis
+ *  @param {string} pourquoi @returns {SuiteDUneCase} */
+function prendreLaCase(caseLue, caseDeGlacis, pourquoi) {
+  const { valeur, vue, coupee } = caseLue,
+    remplacee = { ...caseLue, valeur: caseDeGlacis.valeur, vue: caseDeGlacis.vue },
+    prise = coupee ?? valeur;
+  caseDeGlacis.poser(prise);
+  Object.assign(caseDeGlacis, { valeur: prise, vue: coupee ?? vue });
+  const saisies = [];
+  if (coupee) saisies.push(saisieDeLaCase(caseLue, caseDeGlacis, POURQUOI.coupee));
+  if (pourquoi) saisies.push(saisieDeLaCase(remplacee, caseDeGlacis, pourquoi));
+  return { prise, saisies, refusee: !!coupee };
+}
+/** Fait ce qui est décidé pour une case : la prendre dans Glacis, ou la noter au bilan.
+ *  @param {BilanDeLecture} bilan @param {CaseLue} caseLue @param {CaseDeGlacis | undefined} caseDeGlacis
+ *  @param {DecisionPourLaCase} decision @returns {SuiteDUneCase} */
+function suivreLaDecision(bilan, caseLue, caseDeGlacis, { sort, pourquoi }) {
+  if (sort === "vide") bilan.vides.push(caseLue);
+  if (sort === "garder" && caseLue.valeur && !caseLue.refus) bilan.gardees++;
+  if (sort === "refuser") return { saisies: [saisieDeLaCase(caseLue, caseDeGlacis, pourquoi)], refusee: true };
+  if (sort !== "prendre" || !caseDeGlacis) return { saisies: [] };
+  bilan[caseDeGlacis.genre]++;
+  return prendreLaCase(caseLue, caseDeGlacis, pourquoi);
+}
+
+/** Compare toutes les cases du classeur à Glacis, et note dans la copie suivie ce qu'elles viennent d'apprendre. Rend vrai si la copie en a
+ *  retenu quelque chose. @param {BilanDeLecture} bilan @param {CaseLue[]} cases @param {Comparaison} comparaison */
+function comparerLesCases(bilan, cases, { cle, copie, memoire, contenu, aLaMain, quand }) {
+  /** @type {(() => boolean)[]} */
+  const aNoter = [];
+  for (const caseLue of cases) {
+    const caseDeGlacis = contenu.get(caseLue.repere),
+      actuelle = caseDeGlacis?.valeur || "",
+      decision = sortDeLaCase(caseLue, actuelle, memoire, aLaMain),
+      { prise, saisies, refusee } = suivreLaDecision(bilan, caseLue, caseDeGlacis, decision);
+    bilan.refusees.push(...saisies);
+    /* un classeur choisi à la main n'apprend rien sur le classeur lié, même s'il en est une copie */
+    if (!copie || !memoire || aLaMain) continue;
+    if (memoire.estCorrigee(caseLue)) bilan.corrigees.push({ repere: caseLue.repere, refusee });
+    /* les deux côtés disent la même chose sans s'être rien pris : c'est de là que partira le prochain changement */
+    const dAccord = decision.sort === "pareil" && quand >= copie.quand && !memoire.montrait(caseLue, actuelle);
+    aNoter.push(() => noterLaCase(cle, copie, caseLue, { prise: dAccord ? actuelle : prise, refusee }));
+  }
+  /* noté à la fin : chaque case est comparée à ce que ce classeur disait avant cette lecture */
+  return aNoter.map(noter => noter()).some(Boolean);
+}
+
+/** Met à jour la liste des saisies à vérifier après la lecture du classeur lié : sans les lignes que l'enseignant y a effacées ni celles
+ *  qu'il a corrigées dans leur case, avec ce que Glacis vient de refuser. @param {File} fichier
+ *  @param {FeuillesLues} feuilles @param {BilanDeLecture} bilan */
+function rangerLesRefus(fichier, feuilles, bilan) {
+  const donnees = Resultats.donnees(),
+    suivi = suiviDuClasseur(donnees),
+    trace = bilan.trace?.verifiee ? bilan.trace : null,
+    vieilleCopie = !!trace && ResultatsExcel.estUneVieilleCopie(fichier, trace.marque);
+  /* dans une vieille copie, une autre valeur refusée n'est pas une correction : les deux sont à vérifier */
+  const corrigees = bilan.corrigees.filter(({ refusee }) => !refusee || !vieilleCopie).map(({ repere }) => repere);
+  /** De quoi reconnaître la ligne de cette saisie dans ce classeur ; null s'il a été écrit sans elle. @param {SaisieAVerifier} saisie */
+  const chercheurDeSaLigne = saisie => {
+    const { repere } = ligneDansLaTrace(saisie),
+      recue = trace?.valeurs.get(jetonDuRepere(suivi.cle, repere));
+    return recue ? (/** @type {string} */ ligne) => jetonDeLaValeur(suivi.cle, repere, ligne) === recue : null;
+  };
+  /* une saisie que ce classeur a contenue : dans sa feuille « À vérifier », ou dans une de ses cases */
+  const contenue = (/** @type {SaisieAVerifier} */ saisie) =>
+    !!chercheurDeSaLigne(saisie) || !!bilan.memoire?.connait(saisie.empreinte || "");
+  const connues = saisiesNonEffacees(
+      saisiesNonCorrigees(suivi.aVerifier, new Set(corrigees), contenue),
+      feuilles,
+      chercheurDeSaLigne
+    ),
+    reunies = saisiesReunies(connues, bilan.refusees);
+  suivi.aVerifier = saisiesEncoreAVerifier(donnees, reunies);
+  bilan.nouvelles = reunies.length - connues.length;
+}
 
 /** @type {MembresDeLaLecture & ThisType<ResultatsExcelComplet>} */
 const membresDeLaLecture = {
-  /** ---------- lecture d'un classeur (fusion dans les résultats) ----------
-   *  @param {FeuillesLues} feuilles
-   *  @returns {BilanDeLecture}
-   */
-  appliquer(feuilles) {
-    const resultats = Resultats,
-      donnees = resultats.donnees(),
-      listeEleves = eleves();
-    const parNom = new Map(listeEleves.map(eleve => [rxNorm(eleve), eleve])),
-      parId = new Map(donnees.competences.map(competence => [competence.id, competence]));
-    const bilan = { cases: 0, comps: 0, nouv: 0, appr: 0, inconnus: new Set(), codes: new Set() },
-      auj = texteDeLaDate(maintenant());
-    const sigles = new Map(
-      ["NA", "PA", "A", "D", "Abs"].map(code => [resultats.sig(code).toUpperCase().replace(/\s+/g, ""), code])
-    );
-    /** Lit un code de case (sigle écrit en toutes lettres ou abrégé) ; « » si la case est vide, null si le code est
-     *  inconnu. */
-    const code = (/** @type {unknown} */ cellule) => {
-      const texte = String(cellule ?? "")
-        .trim()
-        .toUpperCase()
-        .replace(/\s+/g, "");
-      if (!texte) return "";
-      if (sigles.has(texte)) return sigles.get(texte);
-      return { A: "A", PA: "PA", NA: "NA", D: "D", ABS: "Abs", AB: "Abs", X: "Abs" }[texte] ?? null;
+  /** Fusionne les feuilles d'un classeur dans les résultats (la copie de travail, sans l'enregistrer) ; rend le bilan.
+   *  `aLaMain` : l'enseignant a choisi ce fichier lui-même ; `quand` : la date du fichier. */
+  appliquer(feuilles, { aLaMain = false, quand = Date.now() } = {}) {
+    const donnees = Resultats.donnees(),
+      listeEleves = eleves(),
+      suivi = suiviDuClasseur(donnees),
+      { cle } = suivi,
+      trace = traceDuClasseur(feuilles, cle),
+      copie = trace?.verifiee ? copieDeCetteMarque(suivi, trace.marque) : null,
+      memoire = trace && copie && memoireDuClasseur(cle, trace, copie, quand),
+      nombreDeCompetences = donnees.competences.length;
+    const cases = casesDuClasseur(feuilles, {
+      resultats: Resultats,
+      donnees,
+      listeEleves,
+      sigles: trace?.sigles || new Map(),
+      colonneConnue: colonne => copie?.colonnes[jetonDuRepere(cle, colonne)],
+      noterLaColonne: (colonne, id) => copie && (copie.colonnes[jetonDuRepere(cle, colonne)] = id),
+    });
+    const contenu = contenuDeGlacis(Resultats, donnees, listeEleves),
+      nouv = donnees.competences.length - nombreDeCompetences;
+    /** @type {BilanDeLecture} */
+    const bilan = {
+      ...{ cases: 0, comps: 0, nouv, appr: 0, vides: [], gardees: 0, refusees: [] },
+      ...{ corrigees: [], nouvelles: 0, trace, memoire },
     };
-    const contexte = { R: resultats, donnees, parNom, parId, bilan, auj, code };
-    this.lireCompetences(feuilles[this.FEUILLE_C], contexte);
-    this.lireAppreciations(feuilles[this.FEUILLE_A], contexte);
-    this.lireDisciplines(feuilles, contexte);
+    const retenu = comparerLesCases(bilan, cases, { cle, copie, memoire, contenu, aLaMain, quand });
+    if (copie && (retenu || nouv)) {
+      if (!aLaMain) copie.quand = Math.max(copie.quand, quand);
+      retenirLaCopie(suivi, copie);
+    }
     return bilan;
   },
-  /** feuille Compétences : libellé, domaine, périodes, coefficient
-   *  @param {unknown[][] | undefined} feuilleCompetences
-   *  @param {ContexteDeLecture} contexte
-   *  @returns {void}
-   */
-  lireCompetences(feuilleCompetences, { parId, bilan }) {
-    if (!feuilleCompetences) return;
-    for (const ligne of feuilleCompetences.slice(1)) {
-      const competence = ligne && parId.get(String(ligne[0] ?? "").trim());
-      if (competence) bilan.comps += this.relireCompetence(competence, ligne);
-    }
-  },
-  /** Reprend d'une ligne de la feuille Compétences le libellé, le domaine, les périodes et le coefficient ; rend le
-   *  nombre de changements.
-   *  @param {Competence} competence
-   *  @param {unknown[]} ligne
-   *  @returns {number}
-   */
-  relireCompetence(competence, ligne) {
-    let changements = 0;
-    const lib = String(ligne[4] ?? "").trim(),
-      dom = String(ligne[3] ?? "").trim(),
-      per = [...new Set(String(ligne[5] ?? "").match(/[1-5]/g) || [])].map(Number).sort();
-    if (lib && lib !== competence.lib) {
-      competence.lib = lib;
-      changements++;
-    }
-    if (dom !== (competence.dom || "")) {
-      competence.dom = dom;
-      changements++;
-    }
-    if (per.join() !== (competence.per || []).join()) {
-      competence.per = per;
-      changements++;
-    }
-    return changements + this.relireCoefficient(competence, ligne);
-  },
-  /** Reprend le coefficient d'une ligne de la feuille Compétences (de 0,1 à 100) ; rend 1 s'il a changé, sinon 0.
-   *  @param {Competence} competence
-   *  @param {unknown[]} ligne
-   *  @returns {number}
-   */
-  relireCoefficient(competence, ligne) {
-    const k = +String(ligne[7] ?? "").replace(",", ".");
-    if (!(k >= 0.1 && k <= 100 && k !== (+(/** @type {number} */ (competence.coef)) || 1))) return 0;
-    competence.coef = k;
-    return 1;
-  },
-  /** feuille Appréciations : colonnes reconnues par leur titre
-   *  @param {unknown[][] | undefined} feuilleAppreciations
-   *  @param {ContexteDeLecture} contexte
-   *  @returns {void}
-   */
-  lireAppreciations(feuilleAppreciations, { R: resultats, parNom, bilan }) {
-    if (feuilleAppreciations?.length) {
-      const nombreA = resultats.decoupe().periodes.length,
-        colonnes = (feuilleAppreciations[0] || []).map((entete, j) => (j < 2 ? null : colonneAppreciation(entete)));
-      for (const ligne of feuilleAppreciations.slice(1)) {
-        if (!ligne || ligne[0] == null || !String(ligne[0]).trim()) continue;
-        const e = parNom.get(rxNorm(ligne[0]));
-        if (!e) {
-          bilan.inconnus.add(String(ligne[0]).trim());
-          continue;
-        }
-        const i = +(String(ligne[1] ?? "").match(/\d/)?.[0] || 0);
-        if (!i || i > nombreA) continue;
-        colonnes.forEach((colonne, j) => {
-          if (colonne && this.relireAppreciation(resultats, i, e, colonne, ligne[j])) bilan.appr++;
-        });
-      }
-    }
-  },
-  /** Reprend une appréciation (générale ou d'une discipline) d'un élève pour une période du livret, coupée à la longueur
-   *  permise ; dit si elle a changé.
-   *  @param {ResultatsComplet} resultats
-   *  @param {number} i
-   *  @param {string} e
-   *  @param {string} colonne
-   *  @param {unknown} valeur
-   *  @returns {boolean}
-   */
-  relireAppreciation(resultats, i, e, colonne, valeur) {
-    const generale = colonne === "g",
-      texte = String(valeur ?? "")
-        .trim()
-        .slice(0, generale ? LSU_LIM.generale : LSU_LIM.discipline),
-      appreciation = resultats.appr(i, e);
-    if (texte === ((generale ? appreciation?.generale : appreciation?.disciplines?.[colonne]) || "").trim())
-      return false;
-    const modifiable = resultats.appr(i, e, true);
-    if (generale) modifiable.generale = texte;
-    else modifiable.disciplines[colonne] = texte;
-    return true;
-  },
-  /** feuilles des disciplines : une colonne par compétence (une colonne ajoutée dans Excel devient une compétence), une case par élève
-   *  @param {FeuillesLues} feuilles
-   *  @param {ContexteDeLecture} contexte
-   *  @returns {void}
-   */
-  lireDisciplines(feuilles, contexte) {
-    for (const [nom, lignes] of Object.entries(feuilles)) {
-      if (nom === this.FEUILLE_C || nom === this.FEUILLE_L || nom === this.FEUILLE_A || !lignes) continue;
-      this.lireFeuilleDeDiscipline(nom, lignes, contexte);
-    }
-  },
-  /** Une feuille de discipline : la ligne des codes repère les colonnes des compétences, puis une ligne par élève.
-   *  @param {string} nom
-   *  @param {unknown[][]} lignes
-   *  @param {ContexteDeLecture} contexte
-   *  @returns {void}
-   */
-  lireFeuilleDeDiscipline(nom, lignes, contexte) {
-    const { parNom, bilan } = contexte;
-    const ligneCodes = lignes.findIndex(ligne => ligne && /^code/i.test(String(ligne[0] ?? "").trim()));
-    if (ligneCodes < 1) return;
-    const tete = lignes[ligneCodes - 1] || [],
-      codes = lignes[ligneCodes],
-      disc = RES_DISC.find(discipline => ClasseurXlsx.nomFeuille(discipline.n) === nom)?.k || "autre";
-    const colonnes = [];
-    for (let j = 1; j < Math.max(tete.length, codes.length); j++)
-      colonnes[j] = this.competenceDeLaColonne(
-        String(codes[j] ?? "").trim(),
-        String(tete[j] ?? "").trim(),
-        disc,
-        contexte
-      );
-    for (const ligne of lignes.slice(ligneCodes + 1)) {
-      if (!ligne || ligne[0] == null || String(ligne[0]).trim() === "") continue;
-      const e = parNom.get(rxNorm(ligne[0]));
-      if (e) this.relireCasesDeLEleve(e, ligne, colonnes, contexte);
-      else bilan.inconnus.add(String(ligne[0]).trim());
-    }
-  },
-  /** La compétence d'une colonne d'une feuille de discipline : retrouvée par son code, ou par son libellé si la colonne
-   *  a été ajoutée dans Excel (elle est alors créée au besoin) ; null pour une colonne vide.
-   *  @param {string} id
-   *  @param {string} lib
-   *  @param {string} disc
-   *  @param {ContexteDeLecture} contexte
-   *  @returns {Competence | null}
-   */
-  competenceDeLaColonne(id, lib, disc, { R: resultats, donnees, parId, bilan }) {
-    const competence = id && parId.get(id);
-    if (competence || id || !lib) return competence || null;
-    // colonne ajoutée dans Excel
-    const existante = donnees.competences.find(
-      competence => competence.disc === disc && rxNorm(competence.lib) === rxNorm(lib)
-    );
-    if (existante) return existante;
-    const nouvelle = { id: resultats.id(), disc, dom: "", lib, prog: "", per: [resultats.periodeActuelle()] };
-    donnees.competences.push(nouvelle);
-    parId.set(nouvelle.id, nouvelle);
-    bilan.nouv++;
-    return nouvelle;
-  },
-  /** Reprend les codes d'un élève sur une ligne d'une feuille de discipline (un code inconnu est noté au bilan).
-   *  @param {string} e
-   *  @param {unknown[]} ligne
-   *  @param {Array<Competence | null>} colonnes
-   *  @param {ContexteDeLecture} contexte
-   *  @returns {void}
-   */
-  relireCasesDeLEleve(e, ligne, colonnes, { R: resultats, donnees, bilan, auj, code }) {
-    colonnes.forEach((competence, j) => {
-      if (!competence) return;
-      const valeur = code(ligne[j]);
-      if (valeur === null) {
-        bilan.codes.add(String(ligne[j]).trim());
-        return;
-      }
-      const avant = resultats.codeDe(competence.id, e);
-      if (valeur === avant) return;
-      donnees.evals[competence.id] ||= {};
-      if (valeur) donnees.evals[competence.id][e] = { code: valeur, date: auj };
-      else delete donnees.evals[competence.id][e];
-      bilan.cases++;
-    });
-  },
-  /** Lit un fichier .xlsx, fusionne son contenu dans les résultats et affiche ce qui a changé.
-   *  @param {File} fichier
-   *  @param {boolean} auto
-   *  @returns {Promise<boolean>}
-   */
+  /** Lit un fichier .xlsx et fusionne son contenu dans les résultats ; rend le bilan, ou null si le fichier ne se lit pas
+   *  (rien n'est alors changé). `auto` : c'est le classeur lié, relu tout seul. */
   async importer(fichier, auto) {
-    // lire le classeur : s'il est illisible, on prévient et on ne touche à rien
-    let feuilles;
+    const suiviAvant = JSON.stringify(Resultats.donnees().suiviDuClasseur);
+    let feuilles, bilan;
     try {
-      feuilles = await lireXlsx(await fichier.arrayBuffer());
-    } catch (err) {
-      toast(`Classeur des résultats non lu (${/** @type {Error} */ (err).message}).`, "warn");
-      return false;
+      feuilles = await feuillesDuFichier(fichier);
+      if (auto) refuserUnAutreClasseur(feuilles);
+      bilan = this.appliquer(feuilles, { aLaMain: !auto, quand: fichier.lastModified });
+    } catch (erreur) {
+      const { message, geste } = erreur instanceof ClasseurIllisible ? erreur : lectureEnPanne(erreur);
+      if (auto) this.signalerIllisible(message, geste);
+      else toast(`Classeur non lu : ${message}. ${geste}`, "warn", 9000);
+      return null;
     }
-    const resultats = Resultats,
-      bilan = this.appliquer(/** @type {FeuillesLues} */ (feuilles));
-    // pendant l'enregistrement, planifier() ne doit pas relancer une réécriture du classeur qu'on vient de lire
-    this._import = true;
-    try {
-      resultats.enregistrer(structuredClone(resultats.donnees()));
-    } finally {
-      this._import = false;
-    }
-    // relecture automatique : retenir la date du fichier pour ne pas le relire tant qu'Excel n'y retouche pas
-    if (auto) this.retenir(fichier);
-    // le message : ce qui a changé, puis ce qui est à vérifier (élèves ou sigles inconnus)
-    const parts = this.changementsLus(bilan),
-      alertes = this.alertesDeLecture(bilan);
-    if (parts.length || alertes.length || !auto) {
-      const changements = parts.length ? parts.join(", ") : "rien de nouveau",
-        aVerifier = alertes.length ? " À vérifier — " + alertes.join(" ; ") + "." : "";
-      toast(
-        `Résultats ${auto ? "relus depuis Excel" : "importés"} : ${changements}.${aVerifier}`,
-        alertes.length ? "warn" : undefined,
-        8000
-      );
-    }
-    // redessiner l'onglet avec les résultats relus
-    resultats.rendre();
-    return true;
-  },
-  /** Ce qu'une lecture du classeur a changé, en morceaux de phrase (« 3 cases », « 1 appréciation »…).
-   *  @param {BilanDeLecture} bilan
-   *  @returns {string[]}
-   */
-  changementsLus(bilan) {
-    const pluriel = (/** @type {number} */ n) => (n > 1 ? "s" : "");
-    return /** @type {string[]} */ (
-      [
-        bilan.cases && `${bilan.cases} case${pluriel(bilan.cases)}`,
-        bilan.nouv && `${bilan.nouv} nouvelle${pluriel(bilan.nouv)} compétence${pluriel(bilan.nouv)}`,
-        bilan.appr && `${bilan.appr} appréciation${pluriel(bilan.appr)}`,
-        bilan.comps && "des libellés ou des périodes",
-      ].filter(Boolean)
-    );
-  },
-  /** Ce qu'une lecture du classeur n'a pas compris : élèves inconnus, codes non reconnus.
-   *  @param {BilanDeLecture} bilan
-   *  @returns {string[]}
-   */
-  alertesDeLecture(bilan) {
-    const pluriel = bilan.inconnus.size > 1 ? "s" : "",
-      sigles = this.codes()
-        .map(code => code.sigle)
-        .join(", ");
-    return /** @type {string[]} */ (
-      [
-        bilan.inconnus.size && `élève${pluriel} inconnu${pluriel} : ${[...bilan.inconnus].slice(0, 4).join(", ")}`,
-        bilan.codes.size && `codes non reconnus : ${[...bilan.codes].slice(0, 4).join(", ")} (${sigles})`,
-      ].filter(Boolean)
-    );
+    if (auto) rangerLesRefus(fichier, feuilles, bilan);
+    const repris = !!(bilan.cases + bilan.comps + bilan.nouv + bilan.appr),
+      suiviChange = JSON.stringify(Resultats.donnees().suiviDuClasseur) !== suiviAvant;
+    if (repris || suiviChange) Resultats.enregistrer(structuredClone(Resultats.donnees()));
+    if (repris) Resultats.rendre(); // l'onglet, avec les résultats relus
+    if (auto) this.apresLecture(fichier, bilan);
+    return bilan;
   },
 };
 

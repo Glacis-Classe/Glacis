@@ -164,6 +164,34 @@ async def verifier_relecture(fenetre_a, fenetre_b):
     print("relecture : ce que l'autre poste a enregistré est repris, rien n'est écrasé")
 
 
+async def verifier_reunion_par_jour(fenetre_a, fenetre_b):
+    """Dans la même minute, chaque fenêtre prépare sa journée et écrit sa fiche : tout est réuni, sans avertissement."""
+    conflits = await fenetre_b.evaluate("Store.conflits.length")
+    for jour, fenetre in (("2026-12-14", fenetre_a), ("2026-12-15", fenetre_b)):
+        await fenetre.evaluate(
+            """jour => {
+              const cahier = structuredClone(Store.get('cj')), fiches = Store.get('fiches').fiches;
+              cahier.jours[jour] = {plan: [{id: 'c' + jour, debut: '08:30', fin: '09:00', titre: 'Lecture', type: 'francais'}]};
+              Store.set('cj', cahier);
+              Store.set('fiches', {fiches: [{id: 'f' + jour, titre: 'Fiche du ' + jour, phases: []}, ...fiches]});
+              clearTimeout(Store.minuterie);
+            }""",
+            jour,
+        )
+    for fenetre in (fenetre_a, fenetre_b):
+        await fenetre.evaluate("Store.vider()")
+    await fenetre_a.evaluate("Store.relireModifiees()")
+    for nom, fenetre in (("A", fenetre_a), ("B", fenetre_b)):
+        jours = await fenetre.evaluate("Object.keys(Store.get('cj').jours).sort()")
+        fiches = await fenetre.evaluate("Store.get('fiches').fiches.map(fiche => fiche.id).sort()")
+        verifier(jours == ["2026-12-14", "2026-12-15"], f"{nom} : journées non réunies : {jours}")
+        verifier(fiches == ["f2026-12-14", "f2026-12-15"], f"{nom} : fiches non réunies : {fiches}")
+    verifier(
+        await fenetre_b.evaluate("Store.conflits.length") == conflits, "avertissement pour deux journées différentes"
+    )
+    print("journées et fiches différentes : réunies dans les deux fenêtres, sans avertissement")
+
+
 async def main():
     """Deux fenêtres, chacune avec sa mémoire, modifient la même donnée du même dossier."""
     async with async_playwright() as playwright:
@@ -175,6 +203,7 @@ async def main():
         await verifier_suite_sans_conflit(fenetre_a, fenetre_b)
         await verifier_reunion(fenetre_a, fenetre_b)
         await verifier_relecture(fenetre_a, fenetre_b)
+        await verifier_reunion_par_jour(fenetre_a, fenetre_b)
         await navigateur.close()
     print("erreurs:", "; ".join(ERREURS) if ERREURS else "aucune")
 

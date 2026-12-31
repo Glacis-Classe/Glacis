@@ -38,6 +38,20 @@ const MODULES = modulesListes();
 const ecrits = Object.fromEntries(
   MODULES.map(module => [module, fs.readFileSync(path.join(RACINE, "src", module), "utf8")])
 );
+/* Un module neuf doit d'abord être inscrit dans build/modules.txt : tant qu'il n'y est pas, ses noms sont inconnus ici, et
+   « --ecrire » effacerait les import qui le citent, pourtant justes. */
+const oublies = new Set();
+for (const module of MODULES)
+  for (const [, cible] of ecrits[module].matchAll(/^import [^;]*? from "(\.[^"]+)";/gm)) {
+    const vise = path.posix.join(path.posix.dirname(module), cible);
+    if (!MODULES.includes(vise) && fs.existsSync(path.join(RACINE, "src", vise)))
+      oublies.add(`src/${vise} (importé par src/${module})`);
+  }
+if (oublies.size) {
+  console.log(`Module absent de build/modules.txt : ${[...oublies].join(", ")}`);
+  console.log("L'y inscrire à sa place dans l'ordre alphabétique, puis relancer. Aucun import n'a été touché.");
+  process.exit(1);
+}
 const nus = Object.fromEntries(MODULES.map(module => [module, sansImportExport(ecrits[module], module)]));
 
 /* noms déclarés au premier niveau (avec leur position) et noms employés sans être déclarés ici */

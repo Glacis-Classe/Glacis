@@ -6,13 +6,16 @@
    Données : aucune : fabrique les octets d'un classeur à partir des feuilles qu'on lui donne.
    Accroches : `ResultatsExcel` (resultats-excel.js) l'emploie pour écrire, et resultats-excel-lecture.js pour lire.
    Pourquoi ainsi : sorti de resultats-excel.js (plus de 700 lignes de code) : fabriquer un classeur est un métier à part. */
+import { sansCaracteresInterdits } from "../coeur/caracteres-interdits.js";
 import { esc } from "../coeur/page.js";
 import { Zip } from "../coeur/zip.js";
 import { RES_DISC } from "./programme-cp.js";
 
 /** Une case d'une feuille : vide, un nombre ou un texte, ou un objet avec son style. @typedef {string | number | null | undefined | {valeur: string | number, style?: number}} CaseXlsx */
-/** Une feuille du classeur : son nom, ses lignes, les largeurs et hauteurs, les lignes et colonnes figées, la zone des codes.
- *  @typedef {{nom: string, lignes: CaseXlsx[][], largeurs?: number[], hauteurs?: Record<number, number>, figer?: number[], valeurs?: string}} FeuilleXlsx */
+/** Une feuille du classeur : son nom, ses lignes, les largeurs et hauteurs, les lignes et colonnes figées, la zone des codes ;
+ *  `cachee` : le tableur ne montre pas son onglet.
+ *  @typedef {{nom: string, lignes: CaseXlsx[][], largeurs?: number[], hauteurs?: Record<number, number>, figer?: number[], valeurs?: string,
+ *    cachee?: boolean}} FeuilleXlsx */
 /** Un code affiché dans les cases : son sigle (`s`), les couleurs du texte et du fond (hexadécimal sans #), et le code d'origine (`v`).
  *  @typedef {{sigle: string, texte: string, fond: string, code?: string}} CodeXlsx */
 
@@ -70,12 +73,12 @@ function stylesXml(codes) {
 
 /** Fabrique un classeur .xlsx sans bibliothèque (feuilles, styles, couleurs conditionnelles, listes). `Xlsx.creer(feuilles, codes)` rend un Blob. */
 const ClasseurXlsx = {
-  /** Protège un texte pour l'écrire dans le XML du classeur (&, <, >, guillemets).
+  /** Protège un texte pour l'écrire dans le XML du classeur (&, <, >, guillemets), sans les caractères que le XML refuse.
    *  @param {unknown} texte
    *  @returns {string}
    */
   x: texte =>
-    String(texte ?? "")
+    sansCaracteresInterdits(texte)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -231,7 +234,10 @@ const ClasseurXlsx = {
    */
   classeurXml(feuilles) {
     const liste = feuilles
-      .map((feuille, i) => `<sheet name="${this.x(feuille.nom)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`)
+      .map((feuille, i) => {
+        const etat = feuille.cachee ? ' state="hidden"' : "";
+        return `<sheet name="${this.x(feuille.nom)}" sheetId="${i + 1}"${etat} r:id="rId${i + 1}"/>`;
+      })
       .join("");
     return (
       `${ENTETE_XML}<workbook xmlns="${ESPACE_CLASSEUR}" xmlns:r="${ESPACE_RELATIONS}">` +

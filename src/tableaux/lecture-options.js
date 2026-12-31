@@ -9,8 +9,8 @@
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { choisirLesTeintes, choixDesCouleurs } from "./lecture-couleurs.js";
-import { prevenirPourLesPonts } from "./lecture-document-enregistrer.js";
-import { actionsDuDocument, agrandirLeDocument, optionDeZoomHtml } from "./lecture-document.js";
+import { brancherLesOptionsDuDocument, optionsDuDocumentHtml } from "./lecture-document-options.js";
+import { actionsDuDocument } from "./lecture-document.js";
 import { Syllabaire } from "./lecture-syllabaire.js";
 import { Tableau } from "./tableaux.js";
 
@@ -60,32 +60,35 @@ const caseHtml = (id, libelle, titre, cochee) =>
 const TITRE_DES_BLOCS =
   "« feuille », « lu-nette », « po-li-tesse » : la fin du mot d'un seul tenant, et le e final jamais gris";
 
-/** Les options communes à un texte et à un document : découpage, couleurs, ponts, lettres muettes.
- *  @param {ReglagesDeLecture} reglages @returns {string} */
-function optionsDesSyllabesHtml(reglages) {
-  const { mode, blocs, ponts, muettes, eFinal } = reglages;
-  const couleurs = choixDesCouleurs(reglages).map(
-    ([combien, nom]) => html`<option value="${combien}"${choisi(reglages.couleurs === combien)}>${nom}</option>`
-  );
-  return html`<span class="boutonsSegmentes"><button class="btn${mode === "ecrites" ? " on" : ""}" data-lecture-mode="ecrites"
+/** Les options communes à un texte et à un document : le découpage des mots, les lettres muettes.
+ *  @param {ReglagesDeLecture} reglages */
+function optionsDesSyllabesHtml({ mode, blocs, muettes, eFinal }) {
+  const decoupage = html`<span class="boutonsSegmentes"><button class="btn${mode === "ecrites" ? " on" : ""}" data-lecture-mode="ecrites"
         title="Syllabes écrites : ta-ble, to-ma-te (le e final forme une syllabe)">Syllabes écrites</button><button class="btn${mode === "orales" ? " on" : ""}" data-lecture-mode="orales"
-        title="Syllabes orales : table, to-mate (comme on les dit)">orales</button></span>
-      <label>Couleurs <select id="lectureCouleurs">${couleurs}</select></label>
-      <button class="btn" id="lectureTeintes" title="Choisir les couleurs des syllabes et des lettres muettes" aria-label="Choisir les couleurs">${svg("palette")}</button>
-      ${caseHtml("lecturePonts", "ponts", "Un pont sous chaque syllabe", ponts)}
-      ${caseHtml("lectureMuettes", "lettres muettes", "Lettres qu'on ne prononce pas : grises", muettes)}
+        title="Syllabes orales : table, to-mate (comme on les dit)">orales</button></span>`;
+  const lettres = html`${caseHtml("lectureMuettes", "lettres muettes", "Lettres qu'on ne prononce pas : grises", muettes)}
       ${caseHtml("lectureEFinal", "e final gris", "Le e final de « table », « tomate » : gris aussi", eFinal)}
       ${mode === "ecrites" && caseHtml("lectureBlocs", "blocs Lecture Piano", TITRE_DES_BLOCS, Boolean(blocs))}`;
+  return { decoupage, lettres };
 }
 
-/** Les options d'un texte : police, taille, interligne. @param {ReglagesDeLecture} reglages @returns {string} */
+/** Les options d'un texte : découpage, couleurs, ponts, police, taille, interligne. @param {ReglagesDeLecture} reglages */
 function optionsDuTexteHtml(reglages) {
+  const { decoupage, lettres } = optionsDesSyllabesHtml(reglages),
+    couleurs = choixDesCouleurs(reglages).map(
+      ([combien, nom]) => html`<option value="${combien}"${choisi(reglages.couleurs === combien)}>${nom}</option>`
+    );
   const polices = [
     ["script", "script"],
     ["cursive", "cursive"],
     ["capitales", "CAPITALES"],
   ].map(([cle, libelle]) => html`<option value="${cle}"${choisi(reglages.police === cle)}>${libelle}</option>`);
-  return html`<label>Police <select id="lecturePolice">${polices}</select></label>
+  return html`${decoupage}
+      <label>Couleurs <select id="lectureCouleurs">${couleurs}</select></label>
+      <button class="btn" id="lectureTeintes" title="Choisir les couleurs des syllabes et des lettres muettes" aria-label="Choisir les couleurs">${svg("palette")}</button>
+      ${caseHtml("lecturePonts", "ponts", "Un pont sous chaque syllabe", reglages.ponts)}
+      ${lettres}
+      <label>Police <select id="lecturePolice">${polices}</select></label>
       <label>Taille <input type="range" id="lectureTaille" min="1.4" max="7" step="0.1" value="${reglages.taille}"></label>
       <label>Interligne <input type="range" id="lectureInterligne" min="1.5" max="3.4" step="0.1" value="${reglages.interligne}"></label>`;
 }
@@ -98,12 +101,10 @@ function optionsDeLecture(lecture, conteneur) {
   if (lecture.enSyllabaire()) return Syllabaire.options(conteneur);
   conteneur.insertAdjacentHTML(
     "beforeend",
-    html`${optionsDesSyllabesHtml(reglages)} ${lecture.enDocument() ? optionDeZoomHtml(lecture) : optionsDuTexteHtml(reglages)}`
+    html`${lecture.enDocument() ? optionsDuDocumentHtml(lecture, optionsDesSyllabesHtml(reglages)) : optionsDuTexteHtml(reglages)}`
   );
   brancherLesSyllabes(lecture, conteneur);
-  if (lecture.enDocument())
-    elementExige("#lectureZoom", conteneur).oninput = evenement =>
-      agrandirLeDocument(lecture, +champDe(evenement).value);
+  if (lecture.enDocument()) brancherLesOptionsDuDocument(lecture, conteneur);
   else brancherLeTexte(lecture, conteneur);
 }
 
@@ -121,18 +122,13 @@ function brancherLesSyllabes(lecture, conteneur) {
         lecture.rafraichir();
       })
   );
-  elementExige("#lectureCouleurs", conteneur).onchange = evenement => {
-    lecture.regler(x => (x.couleurs = +champDe(evenement).value));
-    lecture.rafraichir();
-  };
-  elementExige("#lectureTeintes", conteneur).onclick = () => choisirLesTeintes(lecture);
   /** Branche une case à cocher d'option. @param {string} id @param {"ponts" | "muettes" | "eFinal"} cle */
   const caseOption = (id, cle) => {
-    const champ = /** @type {HTMLElement} */ ($(id, conteneur));
+    const champ = $(id, conteneur);
+    if (!champ) return;
     champ.onchange = evenement => {
       lecture.regler(x => (x[cle] = champDe(evenement).checked));
       lecture.majClasses();
-      if (cle === "ponts" && lecture.enDocument()) prevenirPourLesPonts(lecture);
     };
   };
   caseOption("#lecturePonts", "ponts");
@@ -152,8 +148,18 @@ function brancherLesSyllabes(lecture, conteneur) {
   caseOption("#lectureEFinal", "eFinal");
 }
 
-/** Branche la police, la taille et l'interligne d'un texte. @param {Lecture} lecture @param {HTMLElement} conteneur */
+/** Branche les couleurs, la police, la taille et l'interligne d'un texte.
+ *  @param {Lecture} lecture @param {HTMLElement} conteneur */
 function brancherLeTexte(lecture, conteneur) {
+  elementExige("#lectureCouleurs", conteneur).onchange = evenement => {
+    lecture.regler(x => {
+      const combien = Number(champDe(evenement).value);
+      if (!combien && x.couleurs) x.alternance = x.couleurs; // la vue « Document » le retrouve après « sans couleur »
+      x.couleurs = combien;
+    });
+    lecture.rafraichir();
+  };
+  elementExige("#lectureTeintes", conteneur).onclick = () => choisirLesTeintes(lecture);
   elementExige("#lecturePolice", conteneur).onchange = evenement => {
     lecture.regler(x => (x.police = champDe(evenement).value));
     lecture.majClasses();
@@ -182,7 +188,7 @@ function actionsDeLecture(lecture) {
     faire: modifier,
     on: actif,
   });
-  const libelleDuSuivi = lecture.suivi ? "■ Arrêter le suivi" : "👉 Suivre mot à mot";
+  const libelleDuSuivi = html`${svg(lecture.suivi ? "stop" : "main", "iconeSvg iconeDansTexte")}${lecture.suivi ? "Arrêter le suivi" : "Suivre mot à mot"}`;
   return lecture
     .fluence()
     .actionsLecture([

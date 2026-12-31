@@ -15,7 +15,7 @@
      Réglages sont des modules voisins qui ne connaissent pas Themes (ils reçoivent ce qu'il leur faut), Themes garde
      le choix des collections et le thème affiché. */
 import { CONSTRUCTION } from "../coeur/construction.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { nomDeFichierSur } from "../coeur/noms-de-fichiers.js";
@@ -48,6 +48,11 @@ declarerDonnee("themes", "reglages/themes.json", { packs: {} });
 const THEMES_INTEGRES = /** @type {FichierDeThemes[]} */ (CONSTRUCTION.themesIntegres);
 /** textures d'aquarelle des thèmes livrés (themes/textures), écrites une seule fois : « glacis-texture:N » y renvoie */
 const THEMES_TEXTURES = /** @type {string[]} */ (CONSTRUCTION.themesTextures);
+
+/** Les collections que recevoir a contrôlées : elles ne le sont pas une seconde fois. @type {WeakSet<object>} */
+const CONTROLEES = new WeakSet();
+/** Le nom d'un fichier du dossier « themes » : ni dossier, ni fichier caché. */
+const NOM_DU_FICHIER = /^[^./\\][^/\\]*\.json$/i;
 
 /** Les illustrations nommées par les thèmes d'une collection (fond, mascotte, scène, bandeau, colonne, texture,
  *  ornements). @param {Collection} collection @returns {Set<string>} */
@@ -91,10 +96,16 @@ function parties(identifiant) {
 const Themes = {
   /** La relecture du dossier, posée par themes-dossier.js. @type {?() => Promise<void>} */
   _relireDossier: null,
-  /** Enregistre les collections de thèmes (Store « themes », un fichier par collection : themes/themes-dossier.js) : seul
-   *  point d'écriture ; la relecture du dossier y passe. @param {object} donneesThemes { packs } */
-  enregistrer(donneesThemes) {
-    Store.set("themes", donneesThemes);
+  /** Enregistre les collections de thèmes, contrôlées (Store « themes », un fichier par collection :
+   *  themes/themes-dossier.js) : seul point d'écriture.
+   *  @param {{packs: Record<string, Collection>}} donneesThemes */
+  enregistrer({ packs }) {
+    Store.set("themes", { packs: this.controler(packs) });
+  },
+  /** Montre des collections que le dossier ou le navigateur gardent déjà, contrôlées : rien n'est à enregistrer.
+   *  @param {Record<string, Collection>} packs */
+  montrer(packs) {
+    Store.montrer("themes", { packs: this.controler(packs) });
   },
   /** Le module du dossier des thèmes s'inscrit ici : « Relire le dossier » (rubrique Thème des Réglages) le rappelle sans que
    *  Themes ait besoin de le connaître (themes-dossier.js emploie Themes, pas l'inverse).
@@ -106,9 +117,45 @@ const Themes = {
   async relireLeDossier() {
     await this._relireDossier?.();
   },
-  /* collections importées (fichiers, dossier Glacis/themes) */
+  /** Les collections importées (fichiers, dossier Glacis/themes). Celles que le navigateur gardait d'une autre séance sont
+   *  contrôlées avant de se montrer. @returns {Record<string, Collection>} */
   importes() {
-    return Store.get("themes").packs || {};
+    const packs = Store.get("themes").packs || {};
+    if (packs !== this._gardees) [this._gardees, this._controlees] = [packs, this.controler(packs)];
+    return this._controlees;
+  },
+  /** Ce que Store gardait au dernier contrôle, et ce qui en est sorti (importes).
+   *  @type {?Record<string, Collection>} */
+  _gardees: null,
+  /** @type {Record<string, Collection>} */
+  _controlees: {},
+  /** Une collection reçue d'ailleurs (un fichier, le dossier, le navigateur), contrôlée. Son identifiant vient toujours de son
+   *  nom ; elle ne prend jamais la place d'une collection livrée avec Glacis. @param {FichierDeThemes} brut */
+  recevoir(brut) {
+    const collection = this.valider(brut);
+    if (this.integres()[collection.id]) collection.id += "-perso";
+    CONTROLEES.add(collection);
+    return collection;
+  },
+  /** Des collections déjà enregistrées, contrôlées comme si elles venaient d'arriver ; celle qui est refusée est nommée, et
+   *  laissée de côté. @param {Record<string, Collection>} packs @returns {Record<string, Collection>} */
+  controler(packs) {
+    /** @type {Record<string, Collection>} */
+    const controlees = {};
+    for (const [id, gardee] of Object.entries(packs || {})) {
+      try {
+        const collection = CONTROLEES.has(gardee) ? gardee : this.recevoir({ ...gardee, format: "ma-classe-themes" });
+        if (NOM_DU_FICHIER.test(gardee._fichier ?? "")) collection._fichier = gardee._fichier;
+        controlees[collection.id] = collection;
+      } catch (erreur) {
+        JournalErreurs.rattrapee(/** @type {Error} */ (erreur), "thèmes : collection refusée");
+        toast(
+          `Thèmes : « ${gardee?.nom ?? id} » ne peut pas servir (${/** @type {Error} */ (erreur).message}).`,
+          "warn"
+        );
+      }
+    }
+    return controlees;
   },
   /* collections livrées avec Glacis, validées une fois comme un import */
   /** @type {?Record<string, Collection>} */
@@ -274,10 +321,9 @@ const Themes = {
     let derniere = null;
     for (const fichier of fichiers) {
       try {
-        const collection = this.valider(JSON.parse(await fichier.text()));
+        const collection = this.recevoir(JSON.parse(await fichier.text()));
         collection._fichier = nomDeFichierSur(fichier.name, "themes.json", "");
         if (!/\.json$/i.test(collection._fichier)) collection._fichier += ".json";
-        if (this.integres()[collection.id]) collection.id += "-perso"; // ne pas masquer une collection livrée avec Glacis
         const muettes = this.zonesMuettes(collection);
         if (muettes.length)
           toast(
@@ -285,10 +331,7 @@ const Themes = {
             "warn",
             9000
           );
-        const donneesThemes = structuredClone(Store.get("themes"));
-        donneesThemes.packs ||= {};
-        donneesThemes.packs[collection.id] = collection;
-        Store.set("themes", donneesThemes);
+        this.enregistrer({ packs: { ...this.importes(), [collection.id]: collection } });
         nombreImportees++;
         derniere = collection;
       } catch (erreur) {
@@ -332,15 +375,13 @@ const Themes = {
   /** Retire une collection entière et revient au thème de base si c'était la collection choisie. */
   /** @param {string} id */
   retirer(id) {
-    const donneesThemes = structuredClone(Store.get("themes"));
-    const nom = donneesThemes.packs?.[id]?.nom;
-    delete donneesThemes.packs[id];
-    Store.set("themes", donneesThemes);
+    const { [id]: retiree, ...packs } = this.importes();
+    this.enregistrer({ packs });
     const prefs = Prefs.lire();
     if (String(prefs.theme || "").startsWith(id + "/")) retenirTheme("glacis", false);
     Prefs.ecrire({ themeCollection: prefs.themeCollection === id ? "base" : prefs.themeCollection });
     appliquerTheme();
-    toast(`Collection « ${nom || id} » retirée.`);
+    toast(`Collection « ${retiree?.nom || id} » retirée.`);
   },
   /** La vignette d'un thème dans la rubrique des Réglages : sa forme, dans la couleur de son motif. */
   /** @param {string} id */
@@ -375,8 +416,7 @@ const Themes = {
   /** Retire un thème importé de sa collection, avec les illustrations qui ne servent plus à aucun autre thème. */
   /** @param {string} nomCollection @param {string} nomTheme */
   retirerDeLaCollection(nomCollection, nomTheme) {
-    const donneesThemes = structuredClone(Store.get("themes")),
-      collection = donneesThemes.packs[nomCollection];
+    const collection = structuredClone(this.importes()[nomCollection]);
     delete collection.themes[nomTheme];
     if (collection.mois)
       collection.mois = collection.mois.map(/** @param {string|null} mois */ mois => (mois === nomTheme ? null : mois));
@@ -384,7 +424,7 @@ const Themes = {
     Object.keys(collection.illustrations || {}).forEach(cle => {
       if (!utilise.has(cle)) delete collection.illustrations[cle];
     });
-    Store.set("themes", donneesThemes);
+    this.enregistrer({ packs: { ...this.importes(), [nomCollection]: collection } });
   },
   /** Masque un thème de base ou supprime un thème importé, après confirmation. */
   /** @param {string} id */
@@ -400,7 +440,7 @@ const Themes = {
     if (themesDeBase[id] && Object.keys(THEMES).filter(cle => !this.masque(cle)).length <= 1)
       return toast("Gardez au moins le thème Glacis.", "warn");
     const message = questionDeSuppression(theme, base, dernier, collection);
-    if (!(await Dialogue.confirmer(message, { ok: base ? "Masquer" : "Supprimer", danger: true }))) return;
+    if (!(await DialogueProtege.confirmer(message, { ok: base ? "Masquer" : "Supprimer", danger: true }))) return;
     const actif = themeCourant() === id;
     if (base) {
       Prefs.ecrire({ themesMasques: [...new Set([...this.masques(), id])] });

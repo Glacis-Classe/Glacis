@@ -2,11 +2,12 @@
    « Avec » et les listes de choix qui s'en servent (adaptation aux niveaux, EdtNiveaux), une feuille du modèle remplie de
    nos lignes (export, EdtXlsx.classeur).
    Couche : fonctions (journee/). Emploie les résultats (Xlsx : noms des colonnes d'Excel) et le socle (indexDeColonne,
-     texteDeRecherche).
+     texteDeRecherche, sansCaracteresInterdits).
    Données : aucune ; travaille sur les feuilles ouvertes qu'on lui donne.
    Accroches : aucune ; edt-excel-export.js l'emploie.
    Pourquoi ainsi : venu d'edt-excel-export.js (décembre 2026), pour le garder sous les 400 lignes de code ; l'écriture
      du XML d'une feuille ne dépend ni de l'emploi du temps ni des niveaux. */
+import { sansCaracteresInterdits } from "../coeur/caracteres-interdits.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { indexDeColonne } from "../coeur/xlsx-lecture.js";
 import { Xlsx } from "../resultats/resultats-excel.js";
@@ -18,14 +19,14 @@ import { Xlsx } from "../resultats/resultats-excel.js";
 
 /** L'espace de noms des feuilles Excel (SpreadsheetML). */
 const XL_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-/** Une case remplacée par un texte écrit dans la case même (inlineStr).
+/** Une case remplacée par un texte écrit dans la case même (inlineStr), sans les caractères qu'Excel refuse.
  *  @param {Document} doc la feuille @param {Element} cellule la case (c) @param {string} texte */
 function ecrireCaseXlsx(doc, cellule, texte) {
   while (cellule.firstChild) cellule.removeChild(cellule.firstChild);
   cellule.setAttribute("t", "inlineStr");
   const noeudIs = doc.createElementNS(XL_NS, "is"),
     noeudTexte = doc.createElementNS(XL_NS, "t");
-  noeudTexte.textContent = texte;
+  noeudTexte.textContent = sansCaracteresInterdits(texte);
   noeudIs.append(noeudTexte);
   cellule.append(noeudIs);
 }
@@ -148,14 +149,7 @@ async function remplirFeuille(contexte, motif, lignes) {
         const valeurXml = doc.createElementNS(XL_NS, "v");
         valeurXml.textContent = String(valeur);
         caseXml.append(valeurXml);
-      } else {
-        caseXml.setAttribute("t", "inlineStr");
-        const noeudIs = doc.createElementNS(XL_NS, "is"),
-          noeudTexte = doc.createElementNS(XL_NS, "t");
-        noeudTexte.textContent = /** @type {string} */ (valeur);
-        noeudIs.append(noeudTexte);
-        caseXml.append(noeudIs);
-      }
+      } else ecrireCaseXlsx(doc, caseXml, String(valeur));
       ligneXml.append(caseXml);
     }
     donneesFeuille.append(ligneXml);

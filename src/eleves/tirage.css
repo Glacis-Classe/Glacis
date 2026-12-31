@@ -43,6 +43,12 @@
   font-size: 1.6rem;
   font-weight: 400;
 }
+/* le bouton sous la phrase, à sa taille */
+.tirageEmplacement .btn {
+  display: flex;
+  margin: 1rem auto 0;
+  font-size: var(--rf-t-3);
+}
 @keyframes pop {
   0% {
     transform: scale(0.7);
@@ -62,6 +68,10 @@
   display: flex;
   align-items: center;
   font-size: 1.1rem;
+}
+.panel:has(#tirageAjouterEleves) #btnTirer {
+  opacity: 0.45; /* sans élèves, rien à tirer */
+  cursor: default;
 }
 #btnTirer {
   font-size: 1.5rem;

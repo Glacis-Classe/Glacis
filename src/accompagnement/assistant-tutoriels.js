@@ -17,6 +17,7 @@ import { Recherche } from "./recherche.js";
 import { Tour } from "./visites-guidees.js";
 import { Applis } from "../applis/applis.js";
 import { Code } from "../coeur/code-protection.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { DEMO } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { Sites } from "../coeur/liens-barre.js";
@@ -282,6 +283,13 @@ function tutorielsTrouvesHtml(acces, liste, recherche, tout) {
  *  rendre: () => void, priseEnMainHtml: (recherche: string) => string,
  *  declarerPriseEnMain: (priseEnMain: {ouvrir: () => void, reste: () => number}) => void,
  *  lancer: (id: string) => Promise<void>}} MembresDeAideAssistant */
+const TUTORIEL_PROTEGE = declarerEcranProtege("Tutoriel protégé", {
+  /** Ce que ce tutoriel montrait du doigt vient de se fermer : il s'arrête aussi. */
+  refermer() {
+    if (Tour.actif && TUTORIELS.some(({ id, protege }) => protege && id === Tour.guide)) Tour.fin(false);
+  },
+});
+
 /** Les tutoriels de l'assistant : le catalogue (guides, CATEGORIES), l'écran affiché (contexte, pourEcran), la liste
  *  de l'onglet « Apprendre » (rendre), aller à un accès direct, lancer un tutoriel. */
 /** @type {MembresDeAideAssistant & ThisType<MembresDeAideAssistant>} */
@@ -412,7 +420,7 @@ const AideAssistant = {
           "Terminez la mesure de fluence avant de lancer un tutoriel.";
       return;
     }
-    if (tutoriel.protege && !(await Code.exiger("Tutoriel : " + tutoriel.nom))) return;
+    if (tutoriel.protege && !(await Code.exiger(TUTORIEL_PROTEGE, { titre: "Tutoriel : " + tutoriel.nom }))) return;
     assistant.retablir({ retour: false });
     Panneaux.fermer("assistant");
     Tour.lancer({ titre: tutoriel.nom, etapes: tutoriel.etapes, id: tutoriel.id }, () => {

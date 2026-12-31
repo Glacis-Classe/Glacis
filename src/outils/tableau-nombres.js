@@ -22,6 +22,7 @@
      la soulève (les nombres et leurs écarts apparaissent) ; « Ne voir que la croix » inverse : le reste du tableau
      est caché. Un clic sur une case y amène la croix. Rien ne bouge en mode léger ou avec « réduire les animations ». */
 import { Fenetres } from "../coeur/fenetres.js";
+import { melanger } from "../coeur/hasard.js";
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -328,10 +329,7 @@ croix</button>
       };
       // cacher dix nombres encore visibles, tirés au hasard ; le nombre mystère est retiré
       elementExige("#tableauNombresHasard", corps).onclick = () => {
-        const visibles = this.nombres()
-          .filter(nombre => !this.caches.has(nombre))
-          .sort(() => Math.random() - 0.5)
-          .slice(0, 10);
+        const visibles = melanger(this.nombres().filter(nombre => !this.caches.has(nombre))).slice(0, 10);
         visibles.forEach(visible => this.caches.add(visible));
         this.mystere = null;
         this.grille();

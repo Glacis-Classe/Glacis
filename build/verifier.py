@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Une seule commande pour savoir si tout va bien (docs/LISIBILITE_DEBUTANT.md, 29 novembre 2026).
 
-    python3 build/verifier.py               construire, tests rapides et contrôles du code, types,
+    python3 build/verifier.py               construire, tests rapides, contrôles du code et types,
                                             documentation et mode d'emploi (~ 1 min)
     python3 build/verifier.py --scenarios   et, en plus, les scénarios touchés par vos changements (tests/cibles.py)
     python3 build/verifier.py --installer-garde   active la garde : cette vérification avant chaque « git commit »
@@ -27,16 +27,10 @@ ETAPES = [
         "modification (README.md, partie « Construire et vérifier »).",
     ),
     (
-        "tests rapides et contrôles du code",
+        "tests rapides, contrôles du code et types",
         [sys.executable, "tests/logique.py"],
-        "Les lignes « ERR » ci-dessus disent ce qui ne va pas. « mise en forme » : lancer npm run forme ; « code » : "
-        "npm run verifier:code pour le détail ; un test « ✗ » : lire son nom, il dit ce qui était attendu.",
-    ),
-    (
-        "types (TypeScript)",
-        ["node", "build/typage.mjs", "--verifier"],
-        "Une ligne nomme le fichier, la ligne et ce que TypeScript attendait : écrire le bon type en JSDoc (@param, "
-        "@returns) ou corriger le code ; jamais de @ts-ignore (docs/REGLES_DU_CODE.md § 7, npm run types).",
+        "Les lignes « ERR » ci-dessus disent ce qui ne va pas, et la flèche ce qu'il faut faire. « mise en forme » : "
+        "lancer npm run forme (Python : npm run forme:python).",
     ),
     (
         "documentation",
@@ -79,7 +73,7 @@ def outils_manquants():
 
 
 def lancer(nom, commande, conseil):
-    """Lance une étape, montre ses dernières lignes si elle échoue ; renvoie (réussie, durée, résumé d'une ligne)."""
+    """Lance une étape, montre ses fautes si elle échoue ; renvoie (réussie, durée, résumé d'une ligne)."""
     print(f"… {nom}", flush=True)
     debut = time.time()
     resultat = subprocess.run(commande, cwd=RACINE, capture_output=True, text=True)
@@ -87,7 +81,9 @@ def lancer(nom, commande, conseil):
     sortie = [ligne for ligne in (resultat.stdout + resultat.stderr).splitlines() if ligne.strip()]
     if resultat.returncode == 0:
         return True, duree, (sortie[-1] if sortie else "")[:110]
-    print("\n".join("    " + ligne for ligne in sortie[-15:]))
+    # tout ce qui suit la première faute annoncée ; à défaut, la fin de la sortie
+    premiere = next((rang for rang, ligne in enumerate(sortie) if ligne.startswith("ERR ")), len(sortie) - 15)
+    print("\n".join("    " + ligne for ligne in sortie[max(0, premiere) :]))
     print(f"  → {conseil}\n")
     return False, duree, "échec"
 

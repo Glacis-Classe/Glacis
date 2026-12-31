@@ -65,7 +65,8 @@ const AppliBureau = {
       return "";
     }
   },
-  /** Retient le chemin du dossier de la classe dans le navigateur (un chemin vide l'oublie). */
+  /** Retient dans le navigateur le chemin du dossier dont il garde des copies (un chemin vide l'oublie). L'application, elle, retient
+   *  le dernier choisi : s'ils diffèrent, c'est une autre classe (stockage-autre-classe.js). */
   retenir(chemin) {
     try {
       chemin ? localStorage.setItem(this.CLE, chemin) : localStorage.removeItem(this.CLE);
@@ -73,12 +74,10 @@ const AppliBureau = {
       // stockage du navigateur refusé (navigation privée) : le dossier sera redemandé au prochain lancement
     }
   },
-  /** Fait choisir un dossier par l'application, le retient et le rend prêt à lire. */
+  /** Fait choisir un dossier par l'application, qui le retient aussitôt, et le rend prêt à lire. */
   async choisirDossier() {
     const chemin = await this.appeler("choisir_dossier");
-    if (!chemin) return null;
-    this.retenir(chemin);
-    return this.dossier(chemin);
+    return chemin ? this.dossier(chemin) : null;
   },
   /* le dossier retenu par l'application (fichier de son profil). L'application n'agit QUE dans ce dossier
      (tauri/src-tauri/src/chemins.rs). Si l'application n'en connaît aucun, le chemin gardé par la page lui est transmis
@@ -210,6 +209,13 @@ const AppliBureau = {
 
 /** Une erreur comme celles du navigateur : le reste de l'appli teste e.name. @param {string} nom @param {string} message */
 const erreurBureau = (nom, message) => new DOMException(message, nom);
+/** Demande à l'application un travail sur le dossier de la classe. Elle dit ses refus par un simple texte : il devient une
+ *  erreur, dont tous les appelants montrent le message.
+ *  @type {MembresAppliBureau["appeler"]} */
+const demanderAuDossier = (commande, donnees, options) =>
+  AppliBureau.appeler(commande, donnees, options).catch(refus => {
+    throw typeof refus === "string" ? new Error(refus) : refus;
+  });
 /** Le type MIME d'un fichier d'après son nom (extension). @param {string} nomFichier @returns {string} */
 const typeMime = nomFichier =>
   /** @type {Record<string, string>} */ ({
@@ -260,31 +266,30 @@ class DossierBureau extends EntreeBureau {
    *  @param {string} nom @param {{create?: boolean}} [options] */
   async getDirectoryHandle(nom, options = {}) {
     const chemin = this.sous(nom),
-      infos = await AppliBureau.appeler("infos", { chemin });
+      infos = await demanderAuDossier("infos", { chemin });
     if (!infos) {
       if (!options.create) throw erreurBureau("NotFoundError", `Dossier introuvable : ${nom}`);
-      await AppliBureau.appeler("creer_dossier", { chemin });
+      await demanderAuDossier("creer_dossier", { chemin });
     } else if (!infos.dossier) throw erreurBureau("TypeMismatchError", `${nom} n'est pas un dossier`);
     return new DossierBureau(chemin, nom);
   }
-  /** Le fichier nommé ; il est créé vide si options.create, comme dans le navigateur.
-   *  @param {string} nom @param {{create?: boolean}} [options] */
+  /** Le fichier nommé. Avec options.create, un fichier absent est rendu sans être créé : il ne paraît dans le dossier
+   *  qu'une fois écrit en entier (EcritureBureau.close). Le navigateur, lui, le crée vide : une coupure à cet instant
+   *  laisserait un fichier vide au nom d'une donnée. @param {string} nom @param {{create?: boolean}} [options] */
   async getFileHandle(nom, options = {}) {
     const chemin = this.sous(nom),
-      infos = await AppliBureau.appeler("infos", { chemin });
-    if (!infos) {
-      if (!options.create) throw erreurBureau("NotFoundError", `Fichier introuvable : ${nom}`);
-      await AppliBureau.appeler("ecrire", new Uint8Array(0), { headers: { chemin: encodeURIComponent(chemin) } });
-    } else if (infos.dossier) throw erreurBureau("TypeMismatchError", `${nom} est un dossier`);
+      infos = await demanderAuDossier("infos", { chemin });
+    if (!infos && !options.create) throw erreurBureau("NotFoundError", `Fichier introuvable : ${nom}`);
+    if (infos?.dossier) throw erreurBureau("TypeMismatchError", `${nom} est un dossier`);
     return new FichierBureau(chemin, nom);
   }
   /** Supprime un fichier ou un sous-dossier (avec tout son contenu si options.recursive).
    *  @param {string} nom @param {{recursive?: boolean}} [options] */
   async removeEntry(nom, options = {}) {
     const chemin = this.sous(nom),
-      infos = await AppliBureau.appeler("infos", { chemin });
+      infos = await demanderAuDossier("infos", { chemin });
     if (!infos) throw erreurBureau("NotFoundError", `Introuvable : ${nom}`);
-    await AppliBureau.appeler("supprimer", { chemin, recursif: !!options.recursive });
+    await demanderAuDossier("supprimer", { chemin, recursif: !!options.recursive });
   }
   /** Le chemin d'une entrée à partir de ce dossier (liste de noms), ou null si elle n'y est pas. @param {?{chemin?: string}} [entree] */
   async resolve(entree) {
@@ -294,7 +299,7 @@ class DossierBureau extends EntreeBureau {
   /** Chaque entrée du dossier, sous la forme [nom, dossier ou fichier], comme dans le navigateur.
    *  @returns {AsyncGenerator<[string, DossierBureau | FichierBureau]>} */
   async *entries() {
-    for (const entree of await AppliBureau.appeler("lister", { chemin: this.chemin }))
+    for (const entree of await demanderAuDossier("lister", { chemin: this.chemin }))
       yield [
         entree.nom,
         entree.dossier
@@ -320,8 +325,8 @@ class FichierBureau extends EntreeBureau {
   /** Le contenu du fichier, avec son type et sa date de modification. */
   async getFile() {
     const [octets, infos] = await Promise.all([
-      AppliBureau.appeler("lire", { chemin: this.chemin }),
-      AppliBureau.appeler("infos", { chemin: this.chemin }),
+      demanderAuDossier("lire", { chemin: this.chemin }),
+      demanderAuDossier("infos", { chemin: this.chemin }),
     ]);
     if (!infos) throw erreurBureau("NotFoundError", `Fichier introuvable : ${this.name}`);
     return new File([octets], this.name, { type: typeMime(this.name), lastModified: infos.modif || Date.now() });
@@ -348,7 +353,7 @@ class EcritureBureau {
   async close() {
     const octets = new Uint8Array(await new Blob(this.parts).arrayBuffer());
     this.parts = [];
-    await AppliBureau.appeler("ecrire", octets, { headers: { chemin: encodeURIComponent(this.chemin) } });
+    await demanderAuDossier("ecrire", octets, { headers: { chemin: encodeURIComponent(this.chemin) } });
   }
   async abort() {
     this.parts = [];

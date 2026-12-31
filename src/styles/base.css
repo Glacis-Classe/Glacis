@@ -84,8 +84,22 @@ svg.iconeSvg {
   stroke-linejoin: round;
   flex: none;
 }
+/* les surfaces d'un pictogramme (classe « lavis » : coeur/icones.js) : vides dans un bouton ; un voile de la couleur du trait
+   dans la barre du haut, la capsule du mode TBI et les tuiles mates du dock, où l'icône est seule et doit se voir de loin */
+:is(#top > button, #top .seancesActions, .capsuleDeSurcouche) .lavis {
+  fill: currentColor;
+  fill-opacity: 0.16;
+}
+.tuileDOutil .lavis {
+  fill: var(--rf-blanc);
+  fill-opacity: 0.2;
+}
 
 /* ---------- Grille générale ---------- */
+/* les dessins partagés de index.html (dégradés) : hors du flux, pour ne prendre aucune hauteur, mais jamais masqués */
+.dessinsPartages {
+  position: absolute;
+}
 #app {
   display: grid;
   height: 100vh;

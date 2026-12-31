@@ -1,17 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- couverture de cahier de la gamme des icônes : papier teinté, réglure et marge blanches, reflet en biais -->
   <defs>
-    <linearGradient id="fondIconeSons" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#eef4fd"/>
-      <stop offset="1" stop-color="#c3d7f6"/>
+    <linearGradient id="couvertureSons" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6c8f3"/>
+      <stop offset="1" stop-color="#b39ee3"/>
     </linearGradient>
+    <clipPath id="couvertureSonsBord"><rect width="64" height="64" rx="14.7"/></clipPath>
   </defs>
-  <rect width="100" height="100" rx="23" fill="url(#fondIconeSons)"/>
-  <!-- une bouche qui chante : le son sort en ondes -->
-  <circle cx="27" cy="38" r="13" fill="#2f4fa8"/>
-  <ellipse cx="27" cy="40" rx="5.5" ry="4.2" fill="#f7f4ec"/>
-  <path d="M46 26c6 7 6 17 0 24M55 20c9 10 9 26 0 36M64 14c12 13 12 35 0 48" fill="none" stroke="#e58a2b" stroke-width="5" stroke-linecap="round"/>
-  <!-- trois syllabes : on frappe, on repère la case du son -->
-  <rect x="13" y="66" width="22" height="20" rx="6" fill="#fffdf7" stroke="#8ea6dd" stroke-width="2.5"/>
-  <rect x="39" y="66" width="22" height="20" rx="6" fill="#2f6db5"/>
-  <rect x="65" y="66" width="22" height="20" rx="6" fill="#fffdf7" stroke="#8ea6dd" stroke-width="2.5"/>
+  <g clip-path="url(#couvertureSonsBord)">
+    <rect width="64" height="64" fill="url(#couvertureSons)"/>
+    <path d="M0 11H64M0 25H64M0 39H64M0 53H64" stroke="#fff" stroke-width=".7" opacity=".75"/>
+    <path d="M0 4H64M0 7.5H64M0 14.5H64M0 18H64M0 21.5H64M0 28.5H64M0 32H64M0 35.5H64M0 42.5H64M0 46H64M0 49.5H64M0 56.5H64M0 60H64M0 63.5H64" stroke="#fff" stroke-width=".35" opacity=".5"/>
+    <path d="M6 0V64" stroke="#fff" opacity=".9"/>
+    <path d="M-12 61 47 1h15L3 61Z" fill="#fff" opacity=".2"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="18" cy="24" r="10" fill="#fffdf7" stroke="#22397f" stroke-width="2.5"/>
+    <ellipse cx="18" cy="26" rx="4.5" ry="3.6" fill="#ea6a5e" stroke="#22397f" stroke-width="2.2"/>
+    <path d="M33 17c3.5 4 3.5 10 0 14M40.5 12.5c6 6.5 6 16.5 0 23M48 8.5c8 9 8 22 0 31" fill="none" stroke="#22397f" stroke-width="3"/>
+    <rect x="8" y="42.5" width="13.5" height="12.5" rx="3.5" fill="#fffdf7" stroke="#22397f" stroke-width="2.5"/>
+    <rect x="25.3" y="42.5" width="13.5" height="12.5" rx="3.5" fill="#f6b93f" stroke="#22397f" stroke-width="2.5"/>
+    <rect x="42.6" y="42.5" width="13.5" height="12.5" rx="3.5" fill="#fffdf7" stroke="#22397f" stroke-width="2.5"/>
+  </g>
 </svg>

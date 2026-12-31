@@ -33,7 +33,7 @@ const COULEURS_DU_TAUX = Object.freeze({
 });
 /** L'ordre des codes quand on clique sur une case : A, PA, NA, D, Abs, puis vide. */
 const RES_CYCLE = ["A", "PA", "NA", "D", "Abs"];
-/* réglages de la notation (⚙) : valeur de chaque code en %, seuils du niveau, coefficients, périodes */
+/* réglages de la notation (⚙) : valeur de chaque code en %, seuils du niveau, coefficients, périodes, langue vivante */
 const RES_REG_DEFAUT = {
   valeurs: { NA: 0, PA: 40, A: 80, D: 100 },
   seuils: { PA: 30, A: 65, D: 90 },
@@ -43,6 +43,7 @@ const RES_REG_DEFAUT = {
   avecD: true,
   coef: false,
   calquer: false,
+  langue: "anglais",
 };
 
 /** @type {MembresDeLaNotation & ThisType<ResultatsComplet>} */
@@ -56,6 +57,7 @@ const membresDeLaNotation = {
     reglages.sigles ||= {};
     reglages.couleurs ||= {};
     reglages.avecD ??= true;
+    reglages.langue ||= RES_REG_DEFAUT.langue;
     return reglages;
   },
   /* ce qui s'affiche pour un code : son sigle (NA, EC, 🙂…) et sa couleur */

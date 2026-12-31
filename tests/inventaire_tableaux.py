@@ -306,6 +306,10 @@ TEXTE_LECTURE = {
     "prep": True,
     "attendre": 600,
 }
+EN_DOCUMENT = {"clic": '#vueDesTableaux [data-lecture-affichage="document"]', "attendre": 400, "prep": True}
+# le choix du texte ne s'enregistre pas : son effet se lit sur les boutons
+CHOIX_DU_TEXTE = """[...document.querySelectorAll('#vueDesTableaux :is([data-lecture-etendue], [data-lecture-geste])')]
+  .map(bouton => bouton.textContent + ' : ' + bouton.getAttribute('aria-pressed'))"""
 F_LECTURE = [
     (
         "affichage",
@@ -318,6 +322,36 @@ F_LECTURE = [
         "Affichage : le document lui-même",
         [{"clic": '#vueDesTableaux [data-lecture-affichage="document"]', "attendre": 400}],
         ["#vueDesTableaux [data-lecture-affichage]"],
+    ),
+    (
+        "document-etendue",
+        "Document : colorier seulement le texte choisi",
+        [EN_DOCUMENT, {"clic": '#vueDesTableaux [data-lecture-etendue="choix"]', "attendre": 400}],
+        ["#vueDesTableaux [data-lecture-etendue]"],
+        CHOIX_DU_TEXTE,
+    ),
+    (
+        "document-geste",
+        "Document : choisir mot à mot ou d'un rectangle",
+        [
+            EN_DOCUMENT,
+            {"clic": '#vueDesTableaux [data-lecture-etendue="choix"]', "attendre": 400, "prep": True},
+            {"clic": '#vueDesTableaux [data-lecture-geste="rectangle"]', "attendre": 400},
+        ],
+        ["#vueDesTableaux [data-lecture-geste]"],
+        CHOIX_DU_TEXTE,
+    ),
+    (
+        "document-pose",
+        "Document : poser des couleurs, des ponts, ou les deux",
+        [EN_DOCUMENT, {"choisir": {"sel": "#lecturePose", "valeur": "ponts"}}],
+        ["#lecturePose"],
+    ),
+    (
+        "document-impression",
+        "Document : imprimer en couleur ou en noir et blanc",
+        [EN_DOCUMENT, {"clic": '#vueDesTableaux [data-lecture-impression="noir"]', "attendre": 400}],
+        ["#vueDesTableaux [data-lecture-impression]"],
     ),
     (
         "syllabes-orales",

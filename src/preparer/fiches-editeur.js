@@ -1,9 +1,10 @@
 /* FICHES DE PRÉPARATION : L'ÉDITEUR (formulaire, phases, liens aux activités)
-   Le formulaire d'une fiche (titre, matière, objectif, matériel, phases, différenciation, bilan), la saisie qui
-   l'enregistre, les boutons des phases (ajouter, monter, descendre, retirer) et la fenêtre « Lier à une activité ».
+   Le formulaire d'une fiche (titre, matière, objectif, matériel, phases, différenciation, bilan), les boutons des phases
+   (ajouter, monter, descendre, retirer) et la fenêtre « Lier à une activité ». Ce que l'on tape s'enregistre par
+   fiches-saisie.js.
    Couche : fonctions (preparer/) ; emploie le calendrier, les classes (niveaux) et la journée (plan d'un jour) ; reçoit les
      fiches de préparation (FichesPrep) en premier argument : il n'importe pas fiches-preparation.js (qui l'emploie).
-   Données : aucune en propre ; écrit par FichesPrep (enregistrer, modifier, lier, delier).
+   Données : aucune en propre ; écrit par FichesPrep (modifier, lier, delier) et par fiches-saisie.js.
    Accroches : aucune.
    Pourquoi ainsi : sorti de fiches-preparation.js pour tenir le plafond de taille de ce fichier (docs/REGLES_DU_CODE.md
      § 2) ; les fonctions reçoivent FichesPrep au lieu de « this » pour rester des fonctions libres, typées sans objet-partie. */
@@ -15,9 +16,13 @@ import { $, elementExige, html } from "../coeur/page.js";
 import { maintenant, plage, texteDeLaDate } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { planComplet, prochainJourDeClasse } from "../journee/edt-modele.js";
+import { brancherLeBilan, champDuBilanHtml } from "./bilan-de-la-fiche.js";
+import { ficheALEcran, garderLaSaisie, montrerCeQuiArrive } from "./fiches-saisie.js";
+import { Preparer } from "./preparer.js";
 
 /** @typedef {import("./fiches-preparation.js").Fiche} Fiche */
 /** @typedef {import("./fiches-preparation.js").PhaseDeFiche} PhaseDeFiche */
+/** @typedef {import("./fiches-saisie.js").SaisieDeFiche} SaisieDeFiche */
 /** @typedef {import("./fiches-preparation.js").UsageDeFiche} UsageDeFiche */
 /** @typedef {import("./fiches-preparation.js").ActiviteLiee} ActiviteLiee */
 /** @typedef {import("./fiches-preparation.js").MembresDeFichesPrep} MembresDeFichesPrep */
@@ -55,13 +60,6 @@ ${modalite || "Modalité"}</option>`
 function boutonDesQuatrePhasesHtml() {
   return html`<button type="button" class="btn" id="ficheQuatrePhases" title="Découverte, manipulation, institutionnalisation, entraînement">\
 ${svg("liste", "iconeSvg iconeDansTexte")}Les quatre phases d'une séance</button>`;
-}
-
-/** La durée tapée pour une phase : vide, ou un nombre entier de minutes entre 0 et 180.
- *  @param {string} valeur @returns {number|""} */
-function dureeSaisie(valeur) {
-  if (valeur === "") return "";
-  return Math.max(0, Math.min(180, Math.round(+valeur) || 0));
 }
 
 /** Une phase dans l'éditeur : nom, durée, modalité, Monter, Descendre, Retirer, ce que je fais et la consigne.
@@ -131,14 +129,15 @@ phase</button>${(fiche.phases || []).length ? "" : boutonDesQuatrePhasesHtml()}<
     <div class="ficheLigneMatiere"><label class="ficheChamp"><span>Pour aider</span>${zone("aide", fiche.aide, "Étayage : groupe avec l'adulte, support allégé, matériel…")}</label>
       <label class="ficheChamp"><span>Pour aller plus loin</span>${zone("plus", fiche.plus, "Enrichissement : défi, tâche plus complexe, tutorat…")}</label></div>
     <h3>Bilan <small>après la séance</small></h3>
-    <label class="ficheChamp">${zone("bilan", fiche.bilan, "Ce qui a marché, ce qui est à reprendre, les élèves à revoir…")}</label>
+    <label class="ficheChamp">${champDuBilanHtml(fiche.bilan)}</label>
     <h3>Activités liées</h3>
     <div class="ficheLiensActivites">${liensDeLEditeurHtml(fiches, usages)}
       <button type="button" class="btn" id="ficheBoutonLier">${svg("lien", "iconeSvg iconeDansTexte")}Lier à une activité</button></div>`;
 }
-/** La saisie : Échap, hauteur des zones de texte, total des durées, enregistrement à chaque changement.
- *  @param {MembresDeFichesPrep} fiches les fiches de préparation @param {ElementDePage} form @param {Fiche} fiche */
-function brancherSaisie(fiches, form, fiche) {
+/** La saisie : Échap, hauteur des zones de texte, total des durées, enregistrement à chaque changement. Le formulaire se
+ *  redessine dans le même cadre : ses gestes se remplacent (on…), ils ne s'ajoutent pas à ceux du dessin d'avant.
+ *  @param {MembresDeFichesPrep} fiches les fiches de préparation @param {ElementDePage} form @param {SaisieDeFiche} saisie */
+function brancherSaisie(fiches, form, saisie) {
   form.onkeydown = evenement => {
     if (evenement.key !== "Escape") evenement.stopPropagation();
   };
@@ -151,25 +150,32 @@ function brancherSaisie(fiches, form, fiche) {
     ajuster(champ);
     champ.addEventListener("input", () => ajuster(champ));
   });
-  form.addEventListener("input", () => {
-    const n = lireFormulaire(fiches, form, fiche),
-      totalApres = fiches.total(n);
+  form
+    .querySelectorAll("input, textarea, select")
+    .forEach(champ => champ.addEventListener("blur", () => montrerCeQuiArrive(fiches, form, saisie)));
+  form.oninput = () => {
+    const n = ficheALEcran(fiches, form, saisie);
+    if (!n) return;
+    const totalApres = fiches.total(n);
     elementExige("#ficheDureeTotale", form).textContent = totalApres ? `${fiches.dureeTexte(totalApres)} en tout` : "";
     clearTimeout(fiches._ap);
     fiches._ap = setTimeout(() => fiches.majApercu(n), 250);
-  });
-  form.addEventListener("change", () => {
-    garderFormulaire(fiches, form, fiche);
+  };
+  brancherLeBilan(fiches, form);
+  form.onchange = () => {
+    garderLaSaisie(fiches, form, saisie);
     fiches.majApercu();
-  });
+  };
 }
 /** Les phases (ajouter, les quatre phases, monter, descendre, retirer) et les liens aux activités.
- *  @param {MembresDeFichesPrep} fiches les fiches de préparation @param {ElementDePage} form @param {Fiche} fiche @param {UsageDeFiche[]} usages */
-function brancherPhases(fiches, form, fiche, usages) {
-  /** Applique un changement aux phases, puis redessine. @param {(fiche: Fiche) => void} action */
+ *  @param {MembresDeFichesPrep} fiches les fiches de préparation @param {ElementDePage} form
+ *  @param {SaisieDeFiche} saisie @param {UsageDeFiche[]} usages */
+function brancherPhases(fiches, form, saisie, usages) {
+  /** Applique un changement aux phases de la fiche telle qu'elle est maintenant, puis redessine ; si elle n'existe plus,
+   *  Préparer revient à la liste et le dit. @param {(fiche: Fiche) => void} action */
   const refaire = action => {
-    garderFormulaire(fiches, form, fiche);
-    fiches.modifier(fiche.id, action);
+    if (!garderLaSaisie(fiches, form, saisie)) return Preparer.plusTard();
+    fiches.modifier(saisie.fiche.id, action);
     fiches.formulaire();
     fiches.majApercu();
   };
@@ -182,6 +188,8 @@ function brancherPhases(fiches, form, fiche, usages) {
   if (boutonQuatre)
     boutonQuatre.onclick = () =>
       refaire(x => {
+        // des phases écrites entre-temps sur un autre poste restent : le formulaire redessiné les montre
+        if (x.phases.length) return;
         x.phases = FP_QUATRE.map(([phase, minutes]) => fiches.phase(phase, minutes));
       });
   form.querySelectorAll(".fichePhase").forEach(ligne => {
@@ -204,74 +212,42 @@ function brancherPhases(fiches, form, fiche, usages) {
   form.querySelectorAll("[data-delier-usage]").forEach(
     bouton =>
       (bouton.onclick = async () => {
-        garderFormulaire(fiches, form, fiche);
-        if (await fiches.delier(fiche.id, usages[+(/** @type {string} */ (bouton.dataset.delierUsage))])) {
-          fiches.formulaire();
-        }
+        if (!garderLaSaisie(fiches, form, saisie)) return Preparer.plusTard();
+        await fiches.delier(saisie.fiche.id, usages[+(/** @type {string} */ (bouton.dataset.delierUsage))]);
+        fiches.formulaire();
       })
   );
   elementExige("#ficheBoutonLier", form).onclick = async () => {
-    const n = garderFormulaire(fiches, form, fiche);
-    if (await dialogueLier(fiches, n)) fiches.formulaire();
+    const fiche = garderLaSaisie(fiches, form, saisie);
+    if (!fiche) return Preparer.plusTard();
+    if (await dialogueLier(fiches, fiche)) fiches.formulaire();
   };
-}
-/** La fiche telle qu'elle est écrite à l'écran (les champs en cours de frappe compris).
- *  @param {MembresDeFichesPrep} fiches les fiches de préparation @param {ElementDePage} form @param {Fiche} fiche @returns {Fiche} */
-function lireFormulaire(fiches, form, fiche) {
-  const n = /** @type {Fiche} */ (structuredClone(fiches.trouver(fiche.id)));
-  /** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("[data-champ-fiche]")).forEach(champ => {
-    /** @type {Record<string, unknown>} */ (n)[/** @type {string} */ (champ.dataset.champFiche)] =
-      champ.dataset.champFiche === "titre" || champ.tagName === "SELECT"
-        ? champ.value.trim()
-        : champ.value.replace(/\s+$/, "");
-  });
-  if (!n.niveau) delete n.niveau;
-  form.querySelectorAll(".fichePhase").forEach(ligne => {
-    const phase = n.phases.find(phase => phase.id === ligne.dataset.identifiantPhase);
-    if (!phase) return;
-    /** @type {NodeListOf<HTMLInputElement>} */ (ligne.querySelectorAll("[data-champ-phase]")).forEach(champ => {
-      const k = /** @type {string} */ (champ.dataset.champPhase);
-      /** @type {Record<string, unknown>} */ (phase)[k] =
-        k === "duree" ? dureeSaisie(champ.value) : champ.value.replace(/\s+$/, "");
-    });
-  });
-  return n;
-}
-/** Enregistre la fiche écrite à l'écran si elle a changé ; rend la fiche.
- *  @param {MembresDeFichesPrep} fiches les fiches de préparation @param {ElementDePage} form @param {Fiche} fiche @returns {Fiche} */
-function garderFormulaire(fiches, form, fiche) {
-  const n = lireFormulaire(fiches, form, fiche),
-    ancienne = /** @type {Fiche} */ (fiches.trouver(fiche.id)),
-    { modifie: _dateAvant, ...x } = ancienne,
-    { modifie: _dateApres, ...y } = n;
-  if (JSON.stringify(x) === JSON.stringify(y)) return ancienne;
-  return fiches.enregistrer(n);
 }
 /** « Lier à une activité » : un jour de classe, puis une de ses activités.
  *  @param {MembresDeFichesPrep} fiches les fiches de préparation @param {Fiche} fiche @returns {Promise<boolean>} */
 async function dialogueLier(fiches, fiche) {
   const defaut = prochainJourDeClasse(ajouterJours(maintenant(), -1)) || maintenant();
+  /** Les activités du jour choisi, telles que la liste les montre. @type {ActiviteLiee[]} */
+  let proposees = [];
   const reponse = await Dialogue.ouvrir(
     html`<h3>Lier la fiche à une activité</h3><p class="small">Pendant cette activité, « En ce moment » et l'écran « Consignes » liront la fiche « ${fiche.titre || "Sans titre"} ».</p>
     <label>Jour <input type="date" id="ficheLierJour" value="${texteDeLaDate(defaut)}"></label> <label>Activité <select id="ficheLierActivite"></select></label>
     <p class="small">Pour qu'une fiche revienne chaque semaine, joignez-la à l'activité dans « Emploi du temps » (Joindre › Fiche).</p>
     <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Lier</button></div>`,
-    /** @param {ElementDePage} dialogue @param {(reponse: ?{date: string, i: number}) => void} fermer */
+    /** @param {ElementDePage} dialogue @param {(reponse: ?{date: string, activite: ActiviteLiee}) => void} fermer */
     (dialogue, fermer) => {
       /** Remplit la liste des créneaux où lier la fiche. */
       const remplir = () => {
-        const x = dateDuTexte(/** @type {HTMLInputElement} */ ($("#ficheLierJour", dialogue)).value),
-          seances = /** @type {ActiviteLiee[]} */ ((x && planComplet(x)) || [])
-            .map((seance, i) => ({ seance, i }))
-            .filter(entree => entree.seance.type !== "pause");
+        const x = dateDuTexte(/** @type {HTMLInputElement} */ ($("#ficheLierJour", dialogue)).value);
+        proposees = /** @type {ActiviteLiee[]} */ ((x && planComplet(x)) || []).filter(({ type }) => type !== "pause");
         const pref =
-          seances.find(seance => seance.seance.type === fiche.type && !fiches.lien(seance.seance)) ||
-          seances.find(seance => seance.seance.type === fiche.type);
-        elementExige("#ficheLierActivite", dialogue).innerHTML = seances.length
-          ? html`${seances.map(
-              seance =>
-                html`<option value="${seance.i}"${pref === seance ? html` selected` : ""}>${plage(seance.seance)} · \
-${seance.seance.titre}${seance.seance.niveau && html` (${seance.seance.niveau})`}</option>`
+          proposees.find(seance => seance.type === fiche.type && !fiches.lien(seance)) ||
+          proposees.find(seance => seance.type === fiche.type);
+        elementExige("#ficheLierActivite", dialogue).innerHTML = proposees.length
+          ? html`${proposees.map(
+              (seance, rang) =>
+                html`<option value="${rang}"${pref === seance ? html` selected` : ""}>${plage(seance)} · \
+${seance.titre}${seance.niveau && html` (${seance.niveau})`}</option>`
             )}`
           : html`<option value="">Pas de classe ce jour-là</option>`;
       };
@@ -280,17 +256,14 @@ ${seance.seance.titre}${seance.seance.niveau && html` (${seance.seance.niveau})`
       dialogue.addEventListener("keydown", evenement => evenement.stopPropagation());
       elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
       elementExige("[data-ok]", dialogue).onclick = () => {
-        const x = /** @type {HTMLInputElement} */ ($("#ficheLierJour", dialogue)).value,
-          i = /** @type {HTMLSelectElement} */ ($("#ficheLierActivite", dialogue)).value;
-        if (!x || i === "") return toast("Choisissez un jour de classe et une activité.", "warn");
-        fermer({ date: x, i: +i });
+        const date = /** @type {HTMLInputElement} */ ($("#ficheLierJour", dialogue)).value,
+          activite = proposees[/** @type {HTMLSelectElement} */ ($("#ficheLierActivite", dialogue)).selectedIndex];
+        if (!date || !activite) return toast("Choisissez un jour de classe et une activité.", "warn");
+        fermer({ date, activite });
       };
     }
   );
-  if (!reponse) return false;
-  const seance = /** @type {?ActiviteLiee[]} */ (planComplet(dateDuTexte(reponse.date)))?.[reponse.i];
-  if (!seance) return false;
-  return fiches.lier(fiche, { quoi: "jour", date: reponse.date, i: reponse.i, activite: seance });
+  return !!reponse && fiches.lier(fiche, { quoi: "jour", ...reponse });
 }
 
 export { formulaireDeFicheHtml, brancherSaisie, brancherPhases };

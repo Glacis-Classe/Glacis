@@ -9,6 +9,9 @@
 
    Accroches existantes :
      dossier:branche  (après Dossier.brancher, attendu)      dossier:recharge (après Dossier.recharger, attendu)
+     dossier:repris   (coeur/stockage-postes.js, stockage-ecritures.js : une donnée d'ici vient de recevoir ce qu'un autre
+                       poste a enregistré : sa clé, ce qu'elle disait avant et, si la version d'ici est mise de côté, ce que les
+                       deux postes avaient en commun ; un abonné n'écrit pas dans cette donnée)
      vue:quitter      (avant afficherVue : un abonné qui renvoie false retient la vue actuelle)
      vue:affichee     (après afficherVue : v, avant)          rafraichir       (fin de toutRafraichir)
      panneau:demande  (début de Panneaux.ouvrir / basculer : un abonné qui renvoie true a traité la demande)
@@ -26,8 +29,24 @@
      preparer:ouvrir  (« Ouvrir dans Préparer », depuis une activité de la Journée : la date du jour montré ; abonné : preparer/preparer.js)
      dock:epingle     (une tuile épinglée ou retirée depuis le menu du dock : clé)
      metiers:change   (eleves/metiers.js : les métiers de la semaine attribués ou retirés ; les widgets se redessinent)
+     ordre:change     (eleves/ordre-des-prenoms.js : l'ordre ou la disposition des prénoms d'une fonctionnalité vient de changer :
+                       « appel », « cantine »… ; les écrans de cette fonctionnalité se redessinent)
      classe:niveaux   (eleves/classe.js : les niveaux de la classe ont changé ; le fichier Excel de l'emploi du temps suit)
      zone:redessinee  (journee/rendu.js : la date ou une icône « En ce moment » / « Ensuite » vient d'être réécrite : la zone « date », « nowIc », « nextIc » ; les thèmes y reposent leurs ornements)
+     verrou:ferme     (coeur/code-protection.js : le code vient de cesser de valoir, avant que les écrans protégés se ferment ;
+                       les textes que l'enseignant écrivait et que rien n'a enregistrés)
+     verrou:ouvert    (coeur/code-protection.js : le bon code vient d'être donné)
+     verrou:texte     (coeur/dialogue-protege.js garderLeTexte : un texte validé, puis une question que le verrou a arrêtée)
+     fenetres:fermees (coeur/ecrans-proteges.js : Glacis vient de fermer ses fenêtres pour effacer un élève ; les textes que
+                       l'enseignant y écrivait et que rien n'a enregistrés)
+     eleve:efface     (eleves/effacer-un-eleve.js : cet élève n'est plus nulle part dans les données ; ce qui garde un prénom hors
+                       d'une fenêtre l'oublie : élève choisi, feuille d'impression, « Annuler »)
+     atelier:vider    (eleves/recherche-d-un-prenom.js : l'enseignant vide la fiche en cours de l'Atelier, attendu ; abonné :
+                       atelier/atelier-fiches.js)
+     presentation:change (documents/presentation.js : la présentation d'un PDF vient de s'ouvrir ou de se fermer ; ce qui flotte
+                       au-dessus de l'écran change d'hôte : Presentation.hote)
+     projecteur:demande (la lampe torche de la capsule du mode TBI ou du dock des tableaux : allumer au centre de l'écran, ou
+                       éteindre ; abonné : outils/projecteur.js, qui pose « projecteurAllume » sur la page)
      message          (coeur/messages.js toast : msg, type ; à chaque message, même ceux qui ne s'affichent plus)
    =====================================================================
    Couche : socle (coeur/). N'emploie rien ; employé par presque tous les modules.

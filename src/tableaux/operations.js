@@ -20,6 +20,7 @@ import {
   traitsDeLaGrille,
 } from "./operations-grille.js";
 import { decimauxAuHasard, entiersAuHasard } from "./operations-hasard.js";
+import { raisonDeNePasPoser, valeurDuNombre } from "./operations-limites.js";
 import { brancherOptions, optionsDeLaBarre } from "./operations-options.js";
 import { Poser } from "./operations-posees.js";
 import { Tableau } from "./tableaux.js";
@@ -41,7 +42,6 @@ import { Tableau } from "./tableaux.js";
 /** L'état en mémoire d'une opération (rien ne s'enregistre) : son plan, l'étape montrée, les chiffres écrits par les élèves
  *  et leur vérification, la clé du calcul. @typedef {{plan: PlanOuErreur|null|undefined, k: number,
  *    saisies: Map<string, string>, verif: Map<string, string>, cle: string|null}} EtatOperation */
-/** @typedef {import("./operations-posees-base.js").Nombre} Nombre */
 /** @typedef {import("./operations-posees-base.js").PlanPose} PlanPose */
 /** Une opération posée, avant d'avoir regardé si une erreur la remplace. @typedef {PlanPose & {erreur?: undefined}} PlanSansErreur */
 /** Une opération de la barre d'actions. @typedef {{id: string, contenu: string, title: string, faire: () => void,
@@ -248,23 +248,17 @@ const OpsTab = {
       premier = Poser.lire(reglages.premier),
       second = Poser.lire(reglages.second);
     if (!premier || !second) return { erreur: "Écrivez deux nombres (avec une virgule pour les nombres décimaux)." };
-    /** @param {Nombre} nombrePose */
-    const valeur = nombrePose => nombrePose.valeur / 10 ** nombrePose.k;
+    const erreur = raisonDeNePasPoser(reglages.operation, premier, second);
+    if (erreur) return { erreur };
     if (reglages.operation === "add") return Poser.addition(premier, second);
-    if (reglages.operation === "cas" || reglages.operation === "comp") {
-      if (valeur(premier) < valeur(second))
-        return { erreur: "Pour soustraire, le premier nombre doit être le plus grand." };
-      return reglages.operation === "cas" ? Poser.cassage(premier, second) : Poser.compensation(premier, second);
-    }
+    if (reglages.operation === "cas") return Poser.cassage(premier, second);
+    if (reglages.operation === "comp") return Poser.compensation(premier, second);
     if (reglages.operation === "mul") return Poser.multiplication(premier, second);
-    if (reglages.operation === "div") {
-      if (second.k && second.valeur % 10 ** second.k)
-        return { erreur: "Le diviseur doit être un nombre entier (on divise un nombre décimal par un nombre entier)." };
-      const ecart = Math.round(valeur(second));
-      if (ecart < 1) return { erreur: "On ne peut pas diviser par 0." };
-      if (!premier.valeur) return { erreur: "Écrivez un nombre à diviser." };
-      return Poser.division(premier, ecart, { posees: reglages.posees, decimales: reglages.decimalesDuQuotient });
-    }
+    if (reglages.operation === "div")
+      return Poser.division(premier, valeurDuNombre(second), {
+        posees: reglages.posees,
+        decimales: reglages.decimalesDuQuotient,
+      });
   },
   /** Prépare l'opération à poser si elle n'existe pas encore. */
   assurer() {

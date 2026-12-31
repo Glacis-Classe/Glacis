@@ -1,25 +1,37 @@
 /* Projecteur : un faisceau de lumière qui assombrit l'écran autour de ce qu'on veut montrer, sur n'importe quel écran
    de Glacis.
-   · On l'allume par l'icône de la barre de menus, par la touche P (modifiable dans Réglages › Aide et raccourcis) ou
-     par la boîte à outils.
-   · Le faisceau, rond ou rectangulaire, suit la souris ; un clic le fixe. Fixé, il laisse passer les clics (on manipule
+   · On l'allume par la lampe torche (dans la barre de menus ; en mode TBI, dans la capsule du bas ou le dock des
+     tableaux), par la touche P (modifiable dans Réglages › Aide et raccourcis) ou par la boîte à outils.
+   · Le faisceau, rond ou rectangulaire, suit la souris ; un clic le fixe (au doigt : là où l'on touche). Fixé, il laisse passer les clics (on manipule
      ce qui est éclairé) ; on le déplace en tirant son bord, on change sa taille par sa poignée.
    · Ses commandes sont dans une capsule de verre en bas au centre : forme, taille, obscurité, fixer, éteindre.
    · Projecteur allumé : Échap l'éteint, F le fixe ou le libère, + et − changent sa taille, les flèches le déplacent.
      Ces touches passent avant celles de l'écran (F n'est plus le plein écran tant que le projecteur est allumé).
-   Couche : fonctions (outils/). Emploie le socle (préférences, icônes, mouvements) ; employé par la boîte à outils
-     (déclaration en bas du module), les raccourcis (accompagnement/raccourcis.js) et le démarrage (init).
+   · Pendant la présentation d'un PDF, le voile et la capsule passent dans la présentation (sinon ils resteraient dessous).
+   Couche : fonctions (outils/). Emploie le socle (préférences, icônes, mouvements) et documents/ (Presentation.hote) ;
+     employé par la boîte à outils (déclaration en bas du module), les raccourcis (accompagnement/raccourcis.js), le
+     démarrage (init), la capsule du mode TBI et le dock des tableaux (tableaux/surcouche.js, actions-dock.js).
    Données : lit et écrit la section « projecteur » des préférences : {forme, largeur, hauteur, obscurite}.
-   Accroches : aucune.
+   Accroches : écoute « presentation:change » (le voile change d'hôte). Tout bouton de classe « boutonDuProjecteur »
+     montre son état (allumé ou non).
    Pourquoi ainsi : une seule surface (l'ombre immense du faisceau fait le voile) plutôt qu'un masque ou un flou, pour
      rester fluide sur un vieux PC ; dans outils/ et pas dans coeur/, parce qu'il s'inscrit dans la boîte à outils. */
 
 import { Mouv } from "../coeur/animations.js";
+import { Crochets } from "../coeur/crochets.js";
+import {
+  aplatSansTrait,
+  CRAYONS,
+  dessinTourne,
+  formeCernee,
+  PAPIER_DES_ICONES,
+  rectangleCerne,
+} from "../coeur/icones-gamme.js";
 import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
 import { el, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
-import { COULEURS_OUTILS } from "./outils-couleurs.js";
+import { Presentation } from "../documents/presentation.js";
 import { declarerOutils } from "./outils.js";
 
 /** Les bornes du faisceau, en pixels : plus petit et plus grand côté. */
@@ -80,24 +92,28 @@ const Projecteur = {
   /** Le minuteur de l'enregistrement en attente (garderReglages). */
   attenteEnregistrement: 0,
 
-  /** Branche l'icône de la barre de menus, le suivi de la souris et les touches du projecteur allumé. */
+  /** Branche l'icône de la barre de menus, le suivi de la souris, de l'écran affiché, et les touches du projecteur allumé. */
   init() {
     const bouton = document.querySelector("#chipProjecteur");
     if (bouton) bouton.onclick = () => this.basculer();
+    Crochets.sur("projecteur:demande", auCentre => this.basculer(auCentre));
+    Crochets.sur("presentation:change", () => this.suivreLEcran());
+    document.addEventListener("fullscreenchange", () => this.suivreLEcran());
     document.addEventListener("pointermove", evenement => this.sourisBouge(evenement));
     /* phase de capture : projecteur allumé, ses touches (Échap, F, flèches) passent avant celles de l'écran */
     document.addEventListener("keydown", evenement => this.toucheAppuyee(evenement), true);
   },
 
-  /** Allume ou éteint (touche P, icône de la barre de menus). */
-  basculer() {
+  /** Allume ou éteint (touche P, lampe torche). @param {boolean} [auCentre] allumé au doigt : au centre de l'écran */
+  basculer(auCentre = false) {
     if (this.allume) this.eteindre();
-    else this.allumer();
+    else this.allumer(auCentre);
   },
 
   /** Allume le projecteur là où se trouve la souris, ou au centre de l'écran. @param {boolean} auCentre */
   allumer(auCentre = false) {
     if (!this.elements) this.creer();
+    this.suivreLEcran();
     Object.assign(this, this.reglagesGardes());
     const { sourisX, sourisY } = this,
       sansSouris = auCentre || sourisX === null || sourisY === null;
@@ -117,6 +133,14 @@ const Projecteur = {
     elements.voile.hidden = elements.capsule.hidden = true;
     if (this.fixe) this.basculerFixe();
     this.marquerEtat();
+  },
+
+  /** Pose le voile et la capsule dans ce qui est affiché : la présentation d'un PDF, sinon la page. */
+  suivreLEcran() {
+    if (!this.elements) return;
+    const { voile, capsule } = this.elements,
+      hote = Presentation.hote();
+    if (voile.parentNode !== hote) hote.append(voile, capsule);
   },
 
   /** Passe de « suivre la souris » à « fixé », ou l'inverse. */
@@ -199,11 +223,14 @@ const Projecteur = {
     }, DELAI_ENREGISTREMENT);
   },
 
-  /** Montre l'état dans l'icône de la barre de menus et dans la capsule (choix allumés, obscurité du voile). */
+  /** Montre l'état dans chaque lampe torche (barre, capsule du mode TBI, dock) et dans la capsule des commandes (choix
+   *  allumés, obscurité du voile). La page porte « projecteurAllume » : le dock des tableaux le lit quand il se redessine. */
   marquerEtat() {
-    const bouton = document.querySelector("#chipProjecteur");
-    bouton?.classList.toggle("on", this.allume);
-    bouton?.setAttribute("aria-pressed", String(this.allume));
+    document.body.classList.toggle("projecteurAllume", this.allume);
+    document.querySelectorAll(".boutonDuProjecteur").forEach(bouton => {
+      bouton.classList.toggle("on", this.allume);
+      bouton.setAttribute("aria-pressed", String(this.allume));
+    });
     if (!this.elements) return;
     const { capsule } = this.elements;
     // allume le choix d'un groupe de la capsule qui correspond à la valeur, éteint les autres
@@ -242,9 +269,14 @@ const Projecteur = {
     faisceau.append(poignee);
     voile.append(faisceau);
     const capsule = this.creerCapsule();
-    document.body.append(voile, capsule);
     this.elements = { voile, faisceau, poignee, capsule, fixer: capsule.querySelector("#projecteurFixer") };
     this.brancherVoile();
+    /* pendant une présentation, un clic ou la molette sur le projecteur ne tourne pas la page */
+    for (const type of ["click", "contextmenu", "wheel"])
+      for (const element of [voile, capsule])
+        element.addEventListener(type, evenement => {
+          if (Presentation.actif) evenement.stopPropagation();
+        });
   },
 
   /** La capsule des commandes : forme, plus petit, plus grand, obscurité, fixer, éteindre. */
@@ -303,8 +335,12 @@ const Projecteur = {
   /** Le voile attrape le clic qui fixe et la molette ; fixé, on tire le faisceau par son bord ou par sa poignée. */
   brancherVoile() {
     const { voile, faisceau, poignee } = /** @type {ElementsDuProjecteur} */ (this.elements);
-    voile.addEventListener("click", () => {
-      if (!this.fixe) this.basculerFixe();
+    voile.addEventListener("click", evenement => {
+      if (this.fixe) return;
+      /* au doigt, rien n'a suivi avant l'appui : le faisceau vient là où l'on touche */
+      const auDoigt = /** @type {PointerEvent} */ (evenement).pointerType === "touch";
+      if (auDoigt) this.placer(evenement.clientX, evenement.clientY);
+      this.basculerFixe();
     });
     voile.addEventListener("wheel", evenement => this.molette(evenement), { passive: false });
     faisceau.addEventListener("pointerdown", evenement => this.commencerGlisser(evenement, "deplacer"));
@@ -392,26 +428,18 @@ const Projecteur = {
   },
 };
 
-/** Les couleurs de la tuile du projecteur (le faisceau est le jaune commun des outils). */
-const COULEURS_TUILE_PROJECTEUR = Object.freeze({
-  nuitHaut: "#3a4170",
-  nuitBas: "#1d2245",
-  verreAllume: "#fff4c7",
-  corps: "#dde3ea",
-  pied: "#8a95a2",
-});
-
-/* La tuile de la boîte à outils et d'Explorer : un projecteur dans la nuit, son faisceau jaune et le rond de lumière. */
+/* La tuile de la boîte à outils et d'Explorer : la même lampe torche que dans la barre, et son faisceau. */
 declarerIconesIllustrees({
   projecteur: {
-    fond: [COULEURS_TUILE_PROJECTEUR.nuitHaut, COULEURS_TUILE_PROJECTEUR.nuitBas],
-    dessin:
-      `<path d="M17 27 54 9v46L17 37Z" fill="${COULEURS_OUTILS.jaune}" fill-opacity=".32"/>` +
-      `<ellipse cx="54" cy="32" rx="6" ry="23" fill="${COULEURS_TUILE_PROJECTEUR.verreAllume}"/>` +
-      `<rect x="5" y="24" width="15" height="16" rx="3.5" fill="${COULEURS_TUILE_PROJECTEUR.corps}"/>` +
-      `<rect x="17" y="25.5" width="4.5" height="13" rx="1.6" fill="${COULEURS_OUTILS.jaune}"/>` +
-      `<rect x="9.5" y="40" width="4" height="13" rx="1.6" fill="${COULEURS_TUILE_PROJECTEUR.pied}"/>` +
-      `<rect x="5" y="51" width="13" height="4" rx="2" fill="${COULEURS_TUILE_PROJECTEUR.pied}"/>`,
+    dessin: dessinTourne(
+      -45,
+      32,
+      32,
+      aplatSansTrait("M42 21 62 9.5v45L42 43Z", CRAYONS.miel) +
+        rectangleCerne(3, 25.5, 29, 13, 3.5, CRAYONS.corail) +
+        formeCernee("M32 25.5 42 19.5v25l-10-6Z", CRAYONS.ciel) +
+        rectangleCerne(14, 29.5, 9, 5, 2.5, PAPIER_DES_ICONES)
+    ),
   },
 });
 

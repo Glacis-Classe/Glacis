@@ -24,6 +24,7 @@ const COULEURS_TUILES_DOCK = Object.freeze({
   ocre: "#c08420",
   turquoise: "#0f8a8a",
   brun: "#8a6d3b",
+  bronze: "#b7791f",
 });
 
 /** Une tuile mate : deux couleurs et le dessin SVG du pictogramme. @typedef {{couleurs: string[], dessin: MorceauHtml}} TuileMate */
@@ -32,7 +33,7 @@ function tuileOutil(tuile) {
   return html`<span class="dessinOutil tuileDOutil" style="--g1:${tuile.couleurs[0]};--g2:${tuile.couleurs[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${tuile.dessin}</svg></span>`;
 }
 /** icônes du dock des tableaux : mêmes tracés que la bibliothèque (ICONES), sur une tuile mate de couleur ;
-   pointeur rouge, cache violet, dessin orange, enregistrement bleu ; palette de dessin au trait */
+   pointeur rouge, cache violet, dessin orange ; palette de dessin au trait */
 const DOCK_ICONES = (() => {
   const tuile = (/** @type {string} */ k, /** @type {string} */ couleurTuile) => ({
     couleurs: [couleurTuile, couleurTuile],
@@ -43,9 +44,8 @@ const DOCK_ICONES = (() => {
   return {
     pointeur: tuile("pointeur", COULEURS_TUILES_DOCK.rouge),
     cache: tuile("cache", COULEURS_TUILES_DOCK.violet),
+    projecteur: tuile("projecteur", COULEURS_TUILES_DOCK.bronze), // mode TBI : la lampe torche de la barre du haut
     dessin: tuile("crayon", COULEURS_TUILES_DOCK.orange),
-    enregistrer: tuile("enregistrer", COULEURS_COMMUNES.bleu),
-    imprimer: tuile("imprimer", COULEURS_TUILES_DOCK.ardoise),
     reunir: tuile("reunir", COULEURS_TUILES_DOCK.turquoise),
     paquet: tuile("paquet", COULEURS_COMMUNES.vert),
     casser: tuile("casser", COULEURS_TUILES_DOCK.orange),

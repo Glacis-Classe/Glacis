@@ -11,6 +11,7 @@
      pas de l'écran d'appel. */
 import { ajouterJours, CAL_DEFAUT, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { ModeRemplacant } from "../coeur/edition.js";
+import { toast } from "../coeur/messages.js";
 import { html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
@@ -42,6 +43,17 @@ const rentree = () => {
 /** Les élèves partis en cours d'année (leurs fichiers de suivi gardent leur prénom).
  * @returns {string[]} */
 const anciens = () => Store.get("eleves").anciens || [];
+/** Vrai si ce prénom est celui d'un élève de la classe, ou parti ; faux une fois l'élève effacé.
+ * @param {string} prenom */
+const estUnEleve = prenom => eleves().includes(prenom) || anciens().includes(prenom);
+/** Comme estUnEleve, et le dit quand c'est non. À demander avant d'écrire une donnée neuve pour un prénom lu à l'écran :
+ *  l'élève a pu être effacé depuis que l'écran est dessiné, ici ou sur un autre poste.
+ * @param {string} prenom @returns {boolean} */
+function encoreUnEleve(prenom) {
+  if (estUnEleve(prenom)) return true;
+  toast("Rien n'est enregistré : cet élève n'est plus dans Glacis.", "warn");
+  return false;
+}
 /** Les prénoms laissés de côté : encore écrits dans des données, ils ne sont plus à personne.
  * @returns {string[]} */
 const oublies = () => Store.get("eleves").oublies || [];
@@ -280,6 +292,8 @@ export {
   horsTirage,
   rentree,
   anciens,
+  estUnEleve,
+  encoreUnEleve,
   oublies,
   NIVEAUX,
   niveauxClasse,

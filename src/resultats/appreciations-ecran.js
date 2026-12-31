@@ -2,7 +2,7 @@
    champ de l'appréciation générale (1 500 caractères au plus) et celui de chaque discipline (600 au plus), le
    positionnement calculé d'après la grille (NA, PA, A, D) et corrigeable, la pastille d'état et le compteur de bilans.
    Couche : fonctions (resultats/), partie de Resultats (voir resultats.js). Emploie coeur/ (page, icônes, stockage),
-     eleves/ (la liste de la classe) et propositions.js.
+     eleves/ (la liste de la classe), appreciations.js et propositions-menu.js (le menu « Amorces »).
    Données : lit et écrit les appréciations de resultats/resultats.json (par Resultats.appr et Resultats.ecrire).
    Accroches : ajoute ses membres à Resultats (declarerPartie) ; Resultats.rendre appelle rendreAppr ; la rédaction
      (propositions, « à finir », suppressions) est dans appreciations-redaction.js.
@@ -10,8 +10,8 @@
      méthodes qui rendent chacune un morceau de HTML. */
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
-import { LSU_ACC, LSU_POS } from "./appreciations.js";
+import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
+import { ecrireDansLeChamp, LSU_POS } from "./appreciations.js";
 import { LSU_LIM, Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
@@ -25,11 +25,12 @@ import { LSU_LIM, Resultats } from "./resultats.js";
  *    choisirPosition: (e: string, x: Discipline, i: number) => string,
  *    chipPos: (e: string, k: string, i: number) => string,
  *    apprParEleve: (zone: ElementDePage, i: number, discs: Discipline[]) => void,
- *    teteEleveHtml: (listeEleves: string[], n: number, i: number, appreciation: Appreciation, acc: string[]) => string,
+ *    teteEleveHtml: (listeEleves: string[], n: number, i: number, appreciation: Appreciation) => string,
  *    sectionDisciplineHtml: (e: string, discipline: Discipline, i: number, appreciation: Appreciation) => string,
  *    ligneParDisciplineHtml: (eleve: string, k: string, x: Discipline | null, i: number, discs: Discipline[]) => string,
  *    apprParDisc: (zone: ElementDePage, i: number, discs: Discipline[]) => void,
- *    lierChamps: (zone: ElementDePage, i: number, discs: Discipline[]) => void}} MembresDeLEcranDesAppreciations */
+ *    lierChamps: (zone: ElementDePage, i: number, discs: Discipline[]) => void,
+ *    suivreLePositionnement: (zone: ElementDePage, e: string, k: string, i: number) => void}} MembresDeLEcranDesAppreciations */
 
 /** La pastille du compteur de bilans complets, dans la barre de l'onglet. */
 function compteurDuLivretHtml(/** @type {CompteurDuLivret} */ compteurLivret) {
@@ -37,11 +38,6 @@ function compteurDuLivretHtml(/** @type {CompteurDuLivret} */ compteurLivret) {
   const infoBulle =
     "Pastille verte : bilan complet (appréciation générale et au moins trois disciplines positionnées). Orange : marqué « à finir ». Vide : pas fini.";
   return html`<span class="resultatsLivretCompteur${complet ? " ok" : ""}" title="${infoBulle}">${compteurLivret.texte}</span>`;
-}
-/** Le bouton « Livret (LSU) » : orangé, avec la liste de ce qui manque, tant que les informations sont incomplètes. */
-function boutonDuLivretHtml(/** @type {string[]} */ manque) {
-  const infoBulle = manque.length ? "À compléter : " + manque.join(", ") : "Les informations du livret sont complètes";
-  return html`<button class="btn${manque.length ? " resultatsLivretAlerte" : ""}" id="resultatsInfosLivret" title="${infoBulle}">${svg("livre")} Livret (LSU)</button>`;
 }
 /** Les deux boutons « pour toute la page » de l'écran par discipline : proposer un brouillon partout, tout supprimer. */
 function boutonsTousPageHtml() {
@@ -55,29 +51,34 @@ function boutonsTousEleveHtml() {
   const supprimer = "Supprimer toutes les remarques de cet élève pour cette période (une confirmation est demandée)";
   return boutonsTousHtml(proposer, supprimer);
 }
-/** Le sélecteur des listes d'amorces du champ d'appréciation d'un élève (`e`) pour une rubrique (`k`). */
-const selecteurDesAmorcesDuChamp = (/** @type {string} */ e, /** @type {string} */ k) =>
-  `.resultatsAppreciationChamp[data-eleve="${CSS.escape(e)}"][data-cle-appreciation="${k}"] .resultatsAmorceChoix`;
+/** Le sélecteur du champ d'appréciation d'un élève (`e`) pour une rubrique (`k`). */
+const selecteurDuChamp = (/** @type {string} */ e, /** @type {string} */ k) =>
+  `.resultatsAppreciationChamp[data-eleve="${CSS.escape(e)}"][data-cle-appreciation="${k}"]`;
 /** Les deux boutons « pour tous » (proposer un brouillon dans les champs vides, tout supprimer), avec leurs info-bulles. */
 function boutonsTousHtml(/** @type {string} */ proposer, /** @type {string} */ supprimer) {
   const boutonProposer = html`<button class="btn mini resultatsProposerTous" data-proposer-tous title="${proposer}">${svg("ampoule")} Proposer pour les champs vides</button>`;
   return html`${boutonProposer}<button class="btn mini resultatsSupprimerTous" data-supprimer-tous title="${supprimer}">${svg("corbeille")} Tout supprimer</button>`;
 }
 
+/** Donne à une zone de texte la hauteur de ce qu'elle contient. @param {HTMLTextAreaElement} zoneTexte */
+function grandirAvecLeTexte(zoneTexte) {
+  zoneTexte.style.height = "auto";
+  zoneTexte.style.height = Math.min(zoneTexte.scrollHeight + 3, 360) + "px";
+}
+
 /** @type {MembresDeLEcranDesAppreciations & ThisType<ResultatsComplet>} */
 const membresDeLEcranDesAppreciations = {
   /* ---------- APPRÉCIATIONS ---------- */
   rendreAppr(sousBarre, zone) {
-    const listeEleves = eleves(),
+    const listeEleves = OrdreDesPrenoms.eleves("resultats"),
       decoupage = this.decoupe(),
       nombrePeriodes = decoupage.periodes.length;
     // période du livret : à défaut (ou si le découpage a changé), la période en cours
     if (!this.perA || this.perA > nombrePeriodes) this.perA = this.perLsuDe(this.periodeActuelle()) || 1;
     const i = this.perA,
       discs = this.discsLsu(i),
-      compteurLivret = this.compteur(i, discs),
-      manque = this.lsuManque();
-    // la barre du haut : périodes, « par élève / par discipline », compteur de bilans complets, bouton du livret
+      compteurLivret = this.compteur(i, discs);
+    // la barre du haut : périodes, « par élève / par discipline », compteur de bilans complets
     const periode = (/** @type {unknown} */ _, /** @type {number} */ indice) => {
       const infoBulle = `${decoupage.n} : périodes P${decoupage.periodes[indice].join(", P")} de l'appli`;
       return html`<button class="${i === indice + 1 ? "on" : ""}" data-periode-appreciation="${indice + 1}" title="${infoBulle}">${this.perNom(indice + 1)}</button>`;
@@ -90,8 +91,7 @@ const membresDeLEcranDesAppreciations = {
         ([cle, libelle]) =>
           html`<button class="${this.modeAppreciations === cle ? "on" : ""}" data-mode-appreciation="${cle}">${libelle}</button>`
       )}</div>
-      ${compteurDuLivretHtml(compteurLivret)}
-      <span style="flex:1"></span>${boutonDuLivretHtml(manque)}`;
+      ${compteurDuLivretHtml(compteurLivret)}`;
     // brancher la barre : chaque choix redessine l'onglet
     sousBarre.querySelectorAll("[data-periode-appreciation]").forEach(
       bouton =>
@@ -107,7 +107,6 @@ const membresDeLEcranDesAppreciations = {
           this.rendre();
         })
     );
-    elementExige("#resultatsInfosLivret", sousBarre).onclick = () => this.reglerLsu();
     // sans élèves, il n'y a rien à apprécier
     if (!listeEleves.length)
       return (zone.innerHTML = html`<div class="card seancesVide"><p>La liste de la classe est vide : ajoutez les élèves dans « Élèves ».</p></div>`);
@@ -125,7 +124,11 @@ const membresDeLEcranDesAppreciations = {
     const max = k === "g" ? LSU_LIM.generale : LSU_LIM.discipline;
     const proposer = html`<button class="btn mini resultatsProposer"
         title="Écrire un brouillon d'après les résultats de l'élève (réussites, points à consolider, évolution)">${svg("ampoule")} Proposer</button>`,
-      amorces = html`<select class="resultatsAmorceChoix" title="Insérer une amorce, à reprendre avec vos mots"><option value="">Amorces…</option>${this.amorcesHtml(k, e, i)}</select>`,
+      phrases = this.amorcesHtml(k, e, i),
+      // sans aucune phrase à proposer (la vie affective), pas de menu
+      amorces = String(phrases)
+        ? html`<select class="resultatsAmorceChoix" title="Insérer une amorce, à reprendre avec vos mots"><option value="">Amorces…</option>${phrases}</select>`
+        : "",
       compteur = html`<span class="resultatsCompteur${valeur.length > max * 0.9 ? " haut" : ""}">${valeur.length} / ${max}</span>`,
       supprimer = html`<button class="btn mini seanceSupprimer" title="Supprimer cette remarque (Ctrl+Z dans la case la remet)" \
         aria-label="Supprimer cette remarque">${svg("corbeille")}</button>`;
@@ -150,13 +153,12 @@ const membresDeLEcranDesAppreciations = {
   },
   /** L'écran « Par élève » : la liste des élèves et les champs d'appréciation de l'élève choisi. */
   apprParEleve(zone, i, discs) {
-    const listeEleves = eleves();
+    const listeEleves = OrdreDesPrenoms.eleves("resultats");
     // garder l'élève affiché s'il est toujours dans la classe, sinon prendre le premier
     if (!this.eleve || !listeEleves.includes(this.eleve)) this.eleve = listeEleves[0];
     const e = this.eleve,
       appreciation = this.appr(i, e) || { generale: "", disciplines: {}, positionnements: {} },
-      n = listeEleves.indexOf(e),
-      acc = this.lsu().eleves[e]?.acc || [];
+      n = listeEleves.indexOf(e);
     // à gauche la liste des élèves (avec pastille d'avancement), à droite l'appréciation générale puis une section par discipline
     const liste = listeEleves.map(
       eleve =>
@@ -174,7 +176,7 @@ const membresDeLEcranDesAppreciations = {
       ? discs.map(discipline => this.sectionDisciplineHtml(e, discipline, i, appreciation))
       : html`<p class="small">Aucune compétence pour cette période : ajoutez-en dans « Saisie ».</p>`;
     zone.innerHTML = html`<div class="resultatsAppreciations"><nav class="card resultatsAppreciationListe">${liste}</nav>
-      <div class="card resultatsAppreciationEleve">${this.teteEleveHtml(listeEleves, n, i, appreciation, acc)}
+      <div class="card resultatsAppreciationEleve">${this.teteEleveHtml(listeEleves, n, i, appreciation)}
         ${generale}
         ${sections}
       </div></div>`;
@@ -212,9 +214,9 @@ const membresDeLEcranDesAppreciations = {
         })
     );
   },
-  /** La tête de l'écran d'un élève : flèches, nom, marque « à finir » et son rappel, accompagnements, période, et les
-   *  boutons qui proposent ou suppriment toutes ses remarques. */
-  teteEleveHtml(listeEleves, n, i, appreciation, acc) {
+  /** La tête de l'écran d'un élève : flèches, nom, marque « à finir » et son rappel, période, et les boutons qui
+   *  proposent ou suppriment toutes ses remarques. */
+  teteEleveHtml(listeEleves, n, i, appreciation) {
     const e = listeEleves[n],
       aFinir = appreciation.rappel != null;
     const fleches = [
@@ -229,14 +231,11 @@ const membresDeLEcranDesAppreciations = {
       rappel = aFinir
         ? html`<button class="resultatsRappel" data-rap title="Modifier le rappel">${appreciation.rappel || "À finir"}</button>`
         : "";
-    const accompagnements = acc.map(
-      code => html`<b title="${LSU_ACC.find(ligneLsu => ligneLsu[0] === code)?.[1] || code}">${code}</b>`
-    );
     const periode = html`<span class="small">${this.perNom(i)} · d'après la grille (P${this.decoupe().periodes[i - 1].join(", P")})</span>`;
     return html`<div class="resultatsAppreciationEntete">${fleches}
         ${marque}
         ${rappel}
-        <span class="resultatsAccompagnements">${accompagnements}</span><span style="flex:1"></span>${periode}${boutonsTousEleveHtml()}</div>`;
+        <span style="flex:1"></span>${periode}${boutonsTousEleveHtml()}</div>`;
   },
   /** Une discipline dans l'écran d'un élève : sa réussite, son positionnement et son appréciation. */
   sectionDisciplineHtml(e, discipline, i, appreciation) {
@@ -275,7 +274,7 @@ const membresDeLEcranDesAppreciations = {
   },
   /** L'écran « Par discipline » : une discipline à la fois, tous les élèves. */
   apprParDisc(zone, i, discs) {
-    const listeEleves = eleves();
+    const listeEleves = OrdreDesPrenoms.eleves("resultats");
     if (this.discA !== "g" && !discs.some(discipline => discipline.k === this.discA)) this.discA = "g";
     const k = this.discA,
       x = k === "g" ? null : this.discInfo(k);
@@ -336,25 +335,26 @@ const membresDeLEcranDesAppreciations = {
         zoneCompteur.classList.toggle("ok", compteur.ok === compteur.n && compteur.n > 0);
       }
     };
-    const taille = (/** @type {HTMLTextAreaElement} */ zoneTexte) => {
-      zoneTexte.style.height = "auto";
-      zoneTexte.style.height = Math.min(zoneTexte.scrollHeight + 3, 360) + "px";
-    }; // la zone grandit avec le texte
     zone.querySelectorAll(".resultatsAppreciationChamp").forEach(zoneChamp => {
       const e = /** @type {string} */ (zoneChamp.dataset.eleve),
         k = /** @type {string} */ (zoneChamp.dataset.cleAppreciation),
         zoneTexte = /** @type {HTMLTextAreaElement} */ ($("textarea", zoneChamp)),
         compteur = /** @type {ElementDePage} */ ($(".resultatsCompteur", zoneChamp)),
         max = +zoneTexte.maxLength;
-      if (zoneTexte.value) requestAnimationFrame(() => taille(zoneTexte));
+      if (zoneTexte.value) requestAnimationFrame(() => grandirAvecLeTexte(zoneTexte));
       zoneTexte.oninput = () => {
-        taille(zoneTexte);
+        if (!this.encoreUnEleve(e)) return;
+        grandirAvecLeTexte(zoneTexte);
         const appreciation = this.appr(i, e, true);
         if (k === "g") appreciation.generale = zoneTexte.value;
         else appreciation.disciplines[k] = zoneTexte.value;
         compteur.textContent = `${zoneTexte.value.length} / ${max}`;
         compteur.classList.toggle("haut", zoneTexte.value.length > max * 0.9);
-        zoneChamp.classList.toggle("vide", !zoneTexte.value.trim());
+        // la proposition ouverte dit « Utiliser » sur un champ vide, « Remplacer » ou « Ajouter » dès qu'il a du texte
+        const etaitVide = zoneChamp.classList.contains("vide"),
+          estVide = zoneChamp.classList.toggle("vide", !zoneTexte.value.trim());
+        if (estVide !== etaitVide && $(".resultatsPropositionAffichee", zoneChamp))
+          this.panneauProposition(zoneChamp, e, k, i);
         this.ecrire();
         if (k === "g") etat(e);
       };
@@ -368,24 +368,25 @@ const membresDeLEcranDesAppreciations = {
           zoneTexte.oninput?.(new InputEvent("input"));
         }
       };
-      elementExige(".resultatsAmorceChoix", zoneChamp).onchange = evenement => {
-        const amorce = /** @type {HTMLInputElement} */ (evenement.target).value;
-        /** @type {HTMLInputElement} */ (evenement.target).value = "";
-        if (!amorce) return;
-        const curseur = zoneTexte.selectionStart ?? zoneTexte.value.length,
-          avant = zoneTexte.value.slice(0, curseur),
-          apres = zoneTexte.value.slice(curseur),
-          sep = avant && !/\s$/.test(avant) ? " " : "";
-        zoneTexte.value = (avant + sep + amorce + (apres && !/^\s/.test(apres) ? " " : "") + apres).slice(0, max);
-        zoneTexte.focus();
-        zoneTexte.oninput?.(new InputEvent("input"));
-      };
+      const menu = $(".resultatsAmorceChoix", zoneChamp);
+      if (menu)
+        menu.onchange = evenement => {
+          const amorce = /** @type {HTMLInputElement} */ (evenement.target).value;
+          /** @type {HTMLInputElement} */ (evenement.target).value = "";
+          if (!amorce) return;
+          const curseur = zoneTexte.selectionStart ?? zoneTexte.value.length,
+            avant = zoneTexte.value.slice(0, curseur),
+            apres = zoneTexte.value.slice(curseur),
+            sep = avant && !/\s$/.test(avant) ? " " : "";
+          ecrireDansLeChamp(zoneTexte, avant + sep + amorce + (apres && !/^\s/.test(apres) ? " " : "") + apres);
+        };
       elementExige(".resultatsProposer", zoneChamp).onclick = () => this.panneauProposition(zoneChamp, e, k, i);
     });
     zone.querySelectorAll(".resultatsPosition").forEach(etiquette => {
       const e = /** @type {string} */ (etiquette.dataset.eleve),
         k = /** @type {string} */ (etiquette.dataset.cleAppreciation);
       elementExige("select", etiquette).onchange = evenement => {
+        if (!this.encoreUnEleve(e)) return;
         const appreciation = this.appr(i, e, true);
         if (/** @type {HTMLInputElement} */ (evenement.target).value)
           appreciation.positionnements[k] = /** @type {HTMLInputElement} */ (evenement.target).value;
@@ -393,11 +394,19 @@ const membresDeLEcranDesAppreciations = {
         this.ecrire();
         elementExige(".resultatsPositionPastille", etiquette).outerHTML = html`${this.chipPos(e, k, i)}`;
         etat(e);
-        zone
-          .querySelectorAll(selecteurDesAmorcesDuChamp(e, k))
-          .forEach(menu => (menu.innerHTML = html`<option value="">Amorces…</option>${this.amorcesHtml(k, e, i)}`));
+        this.suivreLePositionnement(zone, e, k, i);
       };
     });
+  },
+  /** Les phrases suivent le positionnement choisi, dans le champ de la discipline et dans celui de l'appréciation générale : les
+   *  amorces du menu, et la proposition si elle est ouverte. Le texte déjà écrit ne change pas. */
+  suivreLePositionnement(zone, e, k, i) {
+    for (const cle of [k, "g"])
+      zone.querySelectorAll(selecteurDuChamp(e, cle)).forEach(zoneChamp => {
+        const menu = $(".resultatsAmorceChoix", zoneChamp);
+        if (menu) menu.innerHTML = html`<option value="">Amorces…</option>${this.amorcesHtml(cle, e, i)}`;
+        if ($(".resultatsPropositionAffichee", zoneChamp)) this.panneauProposition(zoneChamp, e, cle, i);
+      });
   },
 };
 

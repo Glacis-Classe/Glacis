@@ -18,6 +18,9 @@
 </style>
 </head>
 <body>
+<!-- dessin partagé des icônes : le fond bleu du cadre de l'Accueil (coeur/icones-illustrees.js). Écrit ici une seule fois, dans un svg
+     vide mais jamais masqué (un dégradé d'un svg en display:none ne se dessine pas), car l'icône est posée plusieurs fois -->
+<svg class="dessinsPartages" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="degradeDuCadreDAccueil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfeafd"/><stop offset=".45" stop-color="#c3dafb"/><stop offset="1" stop-color="#8fb9f5"/></linearGradient></defs></svg>
 <div id="app">
   <!-- BARRE DE MENUS (coeur/acces-rapides.js) : à gauche, le nom de l'écran ou ses onglets (Tableaux, Rituels) ;
        à droite, les accès rapides en icônes, la date et l'heure. Toujours visible, sauf en plein écran de travail. -->
@@ -26,15 +29,19 @@
     <div class="calqueDecor" id="decoTop"></div>
     <div id="barreGauche"><div id="barreTitre"><b>Glacis</b><span id="bmEcran">Accueil</span></div></div>
     <div class="spacer"></div>
-    <button id="chipRemp" class="pastilleEtat hidden" title="Notice, message et journée du remplaçant" aria-haspopup="menu"><svg class="iconeSvg" viewBox="0 0 24 24"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M7.5 9h9M7.5 12.5h6"/></svg><span class="barreTexte">Remplaçant·e</span></button>
+    <button id="chipRemp" class="pastilleEtat hidden" title="Notice, message et journée du remplaçant" aria-haspopup="menu"><svg class="iconeSvg" data-icone="message"></svg><span class="barreTexte">Remplaçant·e</span></button>
     <button id="chipVerrou" class="pastilleEtat hidden" title="Verrouiller Glacis (code)"><svg class="iconeSvg" data-icone="verrou"></svg><span class="barreTexte">Verrouiller</span></button>
-    <button id="chipRappel" title="Rappels"><b>!</b></button>
-    <button id="chipPresents" title="L'appel"></button>
-    <button id="chipCantine" class="chip" title="Appel de la cantine"></button>
-    <button id="chipEncre" class="hidden" title="Écrire par-dessus l'écran (mode TBI)" aria-label="Écrire par-dessus l'écran"><svg class="iconeSvg" data-icone="stylo"></svg></button>
-    <button id="chipProjecteur" data-act="projecteur" title="Projecteur : éclairer une partie de l'écran" aria-label="Projecteur" aria-pressed="false"><svg class="iconeSvg" data-icone="projecteur"></svg></button>
+    <!-- le projecteur est à part, devant : en mode TBI il est dans la capsule du bas ou dans le dock des tableaux -->
+    <button id="chipProjecteur" class="boutonDuProjecteur" data-act="projecteur" title="Projecteur : éclairer une partie de l'écran" aria-label="Projecteur" aria-pressed="false"><svg class="iconeSvg" data-icone="projecteur"></svg></button>
+    <span class="filetDeLaBarre" id="filetDuProjecteur"></span>
+    <!-- ce qu'on ouvre -->
     <button id="chipDocs" data-act="documents" title="Documents de la classe (touche D)" aria-label="Documents de la classe"><svg class="iconeSvg" data-icone="dossier"></svg></button>
     <button id="chipSites" class="hidden" data-act="sites" title="Sites internet enregistrés" aria-label="Sites internet enregistrés" aria-haspopup="dialog"><svg class="iconeSvg" data-icone="globe"></svg></button>
+    <span class="filetDeLaBarre"></span>
+    <!-- ce qui renseigne -->
+    <button id="chipRappel" title="Rappels"><svg class="iconeSvg" data-icone="cloche"></svg></button>
+    <button id="chipPresents" title="L'appel"></button>
+    <button id="chipCantine" class="chip" title="Appel de la cantine"></button>
     <div id="dateTags"></div>
     <div id="date"></div>
     <div id="horlogeBandeau"></div>
@@ -72,7 +79,7 @@
         <div class="card" id="friseJournee">
           <div class="friseHaut"><div id="friseTitre"></div>
             <button type="button" class="btn hidden" id="boutonAutreDemi"></button><div class="friseBas">
-            <button class="btn" id="btnPlan" title="Ajouter, déplacer, supprimer une activité">✎ Modifier</button>
+            <button class="btn" id="btnPlan" title="Ajouter, déplacer, supprimer une activité"><svg class="iconeSvg iconeDansTexte" data-icone="crayonEdit"></svg>Modifier</button>
             <button type="button" class="boutonPictogramme" id="btnRapportJour" title="Rapport du jour : ce qui est fait, en partie, à revoir, pas fait, à reprendre" aria-label="Rapport du jour"><svg class="iconeSvg" data-icone="notes"></svg></button>
             <button type="button" class="boutonPictogramme" id="btnRapport" title="Rapport de la semaine : toutes les activités, faites ou à reprendre" aria-label="Rapport de la semaine"><svg class="iconeSvg" data-icone="semaine"></svg></button></div></div>
           <div id="rows"></div>
@@ -101,7 +108,7 @@
     <div class="sideMilieu">
       <div class="separateurBarre"><div class="calqueDecor" id="decoSide"></div></div>
     </div>
-    <button class="boutonLateral" data-act="ecran"><svg class="iconeSvg" data-icone="ecran"></svg>Plein écran</button>
+    <button class="boutonLateral" data-act="ecran"><svg class="iconeSvg" data-icone="pleinEcran"></svg>Plein écran</button>
     <button class="boutonLateral" data-act="reglages"><svg class="iconeSvg" data-icone="reglages"></svg>Réglages</button>
   </nav>
   <div id="sideLiens" class="sitesInternetFenetre hidden" role="dialog" aria-label="Sites internet"></div>

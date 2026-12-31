@@ -4,6 +4,7 @@
    semaine, les jours préparés et leurs identifiants, les dates écrites librement dans un cahier Word, et les fiches de
    préparation liées à une activité. Une journée fictive de quatre créneaux, un jeudi. */
 import { Store } from "./dossier-en-memoire.mjs";
+import { tableauWord } from "./tableau-word.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { CAL_DEFAUT, dateDuTexte } from "../../src/calendrier/calendrier.js";
 import { Dialogue } from "../../src/coeur/dialogues.js";
@@ -19,7 +20,7 @@ import {
   planDuJour,
 } from "../../src/journee/edt-modele.js";
 import { JourneeFaites } from "../../src/journee/journee-faites.js";
-import { CJD, cjLireTableau, cjTesterJour } from "../../src/journee/lecture-cahier-journal.js";
+import { CJD, cjLireTableau, cjTesterJour, nouvelleLecture } from "../../src/journee/lecture-cahier-journal.js";
 import { hhmm, mdVersHtml, Rapport } from "../../src/journee/rapport.js";
 import { Annuler } from "../../src/preparer/annuler.js";
 import { FichesPrep } from "../../src/preparer/fiches-preparation.js";
@@ -245,31 +246,13 @@ bloc("dates écrites librement : jour, mois abrégé, année absente ou sur deux
   egal(["décembre", "déc", "juil", "ju", "lundi"].map(CJD.mois, CJD), [11, 11, 6, -1, -1]);
 });
 
-/* un tableau Word réduit à ce que la lecture emploie : une cellule est une liste de paragraphes */
-const noeudTexte = texte => ({
-  localName: "p",
-  querySelectorAll: () => [{ localName: "t", textContent: texte }],
-});
-/** Une case de tableau Word : un paragraphe par ligne. */
-const cellule = texte => {
-  const lignes = texte.split("\n").map(noeudTexte);
-  return {
-    localName: "tc",
-    getElementsByTagNameNS: () => lignes,
-    querySelectorAll: () => [{ localName: "t", textContent: texte }],
-  };
-};
-const tableau = lignes => ({
-  children: lignes.map(textes => ({ localName: "tr", children: textes.map(cellule) })),
-});
-
 bloc("tableau d'un cahier Word : colonnes reconnues par leur titre, jour dans le tableau, niveaux", () => {
   classe({ eleves: { niveaux: ["CP", "CE1"] } });
-  const etat = { ref: null, jours: {}, avecHeures: new Set(), courant: null };
+  const etat = nouvelleLecture();
   egal(cjTesterJour(etat, "Semaine du 2 novembre 2026"), false);
   cjLireTableau(
     etat,
-    tableau([
+    tableauWord([
       ["Jeudi"],
       ["Niveau", "Activité", "Horaires", "Objectif", "Matériel"],
       ["", "Lecture\nLe son ou", "8h30 - 9 h", "Lire des syllabes", "Ardoise"],
@@ -285,9 +268,9 @@ bloc("tableau d'un cahier Word : colonnes reconnues par leur titre, jour dans le
   egal([lecture.contenu, lecture.materiel, lecture.type], ["Lire des syllabes", "Ardoise", "francais"]);
   egal([mesures.niveau, mesures.debut, mesures.fin], ["CE1", "09:00", "09:30"]);
   egal([jardin.titre, jardin.parallele, jardin.debut], ["Jardin", true, ""]);
-  egal([...etat.avecHeures], ["2026-11-05"]);
-  const sansJour = { ref: null, jours: {}, avecHeures: new Set(), courant: null };
-  cjLireTableau(sansJour, tableau([["8h30", "Lecture", "", "", ""]]));
+  egal([lecture.horaire, jardin.horaire], ["8h30 - 9 h", ""]);
+  const sansJour = nouvelleLecture();
+  cjLireTableau(sansJour, tableauWord([["8h30", "Lecture", "", "", ""]]));
   egal(sansJour.jours, {}, "aucun jour connu : rien n'est rangé au hasard");
 });
 
@@ -298,12 +281,12 @@ bloc("fiche de préparation : liée, remplacée, copiée, puis supprimée avec t
     ),
     autre = FichesPrep.enregistrer(FichesPrep.nouvelle({ titre: "Dictée" }));
   egal(FichesPrep.total(fiche), 25);
-  const lecture = rang => ({ quoi: "jour", date: "2026-11-05", i: rang, activite: creneaux(JEUDI)[rang] });
+  const lecture = rang => ({ quoi: "jour", date: "2026-11-05", activite: creneaux(JEUDI)[rang] });
   egal(await FichesPrep.lier(autre, lecture(0)), true);
   egal(await FichesPrep.lier(fiche, lecture(0)), true);
   egal(FichesPrep.deActivite(creneaux(JEUDI)[0]).titre, "Le son ou", "une seule fiche par activité");
   egal(FichesPrep.usages(autre.id), []);
-  await FichesPrep.lier(fiche, { quoi: "type", jour: "jeudi", i: 1, activite: PLAN[1] });
+  await FichesPrep.lier(fiche, { quoi: "type", jour: "jeudi", activite: PLAN[1] });
   egal(FichesPrep.usages(fiche.id).map(FichesPrep.usageTexte), ["Jeudi 5 novembre · Lecture", "Chaque jeudi · Calcul"]);
   egal(Annuler.pile.length, 3, "chaque lien s'annule");
 

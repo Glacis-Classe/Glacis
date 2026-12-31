@@ -13,7 +13,10 @@ import { maintenant, texteDeLaDate } from "../../src/coeur/temps.js";
 import "../../src/coeur/travail-remplacant.js"; // déclare « remplacement »
 import "../../src/resultats/resultats.js"; // déclare « resultats »
 
-const AUJOURD_HUI = texteDeLaDate(maintenant()),
+/* Les tests de logique simulent une heure par l'adresse (« ?t= », page-vide.mjs) : le jour de l'adresse n'est donc pas celui
+   de l'ordinateur. */
+const AUJOURD_HUI = texteDeLaDate(new Date()),
+  JOUR_DE_L_ADRESSE = texteDeLaDate(maintenant()),
   HIER = "2026-09-01";
 const ELEVES = { liste: ["Alice", "Bastien"] },
   RESULTATS = { competences: [], evals: { lecture: { Alice: { code: "A" } } } };
@@ -91,6 +94,8 @@ bloc(
       ),
       ["ferme", "lecture", "passager", "ouvert", "ferme", "ouvert", "ferme"]
     );
+    vrai(JOUR_DE_L_ADRESSE !== AUJOURD_HUI, "l'adresse simule un autre jour");
+    egal(DroitsAcces.droit("jour:" + JOUR_DE_L_ADRESSE), "ferme", "l'adresse de la page n'ouvre pas un autre jour");
     ModeRemplacant.noter(false);
   }
 );
@@ -158,12 +163,44 @@ bloc(
     egal(Store.get("prefs").theme, "noel", "le réglage essayé se voit");
     Store.set("remplacement", { jours: [AUJOURD_HUI], programmes: {}, relais: null });
     await quitterLeMode();
-    clearInterval(Dossier._minuterieVerrou); // le dossier relu signale ce poste chaque minute : cela retiendrait le test
     egal(ModeRemplacant.actif(), false);
     egal(localStorage.getItem(ModeRemplacant.cle), null);
     egal(Store.get("prefs").theme, "automne", "le réglage de l'enseignant revient");
     egal(Store.get("resultats").evals.lecture.Alice.code, "A", "les résultats se lisent de nouveau");
     egal(Store.get("remplacement").jours, [AUJOURD_HUI], "le travail du remplaçant reste");
     vrai((await fichiersDuDossier()).includes("resultats/resultats.json"));
+  }
+);
+
+bloc(
+  "droits : une fenêtre qui dormait apprend le mode avant d'écrire, et le suit sans rien changer pour les autres",
+  async () => {
+    classe();
+    const edt = Store.get("edt");
+    localStorage.setItem(ModeRemplacant.cle, "1"); // une autre fenêtre vient de passer la classe à un remplaçant
+    vrai(ModeRemplacant.changeAilleurs() && !ModeRemplacant.actif(), "cette fenêtre ne l'a pas encore suivie");
+    Store.set("edt", { jours: {} });
+    egal(Store.get("edt"), edt, "l'emploi du temps de l'enseignant ne change pas");
+    Store.set("tirage", { ...Store.get("tirage"), passes: ["Alice"] });
+    egal(Store.get("tirage").passes, ["Alice"], "ce que tient un remplaçant s'enregistre");
+    let ecrit = false;
+    await engagerLeMode({
+      suite: true,
+      fermerLesEcrans: () => {
+        Store.set("edt", { ...edt, source: "texte en cours" }); // le champ que l'enseignant remplissait
+        ecrit = Store.pasEncoreEcrite("edt");
+      },
+    });
+    vrai(ecrit && ModeRemplacant.actif(), "ce que l'enseignant écrivait s'enregistre, puis le mode s'engage");
+    egal((await lireFichier(Store.chemin("edt"))).source, "texte en cours", "le texte est dans le dossier");
+    localStorage.removeItem(ModeRemplacant.cle); // l'enseignant a repris sa classe dans l'autre fenêtre…
+    const fin = quitterLeMode(true);
+    localStorage.setItem(ModeRemplacant.cle, "1"); // … puis l'a confiée de nouveau
+    await fin;
+    vrai(
+      ModeRemplacant.enregistre() && ModeRemplacant.changeAilleurs(),
+      "suivre l'autre fenêtre n'efface pas son nouveau choix"
+    );
+    ModeRemplacant.noter(false);
   }
 );

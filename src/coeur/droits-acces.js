@@ -1,6 +1,6 @@
 /* Les droits du mode remplaçant : pour chaque donnée de la classe et chaque sous-dossier, ce qu'un remplaçant peut lire et
    écrire tant que l'enseignant n'a pas repris la main.
-   Couche : socle (coeur/). Emploie le mode (edition.js), le dossier filtré (dossier-filtre.js) et la date (temps.js) ;
+   Couche : socle (coeur/). Emploie le mode (edition.js), le dossier filtré (dossier-filtre.js) et les dates (temps.js) ;
      employé par le stockage (coeur/stockage.js), par où passent toutes les lectures et toutes les écritures.
    Données : aucune. Cette table dit qui peut, le stockage applique.
    Accroches : aucune.
@@ -9,7 +9,7 @@
      nouvelle est fermée tant qu'elle n'est pas inscrite ici (tests/logique/droits-acces.test.js le rappelle).
    Limite : la table ferme Glacis, pas les fichiers. Qui ouvre le dossier de la classe avec un autre logiciel y lit tout. */
 import { filtrerLeDossier } from "./dossier-filtre.js";
-import { ModeRemplacant } from "./edition.js";
+import { DEMO, ModeRemplacant } from "./edition.js";
 import { maintenant, texteDeLaDate } from "./temps.js";
 
 /** Ce qu'un remplaçant peut faire d'une donnée. « ouvert » : la lire et l'enregistrer ; « passager » : la changer, mais
@@ -21,7 +21,7 @@ const DONNEES_PAR_DROIT = Object.freeze({
   /** La vie de la classe, que le remplaçant tient à jour. */
   ouvert: ["tirage", "metiers", "remplacement"],
   /** Ce qu'il peut essayer ou régler sans rien changer pour l'enseignant ; au calendrier, cocher le jour avec les élèves. */
-  passager: ["prefs", "rappels", "sons", "themes", "atelier", "plans", "cal"],
+  passager: ["prefs", "rappels", "sons", "themes", "atelier", "plans", "cal", "ordreDesPrenoms"],
   /** Ce que l'enseignant a préparé. */
   lecture: ["eleves", "cantine", "edt", "cj", "graphemes", "structure", "fiches"],
   /** Ce qui évalue un élève. */
@@ -47,15 +47,28 @@ const estDans = (chemin, dossiers) => dossiers.some(dossier => chemin === dossie
 const refus = nom =>
   new DOMException(`« ${nom} » n'est pas modifié : Glacis est en mode remplaçant.`, "NoModificationAllowedError");
 
+/** Le jour dont le remplaçant tient la journée : celui de l'ordinateur, que l'adresse de la page (« ?t= ») ne change pas.
+ *  Seule la classe de démonstration, fictive, suit l'heure qu'elle simule. @returns {string} « AAAA-MM-JJ » */
+const jourDuRemplacement = () => texteDeLaDate(DEMO ? maintenant() : new Date());
+
+/** Ce qu'un remplaçant peut faire d'une donnée. Seul le jour même est ouvert : les autres gardent des motifs d'absence, des
+ *  notes et des messages. @param {string} cle la clé de Store @returns {Droit} */
+function droitDuRemplacant(cle) {
+  if (cle.startsWith("jour:")) return cle === "jour:" + jourDuRemplacement() ? "ouvert" : "ferme";
+  return DROITS.get(cle) || "ferme";
+}
+
 /** Les droits du mode remplaçant ; hors de ce mode, tout est ouvert. */
 const DroitsAcces = {
   DONNEES_PAR_DROIT,
-  /** Le droit d'une donnée. Seul le jour même est ouvert : les autres gardent des motifs d'absence, des notes et des
-   *  messages. @param {string} cle la clé de Store @returns {Droit} */
+  /** Le droit d'une donnée. @param {string} cle la clé de Store @returns {Droit} */
   droit(cle) {
-    if (!ModeRemplacant.actif()) return "ouvert";
-    if (cle.startsWith("jour:")) return cle === "jour:" + texteDeLaDate(maintenant()) ? "ouvert" : "ferme";
-    return DROITS.get(cle) || "ferme";
+    return ModeRemplacant.actif() ? droitDuRemplacant(cle) : "ouvert";
+  },
+  /** Le droit d'enregistrer une donnée, demandé à chaque changement. Une fenêtre qui dormait quand une autre a passé la classe à un
+   *  remplaçant l'apprend ici, avant d'écrire. @param {string} cle @returns {Droit} */
+  droitDEcrire(cle) {
+    return ModeRemplacant.changeAilleurs() && !ModeRemplacant.actif() ? droitDuRemplacant(cle) : this.droit(cle);
   },
   /** Vrai si la donnée peut être lue. @param {string} cle */
   lisible(cle) {

@@ -12,7 +12,7 @@ import { $, elementExige } from "./page.js";
 let vue = "journee";
 /** Ce qu'un écran déclare de sa vue (le détail est sous declarerVue).
  *  @typedef {{rendre?: () => void, quitter?: () => void, titre?: () => string | undefined, suitLaLargeur?: boolean,
- *    reglages?: ReglagesDeVue, protegee?: boolean, encre?: () => string | null | undefined,
+ *    reglages?: ReglagesDeVue, encre?: () => string | null | undefined,
  *    ouvrir?: (...sujet: any[]) => unknown, url?: () => string | undefined}} Vue */
 /** La ligne des réglages repliable d'une vue (Rituels) : repliée ? la replier ou la déplier ; le niveau, écrit à côté.
  *  @typedef {{replies: () => boolean, basculer: () => void, niveau: () => string}} ReglagesDeVue */
@@ -23,7 +23,7 @@ const VUES = {};
  *  @param {Vue} defaut
  *    rendre : la dessiner (à chaque affichage) ; quitter : ce qu'il faut arrêter en la quittant ; titre : son nom dans
  *    la barre de menus quand il change (une appli) ; suitLaLargeur : à redessiner quand la page change de largeur ;
- *    reglages : ses réglages repliables (Rituels : replies(), basculer(), niveau()) ; protegee : protégée par le code ;
+ *    reglages : ses réglages repliables (Rituels : replies(), basculer(), niveau()) ;
  *    encre : la clé de l'encre de la surcouche (un rituel, une appli) ; ouvrir : l'afficher sur un sujet donné
  *    (Préparer : un outil et une date ; voir ouvrirVue) ; url : l'adresse du site affiché (vue « site ») */
 function declarerVue(id, defaut) {
@@ -42,10 +42,6 @@ function encreDeVue(nomVue) {
  *  @returns {ReglagesDeVue} */
 function reglagesDeVue(nomVue) {
   return /** @type {ReglagesDeVue} */ (VUES[nomVue]?.reglages);
-}
-/** Vrai si la vue affichée est protégée par le code (Résultats) : elle se redessine au verrouillage. */
-function vueProtegee() {
-  return !!VUES[vue]?.protegee;
 }
 /** Affiche une vue sur un sujet donné (Préparer › La semaine d'un lundi…), par ce qu'elle a déclaré (ouvrir) : un
  *  module peut ainsi ouvrir un écran sans l'importer (raison d'origine : le cahier journal Word ouvrait Préparer).
@@ -122,7 +118,6 @@ export {
   titreDeVue,
   encreDeVue,
   reglagesDeVue,
-  vueProtegee,
   ouvrirVue,
   rendreVueActuelle,
   suivreLaLargeur,

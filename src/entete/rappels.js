@@ -1,4 +1,4 @@
-/* Rappels : le « ! » à côté des présents, les alarmes (heure, son, « C'est noté ») et le panneau à deux onglets.
+/* Rappels : la cloche à côté des présents, les alarmes (heure, son, « C'est noté ») et le panneau à deux onglets.
    Couche : fonctions (entete/). Emploie calendrier/calendrier.js (Cal, ajouterJours, dIso : jours de classe, raccourcis de
      date) et le socle. L'onglet Notes (notes.js) s'y inscrit (Rappels.declarerOngletNotes) : ce module ne l'emploie pas.
    Données : Store « rappels » (reglages/rappels.json : { liste }, alarmes et notes) et Store « sons » (reglages/sons.json :
@@ -6,7 +6,7 @@
      par Rappels (sauver, nettoyer ; enregistrer remplace tout, pour l'édition Remplaçant) : les autres modules appellent ces
      méthodes.
    Accroches : aucune écoutée ; demarrage/demarrage.js appelle Rappels.maj à chaque tour de la cadence (forcé à chaque
-     minute), Rappels.nettoyer au départ et ouvre le panneau depuis la pastille « ! » ; journee/rendu.js emploie rpSynth et
+     minute), Rappels.nettoyer au départ et ouvre le panneau depuis la cloche de la barre ; journee/rendu.js emploie rpSynth et
      SONS_RAPPEL (son d'avertissement avant la fin d'une activité) ;
      journee/widgets-classe.js lit la liste (notes de l'Accueil) ; Panneaux.basculer ouvre le panneau « rappels ».
    Pourquoi ainsi : (1) la boucle avec notes.js est coupée : l'onglet Notes s'inscrit au chargement, il importe ce
@@ -162,7 +162,7 @@ const Sonnerie = {
       ...this.perso().map(
         /** @param {{id: string, nom: string}} autreSon */ /** @returns {[string, string]} */ autreSon => [
           "perso:" + autreSon.id,
-          "🎵 " + autreSon.nom,
+          autreSon.nom,
         ]
       ),
     ];
@@ -284,7 +284,7 @@ const Sonnerie = {
  *  @typedef {{notes: () => Rappel[], html: () => string, brancher: (conteneur: HTMLElement) => void,
  *    editeur: (conteneur: HTMLElement) => void}} OngletDesNotes */
 /** Les rappels : le cœur (ce module : la liste, les états, l'heure) et les membres de ses parties, qui entrent par
- *  declarerPartie (le « ! » et l'alerte : rappels-alerte.js ; le panneau : rappels-panneau.js ; la saisie :
+ *  declarerPartie (la cloche et l'alerte : rappels-alerte.js ; le panneau : rappels-panneau.js ; la saisie :
  *  rappels-formulaire.js).
  *  @typedef {CoeurDesRappels & import("./rappels-alerte.js").MembresDeLAlerte
  *    & import("./rappels-panneau.js").MembresDuPanneauDesRappels

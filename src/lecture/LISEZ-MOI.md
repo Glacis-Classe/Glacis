@@ -29,6 +29,8 @@ repérer les lettres muettes, et dit quels graphèmes (lettres ou groupes de let
 | `syllabaire-donnees.js` | les graphèmes (attaques, voyelles, finales), les règles et l'ordre d'une progression ; le tirage au hasard évite les rencontres que les élèves ne savent pas encore lire |
 | `graphemes-etudies.js` | ce que la classe a déjà étudié |
 | `couleurs-du-texte.js` | pour chaque caractère d'un texte, la couleur de sa syllabe ou celle des lettres muettes |
+| `mots-choisis.js` | les mots que l'enseignant a choisis : un numéro de page ou de paragraphe, un rang, et ce qu'il y pose (couleurs, ponts, les deux) |
+| `teintes.js` | une teinte de syllabe : sa couleur, et son trait en noir et blanc (gras ; creux dans un PDF, sur fond gris dans un Word) |
 | `pdf-colorier.js` | colorier un PDF : l'enchaînement, et le bilan (lettres coloriées, signes illisibles) |
 | `pdf-bibliotheque.js` | ouvrir et enregistrer un PDF, lire ses objets (cœur de @cantoo/pdf-lib, chargé au premier PDF) |
 | `pdf-ordres.js` | découper le contenu d'une page en ordres de dessin |
@@ -39,9 +41,9 @@ repérer les lettres muettes, et dit quels graphèmes (lettres ou groupes de let
 | `pdf-reecriture.js`, `pdf-ponts.js` | réécrire la page avec les couleurs ; dessiner les ponts |
 | `pdf-mots.js` | où chaque mot est écrit sur sa page, et les zones à laisser telles quelles |
 | `encre-sombre.js` | une encre assez foncée pour être recoloriée, un fond trop foncé, une police de pictogrammes |
-| `document-colorie.js` | commun à Word et à LibreOffice : couper le texte, tenir le bilan, refaire le fichier |
+| `document-colorie.js` | commun à Word et à LibreOffice : couper le texte, séparer les ponts d'un petit vide, choisir le fond d'une syllabe, tenir le bilan, refaire le fichier |
 | `word-colorier.js` | colorier un document Word |
-| `word-encres.js`, `word-tableaux.js`, `word-formes.js` | l'encre et le fond d'un passage, d'après ses styles, son tableau, sa forme |
+| `word-encres.js`, `word-tableaux.js`, `word-formes.js`, `word-theme.js` | l'encre et le fond d'un passage, d'après ses styles, son tableau, sa forme et le thème du document |
 | `odt-colorier.js`, `odt-encres.js` | colorier un document LibreOffice ; l'encre et le fond d'un passage |
 
 ## Ce que ce dossier ne fait pas

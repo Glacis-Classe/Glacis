@@ -72,7 +72,7 @@ function htmlDuChoix(lecture, liste) {
     .map(recent => liste.findIndex(document => cleD(document) === cleD(recent)))
     .filter(i => i >= 0)
     .slice(0, 5);
-  if (rec.length && liste.length > 6) groupes["⏱ Récemment ouverts"] = rec.map(i => ({ ...liste[i], i, rec: true }));
+  if (rec.length && liste.length > 6) groupes["Récemment ouverts"] = rec.map(i => ({ ...liste[i], i, rec: true }));
   liste.forEach((document, i) => (groupes[document.chemin.join(" › ") || "documents"] ||= []).push({ ...document, i }));
   const groupesHtml = Object.entries(groupes)
     .map(
@@ -93,7 +93,7 @@ function htmlDuChoix(lecture, liste) {
   else {
     const rechercheHtml =
       liste.length > 6
-        ? `<input type="search" id="lectureChercher" class="lectureRecherche" placeholder="🔍 Chercher un document (nom ou dossier)…" autocomplete="off">`
+        ? `<input type="search" id="lectureChercher" class="lectureRecherche" placeholder="Chercher un document (nom ou dossier)…" autocomplete="off">`
         : "";
     listeHtml = `${rechercheHtml}<div class="lectureListe">${groupesHtml}<p class="small lectureRien hidden">Aucun document ne correspond.</p></div>`;
   }

@@ -8,13 +8,16 @@
      reste une partie de Cantine, qui garde son état (mois affiché, jour choisi). */
 import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { Code } from "../coeur/code-protection.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { svg } from "../coeur/icones.js";
 import { elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
-import { telechargerFichier } from "../coeur/telechargement.js";
+import { telechargerLeTableau } from "../coeur/tableau-csv.js";
 import { dateTexte, JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { absentsDuJourTexte, Cantine } from "./cantine.js";
-import { eleves } from "./eleves-et-appel.js";
+import { disposerLesPrenoms } from "./colonnes-de-prenoms.js";
+import { elevesEntre } from "./eleves-et-appel.js";
+import { OrdreDesPrenoms } from "./ordre-des-prenoms.js";
 
 /** @typedef {import("./cantine.js").CantineComplete} CantineComplete */
 /** @typedef {import("./cantine.js").CantineDuJour} CantineDuJour */
@@ -46,12 +49,24 @@ const cnListeJours = (jours, jourChoisi) =>
       const contenuHtml = html`<span>${nomDuJour}</span><b>${donneesJour.can ? n : "—"}</b><i>${etatDeLAppelHtml(donneesJour.can)}</i>`;
       return html`<button class="jourHistoriqueCantine${jourChoisi === date ? " on" : ""}" data-jour-cantine="${date}">${contenuHtml}</button>`;
     });
+/** Les élèves du mois : ceux de la classe à un moment du mois, même partis depuis, et tous ceux qui ont mangé.
+ *  @param {Object<string, number>} compte @param {number} y @param {number} mois @returns {string[]} */
+const elevesDuMois = (compte, y, mois) =>
+  OrdreDesPrenoms.ranger("cantine", [
+    ...new Set([
+      ...elevesEntre(texteDeLaDate(new Date(y, mois, 1)), texteDeLaDate(new Date(y, mois + 1, 0))),
+      ...Object.keys(compte),
+    ]),
+  ]);
 /* le récapitulatif du mois : repas de chaque élève (affiché tant qu'aucun jour n'est choisi) */
-/** @param {Object<string, number>} compte @returns {string} HTML */
-const cnRepasDuMois = compte =>
-  html`<h4>Repas du mois par élève</h4><div class="cantineCompteurRepas">${eleves().map(
+/** @param {Object<string, number>} compte @param {string[]} noms @returns {string} HTML */
+const cnRepasDuMois = (compte, noms) =>
+  html`<h4>Repas du mois par élève</h4><div class="cantineCompteurRepas">${noms.map(
     eleve => html`<span class="tag">${eleve} <b>${compte[eleve] || 0}</b></span>`
   )}</div>`;
+
+/* un repas se corrige d'un clic, code demandé à chaque fois ; l'historique lui-même se lit sans code */
+const CORRIGER_LA_CANTINE = declarerEcranProtege("Corriger l'historique de la cantine", { seulementUnGeste: true });
 
 /** @type {MembresDeLHistorique & ThisType<CantineComplete>} */
 const membresDeLHistorique = {
@@ -98,7 +113,7 @@ const membresDeLHistorique = {
         <button class="btn" id="cantineTelechargerMois" title="Tableau à ouvrir dans un tableur">Télécharger le mois (.csv)</button></div>
       <div class="cantineHistoriqueGrille">
         <div class="cantineHistoriqueListeJours">${jours.length ? cnListeJours(jours, this.selectionHistorique) : html`<p class="small">Aucun jour de classe passé ce mois-ci.</p>`}</div>
-        <div class="cantineHistoriqueDetail">${selection ? this.detailHtml(selection) : cnRepasDuMois(compte)}</div></div></div>`;
+        <div class="cantineHistoriqueDetail">${selection ? this.detailHtml(selection) : cnRepasDuMois(compte, elevesDuMois(compte, y, mois))}</div></div></div>`;
     this.lierMois(zone, y, mois);
     // un clic sur un jour le sélectionne, un second clic le désélectionne
     zone.querySelectorAll("[data-jour-cantine]").forEach(
@@ -112,7 +127,9 @@ const membresDeLHistorique = {
         })
     );
     elementExige("#cantineTelechargerMois", zone).onclick = () => this.exporterCsvHisto(jours, compte, y, mois);
-    if (selection) this.corrigerJour(zone, selection);
+    if (!selection) return;
+    disposerLesPrenoms(elementExige("#cantineHistoriqueEleves", zone), "cantine");
+    this.corrigerJour(zone, selection);
   },
   /** Ouvre l'historique sur ce jour, prêt à corriger (l'écran « Inscrire à l'avance » y mène pour un jour passé). */
   montrerDansLHistorique(date) {
@@ -134,29 +151,22 @@ const membresDeLHistorique = {
   },
   /* télécharge le mois en .csv : un élève par ligne, un repas (1) par jour de classe, le total */
   exporterCsvHisto(jours, compte, y, mois) {
-    const lignes = [["Élève", ...jours.map(donneesJour => texteDeLaDate(donneesJour.date)), "Total"].join(";")];
-    eleves().forEach(eleve =>
-      lignes.push(
-        [
-          eleve,
-          ...jours.map(donneesJour =>
-            (donneesJour.can?.liste || []).includes(eleve) && !donneesJour.abs.includes(eleve) ? "1" : ""
-          ),
-          compte[eleve] || 0,
-        ].join(";")
-      )
-    );
-    telechargerFichier(
-      new Blob(["﻿" + lignes.join("\n")], { type: "text/csv" }),
-      `cantine-${y}-${String(mois + 1).padStart(2, "0")}.csv`
-    );
+    const titres = ["Élève", ...jours.map(donneesJour => texteDeLaDate(donneesJour.date)), "Total"],
+      lignes = elevesDuMois(compte, y, mois).map(eleve => [
+        eleve,
+        ...jours.map(donneesJour =>
+          (donneesJour.can?.liste || []).includes(eleve) && !donneesJour.abs.includes(eleve) ? 1 : ""
+        ),
+        compte[eleve] || 0,
+      ]);
+    telechargerLeTableau([titres, ...lignes], `cantine-${y}-${String(mois + 1).padStart(2, "0")}.csv`);
   },
   /* correction d'un jour de l'historique : un clic sur un prénom ajoute ou retire le repas (code demandé) */
   corrigerJour(zone, selection) {
     zone.querySelectorAll("#cantineHistoriqueEleves [data-eleve]").forEach(
       bouton =>
         (bouton.onclick = async () => {
-          if (!(await Code.exiger("Corriger l'historique de la cantine"))) return;
+          if (!(await Code.exiger(CORRIGER_LA_CANTINE))) return;
           const liste = selection.can?.liste || [];
           const n = /** @type {string} */ (bouton.dataset.eleve);
           this.ecrire(
@@ -171,10 +181,11 @@ const membresDeLHistorique = {
   /** Le détail d'un jour de l'historique : prénoms (qui a mangé) et totaux. */
   detailHtml(x) {
     const liste = x.can?.liste || [],
+      noms = this.elevesAMontrer(x.date),
       mangent = liste.filter(eleve => !x.abs.includes(eleve)),
-      pas = eleves().filter(eleve => !liste.includes(eleve) && !x.abs.includes(eleve));
+      pas = noms.filter(eleve => !liste.includes(eleve) && !x.abs.includes(eleve));
     return html`<h4>${majuscule(dateTexte(x.date))}</h4>
-      <div class="tags" id="cantineHistoriqueEleves">${eleves().map(
+      <div class="tags" id="cantineHistoriqueEleves">${noms.map(
         eleve =>
           html`<button class="tag${liste.includes(eleve) ? " mange" : ""}${x.abs.includes(eleve) ? " absent" : ""}" data-eleve="${eleve}">${eleve}</button>`
       )}</div>

@@ -6,7 +6,7 @@ Construit la version en ligne (python3 build/construire.py --en-ligne : dist/en-
 la contrôle : refus si un aperçu manque (python3 build/manuel.py --apercus prend les captures) ou si la page n'est pas
 marquée « en-ligne ». La page est construite sans config/classe.local.json : aucun prénom d'élève.
 Rien n'est envoyé ici : l'action « Publier » (.github/workflows/publier.yml) met dist/en-ligne/ dans le paquet de
-chaque version stable (site/outils/paquet.py), et le site la sert dans essayer/.
+chaque version, bêtas comprises (site/outils/paquet.py) ; le site sert dans essayer/ celle de la version la plus récente.
 """
 
 import subprocess, sys

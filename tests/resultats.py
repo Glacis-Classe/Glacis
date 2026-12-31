@@ -1,4 +1,4 @@
-"""Onglet Résultats : compétences (programme, libres, fenêtre d'une colonne), saisie à la souris et au clavier, appréciations, informations du livret, bilan, impression, Excel."""
+"""Onglet Résultats : compétences (programme, libres, fenêtre d'une colonne), saisie à la souris et au clavier, appréciations, réglages, bilan, impression, Excel."""
 
 import asyncio
 from playwright.async_api import async_playwright
@@ -106,7 +106,6 @@ async def verifier_competence_libre(page):
         imp == [["portrait", False], ["paysage", True], ["paysage", False]],
         f"impression de chaque sous-vue (élève, compétences, classe) : {imp}",
     )
-    return valeurs
 
 
 async def verifier_export_excel(page):
@@ -123,10 +122,10 @@ async def verifier_export_excel(page):
       F[2][1] = "d"; F[3][1] = ""; F[4][1] = "zz"; F[0].push("Lire une phrase"); F[1].push(""); F[5] ||= []; F[5][F[0].length - 1] = "PA";
       f["Compétences"][1][5] = "1, 3";
       const b = ResultatsExcel.appliquer(f), c = Resultats.comps("francais", 0)[0], n = Store.get("resultats");
-      return [ok, Resultats.codeDe(c.id, "Alice"), Resultats.codeDe(c.id, "Bruno"), b.codes.has("zz"), b.nouv, Resultats.donnees().competences.at(-1).lib, c.per];
+      return [ok, Resultats.codeDe(c.id, "Alice"), Resultats.codeDe(c.id, "Bruno"), b.refusees.map(saisie => saisie.excel), b.nouv, Resultats.donnees().competences.at(-1).lib, c.per];
     })()""")
     verifier(
-        resultat[0] and resultat[1:] == ["D", "", True, 1, "Lire une phrase", [1, 3]],
+        resultat[0] and resultat[1:] == ["D", "A", ["zz"], 1, "Lire une phrase", [1, 3]],
         f"relecture du classeur : {resultat}",
     )
     # fenêtre d'une colonne : libellé, déplacement, remplissage des cases vides ; « + » de la grille
@@ -166,6 +165,9 @@ async def verifier_appreciations(page):
     await page.click('[data-vue-resultats="appr"]')
     await page.wait_for_timeout(300)
     verifier(await page.locator('[data-periode-appreciation="2"].on').count() == 1, "période du livret en cours")
+    sans_fleche = await page.evaluate("""[...document.querySelectorAll(".resultatsAmorceChoix, .resultatsPosition select")]
+        .filter(liste => getComputedStyle(liste).backgroundImage === "none").length""")
+    verifier(sans_fleche == 0, f"listes sans leur flèche : {sans_fleche}")
     champ_general = page.locator('.resultatsAppreciationChamp[data-cle-appreciation="g"] textarea')
     await champ_general.fill("Une bonne période.")
     await page.locator('.resultatsAppreciationChamp[data-cle-appreciation="g"] .resultatsAmorceChoix').select_option(
@@ -212,6 +214,14 @@ async def verifier_amorces_et_propositions(page, resultat):
         'document.querySelector(\'.resultatsAppreciationChamp[data-eleve="Chloé"][data-cle-appreciation="francais"] .resultatsAmorceChoix optgroup\').label'
     )
     verifier(groupe_options.startswith("D'après sa réussite"), f"amorces non rangées : {groupe_options}")
+    titres = await page.evaluate(
+        'eleves().map(e => [...document.querySelectorAll(`.resultatsAppreciationChamp[data-eleve="${e}"] .resultatsAmorceChoix optgroup`)].map(g => g.label))'
+    )
+    verifier(
+        all(groupes[-1] == "Conseils en français" and len(groupes) >= 3 for groupes in (titres[0], titres[2]))
+        and titres[1][-1] == "Conseils",
+        f"amorces par thème : {titres}",
+    )
     tranches = await page.evaluate("[0, .19, .2, .49, .5, .72, .85, .9, 1].map(p => TRANCHES[tranche(p)].nom)")
     verifier(
         tranches
@@ -262,6 +272,79 @@ async def verifier_amorces_et_propositions(page, resultat):
     return resultat, texte_proposition
 
 
+async def verifier_textes_jamais_coupes(page):
+    """Vérifie qu'une amorce ou une proposition trop longue n'est pas écrite à moitié : le champ reste tel quel, et on le dit."""
+    champ = '.resultatsAppreciationChamp[data-eleve="Chloé"][data-cle-appreciation="francais"]'
+    ecrit = await page.input_value(f"{champ} textarea")
+    presque_plein = "Texte presque plein. ".ljust(595, "x")
+    await page.fill(f"{champ} textarea", presque_plein)
+    await page.locator(f"{champ} .resultatsAmorceChoix").select_option(index=1)
+    await page.wait_for_timeout(150)
+    verifier(
+        await page.input_value(f"{champ} textarea") == presque_plein
+        and "ne tient pas dans le champ (600 caractères au plus)" in (await page.text_content(".toast") or ""),
+        "amorce trop longue : champ changé, ou rien ne le dit",
+    )
+    await page.click(".toast button")
+    await page.click(f"{champ} .resultatsProposer")
+    await page.click('.resultatsPropositionAffichee [data-action-proposition="ajout"]')
+    await page.wait_for_timeout(150)
+    verifier(
+        await page.input_value(f"{champ} textarea") == presque_plein
+        and await page.locator(".resultatsPropositionAffichee").count() == 1
+        and await page.locator(".toast").count() == 1,
+        "proposition trop longue : champ changé, ou proposition perdue",
+    )
+    await page.click(".toast button")
+    # avec de la place, elle s'ajoute en entier
+    await page.fill(f"{champ} textarea", "Un début.")
+    proposition = (await page.text_content(".resultatsPropositionAffichee .resultatsPropositionTexte") or "").strip()
+    await page.click('.resultatsPropositionAffichee [data-action-proposition="ajout"]')
+    verifier(await page.input_value(f"{champ} textarea") == f"Un début. {proposition}", "proposition ajoutée en entier")
+    # une proposition ouverte sur un champ vide, puis du texte écrit : le bouton change aussitôt, et Ctrl+Z rend le texte remplacé
+    await page.fill(f"{champ} textarea", "")
+    await page.click(f"{champ} .resultatsProposer")
+    utiliser = page.locator('.resultatsPropositionAffichee [data-action-proposition="mettre"]')
+    verifier(await utiliser.text_content() == "Utiliser", "proposition ouverte sur un champ vide")
+    await page.locator(f"{champ} textarea").press_sequentially("Écrit après.")
+    verifier(
+        await utiliser.text_content() == "Remplacer mon texte",
+        "texte écrit après l'ouverture : le bouton ne le dit pas",
+    )
+    await utiliser.click()
+    verifier(
+        await page.input_value(f"{champ} textarea") != "Écrit après."
+        and await page.locator(".resultatsPropositionAffichee").count() == 0,
+        "remplacer mon texte : pas fait, ou proposition restée ouverte",
+    )
+    await page.locator(f"{champ} textarea").press("ControlOrMeta+z")
+    verifier(await page.input_value(f"{champ} textarea") == "Écrit après.", "Ctrl+Z ne rend pas le texte remplacé")
+    await page.fill(f"{champ} textarea", ecrit)
+    await page.wait_for_timeout(500)
+
+
+async def verifier_amorces_de_la_generale(page):
+    """Vérifie que les phrases suivent le positionnement qu'on vient de choisir : amorces de la générale, proposition ouverte."""
+    await page.click('[data-mode-appreciation="eleve"]')
+    await page.click('[data-eleve-appreciation="Alice"]')
+    bilan = "[...document.querySelectorAll('[data-cle-appreciation=\"g\"] optgroup')].map(g => g.label).find(l => l.startsWith('Bilan · positionnement'))"
+    positions = page.locator('.resultatsPosition[data-cle-appreciation="francais"] select')
+    champ = '.resultatsAppreciationChamp[data-cle-appreciation="francais"]'
+    await page.click(f"{champ} .resultatsProposer")
+    propositions = []
+    for position in ("NA", "D"):
+        await positions.select_option(position)
+        titre = await page.evaluate(bilan)
+        verifier(titre == f"Bilan · positionnement {position}", f"amorces de la générale, {position} choisi : {titre}")
+        propositions.append(await page.text_content(f"{champ} .resultatsPropositionTexte") or "")
+        attendue = await page.evaluate("Propositions.proposer('Alice', 'francais', 2).texte")
+        verifier(propositions[-1].strip() == attendue, f"proposition ouverte, {position} choisi : {propositions[-1]}")
+    verifier(propositions[0] != propositions[1], "la proposition ouverte ne suit pas le positionnement")
+    await page.click(f'{champ} [data-action-proposition="x"]')
+    await page.click('[data-mode-appreciation="disc"]')
+    await page.wait_for_timeout(500)
+
+
 async def verifier_supprimer_les_remarques(page, resultat, champ_general):
     """Vérifie la suppression d'une remarque puis de toutes celles de la page."""
     # supprimer une remarque (sans bandeau ; Ctrl+Z dans la case la remet), puis toutes celles de la page (avec confirmation)
@@ -306,29 +389,80 @@ async def verifier_supprimer_les_remarques(page, resultat, champ_general):
     return resultat
 
 
-async def verifier_informations_du_livret(page, valeurs):
-    """Vérifie les informations du livret."""
-    # informations du livret
-    await page.click("#resultatsInfosLivret")
-    await page.wait_for_timeout(250)
-    for k, valeurs in [
-        ("#livretCodeEtablissement", "0571234a"),
-        ("#livretIdentifiantClasse", "12345"),
-        ("#lsDn", "Martin"),
-        ("#lsDp", "Claire"),
-        ("#lsEn", "Durand"),
-        ("#lsEp", "Paul"),
-    ]:
-        await page.fill(k, valeurs)
-    await page.locator('tr[data-rang-eleve="0"] .livretIdentifiantNational').fill("1234567890A")
-    await page.click('tr[data-rang-eleve="0"] [data-acc="PPRE"]')
+async def verifier_vie_affective_sans_brouillon(page):
+    """Vérifie que Glacis n'écrit aucun brouillon en vie affective et le dit, seul champ par champ ou pour tous à la fois."""
+    await page.evaluate(
+        """(() => { const donnees = Resultats.donnees();
+        donnees.competences.push({ id: "essai-intime", lib: "Parler de l'intimité", disc: "evar", dom: "", prog: "cp-va2", per: [] });
+        Resultats.poser("essai-intime", "Alice", "NA"); Resultats.discA = "evar"; Resultats.rendre(); })()"""
+    )
+    await page.wait_for_timeout(200)
+    champ = '.resultatsAppreciationChamp[data-eleve="Alice"][data-cle-appreciation="evar"]'
+    explication = "Glacis n'écrit pas de brouillon en vie affective"
+    # aucune phrase toute prête non plus : pas de menu « Amorces », et choisir un positionnement ne cherche pas ce menu
+    verifier(
+        await page.locator(f"{champ} .resultatsAmorceChoix").count() == 0
+        and await page.locator(f"{champ} .resultatsProposer").count() == 1,
+        "vie affective : le menu « Amorces » est encore affiché",
+    )
+    position = page.locator('.resultatsPosition[data-eleve="Alice"][data-cle-appreciation="evar"]')
+    for choix, pastille in (("A", "A"), ("", "NA")):
+        await position.locator("select").select_option(choix)
+        affiche = await position.locator(".resultatsPositionPastille").text_content()
+        verifier(affiche == pastille, f"vie affective, positionnement « {choix} » : {affiche}")
+    await page.click(f"{champ} .resultatsProposer")
+    panneau = await page.text_content(f"{champ} .resultatsPropositionAffichee") or ""
+    verifier(
+        explication in panneau and await page.locator(f"{champ} [data-action-proposition]").count() == 1,
+        f"vie affective : {panneau}",
+    )
+    await page.click(f'{champ} [data-action-proposition="x"]')
+    await page.click("[data-proposer-tous]")
+    await page.wait_for_timeout(200)
+    verifier(
+        await page.locator(".fenetreDialogue").count() == 0
+        and explication in (await page.text_content(".toast") or ""),
+        "vie affective : « proposer pour les champs vides » ne dit pas pourquoi il n'écrit rien",
+    )
+    await page.click(".toast button")
+    # la page d'un élève : les autres disciplines ont leur brouillon, la vie affective reste vide, et la fenêtre le dit
+    await page.click('[data-mode-appreciation="eleve"]')
+    await page.click('[data-eleve-appreciation="Alice"]')
+    await page.click("[data-proposer-tous]")
+    await page.wait_for_timeout(200)
+    verifier(
+        "La vie affective reste à écrire avec vos mots." in (await page.text_content(".fenetreDialogue") or ""),
+        "la fenêtre ne dit pas que la vie affective est laissée",
+    )
     await page.click(".fenetreDialogue [data-ok]")
-    await page.wait_for_timeout(300)
-    # ⚙ réglages : dates des périodes, notation (exemples cohérents), coefficients, périodes calquées
+    await page.wait_for_timeout(500)
+    ecrites = await page.evaluate("Resultats.appr(2, 'Alice')")
+    verifier(
+        len(ecrites["disciplines"].get("francais", "")) > 20
+        and not ecrites["disciplines"].get("evar")
+        and "affective" not in ecrites["generale"],
+        f"brouillons d'un élève : {ecrites}",
+    )
+    await page.evaluate(
+        """(() => { const donnees = Resultats.donnees(), appreciation = Resultats.appr(2, "Alice");
+        donnees.competences.pop(); delete donnees.evals["essai-intime"];
+        appreciation.generale = ""; appreciation.disciplines = {};
+        Resultats.discA = "francais"; Resultats.ecrire(); Resultats.rendre(); })()"""
+    )
+    await page.click('[data-mode-appreciation="disc"]')
+    await page.wait_for_timeout(500)
+
+
+async def verifier_reglages(page):
+    """Vérifie les réglages : notation, coefficients, périodes ; plus aucune information d'élève n'est demandée."""
+    verifier(
+        await page.locator("#vueResultats", has_text="LSU").count() == 0
+        and await page.locator(".resultatsAccompagnements").count() == 0,
+        "fenêtre « Livret (LSU) » encore proposée",
+    )
+    # ⚙ réglages : notation (exemples cohérents), coefficients, périodes calquées
     await page.click("#resultatsReglages")
     await page.wait_for_timeout(250)
-    await page.click("#livretDatesCalendrier")
-    await page.wait_for_timeout(100)
     exemples = await page.evaluate(
         "[...document.querySelectorAll('#resultatsReglagesExemples .resultatsExemple')].map(x => x.textContent.replace(/\\s+/g, ''))"
     )
@@ -340,18 +474,17 @@ async def verifier_informations_du_livret(page, valeurs):
     )
     await page.fill("#resultatsSeuilA", "65")
     await page.check("#resultatsReglagesCoefficients")
+    verifier(await page.input_value("#resultatsReglagesLangue") == "anglais", "langue vivante : l'anglais par défaut")
+    await page.select_option("#resultatsReglagesLangue", "allemand")
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
-    lsu = await page.evaluate(
-        "[Resultats.lsu().uai, Resultats.lsu().dates.length, Resultats.lsu().dates[1].debut, Resultats.lsu().eleves.Alice, Resultats.lsuManque(), Resultats.reg().coef]"
-    )
     verifier(
-        lsu[0] == "0571234A"
-        and lsu[1] == 5
-        and lsu[2] == "2026-11-02"
-        and lsu[3] == {"ine": "1234567890A", "acc": ["PPRE"]}
-        and lsu[4] == ["l'INE de 5 élèves"]
-        and lsu[5],
+        await page.evaluate("[Store.get('resultats').reglages.langue, Resultats.reg().langue]") == ["allemand"] * 2,
+        "langue vivante enregistrée",
+    )
+    lsu = await page.evaluate("[Resultats.lsu(), Resultats.reg().coef]")
+    verifier(
+        lsu == [{"nombrePeriodes": 5}, True],
         f"livret et réglages : {lsu}",
     )
     k = await page.evaluate(
@@ -439,9 +572,9 @@ async def verifier_pastilles(page, resultat, texte_proposition):
     await page.locator('.resultatsAppreciationChamp[data-cle-appreciation="g"] textarea').fill("Une bonne période.")
     await page.wait_for_timeout(500)
     texte_proposition = await page.evaluate(
-        "(() => { const L = Resultats.lsu(); L.nombrePeriodes = 3; const r = [Resultats.perNom(1), Resultats.perLsuDe(2), Resultats.perLsuDe(4), Resultats.datesCal()[0].fin]; L.nombrePeriodes = 5; return r; })()"
+        "(() => { const L = Resultats.lsu(); L.nombrePeriodes = 3; const r = [Resultats.perNom(1), Resultats.perLsuDe(2), Resultats.perLsuDe(4)]; L.nombrePeriodes = 5; return r; })()"
     )
-    verifier(texte_proposition == ["T1", 1, 3, "2026-12-18"], f"trimestres : {texte_proposition}")
+    verifier(texte_proposition == ["T1", 1, 3], f"trimestres : {texte_proposition}")
     # bilan d'un élève avec ses appréciations ; classeur avec la feuille Appréciations
     await page.click('[data-vue-resultats="bilan"]')
     await page.click('[data-sous-vue-resultats="eleve"]')
@@ -514,12 +647,15 @@ async def main():
     """Vérifie les résultats : compétences, export Excel, appréciations, amorces, livret, notation personnalisée, pastilles, banque à plusieurs niveaux."""
     async with async_playwright() as playwright:
         navigateur, page, errs = await ouvrir_les_resultats(playwright)
-        valeurs = await verifier_competence_libre(page)
+        await verifier_competence_libre(page)
         resultat = await verifier_export_excel(page)
         champ_general = await verifier_appreciations(page)
         resultat, texte_proposition = await verifier_amorces_et_propositions(page, resultat)
+        await verifier_textes_jamais_coupes(page)
+        await verifier_amorces_de_la_generale(page)
         resultat = await verifier_supprimer_les_remarques(page, resultat, champ_general)
-        await verifier_informations_du_livret(page, valeurs)
+        await verifier_vie_affective_sans_brouillon(page)
+        await verifier_reglages(page)
         resultat = await verifier_notation_personnalisee(page, resultat)
         await verifier_pastilles(page, resultat, texte_proposition)
         await verifier_banque_a_plusieurs_niveaux(navigateur, page, errs)

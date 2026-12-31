@@ -1,21 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- couverture de cahier de la gamme des icônes : papier teinté, réglure et marge blanches, reflet en biais -->
   <defs>
-    <linearGradient id="laboFond" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4cc3b6"/>
-      <stop offset="1" stop-color="#1e8b80"/>
+    <linearGradient id="couvertureLabo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b0dfbf"/>
+      <stop offset="1" stop-color="#7cc497"/>
     </linearGradient>
-    <linearGradient id="laboLiquide" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd76a"/>
-      <stop offset="1" stop-color="#f0a03c"/>
-    </linearGradient>
+    <clipPath id="couvertureLaboBord"><rect width="64" height="64" rx="14.7"/></clipPath>
   </defs>
-  <rect width="100" height="100" rx="23" fill="url(#laboFond)"/>
-  <!-- fiole -->
-  <path d="M40 22h20v4h-3v16l17 28c3 5-1 11-7 11H33c-6 0-10-6-7-11l17-28V26h-3z" fill="#fff" fill-opacity=".95"/>
-  <path d="M35.5 62h29l7.5 12.3c1.3 2.2-.3 4.7-2.8 4.7H30.8c-2.5 0-4.1-2.5-2.8-4.7z" fill="url(#laboLiquide)"/>
-  <!-- bulles : les signes -->
-  <circle cx="72" cy="27" r="10" fill="#2e9a62"/>
-  <path d="M72 21.5v11M66.5 27h11" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
-  <circle cx="23" cy="38" r="8" fill="#2f4fa8"/>
-  <path d="M19 35.5h8M19 40.5h8" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
+  <g clip-path="url(#couvertureLaboBord)">
+    <rect width="64" height="64" fill="url(#couvertureLabo)"/>
+    <path d="M0 11H64M0 25H64M0 39H64M0 53H64" stroke="#fff" stroke-width=".7" opacity=".75"/>
+    <path d="M0 4H64M0 7.5H64M0 14.5H64M0 18H64M0 21.5H64M0 28.5H64M0 32H64M0 35.5H64M0 42.5H64M0 46H64M0 49.5H64M0 56.5H64M0 60H64M0 63.5H64" stroke="#fff" stroke-width=".35" opacity=".5"/>
+    <path d="M6 0V64" stroke="#fff" opacity=".9"/>
+    <path d="M-12 61 47 1h15L3 61Z" fill="#fff" opacity=".2"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26 13h12M28 13v13L15.5 47.5a5 5 0 0 0 4.3 7.5h24.4a5 5 0 0 0 4.3-7.5L36 26V13" fill="#fffdf7" stroke="#22397f" stroke-width="2.5"/>
+    <path d="M22.1 39.5h19.8l5 8.7a3.6 3.6 0 0 1-3 5.5H20.1a3.6 3.6 0 0 1-3-5.5Z" fill="#f6b93f"/>
+    <path d="M21.5 39h21" fill="none" stroke="#22397f" stroke-width="2.2"/>
+    <circle cx="49.5" cy="18.5" r="7.5" fill="#ea6a5e" stroke="#22397f" stroke-width="2.3"/>
+    <path d="M49.5 14.7v7.6M45.7 18.5h7.6" fill="none" stroke="#fffdf7" stroke-width="2.3"/>
+    <circle cx="15" cy="26" r="6.5" fill="#a9cdfb" stroke="#22397f" stroke-width="2.3"/>
+    <path d="M12.5 24.5h5M12.5 27.7h5" fill="none" stroke="#22397f" stroke-width="1.9"/>
+  </g>
 </svg>

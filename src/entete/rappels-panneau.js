@@ -45,7 +45,7 @@ function etatDeLAlarmeHtml(x, e) {
 Rappels.declarerPartie(
   /** @satisfies {MembresDuPanneauDesRappels & ThisType<import("./rappels.js").MembresDesRappels>} */ ({
     /* ---------- le panneau ---------- */
-    /* le « ! » jaune (une note) ouvre l'onglet Notes ; rouge (une alarme) : Alarmes */
+    /* la cloche jaune (une note) ouvre l'onglet Notes ; rouge (une alarme) : Alarmes */
     ouvrir() {
       const entrees = this.aujourdhui();
       if (entrees.some((/** @type {Entree} */ entree) => entree.e === "sonne")) this.onglet = "alarmes";
@@ -190,7 +190,7 @@ Rappels.declarerPartie(
         const modifier = html`<button class="btn mini" data-modifier="${rappel.id}" title="Modifier">${svg("crayonEdit")}</button>`;
         const supprimer = html`<button class="btn mini" data-sup="${rappel.id}" title="Supprimer">${svg("fermer")}</button>`;
         const texteHtml = html`${rappel.texte}<br><span class="small">${this.resume(rappel)}</span>`;
-        return html`<div class="ligneRappel ligneTousRappels"><span>${rappel.type === "alarme" ? "🔔" : "📝"}</span><span class="texteRappel">${texteHtml}</span>
+        return html`<div class="ligneRappel ligneTousRappels"><span>${svg(rappel.type === "alarme" ? "cloche" : "notes")}</span><span class="texteRappel">${texteHtml}</span>
         ${modifier}${supprimer}</div>`;
       };
       return html`<div class="rappelListe">${tout.length ? tout.map(ligne) : html`<p class="small">Aucun rappel.</p>`}</div>`;
@@ -210,7 +210,7 @@ Rappels.declarerPartie(
       return html`<div class="rappelSonsListe"><label>Volume <input type="range" id="curseurVolumeSonnerie" min="0.1" max="1" step="0.05" value="${Sonnerie.volume()}"></label>
         <div class="rappelListe">${Sonnerie.liste().map(son)}</div>
         ${importer}
-        <p class="small">Le son choisi pour une alarme tourne en boucle jusqu'à « C'est noté », « + 5 min » ou 🔇.</p></div>`;
+        <p class="small">Le son choisi pour une alarme tourne en boucle jusqu'à « C'est noté », « + 5 min » ou le haut-parleur barré.</p></div>`;
     },
   })
 );

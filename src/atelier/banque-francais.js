@@ -114,7 +114,7 @@ import { AtelierBanque } from "./banque.js";
   /* « Synonymes et contraires » (CE2) : le mot à compléter et la réponse attendue, pour la note de corrigé */
   const SYNONYMES_CE2 = [
     ["content : ............", "joyeux, heureux"],
-    ["rapide : ............", "vite, véloce"],
+    ["rapide : ............", "vif, véloce"],
     ["commencer : ............", "débuter"],
     ["une maison : ............", "une habitation, un logement"],
     ["effrayé : ............", "apeuré"],
@@ -124,7 +124,7 @@ import { AtelierBanque } from "./banque.js";
     ["grand : ............", "petit"],
     ["ouvrir : ............", "fermer"],
     ["chaud : ............", "froid"],
-    ["possible : ............", "impossible"],
+    ["plein : ............", "vide"],
     ["monter : ............", "descendre"],
     ["lourd : ............", "léger"],
   ];
@@ -2453,9 +2453,11 @@ import { AtelierBanque } from "./banque.js";
           },
         ];
       },
+      /** La note pour l'enseignant : le corrigé, et comment compter. */
       note: ({ a4: estA4 }) =>
         "Corrigé : chat 1, lapin 2, papillon 3, pomme 1, tortue 2, escargot 3" +
-        (estA4 ? ", soleil 2, banane 3, robot 2, poisson 2, ballon 2, champignon 3." : ".") +
+        (estA4 ? ", soleil 2, banane 2, robot 2, poisson 2, ballon 2, champignon 3." : ".") +
+        " Les syllabes se comptent à l'oral : le « e » de la fin ne s'entend pas (« pomme » 1). Si on l'entend dans votre région, comptez-le partout (« pom-me » 2)." +
         " Nommer d'abord les dessins ensemble (un même mot pour tous), frapper les syllabes dans les mains.",
     },
     {

@@ -57,7 +57,7 @@ placeholder="Ce qui aide à commencer la journée, en quelques lignes.">${Prefs.
       <p class="small reglagePrenoms" id="reglagesPrenomsCites" role="status"></p>
       <h4>Notice de la classe</h4>${noticeHtml()}
       <h4>Pochette à imprimer</h4><div class="ligne">\
-<button class="btn" id="reglagesPochette">${svg("imprimante")} Imprimer la pochette…</button>\
+<button class="btn" id="reglagesPochette">${svg("imprimer")} Imprimer la pochette…</button>\
 <span class="small">Pour un remplaçant qui n'ouvre pas l'ordinateur.</span></div>`;
     this.brancher(zone);
     this.prevenir(zone);
@@ -81,7 +81,7 @@ placeholder="Ce qui aide à commencer la journée, en quelques lignes.">${Prefs.
       await NoticeRangee.importer(fichier);
       this.section(zone);
     };
-    $("#reglagesNoticeApercu", zone)?.addEventListener("click", () => PanneauRemplacant.ouvrir("notice"));
+    $("#reglagesNoticeApercu", zone)?.addEventListener("click", () => PanneauRemplacant.apercevoir("notice"));
     elementExige("#reglagesTrame", zone).onclick = () => telechargerLaTrame();
     elementExige("#reglagesPochette", zone).onclick = () => Pochette.ouvrir();
   },

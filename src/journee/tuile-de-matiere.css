@@ -1,0 +1,49 @@
+/* Le fond des tuiles de matière : la couleur de la matière, comme une page de cahier (marge à gauche, reflet en biais,
+   lignes sur les plus grandes). La couleur est posée par chaque écran (background-color) ; ici, ce qui se dessine dessus. Une
+   tuile de moins de 28 px n'a rien d'autre que sa couleur : un trait de plus y brouillerait le dessin. */
+:root {
+  --tuile-reflet: linear-gradient(
+    125deg,
+    transparent 46%,
+    color-mix(in srgb, var(--rf-blanc) 10%, transparent) 46.5% 64%,
+    transparent 64.5%
+  );
+  --tuile-marge: linear-gradient(
+    90deg,
+    transparent 7.5%,
+    color-mix(in srgb, var(--rf-blanc) 70%, transparent) 7.5% calc(7.5% + max(1px, 1.6%)),
+    transparent calc(7.5% + max(1px, 1.6%))
+  );
+  --tuile-lignes: repeating-linear-gradient(
+    180deg,
+    transparent 0 21%,
+    color-mix(in srgb, var(--rf-blanc) 20%, transparent) 21% 22.2%
+  );
+}
+.celluleDeLaJournee:not(.pause) .pictoActivite,
+.ligneJour .pictoActivite,
+.iconeDeVoie,
+.grilleIconeAChanger,
+.tuileDePictogramme .grilleIcone {
+  background-image: var(--tuile-reflet), var(--tuile-marge);
+}
+.grandeIcone {
+  background-image: var(--tuile-reflet), var(--tuile-marge), var(--tuile-lignes);
+}
+:is(.grandeIcone, .pictoActivite, .iconeDeVoie, .grilleIcone) > svg {
+  stroke-width: 1.9;
+  transform: scale(1.06);
+}
+/* le vidéoprojecteur pâlit : la couleur seule porte le dessin */
+body.projectionContrastee {
+  --tuile-reflet: none;
+  --tuile-marge: none;
+  --tuile-lignes: none;
+}
+@media print {
+  :root {
+    --tuile-reflet: none;
+    --tuile-marge: none;
+    --tuile-lignes: none;
+  }
+}

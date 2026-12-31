@@ -1,4 +1,4 @@
-// couvre: atelier/texte-riche.js atelier/imagier.js atelier/banque.js atelier/atelier-geometrie.js atelier/atelier-geometrie-operations.js atelier/atelier-geometrie-mesures.js
+// couvre: atelier/texte-riche.js atelier/imagier.js atelier/banque.js atelier/atelier-geometrie.js atelier/atelier-geometrie-operations.js atelier/atelier-geometrie-mesures.js atelier/atelier-word.js
 /* Atelier : la logique sans écran. Texte mis en forme, imagier, outils de la banque, place de chaque chiffre d'une
    opération posée, taille qui découle du contenu et calage sur la grille. */
 import "./page-vide.mjs";
@@ -7,12 +7,14 @@ import { TexteRiche } from "../../src/atelier/texte-riche.js";
 import { Imagier } from "../../src/atelier/imagier.js";
 import { AtelierBanque } from "../../src/atelier/banque.js";
 import { Atelier } from "../../src/atelier/atelier.js";
+import "../../src/atelier/atelier-dessins.js";
 import "../../src/atelier/atelier-geometrie.js";
 import "../../src/atelier/atelier-geometrie-mesures.js";
 import "../../src/atelier/atelier-geometrie-operations.js";
 import "../../src/atelier/atelier-gestes.js";
 import "../../src/atelier/atelier-gestes-ecriture.js";
 import "../../src/atelier/atelier-gestes-images.js";
+import "../../src/atelier/atelier-word.js";
 
 bloc("texte mis en forme : seules les formes admises passent", () => {
   egal(
@@ -148,6 +150,11 @@ bloc("opération posée : la potence et les virgules", () => {
     "les virgules sont alignées"
   );
 });
+bloc("couleurs dans Word : six chiffres, même pour une couleur courte ou transparente", () => {
+  const couleur = teinte =>
+    /<w:color w:val="(\w+)"/.exec(Atelier.wordRun("lapin", { couleur: teinte }))[1].toLowerCase();
+  egal(["#f00", "#f00c", "#12ab9f", "#12ab9f80"].map(couleur), ["ff0000", "ff0000", "12ab9f", "12ab9f"]);
+});
 bloc("taille qui découle du contenu et calage sur la grille", () => {
   const reponse = { type: "reponse", forme: "lignes", n: 3, esp: 10 };
   Atelier.taille(reponse);
@@ -174,3 +181,18 @@ bloc("taille qui découle du contenu et calage sur la grille", () => {
   Atelier.doc.grille = false;
   egal([Atelier.cran(13.4, 4), Atelier.cranT(13.6)], [13, 14], "sans la grille, au millimètre");
 });
+
+bloc(
+  "sortie Word : un caractère que Word refuse, collé dans une fiche, ne rend pas le fichier impossible à ouvrir",
+  () => {
+    // \u000b : le retour à la ligne de Word (Maj + Entrée), invisible une fois collé ; \u0002 et \ud83d : ailleurs, rarement
+    const colle = "Lis\u000bla phrase\u0002 \ud83d",
+      forme = { w: 100, h: 10, x: 10, y: 10, taille: 14 },
+      texte = Atelier.wordTexte({ ...forme, type: "texte", texte: colle }),
+      tableau = Atelier.wordTableau({ ...forme, type: "tableau", lignes: 1, colonnes: 1, cases: [[colle]] });
+    for (const xml of [texte, tableau]) {
+      vrai(xml.includes(">Lis la phrase </w:t>"), "le texte reste, une espace sépare les deux mots");
+      vrai(!/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(xml), "rien que Word refuse");
+    }
+  }
+);

@@ -29,6 +29,14 @@ const ExportPdf = {
   attente: null,
   /** Vrai pendant qu'un PDF s'enregistre (un seul à la fois). */
   _occupe: false,
+  /** Ce qui attend la fin du PDF en cours (apresLePdf). @type {?() => void} */
+  _ensuite: null,
+  /** Fait ce travail à la fin du PDF en cours, qui lit encore la page préparée ; tout de suite s'il n'y en a pas.
+   *  @param {() => void} travail */
+  apresLePdf(travail) {
+    if (this._occupe) this._ensuite = travail;
+    else travail();
+  },
   /* le bouton d'impression est « cliqué » en mode capture : le document préparé pour l'imprimante est récupéré */
   /** @param {HTMLElement} bouton @returns {Promise<DocumentCapture>} */
   capturer(bouton) {
@@ -95,6 +103,8 @@ const ExportPdf = {
       toast("PDF impossible : " + raison, "warn");
     } finally {
       this._occupe = false;
+      this._ensuite?.();
+      this._ensuite = null;
     }
   },
   /** chaque page (.pageA4, ou chaque dessin pour les modèles d'écriture) devient une image nette dans le PDF */

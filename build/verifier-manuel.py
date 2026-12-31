@@ -10,8 +10,9 @@ qu'il décrit (ligne « couvre: outil:minuteur, widget:minuteur »). Ce script r
 liste des fonctions visibles (outils, tableaux, rituels, outils de Préparer, widgets, fonctions du dock, applis
 intégrées), puis compare. Une fonction sans page est refusée, sauf si elle figure dans build/manuel-autorises.txt :
 cette liste ne fait que raccourcir (comme les autres plafonds du dépôt). Il refuse aussi une page qui décrit une
-fonction disparue, une capture citée par un chapitre sans scène dans docs/manuel/scenes.json, et une scène dont la
-classe d'exemple n'est pas dans docs/manuel/classes.json.
+fonction disparue, une capture citée par un chapitre sans scène dans docs/manuel/scenes.json, une scène dont la
+classe d'exemple n'est pas dans docs/manuel/classes.json, et un chapitre dont une marque de mise en forme (« ** »,
+« | »…) resterait visible dans le PDF.
 Code de sortie 0 si tout va bien, 1 sinon. Bibliothèque standard seulement.
 """
 
@@ -20,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import applis_atelier  # noqa: E402
+import texte_du_manuel  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
 SOURCES = RACINE / "src"
@@ -155,7 +157,7 @@ def controler(fonctions, pages, autorises):
     for chemin, (couvre, _) in pages.items():
         for nom in sorted(set(couvre) - set(fonctions)):
             erreurs.append(f"{chemin} décrit « {nom} », qui n'existe pas (ou plus) dans le code")
-    erreurs += controler_scenes(pages)
+    erreurs += controler_scenes(pages) + controler_mise_en_forme()
     return erreurs, avis + controler_empreinte(pages)
 
 
@@ -172,6 +174,20 @@ def controler_scenes(pages):
         for image in images:
             if image not in scenes:
                 erreurs.append(f"{chemin} cite images/{image}.png : scène « {image} » absente de scenes.json")
+    return erreurs
+
+
+def controler_mise_en_forme():
+    """Chaque chapitre se traduit en entier : aucune marque de Markdown ne reste dans le texte imprimé."""
+    erreurs = []
+    for fichier in sorted(CHAPITRES.glob("*.md")):
+        try:
+            page = texte_du_manuel.chapitre_html(fichier.read_text(encoding="utf-8"), lambda legende, scene: "")
+        except ValueError as probleme:
+            erreurs.append(f"{fichier.name} : {probleme}")
+            continue
+        for ligne in texte_du_manuel.marques_restantes(page):
+            erreurs.append(f"{fichier.name} : mise en forme non comprise, « {ligne[:80]} » (docs/manuel/LISEZ-MOI.md)")
     return erreurs
 
 

@@ -1,14 +1,12 @@
-/* Séances : les contrôles d'une séance lue dans un fichier, et le filtre de ses textes mis en forme.
+/* Séances : les contrôles d'une séance lue dans un fichier.
    · Contrôles : un tableau de [message, test] par partie de la séance (en-tête, réglages, affichage) ; le premier test
      vrai lève son message. L'ordre des contrôles est celui d'origine, donc le même premier message d'erreur.
-   · Filtre (filtrerMiseEnForme) : les calculs et les énoncés sont gardés en HTML et posés tels quels à l'écran ; seules
-     les balises que Glacis y écrit lui-même passent, toute autre devient du texte.
    Couche : fonctions (rituels/).
    Données : rien lu ni écrit : juge une séance déjà lue (seances.js la lit dans son fichier).
    Accroches : aucune.
    Pourquoi ainsi : coupé de seances.js pour que chaque fichier se lise en entier ; un fichier venu d'un collègue peut
-     contenir n'importe quoi : chaque valeur est donc reçue sans forme connue (ValeurLue). Le filtre compare des textes,
-     sans analyser le HTML : une liste fermée de balises suffit, et rien n'est à deviner. */
+     contenir n'importe quoi : chaque valeur est donc reçue sans forme connue (ValeurLue). Ses textes mis en forme sont
+     filtrés ensuite (textes-mis-en-forme.js). */
 import { NIVEAUX } from "../eleves/eleves-et-appel.js";
 import { FLR_PETALES } from "./fleur-des-nombres.js";
 import { RIT_CALCULS, RIT_PROBLEMES } from "./progression-banque.js";
@@ -355,54 +353,4 @@ const CONTROLES_AFFICHAGE = [
   ],
 ];
 
-/** Les classes que Glacis pose sur une balise d'un calcul ou d'un énoncé, et leur nom d'aujourd'hui : une séance
- *  enregistrée par une ancienne version porte encore l'ancien nom. @type {Map<string, string>} */
-const CLASSES_DE_MISE_EN_FORME = new Map([
-  ["rituelEquationTrou", "rituelEquationTrou"],
-  ["eqT", "rituelEquationTrou"],
-  ["problemeNombreGras", "problemeNombreGras"],
-  ["pbN", "problemeNombreGras"],
-]);
-/** Une balise que Glacis écrit (<b>, <i>, avec au plus une classe, ou leur fermeture), sinon un « < » ou un « > ». */
-const BALISE_OU_CHEVRON = /<([bi])(?: class=(["'])([\w-]+)\2)?>|<\/[bi]>|[<>]/g;
-
-/** Un texte mis en forme venu d'un fichier, sans rien qui puisse agir : les balises de Glacis restent, tout autre « < »
- *  ou « > » s'affiche comme un signe. Un texte déjà filtré ressort identique. @param {string} texte @returns {string} */
-const texteFiltre = texte =>
-  texte.replace(BALISE_OU_CHEVRON, (lue, balise, guillemet, classe) => {
-    if (lue === "<") return "&lt;";
-    if (lue === ">") return "&gt;";
-    if (!classe) return lue;
-    const classeConnue = CLASSES_DE_MISE_EN_FORME.get(classe);
-    return classeConnue ? `<${balise} class=${guillemet}${classeConnue}${guillemet}>` : `<${balise}>`;
-  });
-/** Filtre la question et la réponse d'une carte (une réponse en nombre reste un nombre). L'explication d'un calcul n'est
- *  pas filtrée ici : c'est un texte ordinaire, échappé à l'affichage (ritCarteCalcul). @param {ValeurLue} carte */
-const filtrerCarte = carte => {
-  carte.question = texteFiltre(carte.question);
-  if (typeof carte.reponse === "string") carte.reponse = texteFiltre(carte.reponse);
-};
-/** Filtre une carte de fluence : tous ses textes sont posés en HTML, l'explication comprise. @param {ValeurLue} carte */
-const filtrerCarteDeFluence = carte => {
-  filtrerCarte(carte);
-  if (carte.explication) carte.explication = texteFiltre(carte.explication);
-};
-/** Filtre, dans des séries déjà contrôlées, les textes que l'écran pose en HTML : les calculs, la fluence et l'énoncé du
- *  problème. Les autres textes (nom, mots, aide…) sont échappés à l'affichage : ils restent tels quels.
- *  @param {Record<string, ValeurLue>} series */
-const filtrerMiseEnForme = ({ calcul, fluence, pb: probleme }) => {
-  if (calcul) [...calcul.cartes, calcul.exemple].forEach(filtrerCarte);
-  fluence?.forEach(filtrerCarteDeFluence);
-  if (probleme) probleme.texte = texteFiltre(probleme.texte);
-};
-
-export {
-  estObjet,
-  controler,
-  CONTROLES_ENTETE,
-  controlerSeries,
-  MANQUANTS,
-  CONTROLES_REGLAGES,
-  CONTROLES_AFFICHAGE,
-  filtrerMiseEnForme,
-};
+export { estObjet, controler, CONTROLES_ENTETE, controlerSeries, MANQUANTS, CONTROLES_REGLAGES, CONTROLES_AFFICHAGE };

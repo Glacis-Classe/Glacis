@@ -1,6 +1,6 @@
 /* Résultats › banque des attendus du programme de CP · les mathématiques.
-   Objectifs d'apprentissage du niveau CP, reformulés au plus près du texte (B.O. du 31 octobre 2024 et programmes publiés
-   à sa suite) ; chaque attendu a un identifiant stable, auquel une compétence de la classe se relie.
+   Objectifs d'apprentissage du niveau CP, reformulés au plus près du texte (B.O. n° 41 du
+   31 octobre 2024) ; chaque attendu a un identifiant stable, auquel une compétence de la classe se relie.
    Couche : données (resultats/). N'emploie aucun module ; employé par programme-cp.js, qui les réunit.
    Données : des attendus [discipline, domaine, [[id, texte], …]] ; rien ne s'écrit.
    Accroches : aucune.

@@ -1,4 +1,4 @@
-/* Classe : tableau des élèves par niveau, pastilles de niveau.
+/* Classe : tableau des élèves par niveau, pastilles de niveau ; à la fin, « Est-ce le même élève ? » et « Chercher un prénom ».
    Contient aussi, faute d'avoir un meilleur endroit : au début, quatre petites règles communes
    (.btn.actionPrincipale, .btn.on, .small, .reglagesAlerte).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
@@ -74,7 +74,7 @@
 }
 .classeTableau select {
   font: inherit;
-  background: var(--rf-blanc);
+  background-color: var(--rf-blanc);
 }
 .pastilleNiveau {
   display: inline-block;
@@ -101,4 +101,49 @@
   padding: 0.2rem 0.9rem;
   border-radius: var(--rf-r-m);
   margin: 0;
+}
+
+/* ---------- un prénom déjà connu : une question par élève ---------- */
+.memeEleveLignes {
+  max-height: 45vh;
+  overflow: auto;
+}
+.memeEleveLigne {
+  border: 1px solid var(--line);
+  border-radius: var(--rf-r-s);
+  margin: 0 0 0.6rem;
+  padding: 0.3rem 0.8rem 0.5rem;
+}
+.memeEleveLigne label {
+  display: block;
+  padding: 0.2rem 0;
+}
+.memeEleveRaccourcis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.memeEleveBoutons .btn:disabled,
+.effacementBoutons .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- « Chercher un prénom » ---------- */
+.chercherPrenom .ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}
+.chercherPrenom h4 {
+  margin: 1rem 0 0.3rem;
+}
+.chercherPrenom ul {
+  margin: 0.3rem 0 0.6rem;
+  padding-left: 1.4rem;
+}
+.chercherPrenom li {
+  margin-bottom: 0.35rem;
+  overflow-wrap: anywhere;
 }

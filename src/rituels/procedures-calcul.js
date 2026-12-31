@@ -13,7 +13,7 @@ import { PROCEDURES_BO } from "./procedures-calcul-bo.js";
 
 /** Le dessin d'une procédure : une boîte de 10 (jetons de départ, ajoutés, retirés) ou des barres de dizaines et des cubes.
  *  @typedef {{boites?: {rouges: number, bleus?: number, retires?: number}, dizaines?: {dizaines: number, unites: number,
- *    ajoutees?: number, retirees?: number, unitesRetirees?: number}}} DessinDeProcedure */
+ *    ajoutees?: number, retirees?: number, unitesAjoutees?: number, unitesRetirees?: number}}} DessinDeProcedure */
 /** Une procédure du calcul mental : ce qu'on regarde, ce qu'on dit, ses étapes `[calcul, mot]` et, au besoin, une
  *  attention, une note, un dessin, une autre façon de faire et son nom.
  *  @typedef {{regarde: string, dire: string, etapes: string[][], attention?: string, note?: string, dessin?: DessinDeProcedure,
@@ -346,7 +346,7 @@ const PROCEDURES = {
   },
   decimalComplement: {
     regarde: "Il manque un nombre pour faire 1.",
-    dire: "Je complète *les centièmes*, puis *les dixièmes*.",
+    dire: "Je compte *en centièmes* : *100 centièmes* font *1 unité*.",
     etapes: [
       ["0,35 + … = 1", "le calcul"],
       ["35 + 65 = 100 centièmes", "en centièmes"],

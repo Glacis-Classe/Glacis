@@ -1,32 +1,36 @@
 /* Grille horaire de Préparer, les gestes : glisser une activité (vers un autre jour aussi), tirer son bord bas et la
    lâcher (déplacement, durée, changement de colonne ou de voie). Les bandes communes, les activités lâchées l'une sur
    l'autre, les ajouts et le menu des colonnes sont dans edt-grille-bandes.js et edt-grille-ajouts.js.
-   Couche : fonctions (preparer/). Membres ajoutés à EdtGrille (EdtGrille.declarerPartie) ; emploie Annuler et Creneaux
-   (journee/glisser-creneaux.js).
+   Couche : fonctions (preparer/). Membres ajoutés à EdtGrille (EdtGrille.declarerPartie) ; emploie Creneaux
+   (journee/glisser-creneaux.js) et l'écriture d'un geste (edt-grille-ecriture.js).
    Données : n'écrit rien elle-même : chaque colonne fournit lire() et ecrire(nv, msg) (preparer/ma-journee.js).
    Accroches : aucune.
-   Pourquoi ainsi : un geste est un petit objet (g) qui garde son état du premier appui au lâcher ; chaque geste est un
-     geste d'Annuler (Annuler.lot quand il écrit deux colonnes). */
+   Pourquoi ainsi : un geste est un petit objet (g) qui garde son état du premier appui au lâcher, dont l'activité telle
+     qu'on la voit : elle se retrouve dans la liste par son identifiant, jamais par son rang, car la liste a pu changer sur
+     un autre poste depuis le dessin (journee/activite-affichee.js) ; chaque geste est un geste d'Annuler. */
 import { toast } from "../coeur/messages.js";
 import { $, html } from "../coeur/page.js";
 import { heureTexte, heureVers, minutesDepuisMinuit } from "../coeur/temps.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { direQueCelaAChange, rangDeLActiviteAffichee, rangPourUnGeste } from "../journee/activite-affichee.js";
 import { Creneaux } from "../journee/glisser-creneaux.js";
-import { Annuler } from "./annuler.js";
 import { ajouterAuClic, lacherSurActivite, reprendreDuFond } from "./edt-grille-ajouts.js";
 import { appuyerSurBande } from "./edt-grille-bandes.js";
+import { ecrireEnsemble, peutEcrire } from "./edt-grille-ecriture.js";
 import { EdtGrille } from "./edt-grille.js";
 import { Preparer } from "./preparer.js";
 
 /** @typedef {import("./edt-grille.js").Creneau} Creneau */
 /** @typedef {import("./edt-grille.js").ColonneDeGrille} ColonneDeGrille */
 /** @typedef {import("./edt-grille.js").GrilleEntiere} GrilleEntiere */
-/** L'activité sous la souris quand on en lâche une autre dessus : sa carte, sa colonne, son rang ; « cote » vrai : sur
- *  son tiers droit (en même temps), faux : au milieu (échange).
- *  @typedef {{element: HTMLElement, indexColonne: number, i: number, cote: boolean}} Survol */
-/** Un geste sur une carte, de l'appui au lâcher : l'activité, d'où elle part (horaires en minutes), où elle arrive
- *  (nd : nouveau début, nf : nouvelle fin, cible : la colonne) et ce qu'elle survole.
- *  @typedef {{mode: "etirer" | "deplacer", carte: HTMLElement, indexColonne: number, i: number, creneau: Creneau,
+/** L'activité sous la souris quand on en lâche une autre dessus : sa carte, sa colonne, l'activité que la carte montre ;
+ *  « cote » vrai : sur son tiers droit (en même temps), faux : au milieu (échange).
+ *  @typedef {{element: HTMLElement, indexColonne: number, creneau: Creneau, cote: boolean}} Survol */
+/** Un geste sur une carte, de l'appui au lâcher : l'activité que la carte montre (rang : le sien parmi les cartes), d'où
+ *  elle part (horaires en minutes), où elle arrive (nd : nouveau début, nf : nouvelle fin, cible : la colonne) et ce
+ *  qu'elle survole ; colonnes : celles de la grille au moment de l'appui.
+ *  @typedef {{mode: "etirer" | "deplacer", carte: HTMLElement, colonnes: ColonneDeGrille[], indexColonne: number,
+ *    rang: number, creneau: Creneau,
  *    departX: number, departY: number, haut: number, debut: number, fin: number, bouge: boolean,
  *    bornesPause: {basse: number, haute: number} | null, cible: number, nd: number, nf: number, voie?: string,
  *    sur?: Survol | null}} Geste */
@@ -35,17 +39,19 @@ import { Preparer } from "./preparer.js";
 /** Les membres que cette partie ajoute à la grille (« this » y est la grille entière).
  *  @typedef {{
  *    appui: (evenement: PointerEvent, corps: HTMLElement) => void,
+ *    commencerLeGeste: (evenement: PointerEvent, carte: HTMLElement, haut: number) => Geste | null,
  *    bouger: (geste: Geste, evenement: PointerEvent) => void,
  *    calculerPosition: (geste: Geste, evenement: PointerEvent) => void,
  *    marquerCible: (geste: Geste, evenement: PointerEvent) => void,
  *    deplacerDansLaGrille: (geste: Geste, ecart: number, evenement: PointerEvent) => void,
  *    changerDeVoie: (geste: Geste, jourElement: Element | null, evenement: PointerEvent) => void,
  *    activiteSurvolee: (geste: Geste, evenement: PointerEvent) => Survol | null,
- *    candidat: (geste: Geste) => ListesApresGeste,
+ *    candidat: (geste: Geste) => ListesApresGeste | null,
  *    conflitCandidat: (geste: Geste) => boolean,
  *    decalerSuite: (plan: Creneau[], creneau: Creneau, ancienneFin: number, delta: number) => void,
  *    lacherPause: (geste: Geste) => unknown,
  *    messageDuGeste: (geste: Geste, titre: string) => string,
+ *    gesteValable: (geste: Geste) => boolean,
  *    lacher: (geste: Geste, evenement?: PointerEvent) => Promise<unknown>}} MembresDesGestes */
 
 /** Le geste n'a rien changé : mêmes horaires, même colonne, même niveau.
@@ -102,29 +108,8 @@ EdtGrille.declarerPartie(
         );
         return;
       }
-      const i = +(/** @type {string} */ (carte.dataset.carteRang)),
-        creneau = this.colonnes[+(/** @type {string} */ (carte.dataset.col))]?.lire()[i];
-      if (!creneau) return;
-      const geste = /** @type {Geste} */ ({
-        mode: /** @type {Element} */ (evenement.target).closest(".grillePoigneeDeDuree") ? "etirer" : "deplacer",
-        carte,
-        indexColonne: +(/** @type {string} */ (carte.dataset.col)),
-        i,
-        creneau,
-        departX: evenement.clientX,
-        departY: evenement.clientY,
-        haut,
-        debut: minutesDepuisMinuit(creneau.debut),
-        fin: minutesDepuisMinuit(creneau.fin),
-        bouge: false,
-        bornesPause:
-          creneau.type === "pause"
-            ? Creneaux.bornesPause(this.colonnes[+(/** @type {string} */ (carte.dataset.col))].lire(), i)
-            : null,
-      }); // une pause reste dans son jour, entre ses bornes
-      geste.cible = geste.indexColonne;
-      geste.nd = geste.debut;
-      geste.nf = geste.fin;
+      const geste = this.commencerLeGeste(evenement, carte, haut);
+      if (!geste) return;
       const deplacer = (/** @type {PointerEvent} */ e) => this.bouger(geste, e),
         /** Termine le geste. */
         fin = (/** @type {PointerEvent} */ e) => {
@@ -137,6 +122,36 @@ EdtGrille.declarerPartie(
       addEventListener("pointerup", fin);
       addEventListener("pointercancel", fin);
       evenement.preventDefault();
+    },
+    /* appui, sur une carte : l'état du geste au départ ; null si la carte ne montre plus rien que l'on puisse déplacer */
+    commencerLeGeste(evenement, carte, haut) {
+      const indexColonne = +(/** @type {string} */ (carte.dataset.col)),
+        rang = +(/** @type {string} */ (carte.dataset.carteRang)),
+        creneau = this.affichees[indexColonne]?.[rang];
+      if (!creneau) return null;
+      const plan = this.colonnes[indexColonne].lire(),
+        rangDansLePlan = rangDeLActiviteAffichee(plan, creneau);
+      const geste = /** @type {Geste} */ ({
+        mode: /** @type {Element} */ (evenement.target).closest(".grillePoigneeDeDuree") ? "etirer" : "deplacer",
+        carte,
+        colonnes: this.colonnes,
+        indexColonne,
+        rang,
+        creneau,
+        departX: evenement.clientX,
+        departY: evenement.clientY,
+        haut,
+        debut: minutesDepuisMinuit(creneau.debut),
+        fin: minutesDepuisMinuit(creneau.fin),
+        bouge: false,
+        // une pause reste dans son jour, entre ses bornes
+        bornesPause:
+          creneau.type === "pause" && rangDansLePlan >= 0 ? Creneaux.bornesPause(plan, rangDansLePlan) : null,
+      });
+      geste.cible = geste.indexColonne;
+      geste.nd = geste.debut;
+      geste.nf = geste.fin;
+      return geste;
     },
     /** Suit la souris et met à jour la position du créneau. */
     bouger(geste, e) {
@@ -213,28 +228,30 @@ EdtGrille.declarerPartie(
     },
     /* bouger, 3 : sur une autre activité : échange, ou en même temps sur son tiers droit (null ailleurs) */
     activiteSurvolee(geste, e) {
-      const sur =
-        geste.mode === "deplacer" &&
-        !geste.bornesPause &&
-        elementsSousLePoint(e.clientX, e.clientY).find(
-          element =>
-            element.classList?.contains("grilleCarte") &&
-            element !== geste.carte &&
-            !element.classList.contains("creneauPause") &&
-            !element.classList.contains("carteDeFond")
-        );
-      if (!sur) return null;
+      if (geste.mode !== "deplacer" || geste.bornesPause) return null;
+      const sur = elementsSousLePoint(e.clientX, e.clientY).find(
+        element =>
+          element.classList?.contains("grilleCarte") &&
+          element !== geste.carte &&
+          !element.classList.contains("creneauPause") &&
+          !element.classList.contains("carteDeFond")
+      );
+      const indexColonne = +(sur?.dataset.col ?? -1),
+        creneau = this.affichees[indexColonne]?.[+(sur?.dataset.carteRang ?? -1)];
+      if (!sur || !creneau) return null;
       return {
         element: sur,
-        indexColonne: +(/** @type {string} */ (sur.dataset.col)),
-        i: +(/** @type {string} */ (sur.dataset.carteRang)),
+        indexColonne,
+        creneau,
         cote: e.clientX > sur.getBoundingClientRect().left + (sur.offsetWidth * 2) / 3,
       };
     },
-    /* les listes après le geste : {colonne: liste} ; m : l'activité déplacée */
+    /* les listes après le geste : {colonne: liste} ; m : l'activité déplacée ; null si elle n'existe plus */
     candidat(geste) {
-      const src = structuredClone(this.colonnes[geste.indexColonne].lire()),
-        creneau = src[geste.i];
+      const src = structuredClone(geste.colonnes[geste.indexColonne].lire()),
+        rang = rangDeLActiviteAffichee(src, geste.creneau),
+        creneau = src[rang];
+      if (!creneau) return null;
       if (geste.voie && creneau.niveau) creneau.niveau = geste.voie;
       if (geste.mode === "etirer") {
         creneau.fin = heureVers(geste.nf);
@@ -246,8 +263,8 @@ EdtGrille.declarerPartie(
         creneau.fin = heureVers(geste.nf);
         return { L: { [geste.indexColonne]: src }, modele: creneau };
       }
-      const dst = structuredClone(this.colonnes[geste.cible].lire());
-      src.splice(geste.i, 1);
+      const dst = structuredClone(geste.colonnes[geste.cible].lire());
+      src.splice(rang, 1);
       const modele = { ...creneau, debut: heureVers(geste.nd), fin: heureVers(geste.nf) };
       delete modele.id;
       delete modele.parallele;
@@ -256,7 +273,9 @@ EdtGrille.declarerPartie(
     },
     /** Cherche les créneaux qui gênent le créneau déplacé. */
     conflitCandidat(geste) {
-      const { L: lignes, modele } = this.candidat(geste),
+      const candidat = this.candidat(geste);
+      if (!candidat) return false;
+      const { L: lignes, modele } = candidat,
         plan = lignes[geste.cible];
       return geste.mode === "etirer"
         ? plan.some(creneau => this.chevauche(plan, creneau))
@@ -284,11 +303,15 @@ EdtGrille.declarerPartie(
           creneau.fin = heureVers(minutesDepuisMinuit(creneau.fin) + delta);
         }
     },
-    /* lacher, 1 : une pause ne change que d'horaire (refusé : elle reprend sa place) */
+    /* lacher, 1 : une pause ne change que d'horaire ; ses bornes datent de l'appui : si une voisine a bougé depuis, elle
+       reprend sa place */
     lacherPause(geste) {
-      const plan = structuredClone(this.colonnes[geste.indexColonne].lire());
-      if (!Creneaux.bougerPause(plan, geste.i, geste.nd, geste.nf)) return Preparer.rendre();
-      return this.colonnes[geste.indexColonne].ecrire(
+      const plan = structuredClone(geste.colonnes[geste.indexColonne].lire());
+      if (!Creneaux.bougerPause(plan, rangDeLActiviteAffichee(plan, geste.creneau), geste.nd, geste.nf)) {
+        direQueCelaAChange("La journée");
+        return Preparer.rendre();
+      }
+      return geste.colonnes[geste.indexColonne].ecrire(
         plan,
         html`« ${geste.creneau.titre} » : ${heureTexte(geste.nd)} – ${heureTexte(geste.nf)}`
       );
@@ -296,8 +319,15 @@ EdtGrille.declarerPartie(
     /* lacher, 2 : le message annoncé : nouvelle fin, ou nouvel horaire (avec le jour et la colonne du niveau s'ils changent) */
     messageDuGeste(geste, titre) {
       if (geste.mode === "etirer") return html`« ${titre} » finit à ${heureTexte(geste.nf)}`;
-      return html`« ${titre} » déplacé à ${heureTexte(geste.nd)}${geste.cible !== geste.indexColonne ? html` (${this.colonnes[geste.cible].nomJour})` : ""}\
+      return html`« ${titre} » déplacé à ${heureTexte(geste.nd)}${geste.cible !== geste.indexColonne ? html` (${geste.colonnes[geste.cible].nomJour})` : ""}\
 ${geste.voie && geste.voie !== geste.creneau.niveau ? html` : colonne du ${geste.voie}` : ""}`;
+    },
+    /* lacher, 3 : l'activité est toujours où on la voyait, et sa nouvelle place est libre ; sinon le message dit pourquoi */
+    gesteValable(geste) {
+      if (rangPourUnGeste(geste.colonnes[geste.indexColonne].lire(), geste.creneau) < 0) return false;
+      if (geste.mode === "etirer" || geste.bornesPause || !this.conflitCandidat(geste)) return true;
+      toast(html`Ce moment est déjà occupé : « ${geste.creneau.titre} » reprend sa place.`, "warn");
+      return false;
     },
     /** Pose le créneau à sa nouvelle place. */
     async lacher(geste) {
@@ -308,30 +338,32 @@ ${geste.voie && geste.voie !== geste.creneau.niveau ? html` : colonne du ${geste
       // pas de mouvement : c'était un simple clic, on ouvre le panneau de l'activité
       if (!geste.bouge) {
         geste.carte.classList.remove("geste");
-        return this.ouvrir(geste.indexColonne, geste.i);
+        return this.ouvrir(geste.indexColonne, geste.rang);
       }
       // lâché sur une autre activité : traité à part
       if (geste.sur) return lacherSurActivite(this, geste);
       // rien n'a changé (mêmes horaires, même colonne, même niveau) : on redessine simplement
       if (rienNaChange(geste)) return Preparer.rendre();
+      const source = geste.colonnes[geste.indexColonne],
+        cible = geste.colonnes[geste.cible];
+      if (!(await peutEcrire([source, cible], () => this.gesteValable(geste)))) return Preparer.rendre();
       // une pause ne change que d'horaire
       if (geste.bornesPause) return this.lacherPause(geste);
-      // plans résultant du geste, calculés avant d'écrire ; un déplacement sur un moment déjà occupé est refusé
-      const { L: lignes, modele } = this.candidat(geste),
+      // plans résultant du geste, calculés sur les listes telles qu'elles sont maintenant
+      const { L: lignes } = /** @type {ListesApresGeste} */ (this.candidat(geste)),
         titre = geste.creneau.titre;
-      if (geste.mode === "deplacer" && this.chevauche(lignes[geste.cible], modele)) {
-        toast(html`Ce moment est déjà occupé : « ${titre} » reprend sa place.`, "warn");
-        return Preparer.rendre();
-      }
       // message annoncé à l'écran, qui sert aussi de libellé pour annuler
       const message = this.messageDuGeste(geste, titre);
       // même colonne : une seule écriture ; sinon deux colonnes changent, annulées ensemble en un seul geste
       if (geste.cible === geste.indexColonne)
-        return this.colonnes[geste.indexColonne].ecrire(Creneaux.normaliser(lignes[geste.indexColonne]), message);
-      await Annuler.lot(Annuler.texte(message), async () => {
-        await this.colonnes[geste.indexColonne].ecrire(Creneaux.normaliser(lignes[geste.indexColonne]), message);
-        await this.colonnes[geste.cible].ecrire(Creneaux.normaliser(lignes[geste.cible]), message);
-      });
+        return source.ecrire(Creneaux.normaliser(lignes[geste.indexColonne]), message);
+      await ecrireEnsemble(
+        [
+          { colonne: source, plan: Creneaux.normaliser(lignes[geste.indexColonne]) },
+          { colonne: cible, plan: Creneaux.normaliser(lignes[geste.cible]) },
+        ],
+        message
+      );
     },
   })
 );

@@ -456,7 +456,7 @@ plus">${svg("ajouter")}</button></span>`;
       autre = e.autre ? html`<div class="horlogeAutre">${e.autre}</div>` : "";
     texte.innerHTML = preferences.reponse
       ? html`<div class="horlogeHeureDemandee">${e.chiffres}</div><div class="horlogeMots">${e.mots}</div>${autre}${this.dureeHtml()}`
-      : html`<div class="horlogeHeureDemandee cache">? h ??</div><div class="horlogeMots small">Quelle heure est-il ? « Heure cachée » pour vérifier.</div>${this.dureeHtml()}`;
+      : html`<div class="horlogeHeureDemandee cache">? h ??</div><div class="horlogeMots small">Quelle heure est-il ? « Heure écrite » pour vérifier.</div>${this.dureeHtml()}`;
   },
 };
 /* le verdict sous l'heure à placer */

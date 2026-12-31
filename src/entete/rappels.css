@@ -19,11 +19,6 @@
   justify-content: center;
   padding: 0;
 }
-#chipRappel b {
-  font-size: 1.55rem;
-  font-weight: 900;
-  line-height: 1;
-}
 #chipRappel.note {
   background: #ffe066;
   border-color: #d9a900;
@@ -217,7 +212,7 @@
 .formulaireRappel input[type="time"],
 .formulaireRappel select {
   width: max-content;
-  background: var(--rappels-blanc);
+  background-color: var(--rappels-blanc);
 }
 .joursSemaineRappel,
 .rappelHeure {

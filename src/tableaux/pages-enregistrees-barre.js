@@ -7,7 +7,7 @@
    Accroches : aucune ; pages-enregistrees.js les appelle à chaque dessin de la barre.
    Pourquoi ainsi : sorties de pages-enregistrees.js (fichier sous 400 lignes) ; des fonctions libres qui reçoivent les séances. */
 
-import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
+import { svg } from "../coeur/icones.js";
 import { $, el } from "../coeur/page.js";
 import { Tableau } from "./tableaux.js";
 
@@ -91,7 +91,6 @@ function actionsDesSeances(ligne) {
 /** « Enregistrer cette séance » et « Imprimer », une seule fois chacun. @param {Pages} pages @param {HTMLElement} actions */
 function boutonsDesActions(pages, actions) {
   if (!$("#sauverLaPageDuTableau", actions)) {
-    const tuileHtml = tuileOutil(DOCK_ICONES.enregistrer);
     const bouton = el(
       "button",
       {
@@ -100,7 +99,7 @@ function boutonsDesActions(pages, actions) {
         title: "Enregistrer cette séance : elle s'ajoute au menu « Séances » de ce tableau",
         "aria-label": "Enregistrer cette séance",
       },
-      tuileHtml
+      svg("enregistrer")
     );
     bouton.onclick = () => {
       pages.fermerMenu();
@@ -109,7 +108,6 @@ function boutonsDesActions(pages, actions) {
     actions.append(bouton);
   }
   if (!$("#imprimerLeTableau", actions)) {
-    const tuileHtml = tuileOutil(DOCK_ICONES.imprimer);
     const bouton = el(
       "button",
       {
@@ -119,7 +117,7 @@ function boutonsDesActions(pages, actions) {
           "Imprimer ce tableau ou l'enregistrer en PDF (dans la fenêtre d'impression : « Enregistrer au format PDF »)",
         "aria-label": "Imprimer ou enregistrer en PDF",
       },
-      tuileHtml
+      svg("imprimer")
     );
     bouton.onclick = () => {
       pages.fermerMenu();

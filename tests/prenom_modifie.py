@@ -16,7 +16,7 @@ def fichiers_de_la_classe(prenom):
             "matin": {"absents": [prenom], "valide": "08:40"},
             "apm": None,
             "retards": {"matin": [], "apm": []},
-            "motifs": {prenom: {"motif": "Maladie"}},
+            "motifs": {prenom: {"motif": "Motif donné"}},
         },
         "cantine": {"liste": [prenom, "Bruno"]},
         "remplacements": {prenom: "Bruno"},
@@ -48,13 +48,7 @@ def fichiers_de_la_classe(prenom):
             "note": 20,
             "niveaux": None,
             "appr": {"1": {prenom: {"generale": "Bon début.", "disciplines": {}, "positionnements": {}}}},
-            "lsu": {
-                "nombrePeriodes": 3,
-                "direction": {},
-                "enseignant": {},
-                "eleves": {prenom: {"ine": "123"}},
-                "dates": [],
-            },
+            "lsu": {"nombrePeriodes": 3},
         },
         "preparer/plans-de-classe.json": {"plans": [plan], "courant": "p1", "voisins": {f"{prenom}|Bruno": 2}},
         "suivi/fluence.json": {
@@ -161,7 +155,13 @@ async def controler_le_rattachement(page):
     await autre.locator("[data-laisser-de-cote]").click()
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
-    verifier(await page.locator("[data-prenom-sans-eleve]").count() == 1, "Yanis laissé de côté : plus proposé")
+    proposes = await page.locator("#prenomsARattacher [data-prenom-sans-eleve]").count()
+    verifier(proposes == 1, "Yanis laissé de côté : plus proposé")
+    verifier(
+        await page.locator('#prenomsLaissesDeCote [data-prenom-sans-eleve="Yanis"] [data-effacer-les-donnees]').count()
+        == 1,
+        "Yanis laissé de côté : ses données s'effacent encore, d'une liste repliée",
+    )
     await ligne.locator("[data-rattacher]").click()
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(600)
@@ -191,4 +191,5 @@ async def main():
         await navigateur.close()
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

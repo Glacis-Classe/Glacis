@@ -2,7 +2,7 @@
    police qui n'écrit pas de lettres.
    Couche : fonctions (lecture/). N'emploie rien.
    Données : aucune.
-   Accroches : aucune ; employé par pdf-signes.js, word-encres.js, word-tableaux.js, word-formes.js et odt-encres.js.
+   Accroches : aucune ; employé par pdf-signes.js, document-colorie.js, word-encres.js, word-tableaux.js, word-formes.js et odt-encres.js.
    Pourquoi ainsi : la même limite dit qu'une encre se lit sur du papier blanc et qu'un fond est trop foncé ou trop vif
      pour des lettres rouges et bleues ; elle sert aux PDF comme aux documents Word et LibreOffice. Une encre qui se lit
      bien (noire, grise comme les consignes d'une fiche, rouge ou bleue comme ses titres) prend les couleurs des
@@ -41,7 +41,10 @@ function estFondSombre(couleur) {
   return rvb !== null && clarte(rvb) < LIMITE_SOMBRE;
 }
 
+/** La clarté d'une couleur écrite, de 0 à 1. @param {string} couleur */
+const clarteEcrite = couleur => clarte(couleurEcrite(couleur) ?? [1, 1, 1]);
+
 /** Vrai pour une police qui dessine des pictogrammes à la place des lettres. @param {?string} police */
 const estPoliceDePictogrammes = police => POLICE_DE_PICTOGRAMMES.test(police ?? "");
 
-export { estSombre, estSombreEcrite, estFondSombre, estPoliceDePictogrammes };
+export { estSombre, estSombreEcrite, estFondSombre, clarteEcrite, estPoliceDePictogrammes };

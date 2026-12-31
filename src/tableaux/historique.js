@@ -9,6 +9,8 @@
      tard, ou dès que le geste suivant commence (appuyer sur la souris, une touche hors d'une zone de saisie) ; s'il a
      changé, l'état d'avant rejoint la pile « avant » (40 au plus) et la pile « après » se vide. Ainsi tout changement
      s'annule, quel que soit le module qui l'a fait : un clic = un pas, une frappe continue dans une case = un pas.
+   · Dans le tableau Lecture, le texte choisi sur un document (lecture-historique.js) fait partie de l'état : ↶ et la corbeille
+     l'enlèvent, et la fiche se recolorie sur place au lieu d'être redessinée.
    · Les réglages d'outil (couleur et forme des outils, zoom, retours d'outil) ne font pas partie de l'état : ↶ ne les
      défait pas et ne les remet pas.
    · Un changement venu sans geste depuis le dernier pas (rangement des éléments au premier affichage) rejoint l'état
@@ -25,6 +27,7 @@ import { $, elementExige, html } from "../coeur/page.js";
 import { vue } from "../coeur/vues.js";
 import { EncreTab } from "./encre-tableaux.js";
 import { Geometrie } from "./geometrie.js";
+import { HISTORIQUE_DE_LECTURE } from "./lecture-historique.js";
 import { Manip } from "./manipulation.js";
 import { OpsTab } from "./operations.js";
 import { Tableau } from "./tableaux.js";
@@ -34,9 +37,10 @@ import { Tableau } from "./tableaux.js";
 /** La pile d'un tableau : états d'avant, états d'après, état courant, instant du dernier pas.
  *  @typedef {{avant: EtatDePile[], apres: EtatDePile[], courant: EtatDePile, depuis: number}} PileDeTableau */
 /** @typedef {import("./tableaux.js").ReglagesDuTableau} ReglagesDuTableau */
-/** Ce qu'un tableau garde (lire), comment le remettre et comment le vider.
- *  @template Instantane @typedef {{lire: (etat: ReglagesDuTableau) => Instantane, remettre: (ancien: Instantane) => void,
- *    vider: () => void}} DefinitionDHistorique */
+/** Ce qu'un tableau garde (lire), comment le remettre et comment le vider ; remettre et vider rendent vrai quand le tableau
+ *  s'est déjà redessiné.
+ *  @template Instantane @typedef {{lire: (etat: ReglagesDuTableau) => Instantane,
+ *    remettre: (ancien: Instantane) => boolean | void, vider: () => boolean | void}} DefinitionDHistorique */
 /** Une opération posée gardée : son étape et ses cases remplies.
  *  @typedef {{k: number, saisies: [string, string][], verifications: [string, string][]}} OperationGardee */
 /** Les définitions, une par tableau annulable.
@@ -44,7 +48,7 @@ import { Tableau } from "./tableaux.js";
  *    lignes: DefinitionDHistorique<{lignes: ReglagesDuTableau["lignes"], e: ReglagesDuTableau["lignesEl"]}>,
  *    maths: DefinitionDHistorique<ReglagesDuTableau["maths"]>,
  *    ops: DefinitionDHistorique<{operations: ReglagesDuTableau["ops"], e: (OperationGardee | undefined)[]}>,
- *    lecture: DefinitionDHistorique<ReglagesDuTableau["lecture"]>}} DefinitionsDHistorique */
+ *    lecture: DefinitionDHistorique<import("./lecture-historique.js").LectureGardee>}} DefinitionsDHistorique */
 /**
  * Ce que porte l'historique des tableaux.
  * @typedef {object} MembresDeHistoTab
@@ -202,14 +206,7 @@ const HistoTab = {
         });
       },
     },
-    lecture: {
-      lire: etat => etat.lecture || /** @type {ReglagesDuTableau["lecture"]} */ ({}),
-      remettre: ancien =>
-        Tableau.regler(etat => {
-          etat.lecture = ancien;
-        }),
-      vider: () => {},
-    },
+    lecture: HISTORIQUE_DE_LECTURE,
   },
   type() {
     return Tableau.prefs().type;
@@ -335,7 +332,7 @@ const HistoTab = {
   remettre(type, e) {
     this.enCours = true;
     try {
-      this.DEF[type].remettre(JSON.parse(/** @type {string} */ (e.etatEnTexte)));
+      const dejaRedessine = this.DEF[type].remettre(JSON.parse(/** @type {string} */ (e.etatEnTexte)));
       if (e.image !== undefined) {
         const calque = this.calque(type);
         if (calque) {
@@ -354,7 +351,7 @@ const HistoTab = {
           }
         }
       }
-      Tableau.rendre();
+      if (!dejaRedessine) Tableau.rendre();
       /* opérations posées : leurs cases remplies reviennent après le rendu (qui repart de l'opération posée si elle a changé) */
       if (type === "ops" && this._ops) {
         this._ops.forEach((_op, i) => {
@@ -393,14 +390,14 @@ const HistoTab = {
     if (!definition) return;
     this.verifier(type);
     this.avantTrait(type);
-    definition.vider();
+    const dejaRedessine = definition.vider();
     EncreTab.vider(type);
     const calque = this.calque(type);
     if (calque) {
       /** @type {CanvasRenderingContext2D} */ (calque.getContext("2d")).clearRect(0, 0, calque.width, calque.height);
       this.dessinChange[type] = true;
     }
-    if (type !== "maths") Tableau.fond(Tableau.prefs());
+    if (type !== "maths" && !dejaRedessine) Tableau.fond(Tableau.prefs());
     Tableau.outils();
     EncreTab.poser();
     this.verifier(type, true);
@@ -508,6 +505,13 @@ Tableau.declarerHistorique(HistoTab);
 Crochets.sur("tableau:rendu", () => {
   HistoTab.pile(HistoTab.type());
   HistoTab.recaler();
+});
+/* ↶ ne ramène pas un tableau d'avant l'effacement d'un élève : les piles repartent des tableaux tels qu'ils sont */
+Crochets.sur("eleve:efface", () => {
+  HistoTab.clore();
+  HistoTab.piles = {};
+  HistoTab.pile(HistoTab.type());
+  HistoTab.maj();
 });
 
 export { HistoTab };

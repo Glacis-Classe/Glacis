@@ -6,7 +6,9 @@
    Accroches : aucune.
    Pourquoi ainsi : traces intermédiaires du B.O. du 31 octobre 2024 (47 + 8, 76 − 30, 50 − 6, 47 + 28) dites comme
      celles de procedures-calcul.js (mots entre astérisques mis en valeur) ; sortis de ce fichier, déjà au plafond de
-     taille. Textes validés le 15 décembre 2026. */
+     taille. Textes validés le 15 décembre 2026 ; 50 − 6 et 47 + 28 repris le 27 décembre, avec son accord,
+     pour mener d'abord le calcul comme le programme : casser une dizaine, réunir dizaines et unités. L'ancienne façon
+     reste proposée comme une autre façon de faire. */
 
 /** Les procédures de ces objectifs, par objectif du rituel (mêmes clés que RIT_CALCULS). */
 const PROCEDURES_BO = {
@@ -36,29 +38,29 @@ const PROCEDURES_BO = {
   },
   moinsunites: {
     regarde: "J'enlève un petit nombre à des dizaines entières.",
-    dire: "J'*enlève 10*, puis je cherche *ce qu'il faut ajouter pour faire 10*.",
+    dire: "Je *casse une dizaine* : 50, c'est *40 et 10*. J'enlève 6 à 10.",
     etapes: [
       ["50 − 6", "le calcul"],
-      ["50 − 10 = 40", "j'enlève 10"],
-      ["40 + 4", "6 et 4 font 10 : je rends 4"],
+      ["40 + 10", "je casse une dizaine"],
+      ["40 + 4", "10 − 6 = 4 : j'enlève aux 10 unités"],
       ["44", ""],
     ],
-    attention: "J'ai enlevé 10 au lieu de 6 : je dois rendre 4, pas en enlever encore.",
-    dessin: { dizaines: { dizaines: 5, unites: 0, retirees: 1 } },
-    autre: { nom: "Passer par la dizaine", etapes: ["50 − 6", "50 − 5 − 1", "45 − 1", "44"] },
+    attention: "J'ai cassé une dizaine, il en reste une de moins : 50 − 6 ne fait pas 54.",
+    dessin: { dizaines: { dizaines: 4, unites: 10, unitesRetirees: 6 } },
+    autre: { nom: "Enlever 10, puis rendre 4", etapes: ["50 − 6", "50 − 10 + 4", "40 + 4", "44"] },
   },
   plusdeuxnombres: {
-    regarde: "J'ajoute un nombre avec des dizaines et des unités.",
-    dire: "J'ajoute d'abord les *dizaines*, puis les *unités*.",
+    regarde: "Les deux nombres ont des dizaines et des unités.",
+    dire: "J'ajoute les *dizaines entre elles*, puis les *unités entre elles*.",
     etapes: [
       ["47 + 28", "le calcul"],
-      ["47 + 20 = 67", "j'ajoute les dizaines de 28"],
-      ["67 + 8", "j'ajoute les unités de 28"],
-      ["75", ""],
+      ["40 + 20 = 60", "les dizaines"],
+      ["7 + 8 = 15", "les unités"],
+      ["75", "60 + 15"],
     ],
-    attention: "28, c'est 2 dizaines et 8 unités : je ne les ajoute pas ensemble.",
-    dessin: { dizaines: { dizaines: 4, unites: 7, ajoutees: 2 } },
-    autre: { nom: "Passer par la dizaine", etapes: ["47 + 28", "47 + 3 + 25", "50 + 25", "75"] },
+    attention: "7 et 8 font 15, une dizaine de plus : 47 + 28 ne fait pas 615.",
+    dessin: { dizaines: { dizaines: 4, unites: 7, ajoutees: 2, unitesAjoutees: 8 } },
+    autre: { nom: "Ajouter 28 en deux fois", etapes: ["47 + 28", "47 + 20 + 8", "67 + 8", "75"] },
   },
 };
 

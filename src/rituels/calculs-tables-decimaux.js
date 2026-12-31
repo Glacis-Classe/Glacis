@@ -8,6 +8,7 @@
    Pourquoi ainsi : coupés de progression-banque.js pour que chaque fichier se lise en entier ; la banque les place dans
      RIT_CALCULS à la même place qu'avant (après « complements100 »). */
 import { ritCalc, ritComplement } from "./calculs-cp-bo.js";
+import { motAccorde } from "./problemes-enonces-outils.js";
 import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
 import { alea, choix } from "./rituels.js";
 
@@ -20,7 +21,11 @@ import { alea, choix } from "./rituels.js";
 const ritTable = table => contexte => {
   const facteur = table || choix(contexte.tables),
     multiplicateur = alea(0, 10);
-  return ritCalc(`${facteur} × ${multiplicateur}`, facteur * multiplicateur, `${multiplicateur} groupes de ${facteur}`);
+  return ritCalc(
+    `${facteur} × ${multiplicateur}`,
+    facteur * multiplicateur,
+    `${multiplicateur} ${motAccorde(multiplicateur, "groupes")} de ${facteur}`
+  );
 };
 /** Les objectifs de calcul des tables et du calcul avancé : nom, prérequis, générateur de cartes.
  *  @type {Record<string, ObjectifDeCalcul>} */
@@ -144,11 +149,12 @@ const RIT_CALCULS_TABLES = {
     /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
     generateur: () => {
       const denominateur = choix([2, 4, 5, 8, 10]),
-        numerateur = alea(1, denominateur - 1);
+        numerateur = alea(1, denominateur - 1),
+        manque = denominateur - numerateur;
       return ritCalc(
         `${numerateur}/${denominateur} + … = 1`,
-        `${denominateur - numerateur}/${denominateur}`,
-        `Une unité vaut ${denominateur}/${denominateur}. Il manque ${denominateur - numerateur} parts de taille 1/${denominateur}.`,
+        `${manque}/${denominateur}`,
+        `Une unité vaut ${denominateur}/${denominateur}. Il manque ${manque} ${motAccorde(manque, "parts")} de taille 1/${denominateur}.`,
         { trou: true }
       );
     },
@@ -163,7 +169,7 @@ const RIT_CALCULS_TABLES = {
       return ritCalc(
         `${nombreALaFrancaise(nombre / 10)} + ${nombreALaFrancaise(autre / 10)}`,
         (nombre + autre) / 10,
-        `${nombre} dixièmes + ${autre} dixièmes = ${nombre + autre} dixièmes.`
+        `${nombre} dixièmes + ${autre} ${motAccorde(autre, "dixièmes")} = ${nombre + autre} dixièmes.`
       );
     },
   },
@@ -176,7 +182,7 @@ const RIT_CALCULS_TABLES = {
       return ritCalc(
         `${nombreALaFrancaise(nombre / 100)} + … = 1`,
         (100 - nombre) / 100,
-        `${nombre} centièmes + ${100 - nombre} centièmes = 100 centièmes.`,
+        `${nombre} ${motAccorde(nombre, "centièmes")} + ${100 - nombre} ${motAccorde(100 - nombre, "centièmes")} = 100 centièmes.`,
         { trou: true }
       );
     },

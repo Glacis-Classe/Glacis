@@ -1,9 +1,12 @@
 /* Résultats › banque des attendus du programme de CP.
-   Objectifs d'apprentissage du niveau CP, reformulés au plus près du texte :
-   - français, mathématiques, EPS, langues vivantes, EMC : B.O. du 31 octobre 2024 (et programmes publiés à sa suite)
-     ;
+   Objectifs d'apprentissage du niveau CP, reformulés au plus près du texte en vigueur à la rentrée 2026 :
+   - français, mathématiques : B.O. n° 41 du 31 octobre 2024 ;
    - sciences et technologie : B.O. n° 24 du 11 juin 2026 ;
-   - histoire-géographie (se situer dans le temps et l'espace) : programme du CP.
+   - histoire-géographie (se situer dans le temps et l'espace), EPS : B.O. n° 22 du 28 mai 2026 ;
+   - langues vivantes : B.O. n° 12 du 19 mars 2026 ;
+   - EMC : B.O. n° 24 du 13 juin 2024.
+   Les attendus de vie affective et relationnelle (B.O. n° 6 du 6 février 2025) et d'arts (B.O. n° 31 du 30 juillet 2020)
+     du CP sont dans programmes-niveaux.js.
    Chaque attendu a un identifiant stable : une compétence de la classe s'y relie (« lien au programme ») et garde son
      propre libellé, choisi par l'enseignant.
    Couche : données (resultats/). Emploie resultats-couleurs.js (la couleur de chaque discipline) ; employé par

@@ -9,7 +9,6 @@ import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { dateTexte, maintenant, majuscule, texteDeLaDate } from "../coeur/temps.js";
 import { Cantine } from "./cantine.js";
-import { eleves } from "./eleves-et-appel.js";
 
 /** @typedef {import("./cantine.js").CantineComplete} CantineComplete */
 /** Les membres que cette partie ajoute à Cantine (l'écran « Inscrire à l'avance »).
@@ -49,7 +48,7 @@ const membresDesInscriptions = {
     if (!prevues.length) return "";
     const jourPrepare = (/** @type {string} */ prevue) => {
       const dateCourte = majuscule(dateTexte(dateDuTexte(prevue)).split(" ").slice(0, 3).join(" "));
-      return html`<button class="tag${prevue === texteDeLaDate(date) ? " elementChoisi" : ""}" data-date-prevue="${prevue}">${dateCourte} · ${this.inscriptions()[prevue].length}</button>`;
+      return html`<button class="tag${prevue === texteDeLaDate(date) ? " elementChoisi" : ""}" data-date-prevue="${prevue}">${dateCourte} · ${(this.liste(dateDuTexte(prevue)) || []).length}</button>`;
     };
     return html`<div class="cantineJoursPrepares"><span class="small">Jours déjà préparés :</span> ${prevues.map(jourPrepare)}</div>`;
   },
@@ -98,16 +97,22 @@ const membresDesInscriptions = {
         element => (element.onclick = () => aller(dateDuTexte(/** @type {string} */ (element.dataset.datePrevue))))
       );
     // un clic sur un prénom l'ajoute ou le retire de l'inscription de ce jour
-    this.puces(/** @type {HTMLElement} */ ($("#cantineInscriptionEleves", zone)), liste, [], nom => {
-      const listeDuJour = this.liste(date) || [];
-      this.inscrire(
-        date,
-        listeDuJour.includes(nom) ? listeDuJour.filter(autreEleve => autreEleve !== nom) : [...listeDuJour, nom]
-      );
-      this.rendre();
-    });
+    this.puces(
+      /** @type {HTMLElement} */ ($("#cantineInscriptionEleves", zone)),
+      this.elevesAMontrer(date),
+      liste,
+      [],
+      nom => {
+        const listeDuJour = this.liste(date) || [];
+        this.inscrire(
+          date,
+          listeDuJour.includes(nom) ? listeDuJour.filter(autreEleve => autreEleve !== nom) : [...listeDuJour, nom]
+        );
+        this.rendre();
+      }
+    );
     elementExige("#cantineInscriptionTous", zone).onclick = () => {
-      this.inscrire(date, eleves());
+      this.inscrire(date, this.elevesLe(date));
       this.rendre();
     };
     elementExige("#cantineInscriptionAucun", zone).onclick = () => {

@@ -165,7 +165,7 @@
 }
 .contenuDeReglages select {
   font: inherit;
-  background: var(--rf-blanc);
+  background-color: var(--rf-blanc);
 }
 .dizainesBoiteImage svg {
   width: 100%;

@@ -327,35 +327,33 @@ title="Une ligne de plus">${svg("ajouter")}</button></div>
       toast(`Modèle « ${nom} » enregistré.`);
       this.formulaire();
     };
+    // les modèles que montrent les boutons : la liste a pu changer depuis, sur un autre poste
+    const montres = this.sauves();
     // ouvrir un modèle enregistré : ses réglages remplacent les réglages actuels
-    formulaire.querySelectorAll("[data-ouvrir-modele]").forEach(
-      bouton =>
-        (bouton.onclick = () => {
-          const sauve = this.sauves()[+(/** @type {string} */ (bouton.dataset.ouvrirModele))];
-          if (sauve) this.regler(x => Object.assign(x, structuredClone(sauve.modele)), true);
-        })
-    );
-    // supprimer un modèle enregistré, après confirmation
-    formulaire.querySelectorAll(".modeleSauvegarde [data-supprimer-modele]").forEach(
-      bouton =>
-        (bouton.onclick = async () => {
-          const sauve = this.sauves()[+(/** @type {string} */ (bouton.dataset.supprimerModele))];
-          if (
-            !sauve ||
-            !(await Dialogue.confirmer(`Supprimer le modèle « ${esc(sauve.nom)} » ?`, {
-              ok: "Supprimer",
-              danger: true,
-            }))
-          )
-            return;
-          Prefs.ecrire({
-            modelesEcritureSauves: this.sauves().filter(
-              (_, i) => i !== +(/** @type {string} */ (bouton.dataset.supprimerModele))
-            ),
-          });
-          this.formulaire();
-        })
-    );
+    formulaire.querySelectorAll("[data-ouvrir-modele]").forEach(bouton => {
+      const montre = montres[Number(bouton.dataset.ouvrirModele)];
+      bouton.onclick = () => this.regler(x => Object.assign(x, structuredClone(montre.modele)), true);
+    });
+    formulaire.querySelectorAll(".modeleSauvegarde [data-supprimer-modele]").forEach(bouton => {
+      const montre = montres[Number(bouton.dataset.supprimerModele)];
+      bouton.onclick = () => this.supprimer(montre);
+    });
+  },
+  /** Supprime un modèle enregistré, après confirmation : celui que nomme la question, retrouvé par son nom (deux modèles n'ont
+   *  jamais le même). Réécrit entre-temps sur un autre poste, il reste : on ne supprime que ce que l'on a vu.
+   *  @param {ModeleEnregistre} montre */
+  async supprimer(montre) {
+    const accepte = await Dialogue.confirmer(`Supprimer le modèle « ${esc(montre.nom)} » ?`, {
+      ok: "Supprimer",
+      danger: true,
+    });
+    if (!accepte) return;
+    const enregistre = this.sauves().find(({ nom }) => nom === montre.nom);
+    if (!enregistre) toast(`« ${montre.nom} » n'est plus là : déjà supprimé, sans doute sur un autre poste.`, "warn");
+    else if (JSON.stringify(enregistre.modele) !== JSON.stringify(montre.modele))
+      toast(`« ${montre.nom} » vient de changer, sans doute sur un autre poste : il n'est pas supprimé.`, "warn");
+    else Prefs.ecrire({ modelesEcritureSauves: this.sauves().filter(({ nom }) => nom !== montre.nom) });
+    this.formulaire();
   },
   /** Dessine l'aperçu de la page. */
   apercu() {

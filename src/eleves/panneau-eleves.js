@@ -7,10 +7,11 @@
      d'absence ; choisirOngletEleves donne l'onglet à afficher sans qu'on écrive dans ce module.
    Pourquoi ainsi : boucle écrite avec tirage.js et appel.js : le panneau les affiche, et ils le redessinent. */
 
+import { Crochets } from "../coeur/crochets.js";
 import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, html } from "../coeur/page.js";
+import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Appel } from "./appel.js";
@@ -28,15 +29,18 @@ import {
 import { dessinerLesRegles } from "./groupes-regles.js";
 import { repartirAuHasard } from "./melange.js";
 import { Metiers } from "./metiers.js";
+import { BULLE_DE_L_ORDRE, dessinerLeReglage, tiroirDeLOrdre } from "./ordre-des-prenoms-reglage.js";
 import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 import { Tirage } from "./tirage.js";
 
-/* les trois modes de la fenêtre Élèves, en icônes dans son en-tête (charte § 14, article 1) */
+/* les trois modes de la fenêtre Élèves, en icônes dans son en-tête (charte § 14, article 1), et ce que règle l'écrou de chacun */
 const MODES_EL = [
-  { id: "tirage", icone: "de", nom: "Tirage au sort" },
-  { id: "groupes", icone: "groupe", nom: "Groupes" },
-  { id: "metiers", icone: "distrib", nom: "Métiers" },
+  { id: "tirage", icone: "de", nom: "Tirage au sort", ecrou: "Ordre des prénoms", pour: "le tirage au sort" },
+  { id: "groupes", icone: "groupe", nom: "Groupes", ecrou: "Règles des groupes", pour: "les groupes" },
+  { id: "metiers", icone: "distrib", nom: "Métiers", ecrou: "Ordre des prénoms", pour: "les métiers" },
 ];
+/** Le mode affiché. */
+const modeAffiche = () => MODES_EL.find(({ id }) => id === ongletEleves) ?? MODES_EL[0];
 /* l'appel a sa propre fenêtre, ouverte par le bouton des présents en haut de l'écran */
 /** La fenêtre de l'appel (bouton des présents, en haut de l'écran). `PanneauAppel.ouvrir()` l'ouvre ou la ferme, `PanneauAppel.rendre()` la redessine. */
 const PanneauAppel = {
@@ -54,6 +58,10 @@ const PanneauAppel = {
         this.rendre();
       }
     );
+    Panneaux.tiroir(
+      /** @type {HTMLElement} */ (panneau),
+      tiroirDeLOrdre({ fonctionnalite: "appel", pour: "l'appel", avecDisposition: true })
+    );
     /* le « ? » remplace la phrase d'aide sous la liste (charte § 14, article 7) */
     Panneaux.aide(/** @type {HTMLElement} */ (panneau), [
       {
@@ -63,6 +71,7 @@ const PanneauAppel = {
       },
       { sur: "#appelPrevoir", texte: "Prévoir une absence connue d'avance (rendez-vous, voyage)." },
       { sur: "#boutonHistoriqueAppel", texte: "L'historique des absences, avec leurs motifs." },
+      BULLE_DE_L_ORDRE,
     ]);
   },
   rendre() {
@@ -83,14 +92,27 @@ let ongletEleves = "tirage";
 function choisirOngletEleves(/** @type {string} */ onglet) {
   ongletEleves = onglet;
 }
-/** Les commandes de l'en-tête de la fenêtre ouverte (modes, tiroir des règles).
+/** Les commandes de l'en-tête de la fenêtre ouverte (modes, tiroir du mode affiché).
  *  @typedef {{modes: {choisir: (id: string) => void}, tiroir: {element: HTMLElement, bouton: HTMLElement,
  *    ouvrir: () => void, fermer: () => void}}} EnTeteDesEleves */
-/** Les commandes de l'en-tête de la fenêtre ouverte (modes, tiroir des règles) ; null quand elle est fermée.
+/** Les commandes de l'en-tête de la fenêtre ouverte (modes, tiroir du mode affiché) ; null quand elle est fermée.
  *  @type {?EnTeteDesEleves} */
 let enTete = null;
-/** Monte l'en-tête de la fenêtre Élèves (appelé par Tirage.ouvrir) : les modes en icônes, l'écrou des règles des groupes
- *  (visible avec les groupes seulement) et le « ? » des bulles. @param {HTMLElement} panneau la fenêtre */
+/** Remplit le tiroir du mode affiché : l'ordre de ses prénoms, après les règles pour les groupes. @param {HTMLElement} zone */
+function construireLeTiroir(zone) {
+  const regles = el("div", { class: "reglesDesGroupes" }),
+    ordre = el("div", {});
+  zone.replaceChildren(...(ongletEleves === "groupes" ? [regles] : []), ordre);
+  if (ongletEleves === "groupes") Groupes.dessinerRegles(regles);
+  const fonctionnalite = /** @type {import("./ordre-des-prenoms.js").Fonctionnalite} */ (ongletEleves);
+  dessinerLeReglage(ordre, {
+    fonctionnalite,
+    pour: modeAffiche().pour,
+    avecDisposition: fonctionnalite === "tirage",
+  });
+}
+/** Monte l'en-tête de la fenêtre Élèves (appelé par Tirage.ouvrir) : les modes en icônes, l'écrou du mode affiché (les règles
+ *  des groupes, l'ordre des prénoms) et le « ? » des bulles. @param {HTMLElement} panneau la fenêtre */
 function monterEnTeteEleves(panneau) {
   const modes = Panneaux.modes(panneau, MODES_EL, ongletEleves, (/** @type {string} */ id) => {
     ongletEleves = id;
@@ -98,10 +120,7 @@ function monterEnTeteEleves(panneau) {
   });
   const seg = /** @type {HTMLElement} */ (panneau.querySelector(".panneauModes"));
   seg.id = "ongletsDeLaClasse"; // les tutoriels et les tests le visent par ce nom
-  const tiroir = Panneaux.tiroir(panneau, {
-    nom: "Règles des groupes",
-    construire: (/** @type {HTMLElement} */ zoneRegles) => Groupes.dessinerRegles(zoneRegles),
-  });
+  const tiroir = Panneaux.tiroir(panneau, { construire: construireLeTiroir, sansEffet: ".tag" });
   tiroir.element.dataset.tour = "corps.grRegles";
   Panneaux.aide(panneau, bullesEleves);
   enTete = { modes, tiroir };
@@ -134,7 +153,7 @@ function bullesEleves() {
       { sur: "#groupesLancer", texte: "Répartit les présents au hasard, en respectant les règles." },
       {
         sur: ".boutonReglagesPanneau",
-        texte: "Les règles : élèves placés à la main, élèves à ne jamais mettre ensemble.",
+        texte: "Les règles : élèves placés à la main, élèves à ne jamais mettre ensemble ; et l'ordre des prénoms.",
       },
       {
         sur: "#groupesResultatZone",
@@ -153,7 +172,14 @@ function bullesEleves() {
       { sur: "#metiersHistorique", texte: "L'historique des métiers, semaine par semaine et élève par élève." },
       { sur: "#metiersElevesSansMetier", texte: "Les élèves qui n'ont pas de métier." }
     );
-  return bulles;
+  return ongletEleves === "groupes" ? bulles : [...bulles, BULLE_DE_L_ORDRE];
+}
+/** L'écrou suit le mode affiché : son nom, et un tiroir ouvert sur un autre mode se referme. @param {EnTeteDesEleves} enTeteOuvert */
+function accorderLEcrou({ tiroir: { element, bouton, fermer } }) {
+  if (element.dataset.mode !== ongletEleves) fermer();
+  element.dataset.mode = ongletEleves;
+  for (const piece of [element, bouton]) piece.setAttribute("aria-label", modeAffiche().ecrou);
+  bouton.title = modeAffiche().ecrou;
 }
 /** Dessine le contenu du mode choisi (rien si la fenêtre est fermée) et ajuste l'en-tête : mode allumé, écrou des règles. */
 function afficherOngletEleves() {
@@ -161,10 +187,7 @@ function afficherOngletEleves() {
   if (!zone) return;
   if (!MODES_EL.some(mode => mode.id === ongletEleves)) ongletEleves = "tirage";
   enTete?.modes.choisir(ongletEleves);
-  if (enTete) {
-    enTete.tiroir.bouton.hidden = ongletEleves !== "groupes";
-    if (ongletEleves !== "groupes") enTete.tiroir.fermer();
-  }
+  if (enTete) accorderLEcrou(enTete);
   Panneaux.capsule(/** @type {HTMLElement} */ ($("#panneau-tirage")), ""); // chaque mode pose la sienne
   if (ongletEleves === "tirage") Tirage.construire(zone);
   else if (ongletEleves === "groupes") Groupes.rendre(zone);
@@ -235,30 +258,45 @@ function groupesParNiveau(liste, taille, niveaux, niveauDeLEleve) {
   }
   return tous;
 }
-/** Deux prénoms qui échangent leur place dans les groupes (modifiés en place) : `groupes` et « à placer » sont des listes,
- *  l'index -1 désigne « à placer ».
- *  @param {{groupes: string[][], aPlacer: string[]}} etat @param {{n: string, indexGroupe: number}} choisi le premier prénom
- *  @param {string} autre le second prénom @param {number} indexAutre son groupe */
-function prenomsEchanges(etat, choisi, autre, indexAutre) {
-  const liste = (/** @type {number} */ rang) => (rang < 0 ? etat.aPlacer : etat.groupes[rang]),
-    listeChoisi = liste(choisi.indexGroupe),
-    listeAutre = liste(indexAutre);
-  listeChoisi[listeChoisi.indexOf(choisi.n)] = autre;
-  listeAutre[listeAutre.indexOf(autre)] = choisi.n;
+/** La liste où se trouve un prénom : son groupe, ou « à placer ». On la cherche au moment du geste, jamais avant : les groupes ont
+ *  pu être refaits depuis, ici ou sur un autre poste.
+ *  @param {GroupesDuJour} etat @param {string} prenom @returns {string[]|undefined} */
+const listeDuPrenom = (etat, prenom) => [...etat.groupes, etat.aPlacer].find(liste => liste.includes(prenom));
+/** Deux prénoms échangent leur place (modifiés en place) ; rien ne bouge si l'un des deux n'est plus dans les groupes.
+ *  @param {GroupesDuJour} etat @param {string} premier @param {string} second */
+function prenomsEchanges(etat, premier, second) {
+  const listePremier = listeDuPrenom(etat, premier),
+    listeSecond = listeDuPrenom(etat, second);
+  if (!listePremier || !listeSecond) return;
+  const rangPremier = listePremier.indexOf(premier),
+    rangSecond = listeSecond.indexOf(second);
+  listePremier[rangPremier] = second;
+  listeSecond[rangSecond] = premier;
 }
-/** Un prénom déplacé dans un autre groupe (modifié en place), retiré de sa liste d'origine (l'index -1 : « à placer »).
- *  @param {{groupes: string[][], aPlacer: string[]}} etat @param {{n: string, indexGroupe: number}} choisi @param {number} indexGroupe le groupe d'arrivée */
-function prenomDeplace(etat, choisi, indexGroupe) {
-  const origine = choisi.indexGroupe < 0 ? etat.aPlacer : etat.groupes[choisi.indexGroupe];
-  origine.splice(origine.indexOf(choisi.n), 1);
-  etat.groupes[indexGroupe].push(choisi.n);
+/** Un prénom passe dans un autre groupe (modifié en place) ; rien ne bouge si le prénom ou le groupe n'existe plus.
+ *  @param {GroupesDuJour} etat @param {string} prenom @param {number} indexGroupe le groupe d'arrivée */
+function prenomDeplace(etat, prenom, indexGroupe) {
+  const origine = listeDuPrenom(etat, prenom),
+    arrivee = etat.groupes[indexGroupe];
+  if (!origine || !arrivee) return;
+  origine.splice(origine.indexOf(prenom), 1);
+  arrivee.push(prenom);
 }
+/** Les groupes du jour, complétés : un élève présent qui n'est nulle part (arrivé après le tirage) est « à placer ».
+ *  @param {GroupesDuJour} etat @param {string[]} presents @returns {GroupesDuJour} */
+function groupesAvecLesArrives(etat, presents) {
+  const complets = { ...etat, aPlacer: etat.aPlacer || [] },
+    arrives = presents.filter(eleve => !listeDuPrenom(complets, eleve));
+  return { ...complets, aPlacer: [...complets.aPlacer, ...arrives] };
+}
+/** Les élèves présents en ce moment. @returns {string[]} */
+const elevesPresents = () => eleves().filter(eleve => !absents().includes(eleve));
 /* le tiroir des règles : ce que veut dire « placé à la main » */
-/** Les membres de Groupes. @typedef {{eleveChoisi: ?{n: string, indexGroupe: number}, conteneur?: ?HTMLElement,
+/** Les membres de Groupes. @typedef {{eleveChoisi: ?string, conteneur?: ?HTMLElement,
  *    prefs: () => ReglagesDesGroupes, regler: (modification: (prefs: ReglagesDesGroupes) => unknown) => void,
  *    etat: () => ?GroupesDuJour,
  *    ecrire: (e: GroupesDuJour) => void, faire: () => void, rendre: (zone?: HTMLElement) => void,
- *    clic: (n: string, indexGroupe: number) => void, deplacer: (indexGroupe: number) => void, regles: () => void,
+ *    clic: (prenom: string) => void, deplacer: (indexGroupe: number) => void, regles: () => void,
  *    fermerRegles: () => void, dessinerRegles: (zoneRegles: HTMLElement) => void}} MembresDesGroupes */
 /** Les groupes de travail : taille, élèves exclus, élèves qui ne vont pas ensemble, groupes du jour. */
 const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ ({
@@ -276,19 +314,22 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
     modification(prefsGroupes);
     Prefs.ecrire({ groupes: prefsGroupes });
   },
+  /** Les groupes du jour (null tant qu'ils ne sont pas faits) ; un élève arrivé depuis y est « à placer ». */
   etat() {
-    return jour().groupes || null;
+    const { groupes } = jour();
+    return groupes ? groupesAvecLesArrives(groupes, elevesPresents()) : null;
   },
   ecrire(e) {
     ecrireJour({ groupes: e });
   },
   /** Fait les groupes du jour : au hasard parmi les présents, en évitant les couples à séparer (au mieux sur 400
-   *  essais). */
+   *  essais). Le prénom choisi avant ne l'est plus : sa place a changé. */
   faire() {
+    this.eleveChoisi = null;
     const prefsGroupes = this.prefs(),
-      abs = absents();
-    const liste = eleves().filter(eleve => !abs.includes(eleve) && !prefsGroupes.exclus.includes(eleve));
-    const aPlacer = eleves().filter(eleve => !abs.includes(eleve) && prefsGroupes.exclus.includes(eleve));
+      presents = elevesPresents();
+    const liste = presents.filter(eleve => !prefsGroupes.exclus.includes(eleve));
+    const aPlacer = presents.filter(eleve => prefsGroupes.exclus.includes(eleve));
     if (coursDouble() && prefsGroupes.parNiveau) {
       // groupes d'un seul niveau : on fait les groupes niveau par niveau
       this.ecrire({ groupes: groupesParNiveau(liste, prefsGroupes.taille, niveauxClasse(), niveauDe), aPlacer });
@@ -343,25 +384,21 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
     }
     // un absent reste dans son groupe, marqué « absent »
     const abs = absents();
-    const chip = (/** @type {string} */ n, /** @type {number} */ indexGroupe) =>
-      html`<button class="tag${this.eleveChoisi?.n === n ? " elementChoisi" : ""}${abs.includes(n) ? " absent" : ""}" data-eleve="${n}" data-groupe="${indexGroupe}">${n}${badgeDuNiveau(n)}</button>`;
+    const chip = (/** @type {string} */ prenom) =>
+      html`<button class="tag${this.eleveChoisi === prenom ? " elementChoisi" : ""}${abs.includes(prenom) ? " absent" : ""}" data-eleve="${prenom}">${prenom}${badgeDuNiveau(prenom)}</button>`;
     // un cadre par groupe, puis « À placer » pour les élèves placés à la main (règles)
     const cadres = e.groupes.map(
       (groupe, i) =>
-        html`<div class="groupeCadre"><button class="groupeTitre" data-groupe-tirage="${i}">Groupe ${i + 1}</button><div class="groupeEleves">${groupe.map(eleve => chip(eleve, i))}</div></div>`
+        html`<div class="groupeCadre"><button class="groupeTitre" data-groupe-tirage="${i}">Groupe ${i + 1}</button><div class="groupeEleves">${groupe.map(chip)}</div></div>`
     );
-    const aPlacer = e.aPlacer?.length
-      ? html`<div class="groupeCadre groupeAPlacer"><div class="groupeTitre">À placer</div><div class="groupeEleves">${e.aPlacer.map(eleve => chip(eleve, -1))}</div></div>`
+    const aPlacer = e.aPlacer.length
+      ? html`<div class="groupeCadre groupeAPlacer"><div class="groupeTitre">À placer</div><div class="groupeEleves">${e.aPlacer.map(chip)}</div></div>`
       : "";
     resultat.innerHTML = html`${cadres}${aPlacer}`;
     resultat
       // un clic sur un prénom le choisit ou l'échange ; un clic sur le titre d'un groupe y déplace le prénom choisi
       .querySelectorAll("[data-eleve]")
-      .forEach(
-        bouton =>
-          (bouton.onclick = () =>
-            this.clic(/** @type {string} */ (bouton.dataset.eleve), +(/** @type {string} */ (bouton.dataset.groupe))))
-      );
+      .forEach(bouton => (bouton.onclick = () => this.clic(/** @type {string} */ (bouton.dataset.eleve))));
     resultat
       .querySelectorAll("[data-groupe-tirage]")
       .forEach(
@@ -369,28 +406,25 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
       );
   },
   /** Un clic sur un prénom : le choisir, puis un second clic sur un autre prénom échange leurs places. */
-  clic(n, indexGroupe) {
-    if (!this.eleveChoisi) {
-      this.eleveChoisi = { n, indexGroupe: indexGroupe };
-      return this.rendre();
+  clic(prenom) {
+    const etat = this.etat(),
+      premier = etat && this.eleveChoisi && listeDuPrenom(etat, this.eleveChoisi) ? this.eleveChoisi : null;
+    this.eleveChoisi = premier ? null : prenom;
+    if (etat && premier && premier !== prenom) {
+      const nouveau = structuredClone(etat);
+      prenomsEchanges(nouveau, premier, prenom);
+      this.ecrire(nouveau);
     }
-    if (this.eleveChoisi.n === n) {
-      this.eleveChoisi = null;
-      return this.rendre();
-    }
-    const e = structuredClone(/** @type {GroupesDuJour} */ (this.etat()));
-    prenomsEchanges(e, this.eleveChoisi, n, indexGroupe);
-    this.eleveChoisi = null;
-    this.ecrire(e);
     this.rendre();
   },
   /** Déplace le prénom choisi dans le groupe dont on a cliqué le titre. */
   deplacer(indexGroupe) {
-    if (!this.eleveChoisi) return;
-    const e = structuredClone(/** @type {GroupesDuJour} */ (this.etat()));
-    prenomDeplace(e, this.eleveChoisi, indexGroupe);
+    const etat = this.etat();
+    if (!etat || !this.eleveChoisi) return;
+    const nouveau = structuredClone(etat);
+    prenomDeplace(nouveau, this.eleveChoisi, indexGroupe);
     this.eleveChoisi = null;
-    this.ecrire(e);
+    this.ecrire(nouveau);
     this.rendre();
   },
   /** Ouvre le tiroir des règles, dans la fenêtre Élèves (mode Groupes). */
@@ -409,13 +443,23 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
   },
 });
 
+/* un ordre change : ce que la fenêtre montre de cette fonctionnalité se redessine (les groupes déjà tirés ne bougent pas) */
+Crochets.sur("ordre:change", fonctionnalite => {
+  if (fonctionnalite === "tirage") Tirage.rendreTags();
+  if (fonctionnalite === "metiers") Metiers.suivreLOrdre();
+  const regles = $("#panneau-tirage .reglesDesGroupes");
+  if (fonctionnalite === "groupes" && regles) Groupes.dessinerRegles(regles);
+});
+
 PrenomsSuivis.declarer({
   lieu: "Règles des groupes",
+  cle: "prefs",
+  section: "groupes",
   lire: () => Prefs.lire().groupes,
   remplacer: (/** @type {ReglagesDesGroupes} */ reglages, remplacer) => ({
     ...reglages,
     exclus: prenomsRemplaces(reglages.exclus, remplacer),
-    jamais: reglages.jamais?.map(couple => prenomsRemplaces(couple, remplacer)),
+    jamais: reglages.jamais?.map(couple => prenomsRemplaces(couple, remplacer)).filter(couple => couple.length > 1),
   }),
   ecrire: groupes => Prefs.ecrire({ groupes }),
 });
@@ -425,7 +469,9 @@ PrenomsSuivis.declarerDuJour({
   /** Les groupes du jour, et les élèves à placer. */
   remplacer: (tirage, remplacer) => ({
     ...tirage,
-    groupes: tirage.groupes?.map(groupe => prenomsRemplaces(groupe, remplacer)),
+    groupes: tirage.groupes
+      ?.map(groupe => prenomsRemplaces(groupe, remplacer))
+      .filter((groupe, rang) => groupe.length || !tirage.groupes[rang].length), // un groupe d'un seul élève part avec lui
     aPlacer: prenomsRemplaces(tirage.aPlacer, remplacer),
   }),
   ecrire: (groupes, date) => ecrireJour({ groupes }, date),

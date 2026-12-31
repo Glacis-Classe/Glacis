@@ -10,6 +10,7 @@
    Données : lit et écrit la section « comparer » des préférences.
    Accroches : s'inscrit dans OUTILS (id « comparer ») et déclare son icône illustrée. */
 import { Fenetres } from "../coeur/fenetres.js";
+import { CRAYONS, nombreALEncre, rectangleCerne, traitDEncre } from "../coeur/icones-gamme.js";
 import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
@@ -38,9 +39,6 @@ const COULEURS_COMPARER = Object.freeze({
   encre: COULEURS_OUTILS.encreDouce,
   papier: COULEURS_OUTILS.papier,
   gris: "#c9cfd6",
-  /** le dégradé de la tuile du menu Outils */
-  tuileHaut: "#8f9bff",
-  tuileBas: "#5a63d8",
 });
 /** @type {{id: ModeDeComparaison, icone: string, nom: string}[]} */
 const MODES = [
@@ -237,17 +235,23 @@ l'écart">${svg("comparer")}</button>
       affiche.replaceWith(caseDeSaisie);
       caseDeSaisie.focus();
       caseDeSaisie.select();
-      /** Applique le nombre tapé (s'il est valide) au réglage choisi. */
-      const fin = () =>
-        this.regler(
-          reglages => (reglages[nombre] = Number.isFinite(+caseDeSaisie.value) ? +caseDeSaisie.value : reglages[nombre])
-        );
-      caseDeSaisie.onchange = fin;
-      caseDeSaisie.onkeydown = evenement => {
-        if (evenement.key === "Enter") caseDeSaisie.blur();
-        if (evenement.key === "Escape") this.rendre();
+      let finie = false;
+      /** Ferme la case, une seule fois : redessiner la retire de la page, ce qui lui ferait enregistrer son contenu à son
+       *  tour (« blur »). @param {boolean} garder appliquer le nombre tapé ; sinon, celui d'avant revient */
+      const finir = garder => {
+        if (finie) return;
+        finie = true;
+        const saisi = caseDeSaisie.value.trim();
+        if (garder && saisi !== "") this.regler(reglages => (reglages[nombre] = Number(saisi)));
+        else this.rendre();
       };
-      caseDeSaisie.onblur = fin;
+      caseDeSaisie.onkeydown = evenement => {
+        if (evenement.key !== "Enter" && evenement.key !== "Escape") return;
+        evenement.stopPropagation(); // Échap annule la saisie, sans fermer la fenêtre
+        finir(evenement.key === "Enter");
+        $(`[data-comparer-saisie="${nombre}"]`, this.fenetre ?? undefined)?.focus(); // le nombre redessiné garde le clavier
+      };
+      caseDeSaisie.onblur = () => finir(true);
     };
     affiche.onclick = ecrire;
     affiche.onkeydown = evenement => {
@@ -478,16 +482,15 @@ stroke-width="${fort ? 3 : 2}"/>`
   },
 };
 
-/* Comparer des nombres : deux cartes « 7 > 4 », le signe et les nombres se lisent
-   tout de suite (avant : deux barres et un petit chevron, trop abstraits) */
+/* La tuile de l'outil : deux cartes et le signe, « 7 > 4 », qui se lisent tout de suite. */
 declarerIconesIllustrees({
   comparer: {
-    fond: [COULEURS_COMPARER.tuileHaut, COULEURS_COMPARER.tuileBas],
     dessin:
-      `<rect x="5" y="19" width="20" height="26" rx="5" fill="${COULEURS_OUTILS.papier}"/><rect x="39" y="19" width="20" height="26" rx="5" fill="${COULEURS_OUTILS.papier}"/>` +
-      `<text x="15" y="38" font-size="19" font-weight="700" text-anchor="middle" fill="${COULEURS_OUTILS.encreDouce}">7</text>` +
-      `<text x="49" y="38" font-size="19" font-weight="700" text-anchor="middle" fill="${COULEURS_OUTILS.encreDouce}">4</text>` +
-      `<path d="M28 25l8 7-8 7" fill="none" stroke="${COULEURS_OUTILS.jaune}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+      rectangleCerne(7, 18, 18, 28, 4.5) +
+      rectangleCerne(39, 18, 18, 28, 4.5) +
+      nombreALEncre(16, 38.5, 7, 18) +
+      nombreALEncre(48, 38.5, 4, 18) +
+      traitDEncre("M28.7 25.5l6.8 6.5-6.8 6.5", 4.2, CRAYONS.corail),
   },
 });
 

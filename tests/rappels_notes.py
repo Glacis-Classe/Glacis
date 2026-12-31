@@ -6,7 +6,7 @@ from commun import url, lancer, verifier
 
 
 async def controler_ancienne_note(page):
-    """Une ancienne note « à ne pas oublier » et une alarme : le « ! » reste jaune."""
+    """Une ancienne note « à ne pas oublier » et une alarme : la cloche reste jaune."""
     await page.click("#btnStart")
     await page.wait_for_timeout(800)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())")
@@ -14,12 +14,12 @@ async def controler_ancienne_note(page):
     await page.evaluate(
         "Store.set('rappels', {liste:[{id:'a1', type:'alarme', texte:'Départ piscine', quand:'date', date:'2026-11-05', heure:'14:00', avance:5, son:false}, {id:'v1', type:'note', texte:'Rapporter les autorisations', quand:'date', date:'2026-11-05'}]}); Rappels.maj(true)"
     )
-    verifier(await page.evaluate("$('#chipRappel').className") == "note", "ancienne note : le « ! » reste jaune")
+    verifier(await page.evaluate("$('#chipRappel').className") == "note", "ancienne note : la cloche reste jaune")
     await page.evaluate("AccesRapides.ouvrir()")
     await page.click("#chipRappel")
     await page.wait_for_timeout(400)
     verifier(await page.locator("#panneau-rappels [data-onglet-rappels]").count() == 2, "deux onglets")
-    verifier(await page.evaluate("Rappels.onglet") == "notes", "le « ! » jaune ouvre l'onglet Notes")
+    verifier(await page.evaluate("Rappels.onglet") == "notes", "la cloche jaune ouvre l'onglet Notes")
     verifier(
         await page.locator("#panneau-rappels .noteAujourdhui .ligneRappel").count() == 1
         and await page.locator('#panneau-rappels .carteNote[data-note-identifiant="v1"] .pastilleRappelNote').count()
@@ -44,8 +44,8 @@ async def controler_ancienne_note(page):
 
 
 async def controler_note_sans_rappel(page):
-    """Une nouvelle note sans rappel ne change pas le « ! »."""
-    # nouvelle note sans rappel : ne change pas le « ! »
+    """Une nouvelle note sans rappel ne change pas la cloche."""
+    # nouvelle note sans rappel : ne change pas la cloche
     await page.click('#panneau-rappels [data-onglet-rappels="notes"]')
     await page.wait_for_timeout(200)
     await page.click("#panneau-rappels [data-ntnv]:not([data-ntnv=liste])")
@@ -67,7 +67,7 @@ async def controler_note_sans_rappel(page):
     )
     await page.evaluate("Rappels.cocher('v1', true)")
     await page.wait_for_timeout(200)
-    verifier(await page.evaluate("$('#chipRappel').className") == "", "note sans rappel : « ! » gris")
+    verifier(await page.evaluate("$('#chipRappel').className") == "", "note sans rappel : cloche sans couleur")
 
 
 async def controler_liste_a_cocher(page):
@@ -104,7 +104,7 @@ async def controler_liste_a_cocher(page):
     verifier(
         await page.evaluate("$('#chipRappel').className") == "note"
         and "Matériel arts" in await page.evaluate("$('#chipRappel').title"),
-        "rappel visuel : « ! » jaune avec le titre",
+        "rappel visuel : cloche jaune avec le titre",
     )
     # cocher un élément depuis la carte
     await (
@@ -125,8 +125,8 @@ async def controler_liste_a_cocher(page):
 
 
 async def controler_note_faite_aujourd_hui(largeur, page):
-    """Une note « faite » aujourd'hui : le « ! » redevient gris, la note reste."""
-    # « fait » aujourd'hui : le « ! » redevient gris, la note reste
+    """Une note « faite » aujourd'hui : la cloche redevient sans couleur, la note reste."""
+    # « fait » aujourd'hui : la cloche redevient sans couleur, la note reste
     await (
         page.locator("#panneau-rappels .noteAujourdhui label").filter(has_text="Matériel arts").locator("input").check()
     )

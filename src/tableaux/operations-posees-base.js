@@ -48,14 +48,33 @@ const RANGS_N = [
   "dizaines de mille",
   "centaines de mille",
   "millions",
+  "dizaines de millions",
+  "centaines de millions",
+  "milliards",
+  "dizaines de milliards",
+  "centaines de milliards",
 ];
-const RANGS_1 = ["unité", "dizaine", "centaine", "unité de mille", "dizaine de mille", "centaine de mille", "million"];
-const DEC_N = ["dixièmes", "centièmes", "millièmes", "dix-millièmes"],
-  DEC_1 = ["dixième", "centième", "millième", "dix-millième"];
+const RANGS_1 = [
+  "unité",
+  "dizaine",
+  "centaine",
+  "unité de mille",
+  "dizaine de mille",
+  "centaine de mille",
+  "million",
+  "dizaine de millions",
+  "centaine de millions",
+  "milliard",
+  "dizaine de milliards",
+  "centaine de milliards",
+];
+const DEC_N = ["dixièmes", "centièmes", "millièmes"],
+  DEC_1 = ["dixième", "centième", "millième"];
+/* les rangs nommés suffisent à tout ce que operations-limites.js laisse poser */
 /** @param {number} j */
-const rang = j => (j >= 0 ? RANGS_N[j] || `rang ${j + 1}` : DEC_N[-j - 1]);
+const rang = j => (j >= 0 ? RANGS_N[j] : DEC_N[-j - 1]);
 /** @param {number} j */
-const rang1 = j => (j >= 0 ? RANGS_1[j] || `rang ${j + 1}` : DEC_1[-j - 1]);
+const rang1 = j => (j >= 0 ? RANGS_1[j] : DEC_1[-j - 1]);
 /** @param {number} n @param {number} j */
 const chiffre = (n, j) => Math.floor(n / 10 ** j) % 10;
 /** @param {number} n */

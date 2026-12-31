@@ -1,4 +1,4 @@
-/* Rappels, l'alerte : le « ! » de la barre et son info-bulle, le bandeau qui sonne, « C'est noté », le report, les cases
+/* Rappels, l'alerte : la cloche de la barre et son info-bulle, le bandeau qui sonne, « C'est noté », le report, les cases
    des notes et les raccourcis de l'enseignant.
    Couche : fonctions (entete/). Partie de Rappels (rappels.js), ajoutée par Rappels.declarerPartie ; emploie le socle,
      calendrier/calendrier.js, Sonnerie (rappels.js).
@@ -16,7 +16,7 @@ import { Rappels, RP_JOURS, Sonnerie } from "./rappels.js";
 /** @typedef {import("./rappels.js").Entree} Entree */
 
 /** @typedef {import("./rappels.js").BrouillonDeRappel} BrouillonDeRappel */
-/** Les membres que cette partie ajoute à Rappels : le « ! », l'alerte qui sonne, les cases et les phrases qui disent
+/** Les membres que cette partie ajoute à Rappels : la cloche, l'alerte qui sonne, les cases et les phrases qui disent
  *  quand revient un rappel.
  *  @typedef {{maj: (force?: boolean) => void, titreDeLaPastille: (sonnent: Entree[], notes: Entree[], avenir: Entree[]) => string,
  *    temoin: (classe: string) => void, alerte: (sonnent: Entree[], force?: boolean) => void,
@@ -43,13 +43,13 @@ Rappels.declarerPartie(
         pastille.dataset.classePastille = classe;
       }
       const nombre = sonnent.length || notes.length;
-      const contenu = html`<b>!</b>${nombre > 1 ? html`<i class="nombreDeRappels">${nombre}</i>` : ""}`;
+      const contenu = html`${svg("cloche")}${nombre > 1 ? html`<i class="nombreDeRappels">${nombre}</i>` : ""}`;
       if (pastille.innerHTML !== String(contenu)) pastille.innerHTML = html`${contenu}`;
       pastille.title = this.titreDeLaPastille(sonnent, notes, avenir);
       this.temoin(classe);
       this.alerte(sonnent, force);
     },
-    /* l'info-bulle du « ! » : les alarmes qui sonnent, sinon les notes du jour, sinon la prochaine alarme */
+    /* l'info-bulle de la cloche : les alarmes qui sonnent, sinon les notes du jour, sinon la prochaine alarme */
     titreDeLaPastille(sonnent, notes, avenir) {
       if (sonnent.length)
         return "Rappel : " + sonnent.map((/** @type {Entree} */ entree) => entree.x.texte).join(" · ");
@@ -58,7 +58,7 @@ Rappels.declarerPartie(
       if (avenir.length) return `Prochaine alarme : ${this.heure(avenir[0].x.heure)} · ${avenir[0].x.texte}`;
       return "Rappels : alarmes et notes à ne pas oublier";
     },
-    /* le « ! » est toujours visible dans la barre de menus (l'ancien témoin des languettes rangées, #entRp, a disparu le
+    /* la cloche est toujours visible dans la barre de menus (l'ancien témoin des languettes rangées, #entRp, a disparu le
      11 novembre 2026) ; le corps de page garde ses classes rappelNoteJaune / rappelAlarmeRouge (jaune : une note · rouge : une alarme) */
     temoin(classe) {
       document.body.classList.toggle("rappelNoteJaune", classe === "note");
@@ -113,7 +113,7 @@ Rappels.declarerPartie(
           : "";
       const plusTard = html`<button class="btn" data-rep="${x.id}" title="Me le rappeler dans 5 minutes">+ 5 min</button>`,
         cestNote = html`<button class="btn actionPrincipale" data-rappel-vu="${x.id}">C'est noté</button>`;
-      return html`<div class="bandeauAlarme"><span class="clocheAlarme">🔔</span><div class="texteAlarme"><b>${x.texte}</b><span>${this.heure(x.heure)}${quand}</span></div>
+      return html`<div class="bandeauAlarme"><span class="clocheAlarme">${svg("cloche")}</span><div class="texteAlarme"><b>${x.texte}</b><span>${this.heure(x.heure)}${quand}</span></div>
             ${couper}${plusTard}${cestNote}</div>`;
     },
     /** Marque une alarme comme « vue » aujourd'hui. */

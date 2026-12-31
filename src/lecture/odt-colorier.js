@@ -1,5 +1,5 @@
 /* LibreOffice, colorier : donne aux syllabes d'un document .odt leurs couleurs, sans toucher à sa mise en page.
-   Couche : fonctions (lecture/). Emploie document-colorie.js, odt-encres.js et le socle (fichiers-odt.js).
+   Couche : fonctions (lecture/). Emploie document-colorie.js, odt-encres.js, teintes.js et le socle (fichiers-odt.js).
    Données : aucune : les octets d'un .odt en entrée, ceux du document colorié en sortie.
    Accroches : aucune.
    Pourquoi ainsi : chaque couleur devient un style « Syllabe_1 », « Syllabe_2 »… ajouté à la page, et chaque morceau de
@@ -14,14 +14,24 @@ import {
   stylesOdt,
   tousLesParagraphesOdt,
 } from "../coeur/fichiers-odt.js";
-import { couperSelonLesCouleurs, nouveauBilan, refaireLeFichier } from "./document-colorie.js";
+import {
+  couperSelonLesCouleurs,
+  fondDeLaSyllabe,
+  LANGUE_SANS_DICTIONNAIRE,
+  nouveauBilan,
+  PETIT_VIDE,
+  refaireLeFichier,
+} from "./document-colorie.js";
 import { ecritureAvecStyle, ecritureDuParagraphe, pictogrammesOdt, recoloriableOdt } from "./odt-encres.js";
+import { lireTeinte } from "./teintes.js";
 
 /** @typedef {import("./document-colorie.js").BilanDuDocument} BilanDuDocument */
 /** @typedef {import("./document-colorie.js").ReglagesDuDocument} ReglagesDuDocument */
 /** @typedef {import("./odt-encres.js").EcritureOdt} EcritureOdt */
-/** Un texte et l'écriture de son passage.
- *  @typedef {import("./document-colorie.js").TexteDuFichier<Text> & {souligne: boolean}} TexteOdt */
+/** @typedef {import("./document-colorie.js").TexteDuFichier<Text>} TexteOdt */
+/** Ce qu'un style ajouté change (null, faux : il n'en parle pas). fond : « » pour retirer celui d'un ancien coloriage ;
+ *  vide : le petit vide entre deux traits.
+ *  @typedef {{teinte: ?string, trait: ?string, fond: ?string, sansCorrecteur: boolean, vide: boolean}} AllureDeSyllabe */
 
 /** Les passages où l'on entre pour lire et colorier. */
 const PASSAGES_ODT = ["span", "a", "meta", "ruby", "ruby-base"];
@@ -48,6 +58,8 @@ function lireLeParagrapheOdt(paragraphe, chaineDe) {
             debut: texte.length,
             recoloriable: recoloriableOdt(ecriture),
             souligne: ecriture.souligne,
+            fond: ecriture.fond,
+            fondDuPassage: ecriture.fondDuPassage,
           });
         texte += dessins ? " " : noeud.data;
       } else if (noeud instanceof Element && noeud.namespaceURI === ODT_NS.texte) lireLElement(noeud, ecriture);
@@ -68,7 +80,7 @@ function lireLeParagrapheOdt(paragraphe, chaineDe) {
   return { texte, textes };
 }
 
-/** Tient les styles ajoutés à une page : un par couleur, avec ou sans trait, créé au premier emploi. Un document déjà
+/** Tient les styles ajoutés à une page : un par allure, créé au premier emploi. Un document déjà
  *  colorié a déjà des « Syllabe_1 » : les noms pris sont sautés. @param {Document} page */
 function stylesAjoutes(page) {
   const zone = stylesDeLaPage(page) ?? ajouterLaZoneDesStyles(page),
@@ -78,15 +90,15 @@ function stylesAjoutes(page) {
     /** @type {Map<string, string>} */
     noms = new Map();
   let rang = 0;
-  /** @type {(teinte: ?string, trait: ?string) => string} */
-  return (teinte, trait) => {
-    const cle = `${teinte}/${trait}`;
+  /** @type {(allure: AllureDeSyllabe) => string} */
+  return allure => {
+    const cle = JSON.stringify(allure); // un fond à retirer (« ») n'est pas un fond dont on ne dit rien (null)
     let nom = noms.get(cle);
     if (nom) return nom;
     do nom = `Syllabe_${++rang}`;
     while (pris.has(nom));
     noms.set(cle, nom);
-    zone.append(styleDeSyllabe(page, nom, teinte, trait));
+    zone.append(styleDeSyllabe(page, nom, allure));
     return nom;
   };
 }
@@ -100,20 +112,32 @@ function ajouterLaZoneDesStyles(page) {
   return zone;
 }
 
-/** Le style d'une couleur de syllabe. @param {Document} page @param {string} nom @param {?string} teinte
- *  @param {?string} trait @returns {Element} */
-function styleDeSyllabe(page, nom, teinte, trait) {
+/** Le style d'une syllabe. @param {Document} page @param {string} nom @param {AllureDeSyllabe} allure @returns {Element} */
+function styleDeSyllabe(page, nom, { teinte, trait, fond, sansCorrecteur, vide }) {
   const style = page.createElementNS(ODT_NS.style, "style:style"),
     proprietes = page.createElementNS(ODT_NS.style, "style:text-properties");
   style.setAttributeNS(ODT_NS.style, "style:name", nom);
   style.setAttributeNS(ODT_NS.style, "style:family", "text");
   if (teinte) {
-    proprietes.setAttributeNS(ODT_NS.forme, "fo:color", teinte);
+    const { couleur, trace } = lireTeinte(teinte);
+    proprietes.setAttributeNS(ODT_NS.forme, "fo:color", couleur);
+    if (trace === "gras") proprietes.setAttributeNS(ODT_NS.forme, "fo:font-weight", "bold");
+    if (trace === "maigre") proprietes.setAttributeNS(ODT_NS.forme, "fo:font-weight", "normal");
+    if (trace === "creux") proprietes.setAttributeNS(ODT_NS.style, "style:text-outline", "true");
     proprietes.setAttributeNS(ODT_NS.style, "style:use-window-font-color", "false");
   }
-  if (trait)
-    for (const [propriete, valeur] of Object.entries({ style: "solid", type: "single", width: "auto", color: trait }))
+  if (trait) {
+    const ligne = { style: "solid", type: "single", width: "auto", color: trait };
+    for (const [propriete, valeur] of Object.entries(ligne))
       proprietes.setAttributeNS(ODT_NS.style, `style:text-underline-${propriete}`, valeur);
+  }
+  if (fond !== null) proprietes.setAttributeNS(ODT_NS.forme, "fo:background-color", fond ? `#${fond}` : "transparent");
+  if (vide) proprietes.setAttributeNS(ODT_NS.forme, "fo:letter-spacing", `${PETIT_VIDE.espacement}pt`);
+  if (vide) proprietes.setAttributeNS(ODT_NS.forme, "fo:font-size", `${PETIT_VIDE.taille}pt`);
+  if (sansCorrecteur) {
+    proprietes.setAttributeNS(ODT_NS.forme, "fo:language", LANGUE_SANS_DICTIONNAIRE.langue);
+    proprietes.setAttributeNS(ODT_NS.forme, "fo:country", LANGUE_SANS_DICTIONNAIRE.pays);
+  }
   style.append(proprietes);
   return style;
 }
@@ -125,32 +149,44 @@ function estDuDocument(paragraphe) {
   return true;
 }
 
+/** Un morceau de texte dans un passage à lui, précédé d'un petit vide s'il le faut.
+ *  @param {TexteOdt} source @param {import("./document-colorie.js").MorceauColorie} morceau
+ *  @param {(texte: string, allure: AllureDeSyllabe) => Element} passageDe @returns {Array<Element | string>} */
+function morceauxEcrits(source, { debut, fin, vide, teinte, trait, sansCorrecteur }, passageDe) {
+  const texte = source.texte.slice(debut, fin);
+  if (!teinte && !trait && !sansCorrecteur) return [texte];
+  const fond = teinte ? fondDeLaSyllabe(lireTeinte(teinte).trace, source) : null,
+    colorie = passageDe(texte, { teinte, trait, fond, sansCorrecteur, vide: false });
+  if (!vide) return [colorie];
+  return [
+    passageDe(PETIT_VIDE.signe, { teinte: null, trait: null, fond: null, sansCorrecteur: true, vide: true }),
+    colorie,
+  ];
+}
+
 /** Colorie une page du fichier (le contenu, ou les en-têtes et pieds de page).
- *  @param {Document} page @param {?Document} styles @param {ReglagesDuDocument} reglages @param {BilanDuDocument} bilan */
-function colorierLaPageOdt(page, styles, reglages, bilan) {
+ *  @param {Document} page @param {?Document} styles @param {ReglagesDuDocument} reglages @param {BilanDuDocument} bilan
+ *  @param {boolean} principale vrai pour le contenu, faux pour les en-têtes et les pieds de page */
+function colorierLaPageOdt(page, styles, reglages, bilan, principale) {
   const chaineDe = stylesOdt(page, styles),
     nomDuStyle = stylesAjoutes(page),
     epargnes = new Set(reglages.epargnes),
-    paragraphes = tousLesParagraphesOdt(page).filter((_, rang) => !epargnes.has(rang));
-  for (const paragraphe of paragraphes.filter(estDuDocument)) {
+    paragraphes = tousLesParagraphesOdt(page)
+      .map((paragraphe, rang) => ({ paragraphe, rang }))
+      .filter(({ paragraphe, rang }) => !epargnes.has(rang) && estDuDocument(paragraphe));
+  /** Un passage (text:span) de cette allure. @param {string} texte @param {AllureDeSyllabe} allure */
+  const passageDe = (texte, allure) => {
+    const passage = page.createElementNS(ODT_NS.texte, "text:span");
+    passage.setAttributeNS(ODT_NS.texte, "text:style-name", nomDuStyle(allure));
+    passage.textContent = texte;
+    return passage;
+  };
+  for (const { paragraphe, rang } of paragraphes) {
     const { texte, textes } = lireLeParagrapheOdt(paragraphe, chaineDe);
     if (!texte.trim()) continue;
-    const soulignes = new Set(textes.filter(({ souligne }) => souligne).map(({ noeud }) => noeud));
-    for (const { noeud, texte: ecrit, morceaux } of couperSelonLesCouleurs(texte, textes, reglages, bilan))
-      noeud.replaceWith(
-        ...morceaux.map(({ debut, fin, teinte, trait }) => {
-          const lettres = ecrit.slice(debut, fin);
-          if (!teinte && !trait) return lettres;
-          const passage = page.createElementNS(ODT_NS.texte, "text:span");
-          passage.setAttributeNS(
-            ODT_NS.texte,
-            "text:style-name",
-            nomDuStyle(teinte, soulignes.has(noeud) ? null : trait)
-          );
-          passage.textContent = lettres;
-          return passage;
-        })
-      );
+    const lieu = principale ? rang : null;
+    for (const { source, morceaux } of couperSelonLesCouleurs(texte, textes, reglages, bilan, lieu))
+      source.noeud.replaceWith(...morceaux.flatMap(morceau => morceauxEcrits(source, morceau, passageDe)));
   }
 }
 
@@ -163,8 +199,10 @@ async function colorierOdt(octets, reglages) {
     bilan = nouveauBilan(),
     pages = new Map([["content.xml", contenu]]);
   if (styles) pages.set("styles.xml", styles);
-  for (const page of pages.values())
-    colorierLaPageOdt(page, styles, { ...reglages, epargnes: page === contenu ? reglages.epargnes : [] }, bilan);
+  for (const page of pages.values()) {
+    const principale = page === contenu;
+    colorierLaPageOdt(page, styles, { ...reglages, epargnes: principale ? reglages.epargnes : [] }, bilan, principale);
+  }
   return { octets: await refaireLeFichier(zip, pages), bilan };
 }
 

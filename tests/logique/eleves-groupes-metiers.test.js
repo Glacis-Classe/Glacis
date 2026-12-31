@@ -19,7 +19,7 @@ import {
   prenomsEchanges,
 } from "../../src/eleves/panneau-eleves.js";
 import { repartirAuHasard } from "../../src/eleves/melange.js";
-import { Metiers } from "../../src/eleves/metiers.js";
+import { Metiers, semaineAvecEchange } from "../../src/eleves/metiers.js";
 import { metiersParEleve, semainesJusquaCourante } from "../../src/eleves/metiers-historique.js";
 
 /* les messages montrés à l'enseignant (coeur/messages.js : toast les annonce par l'accroche « message ») */
@@ -155,7 +155,7 @@ bloc("prénoms échangés ou déplacés dans les groupes, « à placer » compri
     aPlacer: ["E"],
   });
   const echange = depart();
-  prenomsEchanges(echange, { n: "A", indexGroupe: 0 }, "D", 1);
+  prenomsEchanges(echange, "A", "D");
   egal(echange, {
     groupes: [
       ["D", "B"],
@@ -164,7 +164,7 @@ bloc("prénoms échangés ou déplacés dans les groupes, « à placer » compri
     aPlacer: ["E"],
   });
   const avecAPlacer = depart();
-  prenomsEchanges(avecAPlacer, { n: "E", indexGroupe: -1 }, "C", 1);
+  prenomsEchanges(avecAPlacer, "E", "C");
   egal(avecAPlacer, {
     groupes: [
       ["A", "B"],
@@ -173,12 +173,12 @@ bloc("prénoms échangés ou déplacés dans les groupes, « à placer » compri
     aPlacer: ["C"],
   });
   const memeGroupe = depart();
-  prenomsEchanges(memeGroupe, { n: "A", indexGroupe: 0 }, "B", 0);
-  egal(memeGroupe.groupes[0], ["A", "B"], "dans le même groupe : ils restent en place, sans doublon");
+  prenomsEchanges(memeGroupe, "A", "B");
+  egal(memeGroupe.groupes[0], ["B", "A"], "dans le même groupe : ils échangent leur place, sans doublon");
   const deplace = depart();
-  prenomDeplace(deplace, { n: "A", indexGroupe: 0 }, 1);
+  prenomDeplace(deplace, "A", 1);
   egal(deplace, { groupes: [["B"], ["C", "D", "A"]], aPlacer: ["E"] });
-  prenomDeplace(deplace, { n: "E", indexGroupe: -1 }, 0);
+  prenomDeplace(deplace, "E", 0);
   egal(deplace, {
     groupes: [
       ["B", "E"],
@@ -186,6 +186,11 @@ bloc("prénoms échangés ou déplacés dans les groupes, « à placer » compri
     ],
     aPlacer: [],
   });
+  const inconnus = depart();
+  prenomsEchanges(inconnus, "A", "Z");
+  prenomDeplace(inconnus, "Z", 1);
+  prenomDeplace(inconnus, "A", 7);
+  egal(inconnus, depart(), "un prénom ou un groupe qui n'existe plus : rien ne bouge");
 });
 bloc("faire les groupes du jour : absents écartés, élèves exclus « à placer », couples séparés", () => {
   for (let depart = 1; depart <= 40; depart++)
@@ -233,18 +238,24 @@ bloc("groupes : réglages complétés (exclus = hors tirage) et clics", () => {
   });
   Groupes.ecrire({ groupes: [["Alice", "Bruno"], ["Chloé"]], aPlacer: ["David"] });
   Groupes.rendre = () => {}; // pas d'écran ici
-  Groupes.clic("Bruno", 0);
-  egal(Groupes.eleveChoisi, { n: "Bruno", indexGroupe: 0 });
-  Groupes.clic("Bruno", 0);
+  Groupes.clic("Bruno");
+  egal(Groupes.eleveChoisi, "Bruno");
+  Groupes.clic("Bruno");
   egal(Groupes.eleveChoisi, null, "un second clic sur le même prénom le libère");
-  Groupes.clic("Bruno", 0);
-  Groupes.clic("Chloé", 1);
+  Groupes.clic("Bruno");
+  Groupes.clic("Chloé");
   egal(Groupes.etat().groupes, [["Alice", "Chloé"], ["Bruno"]]);
-  Groupes.clic("David", -1);
+  Groupes.clic("David");
   Groupes.deplacer(0);
-  egal(Groupes.etat(), { groupes: [["Alice", "Chloé", "David"], ["Bruno"]], aPlacer: [] });
+  egal(Groupes.etat(), {
+    groupes: [["Alice", "Chloé", "David"], ["Bruno"]],
+    aPlacer: ["Emma", "Farid", "Gaëlle", "Hugo"], // présents, et dans aucun groupe : à placer
+  });
   Groupes.deplacer(1);
   egal(Groupes.etat().groupes[1], ["Bruno"], "rien de choisi : rien ne bouge");
+  Groupes.clic("Bruno");
+  Groupes.faire();
+  egal(Groupes.eleveChoisi, null, "les groupes refaits : le prénom choisi avant ne l'est plus");
 });
 bloc("métiers : élèves sans métier, élève parti", () => {
   classe();
@@ -263,6 +274,40 @@ bloc("métiers : élèves sans métier, élève parti", () => {
   egal(Metiers.data().semaines[lundi], { distrib: ["Chloé"], ramass: ["David"] }, "retiré des métiers de la semaine");
   egal(Metiers.data().semaines["2026-10-26"], { distrib: ["Alice"] }, "l'historique des semaines passées est gardé");
   egal(Metiers.data().exclus.includes("Alice"), false);
+  messages.length = 0;
+  Metiers.exclure("Zoé", true);
+  egal(Metiers.data().exclus.includes("Zoé"), false, "un prénom qui n'est plus dans Glacis n'y entre pas");
+  egal(messages.map(String), ["Rien n'est enregistré : cet élève n'est plus dans Glacis."]);
+});
+bloc("métiers : remplacer un élève échange les deux places ; si la semaine a changé entre-temps, rien ne bouge", () => {
+  const semaine = { distrib: ["Alice", "Bruno"], ramass: ["Chloé"] },
+    depart = structuredClone(semaine);
+  egal(semaineAvecEchange(semaine, "distrib", "Alice", "Chloé"), { distrib: ["Chloé", "Bruno"], ramass: ["Alice"] });
+  egal(semaineAvecEchange(semaine, "distrib", "Bruno", "Alice"), { distrib: ["Bruno", "Alice"], ramass: ["Chloé"] });
+  egal(semaineAvecEchange(semaine, "ramass", "Chloé", "David"), { distrib: ["Alice", "Bruno"], ramass: ["David"] });
+  egal(semaineAvecEchange(semaine, "ramass", "Alice", "Chloé"), null, "Alice n'a plus ce métier");
+  egal(semaineAvecEchange(semaine, "supprimé", "Alice", "Chloé"), null, "le métier n'existe plus");
+  egal(semaineAvecEchange(undefined, "distrib", "Alice", "Chloé"), null, "une nouvelle semaine a commencé");
+  egal(semaine, depart);
+});
+bloc("métiers d'une semaine : un élève effacé entre-temps n'y revient ni par le choix, ni par l'échange", () => {
+  const lundi = "2026-10-26",
+    semaine = { distrib: ["Alice"], ramass: ["Bruno"] },
+    /** Ce que devient cette semaine quand le premier métier est donné à cet élève. */
+    donner = (remplace, prenom) => {
+      Metiers.enregistrer({ ...structuredClone(Metiers.data()), semaines: { [lundi]: structuredClone(semaine) } });
+      Metiers.donnerLeMetier(lundi, "distrib", remplace, prenom);
+      return Metiers.data().semaines[lundi];
+    };
+  Store.set("eleves", { ...Store.get("eleves"), liste: ["Alice", "Bruno", "Chloé"], anciens: [] });
+  egal(donner("Alice", "Bruno"), { distrib: ["Bruno"], ramass: ["Alice"] });
+  egal(donner(null, "Bruno"), { distrib: ["Alice", "Bruno"], ramass: [] }, "ajouté ici, il quitte son autre métier");
+  egal(donner(null, "Chloé"), { ...semaine, distrib: ["Alice", "Chloé"] });
+  egal(donner(null, "Alice"), semaine, "elle a déjà ce métier : une seule fois");
+  messages.length = 0;
+  egal([donner(null, "Zoé"), donner("Alice", "Zoé")], [semaine, semaine], "Zoé n'est plus dans Glacis");
+  egal(messages.map(String), Array(2).fill("Rien n'est enregistré : cet élève n'est plus dans Glacis."));
+  egal(donner("Zoé", "Bruno"), semaine, "la semaine ne nomme plus Zoé : elle ne prend pas la place de Bruno");
 });
 bloc("historique des métiers : semaines passées et en cours seulement, de la plus récente à la plus ancienne", () => {
   const donnees = { semaines: { "2026-11-09": {}, "2026-10-26": {}, "2026-11-02": {}, "2026-09-07": {} } };

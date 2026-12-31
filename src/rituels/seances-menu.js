@@ -9,7 +9,6 @@
      RitSeances sans en remplacer un, comme les autres objets écrits en plusieurs fichiers. */
 import { AccesRapides } from "../coeur/acces-rapides.js";
 import { Crochets } from "../coeur/crochets.js";
-import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
 import { svg } from "../coeur/icones.js";
 import { $, el, html } from "../coeur/page.js";
 import { RitProgression } from "./progression.js";
@@ -103,7 +102,6 @@ RitSeances.declarerPartie({
       ligne.append(actions);
     }
     if (!$("#seancesSauver", actions)) {
-      const tuileHtml = tuileOutil(DOCK_ICONES.enregistrer);
       const bouton = el(
         "button",
         {
@@ -113,7 +111,7 @@ RitSeances.declarerPartie({
           title: "Sauvegarder les rituels",
           "aria-label": "Sauvegarder les rituels",
         },
-        tuileHtml
+        svg("enregistrer")
       );
       bouton.onclick = () => {
         this.fermerMenu();
@@ -168,8 +166,7 @@ RitSeances.declarerPartie({
    *  @this {Seances} @param {HTMLElement} menu @param {HTMLElement} zone */
   remplirPopover(menu, zone) {
     const liste = this.liste();
-    menu.innerHTML = html`${svg("livre")}<span>Séances</span><span class="seancesCompte">${liste.length}</span><svg class="seancesChevron"
-      viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>`;
+    menu.innerHTML = html`${svg("livre")}<span>Séances</span><span class="seancesCompte">${liste.length}</span>${svg("bas", "seancesChevron")}`;
     /* rangées par niveau et période : le niveau et la période affichés d'abord,
        présentées comme les séances des tableaux et « Lier une séance » de Préparer (tableaux/pages-enregistrees.js) */
     const ordreDesNiveaux = ["GS", "CP", "CE1", "CE2", "CM1", "CM2"],

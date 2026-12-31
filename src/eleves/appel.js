@@ -8,6 +8,7 @@
      relit et corrige ces fichiers (code demandé s'il est défini).
    Accroches : appelDe est lu par journee/rendu.js et l'assistant ; après chaque absence : rafraichirEntete,
      Tirage.rendreTags, Cantine.rendre, rafraichirEleves, puis l'accroche « appel:ecrit » (annoncée à qui voudra l'écouter) ; un élève absent n'est plus « préparé » au tirage.
+     Se redessine à « ordre:change » (ordre-des-prenoms.js).
    Pourquoi ainsi : boucle écrite avec panneau-eleves.js, tirage.js et cantine.js : l'appel prévient les écrans
      voisins, et ceux-ci lisent les absents (elle fait partie de la grande boucle des écrans, dette connue ;
      demiCourante est dans eleves-et-appel.js, pour éviter une boucle entre les deux
@@ -16,7 +17,9 @@ import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.
 import { rafraichirEntete } from "../coeur/application.js";
 import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { ModeRemplacant } from "../coeur/edition.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
@@ -32,28 +35,32 @@ import {
   apTitreAbsents,
 } from "./appel-vues.js";
 import { Cantine } from "./cantine.js";
+import { disposerLesPrenoms } from "./colonnes-de-prenoms.js";
 import {
   appelAvecAbsencePrevue,
   appelBascule,
   demiCourante,
   ecrireJour,
-  eleves,
+  encoreUnEleve,
   erreurDesDatesPrevues,
   inscritsAuj,
   jour,
   joursDeClasseDeLEleve,
 } from "./eleves-et-appel.js";
+import { motifsSansSante } from "./motifs-de-l-appel.js";
+import { OrdreDesPrenoms } from "./ordre-des-prenoms.js";
 import { rafraichirEleves } from "./panneau-eleves.js";
 import { clesRemplacees, prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 import { Tirage } from "./tirage.js";
 
-/** Les membres qu'Appel a dès ce module (l'historique du mois s'y ajoute : appel-historique.js décrit ses membres).
+/** Les membres qu'Appel a dès ce module (appel-historique.js et appel-correction.js y ajoutent les leurs).
  *  @typedef {{retablir: (etat: EtatDe<AppelComplet>) => void,
  *    declarerPartie: (partie: object) => void, demi: ?NomDeDemi, conteneur?: ?HTMLElement,
  *    rendre: (zone?: HTMLElement) => void, brancher: (zone: HTMLElement, contexte: ContexteDeLEcran) => void,
  *    prevoir: () => Promise<void>}} MembresDuCoeurDAppel */
-/** Appel avec son historique : ce qu'un module qui l'emploie y trouve, et ce que « this » désigne dans chaque méthode.
- *  @typedef {MembresDuCoeurDAppel & import("./appel-historique.js").MembresDeLHistorique} AppelComplet */
+/** Appel avec son historique et la correction d'un jour : ce qu'un module qui l'emploie y trouve, et ce que « this » désigne dans chaque méthode.
+ *  @typedef {MembresDuCoeurDAppel & import("./appel-historique.js").MembresDeLHistorique &
+ *    import("./appel-correction.js").MembresDeLaCorrection} AppelComplet */
 /** Ce que l'écran du jour passe à ses gestes : la date, la demi-journée affichée et celle d'en ce moment, les élèves
  *  inscrits, les absents et les retardataires de la demi-journée.
  *  @typedef {{date: Date, demi: NomDeDemi, cour: NomDeDemi, ins: string[], abs: string[], ret: string[]}} ContexteDeLEcran */
@@ -68,7 +75,7 @@ import { Tirage } from "./tirage.js";
 function appelDe(j) {
   const appelJour = /** @type {AppelDuJour} */ (j?.appel ? structuredClone(j.appel) : appelDUnAncienFichier(j));
   appelJour.matin ||= { absents: [], valide: null };
-  appelJour.motifs ||= {};
+  appelJour.motifs = motifsSansSante(appelJour.motifs || {});
   appelJour.retards ||= /** @type {{matin: string[], apm: string[]}} */ ({});
   appelJour.retards.matin ||= [];
   appelJour.retards.apm ||= [];
@@ -110,33 +117,39 @@ function ecrireAppel(date, appelJour) {
   }
   if ($("#panneau-historiqueAppel")) Appel.rendreHist();
 }
+/** Réécrit l'appel d'un jour avec ses motifs traduits (motifs-de-l-appel.js) ; rien d'autre ne change, ni les absents retenus ce
+ *  jour-là, dont la cantine se sert. Ce jour vient d'être lu. @param {Date} date @param {AppelDuJour} appelJour */
+const traduireLesMotifs = (date, appelJour) =>
+  ecrireJour({ appel: { ...appelJour, motifs: motifsSansSante(appelJour.motifs) } }, date);
 /** bascule absent / présent pour la demi-journée en cours (utilisé partout) @param {string} nom le prénom @param {NomDeDemi} [demi] */
 function basculerAbsent(nom, demi = demiCourante()) {
+  if (!encoreUnEleve(nom)) return;
   const date = maintenant(),
     appelJour = appelBascule(appelDe(jour()), demi, nom);
   if (Tirage.prepare === nom) Tirage.retablir({ prepare: null });
   ecrireAppel(date, appelJour);
 }
-/** Le bouton « Refaire l'appel » : après confirmation, tout le monde redevient présent et l'appel est à valider de nouveau.
+/** Le bouton « Refaire l'appel » : après confirmation, tout le monde redevient présent et l'appel est à valider de nouveau. Les
+ *  motifs restent, comme quand on touche un prénom par erreur : un remplaçant ne les voit pas, et une absence prévue a déjà le sien.
  *  @param {ElementDePage} zone @param {NomDeDemi} demi @param {(modification: (appel: AppelDuJour) => unknown) => void} maj_ */
 function brancherRefaire(zone, demi, maj_) {
   $("#appelRefaire", zone)?.addEventListener("click", async () => {
     if (
       !(await Dialogue.confirmer(
-        `Refaire l'appel ${demi === "matin" ? "du matin" : "de l'après-midi"} ? Tout le monde redevient présent et l'appel sera à valider de nouveau.`,
+        `Refaire l'appel ${demi === "matin" ? "du matin" : "de l'après-midi"} ? Tout le monde redevient présent et l'appel sera à valider de nouveau. Les motifs et les notes déjà écrits restent.`,
         { ok: "Refaire l'appel" }
       ))
     )
       return;
     maj_(appelCopie => {
-      const autre = demi === "matin" ? appelCopie.apm : appelCopie.matin;
       appelCopie[demi] = { absents: [], valide: null };
       appelCopie.retards[demi] = [];
-      for (const eleve in appelCopie.motifs) if (!autre?.absents.includes(eleve)) delete appelCopie.motifs[eleve];
     });
     toast("Appel remis à zéro : cliquez sur les absents puis validez.");
   });
 }
+const PREVOIR_UNE_ABSENCE = declarerEcranProtege("Prévoir une absence", { seulementUnGeste: true });
+
 /** L'appel : écran à part, absences, motifs, retards, validation, historique du mois. `Appel.rendre` redessine l'écran. */
 const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -166,9 +179,9 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
     const ecole = Calendrier.estEcole(date),
       propose = demi === "apm" && !appelJour.apm,
       x = propose ? { absents: appelJour.matin.absents, valide: null } : /** @type {DemiAppel} */ (appelJour[demi]);
-    const ins = inscritsAuj(),
-      abs = x.absents.filter(eleve => ins.includes(eleve)),
-      ret = appelJour.retards[demi].filter(eleve => ins.includes(eleve));
+    const ins = OrdreDesPrenoms.ranger("appel", inscritsAuj()),
+      abs = ins.filter(eleve => x.absents.includes(eleve)),
+      ret = ins.filter(eleve => appelJour.retards[demi].includes(eleve));
     const touche = !propose && (x.valide || x.absents.length || appelJour.retards[demi].length);
     const reserve = ModeRemplacant.actif();
     const horsClasse = ecole
@@ -190,6 +203,7 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
           ${reserve ? html`<p class="small">Les motifs et les jours passés sont réservés à l'enseignant.</p>` : ""}
         </div></div>
 </div>`;
+    disposerLesPrenoms(elementExige("#appelNoms", zone), "appel");
     this.brancher(zone, { date: date, demi, cour, ins, abs, ret });
     const ajout = zone.querySelector("#appelAjouterEleves");
     if (ajout) ajout.onclick = () => Crochets.annoncer("classe:ouvrir");
@@ -225,25 +239,27 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
     );
     zone.querySelectorAll("[data-motif-eleve]").forEach(
       menu =>
-        (menu.onchange = () =>
+        (menu.onchange = () => {
+          const n = /** @type {string} */ (menu.dataset.motifEleve);
+          if (!encoreUnEleve(n)) return this.rendre();
           maj_(
             appelCopie =>
-              (appelCopie.motifs[/** @type {string} */ (menu.dataset.motifEleve)] = {
-                ...(appelCopie.motifs[/** @type {string} */ (menu.dataset.motifEleve)] || {}),
-                motif: /** @type {string} */ (menu.value),
-              })
-          ))
+              (appelCopie.motifs[n] = { ...appelCopie.motifs[n], motif: /** @type {string} */ (menu.value) })
+          );
+        })
     );
     zone.querySelectorAll("[data-ret]").forEach(
       bouton =>
-        (bouton.onclick = () =>
+        (bouton.onclick = () => {
+          const n = /** @type {string} */ (bouton.dataset.ret);
+          if (!encoreUnEleve(n)) return this.rendre();
           maj_(appelCopie => {
-            const n = /** @type {string} */ (bouton.dataset.ret);
             /** @type {DemiAppel} */ (appelCopie[demi]).absents = /** @type {DemiAppel} */ (
               appelCopie[demi]
             ).absents.filter(eleve => eleve !== n);
             if (!appelCopie.retards[demi].includes(n)) appelCopie.retards[demi].push(n);
-          }))
+          });
+        })
     );
     zone
       .querySelectorAll("[data-ann]")
@@ -270,12 +286,12 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
   },
   /* Absence annoncée : mêmes fichiers quotidiens, aucune validation anticipée de l’appel. */
   async prevoir() {
-    if (!(await Code.exiger("Prévoir une absence"))) return;
+    if (!(await Code.exiger(PREVOIR_UNE_ABSENCE))) return;
     const debut = texteDeLaDate(ajouterJours(maintenant(), 1)),
-      noms = eleves();
+      noms = OrdreDesPrenoms.eleves("appel");
     if (!noms.length) return toast("Ajoutez d’abord les élèves dans les réglages.");
     /* demander l'élève et les dates, puis noter l'absence prévue dans chaque jour de classe de la période */
-    const absence = await Dialogue.ouvrir(
+    const absence = await DialogueProtege.ouvrir(
       apHtmlPrevoir(noms, debut),
       (
         /** @type {HTMLElement} */ dialogue,
@@ -320,7 +336,7 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
         };
       }
     );
-    if (!absence) return;
+    if (!absence || !encoreUnEleve(absence.nom)) return;
     for (const k of absence.dates) {
       const j = (await Store.lireCle("jour:" + k)) || { date: k, absents: [] };
       ecrireAppel(dateDuTexte(k), appelAvecAbsencePrevue(appelDe(j), absence));
@@ -329,6 +345,12 @@ const Appel = /** @type {AppelComplet & ThisType<AppelComplet>} */ ({
     this.rendre();
     toast(`Absence prévue enregistrée : ${absence.dates.length} jour${absence.dates.length > 1 ? "s" : ""}.`);
   },
+});
+
+Crochets.sur("ordre:change", fonctionnalite => {
+  if (fonctionnalite !== "appel") return;
+  Appel.rendre();
+  if ($("#panneau-historiqueAppel")) Appel.rendreHist();
 });
 
 /** Une demi-journée d'appel, chaque absent passé par « remplacer ». @template {?DemiAppel|undefined} Demi
@@ -357,4 +379,4 @@ PrenomsSuivis.declarerDuJour({
   ecrire: (absents, date) => ecrireJour({ absents }, date),
 });
 
-export { appelDe, ecrireAppel, basculerAbsent, Appel };
+export { appelDe, ecrireAppel, traduireLesMotifs, basculerAbsent, Appel };

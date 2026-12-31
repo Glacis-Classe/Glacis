@@ -21,11 +21,9 @@
      thèmes, quel que soit l'ordre où ils se chargent. */
 import { COULEURS_ATELIER } from "./atelier-couleurs.js";
 import { AtelierBanque } from "./banque.js";
-import { ConversionNoms } from "../coeur/conversion-noms.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { $ } from "../coeur/page.js";
-import { DossierRetenu } from "../coeur/stockage-navigateur.js";
 import { Store } from "../coeur/stockage.js";
 import { afficherVue, declarerVue } from "../coeur/vues.js";
 
@@ -264,35 +262,16 @@ const SOCLE_DE_L_ATELIER = {
       } catch (e) {
         JournalErreurs.rattrapee(e, "atelier : mesure de la cursive");
       }
-      const brouillonLu = await Promise.race([
-        DossierRetenu.get(Atelier.BROUILLON),
+      const brouillon = await Promise.race([
+        Atelier.lireLeBrouillon(),
         new Promise(resoudre => setTimeout(resoudre, 1500)),
       ]);
-      // un brouillon écrit avec les anciens noms courts est relu avec les nouveaux (coeur/conversion-noms.js)
-      const brouillon = ConversionNoms.convertir("navigateur:atelier-brouillon", brouillonLu).valeur;
-      if (brouillon?.doc?.pages?.length) {
+      if (brouillon) {
         Atelier.charger(brouillon.doc);
         Atelier.pageCourante = Math.min(brouillon.pageCourante || 0, Atelier.doc.pages.length - 1);
-        if (typeof brouillon.signatureEnregistree === "string") Atelier.enr = brouillon.signatureEnregistree;
+        Atelier.enr = brouillon.repere;
         Atelier.dessiner();
-      } else {
-        const x =
-          Atelier.banque().find(
-            (/** @type {import("./atelier-fiches-liste.js").ModeleDeLaBanque} */ modele) =>
-              modele.id === Atelier.DEPART && modele.fmt === "a5"
-          ) || Atelier.banque()[0];
-        Atelier.charger({
-          id: null,
-          nom: x.titre,
-          format: "a5",
-          grille: true,
-          niveau: x.niveau,
-          domaine: x.domaine,
-          sous: x.sous,
-          note: x.note,
-          pages: x.fabriquer(),
-        });
-      }
+      } else Atelier.chargerLaFicheDeDepart();
     })());
   },
 

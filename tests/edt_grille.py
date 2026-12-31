@@ -287,7 +287,8 @@ async def verifier_le_plus_en_haut_d_un_jour(page):
     await page.wait_for_timeout(400)
     verifier(
         await jusqua(page, "document.activeElement?.id === 'grilleTitre' && document.activeElement.value === ''"),
-        "∥ En même temps : le panneau s'ouvre sur un titre vide",
+        "∥ En même temps : le panneau s'ouvre sur un titre vide, et le reste ; curseur et texte : "
+        + str(await page.evaluate("[document.activeElement?.id, document.activeElement?.value]")),
     )
     # Durcissement du 21 novembre 2026, défaut de Glacis : Préparer se dessine parfois deux fois pour un seul geste (dessin
     # différé, puis fin de l'enregistrement quand l'écriture tarde) ; le second dessin reprenait le curseur au titre et les
@@ -381,14 +382,14 @@ async def verifier_le_rituel_rattache(page):
     await page.wait_for_timeout(300)
     await page.fill(".grilleNouvelleMatiereDialogue #grilleMatiereNom", "Piscine")
     await page.click('.grilleNouvelleMatiereDialogue [data-teinte-matiere="#1e9bd7"]')
-    await page.click('.grilleNouvelleMatiereDialogue [data-icone-matiere="vague"]')
+    await page.click('.grilleNouvelleMatiereDialogue [data-icone-matiere="matiere-natation"]')
     await page.click(".grilleNouvelleMatiereDialogue [data-ok]")
     await page.wait_for_timeout(700)
     resultat = await page.evaluate(
         "[Store.get('edt').types['x-piscine'], Store.get('edt').jours.jeudi.find(x => x.titre === 'Accueil et rituels')?.type, !!$('#panneauEdit [data-matiere=\"x-piscine\"].on')]"
     )
     verifier(
-        resultat == [{"nom": "Piscine", "icone": "vague", "couleur": "#1e9bd7"}, "x-piscine", True],
+        resultat == [{"nom": "Piscine", "icone": "matiere-natation", "couleur": "#1e9bd7"}, "x-piscine", True],
         f"nouvelle matière créée et choisie : {resultat}",
     )
     await page.click("#panneauEdit [data-fermer-panneau]")
@@ -416,6 +417,41 @@ async def verifier_le_rituel_rattache(page):
         f"nouvelle activité : 14 h 25 – 14 h 45, matière devinée : {resultat}",
     )
     await page.keyboard.press("Escape")
+
+
+async def choisir_le_pictogramme(page, icone, partout=False):
+    """Choisit un pictogramme dans la palette, ouverte depuis le panneau, et rend ceux des activités « Français — le code » (« - » : aucun)."""
+    await page.click('#panneauEdit [data-changer-pictogramme=""]')
+    if partout:
+        await page.check("[data-pictogramme-partout]")
+    await page.click(f'[data-pictogramme-choisi="{icone}"]')
+    await page.wait_for_timeout(500)
+    return await page.evaluate(
+        "Object.values(Store.get('edt').jours).flat().filter(x => x.titre === 'Français — le code').map(x => x.icone || '-')"
+    )
+
+
+async def verifier_la_palette_des_pictogrammes(page):
+    """Vérifie le choix d'un pictogramme : un seul jour, tous les jours, gardé si le titre change, puis « Automatique »."""
+    await page.click(CARTE("lundi", "Français — le code"))
+    await page.wait_for_timeout(300)
+    seul = await choisir_le_pictogramme(page, "matiere-poesie")
+    verifier(
+        seul[0] == "matiere-poesie" and len(seul) > 1 and set(seul[1:]) == {"-"},
+        f"palette : le pictogramme de cette activité seulement : {seul}",
+    )
+    partout = await choisir_le_pictogramme(page, "bus", partout=True)
+    verifier(set(partout) == {"bus"}, f"palette : toutes les activités du même titre : {partout}")
+    await page.fill("#panneauEdit #grilleTitre", "Lecture à deux")
+    await page.press("#panneauEdit #grilleTitre", "Enter")
+    await page.wait_for_timeout(500)
+    renommee = await page.evaluate("Store.get('edt').jours.lundi.find(x => x.titre === 'Lecture à deux')?.icone")
+    verifier(renommee == "bus", f"palette : le pictogramme choisi reste quand le titre change : {renommee}")
+    await choisir_le_pictogramme(page, "")
+    automatique = await page.evaluate("'icone' in Store.get('edt').jours.lundi.find(x => x.titre === 'Lecture à deux')")
+    verifier(not automatique, "palette : « Automatique » n'enregistre rien")
+    await page.keyboard.press("Escape")
+    await page.wait_for_timeout(200)
 
 
 async def verifier_le_cours_double_en_voies(page, errs, navigateur):
@@ -482,6 +518,7 @@ async def main():
         await verifier_le_plus_en_haut_d_un_jour(page)
         await verifier_le_panneau_d_edition(page)
         await verifier_le_rituel_rattache(page)
+        await verifier_la_palette_des_pictogrammes(page)
         await verifier_le_cours_double_en_voies(page, errs, navigateur)
 
 

@@ -110,10 +110,11 @@ paquet n'en soit publié.
   dans `tauri.conf.json`, essayée dans Chromium par `tests/csp_serveur.py` (scénario `csp_application`).
 - **Tests de `lib.rs`** : `lib.rs` dépend de Tauri et ne se compile qu'avec lui (validation GitHub de l'application) ; ce
   qui n'en dépend pas est dans des modules testés seuls : `chemins.rs` (dossier retenu, lecteur « E: », versions
-  d'installateur, formats de paquet, nom du fichier temporaire d'une écriture : 11 tests), `appli.rs` (types de fichiers
+  d'installateur, formats de paquet, nom du fichier temporaire d'une écriture, absent ou
+  illisible : 13 tests), `appli.rs` (types de fichiers
   servis aux applis, chemins qu'une appli ne peut pas demander, nom des fenêtres de sites, deux sites jamais dans la
   même fenêtre, adresses web permises : 10 tests), `ecriture.rs` (temporaire créé tout neuf, jamais au travers d'un
-  lien, remplacement réessayé : 10 tests), `cloison.rs` (adresse propre à chaque appli, politique de contenu, qui peut
+  lien, confirmé par le disque, remplacement réessayé, rien d'écrasé s'il est refusé : 14 tests), `cloison.rs` (adresse propre à chaque appli, politique de contenu, qui peut
   appeler les commandes : 8 tests), `environnement.rs`, `polices_linux.rs` et `rendu_linux.rs`. `tests/logique.py` les compile avec `rustc --test`
   et lance `rustfmt --check` ; en local : `cd src-tauri && cargo fmt && rustc --edition 2021 --test src/appli.rs -o /tmp/appli && /tmp/appli`.
   La mise en forme suit `src-tauri/rustfmt.toml` (largeur 120, comme Prettier et black).

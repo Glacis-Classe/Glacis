@@ -19,12 +19,14 @@ import { vue } from "../coeur/vues.js";
 import { Visionneuse } from "../documents/documents.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Rappels } from "../entete/rappels.js";
+import { direQuElleNEstPlusLa, rangDeLActiviteAffichee } from "../journee/activite-affichee.js";
 import { lieuTexte } from "../journee/activites-du-moment.js";
 import { CahierJournalWord } from "../journee/cahier-journal-word.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
 import { Apercu, couleur, etatJournee } from "../journee/deroule.js";
 import { creneaux, planComplet, planDuJour } from "../journee/edt-modele.js";
 import { Creneaux, GlisserC } from "../journee/glisser-creneaux.js";
+import { pictogrammeDuCreneau } from "../journee/pictogramme-du-creneau.js";
 import { documentsLies } from "../journee/rapport.js";
 import { rendreJournee } from "../journee/rendu.js";
 import { Annuler } from "./annuler.js";
@@ -39,10 +41,11 @@ import { EditionDesCreneaux } from "./edition-creneaux.js";
 import { EdtChrono } from "./edt-chrono.js";
 import { EdtGrille } from "./edt-grille.js";
 import { Ressources } from "./ressources.js";
+import { montrerLAutreTexte, rendreLeTexte } from "./texte-rendu.js";
 
 /** La grille de l'emploi du temps (edt-grille.js) avec le panneau que lui ajoute edt-grille-panneau.js.
  *  @typedef {typeof EdtGrille & {panneau: () => void}} GrilleAvecPanneau */
-/** L'activité choisie dans la grille. @typedef {{cle: string, id?: string, i: number, nouveau: boolean}} SelectionDeLaGrille */
+/** L'activité choisie dans la grille. @typedef {{cle: string}} SelectionDeLaGrille */
 /** @typedef {import("./apres-classe.js").CreneauDuJour} CreneauDuJour */
 /** @typedef {import("./apres-classe.js").MembresDuCoeurDApres} MembresDuCoeurDApres */
 /** @typedef {import("./apres-classe.js").MembresDeLaPreparation} MembresDeLaPreparation */
@@ -52,7 +55,7 @@ import { Ressources } from "./ressources.js";
 function carteDePauseHtml(seance, i) {
   return html`<div class="ligneJour journeePause" data-rang-creneau="${i}" style="--c:${couleur(seance.type)}" title="Cliquer : modifier"><span class="heureDeLigne" \
 data-poi title="Glisser pour déplacer · clic : modifier">${heureTexte(minutesDepuisMinuit(seance.debut))}</span>\
-<span class="journeePauseTitre">${svg(seance.icone || "soleil")}<b class="creneauTitre">${seance.titre}</b><span class="creneauPlage">${plage(seance)}</span></span></div>`;
+<span class="journeePauseTitre">${svg(pictogrammeDuCreneau(seance))}<b class="creneauTitre">${seance.titre}</b><span class="creneauPlage">${plage(seance)}</span></span></div>`;
 }
 
 Apres.declarerPartie(
@@ -110,7 +113,7 @@ data-add title="Ajouter une activité après la dernière">${svg("ajouter")} Ajo
       return html`<div class="ligneJour ligneDePreparation${seance.report ? " seanceReportee" : ""}${seance.parallele ? " enParallele" : ""}" data-rang-ligne="${i}" data-rang-creneau="${i}" \
         style="--c:${couleur(seance.type)}">
       <span class="heureDeLigne" data-poi title="Glisser pour déplacer l'activité · clic : la modifier">${pastilleHtml}${heureTexte(minutesDepuisMinuit(seance.debut))}</span>\
-<div class="pictoActivite" style="background:${couleur(seance.type)}" title="Cliquer : modifier l'activité">${svg(/** @type {string} */ (seance.icone))}</div>
+<div class="pictoActivite" style="background-color:${couleur(seance.type)}" title="Cliquer : modifier l'activité">${svg(pictogrammeDuCreneau(seance))}</div>
       <div class="journeeTexte"><div class="journeeTitre" title="Cliquer : titre, matière, horaires, description…">${niveau}<b class="creneauTitre">${seance.titre}</b>\
 <span class="creneauPlage">${plage(seance)}</span>${lieu && html`<span class="lieuActivite">${lieu}</span>`}</div>
         ${seance.detail && html`<div class="journeeDetail">${seance.detail}</div>`}${variantesDesNiveauxHtml(seance)}
@@ -187,16 +190,21 @@ data-add title="Ajouter une activité après la dernière">${svg("ajouter")} Ajo
           lire,
           ecrire,
         };
-      /** Ouvre l'éditeur d'une activité. @param {number} i @param {boolean} [nouveau] */
-      const ouvrir = (i, nouveau) => {
-        const seance = lire()[i];
-        if (!seance) return;
+      // la journée que l'on voit : un clic vise l'activité affichée, qu'un autre poste a pu déplacer ou retirer depuis
+      const affichees = lire();
+      /** Ouvre le panneau d'une activité. @param {CreneauDuJour} affichee @param {boolean} [nouveau] */
+      const ouvrir = (affichee, nouveau) => {
+        if (rangDeLActiviteAffichee(lire(), affichee) < 0) return direQuElleNEstPlusLa(affichee);
         EdtGrille.retablir({ colonnes: [colonne] });
         EdtGrille.retablir({ quoi: "jour" });
-        EdtGrille.retablir({ selection: { cle, id: seance.id, i, nouveau: !!nouveau } });
+        EdtGrille.retablir({ selection: { cle, id: affichee.id, affichee, nouveau: !!nouveau } });
         /** @type {GrilleAvecPanneau} */ (EdtGrille).panneau();
       };
-      EditionDesCreneaux.brancher(liste, { lire, ecrire, ouvrir: (/** @type {number} */ i) => ouvrir(i, true) });
+      EditionDesCreneaux.brancher(liste, {
+        lire,
+        ecrire,
+        ouvrir: (/** @type {number} */ i) => ouvrir(lire()[i], true),
+      });
       liste.addEventListener("click", evenement => {
         if (
           Date.now() - /** @type {number} */ (/** @type {typeof GlisserC & {fin?: number}} */ (GlisserC).fin || 0) <
@@ -210,7 +218,7 @@ data-add title="Ajouter une activité après la dernière">${svg("ajouter")} Ajo
         )
           return;
         const cible = /** @type {HTMLElement} */ (evenement.target).closest(".ligneJour[data-rang-creneau]");
-        if (cible) ouvrir(+(/** @type {string} */ (/** @type {HTMLElement} */ (cible).dataset.rangCreneau)));
+        if (cible) ouvrir(affichees[+(/** @type {string} */ (/** @type {HTMLElement} */ (cible).dataset.rangCreneau))]);
       });
       if (/** @type {SelectionDeLaGrille|null} */ (EdtGrille.selection)?.cle?.startsWith("jour:")) {
         if (/** @type {SelectionDeLaGrille} */ (/** @type {unknown} */ (EdtGrille.selection)).cle !== cle)
@@ -237,21 +245,24 @@ data-add title="Ajouter une activité après la dernière">${svg("ajouter")} Ajo
         champContenu.oninput = ajuster;
         [champContenu, champMateriel].forEach(saisie => {
           saisie.onkeydown = evenement => {
-            if (evenement.key === "Escape") {
-              saisie.blur();
-              return;
-            } // Échap quitte le champ (et ferme le panneau)
-            evenement.stopPropagation();
-            if (evenement.key === "Enter" && (saisie === champMateriel || !evenement.shiftKey)) {
-              evenement.preventDefault();
-              saisie.blur();
-            }
+            // Échap quitte le champ (et ferme le panneau). Entrée n'en sort pas : la suite de la frappe partirait en
+            // raccourcis. Elle va à la ligne dans la séance du jour, et enregistre le matériel (évènement « change »)
+            if (evenement.key === "Escape") saisie.blur();
+            else evenement.stopPropagation();
           };
+          const champ = saisie === champContenu ? "contenu" : "materiel",
+            nom = /** @type {string} */ (saisie.ariaLabel);
+          let enregistre = seance[champ] || "";
           saisie.onchange = () => {
-            const plan = structuredClone(/** @type {CreneauDuJour[]} */ (planComplet(date)));
-            const creneau = plan[i];
-            const champ = saisie === champContenu ? "contenu" : "materiel",
-              texte = /** @type {string} */ (saisie.value).trim();
+            const plan = structuredClone(/** @type {CreneauDuJour[]} */ (planComplet(date) || []));
+            const creneau = plan[rangDeLActiviteAffichee(plan, seance)];
+            const texte = /** @type {string} */ (saisie.value).trim();
+            // un autre poste a retiré l'activité pendant la saisie : le texte est rendu, il n'irait nulle part
+            if (!creneau) return texte ? rendreLeTexte(seance, nom, texte) : direQuElleNEstPlusLa(seance);
+            // un autre poste a écrit dans ce champ depuis : son texte est montré, celui d'ici le remplace
+            const dAilleurs = creneau[champ];
+            if (dAilleurs && ![enregistre, texte].includes(dAilleurs)) montrerLAutreTexte(nom, dAilleurs);
+            enregistre = texte;
             if (texte) creneau[champ] = texte;
             else delete creneau[champ];
             Annuler.lot(`${champ === "contenu" ? "Contenu" : "Matériel"} de « ${seance.titre} »`, () =>

@@ -38,7 +38,6 @@ coeur/liens-barre.js couleur-en-dur-js 7
 coeur/liens-barre.js pictogramme 2
 coeur/liens-icones.css bouton 2
 coeur/navigation.css bouton 3
-coeur/onglets.js pictogramme 1
 demarrage/demarrage.css bouton 1
 documents/documents-tuiles.js couleur-en-dur-js 1
 documents/documents.css bouton 6
@@ -47,7 +46,7 @@ documents/fiche-a4.js couleur-en-dur-js 4
 documents/presentation.css bouton 5
 documents/word-html.js couleur-en-dur-js 16
 eleves/cantine.css bouton 1
-eleves/metiers-images.js couleur-en-dur-js 47
+eleves/metiers-images.js couleur-en-dur-js 5
 eleves/tirage.css bouton 1
 entete/entete-couleurs.js couleur-en-dur-js 7
 journee/editeur-journee.css bouton 1
@@ -57,12 +56,11 @@ journee/journee-du-jour.css bouton 3
 journee/journee.css bouton 5
 journee/widgets.css bouton 16
 outils/balance-nombres.js couleur-en-dur-js 8
-outils/comparer-nombres.js couleur-en-dur-js 5
+outils/comparer-nombres.js couleur-en-dur-js 3
 outils/couleurs-cuisenaire.js couleur-en-dur-js 14
 outils/droite-graduee-pion.js couleur-en-dur-js 1
 outils/fleur-dessins.js couleur-en-dur-js 3
 outils/manipuler-reglages.js couleur-en-dur-js 1
-outils/manipuler-tuiles.js couleur-en-dur-js 9
 outils/minuteur-affichage.js couleur-en-dur-js 1
 outils/minuteur-affichage.js emoji 2
 outils/minuteur.css bouton 1
@@ -75,7 +73,6 @@ outils/numeration.css bouton 1
 outils/outils-couleurs.js couleur-en-dur-js 6
 outils/outils-perso.css bouton 3
 outils/outils-reglages.css bouton 1
-outils/projecteur.js couleur-en-dur-js 5
 outils/tableau-nombres.js couleur-en-dur-js 5
 outils/triangle-operations.js emoji 1
 preparer/cartes-dessin.js couleur-en-dur-js 18
@@ -102,9 +99,9 @@ preparer/structure-ecole.css bouton 3
 remplacant/edition-remplacant.css bouton 1
 resultats/resultats-bilan.js couleur-en-dur-js 12
 resultats/resultats-couleurs.js couleur-en-dur-js 16
-resultats/resultats-excel.js couleur-en-dur-js 2
+resultats/resultats-excel-feuilles.js couleur-en-dur-js 2
 resultats/resultats-notation.js couleur-en-dur-js 2
-resultats/resultats.css bouton 9
+resultats/resultats.css bouton 8
 resultats/resultats.js couleur-en-dur-js 4
 rituels/garder-imprimer.js couleur-en-dur-js 3
 rituels/problemes-dessins.js couleur-en-dur-js 5
@@ -113,7 +110,6 @@ rituels/progression.css bouton 2
 rituels/rituel-mot.js couleur-en-dur-js 4
 rituels/rituels-couleurs.js couleur-en-dur-js 17
 rituels/rituels-multi-niveaux.js couleur-en-dur-js 10
-rituels/seances-menu.js pictogramme 1
 rituels/serie-de-cartes.js couleur-en-dur-js 5
 styles/accueil.css bouton 5
 styles/barres.css bouton 4
@@ -139,7 +135,6 @@ tableaux/operations-illustration.js couleur-en-dur-js 12
 tableaux/outils-lignes.css bouton 2
 tableaux/outils-lignes.js couleur-en-dur-js 10
 tableaux/pages-enregistrees.js couleur-en-dur-js 3
-tableaux/pages-enregistrees.js pictogramme 1
 tableaux/tableaux-anciennes-operations.js couleur-en-dur-js 1
 tableaux/tableaux-couleurs.js couleur-en-dur-js 13
 tableaux/tableaux-dessin.js pictogramme 1

@@ -10,7 +10,8 @@
      Numération ni celui de la Géométrie (l'encre reste où elle a été écrite sur l'écran).
    Couche : fonctions (tableaux/).
    Données : lit et écrit l'encre de chaque tableau dans prefs.tableau (par Tableau.regler).
-   Accroches : écoute « tableau:rendu » (pose la toile du tableau affiché) et « tbi:change » ; Échap repose l'outil (clavier de la page). */
+   Accroches : écoute « tableau:rendu » (pose la toile du tableau affiché) et « tbi:change », et « lecture:choisir »
+     (lecture-document-choix.js : le doigt choisit du texte, il n'écrit plus) ; Échap repose l'outil (clavier de la page). */
 import { Crochets } from "../coeur/crochets.js";
 import { Encre } from "../coeur/encre.js";
 import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
@@ -203,6 +204,7 @@ Crochets.sur("tbi:change", (/** @type {boolean} */ actif) => {
   if (!actif) EncreTab.relacher();
   if (vue === "tab") Tableau.outils();
 });
+Crochets.sur("lecture:choisir", () => EncreTab.relacher());
 /* Échap repose l'outil d'encre (hors d'une zone de saisie et d'une fenêtre) */
 document.addEventListener("keydown", evenement => {
   if (evenement.key !== "Escape" || vue !== "tab" || !EncreTab.outil || document.querySelector(".fondDeDialogue"))

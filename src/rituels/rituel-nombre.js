@@ -11,11 +11,14 @@ import { Calendrier } from "../calendrier/calendrier.js";
 import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
+import { lectureDuDecimal } from "../outils/numeration-aides.js";
+import { NUM_DEC } from "../outils/numeration-noms.js";
 import { RitCartes } from "./cartes-des-rituels.js";
 import { RitFleur } from "./fleur-des-nombres.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
 import { Rituels } from "./onglet-rituels.js";
 import { RitOrganisation } from "./organisation.js";
+import { motAccorde } from "./problemes-enonces-outils.js";
 import { RIT_QUESTIONS_NOMBRE } from "./progression-banque.js";
 import { RitProgression } from "./progression.js";
 import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
@@ -34,6 +37,8 @@ import { RitSerie } from "./serie-de-cartes.js";
  *    encadres: (contexte: ContexteDeCalcul, dec: boolean, n?: number) => Encadre[],
  *    corrige: (n: number, contexte?: ContexteDeCalcul) => void, rendre: () => void, rendreCartes: () => void}} MembresDuNombre */
 
+/** Un nombre suivi d'un mot accordé (« 1 dizaine », « 12 dizaines »). @param {number} nombre @param {string} mot au pluriel */
+const nombreEtMot = (nombre, mot) => `${nombreALaFrancaise(nombre)} ${motAccorde(nombre, mot)}`;
 /** Les cartes du nombre du jour, par niveau (questions et réponses attendues).
  *  @type {Record<string, (n: number) => ?[string, string]>} */
 const NB_CARTES = {
@@ -54,8 +59,8 @@ const NB_CARTES = {
     return ["Décompose-le", `${nombreALaFrancaise(n)} = ${morceaux.map(nombreALaFrancaise).join(" + ")}`];
   },
   cdu: n => ["Centaines, dizaines, unités", `${Math.floor(n / 100) % 10} c, ${Math.floor(n / 10) % 10} d, ${n % 10} u`],
-  nbDiz: n => ["Combien de dizaines en tout ?", `${nombreALaFrancaise(Math.floor(n / 10))} dizaines`],
-  nbCent: n => ["Combien de centaines en tout ?", `${nombreALaFrancaise(Math.floor(n / 100))} centaines`],
+  nbDiz: n => ["Combien de dizaines en tout ?", nombreEtMot(Math.floor(n / 10), "dizaines")],
+  nbCent: n => ["Combien de centaines en tout ?", nombreEtMot(Math.floor(n / 100), "centaines")],
   pair: n => ["Pair ou impair ?", n % 2 ? "impair" : "pair"],
   pm10: n => ["+ 10 et − 10", `${nombreALaFrancaise(n + 10)} et ${nombreALaFrancaise(n - 10)}`],
   pm100: n => ["+ 100 et − 100", `${nombreALaFrancaise(n + 100)} et ${nombreALaFrancaise(n - 100)}`],
@@ -78,7 +83,7 @@ const NB_CARTES = {
     const noms = ["unités simples", "mille", "millions", "milliards"];
     return [
       "Lis-le par classes",
-      groupes.map((groupe, i) => `<b>${groupe}</b> ${noms[groupes.length - 1 - i]}`).join(" · "),
+      groupes.map((groupe, i) => `<b>${groupe}</b> ${motAccorde(+groupe, noms[groupes.length - 1 - i])}`).join(" · "),
     ];
   },
   x10: n => ["× 10 et × 100", `${nombreALaFrancaise(n * 10)} et ${nombreALaFrancaise(n * 100)}`],
@@ -139,21 +144,38 @@ const NB_NIV = {
   CM1: ["lettres", "classes", "decomp", "pm1000", "arrM", "x10", "mult", "moitie"],
   CM2: ["lettres", "classes", "decomp", "arrM", "arrMil", "d10", "mult", "double"],
 };
+/** Le plus grand nombre de chiffres après la virgule : au-delà des millièmes, les rangs n'ont plus de nom dans Glacis. */
+const DECIMALES_MAXIMUM = 3;
+/** Les chiffres écrits après la virgule (3,05 : « 05 » ; 82,1 : « 1 »), sans les zéros inutiles de la fin.
+ *  @param {number} x un nombre décimal @returns {string} */
+const chiffresApresLaVirgule = x => x.toFixed(DECIMALES_MAXIMUM).split(".")[1].replace(/0+$/, "");
 /** Les questions du nombre décimal du jour (CM2 expert). @type {Array<(x: number) => [string, string]>} */
 const NB_DEC = [
-  x => [
-    "Écris-le en lettres",
-    `${nombreEnLettres(Math.floor(x))} virgule ${nombreEnLettres(Math.round((x % 1) * 100))}`,
-  ],
-  x => [
-    "Partie entière, partie décimale",
-    `${Math.floor(x)} et ${String(Math.round((x % 1) * 100)).padStart(2, "0")} centièmes`,
-  ],
-  x => ["Le chiffre des dixièmes", String(Math.floor(x * 10) % 10)],
-  x => ["En fraction décimale", `${Math.round(x * 100)}/100`],
+  x => {
+    const { enUnites, avecVirgule } = lectureDuDecimal(Math.floor(x), chiffresApresLaVirgule(x));
+    return ["Écris-le en lettres", `${enUnites} <small>ou ${avecVirgule}</small>`];
+  },
+  x => {
+    const decimales = chiffresApresLaVirgule(x);
+    return [
+      "Partie entière, partie décimale",
+      `${Math.floor(x)} et ${+decimales} ${motAccorde(+decimales, NUM_DEC[decimales.length - 1])}`,
+    ];
+  },
+  x => ["Le chiffre des dixièmes", chiffresApresLaVirgule(x)[0]],
+  x => {
+    const denominateur = 10 ** chiffresApresLaVirgule(x).length;
+    return ["En fraction décimale", `${Math.round(x * denominateur)}/${denominateur}`];
+  },
   x => ["Encadre-le entre deux entiers", `${Math.floor(x)} &lt; ${nombreALaFrancaise(x)} &lt; ${Math.floor(x) + 1}`],
   x => ["Arrondis-le à l'unité", String(Math.round(x))],
-  x => ["× 10 et ÷ 10", `${nombreALaFrancaise(+(x * 10).toFixed(2))} et ${nombreALaFrancaise(+(x / 10).toFixed(3))}`],
+  // divisé par 10, le nombre a un chiffre de plus après la virgule : nombreALaFrancaise l'arrondirait
+  x => [
+    "× 10 et ÷ 10",
+    [x * 10, x / 10]
+      .map(resultat => resultat.toLocaleString("fr-FR", { maximumFractionDigits: DECIMALES_MAXIMUM + 1 }))
+      .join(" et "),
+  ],
 ];
 /** Le rituel du nombre du jour : un nombre, des questions selon le niveau et le palier, cartes, plan et corrigé.
  *  @type {MembresDuNombre & ThisType<MembresDuNombre>} */
@@ -183,7 +205,8 @@ const RitNombre = {
             .replace(/\s/g, "")
             .replace(",", ".")
         );
-        if (Number.isFinite(saisie) && saisie >= 0 && saisie <= 999999999) n = saisie;
+        // le nombre affiché a trois décimales au plus : les réponses portent sur ce nombre-là
+        if (Number.isFinite(saisie) && saisie >= 0 && saisie <= 999999999) n = +saisie.toFixed(DECIMALES_MAXIMUM);
       }
       return { n };
     });

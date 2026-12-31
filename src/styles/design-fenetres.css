@@ -132,6 +132,10 @@
   height: 100%;
   overflow: hidden;
 }
+/* les lignes fines du cahier (coeur/icones-gamme.js) griseraient la page d'une petite tuile : dock, titre, liste */
+:is(#side, .titreDuPanneau, .ligneOutil) .lignesFinesDuCahier {
+  display: none;
+}
 /* la même tuile, en petit, devant le titre de la fenêtre qu'elle ouvre */
 .panneauEntete .titreDuPanneau .dessinOutil.outIllu {
   flex: none;

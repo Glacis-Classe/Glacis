@@ -18,8 +18,9 @@ import { Application } from "../coeur/application.js";
 import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
+import { panneauOuvert } from "../coeur/panneaux-identifiants.js";
 import { dateCourte, dateTexte, JOURS, maintenant, majuscule, MOIS, plage, texteDeLaDate } from "../coeur/temps.js";
-import { declarerVue } from "../coeur/vues.js";
+import { declarerVue, vue } from "../coeur/vues.js";
 import { appelDe } from "../eleves/appel.js";
 import { Cantine } from "../eleves/cantine.js";
 import { absents, demiCourante, inscritLe, inscritsAuj, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
@@ -83,7 +84,7 @@ const absentsTexte = nombreAbsents => `${nombreAbsents} absent${nombreAbsents > 
 function htmlPuceAppel(presents, nombreAbsents, resteAValider) {
   const absentsHtml = nombreAbsents ? html` <span class="absentsDuJour">· ${absentsTexte(nombreAbsents)}</span>` : "",
     point = resteAValider ? html`<i class="pointAValider" title="Appel pas encore validé"></i>` : "";
-  return html`${svg("eleves")}<b>${presents}</b><span class="barreTexte"> présents</span>${absentsHtml}${point}`;
+  return html`${svg("presents")}<b>${presents}</b><span class="barreTexte"> présents</span>${absentsHtml}${point}`;
 }
 /** la bulle du bouton des présents @param {number} presents @param {number} nombreAbsents @param {boolean} resteAValider */
 function bullePuceAppel(presents, nombreAbsents, resteAValider) {
@@ -261,7 +262,7 @@ function carteEnCeMoment(e, date, zones, voies) {
       : niveauxClasse().join(" · ");
     elementExige("#iconeMaintenant").innerHTML = html`${svg("groupe")}`;
     Crochets.annoncer("zone:redessinee", "nowIc");
-    elementExige("#iconeMaintenant").style.background = "var(--accent)";
+    elementExige("#iconeMaintenant").style.backgroundColor = "var(--accent)";
   } else {
     rendreSeanceDuMoment(creneau, e, detail);
     rendreMaterielDuMoment(creneau, elementExige("#ressourcesMaintenant"));
@@ -269,11 +270,14 @@ function carteEnCeMoment(e, date, zones, voies) {
   const pll = enMemeTemps(e.jour || date, creneau);
   if (pll.length) detail.append(el("div", { class: "blocParallele" }, htmlEnMemeTemps(pll, creneau)));
 }
-/* l'emploi du temps ou un jour préparé a changé (EdtDonnees, edt-modele.js) : la Journée et le bilan de Préparer (Apres) se redessinent */
+/* l'emploi du temps ou un jour préparé a changé (EdtDonnees, edt-modele.js) : la Journée et le bilan de Préparer (Apres) se
+   redessinent. L'Accueil caché (on est dans Préparer) attend qu'on y revienne : seule la pastille se voit ailleurs. Le
+   rapport du jour, s'il est ouvert, se met à jour quand l'Accueil se dessine (journee-faites.js) : l'Accueil se dessine */
 Crochets.sur("edt:change", () => {
-  _sigJournee = "";
+  oublierDessinJournee();
   /** @type {function(): void} */ (EcranJournee.oublierBilan)();
-  rendreJournee(true);
+  if (vue === "journee" || panneauOuvert("rapportjour")) rendreJournee(true);
+  else rendrePastille(etatJournee());
 });
 
 declarerVue("journee", { rendre: () => rendreJournee(true) });

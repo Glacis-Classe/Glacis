@@ -71,16 +71,26 @@ bloc("les grilles officielles font 24 h de classe, récréations comprises", () 
   );
 });
 bloc("part de « Questionner le monde » : choix de l'activité, titre, nom de matière, pictogramme", () => {
-  egal(horaires.partQlm({ domaine: "hge", titre: "Le vivant" }, "loupe"), "hge", "le choix fait sur l'activité prime");
-  egal(horaires.partQlm({ domaine: "sci" }, ""), "sci");
-  egal(horaires.partQlm({ domaine: "moitie", titre: "Histoire" }, ""), "moitie");
-  egal(horaires.partQlm({ titre: "Le vivant : les plantes" }, ""), "sci");
-  egal(horaires.partQlm({ titre: "L'espace et le temps" }, ""), "hge");
-  egal(horaires.partQlm({ titre: "Les objets du passé et l'histoire" }, ""), "moitie", "mots des deux côtés : partagé");
-  egal(horaires.partQlm({ titre: "Atelier" }, "loupe"), "sci", "pictogramme loupe");
-  egal(horaires.partQlm({ titre: "Atelier" }, "globe"), "moitie");
-  egal(horaires.partQlm({ titre: "Atelier" }, "", "Géographie du quartier"), "hge", "nom de la matière");
-  egal(horaires.partQlm(undefined, undefined), "moitie");
+  egal(
+    horaires.partQlm({ domaine: "hge", titre: "Le vivant", icone: "loupe" }),
+    "hge",
+    "le choix fait sur l'activité prime"
+  );
+  egal(horaires.partQlm({ domaine: "sci" }), "sci");
+  egal(horaires.partQlm({ domaine: "moitie", titre: "Histoire" }), "moitie");
+  egal(horaires.partQlm({ titre: "Le vivant : les plantes" }), "sci");
+  egal(horaires.partQlm({ titre: "L'espace et le temps" }), "hge");
+  egal(horaires.partQlm({ titre: "Les objets du passé et l'histoire" }), "moitie", "mots des deux côtés : partagé");
+  egal(horaires.partQlm({ titre: "Atelier", icone: "loupe" }), "sci", "loupe enregistrée autrefois");
+  egal(horaires.partQlm({ titre: "Robotique" }), "sci", "sans loupe enregistrée : le titre qui la donnait");
+  egal(horaires.partQlm({ titre: "Atelier", icone: "globe" }), "moitie");
+  egal(
+    horaires.partQlm({ titre: "Histoire / Sciences" }),
+    "moitie",
+    "des deux côtés, même si le titre donnait la loupe"
+  );
+  egal(horaires.partQlm({ titre: "Atelier" }, "Géographie du quartier"), "hge", "nom de la matière");
+  egal(horaires.partQlm(undefined), "moitie");
 });
 bloc("domaine d'une activité : matières de base, EMC, musique avec les arts, matière créée", () => {
   edt({ types: { "x-piscine": { nom: "Piscine", icone: "vague" }, "x-zzz": { nom: "Zzz", icone: "etoile" } } });

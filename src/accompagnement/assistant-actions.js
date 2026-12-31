@@ -12,7 +12,8 @@ import { Actions } from "../coeur/actions.js";
 import { demarre } from "../coeur/application.js";
 import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -30,6 +31,8 @@ import { Apercu } from "../journee/deroule.js";
  *    signalerBientot: () => void, agir: (cle: string) => Promise<void>, agirSur: (cle: string) => Promise<void>,
  *    geste: (cle: string, k: number) => Promise<void>, _annulation?: boolean, _auto?: boolean, _enCours?: boolean,
  *    _signalT?: ReturnType<typeof setTimeout>}} MembresDesGestesDeLAssistant */
+
+const CE_QUE_L_ASSISTANT_PEUT_FAIRE = declarerEcranProtege("Ce que l’assistant peut faire", { seulementUnGeste: true });
 
 Assistant.declarerPartie(
   /** @satisfies {MembresDesGestesDeLAssistant & ThisType<import("./assistant.js").MembresDeLAssistant>} */ ({
@@ -96,10 +99,10 @@ Assistant.declarerPartie(
     },
     /* réglage des actions du registre (protégé par le code, comme les Réglages) */
     async reglerActions() {
-      if (this.restreint() || !(await Code.exiger("Ce que l’assistant peut faire"))) return;
+      if (this.restreint() || !(await Code.exiger(CE_QUE_L_ASSISTANT_PEUT_FAIRE))) return;
       /** Le HTML d'une ligne du réglage : une action et ses modes possibles. */
       const ligne = (/** @type {Action} */ action) => ligneDuReglageHtml(action);
-      await Dialogue.ouvrir(
+      await DialogueProtege.ouvrir(
         html`<h3>Ce que l’assistant peut faire</h3>
       <p class="small">« Proposer » : l’assistant prépare, vous validez d’un clic, et « Ce que j’ai fait » permet d’annuler. \
 « Automatique » (quand c’est sans risque) : il le fait seul et le note. L’appel n’est jamais validé à votre place.</p>

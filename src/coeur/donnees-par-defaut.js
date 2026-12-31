@@ -10,23 +10,23 @@ import { CONSTRUCTION } from "./construction.js";
 const ELEVES_DEFAUT = { liste: CONSTRUCTION.eleves, horsTirage: CONSTRUCTION.horsTirage }; // la liste vient de config/classe.local.json (jamais dans le dépôt), par coeur/construction.js
 
 /** Un créneau de l'emploi du temps de départ. Types : rituel, francais, maths, eps, anglais, musique, arts, qlm, emc,
- *  pause ; icone : un des pictogrammes ci-dessus.
+ *  pause. Le pictogramme se déduit du titre (journee/pictogramme-du-creneau.js).
  *  Le détail reste vide : seul le nom de la matière est donné, chacun écrit le sien sans être influencé.
- *  @param {string} debut @param {string} fin @param {string} titre @param {string} type @param {string} icone */
-function creneauModele(debut, fin, titre, type, icone) {
-  return { debut, fin, titre, type, icone, detail: "" };
+ *  @param {string} debut @param {string} fin @param {string} titre @param {string} type */
+function creneauModele(debut, fin, titre, type) {
+  return { debut, fin, titre, type, detail: "" };
 }
-const edtAccueil = creneauModele("08:30", "08:45", "Accueil et rituels", "rituel", "calendrier");
-const edtRitMaths = creneauModele("08:45", "09:00", "Calcul mental", "maths", "nombres");
-const edtRecre1 = creneauModele("10:10", "10:30", "Récréation", "pause", "soleil");
-const edtMaths1 = creneauModele("10:30", "11:00", "Maths", "maths", "nombres");
-const edtDictee = creneauModele("11:00", "11:15", "Dictée", "francais", "ardoise");
-const edtMidi = creneauModele("11:45", "13:45", "Pause de midi", "pause", "repas");
-const edtRecre2 = creneauModele("15:30", "15:40", "Récréation", "pause", "soleil");
-const edtMaths2 = creneauModele("15:40", "16:05", "Maths", "maths", "nombres");
-const edtBilan = creneauModele("16:20", "16:30", "Bilan de la journée", "rituel", "etoile");
-const edtCode = creneauModele("09:00", "09:40", "Lecture", "francais", "livre");
-const edtEcrit = creneauModele("09:40", "10:10", "Écriture", "francais", "crayon");
+const edtAccueil = creneauModele("08:30", "08:45", "Accueil et rituels", "rituel");
+const edtRitMaths = creneauModele("08:45", "09:00", "Calcul mental", "maths");
+const edtRecre1 = creneauModele("10:10", "10:30", "Récréation", "pause");
+const edtMaths1 = creneauModele("10:30", "11:00", "Maths", "maths");
+const edtDictee = creneauModele("11:00", "11:15", "Dictée", "francais");
+const edtMidi = creneauModele("11:45", "13:45", "Pause de midi", "pause");
+const edtRecre2 = creneauModele("15:30", "15:40", "Récréation", "pause");
+const edtMaths2 = creneauModele("15:40", "16:05", "Maths", "maths");
+const edtBilan = creneauModele("16:20", "16:30", "Bilan de la journée", "rituel");
+const edtCode = creneauModele("09:00", "09:40", "Lecture", "francais");
+const edtEcrit = creneauModele("09:40", "10:10", "Écriture", "francais");
 /** L'emploi du temps de départ : une semaine type de CP sur quatre jours (jours → créneaux). */
 const EDT_DEFAUT = {
   version: 1,
@@ -39,14 +39,14 @@ const EDT_DEFAUT = {
       edtRecre1,
       edtMaths1,
       edtDictee,
-      creneauModele("11:15", "11:45", "Compréhension", "francais", "livre"),
+      creneauModele("11:15", "11:45", "Compréhension", "francais"),
       edtMidi,
-      creneauModele("13:45", "14:00", "Anglais en mouvement", "anglais", "bulle"),
-      creneauModele("14:00", "14:45", "EPS", "eps", "ballon"),
-      creneauModele("14:45", "15:30", "Arts plastiques", "arts", "palette"),
+      creneauModele("13:45", "14:00", "Anglais en mouvement", "anglais"),
+      creneauModele("14:00", "14:45", "EPS", "eps"),
+      creneauModele("14:45", "15:30", "Arts plastiques", "arts"),
       edtRecre2,
       edtMaths2,
-      creneauModele("16:05", "16:20", "Lecture offerte", "francais", "livre"),
+      creneauModele("16:05", "16:20", "Lecture offerte", "francais"),
       edtBilan,
     ],
     mardi: [
@@ -57,15 +57,15 @@ const EDT_DEFAUT = {
       edtRecre1,
       edtMaths1,
       edtDictee,
-      creneauModele("11:15", "11:45", "Grammaire et orthographe", "francais", "crayon"),
+      creneauModele("11:15", "11:45", "Grammaire et orthographe", "francais"),
       edtMidi,
-      creneauModele("13:45", "14:00", "Danses et rythmes", "musique", "note"),
-      creneauModele("14:00", "14:45", "EPS", "eps", "ballon"),
-      creneauModele("14:45", "15:10", "Espace et temps", "qlm", "globe"),
-      creneauModele("15:10", "15:30", "Anglais", "anglais", "bulle"),
+      creneauModele("13:45", "14:00", "Danses et rythmes", "musique"),
+      creneauModele("14:00", "14:45", "EPS", "eps"),
+      creneauModele("14:45", "15:10", "Espace et temps", "qlm"),
+      creneauModele("15:10", "15:30", "Anglais", "anglais"),
       edtRecre2,
       edtMaths2,
-      creneauModele("16:05", "16:20", "Rappel de récit", "francais", "livre"),
+      creneauModele("16:05", "16:20", "Rappel de récit", "francais"),
       edtBilan,
     ],
     jeudi: [
@@ -76,14 +76,14 @@ const EDT_DEFAUT = {
       edtRecre1,
       edtMaths1,
       edtDictee,
-      creneauModele("11:15", "11:45", "Production d'écrits", "francais", "crayon"),
+      creneauModele("11:15", "11:45", "Production d'écrits", "francais"),
       edtMidi,
-      creneauModele("13:45", "14:00", "Anglais en mouvement", "anglais", "bulle"),
-      creneauModele("14:00", "14:45", "EPS", "eps", "ballon"),
-      creneauModele("14:45", "15:30", "Sciences", "qlm", "loupe"),
+      creneauModele("13:45", "14:00", "Anglais en mouvement", "anglais"),
+      creneauModele("14:00", "14:45", "EPS", "eps"),
+      creneauModele("14:45", "15:30", "Sciences", "qlm"),
       edtRecre2,
       edtMaths2,
-      creneauModele("16:05", "16:20", "Poésie", "francais", "livre"),
+      creneauModele("16:05", "16:20", "Poésie", "francais"),
       edtBilan,
     ],
     vendredi: [
@@ -94,15 +94,15 @@ const EDT_DEFAUT = {
       edtRecre1,
       edtMaths1,
       edtDictee,
-      creneauModele("11:15", "11:45", "Vocabulaire", "francais", "livre"),
+      creneauModele("11:15", "11:45", "Vocabulaire", "francais"),
       edtMidi,
-      creneauModele("13:45", "14:00", "Rondes et danses", "musique", "note"),
-      creneauModele("14:00", "14:25", "Anglais", "anglais", "bulle"),
-      creneauModele("14:25", "14:45", "Musique", "musique", "note"),
-      creneauModele("14:45", "15:30", "EPS", "eps", "ballon"),
+      creneauModele("13:45", "14:00", "Rondes et danses", "musique"),
+      creneauModele("14:00", "14:25", "Anglais", "anglais"),
+      creneauModele("14:25", "14:45", "Musique", "musique"),
+      creneauModele("14:45", "15:30", "EPS", "eps"),
       edtRecre2,
       edtMaths2,
-      creneauModele("16:05", "16:30", "Conseil d'élèves", "emc", "coeur"),
+      creneauModele("16:05", "16:30", "Conseil d'élèves", "emc"),
     ],
   },
 };

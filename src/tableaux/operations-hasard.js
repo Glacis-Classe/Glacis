@@ -1,4 +1,4 @@
-/* OPÉRATIONS › le hasard : deux nombres entiers ou décimaux tirés selon les réglages (« 🎲 »), le premier plus grand
+/* OPÉRATIONS › le hasard : deux nombres entiers ou décimaux tirés selon les réglages (le dé), le premier plus grand
    pour une soustraction, une retenue si possible.
    Couche : fonctions (tableaux/). Sorti de operations.js sans rien changer ; tire au hasard, rien de lu ni d'écrit.
    Données : aucune.

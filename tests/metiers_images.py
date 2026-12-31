@@ -1,5 +1,4 @@
-"""Les métiers en images :
-dix-huit images dessinées en code, un contraste d'au moins 3 entre l'objet et son fond, le distributeur sans main ;
+"""Les métiers en images (les dix-huit gommettes elles-mêmes : tests/logique/gamme-des-icones.test.js) :
 les six pictogrammes des métiers du départ montrent d'office leur image, un autre pictogramme garde son dessin au trait ;
 le widget Métiers (taille moyenne : image et prénoms, nom au survol ; grande : image, nom et prénoms), le panneau des
 métiers et la palette de l'éditeur (dix-huit images, puis les pictogrammes restants) ; choisir une image l'enregistre.
@@ -20,31 +19,14 @@ PREPARER = (
   Widgets.dessiner(); })(), 0"""
     % ELEVES
 )
-CONTRASTES = """(() => { const lum = c => { const v = [1,3,5].map(i => parseInt(c.slice(i, i+2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126*v[0] + .7152*v[1] + .0722*v[2]; };
-  const rapport = (a, b) => { const l = [lum(a), lum(b)]; return (Math.max(...l) + .05) / (Math.min(...l) + .05); };
-  return Object.entries(METIERS_ILLUSTRES).map(([id, m]) => [id, Math.min(rapport(m.objet, m.fond[0]), rapport(m.objet, m.fond[1]))]); })()"""
-
-
-async def les_dix_huit_images(page):
-    """Dix-huit images, chacune avec un nom, un fond en dégradé, un dessin et un objet assez contrasté."""
-    identifiants = await page.evaluate("Object.keys(METIERS_ILLUSTRES)")
-    verifier(len(identifiants) == 18, f"dix-huit images ({len(identifiants)})")
-    verifier(
-        await page.evaluate(
-            "Object.values(METIERS_ILLUSTRES).every(m => m.nom && m.fond.length === 2 && m.dessin.startsWith('<') && m.objet)"
-        ),
-        "chaque image a son nom, son fond, son objet et son dessin",
-    )
-    faibles = [(i, round(reponse, 1)) for i, reponse in await page.evaluate(CONTRASTES) if reponse < 3]
-    verifier(not faibles, f"contraste de l'objet d'au moins 3 en haut et en bas du fond : trop faibles {faibles}")
 
 
 async def correspondances(page):
     """Les six pictogrammes du départ ont leur image ; un autre pictogramme reste un pictogramme."""
     reponse = await page.evaluate(
-        """(() => ({ gomme: String(iconeDuMetier('gomme')).includes('outIllu'), calendrier: String(iconeDuMetier('calendrier')).includes('outIllu'),
-          meteo: String(iconeDuMetier('metier-meteo')).includes('outIllu'), etoile: String(iconeDuMetier('etoile')).includes('outIllu'),
-          inconnue: String(iconeDuMetier('metier-inexistante')).includes('outIllu') }))()"""
+        """(() => ({ gomme: String(iconeDuMetier('gomme')).includes('gommetteDeMetier'), calendrier: String(iconeDuMetier('calendrier')).includes('gommetteDeMetier'),
+          meteo: String(iconeDuMetier('metier-meteo')).includes('gommetteDeMetier'), etoile: String(iconeDuMetier('etoile')).includes('gommetteDeMetier'),
+          inconnue: String(iconeDuMetier('metier-inexistante')).includes('gommetteDeMetier') }))()"""
     )
     verifier(
         reponse == {"gomme": True, "calendrier": True, "meteo": True, "etoile": False, "inconnue": False},
@@ -57,13 +39,23 @@ async def widget(page):
     # taille moyenne : quatre cartes, trois images et un pictogramme, les prénoms sans le nom du métier
     verifier(await page.locator("[data-type-widget=metiers] .carteMetier").count() == 4, "widget : quatre métiers")
     verifier(
-        await page.locator("[data-type-widget=metiers] .imageMetier .outIllu").count() == 3,
+        await page.locator("[data-type-widget=metiers] .imageMetier .gommetteDeMetier").count() == 3,
         "widget : trois images (le 4e garde son pictogramme)",
     )
     verifier(
         await page.locator("[data-type-widget=metiers] .iconeMetier:not(.imageMetier) svg.iconeSvg").count() == 1,
         "widget : le pictogramme de l'étoile",
     )
+    # des prénoms sur deux lignes ne décalent pas une gommette par rapport à ses voisines de la même rangée
+    decalages = await page.evaluate(
+        """(() => { const grille = document.querySelector('[data-type-widget=metiers] .grilleMetiers');
+        const cartes = [...grille.querySelectorAll('.carteMetier')];
+        cartes[1].querySelector('.texteMetier').insertAdjacentHTML('beforeend', '<span>Un second prénom, plus long</span>');
+        const hauts = cartes.map(carte => [Math.round(carte.getBoundingClientRect().top), Math.round(carte.querySelector('.iconeMetier').getBoundingClientRect().top)]);
+        cartes[1].querySelector('.texteMetier').lastElementChild.remove();
+        return hauts.filter(([carte, icone]) => icone - carte > 1).length; })()"""
+    )
+    verifier(decalages == 0, f"widget : gommettes alignées en haut de leur carte ({decalages} décalées)")
     titres = await page.evaluate(
         "[...document.querySelectorAll('[data-type-widget=metiers] .carteMetier')].map(c => c.title)"
     )
@@ -148,7 +140,6 @@ async def main():
         await page.evaluate("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()), 0")
         await page.evaluate(PREPARER)
         await page.wait_for_timeout(400)
-        await les_dix_huit_images(page)
         await correspondances(page)
         await widget(page)
         await panneau_et_editeur(page)

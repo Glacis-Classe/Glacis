@@ -87,7 +87,7 @@ de référence : on y cherche une réponse, on ne la lit pas en entier ; elle co
 | **Outils** | Minuteur, chronomètre, calendrier, horloge, numération, droite graduée, fractions, monnaie, balance, table de multiplication, tableau des nombres, thermomètre, conversion, comparer des nombres, outils personnels |
 | **Préparer** | Le jour, la semaine, l'emploi du temps (volume horaire, glisser d'un jour à l'autre, copier une journée, classeur Excel), cahier journal Word et archives ; modèles d'écriture, graphisme, conjugaison, horloges, cartes de géographie, compteurs, plan de classe, structure d'école (impression et PDF) |
 | **Atelier** | Composer des fiches d'exercices à taille réelle (A5, A4), les enregistrer, les imprimer, en faire un PDF ou les retoucher dans Word |
-| **Résultats** | Compétences (banque des attendus PS → CM2), saisie A / PA / NA / D, bilans, appréciations, informations du livret, classeur Excel — protégé par le code |
+| **Résultats** | Compétences (banque des attendus PS → CM2), saisie A / PA / NA / D, bilans, appréciations, classeur Excel — protégé par le code |
 | **Documents** | PDF, Word et images en fenêtres, mode présentation des PDF, « Au tableau » |
 | **Explorer** | Applis intégrées (Échecs, Labo des signes, La dizaine cachée, Les sons), outils, sites, documents ; dans l'application Windows, applis ajoutées à la main |
 
@@ -112,7 +112,7 @@ range dans sa page.
 À lire plus tard : la carte des dossiers, pour savoir où chercher.
 
 ```
-src/                 le code : environ 640 modules JavaScript, environ 120 feuilles de style, rangés par écran
+src/                 le code : environ 740 modules JavaScript, environ 130 feuilles de style, rangés par écran
   coeur/             ce que tout le reste emploie : données, fenêtres, réglages, mises à jour, navigation, icônes…
   demarrage/         la navigation, les raccourcis clavier, la page de démarrage, la remise à zéro, window.Glacis
   journee/ tableaux/ rituels/ outils/ eleves/ preparer/ atelier/ resultats/ documents/ calendrier/ lecture/
@@ -177,7 +177,8 @@ Les scénarios dans un vrai navigateur demandent Playwright une fois
 
 ```
 python3 tests/cibles.py                 # seulement les scénarios touchés par vos changements
-python3 tests/cibles.py --tous          # toute la suite (environ 170 scénarios, une heure sur 2 processeurs) : avant une publication
+python3 tests/cibles.py --lot           # à la fin d'un travail : toute la suite, l'inventaire réduit aux écrans touchés
+python3 tests/cibles.py --tous          # toute la suite, inventaire entier compris (une à deux heures) : avant une publication
 ```
 
 **Renommer une classe ou un identifiant du HTML**, partout à la fois (JavaScript, feuilles, applis, scénarios, scènes

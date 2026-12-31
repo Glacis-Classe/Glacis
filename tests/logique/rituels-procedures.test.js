@@ -51,6 +51,17 @@ bloc("procédures : chaque objectif proposé par la progression a une procédure
   SANS_OBJECTIF.forEach(id => vrai(procedureDe(id, "CM2")?.nom, `${id} : sans objectif, mais avec son nom`));
 });
 
+bloc("procédures : les barres et les cubes dessinés arrivent au résultat de l'exemple", () => {
+  const ids = [...new Set(NIVEAUX_TESTES.flatMap(objectifsDu))];
+  const dessinees = ids.map(id => [id, procedureDe(id, "CP")]).filter(([, procedure]) => procedure?.dessin?.dizaines);
+  dessinees.forEach(([id, { dessin, etapes }]) => {
+    const { dizaines, unites, ajoutees = 0, retirees = 0, unitesAjoutees = 0, unitesRetirees = 0 } = dessin.dizaines,
+      dessine = (dizaines + ajoutees - retirees) * 10 + unites + unitesAjoutees - unitesRetirees;
+    egal(dessine, lireNombre(etapes.at(-1)[0]), `${id} : ${etapes[0][0]}`);
+  });
+  vrai(dessinees.length >= 6, `au moins six dessins en barres et cubes (${dessinees.length})`);
+});
+
 bloc("procédures : chaque exemple tombe juste (dernière étape = résultat du calcul)", () => {
   const ids = [...new Set([...NIVEAUX_TESTES.flatMap(objectifsDu), ...SANS_OBJECTIF])];
   let verifies = 0;

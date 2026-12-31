@@ -100,7 +100,7 @@ fn permis(app: &AppHandle, chemin: &str) -> Result<PathBuf, String> {
 }
 
 /// Les lectures se font ensemble, une écriture ou une suppression se fait seule : deux écritures du même fichier se
-/// partageraient sinon le même temporaire, et une lecture pourrait tomber sur le secours à moitié écrit de `ecrire`.
+/// partageraient sinon le même temporaire, et une lecture pourrait tomber sur un dossier à moitié supprimé.
 static FICHIERS: RwLock<()> = RwLock::new(());
 
 /// Fait un travail sur les fichiers hors du fil de la fenêtre : sur une clé USB lente ou dans un dossier que Nuage
@@ -135,30 +135,33 @@ fn lister_le_dossier(app: &AppHandle, chemin: &str) -> Result<Vec<Entree>, Strin
     Ok(v)
 }
 
-/// Nature, taille et date d'un fichier ou d'un dossier ; rien s'il n'existe pas (ou s'il est hors du dossier retenu).
+/// Nature, taille et date d'un fichier ou d'un dossier ; rien s'il n'existe pas (ou s'il est hors du dossier retenu), une
+/// erreur si le disque ne répond pas (`chemins::nature`).
 #[tauri::command]
 async fn infos(app: AppHandle, chemin: String) -> Result<Option<Infos>, String> {
     en_arriere_plan(move || {
         let _lecture = FICHIERS.read().map_err(texte)?;
-        Ok(infos_du_chemin(&app, &chemin))
+        infos_du_chemin(&app, &chemin)
     })
     .await
 }
 
-fn infos_du_chemin(app: &AppHandle, chemin: &str) -> Option<Infos> {
-    let p = permis(app, chemin).ok()?;
-    let m = fs::metadata(&p).ok()?;
+fn infos_du_chemin(app: &AppHandle, chemin: &str) -> Result<Option<Infos>, String> {
+    let complet = chemins::avec_barre_de_lecteur(chemin);
+    let Some(m) = chemins::nature(&racine(app)?, Path::new(&complet))? else {
+        return Ok(None);
+    };
     let modif = m
         .modified()
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
-    Some(Infos {
+    Ok(Some(Infos {
         dossier: m.is_dir(),
         taille: m.len(),
         modif,
-    })
+    }))
 }
 
 /// Octets d'un fichier (rendus tels quels à la page, sans conversion).
@@ -172,11 +175,11 @@ async fn lire(app: AppHandle, chemin: String) -> Result<Response, String> {
 }
 
 /// Écrit un fichier : le chemin est dans l'en-tête « chemin », les octets dans le corps.
-/// Écriture dans un fichier temporaire à côté, puis remplacement : un fichier n'est jamais à moitié écrit. Le nom
-/// du temporaire est décidé par chemins.rs, et il est toujours créé tout neuf (src/ecriture.rs) : un lien posé à sa
-/// place ne fait jamais écrire hors du dossier retenu.
-/// Un remplacement refusé (fichier tenu un instant par un antivirus ou par Nuage) est réessayé trois fois
-/// (src/ecriture.rs) avant le secours : l'écriture directe dans le fichier.
+/// Écriture dans un fichier temporaire à côté, confirmée par le disque, puis remplacement : un fichier n'est jamais à
+/// moitié écrit (src/ecriture.rs). Le nom du temporaire est décidé par chemins.rs, et il est toujours créé tout neuf : un
+/// lien posé à sa place ne fait jamais écrire hors du dossier retenu.
+/// Un remplacement refusé (fichier tenu un instant par un antivirus ou par Nuage) est réessayé trois fois, puis c'est
+/// une erreur : la nouvelle version reste à côté, l'ancienne n'est pas touchée.
 #[tauri::command]
 async fn ecrire(app: AppHandle, request: Request<'_>) -> Result<(), String> {
     let brut = request
@@ -202,12 +205,7 @@ fn ecrire_le_fichier(app: &AppHandle, chemin: &str, octets: &[u8]) -> Result<(),
         return Err("le dossier « Glacis » n'est pas un fichier".into());
     }
     let temporaire = chemins::chemin_temporaire(&p).ok_or("nom de fichier manquant")?;
-    ecriture::ecrire_temporaire(&temporaire, octets).map_err(texte)?;
-    if let Err(refus) = ecriture::remplacer(&temporaire, &p) {
-        let _ = fs::remove_file(&temporaire);
-        fs::write(&p, octets).map_err(|echec| format!("{refus} / {echec}"))?;
-    }
-    Ok(())
+    ecriture::ecrire_a_la_place(&temporaire, &p, octets)
 }
 
 /// Crée UN dossier (son parent doit exister : un dossier « Glacis » absent n'est jamais recréé vide). S'il existe déjà,

@@ -40,14 +40,15 @@ Depuis le lot B de l'audit de sécurité (13 novembre 2026), les six commandes d
 `ecrire`, `creer_dossier`, `supprimer`) n'agissent **que dans le dossier retenu** (`src/chemins.rs`, `dans_racine`) :
 chemin absolu, sans `..`, sans `:` après le lecteur, commençant par le dossier retenu (majuscules indifférentes) ; puis,
 sur le disque, le plus proche parent existant, liens et jonctions résolus, reste dans ce dossier. Hors du dossier :
-erreur (`infos` répond « rien »). Le dossier lui-même n'est jamais supprimé, ni recréé s'il est introuvable.
+erreur (`infos` répond « rien »). Un disque qui ne répond pas est aussi une erreur, jamais « rien » (`chemins::nature`)
+: la page crée ce qui manque, elle attend ce qui ne répond pas. Le dossier lui-même n'est jamais supprimé, ni recréé s'il est introuvable.
 
 | Commande | Arguments | Effet |
 |---|---|---|
 | `lister` | `chemin` | noms et nature des entrées d'un dossier |
 | `infos` | `chemin` | `{dossier, taille, modif}` ou rien si absent |
 | `lire` | `chemin` | octets bruts du fichier |
-| `ecrire` | en-tête `chemin` (encodé), corps = octets | écriture **atomique** (fichier temporaire `.<nom>.ecriture`, nommé par `chemins::chemin_temporaire` et toujours créé tout neuf, jamais au travers d'un lien : `ecriture::ecrire_temporaire` ; puis renommage) |
+| `ecrire` | en-tête `chemin` (encodé), corps = octets | écriture **atomique** (fichier temporaire `.<nom>.ecriture`, nommé par `chemins::chemin_temporaire` et toujours créé tout neuf, jamais au travers d'un lien ; **confirmé par le disque**, `sync_all` ; puis renommage, réessayé trois fois : `ecriture::ecrire_a_la_place`). Un renommage refusé pour de bon est une erreur : l'ancien fichier n'est pas touché, le nouveau reste à côté, la page garde la donnée et réessaie. Un fichier neuf n'est jamais créé vide (`DossierBureau.getFileHandle`) |
 | `creer_dossier` | `chemin` | crée **un** dossier (le parent doit exister : un dossier « Glacis » absent n'est jamais recréé vide) |
 | `supprimer` | `chemin`, `recursif` | fichier ou dossier du dossier retenu, jamais le dossier retenu lui-même |
 | `choisir_dossier` | — | fenêtre de Windows ; le choix est **retenu** dans `%APPDATA%\fr.glacis-classe.glacis\dossier-glacis.txt` |

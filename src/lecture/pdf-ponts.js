@@ -1,10 +1,11 @@
 /* PDF, les ponts : un arc de la couleur de la syllabe, dessiné sous elle.
-   Couche : fonctions (lecture/). Emploie pdf-reecriture.js.
+   Couche : fonctions (lecture/). Emploie pdf-reecriture.js et teintes.js.
    Données : aucune.
    Accroches : aucune ; employé par pdf-colorier.js.
    Pourquoi ainsi : les ponts sont de vrais traits du PDF, posés par-dessus la page à la fin de son flux : ils
      s'impriment et ne déplacent rien. Une syllabe à cheval sur deux lignes n'a pas de pont. */
 import { couleurPdf, nombrePdf } from "./pdf-reecriture.js";
+import { lireTeinte } from "./teintes.js";
 
 /** Le trait d'un pont, en parts de la hauteur des lettres : épaisseur, départ et creux sous la ligne, marge aux bords. */
 const TRAIT = Object.freeze({ epaisseur: 0.055, depart: 0.24, creux: 0.4, marge: 0.05 });
@@ -31,7 +32,7 @@ function pontDeLaSyllabe(premier, dernier, teinte) {
       `${nombrePdf(premier.y + sensY * long - sensX * dessous * hauteur)}`
   );
   return (
-    `${couleurPdf(teinte)} RG ${nombrePdf(hauteur * TRAIT.epaisseur)} w ${point(marge, TRAIT.depart)} m ` +
+    `${couleurPdf(lireTeinte(teinte).couleur)} RG ${nombrePdf(hauteur * TRAIT.epaisseur)} w ${point(marge, TRAIT.depart)} m ` +
     `${point(marge + longueur * 0.18, TRAIT.creux)} ${point(longueur * 0.82 - marge, TRAIT.creux)} ` +
     `${point(longueur - marge, TRAIT.depart)} c S\n`
   );

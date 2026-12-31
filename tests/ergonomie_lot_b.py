@@ -116,16 +116,12 @@ async def verifier_les_boutons_de_fenetre(evaluer, onglet, etiquette):
                 [["fermer"], ["action", "action"]]
                 if id == "outils"
                 else (
-                    [["agrandir", "fermer", "aide"], ["reglages"]]
-                    if id == "tirage"
-                    else (
-                        [["agrandir", "fermer", "aide"], []]
-                        if id in ("reglages", "cantine")
-                        else [["agrandir", "fermer"], []]
-                    )
+                    [["agrandir", "fermer", "reglages", "aide"], []]
+                    if id in ("tirage", "cantine")  # l'écrou de l'ordre des prénoms
+                    else ([["agrandir", "fermer", "aide"], []] if id == "reglages" else [["agrandir", "fermer"], []])
                 )
             ),
-            f"{etiquette} {id} : agrandir puis fermer à droite (tiroir de la boîte à outils : fermer seul ; Élèves, Réglages et Cantine : le « ? » en plus, et l'écrou ⚙ masqué en mode Tirage, lots H1 et H2), actions à gauche (boîte à outils : choisir, garder ouverte) : {resultat}",
+            f"{etiquette} {id} : agrandir puis fermer à droite (tiroir de la boîte à outils : fermer seul ; Élèves, Réglages et Cantine : le « ? » en plus ; Élèves et Cantine : l'écrou ⚙ aussi), actions à gauche (boîte à outils : choisir, garder ouverte) : {resultat}",
         )
     await evaluer(FERMER)
     await evaluer("OUTILS.find(o => o.id === 'horloge').ouvrir(), 0")

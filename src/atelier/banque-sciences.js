@@ -435,7 +435,7 @@ import { AtelierBanque } from "./banque.js";
         (estA4
           ? " ; végétal : il fabrique sa propre matière (producteur). Exemple : herbe, sauterelle, grenouille."
           : ".") +
-        " Une chaîne commence toujours par un végétal.",
+        " Une chaîne commence toujours par un producteur, le plus souvent un végétal (dans l'eau, des algues).",
     },
     {
       id: "sci-cm2-etats-eau",
@@ -446,7 +446,8 @@ import { AtelierBanque } from "./banque.js";
       fabriquer: ({ a4: estA4, W: largeurPage }) => [
         {
           i: "lis",
-          consigne: "Lis la frise : l'eau change d'état selon la température.",
+          consigne:
+            "Lis la frise. Attention : l'eau s'évapore aussi sans bouillir, lentement. C'est ainsi qu'une flaque sèche.",
           objets: [
             frise(0, 0, largeurPage, {
               cases: "glace (solide) ; eau (liquide) ; vapeur d'eau (gaz)",
@@ -479,8 +480,8 @@ import { AtelierBanque } from "./banque.js";
                     0,
                     0,
                     largeurPage,
-                    "la fusion ; la solidification ; la vaporisation ; la condensation",
-                    "de la buée sur la vitre ; l'eau bout dans la casserole ; un glaçon fond dans le verre ; l'eau gèle au congélateur",
+                    "la fusion ; la solidification ; l'ébullition ; l'évaporation ; la condensation",
+                    "de la buée sur la vitre ; l'eau bout dans la casserole ; un glaçon fond dans le verre ; le linge sèche sur le fil ; l'eau gèle au congélateur",
                     { taille: 15, pas: 15 }
                   ),
                 ],
@@ -490,9 +491,9 @@ import { AtelierBanque } from "./banque.js";
       ],
       /** La note pour l'enseignant. */
       note: ({ a4: estA4 }) =>
-        "Corrigé : la fusion ; la solidification ; la vaporisation (l'ébullition à 100 °C) ; la condensation" +
+        "Corrigé : la fusion ; la solidification ; la vaporisation (ébullition à 100 °C, ou évaporation, lente, à toute température) ; la condensation" +
         (estA4
-          ? ". Fusion : le glaçon fond ; solidification : l'eau gèle ; vaporisation : l'eau bout ; condensation : la buée."
+          ? ". Fusion : le glaçon fond ; solidification : l'eau gèle ; ébullition : l'eau bout ; évaporation : le linge sèche ; condensation : la buée."
           : ".") +
         " Températures pour l'eau pure, au niveau de la mer.",
     },

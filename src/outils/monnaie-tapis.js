@@ -1,6 +1,6 @@
 /* Monnaie, tapis : poser, ranger, retirer et dessiner les pièces et les billets du tapis, glisser depuis la réserve.
-   Couche : fonctions (outils/). Emploie coeur/page.js, coeur/physique.js, monnaie-echange.js et monnaie-pieces.js ;
-     employé par outils/monnaie.js.
+   Couche : fonctions (outils/). Emploie coeur/page.js, coeur/physique.js, monnaie-echange.js, monnaie-historique.js
+     et monnaie-pieces.js ; employé par outils/monnaie.js.
    Données : ne lit ni n'écrit rien lui-même : il lit et modifie le tapis de la Monnaie qui se donne à lui (liste des
      pièces posées, échelle, verdict, note).
    Accroches : aucune.
@@ -10,10 +10,12 @@
 import { $, el, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
 import { echangeables, peutCasser, toucher } from "./monnaie-echange.js";
+import { etatDuTapis, retenir } from "./monnaie-historique.js";
 
 /** @typedef {import("./monnaie.js").PieceDeMonnaie} PieceDeMonnaie */
 /** @typedef {import("./monnaie.js").OutilMonnaie} OutilMonnaie */
 /** @typedef {import("./monnaie.js").PieceDuTapis} PieceDuTapis */
+/** @typedef {import("./monnaie-historique.js").EtatDuTapis} EtatDuTapis */
 /** D'où une pièce tombe : un point de l'écran, « vol » si elle vient de loin, ou « centre » : le centre de son élément.
  *  @typedef {{ x?: number, y?: number, vol?: boolean, centre?: boolean }} DepartDeChute */
 
@@ -151,12 +153,19 @@ function elementTapis(monnaie, piece, modele) {
     html`${monnaie.dessin(modele)}`
   );
   element.dataset.id = String(piece.id);
-  /** @type {{ x: number, y: number, departX: number, departY: number, bouge: boolean } | null} */
+  /** @type {{ x: number, y: number, departX: number, departY: number, bouge: boolean, avant: EtatDuTapis } | null} */
   let geste = null;
   const reserve = () => $("#monnaieReserveZone", monnaie.corps);
   element.addEventListener("pointerdown", evenement => {
     if (evenement.button > 0) return;
-    geste = { x: evenement.clientX, y: evenement.clientY, departX: piece.x, departY: piece.y, bouge: false };
+    geste = {
+      x: evenement.clientX,
+      y: evenement.clientY,
+      departX: piece.x,
+      departY: piece.y,
+      bouge: false,
+      avant: etatDuTapis(monnaie), // relevé avant que la pièce suive la souris
+    };
     element.setPointerCapture(evenement.pointerId);
     element.style.zIndex = "5";
   });
@@ -183,9 +192,10 @@ function elementTapis(monnaie, piece, modele) {
     resultat?.classList.remove("cible");
     element.style.zIndex = "";
     if (!geste) return;
-    const bouge = geste.bouge;
+    const { bouge, avant } = geste;
     geste = null;
     if (!bouge) return toucher(monnaie, piece);
+    retenir(monnaie, avant);
     if (cadre && evenement.clientY > cadre.top && evenement.clientX > cadre.left && evenement.clientX < cadre.right) {
       retirerPiece(monnaie, piece);
       return;
@@ -268,6 +278,7 @@ function ajouter(monnaie, valeur, x, y, depart) {
 function ranger(monnaie) {
   const zone = $("#tapisDeMonnaie", monnaie.corps);
   if (!zone || !monnaie.tapis.length) return;
+  retenir(monnaie);
   const largeur = zone.clientWidth || 900,
     groupes = [...new Set(monnaie.tapis.map((/** @type {PieceDuTapis} */ piece) => piece.valeur))].sort(
       (premier, second) => /** @type {number} */ (second) - /** @type {number} */ (premier)
@@ -344,14 +355,22 @@ function glisserReserve(monnaie, evenement, bouton, corps) {
     geste.fantome?.remove();
     tapis.classList.remove("cible");
     const cadreBouton = bouton.getBoundingClientRect();
-    if (!geste.bouge)
+    if (!geste.bouge) {
+      retenir(monnaie);
       return ajouter(monnaie, valeur, undefined, undefined, {
         x: cadreBouton.left + cadreBouton.width / 2,
         y: cadreBouton.top + cadreBouton.height / 2,
         vol: true,
       }); // un clic : il vole de la réserve et tombe
+    }
     const cadre = tapis.getBoundingClientRect();
-    if (fin.clientX > cadre.left && fin.clientX < cadre.right && fin.clientY > cadre.top && fin.clientY < cadre.bottom)
+    if (
+      fin.clientX > cadre.left &&
+      fin.clientX < cadre.right &&
+      fin.clientY > cadre.top &&
+      fin.clientY < cadre.bottom
+    ) {
+      retenir(monnaie);
       ajouter(
         monnaie,
         valeur,
@@ -359,6 +378,7 @@ function glisserReserve(monnaie, evenement, bouton, corps) {
         Math.max(0, Math.min(cadre.height - h, fin.clientY - cadre.top - h / 2)),
         { x: fin.clientX, y: fin.clientY }
       ); // lâché : il tombe de la main
+    }
   };
   document.addEventListener("pointermove", deplacer);
   document.addEventListener("pointerup", lacher);
@@ -368,10 +388,7 @@ function glisserReserve(monnaie, evenement, bouton, corps) {
  *  @param {OutilMonnaie} monnaie la Monnaie @param {HTMLElement} corps le corps de la fenêtre */
 function brancherReserve(monnaie, corps) {
   /** @type {NodeListOf<HTMLElement>} */ (corps.querySelectorAll(".monnaieBoutonPiece[data-valeur-piece]")).forEach(
-    bouton => {
-      bouton.onclick = null;
-      bouton.addEventListener("pointerdown", evenement => glisserReserve(monnaie, evenement, bouton, corps));
-    }
+    bouton => bouton.addEventListener("pointerdown", evenement => glisserReserve(monnaie, evenement, bouton, corps))
   );
 }
 

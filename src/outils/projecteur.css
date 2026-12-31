@@ -83,6 +83,10 @@
 .projecteurCapsule[hidden] {
   display: none;
 }
+/* pendant l'écriture par-dessus l'écran : au-dessus de la barre d'écriture et de ses couleurs, où que cette barre soit posée */
+body.surcoucheOuverte .projecteurCapsule {
+  bottom: 10.5rem;
+}
 /* l'icône de la barre de menus, projecteur allumé */
 #top > #chipProjecteur.on {
   background: var(--vr-verre);

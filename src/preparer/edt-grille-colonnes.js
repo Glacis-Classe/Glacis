@@ -10,6 +10,7 @@ import { EDITION } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { $, el, html } from "../coeur/page.js";
 import { heureTexte } from "../coeur/temps.js";
+import { pictogrammeDuCreneau } from "../journee/pictogramme-du-creneau.js";
 import { EdtChrono } from "./edt-chrono.js";
 import { ajouterEnFin, menuDesColonnes } from "./edt-grille-ajouts.js";
 import { ouvrirPanneauBande } from "./edt-grille-bandes.js";
@@ -29,7 +30,7 @@ function htmlBande(bande, indice, y) {
     hauteur = y(bande.fin) - positionDebut - 3;
   const horaire = `${heureTexte(bande.debut)} – ${heureTexte(bande.fin)}`;
   const ouverture = html`<div class="grilleBande${bande.midi ? " midi" : ""}" data-bande="${indice}" tabindex="0" title="Glisser pour déplacer (tous les jours) · clic : modifier"`;
-  const contenuHtml = html`${svg(bande.creneau.icone || "soleil")}<b>${bande.creneau.titre}</b><span>${horaire}</span>`;
+  const contenuHtml = html`${svg(pictogrammeDuCreneau(bande.creneau))}<b>${bande.creneau.titre}</b><span>${horaire}</span>`;
   return html`${ouverture} style="top:${positionDebut + 1}px;height:${hauteur}px">${contenuHtml}</div>`;
 }
 

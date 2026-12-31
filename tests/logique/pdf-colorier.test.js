@@ -152,16 +152,54 @@ bloc("le vrai texte d'un signe (ActualText) : la cursive et ses traits de liaiso
   egal(bilan.texte, "la\n");
   egal(ecrits(page), [`${ROUGE}:\0\x01\0\x02`, `${ROUGE}:\0\x03`], "le trait de liaison prend la couleur de sa lettre");
 });
-bloc("un dessin réutilisé est colorié une fois, à sa place dans le texte, son cadre gardé", async () => {
-  const { page, dessin, bilan } = await colorier(
-    "/X1 Do /X1 Do BT /F1 20 Tf 50 700 Td (vélo) Tj ET".replace("é", "\xe9"),
-    {
-      dessin: "BT /F1 20 Tf (lapin) Tj ET",
-    }
-  );
+bloc("un dessin réutilisé est colorié à sa place dans le texte, son cadre gardé", async () => {
+  const { page, dessin, bilan } = await colorier("/X1 Do BT /F1 20 Tf 50 700 Td (vélo) Tj ET".replace("é", "\xe9"), {
+    dessin: "BT /F1 20 Tf (lapin) Tj ET",
+  });
   egal(ecrits(dessin), [`${ROUGE}:la`, `${BLEU}:pin`]);
   egal(ecrits(page), [`${ROUGE}:v\xe9`, `${BLEU}:lo`]);
   egal(bilan.texte, "lapin\nvélo\n");
+});
+bloc("un dessin posé plusieurs fois : chaque pose a sa copie, ses mots à elle et ses ponts", async () => {
+  const trois = "/X1 Do q 1 0 0 1 0 -200 cm /X1 Do Q\nq 1 0 0 1 0 -400 cm /X1 Do Q",
+    dessin = { dessin: "BT /F1 20 Tf 0 500 Td (lapin) Tj ET" },
+    /** Ce que le premier dessin et ses copies écrivent. */
+    dessins = octets =>
+      ouvrirPdf(octets).then(({ pages }) => {
+        const objets = pages[0].Resources().lookup(EcriturePdf.PDFName.of("XObject"));
+        return objets.entries().map(([nom]) => [nom.decodeText(), ecrits(texteDuFlux(objets.lookup(nom)))]);
+      }),
+    noir = ["0:lapin"],
+    couleurs = [`${ROUGE}:la`, `${BLEU}:pin`],
+    choix = { ...REGLAGES, ponts: true, choisis: { 1: { 1: "deux" } } },
+    { octets, bilan } = await colorierPdf(pdfMinuscule(trois, dessin), choix);
+  egal(
+    bilan.mots.map(({ mot, rang, y }) => [mot, rang, y]),
+    [
+      ["lapin", 0, 600],
+      ["lapin", 1, 400],
+      ["lapin", 2, 200],
+    ]
+  );
+  const attendu = [
+    ["X1", noir],
+    ["GlacisCopie1", couleurs],
+    ["GlacisCopie2", noir],
+  ];
+  egal(await dessins(octets), attendu, "seul le mot choisi change");
+  // la copie restée noire est le premier dessin lui-même : un décor répété n'alourdit pas le fichier
+  const objets = (await ouvrirPdf(octets)).pages[0].Resources().get(EcriturePdf.PDFName.of("XObject")),
+    renvois = objets.entries().map(([, renvoi]) => String(renvoi));
+  egal([renvois[0] === renvois[1], renvois[0] === renvois[2]], [false, true]);
+  // la copie enregistrée, coloriée à son tour : les noms déjà pris restent à leurs dessins
+  const { octets: encore, bilan: second } = await colorierPdf(octets, { ...choix, choisis: {} });
+  egal(await dessins(encore), [...attendu, ["GlacisCopie3", noir]]);
+  egal(second.texte, bilan.texte);
+  const { page, bilan: tout } = await colorier(trois, dessin, { ponts: true });
+  egal(page.match(/ c S/g).length, 6, "avec « Tout », des ponts sous chaque pose");
+  egal(tout.coloriees, 15);
+  const vide = await colorier("/X1 Do /X1 Do", { dessin: "0 0 10 10 re f" });
+  egal(vide.page, "/X1 Do /X1 Do", "un dessin sans texte n'est pas copié");
 });
 bloc("les ponts : un arc par syllabe, sous la ligne ; aucun pour une syllabe coupée en deux lignes", async () => {
   const { page, bilan } = await colorier(

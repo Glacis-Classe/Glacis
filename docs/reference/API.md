@@ -39,9 +39,10 @@ Les objets propres à un domaine (Résultats, Plan de classe…) sont décrits p
 | `Store.dir` | poignée du dossier relié, ou `null` |
 | `Store.lire(chemin, strict?)` / `Store.ecrire(chemin, texte)` | fichier **libre** du dossier (texte) ; `lire` rend `null` si absent (`strict` : relance les autres erreurs) |
 | `Store.sousDossier([…], creer)` | poignée d'un sous-dossier (par exemple `["documents","tableaux"]`) |
-| `Store.gerer(cle, f(avant, apres))` | une clé enregistrée autrement (les collections de thèmes : un fichier par collection) |
+| `Store.gerer(cle, f(avant, apres))` | une clé enregistrée autrement (les collections de thèmes : un fichier par collection) ; en lecture seule, `f` n'est pas appelée |
+| `Store.montrer(cle, valeur)` | la valeur que ce module vient de relire : en mémoire et dans la copie du navigateur, sans rien enregistrer ni rien dire |
 | `Store.GROS` | clés gardées en IndexedDB plutôt qu'en `localStorage` (`themes`, `sons`) |
-| `Store.gele` | vrai pendant une réinitialisation : plus aucune écriture |
+| `Store.gele` | vrai pendant une réinitialisation, ou quand la page se rouvre sur une autre classe : plus aucune écriture |
 | `Store.vider()`, `Store.charger(cles)`, `Store.sauverAvantFermeture()`, `Store.purgerNavigateur()` | mécanique interne (écriture différée, versement des copies, fermeture de la page) |
 
 Déclarer une donnée : en tête du module propriétaire, `declarerDonnee("cle", "dossier/fichier.json", {…})`. Elle est
@@ -53,15 +54,17 @@ alors lue au branchement du dossier : `CLES()` (`coeur/stockage.js`) se déduit 
 | Membre | Rôle |
 |---|---|
 | `Dossier.supporte` | vrai si `showDirectoryPicker` existe ou dans l'application Windows |
-| `Dossier.choisir()` | fenêtre de choix du dossier « Glacis » (navigateur ou application) puis `brancher` |
+| `Dossier.choisir()` | fenêtre de choix du dossier « Glacis » (navigateur ou application) puis `brancher` ; un autre dossier que celui d'avant est celui d'une autre classe : le navigateur oublie la première et la page se rouvre (`coeur/stockage-autre-classe.js`) ; si du travail attend encore, demande d'abord s'il s'agit de la même classe (un module qui garde lui-même quelque chose jusqu'au retour du dossier l'inscrit par `declarerUnTravailGarde({ nom, cles, attend })`) |
 | `Dossier.brancher(h)` | crée les sous-dossiers, charge toutes les clés, purge le navigateur, verrou de poste, `toutRafraichir`, relit Excel / Word / documents, sauvegarde automatique, puis **⚓ `dossier:branche`** (attendue) |
 | `Dossier.recharger({enSilence})` | relit tout depuis le dossier (`enSilence` : sans message), puis **⚓ `dossier:recharge`** |
 | `Dossier.relie()` | un dossier a déjà été relié sur ce poste (`glacis-dossier`) |
 | `Dossier.poste()`, `Dossier.posteId()` | nom et identifiant cachés de ce poste (verrou `reglages/poste-actif.json`) |
-| `Dossier.lirePostes()`, `Dossier.autrePoste()` | postes ouverts sur le même dossier (`reglages/postes/`) ; `autrePoste()` : le plus récent vu depuis moins de 3 min, ou `null` ; à consulter avant toute écriture automatique |
+| `Dossier.lirePostes()`, `Dossier.autrePoste()` | postes ouverts sur le même dossier (`reglages/postes/`) ; `autrePoste()` : le plus récent vu depuis moins de 3 min, ou `null` ; à consulter avant toute écriture automatique. `Dossier.aRelire()` : un autre poste a travaillé il y a peu, ouvert ou non (10 min à l'horloge d'ici après chaque changement de son fichier) |
 
-`coeur/stockage-navigateur.js` : `HorsLigne` (clés à verser dans le dossier à son retour, et leur version de départ), `DossierRetenu` (`get`, `set` dans la base IndexedDB
-`glacis`, magasin `kv`). `estClasse(cle)` : donnée de la classe ou réglage de l'appareil.
+`coeur/stockage-navigateur.js` : `HorsLigne` (clés à verser dans le dossier à son retour, et leur version de départ), `DossierRetenu` (`get`, `set`, `cles` dans la base IndexedDB
+`glacis`, magasin `kv` ; `aRouvrir()` : le dossier du démarrage, `retenir(dossier)`, et `signalerNonRetenu(dossier)` si la base a refusé). Une clé neuve se range dans `coeur/cles-du-navigateur.js` (peut citer un élève, ou non) et se décrit dans
+DONNEES.md § 4. `resteDansLeNavigateur(cle)` : le navigateur garde une copie de ce réglage (`prefs`, `sons`, `themes`) même
+dossier relié ; `Store.get`, `Store.set` et les écritures ne font pas d'autre différence entre les données.
 
 ### `toast(message, type = "", duree = 4500)`
 
@@ -88,6 +91,7 @@ L'erreur d'un abonné est notée et n'empêche pas les suivants.
 |---|---|---|---|
 | `dossier:branche` | `Dossier.brancher` (`attendre`) | poignée du dossier | `themes/themes-dossier.js` (`ordre: -10` : le thème avant les écrans), `journee/cahier-journal.js` (plans remis en ordre), `journee/archives-cahier-journal.js`, `preparer/annuler.js` (`ordre: 10` : la pile d'annulation se vide après la remise en ordre du cahier journal, qui n'est pas un geste à annuler), `journee/widgets.js` (disposition de l'Accueil), `accompagnement/assistant.js`, `coeur/lanceur.js` |
 | `dossier:recharge` | `Dossier.recharger` (`attendre`) | — | `themes/themes-dossier.js` (`ordre: -10`), `preparer/annuler.js` (`ordre: 10`), `journee/widgets.js`, `accompagnement/assistant.js`, `coeur/lanceur.js` |
+| `dossier:repris` | `Store.relireModifiees`, `Store.reprendreAilleurs` (`coeur/stockage-postes.js`) et `Store.viderFile` (`coeur/stockage-ecritures.js`) quand ce qu'un autre poste a enregistré entre dans une donnée d'ici (`annoncer`) ; un abonné ne doit rien y écrire | clé, valeur d'avant, et ce que les deux postes avaient en commun (seulement quand la version d'ici est mise de côté) | `preparer/annuler.js` (les gestes d'avant qui touchent la même donnée ne s'annulent plus, l'écran le dit) ; `preparer/fiches-preparation.js` (la fiche ouverte montre ce qui arrive) ; `atelier/atelier-fiches.js` (la fiche ouverte redevient « à enregistrer ») |
 | `vue:quitter` | début d'`afficherVue` (`permis`) | vue actuelle, vue demandée | `preparer/preparer.js` (semaine type non enregistrée), `preparer/edt-grille.js` (ferme le panneau), `preparer/edt-periodes.js` (l'emploi du temps se rouvre sur « Toute l'année », lot 10) |
 | `vue:affichee` | fin d'`afficherVue` (`annoncer`) | nouvelle vue, ancienne | `tableaux/actions.js` (dock), `coeur/animations.js`, `journee/widgets.js` (fin de « Modifier l'accueil » hors de l'Accueil, grille redessinée) |
 | `vue:changee` | `afficherVue`, la vue posée, avant le dessin (`annoncer`) | nouvelle vue | `coeur/navigation.js` (navigation repliée pendant les activités) |
@@ -102,7 +106,11 @@ L'erreur d'un abonné est notée et n'empêche pas les suivants.
 | `panneau:ouvert` | fin de `Panneaux.ouvrir` (`annoncer`) | panneau, id, déjà ouvert | `coeur/lanceur.js` (tuile du dock devant le titre, **ordre -1** : avant les autres, lot 13), `coeur/animations.js` (animation), `coeur/fenetres.js` (fenêtres minimales) |
 | `panneau:fermeture` | début de `Panneaux.fermer` (`annoncer`) | id, panneau | `coeur/animations.js`, `coeur/fenetres.js` |
 | `tableau:rendu` | fin de `Tableau.rendre` (`annoncer`) | — | `tableaux/pages-enregistrees.js` (**ordre -1** : la barre des pages d'abord), `tableaux/outils-lignes.js`, `tableaux/encre-tableaux.js` (toile d'encre), `tableaux/historique.js`, `coeur/onglets.js` (**ordre 1** : les onglets mesurent la place une fois tout posé, lot 13) |
-| `tbi:change` | `ModeTBI.regler` (`annoncer`) | vrai si le mode TBI est actif | `tableaux/encre-tableaux.js` (dock redessiné, outil reposé), `tableaux/surcouche.js` (stylo de la barre de menus, surcouche fermée) |
+| `tbi:change` | `ModeTBI.regler` (`annoncer`) | vrai si le mode TBI est actif | `tableaux/encre-tableaux.js` (dock redessiné, outil reposé), `tableaux/surcouche.js` (surcouche fermée) |
+| `presentation:change` | `Presentation.ouvrir` et `fermer` (`documents/presentation.js`, `annoncer`) | vrai si la présentation d'un PDF vient de s'ouvrir | `outils/projecteur.js` (le voile passe dans la présentation, puis revient dans la page) |
+| `projecteur:demande` | la lampe torche de la capsule du mode TBI (`tableaux/surcouche.js`) et du dock des tableaux (`tableaux/actions-dock-gestes.js`, `annoncer`) | vrai pour allumer au centre de l'écran | `outils/projecteur.js` (allume ou éteint ; la page porte alors `projecteurAllume`, que le dock lit en se redessinant) |
+| `lecture:choisir` | `choisirLEtendue` (`tableaux/lecture-document-choix.js`, `annoncer`), quand l’enseignant passe à « Ce que je choisis » | — | `tableaux/encre-tableaux.js` (outil d’encre reposé : le doigt choisit du texte), `tableaux/lecture-document.js` (« Laisser tel quel » s’arrête) |
+| `lecture:choix` | `tableaux/lecture-historique.js` (`annoncer`), quand ↶, ↷ ou la corbeille ne changent que les mots choisis | — | `tableaux/lecture-document.js` (la fiche se recolorie sur place) |
 | `rituels:rendu` | fin de `Rituels.rendre` (`annoncer`) | — | `coeur/onglets.js`, `rituels/seances.js`, `rituels/commandes.js` |
 | `appel:ecrit` | `ecrireAppel` (`eleves/appel.js`, `annoncer`), après chaque écriture de l'appel (lot 8 : remplace l'appel direct de la vue « Rituels ») | — | `rituels/problemes.js` (les présents en nombres sont redessinés) |
 | `profils:quitte` | `Profils.basculer` (`rituels/profils-niveaux.js` depuis le lot 11, `annoncer`), avant de changer de profil de niveau (lot 8) | — | `rituels/progression.js` (progression du profil quitté sauvegardée) |
@@ -110,9 +118,16 @@ L'erreur d'un abonné est notée et n'empêche pas les suivants.
 | `edt:change` | `EdtDonnees.ecrireEdt` et `ecrireCj` (`annoncer`), après chaque écriture de l'emploi du temps ou du plan d'un jour | `{edt:true}` ou `{jours:["AAAA-MM-JJ"…]}` | `journee/rendu.js` (Journée, `Apres.sig`), `journee/edt-modele.js` (couleurs des types), `journee/edt-reglages.js` (Réglages ouverts), `outils/minuteur.js` (libellés), `calendrier/calendrier.js` (calendrier ouvert), `preparer/preparer.js` (rendu différé) |
 | `journee:rendu` | fin de `rendreJournee` (`annoncer`) | `e = etatJournee()` | `journee/journee-faites.js`, `journee/visualisation.js`, `preparer/preparer.js`, `remplacant/edition-remplacant.js`, `journee/widgets-types.js` (horloge, date, défilement de la Journée) |
 | `accueil:change` | `Widgets` (`journee/widgets.js`, `annoncer`), après un changement de l'Accueil enregistré dans `prefs.accueil` | `"taille"`, `"ajout"`, `"retrait"`, `"deplacement"` ou `"defaut"` | aucun pour l'instant (prévu pour l'assistant) |
+| `ordre:change` | `OrdreDesPrenoms.enregistrer` (`eleves/ordre-des-prenoms.js`, `annoncer`), quand l'ordre ou la disposition des prénoms d'une fonctionnalité change, ici ou sur un autre poste | la fonctionnalité (`"appel"`, `"cantine"`…) | `eleves/appel.js`, `eleves/cantine.js`, `eleves/panneau-eleves.js` (tirage, groupes, métiers), `eleves/menu-des-eleves.js` (menus de la fluence et de la minute des syllabes) |
 | `metiers:change` | `Metiers` (`eleves/metiers.js`, `annoncer`), après l'attribution des métiers de la semaine (bouton, action de l'assistant) ou son annulation (lot 11 : remplace l'appel direct de `Widgets.dessiner`) | — | `journee/widgets.js` (les widgets se redessinent) |
 | `classe:niveaux` | Réglages › Classe (`eleves/classe.js`, `annoncer`), quand on ajoute ou retire un niveau de la classe (lot 11 : remplace l'appel direct d'`EdtNiveaux.majFichier`) | — | `journee/edt-excel-export.js` (le fichier Excel de l'emploi du temps suit les niveaux : `EdtNiveaux.majFichier`) |
 | `zone:redessinee` | `journee/rendu.js` (`annoncer`), après la réécriture de la date ou d'une icône « En ce moment » / « Ensuite » (lot H8 : remplace un observateur de mutations des thèmes) | nom de la zone : `"date"`, `"nowIc"` ou `"nextIc"` | `themes/themes-importes.js` (les ornements du thème sont reposés) |
+| `verrou:ferme` | `Code.verrouiller` (`coeur/code-protection.js`, `annoncer`), quand le code vient de cesser de valoir, avant que les écrans protégés se ferment | `[{champ, texte}]` : les textes changés à la main que rien n'a enregistrés | `preparer/texte-rendu.js` (les rend quand le code est redonné), `documents/fiche-a4.js` (retire de la page la dernière feuille préparée pour l'imprimante) |
+| `eleve:efface` | `EffacerUnEleve` (`eleves/effacer-un-eleve.js`, `annoncer`), quand un élève vient d'être effacé de toutes les données | son prénom | `tableaux/fluence.js`, `tableaux/lecture-syllabaire-minute.js`, `eleves/tirage.js` (l'élève choisi), `documents/fiche-a4.js` (la dernière feuille préparée), `preparer/annuler.js`, `atelier/atelier-historique.js`, `tableaux/historique.js` (« Annuler » et « Rétablir »), `rituels/problemes.js` (l'énoncé tiré au sort) ; en dernier, `eleves/effacer-un-eleve.js` (la vue affichée se redessine) |
+| `atelier:vider` | `RechercheDUnPrenom` (`eleves/recherche-d-un-prenom.js`, `attendre`), quand l'enseignant vide la fiche en cours de l'Atelier | rien | `atelier/atelier-fiches.js` (`Atelier.viderLeBrouillon`) |
+| `fenetres:fermees` | `EcransProteges.fermerLesFenetres` (`coeur/ecrans-proteges.js`, `annoncer`), quand Glacis a fermé ses fenêtres avant d'effacer un élève | `[{champ, texte}]` : les textes que rien n'a enregistrés | `preparer/texte-rendu.js` (les rend) |
+| `verrou:ouvert` | `Code.ouvrir` (`coeur/code-protection.js`, `annoncer`), quand le bon code vient d'être donné | — | `preparer/texte-rendu.js`, `preparer/notes-du-bilan.js` (les notes du bilan se remontrent), `preparer/fiches-preparation.js` (le bilan de la fiche ouverte se remontre) |
+| `verrou:texte` | `garderLeTexte` (`coeur/dialogue-protege.js`, `annoncer`), quand une question qui suivait un texte validé reste sans réponse à cause du verrou | `{champ, texte}` | `preparer/texte-rendu.js` (le rend quand le code est redonné) |
 | `message` | `toast` (`coeur/messages.js`, `annoncer`), à chaque message, même ceux qui ne s'affichent plus (lot 13) | message (texte ou morceau `html`), type (« warn »…) | aucun module ; les scénarios s'y abonnent pour savoir ce qui a été annoncé (`tests/mises_a_jour.py`), au lieu de remplacer `toast` |
 
 **Créer une accroche** : l'annoncer dans le module **d'origine**, l'ajouter à l'en-tête de `coeur/crochets.js`, au
@@ -120,11 +135,11 @@ tableau des accroches d'[`../ARCHITECTURE.md`](../ARCHITECTURE.md) et à ce tabl
 
 ## 4. Horloge unique — `coeur/cadence.js`
 
-`Cadence.chaque(secondes, f, {visible = false})` : `f` toutes les `secondes` (d'après l'heure réelle : après une veille,
+`Cadence.chaque(secondes, f, {visible = false, sansAttendre = false})` : `f` toutes les `secondes` (d'après l'heure réelle : après une veille,
 une tâche en retard s'exécute une fois tout de suite) ; `{visible:true}` saute les tours où la page est cachée. Une
 erreur est notée sans arrêter les autres tâches. `Cadence.declarerPrealable(f)` : `f` passe avant toutes les tâches, à
 chaque tour ; si elle rend une promesse, les tâches attendent sa fin (le changement de jour, lu dans le dossier avant que
-l'assistant ou les rappels ne demandent la journée). `Cadence.demarrer()` est appelé une fois par `demarrage/demarrage.js`.
+l'assistant ou les rappels ne demandent la journée), sauf les tâches `{sansAttendre:true}` (le verrou du code). `Cadence.demarrer()` est appelé une fois par `demarrage/demarrage.js`.
 
 ## 5. Écrans — `coeur/vues.js`
 
@@ -132,8 +147,8 @@ l'assistant ou les rappels ne demandent la journée). `Cadence.demarrer()` est a
 - `afficherVue(v, {force})` : demande `vue:quitter` (sauf `force`), fait quitter l'écran précédent (`quitter` de sa
   déclaration), annonce `vue:changee` (la navigation se règle), cache/montre les `#v…`, allume le bouton de la barre,
   dessine l'écran (`rendre` de sa déclaration), puis annonce `vue:affichee`.
-- `declarerVue(id, {rendre, quitter, titre, encre, suitLaLargeur, reglages, protegee})` : chaque écran déclare sa vue au
-  socle à son chargement (lot 3 de la restructuration) ; `titreDeVue`, `encreDeVue`, `reglagesDeVue`, `vueProtegee`,
+- `declarerVue(id, {rendre, quitter, titre, encre, suitLaLargeur, reglages})` : chaque écran déclare sa vue au
+  socle à son chargement (lot 3 de la restructuration) ; `titreDeVue`, `encreDeVue`, `reglagesDeVue`,
   `rendreVueActuelle`, `suivreLaLargeur` les lisent.
 - Raccourcis vers un écran : `Tableau.ouvrir(type?)`, `Rituels.ouvrir()`, `Preparer.ouvrir()`, `montrerJournee()` (dans
   `coeur/vues.js` depuis le lot 12). Plein écran : `pleinEcran()` — `coeur/son-et-ecran.js` (lot 12).
@@ -174,7 +189,7 @@ l'assistant ou les rappels ne demandent la journée). `Cadence.demarrer()` est a
 | Appel | Résultat |
 |---|---|
 | `await Dialogue.confirmer(texte, {ok = "Confirmer", danger = false})` | `true` / `false` |
-| `await Dialogue.saisir({titre, aide, valeur, multi, ok, placeholder})` | texte saisi ou `null` |
+| `await Dialogue.saisir({titre, aide, valeur, multi, ok, placeholder, dejaTape})` | texte saisi ou `null` ; `dejaTape` : la valeur proposée vient d'être tapée et n'est enregistrée nulle part, le verrou la rend |
 | `await Dialogue.code(titre, aide)` | code à 4 chiffres saisi sur un pavé numérique, ou `null` |
 | `await Dialogue.ouvrir(html, (d, fermer) => { … })` | valeur passée à `fermer(v)` ; Échap ou clic à côté → `null` |
 
@@ -184,7 +199,9 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
 
 - `ICONES` (`coeur/icones.js`) : `{nom: "<tracés SVG>"}` ; `svg(nom)` → `<svg class="ic" aria-hidden>` prêt à poser dans un
   bouton ; `icone(nom)` → tracés (avertit une fois pour un nom inconnu) ; `hydraterIcones()` remplit les
-  `<svg data-icone="…">` de `index.html`.
+  `<svg data-icone="…">` de `index.html`. `declarerIcones({nom: tracés})` en ajoute (les matières, sous le nom `matiere-…`).
+- `pictogrammeDuCreneau(activite)` (`journee/pictogramme-du-creneau.js`) : le nom à donner à `svg()` pour dessiner une
+  activité ; ne pas lire `activite.icone`, qui n'est que le choix fait à la main.
 - `ICONES_ILLUSTREES`, `tuileIllustree(d)` (`coeur/icones-illustrees.js`) : icônes illustrées des outils et des fonctions ; `iconeOutil(id, ic)` choisit la tuile d'un outil. `tuileOutil(d)`, `DOCK_ICONES` (`coeur/icones-outils.js`) : tuiles mates du dock des Tableaux.
 - `Lanceur` (`coeur/lanceur.js`) : `element(clé)`, `noter(clé)` (vient de s'ouvrir), `epingle(clé)`, `basculerEpingle(clé)`, `menu(cible, clé)`, `fonctions()`, `rendre()` : partie variable du dock de navigation.
 - `Mouv.reduit()` (mouvement réduit **ou** mode léger), `Mouv.ressort`, `Mouv.doux` (courbes), `Glis` (pastille qui
@@ -192,9 +209,22 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
 
 ## 8. Protection, journal, mode léger, poste
 
-- **`Code`** (`coeur/code-protection.js`) : `await Code.exiger(raison)` → vrai si le code est bon (trois essais), s'il n'y en a pas, ou s'il a été donné il y a moins de 30 min ;
-  `Code.defini()`, `Code.actif()` (ouvert depuis moins de 30 min), `Code.definir()`, `Code.supprimer()`,
-  `Code.verrouiller(avertir)`. Seule l'empreinte SHA-256 est stockée (`prefs.codeHash`).
+- **`declarerEcranProtege(nom, ceQuiReste)`** (`coeur/ecrans-proteges.js`) : inscrit un écran que le code protège, une fois, au
+  chargement du module ; rend la constante à donner à `Code.exiger`. `ceQuiReste` : `{fenetres: ["classe"]}` (panneaux à
+  fermer), `{refermer: f}` (redessiner ou arrêter ; avec ou sans `fenetres`), ou `{seulementUnGeste: true}` (rien ne reste à
+  l'écran) ; `saisies` : sélecteur des champs que seul un bouton enregistre, pour les rendre après le verrou
+  (un champ marqué `data-deja-tape` l'est même s'il ne change plus : son texte vient d'une fenêtre d'avant).
+- **`DialogueProtege`** (`coeur/dialogue-protege.js`) : `ouvrir`, `confirmer`, `saisir`, comme `Dialogue`, pour un écran que le
+  code protège ; Glacis verrouillé, la fenêtre ne s'ouvre pas, la réponse est celle d'une fenêtre fermée (null, faux) et un
+  message le dit. `garderLeTexte(champ, texte)`, du même module, après une telle réponse : le texte validé dans la fenêtre d'avant
+  est rendu quand le code est redonné (sans effet si l'enseignant a lui-même renoncé).
+- **`Code`** (`coeur/code-protection.js`) : `await Code.exiger(ECRAN, {titre, redemander})` → vrai si le code est bon, s'il
+  n'y en a pas, ou s'il a été donné et que 30 min n'ont pas passé sans un geste ; `Code.permet()` : la même question, sans
+  rien demander, **à reposer après chaque attente** (lecture d'un fichier…) entre le code et l'ouverture de l'écran ;
+  `Code.defini()`, `Code.actif()`, `await Code.definir()`, `await Code.supprimer()` (écrits dans le dossier sans attendre, et dits faits seulement s'ils y sont), `Code.verrouiller(avertir)` (cette
+  fenêtre), `Code.verrouillerPartout()` (le bouton « Verrouiller » : toutes les fenêtres de Glacis ouvertes sur ce poste ; un code
+  choisi, changé ou supprimé leur est dit aussi). Trois codes faux de
+  suite : une attente, comptée par `AttenteCode` (`coeur/attente-du-code.js`). Seule l'empreinte SHA-256 est stockée (`prefs.codeHash`).
 - **`JournalErreurs`** (`coeur/journal-erreurs.js`) : `noter(type, message, ou)`, `liste()`, `vider()`, `section(z)`.
 - **`ModeLeger`** (`coeur/mode-leger.js`) : `actif()`, `regler(oui)`, `modeste()` (≤ 4 cœurs ou ≤ 4 Go), `proposer()`.
 - **`Navigation`** : `appliquer(v)`, `ouvrir()`, `fermer()`, `epinglee()`, `basculerEpingle()` ; **`AccesRapides`** :
@@ -216,6 +246,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
 | `planComplet(d)`, `creneaux(d)`, `pisteNiveau(d, v)`, `edtType(d)`, `planDuJour(d)` | `journee/edt-modele.js` | activités d'un jour (préparé, sinon semaine type + variantes) ; `planComplet` et `creneaux` sont gardés en cache par date (`PlanJour`) tant que `edt`, `cj`, `cal` et `eleves` restent les mêmes objets, et rendent une nouvelle liste à chaque appel (créneaux partagés : `structuredClone` avant de les modifier) |
 | `EdtDonnees.ecrireEdt(e, {technique?})`, `EdtDonnees.ecrireCj(c, jours, {technique?})` | `journee/edt-modele.js` | **seul point d'écriture** de l'emploi du temps et des plans des jours : note l'état d'avant pour « Annuler » (dans un geste, sauf `technique`), garde l'activité en cours, puis ⚓ `edt:change` ; `avantChangement()` et `figer(avant, source)` gardent le plan suivi par les jours commencés. Ne jamais `Store.set("edt")` ni écrire un plan de `cj` directement |
 | `typesActivites()` | `journee/edt-modele.js` | types d'activités (`{code: {nom, icone}}`) : ceux de base et ceux du fichier Excel (`edt.types`) ; ne pas modifier l'objet rendu |
+| `devinerType(titre)`, `typeDeBase(matiere)` | `journee/edt-modele.js` | le type que dit un titre (« Dictée » → `francais` ; `rituel` faute de mieux) ; le type de base d'une matière créée, d'après son nom (« Sciences et technologie » → `qlm`) |
 | `lireZip(buf)`, `lireXlsx(buf)`, `cheminsXlsx(zip)` | `coeur/xlsx-lecture.js` | lire un zip (`.docx`, `.xlsx`) ; un classeur → `{feuille: lignes}` (cases fusionnées : `lignes.fusions`, `[{r1, c1, r2, c2}]`) ; les feuilles d'un classeur et leur chemin dans le zip |
 | `EdtXlsx.choisirEtImporter()`, `importer(f)`, `exporter()`, `classeur(e)` | `journee/edt-excel.js` | emploi du temps : importer (fichier du dossier ou autre, aperçu, « Appliquer » annulable) ; exporter vers `reglages/emploi-du-temps.xlsx` ; le classeur du modèle rempli (Blob) |
 | `etatJournee()` | `journee/deroule.js` | activité en cours, suivante, statuts — c'est l'argument de `journee:rendu` |
@@ -258,7 +289,8 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
 - **Gomme vectorielle de `Tableau`** (`tableaux/tableaux.js`) : `masqueGomme(contenu, effacements, id, W, H, bornes)` enveloppe un dessin SVG dans ses découpes ; `distanceSegment(p,a,b)`, `toucheTraitGomme(points,a,b,rayon)` et `toucheRectGomme(a,b,rayon,rectangle)` déterminent les objets traversés par le mouvement de la souris, même entre deux événements espacés. Utilisés par Géométrie et les outils des lignages ; aucune écriture ni historique dans ces helpers.
 - **Curseurs et empreinte de gomme de `Tableau`** (`tableaux/tableaux.js`) : `curseurOutil(nom,couleur)` retourne le curseur SVG du crayon, stylo ou de la gomme ; `apercuGomme(ev,rx,ry=rx,surface=null)` montre un disque/une ellipse aux rayons exprimés en pixels d’écran, limité à la surface éventuelle ; `masquerApercuGomme()` retire cet aperçu. Les changements d’outil/vue et sorties de surface le masquent ; aucun effet sur les données. Géométrie convertit ses 14 unités SVG en pixels d’écran ; lignages et canevas utilisent un rayon de 20 pixels.
 - **`A4`** (`documents/fiche-a4.js`, preparer/commun-a4.js jusqu'au lot 11) : `A4.tete(titre, sous, corrige)`, `A4.page(contenu, orient, taille)`,
-  `A4.apercu(zone, pages, {orient, css})`, `A4.imprimerFiche(titre, pages, {orient, css, taille})`, `A4.hasard`, `A4.melanger`.
+  `A4.apercu(zone, pages, {orient, css})`, `A4.imprimerFiche(titre, pages, {orient, css, taille})`, `A4.hasard`, `A4.melanger`,
+  `A4.oublierLaDerniere()` (retire de la page la dernière feuille préparée).
 - **`Preparer.declarerOutil(id, def)`** (`preparer/preparer.js`) : un outil de Préparer s'inscrit (`{nom, icone, aide,
   rendre(zone, barre)}`). **`Preparer.declarerJournee({fermer, sous, ecran})`** (lot 10) : « Ma journée »
   (`preparer/ma-journee.js`) donne à son outil la ligne sous les outils (`sous(fiches)`), son dessin
@@ -282,12 +314,15 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
   récente d'abord), `verifier({silencieux, accueil})`, `ouverture()` (proposition sur l'écran d'accueil, `#accueilMiseAJour`),
   `installer({direct})`, `comparer(a, b)` (nombre par nombre),
   `section(z)` (Réglages › Mises à jour), `edition()`.
-- **`AppliBureau`** (`coeur/appli-bureau.js`) : `actif`, `appeler(cmd, args, opts)` (commande Rust), `choisirDossier()`,
+- **`AppliBureau`** (`coeur/appli-bureau.js`) : `actif`, `appeler(cmd, args, opts)` (commande Rust), `choisirDossier()`
+  (l'application le retient aussitôt), `retenir(chemin)` (le dossier dont ce navigateur garde les copies),
   `dossierRetenu()`, `pleinEcran(etat)`, `ouvrirSite(lien)`, `ouvrirNavigateur(url)`. `DossierBureau`/`FichierBureau`
   imitent `FileSystemDirectoryHandle`/`FileSystemFileHandle` (`getDirectoryHandle`, `getFileHandle`, `entries`,
   `getFile`, `createWritable`, `removeEntry`). Détail : [`../APPLICATION_WINDOWS.md`](../APPLICATION_WINDOWS.md).
-- **`ModeRemplacant`** (`coeur/edition.js`) : `actif()` ; **`DroitsAcces`** (`coeur/droits-acces.js`) : `lisible(cle)`,
-  `enregistrable(cle)` (à demander avant une écriture que Glacis fait de lui-même) ; **`DonneesFermees`** : `html(titre)` puis
+- **`ModeRemplacant`** (`coeur/edition.js`) : `actif()` (ce que cette fenêtre suit) ; `changeAilleurs()` (une autre fenêtre du poste
+  l'a engagé ou quitté : `Remplacant.suivreLesAutresFenetres()` fait alors le même passage) ; **`DroitsAcces`**
+  (`coeur/droits-acces.js`) : `lisible(cle)`, `enregistrable(cle)` (à demander avant une écriture que Glacis fait de lui-même),
+  `droitDEcrire(cle)` (relit le mode : `Store.set`) ; **`DonneesFermees`** : `html(titre)` puis
   `brancher(zone)` dans un écran, `dire(titre)` en boîte de dialogue. `Store.set` d'une donnée non ouverte ne change rien et
   le dit ; `{enseignant: true}` : un changement qui vient quand même de l'enseignant (son cahier journal Word).
 - **`EDITION`** (`remplacant/edition-remplacant.js`) : `"classe"` ou `"remplacant"` ; `EditionRemp.actif`.

@@ -7,6 +7,7 @@
    Pourquoi ainsi : l'éditeur est sorti de metiers.js pour que le tirage et l'affichage des métiers tiennent dans leur
      module ; il reste une partie de Metiers, qui garde la semaine en cours à jour (completer). */
 import { Dialogue } from "../coeur/dialogues.js";
+import { melanger } from "../coeur/hasard.js";
 import { ICONES, svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
@@ -193,9 +194,7 @@ const membresDeLEdition = {
       semaineNoms[poste.id] = (semaineNoms[poste.id] || []).slice(0, poste.nombre);
     }
     const pris = new Set(Object.values(semaineNoms).flat()),
-      libres = eleves()
-        .filter(eleve => !donnees.exclus.includes(eleve) && !pris.has(eleve))
-        .sort(() => Math.random() - 0.5);
+      libres = melanger(eleves().filter(eleve => !donnees.exclus.includes(eleve) && !pris.has(eleve)));
     for (const poste of donnees.postes)
       while (semaineNoms[poste.id].length < poste.nombre && libres.length)
         semaineNoms[poste.id].push(/** @type {string} */ (libres.shift()));

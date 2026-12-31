@@ -36,6 +36,13 @@ function pasDesGraduations(ecart) {
   if (ecart > 12) return { ecrit: 5, moyen: 1 };
   return { ecrit: 1, moyen: 0.5 };
 }
+/** La température que montre une échelle : la graduation la plus proche, dans ses bornes. Ce qu'on lit est ainsi
+ *  toujours ce qui est dessiné : de degré en degré, 36,7 °C s'écrit 37 °C et le liquide monte jusqu'à 37.
+ *  @param {number} valeur @param {Pick<ReglagesThermometre, "min"|"max"|"pas">} echelle */
+function surLEchelle(valeur, { min, max, pas }) {
+  const graduation = Math.round((valeur - min) / pas) * pas + min;
+  return Math.min(max, Math.max(min, Math.round(graduation * 10) / 10));
+}
 /** Le thermomètre : échelle réglable, liquide à glisser, valeur à cacher. `Thermometre.ouvrir()` ouvre sa fenêtre. */
 const Thermometre = {
   /** Fenêtre du thermomètre quand elle est ouverte (sinon null).
@@ -54,10 +61,10 @@ const Thermometre = {
   /** Minuteur qui enregistre la valeur peu après le dernier cran de molette.
    *  @type {ReturnType<typeof setTimeout> | undefined} */
   minuteurDEnregistrement: undefined,
-  /** Les réglages du thermomètre : ceux enregistrés, complétés par les valeurs par défaut ; pendant un geste, la
-   *  valeur en cours.
+  /** Les réglages enregistrés, complétés par les valeurs par défaut ; pendant un geste, la valeur en cours. La
+   *  température y garde sa précision : 36,7 °C revient quand on repasse de « Météo » à « Le corps ».
    *  @returns {ReglagesThermometre} */
-  prefs() {
+  reglagesPrecis() {
     const reglages = {
       preset: "meteo",
       min: -20,
@@ -71,10 +78,16 @@ const Thermometre = {
     if (this.valeurProvisoire != null) reglages.valeur = this.valeurProvisoire;
     return reglages;
   },
+  /** Les réglages tels que la fenêtre les montre : la température est celle d'une graduation de l'échelle.
+   *  @returns {ReglagesThermometre} */
+  prefs() {
+    const reglages = this.reglagesPrecis();
+    return { ...reglages, valeur: surLEchelle(reglages.valeur, reglages) };
+  },
   /** Modifie les réglages : « modification » reçoit l'objet des réglages et le change ; le résultat est enregistré.
    *  @param {(reglages: ReglagesThermometre) => unknown} modification */
   regler(modification) {
-    const reglages = this.prefs();
+    const reglages = this.reglagesPrecis();
     modification(reglages);
     this.valeurProvisoire = null;
     clearTimeout(this.minuteurDEnregistrement);
@@ -209,22 +222,17 @@ repères (eau, corps)</label>`;
       <button class="btn actionPrincipale" id="thermometreBoutonHasard" title="Une température au hasard, valeur cachée">${svg("de", "iconeSvg iconeDansTexte")}Au hasard</button>
       ${bouton(html`id="thermometreCacher"`, "Montrer ou cacher la valeur", preferences.cacher ? "cache" : "oeil", !preferences.cacher)}`;
   },
+  /** Change de plage : ses bornes et ses graduations (« perso » garde celles d'avant). @param {string} cle */
+  choisirLaPlage(cle) {
+    const { min, max, pas } = PLAGES_DE_TEMPERATURES[cle];
+    this.regler(reglages => Object.assign(reglages, { preset: cle }, min == null ? {} : { min, max, pas }));
+  },
   /** le choix de la plage et, en mode libre, ses bornes et ses graduations
    *  @param {HTMLElement} zone */
   brancherReglages(zone) {
     const liste = /** @type {HTMLSelectElement} */ ($("#thermometrePlage", zone));
     liste.onchange = () => {
-      const cle = liste.value,
-        plage = PLAGES_DE_TEMPERATURES[cle];
-      this.regler(reglages => {
-        reglages.preset = cle;
-        if (plage.min != null) {
-          reglages.min = plage.min;
-          reglages.max = /** @type {number} */ (plage.max);
-          reglages.pas = /** @type {number} */ (plage.pas);
-        }
-        reglages.valeur = Math.min(reglages.max, Math.max(reglages.min, reglages.valeur));
-      });
+      this.choisirLaPlage(liste.value);
       this.construire();
       this.tiroir?.rendre();
     };
@@ -239,7 +247,6 @@ repères (eau, corps)</label>`;
         reglages.min = minimum;
         reglages.max = maximum;
         reglages.pas = saisi("#thermometrePas");
-        reglages.valeur = Math.min(maximum, Math.max(minimum, reglages.valeur));
       });
       this.construire();
     };
@@ -320,8 +327,7 @@ repères (eau, corps)</label>`;
    */
   poser(valeur, geste) {
     const preferences = this.prefs();
-    valeur = Math.round((valeur - preferences.min) / preferences.pas) * preferences.pas + preferences.min;
-    valeur = Math.min(preferences.max, Math.max(preferences.min, Math.round(valeur * 10) / 10));
+    valeur = surLEchelle(valeur, preferences);
     if (valeur === preferences.valeur && $("#thermometreDessinSvg .thermometreLiquide")) return;
     if (geste) {
       this.valeurProvisoire = valeur;

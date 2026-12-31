@@ -17,7 +17,8 @@ import { Empreinte } from "../../src/coeur/empreinte.js";
 import { Prefs } from "../../src/coeur/preferences.js";
 import { aGarder, cheminValide, libelle, nomValide, racines } from "../../src/coeur/sauvegardes-fichiers.js";
 import { importerSauvegarde } from "../../src/coeur/sauvegardes-import.js";
-import { basculer, preparer, reprendreBasculeInterrompue } from "../../src/coeur/sauvegardes-restauration.js";
+import { reprendreBasculeInterrompue } from "../../src/coeur/sauvegardes-reprise.js";
+import { basculer, preparer } from "../../src/coeur/sauvegardes-restauration.js";
 import { Sauvegarde } from "../../src/coeur/sauvegardes.js";
 import { maintenant } from "../../src/coeur/temps.js";
 
@@ -105,19 +106,26 @@ bloc("faire : tout est copié et relu à l'identique ; fichiers cachés, poste e
 });
 
 bloc(
-  "faire : un fichier illisible, un nom déjà pris ou un disque plein ne laissent aucune copie partielle",
+  "faire : un fichier abîmé est copié à part ; un nom déjà pris ou un disque plein ne laissent aucune copie partielle",
   async () => {
-    relierUnDossier({ ...CLASSE, "reglages/tirage.json": '{"pass' });
-    egal(await Sauvegarde.faire("essai"), false);
-    egal(messages, ["Sauvegarde impossible : Fichier illisible : reglages/tirage.json"]);
+    relierUnDossier({ ...CLASSE, "reglages/tirage.json": '{"pass', "reglages/cantine.json": "" });
+    egal(await Sauvegarde.faire("essai"), true, "les autres données sont sauvées");
+    egal(messages, ["Sauvegarde faite, sauf ce qui est abîmé ou vide, copié tel quel à côté : reglages/tirage.json."]);
+    egal(await Store.lire("sauvegardes/essai/reglages/tirage.json"), '{"pass');
     egal(
-      (await fichiersDuDossier()).filter(chemin => chemin.startsWith("sauvegardes/")),
-      []
+      (await Sauvegarde.contenu("essai")).map(fichier => fichier.chemin),
+      Object.keys(CLASSE),
+      "la restauration ne remettra ni le fichier abîmé ni le fichier vide"
     );
     egal(await Sauvegarde.faire("securite", true), true, "une copie de sécurité garde le fichier tel quel");
-    egal(await Sauvegarde.liste(), [], "elle n'est pas proposée");
+    egal(await Sauvegarde.liste(), ["essai"], "elle n'est pas dans la liste");
     egal(await erreurDe(Sauvegarde.contenu("securite")), "Cette copie n'est pas une sauvegarde restaurable.");
-    egal((await Sauvegarde.contenu("securite", { copieDeSecurite: true })).length, 3);
+    egal((await Sauvegarde.contenu("securite", { copieDeSecurite: true })).length, 3 + 1, "préférences comprises");
+
+    relierUnDossier({ "Applis/jeu/donnees/partie.json": "{}" });
+    egal(await Sauvegarde.faire("vide"), false, "rien de la classe dans ce dossier : ce n'est pas une sauvegarde");
+    egal(messages, ["Sauvegarde impossible : Aucune donnée à sauvegarder."]);
+    egal(await Sauvegarde.copies(), [], "et rien n'en reste");
 
     relierUnDossier(CLASSE);
     await Sauvegarde.faire("essai");
@@ -144,6 +152,39 @@ bloc("faire : ce qui attend est écrit d'abord ; si cela échoue, aucune sauvega
   vrai(messages.at(-1).startsWith("Sauvegarde impossible : Des modifications restent à enregistrer."));
   Store.retablir({ dir: null });
   egal(await Sauvegarde.faire("sans-dossier"), false);
+});
+
+bloc("faire : une modification venue pendant l'écriture est écrite aussi, sans fausse alerte", async () => {
+  relierUnDossier(CLASSE);
+  const ecrireDansLeDossier = Store.ecrire;
+  let venues = 0;
+  /** Une modification arrive pendant l'écriture : les thèmes notent leur passage. */
+  Store.ecrire = async function (chemin, texte) {
+    const rendu = await ecrireDansLeDossier.call(this, chemin, texte);
+    if (/tirage/.test(chemin) && !chemin.startsWith("sauvegardes/") && venues++ < 2)
+      Prefs.ecrire({ themes: { passage: venues } });
+    return rendu;
+  };
+  Store.set("tirage", { passes: ["a"], nombre: 1 });
+  egal(await Sauvegarde.faire("premiere"), true);
+  egal(messages, [], "aucune alerte");
+  vrai(
+    (await Sauvegarde.contenu("premiere")).some(fichier => fichier.contenu.includes('"passage"')),
+    "la modification venue pendant l'écriture est dans la sauvegarde"
+  );
+  // un vrai échec est toujours dit, même s'il touche la modification venue en second
+  relierUnDossier(CLASSE);
+  refuserEcriture(/preferences/);
+  const ecrireOuRefuser = Store.ecrire;
+  /** La même arrivée, mais les préférences ne s'écrivent pas. */
+  Store.ecrire = async function (chemin, texte) {
+    if (/tirage/.test(chemin)) Prefs.ecrire({ themes: { passage: 9 } });
+    return ecrireOuRefuser.call(this, chemin, texte);
+  };
+  Store.set("tirage", { passes: ["a", "b"], nombre: 1 });
+  egal(await Sauvegarde.faire("refusee"), false);
+  vrai(messages.at(-1).startsWith("Sauvegarde impossible : Des modifications restent à enregistrer."));
+  egal(await Sauvegarde.liste(), []);
 });
 
 bloc("contenu : une copie altérée, incomplète, vide ou au chemin interdit est refusée", async () => {
@@ -185,15 +226,17 @@ bloc(
   "liste et ménage : de la plus récente à la plus ancienne, huit gardées, les copies « avant » laissées",
   async () => {
     relierUnDossier();
-    const jours = [3, 9, 1, 7, 5, 10, 2, 8, 6, 4].map(jour => String(jour).padStart(2, "0"));
+    const jours = [3, 9, 1, 7, 5, 10, 2, 8, 6, 4].map(jour => String(jour).padStart(2, "0")),
+      nomDe = jour => `2026-10-${jour}_10h00`,
+      copieAvant = "avant-restauration_2026-09-20_10-00-00-000_aaaaa";
     for (const jour of jours)
-      await poserSauvegarde("s" + jour, { "suivi/j.json": "{}" }, { date: `2026-10-${jour}T08:00:00.000Z` });
-    await poserSauvegarde("avant-restauration_a", { "suivi/j.json": "{}" }, { date: "2026-01-01T08:00:00.000Z" });
-    poserFichier("sauvegardes/s11/_en-cours.json", "{}");
+      await poserSauvegarde(nomDe(jour), { "suivi/j.json": "{}" }, { date: `2026-10-${jour}T08:00:00.000Z` });
+    await poserSauvegarde(copieAvant, { "suivi/j.json": "{}" }, { date: "2026-09-20T08:00:00.000Z" });
+    poserFichier("sauvegardes/2026-10-11_10h00/_en-cours.json", "{}");
     const attendues = [...jours].sort().reverse();
-    egal(await Sauvegarde.liste(), [...attendues.map(jour => "s" + jour), "avant-restauration_a"]);
+    egal(await Sauvegarde.liste(), [...attendues.map(nomDe), copieAvant]);
     await Sauvegarde.nettoyer();
-    egal(await Sauvegarde.liste(), [...attendues.slice(0, 8).map(jour => "s" + jour), "avant-restauration_a"]);
+    egal(await Sauvegarde.liste(), [...attendues.slice(0, 8).map(nomDe), copieAvant]);
   }
 );
 
@@ -248,11 +291,10 @@ bloc("restaurer : une copie altérée ne change rien ; un échec en route remet 
   egal(messages.at(-1), "Restauration impossible : Copie altérée : reglages/eleves.json");
   egal(await lireFichier("reglages/eleves.json"), { liste: [] });
 
-  /* la bascule remplace eleves.json, puis bute une fois sur le fichier du jour */
-  let refus = 1;
+  /* la bascule remplace eleves.json, puis bute sur le fichier du jour */
   const ecrire = Store.ecrire;
   Store.ecrire = async function (chemin, texte) {
-    if (chemin === "suivi/2026-11-05.json" && refus-- > 0) throw new Error("disque plein");
+    if (chemin === "suivi/2026-11-05.json") throw new Error("disque plein");
     return ecrire.call(this, chemin, texte);
   };
   egal(await Sauvegarde.restaurer("essai"), false);
@@ -272,12 +314,14 @@ bloc(
     await Sauvegarde.faire("essai");
     const fichiers = await Sauvegarde.contenu("essai");
     poserFichier("reglages/eleves.json", { liste: [] });
+    await Sauvegarde.faire("avant-x", true);
     await preparer(fichiers);
-    refuserEcriture(/^reglages\/eleves/); // Glacis est coupé au premier fichier remplacé
+    refuserEcriture(/^reglages\/eleves/);
     const carnet = { sauvegarde: "essai", avant: "avant-x", documents: false, fichiers };
-    const erreur = await basculer(carnet).catch(refusee => refusee);
-    egal(erreur.remplaces, ["reglages/eleves.json"], "les fichiers à remettre sont connus");
-    egal(await lireFichier("reglages/eleves.json"), { liste: [] });
+    egal(await erreurDe(basculer(carnet)), "disque plein");
+    egal(await lireFichier("reglages/eleves.json"), { liste: [] }, "rien n'a changé");
+    egal(await Store.lire("sauvegardes/_restauration/_bascule.json"), null, "le carnet est refermé");
+    poserFichier("sauvegardes/_restauration/_bascule.json", carnet); // Glacis coupé avant le premier fichier remplacé
     const dossier = Store.dir;
     relierUnDossier();
     Store.retablir({ dir: dossier });
@@ -300,14 +344,13 @@ bloc(
   }
 );
 
-bloc("reprise : un carnet au chemin interdit n'écrit rien", async () => {
+bloc("reprise : un carnet au chemin interdit n'écrit rien, et ne revient pas à chaque ouverture", async () => {
   relierUnDossier(CLASSE);
   const carnet = { sauvegarde: "x", avant: "y", documents: false, fichiers: [{ chemin: "../a.json", sha256: "" }] };
   poserFichier("sauvegardes/_restauration/_bascule.json", carnet);
-  const avant = await fichiersDuDossier();
   await reprendreBasculeInterrompue();
-  egal(await fichiersDuDossier(), avant);
-  vrai(messages.at(-1).includes("n'a pas pu être terminée (Chemin de sauvegarde invalide.)"));
+  egal(await fichiersDuDossier(), Object.keys(CLASSE));
+  vrai(messages.at(-1).includes("ne sait plus où elle en était"), messages.at(-1));
 });
 
 /** Les fichiers d'un dossier choisi par l'enseignant, avec leur chemin comme le navigateur le donne. */
@@ -329,10 +372,28 @@ bloc("importer : copiée sous son nom, pas deux fois ; un même nom au contenu d
   egal(await Sauvegarde.liste(), ["s1"]);
   egal(await importerSauvegarde(dossierChoisi(choix)), true);
   egal(await Sauvegarde.liste(), ["s1"], "déjà là : pas recopiée");
+  poserFichier("sauvegardes/s1/reglages/eleves.json", "{}");
+  egal(await importerSauvegarde(dossierChoisi(choix)), true);
+  egal(await erreurDe(Sauvegarde.contenu("s1 (2)")), "", "celle du dossier est abîmée : la bonne est copiée à côté");
   choix["cle/s1/_sauvegarde.json"] = await manifesteDe(fichiers, { date: "2026-10-02T08:00:00.000Z" });
   egal(await importerSauvegarde(dossierChoisi(choix)), true);
-  egal(await Sauvegarde.liste(), ["s1 (2)", "s1"]);
+  egal(await Sauvegarde.liste(), ["s1 (3)", "s1 (2)", "s1"]);
   egal(await lireFichier("reglages/eleves.json"), ELEVES, "rien n'est restauré sans accord");
+});
+
+bloc("importer : les documents y sont si la sauvegarde les annonce, sinon elle est refusée", async () => {
+  const fichiers = { "reglages/eleves.json": '{"liste":[]}', "documents/sortie.pdf": "%PDF" },
+    choix = async precisions => ({
+      "s1/_sauvegarde.json": await manifesteDe(fichiers, precisions),
+      ...Object.fromEntries(Object.entries(fichiers).map(([chemin, texte]) => ["s1/" + chemin, texte])),
+    });
+  repondre(false);
+  relierUnDossier(CLASSE);
+  egal(await importerSauvegarde(dossierChoisi(await choix({ documents: true }))), true, messages.join(" | "));
+  egal((await Sauvegarde.contenu("s1")).length, 2);
+  relierUnDossier(CLASSE);
+  egal(await importerSauvegarde(dossierChoisi(await choix({ documents: false }))), false);
+  egal(await fichiersDuDossier(), Object.keys(CLASSE), "le dossier est intact");
 });
 
 bloc("importer : refus expliqué, et rien ne reste dans le dossier", async () => {
@@ -351,6 +412,11 @@ bloc("importer : refus expliqué, et rien ne reste dans le dossier", async () =>
       "ce dossier contient 2 sauvegardes"
     )
   );
+  for (const racine of ["", "cle/_restauration/"])
+    egal(
+      await refusDe({ [racine + "_sauvegarde.json"]: manifeste, [racine + "reglages/eleves.json"]: '{"liste":[]}' }),
+      "le nom de ce dossier n'est pas celui d'une sauvegarde."
+    );
   egal(await refusDe({ "s1/_sauvegarde.json": manifeste }), "il manque le fichier « reglages/eleves.json ».");
   egal(await refusDe({ "s1/_sauvegarde.json": { fichiers: [] } }), "cette sauvegarde est vide.");
   egal(

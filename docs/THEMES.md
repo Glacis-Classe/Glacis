@@ -187,7 +187,8 @@ qu'un dessin riche.
   **masquent** (✕) et se réaffichent comme le thème d'origine ; ils ne se retirent pas et ne s'écrivent pas dans le dossier.
   Leur nom interne est préfixé (`glacis-<collection>/<thème>`) ; un fichier importé qui prendrait le même nom garde sa place à côté
   (`-perso`).
-- **L'import de fichiers reste** (Réglages, dossier `Glacis/themes`) pour les thèmes personnels ou de collègues.
+- **L'import de fichiers reste** (Réglages, dossier `Glacis/themes`) pour les thèmes personnels ou de collègues. Une collection
+  passe le même contrôle d'où qu'elle vienne : import, dossier, ancien `reglages/themes.json`, copie du navigateur.
 - **Livrés** : **aucun depuis le 13 décembre 2026**. Les cinq thèmes à l'aquarelle livrés de la 6.0.0-beta.24 à la 6.0.0
   (« Automne », « Saint-Nicolas », « Village sous la neige », « Noël au coin du feu », « Hiver ») ont été retirés avec
   leurs textures (§ 2 bis). Une classe qui en avait choisi un retrouve le thème Glacis (`themeCourant` revient au

@@ -9,6 +9,7 @@
 import { Applis } from "./applis.js";
 import { AideBulles } from "../coeur/aide-bulles.js";
 import { Mouv } from "../coeur/animations.js";
+import { ICONES_ILLUSTREES, tuileIllustree } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
 import { $, el, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -104,7 +105,7 @@ Applis.declarerPartie(
         html`
       <div class="explorerPanneau">
         <div class="explorerEnTete">
-          <div class="explorerTitre">${svg("applis")}<span>Explorer</span></div>
+          <div class="explorerTitre">${tuileIllustree(ICONES_ILLUSTREES.explorer)}<span>Explorer</span></div>
           <div class="boutonsSegmentes explorerOnglets" id="appliOnglets" role="tablist" aria-label="Onglets"></div>
           <label class="explorerRecherche">${svg("loupe")}${CHAMP_DE_RECHERCHE}</label>
           <div class="explorerBoutons">

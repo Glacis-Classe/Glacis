@@ -1,6 +1,6 @@
 # entete/ : les rappels et les notes
 
-Ce dossier gère le « ! » qui s'affiche à côté des présents, les **alarmes** (heure, jours, son, « C'est noté ») et les
+Ce dossier gère la cloche qui s'affiche à côté des présents, les **alarmes** (heure, jours, son, « C'est noté ») et les
 **notes** de l'enseignant (titre, texte ou liste à cocher, couleur, épinglée, archivée). Le panneau a deux onglets : Rappels
 et Notes.
 

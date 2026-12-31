@@ -24,9 +24,12 @@ import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { JOURS, maintenant, majuscule, minutesDepuisMinuit, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { direQueCelaAChange } from "../journee/activite-affichee.js";
+import { EMPLOI_DU_TEMPS } from "../journee/code-emploi-du-temps.js";
 import { assurerIdsCreneaux, EdtDonnees } from "../journee/edt-modele.js";
 import { Creneaux } from "../journee/glisser-creneaux.js";
 import { Annuler } from "./annuler.js";
+import { codeDeLEmploiDuTemps } from "./edt-grille-ecriture.js";
 import { EdtGrille } from "./edt-grille.js";
 import {
   boutonDuJourDePeriodeHtml,
@@ -128,7 +131,7 @@ const EdtPeriodes = {
   /** étiquette (calendrier, La semaine) @param {PeriodeParticuliere} variante @returns {string} */
   tag(variante) {
     return html`<span class="calendrierEtiquette etiquettePeriode" title="Période particulière « ${variante.nom} » \
-: ${this.resume(variante)}${variante.portee === "journee" ? " (toute la journée)" : ""}">${svg("calendrier")}${variante.nom}</span>`;
+: ${this.resume(variante)}${variante.portee === "journee" ? " (toute la journée)" : ""}">${svg("calendrier")}<span class="texteDeLEtiquette">${variante.nom}</span></span>`;
   },
 
   /** barre, 1 : le bouton d'une période (nom, jour, dates, terminée) @param {Periode} x @param {Periode|null} variante @returns {string} */
@@ -221,6 +224,7 @@ aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`,
         lire: () =>
           (Store.get("edt").variantes || []).find((/** @type {Periode} */ variante) => variante.id === id)?.creneaux ||
           [],
+        demanderLeCode: codeDeLEmploiDuTemps,
         ecrire: Annuler.envelopper(
           (/** @type {Creneau[]} */ nouveauPlan, /** @type {string} */ message) =>
             this.enregistrer(id, nouveauPlan, message),
@@ -229,12 +233,19 @@ aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`,
       },
     ];
   },
-  /** Enregistre le plan d'une période et garde une trace de l'ancien. @param {string} id @param {Creneau[]} nouveauPlan @param {string} message */
+  /** Enregistre le plan d'une période et garde une trace de l'ancien. Si un autre poste a retiré ou changé la période
+   *  pendant que l'on tapait le code, rien ne s'écrit. @param {string} id @param {Creneau[]} nouveauPlan
+   *  @param {string} message */
   async enregistrer(id, nouveauPlan, message) {
-    if (!(await Code.exiger("Emploi du temps"))) return Preparer.rendre();
+    const laPeriode = () => this.toutes().find(periode => periode.id === id),
+      auDepart = JSON.stringify(laPeriode());
+    if (!(await Code.exiger(EMPLOI_DU_TEMPS))) return Preparer.rendre();
+    if (!laPeriode() || JSON.stringify(laPeriode()) !== auDepart) {
+      direQueCelaAChange("Cette période particulière");
+      return Preparer.rendre();
+    }
     const e = structuredClone(Store.get("edt")),
       variante = (e.variantes || []).find((/** @type {Periode} */ periode) => periode.id === id);
-    if (!variante) return Preparer.rendre();
     const avant = EdtDonnees.avantChangement(this.passes(variante));
     const liste = nouveauPlan
       .filter(creneau => creneau.debut && creneau.fin)
@@ -277,7 +288,7 @@ aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`,
     );
     if (!reponse) return;
     if (reponse.retirer) return this.retirer(variante);
-    if (!(await Code.exiger("Emploi du temps"))) return;
+    if (!(await Code.exiger(EMPLOI_DU_TEMPS))) return;
     const message = estNouvelle
       ? html`Période particulière « ${reponse.nom} » créée`
       : html`Période particulière « ${reponse.nom} » modifiée`;
@@ -418,7 +429,7 @@ suit seulement la période (sortie, journée banalisée)">Toute la journée</but
   },
   /** Retire une période (après confirmation). @param {Periode|null} variante @returns {Promise<void>} */
   async retirer(variante) {
-    if (!variante || !(await Code.exiger("Emploi du temps"))) return;
+    if (!variante || !(await Code.exiger(EMPLOI_DU_TEMPS))) return;
     const message = html`Période particulière « ${variante.nom} » retirée`;
     const figeage = await Annuler.lot(
       Annuler.texte(message),

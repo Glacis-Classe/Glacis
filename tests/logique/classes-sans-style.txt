@@ -56,7 +56,6 @@ src/preparer/edt-horaires.js horairesRemarque
 src/preparer/edt-horaires.js horairesTotal
 src/preparer/ma-journee.js journeePreparation
 src/preparer/ma-journee.js semaineCopier
-src/preparer/ressources.js ressourcesPuces
 src/remplacant/notice.js titreSectionNotice
 src/rituels/fleur-des-nombres.js dec
 src/rituels/fleur-des-nombres.js fleurFicheTableau

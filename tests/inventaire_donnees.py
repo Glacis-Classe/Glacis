@@ -234,6 +234,16 @@ F_NUM = [
         [{"js": "ModeTBI.regler(true); Tableau.outils()", "prep": True, "attendre": 400}, {"clic": "#tbEncreGomme"}],
         ["#tbEncreGomme"],
     ),
+    (
+        "projecteur",
+        "Éclairer une partie de l'écran (mode TBI)",
+        [
+            {"js": "ModeTBI.regler(true); Tableau.outils()", "prep": True, "attendre": 400},
+            {"clic": "#tableauProjecteur"},
+        ],
+        ["#tableauProjecteur"],
+        "Projecteur.allume",
+    ),
 ]
 
 
@@ -2111,6 +2121,12 @@ F_MONNAIE = [
         "(() => { const a = Monnaie.tapis.find(t => t.valeur === 100), b = Monnaie.tapis.find(t => t.valeur === 1000); return a && b ? a.y > b.y : null; })()",
     ),
     ("vider", "Vider le tapis", [AJOUTER_MONNAIE(100, 3), {"clic": "#mnVid"}], ["#mnVid"]),
+    (
+        "annuler",
+        "Annuler le dernier geste (↶) : le tapis vidé revient",
+        [AJOUTER_MONNAIE(100, 3), {"clic": "#mnVid", "prep": True}, {"clic": "#monnaieAnnuler", "attendre": 900}],
+        ["#monnaieAnnuler"],
+    ),
     ("prix", "Un prix à payer", [{"clic": "#monnaiePrix"}], ["#monnaiePrix"]),
     ("prix-autre", "Un autre prix (le tapis est vidé)", [PRIX, AJOUTER_MONNAIE(100), {"clic": "#monnaiePrix"}]),
     ("sans-prix", "Quitter le prix", [PRIX, {"clic": "#monnaieSortirPrix"}], ["#monnaieSortirPrix"]),

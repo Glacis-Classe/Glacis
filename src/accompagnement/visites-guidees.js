@@ -294,6 +294,7 @@ const Tour = /** @type {MembresDuTour} */ (
         this.panneaux0 = new Set([...document.querySelectorAll(".panel[id]")].map(panneau => panneau.id)); // visite : ne refermer que ce qu'elle a ouvert
         if (!detail) {
           Panneaux.fermer("remp");
+          Panneaux.fermer("apercuRemplacant");
           document.querySelector(".remplacantBulle")?.remove();
         }
         if (!$("#tourFond")) {

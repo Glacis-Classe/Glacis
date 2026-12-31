@@ -33,7 +33,7 @@ function division(x, diviseur, { posees = true, decimales = 0 } = {}) {
   const Dtx = ecrire(x.valeur, x.k);
   let rangDepart = 1;
   while (rangDepart < total && +dig.slice(0, rangDepart).join("") < diviseur) rangDepart++;
-  if (+dig.slice(0, rangDepart).join("") < diviseur) return divisionPlusPetite(x, diviseur, dig, total, reel, Dtx);
+  if (+dig.slice(0, rangDepart).join("") < diviseur) return divisionPlusPetite(x, diviseur, dig.slice(0, reel), Dtx);
   const debutQuotient = Math.min(rangDepart - 1, chiffresEntiers - 1); // position du premier chiffre du quotient
   const fin = dernierRangDuQuotient(dig, rangDepart, total, diviseur, reel, chiffresEntiers);
   const colonnesDonnees = Math.max(fin + 1, rangDepart),
@@ -79,18 +79,16 @@ function division(x, diviseur, { posees = true, decimales = 0 } = {}) {
   premierPartage(etat);
   return conclureDivision(etat, Dtx, partager(etat));
 }
-/** Le dividende est plus petit que le diviseur : quotient 0, le reste est le dividende.
- *  @param {Nombre} x @param {number} diviseur @param {number[]} dig @param {number} total @param {number} reel
- *  @param {string} Dtx @returns {PlanPose} */
-function divisionPlusPetite(x, diviseur, dig, total, reel, Dtx) {
-  const nombreCols = total + 1 + nombreCh(diviseur) + 1,
-    colonneQuotient = total + 1,
+/** Le dividende est plus petit que le diviseur : quotient 0, le reste est le dividende, posé tel qu'il est écrit.
+ *  @param {Nombre} x @param {number} diviseur @param {number[]} dig ses chiffres @param {string} Dtx @returns {PlanPose} */
+function divisionPlusPetite(x, diviseur, dig, Dtx) {
+  const nombreCols = dig.length + 1 + nombreCh(diviseur) + 1,
+    colonneQuotient = dig.length + 1,
     feuille = grille(nombreCols),
     ligneDonnee = feuille.ligne("n"),
     ligneQuotient = feuille.ligne("n");
-  dig.forEach((valeur, position) =>
-    feuille.pose(ligneDonnee, 1 + position, valeur, position < reel ? 0 : 1, position < reel ? "don" : "don pad")
-  );
+  dig.forEach((valeur, position) => feuille.pose(ligneDonnee, 1 + position, valeur, 0, "don"));
+  if (x.k) feuille.deco.push({ type: "virg", ligne: ligneDonnee, colonne: dig.length - x.k, et: 0 });
   for (let indice = 0; indice < nombreCh(diviseur); indice++)
     feuille.pose(ligneDonnee, colonneQuotient + 1 + indice, String(diviseur)[indice], 0, "don dv");
   feuille.deco.push(

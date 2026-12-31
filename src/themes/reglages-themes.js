@@ -1,5 +1,5 @@
 /* Rubrique « Thème » des Réglages : collection choisie, thèmes à choisir, import, retrait, dossier des thèmes.
-   Couche : fonctions (themes/). Emploie le socle (Dialogue, Store, esc, html, svg, toast). N'emploie pas Themes :
+   Couche : fonctions (themes/). Emploie le socle (DialogueProtege, Store, esc, html, svg, toast). N'emploie pas Themes :
      l'objet Themes (themes-importes.js) est donné à chaque appel.
    Données : aucune ; lit et écrit par les méthodes de Themes (collection, importer, retirer, supprimer, choisir…), seul
      propriétaire des préférences « themeCollection » et « themesMasques ».
@@ -8,7 +8,7 @@
    Pourquoi ainsi : themes-importes.js dépassait 1 000 lignes ; l'écran des Réglages ne dépend que de ce que Themes sait
      faire, il vit à part. Il reçoit Themes en paramètre (et non en import) pour ne pas refermer une boucle entre les
      deux modules. */
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { DOSSIER_NOM } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
@@ -107,7 +107,7 @@ function brancherLesCollections(themes, conteneur, rendre) {
   $("#boutonRetirerCollectionThemes", conteneur)?.addEventListener("click", async () => {
     const identifiant = themes.collection(),
       question = `Retirer toute la collection « ${esc(themes.packs()[identifiant]?.nom)} » ?`;
-    if (!(await Dialogue.confirmer(question, { ok: "Retirer", danger: true }))) return;
+    if (!(await DialogueProtege.confirmer(question, { ok: "Retirer", danger: true }))) return;
     themes.retirer(identifiant);
     rendre();
   });

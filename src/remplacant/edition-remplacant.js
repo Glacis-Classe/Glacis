@@ -18,6 +18,7 @@ import { demarre, toutRafraichir } from "../coeur/application.js";
 import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { Edition, EDITION, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
+import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { changerDefaut, DEFAUTS, Store } from "../coeur/stockage.js";
@@ -45,23 +46,23 @@ const CHOIX_VERSION_REMPLACANT =
 const EditionRemp = {
   actif: EDITION === "remplacant",
   EDT: (() => {
-    /** @param {string} debut @param {string} fin @param {string} titre @param {string} type @param {string} icone @param {string} detail */
-    const creneau = (debut, fin, titre, type, icone, detail) => ({ debut, fin, titre, type, icone, detail });
+    /** @param {string} debut @param {string} fin @param {string} titre @param {string} type @param {string} detail */
+    const creneau = (debut, fin, titre, type, detail) => ({ debut, fin, titre, type, detail });
     /** La journée type de l'édition Remplaçant : treize créneaux de 8 h 30 à 16 h 30, les mêmes chaque jour. */
     const journeeType = () => [
-      creneau("08:30", "08:50", "Accueil et rituels", "rituel", "calendrier", "Date, calendrier, mot du jour"),
-      creneau("08:50", "09:50", "Lecture", "francais", "livre", "Code, déchiffrage, lecture"),
-      creneau("09:50", "10:10", "Écriture", "francais", "crayon", "Geste d'écriture, copie"),
-      creneau("10:10", "10:30", "Récréation", "pause", "soleil", ""),
-      creneau("10:30", "11:20", "Mathématiques", "maths", "nombres", "Nombres, calcul, problèmes"),
-      creneau("11:20", "11:45", "Dictée et vocabulaire", "francais", "ardoise", "Dictée sur ardoise, mots du jour"),
-      creneau("11:45", "13:45", "Pause de midi", "pause", "repas", ""),
-      creneau("13:45", "14:10", "Lecture d'album", "francais", "livre", "Compréhension, lecture offerte"),
-      creneau("14:10", "14:55", "Questionner le monde", "qlm", "globe", "Vivant, matière, espace, temps"),
-      creneau("14:55", "15:30", "Arts et musique", "arts", "palette", "Arts plastiques, chant"),
-      creneau("15:30", "15:45", "Récréation", "pause", "soleil", ""),
-      creneau("15:45", "16:20", "EPS", "eps", "ballon", "Jeux collectifs, motricité"),
-      creneau("16:20", "16:30", "Bilan de la journée", "rituel", "etoile", "Rangement, cahier de liaison"),
+      creneau("08:30", "08:50", "Accueil et rituels", "rituel", "Date, calendrier, mot du jour"),
+      creneau("08:50", "09:50", "Lecture", "francais", "Code, déchiffrage, lecture"),
+      creneau("09:50", "10:10", "Écriture", "francais", "Geste d'écriture, copie"),
+      creneau("10:10", "10:30", "Récréation", "pause", ""),
+      creneau("10:30", "11:20", "Mathématiques", "maths", "Nombres, calcul, problèmes"),
+      creneau("11:20", "11:45", "Dictée et vocabulaire", "francais", "Dictée sur ardoise, mots du jour"),
+      creneau("11:45", "13:45", "Pause de midi", "pause", ""),
+      creneau("13:45", "14:10", "Lecture d'album", "francais", "Compréhension, lecture offerte"),
+      creneau("14:10", "14:55", "Questionner le monde", "qlm", "Vivant, matière, espace, temps"),
+      creneau("14:55", "15:30", "Arts et musique", "arts", "Arts plastiques, chant"),
+      creneau("15:30", "15:45", "Récréation", "pause", ""),
+      creneau("15:45", "16:20", "EPS", "eps", "Jeux collectifs, motricité"),
+      creneau("16:20", "16:30", "Bilan de la journée", "rituel", "Rangement, cahier de liaison"),
     ];
     return { jours: { lundi: journeeType(), mardi: journeeType(), jeudi: journeeType(), vendredi: journeeType() } };
   })(),
@@ -80,7 +81,7 @@ const EditionRemp = {
       <p>Cette version de <b>Glacis</b> est faite pour les <b>remplacements</b> : ${SANS_DONNEES_DE_CLASSE}</p>
       <label><b>Prénoms des élèves</b> (facultatif : pour le tirage au sort et les groupes)<br><textarea
         id="champPrenomsRemplacant" rows="7" style="width:100%" placeholder="Un prénom par ligne, ou séparés par des virgules">${eleves().join("\n")}</textarea></label>
-      <p class="small">Le programme de la journée : onglet Accueil, bouton « ✎ Programme du jour ». Un cahier journal Word (.docx) peut y être importé.</p>
+      <p class="small">Le programme de la journée : onglet Accueil, bouton « Programme du jour ». Un cahier journal Word (.docx) peut y être importé.</p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Plus tard</button><button class="btn actionPrincipale" data-ok>Commencer</button></div>`,
       /** @param {HTMLElement} dialogue @param {import("../coeur/dialogues.js").FermetureDeDialogue<string>} fermer */
       (dialogue, fermer) => {
@@ -183,7 +184,7 @@ if (EditionRemp.actif) {
     const boutonProgramme = $("#btnPlan");
     if (boutonProgramme) {
       boutonProgramme.classList.remove("hidden");
-      boutonProgramme.textContent = "✎ Programme du jour";
+      boutonProgramme.innerHTML = html`${svg("crayonEdit", "iconeSvg iconeDansTexte")}Programme du jour`;
       boutonProgramme.title =
         "Écrire le programme de la journée (horaires, activités), ou importer un cahier journal Word";
     }
@@ -192,7 +193,7 @@ if (EditionRemp.actif) {
       const boutonClasse = el(
         "button",
         { class: "btn", id: "btnNvClasse", title: "Effacer les prénoms et le programme : pour une autre classe" },
-        html`🧹 Nouvelle classe`
+        html`${svg("balai", "iconeSvg iconeDansTexte")}Nouvelle classe`
       );
       boutonClasse.onclick = () => EditionRemp.nouvelleClasse();
       barre.append(boutonClasse);

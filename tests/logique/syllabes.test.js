@@ -1,10 +1,10 @@
-// couvre: lecture/graphemes-etudies.js lecture/syllabes-blocs.js lecture/syllabes-lexique.js lecture/syllabes-donnees.js lecture/syllabes-unites.js lecture/syllabes.js
+// couvre: lecture/syllabaire-donnees.js lecture/graphemes-etudies.js lecture/syllabes-blocs.js lecture/syllabes-lexique.js lecture/syllabes-donnees.js lecture/syllabes-unites.js lecture/syllabes.js
 /* Syllabes (lecture/syllabes.js) : découpage en syllabes écrites ou orales, lettres muettes, corrections de l'enseignant. */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import "../../src/lecture/syllabes-unites.js"; // une partie de Syllabes : elle se déclare en se chargeant
 import { GraphemesEtudies } from "../../src/lecture/graphemes-etudies.js";
-import { PROGRESSION_EDUSCOL } from "../../src/lecture/syllabaire-donnees.js";
+import { ATTAQUES, PROGRESSION_EDUSCOL, syllabeAEviter, VOYELLES } from "../../src/lecture/syllabaire-donnees.js";
 import { syllabesDuTexte } from "../../src/lecture/syllabes-blocs.js";
 import { Syllabes } from "../../src/lecture/syllabes.js";
 
@@ -153,4 +153,61 @@ bloc("graphèmes étudiés : cochés un par un, ou d'un coup jusqu'à une étape
   egal([...GraphemesEtudies.coches()], ["a", "é", "i", "y"], "« ou », plus loin dans la progression, est décoché");
   GraphemesEtudies.cocherJusqua(PROGRESSION_EDUSCOL.length + 5);
   egal(GraphemesEtudies.coches().size, new Set(PROGRESSION_EDUSCOL.flatMap(etape => etape.graphemes)).size);
+});
+
+bloc("syllabaire : un mot grossier ou moqueur n'est jamais tiré, quelle que soit son écriture", () => {
+  // les mots à refuser, découpés comme le syllabaire les tire
+  const refuses = [
+    ["b", "i", "t", "e"],
+    ["b", "y", "t", "eu"],
+    ["p", "u", "t", "ain"],
+    ["p", "é", "d", "é"],
+    ["p", "ai", "d", "ei"],
+    ["n", "i", "ch", "on"],
+    ["n", "i", "qu", "e"],
+    ["n", "y", "k", "é"],
+    ["k", "on"],
+    ["c", "on", "n", "e"],
+    ["n", "a", "z", "i"],
+    ["b", "ai", "s", "é"],
+    ["p", "i", "s", "e"],
+    ["s", "u", "c", "e"],
+    ["gu", "eu", "l"],
+    ["k", "u", "l"],
+    ["s", "a", "l", "eau"],
+  ];
+  egal(
+    refuses.filter(mot => !syllabeAEviter(mot)).map(mot => mot.join("")),
+    [],
+    "encore tirés"
+  );
+  // les syllabes et les mots voisins par l'écriture, qui doivent rester tirés
+  const utiles = [
+    "que",
+    "pè",
+    "pai",
+    "bi",
+    "te",
+    "sain",
+    "gel",
+    "nu",
+    "peau",
+    "gomme",
+    "bébé",
+    "moto",
+    "bijou",
+    "zéro",
+  ];
+  egal(
+    utiles.filter(mot => syllabeAEviter([mot])),
+    [],
+    "refusés à tort"
+  );
+});
+bloc("syllabaire : la liste à éviter ne prive la classe que de quelques syllabes simples", () => {
+  const simples = ATTAQUES.flatMap(attaque => VOYELLES.map(voyelle => [attaque, voyelle]));
+  egal(
+    simples.filter(syllabeAEviter).map(syllabe => syllabe.join("")),
+    ["cu", "con", "ku", "kon", "quu", "queu", "quon"]
+  );
 });

@@ -24,8 +24,8 @@ import { Dialogue } from "./dialogues.js";
 import { EN_LIGNE } from "./edition.js";
 import { $, esc } from "./page.js";
 
-/** La page qui présente la version installée de Glacis et son téléchargement. */
-const ADRESSE_VERSION_INSTALLEE = "https://glacis-classe.fr/";
+/** La page Télécharger du site : elle présente la version installée et conduit au bon fichier (Windows, Linux, navigateur). */
+const ADRESSE_VERSION_INSTALLEE = "https://glacis-classe.fr/telecharger";
 /* le lien vers la page qui présente la version installée */
 const DECOUVRIR_LA_VERSION_INSTALLEE = `<a class="btn" href="${ADRESSE_VERSION_INSTALLEE}" target="_blank" rel="noopener">Découvrir la version installée</a>`;
 
@@ -163,4 +163,4 @@ if (EN_LIGNE) {
   garderLesFichiersDehors();
 }
 
-export { EnLigne };
+export { ADRESSE_VERSION_INSTALLEE, EnLigne };

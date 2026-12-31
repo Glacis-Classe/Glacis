@@ -1,0 +1,90 @@
+/* La palette des pictogrammes d'une activité (palette-des-pictogrammes.js), et le bouton qui l'ouvre dans le panneau. */
+.grilleIcone.grilleIconeAChanger {
+  position: relative;
+  flex: none;
+  width: var(--rf-h-m);
+  height: var(--rf-h-m);
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.grilleIconeAChanger > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.crayonDeLaTuile {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
+  color: var(--c);
+}
+.crayonDeLaTuile svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.grilleIconeAChanger:hover,
+.tuileDePictogramme:hover .grilleIcone {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--c);
+}
+.grilleSemaineBChamps:has(.grilleIconeAChanger) {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+.fenetreDialogue.dialogueDesPictogrammes {
+  width: min(56rem, 94vw);
+}
+.palettePictogrammes {
+  max-height: min(60vh, 34rem);
+  margin: 0.4rem 0 0.8rem;
+  padding: 0.2rem;
+  overflow-y: auto;
+  border-block: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.palettePictogrammes section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+  gap: 0.2rem;
+  margin-bottom: 0.6rem;
+}
+.palettePictogrammes h4 {
+  grid-column: 1 / -1;
+  margin: 0.2rem 0.3rem;
+  color: var(--muted);
+}
+.tuileDePictogramme {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.4rem 0.2rem;
+  border: 0;
+  border-radius: var(--rf-r-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: max(0.8rem, 13px);
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.tuileDePictogramme .grilleIcone {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.tuileDePictogramme .grilleIcone svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.tuileDePictogramme.on {
+  background: color-mix(in srgb, var(--rf-sel) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--rf-sel);
+}

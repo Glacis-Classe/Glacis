@@ -1,11 +1,13 @@
 /* ---------- Pictogrammes : UNE seule bibliothèque pour tout le logiciel ----------
    Famille du 4 novembre 2026 (dossier de design) : grille 24 × 24, trait seul (currentColor, 1,8),
    extrémités arrondies ; mêmes tracés dans les onglets, les outils et les fenêtres.
+   Une surface de classe « lavis » reste vide dans un bouton ; la barre du haut, la capsule du mode TBI et les tuiles du
+   dock la teintent d'un voile de la couleur du trait (styles/base.css).
    Ne pas redéfinir une icône dans un autre module (ICONES.x = … ou Object.assign(ICONES, …)) : l'ajouter ici.
-   Les clés historiques restent (données enregistrées) : ecran = pleinEcran, crayonEdit = crayon, imprimante = imprimer…
+   Un seul dessin par sens ; les noms d'avant restent des alias (ANCIENS_NOMS), pour les données enregistrées.
    Couche : socle (coeur/). Emploie page.js (html`…`) ; employé par presque tous les écrans (svg, ICONES).
    Données : aucune.
-   Accroches : aucune (d'autres pictogrammes s'ajoutent par declarerIcones). */
+   Accroches : aucune. */
 import { html } from "./page.js";
 
 /** Les pictogrammes de Glacis : nom → tracé SVG (24 × 24) ; d'autres s'ajoutent par declarerIcones.
@@ -20,8 +22,6 @@ const ICONES = {
   assistant:
     '<path d="M11 3.5a5.5 5.5 0 0 0-3.2 10c.6.5.9 1.1.9 1.9v.6h4.6v-.6c0-.8.3-1.4.9-1.9A5.5 5.5 0 0 0 11 3.5zM8.7 18.6h4.6M9.5 21h3"/><path d="M19 2.5v4M17 4.5h4"/>',
   geometrie: '<path d="M3 20 12 4l9 16zM7 20v-4h4M13 8l3 5"/><circle cx="16" cy="7" r="4"/>',
-  audio:
-    '<path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
   detacher: '<rect x="3" y="8" width="13" height="13" rx="2.5"/><path d="M9 4h9a3 3 0 0 1 3 3v9"/>', // fenêtre détachée, au-dessus des autres
 
   /* ----- Navigation et accès rapides ----- */
@@ -48,52 +48,62 @@ const ICONES = {
   pleinEcran: '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>',
   reduireEcran: '<path d="M8 3v5H3M21 8h-5V3M16 21v-5h5M3 16h5v5"/>',
   alerte: '<path d="M12 3 2 21h20zM12 8v6M12 17h.01"/>',
-  repas: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16.5 3c-2.2 2-2.2 6.5 0 8.5V21"/>',
+  repas:
+    '<path d="M4.5 3v4.5a2.8 2.8 0 0 0 5.6 0V3M7.3 3v18"/><path class="lavis" d="M17.5 21v-7h-2.8c0-5 .8-9 2.8-11z"/>',
   dossier:
-    '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.2 3.2 14.8 0 18M12 3c-3.2 3.2-3.2 14.8 0 18"/>',
+    '<path class="lavis" d="M3 7a2 2 0 0 1 2-2h4l2.2 2.5H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11h18"/>',
+  globe:
+    '<circle class="lavis" cx="12" cy="12" r="9"/>' +
+    '<path d="M3 12h18M12 3c4.3 4.6 4.3 13.4 0 18M12 3c-4.3 4.6-4.3 13.4 0 18"/>',
   calendrier: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
-  cloche: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
-  notes: '<path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h5"/>',
+  cloche:
+    '<path class="lavis" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M12 5V3M10 21a2.2 2.2 0 0 0 4 0"/>',
+  /* les présents (barre du haut) : deux élèves côte à côte, lisibles en petit ; « eleves » en montre trois */
+  presents:
+    '<path class="lavis" d="M2.8 20c0-3.7 2.6-6.3 6.2-6.3s6.2 2.6 6.2 6.3z"/><circle class="lavis" cx="9" cy="7.8" r="3.5"/>' +
+    '<path d="M15.6 4.7a3.3 3.3 0 0 1 0 6.3M17.8 14.3c2.2.8 3.5 2.9 3.5 5.7"/>',
+  notes: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 7.5h8M8 11.5h8M8 15.5h5"/>',
   postit: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6M8 9h8M8 13h4"/>',
   /* ----- Onglets Tableaux et Rituels ----- */
-  ardoise: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 9h6M7 12.5h9M12 17v3M8.5 21h7"/>',
+  ardoise:
+    '<rect x="2.8" y="3.8" width="18.4" height="16.4" rx="3"/>' +
+    '<rect x="6.3" y="7.3" width="11.4" height="9.4" rx="1"/><path d="M9.2 10.6h5.6M9.2 13.5h3"/>',
   lignages: '<path d="M4 4v16M7 6h14M7 10h14M7 14h14M7 18h14"/>',
   grille:
-    '<rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/>' +
-    '<rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>',
+    '<rect x="3" y="3.5" width="18" height="7" rx="2"/><rect x="3" y="13.5" width="7.5" height="7" rx="2"/>' +
+    '<rect x="13.5" y="13.5" width="7.5" height="7" rx="2"/>',
   operations: '<path d="M3 7h7M6.5 3.5v7M15 4l6 6M21 4l-6 6M3 17h7M15 15h6M15 19h6"/>',
   livre:
     '<path d="M2.5 5.5c3-1.6 6.3-1.6 9.5.8v13.5c-3.2-2.3-6.5-2.3-9.5-.8z"/><path d="M21.5 5.5c-3-1.6-6.3-1.6-9.5.8v13.5c3.2-2.3 6.5-2.3 9.5-.8z"/>',
   /* la dame des échecs (onglet du tableau d'échecs) : couronne à cinq pointes perlées, corps évasé, socle */
-  dame:
-    '<circle cx="4" cy="6.2" r="1.3"/><circle cx="8.1" cy="4.4" r="1.3"/><circle cx="12" cy="3.6" r="1.3"/>' +
-    '<circle cx="15.9" cy="4.4" r="1.3"/><circle cx="20" cy="6.2" r="1.3"/>' +
-    '<path d="M4.6 7.5 7 15.5h10l2.4-8-4 4.2-1.3-5.8L12 12l-2.1-6.1-1.3 5.8z"/>' +
-    '<path d="M7 15.5 6.2 18h11.6l-.8-2.5M5.5 21h13l-.7-3H6.2z"/>',
-  echecs: '<path d="M7 20h12M8 17h10l-1-6-5-3-3 2-3-2 4-5h6l3 5-2 3M12 5h.01"/>',
-  calculMental: '<path d="M4 7h8M8 3v8M4 18h8M17 4v6M15 7h4M16 16h5M16 20h5"/>',
+  dame: '<path d="M6 17 4 7.5l4.5 4L12 5l3.5 6.5 4.5-4L18 17z"/><path d="M6 20.5h12"/>',
+  echecs: '<path d="M8 17.5c0-4 3.5-5 4-8l-4 2.2-2.5-1.7L10 5V3l2.5 1.5c4 .5 5.5 4.5 4.5 13z"/><path d="M6 21h13"/>',
   flashMaths: '<path d="M9 3h6M9 21h6M7 7l-2-2M17 7l2-2M9 10h6l-2 4h-2zM10 17h4"/>',
-  explorerNombre: '<path d="M4 4h16v16H4zM8 4v16M4 9h16M12 13h5M12 17h3"/>',
+  explorerNombre: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.5 4v16M4 9h16M12 13h5M12 16.5h3"/>',
   lectureFlash: '<path d="M3 5h7v14H3zM14 5h7v14h-7M17 7l-3 5h4l-3 5"/>',
   motPhrase: '<path d="M3 5h18M3 10h12M3 15h10M16 20l1-4 4-4 2 2-4 4z"/>',
   loupe: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
   fleur:
     '<circle cx="12" cy="10" r="2"/><path d="M10 7C5 1 1 9 7 11C1 16 9 20 12 14C15 20 23 16 17 11C23 9 19 1 14 7M12 15v7M12 20l5-3"/>',
   chrono: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.6M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/>',
-  semaine: '<path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M9 10v11M15 10v11"/>',
+  semaine: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3 10h18M9 10v11M15 10v11"/>',
   /* ----- Dock, apprentissage et dessin ----- */
-  stylo: '<path d="M5 21l2-7 9-11 4 4-11 9zM7 14l2 2M16 3l1-1 5 5-1 1M5 21l4-5"/>',
+  /* le stylo : un feutre de tableau à pointe ronde et le trait qu'il laisse */
+  stylo:
+    '<g transform="rotate(45 12 12)"><rect class="lavis" x="8.7" y="-1.2" width="6.6" height="10.6" rx="1.8"/>' +
+    '<path d="M9.3 9.4c0 2.7.9 3.9 1.3 5.4h2.8c.4-1.5 1.3-2.7 1.3-5.4"/>' +
+    '<path d="M10.7 14.8h2.6l-.6 2.8a.75.75 0 0 1-1.4 0z" fill="currentColor"/></g>' +
+    '<path d="M11.5 20.8c1.5-1.8 2.9-1.8 4 0s2.7 1.7 5-.6"/>',
   figures:
     '<rect x="3" y="3" width="8" height="8" rx="1"/><circle cx="17" cy="7" r="4"/><path d="M4 21l6-8 6 8zM18 16h4M20 14v4"/>',
   crayon: '<path d="M4 20l1.2-4.8L16 4.4l3.6 3.6L8.8 18.8z"/><path d="M13.8 6.6l3.6 3.6"/>',
   /* ----- Préparer, élèves et suivi ----- */
   graphisme: '<path d="M2.5 15c1.6-6 3.4-6 5 0s3.4 6 5 0 3.4-6 5 0 2.2 2.5 4 2.5"/>',
   conjug: '<path d="M4 5h16M4 10h10M4 15h12M4 20h7"/><path d="M17.5 13.5l3 3-3 3"/>',
-  horlogeP: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/>',
-  carteGeo: '<path d="M3 6.5l5.5-2.5 7 2.5 5.5-2.5v13.5l-5.5 2.5-7-2.5L3 20z"/><path d="M8.5 4v13.5M15.5 6.5V20"/>',
-  jauge: '<path d="M4 6h16v12H4zM7 9h4v6H7zM14 9v6M17 9v6"/>',
+  jauge:
+    '<rect x="3" y="6" width="18" height="12" rx="2.5"/><rect x="6.5" y="9.5" width="4.5" height="5" rx="1"/>' +
+    '<path d="M14 9.5v5M17.5 9.5v5"/>',
   planClasse:
     '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6.5" width="5" height="3.2" rx=".6"/>' +
     '<rect x="13" y="6.5" width="5" height="3.2" rx=".6"/><rect x="6" y="13" width="5" height="3.2" rx=".6"/>' +
@@ -113,10 +123,11 @@ const ICONES = {
   lettre: '<rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
   liste: '<path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/>',
   historique: '<path d="M4 8a9 9 0 1 1-1 8M3 3v6h6M12 7v5l4 2"/>',
-  archives: '<path d="M3 3h18v5H3zM5 8v13h14V8M9 12h6"/>',
+  archives:
+    '<rect x="3" y="3.5" width="18" height="5" rx="1.6"/>' +
+    '<path d="M5 8.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18V8.5M9.5 12.5h5"/>',
   /* ----- Outils et matières ----- */
   minuteur: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="6"/><path d="M12 6v6l4 3"/>',
-  fractions: '<path d="M12 3v9h9M12 12l-6 6"/><circle cx="12" cy="12" r="9"/>',
   droite: '<path d="M2 14h20"/><path d="M4.5 10.5v7M9.5 12v4M14.5 12v4M19.5 10.5v7"/>',
   monnaie:
     '<circle cx="9" cy="12" r="6.5"/><circle cx="9" cy="12" r="3.3"/><path d="M15.5 6.4a6.5 6.5 0 0 1 0 11.2M18.6 7.6a6.6 6.6 0 0 1 0 8.8"/>',
@@ -140,7 +151,9 @@ const ICONES = {
   escalier: '<path d="M3 20.5h18.5V4h-4v4h-4v4h-4v4H3z"/>',
   comparer:
     '<path d="M3.5 3.5v17"/><rect x="3.5" y="5.5" width="17" height="5" rx="1.2"/><rect x="3.5" y="13.5" width="9" height="5" rx="1.2"/><path d="M15 16h1.5M19 16h1.5"/>',
-  multi: '<path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  multi:
+    '<rect x="3" y="3" width="18" height="18" rx="2.5"/>' +
+    '<path d="M3 11h18M11 3v18M5.7 5.7l2.6 2.6M8.3 5.7 5.7 8.3M16 16h.01"/>',
   /* modes de la Table de multiplication (outils/multiplication-baton.js et multiplication-tablette.js) : le bâton des nombres
      (une règle partagée en parts égales), la tablette (un rectangle quadrillé), le quart de tour (une flèche courbe autour
      d'un rectangle) et compter par rangées (trois rangées et une flèche qui descend) */
@@ -153,9 +166,10 @@ const ICONES = {
     '<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7.3 4v16M12 4v16M16.7 4v16"/><path d="M5.6 4v8.5h3.4V4M14.4 4v8.5h3.4V4" fill="currentColor"/>',
   soleil:
     '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
-  ballon:
-    '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.6h-5L8 10.4zM12 3v4.5M16 10.4l4.5-1.2M14.5 15l2.5 4M9.5 15L7 19M8 10.4L3.5 9.2"/>',
-  bulle: '<path d="M3 4h18v12H9l-5 5v-5H3zM7 8h10M7 12h6"/>',
+  ballon: '<circle cx="12" cy="12" r="9"/><path d="M3.5 9.5c4 0 7.5 1 10 4s3.5 5 3.5 6M9 3.5c0 4 3.5 7.5 11.5 7"/>',
+  bulle:
+    '<path d="M5.5 3.5h7A2.5 2.5 0 0 1 15 6v3.5a2.5 2.5 0 0 1-2.5 2.5H8l-3 3v-3A2.5 2.5 0 0 1 3 9.5V6a2.5 2.5 0 0 1 2.5-2.5z"/>' +
+    '<path d="M18 9.5h.5A2.5 2.5 0 0 1 21 12v3.5a2.5 2.5 0 0 1-2 2.45V21l-3-3h-3.5A2.5 2.5 0 0 1 10 15.5"/>',
   note: '<path d="M9 18V5.5l11-2.5v13"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/>',
   palette:
     '<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2.1-1.1 1.6-2.1-.6-1.2.1-2.4 1.6-2.4H18a3 3 0 0 0 3-3c0-5.8-4-10.5-9-10.5z"/>' +
@@ -184,26 +198,29 @@ const ICONES = {
   eclair: '<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>',
   /* ----- Dock, apprentissage et dessin ----- */
   pointeur: '<path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="7"/>',
-  cache: '<path d="M4 4h16v16H4zM4 13h16M9 10h6M10 7l2-2 2 2"/>',
-  enregistrer: '<path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"/>',
+  cache: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 13h16M9 10h6M10 7l2-2 2 2"/>',
+  enregistrer:
+    '<path class="lavis" d="M5.5 3.5h10.3l4.7 4.7v10.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/>' +
+    '<path d="M8 3.5v4.7h6.5V3.5M7.5 20.5v-6.3h9v6.3"/>',
   epingle: '<path d="m15 3 6 6-3 1-4 4v4l-4-4-5 7 4-8-3-3h4l4-4z"/>',
   /* le marque-page d'Explorer (applis/applis-marque-pages.js) : un ruban à deux pointes */
   marquePage: '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4.2L6 21V4.5a1 1 0 0 1 1-1z"/>',
-  /* le projecteur (outils/projecteur.js) : un faisceau qui s'élargit vers un rond de lumière */
-  projecteur: '<path d="M3 6.5 9 9v6l-6 2.5z"/><path d="M9 10.2 14 8M9 13.8 14 16"/><circle cx="17.5" cy="12" r="4"/>',
+  /* le projecteur (outils/projecteur.js) : une lampe torche et ses trois rayons */
+  projecteur:
+    '<g transform="rotate(-45 12 12)">' +
+    '<path class="lavis" d="M1.5 9.6h8.3L13 7.2v9.6l-3.2-2.4H1.5a1 1 0 0 1-1-1v-2.8a1 1 0 0 1 1-1z"/>' +
+    '<path d="M9.8 9.6v4.8M16.6 12h4M16.3 7.7l3.2-1.8M16.3 16.3l3.2 1.8"/></g>',
   /* outils de la Numération (dock) : réunir plusieurs nombres, faire un paquet (10 éléments entourés), casser un paquet,
      sélectionner plusieurs éléments */
   reunir:
     '<rect x="9.6" y="6" width="4.8" height="4.8" rx=".9"/><rect x="9.6" y="13.2" width="4.8" height="4.8" rx=".9"/>' +
     '<path d="M1.8 12h5M4.6 9.6 7 12l-2.4 2.4M22.2 12h-5M19.4 9.6 17 12l2.4 2.4"/>',
   paquet:
-    '<rect x="7" y="7.5" width="4" height="4" rx=".8"/><rect x="13" y="7.5" width="4" height="4" rx=".8"/>' +
-    '<rect x="7" y="13" width="4" height="4" rx=".8"/><rect x="13" y="13" width="4" height="4" rx=".8"/>' +
-    '<path d="M12 2.8c5.1 0 9.2 3.9 9.2 8.9s-4.1 9.4-9.2 9.4-9.2-4.4-9.2-9.4S6.9 2.8 12 2.8Z" stroke-dasharray="2.6 2.2"/>',
+    '<circle cx="12" cy="12" r="9" stroke-dasharray="3 2.65"/>' +
+    '<path d="M9 9.5h.01M15 9.5h.01M9 14.5h.01M15 14.5h.01" stroke-width="3.4"/>',
   casser:
-    '<rect x="2.8" y="3" width="5.2" height="18" rx="1"/><path d="M2.8 7.5h5.2M2.8 12h5.2M2.8 16.5h5.2"/>' +
-    '<path d="M10.2 12h3.4M12.2 10l1.8 2-1.8 2"/><rect x="16.2" y="3.2" width="4.6" height="4.6" rx=".8"/>' +
-    '<rect x="16.2" y="9.7" width="4.6" height="4.6" rx=".8"/><rect x="16.2" y="16.2" width="4.6" height="4.6" rx=".8"/>',
+    '<rect x="3" y="3.5" width="5" height="17" rx="1.6"/><path d="M3 9.2h5M3 14.8h5M11 12h3.5M13 10l2 2-2 2"/>' +
+    '<path d="M19.5 5.5h.01M19.5 12h.01M19.5 18.5h.01" stroke-width="3.8"/>',
   pinceau:
     '<path d="M14.5 3.5l6 6-8.2 8.2-6-6z"/><path d="M6.3 11.7 4 14c-1.6 1.6-1 4.4-3 6 3.2 1.4 6.4.4 8-1.2l2.3-2.3"/><path d="M12 9l3 3"/>',
   selection:
@@ -215,15 +232,16 @@ const ICONES = {
   surligner: '<path d="M3 21h18M6 16l9-12 5 4-9 12zM6 16l-1 4h6"/>',
   souligner: '<path d="M5 3v9a7 7 0 0 0 14 0V3M3 22h18"/>',
   aide: '<path d="M9 8a3 3 0 1 1 5 2c-2 1-2 2-2 3M12 17h.01"/><circle cx="12" cy="12" r="10"/>',
-  representation: '<path d="M3 5h18v5H3zM3 14h8v5H3zM14 14h7v5h-7z"/>',
-  correction: '<path d="M4 12l5 5L20 6"/>',
+  representation:
+    '<rect x="3" y="4.5" width="18" height="6" rx="1.8"/><rect x="3" y="14" width="8" height="5.5" rx="1.8"/>' +
+    '<rect x="14" y="14" width="7" height="5.5" rx="1.8"/>',
   oeilBarre:
     '<path d="M4 4l16 16"/>' +
     '<path d="M9.6 6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.7M14.5 18.1a9 9 0 0 1-2.5.4C6 18.500 2.500 12 2.500 12a16 16 0 0 1 3.900-4.400"/>' +
     '<path d="M10 10.200a2.800 2.800 0 0 0 3.800 3.800"/>',
   boiteOutils:
-    '<path d="M3.5 12h17v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 15.2h17M11 14.2v2.6h2v-2.6"/>' +
-    '<path d="M6.1 12 4.9 5.3l2.9-.5 1.2 7.2M5.5 8.2l1.3-.2"/><path d="M14.7 12l1.6-7 2.6.6-1.5 6.4"/>',
+    '<rect x="3" y="8" width="18" height="12" rx="2.5"/>' +
+    '<path d="M8.5 8V6.5A2.5 2.5 0 0 1 11 4h2a2.5 2.5 0 0 1 2.5 2.5V8M3 13.5h18M12 12v3"/>',
   oeil: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   /* ----- Commandes communes ----- */
   ajouter: '<path d="M12 4v16M4 12h16"/>',
@@ -241,23 +259,29 @@ const ICONES = {
   haut: '<path d="M5 15l7-7 7 7"/>',
   bas: '<path d="M5 9l7 7 7-7"/>',
   hautBas: '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>',
-  dupliquer: '<path d="M8 8h13v13H8zM16 8V3H3v13h5"/>',
+  dupliquer:
+    '<rect x="8" y="8" width="13" height="13" rx="2.5"/>' +
+    '<path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/>',
   corbeille:
     '<path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5L17.5 7M10 11v6M14 11v6"/>',
   importer: '<path d="M4 16v5h16v-5M12 3v12M8 11l4 4 4-4"/>',
   exporter: '<path d="M4 16v5h16v-5M12 15V3M8 7l4-4 4 4"/>',
-  imprimer: '<path d="M7 8V3h10v5M6 17H3V9h18v8h-3M7 14h10v7H7zM17 11h1"/>',
-  pdf: '<path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h5"/>',
-  word: '<path d="M14 3H5v18h14V8zM14 3v5h5M7 12l2 5 3-5 3 5 2-5"/>',
-  excel: '<path d="M14 3H5v18h14V8zM14 3v5h5M9 12l6 6M15 12l-6 6"/>',
-  verrou: '<path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3"/>',
-  deverrou: '<path d="M7 10V7a5 5 0 0 1 9-3M5 10h14v11H5zM12 14v3"/>',
+  imprimer:
+    '<path d="M7 8V3.5h10V8"/><path class="lavis" d="M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>' +
+    '<path d="M7 14h10v6.5H7z"/>',
+  pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v3.5A1.5 1.5 0 0 0 15.5 8H19M8.5 12.5h7M8.5 16.5h4.5"/>',
+  word: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v3.5A1.5 1.5 0 0 0 15.5 8H19M8 12.5l1.7 4.5 2.3-4 2.3 4 1.7-4.5"/>',
+  excel:
+    '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v3.5A1.5 1.5 0 0 0 15.5 8H19M9.5 12.5l5 5M14.5 12.5l-5 5"/>',
+  verrou: '<rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/>',
+  deverrou: '<rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.6-1.7M12 14.5v2"/>',
   son: '<path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>',
+  micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
   muet: '<path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6M22 9l-6 6"/>',
   actualiser: '<path d="M20 8a8 8 0 1 0 0 9M20 3v6h-6"/>',
   lectureMedia: '<path d="M7 3l14 9-14 9z"/>',
   pauseMedia: '<path d="M7 4v16M17 4v16"/>',
-  stop: '<path d="M5 5h14v14H5z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2.5"/>',
   fichier: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>',
   rouage:
     '<circle cx="12" cy="12" r="3.2"/>' +
@@ -266,6 +290,10 @@ const ICONES = {
   message:
     '<path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M7.5 9h9M7.5 12.5h6"/>',
   lien: '<path d="M9 15l6-6M9 16l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M15 8l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',
+  trombone:
+    '<path d="M19.5 11.5l-7.6 7.6a4.7 4.7 0 0 1-6.7-6.7l7.9-7.9a3.2 3.2 0 0 1 4.5 4.5l-7.8 7.8a1.6 1.6 0 0 1-2.3-2.3l7-7"/>',
+  balai:
+    '<path d="M19.5 3.5l-7 8M8.5 10l6 5.3M8.5 10C7 13.5 5 15 3 15.5c1.5 2.5 4.5 4.7 8 5.5 2-1.5 3.3-3.5 3.5-5.7M7.5 18.5l2-2.5"/>',
   /* ----- Compatibilité : autres clés existantes ----- */
   baudruche:
     '<path d="M12 2.5c3 0 5.5 2.9 5.5 6.5S15 15.5 12 15.5 6.5 12.6 6.5 9 9 2.5 12 2.5z"/><path d="M12 15.5l-1 1.6h2zM12 17.1c0 2.2-2 2.2-1.4 4.4"/>',
@@ -278,7 +306,6 @@ const ICONES = {
   coupe:
     '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.5 4M17 6h2.5a2.5 2.5 0 0 1-2.5 4M12 14v3M9 17h6v4H9z"/>',
   crayonEdit: '<path d="M4 20l1.2-4.8L16 4.4l3.6 3.6L8.8 18.8z"/><path d="M13.8 6.6l3.6 3.6"/><path d="M14 20h6"/>',
-  ecran: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   evaluation: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
   fichePrep: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V3h5v1M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/>',
   ferme: '<rect x="5.5" y="11" width="13" height="9" rx="2.2"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 7 0V11"/>',
@@ -287,10 +314,9 @@ const ICONES = {
   gateau:
     '<path d="M4 21h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16.5c1.5 1 2.5 1 4 0s2.5-1 4 0 2.5 1 4 0 2.5-1 4 0M12 12V8.5"/>' +
     '<path d="M12 3.5c1 1.2 1 2.4 0 3.2-1-.8-1-2 0-3.2z" fill="currentColor"/>',
-  imprimante: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
   masque:
-    '<path d="M3 5c3 1.5 6 1.5 9 0v6a4.5 4.5 0 0 1-9 0z"/><path d="M12 9c3 1.5 6 1.5 9 0v6a4.5 4.5 0 0 1-9 0"/>' +
-    '<path d="M5.5 9.5h1.5M8.5 9.5H10M6 13c.8.8 2.2.8 3 0M14.5 13.5h1.5M17.5 13.5H19M15 17.5c.8-.8 2.2-.8 3 0"/>',
+    '<path d="M4 5c5.3 2 10.7 2 16 0v7a8 8 0 0 1-16 0z"/>' +
+    '<path d="M8.5 10.5h1M14.5 10.5h1M8.8 14.5c2 1.8 4.4 1.8 6.4 0"/>',
   nombres: '<path d="M4 7h8M8 3v8M4 18h8M17 4v6M15 7h4M16 16h5M16 20h5"/>',
   ouvert: '<rect x="5.5" y="11" width="13" height="9" rx="2.2"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 6.7-1.4"/>',
   personne: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 21c0-4 3.1-7 7-7s7 3 7 7"/>',
@@ -302,7 +328,9 @@ const ICONES = {
   /* ----- autres pictogrammes du logiciel (hors planche) ----- */
   presenter:
     '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/><path d="M10.5 7.8v4.6l4-2.3z" fill="currentColor"/>',
-  ecranNoir: '<rect x="3" y="4.5" width="18" height="12" rx="1.5" fill="currentColor"/><path d="M8 20h8M12 16.5V20"/>',
+  ecranNoir:
+    '<rect x="3" y="4.5" width="18" height="12" rx="2.5"/>' +
+    '<path d="M8 20h8M12 16.5V20M7 13l6.5-5M11.5 13l5.5-4.2"/>',
   /* ----- tableaux : formes de sélection, zoom du dock, flèches façon traitement de texte (10 novembre 2026) ----- */
   selectionLibre: '<path d="M6.5 15.5C3.5 12 5 6 11.5 5.5s9 3.2 7.6 7.2c-1.3 3.6-6.6 4.6-10 3.6-1.6-.5-2.6.8-2 2.9"/>',
   selectionRectangle: '<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>',
@@ -311,8 +339,7 @@ const ICONES = {
   /* lexique de l'harmonisation (charte § 14.2, 27 novembre 2026) : un sens chacun */
   mystere:
     '<rect x="4" y="4" width="16" height="16" rx="4" stroke-dasharray="3 2.4"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3 2.2c-.6.2-.8.6-.8 1.2v.6M12 16.4v.1"/>',
-  points:
-    '<path d="M3 15h18"/><circle cx="7" cy="15" r="2.2"/><circle cx="12" cy="15" r="2.2"/><circle cx="17" cy="15" r="2.2"/>',
+  points: '<path d="M3 14h18"/><path d="M8 14h.01M16 14h.01" stroke-width="5"/>',
   bonds: '<path d="M3 18h18M4 17c1.5-6 6.5-6 8 0M12 17c1.5-6 6.5-6 8 0"/><path d="M18 9.5l2 1.5-2.4.8"/>',
   lune: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
   paliers: '<path d="M5 20v-4M12 20v-8M19 20v-12"/>',
@@ -322,6 +349,21 @@ const ICONES = {
   flecheCourbe: '<path d="M4 19C5 10 10 6 18.5 6.5M14 2.5l4.5 4-4 4.5"/>',
   flecheCoude: '<path d="M3 18h6.5V6H19M15 2l4 4-4 4"/>',
 };
+
+/** Les anciens noms d'un pictogramme, gardés parce que des données enregistrées les citent (un site, un créneau, une
+ *  matière) : ancien nom → nom du dessin. Un seul dessin par sens ; dans le code, écrire le nom du dessin.
+ *  @type {Record<string, string>} */
+const ANCIENS_NOMS = {
+  audio: "note",
+  calculMental: "nombres",
+  carteGeo: "carte",
+  correction: "coche",
+  ecran: "pleinEcran",
+  fractions: "fraction",
+  horlogeP: "horloge",
+  imprimante: "imprimer",
+};
+for (const [ancien, nom] of Object.entries(ANCIENS_NOMS)) ICONES[ancien] = ICONES[nom];
 /* une clé inconnue ne tombe plus silencieusement sur l'étoile : icône vide, signalée une fois dans la console */
 /** @type {Set<string>} */
 const IC_INCONNUES = new Set();

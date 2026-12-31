@@ -2,7 +2,9 @@
    Couche : fonctions (documents/) ; employé par les outils de Préparer, l'impression de l'emploi du temps et les résultats.
      Dans preparer/commun-a4.js autrefois : les résultats, que la journée emploie, l'importaient (boucle de dossiers).
    Données : lit et écrit reglages/preferences.json, section « prep » (les réglages de chaque outil, par Prefs).
-   Accroches : aucune. */
+   Accroches : écoute « verrou:ferme » et « eleve:efface » : la dernière fiche imprimée peut être un bilan ; elle ne reste pas dans la page. */
+import { Crochets } from "../coeur/crochets.js";
+import { melanger } from "../coeur/hasard.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
 import { couleurDeCharte, feuilleDeCharte } from "../coeur/palette.js";
@@ -104,7 +106,7 @@ const A4 = {
   /** Prépare le document d'impression dans un cadre caché et lance l'impression (sauf en mode PDF). */
   /** @param {string} titre @param {Array<string|object>} pages @param {{orient?: string, css?: string, taille?: string}} [options] */
   imprimerFiche(titre, pages, { orient = "portrait", css = "", taille = "A4" } = {}) {
-    document.getElementById("feuilleImpressionFiche")?.remove();
+    this.oublierLaDerniere();
     const cadre = el("iframe", { id: "feuilleImpressionFiche", title: "Impression" });
     cadre.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
     document.body.append(cadre);
@@ -124,6 +126,7 @@ const A4 = {
     if (window.__sansImpression) return;
     (docImprime.fonts?.ready || Promise.resolve()).then(() =>
       setTimeout(() => {
+        if (!cadre.isConnected) return; // le verrou vient de la retirer
         try {
           const fenetreDuCadre = /** @type {Window} */ (cadre.contentWindow);
           fenetreDuCadre.focus();
@@ -133,6 +136,11 @@ const A4 = {
         }
       }, 250)
     );
+  },
+  /** Retire de la page la dernière fiche préparée pour l'imprimante. */
+  oublierLaDerniere() {
+    document.getElementById("feuilleImpressionFiche")?.remove();
+    this.dernier = null;
   },
   /** réglages d'un outil, gardés dans prefs.prep[clé] */
   /** @param {string} cle @param {() => object} defaut */
@@ -155,16 +163,10 @@ const A4 = {
   hasard(n) {
     return Math.floor(Math.random() * n);
   },
-  /** Une copie de la liste dans un ordre au hasard. */
-  /** @template T @param {T[]} liste @returns {T[]} */
-  melanger(liste) {
-    const copie = [...liste];
-    for (let i = copie.length - 1; i > 0; i--) {
-      const j = this.hasard(i + 1);
-      [copie[i], copie[j]] = [copie[j], copie[i]];
-    }
-    return copie;
-  },
+  melanger,
 };
+
+for (const nom of /** @type {const} */ (["verrou:ferme", "eleve:efface"]))
+  Crochets.sur(nom, () => ExportPdf.apresLePdf(() => A4.oublierLaDerniere()));
 
 export { A4 };

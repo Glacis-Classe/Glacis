@@ -1,0 +1,121 @@
+/* L'ordre des prénoms : son réglage (choix, « Mon ordre »), et les prénoms en colonnes de l'appel, de la cantine et du tirage.
+   Lue après les feuilles de l'appel, du tirage et de la cantine : elle complète leurs .tags. */
+
+/* ---------- les prénoms en colonnes : un trait fin entre deux colonnes, on lit de haut en bas ---------- */
+.tags.enColonnes {
+  display: block;
+  columns: 8.5rem auto;
+  column-count: var(--colonnes, 1); /* compté par colonnes-de-prenoms.js : pas de colonne vide à droite */
+  column-gap: 1.6rem;
+  column-rule: 1px solid var(--rf-trait-fort);
+}
+.tags.enColonnes > .tag {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0 0 0.45rem;
+  text-align: left;
+  break-inside: avoid;
+}
+
+/* ---------- le réglage ---------- */
+.reglageDOrdre > .titreDeGroupe {
+  margin: 1.1rem 0 0.4rem;
+  font-size: var(--rf-t-2);
+  font-weight: 700;
+  color: var(--accent);
+}
+.reglageDOrdre > .titreDeGroupe:first-child {
+  margin-top: 0;
+}
+.reglageDOrdre > p {
+  margin: 0 0 0.5rem;
+}
+.ordreChoix {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--rf-cible);
+  margin: 0.35rem 0;
+  padding: 0.4rem 0.7rem;
+  box-sizing: border-box;
+  border-radius: var(--rf-r-m);
+  background: var(--rf-blanc);
+  box-shadow: 0 0 0 1px var(--rf-trait-fort);
+  cursor: pointer;
+}
+.ordreChoix:has(input:checked) {
+  background: color-mix(in srgb, var(--rf-sel) 12%, var(--rf-blanc));
+  box-shadow: 0 0 0 2px var(--rf-sel);
+}
+.ordreChoix:has(input:focus-visible) {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 3px;
+}
+.ordreChoix input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--rf-sel);
+}
+.ordreChoix small {
+  display: block;
+  color: var(--rf-texte2);
+  font-size: var(--rf-t-1);
+}
+.ordreListe {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rang;
+}
+.ordreLigne {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--rf-cible);
+  margin-bottom: 0.3rem;
+  padding: 0 0.3rem 0 0;
+  border-radius: var(--rf-r-m);
+  background: var(--rf-blanc);
+  box-shadow: 0 0 0 1px var(--rf-trait-fort);
+  scroll-margin: 3.5rem; /* en glissant vers un bord du tiroir, on voit venir les prénoms suivants */
+  counter-increment: rang;
+  cursor: grab;
+}
+.ordrePoignee {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 2.2rem;
+  color: var(--rf-texte2);
+  touch-action: none;
+}
+.ordrePrenom {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ordrePrenom::before {
+  content: counter(rang) ". ";
+  color: var(--rf-texte2);
+  font-variant-numeric: tabular-nums;
+}
+.ordreListe.enDeplacement .ordreLigne {
+  cursor: grabbing;
+}
+.ordreLigne.ligneSaisie {
+  background: var(--soft);
+  box-shadow: 0 0 0 2px var(--rf-sel);
+}
+/* « Mon ordre » peut avoir trente lignes : la liste défile, le titre et « Fermer » restent à l'écran */
+.ordreDialogue > .reglageDOrdre {
+  max-height: 60vh;
+  padding: 3px;
+  overflow-y: auto;
+}
+.ordreDialogue > .ligne {
+  margin-top: 1rem;
+}

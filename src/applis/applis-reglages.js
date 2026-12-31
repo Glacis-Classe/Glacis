@@ -9,6 +9,7 @@
 import { Applis } from "./applis.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Code } from "../coeur/code-protection.js";
+import { declarerEcranProtege, rendreMuet } from "../coeur/ecrans-proteges.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, html } from "../coeur/page.js";
@@ -18,7 +19,7 @@ import { Store } from "../coeur/stockage.js";
 /** @typedef {import("./applis-panneau.js").DossierEnOnglet} DossierEnOnglet */
 /** Les réglages d'Explorer (onglets, dossiers, applis) : la partie de Applis écrite ici.
  *  @typedef {{
- *    basculerReglages(): Promise<unknown>, rendreReglages(corps: HTMLElement): Promise<void>,
+ *    basculerReglages(): Promise<unknown>, quitterLesReglages(): void, rendreReglages(corps: HTMLElement): Promise<void>,
  *    brancherReglages(corps: HTMLElement): void, rendreChoixDossier(corps: HTMLElement): Promise<void>,
  *  }} MembresDesReglages */
 
@@ -67,6 +68,11 @@ function sectionDesApplisHtml(applis, masquees) {
         <input type="file" id="explorerChampDossier" class="hidden" webkitdirectory multiple><input type="file" id="explorerChampPageHtml" class="hidden" accept=".html,.htm,text/html"></section>`;
 }
 
+/** Explorer reste ouvert, ses réglages se referment. */
+const REGLAGES_D_EXPLORER = declarerEcranProtege("Réglages d'Explorer", {
+  refermer: () => Applis.quitterLesReglages(),
+});
+
 Applis.declarerPartie(
   /** @satisfies {MembresDesReglages & ThisType<import("./applis.js").Explorer>} */ ({
     /* ---------- réglages du panneau : onglets, dossiers de documents, applis (protégés par le code) ---------- */
@@ -75,8 +81,15 @@ Applis.declarerPartie(
         this.reglage = null;
         return this.rendre().then(() => this.animerTuiles());
       }
-      if (!(await Code.exiger("Réglages d'Explorer"))) return;
+      if (!(await Code.exiger(REGLAGES_D_EXPLORER))) return;
       this.reglage = { choix: null };
+      this.rendre();
+    },
+    /** Glacis se verrouille : Explorer revient à ses onglets, et un fichier choisi trop tard n'ajoute rien. */
+    quitterLesReglages() {
+      if (!this.reglage) return;
+      document.querySelectorAll(".explorerReglages").forEach(rendreMuet);
+      this.reglage = null;
       this.rendre();
     },
     /** Dessine les réglages d'Explorer : onglets, dossiers de documents, applis visibles, ajout d'applis. */
@@ -86,6 +99,7 @@ Applis.declarerPartie(
       if (/** @type {{choix: ?(string[])}} */ (this.reglage).choix) return this.rendreChoixDossier(corps);
       const configuration = this.config(),
         applis = await this.lireApplis();
+      if (!this.reglage) return; // Glacis s'est verrouillé pendant la lecture
       // la ligne d'un onglet de base : son interrupteur, son icône et son nom
       const ongletDeBase =
         /** @param {import("./applis.js").OngletDExplorer & {actif: boolean}} ongletBase */ ongletBase =>
@@ -190,6 +204,7 @@ Applis.declarerPartie(
       } catch {
         // dossier absent : la liste reste vide
       }
+      if (!this.reglage) return; // Glacis s'est verrouillé pendant la lecture
       dossiers.sort((premier, second) => premier.localeCompare(second, "fr", { numeric: true }));
       // un dossier déjà en onglet ne peut pas être choisi deux fois
       const deja = new Set(this.config().dossiers.map(dossier => dossier.chemin.join("/")));

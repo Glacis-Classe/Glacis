@@ -5,6 +5,7 @@
    · liensWord : les liens du document (images…), par leur identifiant ;
    · attributWord, enfantWord : un attribut Word (w:val…) et le premier enfant d'un nom donné, sans erreur sur un
      nœud absent ;
+   · couleurDuFondWord : la couleur d'un fond (w:shd), trame comprise ;
    · paquetWord : l'enveloppe d'un .docx à écrire (types, liens, styles, images).
    Couche : socle (coeur/). Emploie la lecture et l'écriture des zip (xlsx-lecture.js : lireZip ; zip.js : Zip).
    Données : aucune ; des octets en entrée, un arbre XML ou un fichier (Blob) en sortie.
@@ -116,4 +117,39 @@ function paquetWord({ documentXml, stylesXml, liensXml = "", images = null }) {
   });
 }
 
-export { W_NS, enfantsCorps, ouvrirWord, liensWord, attributWord, enfantWord, tousLesParagraphesWord, paquetWord };
+/** La couleur d'un fond (w:shd), « rrggbb », null s'il n'y en a pas. Une trame (« pct15 ») mêle 15 parts de son encre à 85
+ *  de son papier : c'est le gris que Word pose d'un bouton. @param {?Element | undefined} proprietes le nœud qui la contient
+ *  @returns {?string} */
+function couleurDuFondWord(proprietes) {
+  const trame = enfantWord(proprietes, "shd"),
+    sorte = attributWord(trame, "val") ?? "",
+    papier = attributWord(trame, "fill") ?? "auto",
+    encre = sorte === "solid" ? 100 : Number(/^pct(\d+)$/.exec(sorte)?.[1] ?? 0);
+  if (!encre && papier === "auto") return null;
+  return melangeDeCouleurs(attributWord(trame, "color") ?? "auto", papier, encre / 100);
+}
+
+/** Le mélange de deux couleurs « rrggbb » (« auto » : noir pour l'encre, blanc pour le papier).
+ *  @param {string} encre @param {string} papier @param {number} part celle de l'encre, de 0 à 1 */
+function melangeDeCouleurs(encre, papier, part) {
+  const lire = /** @type {(couleur: string, sinon: string) => string} */ (couleur, sinon) =>
+      /^[0-9a-f]{6}$/i.test(couleur) ? couleur : sinon,
+    [dessus, dessous] = [lire(encre, "000000"), lire(papier, "ffffff")];
+  return [0, 2, 4]
+    .map(debut => [dessus, dessous].map(couleur => parseInt(couleur.slice(debut, debut + 2), 16)))
+    .map(([haut, bas]) => Math.round(haut * part + bas * (1 - part)))
+    .map(valeur => valeur.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export {
+  W_NS,
+  enfantsCorps,
+  ouvrirWord,
+  liensWord,
+  attributWord,
+  enfantWord,
+  tousLesParagraphesWord,
+  paquetWord,
+  couleurDuFondWord,
+};

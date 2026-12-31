@@ -100,8 +100,7 @@ async function brancherLeDossierRetenu(delai) {
   } else if (Dossier.supporte) {
     Dossier.retablir({
       handle:
-        (AppliBureau.actif ? await AppliBureau.dossierRetenu() : await delai(DossierRetenu.get("dossier"), 4000)) ||
-        null, // application : le chemin retenu sur ce poste
+        (AppliBureau.actif ? await AppliBureau.dossierRetenu() : await delai(DossierRetenu.aRouvrir(), 4000)) || null, // application : le chemin retenu sur ce poste
     });
     if (Dossier.handle) {
       try {

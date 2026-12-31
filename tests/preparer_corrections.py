@@ -1,6 +1,6 @@
 """Préparer (le jour, la semaine, l'emploi du temps) : le bilan suit ses activités quand le plan change, une journée commencée
 garde son déroulé quand l'emploi du temps change, le report garde les activités en parallèle, le cahier journal Word garde
-les activités en parallèle, les documents joints et les rituels rattachés, la semaine et le jour restent accordés."""
+les activités en parallèle et tout ce que Glacis savait des autres (documents, lieu, intervenant, rituels…), la semaine et le jour restent accordés."""
 
 import asyncio, json
 from playwright.async_api import async_playwright
@@ -117,13 +117,15 @@ async def controler_report_vers_une_activite_en_parallele(onglet):
     await onglet.evaluate("""(() => { const d = new Date(2026,10,9), l = structuredClone(planComplet(d));
       l[0].compte = 'maths'; l[2].contenu = 'Son [ou]'; l[2].ressources = [{type:'site', nom:'Lalilo', url:'https://lalilo.com'}]; l[3].icone = 'ardoise'; l[3].modifType = true;
       l.push({debut:'09:00', fin:'09:40', titre:'Atelier fluence', type:'francais', icone:'livre', parallele:true});
+      Object.assign(l[2], {lieu:'BCD', intervenant:'La conteuse', domaine:'lecture', diff:'Texte agrandi', inventePourLeTest:{gardé:[1]}});
       Apres.enregistrerPlan(d, Creneaux.normaliser(l), true); })()""")
     resultat = await onglet.evaluate(
         """(async () => { const d = new Date(2026,10,9), avant = structuredClone(planComplet(d)), nom = CahierJournalWord.nom(lundiDe(d));
-      await CahierJournal.importerFichier(new File([CahierJournalWord.document(lundiDe(d))], nom), nom); const apres = planComplet(d);
+      await CahierJournal.importerEtRanger(new File([CahierJournalWord.document(lundiDe(d))], nom)); const apres = planComplet(d);
       const f = (l, t) => l.find(s => s.titre === t) || {};
       return {n:[avant.length, apres.length], atelier:!!f(apres, 'Atelier fluence').parallele, compte:f(apres, 'Accueil et rituels').compte || '', ressources:(f(apres, 'Lecture').ressources || []).length,
-        contenu:f(apres, 'Lecture').contenu || '', icone:f(apres, 'Écriture').icone, conflit:Creneaux.conflit(apres)?.titre || null, source:planDuJour(d).source}; })()"""
+        contenu:f(apres, 'Lecture').contenu || '', icone:f(apres, 'Écriture').icone,
+        perdus:avant.flatMap(s => Object.keys(s).filter(k => s[k] !== undefined && JSON.stringify(s[k]) !== JSON.stringify(apres.find(x => x.id === s.id)?.[k])).map(k => s.titre + ' : ' + k)), conflit:Creneaux.conflit(apres)?.titre || null, source:planDuJour(d).source}; })()"""
     )
     verifier(
         resultat["n"][0] == resultat["n"][1] and resultat["atelier"] and not resultat["conflit"],
@@ -136,6 +138,7 @@ async def controler_report_vers_une_activite_en_parallele(onglet):
         and resultat["contenu"] == "Son [ou]",
         f"Word : rituel rattaché, document joint, icône et contenu gardés ({resultat})",
     )
+    verifier(not resultat["perdus"], f"Word : aucun champ d'aucune activité n'est perdu ({resultat['perdus']})")
 
 
 async def controler_semaine_et_jour(onglet):

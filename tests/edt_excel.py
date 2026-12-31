@@ -4,7 +4,7 @@ devinée à confirmer, import annulé sans effet, ajouts de Glacis gardés, « A
 réimport sans différence ; fichier modifié hors de Glacis protégé à l'export ; section des Réglages ; conseil de
 l'assistant pour qui pilotait par Excel."""
 
-import asyncio, base64, json, os
+import asyncio, base64, io, json, os
 from playwright.async_api import async_playwright
 from commun import url, lancer, FICHIERS, SORTIES, verifier
 
@@ -355,6 +355,25 @@ async def verifier_export_excel(page, avant, resultat):
     verifier(await page.evaluate(SIG) == avant, "rien n'a changé")
 
 
+async def verifier_caracteres_interdits(page):
+    """Vérifie qu'un caractère invisible collé dans une activité n'empêche pas d'ouvrir le classeur exporté."""
+    octets = await page.evaluate(
+        """(async () => { const e = structuredClone(Store.get('edt')), activite = e.jours.lundi[0];
+        activite.titre = 'Accueil\\u000bet rituels\\u0001'; activite.detail = 'Date\\u000c\\ud83d puis météo';
+        return [...new Uint8Array(await (await EdtXlsx.classeur(e)).arrayBuffer())]; })()"""
+    )
+    try:
+        import openpyxl
+
+        feuille = openpyxl.load_workbook(io.BytesIO(bytes(octets)))["Semaine type"]
+        cases = [case.value for case in feuille[2]]
+        verifier("Accueil et rituels" in cases and "Date  puis météo" in cases, f"texte collé, relu : {cases}")
+    except ImportError:
+        print("openpyxl absent")
+    except (SyntaxError, ValueError) as erreur:
+        verifier(False, f"un caractère invisible rend le classeur impossible à ouvrir : {erreur}")
+
+
 async def verifier_cours_double(navigateur, page, errs, resultat):
     """Vérifie que les colonnes d'un cours double sont exportées et relues à l'identique."""
     # ---------- cours double : colonnes du niveau exportées et relues à l'identique ----------
@@ -411,6 +430,7 @@ async def main():
         resultat = await verifier_import_applique(page, id_lecture, resultat)
         resultat = await verifier_annuler_l_import(page, avant, resultat)
         await verifier_export_excel(page, avant, resultat)
+        await verifier_caracteres_interdits(page)
 
         await verifier_cours_double(navigateur, page, errs, resultat)
 

@@ -123,7 +123,7 @@ const RitCartes = {
     this.etatSerie = { vus: new Set(), ...etat };
     this.dessiner();
   },
-  /** Les cartes, puis les boutons 🔒 et 🖨, puis la fiche de progression du calcul (ouverte si elle l'était). */
+  /** Les cartes, puis les boutons « Garder » et « Imprimer », puis la fiche de progression du calcul (ouverte si elle l'était). */
   dessiner() {
     const ouvert = !!this.zone?.querySelector(".progressionFiche[open]");
     this.dessinerCartes();
@@ -225,7 +225,7 @@ const RitCartes = {
       bar.insertAdjacentHTML(
         "beforeend",
         html`${RitCommandes.html(
-          "correction",
+          "coche",
           "Afficher le corrigé du plan : les mêmes cases, avec seulement ce que les élèves devaient écrire",
           { id: "rcCor" }
         )}`

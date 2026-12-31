@@ -26,6 +26,7 @@ import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html, paquetDeLaPage } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { phraseDesNomsChanges, rangerSansRemplacer } from "../coeur/ranger-sans-remplacer.js";
 import { Dossier, Store } from "../coeur/stockage.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { declarerVue, rendreVueActuelle, vue } from "../coeur/vues.js";
@@ -50,7 +51,7 @@ const EXT_WORD = /\.docx$/i;
  *  @typedef {{type: string, nom?: string, titre?: string, fichier?: Blob|string, handle?: FichierDeLaClasse, chemin?: string,
  *    texte?: string, activite?: string, dossier?: ?string[], liste?: ?EntreeDuDossier[]}} DocumentEnFenetre */
 
-/** Le lecteur PDF (pdf.js) : charger la bibliothèque à la première ouverture, ouvrir un PDF depuis son contenu. `Pdf.ouvrir(buffer)` rend le document pdf.js. */
+/** Le lecteur PDF (pdf.js) : charger la bibliothèque à la première ouverture, ouvrir un PDF depuis son contenu. `Pdf.ouvrir(buffer)` rend le document pdf.js, `Pdf.fermer(pdf)` le referme. */
 const Pdf = {
   /** Vrai quand pdf.js et son fil de travail sont prêts. */
   pret: false,
@@ -114,10 +115,28 @@ const Pdf = {
     }
     return (this.pret = true);
   },
+  /** La dernière ouverture ou fermeture demandée. @type {Promise<unknown>} */
+  _derniere: Promise.resolve(),
+  /** Fait une ouverture ou une fermeture après les précédentes : tous les PDF se partagent un fil de travail, et pdf.js
+   *  refuse d'en ouvrir un pendant qu'un autre se ferme.
+   *  @template Resultat @param {() => Promise<Resultat>} faire @returns {Promise<Resultat>} */
+  aSonTour(faire) {
+    const tour = this._derniere.then(faire);
+    this._derniere = tour.catch(() => {}); // la panne est dite à qui l'a demandé, pas au suivant
+    return tour;
+  },
   /** @param {ArrayBuffer} buffer */
   async ouvrir(buffer) {
     if (!(await this.init())) throw new Error("lecteur PDF absent");
-    return await pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise;
+    return await this.aSonTour(
+      () => pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise
+    );
+  },
+  /** Ferme un PDF ouvert et rend sa mémoire. @param {{destroy: () => unknown}} pdf */
+  fermer(pdf) {
+    this.aSonTour(async () => pdf.destroy()).catch(erreur =>
+      JournalErreurs.rattrapee(erreur, "documents : PDF mal fermé")
+    );
   },
 };
 /* le panneau : les deux champs de fichier cachés, derrière « Importer » et « Ouvrir » */
@@ -289,7 +308,7 @@ const Docs = /** @type {MembresDeDocs & ThisType<MembresDeDocs>} */ ({
         Docs.tableaux.lecture?.ouvrirSource({ type: "fichier", nom: fichier.name });
       } else Visionneuse.ouvrirFichier(fichier, null, fichier.name);
     };
-    // importer : copier chaque fichier choisi dans le dossier courant, puis redessiner pour le montrer
+    // importer : copier chaque fichier choisi dans le dossier courant (sans en remplacer un), puis redessiner pour le montrer
     elementExige("#documentsImporterFichiers", conteneur).onchange = async (
       /** @param {Event} evenement */ evenement
     ) => {
@@ -297,15 +316,13 @@ const Docs = /** @type {MembresDeDocs & ThisType<MembresDeDocs>} */ ({
       if (!fichiers.length) return;
       try {
         const dossierOuvert = await this.dossierCourant();
-        for (const fichier of fichiers) {
-          const h = await dossierOuvert.getFileHandle(fichier.name, { create: true });
-          const w = await h.createWritable();
-          await w.write(fichier);
-          await w.close();
-        }
-        toast(
-          `${fichiers.length} fichier${fichiers.length > 1 ? "s importés" : " importé"} dans « documents${this.chemin.length ? "/" + this.chemin.join("/") : ""} ».`
-        );
+        /** @type {import("../coeur/ranger-sans-remplacer.js").FichierRange[]} */
+        const ranges = [];
+        for (const fichier of fichiers) ranges.push(await rangerSansRemplacer(dossierOuvert, fichier));
+        const nomsChanges = phraseDesNomsChanges(ranges),
+          compte = `${fichiers.length} fichier${fichiers.length > 1 ? "s importés" : " importé"} dans « ${["documents", ...this.chemin].join("/")} ».`;
+        toast(compte);
+        if (nomsChanges) toast(nomsChanges, "warn", 9000);
       } catch (e) {
         toast("Import impossible : " + /** @type {Error} */ (e).message, "warn");
       }

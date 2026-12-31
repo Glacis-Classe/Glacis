@@ -268,7 +268,7 @@ AjouterTutoriel.accueil(
       "Lire les colonnes",
       "Chaque colonne est un jour de classe, en grille horaire ; les flèches ‹ › changent de semaine. Son étiquette" +
         " suit la légende en haut à droite : « emploi du temps », « préparé dans Glacis » ou « lu dans un cahier" +
-        " journal Word ». ✎ prépare ce jour, 👁 le montre comme en classe, ⧉ le copie.",
+        " journal Word ». Le crayon prépare ce jour, l’œil le montre comme en classe, les deux pages le copient.",
     ],
     [
       "@semaine.activites|#preparerZoneDeTravail",

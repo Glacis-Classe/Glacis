@@ -3,14 +3,46 @@
    Couche : fonctions (atelier/), partie de Atelier (voir atelier.js). Emploie atelier.js et coeur/ (dialogues, page).
    Données : écrit la donnée « atelier » par Atelier.ecrireFiches (atelier-fiches.js) quand une carte change.
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.ouvrirFiches est appelée par la barre de l'écran.
-   Pourquoi ainsi : la banque ne change jamais : on en ouvre une copie ; une suppression demande deux clics. */
+   Pourquoi ainsi : la banque ne change jamais : on en ouvre une copie ; une suppression demande deux clics. Un autre poste
+     peut enregistrer, changer ou supprimer une fiche pendant que la fenêtre est ouverte : un bouton part donc de la fiche
+     que montre sa carte, retrouvée dans la liste d'aujourd'hui, jamais de son rang. */
 
 import { Atelier } from "./atelier.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 
-/** L'état de la fenêtre des fiches : l'onglet montré et la fermeture de la fenêtre (une fonction sans effet jusqu'à l'ouverture, qui la remplace).
- *  @typedef {{ onglet: string, fermer: (valeur: null) => void }} EtatDesFiches */
+/** @typedef {import("./atelier.js").FicheAtelier} FicheAtelier */
+/** L'état de la fenêtre des fiches : l'onglet montré, « Mes fiches » telles que les cartes les montrent (le numéro d'une carte est
+ *  son rang ici) et la fermeture de la fenêtre (une fonction sans effet jusqu'à l'ouverture, qui la remplace).
+ *  @typedef {{ onglet: string, montrees: FicheAtelier[], fermer: (valeur: null) => void }} EtatDesFiches */
+
+/** La place d'un nom de fiche dans un bouton de carte, en lettres : au-delà, la question ne tiendrait plus dans la carte. */
+const LETTRES_DU_NOM = 24;
+/** Le nom d'une fiche, coupé s'il est long. @param {string} nom @returns {string} */
+const nomCourt = nom => (nom.length > LETTRES_DU_NOM ? nom.slice(0, LETTRES_DU_NOM).trimEnd() + "…" : nom);
+/** Deux fiches disent-elles la même chose ? @param {FicheAtelier} premiere @param {FicheAtelier} seconde */
+const memeContenu = (premiere, seconde) => JSON.stringify(premiere) === JSON.stringify(seconde);
+
+/** Le rang, dans « Mes fiches » telles qu'elles sont maintenant, de la fiche que montre une carte ; -1 : elle n'y est plus.
+ *  Elle se reconnaît à son identifiant ; sans identifiant, ou si plusieurs ont le même, à son contenu.
+ *  @param {FicheAtelier[]} fiches @param {FicheAtelier} montree @param {number} numero celui de la carte @returns {number} */
+function rangDeLaFicheMontree(fiches, montree, numero) {
+  const memeIdentifiant = montree.id ? fiches.filter(({ id }) => id === montree.id) : [];
+  if (memeIdentifiant.length === 1) return fiches.indexOf(memeIdentifiant[0]);
+  if (fiches[numero] && memeContenu(fiches[numero], montree)) return numero;
+  return fiches.findIndex(fiche => memeContenu(fiche, montree));
+}
+
+/** Le temps de lire la question que pose « Supprimer », en millisecondes. */
+const TEMPS_DE_LIRE = 600;
+/** Ce clic suit-il de trop près le précédent sur le même bouton ? C'est un double-clic ou la touche Entrée tenue : on n'a pas pu
+ *  lire la question que le premier a posée. @param {MouseEvent} clic @param {HTMLElement} bouton @returns {boolean} */
+function suitDeTropPres({ detail, timeStamp }, bouton) {
+  const attente = timeStamp - Number(bouton.dataset.dernierClic ?? -TEMPS_DE_LIRE);
+  bouton.dataset.dernierClic = String(timeStamp);
+  return detail > 1 || attente < TEMPS_DE_LIRE;
+}
 
 const PARTIE_DE_LA_FENETRE_DES_FICHES = {
   /** Ouvre la fenêtre des fiches (les miennes ou la banque). @returns {(valeur: null) => void} */
@@ -18,7 +50,7 @@ const PARTIE_DE_LA_FENETRE_DES_FICHES = {
     Atelier.FL.niveau ||= Atelier.niveauDeDepart();
     Atelier.FL.fmt ||= Atelier.doc.format;
     /** @type {EtatDesFiches} */
-    const etat = { onglet, fermer: () => {} };
+    const etat = { onglet, montrees: [], fermer: () => {} };
     Dialogue.ouvrir(
       html`<div class="atelierFichesEntete"><h3>Fiches</h3><span class="boutonsSegmentes">\
 <button type="button" class="btn" data-onglet-fiches="miennes">Mes fiches</button>\
@@ -68,16 +100,36 @@ const PARTIE_DE_LA_FENETRE_DES_FICHES = {
           : "Vos fiches sont gardées dans le dossier de la classe (« atelier »). Le nom se change en le touchant ; le" +
             " niveau et le domaine rangent la fiche (aussi dans les réglages de la fiche, quand rien n'est choisi).";
     }
+    etat.montrees = Atelier.fiches();
     elementExige("#atelierFichesListe", dialogue).innerHTML = html`${Atelier.listeFiches(etat.onglet)}`;
   },
+  /** Le rang de la fiche que montre la carte « numero » ; -1 si un autre poste l'a supprimée : l'écran le dit et la liste se
+   *  met à jour. @returns {number} */
+  rangDeLaCarte(/** @type {EtatDesFiches} */ etat, /** @type {number} */ numero) {
+    const montree = etat.montrees[numero],
+      rang = montree ? rangDeLaFicheMontree(Atelier.fiches(), montree, numero) : -1;
+    if (rang < 0) {
+      if (montree)
+        toast(`« ${montree.nom} » n'est plus dans Mes fiches : supprimée, sans doute sur un autre poste.`, "warn");
+      Atelier.rendreFiches(etat);
+    }
+    return rang;
+  },
   /* une fiche de Mes fiches modifiée depuis sa carte (nom, rangement) : la fiche affichée suit si c'est elle */
-  changerFiche(/** @type {number} */ i, /** @type {(fiche: import('./atelier.js').FicheAtelier) => void} */ fonction) {
-    /** @type {import('./atelier.js').FicheAtelier[]} */
+  changerFiche(
+    /** @type {EtatDesFiches} */ etat,
+    /** @type {number} */ numero,
+    /** @type {(fiche: FicheAtelier) => void} */ fonction
+  ) {
+    const rang = Atelier.rangDeLaCarte(etat, numero);
+    if (rang < 0) return;
+    /** @type {FicheAtelier[]} */
     const copie = structuredClone(Atelier.fiches()),
-      x = copie[i];
-    if (!x) return;
+      x = copie[rang];
     fonction(x);
     Atelier.ecrireFiches(copie);
+    // la carte montre déjà ce changement
+    etat.montrees = etat.montrees.map((montree, carte) => (carte === numero ? Atelier.fiches()[rang] : montree));
     if (x.id === Atelier.doc.id) {
       const modifiee = Atelier.sale();
       Object.assign(Atelier.doc, { nom: x.nom, niveau: x.niveau, domaine: x.domaine, sous: x.sous });
@@ -120,15 +172,15 @@ const PARTIE_DE_LA_FENETRE_DES_FICHES = {
       Atelier.FL.mDom = donnees.domaineMesFiches;
       return Atelier.rendreFiches(etat);
     }
-    return Atelier.actionFiche(donnees, bouton, etat);
+    if (donnees.supprimerFiche) {
+      if (suitDeTropPres(/** @type {MouseEvent} */ (evenement), bouton)) return;
+      return Atelier.supprimerFiche(Number(donnees.supprimerFiche), bouton, etat);
+    }
+    return Atelier.actionFiche(donnees, etat);
   },
-  /* un bouton d'une carte : nouvelle fiche, ouvrir, copie de la banque, ajouter des pages, dupliquer, supprimer */
+  /* un bouton d'une carte : nouvelle fiche, ouvrir, copie de la banque, ajouter des pages, dupliquer */
   /** @returns {Promise<void>} */
-  async actionFiche(
-    /** @type {DOMStringMap} */ donnees,
-    /** @type {HTMLElement} */ bouton,
-    /** @type {EtatDesFiches} */ etat
-  ) {
+  async actionFiche(/** @type {DOMStringMap} */ donnees, /** @type {EtatDesFiches} */ etat) {
     // fiche vierge : on propose d'abord d'enregistrer la fiche en cours
     if (donnees.neuve) {
       etat.fermer(null);
@@ -145,9 +197,13 @@ const PARTIE_DE_LA_FENETRE_DES_FICHES = {
     }
     // ouvre une fiche de « Mes fiches »
     if (donnees.ouvrirFiche) {
-      const fiche = Atelier.fiches()[+donnees.ouvrirFiche];
+      const numero = +donnees.ouvrirFiche;
+      if (Atelier.rangDeLaCarte(etat, numero) < 0) return;
       etat.fermer(null);
-      if (await Atelier.avantDeQuitter()) Atelier.charger(fiche);
+      if (!(await Atelier.avantDeQuitter())) return;
+      // relue après la question : « Enregistrer d'abord » a pu changer cette fiche, ou sa place
+      const rang = Atelier.rangDeLaCarte(etat, numero);
+      if (rang >= 0) Atelier.charger(Atelier.fiches()[rang]);
       return;
     }
     // ouvre une copie d'un modèle de la banque : ses pages se fabriquent à ce moment (x.fabriquer())
@@ -180,24 +236,35 @@ const PARTIE_DE_LA_FENETRE_DES_FICHES = {
     }
     // duplique une fiche enregistrée : nouvel identifiant, nom « (copie) », rangée juste après l'originale
     if (donnees.dupliquerFiche) {
-      Atelier.dupliquerFiche(+donnees.dupliquerFiche);
+      const rang = Atelier.rangDeLaCarte(etat, +donnees.dupliquerFiche);
+      if (rang < 0) return;
+      Atelier.dupliquerFiche(rang);
       return Atelier.rendreFiches(etat);
     }
-    // suppression en deux clics : le premier change le texte du bouton, le second supprime
-    if (donnees.supprimerFiche) {
-      if (donnees.confirmation !== "1") {
-        bouton.dataset.confirmation = "1";
-        bouton.textContent = "Supprimer pour de bon ?";
-        return;
-      }
-      const copie = structuredClone(Atelier.fiches()),
-        [fiche] = copie.splice(+donnees.supprimerFiche, 1);
-      // si la fiche supprimée est celle qui est ouverte, elle redevient une fiche non enregistrée
-      if (fiche.id === Atelier.doc.id) Atelier.doc.id = null;
-      Atelier.ecrireFiches(copie);
-      Atelier.dessiner();
+  },
+  /** Supprime une fiche en deux clics : le premier pose la question dans le bouton, le second, une fois qu'on a pu la lire,
+   *  supprime. Une fiche qu'un autre
+   *  poste vient de changer est d'abord remontrée : on ne supprime que ce que l'on a vu. @returns {void} */
+  supprimerFiche(/** @type {number} */ numero, /** @type {HTMLElement} */ bouton, /** @type {EtatDesFiches} */ etat) {
+    const rang = Atelier.rangDeLaCarte(etat, numero),
+      montree = etat.montrees[numero];
+    if (rang < 0) return;
+    if (!memeContenu(Atelier.fiches()[rang], montree)) {
+      toast(`« ${montree.nom} » vient de changer, sans doute sur un autre poste : elle n'est pas supprimée.`, "warn");
       return Atelier.rendreFiches(etat);
     }
+    if (bouton.dataset.confirmation !== "1") {
+      bouton.dataset.confirmation = "1";
+      bouton.textContent = `Supprimer « ${nomCourt(montree.nom)} » pour de bon ?`;
+      return;
+    }
+    const copie = structuredClone(Atelier.fiches()),
+      [fiche] = copie.splice(rang, 1);
+    // si la fiche supprimée est celle qui est ouverte, elle redevient une fiche non enregistrée
+    if (fiche.id === Atelier.doc.id) Atelier.doc.id = null;
+    Atelier.ecrireFiches(copie);
+    Atelier.dessiner();
+    return Atelier.rendreFiches(etat);
   },
   /** Duplique la fiche enregistrée n° i : nouvel identifiant, nom « (copie) », rangée juste après l'originale. */
   dupliquerFiche(/** @type {number} */ i) {
@@ -215,17 +282,17 @@ const PARTIE_DE_LA_FENETRE_DES_FICHES = {
     const cible = /** @type {HTMLInputElement} */ (evenement.target),
       donnees = cible.dataset;
     if (donnees.nom !== undefined)
-      Atelier.changerFiche(+donnees.nom, (/** @type {import('./atelier.js').FicheAtelier} */ x) => {
+      Atelier.changerFiche(etat, +donnees.nom, (/** @type {import('./atelier.js').FicheAtelier} */ x) => {
         x.nom = cible.value.trim() || x.nom;
       });
     else if (donnees.rangementNiveau !== undefined) {
-      Atelier.changerFiche(+donnees.rangementNiveau, (/** @type {import('./atelier.js').FicheAtelier} */ x) => {
+      Atelier.changerFiche(etat, +donnees.rangementNiveau, (/** @type {import('./atelier.js').FicheAtelier} */ x) => {
         if (cible.value) x.niveau = cible.value;
         else delete x.niveau;
       });
       Atelier.rendreFiches(etat);
     } else if (donnees.rangementDomaine !== undefined) {
-      Atelier.changerFiche(+donnees.rangementDomaine, (/** @type {import('./atelier.js').FicheAtelier} */ x) => {
+      Atelier.changerFiche(etat, +donnees.rangementDomaine, (/** @type {import('./atelier.js').FicheAtelier} */ x) => {
         if (cible.value) x.domaine = cible.value;
         else delete x.domaine;
         if (!Atelier.PARTIES[/** @type {string} */ (x.domaine)]?.[/** @type {string} */ (x.sous)]) delete x.sous;

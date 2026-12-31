@@ -23,6 +23,7 @@ import { Store } from "../coeur/stockage.js";
 import { dateTexte, JOURS, majuscule, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
+import { EMPLOI_DU_TEMPS } from "../journee/code-emploi-du-temps.js";
 import { couleur } from "../journee/deroule.js";
 import {
   assurerIdsCreneaux,
@@ -33,6 +34,7 @@ import {
   planDuJour,
   typesActivites,
 } from "../journee/edt-modele.js";
+import { avecCetAutreContenu } from "../journee/seance-preparee.js";
 import { Annuler } from "./annuler.js";
 import { Preparer } from "./preparer.js";
 
@@ -88,7 +90,7 @@ const EdtSemaine = {
           : "jour sans activité",
       }))
     );
-    if (!choix?.length || !(await Code.exiger("Emploi du temps"))) return;
+    if (!choix?.length || !(await Code.exiger(EMPLOI_DU_TEMPS))) return;
     const message = `${majuscule(j)} copié vers : ${choix.join(", ")}.`;
     await Annuler.lot(
       message,
@@ -202,7 +204,7 @@ choisir"${k ? html` style="--c:${couleur(k)}"` : ""}>${k ? html`→ ${typesActiv
           /* semaines A et B (option) : une activité qui change en semaine B compte pour moitié dans chacune de ses matières */
           if (creneau.enSemaineB && Store.get("edt").alternance?.actif) {
             ajout(creneau, minutes / 2);
-            ajout({ ...creneau, ...creneau.enSemaineB }, minutes / 2);
+            ajout(avecCetAutreContenu(creneau, creneau.enSemaineB), minutes / 2);
           } else ajout(creneau, minutes);
         }
       }

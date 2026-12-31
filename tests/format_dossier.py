@@ -78,6 +78,15 @@ def sans_marque(texte):
     return donnee
 
 
+def a_change(chemin, avant, apres):
+    """Vrai si un fichier a été réécrit. Les préférences peuvent recevoir une marque, et rien d'autre : « les motifs de tous les
+    jours ont été revus » (eleves/motifs-medicaux-retires.js)."""
+    if chemin != "reglages/preferences.json" or apres is None:
+        return apres != avant
+    preferences = json.loads(apres)
+    return preferences.pop("motifsSansSante", None) is not True or preferences != json.loads(avant)
+
+
 async def ouvrir(contexte, depart=None):
     """Une fenêtre de Glacis ; si « depart » est donné, le dossier du navigateur est vidé puis rempli de ces fichiers."""
     page = await contexte.new_page()
@@ -114,11 +123,12 @@ async def nouveau_contexte(navigateur):
 
 
 async def releve(page, temoin):
-    """Les données de chaque fichier connu de Store qui diffèrent du témoin (marque de conversion mise à part)."""
+    """Les données de chaque fichier connu de Store qui diffèrent du témoin (marques de conversion et de revue mises à part)."""
     return await page.evaluate(
         """f => { const ecarts = [];
           for (const k of CLES()) { const c = Store.chemin(k); if (!(c in f)) continue;
             const relu = structuredClone(Store.get(k)); delete relu.versionDesNoms;
+            if (k === 'prefs') delete relu.motifsSansSante;
             const attendu = JSON.parse(f[c]); delete attendu.versionDesNoms;
             if (JSON.stringify(relu) !== JSON.stringify(attendu)) ecarts.push(c); }
           return ecarts; }""",
@@ -135,7 +145,7 @@ async def migration_6_0_0(navigateur):
     verifier(await releve(page, v601) == [], f"6.0.0 relu comme 6.0.1 : écarts {await releve(page, v601)}")
     apres = await page.evaluate("__dossier.tout()")
     restes = fichiers(apres)
-    changes = sorted(chemin for chemin in v600 if restes.get(chemin) != v600[chemin])
+    changes = sorted(chemin for chemin in v600 if a_change(chemin, v600[chemin], restes.get(chemin)))
     verifier(changes == ["suivi/2026-11-09.json"], f"6.0.0 : seul le fichier à convertir est réécrit ({changes})")
     verifier(
         sans_marque(restes["suivi/2026-11-09.json"]) == json.loads(v601["suivi/2026-11-09.json"]),
@@ -206,10 +216,17 @@ async def migration_6_0_1(navigateur):
     restes = fichiers(apres)
     ajoutes = sorted(set(restes) - set(v601))
     verifier(
-        ajoutes == ["reglages/format.json", "reglages/graphemes-etudies.json", "suivi/remplacement.json"],
-        f"6.0.1 : le numéro, les graphèmes étudiés et le travail du remplaçant s'ajoutent, rien d'autre ({ajoutes})",
+        ajoutes
+        == [
+            "reglages/format.json",
+            "reglages/graphemes-etudies.json",
+            "reglages/ordre-des-prenoms.json",
+            "suivi/remplacement.json",
+        ],
+        f"6.0.1 : le numéro, les graphèmes étudiés, l'ordre des prénoms et le travail du remplaçant s'ajoutent, rien d'autre ({ajoutes})",
     )
-    verifier(all(restes.get(chemin) == texte for chemin, texte in v601.items()), "6.0.1 : aucun fichier réécrit")
+    reecrits = [chemin for chemin, texte in v601.items() if a_change(chemin, texte, restes.get(chemin))]
+    verifier(reecrits == [], f"6.0.1 : aucun fichier réécrit ({reecrits})")
     verifier(
         not any(chemin.startswith("sauvegardes/avant-conversion") for chemin in apres),
         "6.0.1 : aucune copie de migration",

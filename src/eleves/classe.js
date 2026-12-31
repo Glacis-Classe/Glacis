@@ -1,6 +1,7 @@
-/* Élèves de la classe : le panneau pour les ajouter, renommer, ordonner, retirer.
+/* Élèves de la classe : le panneau pour les ajouter, renommer, ordonner, retirer, réintégrer, effacer.
    Couche : fonctions (eleves/). Emploie coeur/ (stockage, dialogues, application), calendrier/, classe-donnees.js (ce que
-     chaque geste change), prenoms-suivis.js (un prénom changé partout), cantine.js et metiers.js (un élève retiré).
+     chaque geste change), classe-arrivees.js (ajouter, coller une liste), prenoms-suivis.js (un prénom changé partout),
+     effacer-un-eleve.js et recherche-d-un-prenom.js, cantine.js et metiers.js (un élève retiré).
    Données : écrit eleves (reglages/eleves.json : liste, hors tirage, niveaux, niveau de chacun, dates d'entrée et de
      sortie, élèves partis, prénoms oubliés) par Classe.enregistrer et Classe.modifier.
    Accroches : un renommage passe par PrenomsSuivis.renommer (chaque module qui garde des prénoms s'y est inscrit) ; un
@@ -8,90 +9,42 @@
      quand les niveaux de la classe changent (le fichier Excel de l'emploi du temps les suit : journee/edt-excel-export.js).
    Pourquoi ainsi : ce module est en haut du dossier : personne ne l'emploie dans eleves/ ; il n'emploie pas journee/
      (EdtNiveaux passe par l'accroche « classe:niveaux »). */
-import { ajouterJours, dateDuTexte } from "../calendrier/calendrier.js";
 import { toutRafraichir } from "../coeur/application.js";
+import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege, garderLeTexte } from "../coeur/dialogue-protege.js";
 import { DroitsAcces } from "../coeur/droits-acces.js";
-import { svg } from "../coeur/icones.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { toast } from "../coeur/messages.js";
-import { $, elementExige, esc, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Store } from "../coeur/stockage.js";
-import { dateTexte, maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
+import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { Cantine } from "./cantine.js";
+import { ajouterUnEleve, remplacerLaListe } from "./classe-arrivees.js";
+import { redessinerSansCouperLaSaisie, suivreLePrenom } from "./classe-curseur.js";
+import { demanderLeDernierJour } from "./classe-depart.js";
 import {
   dateEcrite,
+  eleveReintegre,
   eleveRetire,
-  listeRemplacee,
   prenomChange,
+  prenomLaisseDeCote,
   prenomNettoye,
-  prenomOublie,
-  prenomsDuTexteColle,
 } from "./classe-donnees.js";
-import {
-  anciens,
-  eleves,
-  horsTirage,
-  inscription,
-  niveauDe,
-  NIVEAUX,
-  niveauxClasse,
-  oublies,
-  rentree,
-} from "./eleves-et-appel.js";
+import { lignesDesEleves, tableauDesAnciens } from "./classe-lignes.js";
+import { EffacerUnEleve } from "./effacer-un-eleve.js";
+import { anciens, eleves, encoreUnEleve, horsTirage, NIVEAUX, niveauxClasse, oublies } from "./eleves-et-appel.js";
 import { Metiers } from "./metiers.js";
 import { PrenomsARattacher } from "./prenoms-a-rattacher.js";
-import { PrenomsSuivis } from "./prenoms-suivis.js";
+import { memePrenom, PrenomsSuivis } from "./prenoms-suivis.js";
+import { RechercheDUnPrenom } from "./recherche-d-un-prenom.js";
 
 /** @typedef {import("./eleves-et-appel.js").DonneesDesEleves} DonneesDesEleves */
 
-/** Ce qu'une ligne du tableau des élèves doit savoir de la classe : les élèves hors tirage, ceux sans métier, les niveaux.
- *  @typedef {{elevesHorsTirage: string[], sansMetier: string[], niveaux: string[], dbl: boolean}} ContexteDeLigne */
-/** Une ligne par élève : prénom, niveau (cours double), entrée, tirage, métiers, monter, descendre, retirer.
-   @param {string[]} noms @param {string[]} elevesHorsTirage @param {string[]} sansMetier @param {string[]} niveaux
-   @param {boolean} dbl @returns {string[]} */
-const clLignes = (noms, elevesHorsTirage, sansMetier, niveaux, dbl) =>
-  noms.map((eleve, i) => ligneEleveHtml(eleve, i, noms.length, { elevesHorsTirage, sansMetier, niveaux, dbl }));
-/* une ligne du tableau : numéro, prénom, niveau (cours double), entrée, tirage, métiers, boutons (monter, descendre, retirer) */
-/** @param {string} eleve @param {number} i son rang @param {number} nombre les élèves de la classe @param {ContexteDeLigne} contexte
- *  @returns {string} HTML */
-function ligneEleveHtml(eleve, i, nombre, { elevesHorsTirage, sansMetier, niveaux, dbl }) {
-  const option = (/** @type {string} */ niveau) =>
-    html`<option ${niveauDe(eleve) === niveau ? html`selected` : ""}>${niveau}</option>`;
-  const niveau = dbl ? html`<td><select data-niveau-eleve="${eleve}">${niveaux.map(option)}</select></td>` : "";
-  const bascule = (/** @type {string} */ attribut, /** @type {boolean} */ coche) =>
-    html`<td><label class="boutonBascule"><input type="checkbox" ${attribut}="${i}" ${coche ? html`checked` : ""}></label></td>`;
-  const monter = html`<button class="btn mini" data-monter-eleve="${i}" ${i ? "" : html`disabled`} title="Monter">${svg("haut")}</button>`,
-    descendre = html`<button class="btn mini" data-descendre-eleve="${i}" ${i < nombre - 1 ? "" : html`disabled`} title="Descendre">${svg("bas")}</button>`,
-    retirer = html`<button class="btn mini" data-del="${i}" title="Retirer de la classe">${svg("fermer")}</button>`;
-  return html`<tr><td class="small">${i + 1}</td><td><input type="text" data-nom="${i}" value="${eleve}" maxlength="30"></td>
-        ${niveau}
-        <td><input type="date" data-date-entree="${eleve}" value="${inscription(eleve).entree}"></td>
-        ${bascule(html`data-tirage-exclu`, !elevesHorsTirage.includes(eleve))}
-        ${bascule(html`data-metier-exclu`, !sansMetier.includes(eleve))}
-        <td class="classeActionsLigne">${monter}${descendre}${retirer}</td></tr>`;
-}
-/* une ligne du tableau des anciens élèves : prénom, entrée, sortie, réintégrer, oublier */
-/** @param {string} eleve @returns {string} HTML */
-function ligneAncienHtml(eleve) {
-  const entree = html`<input type="date" data-date-entree="${eleve}" value="${inscription(eleve).entree}">`,
-    sortie = html`<input type="date" data-date-sortie="${eleve}" value="${inscription(eleve).sortie || ""}">`;
-  const oublier = html`<button class="btn mini" data-oub="${eleve}" title="Effacer de la liste des anciens élèves">${svg("fermer")}</button>`;
-  return html`<tr><td>${eleve}</td><td>${entree}</td><td>${sortie}</td>
-          <td class="classeActionsLigne"><button class="btn mini" data-rei="${eleve}">Réintégrer</button>${oublier}</td></tr>`;
-}
 /* ce que dit la liste, sous les niveaux */
 const AIDE_DE_LA_LISTE =
   "Dans l'ordre du cahier d'appel. Un prénom modifié est mis à jour partout. La date d'entrée sert à l'appel et aux statistiques du registre (un élève n'est compté qu'à partir de cette date).";
-/* le tableau des anciens élèves (entrée, sortie, réintégrer, oublier) ; rien s'il n'y en a pas */
-/** @param {string[]} anc les anciens élèves @returns {string} HTML */
-const clAnciens = anc =>
-  anc.length
-    ? html`<h4 style="margin:1rem 0 .3rem">Anciens élèves <span class="small">(gardés pour l'historique et les statistiques)</span></h4>
-        <table class="classeTableau"><thead><tr><th>Prénom</th><th>Entrée</th><th title="Dernier jour dans la classe">Sortie</th><th></th></tr></thead><tbody>
-        ${anc.map(ligneAncienHtml)}</tbody></table>`
-    : "";
 /** Les boutons des niveaux de la classe : cocher ou décocher un niveau (au moins un reste choisi).
  *  @param {HTMLElement} conteneur le tableau @param {(regle: (donnees: DonneesDesEleves) => unknown) => unknown} modifier */
 function brancherChoixDesNiveaux(conteneur, modifier) {
@@ -112,12 +65,18 @@ function brancherChoixDesNiveaux(conteneur, modifier) {
       })
   );
 }
+const ELEVES_DE_LA_CLASSE = declarerEcranProtege("Élèves de la classe", {
+  fenetres: ["classe", "chercherPrenom"],
+  saisies: "#classeNouvelEleve",
+});
+
 /** Les élèves de la classe : ajouter, renommer, ordonner, retirer, niveaux, élèves partis. `Classe.enregistrer` et `Classe.modifier` écrivent reglages/eleves.json. */
 const Classe = {
   /** @type {?HTMLElement} la zone du panneau, tant qu'il est ouvert */
   corps: null,
-  /** Ouvre le panneau « Élèves de la classe ». */
-  ouvrir() {
+  /** Ouvre le panneau « Élèves de la classe » (ou le ferme) : changer la liste demande le code, d'où qu'on vienne. */
+  async ouvrir() {
+    if (!(await Code.exiger(ELEVES_DE_LA_CLASSE))) return;
     Panneaux.basculer(
       "classe",
       { titre: "Élèves de la classe", icone: "eleves", largeur: 62, h: 46 },
@@ -128,10 +87,14 @@ const Classe = {
       }
     );
   },
-  /** Dessine le tableau des élèves, la liste des anciens élèves et branche leurs boutons. */
+  /** Redessine le panneau, s'il est ouvert ; le prénom que l'on est en train d'écrire n'est pas coupé. */
   rendre() {
     const conteneur = this.corps;
-    if (!conteneur?.isConnected) return;
+    if (conteneur?.isConnected) redessinerSansCouperLaSaisie(conteneur, () => this.dessiner(conteneur));
+  },
+  /** Dessine le tableau des élèves, la liste des anciens élèves et branche leurs boutons.
+   *  @param {HTMLElement} conteneur la zone du panneau */
+  dessiner(conteneur) {
     const noms = eleves(),
       elevesHorsTirage = horsTirage(),
       sansMetier = Metiers.data().exclus || [],
@@ -147,41 +110,51 @@ const Classe = {
         : "Cliquez sur un second niveau pour un cours double.";
     const enTetes = html`<th></th><th>Prénom</th>${dbl ? html`<th>Niveau</th>` : ""}<th title="Premier jour dans la classe">Entrée</th><th
       title="Peut être désigné par le tirage au sort">Tirage</th><th title="Reçoit un métier dans la rotation">Métiers</th><th></th>`;
-    const ajouter = html`<input type="text" id="classeNouvelEleve" placeholder="Prénom du nouvel élève" maxlength="30"><label class="small">entré·e le <input type="date" id="classeNouvelEleveDate"
+    const ajouter = html`<input type="text" id="classeNouvelEleve" aria-label="Prénom du nouvel élève"
+      placeholder="Prénom du nouvel élève" maxlength="30"><label class="small">entré·e le <input type="date" id="classeNouvelEleveDate"
       value="${texteDeLaDate(maintenant())}"></label><button class="btn actionPrincipale" id="classeAjouter">Ajouter</button>`;
     conteneur.innerHTML = html`<div class="classeEcran">
       <div class="ligne classeNiveaux"><b>Niveaux de la classe :</b>${boutonsDesNiveaux}<span class="small">${aideNiveaux}</span></div>
       <p class="small" style="margin-top:0">${AIDE_DE_LA_LISTE}</p>
       ${PrenomsARattacher.html(noms)}<table class="classeTableau"><thead><tr>${enTetes}</tr></thead><tbody>
-      ${clLignes(noms, elevesHorsTirage, sansMetier, niveaux, dbl)}
+      ${lignesDesEleves(noms, elevesHorsTirage, sansMetier, niveaux, dbl)}
       </tbody></table>
       <div class="ligne">${ajouter}
         <span style="flex:1"></span><span class="small">${noms.length} élève${noms.length > 1 ? "s" : ""}</span></div>
       <div class="ligne"><button class="btn" id="classeTrierAlphabetique">Trier par ordre alphabétique</button><button
-          class="btn" id="classeRemplacerListe">Remplacer toute la liste (nouvelle année)…</button></div>
-      ${clAnciens(anc)}</div>`;
+          class="btn" id="classeRemplacerListe">Remplacer toute la liste (nouvelle année)…</button><button
+          class="btn" id="classeChercherPrenom">Chercher un prénom…</button></div>
+      ${tableauDesAnciens(anc)}</div>`;
     this.brancherLignes(conteneur, noms);
     this.brancherAnciens(conteneur);
     PrenomsARattacher.brancher(conteneur, {
       rattacher: (prenom, eleve) => this.changerPrenom(prenom, eleve, `« ${prenom} » est rattaché à « ${eleve} ».`),
-      laisserDeCote: prenom => this.modifier(e => prenomOublie(e, prenom)),
+      laisserDeCote: prenom => this.modifier(e => prenomLaisseDeCote(e, prenom)),
+      effacer: prenom => EffacerUnEleve.demander(prenom),
     });
     this.brancherAjout(conteneur);
+    elementExige("#classeChercherPrenom", conteneur).onclick = () =>
+      RechercheDUnPrenom.ouvrir("", { effacer: prenom => EffacerUnEleve.demander(prenom) });
   },
-  /* date d'entrée ou de sortie d'un élève ; une sortie effacée retire la date */
+  /* date d'entrée ou de sortie d'un élève ; une sortie effacée retire la date. Le panneau montre déjà la date : il n'est
+   pas redessiné, ce qui couperait l'année en train d'être tapée */
   /** @param {string} n le prénom @param {"entree"|"sortie"} champ @param {string} valeur la date AAAA-MM-JJ */
   dater(n, champ, valeur) {
-    return this.modifier(e => dateEcrite(e, n, champ, valeur));
+    if (!encoreUnEleve(n)) return this.rendre();
+    const donnees = structuredClone(Store.get("eleves"));
+    dateEcrite(donnees, n, champ, valeur);
+    this.enregistrer(donnees);
+    toutRafraichir();
   },
   /* gestes du tableau des élèves : prénom, entrée, niveau, tirage, métiers, monter / descendre, retirer */
   /** @param {HTMLElement} conteneur le tableau @param {string[]} noms les prénoms, dans l'ordre des lignes */
   brancherLignes(conteneur, noms) {
     conteneur.querySelectorAll("[data-nom]").forEach((/** @type {ElementDePage} */ element) => {
-      element.onchange = () =>
-        this.renommer(noms[+(/** @type {string} */ (element.dataset.nom))], /** @type {string} */ (element.value));
-      element.onkeydown = evenement => {
-        if (evenement.key === "Enter") element.blur();
-      };
+      let ancien = noms[+(/** @type {string} */ (element.dataset.nom))];
+      suivreLePrenom(/** @type {HTMLInputElement} */ (/** @type {unknown} */ (element)), saisi => {
+        this.renommer(ancien, saisi);
+        ancien = prenomNettoye(saisi) || ancien; // la suite, tapée avant que la fenêtre soit redessinée, part de ce prénom
+      });
     });
     conteneur.querySelectorAll("[data-date-entree]").forEach(
       (/** @type {ElementDePage} */ element) =>
@@ -191,13 +164,11 @@ const Classe = {
     );
     conteneur.querySelectorAll("[data-niveau-eleve]").forEach(
       (/** @type {ElementDePage} */ element) =>
-        (element.onchange = () =>
-          this.modifier(e => {
-            e.niveau = {
-              ...(e.niveau || {}),
-              [/** @type {string} */ (element.dataset.niveauEleve)]: /** @type {string} */ (element.value),
-            };
-          }))
+        (element.onchange = () => {
+          const n = /** @type {string} */ (element.dataset.niveauEleve);
+          if (!encoreUnEleve(n)) return this.rendre();
+          this.modifier(e => void (e.niveau = { ...(e.niveau || {}), [n]: /** @type {string} */ (element.value) }));
+        })
     );
     brancherChoixDesNiveaux(conteneur, regle => this.modifier(regle));
     conteneur
@@ -213,13 +184,15 @@ const Classe = {
       );
     conteneur.querySelectorAll("[data-tirage-exclu]").forEach(
       (/** @type {ElementDePage} */ element) =>
-        (element.onchange = () =>
+        (element.onchange = () => {
+          const n = noms[+(/** @type {string} */ (element.dataset.tirageExclu))];
+          if (!encoreUnEleve(n)) return this.rendre();
           this.modifier(e => {
-            const n = noms[+(/** @type {string} */ (element.dataset.tirageExclu))],
-              hors = new Set(e.horsTirage || []);
+            const hors = new Set(e.horsTirage || []);
             element.checked ? hors.delete(n) : hors.add(n);
             e.horsTirage = [...hors];
-          }))
+          });
+        })
     );
     conteneur.querySelectorAll("[data-metier-exclu]").forEach(
       (/** @type {ElementDePage} */ element) =>
@@ -248,68 +221,64 @@ const Classe = {
       .querySelectorAll("[data-del]")
       .forEach(element => (element.onclick = () => this.retirer(noms[+(/** @type {string} */ (element.dataset.del))])));
   },
-  /* gestes des anciens élèves : date de sortie, réintégrer, oublier */
+  /* gestes des anciens élèves : date de sortie, réintégrer, effacer */
   /** @param {HTMLElement} conteneur la zone du panneau */
   brancherAnciens(conteneur) {
     conteneur.querySelectorAll("[data-rei]").forEach(
       element =>
         (element.onclick = () => {
           const n = /** @type {string} */ (element.dataset.rei);
-          this.modifier(e => {
-            e.liste.push(n);
-            e.anciens = (e.anciens || []).filter(eleve => eleve !== n);
-            e.dates ||= {};
-            e.dates[n] = { ...(e.dates[n] || {}), entree: e.dates[n]?.entree || rentree() };
-            delete e.dates[n].sortie;
-          });
+          this.modifier(e => eleveReintegre(e, n));
           toast(`${n} est de retour dans la classe.`);
         })
     );
-    conteneur.querySelectorAll("[data-oub]").forEach(
-      element =>
-        (element.onclick = async () => {
-          const n = /** @type {string} */ (element.dataset.oub);
-          if (
-            !(await Dialogue.confirmer(
-              `Effacer ${esc(n)} de la liste des anciens élèves ? Ses absences ne seront plus comptées dans les statistiques.`,
-              { ok: "Effacer" }
-            ))
-          )
-            return;
-          this.modifier(e => prenomOublie(e, n));
-        })
-    );
+    conteneur
+      .querySelectorAll("[data-oub]")
+      .forEach(
+        element => (element.onclick = () => EffacerUnEleve.demander(/** @type {string} */ (element.dataset.oub)))
+      );
   },
   /* ajout d'un élève (bouton ou Entrée), tri alphabétique, remplacement de toute la liste */
   /** @param {HTMLElement} conteneur la zone du panneau */
   brancherAjout(conteneur) {
-    /** Ajoute l'élève tapé (prénom et date d'entrée) à la classe, sauf s'il y est déjà. */
-    const ajouter = () => {
-      const n = /** @type {HTMLInputElement} */ ($("#classeNouvelEleve", conteneur)).value.trim().replace(/\s+/g, " "),
+    /** Ajoute l'élève tapé (prénom et date d'entrée) ; s'il n'entre pas dans la classe, son prénom revient dans le champ. */
+    const ajouter = async () => {
+      const champ = /** @type {HTMLInputElement} */ (
+          /** @type {unknown} */ (elementExige("#classeNouvelEleve", conteneur))
+        ),
+        n = prenomNettoye(champ.value),
         dateEntree =
           /** @type {HTMLInputElement} */ ($("#classeNouvelEleveDate", conteneur)).value || texteDeLaDate(maintenant());
       if (!n) return;
-      if (eleves().some(eleve => texteDeRecherche(eleve) === texteDeRecherche(n)))
-        return toast(`« ${n} » est déjà dans la liste.`, "warn");
-      this.modifier(e => {
-        e.liste.push(n);
-        e.anciens = (e.anciens || []).filter(eleve => eleve !== n);
-        e.oublies = (e.oublies || []).filter(eleve => eleve !== n);
-        e.dates ||= {};
-        e.dates[n] = { entree: dateEntree };
+      champ.value = ""; // prêt pour l'élève suivant, curseur compris
+      champ.focus();
+      let ajoute = false;
+      await this.aSonTour(async () => {
+        ajoute = await ajouterUnEleve(n, dateEntree, this.gestesDeLaListe());
       });
-      toast(`${n} ajouté·e à la classe (entrée le ${dateTexte(dateDuTexte(dateEntree))}).`);
-      setTimeout(() => $("#classeNouvelEleve", /** @type {HTMLElement} */ (this.corps))?.focus(), 50);
+      if (ajoute) return;
+      garderLeTexte("Nouvel élève", n);
+      const champActuel = /** @type {HTMLInputElement|null} */ ($("#classeNouvelEleve", conteneur));
+      if (champActuel && !champActuel.value) champActuel.value = n;
     };
     elementExige("#classeAjouter", conteneur).onclick = ajouter;
     elementExige("#classeNouvelEleve", conteneur).onkeydown = evenement => {
       if (evenement.key === "Enter") ajouter();
     };
     elementExige("#classeTrierAlphabetique", conteneur).onclick = async () => {
-      if (await Dialogue.confirmer("Ranger les élèves par ordre alphabétique ?", { ok: "Trier" }))
+      if (await DialogueProtege.confirmer("Ranger les élèves par ordre alphabétique ?", { ok: "Trier" }))
         this.modifier(e => e.liste.sort((premier, second) => premier.localeCompare(second, "fr")));
     };
-    elementExige("#classeRemplacerListe", conteneur).onclick = () => this.remplacerTout();
+    elementExige("#classeRemplacerListe", conteneur).onclick = () =>
+      this.aSonTour(() => remplacerLaListe(this.gestesDeLaListe()));
+  },
+  /** De quoi changer la liste sans redessiner (les autres données n'ont pas encore suivi), puis tout redessiner. */
+  gestesDeLaListe() {
+    return {
+      changer: (/** @type {(donnees: DonneesDesEleves) => void} */ modification) =>
+        this.modifier(modification, { redessiner: false }),
+      redessiner: () => this.apres(),
+    };
   },
   /** Enregistre la liste des élèves (reglages/eleves.json) sans rien redessiner : seul point d'écriture de ce fichier ;
    *  la configuration de la classe et l'édition Remplaçant y passent. @param {DonneesDesEleves} e */
@@ -317,12 +286,12 @@ const Classe = {
     Store.set("eleves", e);
   },
   /** Applique une modification à la liste des élèves, l'enregistre et redessine.
-   *  @param {(donnees: DonneesDesEleves) => void} modification */
-  modifier(modification) {
-    const e = structuredClone(Store.get("eleves"));
-    modification(e);
-    this.enregistrer(e);
-    this.apres();
+   *  @param {(donnees: DonneesDesEleves) => void} modification @param {{redessiner?: boolean}} [options] */
+  modifier(modification, { redessiner = true } = {}) {
+    const donnees = structuredClone(Store.get("eleves"));
+    modification(donnees);
+    this.enregistrer(donnees);
+    if (redessiner) this.apres();
   },
   /** Rafraîchit tout ce qui dépend de la liste des élèves, puis ce panneau. */
   apres() {
@@ -333,17 +302,8 @@ const Classe = {
   /** Retire un élève de la classe : il devient « ancien élève », avec sa date de sortie, et son historique est
    *  conservé. @param {string} n le prénom */
   async retirer(n) {
-    const sortieSaisie = await Dialogue.saisir({
-      titre: `Retirer ${n} de la classe`, // Dialogue.saisir échappe le titre
-      ok: "Retirer",
-      valeur:
-        texteDeLaDate(ajouterJours(maintenant(), -1)) < inscription(n).entree
-          ? texteDeLaDate(maintenant())
-          : texteDeLaDate(maintenant()),
-      aide: "Dernier jour dans la classe (AAAA-MM-JJ). Son historique (appel, métiers, cantine, rapports) est conservé ; il apparaît dans « Anciens élèves ».",
-    });
-    if (sortieSaisie === null) return;
-    const sortie = /^\d{4}-\d{2}-\d{2}$/.test(sortieSaisie.trim()) ? sortieSaisie.trim() : texteDeLaDate(maintenant());
+    const sortie = await demanderLeDernierJour(n);
+    if (!sortie) return;
     this.modifier(e => eleveRetire(e, n, sortie));
     Metiers.retirerEleve(n);
     Cantine.retirerEleve(n);
@@ -353,18 +313,25 @@ const Classe = {
   /** Renomme un élève partout, une fois le nouveau prénom contrôlé. @param {string} ancien @param {string} nouveau */
   async renommer(ancien, nouveau) {
     nouveau = prenomNettoye(nouveau);
-    const memePrenom = (/** @type {string} */ eleve) =>
-      eleve !== ancien && texteDeRecherche(eleve) === texteDeRecherche(nouveau);
+    const dejaPris = (/** @type {string} */ eleve) => eleve !== ancien && memePrenom(eleve, nouveau);
     if (!nouveau || nouveau === ancien) return this.rendre();
-    if (eleves().some(memePrenom)) toast(`« ${nouveau} » est déjà dans la liste.`, "warn");
-    else if ([...anciens(), ...oublies()].some(memePrenom))
+    if (eleves().some(dejaPris)) toast(`« ${nouveau} » est déjà dans la liste.`, "warn");
+    else if ([...anciens(), ...oublies()].some(dejaPris))
       toast(`« ${nouveau} » est le prénom d'un ancien élève : ajoutez une initiale pour ne pas les confondre.`, "warn");
     else if (await PrenomsARattacher.memeEleve(ancien, nouveau))
       return this.changerPrenom(ancien, nouveau, `« ${ancien} » s'appelle maintenant « ${nouveau} » partout.`);
+    else garderLeTexte(`Nouveau prénom de « ${ancien} »`, nouveau);
     this.rendre();
   },
-  /** Le changement de prénom en cours : le suivant attend qu'il soit fini. @type {Promise<void>} */
+  /** Le changement en cours (un prénom changé, un élève effacé, une arrivée) : le suivant attend qu'il soit fini.
+   *  @type {Promise<unknown>} */
   changementEnCours: Promise.resolve(),
+  /** Fait ce travail quand le précédent est fini, même s'il a échoué. @param {() => Promise<void>} travail @returns {Promise<void>} */
+  aSonTour(travail) {
+    const promesse = this.changementEnCours.then(travail, travail);
+    this.changementEnCours = promesse.catch(() => {}); // l'échec est rendu à qui l'a demandé
+    return promesse;
+  },
   /** Change un prénom dans la liste et dans toutes les données qui le portent, puis dit ce qui est fait.
    *  @param {string} ancien @param {string} nouveau @param {string} message */
   async changerPrenom(ancien, nouveau, message) {
@@ -372,48 +339,33 @@ const Classe = {
       Store.refuser("eleves"); // mode remplaçant : un prénom changé à moitié séparerait l'élève de ses données
       return this.rendre();
     }
-    /** Le changement lui-même, une fois le précédent fini. */
-    const changer = async () => {
+    return this.aSonTour(async () => {
       const enPanne = await PrenomsSuivis.renommer(ancien, nouveau, {
-        /** Écrit la liste avec le nouveau prénom, sans redessiner : les autres données ne l'ont pas encore. */
-        changerLaListe: () => {
-          const donnees = structuredClone(Store.get("eleves"));
-          prenomChange(donnees, ancien, nouveau);
-          this.enregistrer(donnees);
-        },
+        changerLaListe: () => this.modifier(e => prenomChange(e, ancien, nouveau), { redessiner: false }),
         redessiner: () => this.apres(),
       });
       toutRafraichir(); // l'appel et la cantine du jour viennent de changer aussi
       await this.chercherLesPrenomsSansEleve();
       if (enPanne.size) toast(`« ${ancien} » n'a pas pu être changé dans : ${[...enPanne].join(", ")}.`, "warn");
       else toast(message);
-    };
-    this.changementEnCours = this.changementEnCours.then(changer, changer); // même si le précédent a échoué
-    return this.changementEnCours;
+    });
   },
   /** Cherche les prénoms écrits dans les données sans être dans la classe ; redessine seulement si la réponse a changé
    *  (un champ en cours de saisie ne doit pas être effacé pour rien). */
   async chercherLesPrenomsSansEleve() {
     if (await PrenomsARattacher.chercher()) this.rendre();
   },
-  /** Remplace toute la liste des élèves par celle qu'on colle : les absents de la nouvelle liste deviennent anciens
-   *  élèves. */
-  async remplacerTout() {
-    const texte = await Dialogue.saisir({
-      titre: "Liste des élèves",
-      multi: true,
-      ok: "Remplacer la liste",
-      valeur: eleves().join("\n"),
-      aide: "Un prénom par ligne, dans l'ordre du cahier d'appel (copier-coller depuis un tableur possible). Les élèves absents de la nouvelle liste sont retirés ; leur historique est conservé.",
-    });
-    if (texte === null) return;
-    const nouvelleListe = prenomsDuTexteColle(texte);
-    if (!nouvelleListe.length) return toast("La liste est vide : rien n'a été changé.", "warn");
-    this.modifier(e => listeRemplacee(e, nouvelleListe, texteDeLaDate(maintenant())));
-    toast(`Nouvelle liste : ${nouvelleListe.length} élèves. Les dates d'entrée se modifient dans le tableau.`);
-  },
 };
 
+EffacerUnEleve.declarerLaClasse({
+  enregistrerLaListe: donnees => Classe.enregistrer(donnees),
+  aSonTour: travail => Classe.aSonTour(travail),
+  /** Montre la classe sans l'élève effacé, et cherche s'il reste des prénoms sans élève. */
+  redessiner() {
+    Classe.apres();
+    Classe.chercherLesPrenomsSansEleve();
+  },
+});
 Crochets.sur("classe:ouvrir", () => Classe.ouvrir());
 
 export { Classe };

@@ -6,8 +6,10 @@
      mot l'enseignant a cliqué. Les places sont comptées dans le repère du PDF, qui ne dépend ni du zoom ni de l'écran. */
 
 /** @typedef {import("./pdf-signes.js").SigneDuPdf} SigneDuPdf */
-/** Un mot, sa page (la première est 1), et où son écriture commence et finit.
- *  @typedef {{mot: string, page: number, x: number, y: number, x2: number, y2: number, hauteur: number}} MotDuPdf */
+/** Une écriture d'un seul trait de plume : où elle commence, où elle finit, sur la ligne, et la hauteur de ses lettres.
+ *  @typedef {{x: number, y: number, x2: number, y2: number, hauteur: number}} Trait */
+/** Un mot (son lieu est sa page), où son écriture commence et finit, et ses traits (deux s'il est coupé en fin de ligne).
+ *  @typedef {import("./mots-choisis.js").MotDuDocument & Trait & {traits: Trait[]}} MotDuPdf */
 /** Un rectangle d'une page, d'un coin à l'autre.
  *  @typedef {{page: number, x: number, y: number, x2: number, y2: number}} ZoneDuPdf */
 
@@ -15,21 +17,42 @@
 const SOUS_LA_LIGNE = 0.45,
   AU_DESSUS = 1.05;
 
+/** Un signe commence plus loin que la fin du précédent, ou revient en arrière, de plus que ces parts de la hauteur des
+ *  lettres : le mot continue ailleurs, sur une autre ligne. */
+const ECART_DE_LIGNE = 1.5;
+
+/** Les traits d'une suite de signes : un par ligne. @param {SigneDuPdf[]} signes @returns {Trait[]} */
+function traitsDesSignes(signes) {
+  /** @type {Trait[]} */
+  const traits = [];
+  for (const { x, y, x2, y2, hauteur } of signes) {
+    const dernier = traits.at(-1);
+    if (dernier && Math.hypot(x - dernier.x2, y - dernier.y2) < hauteur * ECART_DE_LIGNE)
+      Object.assign(dernier, { x2, y2, hauteur: Math.max(dernier.hauteur, hauteur) });
+    else traits.push({ x, y, x2, y2, hauteur });
+  }
+  return traits;
+}
+
 /** La place de chaque mot d'une page. @param {import("./couleurs-du-texte.js").MotDuTexte[]} mots
  *  @param {Array<?import("./pdf-texte.js").Origine>} origines @param {number} page @returns {MotDuPdf[]} */
 const motsPlaces = (mots, origines, page) =>
-  mots.flatMap(({ mot, debut, fin }) => {
+  mots.flatMap(({ mot, debut, fin }, rang) => {
     const premier = origines[debut]?.signe,
       dernier = origines[fin - 1]?.signe;
     if (!premier || !dernier) return [];
-    return [{ mot, page, x: premier.x, y: premier.y, x2: dernier.x2, y2: dernier.y2, hauteur: premier.hauteur }];
+    const signes = [...new Set(origines.slice(debut, fin).flatMap(origine => origine?.signe ?? []))],
+      { x, y, hauteur } = premier,
+      { x2, y2 } = dernier,
+      clair = !signes.some(signe => signe.recoloriable);
+    return [{ mot, lieu: page, rang, clair, x, y, x2, y2, hauteur, traits: traitsDesSignes(signes) }];
   });
 
 /** Le mot écrit à cet endroit d'une page, ou null. L'écriture peut être penchée : les distances se mesurent le long d'elle.
  *  @param {MotDuPdf[]} mots @param {number} page @param {number} x @param {number} y @returns {?MotDuPdf} */
 function motAuPoint(mots, page, x, y) {
   const trouve = mots.find(mot => {
-    if (mot.page !== page) return false;
+    if (mot.lieu !== page) return false;
     const longueur = Math.hypot(mot.x2 - mot.x, mot.y2 - mot.y) || 1,
       sensX = (mot.x2 - mot.x) / longueur,
       sensY = (mot.y2 - mot.y) / longueur,

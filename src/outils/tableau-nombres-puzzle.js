@@ -8,6 +8,7 @@
    Pourquoi ainsi : sorti de tableau-nombres.js (fenêtre, réglages, grille) pour tenir sous 400 lignes ; une partie ajoute
      des membres à l'objet, elle n'en remplace aucun. */
 
+import { melanger } from "../coeur/hasard.js";
 import { $, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
 import { Manipuler } from "./manipuler.js";
@@ -31,10 +32,11 @@ TabNombres.declarerPartie(
           mystere = this.mystere;
         this.leurres = {
           n: mystere,
-          voisins: [mystere - 10, mystere - 1, mystere + 1, mystere + 10]
-            .filter(valeur => existants.has(valeur) && !this.caches.has(valeur))
-            .sort(() => Math.random() - 0.5)
-            .slice(0, 3),
+          voisins: melanger(
+            [mystere - 10, mystere - 1, mystere + 1, mystere + 10].filter(
+              valeur => existants.has(valeur) && !this.caches.has(valeur)
+            )
+          ).slice(0, 3),
         };
       }
       return this.leurres.voisins;

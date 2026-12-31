@@ -44,18 +44,26 @@ const nomDeLaSaison = jourDeLAnnee => {
   if (jourDeLAnnee < 621) return "le printemps";
   return jourDeLAnnee < 922 ? "l'été" : "l'automne";
 };
+/** Le numéro du jour dans le mois, tel qu'on le dit (« 1er », « 2 »…). @param {Date} date @returns {string|number} */
+const numeroDuJour = date => (date.getDate() === 1 ? "1er" : date.getDate());
+/** Un rang écrit avec sa terminaison en exposant (« 1er », « 2e »). @param {number} rang @returns {string} */
+const ordinal = rang => `${rang}<sup>${rang === 1 ? "er" : "e"}</sup>`;
+/** Le rang d'un jour dans son année (1 pour le 1er janvier). On compte de minuit à minuit, en temps universel : ni l'heure
+ *  du moment ni l'heure d'été ne décalent le rang. @param {Date} date @returns {number} */
+const rangDansLAnnee = date =>
+  (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 1)) / 864e5 + 1;
 /** Les cartes de la date du jour : chaque question reçoit la date et rend [question, réponse] (rien s'il n'y a pas de réponse).
  *  @type {Record<string, (date: Date) => ?[string, string]>} */
 const DATE_CARTES = {
   hier: date => ["Hier, c'était…", JOURS[ajouterJours(date, -1).getDay()]],
   auj: date => [
     "Aujourd'hui, nous sommes…",
-    `${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}`,
+    `${JOURS[date.getDay()]} ${numeroDuJour(date)} ${MOIS[date.getMonth()]} ${date.getFullYear()}`,
   ],
   dem: date => ["Demain, ce sera…", JOURS[ajouterJours(date, 1).getDay()]],
   rang: date => {
     const rang = Calendrier.rang(date);
-    return rang ? ["Quel jour d'école ?", `le ${rang}<sup>e</sup> jour d'école`] : null;
+    return rang ? ["Quel jour d'école ?", `le ${ordinal(rang)} jour d'école`] : null;
   },
   /** La saison (hiver, printemps, été, automne) de la date. */
   saison: date => {
@@ -75,21 +83,16 @@ const DATE_CARTES = {
     return vacances
       ? [
           "Combien de jours d'école avant les vacances ?",
-          vacances.n ? `${vacances.n} jour${vacances.n > 1 ? "s" : ""} d'école` : "C'est les vacances !",
+          vacances.n ? `${vacances.n} jour${vacances.n > 1 ? "s" : ""} d'école` : "Ce sont les vacances !",
         ]
       : null;
   },
   semaine: date => [
     "Dans une semaine, quelle date ?",
-    (x => `${JOURS[x.getDay()]} ${x.getDate()} ${MOIS[x.getMonth()]}`)(ajouterJours(date, 7)),
+    (x => `${JOURS[x.getDay()]} ${numeroDuJour(x)} ${MOIS[x.getMonth()]}`)(ajouterJours(date, 7)),
   ],
   siecle: date => ["Quel siècle ?", `le ${Math.floor((date.getFullYear() - 1) / 100) + 1}<sup>e</sup> siècle`],
-  /** Le rang du jour dans l'année : la différence de deux dates se calcule en millisecondes. */
-  jourAn: date => [
-    "Le combientième jour de l'année ?",
-    // prettier-ignore
-    `le ${Math.round((/** @type {number} */ (/** @type {unknown} */ (date)) - +new Date(date.getFullYear(), 0, 1)) / 864e5) + 1}<sup>e</sup>`,
-  ],
+  jourAn: date => ["Quel est le rang de ce jour dans l'année ?", `le ${ordinal(rangDansLAnnee(date))} jour`],
   romain: date => [
     "Le siècle en chiffres romains",
     `${ROMAIN(Math.floor((date.getFullYear() - 1) / 100) + 1)}<sup>e</sup> siècle`,
@@ -107,7 +110,7 @@ const DATE_CARTES = {
   cent: date => ["Il y a cent ans, c'était l'année…", String(date.getFullYear() - 100)],
   trente: date => [
     "Dans 30 jours, quelle date ?",
-    (x => `${x.getDate()} ${MOIS[x.getMonth()]} ${x.getFullYear()}`)(ajouterJours(date, 30)),
+    (x => `${numeroDuJour(x)} ${MOIS[x.getMonth()]} ${x.getFullYear()}`)(ajouterJours(date, 30)),
   ],
 };
 /** Les questions de date proposées à chaque niveau. @type {Record<string, string[]>} */
@@ -131,12 +134,7 @@ const DATE_CASES = {
 /** Ce que chaque case du plan contient, pour le corrigé. @type {Record<string, (date: Date) => Array<string|number>>} */
 const DATE_REP_CASES = {
   /** La date du jour en entier : jour de la semaine, numéro, mois, année. */
-  auj: date => [
-    JOURS[date.getDay()],
-    date.getDate() === 1 ? "1er" : date.getDate(),
-    MOIS[date.getMonth()],
-    date.getFullYear(),
-  ],
+  auj: date => [JOURS[date.getDay()], numeroDuJour(date), MOIS[date.getMonth()], date.getFullYear()],
   /** La date du jour en chiffres : jour, mois, année. */
   chiffres: date => [
     String(date.getDate()).padStart(2, "0"),
@@ -172,7 +170,7 @@ const RitDate = {
       .filter(/** @type {(carte: ?[string, string]) => carte is [string, string]} */ (/** @type {unknown} */ (Boolean)))
       .map(([question, reponse]) => ({ question: question, reponse: reponse }));
     RitCartes.monter($("#zoneDuRituel"), {
-      tete: html`<div class="rituelDateJour">${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}</div>`,
+      tete: html`<div class="rituelDateJour">${JOURS[date.getDay()]} ${numeroDuJour(date)} ${MOIS[date.getMonth()]} ${date.getFullYear()}</div>`,
       cartes,
       colonnes: cartes.length > 4 ? 3 : 2,
       taillePolice: 2,

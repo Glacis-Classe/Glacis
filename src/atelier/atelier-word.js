@@ -16,6 +16,7 @@
 import { COULEURS_ATELIER } from "./atelier-couleurs.js";
 import { Atelier } from "./atelier.js";
 import { TexteRiche } from "./texte-riche.js";
+import { sansCaracteresInterdits } from "../coeur/caracteres-interdits.js";
 import { paquetWord } from "../coeur/fichiers-word.js";
 import { toast } from "../coeur/messages.js";
 import { nomDeFichierSur } from "../coeur/noms-de-fichiers.js";
@@ -38,9 +39,14 @@ const ALIGNEMENTS_DES_CASES = new Map([
 ]);
 
 const enTwips = (/** @type {number} */ millimetres) => Math.round(millimetres * TWIPS_PAR_MM);
-const hex = (/** @type {string | undefined} */ teinte) =>
-  (TexteRiche.couleur(teinte) || COULEURS_ATELIER.encreNoire).replace("#", "").slice(0, 6).padEnd(6, "0");
-const xml = (/** @type {string} */ texte) => esc(String(texte ?? "")).replace(/'/g, "&apos;");
+/** Une couleur en six chiffres, comme Word l'écrit ; une couleur courte double les siens (« #f00 » : FF0000).
+ *  @param {string | undefined} teinte */
+function hex(teinte) {
+  const chiffres = (TexteRiche.couleur(teinte) || COULEURS_ATELIER.encreNoire).replace("#", ""),
+    entiers = chiffres.length < 5 ? chiffres.replace(/./g, "$&$&") : chiffres;
+  return entiers.slice(0, 6).padEnd(6, "0");
+}
+const xml = (/** @type {string} */ texte) => esc(sansCaracteresInterdits(texte)).replace(/'/g, "&apos;");
 
 /* les règles @font-face de la page (données intégrées) : reprises dans chaque image pour garder les polices */
 /** @type {string | null} */
@@ -181,7 +187,8 @@ const PARTIE_SORTIE_WORD_DE_L_ATELIER = {
   /** @returns {Promise<Uint8Array>} */
   async wordImage(/** @type {ElementAtelier} */ e) {
     // l'élément est dessiné comme à l'écran, puis rangé dans une image PNG à la taille exacte en mm
-    const html = (Atelier.DESSIN[e.type] || Atelier.DESSIN.quadrillage)(e).trim(),
+    // un SVG est aussi du XML : un caractère refusé, collé dans un mot, empêcherait de le dessiner
+    const html = sansCaracteresInterdits((Atelier.DESSIN[e.type] || Atelier.DESSIN.quadrillage)(e)).trim(),
       toile = el("canvas"),
       largeurPx = Math.max(1, Math.round(e.w * PIXELS_PAR_MM)),
       hauteurPx = Math.max(1, Math.round(e.h * PIXELS_PAR_MM));

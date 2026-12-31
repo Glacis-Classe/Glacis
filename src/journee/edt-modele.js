@@ -2,7 +2,8 @@
    périodes particulières, le prochain jour de classe, et le seul point d'écriture de l'emploi du temps et des jours
    préparés (EdtDonnees).
    · les journées préparées sont rangées dans cahier-journal/journees.json (Store « cj ») :
-     { jours: { "AAAA-MM-JJ": { plan:[créneaux], source, maj } }, imports:{ fichier: date }, bilans:{} } ;
+     { jours: { "AAAA-MM-JJ": { plan:[créneaux], source, maj } }, imports:{ fichier: date }, bilans:{},
+       lectures:{ fichier: ce que ce cahier journal Word disait la dernière fois } } ;
      la semaine type et ses variantes datées dans reglages/emploi-du-temps.json (Store « edt ») ;
    · le plan d'un jour : planComplet, creneaux, pisteNiveau, autresNiveaux, enMemeTemps (gardé en cache, PlanJour).
    Couche : fonctions (journee/), le bas du dossier. Emploie les listes de créneaux (glisser-creneaux.js : Creneaux), le
@@ -19,12 +20,13 @@ import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.
 import { Crochets } from "../coeur/crochets.js";
 import { ModeRemplacant } from "../coeur/edition.js";
 import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
-import { JOURS, maintenant, minutesDepuisMinuit, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
+import { JOURS, maintenant, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 import { TravailRemplacant } from "../coeur/travail-remplacant.js";
 import { jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Creneaux } from "./glisser-creneaux.js";
+import { reconnaitreLaMatiere } from "./reconnaitre-la-matiere.js";
 import { avecLaPresencePrevue } from "./reglages-de-la-presence.js";
-import { sansSaFiche } from "./seance-preparee.js";
+import { avecCetAutreContenu, sansSaFiche } from "./seance-preparee.js";
 
 declarerDonnee("cj", "cahier-journal/journees.json", { jours: {}, imports: {}, bilans: {} });
 
@@ -71,6 +73,11 @@ declarerDonnee("cj", "cahier-journal/journees.json", { jours: {}, imports: {}, b
  *    alternance?: AlternanceAB, cibles?: Object<string, Object<string, number>>, lu?: string}} EmploiDuTemps */
 /** Un jour préparé du cahier journal (Store « cj », jours) : son plan, d'où il vient, sa date d'écriture.
  *  @typedef {{plan?: CreneauDuPlan[], source?: string, maj?: string}} JourPrepare */
+/** Ce qu'un cahier journal Word disait à sa dernière lecture (Store « cj », lectures) : contenu, l'empreinte du fichier ; jours,
+ *  une ligne par activité du Word, sans son texte (ecart-du-cahier.js : ligneARetenir) ; ignorees, l'empreinte
+ *  de ce que Glacis n'y lit pas, déjà signalé ; ecritParGlacis, il vient d'un cahier que Glacis a écrit : il redit donc un
+ *  travail fait dans Glacis.
+ *  @typedef {{contenu: string, jours: Record<string, string[]>, ignorees?: string[], ecritParGlacis?: boolean}} LectureDUnCahier */
 /** « Annuler » de Préparer, tel que l'emploie l'écriture du plan (preparer/annuler.js, où ses autres membres sont
  *  décrits) ; lotEnCours : le geste en cours de plusieurs écritures (opaque ici).
  *  @typedef {{noter: function(object): void, oublier: function(object): void, lotEnCours?: object | null,
@@ -79,18 +86,24 @@ declarerDonnee("cj", "cahier-journal/journees.json", { jours: {}, imports: {}, b
  *  @typedef {{memoriser: function(): void, realigner: function(): void}} SuiviDuPlan */
 
 /* ---------- types d'activités ---------- */
-/** Les types d'activités de base (clé → nom, icône). */
+/** Les types d'activités de base (clé → nom, icône). iconeDAvant : celle que les emplois du temps et les classeurs Excel
+ *  écrits avant les pictogrammes des matières donnent à celle-ci ; relue, elle vaut l'icône d'aujourd'hui. */
 const TYPES_BASE = {
-  rituel: { nom: "Rituel", icone: "calendrier" },
-  francais: { nom: "Français", icone: "livre" },
-  maths: { nom: "Maths", icone: "nombres" },
-  eps: { nom: "EPS", icone: "ballon" },
-  anglais: { nom: "Anglais", icone: "bulle" },
-  musique: { nom: "Musique", icone: "note" },
-  arts: { nom: "Arts", icone: "palette" },
-  qlm: { nom: "Questionner le monde", icone: "globe" },
-  emc: { nom: "EMC", icone: "coeur" },
-  pause: { nom: "Pause", icone: "soleil" },
+  rituel: { nom: "Rituel", icone: "matiere-rituels", iconeDAvant: "calendrier" },
+  francais: { nom: "Français", icone: "matiere-francais", iconeDAvant: "livre" },
+  maths: { nom: "Maths", icone: "matiere-maths", iconeDAvant: "nombres" },
+  eps: { nom: "EPS", icone: "matiere-ballon", iconeDAvant: "ballon" },
+  anglais: { nom: "Anglais", icone: "matiere-langues", iconeDAvant: "bulle" },
+  musique: { nom: "Musique", icone: "matiere-note", iconeDAvant: "note" },
+  arts: { nom: "Arts", icone: "matiere-palette", iconeDAvant: "palette" },
+  qlm: { nom: "Questionner le monde", icone: "matiere-monde", iconeDAvant: "globe" },
+  emc: { nom: "EMC", icone: "matiere-emc", iconeDAvant: "coeur" },
+  pause: { nom: "Pause", icone: "matiere-toboggan", iconeDAvant: "soleil" },
+};
+/** L'icône d'un type, relue : celle d'avant devient celle d'aujourd'hui. @param {string} cle @param {string} icone */
+const iconeRelue = (cle, icone) => {
+  const deBase = /** @type {Record<string, {icone: string, iconeDAvant: string}>} */ (TYPES_BASE)[cle];
+  return deBase?.iconeDAvant === icone ? deBase.icone : icone;
 };
 /* les types de base, complétés ou renommés par ceux du fichier Excel (edt.types) ; relus quand l'emploi du temps change.
    Rendus tels quels à chaque appel : ne pas les modifier. */
@@ -105,7 +118,10 @@ function typesActivites() {
     const resultat = {};
     for (const [k, type] of Object.entries(TYPES_BASE)) resultat[k] = { nom: type.nom, icone: type.icone };
     for (const [k, type] of Object.entries(types || {}))
-      resultat[k] = { nom: /** @type {string} */ (type.nom), icone: /** @type {string} */ (type.icone) };
+      resultat[k] = {
+        nom: /** @type {string} */ (type.nom),
+        icone: iconeRelue(k, /** @type {string} */ (type.icone)),
+      };
     _typesActivites = { ref: types, types: resultat };
   }
   return /** @type {Object<string, {nom: string, icone: string}>} */ (_typesActivites.types);
@@ -115,51 +131,16 @@ function appliquerCouleursTypes() {
   for (const [k, type] of Object.entries(Store.get("edt").types || {}))
     if (type.couleur) document.documentElement.style.setProperty("--c-" + k, type.couleur);
 }
-/* les mots qui trahissent une matière, essayés dans l'ordre : [mots, type, icône ou icône choisie d'après le nom] */
-/** @type {Array<[RegExp, string, string | ((normal: string) => string)]>} */
-const INDICES_DES_MATIERES = [
-  [
-    /recre|pause|midi|repas|cantine/,
-    "pause",
-    normal => (/midi|repas|meridien|cantine/.test(normal) ? "repas" : "soleil"),
-  ],
-  [/calcul|math|numer|nombre|geometr|mesure|probleme/, "maths", "nombres"],
-  [
-    /ecriture|dictee|copie|production|graphisme|orthographe|grammaire/,
-    "francais",
-    normal => (/dictee/.test(normal) ? "ardoise" : "crayon"),
-  ],
-  [
-    /lecture|lire|son |code|comprehension|vocabulaire|litterature|poesie|recit|album|fluence|phonolog/,
-    "francais",
-    "livre",
-  ],
-  [
-    /eps|sport|piscine|natation|motricite|gym|danse|athle/,
-    "eps",
-    normal => (/piscine|natation/.test(normal) ? "vague" : "ballon"),
-  ],
-  [/anglais|english|langue/, "anglais", "bulle"],
-  [/musique|musical|chant|chorale|rythme|ronde/, "musique", "note"],
-  [/art|dessin|peinture|plastique/, "arts", "palette"],
-  [
-    /science|espace|temps|monde|vivant|matiere|histoire|geographie/,
-    "qlm",
-    normal => (/science|vivant|matiere/.test(normal) ? "loupe" : "globe"),
-  ],
-  [/emc|conseil|morale|civique|vie de classe|bilan/, "emc", "coeur"],
-  [/accueil|rituel|appel|date/, "rituel", "calendrier"],
-  [/francais/, "francais", "livre"],
-];
-/** La matière et l'icône d'une activité, devinées d'après son nom (« Dictée » → français, ardoise).
- *  @param {string} titre @returns {{type: string, icone: string}} */
-function devinerType(titre) {
-  const normal = texteDeRecherche(titre),
-    indice = INDICES_DES_MATIERES.find(([mots]) => mots.test(normal));
-  if (!indice) return { type: "rituel", icone: "etoile" };
-  const [, type, icone] = indice;
-  return { type, icone: typeof icone === "function" ? icone(normal) : icone };
-}
+/** Le type d'une activité, deviné d'après son titre (« Dictée » → francais) ; « rituel » si rien ne se reconnaît.
+ *  @param {string} titre @returns {string} */
+const devinerType = titre => reconnaitreLaMatiere(titre)?.type ?? "rituel";
+
+/** Le type de base d'une matière : elle-même, ou, pour une matière créée, celui que dit son nom (« Sciences et
+ *  technologie » → qlm). @param {string} matiere @returns {string} */
+const typeDeBase = matiere => (matiere in TYPES_BASE ? matiere : devinerType(typesActivites()[matiere]?.nom || ""));
+
+/** Le titre d'une activité dit-il sa matière ? Sinon, devinerType répond « rituel », faute de mieux. @param {string} titre */
+const titreDitSaMatiere = titre => !!reconnaitreLaMatiere(titre);
 
 /** La matière d'une activité, pour compter le temps par matière : un rituel compté dans une matière (s.compte, colonne
  *  « Compté en » de l'emploi du temps) prend cette matière, sinon son type.
@@ -193,7 +174,7 @@ function periodesDu(date) {
   );
 }
 /** SEMAINES A ET B (option, désactivée par défaut : edt.alternance = {actif, debut}) : une activité peut porter un autre
-   contenu en semaine B (s.b = {titre, type, icone, detail}). On compte les semaines de classe (une semaine de vacances ne
+   contenu en semaine B (enSemaineB = {titre, type, icone?, detail}). On compte les semaines de classe (une semaine de vacances ne
    compte pas) depuis la semaine A qui contient edt.alternance.debut (par défaut la rentrée). Rend "A", "B" ou null.
  *  @param {Date} date @returns {?("A"|"B")} */
 function semaineAB(date) {
@@ -214,11 +195,12 @@ function semaineAB(date) {
   } else for (let x = lundiDate; x < lundiDebut; x = ajouterJours(x, 7)) if (classe(x)) compte++;
   return compte % 2 ? "B" : "A";
 }
-/** le contenu d'une activité dans la semaine donnée (A : elle-même ; B : son contenu de semaine B, s'il en a un)
+/** le contenu d'une activité dans la semaine donnée (A : elle-même ; B : son contenu de semaine B, s'il en a un ; une
+ *  autre activité a son pictogramme à elle : celui choisi pour la semaine A n'y passe pas)
  *  @param {CreneauDuPlan} creneau @param {?string} semaine @returns {CreneauDuPlan} */
 const contenuAB = (creneau, semaine) =>
   semaine === "B" && creneau?.enSemaineB
-    ? { ...creneau, ...creneau.enSemaineB, enSemaineB: undefined, lettreSemaine: "B" }
+    ? { ...avecCetAutreContenu(creneau, creneau.enSemaineB), enSemaineB: undefined, lettreSemaine: "B" }
     : creneau;
 /** L'emploi du temps type d'un jour (semaine A ou B comprise), avec ses périodes particulières.
  *  @param {Date} date @returns {?CreneauDuPlan[]} les créneaux, ou null si ce jour de la semaine n'en a pas */
@@ -351,8 +333,7 @@ function pisteNiveau(date, niveau) {
       .map(creneau =>
         creneau.variantesParNiveau?.[niveau]
           ? {
-              ...sansSaFiche(creneau),
-              ...creneau.variantesParNiveau[niveau],
+              ...avecCetAutreContenu(sansSaFiche(creneau), creneau.variantesParNiveau[niveau]),
               variantesParNiveau: undefined,
               commun: true,
             }
@@ -383,7 +364,7 @@ function autresNiveaux(date, debut, fin) {
      si le plan d'aujourd'hui change, l'activité en cours reste la même (memoriserActivite / realignerDeroule) ;
    Dans un geste de Préparer, l'état d'avant est noté pour « Annuler » (preparer/annuler.js), sauf pour une écriture
    technique ({technique:true} : identifiants complétés, retour d'« Annuler »). Puis ⚓ « edt:change » ({edt} ou {jours}).
-   Les autres écritures de « cj » (imports des fichiers Word, bilans, archives) ne touchent pas aux plans : enregistrerCj.
+   Les autres écritures de « cj » (imports et lectures des fichiers Word, bilans, archives) ne touchent pas aux plans : enregistrerCj.
    ===================================================================== */
 /** Le seul point d'écriture de l'emploi du temps (ecrireEdt) et des jours préparés (ecrireCj, enregistrerCj). */
 const EdtDonnees = {
@@ -414,7 +395,8 @@ const EdtDonnees = {
     this.annoncer({ edt: true });
   },
   /** Enregistre le cahier journal. En mode remplaçant, les journées changées se rangent à part et celles de l'enseignant ne
-   *  bougent pas ; « enseignant » : elles viennent d'un cahier journal qu'il a déposé dans le dossier, donc de lui.
+   *  bougent pas. « enseignant » : c'est son programme à lui qui s'écrit, sans qu'il soit parti de la journée affichée (son
+   *  cahier journal Word, ou un rangement de Glacis) ; une journée du remplaçant reste devant, jusqu'à ce qu'il choisisse.
    *  @param {{jours?: Object<string, JourPrepare>}} donnees @param {string[]} [jours]
    *  @param {{technique?: boolean, enseignant?: boolean}} [options] */
   ecrireCj(donnees, jours = [], { technique, enseignant } = {}) {
@@ -426,7 +408,7 @@ const EdtDonnees = {
     else {
       Store.set("cj", donnees, { enseignant });
       // la journée que l'enseignant vient d'écrire part de ce qu'il voyait : celle du remplaçant n'a plus à passer devant
-      if (!ModeRemplacant.actif()) jours.forEach(jour => TravailRemplacant.ecrireProgramme(jour));
+      if (!enseignant) jours.forEach(jour => TravailRemplacant.ecrireProgramme(jour));
     }
     if (auj) /** @type {SuiviDuPlan} */ (this.suivi).realigner();
     this.annoncer({ jours });
@@ -476,7 +458,8 @@ const EdtDonnees = {
     plus.forEach(voir);
     return resultat;
   },
-  /* les jours dont le plan a changé et qui ont déjà un bilan : { jour : plan suivi } */
+  /* les jours dont le plan a changé et où quelque chose est déjà noté : { jour : plan suivi }. Un jour sans rien de noté,
+     même commencé, suit le nouvel emploi du temps. */
   /** @param {?Object<string, CreneauDuPlan[]>} avant @param {string} auj @returns {Promise<Object<string, CreneauDuPlan[]>>} */
   async plansAGeler(avant, auj) {
     /** @type {Object<string, CreneauDuPlan[]>} */
@@ -484,11 +467,11 @@ const EdtDonnees = {
     for (const [k, plan] of Object.entries(avant || {})) {
       if (JSON.stringify(plan) === JSON.stringify(edtType(dateDuTexte(k)))) continue;
       const j = k === auj ? jour() : await Store.lireCle(Store.cleJour(dateDuTexte(k)));
-      if (j?.deroule?.debut || j?.deroule?.journal?.length) gel[k] = plan;
+      if (j?.deroule?.journal?.length) gel[k] = plan;
     }
     return gel;
   },
-  /* après le changement : un jour commencé ou passé qui a un bilan (déroulé, coches, notes) garde le plan qu'il a suivi,
+  /* après le changement : aujourd'hui ou un jour passé qui a un bilan (coches, notes) garde le plan qu'il a suivi,
      pour que le bilan, le rapport et les archives restent justes. Renvoie le nombre de jours gardés et si aujourd'hui en fait partie. */
   /** @param {?Object<string, CreneauDuPlan[]>} avant @param {string} source @returns {Promise<{n: number, ajd: boolean}>} */
   async figer(avant, source) {
@@ -546,7 +529,7 @@ function assurerIdsCreneaux() {
     const x = structuredClone(copie),
       cles = Object.keys(x.jours || {}).filter(cle => manque(x.jours[cle]?.plan));
     cles.forEach(cle => Creneaux.ids(x.jours[cle].plan));
-    EdtDonnees.ecrireCj(x, cles, { technique: true });
+    EdtDonnees.ecrireCj(x, cles, { technique: true, enseignant: true });
     n++;
   }
   return n;
@@ -557,14 +540,18 @@ Crochets.sur("rafraichir", () => assurerIdsCreneaux());
 
 export {
   TYPES_BASE,
+  iconeRelue,
   typesActivites,
   appliquerCouleursTypes,
   devinerType,
+  typeDeBase,
+  titreDitSaMatiere,
   matiereDe,
   planDuJour,
   jourPrepare,
   periodesDu,
   semaineAB,
+  contenuAB,
   edtType,
   trierPlan,
   filPrincipal,

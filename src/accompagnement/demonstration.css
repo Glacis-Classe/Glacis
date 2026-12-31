@@ -36,6 +36,11 @@
 .demoPied > * {
   pointer-events: auto;
 }
+/* mode TBI : le coin est à la capsule « Écrire, Projecteur » (coeur/encre.css) */
+body.pageModeTableauInteractif .demoPied {
+  left: calc(2 * var(--rf-cible) + 2.2rem);
+  max-width: calc(100vw - 2 * var(--rf-cible) - 2.8rem);
+}
 .demoRuban {
   display: flex;
   align-items: center;

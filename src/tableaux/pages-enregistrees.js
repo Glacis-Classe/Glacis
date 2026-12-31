@@ -8,7 +8,8 @@
    (rituels/seances.js, qui reprend itemSeance et groupeSeances).
    Couche : fonctions (tableaux/).
    Données : écrit et lit les séances dans le dossier de la classe, Documents › tableaux (un fichier .tableau.json chacune,
-     par Store.ecrire) ; la liste des boutons dans les préférences, section « tableauPages » (par Prefs).
+     sous un nom encore libre : coeur/ranger-sans-remplacer.js) ; la liste des boutons dans les préférences, section
+     « tableauPages » (par Prefs).
    Accroches : écoute « tableau:rendu » (le menu suit le tableau affiché).
    Pourquoi ainsi : rendre() (177 lignes) est coupé en une fonction par élément de la barre
      (ligne, bouton, actions, fenêtre du menu, contenu), créés dans le même ordre qu'avant. */
@@ -22,7 +23,9 @@ import { toast } from "../coeur/messages.js";
 import { nomDeFichierSur } from "../coeur/noms-de-fichiers.js";
 import { ongletsDeuxRangs } from "../coeur/onglets.js";
 import { $, elementExige, esc, html } from "../coeur/page.js";
+import { raisonDeLaPanne } from "../coeur/pannes-du-dossier.js";
 import { Prefs } from "../coeur/preferences.js";
+import { rangerSansRemplacer } from "../coeur/ranger-sans-remplacer.js";
 import { Store } from "../coeur/stockage.js";
 import { maintenant, MOIS } from "../coeur/temps.js";
 import { HistoTab } from "./historique.js";
@@ -115,8 +118,13 @@ const ICONES_TYPES_TAB = {
  *  @type {MembresDesPages & ThisType<MembresDesPages>} */
 const PagesTab = {
   seancesRetrouvees: false,
+  /** Une liste neuve à chaque appel. Un fichier que deux postes ont retrouvé chacun de son côté n'y est qu'une fois. */
   liste() {
-    return Prefs.lire().tableauPages || [];
+    const liste = Prefs.lire().tableauPages || [];
+    return liste.filter(
+      (/** @type {SeanceEnregistree} */ page, /** @type {number} */ rang) =>
+        liste.findIndex((/** @type {SeanceEnregistree} */ autre) => autre.fichier === page.fichier) === rang
+    );
   },
   ecrireListe(liste) {
     Prefs.ecrire({ tableauPages: liste });
@@ -133,29 +141,29 @@ const PagesTab = {
     } catch {
       return;
     }
-    const liste = this.liste(),
-      connus = new Set(liste.map(page => page.fichier));
-    let n = 0;
+    const connus = new Set(this.liste().map(page => page.fichier)),
+      /** @type {SeanceEnregistree[]} */
+      retrouvees = [];
     for await (const [nom, poignee] of donnees.entries()) {
       if (!/\.tableau\.json$/i.test(nom) || nom.startsWith(".") || connus.has(nom)) continue;
       try {
         const data = JSON.parse(await (await /** @type {FichierDeLaClasse} */ (poignee).getFile()).text());
         if (!NOMS_DES_TABLEAUX[data.type]) continue;
-        liste.push({
+        retrouvees.push({
           id: "p" + Math.random().toString(36).slice(2, 8),
           nom: nom.replace(/\.tableau\.json$/i, ""),
-          couleur: PAGES_COUL[liste.length % PAGES_COUL.length],
+          couleur: PAGES_COUL[(connus.size + retrouvees.length) % PAGES_COUL.length],
           type: data.type,
           fichier: nom,
           date: data.date,
         });
-        n++;
       } catch (e) {
         JournalErreurs.rattrapee(e, "séance de tableau illisible : " + nom);
       }
     }
-    if (n) {
-      this.ecrireListe(liste);
+    // la liste a pu changer pendant la lecture (une séance enregistrée, un autre poste) : liste() écarte ce qui y est déjà
+    if (retrouvees.length) {
+      this.ecrireListe([...this.liste(), ...retrouvees]);
       this.rendre();
     }
   },
@@ -193,12 +201,11 @@ const PagesTab = {
         if ($("#tbPgPop")?.matches(":popover-open")) this.placerMenu();
       });
     }
-    this.retrouver();
+    this.retrouver().catch(erreur => JournalErreurs.rattrapee(erreur, "tableaux : séances à retrouver"));
   },
   /* le contenu du menu : les séances rangées par tableau, celui affiché d'abord, puis dans l'ordre des onglets */
   remplirMenu(menu, popover, liste, type) {
-    menu.innerHTML = html`${svg("fichier")}<span>Séances</span><span class="seancesCompte">${liste.length}</span><svg class="seancesChevron"
-      viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>`;
+    menu.innerHTML = html`${svg("fichier")}<span>Séances</span><span class="seancesCompte">${liste.length}</span>${svg("bas", "seancesChevron")}`;
     menu.title = "Séances enregistrées des tableaux, rangées par tableau";
     /** Dit quand la séance a été enregistrée. @param {SeanceEnregistree} x */
     const quand = x => {
@@ -261,20 +268,29 @@ const PagesTab = {
     popover.style.top = rect.bottom + 8 + "px";
     popover.style.maxHeight = Math.max(160, Math.min(560, innerHeight - rect.bottom - 24)) + "px";
   },
-  /** Supprime une page enregistrée. */
+  /** Supprime une séance enregistrée : elle quitte la liste, puis son fichier s'efface. Coupée entre les deux, elle est
+   *  retrouvée au prochain démarrage (retrouver). */
   async supprimer(id) {
-    const liste = this.liste(),
-      x = liste.find(seance => seance.id === id);
+    const x = this.liste().find(seance => seance.id === id);
     if (!x) return;
     this.fermerMenu();
+    if (!Store.dir)
+      return toast(`Connectez le dossier « ${DOSSIER_NOM} » (Réglages) pour supprimer une séance.`, "warn");
     if (!(await Dialogue.confirmer(`Supprimer la séance « ${esc(x.nom)} » ?`, { ok: "Supprimer", danger: true })))
       return;
-    this.ecrireListe(liste.filter(seance => seance.id !== id));
-    // le fichier de la séance peut manquer déjà (ou le dossier être inaccessible) : la séance sort de la liste, rien d'autre à défaire
-    await Store.sousDossier(["documents", "tableaux"], false)
-      .then(dossier => dossier.removeEntry(x.fichier))
-      .catch(() => undefined);
+    this.ecrireListe(this.liste().filter(seance => seance.fichier !== x.fichier));
     this.rendre();
+    try {
+      await Store.vider();
+      await (await Store.sousDossier(["documents", "tableaux"], false)).removeEntry(x.fichier);
+    } catch (erreur) {
+      // un fichier déjà parti n'est pas une panne ; sinon la séance est toujours là, et le menu la montre
+      if (/** @type {Error} */ (erreur).name !== "NotFoundError") {
+        this.ecrireListe([...this.liste(), x]);
+        this.rendre();
+        return toast(`« ${x.nom} » n'a pas pu être supprimée : ${raisonDeLaPanne(erreur)}.`, "warn");
+      }
+    }
     toast("Séance supprimée.");
   },
   /** Les réglages à enregistrer pour l'écran en cours. */
@@ -364,26 +380,33 @@ const PagesTab = {
       liste = this.liste();
     const reponse = await this.fenetre({
       titre: "Enregistrer cette séance",
-      nom: `${NOMS_DES_TABLEAUX[prefs.type]} ${instant.getDate()} ${MOIS[instant.getMonth()]}`,
+      nom: `${NOMS_DES_TABLEAUX[prefs.type]} ${jourEcrit(instant)} ${MOIS[instant.getMonth()]}`,
       couleur: PAGES_COUL[liste.filter(page => page.type === prefs.type).length % PAGES_COUL.length],
     });
     if (!reponse) return;
-    let fichier = this.fichier(reponse.nom);
-    for (let k = 2; liste.some(page => page.fichier === fichier); k++) fichier = this.fichier(`${reponse.nom} (${k})`);
+    const contenu = JSON.stringify(this.donnees());
+    /** @type {string} le nom que le fichier a reçu */
+    let fichier;
     try {
-      await Store.ecrire("documents/tableaux/" + fichier, JSON.stringify(this.donnees()));
+      const dossier = await Store.sousDossier(["documents", "tableaux"], true),
+        demande = new File([contenu], this.fichier(reponse.nom)),
+        reserves = this.liste().map(page => page.fichier);
+      ({ nom: fichier } = await rangerSansRemplacer(dossier, demande, reserves));
     } catch (e) {
-      return toast("Enregistrement impossible : " + /** @type {Error} */ (e).message, "warn");
+      return toast(`Enregistrement impossible : ${raisonDeLaPanne(e)}.`, "warn");
     }
-    liste.push({
-      id: "p" + Date.now().toString(36),
-      nom: reponse.nom,
-      couleur: reponse.couleur,
-      type: prefs.type,
-      fichier,
-      date: instant.toISOString(),
-    });
-    this.ecrireListe(liste);
+    // la liste d'avant la fenêtre peut dater : un autre poste y a peut-être ajouté une séance entre-temps
+    this.ecrireListe([
+      ...this.liste(),
+      {
+        id: "p" + Date.now().toString(36),
+        nom: reponse.nom,
+        couleur: reponse.couleur,
+        type: prefs.type,
+        fichier,
+        date: instant.toISOString(),
+      },
+    ]);
     this.rendre();
     toast(`Séance enregistrée : « ${reponse.nom} » est dans le menu « Séances ».`);
   },
@@ -391,7 +414,13 @@ const PagesTab = {
   async ouvrir(id) {
     const x = this.liste().find(seance => seance.id === id);
     if (!x) return;
-    const texte = await Store.lire("documents/tableaux/" + x.fichier);
+    /** @type {string | null} */
+    let texte;
+    try {
+      texte = await Store.lire("documents/tableaux/" + x.fichier, true);
+    } catch (erreur) {
+      return toast(`Glacis ne peut pas lire la séance « ${x.nom} » (${raisonDeLaPanne(erreur)}).`, "warn");
+    }
     if (!texte)
       return toast(
         `Séance introuvable dans Documents › tableaux (${x.fichier}). Elle a peut-être été déplacée ou supprimée.`,
@@ -407,24 +436,24 @@ const PagesTab = {
   },
   /** Modifie le nom ou la couleur d'une séance enregistrée. */
   async modifier(id) {
-    const liste = this.liste(),
-      x = liste.find(seance => seance.id === id);
+    const x = this.liste().find(seance => seance.id === id);
     if (!x) return;
     const reponse = await this.fenetre({ titre: "Séance enregistrée", nom: x.nom, couleur: x.couleur, existe: true });
     if (!reponse) return;
     if (reponse.action === "sup") return this.supprimer(id);
+    if (!this.liste().some(seance => seance.id === id))
+      return toast(`« ${x.nom} » vient d'être supprimée sur un autre poste : rien n'est changé.`, "warn");
     if (reponse.action === "rem") {
       if (Tableau.prefs().type !== x.type) return toast("Affichez d'abord le bon tableau.", "warn");
       try {
         await Store.ecrire("documents/tableaux/" + x.fichier, JSON.stringify(this.donnees()));
         toast(`« ${x.nom} » remplacée par le tableau affiché.`);
       } catch (e) {
-        return toast("Enregistrement impossible : " + /** @type {Error} */ (e).message, "warn");
+        return toast(`Enregistrement impossible : ${raisonDeLaPanne(e)}.`, "warn");
       }
     }
-    x.nom = reponse.nom;
-    x.couleur = reponse.couleur;
-    this.ecrireListe(liste);
+    const { nom, couleur } = reponse;
+    this.ecrireListe(this.liste().map(seance => (seance.id === id ? { ...seance, nom, couleur } : seance)));
     this.rendre();
   },
 };

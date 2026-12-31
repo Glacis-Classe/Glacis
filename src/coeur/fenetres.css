@@ -222,6 +222,12 @@ body.modeImpression #fenetresReduites,
 .sautDePageWord {
   display: none;
 }
+/* des lettres creuses, comme Word et LibreOffice les dessinent : leur contour, et du blanc dedans */
+.lettresCreuses {
+  -webkit-text-fill-color: var(--rf-blanc);
+  -webkit-text-stroke: 0.05em currentcolor;
+  paint-order: stroke fill;
+}
 .fenetreDocumentImage {
   position: absolute;
   inset: 0;

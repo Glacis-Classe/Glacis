@@ -178,7 +178,7 @@
   padding: 0.32rem 0.5rem 0.3rem 0.45rem;
   overflow: hidden;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto auto; /* sur la ligne de l'heure : trombone, puis coche */
   grid-template-rows: max-content max-content minmax(0, 1fr);
   column-gap: 0.4rem;
   align-content: start;
@@ -210,6 +210,10 @@
   width: 1.1rem;
   height: 1.1rem;
 }
+.grilleCarteTitre,
+.grilleParagrapheDeTitres {
+  grid-column: 2 / -1;
+}
 .grilleCarteTitre {
   font-weight: 700;
   font-size: 0.98rem;
@@ -221,6 +225,7 @@
   -webkit-box-orient: vertical;
 }
 .grilleCarteHoraire {
+  grid-area: 2 / 2;
   font-size: max(0.8rem, 13px);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -269,13 +274,13 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
+  margin-right: auto; /* le reste se range à droite */
 }
 .grilleCarte.carteSurUneLigne .grilleCarteHoraire {
   flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  margin-left: auto;
   font-size: max(0.76rem, 13px);
 }
 .grilleCarte.carteSurUneLigne .grilleParagrapheDeTitres {
@@ -498,7 +503,7 @@
   font: inherit;
   font-weight: 400;
   color: var(--ink);
-  background: var(--paper);
+  background-color: var(--paper);
 }
 .grilleChoixDeMatiere {
   display: flex;
@@ -629,9 +634,7 @@
 }
 .grilleCarte.ok::after {
   content: "✓";
-  position: absolute;
-  top: 0.15rem;
-  right: 0.4rem;
+  grid-area: 2 / 4;
   font-size: max(0.75rem, 13px);
   font-weight: 800;
   color: var(--c);
@@ -689,9 +692,7 @@ body.grilleGesteEnCours * {
   inset: 0 -1.5rem -0.3rem;
 }
 .grilleCarteRessources {
-  position: absolute;
-  right: 0.35rem;
-  bottom: 0.15rem;
+  grid-area: 2 / 3;
   font-size: max(0.7rem, 13px);
 }
 .grilleBandesDeCreneaux {
@@ -1115,6 +1116,9 @@ body.leger .grilleCarte {
   border-radius: var(--eg-r-04);
   background: color-mix(in srgb, var(--accent) 16%, var(--eg-blanc));
   color: var(--accent);
+}
+.grilleCarte.carteSurUneLigne .grilleBadgeSemainesAlternees {
+  position: static;
 }
 .grilleBadgeSemainesAlternees[data-lettre-semaine="B"] {
   background: var(--accent);

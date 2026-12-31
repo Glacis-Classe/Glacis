@@ -9,7 +9,9 @@ import { attributOdt, ODT_NS, proprieteOdt } from "../coeur/fichiers-odt.js";
 import { estFondSombre, estPoliceDePictogrammes, estSombreEcrite } from "./encre-sombre.js";
 
 /** L'écriture en cours, qui passe d'un passage à ceux qu'il contient. encre : « #rrggbb », « auto » ou null (rien n'est
- *  dit) ; fond : vrai s'il est foncé. @typedef {{encre: ?string, fond: boolean, souligne: boolean, police: ?string}} EcritureOdt */
+ *  dit) ; fond : la couleur derrière elle (« rrggbb », null : aucune) ; fondDuPassage : elle est écrite sur le
+ *  passage lui-même, ou sur un passage qui le contient.
+ *  @typedef {{encre: ?string, fond: ?string, fondDuPassage: boolean, souligne: boolean, police: ?string}} EcritureOdt */
 /** Un fond : le groupe de propriétés où il s'écrit, et la famille de style. @typedef {[string, string]} FondOdt */
 
 /** Ce qui peut poser un fond derrière un paragraphe, selon le nom de l'élément. @type {Map<string, FondOdt>} */
@@ -20,8 +22,8 @@ const FONDS_ODT = new Map([
   ["section", ["section", "section-properties"]],
 ]);
 
-/** Un fond écrit en couleur : vrai si foncé, faux si clair, null s'il est transparent. @param {?string} couleur */
-const fondEcrit = couleur => (couleur && couleur !== "transparent" ? estFondSombre(couleur) : null);
+/** Un fond écrit en couleur, « rrggbb » ; null s'il est transparent. @param {?string} couleur */
+const fondEcrit = couleur => /^#([0-9a-f]{6})$/i.exec(couleur ?? "")?.[1].toLowerCase() ?? null;
 
 /** L'encre d'une suite de styles. @param {Element[]} chaine @returns {?string} */
 function encreDesStyles(chaine) {
@@ -39,16 +41,18 @@ function ecritureAvecStyle(autour, chaine) {
   const texte = /** @type {(espace: import("../coeur/fichiers-odt.js").EspaceOdt, nom: string) => ?string} */ (
       (espace, nom) => proprieteOdt(chaine, "text-properties", espace, nom)
     ),
-    trait = texte("style", "text-underline-style");
+    trait = texte("style", "text-underline-style"),
+    fond = fondEcrit(texte("forme", "background-color"));
   return {
     encre: encreDesStyles(chaine) ?? autour.encre,
-    fond: fondEcrit(texte("forme", "background-color")) ?? autour.fond,
+    fond: fond ?? autour.fond,
+    fondDuPassage: fond !== null || autour.fondDuPassage,
     souligne: trait === null ? autour.souligne : trait !== "none",
     police: texte("style", "font-name") ?? texte("forme", "font-family") ?? autour.police,
   };
 }
 
-/** Le fond d'une forme ou d'un cadre. @param {Element[]} chaine ses styles @returns {?boolean} */
+/** Le fond d'une forme ou d'un cadre. @param {Element[]} chaine ses styles @returns {?string} */
 function fondDeLaForme(chaine) {
   const lire = /** @type {(espace: import("../coeur/fichiers-odt.js").EspaceOdt, nom: string) => ?string} */ (
       (espace, nom) => proprieteOdt(chaine, "graphic-properties", espace, nom)
@@ -81,16 +85,19 @@ function ecritureDuParagraphe(paragraphe, chaineDe) {
     }
   }
   const propres = chaine.filter(style => !depart.includes(style));
-  return [depart, forme, propres].reduce(ecritureAvecStyle, {
+  const ecriture = [depart, forme, propres].reduce(ecritureAvecStyle, {
     encre: null,
-    fond: fond === true,
+    fond,
+    fondDuPassage: false,
     souligne: false,
     police: null,
   });
+  return { ...ecriture, fondDuPassage: false };
 }
 
 /** Vrai si les lettres de cette écriture peuvent recevoir les couleurs. @param {EcritureOdt} ecriture */
-const recoloriableOdt = ({ encre, fond }) => !fond && (!encre || encre === "auto" || estSombreEcrite(encre));
+const recoloriableOdt = ({ encre, fond }) =>
+  !(fond && estFondSombre(fond)) && (!encre || encre === "auto" || estSombreEcrite(encre));
 
 /** Vrai si ses « lettres » sont des dessins. @param {EcritureOdt} ecriture */
 const pictogrammesOdt = ({ police }) => estPoliceDePictogrammes(police);

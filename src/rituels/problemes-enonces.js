@@ -6,6 +6,7 @@
    Accroches : aucune.
    Pourquoi ainsi : le grand « switch » de Probleme.fabriquer (433 lignes) est devenu une table par type ; un type inconnu
      donne l'énoncé « prixTotal », comme l'ancien cas par défaut. */
+import { melanger } from "../coeur/hasard.js";
 import { esc } from "../coeur/page.js";
 import { PB_MOMENTS, PB_SCENES } from "./problemes-donnees.js";
 import { ENONCES_COMPARAISONS } from "./problemes-enonces-comparaisons.js";
@@ -55,7 +56,7 @@ const ENONCES = {
   tout({ A: prenomA, objetTire: objet, M: maximum, U: grasAccorde, Q: accorde, schemaPartiesTout: partiesTout }) {
     const quantiteA = alea(1, maximum - 1),
       quantiteB = alea(1, maximum - quantiteA),
-      [lieu1, lieu2] = [...objet.lieux].sort(() => Math.random() - 0.5);
+      [lieu1, lieu2] = melanger(objet.lieux);
     return {
       texte: `${esc(prenomA)} a ${grasAccorde(quantiteA, objet.pluriel)} ${lieu1} et ${grasAccorde(quantiteB, objet.pluriel)} ${lieu2}. Combien ${avecDe(objet.pluriel)} a ${esc(prenomA)} en tout ?`,
       reponse: `${prenomA} a ${accorde(quantiteA + quantiteB, objet.pluriel)} en tout.`,
@@ -77,7 +78,7 @@ const ENONCES = {
     const total = alea(3, maximum),
       quantiteA = alea(1, total - 2),
       quantiteB = total - quantiteA,
-      [lieu1, lieu2] = [...objet.lieux].sort(() => Math.random() - 0.5);
+      [lieu1, lieu2] = melanger(objet.lieux);
     return {
       texte: `${esc(prenomA)} a ${grasAccorde(total, objet.pluriel)} en tout. ${gras(quantiteA)} ${quantiteA > 1 ? "sont" : "est"} ${lieu1}, les autres sont ${lieu2}. Combien ${avecDe(objet.pluriel)} sont ${lieu2} ?`,
       reponse: `${quantiteB} ${quantiteB > 1 ? objet.pluriel : objet.pluriel.replace(/s\b/g, "")} ${quantiteB > 1 ? "sont" : "est"} ${lieu2}.`,
@@ -268,9 +269,7 @@ const ENONCES = {
   prixTotal({ A: prenomA, M: maximum, U: grasAccorde, Q: accorde, schemaPartiesTout: partiesTout }) {
     const quantiteA = alea(1, maximum - 1),
       quantiteB = alea(1, maximum - quantiteA),
-      [jouet1, jouet2] = [...["un livre", "une balle", "un ballon", "un puzzle", "une toupie", "un crayon"]].sort(
-        () => Math.random() - 0.5
-      );
+      [jouet1, jouet2] = melanger(["un livre", "une balle", "un ballon", "un puzzle", "une toupie", "un crayon"]);
     return {
       texte: `${esc(prenomA)} achète ${jouet1} à ${grasAccorde(quantiteA, "euros")} et ${jouet2} à ${grasAccorde(quantiteB, "euros")}. Combien coûtent les deux jouets ensemble ?`,
       reponse: `Les deux jouets coûtent ${accorde(quantiteA + quantiteB, "euros")}.`,

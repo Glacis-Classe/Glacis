@@ -1,6 +1,6 @@
 /* Notes : l'onglet « Notes » du panneau Rappels, à la manière d'un bloc-notes (titre, texte ou liste à cocher, couleur,
    épinglée, archivée, recherche), chaque note pouvant porter un rappel visuel (un jour précis, chaque semaine ou chaque
-   jour de classe : ce jour-là le « ! » devient jaune jusqu'à ce qu'on la coche).
+   jour de classe : ce jour-là la cloche de la barre devient jaune jusqu'à ce qu'on la coche).
    Couche : fonctions (entete/). Emploie rappels.js (Rappels : liste, édition, sauvegarde), entete-couleurs.js et le socle
      (norm : recherche sans accents) ; s'inscrit auprès de Rappels (Rappels.declarerOngletNotes), qui l'appelle.
    Données : aucune qui lui soit propre : les notes sont rangées avec les alarmes dans reglages/rappels.json (type
@@ -42,11 +42,11 @@ const NT_COULEURS = [
 /* l'onglet : la phrase quand aucune note n'est montrée */
 const AUCUNE_NOTE =
   "Aucune note. Une idée, une liste de matériel, un message pour les parents : « ＋ Nouvelle note ». " +
-  "Un rappel visuel (le « ! » jaune) est possible pour chaque note.";
+  "Un rappel visuel (la cloche jaune, en haut) est possible pour chaque note.";
 /* l'onglet, en archives : le bandeau qui explique les archives et ramène aux notes (la page ferme le bloc : fermerArchivesHtml) */
 function enTeteDesArchivesHtml() {
   const explication =
-    "elles n'allument plus le « ! » ; la flèche de retour sur une note pour la remettre avec les autres";
+    "elles n'allument plus la cloche ; la flèche de retour sur une note pour la remettre avec les autres";
   const titre = html`<div class="noteArchivesZone"><div class="noteArchivesEnTete"><b>${svg("archives", "iconeSvg iconeDansTexte")}Notes archivées</b>`;
   const retour = html`<span class="small">${explication}</span><button class="btn mini" data-ntretour>${svg("annuler")} Revenir aux notes</button></div>`;
   return html`${titre}${retour}`;
@@ -83,7 +83,8 @@ function pastilleDuRappelHtml(x, etat) {
   if (etat === "actif") classe = " on";
   else if (etat === "fait") classe = " fait";
   const fait = etat === "fait" ? " · fait" : "";
-  return html`<span class="pastilleRappelNote${classe}" title="Rappel visuel : le « ! » devient jaune ces jours-là">🔔 ${Rappels.resume(x)}${fait}</span>`;
+  const cloche = svg("cloche", "iconeSvg iconeDansTexte");
+  return html`<span class="pastilleRappelNote${classe}" title="Rappel visuel : la cloche du haut devient jaune ces jours-là">${cloche}${Rappels.resume(x)}${fait}</span>`;
 }
 /* une carte : épingler, archiver (ou sortir des archives), supprimer */
 /** @param {Rappel} x */
@@ -185,7 +186,7 @@ const Notes = /** @type {MembresDesNotes} */ (
     epingleesHtml(epinglees, autres, jourIso) {
       const cartes = epinglees.map(/** @param {Rappel} epinglee */ epinglee => this.carte(epinglee, jourIso));
       const titreAutres = autres.length ? html`<div class="noteSection">Autres</div>` : "";
-      return html`<div class="noteSection">📌 Épinglées</div><div class="noteGrille">${cartes}</div>${titreAutres}`;
+      return html`<div class="noteSection">${svg("epingle", "iconeSvg iconeDansTexte")}Épinglées</div><div class="noteGrille">${cartes}</div>${titreAutres}`;
     },
     /** Dessine la carte d'une note : titre, texte ou liste à cocher, rappel et boutons. */
     /** @param {Rappel} x @param {string} jourIso */
@@ -268,7 +269,7 @@ const Notes = /** @type {MembresDesNotes} */ (
               n.archive = !n.archive;
               if (n.archive) n.epingle = false;
             });
-            toast(this.archives ? "Note sortie des archives." : "Note archivée (🗃 Archives pour la retrouver).");
+            toast(this.archives ? "Note sortie des archives." : "Note archivée (« Archives » pour la retrouver).");
           })
       );
       elementsDe(conteneur, "[data-nsup]").forEach(

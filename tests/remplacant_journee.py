@@ -2,11 +2,12 @@
 activités, change la journée, laisse un message ; les données sensibles restent fermées à l'écran et dans le stockage, et le
 programme de l'enseignant n'est pas touché. Glacis fermé puis rouvert reprend le remplacement. Au retour, l'enseignant (son
 code, ou une question sans code) trouve « Pendant votre absence » : le message, l'appel, la journée changée qu'il garde ou
-non. Classe fictive de huit élèves, mardi 10 et jeudi 12 novembre 2026."""
+non. Une autre fenêtre de Glacis, où l'enseignant écrivait, suit le remplacement du début à la fin. Classe fictive de huit
+élèves, mardi 10 et jeudi 12 novembre 2026."""
 
-import asyncio, sys
+import asyncio, json, sys
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier
+from commun import mettre_l_ordinateur_a, url, lancer, verifier
 
 CODE = "1234"
 MARDI, JEUDI = "2026-11-10", "2026-11-12"
@@ -29,6 +30,11 @@ PREPARER_LA_CLASSE = """async avecUnCode => {
     competences: [{id:'lire', disc:'francais', lib:'Lire des syllabes', per:[2], niv:'CP'}], evals: {lire: {Alice: {code:'A'}}}});
   Store.set('jour:2026-11-09', {date:'2026-11-09', absents:['Hugo'], messageRemplacant:'Message du lundi',
     appel: {matin:{absents:['Hugo'], valide:'2026-11-09T08:35:00'}, apm:null, retards:{matin:[],apm:[]}, motifs:{Hugo:{motif:'malade'}}}});
+  Store.set('jour:2026-11-10', {date:'2026-11-10', absents:['Emma'],
+    appel: {matin:{absents:['Emma'], valide:null}, apm:null, retards:{matin:[],apm:[]}, motifs:{Emma:{motif:'Motif donné', note:'Prévenir la cantine'}}}});
+  Store.set('plans', {courant: 'p1', voisins: {}, plans: [{id:'p1', nom:'Salle 4', salle:{largeur:900, profondeur:700}, gauchers:[], police:'script',
+    meubles: [{id:'t1', type:'double', x:300, y:300, rotation:0, places:[null,null]}],
+    regles: [{type:'separer', eleve:'Alice', autreEleve:'Bastien', force:'obligatoire'}]}]});
   Store.set('prefs', {...Store.get('prefs'), infosRemplacant: 'Merci de votre venue.',
     ...(avecUnCode ? {codeHash: await Code.empreinte('1234')} : {})});
   await Store.vider();
@@ -42,7 +48,9 @@ LIRE_LE_FICHIER = """async chemin => {
 
 
 async def ouvrir_glacis(page, instant):
-    """Ouvre (ou rouvre) Glacis à cet instant et attend que le dossier de la classe soit relu."""
+    """Ouvre (ou rouvre) Glacis à cet instant et attend que le dossier de la classe soit relu. L'ordinateur est à la même
+    date que l'adresse : un remplaçant ne tient que la vraie journée (coeur/droits-acces.js)."""
+    await mettre_l_ordinateur_a(page, instant)
     await page.goto(url() + f"?t={instant}")
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.wait_for_timeout(300)
@@ -74,6 +82,62 @@ async def entrer_sans_code(page, avec_un_code):
     await page.evaluate("Panneaux.fermer('remp'), 0")
 
 
+TEXTE_EN_COURS = "Voir la maîtresse du CP d'à côté"
+
+
+async def ecrire_dans_une_autre_fenetre(contexte, avec_un_code, erreurs):
+    """L'enseignant a laissé une seconde fenêtre ouverte : un texte pas encore enregistré, au-dessus de ses résultats."""
+    autre = await contexte.new_page()
+    autre.set_default_timeout(10000)
+    autre.on("pageerror", lambda erreur: erreurs.append(str(erreur)))
+    await ouvrir_glacis(autre, f"{MARDI}T10:20")
+    await autre.click("#btnStart")
+    if avec_un_code:
+        await taper_le_code(autre)
+    await autre.wait_for_function("document.querySelector('#start').classList.contains('hidden')")
+    await autre.evaluate("Resultats.ouvrir(), 0")
+    await autre.locator("#vueResultats", has_text="Lire des syllabes").wait_for()
+    await autre.evaluate("Deroule.note(0, creneaux(maintenant())[0]), 0")
+    await autre.wait_for_timeout(150)  # le champ prend le curseur
+    await autre.fill(".fenetreDialogue #champTexteDialogue", TEXTE_EN_COURS)
+    return autre
+
+
+async def verifier_que_l_autre_fenetre_suit(autre):
+    """Le remplacement vient de commencer ailleurs : ici aussi, tout ce qui est à l'enseignant se ferme et ne s'écrit plus."""
+    await autre.wait_for_function("ModeRemplacant.actif() && !document.querySelector('.fenetreDialogue')")
+    await autre.locator("#vueResultats .donneesFermees").wait_for()
+    await autre.wait_for_timeout(1500)  # un texte gardé se montrerait à la seconde suivante
+    contenu = await autre.evaluate(
+        "document.body.innerText + [...document.querySelectorAll('textarea')].map(champ => champ.value)"
+    )
+    verifier(
+        TEXTE_EN_COURS not in contenu and "Lire des syllabes" not in contenu,
+        "ni le texte en cours ni les résultats ne se lisent dans l'autre fenêtre",
+    )
+    verifier(
+        await autre.evaluate("(Store.set('edt', {jours: {}}), Object.keys(Store.get('edt').jours).length)") == 4,
+        "l'emploi du temps de l'enseignant ne s'y change plus",
+    )
+
+
+async def verifier_que_l_autre_fenetre_revient(autre, avec_un_code):
+    """L'enseignant a repris la classe ailleurs : ici le mode est quitté, mais il faut encore le code ; puis son texte est rendu."""
+    await autre.wait_for_function("!ModeRemplacant.actif()")
+    if avec_un_code:
+        await autre.wait_for_timeout(1500)
+        verifier(
+            await autre.evaluate("[Code.permet(), !!document.querySelector('#texteDialogueRendu')]") == [False, False],
+            "l'autre fenêtre reste verrouillée",
+        )
+        await autre.evaluate("Resultats.ouvrir(), 0")
+        await taper_le_code(autre)
+    await autre.locator("#texteDialogueRendu").wait_for()
+    verifier(await autre.input_value("#texteDialogueRendu") == TEXTE_EN_COURS, "le texte en cours est rendu")
+    verifier(await autre.evaluate("Store.get('resultats').evals.lire?.Alice?.code") == "A", "ses résultats aussi")
+    await autre.close()
+
+
 async def verifier_ce_qui_est_ferme(page):
     """Résultats, jours passés, cantine des autres jours et règles des groupes : fermés, et l'écran le dit."""
     verifier(
@@ -102,7 +166,9 @@ async def verifier_ce_qui_est_ferme(page):
     await page.wait_for_timeout(200)
     texte = await page.locator("#panneau-tirage").inner_text()
     verifier("Ses règles s'appliquent" in texte, f"règles des groupes réservées, mais appliquées : {texte[:300]}")
-    await page.evaluate("Panneaux.fermer('tirage'), Docs.ouvrirPanneau(), 0")
+    await page.evaluate("Panneaux.fermer('tirage'), 0")
+    await verifier_le_plan_de_classe(page)
+    await page.evaluate("Docs.ouvrirPanneau(), 0")
     await page.locator("#documentsOuvrirSansImporter").wait_for()
     verifier(
         await page.locator("#documentsImporter").count() == 0,
@@ -111,9 +177,26 @@ async def verifier_ce_qui_est_ferme(page):
     await page.evaluate("Panneaux.fermer('documents'), 0")
 
 
-async def tenir_la_journee(page):
-    """L'appel, le bilan des activités, une activité remplacée par une autre, le message."""
+async def verifier_le_plan_de_classe(page):
+    """Le plan de classe se voit et se refait, sans dire qui l'enseignant sépare, ni à l'écran, ni dans un message."""
+    await page.evaluate("Preparer.ouvrir('plan'), 0")
+    await page.locator("#planClasseFormulaire", has_text="Ses règles s'appliquent").wait_for()
+    message = await page.evaluate("""() => { let dit = ''; Crochets.sur('message', texte => (dit = String(texte)));
+      Plan.annoncerPlacement({viol: Plan.courant().regles}); return dit; }""")
+    verifier(
+        await page.locator(".reglePlanDeClasse, #planAjouterRegle").count() == 0
+        and "ne peuvent pas" in message
+        and "Alice" not in message,
+        f"règles du plan de classe réservées, mais appliquées : {message}",
+    )
+
+
+async def refaire_l_appel(page):
+    """L'appel de l'enseignant, avec une absence prévue, est refait par le remplaçant, qui ne voit pas les motifs."""
     await page.click("#chipPresents")
+    await page.click("#appelRefaire")
+    await page.click(".fenetreDialogue [data-ok]")
+    await page.click("#appelNoms [data-eleve=Emma]")
     await page.click("#appelNoms [data-eleve=Driss]")
     verifier(
         await page.locator("#panneau-appel select").count() == 0,
@@ -121,6 +204,10 @@ async def tenir_la_journee(page):
     )
     await page.click("#appelValider")
     await page.evaluate("Panneaux.fermer('appel'), 0")
+
+
+async def tenir_la_journee(page):
+    """Le bilan des activités, une activité remplacée par une autre, le message."""
     await page.evaluate("""(async () => { const plan = creneaux(maintenant());
       await Deroule.statut(0, plan[0], 'fait'); await Deroule.statut(1, plan[1], 'partiel'); })()""")
     await page.click("#chipRemp")
@@ -150,16 +237,32 @@ async def tenir_la_journee(page):
     await page.evaluate("Store.set('prefs', {...Store.get('prefs'), theme: 'essai'}); Store.vider()")
 
 
+def sans_les_archives(texte):
+    """Le cahier journal sans la date de ses copies Word : Glacis les écrit huit secondes après son ouverture, donc parfois
+    avant l'arrivée du remplaçant, sur une machine chargée."""
+    cahier = json.loads(texte)
+    cahier.pop("archives", None)
+    return cahier
+
+
 async def verifier_le_dossier(page, cahier_avant):
     """Dans le dossier : le programme de l'enseignant est intact, le travail du remplaçant est rangé à côté."""
     await page.wait_for_timeout(300)
     lire = lambda chemin: page.evaluate(LIRE_LE_FICHIER, chemin)
-    verifier(await lire("cahier-journal/journees.json") == cahier_avant, "cahier journal de l'enseignant intact")
+    verifier(
+        sans_les_archives(await lire("cahier-journal/journees.json")) == sans_les_archives(cahier_avant),
+        "cahier journal de l'enseignant intact",
+    )
     travail = await lire("suivi/remplacement.json")
     verifier("Chant de fête" in travail and MARDI in travail, f"journée changée rangée à part : {travail[:200]}")
     verifier('"A"' in await lire("resultats/resultats.json"), "résultats intacts")
     verifier("essai" not in await lire("reglages/preferences.json"), "un réglage du remplaçant n'est pas enregistré")
-    verifier("Driss" in await lire(f"suivi/{MARDI}.json"), "l'appel du jour est enregistré")
+    appel = json.loads(await lire(f"suivi/{MARDI}.json"))["appel"]
+    verifier(sorted(appel["matin"]["absents"]) == ["Driss", "Emma"], f"l'appel du jour est enregistré : {appel}")
+    verifier(
+        appel["motifs"]["Emma"] == {"motif": "Motif donné", "note": "Prévenir la cantine"},
+        f"l'appel refait garde le motif et la note de l'enseignant : {appel['motifs']}",
+    )
 
 
 async def reprendre_apres_une_fermeture(page):
@@ -224,12 +327,16 @@ async def jouer_la_journee(navigateur, avec_un_code, erreurs):
     await page.evaluate(PREPARER_LA_CLASSE, avec_un_code)
     cahier_avant = await page.evaluate(LIRE_LE_FICHIER, "cahier-journal/journees.json")
     await ouvrir_glacis(page, f"{MARDI}T10:20")
+    autre = await ecrire_dans_une_autre_fenetre(contexte, avec_un_code, erreurs)
     await entrer_sans_code(page, avec_un_code)
+    await verifier_que_l_autre_fenetre_suit(autre)
     await verifier_ce_qui_est_ferme(page)
+    await refaire_l_appel(page)
     await tenir_la_journee(page)
     await verifier_le_dossier(page, cahier_avant)
     await reprendre_apres_une_fermeture(page)
     await revenir_en_enseignant(page, avec_un_code)
+    await verifier_que_l_autre_fenetre_revient(autre, avec_un_code)
     await revoir_l_absence(page)
     print("journée de remplacement", "avec un code" if avec_un_code else "sans code", "vérifiée", flush=True)
     await contexte.close()

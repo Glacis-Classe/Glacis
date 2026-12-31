@@ -48,7 +48,7 @@ import { declarerVue } from "../coeur/vues.js";
  *    ecole: boolean}} LectureDUnJour */
 /** La fenêtre « Calendrier » : ses membres (déclarés ici, ajoutés par calendrier-vue.js).
  *  @typedef {{fenetre: ?HTMLElement, mois: Date, edition: boolean, impression?: boolean,
- *    declarerPartie: (partie: object) => void, ouvrir: () => void, monterEnTete: (fenetre: HTMLElement) => void,
+ *    declarerPartie: (partie: object) => void, ouvrir: () => void, quitterLaModification: () => void, monterEnTete: (fenetre: HTMLElement) => void,
  *    bulles: () => Array<{sur: string, texte: string}>, decaler: (n: number) => void, rendre: () => void,
  *    imprimer: () => void, dessiner: () => void,
  *    celluleJour: (date: Date, i: number, n: number, semaines: number, auj: Date) => MorceauHtml,
@@ -337,8 +337,9 @@ const Calendrier = {
   },
   /** @param {Etiquette} etiquette */
   tagHtml(etiquette) {
-    const genre = this.type(etiquette.type);
-    return html`<span class="calendrierEtiquette" style="background:${genre.couleur}" title="${etiquette.texte || genre.nom}">${svg(genre.icone)}${etiquette.texte || genre.nom}</span>`;
+    const genre = this.type(etiquette.type),
+      texte = etiquette.texte || genre.nom;
+    return html`<span class="calendrierEtiquette" style="background:${genre.couleur}" title="${texte}">${svg(genre.icone)}<span class="texteDeLEtiquette">${texte}</span></span>`;
   },
 };
 

@@ -1,4 +1,4 @@
-// couvre: coeur/page.js coeur/temps.js calendrier/calendrier.js resultats/programme-cp.js resultats/programmes-niveaux.js resultats/resultats.js resultats/resultats-saisie.js resultats/propositions.js resultats/appreciations.js resultats/reglages-resultats.js resultats/resultats-banque.js resultats/resultats-bilan.js resultats/resultats-competence.js resultats/resultats-notation.js resultats/resultats-organiser.js resultats/appreciations-ecran.js resultats/appreciations-livret.js resultats/appreciations-redaction.js resultats/propositions-analyse.js
+// couvre: coeur/page.js coeur/temps.js calendrier/calendrier.js resultats/programme-cp.js resultats/programmes-niveaux.js resultats/resultats.js resultats/resultats-saisie.js resultats/propositions.js resultats/appreciations.js resultats/reglages-resultats.js resultats/resultats-banque.js resultats/resultats-bilan.js resultats/resultats-competence.js resultats/resultats-notation.js resultats/resultats-organiser.js resultats/appreciations-ecran.js resultats/appreciations-redaction.js resultats/propositions-analyse.js resultats/propositions-nommer.js
 /* Résultats (resultats/) : positionnement, bilan d'un élève, périodes du livret, propositions d'appréciations.
    Élèves fictifs ; une grille fabriquée ici, jamais de données de classe. */
 import "./page-vide.mjs";
@@ -9,6 +9,7 @@ import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
 import { LSU_LIM, Resultats } from "../../src/resultats/resultats.js";
 import "../../src/resultats/resultats-saisie.js";
 import { Propositions, tranche } from "../../src/resultats/propositions.js";
+import { nomDeLaCompetence, nomSimpleDuDomaine } from "../../src/resultats/propositions-nommer.js";
 import "../../src/resultats/reglages-resultats.js";
 import "../../src/resultats/resultats-banque.js";
 import "../../src/resultats/resultats-bilan.js";
@@ -16,7 +17,6 @@ import "../../src/resultats/resultats-competence.js";
 import "../../src/resultats/resultats-notation.js";
 import "../../src/resultats/resultats-organiser.js";
 import "../../src/resultats/appreciations-ecran.js";
-import "../../src/resultats/appreciations-livret.js";
 import "../../src/resultats/appreciations-redaction.js";
 import "../../src/resultats/propositions-analyse.js";
 
@@ -143,32 +143,22 @@ bloc("disciplines du livret : celles qui ont des compétences", () => {
   );
 });
 
-bloc("propositions : mise en forme des listes et des noms", () => {
+bloc("propositions : mise en forme des listes", () => {
   egal(Propositions.liste(["a"]), "a");
   egal(Propositions.liste(["a", "b", "c"]), "a, b et c");
   egal(Propositions.liste([]), "");
-  egal(Propositions.minus("Lecture"), "lecture");
-  egal(Propositions.minus("EPS et jeux"), "EPS et jeux");
-  egal(Propositions.nomDom("Lecture — Identifier les mots."), "lecture (identifier les mots)");
-  egal(Propositions.nomComp("Lire à voix haute (fluence)."), "« lire à voix haute »");
-  const long = Propositions.nomComp(
-    "Résoudre des problèmes additifs et soustractifs en une étape, avec des nombres inférieurs à 100, en s'aidant de schémas"
-  );
-  vrai(long.length <= 76 && !long.includes("schémas"), long);
 });
-bloc("propositions : « en », « dans » ou « pour » devant un domaine", () => {
-  egal(Propositions.enPhrase({ dom: true, nom: "lecture" }), "en lecture");
-  egal(Propositions.enPhrase({ dom: true, nom: "les nombres" }), "dans les nombres");
-  egal(Propositions.enPhrase({ dom: true, nom: "lire à voix haute" }), "pour lire à voix haute");
-  egal(Propositions.enPhrase({ dom: true, nom: "coopérer et s'opposer" }), "pour coopérer et s'opposer");
-  egal(Propositions.enPhrase({ dom: true, nom: "hiver et saisons" }), "en hiver et saisons");
+bloc("propositions : le nom d'un domaine et d'une compétence", () => {
+  egal(nomSimpleDuDomaine("Lecture — Identifier les mots."), "lecture (identifier les mots)");
+  egal(nomSimpleDuDomaine("EPS et jeux"), "EPS et jeux");
   egal(
-    Propositions.listeEn([
-      { dom: true, nom: "lecture (identifier les mots)" },
-      { dom: true, nom: "lecture (comprendre)" },
-      { dom: true, nom: "écriture" },
-    ]),
-    "en lecture (identifier les mots, comprendre) et en écriture"
+    nomDeLaCompetence({ ...competence("a", "francais", "Lire à voix haute (fluence).") }),
+    "« lire à voix haute (fluence) »"
+  );
+  egal(
+    nomDeLaCompetence({ ...competence("b", "francais", "Lire « le » et « la »") }),
+    "« lire “le” et “la” »",
+    "les guillemets de l'enseignant sont gardés, sans se confondre avec ceux de la citation"
   );
 });
 bloc("propositions : évolution et tranches de réussite", () => {
@@ -225,7 +215,7 @@ const ennuisDuTexte = (texte, longueurPermise) => {
   if (/[{}]/.test(texte)) ennuis.push(`gabarit oublié : ${texte}`);
   if ((texte.match(/Alice/g) || []).length > 1) ennuis.push(`prénom répété : ${texte}`);
   if (!/[.!]$/.test(texte)) ennuis.push(`phrase coupée : …${texte.slice(-40)}`);
-  if (/ {2}| [,.]/.test(texte)) ennuis.push(`espaces : ${texte}`);
+  if (/\s{2}|\s[,.]/.test(texte)) ennuis.push(`espaces : ${texte}`);
   return ennuis;
 };
 bloc(
@@ -248,7 +238,6 @@ bloc(
     };
     for (let tirage = 0; tirage < 300; tirage++) {
       grille(COMPS, evaluationsAuHasard(), tirage % 3 === 0 ? { avecD: false } : {});
-      if (tirage % 4 === 1) Resultats.donnees().lsu.eleves = { Alice: { acc: ["PPRE", "PAP"] } };
       for (const rubrique of ["g", "francais", "maths", "qlm", "eps"])
         for (const essai of [0, 1]) essayer(tirage, rubrique, essai);
     }
@@ -335,20 +324,6 @@ bloc("saisie : libellé court d'un attendu (sans la parenthèse finale ni le poi
   egal(Resultats.court("Décoder des mots (CGP)."), "Décoder des mots");
   egal(Resultats.court("Lire une phrase."), "Lire une phrase");
 });
-bloc("réglages : proposer des dates pour un découpage ne change pas celui qui est enregistré", () => {
-  grille([], {});
-  const livret = Resultats.lsu();
-  livret.nombrePeriodes = 5;
-  const trimestres = Resultats.datesPour(3),
-    semestres = Resultats.datesPour(2);
-  egal([trimestres.length, semestres.length, livret.nombrePeriodes], [3, 2, 5]);
-  egal(
-    (String(Resultats.periodesHtml(3, trimestres)).match(/data-decoupage-debut=/g) || []).length,
-    3,
-    "une ligne de dates par période"
-  );
-});
-
 /** Le tableau exporté : son nom de fichier et son texte, relevés au moment du téléchargement. */
 const tableauExporte = async () => {
   let fichier = null,

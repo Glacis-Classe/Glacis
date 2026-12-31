@@ -25,7 +25,6 @@ const BULLES = {
       sur: "[data-mode-appreciation]",
       texte: "Par élève : toutes ses appréciations. Par discipline : toute la classe, une discipline à la fois.",
     },
-    { sur: "#resultatsInfosLivret", texte: "Les informations du livret scolaire (LSU)." },
   ],
   bilan: [
     { sur: "[data-sous-vue-resultats]", texte: "La classe entière, un seul élève, ou une compétence à la fois." },

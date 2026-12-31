@@ -8,11 +8,15 @@ import { el, html } from "../coeur/page.js";
 import { decouperEnFeuilles, formatDePageOdt, formatDePageWord } from "../documents/feuilles-word.js";
 import { odtHtml } from "../documents/odt-html.js";
 import { docxHtml } from "../documents/word-html.js";
-import { dessinerLesPonts, motDuBloc } from "./lecture-document-ponts.js";
+import { dessinerLesPonts, motDuBloc, motsDesFeuilles } from "./lecture-document-ponts.js";
 
-/** @typedef {import("../lecture/couleurs-du-texte.js").ReglagesDesCouleurs} ReglagesDesCouleurs */
-/** Un aperçu affiché. ajuster : lui donne une largeur de page, en pixels ; mot : le mot écrit là où l'enseignant a
- *  cliqué. @typedef {{ajuster: (largeur: number) => void, mot: (evenement: MouseEvent) => ?string}} ApercuDuDocument */
+/** @typedef {import("./lecture-document-ponts.js").ReglagesDesPonts} ReglagesDesPonts */
+/** Un aperçu affiché. feuilles : ses pages ; ajuster : leur donne une largeur, en pixels ; preparer : dessine à l'avance les
+ *  pages de ces rangs ; mot : le mot écrit là où l'enseignant a cliqué ; motsAffiches : tous les mots et leur place, pour
+ *  les choisir ; fermer : rend sa mémoire.
+ *  @typedef {{feuilles: HTMLElement[], ajuster: (largeur: number) => void, preparer: (rangs: number[]) => Promise<void>,
+ *    mot: (evenement: MouseEvent) => ?string, motsAffiches: () => import("./lecture-document-gestes.js").MotsAffiches,
+ *    fermer: () => void}} ApercuDuDocument */
 
 /** Une feuille vide, à la vraie taille de la page. @param {import("../documents/feuilles-word.js").FormatDePage} format */
 function feuilleVide({ largeur, hauteur, marges }) {
@@ -25,8 +29,8 @@ function feuilleVide({ largeur, hauteur, marges }) {
 
 /** Affiche un document Word ou LibreOffice colorié. @param {HTMLElement} page où l'afficher (déjà à l'écran)
  *  @param {string} extension « docx » ou « odt » @param {Uint8Array} octets
- *  @param {{couleurs: ReglagesDesCouleurs, ponts: boolean, epargnes: number[]}} reglages @returns {Promise<ApercuDuDocument>} */
-async function montrerLeDocumentDeBureau(page, extension, octets, { couleurs, ponts, epargnes }) {
+ *  @param {ReglagesDesPonts & {ponts: boolean}} reglages @returns {Promise<ApercuDuDocument>} */
+async function montrerLeDocumentDeBureau(page, extension, octets, { ponts, ...reglages }) {
   const contenu = /** @type {ArrayBuffer} */ (octets.slice().buffer),
     estOdt = extension === "odt",
     format = await (estOdt ? formatDePageOdt(contenu) : formatDePageWord(contenu)),
@@ -44,13 +48,17 @@ async function montrerLeDocumentDeBureau(page, extension, octets, { couleurs, po
   feuilles.forEach((feuille, rang) => {
     feuille.dataset.lecturePage = String(rang + 1);
     noterLesParagraphes(feuille);
-    if (ponts) dessinerLesPonts(feuille, couleurs, new Set(epargnes));
+    if (ponts) dessinerLesPonts(feuille, reglages);
   });
   return {
+    feuilles,
     ajuster: largeur => {
       for (const feuille of feuilles) feuille.style.zoom = String(largeur / format.largeur);
     },
+    preparer: async () => {}, // une feuille n'a rien à dessiner : le navigateur affiche son texte
     mot: motClique,
+    motsAffiches: () => motsDesFeuilles(feuilles, reglages.mots),
+    fermer: () => {},
   };
 }
 

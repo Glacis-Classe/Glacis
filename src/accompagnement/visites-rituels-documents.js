@@ -102,8 +102,8 @@ Object.entries({
         clic: true,
         titre: "Les rappels",
         texte:
-          "Le bouton « ! » ouvre les rappels : alarmes et, pour l'enseignant, notes. Il est gris quand il n'y a rien," +
-          " jaune pour une note du jour, rouge clignotant (avec un son) quand une alarme sonne ; le" +
+          "La cloche ouvre les rappels : alarmes et, pour l'enseignant, notes. Elle est sans couleur quand il n'y a rien," +
+          " jaune pour une note du jour, rouge clignotante (avec un son) quand une alarme sonne ; le" +
           " bouton C'est noté de son bandeau l'arrête.",
       },
       {

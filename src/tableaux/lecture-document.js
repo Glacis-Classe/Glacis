@@ -1,44 +1,48 @@
 /* Tableau « Lecture », vue « Document » : le document lui-même, avec sa mise en page et ses images, syllabes en couleur.
-   Couche : fonctions (tableaux/) ; colorie par lecture/ (pdf-colorier.js, word-colorier.js, odt-colorier.js) ; reçoit
-     l'objet Lecture (tableaux/lecture.js) en premier argument.
-   Données : lit le document choisi (par lecture.fichierSource) et les réglages du tableau Lecture ; écrit son
-     agrandissement (réglage « zoom »). Les zones laissées telles quelles ne sont gardées que tant que Glacis est ouvert.
-   Accroches : aucune ; lecture.js lui passe son fond, son dock et ses touches quand l'affichage « Document » est choisi.
-   Pourquoi ainsi : le fichier colorié est le même que celui que l'on enregistre : ce qui est montré est ce qui sera
-     imprimé. Seuls les ponts changent : un PDF les garde ; Word et LibreOffice ne savent faire que des traits droits, et
-     l'aperçu les dessine par-dessus la feuille. */
+   Couche : fonctions (tableaux/) ; reçoit l'objet Lecture (tableaux/lecture.js) en premier argument. Le coloriage est dans
+     lecture-document-coloriage.js, l'aperçu dans lecture-document-pdf.js et lecture-document-bureau.js, le choix du texte
+     dans lecture-document-choix.js et lecture-document-gestes.js.
+   Données : lit les réglages du tableau Lecture ; écrit son agrandissement (réglage « zoom »). Les zones laissées telles
+     quelles ne sont gardées que tant que Glacis est ouvert.
+   Accroches : abonné à « lecture:choisir » (lecture-document-choix.js : le zonage s'arrête) et à « lecture:choix »
+     (lecture-historique.js : ↶, ↷ ou la corbeille ont changé les mots choisis) ; lecture.js
+     lui passe son fond, son dock et ses touches quand l'affichage « Document » est choisi.
+   Pourquoi ainsi : choisir du texte recolorie toute la fiche, à chaque geste. La nouvelle fiche se prépare à côté, et ne
+     prend la place de l'ancienne qu'une fois dessinée : l'écran ne clignote pas et la page ne bouge pas sous le doigt. */
+import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
-import { colorierOdt } from "../lecture/odt-colorier.js";
-import { colorierPdf } from "../lecture/pdf-colorier.js";
-import { colorierWord } from "../lecture/word-colorier.js";
-import { teintesDeLecture } from "./lecture-couleurs.js";
 import { montrerLeDocumentDeBureau, paragrapheClique } from "./lecture-document-bureau.js";
+import { enChoix, gesteDuChoix, motsChoisis, poseEnCours, poserSurLesMots } from "./lecture-document-choix.js";
+import { colorierLeDocument, couleursDemandees, DOCUMENT_COLORIABLE } from "./lecture-document-coloriage.js";
 import { enregistrerLeDocument } from "./lecture-document-enregistrer.js";
+import { brancherLesGestes } from "./lecture-document-gestes.js";
 import { choisirUnMotDuDocument } from "./lecture-document-mots.js";
 import { brancherLesZones, montrerLePdf } from "./lecture-document-pdf.js";
-import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 import { Tableau } from "./tableaux.js";
 
 /** @typedef {import("./lecture.js").MembresDeLecture} Lecture */
 /** @typedef {import("./lecture.js").ActionDeLecture} ActionDeLecture */
-/** @typedef {import("../lecture/pdf-mots.js").ZoneDuPdf} ZoneDuPdf */
-/** Ce que le coloriage d'un document a fait ; ce qui ne concerne que les PDF manque aux autres.
- *  @typedef {import("../lecture/document-colorie.js").BilanDuDocument
- *    & Partial<import("../lecture/pdf-colorier.js").BilanDuColoriage>} BilanDuDocumentLu */
-/** Le document colorié à l'écran : son nom, sa sorte (« pdf », « docx » ou « odt »), son bilan.
- *  @typedef {{nom: string, extension: string, bilan: BilanDuDocumentLu}} DocumentAffiche */
-/** Ce qu'il ne faut pas colorier : des rectangles d'un PDF, des paragraphes d'un autre document.
- *  @typedef {{zones: ZoneDuPdf[], paragraphes: number[]}} PartiesEpargnees */
+/** @typedef {import("./lecture-document-coloriage.js").DocumentAffiche} DocumentAffiche */
+/** @typedef {import("./lecture-document-coloriage.js").DocumentColorie} DocumentColorie */
+/** @typedef {import("./lecture-document-coloriage.js").PartiesEpargnees} PartiesEpargnees */
 
-/** L'état de la vue. affiche : le document colorié à l'écran ; zonage : vrai quand un clic ou un tracé choisit ce qui
- *  reste tel quel ; epargnes : ces choix, document par document ; apercu : l'aperçu en place.
- *  @type {{affiche: ?DocumentAffiche, zonage: boolean, epargnes: Map<string, PartiesEpargnees>,
- *    apercu: ?import("./lecture-document-bureau.js").ApercuDuDocument}} */
-const vueDocument = { affiche: null, zonage: false, epargnes: new Map(), apercu: null };
+/** L'état de la vue. lecture : le tableau Lecture, connu dès le premier affichage ; affiche : le document colorié à
+ *  l'écran ; zonage : vrai quand un clic ou un tracé choisit ce qui reste tel quel ; epargnes : ces choix, document par
+ *  document ; apercu : l'aperçu en place ; gestes : ceux qui y choisissent du texte.
+ *  @type {{lecture: ?Lecture, affiche: ?DocumentAffiche, zonage: boolean, epargnes: Map<string, PartiesEpargnees>,
+ *    apercu: ?import("./lecture-document-bureau.js").ApercuDuDocument, gestes: ?import("./lecture-document-gestes.js").GestesBranches}} */
+const vueDocument = {
+  lecture: null,
+  affiche: null,
+  zonage: false,
+  epargnes: new Map(),
+  apercu: null,
+  gestes: null,
+};
 
-const DOCUMENT_COLORIABLE = /\.(pdf|docx|odt)$/i;
 /** L'agrandissement : ses bornes, son pas, et la largeur d'une page à la taille 1, en rem. */
 const ZOOM = Object.freeze({ min: 0.5, max: 3, pas: 0.1, largeur: 62 });
 const MARGE_AUTOUR = 32;
@@ -54,43 +58,6 @@ function changerLesEpargnes(lecture, parties) {
   lecture.rafraichir();
 }
 
-/** Les couleurs et le découpage demandés, pour le coloriage. @param {Lecture} lecture
- *  @returns {import("../lecture/couleurs-du-texte.js").ReglagesDesCouleurs} */
-function couleursDemandees(lecture) {
-  const reglages = lecture.reglages(),
-    { premiere, deuxieme, troisieme, muettes } = teintesDeLecture(reglages);
-  return {
-    syllabes: [premiere, deuxieme, troisieme].slice(0, reglages.couleurs),
-    encreDesPonts: COULEURS_TABLEAUX.encre,
-    muette: reglages.muettes ? muettes : null,
-    eFinal: reglages.eFinal,
-    oral: reglages.mode === "orales",
-    blocs: reglages.blocs,
-    corrections: lecture.corrections(),
-  };
-}
-
-/** Colorie le document choisi. enregistrer : vrai pour le fichier à garder, où les ponts d'un document Word ou LibreOffice
- *  deviennent des traits ; l'aperçu, lui, les dessine. @param {Lecture} lecture @param {boolean} enregistrer
- *  @returns {Promise<{octets: Uint8Array, affiche: DocumentAffiche}>} */
-async function colorierLeDocument(lecture, enregistrer) {
-  const { source, ponts } = lecture.reglages(),
-    fichier = source && (await lecture.fichierSource(source));
-  if (!source || !fichier) throw new Error("fichier introuvable : rouvrez-le avec « Document… »");
-  const nom = source.nom ?? fichier.name,
-    extension = String(DOCUMENT_COLORIABLE.exec(nom)?.[1]).toLowerCase(),
-    octets = await fichier.arrayBuffer(),
-    couleurs = couleursDemandees(lecture),
-    { zones, paragraphes } = partiesEpargnees(lecture),
-    reglages = { ...couleurs, traits: ponts && enregistrer, epargnes: paragraphes };
-  let resultat;
-  if (extension === "pdf")
-    resultat = await colorierPdf(new Uint8Array(octets), { ...couleurs, ponts, epargnes: zones });
-  else if (extension === "odt") resultat = await colorierOdt(octets, reglages);
-  else resultat = await colorierWord(octets, reglages);
-  return { octets: resultat.octets, affiche: { nom, extension, bilan: resultat.bilan } };
-}
-
 /** Un message au milieu du tableau, avec le bouton pour choisir un document. @param {Lecture} lecture @param {HTMLElement} page
  *  @param {string} titre @param {string} texte */
 function inviter(lecture, page, titre, texte) {
@@ -100,11 +67,25 @@ function inviter(lecture, page, titre, texte) {
   elementExige("#lectureOuvrir", page).onclick = () => lecture.choisir();
 }
 
-/** Ce qu'il faut savoir en regardant l'aperçu : quoi faire pour choisir ce qui reste tel quel ; des signes n'ont pas pu
- *  être lus ; la mise en page est approximative.
+/** Comment choisir son texte, selon la façon de choisir. */
+const CONSEILS_DU_CHOIX = Object.freeze({
+  mots: "Touchez un mot, ou glissez du premier au dernier. Recommencez sur un mot déjà fait pour l'enlever ; la corbeille enlève tout.",
+  rectangle:
+    "Tracez un rectangle autour du texte. Recommencez au même endroit pour l'enlever ; la corbeille enlève tout.",
+});
+
+/** Pourquoi un mot touché ne se colorie pas. */
+const REFUS_DU_CHOIX = Object.freeze({
+  clairs: "Ce texte est écrit en clair : ses syllabes ne se verraient pas, il reste comme il est.",
+  absents: "Un mot n'a pas pu être choisi : Glacis ne le retrouve pas dans le document, il reste comme il est.",
+});
+
+/** Ce qu'il faut savoir en regardant l'aperçu : quoi faire pour choisir son texte, ou ce qui reste tel quel ; des signes
+ *  n'ont pas pu être lus ; la mise en page est approximative.
  *  @param {DocumentAffiche} affiche @returns {string} */
 function noteDeLApercu({ extension, bilan }) {
   const { illisibles = 0 } = bilan;
+  if (enChoix()) return CONSEILS_DU_CHOIX[gesteDuChoix()];
   if (vueDocument.zonage)
     return extension === "pdf"
       ? "Tracez un rectangle autour de ce qui doit rester tel quel. Cliquez sur un rectangle pour le retirer."
@@ -123,7 +104,10 @@ async function rendreLeDocument(lecture, fond) {
     { source } = lecture.reglages(),
     page = el("div", { class: "lectureFeuille lectureDocument" }),
     perime = () => jeton !== lecture.jeton || !page.isConnected;
-  vueDocument.affiche = vueDocument.apercu = null;
+  vueDocument.lecture = lecture;
+  vueDocument.gestes?.abandonner();
+  vueDocument.apercu?.fermer();
+  vueDocument.affiche = vueDocument.apercu = vueDocument.gestes = null;
   fond.classList.add("lectureFond");
   fond.append(page);
   if (!source || !DOCUMENT_COLORIABLE.test(source.nom ?? ""))
@@ -135,7 +119,8 @@ async function rendreLeDocument(lecture, fond) {
     );
   page.innerHTML = html`<p class="small lectureAttente">Coloriage du document…</p>`;
   try {
-    const { octets, affiche } = await colorierLeDocument(lecture, false);
+    const colorie = await colorierLeDocument(lecture, partiesEpargnees(lecture), false),
+      { affiche } = colorie;
     if (perime()) return;
     if (!affiche.bilan.texte.trim())
       return inviter(
@@ -144,13 +129,13 @@ async function rendreLeDocument(lecture, fond) {
         "Impossible de colorier ce document",
         "Il ne contient pas de texte : c'est sans doute une image, ou un document numérisé. Glacis ne sait pas colorier une image."
       );
-    page.innerHTML = html`<p class="small lectureDocumentNote">${noteDeLApercu(affiche)}</p>`;
+    page.replaceChildren();
     vueDocument.affiche = affiche;
-    await poserLApercu(lecture, page, fond, octets, affiche);
-    if (perime()) return;
+    const apercu = await poserLApercu(lecture, page, fond, colorie);
+    if (perime()) return apercu.fermer();
+    vueDocument.apercu = apercu;
     ajusterLaTaille(lecture);
-    page.classList.toggle("choixDesZones", vueDocument.zonage);
-    page.addEventListener("dblclick", evenement => corrigerLeMotClique(lecture, evenement));
+    brancherLaPage(lecture, page, fond, apercu);
   } catch (erreur) {
     if (perime()) return;
     JournalErreurs.rattrapee(erreur, "lecture : document non colorié");
@@ -158,52 +143,139 @@ async function rendreLeDocument(lecture, fond) {
   }
 }
 
-/** Pose l'aperçu dans la page, et ce qui y choisit les parties laissées telles quelles.
- *  @param {Lecture} lecture @param {HTMLElement} page @param {HTMLElement} fond @param {Uint8Array} octets
- *  @param {DocumentAffiche} affiche */
-async function poserLApercu(lecture, page, fond, octets, { extension, bilan }) {
-  const epargnees = partiesEpargnees(lecture);
+/** Pose l'aperçu dans une page, sous ce qu'il faut savoir en le regardant. @param {Lecture} lecture
+ *  @param {HTMLElement} page déjà dans le document @param {HTMLElement} fond ce qui la fera défiler
+ *  @param {DocumentColorie} colorie @returns {Promise<import("./lecture-document-bureau.js").ApercuDuDocument>} */
+async function poserLApercu(lecture, page, fond, { octets, affiche, motsDuPdf }) {
+  const { extension, bilan } = affiche,
+    epargnees = partiesEpargnees(lecture);
+  page.append(el("p", { class: "small lectureDocumentNote" }, html`${noteDeLApercu(affiche)}`));
   if (extension === "pdf") {
-    const apercu = await montrerLePdf(page, octets, bilan.mots ?? [], {
+    const apercu = await montrerLePdf(page, octets, motsDuPdf, {
       fond,
       enPanne: erreur => JournalErreurs.rattrapee(erreur, "lecture : page PDF non affichée"),
     });
-    vueDocument.apercu = apercu;
     if (vueDocument.zonage)
       brancherLesZones(apercu.pages, epargnees.zones, zones => changerLesEpargnes(lecture, { zones }));
+    return apercu;
+  }
+  const { ponts, choisis, ...couleurs } = couleursDemandees(lecture);
+  return montrerLeDocumentDeBureau(page, extension, octets, {
+    couleurs,
+    ponts,
+    choisis,
+    mots: bilan.mots,
+    epargnes: choisis ? [] : epargnees.paragraphes,
+  });
+}
+
+/** Branche les gestes d'une page affichée : corriger un mot, laisser un paragraphe tel quel, choisir son texte.
+ *  @param {Lecture} lecture @param {HTMLElement} page @param {HTMLElement} fond
+ *  @param {import("./lecture-document-bureau.js").ApercuDuDocument} apercu */
+function brancherLaPage(lecture, page, fond, apercu) {
+  const auChoix = enChoix(),
+    { paragraphes } = partiesEpargnees(lecture);
+  page.classList.toggle("choixDesZones", vueDocument.zonage);
+  page.classList.toggle("choixDuTexte", auChoix);
+  page.addEventListener("dblclick", evenement => corrigerLeMotClique(lecture, evenement));
+  if (auChoix) {
+    const cle = String(lecture.cle(lecture.reglages().source));
+    vueDocument.gestes = brancherLesGestes(page, fond, apercu.motsAffiches(), {
+      geste: gesteDuChoix(),
+      pose: () => poseEnCours(lecture.reglages()),
+      choisis: () => motsChoisis(cle),
+      choisir: (mots, pose) => {
+        poserSurLesMots(cle, vueDocument.affiche?.empreinte ?? "", mots, pose);
+        recolorierEnDouceur(lecture);
+      },
+      refuser: raison => toast(REFUS_DU_CHOIX[raison], "warn"),
+    });
     return;
   }
-  const { ponts } = lecture.reglages();
-  vueDocument.apercu = await montrerLeDocumentDeBureau(page, extension, octets, {
-    couleurs: couleursDemandees(lecture),
-    ponts,
-    epargnes: epargnees.paragraphes,
-  });
-  for (const rang of epargnees.paragraphes) $(`[data-paragraphe="${rang}"]`, page)?.classList.add("paragrapheEpargne");
+  for (const rang of paragraphes) $(`[data-paragraphe="${rang}"]`, page)?.classList.add("paragrapheEpargne");
   page.addEventListener("click", evenement => {
     const rang = vueDocument.zonage ? paragrapheClique(evenement) : null;
     if (rang === null) return;
-    const autres = epargnees.paragraphes.filter(paragraphe => paragraphe !== rang),
-      retire = autres.length < epargnees.paragraphes.length;
+    const autres = paragraphes.filter(paragraphe => paragraphe !== rang),
+      retire = autres.length < paragraphes.length;
     changerLesEpargnes(lecture, { paragraphes: retire ? autres : [...autres, rang] });
   });
 }
 
+/** Les rangs des feuilles que l'on voit. @param {HTMLElement[]} feuilles @param {HTMLElement} fond */
+function feuillesVisibles(feuilles, fond) {
+  const { top, bottom } = fond.getBoundingClientRect();
+  return feuilles.flatMap((feuille, rang) => {
+    const cadre = feuille.getBoundingClientRect();
+    return cadre.height && cadre.bottom > top && cadre.top < bottom ? [rang] : [];
+  });
+}
+
+/** Recolorie la fiche après un choix : la nouvelle se prépare à côté, puis prend la place de l'ancienne. Si un autre choix
+ *  arrive pendant ce temps, seule la dernière s'affiche : elle les contient tous.
+ *  @param {Lecture} lecture */
+async function recolorierEnDouceur(lecture) {
+  const fond = $("#surfaceDuTableau"),
+    ancienne = /** @type {HTMLElement | null} */ ($("#surfaceDuTableau .lectureDocument")),
+    precedent = vueDocument.apercu;
+  if (!fond || !ancienne || !precedent) return lecture.rafraichir();
+  const jeton = ++lecture.jeton,
+    perime = () => jeton !== lecture.jeton || !ancienne.isConnected,
+    coulisse = el("div", { class: "coulisseDuDocument", "aria-hidden": "true" }),
+    page = el("div", { class: "lectureFeuille lectureDocument" });
+  coulisse.append(page);
+  let apercu = null;
+  try {
+    const colorie = await colorierLeDocument(lecture, partiesEpargnees(lecture), false);
+    if (perime()) return;
+    fond.after(coulisse);
+    apercu = await poserLApercu(lecture, page, fond, colorie);
+    apercu.ajuster(largeurDesPages(lecture));
+    await apercu.preparer(feuillesVisibles(precedent.feuilles, fond));
+    await vueDocument.gestes?.finis();
+    if (perime()) return;
+    const { scrollTop, scrollLeft } = fond;
+    ancienne.replaceWith(page);
+    precedent.fermer();
+    Object.assign(vueDocument, { apercu, affiche: colorie.affiche });
+    ajusterLaTaille(lecture);
+    brancherLaPage(lecture, page, fond, apercu);
+    lecture.montrerPage(lecture.pageAct, { haut: false, memo: false });
+    Object.assign(fond, { scrollTop, scrollLeft });
+  } catch (erreur) {
+    if (perime()) return;
+    JournalErreurs.rattrapee(erreur, "lecture : texte choisi non recolorié");
+    lecture.rafraichir(); // le coloriage ordinaire dira ce qui ne va pas
+  } finally {
+    coulisse.remove();
+    if (apercu && vueDocument.apercu !== apercu) apercu.fermer();
+  }
+}
+Crochets.sur("lecture:choisir", () => {
+  vueDocument.zonage = false; // l'enseignant choisit maintenant son texte, plus ce qui reste tel quel
+});
+Crochets.sur("lecture:choix", () => {
+  if (vueDocument.lecture) recolorierEnDouceur(vueDocument.lecture);
+});
+
 /** Ouvre la correction du mot d'un double-clic. @param {Lecture} lecture @param {MouseEvent} evenement */
 function corrigerLeMotClique(lecture, evenement) {
-  if (Tableau.dessin || vueDocument.zonage) return;
+  if (Tableau.dessin || vueDocument.zonage || enChoix()) return;
   const mot = vueDocument.apercu?.mot(evenement);
   getSelection()?.removeAllRanges();
   if (mot) lecture.corriger(mot);
 }
 
+/** La largeur demandée pour les pages, en pixels. @param {Lecture} lecture */
+function largeurDesPages(lecture) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize),
+    disponible = Math.min(elementExige("#surfaceDuTableau").clientWidth - MARGE_AUTOUR, ZOOM.largeur * rem);
+  return Math.max(200, disponible * (lecture.reglages().zoom ?? 1));
+}
+
 /** Donne aux pages la taille demandée. @param {Lecture} lecture */
 function ajusterLaTaille(lecture) {
-  const fond = $("#surfaceDuTableau");
-  if (!fond) return;
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize),
-    disponible = Math.min(fond.clientWidth - MARGE_AUTOUR, ZOOM.largeur * rem);
-  vueDocument.apercu?.ajuster(Math.max(200, disponible * (lecture.reglages().zoom ?? 1)));
+  if ($("#surfaceDuTableau")) vueDocument.apercu?.ajuster(largeurDesPages(lecture));
 }
 
 /** Retient un agrandissement et l'applique. @param {Lecture} lecture @param {number} zoom */
@@ -232,22 +304,26 @@ function actionsDuDocument(lecture) {
     lecture.choisir()
   );
   if (!DOCUMENT_COLORIABLE.test(lecture.reglages().source?.nom ?? "")) return [ouvrir];
+  const laisserTelQuel = action(
+    "acLZone",
+    "selectionRectangle",
+    "Laisser tel quel",
+    "Choisir ce qui ne doit pas être colorié : un rectangle à tracer sur un PDF, un paragraphe à cliquer sinon",
+    () => basculerLeZonage(lecture),
+    vueDocument.zonage
+  );
   return [
     ouvrir,
     action("acLEnr", "enregistrer", "Enregistrer…", "Garder une copie du document, syllabes en couleur", () =>
-      enregistrerLeDocument(lecture, vueDocument.affiche, () => colorierLeDocument(lecture, true))
+      enregistrerLeDocument(lecture, vueDocument.affiche, () =>
+        colorierLeDocument(lecture, partiesEpargnees(lecture), true)
+      )
     ),
     action("acLMots", "liste", "Mots", "Les mots du document et leur découpage, à relire et à corriger", () =>
       choisirUnMotDuDocument(lecture, vueDocument.affiche?.bilan.texte ?? "")
     ),
-    action(
-      "acLZone",
-      "selectionRectangle",
-      "Laisser tel quel",
-      "Choisir ce qui ne doit pas être colorié : un rectangle à tracer sur un PDF, un paragraphe à cliquer sinon",
-      () => basculerLeZonage(lecture),
-      vueDocument.zonage
-    ),
+    // quand l'enseignant choisit son texte, tout le reste est déjà laissé tel quel
+    ...(enChoix() ? [] : [laisserTelQuel]),
     action("acLCor", "crayonEdit", "Corrections", "Mots dont vous avez corrigé le découpage", () =>
       lecture.listeCorrections()
     ),
@@ -275,4 +351,11 @@ function toucheDeLaVueDocument(lecture, { key }) {
   return true;
 }
 
-export { rendreLeDocument, agrandirLeDocument, optionDeZoomHtml, actionsDuDocument, toucheDeLaVueDocument };
+export {
+  rendreLeDocument,
+  recolorierEnDouceur,
+  agrandirLeDocument,
+  optionDeZoomHtml,
+  actionsDuDocument,
+  toucheDeLaVueDocument,
+};

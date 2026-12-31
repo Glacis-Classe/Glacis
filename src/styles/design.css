@@ -63,7 +63,7 @@ body.projectionContrastee .panel.mini > .panneauEntete button {
 
 select,
 input[type="number"] {
-  background: var(--rf-blanc);
+  background-color: var(--rf-blanc);
 }
 /* champs : composant commun, styles/composants.css */
 

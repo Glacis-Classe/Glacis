@@ -197,7 +197,7 @@ const Deroule = {
     return n;
   },
 };
-/** aperçu d'un autre jour préparé, comme en classe (bouton « 👁 Autre jour ») : rien n'est enregistré */
+/** aperçu d'un autre jour préparé, comme en classe (bouton « Autre jour ») : rien n'est enregistré */
 const Apercu = {
   /** @type {?Date} */
   date: null,

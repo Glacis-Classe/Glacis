@@ -74,7 +74,7 @@ async def verifier_la_reouverture_d_un_outil(page):
     )
     await page.evaluate("Panneaux.fermer('outils')")
 
-    # ---- rappels : une note du jour → le « ! » jaune, toujours visible dans la barre de menus (plus de témoin à part)
+    # ---- rappels : une note du jour → la cloche jaune, toujours visible dans la barre de menus (plus de témoin à part)
     await page.evaluate(
         """Store.set('rappels', {liste:[{id:'n1', type:'note', texte:'Rendre les cahiers', quand:'date', date:'2026-11-05', garder:true}]}); Rappels.maj(true)"""
     )
@@ -85,7 +85,7 @@ async def verifier_la_reouverture_d_un_outil(page):
     )
     verifier(
         resultat == [True, "note", True, True, "rgb(255, 226, 122)", False],
-        f"« ! » jaune d'une note, dans la barre de menus : {resultat}",
+        f"cloche jaune d'une note, dans la barre de menus : {resultat}",
     )
     await page.evaluate(
         "Store.set('rappels', {liste:[{id:'a1', type:'alarme', texte:'Sortie', quand:'date', date:'2026-11-05', heure:'10:15', avance:0, son:false}]}); Rappels.maj(true)"
@@ -94,7 +94,7 @@ async def verifier_la_reouverture_d_un_outil(page):
     resultat = await page.evaluate(
         "[document.getElementById('chipRappel').className, getComputedStyle(document.getElementById('chipRappel')).animationName]"
     )
-    verifier(resultat == ["sonne", "rpClig"], f"« ! » rouge clignotant d'une alarme : {resultat}")
+    verifier(resultat == ["sonne", "rpClig"], f"cloche rouge clignotante d'une alarme : {resultat}")
     await page.evaluate(
         "Store.set('rappels', {liste:[]}); AccesRapides.fermer(); Rappels.maj(true); document.getElementById('rappelAlerte')?.remove()"
     )

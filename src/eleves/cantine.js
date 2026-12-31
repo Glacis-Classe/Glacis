@@ -10,6 +10,8 @@
      prénoms (PrenomsSuivis). */
 import { Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { Actions } from "../coeur/actions.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
 import { DonneesFermees } from "../coeur/donnees-fermees.js";
 import { DOSSIER_NOM, ModeRemplacant, PREFIXE_DES_CLES } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
@@ -18,8 +20,21 @@ import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Store } from "../coeur/stockage.js";
 import { dateTexte, heureTexte, JOURS, maintenant, majuscule, texteDeLaDate } from "../coeur/temps.js";
-import { absents, ecrireJour, eleves } from "./eleves-et-appel.js";
+import { disposerLesPrenoms } from "./colonnes-de-prenoms.js";
+import { absents, ecrireJour, eleves, elevesEntre, estUnEleve } from "./eleves-et-appel.js";
+import { BULLE_DE_L_ORDRE, tiroirDeLOrdre } from "./ordre-des-prenoms-reglage.js";
+import { OrdreDesPrenoms } from "./ordre-des-prenoms.js";
 import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
+
+/* demandé quand on valide sans avoir touché à la liste ; « Personne », ou un prénom coché puis décoché, le dit déjà */
+const RIEN_DE_NOTE = "Aucun élève n'est noté à la cantine. Valider l'appel sans aucun repas ?";
+
+/** L'appel d'une classe sans élèves : rien à valider, de quoi en ajouter. @param {HTMLElement} zone */
+function rendreSansEleves(zone) {
+  zone.innerHTML = html`<div class="cantineVide"><p>Aucun élève dans la classe : ajoutez les prénoms pour faire l'appel de la cantine.</p>
+    <button class="btn actionPrincipale" id="cantineAjouterEleves">${svg("eleves")}Ajouter les élèves</button></div>`;
+  elementExige("#cantineAjouterEleves", zone).onclick = () => Crochets.annoncer("classe:ouvrir");
+}
 
 /** Ce que la proposition de la cantine lit de la situation de l'assistant : la date, l'appel et la cantine, le moment.
  *  @typedef {{date: string, etat?: import("../accompagnement/assistant-conseils.js").EtatDeLaSonde,
@@ -35,10 +50,10 @@ import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
  *    habitudes: () => Object<string, string[]>, inscriptions: () => Object<string, string[]>, nomJour: (date?: Date) => string,
  *    etat: (date?: Date) => ?CantineDuJour, liste: (date?: Date) => ?string[],
  *    source: (date?: Date) => ?("appel"|"inscription"|"habitude"), ecrire: (liste: string[], valide: boolean, date?: Date) => void,
- *    retirerEleve: (n: string) => void, memoriser: (nomDuJour: string, liste: string[]) => void,
+ *    elevesLe: (date?: Date) => string[], elevesAMontrer: (date?: Date) => string[], retirerEleve: (n: string) => void, memoriser: (nomDuJour: string, liste: string[]) => void,
  *    inscrire: (date: Date, liste: ?string[]) => void, nombre: () => ?number, rendreChip: () => void,
  *    ouvrir: (onglet?: string) => void, bulles: () => Array<{sur: string, texte: string}>, rendre: () => void,
- *    puces: (cont: HTMLElement, liste: string[], abs: string[], clic: (nom: string) => void) => void,
+ *    puces: (cont: HTMLElement, noms: string[], liste: string[], abs: string[], clic: (nom: string) => void) => void,
  *    rendreAppel: (zone: HTMLElement) => void}} MembresDuCoeurDeCantine */
 /** Cantine avec ses écrans : ce qu'un module qui l'emploie y trouve, et ce que « this » désigne dans chaque méthode.
  *  @typedef {MembresDuCoeurDeCantine & import("./cantine-inscriptions.js").MembresDesInscriptions &
@@ -107,15 +122,25 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
         ).cantine || null
       : null;
   },
+  /** Les élèves que la cantine d'un jour connaît : ceux de la classe ce jour-là, même partis depuis, et tous ceux que
+   *  l'appel de la cantine a déjà notés. */
+  elevesLe(date = maintenant()) {
+    const jourVu = texteDeLaDate(date);
+    return [...new Set([...elevesEntre(jourVu, jourVu), ...(this.etat(date)?.liste || [])])];
+  },
+  /** Les mêmes, dans l'ordre choisi pour la cantine : pour les montrer. */
+  elevesAMontrer(date = maintenant()) {
+    return OrdreDesPrenoms.ranger("cantine", this.elevesLe(date));
+  },
   /** La liste des élèves à la cantine ce jour-là : celle de l'appel, sinon les inscriptions, sinon la liste
-   *  habituelle, sinon null. */
+   *  habituelle, sinon null. Une liste préparée à l'avance ne garde que les élèves de la classe ce jour-là. */
   liste(date = maintenant()) {
     const etatDuJour = this.etat(date);
     if (etatDuJour) return [...(etatDuJour.liste || [])];
-    const ins = this.inscriptions()[texteDeLaDate(date)];
-    if (ins) return [...ins];
-    const h = this.habitudes()[this.nomJour(date)];
-    return h ? [...h] : null;
+    const prevue = this.inscriptions()[texteDeLaDate(date)] || this.habitudes()[this.nomJour(date)];
+    if (!prevue) return null;
+    const connus = this.elevesLe(date);
+    return prevue.filter(eleve => connus.includes(eleve));
   },
   /** D'où vient la liste du jour : « appel », « inscription », « habitude », ou null. */
   source(date = maintenant()) {
@@ -124,12 +149,14 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
     if (this.habitudes()[this.nomJour(date)]) return "habitude";
     return null;
   },
-  /** Enregistre la liste de la cantine d'un jour (validée ou non) et met à jour la pastille si c'est aujourd'hui. */
+  /** Enregistre la liste de la cantine d'un jour (validée ou non) et met à jour la pastille si c'est aujourd'hui. Le repas
+   *  d'un élève parti depuis reste compté le jour où il l'a pris. */
   ecrire(liste, valide, date = maintenant()) {
+    const connus = this.elevesLe(date);
     ecrireJour(
       {
         cantine: {
-          liste: [...new Set(liste)].filter(eleve => eleves().includes(eleve)),
+          liste: [...new Set(liste)].filter(eleve => connus.includes(eleve)),
           valide: !!valide,
           maj: maintenant().toISOString(),
         },
@@ -138,24 +165,27 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
     );
     if (texteDeLaDate(date) === texteDeLaDate(maintenant())) this.rendreChip();
   },
-  /** La liste d'un jour de la semaine devient la liste habituelle de ce jour. @param {string} nomDuJour @param {string[]} liste */
+  /** La liste d'un jour de la semaine devient la liste habituelle de ce jour, sans un élève effacé entre-temps. @param {string} nomDuJour @param {string[]} liste */
   memoriser(nomDuJour, liste) {
     const donnees = structuredClone(Store.get("cantine"));
-    donnees.habitudes = { ...(donnees.habitudes || {}), [nomDuJour]: [...liste] };
+    donnees.habitudes = { ...(donnees.habitudes || {}), [nomDuJour]: liste.filter(estUnEleve) };
     Store.set("cantine", donnees);
   },
-  /** Un élève quitte la classe : il sort des habitudes de cantine. @param {string} n */
+  /** Un élève quitte la classe : il sort des listes habituelles. Ses inscriptions à l'avance restent, pour le cas où il
+   *  reviendrait : la liste d'un jour ne montre que les élèves de la classe ce jour-là. @param {string} n */
   retirerEleve(n) {
     const donnees = structuredClone(Store.get("cantine"));
     for (const k of Object.keys(donnees.habitudes || {}))
       donnees.habitudes[k] = donnees.habitudes[k].filter((/** @type {string} */ habitude) => habitude !== n);
     Store.set("cantine", donnees);
   },
-  /** Enregistre les inscriptions à l'avance d'un jour (liste null : efface ces inscriptions). */
+  /** Enregistre les inscriptions à l'avance d'un jour, pour les élèves de la classe ce jour-là (liste null : efface ces
+   *  inscriptions). */
   inscrire(date, liste) {
     const donnees = structuredClone(Store.get("cantine"));
     donnees.inscriptions = { ...(donnees.inscriptions || {}) };
-    if (liste) donnees.inscriptions[texteDeLaDate(date)] = [...new Set(liste)];
+    const connus = this.elevesLe(date);
+    if (liste) donnees.inscriptions[texteDeLaDate(date)] = [...new Set(liste)].filter(eleve => connus.includes(eleve));
     else delete donnees.inscriptions[texteDeLaDate(date)];
     Store.set("cantine", donnees);
   },
@@ -164,7 +194,7 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
     const liste = this.liste();
     if (!liste) return null;
     const abs = absents();
-    return liste.filter(eleve => !abs.includes(eleve) && eleves().includes(eleve)).length;
+    return liste.filter(eleve => !abs.includes(eleve)).length;
   },
   /** Met à jour la pastille « Cantine » de la barre : nombre de repas, ou « à faire » tant que l'appel n'est pas
    *  validé. */
@@ -207,6 +237,10 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       this.corps = conteneur;
       this.rendre();
     });
+    Panneaux.tiroir(
+      /** @type {HTMLElement} */ (fenetre),
+      tiroirDeLOrdre({ fonctionnalite: "cantine", pour: "la cantine", avecDisposition: true })
+    );
     /* le « ? » remplace les phrases grises sous les listes (charte § 14, article 7) */
     Panneaux.aide(/** @type {HTMLElement} */ (fenetre), () => this.bulles());
   },
@@ -242,6 +276,7 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       { sur: ".cantineHistoriqueListeJours", texte: "Un clic sur un jour : voir qui a mangé et corriger si besoin." },
       { sur: "#cantineHistoriqueEleves", texte: "Un clic sur un prénom corrige ce jour-là." },
       { sur: "#cantineTelechargerMois", texte: "Télécharge le mois dans un tableau à ouvrir dans un tableur." },
+      BULLE_DE_L_ORDRE,
     ];
   },
   /** Dessine les onglets de la cantine et l'onglet affiché. */
@@ -275,8 +310,8 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
     })[this.onglet]();
   },
   /* liste de prénoms à cocher */
-  puces(cont, liste, abs, clic) {
-    eleves().forEach(nom => {
+  puces(cont, noms, liste, abs, clic) {
+    noms.forEach(nom => {
       const bouton = el(
         "button",
         { class: `tag${liste.includes(nom) ? " mange" : ""}${abs.includes(nom) ? " absent" : ""}` },
@@ -285,6 +320,7 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       bouton.onclick = () => clic(nom);
       cont.append(bouton);
     });
+    disposerLesPrenoms(cont, "cantine");
   },
   /* ----- appel du jour ----- */
   rendreAppel(zone) {
@@ -294,6 +330,7 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       zone.innerHTML = html`<p class="cantineVide">Pas de classe aujourd'hui. Utilisez « Inscrire à l'avance » ou « Historique ».</p>`;
       return;
     }
+    if (!eleves().length) return rendreSansEleves(zone);
     // d'où vient la liste du jour (source) : l'appel déjà enregistré, sinon les inscriptions à l'avance, sinon la liste habituelle de ce jour de la semaine
     const nomDuJour = this.nomJour(),
       etatDuJour = this.etat(),
@@ -308,8 +345,9 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
     // le message d'état dit d'où vient la liste et s'il reste à la valider
     const statut = statutDuJourHtml(etatDuJour, src, heure, endroit, nomDuJour);
     // mangent : sur la liste et présents ; ne mangent pas : présents mais pas sur la liste ; les absents sont comptés à part
-    const mangent = liste.filter(eleve => !abs.includes(eleve)),
-      pas = eleves().filter(eleve => !liste.includes(eleve) && !abs.includes(eleve));
+    const noms = this.elevesAMontrer(),
+      mangent = liste.filter(eleve => !abs.includes(eleve)),
+      pas = noms.filter(eleve => !liste.includes(eleve) && !abs.includes(eleve));
     // la liste habituelle appartient à l'enseignant : un remplaçant s'en sert sans la changer
     const memoriser = ModeRemplacant.actif()
       ? ""
@@ -326,7 +364,7 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
         ${memoriser}
         <button class="btn actionPrincipale" id="cantineValider">${svg("coche")} Valider et enregistrer</button></div></div>`;
     // un clic sur un prénom l'ajoute ou le retire de la liste, enregistrée sans être validée
-    this.puces(/** @type {HTMLElement} */ ($("#cantineEtiquettes", zone)), liste, abs, nom => {
+    this.puces(/** @type {HTMLElement} */ ($("#cantineEtiquettes", zone)), noms, liste, abs, nom => {
       const listeActuelle = this.liste() || [];
       this.ecrire(
         listeActuelle.includes(nom) ? listeActuelle.filter(autreEleve => autreEleve !== nom) : [...listeActuelle, nom],
@@ -335,7 +373,7 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       this.rendre();
     });
     elementExige("#cantineTous", zone).onclick = () => {
-      this.ecrire(eleves(), false);
+      this.ecrire(this.elevesLe(), false);
       this.rendre();
     };
     elementExige("#cantineAucun", zone).onclick = () => {
@@ -354,6 +392,7 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
     });
     // Valider : la liste est écrite comme validée, puis enregistrée tout de suite sans attendre la minuterie de l'enregistrement
     elementExige("#cantineValider", zone).onclick = async () => {
+      if (!this.liste() && !(await Dialogue.confirmer(RIEN_DE_NOTE, { ok: "Valider sans repas" }))) return;
       this.ecrire(this.liste() || [], true);
       clearTimeout(Store.minuterie);
       await Store.vider();
@@ -361,6 +400,10 @@ const Cantine = /** @type {CantineComplete & ThisType<CantineComplete>} */ ({
       this.rendre();
     };
   },
+});
+
+Crochets.sur("ordre:change", fonctionnalite => {
+  if (fonctionnalite === "cantine") Cantine.rendre();
 });
 
 /* d'où vient la liste proposée par l'assistant, dit en mots */
@@ -427,6 +470,7 @@ const listesParJour = (listes, remplacer) =>
   Object.fromEntries(Object.entries(listes).map(([jour, liste]) => [jour, prenomsRemplaces(liste, remplacer)]));
 PrenomsSuivis.declarer({
   lieu: "Cantine",
+  cle: "cantine",
   lire: () => /** @type {DonneesDeLaCantine} */ (Store.get("cantine")),
   remplacer: (donnees, remplacer) => ({
     ...donnees,

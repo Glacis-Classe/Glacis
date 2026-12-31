@@ -101,12 +101,32 @@ def tout_parcourir(page, largeur):
     verifier(len(vus) == 12, f"{largeur} : les 12 types d'activités affichés ({sorted(vus)})")
 
 
+def contenus_justes(page):
+    """Relit trois textes corrigés le 27 décembre 2026 : ils doivent suivre la règle enseignée par leur étape."""
+    textes = page.evaluate(
+        """() => {
+          const ecrit = morceaux => morceaux.map(([texte]) => texte).join("");
+          const etape = id => DONNEES_SONS.etapes.find(candidate => candidate.id === id);
+          return {
+            motsDeCedille: etape("c_s").mots.map(ecrit),
+            phraseDesDoubles: ecrit(etape("doubles").phrase),
+            syllabesEnE: etape("e_ferme").syl.flat().map(ecrit),
+          };
+        }"""
+    )
+    sans_c = [mot for mot in textes["motsDeCedille"] if "c" not in mot and "ç" not in mot]
+    verifier(not sans_c, f"« c, ç = s » : chaque mot à lire a un c ou un ç ({sans_c})")
+    verifier("d'Annette" in textes["phraseDesDoubles"], f"phrase à répéter : {textes['phraseDesDoubles']}")
+    verifier("mes" not in textes["syllabesEnE"], "« mes » se lit [mé] : absent des syllabes en [è]")
+
+
 def controles_page_seule(navigateur, largeur, hauteur):
     """En-tête, accueil (Commencer, maison, Échap), puis la séance et le suivi, puis toutes les activités des étapes."""
     contexte, page = ouvrir(navigateur, largeur, hauteur)
     verifier(page.inner_text(".canevasEntete .canevasMarque") == "Les sons", f"{largeur} : nom dans l'en-tête")
     verifier(page.locator(".canevasEntete [data-canevas-mode]").count() == 4, f"{largeur} : quatre modes")
     verifier("Franck VARAULT" in page.inner_text(".canevasEntete .canevasCredit"), f"{largeur} : crédit")
+    contenus_justes(page)
     verifier("speechSynthesis" not in page.content(), f"{largeur} : aucune voix de synthèse")
     verifier(page.evaluate("window.__sons.vue") == "sons", f"{largeur} : l'appli s'ouvre sur l'accueil (choix du son)")
     verifier(
@@ -224,13 +244,27 @@ def controles_pont(navigateur):
     contexte.close()
 
 
+def controles_date(navigateur):
+    """Peu après minuit, une séance commencée est notée au jour d'ici."""
+    contexte = navigateur.new_context(timezone_id="Europe/Paris")
+    page = contexte.new_page()
+    page.clock.set_fixed_time("2026-06-30T00:30:00+02:00")
+    page.goto(APPLI.as_uri())
+    page.click('.tuilePhoneme[data-son="f"]')
+    page.click("#btnSuivant")
+    encours = page.evaluate("JSON.parse(localStorage.getItem('applis-classe.les-sons.seances')).encours")
+    verifier(encours["f"]["date"] == "2026-06-30", f"date d'ici, à minuit et demi ({encours})")
+    contexte.close()
+
+
 def main():
-    """Lance les contrôles aux deux tailles d'écran, puis avec le faux pont ; code 1 à la première erreur."""
+    """Lance les contrôles aux deux tailles d'écran, avec le faux pont, puis peu après minuit ; code 1 à la première erreur."""
     with sync_playwright() as moteur:
         navigateur = moteur.chromium.launch()
         controles_page_seule(navigateur, 1920, 1080)
         controles_page_seule(navigateur, 1366, 768)
         controles_pont(navigateur)
+        controles_date(navigateur)
         navigateur.close()
     print("erreurs:", "aucune" if not erreurs else "\n  " + "\n  ".join(erreurs))
     sys.exit(1 if erreurs else 0)

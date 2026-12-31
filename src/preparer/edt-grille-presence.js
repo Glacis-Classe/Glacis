@@ -13,6 +13,7 @@ import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
 import { heureTexte, minutesDepuisMinuit } from "../coeur/temps.js";
 import { coursDouble, marqueDuNiveau, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { rangPourUnGeste } from "../journee/activite-affichee.js";
 import { planDuJour } from "../journee/edt-modele.js";
 import { avecQuiDansLEtape, lireSeance } from "../journee/lecture-seance.js";
 import {
@@ -35,6 +36,7 @@ import {
   momentsEnFace,
 } from "../journee/reglages-de-la-presence.js";
 import { aDesPhases, sansSeance } from "../journee/seance-preparee.js";
+import { telleQueConnue } from "./edt-grille-ecriture.js";
 
 /** @typedef {import("./edt-grille.js").Creneau} Creneau */
 /** @typedef {import("./edt-grille.js").ColonneDeGrille} ColonneDeGrille */
@@ -350,8 +352,9 @@ function brancherLeRepere(repere, rangee, rang, duree, poser) {
 }
 
 /** Branche les frises du panneau. @param {ContextePanneau} contexte */
-function brancherPresence({ panneau, creneau, colonne, niveaux, maj }) {
-  const rangees = rangeesDesNiveaux(/** @type {ContextePanneau} */ ({ colonne, creneau, niveaux })),
+function brancherPresence(contexte) {
+  const { panneau, creneau, colonne, maj } = contexte,
+    rangees = rangeesDesNiveaux(contexte),
     unJour = !!dateDeLaColonne(colonne);
   /** @param {string} selecteur @param {string} donnee le nom de son attribut data-
    *  @param {(rangee: RangeeDeNiveau, rang: number, bouton: HTMLElement) => void} brancher */
@@ -363,8 +366,12 @@ function brancherPresence({ panneau, creneau, colonne, niveaux, maj }) {
   /** @param {RangeeDeNiveau} rangee @param {string} quoi @param {Geste} geste */
   const faire = (rangee, quoi, geste) =>
     maj(
-      (_, plan) => regler(plan, { rangees, choisie: rangee, unJour }, geste),
-      html`« ${rangee.creneau.titre} », ${rangee.niveau} : ${quoi}`
+      // les moments se comptent depuis le début de l'activité, celle d'un autre niveau n'étant pas celle du panneau
+      (_, plan) =>
+        rangPourUnGeste(plan, telleQueConnue(contexte, rangee.creneau)) >= 0 &&
+        regler(plan, { rangees, choisie: rangee, unJour }, geste),
+      html`« ${rangee.creneau.titre} », ${rangee.niveau} : ${quoi}`,
+      { memePlace: true }
     );
   /** @param {RangeeDeNiveau} rangee @param {string} quoi @param {Moment[]} moments */
   const poserLesMoments = (rangee, quoi, moments) =>

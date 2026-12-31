@@ -123,8 +123,8 @@ async def rejouer_le_test(playwright):
     await composer("1234")
     await verrou.wait_for(state="detached")
     await page.click('[data-vue-resultats="appr"]')
-    await page.click("#resultatsInfosLivret")
-    await page.fill("#livretCodeEtablissement", "0001234A")  # établissement inventé
+    await page.click("#resultatsReglages")
+    await page.fill('tr[data-code-reglage="D"] .reglageLibelle', "Dépassé, bravo")
     await garder(4, CENTRE)
     await page.clock.fast_forward(31 * 60000)
     await verrou.wait_for()

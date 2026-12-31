@@ -16,7 +16,8 @@ import { Actions } from "../coeur/actions.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { Edition, PREFIXE_DES_CLES } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
@@ -100,7 +101,7 @@ function brancherSectionsEtDonnees(/** @type {ElementDePage} */ contenu, /** @ty
     if (boutonEdition)
       boutonEdition.onclick = async () => {
         if (
-          await Dialogue.confirmer(
+          await DialogueProtege.confirmer(
             "Utiliser cette page pour votre propre classe ? Elle s'ouvrira en version classe ; les données du remplaçant restent sur cet ordinateur, à part.",
             { ok: "Version classe" }
           )
@@ -127,12 +128,12 @@ function brancherSectionsEtDonnees(/** @type {ElementDePage} */ contenu, /** @ty
     rendre();
   };
   $("#reglagesCodeSupprimer", contenu)?.addEventListener("click", async () => {
-    if (await Dialogue.confirmer("Supprimer le code de protection ?", { ok: "Supprimer" })) {
-      Code.supprimer();
+    if (await DialogueProtege.confirmer("Supprimer le code de protection ?", { ok: "Supprimer" })) {
+      await Code.supprimer();
       rendre();
     }
   });
-  $("#reglagesVerrou", contenu)?.addEventListener("click", () => Code.verrouiller());
+  $("#reglagesVerrou", contenu)?.addEventListener("click", () => Code.verrouillerPartout());
   $("#reglagesSauvegardeDocuments", contenu)?.addEventListener("change", evenement => {
     Sauvegarde.inclureDocuments(/** @type {HTMLInputElement} */ (evenement.target).checked);
     rendre();
@@ -184,10 +185,15 @@ function brancherReglagesDuPoste(/** @type {ElementDePage} */ contenu, /** @type
   Raccourcis.brancher(contenu, rendre);
   RubriquesReglages.organiser(contenu);
 }
+const REGLAGES = declarerEcranProtege("Réglages", {
+  fenetres: ["reglages"],
+  refermer: () => Raccourcis.nePlusAttendre(),
+});
+
 /** Ouvre les Réglages (ou les ferme s'ils sont ouverts), après le code de protection. */
 async function ouvrirReglages() {
   if ($("#panneau-reglages")) return Panneaux.fermer("reglages");
-  if (!(await Code.exiger("Réglages"))) return;
+  if (!(await Code.exiger(REGLAGES))) return;
   Panneaux.basculer("reglages", { titre: "Réglages", icone: "reglages", largeur: 62, h: 46 }, contenu => {
     /** Redessine tout le panneau avec les préférences du moment, puis branche ses gestes. */
     const rendre = () => {

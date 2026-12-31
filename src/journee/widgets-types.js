@@ -104,7 +104,7 @@ const WidgetHorloge = {
 };
 Widgets.declarer("horloge", 140, {
   nom: "Horloge",
-  icone: "horlogeP",
+  icone: "horloge",
   defaut: "petit",
   description: "Une horloge à aiguilles qui suit l'heure : petite aiguille rouge, grande aiguille bleue.",
   tailles: { petit: [1, 1], grand: [2, 2] },

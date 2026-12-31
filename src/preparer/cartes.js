@@ -308,7 +308,7 @@ const Cartes = {
 Preparer.declarerOutil("cartes", {
   rang: 60,
   nom: "Cartes",
-  icone: "carteGeo",
+  icone: "carte",
   aide: "Cartes de géographie légendées, muettes ou à étiquettes : France, Europe, monde, continents.",
   rendre: /** @param {ElementDePage} zone */ zone => Cartes.rendre(zone),
 });

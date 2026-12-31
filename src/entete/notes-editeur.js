@@ -28,7 +28,7 @@ const champs = (selecteur, racine) => /** @type {HTMLInputElement[]} */ ([...rac
 
 /* l'éditeur : les trois façons de revenir d'un rappel visuel */
 const QUAND_DU_RAPPEL = [
-  ["date", "📅 Un jour précis"],
+  ["date", "Un jour précis"],
   ["semaine", "Chaque semaine"],
   ["classe", "Chaque jour de classe"],
 ];
@@ -198,14 +198,14 @@ Notes.declarerPartie(
         ? elementsDeLaListeHtml(/** @type {NoteEnListe} */ (x))
         : html`<textarea id="champTexteNote" rows="6" placeholder="Créer une note…">${x.texte || ""}</textarea>`;
       const debutRappel = html`<label class="caseACocher noteRappelCase"><input type="checkbox" id="caseRappelNote"${this.aRappel(x) && html` checked`}> `;
-      const caseRappel = html`${debutRappel}🔔 Rappel visuel : le « ! » devient jaune ce jour-là, jusqu'à ce que la note soit cochée</label>`;
+      const caseRappel = html`${debutRappel}${svg("cloche", "iconeSvg iconeDansTexte")}Rappel visuel : la cloche du haut devient jaune ce jour-là, jusqu'à ce que la note soit cochée</label>`;
       return html`<div class="panneauEnColonne formulaireRappel editionNote" style="${x.couleur ? `--ntc:${x.couleur}` : ""}">
       <h4>${nouveau ? "Nouvelle note" : "Modifier la note"}</h4>
       <input type="text" id="champTitreNote" class="noteTitreSaisie" maxlength="120" value="${x.titre || ""}" placeholder="Titre">
       ${contenuHtml}
       <div class="noteOptions"><button class="btn mini" id="noteBasculerMode">${liste ? "¶ Texte" : html`${svg("coche")} Liste à cocher`}</button>
         ${couleursHtml(x)}
-        <label class="caseACocher"><input type="checkbox" id="caseEpinglerNote"${x.epingle && html` checked`}> 📌 épinglée</label></div>
+        <label class="caseACocher"><input type="checkbox" id="caseEpinglerNote"${x.epingle && html` checked`}> ${svg("epingle", "iconeSvg iconeDansTexte")}épinglée</label></div>
       ${caseRappel}
       ${this.aRappel(x) ? rappelVisuelHtml(x) : ""}
       ${boutonsDuBasHtml(nouveau)}</div>`;

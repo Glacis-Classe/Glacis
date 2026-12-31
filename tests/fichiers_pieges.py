@@ -5,7 +5,7 @@ exécuter de code dans Glacis. Dans les deux éditions, à 1366 × 768 :
   une entité qui se démultiplie n'est pas déployée ; un document sans corps est refusé par un message clair, et une
   « bombe » (65 Mo qui pèsent moins d'un Mo compressés) est arrêtée à la limite de lecture des archives ;
 - Excel (.xlsx) : des feuilles nommées « __proto__ » ou « constructor » restent des feuilles ;
-- Excel de résultats : un nom d'élève ou un code inconnu est montré comme du texte dans l'avertissement ;
+- Excel de résultats : un nom d'élève ou un code inconnu est montré comme du texte dans la fenêtre qui suit l'import ;
 - tableau (séance, .tableau.json) : image, largeur, dessin, type, nom de réglage, réglage piégés, texte à la place d'un
   nombre, nombre démesuré → fichier refusé, réglages du tableau inchangés ; une séance riche fabriquée par l'appli (textes avec < > " ', bulle, étiquette,
   image, flèche, modèle d'écriture, texte de la Lecture) est acceptée telle quelle et ses textes restent du texte ;
@@ -458,17 +458,15 @@ OUVRIR_LA_SEANCE = """async ([nom, texte]) => {
   return [...document.querySelectorAll('.toast')].map(message => message.textContent).join(' | '); }"""
 
 
-async def controler_seance_de_rituels_piegee(nom, page):
-    """Une séance de rituels piégée s'ouvre sans rien exécuter ; un schéma piégé est refusé, rituels inchangés."""
-    # la fenêtre du document Word piégé, restée ouverte, couvrirait les boutons des rituels
-    await page.evaluate(
-        """() => { for (const cle of Object.keys(FenDoc.fenetres)) Panneaux.fermer(FenDoc.fenetres[cle].panneau.id.replace('panneau-', ''));
-      window.__sansImpression = true; afficherVue('rit'); Rituels.rendre(); }"""
-    )
-    balise = '<img src=x onerror="(window.top||window).__piege=1">'
-    seance_piegee = await page.evaluate(FABRIQUER_LA_SEANCE_PIEGEE, balise)
-    message = await page.evaluate(OUVRIR_LA_SEANCE, ["piege", json.dumps(seance_piegee)])
-    assert message == "", f"{nom} séance de rituels piégée : {message}"
+# Garde ces séries, comme le bouton « Garder cette série » : dans les réglages des rituels.
+GARDER_LES_SERIES = """series => ritRegler(reglages => {
+  reglages.verrous = {};
+  for (const id of ['calcul', 'fluence', 'pb'])
+    reglages.verrous[RitMemo.cle(id)] = { data: series[id], niveau: 'CP', palier: 'attendu', le: '2026-11-05' }; })"""
+
+
+async def controler_les_series_affichees(nom, page):
+    """Les calculs, la fluence et le problème piégés s'affichent et s'impriment comme du texte."""
     # calcul mental, puis fluence : à l'écran et sur la feuille imprimée
     for format_du_calcul in ["calcul", "fluence"]:
         await page.evaluate(
@@ -484,9 +482,7 @@ async def controler_seance_de_rituels_piegee(nom, page):
           texte: document.querySelector('#vueRituels .rituelCartesCarte').textContent,
           trous: document.querySelectorAll('#vueRituels .rituelEquationTrou').length })"""
         )
-        assert affiche["images"] == 0 and "<img" in affiche["texte"], (
-            f"{nom} séance piégée, {format_du_calcul} : {affiche}"
-        )
+        assert affiche["images"] == 0 and "<img" in affiche["texte"], f"{nom}, {format_du_calcul} : {affiche}"
         assert format_du_calcul == "calcul" or affiche["trous"] > 0, f"{nom} fluence : cases à trou perdues {affiche}"
     # le problème, son schéma illustré et sa correction
     affiche = await page.evaluate(
@@ -499,8 +495,27 @@ async def controler_seance_de_rituels_piegee(nom, page):
     )
     assert (
         affiche["images"] == 0 and "<img" in affiche["texte"] and affiche["gras"] == "2" and affiche["schemas"] == 1
-    ), f"{nom} séance piégée, problème : {affiche}"
-    assert await piege(page) == 0, f"{nom} séance de rituels piégée : code exécuté"
+    ), f"{nom}, problème : {affiche}"
+    assert await piege(page) == 0, f"{nom} : code exécuté"
+
+
+async def controler_seance_de_rituels_piegee(nom, page):
+    """Une séance de rituels piégée s'ouvre sans rien exécuter, ses séries gardées non plus ; un schéma piégé est refusé,
+    rituels inchangés."""
+    # la fenêtre du document Word piégé, restée ouverte, couvrirait les boutons des rituels
+    await page.evaluate(
+        """() => { for (const cle of Object.keys(FenDoc.fenetres)) Panneaux.fermer(FenDoc.fenetres[cle].panneau.id.replace('panneau-', ''));
+      window.__sansImpression = true; afficherVue('rit'); Rituels.rendre(); }"""
+    )
+    balise = '<img src=x onerror="(window.top||window).__piege=1">'
+    seance_piegee = await page.evaluate(FABRIQUER_LA_SEANCE_PIEGEE, balise)
+    message = await page.evaluate(OUVRIR_LA_SEANCE, ["piege", json.dumps(seance_piegee)])
+    assert message == "", f"{nom} séance de rituels piégée : {message}"
+    await controler_les_series_affichees(nom + " séance piégée", page)
+    # les mêmes séries, gardées avec les réglages : elles viennent du dossier sans passer par une séance
+    await page.evaluate(GARDER_LES_SERIES, seance_piegee["series"])
+    await controler_les_series_affichees(nom + " séries gardées piégées", page)
+    await page.evaluate("ritRegler(reglages => { reglages.verrous = {}; })")
     # une quantité de schéma piégée : la séance est refusée, les rituels ne changent pas
     seance_piegee["series"]["pb"]["schemas"][0]["parties"][0]["valeur"] = balise
     avant = await page.evaluate("JSON.stringify(ritPrefs())")
@@ -525,16 +540,18 @@ def xlsx_de_resultats(eleve, code):
 
 
 async def controler_resultats_pieges(nom, page):
-    """Un classeur de résultats aux noms ou aux codes inconnus : l'avertissement les montre comme du texte."""
+    """Un classeur de résultats aux noms ou aux codes inconnus : la fenêtre qui suit l'import les montre comme du texte."""
     await page.evaluate("Store.set('eleves', { liste: ['Alice', 'Bruno'], horsTirage: [], niveaux: ['CP'] }); 0")
     balise = '<img src=x onerror="window.__piege=1">'
     for eleve, code in [("Zoé" + balise, "A"), ("Alice", "zz" + balise)]:
         affiche = await page.evaluate(
-            """async b64 => { document.querySelectorAll('.toast').forEach(message => message.remove());
-          await ResultatsExcel.importer(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'resultats.xlsx'), false);
-          const messages = [...document.querySelectorAll('.toast')];
-          return { texte: messages.map(message => message.textContent).join(' | '),
-            images: messages.filter(message => message.querySelector('img')).length }; }""",
+            """async b64 => { const fini = ResultatsExcel.importerALaMain(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'resultats.xlsx'));
+          for (let essai = 0; essai < 50 && !document.querySelector('.fenetreDialogue'); essai++) await new Promise(suite => setTimeout(suite, 50));
+          const fenetre = document.querySelector('.fenetreDialogue');
+          const affiche = { texte: fenetre.textContent, images: fenetre.querySelectorAll('img').length };
+          fenetre.querySelector('[data-ok]').click();
+          await fini;
+          return affiche; }""",
             xlsx_de_resultats(eleve, code),
         )
         await page.wait_for_timeout(150)

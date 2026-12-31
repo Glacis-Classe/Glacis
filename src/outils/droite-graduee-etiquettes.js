@@ -6,6 +6,7 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de droite-graduee.js (réglages, dessin de la droite) ; la Droite se passe elle-même en
      paramètre. Le dessin de la droite (droite.dessiner) reste dans la Droite : ce module l'appelle, jamais l'inverse. */
+import { melanger } from "../coeur/hasard.js";
 import { toast } from "../coeur/messages.js";
 import { $, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
@@ -24,7 +25,7 @@ function leurresDe(droite, mystere) {
       .map(decalage => mystere + decalage)
       .filter(graduation => graduation >= 0 && graduation <= preferences.graduations)
       .map(graduation => droite.valeur(graduation));
-  return voisins.sort(() => Math.random() - 0.5).slice(0, 3);
+  return melanger(voisins).slice(0, 3);
 }
 
 /** Vrai quand le nombre de cette graduation est caché (d'un clic, ou nombre mystère pas encore trouvé).
@@ -160,8 +161,7 @@ function cacherAuHasard(droite) {
     liste = [];
   for (let i = 0; i <= preferences.graduations; i++) if (droite.visible(i) && i !== droite.mystere) liste.push(i);
   if (!liste.length) return toast("Aucun nombre à cacher : choisissez « tous » dans « nombres ».", "warn");
-  liste
-    .sort(() => Math.random() - 0.5)
+  melanger(liste)
     .slice(0, 5)
     .forEach(i => droite.bascules.set(i, false));
   droite.dessiner();

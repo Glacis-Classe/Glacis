@@ -24,7 +24,7 @@
   flex-wrap: wrap;
 }
 .multiplicationBarre select {
-  background: var(--multiplication-blanc);
+  background-color: var(--multiplication-blanc);
 }
 .tablePastille {
   width: 2.3rem;

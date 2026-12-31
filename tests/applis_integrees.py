@@ -153,7 +153,7 @@ async def controler_pont_et_modes(page, evaluer, cadre_appli):
     verifier(
         resultat[:4] == ["Règles du jeu…", "Aide", "Recharger l'appli", "Quitter Échecs"]
         and "Conçu par Franck VARAULT" in resultat[4]
-        and "version 1.3.4" in resultat[4],
+        and "version 1.3.5" in resultat[4],
         f"menu de l'appli : à propos et crédit, règles, aide, recharger, quitter : {resultat}",
     )
     await page.keyboard.press("Escape")

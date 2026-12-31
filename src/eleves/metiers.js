@@ -13,14 +13,16 @@ import { CONSTRUCTION } from "../coeur/construction.js";
 import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { DOSSIER_NOM } from "../coeur/edition.js";
+import { melanger } from "../coeur/hasard.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
-import { elementExige, html } from "../coeur/page.js";
+import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
 import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { absents, ecrireJour, eleves, jour } from "./eleves-et-appel.js";
+import { absents, ecrireJour, eleves, encoreUnEleve, jour } from "./eleves-et-appel.js";
 import { iconeDuMetier, imageDuMetier } from "./metiers-images.js";
+import { OrdreDesPrenoms } from "./ordre-des-prenoms.js";
 import { clesRemplacees, prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 import { Tirage } from "./tirage.js";
 
@@ -36,10 +38,11 @@ import { Tirage } from "./tirage.js";
 /** Les membres que Metiers a dès ce module (les parties se décrivent dans leur module : MembresDeLHistorique).
  *  @typedef {{chg: ?string, conteneur?: ?HTMLElement, declarerPartie: (partie: object) => void,
  *    semaine: () => string, data: () => DonneesDesMetiers, enregistrer: (donnees: DonneesDesMetiers) => void,
+ *    donnerLeMetier: (lundi: string, poste: string, remplace: ?string, prenom: string) => void,
  *    exclure: (n: string, oui: boolean) => void, retirerEleve: (n: string) => void,
  *    attribuer: () => void, remplacant: (exclure: string[]) => ?string, rendre: (conteneur?: HTMLElement) => void,
  *    changer: (poste: string, nom: string) => void, carteDuMetierHtml: (poste: PosteDeMetier, noms: string[], abs: string[], remplacements: Remplacements) => MorceauHtml,
- *    sansMetier: () => void}} MembresDuCoeurDeMetiers */
+ *    sansMetier: () => void, rendreSansMetier: () => void, suivreLOrdre: () => void}} MembresDuCoeurDeMetiers */
 /** Metiers avec ses parties : ce qu'un module qui l'emploie y trouve, et ce que « this » désigne dans chaque méthode.
  *  @typedef {MembresDuCoeurDeMetiers & import("./metiers-edition.js").MembresDeLEdition &
  *    import("./metiers-historique.js").MembresDeLHistorique} MetiersComplet */
@@ -64,6 +67,18 @@ const DOSSIER_ATTENDU = () =>
 const iconeDuMetierHtml = icone => iconeDuMetier(icone);
 /* la petite flèche devant le prénom du remplaçant d'un élève absent */
 const flecheDuRemplacant = () => svg("flecheCoude", "iconeSvg iconeDansTexte");
+/** Les élèves d'un métier où « autre » prend la place de « nom » ; « nom » prend celle d'« autre », s'il avait un métier.
+ *  null si « nom » n'a plus ce métier : la semaine a été retirée au sort, ou a changé, depuis que le panneau est ouvert.
+ *  @param {Object<string, string[]>|undefined} semaine @param {string} poste @param {string} nom @param {string} autre
+ *  @returns {?Object<string, string[]>} */
+function semaineAvecEchange(semaine, poste, nom, autre) {
+  if (!semaine?.[poste]?.includes(nom)) return null;
+  const echange = Object.fromEntries(
+    Object.entries(semaine).map(([id, noms]) => [id, noms.map(eleve => (eleve === autre ? nom : eleve))])
+  );
+  echange[poste][semaine[poste].indexOf(nom)] = autre;
+  return echange;
+}
 /** Les métiers de la classe : postes, rotation de la semaine, remplacements du jour. `Metiers.enregistrer` écrit reglages/metiers.json ; l'historique s'y ajoute (metiers-historique.js). */
 const Metiers = /** @type {MetiersComplet & ThisType<MetiersComplet>} */ ({
   chg: null, // prénom pour lequel le panneau « Remplacer » est ouvert
@@ -86,8 +101,29 @@ const Metiers = /** @type {MetiersComplet & ThisType<MetiersComplet>} */ ({
   enregistrer(donnees) {
     Store.set("metiers", donnees);
   },
+  /** Donne un métier d'une semaine à cet élève : à la place d'un autre (les deux s'échangent), ou en plus. La fenêtre est
+   *  peut-être ouverte depuis un moment : un élève effacé ne revient pas, un élève qui n'a plus ce métier ne se remplace pas.
+   *  @param {string} lundi @param {string} poste @param {?string} remplace @param {string} prenom */
+  donnerLeMetier(lundi, poste, remplace, prenom) {
+    if (!encoreUnEleve(prenom)) return;
+    const donnees = structuredClone(this.data()),
+      semaine = donnees.semaines[lundi] || {};
+    if (remplace) {
+      const echange = semaineAvecEchange(semaine, poste, remplace, prenom);
+      if (!echange)
+        return toast(`${remplace} n'a plus ce métier : la semaine a changé entre-temps. Rien n'est remplacé.`, "warn");
+      donnees.semaines[lundi] = echange;
+    } else {
+      const sansLui = Object.fromEntries(
+        Object.entries(semaine).map(([id, noms]) => [id, noms.filter(eleve => eleve !== prenom)])
+      );
+      donnees.semaines[lundi] = { ...sansLui, [poste]: [...(sansLui[poste] || []), prenom] };
+    }
+    this.enregistrer(donnees);
+  },
   /** Un élève sans métier, ou de nouveau avec (eleves/classe.js). @param {string} n @param {boolean} oui vrai : sans métier */
   exclure(n, oui) {
+    if (oui && !encoreUnEleve(n)) return;
     const donnees = structuredClone(this.data()),
       exclus = new Set(donnees.exclus || []);
     oui ? exclus.add(n) : exclus.delete(n);
@@ -157,7 +193,7 @@ const Metiers = /** @type {MetiersComplet & ThisType<MetiersComplet>} */ ({
     let resultat = tirer(donnees.postes),
       score = repetes(resultat);
     for (let essai = 0; essai < 30 && score > 0; essai++) {
-      const ordre = [...donnees.postes].sort(() => Math.random() - 0.5),
+      const ordre = melanger(donnees.postes),
         tirage = tirer(ordre),
         nouveauScore = repetes(tirage);
       if (nouveauScore < score) {
@@ -241,6 +277,7 @@ const Metiers = /** @type {MetiersComplet & ThisType<MetiersComplet>} */ ({
         (corps.onclick = () => {
           const n = /** @type {string} */ (corps.dataset.eleveARemplacer),
             choisi = this.remplacant(Object.values(remplacements));
+          if (!encoreUnEleve(n)) return this.rendre();
           if (!choisi) return toast("Personne de disponible pour remplacer.", "warn");
           ecrireJour({ remplacements: { ...structuredClone(jour().remplacements || {}), [n]: choisi } });
           this.rendre();
@@ -267,22 +304,13 @@ const Metiers = /** @type {MetiersComplet & ThisType<MetiersComplet>} */ ({
       { titre: `Remplacer ${nom}`, icone: "groupe", largeur: 40, h: 26 },
       corps => {
         const donnees = this.data();
-        corps.innerHTML = html`<div class="tags">${eleves()
+        corps.innerHTML = html`<div class="tags" data-choix-d-un-eleve>${OrdreDesPrenoms.eleves("metiers")
           .filter(eleve => !donnees.exclus.includes(eleve) && eleve !== nom)
           .map(eleve => html`<button class="tag" data-eleve="${eleve}">${eleve}</button>`)}</div>`;
         corps.querySelectorAll("[data-eleve]").forEach(
           element =>
             (element.onclick = () => {
-              const copie = structuredClone(this.data()),
-                semaineNoms = copie.semaines[this.semaine()],
-                autre = /** @type {string} */ (element.dataset.eleve);
-              for (const noms of Object.values(semaineNoms)) {
-                const i = noms.indexOf(autre);
-                if (i >= 0) noms[i] = nom;
-              } // échange si l'autre avait déjà un métier
-              const nomsPoste = semaineNoms[poste];
-              nomsPoste[nomsPoste.indexOf(nom)] = autre;
-              Store.set("metiers", copie);
+              this.donnerLeMetier(this.semaine(), poste, nom, /** @type {string} */ (element.dataset.eleve));
               Panneaux.fermer("remplacementMetier");
               this.rendre();
               Crochets.annoncer("metiers:change"); // les widgets de l'Accueil se redessinent (journee/widgets.js)
@@ -308,30 +336,44 @@ const Metiers = /** @type {MetiersComplet & ThisType<MetiersComplet>} */ ({
   },
   /** Ouvre le panneau « Élèves sans métier » : un clic sur un prénom le met dans la liste ou l'en retire. */
   sansMetier() {
-    Panneaux.basculer("mtSans", { titre: "Élèves sans métier", icone: "groupe", largeur: 40, h: 28 }, corps => {
-      /** Dessine la liste des élèves, ceux qui n'ont jamais de métier étant marqués. */
-      const rendre = () => {
-        const donnees = this.data();
-        corps.innerHTML = html`<p class="small" style="margin-top:0">Ces élèves ne reçoivent jamais de métier.</p><div class="tags">${eleves().map(
-          eleve =>
-            html`<button class="tag${donnees.exclus.includes(eleve) ? " vu" : ""}" data-eleve="${eleve}">${eleve}</button>`
-        )}</div>`;
-        corps.querySelectorAll("[data-eleve]").forEach(
-          element =>
-            (element.onclick = () => {
-              const copie = structuredClone(this.data());
-              const exclusSet = new Set(copie.exclus);
-              exclusSet.has(/** @type {string} */ (element.dataset.eleve))
-                ? exclusSet.delete(/** @type {string} */ (element.dataset.eleve))
-                : exclusSet.add(/** @type {string} */ (element.dataset.eleve));
-              copie.exclus = [...exclusSet];
-              Store.set("metiers", copie);
-              rendre();
-            })
-        );
-      };
-      rendre();
+    Panneaux.basculer(
+      "mtSans",
+      { titre: "Élèves sans métier", icone: "groupe", largeur: 40, h: 28 },
+      corps => (corps.id = "elevesSansMetier")
+    );
+    this.rendreSansMetier();
+  },
+  /** L'ordre des prénoms des métiers vient de changer : les listes ouvertes le suivent. */
+  suivreLOrdre() {
+    this.rendreSansMetier();
+    this.rendreHist();
+    // « Remplacer » et le choix d'un élève dans l'historique : les mêmes boutons, remis dans l'ordre
+    const rangs = OrdreDesPrenoms.eleves("metiers"),
+      rang = (/** @type {HTMLElement} */ { dataset }) => rangs.indexOf(dataset.eleve ?? dataset.eleveMetier ?? "");
+    document.querySelectorAll("[data-choix-d-un-eleve]").forEach(liste => {
+      const boutons = [.../** @type {NodeListOf<HTMLElement>} */ (liste.querySelectorAll(":scope > button"))];
+      liste.append(...boutons.sort((premier, second) => rang(premier) - rang(second)));
     });
+  },
+  /** Dessine la liste des élèves sans métier (rien si sa fenêtre est fermée), ceux qui n'en ont jamais étant marqués. */
+  rendreSansMetier() {
+    const corps = $("#elevesSansMetier");
+    if (!corps) return;
+    const donnees = this.data();
+    corps.innerHTML = html`<p class="small" style="margin-top:0">Ces élèves ne reçoivent jamais de métier.</p><div class="tags">${OrdreDesPrenoms.eleves(
+      "metiers"
+    ).map(
+      eleve =>
+        html`<button class="tag${donnees.exclus.includes(eleve) ? " vu" : ""}" data-eleve="${eleve}">${eleve}</button>`
+    )}</div>`;
+    corps.querySelectorAll("[data-eleve]").forEach(
+      element =>
+        (element.onclick = () => {
+          const n = /** @type {string} */ (element.dataset.eleve);
+          this.exclure(n, !(this.data().exclus || []).includes(n));
+          this.rendreSansMetier();
+        })
+    );
   },
 });
 
@@ -387,6 +429,7 @@ const semaineRemplacee = (semaine, remplacer) =>
   Object.fromEntries(Object.entries(semaine).map(([poste, noms]) => [poste, prenomsRemplaces(noms, remplacer)]));
 PrenomsSuivis.declarer({
   lieu: "Métiers",
+  cle: "metiers",
   lire: () => Metiers.data(),
   /** Les élèves sans métier, et les métiers de toutes les semaines. */
   remplacer: (donnees, remplacer) => ({
@@ -401,12 +444,15 @@ PrenomsSuivis.declarer({
 PrenomsSuivis.declarerDuJour({
   lieu: "Métiers",
   section: "remplacements",
-  // un élève absent (la clé) et celui qui le remplace (la valeur)
+  // un élève absent (la clé) et celui qui le remplace (la valeur) ; un remplaçant effacé laisse la place vide
   remplacer: (remplacements, remplacer) =>
     Object.fromEntries(
-      Object.entries(clesRemplacees(remplacements, remplacer)).map(([absent, nom]) => [absent, remplacer(nom)])
+      Object.entries(clesRemplacees(remplacements, remplacer)).flatMap(([absent, nom]) => {
+        const remplacant = remplacer(nom);
+        return remplacant === null ? [] : [[absent, remplacant]];
+      })
     ),
   ecrire: (remplacements, date) => ecrireJour({ remplacements }, date),
 });
 
-export { DOSSIER_ATTENDU, iconeDuMetierHtml, Metiers };
+export { DOSSIER_ATTENDU, iconeDuMetierHtml, semaineAvecEchange, Metiers };

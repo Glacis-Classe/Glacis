@@ -3,7 +3,7 @@ jamais ou peu parcourus). Sans notice : message d'attente et mot de l'enseignant
 importée (fichier compressé, fabriqué ici) : titres, gras, italique, listes, tableau, encadré d'une seule case ;
 une section par titre de niveau 1, les deux premières ouvertes, toute section sur la santé ou les besoins particuliers
 fermée et signalée « confidentiel » ; avertissement en tête. Onglets « Pour commencer », « Utiliser Glacis »,
-« Message » (enregistré dans la journée, retrouvé à la réouverture). Fichier illisible : message, pas d'erreur.
+« Message » (enregistré dans la journée, retrouvé à la réouverture). Fichier illisible : message, pas d'erreur. Importée sans dossier : rangée à son branchement.
 Contenu fictif, aucun prénom d'élève."""
 
 import asyncio, base64, io, zipfile
@@ -51,8 +51,8 @@ CORPS = "".join(
 )
 
 
-def docx():
-    """Assemble en mémoire un document Word contenant les paragraphes donnés."""
+def docx(corps=CORPS):
+    """Assemble en mémoire un document Word, en base 64 ; par défaut, la notice de ce scénario."""
     tampon = io.BytesIO()
     with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(
@@ -61,7 +61,7 @@ def docx():
         )
         archive.writestr(
             "word/document.xml",
-            f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {XMLNS_W}><w:body>{CORPS}<w:sectPr/></w:body></w:document>',
+            f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {XMLNS_W}><w:body>{corps}<w:sectPr/></w:body></w:document>',
         )
     return base64.b64encode(tampon.getvalue()).decode()
 
@@ -72,7 +72,7 @@ IMPORTER = """async ([b64, nom]) => { const o = Uint8Array.from(atob(b64), c => 
 
 async def ouvrir_la_notice(erreurs, playwright):
     """Ouvre Glacis et prépare la notice du remplaçant."""
-    navigateur = await lancer(playwright)
+    navigateur = await lancer(playwright, args=["--allow-file-access-from-files"])
     contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
     page = await contexte.new_page()
     page.on("pageerror", lambda e: erreurs.append(str(e)))
@@ -80,9 +80,7 @@ async def ouvrir_la_notice(erreurs, playwright):
     await page.goto(url() + "?t=2026-11-05T10:20")
     await page.click("#btnStart")
     await page.wait_for_timeout(800)
-    await evaluer(
-        "document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()); DossierRetenu.set('notice-remp', null), 0"
-    )
+    await evaluer("document.querySelectorAll('.toast,.fondDeDialogue').forEach(t => t.remove()); 0")
     await evaluer(
         "(() => { const p = Store.get('prefs'); p.infosRemplacant = 'Merci de noter les absents.\\nBonne journée !'; Store.set('prefs', p); })(), 0"
     )
@@ -165,7 +163,7 @@ async def verifier_notice_importee(page, evaluer):
     )
 
 
-async def verifier_utiliser_glacis(navigateur, contexte, page, evaluer):
+async def verifier_utiliser_glacis(page, evaluer):
     """Vérifie les consignes « utiliser Glacis » pour le remplaçant."""
     # ---------- utiliser Glacis ----------
     await page.click("#panneau-remp [data-onglet='mode']")
@@ -212,8 +210,20 @@ async def verifier_utiliser_glacis(navigateur, contexte, page, evaluer):
         and "sectionNotice" not in await evaluer("document.querySelector('#contenuRemplacant').innerHTML"),
         f"notice illisible : un message, pas de sections ({texte[:120]})",
     )
-    await contexte.close()
-    await navigateur.close()
+
+
+async def verifier_rangement(page, evaluer):
+    """Vérifie que la notice importée sans dossier y est rangée à son branchement, et que le navigateur n'en garde rien."""
+    en_attente = "(async () => !!(await DossierRetenu.get('notice-a-ranger')))()"
+    await evaluer(IMPORTER, [docx(), "notice.docx"])
+    verifier(await evaluer(en_attente), "sans dossier : la notice attend dans le navigateur")
+    await evaluer("(async () => { await Dossier.brancher(await navigator.storage.getDirectory()); return 0; })()")
+    taille = await evaluer("""(async () => { const reglages = await Store.dir.getDirectoryHandle('reglages');
+          return (await (await reglages.getFileHandle('notice-remplacant.docx')).getFile()).size; })()""")
+    verifier(taille > 0, "dossier branché : la notice y est rangée")
+    verifier(not await evaluer(en_attente), "dossier branché : le navigateur ne garde plus la notice")
+    await evaluer("Remplacant.infos('notice'), 0")
+    await page.wait_for_selector("#contenuRemplacant details.sectionNotice")
 
 
 async def main():
@@ -224,8 +234,12 @@ async def main():
 
         await verifier_notice_importee(page, evaluer)
 
-        await verifier_utiliser_glacis(navigateur, contexte, page, evaluer)
+        await verifier_utiliser_glacis(page, evaluer)
+        await verifier_rangement(page, evaluer)
+        await contexte.close()
+        await navigateur.close()
     print("erreurs:", erreurs or "aucune")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

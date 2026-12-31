@@ -45,6 +45,26 @@ function contexte(nombre) {
   };
 }
 
+/** Un nombre d'unités en toutes lettres : au féminin (« vingt-et-une unités »), et « d'unités » après un nom (« un million
+ *  d'unités »). @param {number} entier @returns {string} */
+function unitesEnLettres(entier) {
+  const nombre = nombreEnLettres(entier).replace(/(^|-| )un$/, "$1une");
+  return `${nombre} ${/illi(on|ard)s?$/.test(nombre) ? "d'" : ""}${accorder(entier, "unités")}`;
+}
+/** Les deux lectures d'un nombre décimal : avec ses unités (« trois unités et cinq centièmes ») et avec « virgule »
+ *  (« trois virgule zéro cinq »). Le rituel du nombre du jour l'emploie aussi : un décimal se lit partout de la même façon.
+ *  @param {number} entier la partie entière @param {string} decimales les chiffres après la virgule (« 05 »), trois au plus
+ *  @returns {{enUnites: string, avecVirgule: string}} */
+function lectureDuDecimal(entier, decimales) {
+  const valeurDecimale = +decimales,
+    nom = NUM_DEC[decimales.length - 1],
+    partieEntiere = entier ? `${unitesEnLettres(entier)} et ` : "",
+    zerosDevant = /** @type {RegExpMatchArray} */ (decimales.match(/^0*/))[0].length;
+  return {
+    enUnites: `${partieEntiere}${enLettres(valeurDecimale)} ${accorder(valeurDecimale, nom)}`,
+    avecVirgule: `${nombreEnLettres(entier)} virgule ${"zéro ".repeat(zerosDevant)}${enLettres(+decimales.slice(zerosDevant))}`,
+  };
+}
 /** « Se lit » : le nombre en toutes lettres ; pour un décimal, « trois unités et vingt-cinq centièmes », puis la
  *  lecture avec « virgule ».
  * @param {NombreAide} donnees
@@ -52,12 +72,8 @@ function contexte(nombre) {
 function aideLire({ n: entier, chiffresDecimaux: decimales, ecrit }) {
   let lecture = html`${nombreEnLettres(entier)}`;
   if (decimales) {
-    const valeurDecimale = +decimales,
-      nom = NUM_DEC[decimales.length - 1],
-      partieEntiere = entier ? `${nombreEnLettres(entier)} ${accorder(entier, "unités")} et ` : "",
-      zerosDevant = /** @type {RegExpMatchArray} */ (decimales.match(/^0*/))[0].length;
-    lecture = html`${partieEntiere}${enLettres(valeurDecimale)} ${accorder(valeurDecimale, nom)} <span
-      class="small">(${nombreEnLettres(entier)} virgule ${"zéro ".repeat(zerosDevant)}${enLettres(+decimales.slice(zerosDevant))})</span>`;
+    const { enUnites, avecVirgule } = lectureDuDecimal(entier, decimales);
+    lecture = html`${enUnites} <span class="small">(${avecVirgule})</span>`;
   }
   return html`<div><b>${ecrit}</b> se lit : <span class="numerationEnLettres">${lecture}</span></div>`;
 }
@@ -203,4 +219,4 @@ function aidesHtml(nombre, aides, niveau) {
   return html`${morceaux}`;
 }
 
-export { aidesHtml };
+export { unitesEnLettres, lectureDuDecimal, aidesHtml };

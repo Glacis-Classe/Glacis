@@ -21,11 +21,11 @@ const ONG_IC = {
   geometrie: "geometrie",
   blanc: "ardoise",
   lignes: "lignages",
-  maths: "grille",
+  maths: "numer",
   ops: "operations",
   lecture: "livre",
   date: "calendrier",
-  calcul: "calculMental",
+  calcul: "nombres",
   fluence: "chrono",
   flash: "flashMaths",
   nombre: "explorerNombre",
@@ -81,7 +81,7 @@ function cadreReglagesRituels(bar) {
   const bouton = el(
     "button",
     { class: "rituelReglagesReplier", type: "button", "aria-controls": "ritReglages" },
-    html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>`
+    html`${svg("haut", "")}`
   );
   /** @type {?Animation} */
   let animation = null;

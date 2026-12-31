@@ -11,7 +11,7 @@ from commun import url, lancer, verifier
 
 TYPE = """[{debut:'08:30',fin:'09:00',titre:'Rituels',type:'rituel',icone:'etoile'},{debut:'09:00',fin:'10:00',titre:'Lecture',type:'lecture',icone:'livre'},
   {debut:'10:00',fin:'10:15',titre:'Récréation',type:'pause',icone:'soleil'},{debut:'10:15',fin:'11:00',titre:'Maths',type:'maths',icone:'nombres'},
-  {debut:'11:00',fin:'11:30',titre:'Anglais',type:'langue',icone:'bulle'},{debut:'11:30',fin:'13:30',titre:'Pause méridienne',type:'pause',icone:'soleil'},
+  {debut:'11:00',fin:'11:30',titre:'Anglais',type:'langue',icone:'bulle'},{debut:'11:30',fin:'13:30',titre:'Pause méridienne',type:'pause',icone:'repas'},
   {debut:'13:30',fin:'15:00',titre:'EPS',type:'eps',icone:'balle'},{debut:'15:00',fin:'15:15',titre:'Récréation',type:'pause',icone:'soleil'},
   {debut:'15:15',fin:'16:30',titre:'Arts',type:'arts',icone:'palette'}]"""
 TEXTE_CRENEAUX = "(l => l.map(s => s.titre + ' ' + s.debut + '-' + s.fin).join(' | '))"
@@ -136,6 +136,9 @@ async def verifier_la_bande_trop_loin(page):
     await page.click("#ppAnnuler")
     await page.wait_for_timeout(700)
 
+
+async def verifier_le_panneau_de_la_bande(page):
+    """Vérifie le panneau commun d'une bande : horaires et titre de tous les jours, refus, retrait."""
     # ---------- un clic sur la bande : le panneau commun ----------
     await page.click('#egType .grilleBande[data-bande="1"]')
     await page.wait_for_timeout(400)
@@ -162,20 +165,27 @@ async def verifier_la_bande_trop_loin(page):
         await page.evaluate("$('#panneauEdit #grilleFin')?.value") == "13:45",
         "le panneau reste ouvert sur la bande",
     )
-    await page.fill("#panneauEdit #grilleTitre", "Cantine")
+    await page.fill("#panneauEdit #grilleTitre", "Pause longue")
     await page.dispatch_event("#panneauEdit #grilleTitre", "change")
     await page.wait_for_timeout(900)
     verifier(
         all(
-            "Cantine 11:30-13:45" in x for x in await page.evaluate(f"['lundi','mardi','jeudi','vendredi'].map({JOUR})")
+            "Pause longue 11:30-13:45" in x
+            for x in await page.evaluate(f"['lundi','mardi','jeudi','vendredi'].map({JOUR})")
         ),
         "titre de la bande : tous les jours",
+    )
+    verifier(
+        await page.evaluate(
+            "Object.values(Store.get('edt').jours).every(j => !('icone' in j.find(x => x.titre === 'Pause longue')))"
+        ),
+        "titre de la bande : l'icône devinée d'après l'ancien titre ne passe pas pour un choix",
     )
     await page.fill("#panneauEdit #grilleDebut", "11:00")
     await page.press("#panneauEdit #grilleDebut", "Enter")
     await page.wait_for_timeout(700)
     verifier(
-        "Anglais 11:00-11:30 | Cantine 11:30-13:45" in await page.evaluate(f"{JOUR}('mardi')")
+        "Anglais 11:00-11:30 | Pause longue 11:30-13:45" in await page.evaluate(f"{JOUR}('mardi')")
         and await page.evaluate(
             "[...document.querySelectorAll('.toast')].some(t => /recouvrirait/.test(t.textContent))"
         ),
@@ -184,7 +194,7 @@ async def verifier_la_bande_trop_loin(page):
     await page.click("#panneauEdit [data-retirer-creneau]")
     await page.wait_for_timeout(900)
     verifier(
-        all("Cantine" not in x for x in await page.evaluate(f"['lundi','mardi','jeudi','vendredi'].map({JOUR})"))
+        all("Pause longue" not in x for x in await page.evaluate(f"['lundi','mardi','jeudi','vendredi'].map({JOUR})"))
         and not await page.evaluate("!!$('#panneauEdit')"),
         "Retirer de tous les jours",
     )
@@ -196,7 +206,8 @@ async def verifier_la_pause_propre_a_un_jour(page):
     """Vérifie qu'une récréation propre à un jour ne change que ce jour-là."""
     verifier(
         all(
-            "Cantine 11:30-13:45" in x for x in await page.evaluate(f"['lundi','mardi','jeudi','vendredi'].map({JOUR})")
+            "Pause longue 11:30-13:45" in x
+            for x in await page.evaluate(f"['lundi','mardi','jeudi','vendredi'].map({JOUR})")
         ),
         "le retrait s'annule",
     )
@@ -314,6 +325,7 @@ async def main():
         await verifier_les_bornes_d_une_pause(page)
         await verifier_la_bande_glissee(page)
         await verifier_la_bande_trop_loin(page)
+        await verifier_le_panneau_de_la_bande(page)
         await verifier_la_pause_propre_a_un_jour(page)
         await verifier_la_pause_glissee_dans_le_jour(page)
         await verifier_le_panneau_d_une_pause(page, errs, navigateur)

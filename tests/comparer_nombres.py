@@ -7,6 +7,25 @@ from playwright.async_api import async_playwright
 from commun import url, lancer, verifier
 
 
+async def verifier_la_saisie_annulee(page):
+    """Échap rend le nombre d'avant, Entrée garde le nombre tapé ; la fenêtre reste et le nombre garde le clavier."""
+    await page.evaluate("Comparer.regler(x => { x.premier = 7 })")
+    for touche, attendu in [("Escape", 7), ("Enter", 15)]:
+        await page.locator('#cpA [data-comparer-saisie="premier"]').click()
+        await page.keyboard.press("Control+a")
+        await page.keyboard.type("15")
+        await page.keyboard.press(touche)
+        await page.wait_for_timeout(150)
+        obtenu = await page.evaluate(
+            "[Comparer.prefs().premier, $('#cpA [data-comparer-saisie]').textContent.trim(), !!$('#panneau-comparer')]"
+        )
+        verifier(obtenu == [attendu, str(attendu), True], f"{touche} après « 15 » tapé sur 7 : {obtenu}")
+    verifier(
+        await page.evaluate("document.activeElement.dataset.comparerSaisie") == "premier", "le nombre garde le clavier"
+    )
+    await page.evaluate("Comparer.regler(x => { x.premier = x.second })")
+
+
 async def essai(navigateur, largeur, hauteur):
     """Vérifie, pour une taille d'écran, les cinq représentations de Comparer les nombres : rien ne déborde de la fenêtre."""
     page = await (
@@ -60,6 +79,7 @@ async def essai(navigateur, largeur, hauteur):
     await page.keyboard.press("Enter")
     await page.wait_for_timeout(150)
     verifier(await page.locator("#boutonSigneComparaison").inner_text() == "=", "11 = 11")
+    await verifier_la_saisie_annulee(page)
     # balance : égalité, fléau droit ; le plus grand descend
     await page.locator('#panneau-comparer .panneauModes [data-mode="balance"]').click()
     pente = "(() => { const l = [...document.querySelectorAll('#comparerDessinSvg line')].find(x => +x.getAttribute('stroke-width') === 12); return +l.getAttribute('y2') - +l.getAttribute('y1') })()"

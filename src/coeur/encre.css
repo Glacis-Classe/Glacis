@@ -112,51 +112,51 @@
   cursor: default;
 }
 
-/* ---- la pastille « Écrire » : en bas à gauche, à portée de main au tableau (mode TBI seulement) ---- */
-.surcouchePastille {
+/* ---- la capsule du mode TBI : le feutre et la lampe torche, en bas à gauche, à portée de main au tableau ---- */
+.capsuleDeSurcouche {
   position: fixed;
   left: 0.9rem;
   bottom: 0.9rem;
   z-index: calc(var(--rf-z-dessus) + 1);
   display: none;
-  place-items: center;
-  width: var(--rf-h-l);
-  height: var(--rf-h-l);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-  color: var(--rf-texte);
+  gap: calc(var(--rf-cible) - var(--rf-h-m)); /* deux cibles de 44 px côte à côte, sans se chevaucher */
+  padding: 0.35rem;
+  border-radius: var(--rf-r-rond);
+  color: var(--accent);
   background: var(--vr-verre);
   box-shadow: var(--vr-arete), var(--vr-ombre);
   -webkit-backdrop-filter: var(--vr-flou);
   backdrop-filter: var(--vr-flou);
 }
-.surcouchePastille svg {
-  width: 55%;
-  height: 55%;
+.capsuleDeSurcouche > .boutonPictogramme:not(.on) {
+  color: inherit;
 }
-.surcouchePastille:focus-visible,
+.capsuleDeSurcouche > .boutonPictogramme > svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  stroke-width: 1.8;
+}
 .surcoucheBarre button:focus-visible {
   outline: 3px solid var(--rf-sel);
   outline-offset: 3px;
 }
-body.pageModeTableauInteractif .surcouchePastille {
-  display: grid;
+body.pageModeTableauInteractif .capsuleDeSurcouche {
+  display: flex;
 }
-/* sur les Tableaux, « Écrire » est dans le dock (et le stylo de la barre de menus) : la pastille ne cache pas le coin du tableau */
-body.pageModeTableauInteractif.surcoucheOuverte .surcouchePastille,
-body.pageModeTableauInteractif.modeImpression .surcouchePastille,
-body.pageModeTableauInteractif.vueTab .surcouchePastille {
+/* sur les Tableaux, « Écrire » et « Projecteur » sont dans le dock : la capsule ne cache pas le coin du tableau (elle reste
+   dans la présentation d'un PDF ouverte par-dessus) */
+body.pageModeTableauInteractif.surcoucheOuverte .capsuleDeSurcouche,
+body.pageModeTableauInteractif.modeImpression .capsuleDeSurcouche,
+body.pageModeTableauInteractif.vueTab > .capsuleDeSurcouche {
   display: none;
 }
-body.leger :is(.surcoucheBarre, .surcouchePastille) {
+body.leger :is(.surcoucheBarre, .capsuleDeSurcouche) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 @media print {
   .surcoucheCouche,
-  .surcouchePastille {
+  .capsuleDeSurcouche {
     display: none;
   }
 }

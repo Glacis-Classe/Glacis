@@ -74,7 +74,11 @@ bloc("deux postes : une section retirée d'un côté le reste ; la même section
     { donnee: { alice: 2 }, opposees: ["alice"] },
     "deux changements opposés"
   );
-  egal(reunir({ alice: 1 }, {}, { alice: 3 }), { donnee: {}, opposees: ["alice"] }, "retirée ici, changée ailleurs");
+  egal(
+    reunir({ alice: 1 }, {}, { alice: 3 }),
+    { donnee: { alice: 3 }, opposees: ["alice"] },
+    "retirée ici, changée ailleurs : le changement reste"
+  );
   egal(reunir([1], [1, 2], [1, 3]), null, "une liste ne se réunit pas");
   Store.retablir({ memoire: { x: {} }, connus: { x: "{}" } });
   egal(Store.reunir("x", '{"a'), null, "à moitié écrit");
@@ -229,10 +233,17 @@ bloc("lecture : un fichier déjà vu, absent un instant (synchronisation), n'est
   Store.lire = async () => {
     throw new DOMException("accès retiré", "NotAllowedError");
   };
+  messages.length = 0;
   let erreur = null;
-  await Store.charger([JOUR]).catch(refusee => (erreur = refusee));
+  await Dossier.recharger().catch(refusee => (erreur = refusee));
   Store.lire = lire;
-  egal([erreur?.name, Store.dir], ["NotAllowedError", null], "un accès retiré déconnecte le dossier");
+  egal(
+    [erreur?.message, Store.dir],
+    ["impossible de lire reglages/format.json (l'accès est refusé)", null],
+    "un accès retiré déconnecte"
+  );
+  egal(messages.length, 1);
+  vrai(messages[0].startsWith("Dossier déconnecté : impossible de lire reglages/format.json"), messages[0]);
 });
 
 bloc("format : un dossier d'une version plus récente se lit, et rien n'y est écrit", async () => {
@@ -289,6 +300,47 @@ bloc("postes ouverts : le plus récent des autres, vu depuis moins de trois minu
 });
 
 bloc(
+  "postes fermés : ce qu'un autre a enregistré arrive après son fichier, et se reprend dix minutes durant",
+  async () => {
+    const fiche = "reglages/postes/ecole.json",
+      LISTE = "reglages/eleves.json",
+      poste = heure => ({ id: "ecole", poste: "École", maj: `2026-11-04T16:${heure}:00.000Z` }), // son horloge retarde de plusieurs jours
+      vraieHeure = Date.now;
+    let minutes = 0;
+    Date.now = () => vraieHeure() + minutes * 60000;
+    /** Laisse passer une minute à l'horloge d'ici ; rend les données reprises, ou rien si aucune relecture n'a eu lieu. */
+    const uneMinute = async () => {
+      minutes++;
+      const relire = Store.relireModifiees;
+      let fini = Promise.resolve();
+      Store.relireModifiees = () => (fini = relire.call(Store));
+      Dossier.ecrireVerrou();
+      await new Promise(suite => setTimeout(suite, 20));
+      Store.relireModifiees = relire;
+      return fini;
+    };
+    try {
+      relierUnDossier({ [fiche]: poste("30"), [LISTE]: { liste: ["Alice"] } });
+      Store.get(JOUR); // le fichier du jour n'existe pas encore : la mémoire a la valeur par défaut
+      await lireAuDepart("eleves");
+      await uneMinute();
+      minutes += 60;
+      poserFichier(LISTE, { liste: ["Alice", "Bruno"] });
+      egal(await uneMinute(), undefined, "rien ne dit qu'un autre a travaillé : pas de relecture");
+      poserFichier(fiche, poste("31"));
+      egal(await uneMinute(), ["eleves"], "l'autre poste a travaillé : la liste est reprise, même s'il est fermé");
+      egal([Dossier.autrePoste(), Store.get("eleves").liste], [null, ["Alice", "Bruno"]], "et il n'est pas dit ouvert");
+      minutes += 5;
+      poserFichier(FICHIER_DU_JOUR, { appel: { alice: "absent" } });
+      egal(await uneMinute(), [JOUR], "un fichier neuf, arrivé cinq minutes plus tard, aussi");
+      egal(Store.get(JOUR), { appel: { alice: "absent" } });
+    } finally {
+      Date.now = vraieHeure;
+    }
+  }
+);
+
+bloc(
   "brancher : sous-dossiers créés, données lues, suites lancées même si l'une échoue ; recharger relit",
   async () => {
     const dossier = relierUnDossier({ "reglages/tirage.json": { passes: ["a"], nombre: 1 } });
@@ -301,7 +353,6 @@ bloc(
     Dossier.declarerSuite("documents", async () => lancees.push("documents"));
     Dossier.declarerPrealable("restauration", async () => lancees.push("préalable"));
     egal(await Dossier.brancher(dossier), true);
-    clearInterval(Dossier._minuterieVerrou);
     await new Promise(fin => setTimeout(fin, 5));
     egal(lancees, ["préalable", "cahiers", "documents"]);
     egal([Dossier.nom, Dossier.relie(), Dossier.enAttente()], ["Glacis", true, false]);

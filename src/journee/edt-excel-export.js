@@ -12,6 +12,7 @@
      (décembre 2026). */
 import { CONSTRUCTION } from "../coeur/construction.js";
 import { Crochets } from "../coeur/crochets.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
@@ -26,6 +27,7 @@ import { EDT_XLSX } from "./edt-excel-lecture.js";
 import { EDT_COULEURS, EDT_JOURS, EdtXlsx } from "./edt-excel.js";
 import { EdtDonnees, trierPlan, typesActivites } from "./edt-modele.js";
 import { adapterLesListes, ecrireCaseAvec, ecrireCaseXlsx, remplirFeuille, XL_NS } from "./feuilles-excel-edt.js";
+import { pictogrammeChoisi } from "./pictogramme-du-creneau.js";
 import { choixDePresence, presenceEnTexte } from "./presence-en-texte.js";
 import { Xlsx } from "../resultats/resultats-excel.js";
 
@@ -53,6 +55,9 @@ import { Xlsx } from "../resultats/resultats-excel.js";
  *    lignesClasseur: (e: EmploiDuTemps, niveaux: string[]) => {semaine: LigneAEcrire[], variantes: LigneAEcrire[],
  *      types: LigneAEcrire[]},
  *    exporter: () => Promise<boolean>, telecharger: () => Promise<void>}} MembresDeLExport */
+
+const FICHIER_EXCEL_NON_ECRIT =
+  "Le fichier Excel de l'emploi du temps n'a pas reçu les niveaux de la classe : il est sans doute ouvert ailleurs. Fermez-le, puis réessayez.";
 
 /** Le fichier Excel de l'emploi du temps suit les niveaux de la classe : colonnes « Activité CE1 », « Détail CE1 »…
  *  pour chaque niveau en plus du premier, liste « Avec l'enseignant » (qui sert aussi à un seul niveau, pour ses moments en
@@ -289,7 +294,8 @@ const EdtNiveaux = {
     // la feuille n'est réécrite que si une case a vraiment changé
     if (change) contexteXl.modifs[chL] = contexteXl.S.serializeToString(doc);
   },
-  /* adapte le fichier du dossier (s'il existe) ; rend "absent", "ok", "maj" ou "bloque" */
+  /** adapte le fichier du dossier (s'il existe) ; rend "absent", "ok", "maj" ou "bloque"
+     (illisible, ou ouvert ailleurs et laissé tel quel) @returns {Promise<"absent" | "ok" | "maj" | "bloque">} */
   async majFichier(niveaux = niveauxClasse()) {
     const h = await EdtXlsx.handle();
     if (!h) return "absent";
@@ -307,11 +313,15 @@ const EdtNiveaux = {
       const w = await h.createWritable();
       await w.write(/** @type {Blob} */ (resultat.blob));
       await w.close();
-    } catch {
+    } catch (erreur) {
+      JournalErreurs.rattrapee(erreur, "emploi du temps : écriture du fichier Excel");
+      // une fenêtre déjà ouverte garde sa place, et ce qu'on y écrit : le message en bas de l'écran suffit alors
+      if (!Dialogue.fermer && (await DialogueProtege.confirmer(FICHIER_EXCEL_NON_ECRIT, { ok: "Réessayer" })))
+        return this.majFichier(); // les niveaux de maintenant : ils ont pu changer pendant la question
       toast(
-        "Le fichier Excel de l'emploi du temps est ouvert ailleurs : fermez-le, puis « Adapter le fichier aux niveaux » dans les Réglages.",
+        "Le fichier Excel de l'emploi du temps garde ses anciens niveaux. Fermez-le, puis choisissez de nouveau les niveaux dans « Élèves de la classe ».",
         "warn",
-        9000
+        12000
       );
       return "bloque";
     }
@@ -377,7 +387,7 @@ EdtXlsx.declarerPartie(
           fin: creneau.fin,
           activite: creneau.titre,
           type: creneau.type ? typesActivite[creneau.type]?.nom || creneau.type : "",
-          icone: creneau.icone || "",
+          icone: pictogrammeChoisi(creneau),
           detail: creneau.detail || "",
           avec: presenceEnTexte(creneau, niveaux),
           niveau: creneau.niveau || "",
@@ -432,7 +442,7 @@ EdtXlsx.declarerPartie(
       if (
         fichierAncien?.size &&
         !(sig && sig.modif === fichierAncien.lastModified && sig.taille === fichierAncien.size) &&
-        !(await Dialogue.confirmer(
+        !(await DialogueProtege.confirmer(
           `Le fichier « reglages/${EDT_XLSX} » a été modifié ${esc(this.quand(fichierAncien.lastModified))}, ` +
             `depuis le dernier import ou export. L'exporter le remplacera par l'emploi du temps de Glacis. ` +
             `Pour garder ses changements, utilisez d'abord « Importer depuis Excel… ».`,

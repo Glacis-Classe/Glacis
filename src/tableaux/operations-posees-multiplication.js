@@ -98,6 +98,13 @@ function phraseDuProduit(chiffreMult, chiffreHaut, ret, position, dern) {
   if (position >= 10) return calcul + `J'écris ${position % 10} et je retiens ${Math.floor(position / 10)}.`;
   return calcul + `J'écris ${position}.`;
 }
+/** Les rangs des zéros écrits d'abord à droite : « des unités », « des unités et des dizaines », « des unités, des dizaines et des
+ *  centaines »… @param {number} nombre combien de zéros */
+function rangsDesZeros(nombre) {
+  const rangs = Array.from({ length: nombre }, (_, j) => `des ${rang(j)}`),
+    dernier = rangs.pop();
+  return rangs.length ? `${rangs.join(", ")} et ${dernier}` : dernier;
+}
 /** La ligne du produit par le chiffre de rang i du multiplicateur : zéros de décalage, puis chiffre par chiffre avec ses
  *  retenues ; rend ce produit partiel. @param {Feuille} feuille @param {{premier: number, second: number, i: number,
  *    lignesProduits: number[], rRet: number[], colonne: PlaceDeColonne}} produit */
@@ -110,8 +117,7 @@ function ligneDuProduit(feuille, { premier, second, i, lignesProduits, rRet, col
   if (i > 0) {
     const e = feuille.etape(
       `Je multiplie maintenant par le chiffre des ${rang(i)} (${chiffreMult}), c'est-à-dire ` +
-        `par ${chiffreMult * 10 ** i} : j'écris d'abord ${i > 1 ? i + " zéros" : "un 0"} au rang ` +
-        `des ${i > 1 ? "unités et des dizaines" : "unités"}.`
+        `par ${chiffreMult * 10 ** i} : j'écris d'abord ${i > 1 ? i + " zéros" : "un 0"} au rang ${rangsDesZeros(i)}.`
     );
     for (let colonneZero = 0; colonneZero < i; colonneZero++)
       feuille.pose(lignesProduits[i], colonne(colonneZero), "0", e, cls + " zero", { saisie: true });

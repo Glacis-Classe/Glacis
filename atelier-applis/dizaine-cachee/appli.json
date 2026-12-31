@@ -1,11 +1,12 @@
 {
   "nom": "La dizaine cachée",
-  "version": "1.0.4",
+  "version": "1.0.6",
   "description": "Voir une dizaine, rangée en barre ou non : chercher les dizaines cachées dans les cubes en vrac, les regrouper, écrire le nombre",
   "couleur": "#d9891a",
   "icone": "icone.svg",
   "entree": "index.html",
   "notes": [
+    "Une icône neuve, de la même famille que celles de Glacis : une couverture de cahier.",
     "Les cubes se posent au même endroit d'une ouverture à l'autre, même quand l'ordinateur est chargé.",
     "Première version : elle remplace l'appli « Dizaines et unités ».",
     "Quatre modes : Manipuler (ouvrir une barre, grouper dix cubes en vrac), Cachée ? (y a-t-il une dizaine ?), Combien ? (dizaines, unités, puis le nombre, sur l'ardoise), Pareil ? (une barre d'un côté, du vrac de l'autre).",

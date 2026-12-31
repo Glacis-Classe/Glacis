@@ -13,20 +13,29 @@
 import { Dialogue } from "../coeur/dialogues.js";
 import { ModeRemplacant } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { $ } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { Store } from "../coeur/stockage.js";
 import { heureVers, minutesDepuisMinuit } from "../coeur/temps.js";
 import { CahierJournal, EditeurPlan } from "./cahier-journal.js";
-import { devinerType, EdtDonnees, typesActivites } from "./edt-modele.js";
+import { devinerType } from "./edt-modele.js";
 import { Creneaux, GlisserC } from "./glisser-creneaux.js";
+import { changerLaMatiere } from "./pictogramme-du-creneau.js";
 import { memoriserActivite } from "./suivi-activite-en-cours.js";
 
 /** Un élément de la fenêtre : il y est toujours (EditeurPlan.html le dessine). @param {string} selecteur
  *  @param {ParentNode} racine @returns {ElementDePage} */
 const elementDeLaFenetre = (selecteur, racine) => /** @type {ElementDePage} */ ($(selecteur, racine));
+
+/** Écrit un champ d'une activité. Un titre donne la matière, sauf si elle a été choisie à la main.
+ *  @param {import("./edt-modele.js").CreneauDuPlan} activite @param {string} champ @param {string} valeur */
+function ecrireLeChamp(activite, champ, valeur) {
+  if (champ === "type") changerLaMatiere(activite, { type: valeur, modifType: true });
+  else if (champ === "titre")
+    changerLaMatiere(activite, activite.modifType ? { titre: valeur } : { titre: valeur, type: devinerType(valeur) });
+  else if (champ === "niveau" && !valeur) delete activite.niveau;
+  else /** @type {Record<string, unknown>} */ (activite)[champ] = valeur;
+}
 
 /** Les gestes de la fenêtre « Modifier une journée » (membres d'EditeurPlan). */
 const GESTES_DE_L_EDITEUR = {
@@ -37,19 +46,10 @@ const GESTES_DE_L_EDITEUR = {
       const i = Number(ligne.dataset.indice);
       ligne.querySelectorAll(/** @type {"input"} */ ("[data-champ]")).forEach(saisie =>
         saisie.addEventListener("change", () => {
-          const champ = /** @type {string} */ (saisie.dataset.champ);
-          /** @type {Record<string, unknown>} */ (this.lignes[i])[champ] = saisie.value;
-          if (champ === "niveau" && !saisie.value) delete this.lignes[i].niveau;
-          if (champ === "type") {
-            this.lignes[i].icone = typesActivites()[saisie.value].icone;
-            this.rendre();
-          }
-          if (champ === "titre" && !this.lignes[i].modifType) {
-            const devine = devinerType(saisie.value);
-            this.lignes[i].type = devine.type;
-            this.lignes[i].icone = devine.icone;
-            elementDeLaFenetre("[data-champ=type]", ligne).value = devine.type;
-          }
+          ecrireLeChamp(this.lignes[i], /** @type {string} */ (saisie.dataset.champ), saisie.value);
+          if (saisie.dataset.champ === "type") this.rendre();
+          if (saisie.dataset.champ === "titre")
+            elementDeLaFenetre("[data-champ=type]", ligne).value = this.lignes[i].type ?? "";
         })
       );
       elementDeLaFenetre("[data-retirer]", ligne).onclick = () => {
@@ -89,7 +89,6 @@ const GESTES_DE_L_EDITEUR = {
         fin: heureVers(minutesDepuisMinuit(debut) + 30),
         titre: "",
         type: "rituel",
-        icone: "etoile",
         detail: "",
       });
       this.rendre();
@@ -117,23 +116,7 @@ const GESTES_DE_L_EDITEUR = {
       const fichier = champFichier.files?.[0];
       if (!fichier) return;
       memoriserActivite();
-      // import réussi et dossier connecté : le fichier est aussi copié dans « cahier-journal »
-      if ((await CahierJournal.importerFichier(fichier, fichier.name)) && Store.dir) {
-        try {
-          const poignee = await (
-            await Store.sousDossier(["cahier-journal"], true)
-          ).getFileHandle(fichier.name, { create: true });
-          const ecriture = await poignee.createWritable();
-          await ecriture.write(fichier);
-          await ecriture.close();
-          const copie = structuredClone(Store.get("cj"));
-          // copie notée comme déjà lue, à une date un peu dans le futur : le scan du dossier ne la réimportera pas
-          copie.imports = { ...(copie.imports || {}), [fichier.name]: Date.now() + 5000 };
-          EdtDonnees.enregistrerCj(copie);
-        } catch (erreur) {
-          JournalErreurs.rattrapee(erreur, "cahier journal : copie de " + fichier.name + " dans le dossier");
-        }
-      }
+      await CahierJournal.importerEtRanger(fichier);
       this.charger();
       this.rendre();
     };

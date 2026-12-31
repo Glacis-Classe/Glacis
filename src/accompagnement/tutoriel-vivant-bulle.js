@@ -9,6 +9,7 @@
    Pourquoi ainsi : ces fonctions ne font que du HTML à partir d'un état ; ce que font les boutons ([data-tuto]) est dans
      tutoriel-vivant.js. */
 import { EN_LIGNE } from "../coeur/edition.js";
+import { ADRESSE_VERSION_INSTALLEE } from "../coeur/en-ligne.js";
 import { iconeOutil } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
@@ -52,7 +53,7 @@ const inventeeHtml = ({ tutoriel }) => html`${classeInventeeHtml(tutoriel)}
 /** Installer Glacis (en ligne) ou quitter la démonstration (dans l'application). */
 const sortieHtml = () =>
   EN_LIGNE
-    ? html`<a class="btn actionPrincipale" href="https://glacis-classe.fr/telecharger" target="_blank" rel="noopener">Installer Glacis</a>`
+    ? html`<a class="btn actionPrincipale" href="${ADRESSE_VERSION_INSTALLEE}" target="_blank" rel="noopener">Installer Glacis</a>`
     : html`<button type="button" class="btn actionPrincipale" data-tuto="quitter">Revenir à ma classe</button>`;
 
 /** La fin de la semaine : tous les tampons. @param {EtatDeLaBulle} etat */

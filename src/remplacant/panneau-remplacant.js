@@ -4,9 +4,12 @@
    Couche : fonctions (remplacant/). Emploie le socle (panneaux, visites), la notice rangée et les modules de ses onglets ;
      employé par mode-remplacant.js.
    Données : n'écrit rien lui-même.
-   Accroches : le panneau « remp » ; le bouton #chipRemp de la barre de menus.
+   Accroches : le panneau « remp », et « apercuRemplacant » pour l'enseignant qui le regarde depuis les Réglages : le même, dans une
+     fenêtre que le verrou ferme ; le bouton #chipRemp de la barre de menus.
    Pourquoi ainsi : la notice contient des informations de santé. Ses parties sensibles restent repliées (notice.js) et un
      avertissement invite à la lire avec le vidéoprojecteur éteint ou figé, même quand le repère « santé » y conduit. */
+import { Code } from "../coeur/code-protection.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
@@ -32,7 +35,7 @@ const ACCUEIL_DU_RESUME =
 const RITUELS_DU_RESUME = html`date, calcul mental, fluence, Flash Maths, nombre du jour, fleur des nombres, lecture flash, mot du jour, \
 problèmes ; « Imprimer » donne une fiche élève. <b>Outils</b> : minuteur, chronomètre, calendrier, horloge, \
 thermomètre, tableau de numération, tableau de conversion, droite graduée, fractions (et fractions décimales), \
-monnaie, balance à plateaux, table de multiplication et les outils-images de la classe. <b>« ! »</b> en haut : \
+monnaie, balance à plateaux, table de multiplication et les outils-images de la classe. <b>La cloche</b>, en haut : \
 les rappels de l'enseignant.`;
 /* le résumé écrit de l'onglet « Utiliser Glacis » : le bouton du haut */
 const BOUTON_DU_RESUME =
@@ -84,7 +87,9 @@ const ONGLETS = Object.freeze({
   message: "Message pour l'enseignant",
 });
 
-/** Le panneau du remplaçant : ouvrir(onglet), rendre ; montrerBouton (la bulle de la fermeture). */
+const APERCU_DU_PANNEAU = declarerEcranProtege("Aperçu du panneau du remplaçant", { fenetres: ["apercuRemplacant"] });
+
+/** Le panneau du remplaçant : ouvrir(onglet), apercevoir(onglet) pour l'enseignant, rendre ; montrerBouton (la bulle de la fermeture). */
 const PanneauRemplacant = {
   /** L'onglet montré, un de ceux d'ONGLETS. @type {string} */
   onglet: "accueil",
@@ -101,15 +106,35 @@ const PanneauRemplacant = {
       Panneaux.devant(fenetre);
       return this.rendre(options);
     }
-    Panneaux.ouvrir(
-      "remp",
-      { titre: `Bienvenue dans la classe de ${nomClasse()}`, icone: "personne", largeur: 72, h: 48 },
-      (/** @type {HTMLElement} */ corps, /** @type {HTMLElement} */ panneau) => {
-        this.corps = corps;
-        this.rendre(options);
-        panneau.addEventListener("fermeture", () => this.montrerBouton());
-      }
-    );
+    Panneaux.ouvrir("remp", this.cadre(), (corps, panneau) => {
+      this.revenir = () => this.ouvrir("mode");
+      this.remplir(corps, options);
+      panneau.addEventListener("fermeture", () => this.montrerBouton());
+    });
+  },
+  /** Le même panneau, que l'enseignant regarde depuis les Réglages : la notice et le message du jour sont derrière son code.
+   *  @param {string} onglet */
+  async apercevoir(onglet) {
+    if (!(await Code.exiger(APERCU_DU_PANNEAU))) return;
+    this.onglet = onglet;
+    Panneaux.fermer("apercuRemplacant");
+    Panneaux.ouvrir("apercuRemplacant", this.cadre(), corps => {
+      this.revenir = () => this.apercevoir("mode");
+      this.remplir(corps);
+    });
+  },
+  /** La fenêtre, la même pour le remplaçant et pour l'aperçu. */
+  cadre: () => ({ titre: `Bienvenue dans la classe de ${nomClasse()}`, icone: "personne", largeur: 72, h: 48 }),
+  /** Rouvre le panneau où il était, au retour d'une visite guidée. */
+  revenir: () => {},
+  /** @param {HTMLElement} corps @param {{sante?: boolean}} [options] voir ouvrir */
+  remplir(corps, options) {
+    this.corps = corps;
+    this.rendre(options);
+  },
+  fermer() {
+    Panneaux.fermer("remp");
+    Panneaux.fermer("apercuRemplacant");
   },
   /** Dessine les onglets et le contenu de celui qui est choisi. @param {{sante?: boolean}} [options] voir ouvrir */
   async rendre(options) {
@@ -127,7 +152,7 @@ const PanneauRemplacant = {
     if (this.onglet === "accueil") await this.ongletAccueil(contenu);
     else if (this.onglet === "notice") await this.ongletNotice(contenu, options?.sante);
     else if (this.onglet === "mode") this.ongletMode(contenu);
-    else montrerLeMessage(contenu);
+    else montrerLeMessage(contenu, () => this.fermer());
     contenu
       .querySelectorAll("[data-aller]")
       .forEach(/** @param {HTMLElement} bouton */ bouton => (bouton.onclick = () => this.aller(bouton.dataset.aller)));
@@ -135,7 +160,7 @@ const PanneauRemplacant = {
   /** Le geste d'un bouton du panneau : un onglet, l'appel, la partie santé de la notice, ou fermer.
    *  @param {string} [geste] */
   aller(geste = "accueil") {
-    if (geste === "ferme") return Panneaux.fermer("remp");
+    if (geste === "ferme") return this.fermer();
     if (geste === "appel") return PanneauAppel.ouvrir();
     this.onglet = geste === "sante" ? "notice" : geste;
     this.rendre({ sante: geste === "sante" });
@@ -160,8 +185,9 @@ const PanneauRemplacant = {
    *  @param {HTMLElement} contenu */
   ongletMode(contenu) {
     contenu.innerHTML = html`${CINQ_GESTES}<details class="remplacantResume"><summary>Toutes les visites guidées</summary><div id="zoneTelecommande"></div></details>${RESUME_ECRIT}`;
-    elementExige("#montrerLesGestes", contenu).onclick = () => Visites.lancer("essentiel", () => this.ouvrir("mode"));
-    Visites.menu(/** @type {HTMLElement} */ ($("#zoneTelecommande", contenu)), () => this.ouvrir("mode"));
+    const { revenir } = this;
+    elementExige("#montrerLesGestes", contenu).onclick = () => Visites.lancer("essentiel", revenir);
+    Visites.menu(/** @type {HTMLElement} */ ($("#zoneTelecommande", contenu)), revenir);
   },
   /** À la fermeture du panneau : le bouton du haut clignote et une bulle le désigne. */
   montrerBouton() {

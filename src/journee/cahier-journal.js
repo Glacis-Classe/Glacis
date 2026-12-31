@@ -1,17 +1,16 @@
 /* Le cahier journal : les jours préparés lus dans les cahiers journaux Word du dossier (CJ : lecture, réordonner, effacer
-   un jour, recaler le bilan d'un jour dont le plan change, garder ce que Word ne porte pas) et la fenêtre « Modifier une
-   journée » (EditeurPlan ; ses gestes sont dans editeur-plan-gestes.js).
+   un jour, recaler le bilan d'un jour dont le plan change) et la fenêtre « Modifier une journée » (EditeurPlan ; ses gestes sont dans editeur-plan-gestes.js).
    Couche : fonctions (journee/). Emploie le modèle (edt-modele.js), le déroulé (deroule.js : Deroule, EcranJournee), la
-     lecture tolérante des fichiers Word (cahier-journal-word.js : lireCahierJournal), l'activité en cours gardée quand
-     le plan d'aujourd'hui change (suivi-activite-en-cours.js), les listes de créneaux, le calendrier et les niveaux de
-     la classe.
+     relecture des fichiers Word (relecture-du-cahier.js, remarques-de-lecture.js), ce que Glacis savait d'un jour
+     (connu-du-jour.js), l'activité en cours gardée quand le plan d'aujourd'hui change (suivi-activite-en-cours.js), les
+     listes de créneaux, le calendrier et les niveaux de la classe.
    Données : écrit les jours préparés par EdtDonnees.ecrireCj (Store « cj ») ; lit les fichiers .docx du sous-dossier
      « cahier-journal » ; la section « deroule » d'un jour par Deroule.enregistrer.
    Accroches : écoute « dossier:branche » et l'événement « focus » de la fenêtre (relire les cahiers), Cadence.chaque(600)
      (toutes les 10 min) ; Dossier.declarerSuite (« cahiers »).
-   Pourquoi ainsi : la lecture des fichiers Word est dans cahier-journal-word.js et lecture-cahier-journal.js, la
-     relecture au retour dans Glacis ici : les modules ne s'importent pas l'un l'autre. L'activité en cours gardée et les
-     gestes de la fenêtre sont à part depuis décembre 2026 (sous les 400 lignes de code). */
+   Pourquoi ainsi : ce qu'un cahier Word apporte se calcule à part (relecture-du-cahier.js), sans rien écrire ; il s'enregistre
+     et se dit ici. L'activité en cours gardée et les gestes de la fenêtre sont à part depuis décembre 2026 (sous les
+     400 lignes de code). */
 import { ajouterJours, Calendrier, dateDuTexte, memeJour } from "../calendrier/calendrier.js";
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
@@ -22,20 +21,14 @@ import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { phraseDesNomsChanges, rangerSansRemplacer } from "../coeur/ranger-sans-remplacer.js";
 import { Dossier, Store } from "../coeur/stockage.js";
-import {
-  dateTexte,
-  maintenant,
-  majuscule,
-  minutesDepuisMinuit,
-  texteDeLaDate,
-  texteDeRecherche,
-} from "../coeur/temps.js";
+import { dateTexte, maintenant, majuscule, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 import { TravailRemplacant } from "../coeur/travail-remplacant.js";
 import { rendreVueActuelle, vue } from "../coeur/vues.js";
 import { coursDouble, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { bilanRecale } from "./bilan-recale.js";
-import { lireCahierJournal } from "./cahier-journal-word.js";
+import { planConnu } from "./connu-du-jour.js";
 import { Deroule, EcranJournee } from "./deroule.js";
 import {
   assurerIdsCreneaux,
@@ -50,6 +43,14 @@ import {
 } from "./edt-modele.js";
 import { Creneaux } from "./glisser-creneaux.js";
 import { sansLaPresencePrevue } from "./reglages-de-la-presence.js";
+import {
+  cahiersARelire,
+  nomEtDate,
+  ouvrirLeCahier,
+  reprendreLeCahier,
+  retenirLeCahier,
+} from "./relecture-du-cahier.js";
+import { phrasesDesRemarques } from "./remarques-de-lecture.js";
 import { memoriserActivite, realignerDeroule } from "./suivi-activite-en-cours.js";
 
 /** @typedef {import("./edt-modele.js").CreneauDuPlan} CreneauDuPlan */
@@ -70,12 +71,26 @@ function sourceModifieeDansGlacis(src) {
   if (!src) return "Emploi du temps type modifié dans Glacis";
   return src.includes("modifié") ? src : src + " (modifié dans Glacis)";
 }
-/** un cahier journal à lire dans le dossier : un .docx, ni fichier temporaire de Word (« ~$ ») ni fichier caché
- * @param {string} nom @param {EntreeDeLaClasse} h @returns {h is FichierDeLaClasse} */
-function estUnCahierJournal(nom, h) {
-  return h.kind === "file" && /\.docx$/i.test(nom) && !nom.startsWith("~$") && !nom.startsWith(".");
+/** Les cahiers (nom et date) dont la lecture a échoué, dits une fois : ils sont retentés à chaque retour dans Glacis. */
+const lecturesImpossibles = new Set();
+/** Les cahiers (nom et date) rouverts sans y trouver un autre contenu : inutile de les rouvrir à chaque retour dans Glacis.
+ *  @type {Set<string>} */
+const cahiersInchanges = new Set();
+/** Dit une fois qu'un cahier ne s'ouvre pas ; rien si une version de Glacis d'avant l'avait déjà suivi.
+ *  @param {File} fichier @param {Error} erreur */
+function direLectureImpossible(fichier, { message }) {
+  const { name: nom, lastModified: modif } = fichier,
+    { imports, lectures } = Store.get("cj");
+  if (lecturesImpossibles.has(nomEtDate(fichier)) || (imports?.[nom] >= modif && !lectures?.[nom])) return;
+  lecturesImpossibles.add(nomEtDate(fichier));
+  toast(`Lecture impossible de « ${nom} » : ${message}`, "warn", 9000);
 }
-/** Le cahier journal : lire les fichiers Word du dossier (scanner, importerFichier), enregistrer des jours préparés
+/** Dit ce qu'une lecture a gardé ou n'a pas compris. @param {import("./remarques-de-lecture.js").Remarque[]} remarques */
+function direLesRemarques(remarques) {
+  const phrases = phrasesDesRemarques(remarques);
+  if (phrases) toast(phrases, "warn", Math.min(40000, 8000 + 50 * phrases.length));
+}
+/** Le cahier journal : lire les fichiers Word du dossier (scanner, importerEtRanger), enregistrer des jours préparés
  *  (enregistrerJours, enregistrerPlan), effacer un jour, recaler son bilan quand son plan change. */
 const CahierJournal = {
   /** Relit les cahiers journaux dans un instant (retour sur la page : un fichier a pu changer). */
@@ -104,14 +119,14 @@ const CahierJournal = {
     /* jours[k] : la liste des créneaux, ou {plan, complet:true} quand elle contient déjà ceux de tous les niveaux.
        Une liste du seul fil principal garde les créneaux propres aux autres niveaux déjà prévus ce jour-là. */
     for (const [k, journee] of Object.entries(jours)) {
+      const connu = planConnu(k, options?.enseignant);
       let plan = Array.isArray(journee) ? journee : journee.plan;
       if (
         !(/** @type {{complet?: boolean}} */ (journee).complet) &&
         !plan.some(creneau => creneau.niveau && creneau.niveau !== niveauxClasse()[0])
       ) {
         const premierNiveau = niveauxClasse()[0],
-          avant = planComplet(dateDuTexte(k)) || [],
-          autres = avant.filter(creneau => creneau.niveau && creneau.niveau !== premierNiveau);
+          autres = connu.filter(creneau => creneau.niveau && creneau.niveau !== premierNiveau);
         if (autres.length)
           plan = [...plan, ...structuredClone(autres)].sort(
             (premier, second) => minutesDepuisMinuit(premier.debut) - minutesDepuisMinuit(second.debut)
@@ -119,10 +134,7 @@ const CahierJournal = {
       }
       /* chaque créneau garde son identifiant ; un créneau qui n'en a pas (cahier journal Word) reprend celui du même créneau prévu ce jour-là */
       copie.jours[k] = {
-        plan: sansLaPresencePrevue(
-          Creneaux.ids(trierPlan(plan), planComplet(dateDuTexte(k)) || []),
-          edtType(dateDuTexte(k))
-        ),
+        plan: sansLaPresencePrevue(Creneaux.ids(trierPlan(plan), connu), edtType(dateDuTexte(k))),
         source,
         maj: new Date().toISOString(),
       };
@@ -147,7 +159,8 @@ const CahierJournal = {
       const trie = trierPlan(plan);
       if (trie.every((creneau, i) => creneau === plan[i])) continue;
       if (k === auj) memoriserActivite();
-      this.enregistrerJours({ [k]: { plan: structuredClone(trie), complet: true } }, jourPrepare.source);
+      const jours = { [k]: { plan: structuredClone(trie), complet: true } };
+      this.enregistrerJours(jours, jourPrepare.source, { enseignant: true });
       n++;
     }
     return n;
@@ -186,105 +199,115 @@ const CahierJournal = {
     /** @type {function(): void} */ (EcranJournee.oublierBilan)();
     if (auj) /** @type {function(boolean): void} */ (EcranJournee.rendre)(true);
   },
-  /* un cahier journal Word ne porte pas tout : documents joints, rituel rattaché, icône choisie, suite reportée.
-     À la lecture, chaque activité reconnue (même titre) les reprend de ce qui était prévu ce jour-là. */
-  CHAMPS_APP: /** @type {Array<"ressources"|"compte"|"report"|"modifType"|"enseignant">} */ ([
-    "ressources",
-    "compte",
-    "report",
-    "modifType",
-    "enseignant",
-  ]),
-  /** Reprend les champs de l'ancien plan qui manquent au nouveau.
-   *  @param {CreneauLu[]} nouveaux @param {CreneauDuPlan[]} avant @returns {CreneauLu[]} */
-  garderExtras(nouveaux, avant) {
-    const pris = new Set(),
-      meme = (/** @type {CreneauLu} */ ancien, /** @type {CreneauLu} */ nouveau) =>
-        texteDeRecherche(ancien.titre) === texteDeRecherche(nouveau.titre) &&
-        (ancien.niveau || "") === (nouveau.niveau || "");
-    for (const creneau of nouveaux) {
-      let k = avant.findIndex((ancien, i) => !pris.has(i) && meme(ancien, creneau) && ancien.debut === creneau.debut);
-      if (k < 0) k = avant.findIndex((ancien, i) => !pris.has(i) && meme(ancien, creneau));
-      if (k < 0) continue;
-      pris.add(k);
-      const ancien = avant[k];
-      for (const champ of this.CHAMPS_APP)
-        if (ancien[champ] !== undefined && creneau[champ] === undefined)
-          /** @type {Record<string, unknown>} */ (creneau)[champ] = structuredClone(ancien[champ]); // recopié sans être lu
-      if (ancien.modifType || ancien.type === creneau.type) {
-        creneau.type = ancien.type;
-        creneau.icone = ancien.icone;
-      }
-    }
-    return nouveaux;
-  },
-  /** Importe un cahier journal depuis un fichier. @param {File} fichier @param {string} nomSource
-   *  @param {{enseignant?: boolean}} [options] enseignant : lu dans le dossier de la classe, donc déposé par lui */
-  async importerFichier(fichier, nomSource, options) {
+  /** Lit un cahier choisi par l'enseignant lui-même : il est suivi en entier, et « Annuler » de Préparer le défait.
+   *  @param {File} fichier @param {string} nom
+   *  @returns {Promise<?import("./edt-modele.js").LectureDUnCahier>} rien si le cahier n'a donné aucune journée */
+  async importer(fichier, nom) {
+    if (ModeRemplacant.actif()) return null; // un remplaçant n'importe rien dans la classe de l'enseignant
     try {
-      /** @type {string[]} */
-      const incompris = [],
-        jours = await lireCahierJournal(await fichier.arrayBuffer(), nomSource || fichier.name, incompris);
-      const cles = Object.keys(jours).sort();
-      if (!cles.length) {
-        toast(
-          `« ${nomSource} » : aucune journée reconnue. ` +
-            `Chaque jour doit commencer par son titre (ex. « Lundi 2 novembre ») suivi de son tableau.`,
-          "warn",
-          10000
-        );
-        return 0;
-      }
-      for (const [k, journee] of Object.entries(jours))
-        this.garderExtras(Array.isArray(journee) ? journee : journee.plan, planComplet(dateDuTexte(k)) || []);
-      this.enregistrerJours(
-        /** @type {Object<string, PlanAEnregistrer>} */ (jours),
-        "Cahier journal : " + nomSource,
-        options
+      const cahier = await ouvrirLeCahier(fichier, nom, fichier.lastModified);
+      assurerIdsCreneaux();
+      const repris = reprendreLeCahier(cahier, { toutSuivre: true });
+      await /** @type {import("./edt-modele.js").HistoriqueDesPlans} */ (EdtDonnees.historique).lot(
+        "Import d'un cahier journal",
+        async () => this.enregistrerLesLus(repris.jours)
       );
-      /** @type {import("./edt-modele.js").HistoriqueDesPlans} */ (EdtDonnees.historique).oublier({ jours: cles }); // ces jours viennent du fichier Word : les changements d'avant ne s'annulent plus
-      toast(
-        `Cahier journal lu : ${cles.length} journée${cles.length > 1 ? "s" : ""} ` +
-          `(${cles.map(cle => dateTexte(dateDuTexte(cle)).split(" ").slice(0, 2).join(" ")).join(", ")}).`,
-        "",
-        7000
-      );
-      if (incompris.length)
-        toast(
-          `Colonne « Enseignant ou autonomie » : ${incompris.join(", ")} non compris. ` +
-            `Exemples : CP, autonomie, CP jusqu'à 9 h 20, puis CE1.`,
-          "warn",
-          12000
-        );
-      return cles.length;
+      direLesRemarques(repris.remarques);
+      return Object.keys(repris.jours).length ? repris.lecture : null;
     } catch (e) {
-      toast(`Lecture impossible de « ${nomSource} » : ${/** @type {Error} */ (e).message}`, "warn", 9000);
-      return 0;
+      toast(`Lecture impossible de « ${nom} » : ${/** @type {Error} */ (e).message}`, "warn", 9000);
+      return null;
     }
   },
-  /* les .docx déposés dans cahier-journal/ sont lus automatiquement (s'ils sont nouveaux ou modifiés) */
+  /** Enregistre les journées qu'un cahier apporte, et les annonce.
+   *  @param {import("./relecture-du-cahier.js").CahierRepris["jours"]} jours */
+  enregistrerLesLus(jours) {
+    const cles = Object.keys(jours).sort();
+    for (const cle of cles) this.enregistrerJours({ [cle]: jours[cle] }, jours[cle].source, { enseignant: true });
+    if (!cles.length) return;
+    const noms = cles.map(cle => dateTexte(dateDuTexte(cle)).split(" ").slice(0, 2).join(" "));
+    toast(`Cahier journal lu : ${cles.length} journée${cles.length > 1 ? "s" : ""} (${noms.join(", ")}).`, "", 7000);
+  },
+  /** Suit un cahier relu tout seul. Pendant un remplacement, ce qu'il faut en dire attend le retour de l'enseignant.
+   *  @param {import("./relecture-du-cahier.js").CahierRepris} repris */
+  suivre({ jours, remarques }) {
+    this.enregistrerLesLus(jours);
+    // ces jours viennent du fichier Word : les changements d'avant ne s'annulent plus
+    /** @type {import("./edt-modele.js").HistoriqueDesPlans} */ (EdtDonnees.historique).oublier({
+      jours: Object.keys(jours),
+    });
+    if (!ModeRemplacant.actif()) return direLesRemarques(remarques);
+    if (remarques.length) this.garderPourLeRetour([...(Store.get("cj").aDire ?? []), ...remarques]);
+  },
+  /** Retient ce qu'il faudra dire à l'enseignant ; une liste vide l'efface.
+   *  @param {import("./remarques-de-lecture.js").Remarque[]} remarques */
+  garderPourLeRetour(remarques) {
+    const { aDire: _dites, ...cahier } = structuredClone(Store.get("cj"));
+    EdtDonnees.enregistrerCj(remarques.length ? { ...cahier, aDire: remarques } : cahier, { enseignant: true });
+  },
+  /** « Importer un cahier journal » : le fichier est lu, puis copié dans le dossier « cahier-journal » s'il y en a un, sans
+   *  remplacer un autre cahier du même nom. La copie est notée comme déjà lue. @param {File} fichier */
+  async importerEtRanger(fichier) {
+    const lecture = await this.importer(fichier, fichier.name);
+    if (!lecture || !Store.dir) return;
+    try {
+      const range = await rangerSansRemplacer(await Store.sousDossier(["cahier-journal"], true), fichier),
+        nomChange = phraseDesNomsChanges([range]);
+      this.noterLaLecture(range.nom, range.modif, lecture);
+      if (nomChange) toast(`${nomChange} C'est lui qu'il faut modifier désormais.`, "warn", 12000);
+    } catch (e) {
+      JournalErreurs.rattrapee(e, "cahier journal : copie de " + fichier.name + " dans le dossier");
+    }
+  },
+  /** Note qu'un cahier du dossier est lu : sa date, et ce qu'il disait. @param {string} nom @param {number} modif
+   *  @param {import("./edt-modele.js").LectureDUnCahier} [lecture] absente : il dit toujours la même chose */
+  noterLaLecture(nom, modif, lecture) {
+    const copie = structuredClone(Store.get("cj"));
+    copie.imports = { ...copie.imports, [nom]: modif };
+    if (lecture) copie.lectures = { ...copie.lectures, [nom]: lecture };
+    EdtDonnees.enregistrerCj(copie, { enseignant: true });
+  },
+  /** Relit tout seul les cahiers déposés dans cahier-journal/, s'ils sont nouveaux ou modifiés. */
   async scanner() {
     if (!Store.dir) return;
+    const { aDire } = Store.get("cj");
+    if (aDire?.length && !ModeRemplacant.actif()) {
+      direLesRemarques(aDire);
+      this.garderPourLeRetour([]);
+    }
     try {
-      const dossier = await Store.sousDossier(["cahier-journal"], true);
-      const copie = Store.get("cj");
-      const vus = { ...(copie.imports || {}) };
-      let n = 0;
-      for await (const [nom, poignee] of dossier.entries()) {
-        if (!estUnCahierJournal(nom, poignee)) continue;
-        const fichier = await poignee.getFile();
-        if (vus[nom] && vus[nom] >= fichier.lastModified) continue;
-        if (await this.importerFichier(fichier, nom, { enseignant: true })) n++;
-        vus[nom] = fichier.lastModified;
-      }
-      if (n || Object.keys(vus).length !== Object.keys(copie.imports || {}).length) {
-        const copieJour = structuredClone(Store.get("cj"));
-        copieJour.imports = vus;
-        EdtDonnees.enregistrerCj(copieJour, { enseignant: true });
-      }
+      const dossier = await Store.sousDossier(["cahier-journal"], true),
+        fichiers = await cahiersARelire(dossier, cahiersInchanges);
+      for (const fichier of fichiers) await this.relire(fichier);
     } catch (e) {
       console.warn("cahier journal", e);
       JournalErreurs.rattrapee(e, "cahier journal : lecture des cahiers déposés");
+    }
+  },
+  /** Relit un cahier du dossier. Un cahier qui ne s'ouvre pas (copie en cours, fichier abîmé) n'est pas noté : il sera relu.
+   *  @param {File} fichier */
+  async relire(fichier) {
+    const { name: nom, lastModified: modif } = fichier,
+      dossier = Store.dir;
+    try {
+      const cahier = await ouvrirLeCahier(fichier, nom, modif);
+      if (Store.dir !== dossier) return; // le dossier d'une autre classe a été relié pendant la lecture
+      assurerIdsCreneaux();
+      const { imports, lectures } = Store.get("cj"),
+        dejaNote = imports?.[nom] >= modif;
+      if (lectures?.[nom]?.contenu === cahier.contenu) {
+        // une copie plus ancienne ne se note pas : deux postes qui n'ont pas la même date l'écriraient à tour de rôle
+        if (dejaNote) cahiersInchanges.add(nomEtDate(fichier));
+        else this.noterLaLecture(nom, modif);
+        return;
+      }
+      // déjà suivi par une version de Glacis qui ne retenait pas ce qu'il disait : il n'apporte rien
+      if (dejaNote && !lectures?.[nom]) return this.noterLaLecture(nom, modif, retenirLeCahier(cahier));
+      const repris = reprendreLeCahier(cahier);
+      this.suivre(repris);
+      this.noterLaLecture(nom, modif, repris.lecture);
+    } catch (erreur) {
+      direLectureImpossible(fichier, /** @type {Error} */ (erreur));
     }
   },
 };
@@ -298,6 +321,7 @@ window.addEventListener("focus", () => {
   }
 });
 Crochets.sur("dossier:branche", () => {
+  cahiersInchanges.clear(); // un autre dossier peut avoir un cahier du même nom et de la même date
   try {
     CahierJournal.reordonner();
   } catch (e) {

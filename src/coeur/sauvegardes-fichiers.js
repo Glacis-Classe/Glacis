@@ -19,6 +19,10 @@ function estTexte(chemin) {
   return /\.(json|md)$/i.test(chemin);
 }
 
+/** Vrai pour un fichier qui ne contient rien : ni un octet, ou seulement des espaces ou des zéros (ce que laisse une coupure de
+ *  courant). @param {Uint8Array} octets @returns {boolean} */
+const neContientRien = octets => octets.every(octet => octet <= 32);
+
 /** Vrai si ce fichier entre dans une sauvegarde (avec ou sans les documents).
  *  @param {string} chemin @param {boolean} documents @returns {boolean} */
 function aGarder(chemin, documents) {
@@ -66,9 +70,29 @@ function cheminValide(chemin, documents = false) {
   );
 }
 
-/** Les octets d'un contenu (texte ou octets). @param {string | Uint8Array<ArrayBuffer>} contenu @returns {Uint8Array<ArrayBuffer>} */
-function octets(contenu) {
-  return typeof contenu === "string" ? new TextEncoder().encode(contenu) : contenu;
+/** Vrai pour les fichiers où chaque poste ouvert dit qu'il est là, réécrits chaque minute : ils ne sont pas une donnée de la
+ *  classe, une sauvegarde ne les prend pas et une restauration ne les remet pas. @param {string} chemin @returns {boolean} */
+function estDuPoste(chemin) {
+  return /^reglages\/(poste-actif\.json$|postes\/)/.test(chemin);
+}
+
+/** Vrai pour le nom d'une sauvegarde ; un nom qui commence par « _ » est à Glacis (la préparation d'une restauration).
+ *  @param {string} nom @returns {boolean} */
+function estUnDossierDeSauvegarde(nom) {
+  return nomValide(nom) && !nom.startsWith("_");
+}
+
+/** L'heure qu'il était quand une sauvegarde a été faite, d'après son nom ; null si le nom ne porte pas de vraie date, ou une
+ *  date à venir. Le nom ne change pas quand le dossier est copié ou synchronisé, à la différence des dates du disque.
+ *  @param {string} nom @param {number} maintenant en millisecondes @returns {number|null} */
+function dateDuNom(nom, maintenant) {
+  const trouvee = nom.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)(?:h(\d\d)|-(\d\d)-(\d\d)(?:-(\d{3}))?)/);
+  if (!trouvee) return null;
+  const [, annee, mois, jour, heure, minuteSeule, minute, seconde, milliseconde] = trouvee.map(Number),
+    minutes = minuteSeule || minute || 0,
+    date = new Date(annee, mois - 1, jour, heure, minutes, seconde || 0, milliseconde || 0);
+  const vraie = date.getMonth() === mois - 1 && date.getDate() === jour && heure < 24 && minutes < 60;
+  return vraie && date.getTime() <= maintenant + 86400000 ? date.getTime() : null;
 }
 
 /** Descend dans un dossier jusqu'au dossier qui contient le fichier, et rend ce dossier et le nom du fichier.
@@ -88,12 +112,24 @@ async function lireTexteDans(dossier, chemin) {
   return await (await (await parent.getFileHandle(nom)).getFile()).text();
 }
 
-/** Le contenu d'un fichier : du texte pour les données et les rapports, des octets pour un document.
- *  @param {DossierDeLaClasse} dossier @param {string} chemin @returns {Promise<string | Uint8Array<ArrayBuffer>>} */
-async function lireContenu(dossier, chemin) {
-  if (estTexte(chemin)) return await lireTexteDans(dossier, chemin);
+/** Les octets d'un fichier, tels qu'ils sont sur le disque. @param {DossierDeLaClasse} dossier @param {string} chemin
+ *  @returns {Promise<Uint8Array<ArrayBuffer>>} */
+async function lireOctetsDans(dossier, chemin) {
   const { parent, nom } = await parentDuFichier(dossier, chemin);
   return new Uint8Array(await (await (await parent.getFileHandle(nom)).getFile()).arrayBuffer());
 }
 
-export { estTexte, aGarder, racines, libelle, nomValide, cheminValide, octets, lireTexteDans, lireContenu };
+export {
+  estTexte,
+  neContientRien,
+  aGarder,
+  racines,
+  libelle,
+  nomValide,
+  cheminValide,
+  estDuPoste,
+  estUnDossierDeSauvegarde,
+  dateDuNom,
+  lireTexteDans,
+  lireOctetsDans,
+};

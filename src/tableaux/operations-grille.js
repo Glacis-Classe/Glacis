@@ -12,7 +12,7 @@ import { Illus } from "./operations-illustration.js";
 /** @typedef {import("./operations-posees-base.js").PlanPose} PlanPose */
 
 /** Ce que dit le tableau tant qu'aucune opération n'est posée. */
-const SANS_OPERATION = "Écrivez deux nombres en haut, puis « Poser », ou « 🎲 » pour une opération au hasard.";
+const SANS_OPERATION = "Écrivez deux nombres en haut, puis « Poser », ou le dé pour une opération au hasard.";
 /** « neuf » (en surbrillance) pour ce qui apparaît à l'étape montrée. @param {boolean|number|undefined} estNeuf */
 const neufSi = estNeuf => (estNeuf ? " neuf" : "");
 /** Une case montrée de l'opération posée : son chiffre, ses petits nombres (retenues) et ses marques.

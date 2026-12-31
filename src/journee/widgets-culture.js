@@ -341,7 +341,7 @@ const WidgetCarte = {
     this.cle = cle;
     /* d'abord la mise en page, puis la carte à la taille de sa boîte */
     if (!boite)
-      carte.innerHTML = html`<div class="enteteListeWidget">${svg("carteGeo")}<b>Où est-ce ?</b>${wgCultBadge()}
+      carte.innerHTML = html`<div class="enteteListeWidget">${svg("carte")}<b>Où est-ce ?</b>${wgCultBadge()}
         <button type="button" class="petitBoutonWidget autreLieuCarte" title="Un autre lieu">${svg("de")}<span>Autre</span></button></div>
       <div class="corpsDeCarte"><div class="boiteDeCarte" role="button" tabindex="0" title="Un clic : le nom du lieu"></div><div class="texteDeCarte"></div></div>`;
     else elementExige(".niveauDeWidget", carte).textContent = ritNiveau();
@@ -366,7 +366,7 @@ const WidgetCarte = {
 };
 Widgets.declarer("carte", 520, {
   nom: "Où est-ce ?",
-  icone: "carteGeo",
+  icone: "carte",
   groupe: "culture",
   defaut: "moyen",
   description:

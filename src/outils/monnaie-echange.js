@@ -1,6 +1,6 @@
 /* Monnaie, échanges : échanger 10 pièces ou billets identiques contre 1 qui vaut dix fois plus, casser l'inverse.
-   Couche : fonctions (outils/). Emploie coeur/animations.js, coeur/page.js, coeur/physique.js et monnaie-pieces.js ;
-     employé par outils/monnaie.js et outils/monnaie-tapis.js.
+   Couche : fonctions (outils/). Emploie coeur/animations.js, coeur/page.js, coeur/physique.js, monnaie-historique.js et
+     monnaie-pieces.js ; employé par outils/monnaie.js et outils/monnaie-tapis.js.
    Données : ne lit ni n'écrit rien lui-même : il lit et modifie le tapis de la Monnaie qui se donne à lui (liste des
      pièces posées, outil armé, verdict, note).
    Accroches : aucune.
@@ -10,6 +10,7 @@
 import { Mouv } from "../coeur/animations.js";
 import { $, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
+import { retenir } from "./monnaie-historique.js";
 
 /** @typedef {import("./monnaie.js").PieceDeMonnaie} PieceDeMonnaie */
 /** @typedef {import("./monnaie.js").OutilMonnaie} OutilMonnaie */
@@ -93,7 +94,11 @@ function armer(monnaie, mode) {
 function toucher(monnaie, piece) {
   if (monnaie.outil === "echange") return tenterEchange(monnaie, piece);
   if (monnaie.outil === "casse") return tenterCasse(monnaie, piece);
-  if (!peutCasser(monnaie, piece)) return monnaie.retirerPiece(piece);
+  const retirer = () => {
+    retenir(monnaie);
+    monnaie.retirerPiece(piece);
+  };
+  if (!peutCasser(monnaie, piece)) return retirer();
   /* un clic retire, deux clics cassent : le retrait attend un instant le second clic */
   const maintenant = performance.now();
   if (piece.dernierClic && maintenant - piece.dernierClic < 320) {
@@ -104,7 +109,7 @@ function toucher(monnaie, piece) {
   piece.dernierClic = maintenant;
   piece.minuterieDuRetrait = setTimeout(() => {
     piece.dernierClic = 0;
-    if (monnaie.tapis.includes(piece)) monnaie.retirerPiece(piece);
+    if (monnaie.tapis.includes(piece)) retirer();
   }, 320);
 }
 
@@ -186,6 +191,7 @@ function echanger(monnaie, piece) {
   if (!plusGrande) return;
   const dix = dixProches(monnaie, piece);
   if (dix.length < 10) return;
+  retenir(monnaie);
   const nouveau = billetDeChange(monnaie, plusGrande, dix, zone);
   const ids = new Set(dix.map(membre => membre.id)),
     elements = /** @type {HTMLElement[]} */ (dix.map(membre => monnaie.elements.get(membre.id)).filter(Boolean));
@@ -308,6 +314,7 @@ function casser(monnaie, piece) {
   const zone = $("#tapisDeMonnaie", monnaie.corps),
     plusPetite = inferieure(monnaie, piece.valeur);
   if (!zone || !plusPetite) return;
+  retenir(monnaie);
   // la taille de la pièce cassée et celle des dix plus petites
   const [largeurPiece, hauteurPiece] = monnaie.taille(monnaie.modele(piece.valeur)),
     [w, h] = monnaie.taille(plusPetite),

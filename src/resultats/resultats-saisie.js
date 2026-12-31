@@ -10,7 +10,9 @@
      compétence, liste « Organiser », banque des attendus), à moins de 400 lignes de code chacun. */
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
+import { maintenant, texteDeLaDate } from "../coeur/temps.js";
+import { encoreUnEleve } from "../eleves/eleves-et-appel.js";
+import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
 import { Resultats } from "./resultats.js";
 
@@ -20,6 +22,8 @@ import { Resultats } from "./resultats.js";
 /** @typedef {import("./resultats.js").DonneesDesResultats} Donnees */
 /** @typedef {import("./resultats.js").BilanDeResultats} BilanDeResultats */
 /** Ce que ces membres ajoutent à Resultats (voir resultats.js). @typedef {{
+ *    encoreUnEleve: (prenom: string) => boolean,
+ *    poser: (idCompetence: string, eleve: string, code: string) => boolean,
  *    rendreSaisie: (sousBarre: ElementDePage, zone: ElementDePage, discs: Discipline[]) => void,
  *    htmlBarreSaisie: (org: boolean, disciplines: Discipline[], nombreCompetences: (k: string) => number, donnees: Donnees) => string,
  *    boutonsDisciplinesHtml: (org: boolean, disciplines: Discipline[], nombreCompetences: (k: string) => number, donnees: Donnees) => string,
@@ -44,7 +48,7 @@ const membresDeLaSaisie = {
   rendreSaisie(sousBarre, zone, discs) {
     const donnees = this.donnees(),
       org = this.mode === "org",
-      listeEleves = eleves(),
+      listeEleves = OrdreDesPrenoms.eleves("resultats"),
       nombreCompetences = (/** @type {string} */ k) =>
         donnees.competences.filter(competence => competence.disc === k).length;
     if (!org && (this.disc === "tout" || !discs.some(discipline => discipline.k === this.disc)))
@@ -167,7 +171,7 @@ const membresDeLaSaisie = {
       data-reussite-synthese="${i}"></td><td class="resultatsColonneSynthese" data-note-synthese="${i}"></td>${
         note ? html`<td class="resultatsColonneSynthese" data-synthese-niveau="${i}"></td>` : ""
       }`;
-    return html`<tr data-row="${i}"><th class="resultatsEnteteEleve">${eleve}</th>${cases}${synthese}</tr>`;
+    return html`<tr data-row="${i}" data-ligne-de-l-eleve="${eleve}"><th class="resultatsEnteteEleve">${eleve}</th>${cases}${synthese}</tr>`;
   },
   /* les touches du clavier pour chaque code, dans la légende de la grille */
   legendeTouches() {
@@ -210,6 +214,22 @@ const membresDeLaSaisie = {
       ? this.pourcentageTexte(tous.reduce((cumul, bilan) => cumul + bilan.pourcentage, 0) / tous.length)
       : "";
   },
+  /** Vrai si l'on peut écrire pour ce prénom ; sinon le dit, et redessine l'écran qui le montrait encore. */
+  encoreUnEleve(prenom) {
+    const oui = encoreUnEleve(prenom);
+    if (!oui) this.rendre();
+    return oui;
+  },
+  /** Enregistre le code d'un élève pour une compétence (un code vide l'efface) ; faux si ce n'est plus un élève. */
+  poser(cid, e, code) {
+    if (!this.encoreUnEleve(e)) return false;
+    const donnees = this.donnees();
+    donnees.evals[cid] ||= {};
+    if (code) donnees.evals[cid][e] = { code: code, date: texteDeLaDate(maintenant()) };
+    else delete donnees.evals[cid][e];
+    this.ecrire();
+    return true;
+  },
   /* gestes de la grille : clic et clavier sur les cases, titre de colonne, « + » */
   brancherGrille(zone, listeEleves, competences) {
     const maj = () => this.majGrille(zone, listeEleves, competences);
@@ -218,7 +238,7 @@ const membresDeLaSaisie = {
     const fixer = (/** @type {ElementDePage} */ cellule, /** @type {string} */ code) => {
       const e = listeEleves[+(/** @type {string} */ (cellule.dataset.rangEleve))],
         competence = competences[+(/** @type {string} */ (cellule.dataset.rangCompetence))];
-      this.poser(competence.id, e, code);
+      if (!this.poser(competence.id, e, code)) return; // l'écran vient d'être redessiné, sans ce prénom
       cellule.dataset.codeResultat = code;
       cellule.textContent = code ? this.sig(code) : "";
       maj();

@@ -11,14 +11,21 @@ import { Atelier } from "./atelier.js";
 import { toast } from "../coeur/messages.js";
 
 const PARTIE_IMAGES_DE_L_ATELIER = {
-  /* glisser une tuile de la palette jusqu'à la page (un simple clic insère à la suite) */
+  /* glisser une tuile de la palette jusqu'à la page (un simple clic insère à la suite) ; un texte ou une consigne reçoit
+     aussitôt le curseur, son mot de départ sélectionné : on tape, et rien ne part en raccourcis */
   /** @returns {void} */
   palette(
     /** @type {HTMLElement} */ zone,
     /** @type {string} */ attr,
     /** @type {(bouton: HTMLElement) => [SorteDElement, Record<string, unknown>?]} */ quoi
   ) {
+    let ecritureOuverte = false;
+    // au doigt, le navigateur envoie « mousedown » après le lever : il rendrait le curseur à la tuile
+    zone.addEventListener("mousedown", (/** @type {MouseEvent} */ evenement) => {
+      if (ecritureOuverte) evenement.preventDefault();
+    });
     zone.addEventListener("pointerdown", (/** @type {PointerEvent} */ evenement) => {
+      ecritureOuverte = false;
       const bouton = /** @type {HTMLElement} */ (evenement.target).closest(`[${attr}]`);
       if (!bouton) return;
       const departX = evenement.clientX,
@@ -42,9 +49,14 @@ const PARTIE_IMAGES_DE_L_ATELIER = {
         removeEventListener("pointermove", suivre);
         removeEventListener("pointerup", fin);
         removeEventListener("pointercancel", fin);
-        const [type, plus] = quoi(bouton),
-          poser = (/** @type {?{ x: number, y: number }} */ endroit) =>
-            type === "image" ? Atelier.choisirImage(endroit) : Atelier.inserer(type, plus, endroit);
+        const [type, plus] = quoi(bouton);
+        /** Pose l'élément, et ouvre l'écriture s'il s'écrit. */
+        const poser = (/** @type {?{ x: number, y: number }} */ endroit) => {
+          if (type === "image") return Atelier.choisirImage(endroit);
+          const pose = Atelier.inserer(type, plus, endroit);
+          ecritureOuverte = Atelier.estTexte(pose);
+          if (Atelier.estTexte(pose)) Atelier.ecrire(pose);
+        };
         if (!fantome) return souris.type === "pointerup" ? poser(null) : 0;
         fantome.remove();
         const endroit = Atelier.pointPage(souris);

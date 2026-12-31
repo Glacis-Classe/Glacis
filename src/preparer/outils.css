@@ -94,6 +94,16 @@
   margin-top: 0.3rem;
   font-size: 0.92rem;
 }
+/* une seule ligne : les listes des motifs se resserrent, la croix reste au bout */
+.friseEntete {
+  flex-wrap: nowrap;
+}
+.friseEntete > select {
+  min-width: 0;
+}
+.friseEntete > :not(select) {
+  flex: none;
+}
 .friseEntete > b {
   display: inline-grid;
   place-items: center;

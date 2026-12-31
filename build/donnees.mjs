@@ -2,6 +2,7 @@
 
        node build/donnees.mjs              qui écrit quoi : fichiers du dossier, sections des préférences et du jour
        node build/donnees.mjs --verifier   cliquet (lancé par npm run verifier:code, donc par tests/logique.py)
+       node build/donnees.mjs --json       chaque écriture et sa place dans son module (lu par tests/eleve_temoin.py)
 
    Chaque fichier du dossier de la classe (docs/reference/DONNEES.md) a UN module propriétaire : celui qui le déclare
    (declarerDonnee), ou, pour les fichiers déclarés par le socle (coeur/stockage.js), celui que donne SOCLE ci-dessous.
@@ -22,7 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import estraverse from "estraverse";
-import { lireModule } from "./modules-standard.mjs";
+import { lireModule, placeDansLeFichier } from "./modules-standard.mjs";
 import { RACINE, modulesListes } from "./fichiers-du-depot.mjs";
 
 const MODULES = modulesListes();
@@ -53,6 +54,7 @@ const ecritures = []; // {module, cle, ligne}
 const fautes = [];
 const sections = { prefs: {}, jour: {} }; // section → Set(modules)
 const retablissements = [];
+const places = []; // chaque écriture : {donnee (« cantine », « prefs.groupes », « jour.appel »), module, place}
 
 for (const module of MODULES) {
   const { code, ast, parent } = lireModule(module);
@@ -160,6 +162,13 @@ for (const module of MODULES) {
     }
     return noms;
   };
+  /* retient les sections d'un fichier partagé (prefs, jour) qu'une écriture nomme, et sa place */
+  const noterLesSections = (fichier, lieu) => {
+    for (const section of sectionsDe(lieu.arguments[0], lieu)) {
+      (sections[fichier][section] ||= new Set()).add(module);
+      places.push({ donnee: `${fichier}.${section}`, module, place: lieu.range[0] });
+    }
+  };
   estraverse.traverse(ast, {
     // chaque nœud : déclaration d'une donnée, écritures, puis modifications de ce qui a été lu
     enter(n) {
@@ -176,16 +185,18 @@ for (const module of MODULES) {
       if (appel(n, "Store", ["set"])) {
         const k = cle(n.arguments[0]);
         if (!k) fautes.push(`${ligne(n)} : clé illisible pour l'analyse (${texte(n.arguments[0])})`);
-        else ecritures.push({ module, cle: k, ligne: ligne(n) });
+        else {
+          ecritures.push({ module, cle: k, ligne: ligne(n) });
+          places.push({ donnee: k, module, place: n.range[0] });
+        }
       }
-      if (appel(n, "Prefs", ["ecrire"]))
-        for (const section of sectionsDe(n.arguments[0], n)) (sections.prefs[section] ||= new Set()).add(module);
+      if (appel(n, "Prefs", ["ecrire"])) noterLesSections("prefs", n);
       if (appel(n, "Prefs", ["retablir"])) {
         retablissements.push(ligne(n));
         if (!RETABLIR.has(module)) fautes.push(`${ligne(n)} : Prefs.retablir réservé à ${[...RETABLIR].join(", ")}`);
       }
       if (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "ecrireJour")
-        for (const section of sectionsDe(n.arguments[0], n)) (sections.jour[section] ||= new Set()).add(module);
+        noterLesSections("jour", n);
       /* modifications de ce qui a été lu */
       if (n.type === "Identifier" || n.type === "CallExpression") {
         const pere = parent.get(n);
@@ -250,6 +261,16 @@ const refus = [...new Set(fautes)].filter(faute => {
   const x = /modifie « (.+?) »|complète « (.+?) »/.exec(faute);
   return !x || proprio[x[1] || x[2]] !== faute.split(":")[0];
 });
+
+if (process.argv.includes("--json")) {
+  const ecritures = places.map(({ donnee, module, place }) => ({
+    donnee,
+    module,
+    place: placeDansLeFichier(fs.readFileSync(path.join(RACINE, "src", module), "utf8"), place),
+  }));
+  console.log(JSON.stringify({ fichiers: Object.keys(proprio).sort(), ecritures }));
+  process.exit(0);
+}
 
 const parCle = {};
 for (const ecriture of ecritures) (parCle[ecriture.cle] ||= new Set()).add(ecriture.module);

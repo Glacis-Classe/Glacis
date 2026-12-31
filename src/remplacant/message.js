@@ -10,7 +10,6 @@
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, html } from "../coeur/page.js";
-import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { maintenant } from "../coeur/temps.js";
@@ -56,8 +55,8 @@ function messageHtml(message, relais) {
     <div class="boutonsDialogue"><button class="btn actionPrincipale" id="boutonEnregistrerMessage">${svg("coche")} Enregistrer le message</button></div>`;
 }
 
-/** Dessine l'onglet et branche ses champs. @param {HTMLElement} contenu */
-function montrerLeMessage(contenu) {
+/** Dessine l'onglet et branche ses champs. @param {HTMLElement} contenu @param {() => void} fermer ferme le panneau */
+function montrerLeMessage(contenu, fermer) {
   contenu.innerHTML = html`${messageHtml(jour().messageRemplacant || "", relaisEnregistre())}`;
   const champ = /** @type {HTMLTextAreaElement} */ (elementExige("#remplacantMessage", contenu)),
     champRelais = /** @type {HTMLTextAreaElement} */ (elementExige("#remplacantRelais", contenu)),
@@ -79,7 +78,7 @@ function montrerLeMessage(contenu) {
     noter();
     Store.vider();
     toast("Message enregistré pour l'enseignant. Merci !");
-    Panneaux.fermer("remp");
+    fermer();
   };
   setTimeout(() => {
     if (!contenu.contains(document.activeElement)) champ.focus(); // déjà dans l'autre champ : on n'y touche pas

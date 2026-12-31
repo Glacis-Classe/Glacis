@@ -16,15 +16,16 @@ import { Code } from "../coeur/code-protection.js";
 import { ModeRemplacant } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
 import { dateTexte, JOURS, maintenant, majuscule, minutesDepuisMinuit, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { direQueCelaAChange } from "../journee/activite-affichee.js";
 import { ArchivesCJ } from "../journee/archives-cahier-journal.js";
 import { CahierJournalWord } from "../journee/cahier-journal-word.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
+import { EMPLOI_DU_TEMPS } from "../journee/code-emploi-du-temps.js";
 import { Apercu, etatJournee } from "../journee/deroule.js";
 import { EdtXlsx } from "../journee/edt-excel.js";
 import { assurerIdsCreneaux, creneaux, EdtDonnees, planComplet, semaineAB } from "../journee/edt-modele.js";
@@ -33,6 +34,7 @@ import { Creneaux } from "../journee/glisser-creneaux.js";
 import { Annuler } from "./annuler.js";
 import { Apres } from "./apres-classe.js";
 import { EdtChrono } from "./edt-chrono.js";
+import { codeDeLEmploiDuTemps } from "./edt-grille-ecriture.js";
 import { EdtGrille } from "./edt-grille.js";
 import { EdtHoraires } from "./edt-horaires.js";
 import { EdtImpression } from "./edt-impression.js";
@@ -84,7 +86,8 @@ title="Mes fiches de préparation : les écrire, les lier à une activité, les 
         ${outils}`;
   },
   /** ----- l'outil dessiné dans sa zone z (v : l'écran de Préparer ; F : les fiches de préparation) -----
-   *  @param {ElementDePage} zone @param {ElementDePage} ecran @param {boolean} avecFiches @returns {void} */
+   *  @param {ElementDePage} zone @param {ElementDePage} ecran @param {boolean} avecFiches
+   *  @returns {void | Promise<void>} Le jour lit son bilan dans le dossier avant de se dessiner */
   rendre(zone, ecran, avecFiches) {
     ecran.querySelectorAll("[data-onglet-journee]").forEach(
       bouton =>
@@ -112,30 +115,16 @@ title="Mes fiches de préparation : les écrire, les lier à une activité, les 
     /* le panneau d'une activité du jour (journee.js, cle « jour:… ») reste ouvert quand Le jour est redessiné */
     if (Preparer.onglet === "jour") {
       if (!EdtGrille.selection?.cle?.startsWith("jour:")) EdtGrille.fermer();
-      this.rendreJour(zone);
-    } else if (Preparer.onglet === "semaine") this.rendreSemaine(zone);
+      return this.rendreJour(zone);
+    }
+    if (Preparer.onglet === "semaine") this.rendreSemaine(zone);
     else this.rendreType(zone);
   },
   /** « Importer un .docx » : le cahier journal est lu, puis copié dans le dossier de la classe @param {Event} evenement */
   async importer(evenement) {
     const fichier = /** @type {FileList} */ (/** @type {HTMLInputElement} */ (evenement.target).files)[0];
     if (!fichier) return;
-    if ((await CahierJournal.importerFichier(fichier, fichier.name)) && Store.dir) {
-      try {
-        const h = await (
-          await Store.sousDossier(["cahier-journal"], true)
-        ).getFileHandle(fichier.name, { create: true });
-        const w = await h.createWritable();
-        await w.write(fichier);
-        await w.close();
-        const fichierDisque = await h.getFile(),
-          copie = structuredClone(Store.get("cj"));
-        copie.imports = { ...(copie.imports || {}), [fichier.name]: fichierDisque.lastModified };
-        EdtDonnees.enregistrerCj(copie);
-      } catch (e) {
-        JournalErreurs.rattrapee(e, "cahier journal : copie de " + fichier.name + " dans le dossier");
-      }
-    }
+    await CahierJournal.importerEtRanger(fichier);
     Preparer.rendre();
   },
   /* ----- Ma journée : préparation (+ bilan si le jour est passé) ----- */
@@ -205,7 +194,7 @@ title="Mes fiches de préparation : les écrire, les lier à une activité, les 
     const premier = lundi.getDate() === 1 ? "1er" : lundi.getDate(),
       dernier = fin.getDate() === 1 ? "1er" : fin.getDate();
     const lettreAB = semaineAB(lundi)
-      ? html`<span class="journeeSemainesAlternees" title="Semaines A et B (Réglages › Emploi du temps)">Semaine ${semaineAB(lundi)}</span>`
+      ? html`<span class="journeeSemainesAlternees" title="Semaines A et B (Réglages › La classe)">Semaine ${semaineAB(lundi)}</span>`
       : "";
     const cetteSemaine =
       texteDeLaDate(lundi) !== texteDeLaDate(lundiDe(maintenant()))
@@ -326,7 +315,7 @@ préparation). Une description ou un document joint ici revient chaque semaine."
 sur une activité : échanger (sur son tiers droit : en même temps) · bord bas : durée · + : ajouter à la \
 fin du jour">Glisser : déplacer · sur une activité : échanger</span>
         <span style="flex:1"></span><span class="journeeExcel" id="journeeExcelExport">${exporte}<button class="btn" id="impressionEmploiDuTemps" \
-title="Imprimer ou enregistrer en PDF (A4 paysage) : affichage de classe ou version détaillée">${svg("imprimante")}<span>Imprimer</span></button>${EdtReglages.boutons()}</span></div>
+title="Imprimer ou enregistrer en PDF (A4 paysage) : affichage de classe ou version détaillée">${svg("imprimer")}<span>Imprimer</span></button>${EdtReglages.boutons()}</span></div>
       ${barreHtml}`;
   },
   /** la colonne d'un jour de l'emploi du temps (j : « lundi »…), pour la grille horaire
@@ -344,6 +333,7 @@ title="Imprimer ou enregistrer en PDF (A4 paysage) : affichage de classe ou vers
 aria-label="Copier le ${j}">${svg("dupliquer")}</button>\
 <button class="btn mini" data-ajout="${numeroColonne}" title="Ajouter une activité après la dernière" aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`,
       lire: () => Store.get("edt").jours?.[j] || [],
+      demanderLeCode: codeDeLEmploiDuTemps,
       ecrire: Annuler.envelopper(
         (nouveauPlan, message) => this.enregistrerType(j, nouveauPlan, message),
         `du ${j} (emploi du temps)`
@@ -389,10 +379,17 @@ aria-label="Copier le ${j}">${svg("dupliquer")}</button>\
         bouton => (bouton.onclick = () => EdtSemaine.copierType(/** @type {string} */ (bouton.dataset.copieType)))
       );
   },
-  /** Enregistre un jour de l'emploi du temps (code demandé), trié par heure de début, puis redessine Préparer.
+  /** Enregistre un jour de l'emploi du temps (code demandé), trié par heure de début, puis redessine Préparer. Si un autre
+   *  poste a changé ce jour pendant que l'on tapait le code, rien ne s'écrit : le plan reçu ne connaît pas ce changement.
    *  @param {string} j le jour (« lundi »…) @param {Creneau[]} nouveauPlan ses activités @param {string} [message] message affiché */
   async enregistrerType(j, nouveauPlan, message) {
-    if (!(await Code.exiger("Emploi du temps"))) return Preparer.rendre();
+    const leJour = () => JSON.stringify(Store.get("edt").jours?.[j] || []),
+      auDepart = leJour();
+    if (!(await Code.exiger(EMPLOI_DU_TEMPS))) return Preparer.rendre();
+    if (leJour() !== auDepart) {
+      direQueCelaAChange(`Le ${j}`);
+      return Preparer.rendre();
+    }
     const avant = EdtDonnees.avantChangement();
     const lundi = nouveauPlan
       .filter(source => source.debut && source.fin)

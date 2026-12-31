@@ -9,7 +9,8 @@
 import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
-import { eleves } from "./eleves-et-appel.js";
+import { encoreUnEleve } from "./eleves-et-appel.js";
+import { OrdreDesPrenoms } from "./ordre-des-prenoms.js";
 
 /** Ce que le tiroir demande à Groupes : ses réglages, et de quoi les changer.
  *  @typedef {Pick<import("./panneau-eleves.js").MembresDesGroupes, "prefs" | "regler">} ReglagesParGroupes */
@@ -27,7 +28,7 @@ aria-label="Retirer la règle ${premier} et ${second}">${svg("fermer")}</button>
 function pairesHtml(jamais) {
   if (ModeRemplacant.actif())
     return html`<p class="small">Réservé à l'enseignant. Ses règles s'appliquent quand vous faites les groupes.</p>`;
-  const choix = eleves().map(eleve => html`<option>${eleve}</option>`),
+  const choix = OrdreDesPrenoms.eleves("groupes").map(eleve => html`<option>${eleve}</option>`),
     paires = jamais.length ? html`${jamais.map(paireHtml)}` : html`<p class="small">Aucune règle.</p>`;
   return html`${paires}<div class="ligne"><select id="groupesRegleElevePremier">${choix}</select> et \
 <select id="groupesRegleEleveSecond">${choix}</select><button class="btn" id="groupesRegleAjouter">${svg("ajouter")}Ajouter</button></div>`;
@@ -42,20 +43,26 @@ function brancherLesPaires(zone, changer) {
     const [premier, second] = ["#groupesRegleElevePremier", "#groupesRegleEleveSecond"].map(
       choix => /** @type {HTMLSelectElement} */ (elementExige(choix, zone)).value
     );
-    if (premier !== second) changer(reglages => reglages.jamais.push([premier, second]));
+    if (premier === second || ![premier, second].every(encoreUnEleve)) return;
+    zone.querySelectorAll("select").forEach(menu => (menu.selectedIndex = 0)); // la paire est ajoutée : les menus repartent
+    changer(reglages => reglages.jamais.push([premier, second]));
   });
 }
-/** Dessine le tiroir des règles et le redessine après chaque changement.
+/** Dessine le tiroir des règles et le redessine après chaque changement ; les deux prénoms déjà choisis pour une paire le restent.
  *  @param {HTMLElement} zone le tiroir @param {ReglagesParGroupes} groupes */
 function dessinerLesRegles(zone, groupes) {
   const { exclus, jamais } = groupes.prefs();
-  const places = eleves().map(
+  const choisis = [...zone.querySelectorAll("select")].map(menu => menu.value);
+  const places = OrdreDesPrenoms.eleves("groupes").map(
     eleve =>
       html`<button class="tag${exclus.includes(eleve) ? " vu" : ""}" data-eleve-exclu="${eleve}">${eleve}</button>`
   );
   zone.innerHTML = html`<div class="contenuDeReglages"><h3 class="titreDeGroupe">Élèves placés à la main</h3>
     <p class="small" style="margin-top:0">${AIDE_PLACES_A_LA_MAIN}</p><div class="tags">${places}</div>
     <h3 class="titreDeGroupe" style="margin-top:1rem">Ne jamais mettre ensemble</h3>${pairesHtml(jamais)}</div>`;
+  zone.querySelectorAll("select").forEach((menu, rang) => {
+    if (choisis[rang] && [...menu.options].some(({ value }) => value === choisis[rang])) menu.value = choisis[rang];
+  });
   /** @param {Parameters<ReglagesParGroupes["regler"]>[0]} modification */
   const changer = modification => {
     groupes.regler(modification);
@@ -65,6 +72,7 @@ function dessinerLesRegles(zone, groupes) {
   zone.querySelectorAll(/** @type {"button"} */ ("[data-eleve-exclu]")).forEach(bouton => {
     const eleve = /** @type {string} */ (bouton.dataset.eleveExclu);
     bouton.onclick = () =>
+      encoreUnEleve(eleve) &&
       changer(reglages => {
         reglages.exclus = reglages.exclus.includes(eleve)
           ? reglages.exclus.filter(autre => autre !== eleve)

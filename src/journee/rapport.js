@@ -13,6 +13,7 @@
 import { ajouterJours, Calendrier, dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
 import { Actions } from "../coeur/actions.js";
 import { Code } from "../coeur/code-protection.js";
+import { declarerEcranProtege } from "../coeur/ecrans-proteges.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -143,6 +144,7 @@ function ligneDActivite(creneau, e, date) {
   return { ligne, reprise, statut: e?.statut };
 }
 
+const RAPPORT_DE_LA_SEMAINE = declarerEcranProtege("Rapport de la semaine", { fenetres: ["rapport"] });
 /** Le rapport de la semaine : rédiger (texte), enregistrer dans le dossier « rapports » (ecrire), ouvrir. */
 const Rapport = {
   /** le lundi de la semaine montrée (posé par ouvrir avant tout dessin) @type {Date} */
@@ -213,7 +215,7 @@ const Rapport = {
   },
   /** Ouvre le rapport de la semaine. @param {Date} [lundi] */
   async ouvrir(lundi) {
-    if (!(await Code.exiger("Rapport de la semaine"))) return;
+    if (!(await Code.exiger(RAPPORT_DE_LA_SEMAINE))) return;
     this.lundi = lundi || lundiDe(maintenant());
     Panneaux.fermer("rapport");
     Panneaux.ouvrir(

@@ -20,7 +20,8 @@ La carte ne voit que les scénarios du navigateur. S'y ajoutent (22 novembre 202
   chargement) le déclare par une ligne « # couvre: atelier/banque-maths.js … ».
 """
 
-import json, pathlib, re, sys
+import pathlib, re, sys
+from carte_des_fonctions import Carte
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "docs" / "COUVERTURE.md"
@@ -31,19 +32,35 @@ def fonctions(texte):
     return len(re.findall(r"\bfunction\b|=>|^\s+(?:async\s+)?[A-Za-z_$][\w$]*\s*\([^)]*\)\s*\{", texte, re.M))
 
 
+def scenarios_par_module(carte):
+    """{module: [scénarios]} : ceux qui le font travailler au-delà du démarrage. L'inventaire compte pour un seul."""
+    par = {}
+    for module, appelants in carte.appelants.items():
+        communes = carte.communes(module)
+        qui = {nom.split(":")[0] for fonction, noms in appelants.items() if fonction not in communes for nom in noms}
+        if qui:
+            par[module] = sorted(qui)
+    return par
+
+
+def periode_des_releves(carte):
+    """« 27/12/2026 », ou « 20/12/2026 au 27/12/2026 » : chaque scénario garde la date de son propre relevé."""
+    dates = sorted({fiche["releve"].split()[0] for fiche in carte.scenarios.values()})
+    jours = ["/".join(reversed(date.split("-"))) for date in dates]
+    if not jours:
+        return "?"
+    return jours[0] if len(jours) == 1 else f"{jours[0]} au {jours[-1]}"
+
+
 def rapport():
     """Le texte de docs/COUVERTURE.md : range chaque module de src/ selon les scénarios (et tests rapides) qui le font travailler."""
-    carte = json.loads((RACINE / "tests" / "carte-scenarios.json").read_text(encoding="utf-8"))
-    fonctions_par_module, scenarios_carte = carte["fonctions"], carte["scenarios"]
+    carte = Carte.lire()
     mods = [
         ligne_texte.strip()
         for ligne_texte in (RACINE / "build" / "modules.txt").read_text(encoding="utf-8").splitlines()
         if ligne_texte.strip().endswith(".js") and not ligne_texte.strip().startswith("#")
     ]
-    par = {}
-    for n, fiche in scenarios_carte.items():
-        for module in fiche["modules"]:
-            par.setdefault(module, []).append(n)
+    par = scenarios_par_module(carte)
     declares = {}  # module → tests qui le vérifient (lignes « couvre: », tests rapides)
     for fichier in sorted((RACINE / "tests" / "logique").glob("*.test.js")):
         txt = fichier.read_text(encoding="utf-8")
@@ -66,22 +83,21 @@ def rapport():
         nature = "données seules" if nombre_fonctions == 0 else f"≈ {nombre_fonctions} fonctions"
         return f"| `{module}` | {kilo_octets} Ko | {nature} |{extra}"
 
-    absents = [module for module in mods if module not in fonctions_par_module and module not in declares]
-    commun = [
-        module
-        for module in mods
-        if module in fonctions_par_module and not fonctions_par_module[module]["appelees"] and module not in declares
-    ]
+    absents = [module for module in mods if module not in carte.appelants and module not in declares]
+    commun = [module for module in mods if module in carte.appelants and module not in par]
     faibles = [
         module for module in mods if module not in absents and module not in commun and len(par.get(module, [])) <= 2
     ]
     code = lambda modules: [module for module in modules if info[module][1] > 0]
-    sans = [n for n, fiche in scenarios_carte.items() if not fiche["modules"]]
+    avec = {
+        nom for fonctions_appelees in carte.appelants.values() for qui in fonctions_appelees.values() for nom in qui
+    }
+    sans = [nom for nom in carte.scenarios if nom not in avec]
     lignes = [
         "# Couverture des modules par les scénarios",
         "",
-        "Fabriqué par `python3 tests/couverture.py` à partir de `tests/carte-scenarios.json` (carte du commit "
-        f"`{carte.get('commit', '?')}`) : ne pas modifier à la main. Refaire la carte (`tests/cibles.py --tous --carte`) "
+        "Fabriqué par `python3 tests/couverture.py` à partir de `tests/carte-scenarios.json` (relevés du "
+        f"{periode_des_releves(carte)}) : ne pas modifier à la main. Refaire la carte (`tests/cibles.py --tous --carte`) "
         "puis ce fichier après une suite complète.",
         "",
         "Règle : un module est couvert par au moins un scénario **avant** sa "

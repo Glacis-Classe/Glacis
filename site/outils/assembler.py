@@ -9,9 +9,10 @@
     python site/outils/assembler.py [--a-blanc] <paquet> [<paquet>]
 
 Chaque paquet est un dossier écrit par outils/paquet.py (ou téléchargé d'une Release par outils/releases.py). Son canal
-se lit dans son numéro : une pré-version va sur le canal d'essai. La version en ligne (essayer/) vient du paquet stable ;
-tant que le dépôt en est à cette même version, la liste de son tutoriel vivant vient du dépôt : une phrase corrigée est en
-ligne dès que le site est republié, sans nouvelle version.
+se lit dans son numéro : une pré-version va sur le canal d'essai. La version en ligne (essayer/) est celle de la version la plus
+récente qui en a une : les bêtas publiées avant la 6.2.0-beta.3 n'en ont pas. Tant que le dépôt en est à cette même version, la
+liste de son tutoriel vivant vient du dépôt : une phrase corrigée est en ligne dès que le site est republié, sans nouvelle
+version.
 Ces dossiers sont fabriqués : ignorés par Git, refaits à chaque publication.
 
 L'essai suit la stable : quand l'application stable est au moins aussi récente que celle d'essai, appli/essai/latest.json
@@ -29,6 +30,7 @@ from sceau import controler as controler_le_sceau
 
 SITE = Path(__file__).resolve().parent.parent
 TUTORIEL_VIVANT = SITE.parent / "classe-de-demonstration" / "tutoriel-vivant.json"
+ARCHIVE_EN_LIGNE = "essayer.zip"
 FABRIQUES = ("stable", "essai", "essayer", "entrees", "appli", "_site")
 
 
@@ -46,7 +48,7 @@ def lire_paquet(dossier):
 
 
 def ranger(dossier, fiche, fiche_appli, canal):
-    """Page, fiche du canal, application et (stable) version en ligne, à leur place dans site/."""
+    """Page, fiche du canal et application, à leur place dans site/."""
     (SITE / canal).mkdir()
     for nom in ("Glacis.html", PAGE_A_TELECHARGER):
         shutil.copyfile(dossier / "Glacis.html", SITE / canal / nom)
@@ -75,14 +77,26 @@ def ranger(dossier, fiche, fiche_appli, canal):
         shutil.copyfile(dossier / nom, appli / nom)
         noms.append(nom)
     (appli / "latest.json").write_text(json.dumps(fiche_appli, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    if canal == "stable":
-        if not (dossier / "essayer.zip").is_file():
-            sys.exit(f"{dossier} : essayer.zip absent (la version stable publie la version en ligne)")
-        with zipfile.ZipFile(dossier / "essayer.zip") as archive:
-            archive.extractall(SITE / "essayer")
-        if fiche["version"] == version_du_code():  # une liste plus récente citerait des boutons que la page n'a pas
-            shutil.copyfile(TUTORIEL_VIVANT, SITE / "essayer" / TUTORIEL_VIVANT.name)
     print(f"{canal} : {fiche['version']} rangée (page, fiche, {', '.join(noms)})")
+
+
+def ranger_la_version_en_ligne(paquets):
+    """essayer/ : la version en ligne du paquet le plus récent qui en a une (voir l'en-tête) ; une stable en a toujours une.
+    `paquets` : le dossier et le numéro de chacun."""
+    avec = []
+    for dossier, version in paquets:
+        if (dossier / ARCHIVE_EN_LIGNE).is_file():
+            avec.append((dossier, version))
+        elif canal_de(version) == "stable":
+            sys.exit(f"{dossier} : {ARCHIVE_EN_LIGNE} absent (la version stable publie la version en ligne)")
+    if not avec:
+        return
+    dossier, version = max(avec, key=lambda paquet: ordre_version(paquet[1]))
+    with zipfile.ZipFile(dossier / ARCHIVE_EN_LIGNE) as archive:
+        archive.extractall(SITE / "essayer")
+    if version == version_du_code():  # une liste plus récente citerait des boutons que la page n'a pas
+        shutil.copyfile(TUTORIEL_VIVANT, SITE / "essayer" / TUTORIEL_VIVANT.name)
+    print(f"essayer/ : version en ligne de la {version}")
 
 
 def essai_suit_stable():
@@ -140,6 +154,7 @@ def main():
         shutil.rmtree(SITE / nom, ignore_errors=True)
     for dossier, fiche, fiche_appli, canal in lus:
         ranger(dossier, fiche, fiche_appli, canal)
+    ranger_la_version_en_ligne([(dossier, fiche["version"]) for dossier, fiche, *_ in lus])
     essai_suit_stable()
     controler(signe=not a_blanc)
 

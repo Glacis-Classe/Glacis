@@ -13,6 +13,7 @@ import { Panneaux } from "../coeur/panneaux.js";
 import { texteDeLaDate } from "../coeur/temps.js";
 import { eleves } from "./eleves-et-appel.js";
 import { Metiers } from "./metiers.js";
+import { OrdreDesPrenoms } from "./ordre-des-prenoms.js";
 
 /** @typedef {import("./metiers.js").PosteDeMetier} PosteDeMetier */
 /** @typedef {import("./metiers.js").DonneesDesMetiers} DonneesDesMetiers */
@@ -98,7 +99,10 @@ const membresDeLHistorique = {
   /* historique par élève : combien de fois chaque élève a tenu chaque métier, et ses dernières semaines */
   corpsHistEleve(donnees, sem, postes, pNom) {
     const par = metiersParEleve(donnees, sem);
-    const noms = [...eleves(), ...Object.keys(par).filter(cle => !eleves().includes(cle))];
+    const noms = OrdreDesPrenoms.ranger("metiers", [
+      ...eleves(),
+      ...Object.keys(par).filter(cle => !eleves().includes(cle)),
+    ]);
     const colonne = (/** @type {PosteDeMetier} */ poste) =>
       html`<th title="${poste.nom}"><span class="metiersHistoriqueIcone">${svg(poste.icone)}</span>${poste.nom}</th>`;
     return html`<table class="tableauRegistre"><thead><tr><th>Élève</th>${postes.map(colonne)}<th>Total</th><th>Dernières semaines</th></tr></thead><tbody>
@@ -255,7 +259,7 @@ const membresDeLHistorique = {
       conteneur => {
         const echange = nom ? " Si l'élève choisi avait déjà un métier cette semaine-là, les deux sont échangés." : "";
         conteneur.innerHTML = html`<p class="small" style="margin-top:0">Semaine du ${this.courte(w)}.${echange}</p>
-        <div class="tags">${eleves()
+        <div class="tags" data-choix-d-un-eleve>${OrdreDesPrenoms.eleves("metiers")
           .filter(eleve => eleve !== nom)
           .map(
             eleve =>
@@ -265,22 +269,7 @@ const membresDeLHistorique = {
         conteneur.querySelectorAll("[data-eleve-metier]").forEach(
           element =>
             (element.onclick = () => {
-              const copie = structuredClone(this.data()),
-                semaineCopie = (copie.semaines[w] ||= {}),
-                autre = /** @type {string} */ (element.dataset.eleveMetier);
-              semaineCopie[poste] ||= [];
-              const posteOccupe = Object.keys(semaineCopie).find(cle => semaineCopie[cle].includes(autre));
-              if (nom) {
-                if (posteOccupe) {
-                  const i = semaineCopie[posteOccupe].indexOf(autre);
-                  semaineCopie[posteOccupe][i] = nom;
-                } // échange
-                semaineCopie[poste][semaineCopie[poste].indexOf(nom)] = autre;
-              } else {
-                if (posteOccupe) semaineCopie[posteOccupe] = semaineCopie[posteOccupe].filter(eleve => eleve !== autre); // déplacé depuis son autre métier
-                semaineCopie[poste].push(autre);
-              }
-              this.enregistrer(copie);
+              this.donnerLeMetier(w, poste, nom, /** @type {string} */ (element.dataset.eleveMetier));
               Panneaux.fermer("mtPick");
               this.hSel = w;
               this.majVues();

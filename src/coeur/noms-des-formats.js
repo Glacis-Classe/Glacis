@@ -1073,10 +1073,10 @@ const NOMS_DES_FORMATS = {
     applique: "2026-12-13",
   },
   livretScolaire: {
-    description: "Les informations du livret scolaire (LSU) : nombre de périodes, direction, enseignant",
+    description: "Le livret scolaire (LSU) : nombre de périodes ; direction et enseignant, saisis autrefois, à effacer",
     sources: { "dossier:resultats": ["lsu"] },
     autrefois: { nombrePeriodes: "nbPer", direction: "dir", enseignant: "ens" },
-    modules: ["resultats/appreciations.js", "resultats/resultats.js"],
+    modules: ["resultats/appreciations.js", "resultats/informations-lsu-retirees.js", "resultats/resultats.js"],
     applique: "2026-12-13",
   },
 };

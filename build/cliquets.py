@@ -53,6 +53,7 @@ A_SEMER = ("couleur-en-dur-js", "url-objet-sans-retour")
 # l'emplacement unique des pictogrammes et des boutons
 PICTOS_PERMIS = (
     "coeur/icones.js",
+    "coeur/icones-gamme.js",
     "coeur/icones-illustrees.js",
     "coeur/icones-outils.js",
     "outils/balance-objets.js",  # objets de la Balance dessinés (illustrations, pas des commandes)

@@ -18,7 +18,7 @@
      de code, décembre 2026), la grille (edt-excel-grille.js) et l'export (edt-excel-export.js), ajoutés par
      declarerPartie. */
 import { Code } from "../coeur/code-protection.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { EnLigne } from "../coeur/en-ligne.js";
 import { ICONES, svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
@@ -27,11 +27,13 @@ import { Store } from "../coeur/stockage.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { lireXlsx } from "../coeur/xlsx-lecture.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { EMPLOI_DU_TEMPS } from "./code-emploi-du-temps.js";
 import { APERCU_DE_L_IMPORT } from "./edt-excel-apercu.js";
 import { LECTURE_DES_FEUILLES, TYPES_NOMS } from "./edt-excel-feuilles.js";
 import { couleurGardee, diffVide, EDT_XLSX, emploiDuTempsImporte, garderLaPresence } from "./edt-excel-lecture.js";
-import { EdtDonnees, trierPlan, TYPES_BASE } from "./edt-modele.js";
+import { EdtDonnees, iconeRelue, trierPlan, TYPES_BASE } from "./edt-modele.js";
 import { Creneaux } from "./glisser-creneaux.js";
+import { pictogrammeChoisi, poserLePictogramme } from "./pictogramme-du-creneau.js";
 import { presenceEnTexte } from "./presence-en-texte.js";
 
 /** @typedef {import("./edt-excel-lecture.js").LigneDeTableau} LigneDeTableau */
@@ -130,15 +132,13 @@ const EDT_CHAMPS_FICHIER = ["debut", "fin", "titre", "type", "icone", "detail", 
 /* « avec » dit en une phrase toute la présence de l'enseignant : ses moments (enseignant) ne se comparent pas à part */
 /** Les jours de la semaine type, dans l'ordre des feuilles. */
 const EDT_JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-/* un créneau retrouvé dans Glacis : sa matière et son icône quand le fichier ne les donne pas (devinées), puis les
-   champs propres à Glacis (description, documents…) ; rend vrai si des champs de Glacis ont été gardés */
+/* un créneau retrouvé dans Glacis : sa matière quand le fichier ne la donne pas (devinée), le pictogramme choisi à la main
+   quand le fichier n'en donne pas, puis les champs propres à Glacis (description, documents…) ; rend vrai si des champs de
+   Glacis ont été gardés */
 /** @param {CreneauImporte} activite @param {CreneauImporte} premier @param {{type?: boolean, icone?: boolean}} typeDevine */
 function reprendreDeGlacis(activite, premier, typeDevine) {
-  if (typeDevine.type) {
-    activite.type = premier.type;
-    if (typeDevine.icone) activite.icone = premier.icone;
-  } else if (typeDevine.icone && premier.type === activite.type) activite.icone = premier.icone;
-  if (activite.icone === undefined) delete activite.icone;
+  if (typeDevine.type) activite.type = premier.type;
+  if (typeDevine.icone) poserLePictogramme(activite, pictogrammeChoisi(premier));
   let garde = false;
   for (const k of Object.keys(premier))
     if (!["id", "variante", "enseignant", ...EDT_CHAMPS_FICHIER].includes(k) && !(k in activite)) {
@@ -240,7 +240,7 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
         });
       types[code] = {
         nom,
-        icone: ICONES[iconeTexte] ? iconeTexte : types[code]?.icone || "etoile",
+        icone: ICONES[iconeTexte] ? iconeRelue(code, iconeTexte) : types[code]?.icone || "etoile",
         ...couleurGardee(couleurHex, types[code]),
       };
       parNom[texteDeRecherche(nom)] = code;
@@ -291,6 +291,7 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
      fichier ne les donne pas, champs propres à Glacis gardés ; diff liste, jour par jour, ajouts, retraits, modifications. */
     valeurChamp(activite, k) {
       if (k === "avec") return activite ? presenceEnTexte(activite, niveauxClasse()) : "";
+      if (k === "icone") return pictogrammeChoisi(activite);
       const valeur = activite?.[/** @type {keyof CreneauImporte} */ (k)];
       if (k !== "variantesParNiveau") return valeur ?? "";
       return valeur && Object.keys(valeur).length ? JSON.stringify(valeur) : "";
@@ -327,7 +328,11 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
       const complets = /** @type {Object<string, MatiereImportee>} */ ({});
       for (const [k, { nom, icone }] of Object.entries(TYPES_BASE)) complets[k] = { nom, icone };
       for (const [k, { nom, icone, couleur }] of Object.entries(texte || {}))
-        complets[k] = { nom, icone, ...(couleur ? { couleur: String(couleur).toLowerCase() } : {}) };
+        complets[k] = {
+          nom,
+          icone: icone && iconeRelue(k, icone),
+          ...(couleur ? { couleur: String(couleur).toLowerCase() } : {}),
+        };
       return complets;
     },
     /** Compare l'emploi du temps importé à l'actuel et dresse la liste des différences. */
@@ -418,7 +423,7 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
         dossier = false;
       const fichierDisque = h ? await h.getFile().catch(() => null) : null;
       if (fichierDisque?.size) {
-        const reponse = await Dialogue.ouvrir(
+        const reponse = await DialogueProtege.ouvrir(
           html`<h3>Importer un emploi du temps</h3>
         <p class="small">Glacis lit le classeur, puis montre ce qui changerait avant d'appliquer quoi que ce soit.</p>
         <div class="sourceFichierImport"><button class="btn actionPrincipale" data-fichier-dossier>${svg("excel")}<span>\
@@ -471,7 +476,7 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
         dossier: dossier ? { nom: fichier.name, modif: fichier.lastModified, taille: fichier.size } : null,
       });
       if (!(await this.apercu(e, diff, fichier))) return false;
-      if (!(await Code.exiger("Emploi du temps"))) return false;
+      if (!(await Code.exiger(EMPLOI_DU_TEMPS))) return false;
       await this.appliquer(e);
       return true;
     },

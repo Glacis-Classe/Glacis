@@ -104,9 +104,11 @@ async def controler_periode_piscine(page, heure_depart):
     await page.mouse.up()
     await page.wait_for_timeout(600)
     duree = time.time() - heure_depart
-    resultat = await page.evaluate(f"({PER})('Piscine').creneaux.map(s => [s.titre, s.debut, s.fin, s.type, s.icone])")
+    resultat = await page.evaluate(
+        f"({PER})('Piscine').creneaux.map(s => [s.titre, s.debut, s.fin, s.type, 'icone' in s])"
+    )
     verifier(
-        resultat == [["Piscine", "14:00", "15:30", "eps", "vague"]],
+        resultat == [["Piscine", "14:00", "15:30", "eps", False]],
         f"Piscine 14 h – 15 h 30, matière devinée : {resultat}",
     )
     verifier(duree < 60, f"créé en moins d'une minute : {duree:.0f} s")

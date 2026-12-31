@@ -62,13 +62,11 @@ function finDeLaCase(plages, numeroLigne, fusion, fin) {
 /** un créneau lu dans une case : sa matière et son icône sont devinées d'après le titre (marquées à confirmer)
  * @param {ActiviteDeLaCase} caseLue @returns {CreneauImporte} */
 function creneauDevine(caseLue) {
-  const typeDevine = devinerType(caseLue.titre);
   return {
     debut: caseLue.debut,
     fin: caseLue.fin,
     titre: caseLue.titre,
-    type: typeDevine.type,
-    icone: typeDevine.icone,
+    type: devinerType(caseLue.titre),
     detail: caseLue.detail,
     _devine: { type: true, icone: true, presence: true },
   };

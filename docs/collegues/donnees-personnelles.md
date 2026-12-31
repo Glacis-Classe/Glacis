@@ -16,12 +16,23 @@ transfert : si votre dossier est synchronisé, c'est ce service qui copie les fi
 lisibles par toute personne qui a accès au dossier : le **code de protection** (4 chiffres) évite les erreurs sur un
 poste partagé, mais **n'est pas un chiffrement**.
 
+Si le dossier n'est pas disponible, le travail en attente est gardé sur l'ordinateur utilisé, puis rangé dans le dossier à
+son retour.
+
+## Effacer les données d'un élève
+
+Retirer un élève de la liste **n'efface pas son historique** : il devient un « ancien élève ». Un effacement complet se
+fait dans les fichiers du dossier, y compris les copies : les sauvegardes (`sauvegardes/` : les 8 dernières, et celles
+faites avant une restauration) et les doubles créés quand deux ordinateurs modifient le même fichier (leur nom contient
+`.conflit-`).
+
 ## Ce qui sort, et ce qui ne sort pas
 
 - **Rien n'est envoyé.** Le **journal des erreurs** reste sur le poste (les 50 dernières) ; vous décidez si vous le
   copiez dans un message.
-- Deux échanges avec internet seulement : la **vérification des mises à jour** (auprès du site de Glacis, que l'on peut
-  désactiver) et les **sites** que vous avez épinglés vous-même.
+- Trois échanges avec internet seulement : la **vérification des mises à jour** (auprès du site de Glacis, que l'on peut
+  désactiver), les **sites** que vous avez épinglés vous-même et, dans l'application installée, une **appli** que vous
+  ajoutez, si vous lui permettez l'accès à internet.
 - Les **archives du cahier journal** sont des fichiers Word **sans prénom**.
 
 ## Et la règle de l'école ?

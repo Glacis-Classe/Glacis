@@ -42,15 +42,16 @@ const boiteHtml = (debut, { rouges, bleus = 0, retires = 0 }) => {
 };
 
 /** Les barres de dizaines et les cubes des unités : en bleu ce qu'on ajoute, barré ce qu'on retire.
- *  @param {{dizaines: number, unites: number, ajoutees?: number, retirees?: number, unitesRetirees?: number}} nombres */
-const dizainesHtml = ({ dizaines, unites, ajoutees = 0, retirees = 0, unitesRetirees = 0 }) => {
+ *  @param {NonNullable<DessinDeProcedure["dizaines"]>} nombres */
+const dizainesHtml = ({ dizaines, unites, ajoutees = 0, retirees = 0, unitesAjoutees = 0, unitesRetirees = 0 }) => {
   const barres = Array.from({ length: dizaines + ajoutees }, (_, rang) => {
     if (rang >= dizaines) return "barreDizaine ajoute";
     return rang >= dizaines - retirees ? "barreDizaine retire" : "barreDizaine";
   });
-  const cubes = Array.from({ length: unites }, (_, rang) =>
-    rang >= unites - unitesRetirees ? "uniteCube retire" : "uniteCube"
-  );
+  const cubes = Array.from({ length: unites + unitesAjoutees }, (_, rang) => {
+    if (rang >= unites) return "uniteCube ajoute";
+    return rang >= unites - unitesRetirees ? "uniteCube retire" : "uniteCube";
+  });
   return html`<div class="procedureDizaines">
     ${barres.map(classe => html`<i class="${classe}"></i>`)}
     <span class="procedureCubes">${cubes.map(classe => html`<i class="${classe}"></i>`)}</span>

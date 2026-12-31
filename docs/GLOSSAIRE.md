@@ -47,7 +47,7 @@
 | **HorsLigne** | liste des données à verser dans le dossier quand il revient, avec la version de départ de chacune (`coeur/stockage-navigateur.js`) |
 | **Journal des erreurs** | 50 dernières erreurs JavaScript du poste, dans Réglages (`JournalErreurs`) |
 | **Languette** | petit onglet accroché au bord (« Menu » du dock de navigation replié, lèvre du dock des tableaux) ; les languettes des accès rapides ont disparu le 11 novembre 2026 |
-| **LSU** / **LSUN** | livret scolaire unique (numérique) ; informations saisies dans Résultats, export non développé |
+| **LSU** / **LSUN** | livret scolaire unique (numérique) ; Glacis en suit les positionnements et les longueurs de texte, sans rien lui envoyer |
 | **Matériel** | ce qu'il faut préparer pour une activité d'un jour (`materiel`) |
 | **Mode léger** | réglage d'un poste modeste : sans flou ni animation (`ModeLeger`, `body.leger`) |
 | **Mode remplaçant** | l'enseignant se fait remplacer dans sa classe : une couche sur Glacis, sans code, qui ferme les données sensibles (`Remplacant`, `coeur/droits-acces.js`) ; à ne pas confondre avec l'**édition** Remplaçant, sans données de classe |

@@ -6,6 +6,7 @@
    Variables --rf-* et hauteur --bm-h : styles/charte.css ; verres --vr-* : styles/verre.css.
    ===================================================================== */
 #top {
+  --bm-encre: var(--accent); /* l'encre des icônes ; blanche sur un fond d'écran sombre (barreTexteClair) */
   grid-column: 1 / 3;
   grid-row: 1;
   position: relative;
@@ -37,6 +38,7 @@ body.barreVoile:not(.focus) #top {
 body.barreTexteClair:not(.focus) #top {
   --rf-texte: var(--rf-blanc);
   --rf-texte2: color-mix(in srgb, var(--rf-blanc) 86%, transparent);
+  --bm-encre: var(--rf-blanc);
 }
 body.barreTexteClair:not(.focus) #top :is([popover], .seancesFenetre, .sitesInternetFenetre, .menuDuZoom) {
   --rf-texte: #202b37;
@@ -211,14 +213,6 @@ body.barreTexteClair:not(.focus) #pastilleJour .pastilleFleche svg.iconeSvg {
   padding: 0.12rem;
   margin: 0;
 }
-#top .seancesBarre :is(#seancesSauver, #sauverLaPageDuTableau, #imprimerLeTableau) .tuileDOutil {
-  width: 1.45rem;
-  height: 1.45rem;
-}
-#top .seancesBarre :is(#seancesSauver, #sauverLaPageDuTableau, #imprimerLeTableau) .tuileDOutil svg {
-  width: 1.1rem;
-  height: 1.1rem;
-}
 #top .seancesBarre .rouageDeVue {
   color: var(--rf-texte);
 }
@@ -314,11 +308,27 @@ body.barreTexteClair:not(.focus) #pastilleJour .pastilleFleche svg.iconeSvg {
   outline: 3px solid var(--rf-sel);
   outline-offset: -2px;
 }
-#top > button svg.iconeSvg {
-  width: 1.12rem;
-  height: 1.12rem;
-  font-size: 1.12rem;
-  color: var(--rf-texte);
+/* les icônes de la barre : à l'encre du thème, un voile de la même encre dans leurs surfaces (.lavis, styles/base.css) ;
+   la couleur vive reste aux signaux (note, alarme, point de l'appel, projecteur allumé) */
+#top > button svg.iconeSvg,
+#top .seancesBarre :is(#seancesSauver, #sauverLaPageDuTableau, #imprimerLeTableau) svg.iconeSvg {
+  width: 1.22rem;
+  height: 1.22rem;
+  font-size: 1.22rem;
+  stroke-width: 1.8;
+  color: var(--bm-encre);
+}
+/* un filet entre le projecteur, ce qu'on ouvre (documents, sites) et ce qui renseigne (rappels, présents, cantine) */
+#top > .filetDeLaBarre {
+  flex: none;
+  width: 1px;
+  height: 1.05rem;
+  margin: 0 0.3rem;
+  background: color-mix(in srgb, var(--bm-encre) 26%, transparent);
+}
+/* mode TBI / ENI : le projecteur est avec le stylo, dans la capsule du bas ou dans le dock des tableaux */
+body.pageModeTableauInteractif #top > :is(#chipProjecteur, #filetDuProjecteur) {
+  display: none;
 }
 #top > button b {
   font-weight: 800;
@@ -369,6 +379,7 @@ body.barreTexteClair:not(.focus) #pastilleJour .pastilleFleche svg.iconeSvg {
 body.thPuce
   #top
   > :is(#chipPresents, #chipCantine, #chipDocs, #chipSites, #chipRappel):not(.todo):not(.sonne):not(.note):not(.on) {
+  --bm-encre: var(--thTextePuce, var(--rf-texte));
   background: var(--thPuce);
   color: var(--thTextePuce, inherit);
   margin-inline: 0.1rem;
@@ -376,7 +387,7 @@ body.thPuce
 #top.barreResserree > :is(#chipRemp, #chipVerrou) .barreTexte {
   display: none;
 }
-/* le « ! » des rappels : discret au repos, jaune pour une note du jour, rouge quand une alarme sonne */
+/* la cloche des rappels : discrète au repos, jaune pour une note du jour, rouge quand une alarme sonne */
 #top > #chipRappel {
   border: 0;
   border-radius: 50%;
@@ -388,11 +399,6 @@ body.thPuce
 #top > #chipRappel::before {
   left: -0.28rem;
   right: -0.28rem;
-}
-#top > #chipRappel b {
-  font-size: 1.02rem;
-  font-weight: 900;
-  color: var(--rf-texte);
 }
 #top > #chipRappel .nombreDeRappels {
   position: absolute;
@@ -413,14 +419,14 @@ body.thPuce
 #top > #chipRappel.note {
   background: #ffe27a;
 }
-#top > #chipRappel.note b {
+#top > #chipRappel.note svg.iconeSvg {
   color: #5c4600;
 }
 #top > #chipRappel.sonne {
   background: var(--rf-alerte);
   color: var(--rf-blanc);
 } /* clignote en rouge (animation rpClig, entete/rappels.css) */
-#top > #chipRappel.sonne b {
+#top > #chipRappel.sonne svg.iconeSvg {
   color: inherit;
 }
 /* la date courte (« Jeu. 5 nov. ») et l'heure */

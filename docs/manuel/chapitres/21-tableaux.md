@@ -20,8 +20,8 @@ Ce que tous les tableaux ont en commun :
 - Le menu **Séances** garde un tableau (nom et couleur) dans le dossier de la classe, pour le rouvrir tel quel. L'icône
   d'enregistrement le crée, et l'imprimante imprime le tableau.
 - Le **?** pose une bulle d'aide par commande, et le rouage ouvre les réglages.
-- Sur un **écran interactif**, le mode TBI ajoute **Écrire** et **Effacer** au dock de tous les tableaux (le Tableau blanc les a
-  toujours).
+- Sur un **écran interactif**, le mode TBI ajoute **Écrire**, **Effacer** et le **Projecteur** au dock de tous les tableaux
+  (le Tableau blanc a toujours les deux premiers).
 
 ## Tableau blanc
 

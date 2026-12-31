@@ -2,7 +2,7 @@
 
 import asyncio
 from playwright.async_api import async_playwright
-from commun import url, lancer, SORTIES
+from commun import lancer, mettre_l_ordinateur_a, SORTIES, url
 
 PLAN = [
     {"debut": "08:30", "fin": "09:30", "titre": "Lecture", "type": "francais", "icone": "livre"},
@@ -210,6 +210,7 @@ async def main():
                 ),
             )
             await page.add_init_script("sessionStorage.setItem('mcrAccueil','1')")
+            await mettre_l_ordinateur_a(page, "2026-11-09T09:00")
             await page.goto(url() + "?t=2026-11-09T09:00")
             await controler_pastille_sans_dossier(page)
             await controler_point_du_jour_et_conseils(largeur, page)

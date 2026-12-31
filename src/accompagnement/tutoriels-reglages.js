@@ -22,7 +22,7 @@ import { Fluence } from "../tableaux/fluence.js";
 import { Lecture } from "../tableaux/lecture.js";
 import { Tableau } from "../tableaux/tableaux.js";
 
-/* Résultats : appréciations et livret, bilans et classeur Excel (espace protégé par le code) */
+/* Résultats : appréciations, bilans et classeur Excel (espace protégé par le code) */
 const tutoResultats = (/** @type {string} */ nomVue) => () => {
   if (vue !== "res") Resultats.ouvrir();
   if (Resultats.vue !== nomVue) {
@@ -33,7 +33,7 @@ const tutoResultats = (/** @type {string} */ nomVue) => () => {
 AjouterTutoriel.reglages(
   "resultats-appreciations",
   "Rédiger les appréciations et le livret",
-  "Brouillons proposés, périodes, informations du livret scolaire.",
+  "Brouillons proposés, périodes, bilans complets.",
   "classe",
   "bulle",
   ["res", "classe-privee"],
@@ -59,15 +59,7 @@ AjouterTutoriel.reglages(
     [
       "#resultatsZoneDeTravail",
       "Partir d’une proposition",
-      "« Proposer » rédige un brouillon d’après la grille de la période : à relire et à corriger, toujours. « Amorces… » donne des débuts de phrase. Le tutoriel n’écrit rien.",
-      null,
-      tutoResultats("appr"),
-    ],
-    [
-      "#resultatsInfosLivret",
-      "Compléter le livret scolaire",
-      "« Livret (LSU) » ouvre les informations qu’attend le livret scolaire unique : UAI de l’école, identifiant de" +
-        " la classe, dates des périodes, INE des élèves. Le bouton signale ce qui manque encore.",
+      "« Proposer » rédige un brouillon d’après la grille de la période : à relire et à corriger, toujours. « Amorces… » donne des phrases rangées par thème évalué. Le tutoriel n’écrit rien.",
       null,
       tutoResultats("appr"),
     ],
@@ -229,8 +221,8 @@ AjouterTutoriel.reglages(
       "Cocher le mode TBI / ENI",
       "« Mode TBI / ENI (sur ce poste) » ne vaut que pour cet ordinateur : cochez-le sur le PC relié au tableau" +
         " interactif, pas sur celui de la maison. Les outils Écrire et Effacer se placent alors au début du dock des" +
-        " Tableaux, et une pastille ronde, en bas à gauche, permet d’écrire par-dessus les" +
-        " autres écrans. Le tutoriel ne coche rien.",
+        " Tableaux, et une capsule, en bas à gauche, permet d’écrire par-dessus les" +
+        " autres écrans ou d’allumer le projecteur. Le tutoriel ne coche rien.",
       null,
       tutoReglages("apparence"),
     ],

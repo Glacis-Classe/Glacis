@@ -7,7 +7,7 @@
      editerComp ; « + » de la grille appelle ajouter, qui ouvre banque (resultats-banque.js) ou nouvelleLibre.
    Pourquoi ainsi : sortie de resultats-saisie.js (plus de 400 lignes de code) ; chaque fenêtre est coupée en gabarit
      (le HTML), gestes (brancher…) et action, pour que chaque fonction tienne sur un écran. */
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege, garderLeTexte } from "../coeur/dialogue-protege.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, esc, html } from "../coeur/page.js";
@@ -27,9 +27,9 @@ import { Resultats } from "./resultats.js";
  *    nouvelleLibre: () => Promise<boolean>,
  *    editerComp: (demandee: Competence, nouveau?: boolean) => Promise<boolean>,
  *    gabaritComp: (competence: Competence, nouveau: boolean, n: number) => string,
- *    champLibelleHtml: (competence: Competence) => string,
+ *    champLibelleHtml: (competence: Competence, nouveau: boolean) => string,
  *    champDisciplineHtml: (competence: Competence) => string,
- *    champDomaineHtml: (competence: Competence, doms: string[]) => string,
+ *    champDomaineHtml: (competence: Competence, doms: string[], nouveau: boolean) => string,
  *    champProgrammeHtml: (programme: Attendu | "" | undefined) => string,
  *    champEvaluationsHtml: (n: number) => string,
  *    boutonsCompetenceExistanteHtml: () => string,
@@ -57,7 +57,7 @@ const LA_FENETRE_REVIENT = new Set(["lier", "delier", "g", "dr", "renoncer"]);
 const membresDeLaCompetence = {
   /* « + » de la grille : depuis le programme ou libre */
   async ajouter() {
-    const reponse = await Dialogue.ouvrir(
+    const reponse = await DialogueProtege.ouvrir(
       html`<h3>Ajouter une compétence en ${this.discInfo(this.disc).n}</h3>
       <div class="resultatsChoixAjout"><button class="btn actionPrincipale" data-action-competence="banque">\
 <b>Depuis le programme</b><small>les attendus officiels, de la petite section au CM2</small></button>
@@ -96,7 +96,7 @@ const membresDeLaCompetence = {
     for (;;) {
       const competence = this.competenceAChanger(demandee, nouveau) || demandee;
       const n = this.nombreEvaluees(competence.id);
-      const reponse = await Dialogue.ouvrir(
+      const reponse = await DialogueProtege.ouvrir(
         this.gabaritComp(competence, nouveau, n),
         (/** @type {ElementDePage} */ boite, /** @type {FermetureDeLaCompetence} */ fermer) =>
           this.brancherComp(boite, fermer, competence)
@@ -130,9 +130,9 @@ const membresDeLaCompetence = {
       : "";
     const valider = html`<button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-action-competence="ok">${nouveau ? "Ajouter" : "Enregistrer"}</button>`;
     return html`<h3>${nouveau ? "Nouvelle compétence" : "La compétence"}</h3>
-        ${this.champLibelleHtml(competence)}
+        ${this.champLibelleHtml(competence, nouveau)}
         <div class="resultatsChampsDeuxColonnes">${this.champDisciplineHtml(competence)}
-          ${this.champDomaineHtml(competence, doms)}</div>
+          ${this.champDomaineHtml(competence, doms, nouveau)}</div>
         <div class="resultatsChamp"><span>Périodes où elle est travaillée <small>aucune : toute l'année</small></span><div
           class="resultatsPeriodesCompetence">${this.boutonsPer(competence)}</div></div>
         ${coefficient}
@@ -140,10 +140,11 @@ const membresDeLaCompetence = {
         ${nouveau ? "" : this.champEvaluationsHtml(n)}
         <div class="boutonsDialogue">${nouveau ? "" : this.boutonsCompetenceExistanteHtml()}<span style="flex:1"></span>${valider}</div>`;
   },
-  /** Le champ du libellé de la compétence. */
-  champLibelleHtml(competence) {
+  /** Le champ du libellé de la compétence. Celui d'une compétence nouvelle, comme son domaine, n'est écrit nulle part tant
+   *  qu'elle n'est pas dans la liste, même quand la fenêtre revient avec (data-deja-tape : coeur/ecrans-proteges.js). */
+  champLibelleHtml(competence, nouveau) {
     return html`<label class="resultatsChamp"><span>Libellé <small>affiché dans la grille, le bilan et le classeur</small></span><input
-      id="resultatsCompetenceLibelle" value="${competence.lib}" placeholder="Ex. : Je lis les sons ou, on, an" maxlength="300"></label>`;
+      id="resultatsCompetenceLibelle" value="${competence.lib}" placeholder="Ex. : Je lis les sons ou, on, an" maxlength="300"${nouveau ? html` data-deja-tape` : ""}></label>`;
   },
   /** La liste des disciplines, celle de la compétence choisie. */
   champDisciplineHtml(competence) {
@@ -154,10 +155,11 @@ const membresDeLaCompetence = {
     return html`<label class="resultatsChamp"><span>Discipline</span><select id="resultatsCompetenceDiscipline">${options}</select></label>`;
   },
   /** Le domaine de la compétence, avec les domaines déjà employés dans la discipline en propositions. */
-  champDomaineHtml(competence, doms) {
-    const propositions = doms.map(dom => html`<option value="${dom}">`);
+  champDomaineHtml(competence, doms, nouveau) {
+    const propositions = doms.map(dom => html`<option value="${dom}">`),
+      dejaTape = nouveau ? html` data-deja-tape` : "";
     return html`<label class="resultatsChamp"><span>Domaine <small>facultatif</small></span><input id="resultatsCompetenceDomaine"
-      value="${competence.dom || ""}" list="competenceDomaines" placeholder="Ex. : Lecture"><datalist id="competenceDomaines">${propositions}</datalist></label>`;
+      value="${competence.dom || ""}" list="competenceDomaines" placeholder="Ex. : Lecture"${dejaTape}><datalist id="competenceDomaines">${propositions}</datalist></label>`;
   },
   /** Le lien au programme : l'attendu lié (ou « pas de lien »), puis les boutons pour lier, changer ou retirer. */
   champProgrammeHtml(programme) {
@@ -262,7 +264,10 @@ const membresDeLaCompetence = {
     this.changerComp(competence, action, attendu, code);
     const revient = LA_FENETRE_REVIENT.has(action);
     // une compétence nouvelle n'entre dans la liste qu'une fois validée, avec un libellé
-    if (nouveau && (revient || !this.ajouterLaNouvelle(competence))) return false;
+    if (nouveau && (revient || !this.ajouterLaNouvelle(competence))) {
+      garderLeTexte("Nouvelle compétence", [competence.lib, competence.dom].filter(Boolean).join("\n"));
+      return false;
+    }
     this.ecrire();
     this.rendre();
     return !revient;
@@ -297,7 +302,7 @@ const membresDeLaCompetence = {
   },
   /** Demande s'il faut vraiment effacer toutes les évaluations d'une compétence. */
   confirmerVider(libelle) {
-    return Dialogue.confirmer(`Effacer toutes les évaluations de « ${esc(libelle)} » ?`, {
+    return DialogueProtege.confirmer(`Effacer toutes les évaluations de « ${esc(libelle)} » ?`, {
       ok: "Effacer",
       danger: true,
     });
@@ -311,10 +316,13 @@ const membresDeLaCompetence = {
   async supprimerComp(competence, n) {
     if (
       n &&
-      !(await Dialogue.confirmer(`Supprimer « ${esc(competence.lib)} » et ses ${n} évaluations ?`, {
-        ok: "Supprimer",
-        danger: true,
-      }))
+      !(await DialogueProtege.confirmer(
+        `Supprimer « ${esc(competence.lib)} » et ${n > 1 ? `ses ${n} évaluations` : "son évaluation"} ?`,
+        {
+          ok: "Supprimer",
+          danger: true,
+        }
+      ))
     )
       return false;
     const donnees = this.donnees();

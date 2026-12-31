@@ -21,6 +21,7 @@ classe faux
 classe page
 classe note
 classe date
+classe lavis
 classe main
 classe app
 classe nav

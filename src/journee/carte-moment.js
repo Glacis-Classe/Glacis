@@ -32,6 +32,7 @@ import { cleDesEtapes } from "./etapes-cochees.js";
 import { feuilleDeRoute } from "./feuille-de-route.js";
 import { lireMateriel } from "./lecture-seance.js";
 import { boutonNoterAutrement } from "./menu-activite.js";
+import { pictogrammeDuCreneau } from "./pictogramme-du-creneau.js";
 import { documentsIntrouvables, documentsLies } from "./rapport.js";
 import { differenciationDeLActivite, estPreparee, FichesLiees, materielDeLActivite } from "./seance-preparee.js";
 import { avecLEnseignantMaintenant, seanceSuivie } from "./seance-suivie.js";
@@ -70,8 +71,8 @@ function rendreCarte(quelleCarte, creneau, etiquette) {
   const carte = ELEMENTS_DES_CARTES[quelleCarte],
     icone = elementDeLaCarte(carte.icone);
   elementDeLaCarte(carte.etiquette).textContent = etiquette;
-  icone.style.background = couleur(creneau?.type);
-  icone.innerHTML = html`${svg(creneau?.icone || "etoile")}`;
+  icone.style.backgroundColor = couleur(creneau?.type);
+  icone.innerHTML = html`${svg(pictogrammeDuCreneau(creneau))}`;
   Crochets.annoncer("zone:redessinee", carte.zone);
   elementDeLaCarte(carte.titre).textContent = creneau ? typographieFrancaise(creneau.titre) : "";
   elementDeLaCarte(carte.heure).textContent = creneau ? plage(creneau) : "";
@@ -147,7 +148,7 @@ function rendreCarteHorsClasse(e, date) {
   const pause = {
     titre: sansClasse ? nomDuJourSansClasse(date) : "La journée est finie",
     type: "pause",
-    icone: sansClasse ? "maison" : "etoile",
+    icone: sansClasse ? "maison" : "matiere-etoile",
     debut: "00:00",
     fin: "00:00",
   };

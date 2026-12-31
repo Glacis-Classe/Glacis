@@ -16,6 +16,9 @@ import { rendreDeplacable, rendreRedimensionnable } from "./panneaux-gestes.js";
 import { cleDuPanneau, identifiantDuPanneau, panneauOuvert } from "./panneaux-identifiants.js";
 import { Visites } from "./visites.js";
 
+/** Le bouton d'où vient chaque fenêtre ouverte : Échap lui rend le curseur. @type {WeakMap<HTMLElement, HTMLElement>} */
+const boutonsDOrigine = new WeakMap();
+
 /** L'en-tête de la fenêtre dans le gabarit commun (charte § 14, article 1) : la fenêtre reçoit la classe « gabarit » (une
  *  fenêtre d'outil y gagne une vraie ligne d'en-tête, sa tuile et son nom à gauche) et un écart qui pousse à droite ce qui
  *  suit les modes. @param {HTMLElement} panneau la fenêtre @returns {HTMLElement} l'en-tête */
@@ -24,6 +27,24 @@ function enTete(panneau) {
   panneau.classList.add("gabarit");
   if (!ligneEnTete.querySelector(":scope > .panneauEcart")) ligneEnTete.append(el("span", { class: "panneauEcart" }));
   return ligneEnTete;
+}
+
+/** Arrête un geste entier (appui, relâchement, clic, clic droit, appui long) avant ce qu'il touche. Un clic du clavier passe
+ *  toujours (detail à 0). @param {HTMLElement} panneau la fenêtre
+ *  @param {(touche: HTMLElement) => boolean} aRetenir vrai, à l'appui, si ce geste ne doit rien faire de plus */
+function retenirLeGeste(panneau, aRetenir) {
+  let retenu = false;
+  for (const nom of ["pointerdown", "pointerup", "click", "contextmenu"])
+    panneau.addEventListener(
+      nom,
+      evenement => {
+        if (nom === "pointerdown") retenu = aRetenir(/** @type {HTMLElement} */ (evenement.target));
+        if (!retenu || (nom === "click" && !(/** @type {MouseEvent} */ (evenement).detail))) return;
+        evenement.stopPropagation();
+        if (nom === "contextmenu") evenement.preventDefault();
+      },
+      { capture: true }
+    );
 }
 
 /** Ce qu'on dit à « ouvrir » d'une fenêtre : son titre, son icône, sa place (x, y : centrée si absents), sa taille.
@@ -154,7 +175,8 @@ const Panneaux = {
      traverser tout l'écran (la fenêtre est la dernière de la page : 42 tabulations depuis l'Accueil). Un champ en cours
      de saisie garde le focus ; Échap rend toujours le focus au bouton d'origine (voir plus bas). @param {HTMLElement} panneau */
   entrer(panneau) {
-    const actif = document.activeElement;
+    const actif = /** @type {?HTMLElement} */ (document.activeElement);
+    if (actif?.matches("button, a, [role=button]")) boutonsDOrigine.set(panneau, actif);
     if (actif?.matches?.("input:not([type=checkbox]):not([type=button]), textarea, select, [contenteditable]")) return;
     panneau.tabIndex = -1;
     panneau.focus({ preventScroll: true });
@@ -237,9 +259,10 @@ aria-label="${mode.nom}" title="${mode.nom}" data-mode="${mode.id}">${svg(mode.i
   /** Le tiroir de réglages rares : un écrou dans l'en-tête, un tiroir qui glisse dans la fenêtre même (fermé par un clic
    *  à côté ou Échap). `construire(tiroir)` le remplit à chaque ouverture et à chaque `rendre()`.
    *  @param {HTMLElement} panneau la fenêtre
-   *  @param {{nom?: string, construire: (tiroir: HTMLElement) => void}} o
+   *  @param {{nom?: string, construire: (tiroir: HTMLElement) => void, sansEffet?: string}} o `sansEffet` : ce qui ne réagit pas au
+   *    geste qui referme le tiroir (des prénoms : refermer ne doit marquer personne)
    *  @returns {TiroirDePanneau} */
-  tiroir(panneau, { nom = "Réglages", construire }) {
+  tiroir(panneau, { nom = "Réglages", construire, sansEffet = "" }) {
     const tiroir = el("aside", { class: "tiroirReglages", "aria-label": nom }),
       bouton = el(
         "button",
@@ -280,6 +303,13 @@ aria-label="${mode.nom}" title="${mode.nom}" data-mode="${mode.id}">${svg(mode.i
       )
         api.fermer();
     });
+    if (sansEffet)
+      retenirLeGeste(panneau, touche => {
+        if (!api.ouvert() || touche.closest(".tiroirReglages") || !touche.closest(sansEffet)) return false;
+        api.fermer();
+        this.devant(panneau);
+        return true;
+      });
     panneau.addEventListener("tiroir:ferme", () => api.fermer());
     return api;
   },
@@ -460,13 +490,18 @@ document.addEventListener(
     evenement.stopImmediatePropagation();
     if (panneau.querySelector(":scope > .tiroirReglages.ouvert"))
       return panneau.dispatchEvent(new Event("tiroir:ferme")); // le tiroir d'abord
-    /* le focus revient au bouton qui l'a ouverte ; s'il n'est pas dans le dock (grille des outils, fonction retirée) : à Explorer, où elle se trouve */
+    /* le focus revient au bouton qui l'a ouverte ; s'il n'est plus là (grille des outils), au bouton du dock ; sinon à
+       Explorer, où la fenêtre se trouve */
     const id = cleDuPanneau(panneau),
-      retour =
-        document.querySelector(`[data-act="${id}"]`) ||
-        (Lanceur.clePanneau(id) ? document.querySelector('#side [data-act="applis"]') : null);
+      retours = [
+        boutonsDOrigine.get(panneau),
+        document.querySelector(`[data-act="${id}"]`),
+        Lanceur.clePanneau(id) ? document.querySelector('#side [data-act="applis"]') : null,
+      ];
     Panneaux.fermer(id);
-    if (retour?.getClientRects().length && !retour.closest("[inert]")) retour.focus({ preventScroll: true });
+    /** @type {HTMLElement | undefined} */ (
+      retours.find(retour => retour?.isConnected && retour.getClientRects().length && !retour.closest("[inert]"))
+    )?.focus({ preventScroll: true });
   },
   true
 );

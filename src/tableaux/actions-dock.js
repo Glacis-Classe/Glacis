@@ -30,9 +30,9 @@ function boutonDActionHtml(action) {
 }
 /** La tuile d'un outil : son id, son nom, son dessin, pris ou non, son aide.
  *  @param {string} id @param {string} nom @param {DessinDOutil} dessin @param {unknown} actif
- *  @param {string} title @returns {MorceauHtml} */
-const tuileDuDock = (id, nom, dessin, actif, title) =>
-  html`<button class="dockOutil${actif ? " on" : ""}" id="${id}" title="${title}" aria-pressed="${!!actif}">${tuileOutil(dessin)}<span class="dockLibelle">${nom}</span></button>`;
+ *  @param {string} title @param {string} [classe] une classe de plus @returns {MorceauHtml} */
+const tuileDuDock = (id, nom, dessin, actif, title, classe = "") =>
+  html`<button class="dockOutil ${classe}${actif ? " on" : ""}" id="${id}" title="${title}" aria-pressed="${!!actif}">${tuileOutil(dessin)}<span class="dockLibelle">${nom}</span></button>`;
 /** La tuile du pointeur géant. @param {boolean} actif */
 const tuilePointeur = actif =>
   tuileDuDock(
@@ -50,6 +50,16 @@ const tuileCache = actif =>
     DOCK_ICONES.cache,
     actif,
     "Cache coulissant : masque le bas du tableau, à faire glisser pour découvrir"
+  );
+/** La tuile du projecteur (mode TBI : il n'est plus dans la barre du haut). */
+const tuileDuProjecteur = () =>
+  tuileDuDock(
+    "tableauProjecteur",
+    "Projecteur",
+    DOCK_ICONES.projecteur,
+    document.body.classList.contains("projecteurAllume"),
+    "Projecteur : éclairer une partie de l'écran, assombrir le reste (touche P)",
+    "boutonDuProjecteur"
   );
 /** @typedef {import("./tableaux.js").ReglagesDuTableau} ReglagesDuTableau */
 /** @typedef {import("./tableaux.js").TableauEntier} TableauEntier */
@@ -232,10 +242,14 @@ Tableau.declarerPartie(
       /* deux rangées quand on dessine : la palette au-dessus, les outils et les actions dessous (le dock garde la largeur de la plus longue) */
       if (propres) {
         const apres = /** @type {OutilsDuDock} */ (outils).apres || "";
-        const pointeurEtCache = outils?.avecPointeurEtCache
-          ? html`<span class="dockGroupeOutils" role="group" aria-label="Cacher et montrer">${tuileCache(this.rideau)}${tuilePointeur(this.pointeur)}</span><span class="separateurDuDock"></span>`
+        const cacherEtMontrer = [
+          ...(outils?.avecPointeurEtCache ? [tuileCache(this.rideau), tuilePointeur(this.pointeur)] : []),
+          ...(tbi ? [tuileDuProjecteur()] : []),
+        ];
+        const groupeDuCache = cacherEtMontrer.length
+          ? html`<span class="dockGroupeOutils" role="group" aria-label="Cacher et montrer">${cacherEtMontrer}</span><span class="separateurDuDock"></span>`
           : "";
-        return html`<span class="dockRang">${encre}${pointeurEtCache}<span class="dockGroupeOutils"
+        return html`<span class="dockRang">${encre}${groupeDuCache}<span class="dockGroupeOutils"
         id="groupeOutilsDuDock">${propres.map(propre => tuileDuDock(propre.id, propre.nom, propre.dessin, propre.on, propre.title))}</span>${apres}${boutonEpingle}</span>`;
       }
       /* la palette de dessin : main, stylo, gomme, puis les couleurs et les épaisseurs */
@@ -253,9 +267,10 @@ Tableau.declarerPartie(
         teinte =>
           html`<button class="echantillonCouleur${this.couleur === teinte ? " on" : ""}" data-couleur-choix="${teinte}" style="--sw:${teinte}" title="Couleur" aria-label="Couleur"></button>`
       );
-      /* les outils de tous les tableaux : pointeur, cache et (hors mode TBI) dessin */
+      /* les outils de tous les tableaux : pointeur, projecteur (mode TBI), cache et (hors mode TBI) dessin */
       const tuilesCommunes = [
         tuilePointeur(this.pointeur),
+        tbi ? tuileDuProjecteur() : "",
         tuileCache(this.rideau),
         tbi ? "" : tuileDuDock("tbDes", "Dessiner", icones.dessin, this.dessin, "Stylo, gomme, couleurs"),
       ];

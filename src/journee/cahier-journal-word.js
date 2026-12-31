@@ -1,20 +1,19 @@
-/* Le cahier journal Word : lecture tolérante (lireCahierJournal ; ses étapes sont dans lecture-cahier-journal.js, ce qui se
-   déduit dans completer-cahier-journal.js) et création du fichier de la semaine (CJWord : rempli de ce qui est préparé).
-   Couche : fonctions (journee/). Emploie le modèle (edt-modele.js), les étapes de la lecture, la présence de l'enseignant
-     en toutes lettres (presence-en-texte.js), le calendrier, les niveaux de la classe et le socle (fichiers-word.js :
-     ouvrir, emballer et télécharger un .docx).
-   Données : écrit et retire cahier-journal/<semaine>.docx dans le dossier de la classe (CJWord.ecrire, retirer) ; note le
-     fichier créé dans les imports (EdtDonnees.enregistrerCj).
+/* Le cahier journal Word de la semaine, écrit par Glacis (CahierJournalWord) : un tableau par jour, rempli de ce qui est
+   préparé, à compléter dans Word ou LibreOffice.
+   Couche : fonctions (journee/). Emploie le modèle (edt-modele.js), les titres des colonnes (colonnes-du-cahier.js), la présence
+     de l'enseignant en toutes lettres (presence-en-texte.js), la relecture d'un cahier (relecture-du-cahier.js), le calendrier,
+     les niveaux de la classe et le socle (fichiers-word.js : emballer un .docx).
+   Données : écrit et retire cahier-journal/<semaine>.docx dans le dossier de la classe (ecrire, retirer) ; note le fichier créé
+     et ce qu'il dit (Store « cj », imports et lectures, par EdtDonnees.enregistrerCj).
    Accroches : aucune ; l'action « cahier-journal » de l'assistant, qui crée le fichier de la semaine suivante, est dans
      action-cahier-journal.js.
-   Pourquoi ainsi : les étapes de la lecture (jours, tableaux, colonnes), les compléments d'horaires et l'action de
-     l'assistant sont à part (décembre 2026, sous les 400 lignes de code) ; lireCahierJournal reste ici, où la page et les
-     scénarios la trouvent ; l'ouverture d'un .docx, son enveloppe et son téléchargement sont dans coeur/fichiers-word.js
-     (communs aux autres modules Word). */
+   Pourquoi ainsi : la lecture d'un cahier est ailleurs (lecture-cahier-journal.js). Un fichier que Glacis vient d'écrire est
+     relu aussitôt, sans rien reprendre : la prochaine lecture sait ainsi ce qui y a été changé dans Word. */
 import { ajouterJours, lundiDe } from "../calendrier/calendrier.js";
+import { sansCaracteresInterdits } from "../coeur/caracteres-interdits.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { ModeRemplacant } from "../coeur/edition.js";
-import { enfantsCorps, ouvrirWord, paquetWord, W_NS } from "../coeur/fichiers-word.js";
+import { paquetWord, W_NS } from "../coeur/fichiers-word.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { esc } from "../coeur/page.js";
@@ -22,11 +21,12 @@ import { Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
 import { dateTexte, heureTexte, maintenant, majuscule, minutesDepuisMinuit, MOIS } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse, nomClasse } from "../eleves/eleves-et-appel.js";
-import { cjCompleterHoraires, cjCompleterSemaineType } from "./completer-cahier-journal.js";
+import { TITRES_DES_COLONNES } from "./colonnes-du-cahier.js";
+import { lignesDansLeWord } from "./connu-du-jour.js";
 import { creneaux, EdtDonnees, edtType, planComplet } from "./edt-modele.js";
-import { CJD, cjLireTableau, cjTesterJour, texteNoeud } from "./lecture-cahier-journal.js";
 import { presenceEnTexte } from "./presence-en-texte.js";
 import { sansLaPresencePrevue } from "./reglages-de-la-presence.js";
+import { ouvrirLeCahier, retenirLeCahier } from "./relecture-du-cahier.js";
 
 /** Le cahier journal Word de la semaine : son nom, le créer rempli de ce qui est préparé (ecrire), le retirer s'il n'a pas été modifié (retirer), l'exporter (exporter). */
 /** @typedef {import("./edt-modele.js").CreneauDuPlan} CreneauDuPlan */
@@ -73,25 +73,7 @@ const CahierJournalWord = {
       out = /** @type {CreneauDuPlan[]} */ ([]);
     for (const creneau of this.planAEcrire(date)) {
       if (creneau.niveau && !niveaux.includes(creneau.niveau)) continue;
-      if (
-        !creneau.niveau &&
-        creneau.variantesParNiveau &&
-        Object.keys(creneau.variantesParNiveau).some(niveau => niveaux.includes(niveau))
-      ) {
-        out.push({ ...creneau, variantesParNiveau: undefined, niveau: niveaux[0] });
-        for (const [niveau, variante] of Object.entries(creneau.variantesParNiveau))
-          if (niveaux.includes(niveau))
-            out.push({
-              ...creneau,
-              variantesParNiveau: undefined,
-              titre: /** @type {{titre: string}} */ (variante).titre,
-              detail: variante.detail || "",
-              contenu: variante.contenu || "",
-              materiel: "",
-              diff: "",
-              niveau,
-            });
-      } else out.push(creneau);
+      out.push(...lignesDansLeWord(creneau, niveaux));
     }
     return out.sort(
       (premier, second) =>
@@ -99,9 +81,9 @@ const CahierJournalWord = {
         niveaux.indexOf(premier.niveau || "") - niveaux.indexOf(second.niveau || "")
     );
   },
-  /** Écrit un morceau de texte du document. @param {string|number|null|undefined} creneau */
+  /** Écrit un morceau de texte du document, sans les caractères que Word refuse. @param {string|number|null|undefined} creneau */
   x: creneau =>
-    String(creneau ?? "")
+    sansCaracteresInterdits(creneau)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -215,16 +197,17 @@ const CahierJournalWord = {
     const dbl = coursDouble(),
       unSeulNiveau = avecPresence ? this.W_PRESENCE : this.W,
       largeurs = dbl ? this.W2 : unSeulNiveau;
-    const ent = [
-      "Horaire",
-      ...(dbl ? ["Niveau"] : []),
-      "Activité",
-      "Séance du jour (objectif, déroulé)",
-      ...(avecPresence ? ["Enseignant ou autonomie"] : []),
-      "Matériel",
-      "Différenciation",
-    ];
-    let x = this.debutDuTableau(largeurs, ent);
+    const { niveau, presence, ...communs } = TITRES_DES_COLONNES,
+      titres = [
+        communs.horaire,
+        ...(dbl ? [niveau] : []),
+        communs.titre,
+        communs.contenu,
+        ...(avecPresence ? [presence] : []),
+        communs.materiel,
+        communs.diff,
+      ];
+    let x = this.debutDuTableau(largeurs, titres);
     // une ligne par activité
     for (const creneau of planJour) x += this.ligneDuTableau(creneau, largeurs, dbl, avecPresence);
     return x + `</w:tbl>`;
@@ -304,13 +287,16 @@ const CahierJournalWord = {
       dos = await Store.sousDossier(["cahier-journal"], true);
     const h = await dos.getFileHandle(nom, { create: true }),
       w = await h.createWritable();
-    await w.write(this.document(lundi));
+    const document = this.document(lundi);
+    await w.write(document);
     await w.close();
-    const fichier = await h.getFile(),
+    const { lastModified: modif } = await h.getFile(),
+      ecrit = await ouvrirLeCahier(document, nom, modif), // ce que ce fichier dit : la prochaine lecture s'y compare
       copie = structuredClone(Store.get("cj"));
-    copie.imports = { ...(copie.imports || {}), [nom]: fichier.lastModified };
+    copie.imports = { ...copie.imports, [nom]: modif };
+    copie.lectures = { ...copie.lectures, [nom]: retenirLeCahier(ecrit) };
     EdtDonnees.enregistrerCj(copie);
-    return { nom, modif: fichier.lastModified };
+    return { nom, modif };
   },
   /** Retire le cahier journal du dossier. @param {string} nom @param {number} modif */
   async retirer(nom, modif) {
@@ -328,7 +314,8 @@ const CahierJournalWord = {
     }
     if (fichier) await /** @type {DossierDeLaClasse} */ (/** @type {unknown} */ (dos)).removeEntry(nom); // déjà retiré à la main : il ne reste qu'à l'oublier
     const copie = structuredClone(Store.get("cj"));
-    if (copie.imports) delete copie.imports[nom];
+    delete copie.imports?.[nom];
+    delete copie.lectures?.[nom];
     EdtDonnees.enregistrerCj(copie);
     return true;
   },
@@ -369,31 +356,4 @@ const CahierJournalWord = {
   },
 };
 
-/** @typedef {import("./lecture-cahier-journal.js").JoursLus} JoursLus */
-/** @typedef {import("./lecture-cahier-journal.js").CreneauLu} CreneauLu */
-/** @typedef {import("./lecture-cahier-journal.js").LectureEnCours} LectureEnCours */
-/** Les journées écrites dans un cahier journal Word.
- *  @param {ArrayBuffer} buf les octets du fichier .docx @param {string} nomFichier son nom (la semaine qu'il décrit)
- *  @param {string[]} [incompris] reçoit ce qui n'a pas été compris dans la colonne « Enseignant ou autonomie »
- *  @returns {Promise<JoursLus>} les créneaux de chaque jour (« AAAA-MM-JJ ») */
-async function lireCahierJournal(buf, nomFichier, incompris = []) {
-  const { corps } = await ouvrirWord(buf);
-  /* la lecture en cours : le jour de référence (d'après le nom du fichier, sinon le premier jour lu), les jours lus,
-     ceux qui ont des horaires, le jour courant */
-  /** @type {LectureEnCours} */
-  const etat = {
-    ref: CJD.date(String(nomFichier || "").replace(/\.docx$/i, "")),
-    jours: {},
-    avecHeures: new Set(),
-    courant: null,
-  };
-  for (const noeud of enfantsCorps(corps)) {
-    if (noeud.localName === "p") cjTesterJour(etat, texteNoeud(noeud));
-    else if (noeud.localName === "tbl") cjLireTableau(etat, noeud);
-  }
-  cjCompleterSemaineType(etat.jours, etat.avecHeures);
-  cjCompleterHoraires(etat.jours, incompris);
-  return etat.jours;
-}
-
-export { CahierJournalWord, lireCahierJournal };
+export { CahierJournalWord };

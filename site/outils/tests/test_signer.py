@@ -37,6 +37,16 @@ class EnTetes(unittest.TestCase):
                 self.assertEqual(len(csp), 1, adresse)
                 self.assertIn("'sha256-", csp[0])
 
+    def test_l_application_hors_des_moteurs(self):
+        """La démonstration et les pages de l'application ne paraissent pas dans un moteur à la place du site, qui y reste."""
+        from regles import PAGES, adresses, entetes_pour, lire_entetes
+
+        regles_lues = lire_entetes((aide.RACINE / "_headers").read_text(encoding="utf-8"))
+        for adresse in ("/essayer/", "/stable/Glacis", "/stable/Glacis.txt", "/essai/Glacis"):
+            self.assertIn(("X-Robots-Tag", "noindex"), entetes_pour(regles_lues, adresse), adresse)
+        for adresse in [adresse for nom in PAGES for adresse in adresses(nom)]:
+            self.assertNotIn("X-Robots-Tag", dict(entetes_pour(regles_lues, adresse)), adresse)
+
 
 class PolitiqueDeContenu(unittest.TestCase):
     def page(self, contenu):

@@ -25,7 +25,7 @@ const ENONCES_COMPARAISONS = {
     return {
       texte:
         `${premierHtml} a ${grasAccorde(quantiteA, objet.pluriel)}. ${secondHtml} a ${grasAccorde(quantiteB, objet.pluriel)}. ` +
-        `Combien ${avecDe(objet.pluriel)} ${secondHtml} a de plus que ${premierHtml} ?`,
+        `Combien ${avecDe(objet.pluriel)} a ${secondHtml} de plus que ${premierHtml} ?`,
       reponse: `${prenomB} a ${accorde(quantiteB - quantiteA, objet.pluriel)} de plus que ${prenomA}.`,
       calculs: [`${quantiteA} + ? = ${quantiteB}`, `${quantiteB} − ${quantiteA} = ?`],
       resultat: quantiteB - quantiteA,

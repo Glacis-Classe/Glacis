@@ -5,7 +5,7 @@
 import { Store } from "./dossier-en-memoire.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
-import { cjCompleterHoraires } from "../../src/journee/completer-cahier-journal.js";
+import { completerLesHoraires, lireLesPresences } from "../../src/journee/completer-cahier-journal.js";
 import { EdtXlsx } from "../../src/journee/edt-excel.js";
 import {
   avecPourToutLeCreneau,
@@ -153,17 +153,20 @@ bloc("Excel : la colonne se lit, une phrase obscure est signalée, une feuille s
 
 bloc("Word : la colonne se lit une fois les horaires connus ; vide, l'activité suit l'emploi du temps", () => {
   classe(DEUX);
-  const incompris = [],
-    jours = {
-      "2026-11-05": [
-        { ...lecture({ fin: "" }), presence: "CP jusqu'à 9 h 20, puis CE1" },
-        { titre: "Calcul", debut: "09:40", fin: "10:00", presence: "" },
-        { titre: "Dictée", debut: "10:00", fin: "10:20", presence: "à voir" },
-        { titre: "Poésie", debut: "10:20", fin: "10:40" },
-      ],
-    };
-  cjCompleterHoraires(jours, incompris);
-  const lignes = jours["2026-11-05"];
+  const aCompleter = {
+    jour: "2026-11-05",
+    correspondances: [
+      { lue: { ...lecture({ fin: "" }), horaire: "8 h 30", presence: "CP jusqu'à 9 h 20, puis CE1" } },
+      { lue: { titre: "Calcul", debut: "09:40", fin: "10:00", presence: "" } },
+      { lue: { titre: "Dictée", debut: "10:00", fin: "10:20", presence: "à voir" } },
+      { lue: { titre: "Poésie", debut: "10:20", fin: "10:40" } },
+    ],
+    sansHoraires: false,
+    remarques: [],
+  };
+  completerLesHoraires(aCompleter);
+  lireLesPresences(aCompleter);
+  const lignes = aCompleter.correspondances.map(({ lue }) => lue);
   egal(
     lignes.map(({ enseignant }) => enseignant),
     [RELAIS, {}, undefined, undefined]
@@ -172,7 +175,11 @@ bloc("Word : la colonne se lit une fois les horaires connus ; vide, l'activité 
     lignes.every(ligne => !("presence" in ligne)),
     "le texte lu ne reste pas dans le jour"
   );
-  egal(incompris, ["« à voir » (Dictée)"]);
+  egal(
+    aCompleter.remarques.map(({ quoi }) => quoi),
+    ["« Dictée »"],
+    "le texte de la case n'est pas cité : le message peut être projeté"
+  );
 });
 
 bloc("un jour préparé n'écrit que ce qui diffère de l'emploi du temps, niveau par niveau", () => {

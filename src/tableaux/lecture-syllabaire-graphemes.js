@@ -11,14 +11,7 @@ import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { elementExige, esc } from "../coeur/page.js";
 import { GraphemesEtudies } from "../lecture/graphemes-etudies.js";
-import {
-  ATTAQUES,
-  FINALES,
-  PROGRESSION_EDUSCOL,
-  REGLES_DE_LECTURE,
-  SYLLABES_A_EVITER,
-  VOYELLES,
-} from "../lecture/syllabaire-donnees.js";
+import { ATTAQUES, FINALES, PROGRESSION_EDUSCOL, REGLES_DE_LECTURE, VOYELLES } from "../lecture/syllabaire-donnees.js";
 import { Tableau } from "./tableaux.js";
 
 /** @typedef {import("./lecture-syllabaire.js").MembresDuSyllabaire} Syllabaire */
@@ -54,7 +47,7 @@ function htmlDesGraphemes() {
         "Règles",
         REGLES_DE_LECTURE.map(regle => [regle.cle, regle.nom])
       )}
-      <p class="small">Jamais tirées : ${SYLLABES_A_EVITER.join(", ")}.</p>
+      <p class="small">Les mots grossiers ou moqueurs ne sont jamais tirés, même écrits autrement.</p>
       <div class="boutonsDialogue"><span style="flex:1"></span><button class="btn actionPrincipale" data-annuler>Fermer</button></div>`;
 }
 /** Ouvre la fenêtre des graphèmes étudiés ; chaque puce coche ou décoche aussitôt, et le tableau suit.

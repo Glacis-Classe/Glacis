@@ -4,6 +4,7 @@
    Accroches : écoute « pointermove » et « pointerup » de la fenêtre le temps d'un geste. */
 
 import { el, html } from "../coeur/page.js";
+import { encoreUnEleve } from "../eleves/eleves-et-appel.js";
 import { Plan } from "./plan-de-classe.js";
 
 /** @typedef {import("./plan-de-classe.js").PlanDeClasse} PlanDeClasse */
@@ -14,6 +15,7 @@ import { Plan } from "./plan-de-classe.js";
  *  @typedef {{
  *    pointDuSvg: (elementSvg: SVGSVGElement, evenement: PointerEvent) => {x: number, y: number},
  *    tirerMeuble: (evenement: PointerEvent, id: string, elementSvg: SVGSVGElement) => void,
+ *    peutPrendrePlace: (nom: string, origine: OrigineDeLEleve) => boolean,
  *    tirerEleve: (evenement: PointerEvent, nom: string, origine: OrigineDeLEleve) => void}} MembresDesGestes */
 
 Plan.declarerPartie(
@@ -67,6 +69,13 @@ Plan.declarerPartie(
       addEventListener("pointermove", deplacer);
       addEventListener("pointerup", lacher);
     },
+    /** Vrai si ce prénom peut encore être posé : il est toujours à la place d'où il part, ou il vient de la liste et c'est encore un
+     *  élève. Le plan a pu changer pendant le geste, sur un autre poste. @param {string} nom @param {OrigineDeLEleve} origine */
+    peutPrendrePlace(nom, origine) {
+      if (!origine) return encoreUnEleve(nom);
+      const depart = this.courant()?.meubles.find(meuble => meuble.id === origine.meuble);
+      return depart?.places[origine.i] === nom;
+    },
     /** glisser un prénom : depuis la liste (de = null) ou depuis une place @param {PointerEvent} evenement @param {string} nom @param {OrigineDeLEleve} origine */
     tirerEleve(evenement, nom, origine) {
       evenement.preventDefault();
@@ -93,6 +102,7 @@ Plan.declarerPartie(
           const mid = seat.dataset.meuble,
             i = +(/** @type {string} */ (seat.dataset.placePlan));
           if (origine && origine.meuble === mid && origine.i === i) return;
+          if (!this.peutPrendrePlace(nom, origine)) return this.rendreTout();
           this.modifier(brouillon => {
             const meuble = /** @type {MeubleDuPlan} */ (brouillon.meubles.find(meuble => meuble.id === mid)),
               ancien = meuble.places[i];

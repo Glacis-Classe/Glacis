@@ -7,6 +7,7 @@ import { Crochets } from "../../src/coeur/crochets.js";
 import { Cadence } from "../../src/coeur/cadence.js";
 import { dessinDePictogramme, ICONES, svg } from "../../src/coeur/icones.js";
 import { EDT_DEFAUT, ELEVES_DEFAUT } from "../../src/coeur/donnees-par-defaut.js";
+import { pictogrammeDuCreneau } from "../../src/journee/pictogramme-du-creneau.js";
 
 /* une horloge simulée (Date.now) pendant f, qu'on avance de d secondes ; la vraie est remise ensuite */
 const horloge = async essai => {
@@ -83,7 +84,9 @@ bloc("cadence : le préalable passe avant les tâches, et les retient tant qu'il
     Cadence.taches = [];
     Crochets.signaler = (origine, erreur) => erreurs.push([origine, erreur.message]);
     try {
+      let verrous = 0;
       Cadence.chaque(1, () => ordre.push("tâche"));
+      Cadence.chaque(1, () => verrous++, { sansAttendre: true });
       Cadence.declarerPrealable(() => {
         ordre.push("préalable");
         return ordre.length === 1 ? new Promise(resoudre => (terminer = resoudre)) : null;
@@ -93,6 +96,7 @@ bloc("cadence : le préalable passe avant les tâches, et les retient tant qu'il
       avance(1);
       Cadence.tic();
       egal(ordre, ["préalable"], "le jour se lit : aucune tâche, et le préalable n'est pas relancé");
+      egal(verrous, 2, "ce qui ne peut pas attendre (le verrou du code) part à chaque tour");
       terminer();
       await new Promise(resoudre => setTimeout(resoudre));
       Cadence.tic();
@@ -146,7 +150,8 @@ bloc("journée type par défaut : quatre jours, de 8 h 30 à 16 h 30, sans trou 
       vrai(min(creneau.fin) > min(creneau.debut), `${j} ${creneau.titre} : durée`);
       if (i) egal(creneau.debut, creneaux[i - 1].fin, `${j} : ${creneaux[i - 1].titre} puis ${creneau.titre}`);
       vrai(TYPES.includes(creneau.type), `${j} ${creneau.titre} : type ${creneau.type}`);
-      vrai(creneau.icone in ICONES, `${j} ${creneau.titre} : pictogramme ${creneau.icone}`);
+      const pictogramme = pictogrammeDuCreneau(creneau);
+      vrai(!("icone" in creneau) && pictogramme in ICONES, `${j} ${creneau.titre} : pictogramme ${pictogramme}`);
       // seulement le nom de la matière : le détail reste à écrire par chacun (11 décembre 2026)
       vrai(creneau.titre && creneau.detail === "", `${j} ${creneau.titre} : un titre, pas de détail`);
     });

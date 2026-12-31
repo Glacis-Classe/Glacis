@@ -246,7 +246,7 @@ async def verifier_la_fin_de_periode(page, largeur, erreurs, ctx):
     texte = await page.locator('#assistantConseils [data-regle-conseil="fin-periode"]').inner_text()
     assert (
         "0 bilan du livret complet sur 4 (P2)" in texte
-        and "Pour l’import dans le LSU, il manque" in texte
+        and "LSU" not in texte
         and "1 compétence de la période n’a encore aucune évaluation" in texte
     ), texte
     assert "vacances de Noël commencent le samedi 19 décembre 2026" in texte, texte

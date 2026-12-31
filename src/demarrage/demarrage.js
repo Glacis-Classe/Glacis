@@ -14,6 +14,7 @@ import { Applis } from "../applis/applis.js";
 import { VueCal } from "../calendrier/calendrier.js";
 import { Accueil } from "../coeur/accueil.js";
 import { Application, demarre, demarrer, marquerDemarre, toutRafraichir } from "../coeur/application.js";
+import { inscrireCetteFenetre } from "../coeur/autres-fenetres.js";
 import { Cadence } from "../coeur/cadence.js";
 import { Code, majVerrou } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
@@ -86,12 +87,13 @@ document.querySelectorAll(".boutonLateral").forEach(bouton =>
 elementExige("#btnPlan").onclick = () => EditeurPlan.ouvrir();
 elementExige("#btnRapportJour").onclick = () => JourneeFaites.ouvrir();
 elementExige("#btnRapport").onclick = () => Rapport.ouvrir();
-elementExige("#chipVerrou").onclick = () => Code.verrouiller();
+elementExige("#chipVerrou").onclick = () => Code.verrouillerPartout();
 elementExige("#chipRemp").onclick = () => Remplacant.ouvrirLeMenu(elementExige("#chipRemp"));
 elementExige("#chipCantine").onclick = () => Cantine.ouvrir();
 elementExige("#chipDocs").onclick = () => Docs.ouvrirPanneau();
 elementExige("#chipPresents").onclick = () => PanneauAppel.ouvrir();
 elementExige("#chipRappel").onclick = () => Rappels.ouvrir();
+inscrireCetteFenetre();
 Assistant.init();
 BoiteOutils.init();
 Projecteur.init();
@@ -103,6 +105,7 @@ ecouterLeClavier();
 brancherLaJournee();
 /* tout redessiner (le geste « toutRafraichir » du socle, coeur/application.js, déclaré plus bas) */
 function rafraichirLesEcrans() {
+  Code.suivreLeCode(); // d'abord : un code venu d'un autre poste ferme ce qui s'était ouvert sans lui
   if ($("#panneau-mtHist")) Metiers.rendreHist?.();
   if ($("#panneau-classe")) Classe.rendre?.();
   try {
@@ -118,6 +121,7 @@ function rafraichirLesEcrans() {
   appliquerTheme();
   rendreEntete();
   if (vue === "journee") rendreJournee(true);
+  if (vue === "prep") Preparer.plusTard();
   if ($("#panneau-outils")) Outils.rendre();
   for (const outil of OutilsPerso.liste()) if (panneauOuvert("o-" + outil.id)) OutilsPerso.rendre(outil.id);
   VueCal.rendre();
@@ -429,7 +433,7 @@ async function preparerAccueil() {
     rendreEntete();
     rendreJournee(true);
   });
-  Cadence.declarerPrealable(changementDeJour);
+  Cadence.declarerPrealable(() => Remplacant.suivreLesAutresFenetres() || changementDeJour());
   Cadence.chaque(1, boucle);
   Cadence.demarrer(); // une seule minuterie pour toute l'appli (coeur/cadence.js)
   Depart.etape("mises à jour", () => {

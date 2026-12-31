@@ -7,17 +7,29 @@
    Données : écrit tirage (reglages/tirage.json : passes du tour, nombre tiré) ; les absents viennent du fichier du
      jour.
    Accroches : déclare la fonction « Élèves » du lanceur (Lanceur.declarerFonction, f:tirage) et ses prénoms
-     (PrenomsSuivis) ; retablir : on ne touche pas à son état de l'extérieur.
+     (PrenomsSuivis) ; écoute « eleve:efface » (l'élève préparé) ; retablir : on ne touche pas à son état de l'extérieur.
    Pourquoi ainsi : boucle écrite avec panneau-eleves.js et appel.js : le tirage s'ouvre dans le panneau, l'appel le
      met à jour. */
 import { Crochets } from "../coeur/crochets.js";
+import { melanger } from "../coeur/hasard.js";
 import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { son } from "../coeur/son-et-ecran.js";
 import { Store } from "../coeur/stockage.js";
-import { absents, coursDouble, duNiveau, eleves, horsTirage, niveauDe, niveauxClasse } from "./eleves-et-appel.js";
+import { disposerLesPrenoms } from "./colonnes-de-prenoms.js";
+import {
+  absents,
+  coursDouble,
+  duNiveau,
+  eleves,
+  encoreUnEleve,
+  horsTirage,
+  niveauDe,
+  niveauxClasse,
+} from "./eleves-et-appel.js";
+import { OrdreDesPrenoms } from "./ordre-des-prenoms.js";
 import { afficherOngletEleves, choisirOngletEleves, monterEnTeteEleves, PanneauAppel } from "./panneau-eleves.js";
 import { prenomsRemplaces, PrenomsSuivis } from "./prenoms-suivis.js";
 
@@ -28,7 +40,7 @@ const COMBIEN_TIRER = [1, 2, 3, 4].map(
 /** l'info-bulle du bouton d'un élève : absent, déjà tiré dans ce tour, ou rien
  *  @param {boolean} absent l'élève est absent @param {boolean} dejaPasse il est déjà passé dans ce tour @returns {string} */
 function titreDuBouton(absent, dejaPasse) {
-  if (absent) return "Absent·e (onglet Appel)";
+  if (absent) return "Absent·e à l'appel";
   return dejaPasse ? "Déjà tiré·e dans ce tour" : "";
 }
 /** L'état du tirage (reglages/tirage.json) : les élèves déjà passés dans le tour, le nombre à tirer, le niveau choisi.
@@ -89,7 +101,7 @@ const Tirage = {
   /** Dessine l'onglet Tirage. @param {HTMLElement} conteneur la zone de l'onglet */
   construire(conteneur) {
     conteneur.innerHTML = html`<div class="colonnePleineHauteur">
-      <div class="tirageResultats vide" id="tirageResultatsZone"><div class="tirageEmplacement">Qui va être choisi ?</div></div>
+      <div class="tirageResultats vide" id="tirageResultatsZone"></div>
       <div class="tirageReglages" data-tour="tirage.reglages">${coursDouble() ? this.parmiHtml() : ""}<div class="boutonsSegmentes">Combien ? ${COMBIEN_TIRER}</div></div>
       <div class="tags" id="tirageEleves"></div>
     </div>`;
@@ -128,7 +140,22 @@ const Tirage = {
       this.rendreTags();
     };
     this.rendreNombre();
+    this.dire("Qui va être choisi ?");
     this.rendreTags();
+  },
+  /** Un message à la place des prénoms tirés ; dans une classe sans élèves, il le dit et propose d'en ajouter.
+   *  @param {string} message */
+  dire(message) {
+    const resultat = /** @type {ElementDePage} */ ($("#tirageResultatsZone")),
+      sansEleves = !eleves().length;
+    resultat.className = "tirageResultats vide";
+    resultat.innerHTML = sansEleves
+      ? html`<div class="tirageEmplacement"><div>Aucun élève dans la classe.
+          <button class="btn actionPrincipale" id="tirageAjouterEleves">${svg("eleves")}Ajouter les élèves</button></div></div>`
+      : html`<div class="tirageEmplacement">${message}</div>`;
+    const ajout = $("#tirageAjouterEleves");
+    if (ajout) ajout.onclick = () => Crochets.annoncer("classe:ouvrir");
+    elementExige("#btnTirer").disabled = sansEleves;
   },
   /** Allume le bouton du nombre d'élèves à tirer (1 à 4) choisi dans les réglages du tirage. */
   rendreNombre() {
@@ -142,11 +169,13 @@ const Tirage = {
   rendreTags() {
     const zoneTags = $("#tirageEleves");
     if (!zoneTags) return;
+    // les premiers prénoms viennent d'être ajoutés : le tirage s'ouvre
+    if ($("#tirageAjouterEleves") && eleves().length) this.dire("Qui va être choisi ?");
     const etat = this.etat(),
       abs = absents();
     zoneTags.innerHTML = html``;
     // un bouton par élève, marqué selon le cas : hors du niveau choisi, absent, déjà passé dans ce tour, préparé
-    eleves().forEach(nom => {
+    OrdreDesPrenoms.eleves("tirage").forEach(nom => {
       const horsNiv = coursDouble() && etat.niveau && etat.niveau !== "tous" && niveauDe(nom) !== etat.niveau;
       const bouton = el(
         "button",
@@ -172,7 +201,7 @@ const Tirage = {
       bouton.addEventListener("pointerup", evenement => {
         if (evenement.button !== 0) return;
         clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (minut));
-        if (!long && !absents().includes(nom)) {
+        if (!long && !absents().includes(nom) && encoreUnEleve(nom)) {
           const etatModifie = this.etat();
           etatModifie.passes = etatModifie.passes.includes(nom)
             ? etatModifie.passes.filter(eleve => eleve !== nom)
@@ -192,6 +221,7 @@ const Tirage = {
       });
       zoneTags.append(bouton);
     });
+    disposerLesPrenoms(zoneTags, "tirage");
   },
   /** Prépare un élève (il sera tiré en premier) ; un second appel sur le même prénom l'annule. @param {string} nom */
   preparer(nom) {
@@ -226,22 +256,15 @@ const Tirage = {
     etat.passes = passes;
     Store.set("tirage", etat);
     this.prepare = null;
-    return { choix: choix.sort(() => Math.random() - 0.5), presents };
+    return { choix: melanger(choix), presents };
   },
   /** Tire au sort et anime le résultat : des prénoms défilent dans chaque case, puis le prénom choisi s'affiche. */
   tirer() {
     if (this.enCours) return;
     const resultat = /** @type {ElementDePage} */ ($("#tirageResultatsZone"));
     const { choix, presents } = this.choisir();
-    if (!choix.length) {
-      resultat.className = "tirageResultats vide";
-      resultat.innerHTML = eleves().length
-        ? html`<div class="tirageEmplacement">Personne n'est présent.</div>`
-        : html`<div class="tirageEmplacement">Aucun élève dans la classe.</div><button class="btn actionPrincipale" id="tirageAjouterEleves">${svg("eleves")}Ajouter les élèves</button>`;
-      const ajout = $("#tirageAjouterEleves");
-      if (ajout) ajout.onclick = () => Crochets.annoncer("classe:ouvrir");
-      return;
-    }
+    if (!choix.length)
+      return this.dire(presents.length ? "Les élèves présents sont tous hors tirage." : "Personne n'est présent.");
     this.enCours = true;
     elementExige("#btnTirer").disabled = true;
     resultat.className = "tirageResultats";
@@ -296,9 +319,14 @@ Lanceur.declarerFonction({
 
 PrenomsSuivis.declarer({
   lieu: "Tirage au sort",
+  cle: "tirage",
   lire: () => /** @type {EtatDuTirage} */ (Store.get("tirage")),
   remplacer: (etat, remplacer) => ({ ...etat, passes: prenomsRemplaces(etat.passes, remplacer) }),
   ecrire: etat => Tirage.enregistrer(etat),
+});
+
+Crochets.sur("eleve:efface", prenom => {
+  if (Tirage.prepare === prenom) Tirage.retablir({ prepare: null });
 });
 
 export { titreDuBouton, Tirage };

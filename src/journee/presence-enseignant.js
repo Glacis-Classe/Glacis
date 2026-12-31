@@ -9,7 +9,7 @@
    Pourquoi ainsi : trois réglages se complètent, le plus précis gagne : ce qu'on change en classe pour une étape, ce que
      l'étape dit elle-même, « (8 min, autonomie) », puis les moments du créneau. Rien de réglé : rien n'est affiché. */
 import { heureTexte, minutesDepuisMinuit } from "../coeur/temps.js";
-import { sansSaFiche, seanceDeLActivite } from "./seance-preparee.js";
+import { avecCetAutreContenu, sansSaFiche, seanceDeLActivite } from "./seance-preparee.js";
 
 /** @typedef {import("./edt-modele.js").CreneauDuPlan} ActiviteDuJour */
 /** @typedef {import("./lecture-seance.js").EtapeDeSeance} EtapeDeSeance */
@@ -116,7 +116,7 @@ const enMemeTempsQue = (premiere, seconde) => premiere.debut < seconde.fin && se
  *  @template {ActiviteDuJour} T @param {T} creneau @param {string} niveau @returns {T} */
 function vueAvecSaVariante(creneau, niveau) {
   const variante = creneau.variantesParNiveau?.[niveau];
-  return variante ? { ...sansSaFiche(creneau), ...variante } : creneau;
+  return variante ? avecCetAutreContenu(sansSaFiche(creneau), variante) : creneau;
 }
 
 /** Ce que fait un niveau, tel que son panneau et la classe le lisent : ses propres activités, sinon celles de toute la classe

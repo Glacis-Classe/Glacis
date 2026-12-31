@@ -301,6 +301,20 @@ def lancer(playwright, textes_pieges=False, **options):
     return ouvrir()
 
 
+async def mettre_l_ordinateur_a(page, instant):
+    """Les pages ouvertes ensuite croient l'ordinateur à cette heure (« 2026-11-10T08:20 »), et le temps y passe. « ?t= » ne
+    change que l'heure de Glacis : un remplaçant ne tient que la vraie journée (coeur/droits-acces.js), les deux doivent
+    donc dire la même date."""
+    await page.add_init_script(
+        """{ const VraieDate = Date, decalage = new VraieDate('%s').getTime() - VraieDate.now();
+        globalThis.Date = class extends VraieDate {
+          constructor(...morceaux) { super(...(morceaux.length ? morceaux : [VraieDate.now() + decalage])); }
+          static now() { return VraieDate.now() + decalage; }
+        }; }"""
+        % instant
+    )
+
+
 def verifier(cond, msg):
     """Note une erreur dans la sortie du scénario si la condition est fausse : la suite (tests/tout.py) lit « ERR »."""
     if not cond:

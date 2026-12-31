@@ -18,6 +18,7 @@
 import { ajouterJours, Calendrier, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
 import { Actions } from "../coeur/actions.js";
 import { Code } from "../coeur/code-protection.js";
+import { Crochets } from "../coeur/crochets.js";
 import { ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
@@ -37,8 +38,10 @@ import {
 import { CahierJournal } from "../journee/cahier-journal.js";
 import { Apercu, couleur, Deroule, EcranJournee, etatJournee } from "../journee/deroule.js";
 import { creneaux, planDuJour, prochainJourDeClasse } from "../journee/edt-modele.js";
+import { pictogrammeDuCreneau } from "../journee/pictogramme-du-creneau.js";
 import { rendreJournee } from "../journee/rendu.js";
 import { boutonReporterHtml, pastilleDeNiveauHtml, reportFaitHtml, statutsDuBilanHtml } from "./apres-classe-html.js";
+import { montrerLesNotes, noteHtml, NOTES_DU_BILAN, notesLisibles } from "./notes-du-bilan.js";
 import { Preparer } from "./preparer.js";
 import { Ressources } from "./ressources.js";
 
@@ -70,7 +73,7 @@ import { Ressources } from "./ressources.js";
  *    ligneDuBilanHtml: (seance: CreneauDuJour, i: number, x: EntreeDuBilan|null|undefined) => string,
  *    brancherBilan: (date: Date, j: FichierDuJour|null, racine?: ParentNode) => void,
  *    noterStatut: (date: Date, i: number, statut: ?string) => Promise<void>,
- *    toutFait: (date: Date) => Promise<Array<string|number>>,
+ *    montrerLesNotes: () => Promise<void>, toutFait: (date: Date) => Promise<Array<string|number>>,
  *    defaireFait: (date: Date, notees: Array<string|number>) => Promise<void>, rafraichir: () => Promise<void>,
  *    ouvrirBilan: (date: Date) => void,
  *    enregistrerPlan: (date: Date, plan: CreneauDuJour[], complet?: boolean) => void}} MembresDuCoeurDApres */
@@ -227,14 +230,10 @@ title="Marquer comme faites toutes les activités pas encore renseignées">${svg
       const statut = x?.statut;
       const detail =
         (seance.contenu || seance.detail) && html`<span class="small">${seance.contenu || seance.detail}</span>`;
-      // chacun sa note : un remplaçant écrit la sienne et ne voit pas celle de l'enseignant, qui lit les deux
-      const [note, noteLue] = ModeRemplacant.actif() ? [x?.noteRemplacant, ""] : [x?.note, x?.noteRemplacant];
-      const remplacant = noteLue && html`<span class="small journeeRemplacant">Remplaçant·e : ${noteLue}</span>`;
       return html`<div class="ligneJour${statut ? " st-" + statut : ""}" data-rang-ligne="${i}">
-          <div class="pictoActivite" style="background:${couleur(seance.type)}">${svg(/** @type {string} */ (seance.icone))}</div>
+          <div class="pictoActivite" style="background-color:${couleur(seance.type)}">${svg(pictogrammeDuCreneau(seance))}</div>
           <div class="journeeTexte"><b>${pastilleDeNiveauHtml(seance)}${seance.titre}</b>${detail}
-            <input class="journeeNote" placeholder="Note (à reprendre, élèves à revoir…)" value="${note || ""}">
-            ${remplacant}
+            ${noteHtml(x)}
             ${boutonReporterHtml(statut, x)}
             ${reportFaitHtml(x)}</div>
           <div class="journeeStatut boutonsSegmentes">${statutsDuBilanHtml(statut)}</div>
@@ -254,13 +253,14 @@ title="Marquer comme faites toutes les activités pas encore renseignées">${svg
     brancherBilan(date, j, racine = document) {
       const bloc = /** @type {ElementDePage} */ ($("#apresClasseBilan", racine)),
         activites = activitesANoter(date);
+      bloc.dataset.jourDuBilan = texteDeLaDate(date);
       /** Écrit une valeur dans le déroulé du jour. @param {number} rang @param {(entree: EntreeDuBilan) => void} action */
       const ecrire = (rang, action) =>
         this.modJour(date, deroule => {
           const { creneau, i } = activites[rang];
           noterBilan(deroule.journal, creneau, i, action);
           deroule.journal = sansEntreesVides(deroule.journal);
-        }).then(() => this.rendre(etatJournee(), true));
+        }).then(() => this.rendre(etatJournee(), !document.activeElement?.matches(".journeeNote")));
       bloc.querySelectorAll(".ligneJour").forEach(ligne => {
         const i = +(/** @type {string} */ (ligne.dataset.rangLigne));
         ligne.querySelectorAll("[data-statut-seance]").forEach(
@@ -270,26 +270,43 @@ title="Marquer comme faites toutes les activités pas encore renseignées">${svg
               return this.noterStatut(date, i, choisi).then(() => this.rendre(etatJournee(), true));
             })
         );
-        const n = /** @type {ElementDePage} */ ($(".journeeNote", ligne));
+        const n = /** @type {HTMLInputElement} */ (/** @type {unknown} */ ($(".journeeNote", ligne)));
+        // la note protégée lâche le curseur le temps du code, puis le reprend si le code est juste : on tape la suite.
+        // Préparer a pu se redessiner derrière le pavé du code : la note est alors cherchée dans le bilan neuf
         n.onfocus = async () => {
-          if (!ModeRemplacant.actif() && !(await Code.exiger("Notes de l'enseignant"))) n.blur();
+          if (notesLisibles()) return;
+          n.blur();
+          if (!(await Code.exiger(NOTES_DU_BILAN, { titre: "Notes de l'enseignant" }))) return;
+          await this.montrerLesNotes();
+          const note = n.isConnected ? n : $(`#apresClasseBilan [data-rang-ligne="${i}"] .journeeNote`);
+          note?.focus();
         };
-        n.onkeydown = evenement => {
-          evenement.stopPropagation();
-          if (evenement.key === "Enter") n.blur();
-        };
-        n.onchange = () =>
+        // Entrée enregistre la note (évènement « change ») et garde le curseur : la suite tapée reste dans la note, au
+        // lieu de partir en raccourcis ; tant que le curseur y est, le bilan ne se redessine pas (ecrire)
+        n.onkeydown = evenement => evenement.stopPropagation();
+        n.onchange = () => {
+          if (!notesLisibles()) return;
+          // lu tout de suite : le bilan s'enregistre un peu plus tard, et le verrou aura peut-être vidé le champ
+          const texte = n.value.trim(),
+            champ = ModeRemplacant.actif() ? "noteRemplacant" : "note";
           ecrire(i, x => {
-            const champ = ModeRemplacant.actif() ? "noteRemplacant" : "note",
-              texte = /** @type {string} */ (n.value).trim();
             if (texte) x[champ] = texte;
             else delete x[champ];
           });
+        };
         $("[data-rep]", ligne)?.addEventListener("click", () => this.reporter(date, i));
         $("[data-annrep]", ligne)?.addEventListener("click", () => this.annulerReport(date, i));
       });
       elementExige("#apresClasseToutRenseigner", bloc).onclick = () =>
         this.toutFait(date).then(() => this.rendre(etatJournee(), true));
+    },
+    /** Le code vient d'être donné : les notes reviennent dans les bilans déjà dessinés, sans les redessiner. */
+    async montrerLesNotes() {
+      for (const bilan of document.querySelectorAll("[data-jour-du-bilan]")) {
+        const date = dateDuTexte(/** @type {HTMLElement} */ (bilan).dataset.jourDuBilan ?? ""),
+          { deroule } = await this.donneesJour(date);
+        montrerLesNotes(bilan, date, deroule?.journal);
+      }
     },
     /* « Tout le reste est fait » : note faites les activités sans statut ; rend celles qui viennent d'être notées
      (cleDeLActivite), pour pouvoir le défaire (assistant : « Bilan en un geste ») */
@@ -334,6 +351,7 @@ title="Marquer comme faites toutes les activités pas encore renseignées">${svg
 Ressources.declarerJour({ rendre: (e, force) => Apres.rendre(/** @type {EtatDeLaJournee} */ (e), force) });
 /* le déroulé de la journée et le cahier journal (journee/) font redessiner le bilan en entier (ils n'importent pas ce module) */
 EcranJournee.declarer({ oublierBilan: () => Apres.oublierDessin() });
+Crochets.sur("verrou:ouvert", () => Apres.montrerLesNotes());
 /* pas de modification depuis la Journée : le bouton « Modifier » disparaît */
 $("#btnPlan")?.classList.add("hidden");
 

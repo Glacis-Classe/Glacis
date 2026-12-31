@@ -40,6 +40,8 @@ HISTOIRE = (
     "REFONTE",
     "LISIBILITE_MESURES",
 )
+# Dossiers de textes datés, gardés tels quels : même droit.
+DOSSIERS_D_HISTOIRE = {"historique", "memoire"}
 # Le document qu'un débutant lit d'abord : ses nombres doivent être justes.
 PORTE_D_ENTREE = ("README.md",)
 # Ce que ces documents comptent : la chose comptée telle qu'elle s'écrit après le nombre.
@@ -53,7 +55,7 @@ def documents_de_reference():
     """Les documents qui décrivent l'état d'aujourd'hui : docs/ (hors histoire et archives), AGENTS.md, README.md."""
     documents = [RACINE / "AGENTS.md", RACINE / "README.md"]
     for document in sorted((RACINE / "docs").rglob("*.md")):
-        if "historique" not in document.parts and not document.name.startswith(HISTOIRE):
+        if DOSSIERS_D_HISTOIRE.isdisjoint(document.parts) and not document.name.startswith(HISTOIRE):
             documents.append(document)
     return [document for document in documents if document.exists()]
 

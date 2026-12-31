@@ -22,7 +22,7 @@ async def preparer_l_appel_prevu(largeur, navigateur):
     await page.locator("#appDebut").fill("2026-11-09")
     await page.locator("#appFin").fill("2026-11-09")
     await page.locator("#appDemi").select_option("matin")
-    await page.locator("#appMotif").select_option("Rendez-vous médical")
+    await page.locator("#appMotif").select_option("Motif donné")
     await page.locator("#appNote").fill("Prévenu")
     await page.locator("[data-ok]").click()
     await page.wait_for_function("Store.memoire['jour:2026-11-09']?.appel?.matin.absents.length===1")
@@ -41,7 +41,7 @@ async def preparer_l_appel_prevu(largeur, navigateur):
     couleur = await page.locator("#panneau-historiqueAppel").evaluate("(e)=>getComputedStyle(e).backgroundColor")
     assert couleur.startswith("rgb("), couleur
     await page.locator('.appelHistoriqueCase[data-date-jour="2026-11-09"][data-eleve="Alice"]').click()
-    assert await page.locator("#appelEditionMotif").input_value() == "Rendez-vous médical"
+    assert await page.locator("#appelEditionMotif").input_value() == "Motif donné"
     await page.locator("#appelEditionNote").fill("Maintenu")
     await page.locator("#panneau-apEd [data-demi-journee=apm][data-valeur-choisie=abs]").click()
     assert await page.locator("#appelEditionNote").input_value() == "Maintenu"

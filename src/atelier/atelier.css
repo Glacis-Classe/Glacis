@@ -754,7 +754,7 @@
   font-size: var(--rf-t-2);
   border: 1px solid var(--rf-trait-fort);
   border-radius: var(--rf-r-s);
-  background: white;
+  background-color: white;
   color: var(--rf-texte);
 }
 .atelierRuban select {

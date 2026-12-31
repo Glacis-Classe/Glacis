@@ -8,8 +8,9 @@
 import { elementsLus, lireCle, lireDictionnaire, nombreLu, nomLu, texteDuFlux } from "./pdf-bibliotheque.js";
 
 /** Une police du document : combien d'octets prend un signe, sa lettre (ou plusieurs : « ff » d'un seul signe ; null si
- *  illisible), sa largeur pour un corps de 1, celle d'une lettre seule (undefined si la police ne l'a pas).
- *  @typedef {{octetsParSigne: 1 | 2, composee: boolean, lettres: (numero: number) => string | null,
+ *  illisible), sa largeur pour un corps de 1, celle d'une lettre seule (undefined si la police ne l'a pas). dessinee : vrai
+ *  si ses signes sont de petits dessins (Type 3), dont on ne peut pas tracer le contour.
+ *  @typedef {{octetsParSigne: 1 | 2, composee: boolean, dessinee: boolean, lettres: (numero: number) => string | null,
  *    largeur: (numero: number) => number, largeurDeLettre: (lettre: string) => number | undefined}} PoliceDuPdf */
 
 /** Les accents, tels que les noms de signes les écrivent (« eacute »). @type {Record<string, string>} */
@@ -153,6 +154,7 @@ function policeComposee(police, table) {
   return avecLargeurs(largeursComposees(descendante), nombreLu(lireCle(descendante, "DW")) ?? 1000, 0.001, {
     octetsParSigne: 2,
     composee: true,
+    dessinee: false,
     lettres: numero => table?.get(numero) ?? null,
   });
 }
@@ -170,6 +172,7 @@ function policeSimple(police, table) {
   return avecLargeurs(largeurs, liste.length ? absente : 556, Math.abs(nombreLu(echelle) ?? 0.001), {
     octetsParSigne: 1,
     composee: false,
+    dessinee: nomLu(lireCle(police, "Subtype")) === "Type3",
     lettres: numero => {
       if (table?.has(numero)) return table.get(numero) ?? null;
       return nommes.has(numero) ? (nommes.get(numero) ?? null) : parEncodage(numero);
@@ -180,7 +183,7 @@ function policeSimple(police, table) {
 /** Ajoute à une police ses deux fonctions de largeur.
  *  @param {Map<number, number>} largeurs @param {number} ordinaire largeur d'un signe absent de la liste
  *  @param {number} unite ce que vaut une unité de largeur, pour un corps de 1
- *  @param {Pick<PoliceDuPdf, "octetsParSigne" | "composee" | "lettres">} police @returns {PoliceDuPdf} */
+ *  @param {Omit<PoliceDuPdf, "largeur" | "largeurDeLettre">} police @returns {PoliceDuPdf} */
 function avecLargeurs(largeurs, ordinaire, unite, police) {
   /** @type {?Map<string, number>} */
   let parLettre = null;

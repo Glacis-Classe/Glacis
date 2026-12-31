@@ -7,9 +7,9 @@
    Accroches : aucune.
    Pourquoi ainsi : à part, ces règles se vérifient sans ouvrir de classeur, et edt-excel.js garde sa taille. */
 
-import { ICONES } from "../coeur/icones.js";
 import { heureTexte, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { pictogrammeChoisi } from "./pictogramme-du-creneau.js";
 import { presenceEnTexte } from "./presence-en-texte.js";
 
 /** Le nom du fichier Excel de l'emploi du temps, dans le sous-dossier « reglages » du dossier de la classe. */
@@ -30,15 +30,6 @@ function defautDeLaLigne(ligneTableau, debut, fin, titre) {
   if (minutesDepuisMinuit(fin) <= minutesDepuisMinuit(debut))
     return `la fin (${fin}) n'est pas après le début (${debut})`;
   return null;
-}
-
-/** L'icône : celle du tableau si Glacis la connaît, sinon celle du type ou celle devinée d'après le titre.
- *  @param {string} iconeTexte @param {{type: string, icone: string}} typeDevine @param {string} type
- *  @param {{types: Object<string, MatiereImportee>}} rapport */
-function iconeDuCreneau(iconeTexte, typeDevine, type, rapport) {
-  if (ICONES[iconeTexte]) return iconeTexte;
-  if (typeDevine.type === type) return typeDevine.icone;
-  return rapport.types[type]?.icone || typeDevine.icone;
 }
 
 /** Colonne « Active » à non, n, 0 ou false : la ligne de « Variantes » est ignorée. @param {LigneDeTableau} ligneTableau */
@@ -72,6 +63,7 @@ function valeurDuChamp(activite, k, types) {
   if (k === "debut" || k === "fin") return heureTexte(minutesDepuisMinuit(activite[k]));
   if (k === "type") return types[activite.type]?.nom || activite.type || "—";
   if (k === "variantesParNiveau") return "…";
+  if (k === "icone") return pictogrammeChoisi(activite) ? `« ${pictogrammeChoisi(activite)} »` : "automatique";
   const valeur =
     k === "avec" ? presenceEnTexte(activite, niveauxClasse()) : activite[/** @type {keyof CreneauImporte} */ (k)];
   return valeur ? `« ${texteRaccourciPourLApercu(valeur)} »` : "vide";
@@ -151,7 +143,6 @@ function diffVide(diff) {
 export {
   EDT_XLSX,
   defautDeLaLigne,
-  iconeDuCreneau,
   ligneInactive,
   defautDeLaVariante,
   texteRaccourciPourLApercu,

@@ -6,7 +6,7 @@
    Accroches : ajoute ses membres à Resultats (declarerPartie) ; « + Depuis le programme » appelle banque ;
      choisirProg sert aussi à lier une compétence à un attendu (resultats-competence.js).
    Pourquoi ainsi : sortie de resultats-saisie.js (plus de 400 lignes de code). */
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, html } from "../coeur/page.js";
 import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
@@ -73,7 +73,7 @@ const membresDeLaBanque = {
     );
     /** @type {EtatDeLaBanque} */
     const etat = { niveaux: [...this.niveaux()], discipline: disc, recherche: "", choisis: new Set() };
-    return Dialogue.ouvrir(
+    return DialogueProtege.ouvrir(
       this.gabaritProg(unSeul),
       (/** @type {ElementDePage} */ boite, /** @type {FermetureDeLaBanque} */ fermer) =>
         this.brancherProg(boite, fermer, unSeul, etat, deja)

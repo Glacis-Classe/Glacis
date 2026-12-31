@@ -14,9 +14,10 @@
      n'importe pas ce module).
    Données : propriétaire de preparer/fiches-de-preparation.json (Store « fiches », declarerDonnee) ; écrit le lien d'une
      fiche dans l'emploi du temps (EdtDonnees.ecrireEdt) ou dans un jour préparé (CJ.enregistrerPlan).
-   Accroches : aucune. */
+   Accroches : écoute « dossier:repris » (une fiche complétée sur un autre poste) et « verrou:ouvert » (son bilan se montre). */
 import { dateDuTexte } from "../calendrier/calendrier.js";
 import { Code } from "../coeur/code-protection.js";
+import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
@@ -27,15 +28,19 @@ import { dateTexte, heureTexte, JOURS, maintenant, majuscule, MOIS, texteDeLaDat
 import { vue } from "../coeur/vues.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
+import { direQuElleNEstPlusLa, rangDeLActiviteAffichee } from "../journee/activite-affichee.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
+import { EMPLOI_DU_TEMPS } from "../journee/code-emploi-du-temps.js";
 import { couleur } from "../journee/deroule.js";
 import { EdtDonnees, planComplet, typesActivites } from "../journee/edt-modele.js";
 import { Visu } from "../journee/visualisation.js";
 import { Widgets } from "../journee/widgets.js";
 import { Annuler } from "./annuler.js";
+import { montrerLeBilan, peutPartirAvecSonBilan } from "./bilan-de-la-fiche.js";
 import { brancherPhases, brancherSaisie, formulaireDeFicheHtml } from "./fiches-editeur.js";
 import { apercuDeLaFiche, blocsDeLaFiche, CSS_DE_LA_FICHE, pagesDeLaFicheDePreparation } from "./fiches-impression.js";
 import { rendreListe } from "./fiches-liste.js";
+import { avecSesPhasesReconnues, commencerLaSaisie, montrerCeQuiArrive } from "./fiches-saisie.js";
 import { Preparer } from "./preparer.js";
 
 /** @typedef {import("../journee/pieces-jointes.js").Ressource} Ressource */
@@ -47,14 +52,15 @@ import { Preparer } from "./preparer.js";
  *    materiel: string, phases: PhaseDeFiche[], aide: string, plus: string, bilan: string, cree: string,
  *    modifie?: number, niveau?: string}} Fiche */
 /** Une activité d'un jour préparé ou de l'emploi du temps : ce que ce module en lit.
- *  @typedef {{titre: string, contenu?: string, type: string, materiel?: string, niveau?: string, debut: string,
+ *  @typedef {{id?: string, titre: string, contenu?: string, type: string, materiel?: string, niveau?: string, debut: string,
  *    fin: string, ressources?: Ressource[]}} ActiviteLiee */
 /** Une activité, ou rien : seules ses pièces jointes comptent. @typedef {?{ressources?: Ressource[]}|undefined} AvecDesRessources */
 /** Où une fiche est utilisée : un jour préparé (quoi « jour » et sa date) ou l'emploi du temps (quoi « type » et son
- *  jour de la semaine), à la place i du plan.
- *  @typedef {{quoi: string, date?: string, jour?: string, i: number, activite: ActiviteLiee}} UsageDeFiche */
+ *  jour de la semaine), et l'activité telle qu'elle y était, retrouvée par son identifiant quand on y écrit.
+ *  @typedef {{quoi: string, date?: string, jour?: string, activite: ActiviteLiee}} UsageDeFiche */
 /** Les membres de FichesPrep, décrits un par un (le modèle de coeur/stockage-format.js : « this » est FichesPrep).
  *  @typedef {{courante: ?string, filtre: string, filtreMat: string, zone: ?ElementDePage, aOuvrir?: ?string, _ap?: number,
+ *    saisie: ?import("./fiches-saisie.js").SaisieDeFiche, suivre: () => void,
  *    liste: () => Fiche[], trouver: (id: ?string|undefined) => ?Fiche, nouvelId: (prefixe: string) => string,
  *    nouvelle: (base?: Partial<Fiche>) => Fiche, phase: (nom?: string, modalite?: string) => PhaseDeFiche,
  *    enregistrer: (fiche: Fiche) => Fiche, modifier: (id: string, action: (fiche: Fiche) => void) => ?Fiche,
@@ -94,15 +100,18 @@ const FichesPrep = {
   filtreMat: "",
   /** La zone de l'écran de Préparer où l'éditeur est dessiné. @type {?ElementDePage} */
   zone: null,
+  /** Ce que l'on tape dans le formulaire ouvert (fiches-saisie.js). @type {?import("./fiches-saisie.js").SaisieDeFiche} */
+  saisie: null,
 
   /* ----- les données ----- */
   /** Toutes les fiches. @returns {Fiche[]} */
   liste() {
     return Store.get("fiches").fiches || [];
   },
-  /** La fiche d'identifiant id, ou null. @param {?string|undefined} id @returns {?Fiche} */
+  /** La fiche d'identifiant id, ou null ; chaque phase y a son identifiant. @param {?string|undefined} id @returns {?Fiche} */
   trouver(id) {
-    return this.liste().find(fiche => fiche.id === id) || null;
+    const fiche = this.liste().find(candidate => candidate.id === id);
+    return fiche ? avecSesPhasesReconnues(fiche) : null;
   },
   /** Un identifiant neuf. @param {string} prefixe @returns {string} */
   nouvelId(prefixe) {
@@ -179,12 +188,12 @@ const FichesPrep = {
       utilise = /** @param {ActiviteLiee} activite */ activite =>
         (activite.ressources || []).some(ressource => ressource.type === "fiche" && ressource.id === id);
     for (const [k, j] of Object.entries(Store.get("cj").jours || {}))
-      /** @type {ActiviteLiee[]} */ (j.plan || []).forEach((activite, i) => {
-        if (utilise(activite)) usages.push({ quoi: "jour", date: k, i, activite });
+      /** @type {ActiviteLiee[]} */ (j.plan || []).forEach(activite => {
+        if (utilise(activite)) usages.push({ quoi: "jour", date: k, activite });
       });
     for (const [j, planJour] of Object.entries(Store.get("edt").jours || {}))
-      /** @type {ActiviteLiee[]} */ (planJour || []).forEach((activite, i) => {
-        if (utilise(activite)) usages.push({ quoi: "type", jour: j, i, activite });
+      /** @type {ActiviteLiee[]} */ (planJour || []).forEach(activite => {
+        if (utilise(activite)) usages.push({ quoi: "type", jour: j, activite });
       });
     return usages.sort((premier, second) => (second.date || "").localeCompare(premier.date || ""));
   },
@@ -197,11 +206,17 @@ const FichesPrep = {
   /** Écrit les pièces jointes d'une activité (un jour préparé ou l'emploi du temps).
    *  @param {UsageDeFiche} usage @param {(ressources: Ressource[]) => Ressource[]} action @returns {Promise<boolean>} */
   async ecrireRess(usage, action) {
+    /** L'activité a été retirée sur un autre poste : rien ne s'écrit, et l'écran le dit. */
+    const disparue = () => {
+      direQuElleNEstPlusLa(usage.activite);
+      return false;
+    };
     if (usage.quoi === "type") {
-      if (!(await Code.exiger("Emploi du temps"))) return false;
+      if (!(await Code.exiger(EMPLOI_DU_TEMPS))) return false;
       const e = structuredClone(Store.get("edt")),
-        activite = e.jours?.[/** @type {string} */ (usage.jour)]?.[usage.i];
-      if (!activite) return false;
+        planJour = /** @type {ActiviteLiee[]} */ (e.jours?.[/** @type {string} */ (usage.jour)] || []),
+        activite = planJour[rangDeLActiviteAffichee(planJour, usage.activite)];
+      if (!activite) return disparue();
       activite.ressources = action(activite.ressources || []);
       if (!activite.ressources.length) delete activite.ressources;
       await Annuler.lot(`Fiche de « ${usage.activite.titre} » (emploi du temps)`, () => EdtDonnees.ecrireEdt(e));
@@ -209,8 +224,8 @@ const FichesPrep = {
     }
     const dateIso = dateDuTexte(/** @type {string} */ (usage.date)),
       plan = structuredClone(/** @type {ActiviteLiee[]} */ (planComplet(dateIso) || [])),
-      activite = plan[usage.i];
-    if (!activite) return false;
+      activite = plan[rangDeLActiviteAffichee(plan, usage.activite)];
+    if (!activite) return disparue();
     activite.ressources = action(activite.ressources || []);
     if (!activite.ressources.length) delete activite.ressources;
     await Annuler.lot(`Fiche de « ${activite.titre} » (${dateTexte(dateIso)})`, () =>
@@ -232,18 +247,20 @@ const FichesPrep = {
       { type: "fiche", id: fiche.id, nom: fiche.titre || "Fiche de préparation" },
     ]);
   },
-  /** Supprime la fiche (après confirmation). @param {string} id @returns {Promise<boolean>} */
+  /** Supprime la fiche (après confirmation, et avec le code si son bilan est écrit).
+   *  @param {string} id @returns {Promise<boolean>} */
   async supprimer(id) {
     const fiche = this.trouver(id);
     if (!fiche) return false;
-    const usages = this.usages(id);
     if (
       !(await Dialogue.confirmer(
-        html`Supprimer la fiche « ${fiche.titre || "Sans titre"} » ?${avertirDesLiens(usages)}`,
+        html`Supprimer la fiche « ${fiche.titre || "Sans titre"} » ?${avertirDesLiens(this.usages(id))}`,
         { ok: "Supprimer", danger: true }
       ))
     )
       return false;
+    if (!(await peutPartirAvecSonBilan(this.trouver(id)))) return false; // avant de toucher à ses liens
+    const usages = this.usages(id); // ceux d'après la confirmation : un autre poste a pu en changer pendant ce temps
     for (const usage of usages.filter(usage => usage.quoi === "jour")) await this.delier(id, usage);
     for (const usage of usages.filter(usage => usage.quoi === "type"))
       if (!(await this.delier(id, usage))) return false;
@@ -357,6 +374,13 @@ const FichesPrep = {
     );
     return panneau;
   },
+  /** Un autre poste vient d'écrire dans les fiches : la fenêtre ouverte et l'éditeur montrent ce qui arrive, sans toucher
+   *  au champ où l'on écrit ; le reste de l'écran attend la fin de la saisie (Preparer.plusTard). */
+  suivre() {
+    this.majFenetre();
+    const form = this.zone?.isConnected && $("#ficheFormulaire", this.zone);
+    if (form && this.saisie) montrerCeQuiArrive(this, form, this.saisie);
+  },
   /* une fenêtre ouverte suit sa fiche */
   majFenetre() {
     const panneau = document.getElementById("panneau-fiche"),
@@ -372,7 +396,10 @@ const FichesPrep = {
   rendre(zone, barre) {
     this.zone = zone;
     zone.classList.add("ficheZoneEcran");
-    if (this.courante && !this.trouver(this.courante)) this.courante = null;
+    if (this.courante && !this.trouver(this.courante)) {
+      this.courante = null;
+      toast("Cette fiche de préparation n'existe plus : elle a été supprimée, sans doute sur un autre poste.", "warn");
+    }
     if (this.courante) this.rendreEditeur(zone, barre);
     else rendreListe(this, zone, barre);
   },
@@ -414,8 +441,8 @@ id="ficheSupprimer" title="Supprimer cette fiche" aria-label="Supprimer cette fi
 <div class="editeurApercuEntete"><b id="ficheInformation"></b><span style="flex:1"></span>
       ${imprimerHtml}</div><div class="modeleZoneDeTravail a4Zone" id="ficheApercu"></div></div></div>`;
     elementExige("#fpImp", zone).onclick = () => {
-      const fiche = /** @type {Fiche} */ (this.trouver(id));
-      A4.imprimer(fiche.titre || "Fiche de préparation", this.pages(fiche), { css: this.CSS });
+      const fiche = this.trouver(id);
+      if (fiche) A4.imprimer(fiche.titre || "Fiche de préparation", this.pages(fiche), { css: this.CSS });
     };
     this.formulaire();
     this.majApercu();
@@ -430,8 +457,9 @@ id="ficheSupprimer" title="Supprimer cette fiche" aria-label="Supprimer cette fi
       usages = this.usages(fiche.id),
       total = this.total(fiche);
     form.innerHTML = html`${formulaireDeFicheHtml(this, fiche, types, usages, total)}`;
-    brancherSaisie(this, form, fiche);
-    brancherPhases(this, form, fiche, usages);
+    this.saisie = commencerLaSaisie(form, fiche);
+    brancherSaisie(this, form, this.saisie);
+    brancherPhases(this, form, this.saisie, usages);
   },
 
   /* ----- la fiche en A4 : aperçu, impression, PDF (fiches-impression.js) ----- */
@@ -465,5 +493,9 @@ id="ficheSupprimer" title="Supprimer cette fiche" aria-label="Supprimer cette fi
 };
 /* la visualisation montre une fiche jointe (son titre, l'ouvrir) sans importer Préparer */
 Visu.declarerFiches(FichesPrep);
+Crochets.sur("dossier:repris", cle => {
+  if (cle === "fiches") FichesPrep.suivre();
+});
+Crochets.sur("verrou:ouvert", () => montrerLeBilan(FichesPrep));
 
 export { FichesPrep };

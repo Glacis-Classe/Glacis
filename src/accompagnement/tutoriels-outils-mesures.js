@@ -95,7 +95,7 @@ const tutoOutilsMesures = [
         "#chronometreTour",
         "Noter un passage",
         "« Tour » relève un temps sans arrêter le compteur ; il ne s’active que pendant une mesure, d’où son aspect" +
-          " grisé ici. « Zéro » efface la mesure et tous les tours : vérifiez avant de recommencer.",
+          " grisé ici. « Remettre à zéro » efface la mesure et tous les tours : vérifiez avant de recommencer.",
       ],
     ],
   ],

@@ -5,6 +5,7 @@
    Accroches : aucune ; ses membres sont ajoutés à Tableau (Tableau.declarerPartie).
    Pourquoi ainsi : sorti de actions.js pour tenir son plafond de taille (docs/REGLES_DU_CODE.md § 2), sans rien
      changer. Typé en mode strict dès sa naissance. */
+import { Crochets } from "../coeur/crochets.js";
 import { $ } from "../coeur/page.js";
 import { BanqueImages } from "./banque-images.js";
 import { Manip } from "./manipulation.js";
@@ -64,6 +65,9 @@ Tableau.declarerPartie(
         this.majPointeur();
         this.outils();
       });
+      $("#tableauProjecteur", conteneur)?.addEventListener("click", () =>
+        Crochets.annoncer("projecteur:demande", true)
+      );
       $("#tbRid", conteneur)?.addEventListener("click", () => {
         this.rideau = this.rideau ? null : { y: 0.5 };
         this.majRideau();

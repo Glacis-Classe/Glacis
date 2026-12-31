@@ -72,6 +72,23 @@ figcaption {
   padding: 2mm 3mm;
   border-radius: 4px;
 }
+table {
+  width: 100%;
+  margin: 3mm 0 5mm;
+  border-collapse: collapse;
+  break-inside: avoid;
+}
+th,
+td {
+  padding: 1.5mm 2.5mm;
+  border: 1px solid #c6d3e6;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  background: #eef3fa;
+  color: #1f4e8c;
+}
 .chapitre {
   break-before: page;
 }

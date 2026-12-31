@@ -48,7 +48,7 @@ import { VERSION_APPLI, VERSION_DATE } from "./version.js";
  *  @typedef {{ADRESSE: string, CLES: string[], info: ?VersionProposee, etat: string, zone: ?HTMLElement, _essai: number,
  *    _enCours: boolean, prefs: () => ReglagesDesMisesAJour, canaux: () => string[],
  *    choisir: (candidats: VersionProposee[]) => ?VersionProposee,
- *    regler: (modifier: (reglages: ReglagesDesMisesAJour) => void) => void, edition: () => string, nomFichier: () => string,
+ *    regler: (modifier: (reglages: ReglagesDesMisesAJour) => void) => void, noter: (faits: {derniere?: number, annoncee?: string}) => void, edition: () => string, nomFichier: () => string,
  *    adresse: () => string, decouper: typeof decouperNumero, comparer: typeof comparerNumeros,
  *    comparerPreversions: typeof comparerPreversions, libelle: typeof libelleDuNumero,
  *    empreinte: (octets: ArrayBuffer | Uint8Array<ArrayBuffer>) => Promise<string>,
@@ -111,6 +111,12 @@ const MiseAJour = {
     modifier(reglages);
     Prefs.ecrire({ maj: reglages });
   },
+  /** Retient ce que Glacis vient de faire de lui-même (recherche faite, version annoncée). Sans le dossier de la classe, non :
+   *  à son retour, cette note passerait pour un réglage changé ici, et s'opposerait à celle d'un autre ordinateur.
+   *  @param {{derniere?: number, annoncee?: string}} faits */
+  noter(faits) {
+    if (!Dossier.enAttente()) this.regler(reglages => Object.assign(reglages, faits));
+  },
   edition() {
     return EDITION === "remplacant" ? "remplacant" : "classe";
   },
@@ -172,16 +178,15 @@ const MiseAJour = {
       const reglages = this.prefs(),
         canaux = this.canaux(),
         candidats = AppliBureau.actif ? await this.candidatsBureau(canaux) : await this.candidatsPage(canaux);
-      this.info = this.choisir(candidats);
-      this.regler(reglages => (reglages.derniere = Date.now()));
-      const neuve = this.neuve();
+      const proposee = /** @type {VersionProposee} */ (this.info = this.choisir(candidats)), // null : aucune, donc rien de neuf
+        neuve = this.neuve();
+      this.noter({ derniere: Date.now() });
       this.etat = this.etatApresRecherche(neuve, reglages.essais);
-      if (neuve && silencieux && !accueil && reglages.annoncee !== /** @type {VersionProposee} */ (this.info).version) {
-        const version = /** @type {VersionProposee} */ (this.info).version; // posée : une version neuve vient d'être trouvée
+      if (neuve && silencieux && !accueil && reglages.annoncee !== proposee.version) {
         toast(
-          `Nouvelle version de Glacis : ${this.libelle(version)}. Elle vous sera proposée à la prochaine ouverture, sur l'écran d'accueil (ou Réglages › Mises à jour).`
+          `Nouvelle version de Glacis : ${this.libelle(proposee.version)}. Elle vous sera proposée à la prochaine ouverture, sur l'écran d'accueil (ou Réglages › Mises à jour).`
         );
-        this.regler(reglages => (reglages.annoncee = version));
+        this.noter({ annoncee: proposee.version });
       }
       if (!silencieux) toast(this.etat);
       return neuve;

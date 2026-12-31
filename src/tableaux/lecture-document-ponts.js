@@ -1,6 +1,6 @@
-/* Tableau « Lecture », vue « Document » : le texte d'un aperçu Word ou LibreOffice, et les ponts dessinés sous ses
-   syllabes.
-   Couche : fonctions (tableaux/) ; découpe par lecture/couleurs-du-texte.js.
+/* Tableau « Lecture », vue « Document » : le texte d'un aperçu Word ou LibreOffice, la place de ses mots, et les ponts
+   dessinés sous ses syllabes.
+   Couche : fonctions (tableaux/) ; découpe par lecture/ (couleurs-du-texte.js, mots-choisis.js).
    Données : aucune.
    Accroches : aucune ; employé par lecture-document-bureau.js.
    Pourquoi ainsi : ni Word ni LibreOffice ne savent garder un pont arrondi. À l'écran, il est dessiné par-dessus la
@@ -8,8 +8,16 @@
      couleur de sa syllabe (texte clair, paragraphe laissé tel quel) n'a pas de pont. */
 import { couleursDuTexte } from "../lecture/couleurs-du-texte.js";
 import { estSombreEcrite } from "../lecture/encre-sombre.js";
+import { accorderLesMots, couleursDesMotsChoisis } from "../lecture/mots-choisis.js";
+import { lireTeinte } from "../lecture/teintes.js";
+import { enHexadecimal } from "./lecture-couleurs.js";
 
-/** @typedef {import("../lecture/couleurs-du-texte.js").ReglagesDesCouleurs} ReglagesDesCouleurs */
+/** @typedef {import("../lecture/mots-choisis.js").MotDuDocument} MotDuDocument */
+/** @typedef {import("./lecture-document-gestes.js").MotDeLApercu} MotDeLApercu */
+/** Ce que l'aperçu dessine. couleurs : les couleurs et le découpage ; epargnes : les paragraphes laissés tels quels ;
+ *  choisis : les seuls mots à préparer (null : tous) ; mots : ceux que le coloriage a lus dans le fichier.
+ *  @typedef {{couleurs: import("../lecture/couleurs-du-texte.js").ReglagesDesCouleurs, epargnes: number[],
+ *    choisis: ?import("../lecture/mots-choisis.js").MotsChoisis, mots: MotDuDocument[]}} ReglagesDesPonts */
 /** Un nœud de texte et sa place dans son paragraphe. @typedef {{noeud: Text, debut: number}} PlaceDuTexte */
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -46,47 +54,137 @@ function motDuBloc(bloc, noeud, rang) {
   );
 }
 
-/** Une couleur calculée par le navigateur (« rgb(29, 95, 208) »), écrite « #1d5fd0 ». @param {string} couleur */
-const enHexadecimal = couleur =>
-  "#" +
-  (couleur.match(/\d+/g) ?? [])
-    .slice(0, 3)
-    .map(part => Number(part).toString(16).padStart(2, "0"))
-    .join("");
+/** Les mots du fichier, paragraphe par paragraphe. @param {MotDuDocument[]} mots */
+function motsParLieu(mots) {
+  /** @type {Map<number, MotDuDocument[]>} */
+  const parLieu = new Map();
+  for (const mot of mots) {
+    const duLieu = parLieu.get(mot.lieu);
+    if (duLieu) duLieu.push(mot);
+    else parLieu.set(mot.lieu, [mot]);
+  }
+  return parLieu;
+}
 
-/** Dessine les ponts d'une feuille, affichée à l'échelle 1. @param {HTMLElement} feuille @param {ReglagesDesCouleurs} reglages
- *  @param {Set<number>} epargnes les paragraphes laissés tels quels */
-function dessinerLesPonts(feuille, reglages, epargnes) {
+/** Les mots des feuilles, et leur place. Un mot de l'aperçu sans pareil dans le fichier y est noté absent.
+ *  La place d'un mot se mesure à la première demande : une feuille cachée n'en a pas.
+ *  @param {HTMLElement[]} feuilles @param {MotDuDocument[]} duFichier
+ *  @returns {import("./lecture-document-gestes.js").MotsAffiches} */
+function motsDesFeuilles(feuilles, duFichier) {
+  const parLieu = motsParLieu(duFichier),
+    /** @type {Map<MotDeLApercu, Range>} */
+    etendues = new Map(),
+    /** @type {Map<MotDeLApercu, import("./lecture-document-gestes.js").CadreDeFeuille[]>} */
+    cadres = new Map();
+  feuilles.forEach((feuille, rang) => {
+    for (const bloc of /** @type {NodeListOf<HTMLElement>} */ (feuille.querySelectorAll("[data-paragraphe]"))) {
+      const lieu = Number(bloc.dataset.paragraphe),
+        { texte, places } = texteDuBloc(bloc),
+        { mots } = couleursDuTexte(texte, { syllabes: [] });
+      accorderLesMots(
+        mots.map(({ mot }) => mot),
+        parLieu.get(lieu) ?? []
+      ).forEach((mot, numero) => {
+        const { mot: affiche, debut, fin } = mots[numero],
+          absent = { mot: affiche, lieu, rang: -1, clair: false, absent: true };
+        etendues.set({ ...(mot ?? absent), feuille: rang }, etendueDuTexte(places, debut, fin));
+      });
+    }
+  });
+  return {
+    feuilles,
+    mots: [...etendues.keys()],
+    /** Où un mot est écrit sur sa feuille ; mesuré une seule fois. */
+    cadresDe: mot => {
+      const connus = cadres.get(mot),
+        etendue = etendues.get(mot);
+      if (connus?.length || !etendue) return connus ?? [];
+      const { left, top, width, height } = feuilles[mot.feuille].getBoundingClientRect(),
+        mesures = lignesDe(etendue).map(ligne => ({
+          x: (ligne.left - left) / width,
+          y: (ligne.top - top) / height,
+          x2: (ligne.right - left) / width,
+          y2: (ligne.bottom - top) / height,
+        }));
+      cadres.set(mot, mesures);
+      return mesures;
+    },
+  };
+}
+
+/** Une suite de caractères d'un paragraphe de l'aperçu. @param {PlaceDuTexte[]} places @param {number} debut
+ *  @param {number} fin (exclue) @returns {Range} */
+function etendueDuTexte(places, debut, fin) {
+  const etendue = document.createRange(),
+    premier = places.findLast(place => place.debut <= debut) ?? places[0],
+    dernier = places.findLast(place => place.debut < fin) ?? places[0];
+  etendue.setStart(premier.noeud, debut - premier.debut);
+  etendue.setEnd(dernier.noeud, fin - dernier.debut);
+  return etendue;
+}
+
+/** Les cadres d'un mot à l'écran, un par ligne : ses syllabes coloriées en donnent plusieurs, qui se touchent.
+ *  @param {Range} etendue @returns {DOMRect[]} */
+function lignesDe(etendue) {
+  /** @type {DOMRect[]} */
+  const lignes = [];
+  for (const cadre of etendue.getClientRects()) {
+    if (!cadre.width) continue;
+    const derniere = lignes.at(-1);
+    if (derniere && cadre.left >= derniere.left && Math.abs(cadre.bottom - derniere.bottom) < derniere.height / 2)
+      lignes[lignes.length - 1] = DOMRect.fromRect({
+        x: derniere.left,
+        y: Math.min(derniere.top, cadre.top),
+        width: Math.max(derniere.right, cadre.right) - derniere.left,
+        height: Math.max(derniere.bottom, cadre.bottom) - Math.min(derniere.top, cadre.top),
+      });
+    else lignes.push(cadre);
+  }
+  return lignes;
+}
+
+/** Dessine les ponts d'une feuille, affichée à l'échelle 1. @param {HTMLElement} feuille @param {ReglagesDesPonts} reglages */
+function dessinerLesPonts(feuille, { couleurs, epargnes, choisis, mots }) {
   const dessin = document.createElementNS(SVG_NS, "svg"),
-    { left, top } = feuille.getBoundingClientRect();
+    { left, top } = feuille.getBoundingClientRect(),
+    duFichier = motsParLieu(mots);
   dessin.classList.add("pontsDuDocument");
   dessin.setAttribute("aria-hidden", "true");
   for (const bloc of /** @type {NodeListOf<HTMLElement>} */ (feuille.querySelectorAll("[data-paragraphe]"))) {
-    if (epargnes.has(Number(bloc.dataset.paragraphe))) continue;
-    const { texte, places } = texteDuBloc(bloc);
-    for (const { debut, fin, teinte } of couleursDuTexte(texte, reglages).syllabes) {
-      const cadre = cadreDeLaSyllabe(places, debut, fin, reglages.syllabes.length ? teinte : null);
-      if (cadre) dessin.append(pont(cadre, left, top, teinte));
+    const lieu = Number(bloc.dataset.paragraphe);
+    if (epargnes.includes(lieu) || (choisis && !choisis[lieu])) continue;
+    const { texte, places } = texteDuBloc(bloc),
+      poses = choisis && { [lieu]: posesDeLApercu(texte, choisis[lieu], duFichier.get(lieu) ?? []) };
+    for (const { debut, fin, teinte, coloriee } of couleursDesMotsChoisis(texte, couleurs, poses, lieu).syllabes) {
+      const { couleur } = lireTeinte(teinte),
+        cadre = cadreDeLaSyllabe(places, debut, fin, coloriee ? couleur : null);
+      if (cadre) dessin.append(pont(cadre, left, top, couleur));
     }
   }
   feuille.append(dessin);
+}
+
+/** Les poses d'un paragraphe, au rang que leurs mots ont dans l'aperçu. @param {string} texte
+ *  @param {import("../lecture/mots-choisis.js").MotsDUnLieu} choisis @param {MotDuDocument[]} duFichier */
+function posesDeLApercu(texte, choisis, duFichier) {
+  const affiches = couleursDuTexte(texte, { syllabes: [] }).mots.map(({ mot }) => mot);
+  return Object.fromEntries(
+    accorderLesMots(affiches, duFichier).flatMap((mot, rang) =>
+      mot && choisis[mot.rang] ? [[rang, choisis[mot.rang]]] : []
+    )
+  );
 }
 
 /** Où une syllabe est affichée ; null si elle est coupée par la fin d'une ligne, ou si l'écriture n'a pas été coloriée.
  *  @param {PlaceDuTexte[]} places @param {number} debut @param {number} fin @param {?string} teinte sa couleur (null :
  *    l'écriture a gardé son encre) @returns {?DOMRect} */
 function cadreDeLaSyllabe(places, debut, fin, teinte) {
-  /** Le nœud qui porte un caractère. @param {number} rang */
-  const lieu = rang => places.findLast(place => place.debut <= rang);
-  const premier = lieu(debut),
-    dernier = lieu(fin - 1);
-  if (!premier?.noeud.parentElement || !dernier) return null;
-  const encre = enHexadecimal(getComputedStyle(premier.noeud.parentElement).color);
+  const porteur = places.findLast(place => place.debut <= debut)?.noeud.parentElement;
+  if (!porteur) return null;
+  const encre = enHexadecimal(getComputedStyle(porteur).color);
   if (teinte ? encre !== teinte.toLowerCase() : !estSombreEcrite(encre)) return null;
-  const etendue = document.createRange();
-  etendue.setStart(premier.noeud, debut - premier.debut);
-  etendue.setEnd(dernier.noeud, fin - dernier.debut);
-  const cadres = [...etendue.getClientRects()].filter(({ width }) => width > 0),
+  const etendue = etendueDuTexte(places, debut, fin),
+    cadres = [...etendue.getClientRects()].filter(({ width }) => width > 0),
     tout = etendue.getBoundingClientRect();
   if (!cadres.length || tout.height > cadres[0].height * 1.6) return null;
   return tout;
@@ -114,4 +212,4 @@ function pont(cadre, gauche, haut, teinte) {
   return trace;
 }
 
-export { motDuBloc, dessinerLesPonts };
+export { motDuBloc, motsDesFeuilles, dessinerLesPonts };

@@ -18,6 +18,7 @@ on les glisse. Le total s'affiche en haut (**Sur le tapis**). L'œil cache ou mo
 - **Un prix** propose un prix au hasard à payer avec les pièces et les billets ; on peut **vérifier le paiement**.
 - **Échanger** remplace 10 pièces ou billets identiques par 1 qui vaut autant ; **Casser** fait l'inverse.
 - **Ranger** met les billets en haut et les pièces dessous, par valeur.
+- **↶** (ou `Ctrl+Z`) annule le dernier geste, même **Vider le tapis** : les pièces reviennent à leur place.
 - Le rouage ajoute les **centimes** et les billets de **200 €** et **500 €**.
 
 ## La balance à plateaux

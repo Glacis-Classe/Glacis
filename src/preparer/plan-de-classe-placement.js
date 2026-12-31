@@ -5,6 +5,7 @@
    Accroches : aucune.
    Pourquoi ainsi : le calcul du placement se lit à part du dessin et des réglages. */
 
+import { ModeRemplacant } from "../coeur/edition.js";
 import { toast } from "../coeur/messages.js";
 import { html } from "../coeur/page.js";
 import { A4 } from "../documents/fiche-a4.js";
@@ -237,6 +238,8 @@ Plan.declarerPartie(
     /** Dit le résultat : les règles obligatoires impossibles, ou le nombre de souhaits non respectés. @param {CoutDuPlacement} best */
     annoncerPlacement(best) {
       const obligatoires = best.viol.filter(regle => regle.force === "obligatoire");
+      if (obligatoires.length && ModeRemplacant.actif())
+        return toast("Les règles de l'enseignant ne peuvent pas toutes être respectées ensemble.", "warn", 12000);
       if (obligatoires.length) {
         const phrases = obligatoires.map((regle, rang) => html`${rang ? " ; " : ""}${this.texteRegle(regle)}`);
         return toast(html`Règles impossibles à respecter toutes ensemble : ${phrases}.`, "warn", 12000);

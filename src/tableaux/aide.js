@@ -93,7 +93,17 @@ const BULLES = {
   ],
   lecture: [
     ["#vueDesTableaux [data-lecture-mode]", "Syllabes écrites, ou syllabes orales (celles que l'on entend)."],
-    ["#lectureCouleurs", "Les couleurs des syllabes : deux, trois, ou aucune."],
+    ["#vueDesTableaux [data-lecture-etendue]", "Préparer toute la fiche, ou seulement le texte que tu choisis."],
+    [
+      "#vueDesTableaux [data-lecture-geste]",
+      "Choisir mot à mot (toucher un mot, glisser sur plusieurs) ou d'un rectangle. Refaire le geste enlève.",
+    ],
+    ["#lecturePose", "Ce que tu poses sur le texte : des couleurs, des ponts, ou les deux."],
+    ["#lectureCouleurs", "Les couleurs des syllabes : deux ou trois (et aucune, pour un texte)."],
+    [
+      "#vueDesTableaux [data-lecture-impression]",
+      "En noir et blanc, les syllabes sont noires puis creuses (sur un fond gris dans un Word) : elles restent lisibles.",
+    ],
     ["#lectureTeintes", "Choisir tes couleurs pour les syllabes et les lettres muettes."],
     ["#lectureBlocs", "Garder « feuille » ou la fin de « lunette » d'un seul tenant, comme dans Lecture Piano."],
     ["#lecturePolice", "L'écriture du texte : script, cursive ou capitales."],

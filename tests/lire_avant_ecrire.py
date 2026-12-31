@@ -20,7 +20,7 @@ APPEL_PREVU = {
     "matin": {"absents": ["Alice"], "valide": None},
     "apm": None,
     "retards": {"matin": [], "apm": []},
-    "motifs": {"Alice": {"motif": "Rendez-vous médical"}},
+    "motifs": {"Alice": {"motif": "Motif donné"}},
 }
 
 
@@ -64,7 +64,7 @@ async def nuit_en_veille(page):
     fichier = await page.evaluate(LIRE, VENDREDI)
     verifier(
         sorted(fichier["appel"]["matin"]["absents"]) == ["Alice", "Bruno"]
-        and fichier["appel"]["motifs"].get("Alice", {}).get("motif") == "Rendez-vous médical"
+        and fichier["appel"]["motifs"].get("Alice", {}).get("motif") == "Motif donné"
         and fichier.get("consignes") == {"1": {"CP": "Lire"}},
         f"après l'appel, le fichier garde Alice, son motif et les consignes ({fichier})",
     )

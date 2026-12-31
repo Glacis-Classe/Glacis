@@ -39,8 +39,11 @@
   font-weight: 800;
   color: var(--accent);
 }
-.explorerTitre svg.iconeSvg {
-  font-size: 1.15em;
+/* la mosaïque du dock, comme les autres fenêtres portent la tuile de leur bouton */
+.explorerTitre .dessinOutil {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
 }
 .explorerRecherche {
   flex: 1;

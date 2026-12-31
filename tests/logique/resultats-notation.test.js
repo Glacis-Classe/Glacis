@@ -15,7 +15,6 @@ import "../../src/resultats/resultats-competence.js";
 import "../../src/resultats/resultats-notation.js";
 import "../../src/resultats/resultats-organiser.js";
 import "../../src/resultats/appreciations-ecran.js";
-import "../../src/resultats/appreciations-livret.js";
 import "../../src/resultats/appreciations-redaction.js";
 import "../../src/resultats/propositions-analyse.js";
 
@@ -47,6 +46,7 @@ bloc("réglages : valeurs, seuils et options complétés sans écraser ce qui es
     "coefficients et calque : désactivés tant qu'on ne les choisit pas"
   );
   egal(reglages.libelles, {});
+  egal(reglages.langue, "anglais", "la langue vivante de la classe, tant qu'elle n'est pas choisie");
   grille([], {}, { avecD: false });
   egal(Resultats.reg().avecD, false, "un choix « sans dépassé » est gardé");
 });
@@ -211,6 +211,14 @@ bloc("poser un code : enregistré avec la date du jour, un code vide l'efface", 
   egal(Resultats.codeDe("inconnue", "Alice"), "");
   egal(Resultats.discInfo("maths").n, "Mathématiques");
   egal(Resultats.discInfo("zzz").k, "autre", "discipline inconnue : « autre »");
+});
+bloc("poser un code : un ancien élève en reçoit encore un ; un prénom qui n'est plus dans Glacis, jamais", () => {
+  grille([competenceDe("a", "maths", "a")]);
+  Store.memoire.eleves = { liste: [...ELEVES], anciens: ["Zéphyr"] };
+  egal([Resultats.poser("a", "Zéphyr", "A"), Resultats.codeDe("a", "Zéphyr")], [true, "A"]);
+  egal(Resultats.poser("a", "Yanis", "A"), false, "la case ne prend pas ce code");
+  egal(Object.keys(Resultats.donnees().evals.a), ["Zéphyr"]);
+  Store.memoire.eleves = { liste: [...ELEVES] };
 });
 bloc("contrôle des réglages saisis : sigles, seuils et valeurs qui montent", () => {
   /* partir de réglages corrects, puis gâter un seul point à la fois : le message dit lequel */

@@ -4225,7 +4225,7 @@
    "idx": 0,
    "materiel": "cubes",
    "max": 59,
-   "message": "Touche une barre pour l'ouvrir : les dix cubes partent en vrac, la dizaine reste là.",
+   "message": "",
    "mode": "manipuler",
    "panneau": false,
    "points": "",
@@ -4450,7 +4450,7 @@
    "idx": 0,
    "materiel": "cubes",
    "max": 59,
-   "message": "Touche une barre pour l'ouvrir : les dix cubes partent en vrac, la dizaine reste là.",
+   "message": "",
    "mode": "manipuler",
    "panneau": false,
    "points": "",
@@ -4482,7 +4482,7 @@
    "idx": 0,
    "materiel": "cubes",
    "max": 59,
-   "message": "Touche une barre pour l'ouvrir : les dix cubes partent en vrac, la dizaine reste là.",
+   "message": "",
    "mode": "manipuler",
    "panneau": false,
    "points": "",
@@ -7394,7 +7394,7 @@
    "resultat": "Qui va être choisi ?",
    "taille": null
   },
-  "effet": 5,
+  "effet": 6,
   "fenetres": [
    "panneau-tirage"
   ],
@@ -8748,7 +8748,7 @@
    "heure": "6:0",
    "heureEcrite": false,
    "presentation": "cp",
-   "texte": "? h ??Quelle heure est-il ? « Heure cachée » pour vérifier.",
+   "texte": "? h ??Quelle heure est-il ? « Heure écrite » pour vérifier.",
    "verdict": null
   },
   "fenetres": [
@@ -8769,7 +8769,7 @@
    "heure": "9:0",
    "heureEcrite": false,
    "presentation": "cp",
-   "texte": "? h ??Quelle heure est-il ? « Heure cachée » pour vérifier.",
+   "texte": "? h ??Quelle heure est-il ? « Heure écrite » pour vérifier.",
    "verdict": null
   },
   "fenetres": [
@@ -10927,7 +10927,7 @@
    "valeurs": "",
    "verdict": ""
   },
-  "effet": 9,
+  "effet": 10,
   "fenetres": [
    "panneau-monnaie"
   ],
@@ -10972,6 +10972,29 @@
    "total": "Sur le tapis : 10 €",
    "totalAffiche": true,
    "valeurs": "1000",
+   "verdict": ""
+  },
+  "fenetres": [
+   "panneau-monnaie"
+  ],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "monnaie-outil.annuler": {
+  "dialogues": [],
+  "ecran": {
+   "centimes": false,
+   "grands": false,
+   "note": "",
+   "outil": null,
+   "pieces": 3,
+   "prix": false,
+   "reserve": 7,
+   "total": "Sur le tapis : 3 €",
+   "totalAffiche": true,
+   "valeurs": "100,100,100",
    "verdict": ""
   },
   "fenetres": [
@@ -14803,6 +14826,36 @@
   "menus": [],
   "messages": []
  },
+ "numeration.projecteur": {
+  "dialogues": [],
+  "ecran": {
+   "bande": true,
+   "bandeA": 20,
+   "bandeDe": 0,
+   "cache": false,
+   "choisis": 0,
+   "colories": 0,
+   "dizaines": 1,
+   "encre": null,
+   "epingle": true,
+   "formePaquet": "libre",
+   "lignesLibres": "",
+   "niveau": "d",
+   "nombre": 13,
+   "outil": "deplacer",
+   "pinceau": null,
+   "seances": 0,
+   "tableau": true,
+   "taille": 1,
+   "unites": 3
+  },
+  "effet": true,
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
  "numeration.rang-moins": {
   "dialogues": [],
   "ecran": {
@@ -16774,24 +16827,7 @@
    "periode": 0,
    "vue": "appr"
   },
-  "effet": 3,
-  "fenetres": [],
-  "impression": null,
-  "impressions": 0,
-  "menus": [],
-  "messages": []
- },
- "res-appr.livret": {
-  "dialogues": [
-   "Livret scolaire (LSU) : informations"
-  ],
-  "ecran": {
-   "actifs": "P2|Par élève",
-   "fenetres": 1,
-   "mode": "eval",
-   "periode": 0,
-   "vue": "appr"
-  },
+  "effet": 2,
   "fenetres": [],
   "impression": null,
   "impressions": 0,
@@ -17303,7 +17339,7 @@
  },
  "rituel-calcul.imprimer": {
   "dialogues": [
-   "🖨 Imprimer : Calcul mental · Compléter "
+   "Imprimer : Calcul mental · Compléter à 1"
   ],
   "ecran": {
    "activite": "calcul",
@@ -18371,7 +18407,7 @@
  },
  "rituel-fleur.imprimer": {
   "dialogues": [
-   "🖨 Imprimer : la fleur des nombres"
+   "Imprimer : la fleur des nombres"
   ],
   "ecran": {
    "coeur": "on",
@@ -18858,7 +18894,7 @@
  },
  "rituel-lecture.imprimer": {
   "dialogues": [
-   "🖨 Imprimer : lecture de mots"
+   "Imprimer : lecture de mots"
   ],
   "ecran": {
    "duree": "0",
@@ -19545,7 +19581,7 @@
  },
  "rituel-nombre.imprimer": {
   "dialogues": [
-   "🖨 Imprimer : Nombre du jour"
+   "Imprimer : Nombre du jour"
   ],
   "ecran": {
    "cartes": 4,
@@ -20117,7 +20153,7 @@
  },
  "rituel-pb.imprimer": {
   "dialogues": [
-   "🖨 Imprimer : Problème · CP · période 2"
+   "Imprimer : Problème · CP · période 2"
   ],
   "ecran": {
    "aides": "",
@@ -21101,6 +21137,114 @@
    "opsEtape": 0,
    "posesBlanc": 0,
    "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":2,\"ponts\":true,\"muettes\":true,\"eFinal\":true,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\"},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
+   "retablir": false,
+   "seances": 0,
+   "texteLecture": "",
+   "titreOps": "",
+   "type": "lecture"
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-lecture.document-etendue": {
+  "dialogues": [],
+  "ecran": {
+   "annuler": true,
+   "ecriture": "null",
+   "fichiers": 0,
+   "geoPosees": 0,
+   "geoSel": 0,
+   "ops": "[]",
+   "opsEtape": 0,
+   "posesBlanc": 0,
+   "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":2,\"ponts\":true,\"muettes\":true,\"eFinal\":true,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\",\"affichage\":\"document\"},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
+   "retablir": false,
+   "seances": 0,
+   "texteLecture": "",
+   "titreOps": "",
+   "type": "lecture"
+  },
+  "effet": [
+   "Tout : false",
+   "Ce que je choisis : true",
+   "Mot à mot : true",
+   "Un rectangle : false"
+  ],
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-lecture.document-geste": {
+  "dialogues": [],
+  "ecran": {
+   "annuler": true,
+   "ecriture": "null",
+   "fichiers": 0,
+   "geoPosees": 0,
+   "geoSel": 0,
+   "ops": "[]",
+   "opsEtape": 0,
+   "posesBlanc": 0,
+   "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":2,\"ponts\":true,\"muettes\":true,\"eFinal\":true,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\",\"affichage\":\"document\"},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
+   "retablir": false,
+   "seances": 0,
+   "texteLecture": "",
+   "titreOps": "",
+   "type": "lecture"
+  },
+  "effet": [
+   "Tout : false",
+   "Ce que je choisis : true",
+   "Mot à mot : false",
+   "Un rectangle : true"
+  ],
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-lecture.document-impression": {
+  "dialogues": [],
+  "ecran": {
+   "annuler": true,
+   "ecriture": "null",
+   "fichiers": 0,
+   "geoPosees": 0,
+   "geoSel": 0,
+   "ops": "[]",
+   "opsEtape": 0,
+   "posesBlanc": 0,
+   "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":2,\"ponts\":true,\"muettes\":true,\"eFinal\":true,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\",\"affichage\":\"document\",\"impression\":\"noir\"},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
+   "retablir": false,
+   "seances": 0,
+   "texteLecture": "",
+   "titreOps": "",
+   "type": "lecture"
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-lecture.document-pose": {
+  "dialogues": [],
+  "ecran": {
+   "annuler": true,
+   "ecriture": "null",
+   "fichiers": 0,
+   "geoPosees": 0,
+   "geoSel": 0,
+   "ops": "[]",
+   "opsEtape": 0,
+   "posesBlanc": 0,
+   "prefs": "{\"type\":\"lecture\",\"lignes\":{\"taille\":6,\"marge\":true,\"feuille\":\"\",\"lignage\":\"seyes2\",\"cote\":\"droite\",\"aide\":true},\"maths\":{\"debut\":0,\"fin\":20,\"pas\":1,\"centaines\":false,\"quad\":false,\"numeration\":true,\"bande\":true,\"boites\":true,\"diz\":2,\"unites\":0,\"cent\":0,\"mill\":0},\"ops\":{\"colonnes\":2,\"signe\":\"+\",\"taille\":5.5,\"nombre\":2},\"couleursNum\":\"classique\",\"lecture\":{\"mode\":\"ecrites\",\"couleurs\":0,\"ponts\":true,\"muettes\":true,\"eFinal\":true,\"police\":\"script\",\"taille\":3,\"interligne\":2.2,\"source\":null,\"texte\":\"\",\"vue\":\"page\",\"affichage\":\"document\",\"alternance\":2},\"geometrie\":{\"figures\":[],\"quadrillage\":true,\"aimant\":true,\"couleur\":\"#2f6fd6\",\"plein\":false,\"mine\":\"crayon\",\"epaisseur\":2,\"ecartement\":3,\"zoom\":1}}",
    "retablir": false,
    "seances": 0,
    "texteLecture": "",
@@ -23617,12 +23761,12 @@
   "dialogues": [],
   "ecran": {
    "a": 40,
-   "affiche": "18 °C",
+   "affiche": "20 °C",
    "de": -20,
    "graduations": 5,
    "plage": "perso",
    "reperes": true,
-   "valeur": 18,
+   "valeur": 20,
    "valeurCachee": false
   },
   "fenetres": [

@@ -6,7 +6,7 @@
    Accroches : aucune.
    Pourquoi ainsi : la notice Word s'imprime à part, avec Word. La pochette reprend les textes que le remplaçant lit à son
      arrivée dans Glacis : ils ne s'écrivent qu'une fois, dans les Réglages. */
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { svg } from "../coeur/icones.js";
 import { elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -14,7 +14,8 @@ import { Store } from "../coeur/stockage.js";
 import { heureTexte, majuscule, minutesDepuisMinuit } from "../coeur/temps.js";
 import { ExportPdf } from "../documents/export-pdf.js";
 import { A4 } from "../documents/fiche-a4.js";
-import { badgeDuNiveau, coursDouble, eleves, nomClasse } from "../eleves/eleves-et-appel.js";
+import { badgeDuNiveau, coursDouble, nomClasse } from "../eleves/eleves-et-appel.js";
+import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 import { avecRetours, reperes } from "./arrivee.js";
 
 /** @typedef {import("../journee/edt-modele.js").CreneauDuPlan} CreneauDuPlan */
@@ -74,7 +75,7 @@ function pageDesReperes() {
 }
 /** Page 2 : les élèves, numérotés, et des cases à cocher. La hauteur des lignes suit l'effectif : tout tient sur une page. */
 function pageDesEleves() {
-  const liste = eleves(),
+  const liste = OrdreDesPrenoms.eleves("appel"),
     hauteur = Math.min(10, 235 / (liste.length + 2)).toFixed(1),
     titres = CASES_DES_ELEVES.map(titre => html`<th>${titre}</th>`),
     cases = CASES_DES_ELEVES.map(() => html`<td></td>`),
@@ -129,14 +130,14 @@ const Pochette = {
   },
   /** La fenêtre : ce que contient la pochette, où la ranger, Imprimer ou PDF. */
   ouvrir() {
-    Dialogue.ouvrir(
+    DialogueProtege.ouvrir(
       html`<h3>Pochette du remplaçant</h3>
         <p>Quatre pages A4, utiles sans ordinateur et sans code : les trois repères et votre mot, les élèves avec des cases à
         cocher, la semaine type, un compte rendu à remplir.</p>
         <p class="small">Elle contient les prénoms de vos élèves : rangez-la avec les PAI et détruisez-la en fin d'année.</p>
         <div class="boutonsDialogue"><button class="btn" data-annuler>Fermer</button><span style="flex:1"></span>\
 <button class="btn" data-pdf>${svg("pdf")} PDF</button>\
-<button class="btn actionPrincipale" data-imp>${svg("imprimante")} Imprimer</button></div>`,
+<button class="btn actionPrincipale" data-imp>${svg("imprimer")} Imprimer</button></div>`,
       (dialogue, fermer) => {
         elementExige("[data-annuler]", dialogue).onclick = () => fermer(null);
         const imprimer = elementExige("[data-imp]", dialogue);

@@ -9,21 +9,12 @@ import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { badgeDuNiveau, coursDouble, duNiveau, niveauxClasse } from "./eleves-et-appel.js";
+import { MOTIFS_D_ABSENCE } from "./motifs-de-l-appel.js";
 
 /** @typedef {import("./eleves-et-appel.js").AppelDuJour} AppelDuJour */
 /** @typedef {import("./eleves-et-appel.js").DemiAppel} DemiAppel */
 /** @typedef {import("./eleves-et-appel.js").NomDeDemi} NomDeDemi */
 
-/** Les motifs d'absence proposés. @type {string[]} */
-const MOTIFS = [
-  "Non précisé",
-  "Maladie",
-  "Rendez-vous médical",
-  "Raison familiale",
-  "Absence prévenue",
-  "Sans nouvelles",
-  "Autre",
-];
 /** Les deux demi-journées et leur nom. @type {Object<string, string>} */
 const DEMI = { matin: "Matin", apm: "Après-midi" };
 /** la liste sans cet élève
@@ -82,7 +73,13 @@ const apTagsNoms = (ins, abs, ret) =>
  *  @param {string} choisi
  *  @returns {string[]} */
 const apOptionsMotif = choisi =>
-  MOTIFS.map(motif => html`<option ${choisi === motif ? html`selected` : ""}>${motif}</option>`);
+  MOTIFS_D_ABSENCE.map(motif => html`<option ${choisi === motif ? html`selected` : ""}>${motif}</option>`);
+/** La fenêtre qui corrige l'appel d'un élève : ses demi-journées (déjà écrites), son motif, sa note.
+ *  @param {string[]} demiesHtml @param {string} motif @param {string} note la note enregistrée @returns {MorceauHtml} */
+const apHtmlCorriger = (demiesHtml, motif, note) => html`<div class="appelEditionJour">${demiesHtml}
+          <div class="ligne"><b style="width:7rem">Motif</b><select id="appelEditionMotif">${apOptionsMotif(motif)}</select></div>
+          <div class="ligne"><b style="width:7rem">Note</b><input type="text" id="appelEditionNote" aria-label="Note" value="${note}" placeholder="Ex. : mot des parents reçu" style="flex:1"></div>
+          <div class="boutonsDialogue"><button class="btn" id="appelEditionAnnuler">Annuler</button><button class="btn actionPrincipale" id="appelEditionEnregistrer">Enregistrer</button></div></div>`;
 /** un absent par ligne : motif à choisir (réservé à l'enseignant), bouton « Arrivé·e »
  *  @param {string[]} abs @param {AppelDuJour} appelJour @param {boolean} reserve vrai pour un remplaçant
  *  @returns {string[]} */
@@ -141,7 +138,7 @@ const apBarre = ({ demi, cour, x, ins, abs, touche, reserve }) => {
 function apHtmlPrevoir(noms, debut) {
   const aujourdhui = texteDeLaDate(maintenant()),
     choixEleve = noms.map(eleve => html`<option>${eleve}</option>`),
-    choixMotif = MOTIFS.map(
+    choixMotif = MOTIFS_D_ABSENCE.map(
       motif => html`<option${motif === "Absence prévenue" ? html` selected` : ""}>${motif}</option>`
     );
   const ligneEleve = html`<label>Élève <select id="appNom">${choixEleve}</select></label>`,
@@ -160,7 +157,7 @@ export {
   DEMI,
   apSans,
   apTagsNoms,
-  apOptionsMotif,
+  apHtmlCorriger,
   apLignesAbsents,
   apLignesRetards,
   apTitreAbsents,

@@ -120,9 +120,6 @@
       "important": 2,
       "rayon-en-dur": 1
     },
-    "src/lecture/syllabes.js": {
-      "complexity": 16
-    },
     "src/outils/balance.css": {
       "couleur-en-dur": 12
     },
@@ -194,7 +191,7 @@
       "couleur-en-dur": 5
     },
     "src/resultats/resultats.css": {
-      "couleur-en-dur": 26
+      "couleur-en-dur": 25
     },
     "src/rituels/cartes-flash.css": {
       "couleur-en-dur": 1

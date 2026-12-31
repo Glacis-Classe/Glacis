@@ -408,7 +408,7 @@ const Tableau = /** @type {TableauEntier} */ (
       <div class="dockOutils dockDesTableaux" id="dockDesOutils" role="toolbar" aria-label="Outils du tableau"></div><button type="button" class="languetteDeDock" id="languetteDuDock"
         aria-controls="dockDesOutils"
         aria-expanded="false"
-        aria-label="Afficher les outils du tableau" title="Les outils de ce tableau"></button>`;
+        aria-label="Afficher les outils du tableau"></button>`;
       /* le dock et sa lèvre vivent hors de la vue (directement dans la page) : ils restent collés au bas de l'écran,
        même pendant l'animation d'apparition de la vue */
       document.querySelectorAll("body > #dockDesOutils, body > #languetteDuDock").forEach(element => element.remove());

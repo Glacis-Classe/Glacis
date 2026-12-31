@@ -5,16 +5,20 @@
      de l'écran de départ, le bouton #chipRemp), les Réglages et l'assistant.
    Données : aucune ici : le mode (coeur/edition.js), le travail du remplaçant (coeur/travail-remplacant.js), la notice
      (notice-rangee.js) et le message (message.js) sont écrits par leurs modules.
-   Accroches : le message à la fin de la journée, inscrit auprès du déroulé (EcranJournee.declarerFin) ; la sortie, auprès de
+   Accroches : « storage », « pageshow », « focus », « visibilitychange » et Cadence.chaque(1) : une autre fenêtre de Glacis a engagé ou
+     quitté le mode ; le message à la fin de la journée, inscrit auprès du déroulé (EcranJournee.declarerFin) ; la sortie, auprès de
      « Données fermées » ; « rafraichir » (le bouton du haut suit le mode).
    Pourquoi ainsi : c'est une couche posée sur la page de la classe (et non plus une édition à part, 12 novembre 2026). Une
      seule table dit ce qui est ouvert (coeur/droits-acces.js) ; ce module n'en connaît rien et n'en décide rien. Le mode
-     dure, même si Glacis est fermé puis rouvert, jusqu'à ce que l'enseignant le quitte. */
+     dure, même si Glacis est fermé puis rouvert, jusqu'à ce que l'enseignant le quitte ; et il vaut pour toutes les fenêtres
+     de ce poste : chacune fait le passage entier, sans quoi l'une montrerait encore ce que l'autre vient de fermer. */
 import { demarre, demarrer, toutRafraichir } from "../coeur/application.js";
+import { Cadence } from "../coeur/cadence.js";
 import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { DonneesFermees } from "../coeur/donnees-fermees.js";
+import { EcransProteges } from "../coeur/ecrans-proteges.js";
 import { EDITION, ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { ouvrirMenuFlottant } from "../coeur/menu-flottant.js";
@@ -43,11 +47,40 @@ const Remplacant = {
   },
   /** « Je suis remplaçant·e » : engage le mode, démarre la classe, puis ouvre l'accueil du remplaçant. */
   async demarrer() {
-    await engagerLeMode();
-    this.montrerLeMode();
+    await this.confierLaClasse();
     if (demarre) toutRafraichir();
     else demarrer();
     setTimeout(() => this.infos("accueil"), 400);
+  },
+  /** Ferme ce que l'enseignant avait ouvert, en gardant pour lui le texte qu'il écrivait, puis engage le mode.
+   *  @param {boolean} [suite] une autre fenêtre l'a déjà engagé */
+  async confierLaClasse(suite = false) {
+    if (this.actif) return;
+    await engagerLeMode({ fermerLesEcrans: () => Code.fermerLesEcrans(), suite });
+    EcransProteges.refermerTout(); // les écrans qui se redessinent le font avec les règles du mode
+    this.montrerLeMode();
+  },
+  /** Une autre fenêtre de Glacis a engagé ou quitté le mode : celle-ci fait le même passage, et reste verrouillée si la classe a un
+   *  code. @returns {?Promise<void>} le passage en cours, ou null */
+  suivreLesAutresFenetres() {
+    if (!this._passage && ModeRemplacant.changeAilleurs())
+      this._passage = this.passerCommeLAutre()
+        .catch(erreur => Crochets.signaler("mode remplaçant", erreur))
+        .finally(() => (this._passage = null));
+    return this._passage;
+  },
+  /** Le passage que suit suivreLesAutresFenetres. @type {?Promise<void>} */
+  _passage: null,
+  /** Fait dans cette fenêtre ce qu'une autre vient de faire. */
+  async passerCommeLAutre() {
+    if (this.actif) {
+      Code.finirLaSaisie(); // ce que le remplaçant écrivait ici
+      await this.rendreLaClasse(true);
+    } else {
+      await this.confierLaClasse(true);
+      if (demarre) toutRafraichir();
+    }
+    if (!demarre) this.preparerLEcranDeDepart();
   },
   /** « Commencer » : l'enseignant ouvre sa classe. Son code, s'il en a un ; sinon, une question si un remplacement est en
    *  cours. Faux : on reste sur l'écran de départ. @returns {Promise<boolean>} */
@@ -72,11 +105,12 @@ const Remplacant = {
     this.montrerLeRetour();
     return true;
   },
-  /** Ferme les fenêtres ouvertes par le remplaçant et rend toutes ses données à l'enseignant. */
-  async rendreLaClasse() {
+  /** Ferme les fenêtres ouvertes par le remplaçant et rend toutes ses données à l'enseignant.
+   *  @param {boolean} [suite] une autre fenêtre les lui a déjà rendues */
+  async rendreLaClasse(suite = false) {
     document.querySelectorAll('[id^="panneau-"]').forEach(panneau => Panneaux.fermer(panneau.id.slice(8)));
     document.querySelector(".remplacantBulle")?.remove();
-    await quitterLeMode();
+    await quitterLeMode(suite);
     this.montrerLeMode();
   },
   /** L'écran de départ dit qui entre par où : un cadenas sur « Commencer » s'il y a un code, et ce qu'ouvre « Je suis
@@ -143,6 +177,11 @@ const Remplacant = {
 
 DonneesFermees.declarerSortie(() => Remplacant.quitter());
 Crochets.sur("rafraichir", () => Remplacant.montrerLeMode());
+/* l'autre fenêtre le dit tout de suite ; une fenêtre qui dormait l'apprend à son réveil, avant ses propres tâches */
+for (const reveil of ["storage", "pageshow", "focus"])
+  addEventListener(reveil, () => Remplacant.suivreLesAutresFenetres());
+document.addEventListener("visibilitychange", () => Remplacant.suivreLesAutresFenetres());
+Cadence.chaque(1, () => Remplacant.suivreLesAutresFenetres(), { sansAttendre: true });
 /* la journée finie, le remplaçant reçoit le message de fin après chaque geste (journee/deroule.js, Deroule.modifier) ;
    la journée n'importe pas ce module : c'est lui qui s'inscrit auprès d'elle */
 EcranJournee.declarerFin(() => {

@@ -14,6 +14,7 @@
      fonction, qui reçoit le fichier ouvert (W : le zip et les liens des images). */
 import {
   attributWord,
+  couleurDuFondWord,
   enfantsCorps,
   enfantWord,
   liensWord,
@@ -21,6 +22,9 @@ import {
   tousLesParagraphesWord,
 } from "../coeur/fichiers-word.js";
 import { esc } from "../coeur/page.js";
+import { estFondSombre } from "../lecture/encre-sombre.js";
+import { formeDeLaZone } from "../lecture/word-formes.js";
+import { lireLeTheme } from "../lecture/word-theme.js";
 
 const WORD_R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 /** @type {Readonly<Record<string, string>>} les noms de surlignage de Word et leur couleur */
@@ -62,13 +66,16 @@ function adresseDeLImage(octets, nom) {
   return adresseData(new Blob([/** @type {BlobPart} */ (octets)], { type }));
 }
 /** Le fichier Word ouvert : son archive, les adresses des images (identifiant de lien -> chemin dans l'archive) et le rang
- *  de chaque paragraphe. @typedef {{ zip: import("../coeur/xlsx-lecture.js").ArchiveZip, rels: Object<string, string>,
- *    rangs: Map<Element, number> }} ContexteWord */
+ *  de chaque paragraphe, les couleurs du thème. @typedef {{ zip: import("../coeur/xlsx-lecture.js").ArchiveZip,
+ *    rels: Object<string, string>, rangs: Map<Element, number>, theme: import("../lecture/word-theme.js").ThemeWord }} ContexteWord */
 
-/** Le fond d'un paragraphe ou d'une case (w:shd), en CSS, ou rien. @param {Element | null | undefined} proprietes */
+/** Le fond d'un paragraphe, d'une case ou d'un texte (w:shd), en CSS, ou rien. Un fond plein ou une trame serrée
+ *  est noire le plus souvent, et Word y écrit en blanc sans le dire : foncés, l'aperçu les laisse de côté. @param {Element | null | undefined} proprietes */
 function wordFond(proprietes) {
-  const fond = attributWord(enfantWord(proprietes, "shd"), "fill") ?? "";
-  return /^[0-9a-f]{6}$/i.test(fond) ? `background:#${fond}` : "";
+  const sorte = attributWord(enfantWord(proprietes, "shd"), "val") ?? "",
+    couleur = couleurDuFondWord(proprietes),
+    laisse = /^(?:solid|pct[5-9]\d)$/.test(sorte) && estFondSombre(couleur ?? "");
+  return couleur && !laisse ? `background:#${couleur}` : "";
 }
 
 /** L'image d'un dessin Word : retrouvée dans le fichier .docx, rendue en balise <img> (ou rien si elle manque).
@@ -92,27 +99,44 @@ async function wordImage(contexte, dessin) {
   // mémoire à chaque document Word affiché) ; une adresse data: disparaît avec l'image
   return `<img src="${await adresseDeLImage(octets, cible)}"${largeur} alt="">`;
 }
-/** La mise en forme d'un morceau de texte (w:rPr) : taille, couleur, surlignage, gras, italique, souligné, barré.
+/** Les propriétés d'un texte de Word qui se rendent par une balise : son nom, le début et la fin en HTML. */
+const ALLURES_WORD = [
+  ["b", "<b>", "</b>"],
+  ["i", "<i>", "</i>"],
+  ["outline", '<span class="lettresCreuses">', "</span>"],
+];
+/** Vrai si une propriété est présente et pas désactivée (« 0 » ou « false »). @param {Element} proprietes
+ *  @param {string} nom */
+function proprieteActive(proprietes, nom) {
+  const propriete = enfantWord(proprietes, nom);
+  return !!propriete && !["0", "false"].includes(attributWord(propriete, "val") ?? "");
+}
+/** Le style d'un morceau de texte, en CSS : taille, couleur, surlignage ou fond. @param {Element} proprietes w:rPr
+ *  @returns {string[]} */
+function wordStyles(proprietes) {
+  const styles = [],
+    taille = Number(attributWord(enfantWord(proprietes, "sz"), "val")),
+    couleur = attributWord(enfantWord(proprietes, "color"), "val") ?? "",
+    couleurEcrite = /^[0-9a-f]{6}$/i.test(couleur),
+    surlignage = attributWord(enfantWord(proprietes, "highlight"), "val") ?? "";
+  if (taille > 0 && taille < 4000) styles.push(`font-size:${(taille / 2 / 12).toFixed(2)}em`);
+  if (couleurEcrite) styles.push(`color:#${couleur}`);
+  if (Object.hasOwn(WORD_SURLIGNAGE, surlignage)) styles.push(`background:${WORD_SURLIGNAGE[surlignage]}`);
+  // sans couleur écrite, Word passe au blanc sur un fond foncé : l'aperçu ne le sait pas, et laisse ce fond de côté
+  else if (couleurEcrite) styles.push(wordFond(proprietes));
+  if (enfantWord(proprietes, "b") && !proprieteActive(proprietes, "b")) styles.push("font-weight:normal"); // un titre
+  return styles.filter(Boolean);
+}
+/** La mise en forme d'un morceau de texte (w:rPr) : son style, puis gras, italique, creux, souligné, barré.
  *  @param {Element} proprietes @param {string} texteHtml le texte déjà en HTML @returns {string} */
 function wordMiseEnForme(proprietes, texteHtml) {
+  const styles = wordStyles(proprietes);
   let contenuHtml = texteHtml;
-  const styles = [],
-    taille = attributWord(enfantWord(proprietes, "sz"), "val"),
-    couleur = attributWord(enfantWord(proprietes, "color"), "val"),
-    surlignage = attributWord(enfantWord(proprietes, "highlight"), "val");
-  if (Number(taille) > 0 && Number(taille) < 4000) styles.push(`font-size:${(Number(taille) / 2 / 12).toFixed(2)}em`);
-  if (/^[0-9a-f]{6}$/i.test(couleur || "")) styles.push(`color:#${couleur}`);
-  if (Object.hasOwn(WORD_SURLIGNAGE, surlignage || "")) styles.push(`background:${WORD_SURLIGNAGE[surlignage || ""]}`);
-  /** Vrai si la propriété est présente et pas désactivée (« 0 » ou « false »). @param {string} nomPropriete */
-  const actif = nomPropriete => {
-    const propriete = enfantWord(proprietes, nomPropriete);
-    return !!propriete && !["0", "false"].includes(attributWord(propriete, "val") ?? "");
-  };
-  if (actif("b")) contenuHtml = `<b>${contenuHtml}</b>`;
-  if (actif("i")) contenuHtml = `<i>${contenuHtml}</i>`;
+  for (const [nomPropriete, debutHtml, finHtml] of ALLURES_WORD)
+    if (proprieteActive(proprietes, nomPropriete)) contenuHtml = debutHtml + contenuHtml + finHtml;
   if (enfantWord(proprietes, "u") && attributWord(enfantWord(proprietes, "u"), "val") !== "none")
     contenuHtml = `<u>${contenuHtml}</u>`;
-  if (actif("strike")) contenuHtml = `<s>${contenuHtml}</s>`;
+  if (proprieteActive(proprietes, "strike")) contenuHtml = `<s>${contenuHtml}</s>`;
   return styles.length ? `<span style="${styles.join(";")}">${contenuHtml}</span>` : contenuHtml;
 }
 /** Un morceau de texte (w:r) : texte, tabulations, sauts, images. @param {ContexteWord} contexte @param {Element} morceau
@@ -186,7 +210,8 @@ async function wordParagraphe(contexte, paragraphe) {
   return `<${balise}${attributs}>${contenuHtml || vide}</${balise}>${await wordZonesDeTexte(contexte, paragraphe)}`;
 }
 /** Les zones de texte posées dans un paragraphe, à la suite de lui : le HTML refuse un paragraphe dans un autre. La copie
- *  écrite pour les anciens Word est sautée. @param {ContexteWord} contexte @param {Element} paragraphe
+ *  écrite pour les anciens Word est sautée. Sur un fond foncé, la forme écrit en clair sans que le texte le dise : l'aperçu,
+ *  qui l'écrirait en noir, laisse ce fond de côté. @param {ContexteWord} contexte @param {Element} paragraphe
  *  @returns {Promise<string>} */
 async function wordZonesDeTexte(contexte, paragraphe) {
   let zonesHtml = "";
@@ -195,7 +220,9 @@ async function wordZonesDeTexte(contexte, paragraphe) {
     for (let parent = zone.parentElement; parent && parent !== paragraphe; parent = parent.parentElement)
       parents.push(parent.localName);
     if (parents.includes("Fallback") || parents.includes("txbxContent")) continue;
-    zonesHtml += `<div class="zoneDeTexteWord">${await wordBloc(contexte, zone)}</div>`;
+    const { fond } = formeDeLaZone(zone, contexte.theme),
+      style = fond && !estFondSombre(fond) ? ` style="background:#${fond}"` : "";
+    zonesHtml += `<div class="zoneDeTexteWord"${style}>${await wordBloc(contexte, zone)}</div>`;
   }
   return zonesHtml;
 }
@@ -252,7 +279,7 @@ async function wordBloc(contexte, noeud) {
 async function docxHtml(octets) {
   const { zip, corps } = await ouvrirWord(octets);
   const rangs = new Map(tousLesParagraphesWord(corps).map((paragraphe, rang) => [paragraphe, rang]));
-  return wordBloc({ zip, rels: await liensWord(zip), rangs }, corps);
+  return wordBloc({ zip, rels: await liensWord(zip), rangs, theme: await lireLeTheme(zip) }, corps);
 }
 
 export { adresseDeLImage, docxHtml };

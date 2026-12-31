@@ -1,27 +1,26 @@
-/* Résultats · appréciations et informations du livret (LSU).
+/* Résultats · appréciations et périodes du livret.
    - Appréciations : la générale (1 500 caractères au plus) et une par discipline (600 au plus), pour chaque élève et
      chaque période du livret. Deux façons d'écrire : élève par élève, ou discipline par discipline pour toute la
      classe. Le positionnement de chaque discipline est calculé d'après la grille (NA, PA, A, D) et peut être corrigé.
-   - Informations du livret : école (UAI), classe, directeur ou directrice, enseignant ou enseignante, découpage et
-     dates des périodes, INE et accompagnements (PAP, PPRE…) des élèves. Ce sont les informations qu'attend un import
-     dans le LSU (notice « LSUN import bilan » V1.22) ; l'export du fichier d'import viendra plus tard.
+   - Périodes du livret : le découpage de l'année choisi par l'école (5 périodes, 3 trimestres, 2 semestres).
    Un bilan est complet pour le livret avec une appréciation générale et au moins trois disciplines positionnées.
-   Couche : fonctions (resultats/), partie de Resultats (voir resultats.js). Emploie coeur/ (dialogues, actions,
-     stockage), calendrier/ (les périodes), eleves/ (la liste de la classe) et propositions.js.
+   Couche : fonctions (resultats/), partie de Resultats (voir resultats.js). Emploie coeur/ (actions, messages,
+     page), calendrier/ (les vacances) et eleves/ (la liste de la classe).
    Données : lit et écrit, dans resultats/resultats.json (Resultats.d et Resultats.ecrire), les appréciations (appr),
-     les informations du livret (lsu) et les réglages de la notation (reglages) ; lit « cal » pour les dates des
-     périodes ; ne lit que la classe des Réglages.
+     le découpage du livret (lsu) et les réglages de la notation (reglages).
    Accroches : ajoute ses membres à Resultats (declarerPartie) ; déclare l'action « Fin de période » de l'assistant
      (Actions.declarer : dans les cinq derniers jours avant des vacances).
-   Pourquoi ainsi : les gros gabarits (écran d'un élève, fenêtre du livret) sont coupés en petites méthodes qui rendent
-     chacune un morceau de HTML ; la fenêtre « Réglages des résultats » vit à part, dans reglages-resultats.js. */
+   Pourquoi ainsi : l'écran vit à part, dans appreciations-ecran.js, et la fenêtre « Réglages des résultats » dans
+     reglages-resultats.js. Glacis n'envoie rien au livret scolaire unique : il ne demande donc ni l'INE, ni les
+     accompagnements, ni les noms de l'école ; ce qu'une ancienne version avait enregistré est effacé par
+     informations-lsu-retirees.js. */
 import { anneeScolaire, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { Actions } from "../coeur/actions.js";
+import { toast } from "../coeur/messages.js";
 import { html } from "../coeur/page.js";
-import { Store } from "../coeur/stockage.js";
 import { dateTexte, maintenant } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
+import { eleves, estUnEleve } from "../eleves/eleves-et-appel.js";
 import { RES_DISC } from "./programme-cp.js";
 import { Resultats } from "./resultats.js";
 
@@ -31,7 +30,6 @@ import { Resultats } from "./resultats.js";
 /** @typedef {import("./resultats.js").Appreciation} Appreciation */
 /** @typedef {import("./resultats.js").LivretLsu} LivretLsu */
 /** @typedef {import("./resultats.js").DonneesDesResultats} Donnees */
-/** @typedef {import("./resultats.js").PersonneDuLivret} PersonneDuLivret */
 /** Un découpage de l'année dans le livret. @typedef {{lettre: string, n: string, periodes: number[][]}} DecoupageLsu */
 /** Un champ d'appréciation : « g » (générale) ou la clé d'une discipline, puis l'élève. @typedef {[string, string]} ChampDAppreciation */
 /** Ce que dit la pastille d'un élève : son état (« ok », « mi » ou vide) et son info-bulle. @typedef {{k: string, titre: string}} EtatDEleve */
@@ -50,20 +48,8 @@ import { Resultats } from "./resultats.js";
  *    etatEleve: (e: string, i: number, discs: Discipline[]) => EtatDEleve,
  *    pastille: (e: string, i: number, discs: Discipline[]) => string,
  *    compteur: (i: number, discs: Discipline[]) => CompteurDuLivret,
- *    complet: (e: string, i: number, discs?: Discipline[]) => {generale: boolean, n: number, ok: boolean},
- *    datesCal: () => Array<{debut: string, fin: string}>,
- *    lsuManque: () => string[]}} MembresDesAppreciations */
+ *    complet: (e: string, i: number, discs?: Discipline[]) => {generale: boolean, n: number, ok: boolean}}} MembresDesAppreciations */
 
-/** @type {Array<[string, string]>} */
-const LSU_ACC = [
-  ["PAP", "Plan d'accompagnement personnalisé"],
-  ["PAI", "Projet d'accueil individualisé"],
-  ["PPRE", "Programme personnalisé de réussite éducative"],
-  ["PPS", "Projet personnalisé de scolarisation"],
-  ["ULIS", "Unité localisée pour l'inclusion scolaire"],
-  ["UPE2A", "Unité pédagogique pour élèves allophones arrivants"],
-  ["RASED", "Aide du réseau d'aides spécialisées (RASED)"],
-];
 /** Les découpages de l'année dans le livret (5 périodes, 3 trimestres, 2 semestres) et les périodes de l'appli (P1 à P5) qui composent chacun. */
 /** @type {Record<number, DecoupageLsu>} */
 const LSU_DECOUPE = {
@@ -86,7 +72,30 @@ const LSU_POS = {
   D: "4 · dépassés",
   NE: "non évalué",
 };
-/* amorces et propositions : propositions.js */
+/** Écrit un texte dans un champ d'appréciation, seulement s'il y tient en entier : une phrase coupée partirait telle quelle dans
+ *  le livret. Sinon, le champ ne change pas et un message dit combien de place il manque. Le texte passe par l'annulation du
+ *  navigateur : Ctrl+Z dans la case remet ce qui était écrit.
+ *  @param {HTMLTextAreaElement} zoneTexte @param {string} texte tout le contenu voulu @returns {boolean} le texte est écrit */
+function ecrireDansLeChamp(zoneTexte, texte) {
+  const enTrop = texte.length - zoneTexte.maxLength;
+  if (enTrop > 0) {
+    const pluriel = enTrop > 1 ? "s" : "";
+    toast(
+      `Cette phrase ne tient pas dans le champ (${zoneTexte.maxLength} caractères au plus) : ${enTrop} caractère${pluriel} de trop. Raccourcissez votre texte, puis recommencez.`,
+      "warn",
+      7000
+    );
+    return false;
+  }
+  zoneTexte.focus();
+  zoneTexte.select();
+  if (!document.execCommand("insertText", false, texte)) {
+    zoneTexte.value = texte;
+    zoneTexte.oninput?.(new InputEvent("input"));
+  }
+  return true;
+}
+/* amorces : propositions-menu.js ; propositions : propositions-analyse.js */
 
 /** @type {MembresDesAppreciations & ThisType<ResultatsComplet>} */
 const membresDesAppreciations = {
@@ -96,10 +105,6 @@ const membresDesAppreciations = {
     donnees.lsu ||= /** @type {LivretLsu} */ ({});
     const livret = donnees.lsu;
     if (!LSU_DECOUPE[livret.nombrePeriodes]) livret.nombrePeriodes = 5;
-    livret.direction ||= {};
-    livret.enseignant ||= {};
-    livret.eleves ||= {};
-    livret.dates ||= [];
     return livret;
   },
   decoupe() {
@@ -112,13 +117,18 @@ const membresDesAppreciations = {
   perLsuDe(periode) {
     return this.decoupe().periodes.findIndex(groupe => groupe.includes(periode)) + 1;
   },
-  /** Cherche l'appréciation d'un élève pour une période du livret ; `creer` la crée si elle n'existe pas. */
+  /** Cherche l'appréciation d'un élève pour une période du livret ; `creer` la crée si elle n'existe pas. Pour un prénom qui
+   *  n'est plus celui d'un élève, celle qui est rendue n'entre pas dans les résultats : ce qu'on y écrit s'oublie. */
   appr(i, e, creer) {
-    const donnees = this.donnees();
-    if (!creer) return donnees.appr?.[i]?.[e] || null;
+    const donnees = this.donnees(),
+      existante = donnees.appr?.[i]?.[e] || null;
+    if (existante || !creer) return existante;
+    /** @type {Appreciation} */
+    const nouvelle = { generale: "", disciplines: {}, positionnements: {} };
+    if (!estUnEleve(e)) return nouvelle;
     donnees.appr ||= {};
     donnees.appr[i] ||= {};
-    return (donnees.appr[i][e] ||= { generale: "", disciplines: {}, positionnements: {} });
+    return (donnees.appr[i][e] = nouvelle);
   },
   /** Les compétences d'une discipline qui comptent pour la période du livret (celles sans période comptent
    *  toujours). */
@@ -191,72 +201,17 @@ const membresDesAppreciations = {
       }).length;
     return { generale, n, ok: generale && n >= 3 };
   },
-  /* dates des périodes d'après le calendrier de l'appli (rentrée, vacances, fin d'année) */
-  datesCal() {
-    let calendrier;
-    try {
-      calendrier = Calendrier.data();
-    } catch {
-      calendrier = Store.get("cal");
-    }
-    /** Ajoute « decalage » jours à une date (AAAA-MM-JJ). */
-    const jourDecale = (/** @type {string} */ dateDepart, /** @type {number} */ decalage) => {
-      const date = new Date(dateDepart + "T12:00:00");
-      date.setDate(date.getDate() + decalage);
-      return date.toISOString().slice(0, 10);
-    };
-    const vacances = (calendrier.vacances || [])
-      .filter((/** @type {{nom: string}} */ periode) => !/pont|été/i.test(periode.nom))
-      .sort((/** @type {{debut: string}} */ premier, /** @type {{debut: string}} */ second) =>
-        premier.debut < second.debut ? -1 : 1
-      );
-    // une période commence le lendemain des vacances qui la précèdent (la première : à la rentrée)
-    const debutDePeriode = (/** @type {number} */ numero) => {
-      if (!numero) return calendrier.debut || "";
-      return vacances[numero - 1] ? jourDecale(vacances[numero - 1].fin, 1) : "";
-    };
-    const periodesCal = [0, 1, 2, 3, 4].map(numero => ({
-      debut: debutDePeriode(numero),
-      fin: vacances[numero] ? jourDecale(vacances[numero].debut, -1) : calendrier.fin || "",
-    }));
-    return this.decoupe().periodes.map(groupe => ({
-      debut: periodesCal[groupe[0] - 1].debut,
-      fin: periodesCal[/** @type {number} */ (groupe.at(-1)) - 1].fin,
-    }));
-  },
-  /* ce qui manque pour un import dans le livret */
-  lsuManque() {
-    const livret = this.lsu(),
-      listeEleves = eleves(),
-      manques = [];
-    if (!/^\d{7}[A-Z]$/.test(livret.uai || "")) manques.push("l'UAI de l'école");
-    if (!/^\d+$/.test(String(livret.idBe || ""))) manques.push("l'identifiant de la classe (ONDE)");
-    if (!livret.direction.nom || !livret.direction.prenom) manques.push("le directeur ou la directrice");
-    if (!livret.enseignant.nom || !livret.enseignant.prenom) manques.push("l'enseignant ou l'enseignante");
-    if (this.decoupe().periodes.some((_, indice) => !livret.dates[indice]?.debut || !livret.dates[indice]?.fin))
-      manques.push("les dates des périodes");
-    const sansIne = listeEleves.filter(eleve => !/^[0-9A-Z]{11}$/.test(livret.eleves[eleve]?.ine || "")).length;
-    if (sansIne) manques.push(`l'INE de ${sansIne} élève${sansIne > 1 ? "s" : ""}`);
-    return manques;
-  },
 };
 Resultats.declarerPartie(membresDesAppreciations);
 
-/** Fin de période : les lignes sur le livret (bilans complets sur le nombre d'élèves, informations du LSU qui manquent). */
-function lignesDuLivret(/** @type {ResultatsComplet} */ resultats, /** @type {number} */ i) {
-  const lignes = [],
-    compte = resultats.compteur(i, resultats.discsLsu(i));
-  if (compte.n && compte.ok < compte.n) {
-    const pluriel = compte.ok > 1 ? "s" : "";
-    let aFinir = "";
-    if (compte.aFinir) aFinir = `, dont ${compte.aFinir} marqué${compte.aFinir > 1 ? "s" : ""} « à finir »`;
-    lignes.push(
-      `${compte.ok} bilan${pluriel} du livret complet${pluriel} sur ${compte.n} (${resultats.perNom(i)})${aFinir}.`
-    );
-  }
-  const manques = resultats.lsuManque();
-  if (manques.length) lignes.push(`Pour l’import dans le LSU, il manque : ${manques.join(", ")}.`);
-  return lignes;
+/** Fin de période : la ligne sur le livret (bilans complets sur le nombre d'élèves), vide quand tous le sont. */
+function ligneDuLivret(/** @type {ResultatsComplet} */ resultats, /** @type {number} */ i) {
+  const compte = resultats.compteur(i, resultats.discsLsu(i));
+  if (compte.ok === compte.n) return "";
+  const pluriel = compte.ok > 1 ? "s" : "";
+  let aFinir = "";
+  if (compte.aFinir) aFinir = `, dont ${compte.aFinir} marqué${compte.aFinir > 1 ? "s" : ""} « à finir »`;
+  return `${compte.ok} bilan${pluriel} du livret complet${pluriel} sur ${compte.n} (${resultats.perNom(i)})${aFinir}.`;
 }
 /** Fin de période : le nombre de compétences de la période qui n'ont encore aucune évaluation. */
 function competencesSansEvaluation(/** @type {Donnees} */ donnees, /** @type {number} */ periode) {
@@ -299,9 +254,9 @@ const ouvrirResultatsSur = (/** @type {string} */ nomVue) => async () => {
 
 /* ---------- Action de l'assistant (audit de l'assistant) : la fin de période ----------
    Un signal seulement (rien n'est écrit à la place de l'enseignant) : dans les cinq derniers jours de classe avant des
-   vacances, ce qui reste pour le livret (bilans complets, informations du LSU) et les compétences de la période sans aucune
-   évaluation. Seulement pour qui utilise Résultats ; aucun prénom dans la carte. Les rituels de maths, eux, passent seuls à
-   la période suivante (RitProgression.periodeCalendrier). */
+   vacances, les bilans du livret qui restent à finir et les compétences de la période sans aucune évaluation. Seulement
+   pour qui utilise Résultats ; aucun prénom dans la carte. Les rituels de maths, eux, passent seuls à la période suivante
+   (RitProgression.periodeCalendrier). */
 Actions.declarer({
   id: "fin-periode",
   rang: 120,
@@ -309,9 +264,10 @@ Actions.declarer({
   icone: "bulle",
   priorite: 50,
   description:
-    "Dans les cinq derniers jours de classe avant des vacances : rappelle les bilans du livret à finir, les informations du LSU qui manquent et les compétences de la période jamais évaluées.",
-  /** Propose un rappel dans les cinq derniers jours de classe avant les vacances : bilans à finir et informations
-   *  manquantes. */
+    "Dans les cinq derniers jours de classe avant des vacances : rappelle les bilans du livret à finir et les " +
+    "compétences de la période jamais évaluées.",
+  /** Propose un rappel dans les cinq derniers jours de classe avant les vacances : bilans à finir et compétences jamais
+   *  évaluées. */
   quand(/** @type {{dossier?: unknown, remp?: unknown}} */ situation) {
     if (!situation.dossier || situation.remp) return null;
     const resultats = Resultats,
@@ -323,7 +279,7 @@ Actions.declarer({
       i = resultats.perLsuDe(periode),
       livret = resultats.decoupe().periodes[i - 1]?.at(-1) === periode;
     // le livret n'est rappelé qu'à la dernière période de l'appli d'une période du livret
-    const lignes = livret ? lignesDuLivret(resultats, i) : [];
+    const lignes = [livret ? ligneDuLivret(resultats, i) : ""].filter(Boolean);
     const nombreSansEval = competencesSansEvaluation(donnees, periode);
     if (nombreSansEval) lignes.push(ligneSansEvaluation(nombreSansEval));
     if (!lignes.length) return null;
@@ -337,4 +293,4 @@ Actions.declarer({
   },
 });
 
-export { LSU_ACC, LSU_DECOUPE, LSU_POS };
+export { LSU_DECOUPE, LSU_POS, ecrireDansLeChamp };

@@ -11,10 +11,10 @@
 import { svg } from "../coeur/icones.js";
 import { elementExige, html } from "../coeur/page.js";
 import { feuilleDeCharte } from "../coeur/palette.js";
-import { telechargerFichier } from "../coeur/telechargement.js";
+import { telechargerLeTableau } from "../coeur/tableau-csv.js";
 import { dateTexte, maintenant } from "../coeur/temps.js";
 import { A4 } from "../documents/fiche-a4.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
+import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
 import { COULEURS_CODES_RESULTAT } from "./resultats-couleurs.js";
 import { Resultats } from "./resultats.js";
@@ -102,7 +102,7 @@ const membresDuBilan = {
   /* ---------- BILAN ---------- */
   rendreBilan(sousBarre, zone) {
     const donnees = this.donnees(),
-      listeEleves = eleves(),
+      listeEleves = OrdreDesPrenoms.eleves("resultats"),
       sousVues = { classe: "La classe", eleve: "Un élève", comp: "Par compétence" };
     // garder l'élève affiché s'il est encore dans la classe, sinon prendre le premier
     if (!this.eleve || !listeEleves.includes(this.eleve)) this.eleve = listeEleves[0] || null;
@@ -199,7 +199,7 @@ const membresDuBilan = {
   },
   /** Le bilan d'un élève : ensemble, puis discipline par discipline avec ses compétences. */
   htmlEleve(e, discs, nav) {
-    const listeEleves = eleves(),
+    const listeEleves = OrdreDesPrenoms.eleves("resultats"),
       i = listeEleves.indexOf(e),
       tous = this.comps(null),
       bilanTotal = this.bilanDe(e, tous),
@@ -262,7 +262,7 @@ const membresDuBilan = {
   },
   /** Le bilan par compétence : qui a eu quel code, et les élèves non évalués. */
   htmlComp(discs) {
-    const listeEleves = eleves();
+    const listeEleves = OrdreDesPrenoms.eleves("resultats");
     // un tableau par discipline : ses compétences, et qui en est à NA, à PA ou n'est pas évalué
     const tableau = (
       /** @type {DisciplineDeResultats} */ discipline
@@ -282,7 +282,7 @@ const membresDuBilan = {
       qui = (/** @type {string} */ code) => listeEleves.filter(eleve => this.codeDe(competence.id, eleve) === code),
       sans = listeEleves.filter(eleve => !this.codeDe(competence.id, eleve));
     const lien = competence.prog
-      ? html` <span class="small" title="${PROG_PAR_ID[competence.prog]?.titre || ""}">🔗</span>`
+      ? html` <span class="small" title="${PROG_PAR_ID[competence.prog]?.titre || ""}">${svg("lien")}</span>`
       : "";
     const barre = taux
       ? html`<span><i style="width:${Math.round(taux.pourcentage * 100)}%;${this.teinte(taux.pourcentage)}"></i></span><b>${this.pourcentageTexte(taux.pourcentage)}</b>`
@@ -298,7 +298,7 @@ const membresDuBilan = {
   },
   /** Imprime le bilan choisi (classe, élève ou compétence) en pages A4. */
   imprimer() {
-    const listeEleves = eleves(),
+    const listeEleves = OrdreDesPrenoms.eleves("resultats"),
       discs = RES_DISC.filter(discipline => this.comps(discipline.k).length);
     if (!discs.length) return;
     const css = cssImpressionBilan(this.cssCodes());
@@ -322,9 +322,8 @@ const membresDuBilan = {
   },
   /** Exporte les résultats en fichier CSV (une ligne par élève, une colonne par compétence). */
   exporter() {
-    const listeEleves = eleves(),
+    const listeEleves = OrdreDesPrenoms.eleves("resultats"),
       competences = this.comps(null),
-      guillemets = (/** @type {unknown} */ texte) => `"${String(texte).replace(/"/g, '""')}"`,
       disciplinesTraitees = RES_DISC.filter(discipline => this.comps(discipline.k).length);
     // première ligne : les titres des colonnes (une par compétence, puis la réussite de chaque discipline)
     const lignes = [
@@ -332,38 +331,28 @@ const membresDuBilan = {
         "Élève",
         ...competences.map(competence => `${this.discInfo(competence.disc).n} — ${competence.lib}`),
         ...disciplinesTraitees.map(discipline => `${discipline.n} : réussite`),
-      ]
-        .map(guillemets)
-        .join(";"),
+      ],
     ];
     // une ligne par élève : son niveau pour chaque compétence, puis sa réussite par discipline
     listeEleves.forEach(eleve =>
-      lignes.push(
-        [
-          eleve,
-          ...competences.map(competence => this.codeDe(competence.id, eleve)),
-          ...disciplinesTraitees.map(discipline => {
-            const bilan = this.bilanDe(eleve, this.comps(discipline.k));
-            return bilan ? Math.round(bilan.pourcentage * 100) + " %" : "";
-          }),
-        ]
-          .map(guillemets)
-          .join(";")
-      )
+      lignes.push([
+        eleve,
+        ...competences.map(competence => this.codeDe(competence.id, eleve)),
+        ...disciplinesTraitees.map(discipline => {
+          const bilan = this.bilanDe(eleve, this.comps(discipline.k));
+          return bilan ? Math.round(bilan.pourcentage * 100) + " %" : "";
+        }),
+      ])
     );
     // en bas, après une ligne vide : à quel point du programme chaque compétence se rattache
-    lignes.push("");
     lignes.push(
+      [],
       [
-        guillemets("Lien au programme"),
-        ...competences.map(competence => guillemets(competence.prog ? PROG_PAR_ID[competence.prog]?.titre || "" : "")),
-      ].join(";")
+        "Lien au programme",
+        ...competences.map(competence => (competence.prog ? PROG_PAR_ID[competence.prog]?.titre || "" : "")),
+      ]
     );
-    // télécharger : la marque invisible en tête (BOM) fait lire les accents à Excel ; le point-virgule y sépare les colonnes
-    telechargerFichier(
-      new Blob(["﻿" + lignes.join("\r\n")], { type: "text/csv;charset=utf-8" }),
-      `resultats-${this.per ? this.pers()[this.per - 1].n : "annee"}.csv`
-    );
+    telechargerLeTableau(lignes, `resultats-${this.per ? this.pers()[this.per - 1].n : "annee"}.csv`);
   },
 };
 

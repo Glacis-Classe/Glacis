@@ -36,6 +36,13 @@ export function sansImportExport(texte, nom = "module") {
   return sansBlocs;
 }
 
+/** La place dans le fichier entier d'une place du texte sans import : les import sont en tête, après l'en-tête.
+ *  @param {string} texte le fichier entier @param {number} place */
+export function placeDansLeFichier(texte, place) {
+  const imports = IMPORTS.exec(texte);
+  return imports && place >= imports.index ? place + imports[0].length : place;
+}
+
 /** Un module de src/ prêt à analyser : son texte sans import ni export, son arbre, et le parent de chaque nœud. */
 export function lireModule(module) {
   const code = sansImportExport(fs.readFileSync(path.join(RACINE, "src", module), "utf8"), module);

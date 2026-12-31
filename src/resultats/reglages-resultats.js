@@ -1,20 +1,25 @@
 /* Résultats · la fenêtre « Réglages des résultats » (le rouage en haut à droite de l'onglet).
    - Notation : sigle, libellé, couleur et valeur de chaque code (NA, PA, A, D, Abs), à partir d'un modèle ou à la main.
    - Niveau de l'élève : les seuils de réussite qui donnent le positionnement du livret.
-   - Coefficients, note (aucune, sur 10, sur 20) et périodes du livret (découpage et dates, d'après le calendrier).
+   - Coefficients, note (aucune, sur 10, sur 20) et périodes du livret (le découpage choisi par l'école).
+   - Ordre des prénoms dans tout l'écran des résultats (eleves/ordre-des-prenoms-reglage.js).
+   - Langue vivante de la classe : les propositions d'appréciations disent « en anglais », « en allemand »…
    Couche : fonctions (resultats/), partie de Resultats (voir resultats.js). Emploie coeur/ (dialogues, messages, page,
-     icônes) et appreciations.js (découpages du livret ; datesCal pour les dates proposées d'après le calendrier).
+     icônes), appreciations.js (découpages du livret) et propositions-amorces.js (la liste des langues).
    Données : lit et écrit, dans resultats/resultats.json (Resultats.d et Resultats.ecrire), les réglages de la notation
-     (reglages) et le découpage du livret (lsu) ; aucune autre donnée.
+     (reglages) et le découpage du livret (lsu) ; l'ordre des prénoms par OrdreDesPrenoms.enregistrer.
    Accroches : ajoute ses membres à Resultats (declarerPartie) ; le rouage de l'onglet appelle reglerResultats.
    Pourquoi ainsi : la fenêtre est coupée en gabarit (une méthode par partie), lecture, exemples et gestes ; l'état qui
-     change pendant qu'elle est ouverte (découpage, note, dates) tient dans un objet passé aux méthodes. */
+     change pendant qu'elle est ouverte (découpage, note) tient dans un objet passé aux méthodes. */
 
-import { Dialogue } from "../coeur/dialogues.js";
+import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
+import { dessinerLeReglage } from "../eleves/ordre-des-prenoms-reglage.js";
+import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 import { LSU_DECOUPE } from "./appreciations.js";
+import { LANGUES } from "./propositions-amorces.js";
 import { COULEURS_CODES_RESULTAT } from "./resultats-couleurs.js";
 import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
 
@@ -22,16 +27,14 @@ import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
 /** @typedef {import("./resultats.js").ReglagesDeNotation} ReglagesDeNotation */
 /** @typedef {import("./resultats.js").LivretLsu} LivretLsu */
 /** @typedef {import("./resultats.js").ModeleDeNotation} ModeleDeNotation */
-/** Les dates de chaque période du livret. @typedef {Array<{debut?: string, fin?: string}>} DatesDesPeriodes */
 /** Une case où la page écrit un nombre : le navigateur le change en texte. @typedef {{value: number|string}} SaisieDeNombre */
-/** Ce qui change pendant que la fenêtre est ouverte : découpage du livret, dates des périodes, note.
- *  @typedef {{nombrePeriodes: number, dates: DatesDesPeriodes, note: number}} EtatDesReglages */
-/** Ce que la fenêtre rend à sa fermeture : les réglages, la note, le découpage et les dates.
- *  @typedef {ReglagesDeNotation & {note: number, nombrePeriodes: number, dates: DatesDesPeriodes}} ReponseDesReglages */
+/** @typedef {import("../eleves/ordre-des-prenoms.js").SectionDOrdre} SectionDOrdre */
+/** Ce qui change pendant que la fenêtre est ouverte : découpage du livret, note, ordre des prénoms (absent : pas touché).
+ *  @typedef {{nombrePeriodes: number, note: number, ordre?: SectionDOrdre}} EtatDesReglages */
+/** Ce que la fenêtre rend à sa fermeture : les réglages, la note, le découpage, et l'ordre des prénoms s'il a été touché.
+ *  @typedef {ReglagesDeNotation & {note: number, nombrePeriodes: number, ordre?: SectionDOrdre}} ReponseDesReglages */
 /** Ce que ces membres ajoutent à Resultats (voir resultats.js). @typedef {{
  *    reglerResultats: () => Promise<void>,
- *    datesPour: (n: number) => Array<{debut: string, fin: string}>,
- *    periodesHtml: (n: number, dates?: DatesDesPeriodes) => string,
  *    chipX: (code: string, x: ReglagesDeNotation) => string,
  *    gabaritReglages: (reglagesAvant: ReglagesDeNotation, codes: string[], etat: EtatDesReglages) => string,
  *    reglagesNotationHtml: (reglagesAvant: ReglagesDeNotation, codes: string[]) => string,
@@ -40,6 +43,7 @@ import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
  *    reglagesCoefficientsHtml: (reglagesAvant: ReglagesDeNotation) => string,
  *    reglagesNoteHtml: (etat: EtatDesReglages) => string,
  *    reglagesPeriodesHtml: (reglagesAvant: ReglagesDeNotation, etat: EtatDesReglages) => string,
+ *    reglagesLangueHtml: (reglagesAvant: ReglagesDeNotation) => string,
  *    lireReglages: (boite: ElementDePage, codes: string[]) => ReglagesDeNotation,
  *    erreurReglages: (boite: ElementDePage, codes: string[], x: ReglagesDeNotation) => string,
  *    exemplesReglages: (boite: ElementDePage, codes: string[], etat: EtatDesReglages) => void,
@@ -50,8 +54,6 @@ import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
  *  @param {ElementDePage} boite @param {string} code @param {string} classeCss @returns {HTMLInputElement} */
 const rgChamp = (boite, code, classeCss) =>
   /** @type {HTMLInputElement} */ ($(`tr[data-code-reglage="${code}"] .${classeCss}`, boite));
-/** Le bouton qui remplit les dates des périodes d'après le calendrier de l'appli. */
-const BOUTON_DATES_DU_CALENDRIER = html`<button class="btn mini" id="livretDatesCalendrier">Dates d'après le calendrier</button>`;
 /** Le pied de la fenêtre des réglages : valeurs par défaut, annuler, enregistrer. */
 const BOUTONS_DES_REGLAGES = html`<div class="boutonsDialogue"><button class="btn" data-def
   title="Le modèle « Livret scolaire (LSU) »">Valeurs par défaut</button><span style="flex:1"></span><button class="btn"
@@ -90,10 +92,9 @@ const membresDesReglages = {
       codes = ["NA", "PA", "A", "D"],
       etat = {
         nombrePeriodes: livretAvant.nombrePeriodes,
-        dates: livretAvant.dates.length ? livretAvant.dates.map(date => ({ ...date })) : this.datesCal(),
         note: this.donnees().note || 0,
       };
-    const reponse = await Dialogue.ouvrir(
+    const reponse = await DialogueProtege.ouvrir(
       this.gabaritReglages(reglagesAvant, codes, etat),
       (/** @type {ElementDePage} */ boite, /** @type {(reponse: ReponseDesReglages | null) => void} */ fermer) =>
         this.brancherReglages(boite, fermer, codes, etat)
@@ -102,15 +103,13 @@ const membresDesReglages = {
     if (
       reponse.nombrePeriodes !== this.lsu().nombrePeriodes &&
       Object.keys(this.donnees().appr || {}).length &&
-      !(await Dialogue.confirmer(
+      !(await DialogueProtege.confirmer(
         html`Passer à ${LSU_DECOUPE[reponse.nombrePeriodes].n} ? Les appréciations déjà écrites restent rangées par numéro de période (la 1<sup>re</sup> reste la 1<sup>re</sup>).`,
         { ok: "Changer" }
       ))
-    ) {
+    )
       reponse.nombrePeriodes = this.lsu().nombrePeriodes;
-      reponse.dates = this.lsu().dates;
-    }
-    const { note: n, nombrePeriodes: nombrePeriodes, dates: datesPeriodes, ...reg } = reponse;
+    const { note: n, nombrePeriodes: nombrePeriodes, ordre, ...reg } = reponse;
     const donnees = this.donnees(), // après les fenêtres : les résultats ont pu changer pendant ce temps
       livret = this.lsu();
     donnees.reglages = reg;
@@ -120,34 +119,16 @@ const membresDesReglages = {
       this.perA = 0;
     }
     livret.nombrePeriodes = nombrePeriodes;
-    livret.dates = datesPeriodes;
     this.ecrire();
+    if (ordre) OrdreDesPrenoms.enregistrer("resultats", ordre);
     toast("Réglages des résultats enregistrés.");
     this.rendre();
-  },
-  /* dates proposées par le calendrier pour un découpage en n périodes (le découpage enregistré n'est pas modifié) */
-  datesPour(n) {
-    const livret = this.lsu(),
-      ancienNb = livret.nombrePeriodes;
-    livret.nombrePeriodes = n;
-    const x = this.datesCal();
-    livret.nombrePeriodes = ancienNb;
-    return x;
-  },
-  /* une ligne de dates (début, fin) par période du découpage choisi */
-  periodesHtml(n, dates) {
-    return html`${LSU_DECOUPE[n].periodes.map((/** @type {unknown} */ _, /** @type {number} */ indice) => {
-      const nomHtml = html`${LSU_DECOUPE[n].lettre}${indice + 1} <small>P${LSU_DECOUPE[n].periodes[indice].join(", P")} de l'appli</small>`;
-      const debut = html`<input type="date" data-decoupage-debut="${indice}" value="${dates?.[indice]?.debut || ""}">`,
-        fin = html`<input type="date" data-decoupage-fin="${indice}" value="${dates?.[indice]?.fin || ""}">`;
-      return html`<label class="resultatsChamp"><span>${nomHtml}</span><span class="resultatsDates">${debut} au ${fin}</span></label>`;
-    })}`;
   },
   /* la pastille d'un code (sigle, libellé et couleur d'après les réglages x) */
   chipX(code, x) {
     return html`<b class="resultatsPastille" style="${this.styleCode(x.couleurs[code] || COULEURS_CODES_RESULTAT[code])}" title="${x.libelles[code] || RES_LIB[code]}">${x.sigles[code] || code}</b>`;
   },
-  /* le contenu de la fenêtre des réglages : notation, niveau, coefficients, note, périodes du livret */
+  /* le contenu de la fenêtre des réglages : notation, niveau, coefficients, note, périodes du livret, langue vivante */
   gabaritReglages(reglagesAvant, codes, etat) {
     return html`<h3 class="resultatsReglagesTitre">${svg("rouage")} Réglages des résultats</h3>
       ${this.reglagesNotationHtml(reglagesAvant, codes)}
@@ -155,6 +136,8 @@ const membresDesReglages = {
       ${this.reglagesCoefficientsHtml(reglagesAvant)}
       ${this.reglagesNoteHtml(etat)}
       ${this.reglagesPeriodesHtml(reglagesAvant, etat)}
+      ${this.reglagesLangueHtml(reglagesAvant)}
+      <fieldset class="resultatsGroupeChamps"><legend>Ordre des prénoms</legend><div id="resultatsReglagesOrdre"></div></fieldset>
       ${BOUTONS_DES_REGLAGES}`;
   },
   /* réglages, partie « Notation » : modèles, puis une ligne par code (sigle, libellé, couleur, valeur) */
@@ -219,10 +202,9 @@ const membresDesReglages = {
     )}</div>
         <p class="small">La réussite rapportée à 10 ou à 20 : un repère personnel ; le livret attend un positionnement.</p></fieldset>`;
   },
-  /* réglages, partie « Périodes du livret » : découpage, dates de chaque période, choix de s'en servir partout */
+  /* réglages, partie « Périodes du livret » : découpage, choix de s'en servir partout */
   reglagesPeriodesHtml(reglagesAvant, etat) {
-    const explication =
-      "Le même découpage que celui choisi par l'école dans le LSU ; dates proposées d'après le calendrier de l'appli.";
+    const explication = "Le même découpage que celui choisi par l'école dans le LSU.";
     const decoupages = Object.entries(LSU_DECOUPE)
       .sort((premier, second) => Number(second[0]) - Number(premier[0]))
       .map(
@@ -232,9 +214,18 @@ const membresDesReglages = {
     const caseCalquer = html`<input type="checkbox" id="resultatsReglagesCalquer"${reglagesAvant.calquer ? html` checked` : ""}>`;
     return html`<fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">${explication}</p>
         <div class="segmentsDeBoutons" id="livretNombrePeriodes">${decoupages}</div>
-        <div id="livretPeriodesListe" class="resultatsPeriodesDates">${this.periodesHtml(etat.nombrePeriodes, etat.dates)}</div>${BOUTON_DATES_DU_CALENDRIER}
         <label class="resultatsChampCoche"
           id="reglagePeriodesCalendrier">${caseCalquer} Utiliser aussi ces périodes dans la Saisie et le Bilan <span class="small">(T1, T2… au lieu de P1 à P5)</span></label></fieldset>`;
+  },
+  /* réglages, partie « Langue vivante » : la langue que la classe apprend */
+  reglagesLangueHtml(reglagesAvant) {
+    const options = Object.entries(LANGUES).map(
+      ([cle, { nom }]) =>
+        html`<option value="${cle}"${cle === reglagesAvant.langue ? html` selected` : ""}>${nom}</option>`
+    );
+    return html`<fieldset class="resultatsGroupeChamps"><legend>Langue vivante</legend>
+        <label>La langue que la classe apprend : <select id="resultatsReglagesLangue">${options}</select></label>
+        <p class="small">Les propositions d'appréciations la nomment : « en anglais », « en allemand »…</p></fieldset>`;
   },
   /* valeurs lues dans la fenêtre : valeurs, seuils, options, libellés, sigles et couleurs différents des réglages d'origine */
   lireReglages(boite, codes) {
@@ -251,6 +242,7 @@ const membresDesReglages = {
       avecD: /** @type {HTMLInputElement} */ ($("#resultatsReglagesAvecDepasse", boite)).checked,
       coef: /** @type {HTMLInputElement} */ ($("#resultatsReglagesCoefficients", boite)).checked,
       calquer: /** @type {HTMLInputElement} */ ($("#resultatsReglagesCalquer", boite)).checked,
+      langue: /** @type {HTMLInputElement} */ ($("#resultatsReglagesLangue", boite)).value,
       libelles: Object.fromEntries(
         tous
           .map(code => [code, rgChamp(boite, code, "reglageLibelle").value.trim()])
@@ -325,6 +317,13 @@ const membresDesReglages = {
     boite.addEventListener("keydown", evenement => {
       if (evenement.key !== "Escape") evenement.stopPropagation();
     });
+    dessinerLeReglage(elementExige("#resultatsReglagesOrdre", boite), {
+      fonctionnalite: "resultats",
+      pour: "les résultats",
+      avecTitre: false,
+      lire: () => etat.ordre ?? OrdreDesPrenoms.reglage("resultats"),
+      ecrire: section => (etat.ordre = section),
+    });
     const tous = [...codes, "Abs"];
     const lire = () => this.lireReglages(boite, codes);
     const exemples = () => this.exemplesReglages(boite, codes, etat);
@@ -339,34 +338,17 @@ const membresDesReglages = {
             .forEach(element => element.classList.toggle("on", element === bouton));
         })
     );
-    /** Relit les dates de période saisies dans la fenêtre des réglages. */
-    const lireDates = () => {
-      etat.dates = LSU_DECOUPE[etat.nombrePeriodes].periodes.map(
-        (/** @type {unknown} */ _, /** @type {number} */ indice) => ({
-          debut: $(`[data-decoupage-debut="${indice}"]`, boite)?.value || "",
-          fin: $(`[data-decoupage-fin="${indice}"]`, boite)?.value || "",
-        })
-      );
-    };
     boite.querySelectorAll("[data-nombre-periodes]").forEach(
       bouton =>
         (bouton.onclick = () => {
           if (+(/** @type {string} */ (bouton.dataset.nombrePeriodes)) === etat.nombrePeriodes) return;
           etat.nombrePeriodes = +(/** @type {string} */ (bouton.dataset.nombrePeriodes));
-          etat.dates = this.datesPour(etat.nombrePeriodes);
           boite
             .querySelectorAll("[data-nombre-periodes]")
             .forEach(element => element.classList.toggle("on", element === bouton));
-          elementExige("#livretPeriodesListe", boite).innerHTML =
-            html`${this.periodesHtml(etat.nombrePeriodes, etat.dates)}`;
           exemples();
         })
     );
-    elementExige("#livretDatesCalendrier", boite).onclick = () => {
-      etat.dates = this.datesPour(etat.nombrePeriodes);
-      elementExige("#livretPeriodesListe", boite).innerHTML =
-        html`${this.periodesHtml(etat.nombrePeriodes, etat.dates)}`;
-    };
     /** Applique un modèle de notation (sigles, libellés, couleurs, valeurs, seuils) aux champs de la fenêtre. */
     const modele = (/** @type {ModeleDeNotation} */ modele) => {
       tous.forEach(code => {
@@ -390,8 +372,7 @@ const membresDesReglages = {
     elementExige("[data-ok]", boite).onclick = () => {
       const x = lire();
       if (this.erreurReglages(boite, codes, x)) return exemples();
-      lireDates();
-      fermer({ ...x, note: etat.note, nombrePeriodes: etat.nombrePeriodes, dates: etat.dates });
+      fermer({ ...x, note: etat.note, nombrePeriodes: etat.nombrePeriodes, ordre: etat.ordre });
     };
   },
 };

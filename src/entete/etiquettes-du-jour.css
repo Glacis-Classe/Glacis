@@ -21,9 +21,14 @@
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   line-height: 1.3;
   flex: none;
+}
+/* le texte se coupe par « … » dans son propre bloc : les points ne viennent pas dans une étiquette en « flex » */
+.calendrierEtiquette > .texteDeLEtiquette {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .calendrierEtiquette svg.iconeSvg {
   font-size: 1.15em;

@@ -4,13 +4,14 @@
    Couche : fonctions (tableaux/). Emploie le tableau (Tableau), les élèves (eleves/) et le socle.
    Données : n'écrit rien lui-même : la mesure est confiée à la fluence (tableaux/fluence.js, propriétaire de
      suivi/fluence.json), qui s'inscrit ici par Minute.declarerFluence.
-   Accroches : aucune ; dessiné par tableaux/lecture-syllabaire.js quand le mode « Une minute » est choisi.
+   Accroches : écoute « eleve:efface » (l'élève qui lit) ; dessiné par tableaux/lecture-syllabaire.js quand le mode « Une minute » est choisi.
    Pourquoi ainsi : la fluence garde seule ses données (un seul propriétaire par donnée) ; ce module ne l'importe pas,
      sinon lecture, syllabaire et fluence s'appelleraient en boucle. Décision du 3 décembre 2026
      (le défilé et ce comptage). */
+import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
+import { brancherLEcrouDuMenu, menuDesElevesHtml } from "../eleves/menu-des-eleves.js";
 import { Tableau } from "./tableaux.js";
 
 /** Le nombre de syllabes de la grille : plus que ce qu'un élève de CP lit en une minute. */
@@ -58,7 +59,6 @@ const Minute = {
   rendre(fond, syllabaire) {
     this.syllabaire = syllabaire;
     if (!this.grille.length) this.nouvelleGrille();
-    const choix = eleves().map(eleve => html`<option${eleve === this.eleve ? html` selected` : ""}>${eleve}</option>`);
     const cases = this.grille.map((syllabe, rang) => {
       const lettres = syllabe.map(
         ({ graphe, voyelle }) =>
@@ -67,9 +67,10 @@ const Minute = {
       return html`<button type="button" class="syllabaireCase" data-rang="${rang}">${lettres}</button>`;
     });
     fond.innerHTML = html`<div class="syllabaireMinute">
-      <div class="syllabaireBandeau"><label>Élève <select id="syllabaireEleve"><option value="">— qui lit ? —</option>${choix}</select></label>
+      <div class="syllabaireBandeau">${menuDesElevesHtml("syllabaireEleve", "minute", this.eleve)}
         <b class="syllabaireChrono" id="syllabaireChrono">1:00</b><span class="syllabaireConsigne" id="syllabaireConsigne"></span></div>
       <div class="syllabaireGrille ${syllabaire.classesAffichage()}" id="syllabaireGrille">${cases}</div></div>`;
+    brancherLEcrouDuMenu(fond, "minute", "la minute des syllabes");
     elementExige("#syllabaireEleve", fond).onchange = evenement => {
       this.eleve = /** @type {HTMLInputElement} */ (evenement.target).value;
       Tableau.outils();
@@ -234,5 +235,13 @@ const Minute = {
     return true;
   },
 };
+
+/* la minute d'un élève effacé s'arrête : la grille attend un autre élève */
+Crochets.sur("eleve:efface", prenom => {
+  if (Minute.eleve !== prenom) return;
+  Minute.eleve = "";
+  Minute.nouvelleGrille();
+  if ($("#syllabaireGrille")) Tableau.rendre();
+});
 
 export { Minute };

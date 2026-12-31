@@ -27,7 +27,7 @@ fabriqués par les scripts du dossier `themes/` **à la racine du dépôt** (voi
 | `contraste-barre.js` | le texte et le voile de la barre de menus, lisibles sur n'importe quel thème |
 | `reglages-themes.js` | la rubrique « Thème » des Réglages |
 | `themes-importes.js` | les collections de thèmes et le thème affiché ; seul point d'écriture de la donnée `themes` (`Themes.enregistrer`) |
-| `themes-dossier.js` | un fichier `.json` par collection dans le sous-dossier « themes » du dossier de la classe |
+| `themes-dossier.js` | un fichier `.json` par collection dans le sous-dossier « themes » du dossier de la classe ; ce qui change sans lui y entre à son retour |
 | `ornements.css` | le style des ornements posés par un thème |
 
 ## Ce que ce dossier ne fait pas

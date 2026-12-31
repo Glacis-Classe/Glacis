@@ -354,12 +354,6 @@ F_RES_APPR = [
         [{"clic": '[data-mode-appreciation="disc"]'}],
         ["[data-mode-appreciation]"],
     ),
-    (
-        "livret",
-        "Livret scolaire (LSU)",
-        [{"clic": "#resultatsInfosLivret", "attendre": 500}],
-        ["#resultatsInfosLivret"],
-    ),
 ]
 ECRAN_RES_BILAN = ecran_res("Résultats › Bilan (ligne d'options)", "bilan")
 F_RES_BILAN = [

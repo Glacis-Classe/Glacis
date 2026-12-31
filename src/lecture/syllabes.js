@@ -62,17 +62,32 @@ const CONSONNE_FINALE_MUETTE = new Map([
   ["f", ({ mot }) => SYL_F_MUET.has(mot)],
   ["b", ({ racine }) => racine === "plomb"],
 ]);
-/** La notation d'un mot qui échappe aux règles : la correction de l'enseignant, sinon celle des listes.
+/** La notation d'un mot qui échappe aux règles : la correction de l'enseignant, sinon celle des listes. Un mot n'est cherché que
+ *  parmi les entrées écrites : tout objet JavaScript répond aussi à « constructor ».
  *  @param {string} mot @param {Corrections} corrections @returns {string | undefined} */
-const notationConnue = (mot, corrections) =>
-  corrections[mot] ?? /** @type {Dictionnaire} */ (SYL_DICO)[mot] ?? SYL_LEXIQUE.get(mot);
+function notationConnue(mot, corrections) {
+  if (Object.hasOwn(corrections, mot)) return corrections[mot];
+  if (Object.hasOwn(SYL_DICO, mot)) return /** @type {Dictionnaire} */ (SYL_DICO)[mot];
+  return SYL_LEXIQUE.get(mot);
+}
+/** Rend à des unités (modifiées en place) les lettres du texte d'origine, majuscules et accents compris : chacune en prend autant
+ *  qu'elle en a (« qu » : deux), à la suite.
+ *  @param {Unite[]} unites @param {string} original @returns {Unite[]} */
+function avecLesLettresDOrigine(unites, original) {
+  let depart = 0;
+  for (const unite of unites) {
+    unite.texte = original.slice(depart, depart + unite.texte.length);
+    depart += unite.texte.length;
+  }
+  return unites;
+}
 /** Un mot élidé (l'école, c'est, qu'il, jusqu'à) : null s'il ne l'est pas ; sinon { pre, corps } (les unités avant
  *  l'apostrophe, apostrophe comprise, et le reste du mot), avec « syllabes » déjà faites si le reste est au dictionnaire
  *  ou dans les corrections. Les paramètres sont ceux de Syllabes.mot (mot : déjà passé par Syllabes.normal). */
 /** @param {string} mot @param {string} original @param {boolean} oral @param {Corrections} corrections
  *  @returns {?{pre: Unite[], corps: string, syllabes?: Syllabe[]}} */
 function elision(mot, original, oral, corrections) {
-  const apostrophe = mot.lastIndexOf("'");
+  const apostrophe = mot.indexOf("'"); // la première : « qu'aujourd'hui »
   if (!(
     apostrophe > 0 && /^(l|d|j|m|n|s|t|c|qu|jusqu|quelqu|lorsqu|puisqu|quoiqu|presqu)$/.test(mot.slice(0, apostrophe))
   ))
@@ -85,7 +100,10 @@ function elision(mot, original, oral, corrections) {
   if (!notationCorrigee || notationCorrigee.replace(/[-/·()]/g, "").length !== corps.length) return { pre, corps };
   let syllabes = Syllabes.depuisNotation(notationCorrigee, original.slice(apostrophe + 1));
   if (oral) syllabes = Syllabes.oraliser(syllabes);
-  syllabes[0] = pre.map((unite, indice) => ({ ...unite, texte: original[indice] ?? unite.texte })).concat(syllabes[0]);
+  // seuls la dernière consonne et l'apostrophe passent dans la syllabe suivante : « jus-qu'au-tomne »
+  const debut = avecLesLettresDOrigine(pre, original).slice(0, -2);
+  syllabes[0] = pre.slice(-2).concat(syllabes[0]);
+  if (debut.length) syllabes.unshift(debut);
   return { pre, corps, syllabes };
 }
 /** Découpage en syllabes écrites ou orales et lettres muettes : `Syllabes.texte(texte, { oral, corrections })`
@@ -342,12 +360,7 @@ const Syllabes = /** @type {CalculDesSyllabes} */ ({
     const pre = elide?.pre ?? /** @type {Unite[]} */ ([]),
       corps = elide?.corps ?? mot;
     const unites = pre.concat(Syllabes.unites(corps, Syllabes.finales(corps, prev)));
-    let depart = 0;
-    for (const unite of unites) {
-      unite.texte = original.slice(depart, depart + unite.texte.length);
-      depart += unite.texte.length;
-    } // lettres d'origine (majuscules, accents)
-    return Syllabes.syllaber(unites, oral);
+    return Syllabes.syllaber(avecLesLettresDOrigine(unites, original), oral);
   },
   /* syllabes → notation modifiable */
   /** @param {Syllabe[]} syl */

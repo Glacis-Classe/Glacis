@@ -7,7 +7,7 @@
   left: -0.4rem;
   top: 50%;
   transform: translateY(-50%);
-  z-index: calc(var(--rf-z-aide) + 10);
+  z-index: var(--rf-z-panneau); /* sous les fenêtres (la première est à 61) : une languette ne cache jamais un prénom */
   display: grid;
   place-items: center;
   width: calc(32px + 0.4rem);
@@ -33,7 +33,10 @@
 body.assistantOuvert #assistantPoignee {
   opacity: 1;
 }
-
+/* l'assistant ouvert reste avec sa bulle, par-dessus la fenêtre qu'il explique */
+body.assistantOuvert #assistantPoignee {
+  z-index: calc(var(--rf-z-aide) + 10);
+}
 body:has(#start:not(.hidden)) :is(#assistantPoignee, #boiteOutilsPoignee) {
   visibility: hidden;
 }

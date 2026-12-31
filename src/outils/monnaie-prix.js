@@ -1,6 +1,6 @@
 /* Monnaie, prix : tirer un prix au hasard, vérifier le paiement, montrer la solution, quitter le prix.
-   Couche : fonctions (outils/). Emploie coeur/animations.js, coeur/page.js et coeur/son-et-ecran.js ; employé par
-     outils/monnaie.js.
+   Couche : fonctions (outils/). Emploie coeur/animations.js, coeur/page.js, coeur/son-et-ecran.js et
+     monnaie-historique.js ; employé par outils/monnaie.js.
    Données : ne lit ni n'écrit rien lui-même : il lit et modifie le prix, le tapis et le verdict de la Monnaie qui se
      donne à lui.
    Accroches : aucune.
@@ -9,6 +9,7 @@
 import { Mouv } from "../coeur/animations.js";
 import { html } from "../coeur/page.js";
 import { son } from "../coeur/son-et-ecran.js";
+import { retenir } from "./monnaie-historique.js";
 
 /** @typedef {import("./monnaie.js").PieceDeMonnaie} PieceDeMonnaie */
 /** @typedef {import("./monnaie.js").OutilMonnaie} OutilMonnaie */
@@ -16,6 +17,7 @@ import { son } from "../coeur/son-et-ecran.js";
 /** Revient au tapis libre : plus de prix, le total retrouve l'affichage d'avant « Un prix » (le tapis reste).
  *  @param {OutilMonnaie} monnaie la Monnaie */
 function quitterPrix(monnaie) {
+  if (monnaie.prix != null) retenir(monnaie);
   if (monnaie.prix != null && monnaie.totalAvant != null)
     monnaie.regler(reglages => (reglages.total = /** @type {boolean} */ (monnaie.totalAvant)));
   monnaie.prix = null;
@@ -27,6 +29,8 @@ function quitterPrix(monnaie) {
 /** Tire un prix au hasard (en centimes) et vide le tapis. @param {OutilMonnaie} monnaie la Monnaie */
 function nouveauPrix(monnaie) {
   const preferences = monnaie.prefs();
+  retenir(monnaie);
+  monnaie.solutionEnCours = undefined;
   if (monnaie.prix == null) monnaie.totalAvant = preferences.total; // retenu pour « Sans prix » ; un nouveau prix garde le premier
   monnaie.prix = preferences.centimes
     ? (100 + Math.floor(Math.random() * 1900)) * 1
@@ -78,6 +82,7 @@ function decomposer(monnaie, somme) {
 
 /** La solution se pose pièce après pièce, chacune tombe sur le tapis. @param {OutilMonnaie} monnaie la Monnaie */
 function solution(monnaie) {
+  retenir(monnaie);
   monnaie.tapis = [];
   monnaie.note = "";
   monnaie.outil = null;

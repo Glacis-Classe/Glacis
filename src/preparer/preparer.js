@@ -9,9 +9,11 @@
    Données : lit l'emploi du temps (Store « edt » : les jours) ; lit et écrit reglages/preferences.json, sections
      « preparerMasques » et « preparerBilanOuvert » (par Prefs).
    Accroches : écoute « edt:change » (redessin différé), « vue:quitter », « journee:rendu » (boutons de l'aperçu) et
-     « preparer:ouvrir » (« Ouvrir dans Préparer », depuis la Journée de l'Accueil).
+     « preparer:ouvrir » (« Ouvrir dans Préparer », depuis la Journée de l'Accueil). Le démarrage demande aussi ce redessin
+     différé quand un autre poste a changé les données (demarrage/demarrage.js : rafraichirLesEcrans).
    Pourquoi ainsi : Préparer ne connaît que ses outils (il ne dessine pas la grille horaire : elle l'emploierait aussi,
-     une boucle de huit modules) ; le redessin attend qu'on ait fini d'écrire dans un champ. */
+     une boucle de huit modules) ; le redessin attend qu'on ait fini d'écrire dans un champ, ou de glisser une activité
+     (edt-grille-panneau-curseur.js), puis laisse l'écran où il avait défilé. */
 import { lundiDe } from "../calendrier/calendrier.js";
 import { AideBulles } from "../coeur/aide-bulles.js";
 import { Crochets } from "../coeur/crochets.js";
@@ -30,6 +32,7 @@ import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { Apercu, EcranJournee, etatJournee } from "../journee/deroule.js";
 import { prochainJourDeClasse } from "../journee/edt-modele.js";
 import { bullesPreparer } from "./aide.js";
+import { gesteDeSourisEnCours, redessinerSurPlace, saisieOuGesteEnCours } from "./edt-grille-panneau-curseur.js";
 import { ModelesEcriture } from "./modeles-ecriture.js";
 
 /** Un outil de Préparer : son rang parmi les sous-onglets, son nom, son icône, son aide et ce qu'il dessine (« Ma journée »
@@ -150,25 +153,34 @@ const Preparer = {
     if (Apercu.date) return Apercu.date;
     return e.type === "cours" ? auj : prochainJourDeClasse(auj) || auj;
   },
-  /** Redessine Préparer un peu plus tard, sans couper une saisie en cours. */
+  /** Redessine Préparer un peu plus tard, sans couper une saisie ni un geste de souris : la fin de l'un ou de l'autre
+   *  rappelle cette fonction. Jamais derrière une fenêtre de dialogue : elle rend le curseur au champ d'où elle vient, qui
+   *  n'existerait plus. */
   plusTard() {
     clearTimeout(this.minuterie);
     this.minuterie = setTimeout(() => {
-      const actif = document.activeElement,
-        ecran = $("#vuePreparer");
-      if (ecran && ecran.contains(actif) && /INPUT|TEXTAREA|SELECT/.test(/** @type {Element} */ (actif).tagName)) {
-        this._attente = true;
-        return;
-      }
-      this._attente = false;
-      this.rendre();
+      if ($(".fondDeDialogue")) return this.plusTard();
+      const ecran = $("#vuePreparer");
+      this._attente = !!ecran && saisieOuGesteEnCours(ecran);
+      if (ecran && !this._attente) redessinerSurPlace(ecran, () => this.rendre());
     }, 60);
   },
-  /** Redessine Préparer (l'outil choisi). */
+  /** Les boutons des outils affichés, l'outil choisi compris même s'il est masqué. @returns {string[]} */
+  boutonsDesOutils() {
+    const masques = Prefs.lire().preparerMasques || [];
+    return Object.entries(this.OUTILS)
+      .filter(([cle]) => cle === this.outil || !masques.includes(cle))
+      .map(
+        ([cle, outil]) =>
+          html`<button class="ongletSegmente${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">${svg(outil.icone)}<span>${outil.nom}</span></button>`
+      );
+  },
+  /** Redessine Préparer (l'outil choisi) ; sous un geste de souris commencé, une fois ce geste fini. */
   rendre() {
     clearTimeout(this.minuterie);
     const ecran = $("#vuePreparer");
     if (!ecran || ecran.classList.contains("hidden")) return;
+    if (gesteDeSourisEnCours()) return this.plusTard();
     this._attente = false;
     /* un seul écran « Préparer » à la fois dans la page (mêmes identifiants que l'écran de fin de journée) */
     $("#vueJournee #apres")?.replaceChildren();
@@ -179,12 +191,7 @@ const Preparer = {
       outilCourant = this.OUTILS[this.outil] || this.OUTILS.journee;
     const avecFiches = estJournee && this.onglet === "fiches"; // les fiches de préparation : à part des trois niveaux
     if (!estJournee) this.OUTILS.journee.fermer?.();
-    const masq = Prefs.lire().preparerMasques || [],
-      vis = Object.entries(this.OUTILS).filter(([cle]) => cle === this.outil || !masq.includes(cle));
-    const outils = vis.map(
-      ([cle, outil]) =>
-        html`<button class="ongletSegmente${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">${svg(outil.icone)}<span>${outil.nom}</span></button>`
-    );
+    const outils = this.boutonsDesOutils();
     ecran.innerHTML = html`<div class="barreDeVue"><nav class="ongletsSegmentes" id="preparerOutils">${outils}</nav><button class="rouageDeVue" id="preparerReglageOutils" \
 title="Choisir les outils affichés">${svg("rouage")}</button><button class="rouageDeVue" id="preparerAide" title="Aide : une bulle par commande" aria-label="Aide" \
 aria-pressed="false">${svg("aide")}</button></div>
@@ -233,12 +240,17 @@ aria-pressed="false">${svg("aide")}</button></div>
     return jours.length ? jours : ["lundi", "mardi", "jeudi", "vendredi"];
   },
 };
-/* on ne redessine pas sous les doigts : si l'on écrit encore dans l'onglet, on attend qu'on en sorte */
-document.addEventListener("focusout", () =>
-  setTimeout(() => {
-    if (Preparer._attente && vue === "prep") Preparer.plusTard();
-  }, 30)
-);
+/* on ne redessine pas sous les doigts : si l'on écrit encore dans l'onglet, ou si l'on y glisse une activité, on attend
+   la sortie du champ ou la fin du geste */
+for (const evenement of ["focusout", "pointerup", "pointercancel"])
+  document.addEventListener(
+    evenement,
+    () =>
+      setTimeout(() => {
+        if (Preparer._attente && vue === "prep") Preparer.plusTard();
+      }, 30),
+    true
+  );
 /* l'emploi du temps ou un jour préparé a changé : Préparer se redessine un peu plus tard (sans couper une saisie) ;
    un geste qui redessine aussitôt (Preparer.rendre) annule ce rendu différé */
 Crochets.sur("edt:change", () => {
@@ -308,11 +320,11 @@ Crochets.sur("journee:rendu", () => {
     acts = planJour.filter(creneau => creneau.type !== "pause"),
     rang = acts.indexOf(planJour[e.i]) + 1;
   elementExige("#friseTitre").innerHTML =
-    html`👁 Aperçu : <span>${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}</span>`;
+    html`${svg("oeil", "iconeSvg iconeDansTexte")}Aperçu : <span>${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}</span>`;
   elementExige("#nowEtiq").textContent =
     planJour[e.i].type === "pause" ? "Aperçu" : `Aperçu · activité ${rang} sur ${acts.length}`;
   elementExige("#nowHint").innerHTML =
-    html`<span class="apercuJourEntete">Aperçu de ${JOURS[date.getDay()]} ${date.getDate()} ${MOIS[date.getMonth()]} : la vraie journée n'est pas modifiée, rien n'est \
+    html`<span class="apercuJourEntete">Aperçu du ${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]} : la vraie journée n'est pas modifiée, rien n'est \
 noté.</span>`;
 });
 /* remplacer le titre de la visite et ajouter la visite de l'onglet */
