@@ -2,7 +2,7 @@
 /* Ce qui change, ou finit de s'écrire, pendant que Glacis change de dossier : devant la question, pendant que le navigateur oublie la
    classe d'avant, ou quand la page se ferme. Même classe : tout suit. Une autre : rien n'y entre. Glacis garde la première : tout s'y
    enregistre comme d'habitude. */
-import { baseDuNavigateur, remplirLeNavigateur } from "./base-en-memoire.mjs";
+import { baseDuNavigateur, laBaseARange, remplirLeNavigateur } from "./base-en-memoire.mjs";
 import {
   HIER,
   PLACE,
@@ -275,7 +275,7 @@ const FICHE_DE_PLUS = {
   /** Faite ici ; puis la base ne se lit plus : seule la mémoire peut la rendre. */
   async "base illisible"() {
     await FICHE_DE_PLUS.ici();
-    await new Promise(suite => attendre(suite, 5));
+    await laBaseARange();
     baseDuNavigateur.panne = "illisible";
   },
   /** Faite ici, et pas encore redemandée ; un écran la demande pendant que Glacis relit ce que garde le navigateur. */
@@ -316,7 +316,7 @@ bloc("même classe, sans rouvrir la page : une fiche changée avant la lecture d
       { retenir } = DossierRetenu;
     dossierParti();
     await faire(classe);
-    await new Promise(suite => attendre(suite, 5)); // la base du navigateur la garde
+    await laBaseARange();
     /** La première classe vient d'être oubliée, le dossier choisi n'est pas encore lu. */
     DossierRetenu.retenir = (...choisi) => {
       Store.set("atelier", { ...Store.get("atelier"), modeles: ["rond"] });

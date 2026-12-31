@@ -9,7 +9,8 @@
      classe ; restesDeLaPremiere(dossier) : où se lit encore quelque chose de la première ;
    - lireLaListe(dossier) : ses élèves ; aCote(fichiers) : les copies « .conflit- » ; TROIS : une liste qui tient dans un navigateur
      réduit à PLACE caractères par valeur, TROP_LONGUE : une qui n'y tient pas ;
-   - attendre : le vrai setTimeout. Ici, les trois secondes laissées aux dernières écritures passent tout de suite. */
+   - attendre : le vrai setTimeout. Ici, les trois secondes laissées aux dernières écritures passent en
+     soixante millièmes : assez pour qu'une machine lente les finisse. */
 import { baseDuNavigateur, remplirLeNavigateur } from "./base-en-memoire.mjs";
 import {
   Dossier,
@@ -37,7 +38,7 @@ const HIER = "jour:2026-11-04",
   TROP_LONGUE = Array.from({ length: 200 }, (_, rang) => "Élève " + rang),
   PLACE = 1000;
 const attendre = globalThis.setTimeout;
-globalThis.setTimeout = (faire, delai, ...suite) => attendre(faire, delai === 3000 ? 5 : delai, ...suite);
+globalThis.setTimeout = (faire, delai, ...suite) => attendre(faire, delai === 3000 ? 60 : delai, ...suite);
 /** Tout ce qui vient de la première classe porte l'un de ces mots. */
 const DE_LA_PREMIERE = /Alice|Bruno|de la premiere/;
 const PREMIERE = {

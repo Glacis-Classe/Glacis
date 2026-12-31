@@ -4,6 +4,7 @@
    - baseDuNavigateur.contenu : ce qu'elle garde ; .panne : « pleine » (la transaction est abandonnée, comme quand le
      disque n'a plus de place), « fermée » (la page se ferme : la transaction ne finit jamais), « illisible » (une lecture
      échoue), null (tout va bien) ;
+   - laBaseARange() : attend qu'elle ait fini ce qui lui était demandé ;
    - remplirLeNavigateur(place) : le stockage local refuse toute valeur de plus de « place » caractères ; sans nombre, il
      redevient grand. */
 const baseDuNavigateur = { contenu: new Map(), panne: null };
@@ -78,10 +79,20 @@ globalThis.indexedDB = {
         },
       },
       demande = { result: base };
-    setTimeout(() => demande.onsuccess?.());
+    queueMicrotask(() => demande.onsuccess?.()); // avant tout délai : une machine lente ne la fait pas passer pour muette
     return demande;
   },
 };
+
+/** Attend que la base ait fini ce qui lui était demandé : elle répond dans l'ordre. Deux tours : une demande peut n'être faite
+ *  qu'une fois la base ouverte. */
+async function laBaseARange() {
+  for (let tour = 0; tour < 2; tour++)
+    await new Promise(suite => {
+      const demande = uneTransaction().objectStore().getAllKeys();
+      demande.onsuccess = demande.onerror = suite;
+    });
+}
 
 /** Le stockage local refuse toute valeur plus longue que « place » (sans nombre : il accepte tout). @param {number} [place] */
 function remplirLeNavigateur(place) {
@@ -98,4 +109,4 @@ function remplirLeNavigateur(place) {
   });
 }
 
-export { baseDuNavigateur, remplirLeNavigateur };
+export { baseDuNavigateur, laBaseARange, remplirLeNavigateur };

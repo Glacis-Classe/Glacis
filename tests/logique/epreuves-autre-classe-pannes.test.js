@@ -1,7 +1,7 @@
 // couvre: coeur/stockage-autre-classe.js coeur/oubli-de-la-classe.js coeur/stockage-navigateur.js coeur/stockage.js
 /* Changer de dossier de classe quand tout ne répond pas : un navigateur plein, sa base en panne, un disque lent, un module en erreur.
    La classe choisie s'ouvre seule, ou celle d'avant reste ; un travail ne s'oublie jamais sans que l'enseignant l'ait dit. */
-import { baseDuNavigateur, remplirLeNavigateur } from "./base-en-memoire.mjs";
+import { baseDuNavigateur, laBaseARange, remplirLeNavigateur } from "./base-en-memoire.mjs";
 import {
   HIER,
   PLACE,
@@ -120,10 +120,10 @@ bloc("changer sans rouvrir la page : l'écriture en cours finit d'abord, puis pl
       copie = { liste: ["Alice", "Bruno"], niveaux },
       deplace = unDossier({ ...(await photo(vraiDossier)), "reglages/eleves.json": copie });
     remplirLeNavigateur(place); // seule cette fenêtre garde le travail
-    if (!pendantLaQuestion) attendre(finir, 30);
     /** L'enseignant répond ; l'écriture finit avant, ou après. */
     const repondre = async () => {
       if (pendantLaQuestion) finir();
+      else attendre(finir, 100); // Glacis a cessé d'attendre
       await new Promise(suite => attendre(suite, 5));
       return "verser";
     };
@@ -168,7 +168,7 @@ bloc(
       });
       dossierParti();
       Store.set("atelier", { fiches: ["une", "deux"] });
-      await new Promise(suite => attendre(suite, 5)); // la base l'a rangée
+      await laBaseARange();
       nouvellePage();
       baseDuNavigateur.panne = "illisible";
       await Store.prechargerGros();
@@ -270,7 +270,7 @@ bloc("même classe, une base muette toute la séance : la fiche qu'elle garde en
     deplace = unDossier(await photo(vraiDossier));
   dossierParti();
   Store.set("atelier", { fiches: ["une", "deux"] });
-  await new Promise(suite => attendre(suite, 5)); // la base l'a rangée
+  await laBaseARange();
   nouvellePage();
   Object.assign(DossierRetenu, { muette: true });
   await Store.prechargerGros();
@@ -294,7 +294,7 @@ bloc("une autre classe, une base muette toute la séance : elle oublie la premi�
   });
   dossierParti();
   Store.set("atelier", { fiches: ["fiche de la premiere", "une autre de la premiere"] });
-  await new Promise(suite => attendre(suite, 5)); // la base l'a rangée
+  await laBaseARange();
   nouvellePage();
   Object.assign(DossierRetenu, { muette: true });
   await Store.prechargerGros();
