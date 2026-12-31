@@ -172,6 +172,16 @@ if shutil.which("rustc") and shutil.which("rustfmt"):
             )
 else:
     print("– application non vérifiée : rustc et rustfmt absents (rustup)")
+# La fabrication de l'application refuse une liste de licences plus vieille que Cargo.lock : on le sait dès le commit.
+licences_rust = subprocess.run(
+    [sys.executable, "build/licences-rust.py", "--verifier"], cwd=ICI.parent, capture_output=True, text=True
+)
+if licences_rust.returncode != 0:
+    erreurs.append((licences_rust.stdout + licences_rust.stderr).strip())
+print(
+    ("✓ " if licences_rust.returncode == 0 else "✗ ")
+    + "application › licences des bibliothèques Rust à jour de Cargo.lock"
+)
 
 # En-têtes (docs/REGLES_DU_CODE.md § 4, pour les tests, build/ et themes/) : chaque script commence par ce
 # qu'il fait ou vérifie (docstring en Python, commentaire en JavaScript), pour qu'un lecteur sache quoi attendre avant d'ouvrir le code.

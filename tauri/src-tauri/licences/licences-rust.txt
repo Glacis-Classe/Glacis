@@ -1,7 +1,7 @@
 Glacis — application Windows : licences de Tauri et des bibliothèques Rust qu'elle contient
 
 Fichier écrit par build/licences-rust.py avec cargo-about 0.9.3, pour la cible x86_64-pc-windows-msvc.
-Empreinte de Cargo.lock : 6699cee8e5d7de73451bf2f88064b9077d7caeb9805ca3c271876af1210164a6
+Empreinte de Cargo.lock : b5e3735cba5b2fc9b0b40db0db60f0a5caed75d29eba0706ed36bf413e5f9172
 
 L'application est construite avec Tauri 2.12.5 (© Tauri Programme within The Commons Conservancy,
 MIT ou Apache 2.0) et contient les 233 bibliothèques Rust ci-dessous. Chacune reste sous sa propre
