@@ -1,6 +1,6 @@
 # Films et images de la page de présentation
 
-Ces outils fabriquent ce que `index.html` montre de Glacis : vingt-deux films et quelques captures, pris dans la **vraie
+Ces outils fabriquent ce que `index.html` montre de Glacis : neuf films et quelques captures, pris dans la **vraie
 application** ouverte dans sa classe de démonstration (prénoms fictifs, rien d'enregistré). Rien n'est retouché ni
 généré ; seul un point bleu montre où l'on clique.
 
@@ -17,7 +17,6 @@ généré ; seul un point bleu montre où l'on clique.
 | `sous-le-capot.py` | captures de « Sous le capot » : Glacis refuse une fausse signature, affiche un prénom piégé comme un texte, garde les résultats sous code (`test`, quatre images) ; écrit directement `vitrine/images/sous-le-capot/*.webp` |
 | `tutoriels.py` | petits films des tutoriels de « Prise en main », un par étape, et leurs affiches ; `tutoriels.py vignettes` en tire l'image de chaque encadré ; écrit `_travail/tutoriels/`, à copier dans `vitrine/tutoriels/` |
 | `ranger.py` | conversion (MP4, WebP) et rangement dans `vitrine/films/` et `vitrine/images/` ; écrit les tuiles des outils dans `index.html` (entre `<!--TUILES-->` et `<!--/TUILES-->`), en vectoriel, avec les règles de tuile de Glacis |
-| `boucles.py` | boucles courtes des outils (section « les outils ») : un geste découpé dans un film de `vitrine/films/`, recadré sur l'outil, fondu couleur papier ; écrit `vitrine/boucles/<nom>.mp4` et son affiche `<nom>.webp` |
 
 ```
 python outils/vitrine/filmer.py [noms]     # sans nom : les vingt-deux films (environ une heure) ; --liste : les noms
@@ -27,9 +26,10 @@ python outils/vitrine/captures.py [noms]
 python outils/vitrine/ranger.py [films]     # des films nommés : seulement eux (les captures et les tuiles ne bougent pas)
 ```
 
-Il faut Playwright et son Chromium (`CHROME=…` pour en désigner un autre), `ffmpeg` (libx264) et Pillow. Le dossier
+Il faut Playwright et son Chromium (`CHROME=…` pour en désigner un autre), `ffmpeg` (libx264) et Pillow. `vitrine/films/` ne garde
+que les films et les affiches qu'une page montre ; les scénarios des autres restent, pour les refaire au besoin. Le dossier
 `_travail/` (images intermédiaires) est ignoré par Git. Publication : `docs/PUBLICATION.md`.
 
 Un scénario qui s'arrête sur « X is not defined » emploie un nom de Glacis absent de la vitrine `window.Glacis` :
 l'y ajouter (`python3 build/vitrine.py --ajouter X`), puis republier la page. Les calculs du
-moteur, la liste des films et les boucles sont vérifiés sans navigateur par `outils/tests/test_vitrine.py`.
+moteur, la liste des films et ce que les pages en montrent sont vérifiés sans navigateur par `outils/tests/test_vitrine.py`.

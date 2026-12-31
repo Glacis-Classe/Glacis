@@ -8,6 +8,7 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 import aide
 
@@ -18,9 +19,9 @@ assembler = aide.charger("assembler.py")
 releases = aide.charger("releases.py")
 
 
-def faux_paquet(dossier, version, signe=True, linux=False):
+def faux_paquet(dossier, version, signe=True, linux=False, en_ligne=True):
     """Un paquet de version minimal, comme outils/paquet.py l'écrit (page factice, installateur factice) ; `linux` : avec
-    le .deb."""
+    le .deb ; `en_ligne` : avec la version en ligne, que les bêtas d'avant la 6.2.0-beta.3 n'ont pas."""
     dossier.mkdir(parents=True)
     page = f'<meta name="glacis-version" content="{version}">'.encode()
     (dossier / "Glacis.html").write_bytes(page)
@@ -43,15 +44,15 @@ def faux_paquet(dossier, version, signe=True, linux=False):
         },
     }
     (dossier / "latest.json").write_text(json.dumps(fiche_appli), encoding="utf-8")
-    if "-" not in version:
-        paquet.zipper(_en_ligne(dossier.parent), dossier / "essayer.zip")
+    if en_ligne:
+        paquet.zipper(_en_ligne(dossier.parent, version), dossier / "essayer.zip")
 
 
-def _en_ligne(racine):
-    """Une version en ligne factice (index.html et un aperçu)."""
-    dossier = racine / "en-ligne"
+def _en_ligne(racine, version):
+    """La version en ligne factice d'une version : index.html, qui dit son numéro, et un aperçu."""
+    dossier = racine / f"en-ligne-{version}"
     (dossier / "apercus").mkdir(parents=True, exist_ok=True)
-    (dossier / "index.html").write_text("<p>en ligne</p>", encoding="utf-8")
+    (dossier / "index.html").write_text(version, encoding="utf-8")
     (dossier / "apercus" / "a.jpg").write_bytes(b"jpg")
     return dossier
 
@@ -95,17 +96,20 @@ class Rangement(unittest.TestCase):
         assembler.SITE = self.site
         self.addCleanup(setattr, assembler, "SITE", ancien)
 
-    def ranger(self, *versions, signe=True, linux=()):
-        """Fabrique un paquet par version (avec les paquets Linux pour les versions de `linux`) et les range comme le
-        ferait l'action."""
+    def ranger(self, *versions, signe=True, linux=(), sans_en_ligne=()):
+        """Fabrique un paquet par version (avec les paquets Linux pour les versions de `linux`, sans la version en ligne pour
+        celles de `sans_en_ligne`) et les range comme le ferait l'action."""
         paquets = []
         for version in versions:
-            faux_paquet(self.dossier / version, version, signe, linux=version in linux)
+            faux_paquet(
+                self.dossier / version, version, signe, linux=version in linux, en_ligne=version not in sans_en_ligne
+            )
             paquets.append(self.dossier / version)
         lus = [(dossier, *assembler.lire_paquet(dossier)) for dossier in paquets]
         with redirect_stdout(StringIO()):
             for dossier, fiche, fiche_appli, canal in lus:
                 assembler.ranger(dossier, fiche, fiche_appli, canal)
+            assembler.ranger_la_version_en_ligne([(dossier, fiche["version"]) for dossier, fiche, *_ in lus])
             assembler.essai_suit_stable()
             assembler.controler(signe=True)
 
@@ -121,6 +125,47 @@ class Rangement(unittest.TestCase):
         self.assertTrue((self.site / "appli" / "Glacis_6.0.1_x64-setup.exe").is_file())
         self.assertEqual(self.lire("appli/essai/latest.json")["version"], "6.0.1")
         self.assertTrue((self.site / "essayer" / "apercus" / "a.jpg").is_file())
+
+    def version_en_ligne(self):
+        """Le numéro de la version que le site montre dans essayer/."""
+        return (self.site / "essayer" / "index.html").read_text(encoding="utf-8")
+
+    def test_la_version_en_ligne_suit_la_plus_recente(self):
+        """Une bêta plus récente que la stable montre la sienne ; l'ordre des paquets n'y change rien."""
+        self.ranger("6.1.0-beta.10", "6.0.1")
+        self.assertEqual(self.version_en_ligne(), "6.1.0-beta.10")
+
+    def test_une_beta_sans_version_en_ligne_laisse_celle_de_la_stable(self):
+        """Les bêtas publiées avant la 6.2.0-beta.3 n'ont pas de version en ligne."""
+        self.ranger("6.0.1", "6.1.0-beta.1", sans_en_ligne=("6.1.0-beta.1",))
+        self.assertEqual(self.version_en_ligne(), "6.0.1")
+
+    def test_la_stable_reprend_la_version_en_ligne(self):
+        """Une stable plus récente que la bêta montre de nouveau la sienne."""
+        self.ranger("6.1.0", "6.1.0-rc.1")
+        self.assertEqual(self.version_en_ligne(), "6.1.0")
+
+    def test_une_stable_sans_version_en_ligne_refusee(self):
+        with self.assertRaises(SystemExit):
+            self.ranger("6.0.1", sans_en_ligne=("6.0.1",))
+
+    def test_tutoriel_vivant_de_la_beta(self):
+        """La liste du dépôt suit la version en ligne : ici, celle de la bêta, à la version du dépôt."""
+        with mock.patch.object(assembler, "version_du_code", lambda: "6.1.0-beta.1"):
+            self.ranger("6.0.1", "6.1.0-beta.1")
+        self.assertTrue((self.site / "essayer" / "tutoriel-vivant.json").is_file())
+
+    def test_tutoriel_vivant_du_depot(self):
+        """La liste du dépôt se pose à côté de la version en ligne quand le dépôt est à la version publiée."""
+        with mock.patch.object(assembler, "version_du_code", lambda: "6.0.1"):
+            self.ranger("6.0.1")
+        self.assertTrue((self.site / "essayer" / "tutoriel-vivant.json").is_file())
+
+    def test_tutoriel_vivant_d_une_autre_version(self):
+        """Un dépôt déjà passé à la suite ne change pas la version en ligne : sa liste citerait des boutons absents."""
+        with mock.patch.object(assembler, "version_du_code", lambda: "6.1.0-beta.1"):
+            self.ranger("6.0.1")
+        self.assertFalse((self.site / "essayer" / "tutoriel-vivant.json").exists())
 
     def test_essai_plus_recent(self):
         """Une pré-version plus récente garde sa propre fiche d'application et son installateur."""

@@ -46,6 +46,11 @@ def nombre(x, decimales=0):
     return f"{x:.{decimales}f}".replace(".", ",")
 
 
+def typographie(texte):
+    """Apostrophes courbes et espaces insécables, comme dans le reste des pages : « : » ne passe jamais seul à la ligne."""
+    return re.sub(r" (?=[:;!?»])|(?<=«) ", "\u00a0", texte.replace("'", "’"))
+
+
 def carte_appli(appli):
     """La carte d'une appli dans la section « les applis » : icône, nom, catégorie, description (textes échappés)."""
     icone = (
@@ -56,7 +61,7 @@ def carte_appli(appli):
     couleur = appli.get("couleur") or "#2f4fa8"
     if not re.fullmatch(r"#[0-9a-fA-F]{3,8}", couleur):
         couleur = "#2f4fa8"
-    e = lambda texte: html.escape(str(texte or ""), quote=True)
+    e = lambda texte: html.escape(typographie(str(texte or "")), quote=True)
     return (
         f'\n        <li class="appli" style="--c:{couleur}"><img src="{icone}" alt="" width="76" height="76">'
         f'<h3>{e(appli["nom"])}</h3><span class="cat">{e(appli.get("categorie"))}</span><p>{e(appli.get("description"))}</p></li>'

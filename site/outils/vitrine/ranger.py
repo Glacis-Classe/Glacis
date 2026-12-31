@@ -5,7 +5,7 @@ index.html (entre <!--TUILES--> et <!--/TUILES-->). Retire les films et images q
 
 Usage :
     python outils/vitrine/ranger.py                  tout : films, captures fixes, image de partage, tuiles
-    python outils/vitrine/ranger.py appel minuteur   ces films-là seulement (captures et tuiles inchangées)
+    python outils/vitrine/ranger.py appel seance     ces films-là seulement (captures et tuiles inchangées)
 """
 
 import html
@@ -18,32 +18,20 @@ from commun import TRAVAIL, VITRINE
 
 FILMS = VITRINE / "films"
 IMAGES = VITRINE / "images"
-# L'affiche de chaque film : l'image prise à cette fraction de sa durée (0 : début, 1 : fin) ; ouverture : sa première
-# image, car on la voit sur la vitre avant que le film démarre (vitrine/page.css, .ouvVitre).
+# L'affiche de chaque film que le site montre : l'image prise à cette fraction de sa durée (0 : début, 1 : fin).
 AFFICHES = {
-    "ouverture": 0,
-    "document": 0.98,
     "preparer": 0.98,
-    "documents": 0.6,
     "explorer": 0.98,
     "generateurs": 0.98,
     "atelier": 0.98,
     "resultats": 0.98,
-    "accueil": 0.98,
     "appel": 0.42,
-    "assistant": 0.98,
     "problemes": 0.98,
     "seance": 1,
     "numeration": 0.4,
-    "geometrie": 0.98,
     "lignages": 0.45,
-    "operations": 0.98,
-    "minuteur": 0.5,
-    "balancenb": 0.78,
-    "droite": 0.74,
-    "fractions": 0.78,
-    "reglettes": 0.82,
 }
+AFFICHES_SEULES = {"appel"}  # la page montre leur image, pas le film
 FIXES = {"accueil": "accueil", "semaine": "semaine", "soir": "soir"}  # capture -> image de la page
 
 
@@ -74,11 +62,12 @@ def ranger_films(choix):
         if not mp4.exists() or not images:
             print("manque", nom)
             continue
-        shutil.copyfile(mp4, FILMS / f"{nom}.mp4")
+        if nom not in AFFICHES_SEULES:
+            shutil.copyfile(mp4, FILMS / f"{nom}.mp4")
         image = Image.open(images[min(len(images) - 1, round(part * (len(images) - 1)))]).convert("RGB")
         image = image.resize((1600, round(1600 * image.height / image.width / 2) * 2), Image.LANCZOS)
         image.save(FILMS / f"{nom}.webp", quality=80, method=6)
-        print(nom, (FILMS / f"{nom}.mp4").stat().st_size // 1024, "Ko")
+        print(nom, mp4.stat().st_size // 1024, "Ko")
 
 
 def ranger_captures():

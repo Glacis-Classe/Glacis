@@ -6,9 +6,9 @@ fabriquer. Le paquet devient ensuite les fichiers de la Release GitHub de la ver
     latest.json                      la fiche de l'application (signatures écrites par outils/signer-appli.py)
     Glacis_<version>_x64-setup.exe   l'installateur Windows (« -essai » à la fin du nom pour une pré-version)
     Glacis_<version>_amd64.deb       le paquet Linux Debian, Ubuntu, Zorin OS (s'il est donné)
-    essayer.zip                      la version en ligne et ses aperçus (versions stables seulement)
+    essayer.zip                      la version en ligne et ses aperçus
 
-    python site/outils/paquet.py --installateur <exe> [--deb <deb>] [--essayer dist/en-ligne]
+    python site/outils/paquet.py --installateur <exe> [--deb <deb>] --essayer dist/en-ligne
                                  [--date AAAA-MM-JJ] <dossier du paquet>
 
 Le numéro vient de src/coeur/version.js ; la page doit porter ce numéro (balise glacis-version) et être l'édition
@@ -96,7 +96,7 @@ def main():
     lecteur.add_argument("--page", default=str(RACINE / "dist" / "Glacis.html"))
     lecteur.add_argument("--installateur", required=True)
     lecteur.add_argument("--deb")
-    lecteur.add_argument("--essayer")
+    lecteur.add_argument("--essayer", required=True)
     lecteur.add_argument("--date", default=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"))
     arguments = lecteur.parse_args()
 
@@ -111,8 +111,6 @@ def main():
         fabriques["linux-x86_64-deb"] = Path(arguments.deb)
     for fichier in fabriques.values():
         controler_fichier(fichier, version)
-    if canal == "stable" and not arguments.essayer:
-        sys.exit("une version stable publie aussi la version en ligne : --essayer dist/en-ligne")
 
     sortie = Path(arguments.sortie)
     shutil.rmtree(sortie, ignore_errors=True)
@@ -143,10 +141,9 @@ def main():
         },
     }
     (sortie / "latest.json").write_text(json.dumps(fiche_appli, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    if arguments.essayer:
-        en_ligne = Path(arguments.essayer)
-        controler_page((en_ligne / "index.html").read_bytes(), version, "en-ligne")
-        zipper(en_ligne, sortie / "essayer.zip")
+    en_ligne = Path(arguments.essayer)
+    controler_page((en_ligne / "index.html").read_bytes(), version, "en-ligne")
+    zipper(en_ligne, sortie / "essayer.zip")
     print(f"paquet {version} ({canal}) : " + ", ".join(sorted(x.name for x in sortie.iterdir())))
 
 

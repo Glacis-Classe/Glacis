@@ -4,6 +4,7 @@ import re
 import unittest
 
 import aide
+from regles import PAGES
 
 PAGE_CSS = aide.RACINE / "vitrine" / "page.css"
 PAGE_JS = aide.RACINE / "vitrine" / "page.js"
@@ -112,6 +113,24 @@ class PageIntrouvable(unittest.TestCase):
         """Une couleur de plus dans la 404 : la mettre dans sa palette. Plafond au 29 novembre 2026 : les 5 de :root, le blanc du bouton et le bleu du focus."""
         style = re.search(r"<style>(.*?)</style>", PAGE_404.read_text(encoding="utf-8"), re.S).group(1)
         self.assertLessEqual(len(COULEUR.findall(style)), 7)
+
+
+class TitresEtClavier(unittest.TestCase):
+    """Ce que cherche d'abord un lecteur d'écran : un titre principal par page, et un lien qui saute la barre du site."""
+
+    def test_un_titre_principal_visible(self):
+        for nom in PAGES:
+            with self.subTest(page=nom):
+                titres = re.findall(r"<h1\b[^>]*>", (aide.RACINE / nom).read_text(encoding="utf-8"))
+                self.assertEqual(len(titres), 1)
+                self.assertNotIn("cache", titres[0])
+
+    def test_aller_au_contenu(self):
+        for nom in PAGES:
+            with self.subTest(page=nom):
+                texte = (aide.RACINE / nom).read_text(encoding="utf-8")
+                self.assertRegex(texte, r'<body>\s*<a class="allerAuContenu[^"]*" href="#haut">')
+                self.assertIn('<main id="haut" tabindex="-1">', texte)
 
 
 if __name__ == "__main__":

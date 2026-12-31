@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="vitrine/page.css">
 </head>
 <body>
+<a class="allerAuContenu bouton" href="#haut">Aller au contenu</a>
 <div class="fond" aria-hidden="true"></div>
 
 <!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut -->
@@ -36,16 +37,16 @@
     <a href="sous-le-capot.html">Sous le capot</a>
   </nav>
   <div class="barreActions">
-    <a class="bouton clair" href="essayer/">Essayer</a>
+    <a class="bouton clair grandEcran" href="essayer/">Essayer</a>
     <a class="bouton" href="telecharger.html">Télécharger</a>
   </div>
 </header>
-<main id="haut">
+<main id="haut" tabindex="-1">
   <div class="tete">
     <div class="contenu">
-      <p class="ecrit">pour l'école</p>
+      <p class="ecrit">pour l’école</p>
       <h1 class="accroche">Glacis – Ma classe&nbsp;: fiche pour la direction et le DPD.</h1>
-      <p class="chapo">Glacis est un logiciel de classe qui fonctionne sur l'ordinateur de l'enseignant, sans connexion ni compte. Les données des élèves restent dans un dossier que l'enseignant choisit&nbsp;: Glacis n'en transmet aucune.</p>
+      <p class="chapo">Glacis est un logiciel de classe qui fonctionne sur l’ordinateur de l’enseignant, sans connexion ni compte. Les données des élèves restent dans un dossier que l’enseignant choisit&nbsp;: Glacis n’en transmet aucune.</p>
       <p class="actions sansImpression"><button class="bouton" type="button" data-imprimer>Imprimer la fiche</button></p>
     </div>
   </div>
@@ -58,46 +59,50 @@
 
         <h2>Le logiciel</h2>
         <table>
-          <tr><th scope="row">À quoi il sert</th><td>Projeter la journée, les rituels et les outils au tableau&nbsp;; préparer la classe&nbsp;; tenir l'appel, la cantine et les résultats</td></tr>
-          <tr><th scope="row">Qui le fait</th><td>Franck VARAULT, enseignant, à titre personnel et gratuitement. Ce n'est pas un logiciel du ministère</td></tr>
+          <tr><th scope="row">À quoi il sert</th><td>Projeter la journée, les rituels et les outils au tableau&nbsp;; préparer la classe&nbsp;; tenir l’appel, la cantine et les résultats</td></tr>
+          <tr><th scope="row">Qui le fait</th><td>Franck VARAULT, enseignant, à titre personnel et gratuitement. Ce n’est pas un logiciel du ministère</td></tr>
           <tr><th scope="row">Licence</th><td>Logiciel libre (GNU GPL version&nbsp;3 ou ultérieure)&nbsp;: le code peut être lu et vérifié par tous</td></tr>
-          <tr><th scope="row">Où il s'installe</th><td>Windows&nbsp;10 ou&nbsp;11, sans droits d'administrateur&nbsp;; Linux (paquet .deb)&nbsp;; ou une page à ouvrir dans Chrome ou Edge</td></tr>
+          <tr><th scope="row">Où il s’installe</th><td>Windows&nbsp;10 ou&nbsp;11, sans droits d’administrateur&nbsp;; Linux (paquet .deb), avec le mot de passe d’administrateur&nbsp;; ou une page à ouvrir dans Chrome ou Edge, sous Windows, Mac ou Linux</td></tr>
+          <tr><th scope="row">Ce qu’il ne remplace pas</th><td>Ni ONDE, ni le livret scolaire unique, ni le registre d’appel de l’école</td></tr>
           <tr><th scope="row">Contact</th><td><a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a></td></tr>
         </table>
 
         <h2>Les données enregistrées</h2>
         <table>
-          <tr><th scope="row">Élèves</th><td>Prénoms, niveau, dates d'arrivée et de départ</td></tr>
-          <tr><th scope="row">Appel et cantine</th><td>Absences, retards, motifs s'ils sont saisis, inscriptions à la cantine</td></tr>
-          <tr><th scope="row">Résultats</th><td>Évaluations par compétence, appréciations</td></tr>
-          <tr><th scope="row">Vie de la classe</th><td>Métiers, groupes, cahier journal, documents ajoutés par l'enseignant</td></tr>
-          <tr><th scope="row">Santé</th><td>Seulement si l'enseignant l'écrit dans la notice du remplaçant (un PAI, projet d'accueil individualisé, par exemple). Ces parties s'affichent repliées</td></tr>
+          <tr><th scope="row">Élèves</th><td>Prénoms, niveau, dates d’arrivée et de départ. Facultatif, pour préparer le livret scolaire&nbsp;: l’INE (identifiant national de l’élève)</td></tr>
+          <tr><th scope="row">Appel et cantine</th><td>Absences, retards, motifs s’ils sont saisis, inscriptions à la cantine</td></tr>
+          <tr><th scope="row">Résultats</th><td>Évaluations par compétence, mesures de lecture (fluence), appréciations. Facultatif, pour le livret&nbsp;: noms de la direction et de l’enseignant</td></tr>
+          <tr><th scope="row">Vie de la classe</th><td>Métiers, groupes et règles pour les former, cahier journal, notes de l’enseignant, documents qu’il ajoute</td></tr>
+          <tr><th scope="row">Santé</th><td>Rien d’obligatoire. L’enseignant peut noter le motif d’une absence (maladie, rendez-vous médical), les accompagnements à inscrire au livret (PAI, PAP, PPS, ULIS…) et ce qu’un remplaçant doit savoir, dans une notice dont les parties sur la santé s’affichent repliées</td></tr>
         </table>
-        <p>Le nom de famille, l'adresse, la date de naissance et la photo ne sont pas demandés.</p>
+        <p>Le nom de famille, l’adresse, la date de naissance et la photo des élèves ne sont pas demandés.</p>
 
-        <h2>Où elles sont, et ce qui sort de l'ordinateur</h2>
+        <h2>Où elles sont, et ce qui sort de l’ordinateur</h2>
         <ul>
-          <li><b>Dans un seul dossier</b>, sur le disque, une clé USB ou un espace synchronisé choisi par l'enseignant, par exemple Nuage (apps.education.fr). Si le dossier est synchronisé, c'est ce service qui copie les fichiers, pas Glacis.</li>
-          <li><b>Aucune donnée d'élève n'est envoyée</b> à l'auteur ni à un tiers. Il n'y a ni publicité, ni mesure d'usage dans le logiciel. Le journal des erreurs reste sur l'ordinateur.</li>
-          <li><b>Trois échanges avec Internet sont possibles</b>&nbsp;: la recherche des mises à jour sur glacis-classe.fr, que l'on peut désactiver, les sites que l'enseignant épingle lui-même, et une appli qu'il ajoute, s'il lui permet l'accès à Internet.</li>
-          <li>La recherche des mises à jour ne contient aucune donnée de la classe. Comme toute visite d'un site, elle fait connaître l'adresse IP de la connexion à l'hébergeur, Cloudflare (États-Unis).</li>
+          <li><b>Dans un seul dossier</b>, sur le disque, une clé USB ou un espace synchronisé choisi par l’enseignant, par exemple Nuage (apps.education.fr). Si le dossier est synchronisé, c’est ce service qui copie les fichiers, pas Glacis. Si le dossier n’est pas disponible, le travail en attente est gardé sur l’ordinateur utilisé, puis rangé dans le dossier à son retour.</li>
+          <li><b>Aucune donnée d’élève n’est envoyée</b> à l’auteur ni à un tiers. Il n’y a ni publicité, ni mesure d’usage dans le logiciel. Le journal des erreurs reste sur l’ordinateur.</li>
+          <li><b>Trois échanges avec Internet sont possibles</b>&nbsp;: la recherche des mises à jour sur glacis-classe.fr, que l’on peut désactiver, les sites que l’enseignant épingle lui-même, et une appli qu’il ajoute, s’il lui permet l’accès à Internet.</li>
+          <li>La recherche des mises à jour ne contient aucune donnée de la classe. Comme toute visite d’un site, elle fait connaître l’adresse IP de la connexion à l’hébergeur, Cloudflare (États-Unis).</li>
         </ul>
 
         <h2>Ce que Glacis ne garantit pas</h2>
         <ul>
           <li>Le code de protection à 4&nbsp;chiffres cache les Réglages et les Résultats, mais <b>il ne chiffre pas les fichiers</b>&nbsp;: une personne qui a accès au dossier peut les lire.</li>
-          <li>L'installateur n'a pas de certificat d'éditeur payant&nbsp;: Windows affiche un avertissement au premier lancement. Les mises à jour, elles, sont signées, et Glacis refuse un fichier dont la signature ne correspond pas.</li>
-          <li>Glacis est jeune&nbsp;: sa première version publique date de décembre 2026, et une seule personne le tient. Il n'a pas fait l'objet d'un audit extérieur.</li>
+          <li>L’installateur n’a pas de certificat d’éditeur payant&nbsp;: Windows affiche un avertissement au premier lancement. Les mises à jour, elles, sont signées, et Glacis refuse un fichier dont la signature ne correspond pas.</li>
+          <li>Glacis est jeune&nbsp;: sa première version publique date de décembre 2026, et une seule personne le développe. Il n’a pas fait l’objet d’un audit extérieur.</li>
         </ul>
 
-        <h2>Au quotidien, comme pour tout fichier d'élèves</h2>
-        <p>Glacis ne demande rien de plus qu'un tableur ou qu'un cahier d'appel numérique&nbsp;: la direction sait qu'il est utilisé, et les familles savent quelles informations sont gardées. Cette fiche est là pour les renseigner. En cas de question, le délégué à la protection des données (DPD) de l'académie peut conseiller l'école.</p>
-        <p>Les données sont dans des fichiers ordinaires&nbsp;: l'enseignant peut les montrer, les corriger ou les effacer si une famille le demande.</p>
-        <p class="principes">Le ministère résume ces règles en une page, valable pour tous les outils numériques&nbsp;: «&nbsp;10&nbsp;principes clés pour protéger les données de vos élèves&nbsp;». Glacis en suit déjà plusieurs par construction&nbsp;: c'est un logiciel libre, il se contente du prénom des élèves, sans nom de famille, et il n'héberge aucune donnée en ligne.</p>
-        <figure class="infographie">
-          <img src="vitrine/images/fiche-direction/dix-principes.webp" width="1241" height="1754" loading="lazy" alt="Infographie du ministère et de la CNIL : 10 principes clés pour protéger les données de vos élèves. Bien choisir ses outils : privilégier les logiciels libres ou du ministère, lire les informations des sites, utiliser de préférence des logiciels hébergés dans l'Union européenne, vérifier que les parents et les élèves sont informés, informer la direction. Dans toute activité : limiter les données collectées, créer des pseudos, respecter le droit à l'image, s'assurer de la sécurité des données, sensibiliser les élèves.">
-          <figcaption>Source&nbsp;: ministère de l'Éducation nationale, <a href="https://education.gouv.fr/RGPD">page «&nbsp;protection des données&nbsp;»</a> et <a href="https://www.education.gouv.fr/sites/default/files/document/t-l-charger-l-infographie-10-principes-cl-s-pour-prot-ger-les-donn-es-de-vos-l-ves-pdf--241416.pdf">infographie en PDF</a>, sous licence Etalab&nbsp;2.0.</figcaption>
-        </figure>
+        <h2>Avant de commencer, et au quotidien</h2>
+        <p>Comme pour tout nouvel outil qui garde des données d’élèves, le délégué à la protection des données (DPD) de l’académie est consulté avant de commencer, et les familles savent quelles informations sont gardées. Cette fiche est là pour les renseigner. Si l’enseignant note des informations de santé, le DPD dit si une analyse d’impact (AIPD, étude écrite des risques) est nécessaire.</p>
+        <ul>
+          <li><b>Le responsable du traitement</b> est, dans une école publique, le directeur ou la directrice académique (DASEN), par délégation du recteur. Le DPD indique comment inscrire Glacis au registre des traitements. L’auteur de Glacis ne reçoit aucune donnée.</li>
+          <li><b>Une famille peut demander</b> à voir et à corriger les données de son enfant, ou s’opposer à leur utilisation. Le DASEN répond, avec l’aide du DPD&nbsp;; l’enseignant fait la correction ou l’effacement dans le dossier, qui contient des fichiers ordinaires.</li>
+          <li><b>Les données servent pendant l’année scolaire.</b> Ensuite, l’enseignant supprime le dossier et ses sauvegardes, sauf ce que l’école doit archiver.</li>
+          <li><b>Pour effacer un élève</b>, le retirer de la liste ne suffit pas, car son historique reste. Un effacement complet se fait dans les fichiers du dossier, y compris les copies, c’est-à-dire les sauvegardes (les 8&nbsp;dernières, et celles faites avant une restauration) et les doubles créés quand deux ordinateurs modifient le même fichier.</li>
+          <li><b>Précautions conseillées</b>&nbsp;: une session personnelle avec mot de passe, une clé USB chiffrée, un dossier qui n’est pas partagé.</li>
+          <li><b>En cas de perte ou de vol</b> de l’ordinateur ou de la clé USB, prévenir le DPD de l’académie le plus vite possible.</li>
+        </ul>
+        <p>Le ministère résume les règles valables pour tous les outils numériques en <a href="https://www.education.gouv.fr/sites/default/files/document/t-l-charger-l-infographie-10-principes-cl-s-pour-prot-ger-les-donn-es-de-vos-l-ves-pdf--241416.pdf">10&nbsp;principes clés</a>, sur sa page <a href="https://education.gouv.fr/RGPD">«&nbsp;protection des données&nbsp;»</a>. Glacis en suit déjà plusieurs par construction&nbsp;: c’est un logiciel libre, il fonctionne avec le seul prénom des élèves, sans nom de famille, et il n’héberge aucune donnée en ligne.</p>
       </article>
     </div>
   </section>

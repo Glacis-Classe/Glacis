@@ -1,0 +1,606 @@
+{
+  "accueil": {
+    "titre": "Une semaine au CP, à vous de jouer",
+    "texte": "Quatre jours de classe, du plus simple au plus précis. Chaque jour a son heure et ses gestes : vous les faites pour de vrai, Glacis vous montre où."
+  },
+  "classeInventee": {
+    "titre": "Une classe inventée",
+    "lignes": [
+      {
+        "icone": "eleves",
+        "fort": "Les élèves n’existent pas.",
+        "texte": "Les 24 prénoms ont été choisis au hasard ; l’école, les résultats et les remarques sont inventés."
+      },
+      {
+        "icone": "livre",
+        "fort": "La progression est fictive.",
+        "texte": "Elle s’appuie sur les programmes officiels et sur le guide du ministère, sans lien avec une méthode ou un manuel du commerce."
+      },
+      {
+        "icone": "verrou",
+        "fort": "Rien n’est enregistré.",
+        "texte": "La classe revient à neuf quand vous fermez la page."
+      }
+    ]
+  },
+  "fin": {
+    "titre": "Votre semaine est finie",
+    "texte": "Vous avez fait classe, préparé, relié et évalué. Avec vos élèves, tout se passe de la même façon, et la classe reste sur votre ordinateur."
+  },
+  "retours": [
+    {
+      "cible": ".panel:not(.reduit) [aria-label=\"Fermer\"], [data-fermer-panneau]",
+      "geste": "Fermez cette fenêtre."
+    },
+    {
+      "cible": "#navLang",
+      "geste": "Ouvrez le menu, au bord droit."
+    }
+  ],
+  "jours": [
+    {
+      "date": "2026-11-09",
+      "heure": "10:40",
+      "nom": "Lundi",
+      "titre": "Lundi, les premiers gestes"
+    },
+    {
+      "date": "2026-11-10",
+      "heure": "08:35",
+      "nom": "Mardi",
+      "titre": "Mardi, animer la classe"
+    },
+    {
+      "date": "2026-11-12",
+      "heure": "12:15",
+      "nom": "Jeudi",
+      "titre": "Jeudi, préparer et relier"
+    },
+    {
+      "date": "2026-11-13",
+      "heure": "16:45",
+      "nom": "Vendredi",
+      "titre": "Vendredi, évaluer et faire le point"
+    }
+  ],
+  "gestes": [
+    {
+      "id": "appel",
+      "jour": "2026-11-09",
+      "titre": "Faire l’appel",
+      "consigne": "Hugo n’est pas là ce matin. Il est déjà noté absent : il reste à valider.",
+      "decouverte": "Hugo est compté absent partout : le tirage au sort ne le choisira pas.",
+      "tuile": "eleves",
+      "icone": "eleves",
+      "pas": [
+        {
+          "cible": "#chipPresents",
+          "geste": "Touchez les présents, en haut de l’écran."
+        },
+        {
+          "cible": "#appelValider",
+          "geste": "Validez l’appel du matin."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "#appelValider"
+        }
+      ]
+    },
+    {
+      "id": "document",
+      "jour": "2026-11-09",
+      "titre": "Ouvrir un document lié",
+      "consigne": "Chaque créneau garde ce dont il a besoin. Ouvrez la fiche « Lire v », liée à la lecture de 9 heures.",
+      "decouverte": "Le document s’ouvre depuis son créneau, sans fouiller dans un dossier.",
+      "tuile": "visu",
+      "icone": "dossier",
+      "pas": [
+        {
+          "cible": "[data-act=\"journee\"].boutonLateral:not(.on)",
+          "geste": "Revenez à l’Accueil."
+        },
+        {
+          "cible": ".celluleDeLaJournee[data-cellule=\"/09:00\"] .boutonPiecesJointes",
+          "geste": "Touchez le trombone de la lecture."
+        },
+        {
+          "cible": "#listePiecesJointes [data-type-ressource=\"doc\"]",
+          "geste": "Choisissez « Lire v »."
+        }
+      ],
+      "reussite": [
+        {
+          "voir": "[id^=\"panneau-doc-\"]"
+        }
+      ]
+    },
+    {
+      "id": "dizaine",
+      "jour": "2026-11-09",
+      "titre": "Faire une dizaine",
+      "consigne": "Combien de cubes ? Ouvrez la séance de maths, puis entourez-en dix : ils deviennent une dizaine.",
+      "decouverte": "10 unités font 1 dizaine. Les élèves le voient, et « Casser » fait l’inverse.",
+      "tuile": "numeration",
+      "icone": "paquet",
+      "pas": [
+        {
+          "cible": "[data-act=\"journee\"].boutonLateral:not(.on)",
+          "geste": "Revenez à l’Accueil."
+        },
+        {
+          "cible": ".boutonRessourceMaintenant[data-type-ressource=\"seance\"]",
+          "geste": "Ouvrez la séance « Maths : 34 cubes »."
+        },
+        {
+          "cible": "#languetteDuDock:not(.ouvert)",
+          "geste": "Ouvrez les outils, en bas."
+        },
+        {
+          "cible": "#acPaquet:not(.on)",
+          "geste": "Prenez « Faire un paquet »."
+        },
+        {
+          "cible": ".manipulationTapis.lasso",
+          "geste": "Entourez dix cubes, sans lever le doigt."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "#acPaquet"
+        },
+        {
+          "apparait": ".pieceManipulable[data-rang-piece=\"d\"]"
+        }
+      ]
+    },
+    {
+      "id": "valider",
+      "jour": "2026-11-09",
+      "titre": "Valider une séance",
+      "consigne": "Les maths sont finies. Validez la séance et regardez ce que devient l’Accueil.",
+      "decouverte": "La suite a pris la place des maths : la journée avance d’un geste.",
+      "tuile": "accueil",
+      "icone": "coche",
+      "pas": [
+        {
+          "cible": "[data-act=\"journee\"].boutonLateral:not(.on)",
+          "geste": "Revenez à l’Accueil."
+        },
+        {
+          "cible": ".actionPrincipale[data-tour=\"journee.suivante\"]",
+          "geste": "Touchez « Valider »."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": ".actionPrincipale[data-tour=\"journee.suivante\"]"
+        }
+      ]
+    },
+    {
+      "id": "rituels",
+      "jour": "2026-11-10",
+      "titre": "Lancer les rituels",
+      "consigne": "Il est 8 h 35, la classe s’installe. Les rituels du mardi sont prêts, liés au premier créneau.",
+      "decouverte": "Calcul mental, nombre du jour, problèmes : tout est prêt à projeter.",
+      "tuile": "rituels",
+      "icone": "rituel",
+      "pas": [
+        {
+          "cible": "[data-act=\"journee\"].boutonLateral:not(.on)",
+          "geste": "Revenez à l’Accueil."
+        },
+        {
+          "cible": ".boutonRessourceMaintenant[data-type-ressource=\"seance\"]",
+          "geste": "Ouvrez « Rituels du mardi »."
+        }
+      ],
+      "reussite": [
+        {
+          "voir": "#vueRituels:not(.hidden)"
+        }
+      ]
+    },
+    {
+      "id": "minuteur",
+      "jour": "2026-11-10",
+      "titre": "Démarrer un minuteur",
+      "consigne": "Cinq minutes pour ranger les cartables : le temps qui passe se voit de loin.",
+      "decouverte": "Il reste au-dessus de tous les écrans. La boîte à outils en contient d’autres : horloge, monnaie, balance…",
+      "tuile": "minuteur",
+      "icone": "minuteur",
+      "pas": [
+        {
+          "cible": "#boiteOutilsPoignee",
+          "geste": "Ouvrez la boîte à outils, au bord gauche."
+        },
+        {
+          "cible": "[data-outil-classe=\"minuteur\"]",
+          "geste": "Prenez le minuteur."
+        },
+        {
+          "cible": "#minuteurDepart",
+          "geste": "Démarrez-le."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "#minuteurDepart"
+        }
+      ]
+    },
+    {
+      "id": "tirage",
+      "jour": "2026-11-10",
+      "titre": "Tirer un élève au sort",
+      "consigne": "Qui vient au tableau ? Laissez Glacis choisir.",
+      "decouverte": "Son prénom est coché : au prochain tirage, ce sera un autre élève.",
+      "tuile": "eleves",
+      "icone": "de",
+      "pas": [
+        {
+          "cible": "[data-act=\"tirage\"].boutonLateral",
+          "geste": "Ouvrez Élèves, à droite."
+        },
+        {
+          "cible": "[data-mode=\"tirage\"]:not(.on)",
+          "geste": "Revenez au tirage."
+        },
+        {
+          "cible": "#btnTirer",
+          "geste": "Tirez au sort."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "#btnTirer"
+        }
+      ]
+    },
+    {
+      "id": "groupes",
+      "jour": "2026-11-10",
+      "titre": "Former des groupes",
+      "consigne": "Des équipes pour le jeu, sans mettre ensemble ceux qu’il vaut mieux séparer.",
+      "decouverte": "Un nouveau tirage refait les groupes. Les binômes à éviter se règlent une fois pour toutes.",
+      "tuile": "eleves",
+      "icone": "groupe",
+      "pas": [
+        {
+          "cible": "[data-act=\"tirage\"].boutonLateral",
+          "geste": "Ouvrez Élèves, à droite."
+        },
+        {
+          "cible": "[data-mode=\"groupes\"]:not(.on)",
+          "geste": "Touchez « Groupes », en haut de la fenêtre."
+        },
+        {
+          "cible": "#groupesLancer",
+          "geste": "Formez les groupes."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "#groupesLancer"
+        }
+      ]
+    },
+    {
+      "id": "semaine",
+      "jour": "2026-11-12",
+      "titre": "Parcourir la semaine",
+      "consigne": "Pause de midi : c’est le moment de préparer. Tout ce qui est prévu tient sur une page.",
+      "decouverte": "Les quatre jours d’un coup d’œil. Ils partent aussi en cahier journal Word.",
+      "tuile": "preparer",
+      "icone": "semaine",
+      "pas": [
+        {
+          "cible": "[data-act=\"preparer\"].boutonLateral:not(.on)",
+          "geste": "Ouvrez Préparer, à droite."
+        },
+        {
+          "cible": "[data-onglet-journee=\"semaine\"]:not(.on)",
+          "geste": "Choisissez « La semaine »."
+        }
+      ],
+      "reussite": [
+        {
+          "voir": "[data-onglet-journee=\"semaine\"].on"
+        }
+      ]
+    },
+    {
+      "id": "creneau",
+      "jour": "2026-11-12",
+      "titre": "Modifier un créneau",
+      "consigne": "Ranger les ballons avant la récréation prendra dix minutes. Terminez les maths de 13 h 55 plus tôt, à 14 h 20.",
+      "decouverte": "Le sport s’est avancé tout seul. Un créneau se glisse aussi à la souris.",
+      "tuile": "preparer",
+      "icone": "crayon",
+      "pas": [
+        {
+          "cible": "[data-act=\"preparer\"].boutonLateral:not(.on)",
+          "geste": "Ouvrez Préparer, à droite."
+        },
+        {
+          "cible": "[data-onglet-journee=\"semaine\"]:not(.on)",
+          "geste": "Choisissez « La semaine »."
+        },
+        {
+          "cible": "[data-date-jour=\"2026-11-12\"] .grilleCarte[data-carte-rang=\"10\"]",
+          "geste": "Touchez les maths de 13 h 55."
+        },
+        {
+          "cible": "#grilleFin",
+          "geste": "Écrivez 14 h 20, puis Entrée."
+        }
+      ],
+      "reussite": [
+        {
+          "voir": "#ppAnnuler:not(:disabled)"
+        }
+      ]
+    },
+    {
+      "id": "seance",
+      "jour": "2026-11-12",
+      "titre": "Créer une séance",
+      "consigne": "Préparez un tableau pour les maths : ouvrez Numération, choisissez un nombre, puis enregistrez.",
+      "decouverte": "Votre tableau est gardé tel quel : il se rouvre en classe comme vous l’avez laissé.",
+      "tuile": "tableau",
+      "icone": "enregistrer",
+      "pas": [
+        {
+          "cible": "[data-act=\"tableau\"].boutonLateral:not(.on)",
+          "geste": "Ouvrez Tableaux, à droite."
+        },
+        {
+          "cible": "[data-onglet-tableau=\"maths\"]:not(.on)",
+          "geste": "Choisissez Numération, en haut."
+        },
+        {
+          "cible": "body:has([data-onglet-tableau=\"maths\"].on) #sauverLaPageDuTableau",
+          "geste": "Enregistrez, avec la disquette."
+        },
+        {
+          "cible": "[data-ok]",
+          "geste": "Gardez ce nom ou changez-le, puis enregistrez la séance."
+        }
+      ],
+      "reussite": [
+        {
+          "voir": "#nomSeanceEnregistree"
+        },
+        {
+          "toucher": "[data-ok]"
+        }
+      ]
+    },
+    {
+      "id": "lier",
+      "jour": "2026-11-12",
+      "apres": "seance",
+      "titre": "La lier à un créneau",
+      "consigne": "Rangez votre séance là où elle servira : dans les maths de 13 h 55.",
+      "decouverte": "Un document, un site ou une fiche de préparation se lient de la même façon.",
+      "tuile": "preparer",
+      "icone": "lien",
+      "pas": [
+        {
+          "cible": "[data-act=\"preparer\"].boutonLateral:not(.on)",
+          "geste": "Ouvrez Préparer, à droite."
+        },
+        {
+          "cible": "[data-onglet-journee=\"semaine\"]:not(.on)",
+          "geste": "Choisissez « La semaine »."
+        },
+        {
+          "cible": "[data-date-jour=\"2026-11-12\"] .grilleCarte[data-carte-rang=\"10\"]",
+          "geste": "Touchez les maths de 13 h 55."
+        },
+        {
+          "cible": "[data-joindre]",
+          "geste": "Touchez « Joindre », en bas du panneau."
+        },
+        {
+          "cible": "[data-ressource-a-ajouter=\"seance\"]",
+          "geste": "Choisissez « Séance »."
+        },
+        {
+          "cible": ":has(> [data-numero-seance])",
+          "geste": "Prenez la séance que vous venez d’enregistrer."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "[data-ressource-a-ajouter=\"seance\"], [data-ressource-joindre=\"seance\"]"
+        },
+        {
+          "toucher": "[data-numero-seance]"
+        }
+      ]
+    },
+    {
+      "id": "ouvrir",
+      "jour": "2026-11-12",
+      "apres": "lier",
+      "titre": "L’ouvrir en classe",
+      "consigne": "Les élèves reviennent. Votre séance vous attend dans son créneau, sur l’Accueil.",
+      "decouverte": "Créée, liée, ouverte : ce que vous préparez se retrouve d’un geste.",
+      "tuile": "accueil",
+      "icone": "tableau",
+      "pas": [
+        {
+          "cible": "[data-act=\"journee\"].boutonLateral:not(.on)",
+          "geste": "Revenez à l’Accueil."
+        },
+        {
+          "cible": "[data-demi-journee=\"apresMidi\"]",
+          "geste": "Touchez l’après-midi, sous la pause."
+        },
+        {
+          "cible": ".celluleDeLaJournee[data-cellule=\"/13:55\"] .boutonPiecesJointes",
+          "geste": "Touchez le trombone des maths."
+        },
+        {
+          "cible": "#listePiecesJointes [data-type-ressource=\"seance\"]",
+          "geste": "Ouvrez votre séance."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "[data-type-ressource=\"seance\"]"
+        },
+        {
+          "voir": "#vueDesTableaux:not(.hidden)"
+        }
+      ]
+    },
+    {
+      "id": "resultat",
+      "jour": "2026-11-13",
+      "titre": "Noter une réussite",
+      "consigne": "Alice a su lire les mots avec v et ch. Notez-le dans sa case.",
+      "decouverte": "Un clic : « Atteint ». D’autres clics passent aux autres niveaux.",
+      "tuile": "resultats",
+      "icone": "crayonEdit",
+      "pas": [
+        {
+          "cible": "[data-act=\"resultats\"].boutonLateral:not(.on)",
+          "geste": "Ouvrez Résultats, à droite."
+        },
+        {
+          "cible": "[data-vue-resultats=\"saisie\"]:not(.on)",
+          "geste": "Revenez à la saisie, en haut."
+        },
+        {
+          "cible": ".resultatsCellule[data-rang-eleve=\"0\"][data-rang-competence=\"5\"]",
+          "geste": "Touchez la case d’Alice."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": ".resultatsCellule"
+        }
+      ]
+    },
+    {
+      "id": "bilanDeLaClasse",
+      "jour": "2026-11-13",
+      "titre": "Lire le bilan de la classe",
+      "consigne": "Où en est chacun ? Le bilan rassemble ce que vous avez noté.",
+      "decouverte": "Une ligne par élève, une colonne par matière, prêtes à imprimer.",
+      "tuile": "resultats",
+      "icone": "resultats",
+      "pas": [
+        {
+          "cible": "[data-act=\"resultats\"].boutonLateral:not(.on)",
+          "geste": "Ouvrez Résultats, à droite."
+        },
+        {
+          "cible": "[data-vue-resultats=\"bilan\"]:not(.on)",
+          "geste": "Touchez « Bilan », en haut."
+        }
+      ],
+      "reussite": [
+        {
+          "voir": "[data-vue-resultats=\"bilan\"].on"
+        }
+      ]
+    },
+    {
+      "id": "atelier",
+      "jour": "2026-11-13",
+      "titre": "Préparer une fiche",
+      "consigne": "Bruno et Chloé ont besoin de s’entraîner. Prenez une fiche de maths dans la banque de l’Atelier.",
+      "decouverte": "C’est votre copie : changez ce que vous voulez, puis imprimez en A5 ou en A4.",
+      "tuile": "atelier",
+      "icone": "fichier",
+      "pas": [
+        {
+          "cible": "[data-act=\"atelier\"].boutonLateral:not(.on)",
+          "geste": "Ouvrez l’Atelier, à droite."
+        },
+        {
+          "cible": "#atelierFiches",
+          "geste": "Touchez « Fiches »."
+        },
+        {
+          "cible": "[data-onglet-fiches=\"banque\"]:not(.on)",
+          "geste": "Choisissez « Banque »."
+        },
+        {
+          "cible": "[data-ouvrir-copie]",
+          "geste": "Ouvrez une copie de celle qui vous plait."
+        },
+        {
+          "cible": ".fenetreDialogue [data-sans]",
+          "geste": "Continuez sans enregistrer."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "[data-ouvrir-copie]"
+        }
+      ]
+    },
+    {
+      "id": "bilanDuJour",
+      "jour": "2026-11-13",
+      "titre": "Faire le bilan du jour",
+      "consigne": "La journée est finie. Dites ce qui a été fait, et ce qui reste à reprendre.",
+      "decouverte": "Ce qui n’a pas été fini peut être reporté au prochain jour de classe.",
+      "tuile": "preparer",
+      "icone": "cahierJ",
+      "pas": [
+        {
+          "cible": "[data-act=\"preparer\"].boutonLateral:not(.on)",
+          "geste": "Ouvrez Préparer, à droite."
+        },
+        {
+          "cible": "[data-onglet-journee=\"jour\"]:not(.on)",
+          "geste": "Choisissez « Le jour »."
+        },
+        {
+          "cible": "#preparerBilanBascule[aria-expanded=\"false\"]",
+          "geste": "Affichez le bilan."
+        },
+        {
+          "cible": "#apresClasseToutRenseigner",
+          "geste": "Touchez « Tout le reste est fait »."
+        }
+      ],
+      "reussite": [
+        {
+          "toucher": "#apresClasseToutRenseigner, [data-statut-seance]"
+        }
+      ]
+    },
+    {
+      "id": "rapport",
+      "jour": "2026-11-13",
+      "titre": "Relire le rapport du jour",
+      "consigne": "Que garder de cette journée ? Glacis l’a écrit pour vous.",
+      "decouverte": "À copier, à télécharger ou à garder : la mémoire de la classe se remplit seule.",
+      "tuile": "accueil",
+      "icone": "notes",
+      "pas": [
+        {
+          "cible": "[data-act=\"journee\"].boutonLateral:not(.on)",
+          "geste": "Revenez à l’Accueil."
+        },
+        {
+          "cible": "#btnRapportJour",
+          "geste": "Ouvrez le rapport du jour, en haut de la journée."
+        }
+      ],
+      "reussite": [
+        {
+          "voir": "#panneau-rapportjour"
+        }
+      ]
+    }
+  ]
+}

@@ -114,7 +114,7 @@ Pages). Les pré-versions (`-beta`, `-rc`) et la branche `essai` restent sur Git
 | `latest.json` | la fiche de l'application, avec la signature de chaque paquet (`windows-x86_64`, `linux-x86_64-deb`) |
 | `Glacis_<version>_x64-setup.exe` | l'installateur Windows (`-essai` à la fin du nom pour une pré-version) |
 | `Glacis_<version>_amd64.deb` | le paquet Linux pour Zorin OS, Ubuntu, Debian, Mint (`-essai` avant l'extension pour une pré-version) |
-| `essayer.zip` | la version en ligne et ses aperçus (versions stables seulement) |
+| `essayer.zip` | la version en ligne et ses aperçus ; les bêtas en ont une depuis la 6.2.0-beta.3 |
 | `sceau.json` | le sceau : version, commit publié, taille et empreinte SHA-256 de chaque autre fichier, signés |
 
 **Le sceau.** Chaque publication reprend les versions déjà en ligne depuis leurs Releases. Elle contrôle d'abord que leurs
@@ -149,7 +149,7 @@ Windows trop gros arrête l'assemblage.
 | `sceau.py` | scelle un paquet de version et contrôle le sceau d'un paquet relu (Ed25519, clé des fiches) |
 | `deposer.py` | dépose le paquet scellé dans la Release : brouillon, relecture, contrôle, publication |
 | `releases.py` | télécharge les paquets des versions en ligne depuis les Releases et contrôle leur sceau |
-| `assembler.py` | contrôle le sceau des paquets, puis les range dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`, `essayer/`) |
+| `assembler.py` | contrôle le sceau des paquets, puis les range dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`), et dans `essayer/` la version en ligne de la plus récente qui en a une, bêta ou stable |
 | `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`) et, quand la stable a rattrapé la bêta, la redirection de `/essai/` vers `/stable/` (`_redirects`) |
 | `chiffres.py` | écrit dans les pages de présentation (liste `PAGES`) la version, le poids, le lien et l'empreinte de l'installateur, le lien du `.deb` de Linux (`telecharger.html`), les applis (`index.html`) et les nombres d'outils ; chaque repère unique ne doit figurer qu'une fois sur l'ensemble du site |
 | `relire-en-ligne.py` | après la mise en ligne, relit sur le site `versions.json` et tout ce que téléchargent les mises à jour, et échoue si un octet diffère : un poste refuserait la mise à jour |

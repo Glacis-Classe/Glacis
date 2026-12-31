@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glacis – Ma classe</title>
-<meta name="description" content="Glacis – Ma classe : un logiciel pour la classe, à projeter au tableau (vidéoprojecteur, TBI) et pour préparer, organiser et gérer la classe. Hors ligne, sans compte, libre et gratuit.">
+<title>Glacis, logiciel de classe gratuit pour l’école primaire</title>
+<meta name="description" content="Glacis – Ma classe : un logiciel pour les enseignants de l'école primaire, à projeter au tableau (vidéoprojecteur, TBI) et pour préparer, organiser et gérer la classe. Hors ligne, sans compte, libre et gratuit.">
 <meta name="author" content="Franck VARAULT">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Glacis – Ma classe">
-<meta property="og:description" content="Glacis – Ma classe : un logiciel pour la classe, à projeter au tableau (vidéoprojecteur, TBI) et pour préparer, organiser et gérer la classe. Hors ligne, sans compte, libre et gratuit.">
+<meta property="og:title" content="Glacis, logiciel de classe gratuit pour l'école primaire">
+<meta property="og:description" content="Glacis – Ma classe : un logiciel pour les enseignants de l'école primaire, à projeter au tableau (vidéoprojecteur, TBI) et pour préparer, organiser et gérer la classe. Hors ligne, sans compte, libre et gratuit.">
 <link rel="canonical" href="https://glacis-classe.fr/">
 <meta property="og:url" content="https://glacis-classe.fr/">
 <meta property="og:image" content="https://glacis-classe.fr/vitrine/images/partage.jpg">
@@ -24,10 +24,11 @@
 <link rel="stylesheet" href="vitrine/page.css">
 </head>
 <body>
+<a class="allerAuContenu bouton" href="#haut">Aller au contenu</a>
 <div class="fond" aria-hidden="true"></div>
 
-<!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut. Dessous, le sommaire de la page
-     affichée : une simple ligne de liens, qui s'en va avec la page -->
+<!-- la barre du site : ses pages, puis « Essayer » et « Télécharger » ; elle reste en haut. L'accueil est
+     court : il n'a pas de sommaire, contrairement aux autres pages -->
 <header class="barreSite">
   <a class="barreLogo" href="index.html" aria-label="Glacis – Ma classe : accueil du site"><span class="logoDessin" aria-hidden="true"><img src="icone.svg" alt="" width="1024" height="1024"><span class="logoNom"><b>Glacis</b><span>Ma classe</span></span></span></a>
   <nav aria-label="Le site">
@@ -37,28 +38,21 @@
     <a href="sous-le-capot.html">Sous le capot</a>
   </nav>
   <div class="barreActions">
-    <a class="bouton clair" href="essayer/">Essayer</a>
+    <a class="bouton clair grandEcran" href="essayer/">Essayer</a>
     <a class="bouton" href="telecharger.html">Télécharger</a>
   </div>
 </header>
-<nav class="sommairePage" aria-label="Dans cette page">
-  <span>Dans cette page</span>
-  <a href="#classe">En classe</a>
-  <a href="#preparer">Préparer</a>
-  <a href="#journee">La journée</a>
-  <a href="#garanties">Vos données</a>
-  <a href="#etat">Où en est Glacis</a>
-</nav>
 
-<main id="haut">
-  <!-- ============ Ouverture : la double casquette de Glacis, en deux écrans ============ -->
+<main id="haut" tabindex="-1">
+  <!-- ============ Ouverture : ce que c'est, pour qui, et les deux usages en une image ============ -->
   <div class="tete double">
     <div class="contenu">
       <div>
-        <h1 class="cache">Glacis – Ma classe</h1>
-        <p class="accroche">Un logiciel pour la classe, au tableau et sur l'ordinateur.</p>
-        <p class="chapo"><b>En classe</b>, Glacis se projette au tableau&nbsp;: la journée, les rituels, les tableaux et les outils suivent les apprentissages. <b>Avant et après</b>, le même logiciel sert à préparer, organiser et gérer la classe&nbsp;: emploi du temps, cahier journal, élèves, fiches, résultats.</p>
-        <p class="sous">Version <!--C:version-->6.0.1<!--/C--><i>·</i>Windows, Linux et Mac<i>·</i>Gratuit<i>·</i>Logiciel libre<i>·</i>Sans compte<i>·</i>Hors ligne</p>
+        <h1 class="accroche"><span class="cache">Glacis – Ma classe. </span>Un logiciel pour préparer sa journée de classe et l’afficher au tableau.</h1>
+        <p class="chapo"><b>Pour les enseignants du primaire.</b> Glacis réunit l’emploi du temps, le cahier journal, l’appel, les rituels, les tableaux et les fiches. Il fonctionne sur un ordinateur, sans Internet ni compte.</p>
+        <p class="chapo petit">Je l’ai conçu pour ma classe de CP. Il se règle de la GS au CM2, mais il est encore peu essayé en cycle&nbsp;3.</p>
+        <p class="sous">Gratuit et libre<i>·</i>Windows, Linux et Mac<i>·</i>Version <!--C:version-->6.0.1<!--/C--></p>
+        <p class="sous petitEcran">La démonstration s’ouvre sur un ordinateur.</p>
       </div>
       <div class="scene" data-r>
       <figure class="mur">
@@ -66,7 +60,7 @@
         <div class="ecran"><video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/seance.webp" data-film
                    aria-label="Une séance de maths au tableau : la fiche « Compléments à 10 » s'ouvre depuis l'activité en cours, puis dix unités, 7 rouges et 3 bleues, sont entourées sur le tableau de numération et deviennent une dizaine ; la fiche se rouvre à côté.">
               <source src="vitrine/films/seance.mp4" type="video/mp4">
-              Une séance de maths au tableau : la fiche « Compléments à 10 » s'ouvre depuis l'activité en cours, puis dix unités, 7 rouges et 3 bleues, sont entourées sur le tableau de numération et deviennent une dizaine ; la fiche se rouvre à côté.
+              Une séance de maths au tableau&nbsp;: la fiche «&nbsp;Compléments à 10&nbsp;» s’ouvre depuis l’activité en cours, puis dix unités, 7 rouges et 3 bleues, sont entourées sur le tableau de numération et deviennent une dizaine&nbsp;; la fiche se rouvre à côté.
             </video></div>
         <div class="projecteur" aria-hidden="true"></div>
       </figure>
@@ -75,7 +69,7 @@
         <div class="dalle"><video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/preparer.webp" data-film
                    aria-label="Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.">
               <source src="vitrine/films/preparer.mp4" type="video/mp4">
-              Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.
+              Préparer, vue du jour&nbsp;: sur la séance de maths, le contenu «&nbsp;Problèmes de partage&nbsp;» et le matériel sont écrits, une fiche est jointe, puis l’aperçu montre la journée telle qu’elle s’affichera en classe.
             </video></div>
         <div class="socle" aria-hidden="true"></div>
       </figure>
@@ -83,260 +77,182 @@
     </div>
   </div>
 
-  <!-- ============ Les deux casquettes ============ -->
-  <section id="casquettes">
-    <div class="contenu cartes">
-      <div class="carte grande casquette" data-r>
-        <p class="pastille">En classe</p>
-        <h3>À projeter au tableau.</h3>
-        <p>Pour suivre la journée et les apprentissages, devant les élèves.</p>
-        <ul class="liste">
-          <li><b>La journée</b>&nbsp;: l'activité en cours, le temps qu'il reste, la suivante</li>
-          <li><b>Les rituels</b>&nbsp;: problème du jour, calcul mental, lecture flash</li>
-          <li><b>Les tableaux</b>&nbsp;: numération, géométrie, opérations, lignages</li>
-          <li><b>Les outils</b>&nbsp;: balance, réglettes, droite graduée, minuteur…</li>
-          <li><b>Les fiches</b> de la séance, ouvertes par-dessus</li>
-        </ul>
-        <a class="lien" href="#classe">Voir en classe</a>
-      </div>
-      <div class="carte grande casquette" data-r style="--i:1">
-        <p class="pastille miel">Avant et après la classe</p>
-        <h3>Pour préparer et gérer sa classe.</h3>
-        <p>Au quotidien, sur l'ordinateur, sans autre logiciel.</p>
-        <ul class="liste">
-          <li><b>L'emploi du temps et le cahier journal</b>, séance par séance</li>
-          <li><b>Les élèves</b>&nbsp;: l'appel, la cantine, les absences</li>
-          <li><b>Les fiches</b>&nbsp;: des générateurs prêts à imprimer, et l'Atelier pour composer les siennes</li>
-          <li><b>Les résultats</b>&nbsp;: les compétences du programme, élève par élève</li>
-          <li><b>Les documents</b> de la classe, rangés et retrouvés</li>
-        </ul>
-        <a class="lien" href="#preparer">Voir la préparation</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ En classe ============ -->
-  <section id="classe">
+  <!-- ============ En classe : trois écrans, une phrase chacun ============ -->
+  <section id="classe" class="courte">
     <div class="contenu">
-      <p class="ecrit" data-r>en classe</p>
-      <h2 data-r>Fait pour être projeté.</h2>
-      <p class="chapo" data-r>Les textes se lisent du fond de la classe, les commandes se trouvent à la souris sans viser, et rien n'a besoin d'Internet pendant la journée.</p>
-      <div class="cartes">
-        <div class="carte" data-r>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="9" rx="2.5"/><circle cx="15.5" cy="12.5" r="2.2"/><path d="M6.5 11h3M6.5 14h3M7 17v2.5M17 17v2.5"/></svg>
-          <h3>Au vidéoprojecteur</h3>
-          <p>Écran dupliqué, pilotage à la souris ou au pavé tactile depuis le fond de la classe. Un écran de 1366&nbsp;×&nbsp;768 suffit&nbsp;; un mode léger soulage les vieux ordinateurs.</p>
-        </div>
-        <div class="carte" data-r style="--i:1">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 16.5V20M8 12c1.5-3 3-3 4.2-.8s2.3 1.7 3.8-1.7"/></svg>
-          <h3>Au TBI</h3>
-          <p>En mode TBI, on écrit, surligne et efface au stylet par-dessus ce qui est affiché&nbsp;: un tableau, une fiche, un rituel.</p>
-        </div>
-        <div class="carte prevue" data-r style="--i:2">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 16.5V20M14 14V9.5a1.2 1.2 0 0 1 2.4 0V13"/></svg>
-          <h3>Sur un ENI <span class="pastille">prévu</span></h3>
-          <p>Les écrans numériques interactifs, grands écrans tactiles, seront pris en charge dans une prochaine version.</p>
-        </div>
-      </div>
-      <div class="boucles deux">
+      <h2 data-r>En classe, au tableau.</h2>
+      <div class="boucles">
         <figure class="boucle" data-r>
+          <div class="ecran" data-ecran><img src="vitrine/images/accueil.webp" alt="L'activité en cours au tableau : Maths, encore 20 minutes, et la journée à côté." width="1920" height="1080" loading="lazy"></div>
+          <figcaption><b>La journée.</b>Les élèves voient l’activité en cours, le temps qu’il reste et la suite.</figcaption>
+        </figure>
+        <figure class="boucle" data-r style="--i:1">
           <div class="ecran" data-ecran>
             <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/problemes.webp" data-film
                    aria-label="Le rituel Problèmes : trois voitures sont mises de côté, le schéma en barres apparaît, s'illustre, puis la correction s'affiche.">
               <source src="vitrine/films/problemes.mp4" type="video/mp4">
-              Le rituel Problèmes : trois voitures sont mises de côté, le schéma en barres apparaît, s'illustre, puis la correction s'affiche.
+              Le rituel Problèmes&nbsp;: trois voitures sont mises de côté, le schéma en barres apparaît, s’illustre, puis la correction s’affiche.
             </video>
           </div>
-          <figcaption><b>Un rituel prêt à lancer.</b>Le problème du jour&nbsp;: les élèves déplacent les objets, le schéma en barres apparaît, la correction arrive quand vous le décidez.</figcaption>
+          <figcaption><b>Les rituels.</b>Problème du jour, calcul mental, lecture flash&nbsp;: la correction arrive quand vous le décidez.</figcaption>
         </figure>
-        <figure class="boucle" data-r style="--i:1">
+        <figure class="boucle" data-r style="--i:2">
           <div class="ecran" data-ecran>
             <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/numeration.webp" data-film
                    aria-label="Le tableau Numération : une dizaine est cassée en dix unités, puis les dix unités sont entourées et refont une dizaine.">
               <source src="vitrine/films/numeration.mp4" type="video/mp4">
-              Le tableau Numération : une dizaine est cassée en dix unités, puis les dix unités sont entourées et refont une dizaine.
+              Le tableau Numération&nbsp;: une dizaine est cassée en dix unités, puis les dix unités sont entourées et refont une dizaine.
             </video>
           </div>
-          <figcaption><b>Un tableau pour manipuler.</b>Numération, géométrie, opérations posées&nbsp;: on manipule devant la classe, puis on relie la représentation à son écriture.</figcaption>
-        </figure>
-        <figure class="boucle" data-r>
-          <div class="ecran" data-ecran>
-            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/lignages.webp" data-film
-                   aria-label="Le tableau Lignages : le support « Cahier A5 » est choisi, puis la réglure Seyès 3 mm ; la date « Lundi 9 novembre » est écrite sur la première ligne.">
-              <source src="vitrine/films/lignages.mp4" type="video/mp4">
-              Le tableau Lignages : le support « Cahier A5 » est choisi, puis la réglure Seyès 3 mm ; la date « Lundi 9 novembre » est écrite sur la première ligne.
-            </video>
-          </div>
-          <figcaption><b>La page du cahier, au tableau.</b>On prépare au tableau la page telle qu'elle sera dans le cahier (A5, Seyès), pour que les élèves s'y retrouvent plus facilement.</figcaption>
-        </figure>
-        <figure class="boucle" data-r style="--i:1">
-          <div class="ecran" data-ecran><img src="vitrine/images/accueil.webp" alt="L'activité en cours au tableau : Maths, encore 20 minutes, et la journée à côté." width="1920" height="1080" loading="lazy"></div>
-          <figcaption><b>La journée affichée.</b>Les élèves se retrouvent dans leur journée&nbsp;: l'activité en cours, les consignes prévues, le temps qu'il reste, les fiches jointes.</figcaption>
+          <figcaption><b>Les tableaux.</b>Numération, géométrie, opérations posées, page de cahier&nbsp;: on manipule devant la classe.</figcaption>
         </figure>
       </div>
     </div>
   </section>
 
-  <!-- ============ Avant et après la classe ============ -->
-  <section id="preparer">
+  <!-- ============ Avant et après la classe : trois écrans, une phrase chacun ============ -->
+  <section id="preparer" class="courte">
     <div class="contenu">
-      <p class="ecrit" data-r>avant et après la classe</p>
-      <h2 data-r>Préparer, organiser, suivre.</h2>
-      <p class="chapo" data-r>Le même logiciel, sur l'ordinateur&nbsp;: ce qui est préparé ici s'affiche au tableau le jour venu.</p>
-      <div class="boucles deux">
+      <h2 data-r>Avant et après, sur l’ordinateur.</h2>
+      <div class="boucles">
         <figure class="boucle" data-r>
-          <div class="ecran" data-ecran>
-            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/preparer.webp" data-film
-                   aria-label="Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.">
-              <source src="vitrine/films/preparer.mp4" type="video/mp4">
-              Préparer, vue du jour : sur la séance de maths, le contenu « Problèmes de partage » et le matériel sont écrits, une fiche est jointe, puis l'aperçu montre la journée telle qu'elle s'affichera en classe.
-            </video>
-          </div>
-          <figcaption><b>Le cahier journal, séance par séance.</b>L'emploi du temps type donne la semaine&nbsp;; on écrit le contenu et le matériel de chaque séance, et on joint sa fiche.</figcaption>
+          <div class="ecran" data-ecran><img src="vitrine/images/semaine.webp" alt="Préparer, vue de la semaine : chaque jour a ses séances, de l'accueil au bilan, avec leurs horaires." width="1920" height="1080" loading="lazy"></div>
+          <figcaption><b>Le cahier journal.</b>L’emploi du temps type remplit la semaine. Ce qu’on écrit dans une séance s’affiche au tableau le jour venu.</figcaption>
         </figure>
         <figure class="boucle" data-r style="--i:1">
           <div class="ecran" data-ecran>
             <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/generateurs.webp" data-film
                    aria-label="Le générateur Horloges : les quarts d'heure sont ajoutés, les horloges passent en grand, puis le générateur Graphisme est choisi.">
               <source src="vitrine/films/generateurs.mp4" type="video/mp4">
-              Le générateur Horloges : les quarts d'heure sont ajoutés, les horloges passent en grand, puis le générateur Graphisme est choisi.
+              Le générateur Horloges&nbsp;: les quarts d’heure sont ajoutés, les horloges passent en grand, puis le générateur Graphisme est choisi.
             </video>
           </div>
-          <figcaption><b>Des fiches à imprimer.</b>Horloges, graphisme, modèles d'écriture, conjugaison&nbsp;: on règle, la fiche se refait aussitôt.</figcaption>
+          <figcaption><b>Les fiches.</b>Horloges, graphisme, écriture, conjugaison&nbsp;: on règle, on imprime. L’Atelier sert à composer les siennes.</figcaption>
         </figure>
-        <figure class="boucle" data-r>
-          <div class="ecran" data-ecran>
-            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/atelier.webp" data-film
-                   aria-label="L'Atelier : sur une fiche vierge A5, un titre, une consigne et une droite graduée avec trois cases à compléter, puis une seconde consigne et des lignes Seyès avec le modèle à recopier.">
-              <source src="vitrine/films/atelier.mp4" type="video/mp4">
-              L'Atelier : sur une fiche vierge A5, un titre, une consigne et une droite graduée avec trois cases à compléter, puis une seconde consigne et des lignes Seyès avec le modèle à recopier.
-            </video>
-          </div>
-          <figcaption><b>Ses propres fiches, à la taille réelle.</b>L'Atelier compose une fiche en quelques gestes&nbsp;: titre, consigne, droite graduée, lignes Seyès.</figcaption>
-        </figure>
-        <figure class="boucle" data-r style="--i:1">
+        <figure class="boucle" data-r style="--i:2">
           <div class="ecran" data-ecran>
             <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/resultats.webp" data-film
                    aria-label="Les Résultats : deux compétences de mathématiques sont ajoutées depuis le programme, puis les cases des élèves sont remplies : atteint, partiellement atteint.">
               <source src="vitrine/films/resultats.mp4" type="video/mp4">
-              Les Résultats : deux compétences de mathématiques sont ajoutées depuis le programme, puis les cases des élèves sont remplies : atteint, partiellement atteint.
+              Les Résultats&nbsp;: deux compétences de mathématiques sont ajoutées depuis le programme, puis les cases des élèves sont remplies&nbsp;: atteint, partiellement atteint.
             </video>
           </div>
-          <figcaption><b>Les résultats des élèves.</b>Les compétences du programme, un clic par case&nbsp;; la réussite de chaque élève et de la classe se calcule seule.</figcaption>
+          <figcaption><b>Les élèves.</b>L’appel et la cantine le matin. Les compétences du programme, un clic par case.</figcaption>
         </figure>
       </div>
-    </div>
-  </section>
-
-  <!-- ============ Une journée ============ -->
-  <section id="journee">
-    <div class="contenu">
-      <p class="ecrit" data-r>une journée</p>
-      <h2 data-r>Une journée avec Glacis.</h2>
-      <p class="chapo" data-r>Les deux casquettes se répondent&nbsp;: ce qui est préparé la veille s'affiche au tableau le matin, et ce qui a été fait se coche le soir.</p>
+      <details class="toutVoir">
+        <summary>Voir le reste&nbsp;: outils, TBI, documents, Atelier</summary>
+        <div class="deuxListes">
+          <ul class="liste">
+            <li><b>Les outils</b>&nbsp;: balance, réglettes, droite graduée, minuteur…</li>
+            <li><b>Le mode TBI</b>&nbsp;: on écrit, surligne et efface au stylet par-dessus ce qui est affiché</li>
+            <li><b>Les fiches de la séance</b>, ouvertes par-dessus le tableau</li>
+          </ul>
+          <ul class="liste">
+            <li><b>Le bilan du jour</b> et la préparation du lendemain, au même endroit</li>
+            <li><b>Les documents</b> de la classe, rangés et retrouvés</li>
+            <li><b>Un mode léger</b> pour les vieux ordinateurs&nbsp;; un écran de 1366&nbsp;×&nbsp;768 suffit</li>
+          </ul>
+        </div>
       <div class="boucles">
         <figure class="boucle" data-r>
-          <div class="ecran" data-ecran><img src="vitrine/films/appel.webp" alt="L'appel du matin dans Glacis." width="1920" height="1080" loading="lazy"></div>
-          <figcaption><span class="heure">8 h 30</span><b>Le matin.</b>Un clic par absent, la cantine déjà remplie avec la liste habituelle du jour&nbsp;: il reste à vérifier.</figcaption>
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/lignages.webp" data-film
+                   aria-label="Le tableau Lignages : le support « Cahier A5 » est choisi, puis la réglure Seyès 3 mm ; la date « Lundi 9 novembre » est écrite sur la première ligne.">
+              <source src="vitrine/films/lignages.mp4" type="video/mp4">
+              Le tableau Lignages&nbsp;: le support «&nbsp;Cahier A5&nbsp;» est choisi, puis la réglure Seyès 3 mm&nbsp;; la date «&nbsp;Lundi 9 novembre&nbsp;» est écrite sur la première ligne.
+            </video>
+          </div>
+          <figcaption><b>La page du cahier.</b>On prépare au tableau la page telle qu’elle sera dans le cahier (A5, Seyès).</figcaption>
         </figure>
         <figure class="boucle" data-r style="--i:1">
-          <div class="ecran" data-ecran><img src="vitrine/films/seance.webp" alt="Le tableau de numération : une boîte de dix, 7 rouges et 3 bleues ; à côté, la fiche « Compléments à 10 » de la séance est ouverte." width="1600" height="900" loading="lazy"></div>
-          <figcaption><span class="heure">En séance</span><b>Pendant la classe.</b>Chaque séance a son contenu, son matériel et sa fiche. Les outils se sortent au tableau et se rangent d'un clic.</figcaption>
+          <div class="ecran" data-ecran>
+            <video muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/atelier.webp" data-film
+                   aria-label="L'Atelier : sur une fiche vierge A5, un titre, une consigne et une droite graduée avec trois cases à compléter, puis une seconde consigne et des lignes Seyès avec le modèle à recopier.">
+              <source src="vitrine/films/atelier.mp4" type="video/mp4">
+              L’Atelier&nbsp;: sur une fiche vierge A5, un titre, une consigne et une droite graduée avec trois cases à compléter, puis une seconde consigne et des lignes Seyès avec le modèle à recopier.
+            </video>
+          </div>
+          <figcaption><b>L’Atelier.</b>Titre, consigne, droite graduée, lignes Seyès&nbsp;: la fiche se compose à sa taille réelle.</figcaption>
         </figure>
         <figure class="boucle" data-r style="--i:2">
-          <div class="ecran" data-ecran><img src="vitrine/images/soir.webp" alt="La journée finie : les activités faites sont cochées." width="1920" height="1080" loading="lazy"></div>
-          <figcaption><span class="heure">16 h 30</span><b>Le soir.</b>Ce qui a été fait est coché&nbsp;; le bilan du jour et la préparation du lendemain se font au même endroit.</figcaption>
+          <div class="ecran" data-ecran><img src="vitrine/films/appel.webp" alt="L'appel du matin dans Glacis." width="1920" height="1080" loading="lazy"></div>
+          <figcaption><b>L’appel.</b>Un clic par absent. La cantine est déjà remplie avec la liste habituelle du jour.</figcaption>
         </figure>
       </div>
+      </details>
     </div>
   </section>
 
-  <!-- ============ Vos données ============ -->
-  <section id="garanties">
-    <div class="contenu cartes">
-      <div class="carte" data-r>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 4.5-3M21.5 9a14 14 0 0 0-8-3.9M6 12.5a9 9 0 0 1 3-1.9M18 12.5a9 9 0 0 0-3.5-2.1M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r=".6" fill="currentColor"/><path d="M4 3l16 18"/></svg>
-        <h3>Sans connexion.</h3>
-        <p>Une fois installé, Glacis fonctionne hors ligne. Le réseau de l'école tombe&nbsp;? La classe continue.</p>
-      </div>
-      <div class="carte" data-r style="--i:1">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2.5h7A2.5 2.5 0 0 1 21 10v7.5A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M9 14l2 2 4-4.5"/></svg>
-        <h3>Aucune donnée d'élève envoyée.</h3>
-        <p>Tout est rangé au même endroit&nbsp;: un dossier de votre ordinateur, à synchroniser si vous le voulez, par exemple avec Nuage (apps.education.fr). Pas de compte.</p>
-        <p><a href="fiche-direction.html">La fiche pour votre direction</a></p>
-      </div>
-      <div class="carte" data-r style="--i:2">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.7-7 9.5-4.1-1.8-7-5.2-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg>
-        <h3>Gratuit et libre.</h3>
-        <p>Sous licence GNU GPL&nbsp;3&nbsp;: gratuit aujourd'hui, et cette licence garantit que le code restera libre. Chaque mise à jour est signée.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ Où en est Glacis ============ -->
-  <section id="etat">
-    <div class="contenu">
-      <p class="ecrit" data-r>où en est Glacis</p>
-      <h2 data-r>Ce qu'il faut savoir avant de l'adopter.</h2>
-      <p class="chapo" data-r>Glacis est jeune&nbsp;: sa première version publique date de décembre 2026, et je le développe seul, sur mon temps libre.</p>
-      <div class="cartes">
-        <div class="carte etat" data-r>
-          <h3><i class="temoin sauge" aria-hidden="true"></i>Éprouvé en classe</h3>
-          <ul class="liste">
-            <li>En cycle 2 (CP notamment), dans ma classe&nbsp;: la journée, l'appel, les rituels, les tableaux, les outils</li>
-            <li>Windows 10 et 11, au vidéoprojecteur</li>
-            <li>Également testé par des collègues de l'école</li>
-          </ul>
-        </div>
-        <div class="carte etat" data-r style="--i:1">
-          <h3><i class="temoin miel" aria-hidden="true"></i>Encore peu essayé</h3>
-          <ul class="liste">
-            <li>Le cycle 3 et les ULIS, dont je connais moins les besoins quotidiens</li>
-            <li>Linux (paquet .deb)</li>
-          </ul>
-        </div>
-        <div class="carte etat" data-r style="--i:2">
-          <h3><i class="temoin corail" aria-hidden="true"></i>Ce que Glacis ne fait pas</h3>
-          <ul class="liste">
-            <li>Le code de protection ne chiffre pas les fichiers</li>
-            <li>Pas d'export vers le LSU (livret scolaire unique)</li>
-            <li>Pas de version pour tablette&nbsp;; les ENI viendront plus tard</li>
-          </ul>
-        </div>
-      </div>
-      <p class="remarque" data-r>Le site ne propose que la version stable. Les versions bêta ne sont proposées qu'à ceux qui cochent «&nbsp;Proposer aussi les versions bêta&nbsp;» dans Réglages&nbsp;›&nbsp;Mises à jour. Vos retours sont bienvenus&nbsp;: <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
-    </div>
-  </section>
-
-  <!-- ============ Explorer et les applis : la section reste cachée tant qu'aucune appli n'est rangée dans la page
-       (outils/chiffres.py écrit les cartes entre les repères APPLIS et la rend visible) ============ -->
+  <!-- ============ Explorer et les applis, dans un encadré refermé : la section reste cachée tant qu'aucune appli n'est rangée
+       dans la page (outils/chiffres.py écrit les cartes entre les repères APPLIS et la rend visible) ============ -->
   <section id="applis" hidden>
-    <div class="contenu duo">
-      <div class="texte">
-        <p class="ecrit" data-r>explorer</p>
-        <h2 data-r>Explorer&nbsp;: applis, outils, documents et marque-pages.</h2>
-        <p class="chapo" data-r>Explorer réunit les applis, les outils, les sites et les documents de la classe, avec une recherche commune. Un ruban garde ce qu'on emploie souvent dans les <b>marque-pages</b>, un onglet de raccourcis où tout se mélange. Les applis pour les élèves y sont déjà et s'ouvrent d'un clic, sans connexion.</p>
-      </div>
-      <figure class="ecran" data-ecran data-r>
+    <div class="contenu">
+      <details class="toutVoir">
+        <summary>Voir Explorer et les applis pour les élèves</summary>
+        <p>Explorer réunit les applis, les outils, les sites et les documents de la classe, avec une recherche commune. Ce qu’on emploie souvent se garde en marque-page. Les applis pour les élèves y sont déjà et s’ouvrent d’un clic, sans connexion.</p>
+      <figure class="ecran filmExplorer" data-ecran>
         <video controls muted loop playsinline preload="none" width="1600" height="900" poster="vitrine/films/explorer.webp" data-film
                  aria-label="Explorer s'ouvre depuis le dock. Un ruban garde en marque-page l'appli La dizaine cachée, puis le Tableau de numération (onglet Outils), puis la leçon de l'arc-en-ciel du 10 (onglet Documents). L'onglet Marque-pages les réunit ; l'appli est lancée, une réponse est choisie, puis la solution s'affiche.">
             <source src="vitrine/films/explorer.mp4" type="video/mp4">
-            Explorer s'ouvre depuis le dock. Un ruban garde en marque-page l'appli La dizaine cachée, puis le Tableau de numération (onglet Outils), puis la leçon de l'arc-en-ciel du 10 (onglet Documents). L'onglet Marque-pages les réunit ; l'appli est lancée, une réponse est choisie, puis la solution s'affiche.
+            Explorer s’ouvre depuis le dock. Un ruban garde en marque-page l’appli La dizaine cachée, puis le Tableau de numération (onglet Outils), puis la leçon de l’arc-en-ciel du 10 (onglet Documents). L’onglet Marque-pages les réunit&nbsp;; l’appli est lancée, une réponse est choisie, puis la solution s’affiche.
           </video>
       </figure>
+        <ul class="applis"><!--APPLIS--><!--/APPLIS--></ul>
+      </details>
     </div>
-    <div class="contenu centre">
-      <ul class="applis" data-r><!--APPLIS--><!--/APPLIS--></ul>
+  </section>
+
+  <!-- ============ Ce qu'il faut, où vont les données, ce que Glacis ne fait pas ============ -->
+  <section id="etat" class="courte">
+    <div class="contenu">
+      <h2 data-r>Avant de l’installer.</h2>
+      <div class="cartes">
+        <div class="carte" data-r>
+          <h3>Ce qu’il faut</h3>
+          <ul class="liste">
+            <li>Un ordinateur sous Windows 10 ou 11, ou sous Linux</li>
+            <li>Sur Mac, le navigateur Chrome ou Edge</li>
+            <li>Un vidéoprojecteur ou un TBI&nbsp;; les ENI (écrans numériques interactifs) sont prévus</li>
+          </ul>
+        </div>
+        <div class="carte" data-r style="--i:1">
+          <h3>Où vont les données</h3>
+          <ul class="liste">
+            <li>Dans un dossier de votre ordinateur, que vous choisissez</li>
+            <li>Rien n’est envoyé en ligne, et il n’y a pas de compte</li>
+            <li><a href="fiche-direction.html">La fiche pour votre direction</a> dit ce qui est gardé</li>
+          </ul>
+        </div>
+        <div class="carte" data-r style="--i:2">
+          <h3>Ce qu’il ne fait pas</h3>
+          <ul class="liste">
+            <li>Pas d’export vers le LSU (livret scolaire unique)</li>
+            <li>Pas de version pour tablette</li>
+            <li>Le code de protection ne chiffre pas les fichiers</li>
+            <li>Le calendrier ne connaît que les vacances de la zone&nbsp;B</li>
+          </ul>
+        </div>
+      </div>
+      <p class="remarque" data-r>Glacis est jeune&nbsp;: sa première version publique date de décembre 2026, et je le développe seul, sur mon temps libre. Vos retours sont bienvenus&nbsp;: <a href="mailto:contact@glacis-classe.fr">contact@glacis-classe.fr</a>.</p>
+      <details class="toutVoir">
+        <summary>Voir ce qui est éprouvé, et ce qui l’est moins</summary>
+        <ul>
+          <li><b>Éprouvé en cycle 2</b>, dans ma classe de CP et par des collègues de l’école&nbsp;: la journée, l’appel, les rituels, les tableaux, les outils, sous Windows 10 et 11, au vidéoprojecteur.</li>
+          <li><b>Encore peu essayé</b>&nbsp;: le cycle 3 et les ULIS, dont je connais moins les besoins quotidiens&nbsp;; Linux (paquet .deb).</li>
+          <li><b>Le calendrier</b> connaît les vacances de la zone&nbsp;B et les jours fériés d’Alsace-Moselle. Ailleurs, les jours se corrigent un par un.</li>
+        </ul>
+      </details>
     </div>
   </section>
 
   <!-- ============ Par quoi commencer ============ -->
-  <section id="suite">
+  <section id="suite" class="courte">
     <div class="contenu centre">
       <div class="carte suite" data-r>
         <div>
           <h3>Par quoi commencer&nbsp;?</h3>
-          <p>Six étapes, dans l'ordre, avec des captures d'écran et parfois une vidéo.</p>
+          <p>Sept étapes, dans l’ordre, avec un petit film pour presque chaque geste.</p>
         </div>
         <a class="bouton" href="prise-en-main.html">Prise en main</a>
       </div>

@@ -51,7 +51,6 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
-      canal: ${{ steps.version.outputs.canal }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,7 +64,6 @@ jobs:
           version=$(python -c "import sys; sys.path.insert(0, 'site/outils'); import paquet; print(paquet.version_du_code())")
           canal=$(python -c "import sys; sys.path.insert(0, 'site/outils'); import regles; print(regles.canal_de('$version'))")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "canal=$canal" >> "$GITHUB_OUTPUT"
           echo "Glacis $version (canal $canal)"
           test -f "site/notes/$version.md" || { echo "::error::notes absentes : site/notes/$version.md"; exit 1; }
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
@@ -361,12 +359,12 @@ jobs:
           (cd site/outils/signature && npm ci --ignore-scripts --no-audit --no-fund)
           (cd site/outils/deploiement && npm ci --ignore-scripts --no-audit --no-fund)
       - name: Paquet de la version
-        run: |
-          essayer=""
-          if [ "${{ needs.controles.outputs.canal }}" = "stable" ]; then essayer="--essayer fabrique/page/en-ligne"; fi
-          python site/outils/paquet.py paquet --page fabrique/page/Glacis.html \
-            --installateur "$(ls fabrique/installateur/*.exe)" \
-            --deb "$(ls fabrique/linux/*.deb)" $essayer
+        run: >-
+          python site/outils/paquet.py paquet
+          --page fabrique/page/Glacis.html
+          --installateur "$(ls fabrique/installateur/*.exe)"
+          --deb "$(ls fabrique/linux/*.deb)"
+          --essayer fabrique/page/en-ligne
       - name: Signer l'installateur et le .deb
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

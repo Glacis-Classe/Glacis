@@ -1,4 +1,4 @@
-"""Outils de la vitrine (outils/vitrine/) : calculs du moteur des films, scénarios, rangement, boucles.
+"""Outils de la vitrine (outils/vitrine/) : calculs du moteur des films, scénarios, rangement, films montrés.
 
 Rien n'ouvre de navigateur : Playwright, Pillow et ffmpeg ne sont pas nécessaires à ces tests.
 """
@@ -7,7 +7,6 @@ import inspect
 import unittest
 
 import aide
-import boucles
 import film
 import ranger
 import scenarios
@@ -40,11 +39,11 @@ class Moteur(unittest.TestCase):
 
 class Scenarios(unittest.TestCase):
     def test_chaque_film_est_decrit(self):
-        """Chaque scénario dit ce qu'il montre, et chaque film a son affiche dans ranger.py."""
+        """Chaque scénario dit ce qu'il montre, et chaque affiche de ranger.py a son scénario."""
         for nom, scenario in scenarios.FILMS.items():
             self.assertTrue(inspect.iscoroutinefunction(scenario), nom)
             self.assertTrue(scenario.__doc__, f"{nom} : description absente")
-        self.assertEqual(list(scenarios.FILMS), list(ranger.AFFICHES))
+        self.assertLessEqual(set(ranger.AFFICHES), set(scenarios.FILMS))
 
     def test_films_cites_dans_le_lisez_moi(self):
         lisez_moi = (aide.OUTILS / "vitrine" / "LISEZ-MOI.md").read_text(encoding="utf-8")
@@ -73,19 +72,12 @@ class Rangement(unittest.TestCase):
         self.assertTrue(all(0 <= part <= 1 for part in ranger.AFFICHES.values()))
 
 
-class Boucles(unittest.TestCase):
-    def test_zones_dans_le_film(self):
-        """Chaque boucle découpe une zone du film de 1600 × 900, dans un film rangé, avec une durée positive."""
-        for nom, boucle in boucles.BOUCLES.items():
-            self.assertLessEqual(boucle.x + boucle.largeur, 1600, nom)
-            self.assertLessEqual(boucle.y + boucle.hauteur, 900, nom)
-            self.assertGreater(boucle.fin - boucle.debut, 2 * boucles.FONDU, nom)
-            self.assertIn(boucle.film, scenarios.FILMS, nom)
-
-    def test_filtres(self):
-        cadre, avec_fondus = boucles.filtres(boucles.BOUCLES["droite"])
-        self.assertEqual(cadre, "crop=1300:381:145:276,scale=1200:352:flags=lanczos")
-        self.assertTrue(avec_fondus.endswith("fade=t=out:st=5.65:d=0.35:color=0xfcfaf4"))
+class FilmsPublies(unittest.TestCase):
+    def test_chaque_film_est_montre(self):
+        """Un film ou une affiche qu'aucune page ne cite alourdit le dépôt et le site : le retirer (voir ranger.py)."""
+        pages = "".join(page.read_text(encoding="utf-8") for page in ranger.VITRINE.parent.glob("*.html"))
+        oublies = [film.name for film in ranger.FILMS.iterdir() if f"vitrine/films/{film.name}" not in pages]
+        self.assertEqual(oublies, [])
 
 
 if __name__ == "__main__":

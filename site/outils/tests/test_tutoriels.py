@@ -6,6 +6,13 @@ import unittest
 import aide
 
 PAGE = (aide.RACINE / "prise-en-main.html").read_text(encoding="utf-8")
+# Ces gestes se font hors de Glacis (navigateur, Windows, dossiers) : le texte suffit tant qu'aucune capture n'est prise.
+ETAPES_EN_TEXTE_SEUL = [
+    "Télécharger Glacis",
+    "Passer l’alerte de Windows",
+    "Préparer le dossier",
+    "Garder une copie ailleurs",
+]
 
 
 class Tutoriels(unittest.TestCase):
@@ -27,10 +34,12 @@ class Tutoriels(unittest.TestCase):
         self.assertEqual(liens - parties, set(), "lien sans destination")
 
     def test_chaque_etape_montre_une_image(self):
-        """Un film, une capture, ou la mention « Capture d'écran à venir » : jamais une étape sans rien."""
+        """Un film ou une capture à chaque étape, sauf aux étapes en texte seul : leur liste ne peut que se réduire."""
+        sans_image = []
         for etape in re.findall(r'<li class="pasTuto">(.*?)</li>(?=\n)', PAGE, re.S):
-            with self.subTest(etape=re.sub(r"<[^>]+>", " ", etape)[:60]):
-                self.assertIn('<figure class="ecran ', etape)
+            if '<figure class="ecran ' not in etape:
+                sans_image.append(re.search(r"<h3>(.*?)</h3>", etape)[1])
+        self.assertEqual(sans_image, ETAPES_EN_TEXTE_SEUL)
 
     def test_chaque_tutoriel_est_un_encadre_complet(self):
         """Un encadré se présente (image, titre, bouton), puis donne ses étapes ; un seul s'ouvre à la fois (`name`)."""

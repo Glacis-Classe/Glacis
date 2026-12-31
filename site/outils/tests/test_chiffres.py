@@ -44,6 +44,9 @@ class Applis(unittest.TestCase):
         carte = chiffres.carte_appli({**chiffres.appli_lue(ECHECS), "nom": "<b>Échecs</b>"})
         self.assertIn("&lt;b&gt;Échecs&lt;/b&gt;", carte)
 
+    def test_typographie(self):
+        self.assertEqual(chiffres.typographie("L'essai « 1 » : fait"), "L’essai «\u00a01\u00a0»\u00a0: fait")
+
 
 PAGE = (
     "<html><body>"
