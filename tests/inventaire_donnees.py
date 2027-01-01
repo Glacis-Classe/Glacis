@@ -145,7 +145,9 @@ F_NUM = [
     (
         "deplacer",
         "Déplacer un élément à la main",
-        [{"glisser": {"de": f"{PIECE_UNITE} >> nth=0", "dx": 0, "dy": 90}}],
+        # 81 pixels, 90 avant la 6.2.1 : la bande passe au-dessus de la palette, la zone est moins haute, et l'état se lit en
+        # centièmes de sa hauteur
+        [{"glisser": {"de": f"{PIECE_UNITE} >> nth=0", "dx": 0, "dy": 81}}],
         [],
         "Tableau.prefs().maths.manip.items.filter(i => i.rang === 'u').map(i => Math.round(i.y * 100)).sort().join()",
     ),
