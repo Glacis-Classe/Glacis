@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "lecture",
+  "prefs": {
+    "type": "lecture",
+    "lecture": {
+      "mode": "ecrites",
+      "couleurs": 0,
+      "ponts": false,
+      "muettes": false,
+      "eFinal": false,
+      "police": "script",
+      "taille": 2,
+      "interligne": 1.5,
+      "source": {
+        "type": "texte",
+        "nom": "Texte"
+      },
+      "vue": "page",
+      "texte": "Le Loup et le Chien\nUn Loup n'avait que les os et la peau,\nTant les chiens faisaient bonne garde.\nCe Loup rencontre un Dogue aussi puissant que beau,\nGras, poli, qui s'était fourvoyé par mégarde.\nL'attaquer, le mettre en quartiers,\nSire Loup l'eût fait volontiers ;\nMais il fallait livrer bataille,\nEt le Mâtin était de taille\nÀ se défendre hardiment.\nLe Loup donc l'aborde humblement,\nEntre en propos, et lui fait compliment\nSur son embonpoint, qu'il admire.\n« Il ne tiendra qu'à vous, beau sire,\nD'être aussi gras que moi, lui repartit le Chien.\nQuittez les bois, vous ferez bien :\nVos pareils y sont misérables,\nCancres, hères, et pauvres diables,\nDont la condition est de mourir de faim.\nCar quoi ? rien d'assuré ; point de franche lippée ;\nTout à la pointe de l'épée.\nSuivez-moi : vous aurez un bien meilleur destin. »\nLe Loup reprit : « Que me faudra-t-il faire ?\n– Presque rien, dit le Chien : donner la chasse aux gens\nPortants bâtons, et mendiants ;\nFlatter ceux du logis, à son Maître complaire :\nMoyennant quoi votre salaire\nSera force reliefs de toutes les façons,\nOs de poulets, os de pigeons,\nSans parler de mainte caresse. »\nLe Loup déjà se forge une félicité\nQui le fait pleurer de tendresse.\nChemin faisant, il vit le col du Chien pelé.\n« Qu'est-ce là ? lui dit-il. – Rien. – Quoi ? rien ? – Peu de chose.\n– Mais encor ? – Le collier dont je suis attaché\nDe ce que vous voyez est peut-être la cause.\n– Attaché ? dit le Loup : vous ne courez donc pas\nOù vous voulez ? – Pas toujours ; mais qu'importe ?\n– Il importe si bien, que de tous vos repas\nJe ne veux en aucune sorte,\nEt ne voudrais pas même à ce prix un trésor. »\nCela dit, maître Loup s'enfuit, et court encor."
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:38:00"
+}

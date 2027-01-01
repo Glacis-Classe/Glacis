@@ -14,7 +14,8 @@
 
 /** Une preuve : un sélecteur CSS, sous le nom de sa sorte. @typedef {{toucher?: string, voir?: string, apparait?: string}} Preuve */
 /** Une aide : ce qu'il faut toucher, et la phrase qui le dit ; apresPreuves : combien de preuves doivent être passées avant
- *  de la montrer. @typedef {{cible: string, geste: string, apresPreuves?: number}} Aide */
+ *  de la montrer ; zones : 2 si elle ne vaut que sur une page où le volet tient à côté de l'écran, 1 si elle ne vaut que
+ *  sur une page plus étroite. @typedef {{cible: string, geste: string, apresPreuves?: number, zones?: 1 | 2}} Aide */
 /** Un geste du tutoriel : ses textes, ses images, les aides du départ à l'arrivée, ses preuves dans l'ordre ; apres :
  *  le geste qui doit être réussi avant lui ; aVoir : ce que la bulle ne doit pas cacher.
  *  @typedef {{id: string, jour: string, apres?: string, aVoir?: string, titre: string, consigne: string, decouverte: string, tuile: string,

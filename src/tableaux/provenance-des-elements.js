@@ -45,4 +45,11 @@ function nombrePrincipal(provenance) {
   return parts.indexOf(Math.max(...parts));
 }
 
-export { provenanceDuPaquet, provenanceValide, valeurPourLeNombre, nombrePrincipal };
+/** La même provenance quand un nombre qui n'y est pas s'en va : les nombres qui le suivaient remontent d'une place.
+ *  @param {Provenance} provenance @param {number} place celle du nombre retiré @returns {Provenance} */
+function sansLeNombre(provenance, place) {
+  if (Array.isArray(provenance)) return provenance.map(part => sansLeNombre(part, place));
+  return provenance > place ? provenance - 1 : provenance;
+}
+
+export { provenanceDuPaquet, provenanceValide, valeurPourLeNombre, nombrePrincipal, sansLeNombre };

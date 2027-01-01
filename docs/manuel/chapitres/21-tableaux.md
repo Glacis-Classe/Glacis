@@ -76,7 +76,7 @@ met à jour.
 
 ### Plusieurs nombres à la fois
 
-![Comparer 47 et 25 : 4 dizaines, c'est plus que 2 dizaines](images/tableau-maths-comparer.png)
+![Additionner 27 et 15 : 3 dizaines et 12 unités, avant le paquet](images/tableau-maths-additionner.png)
 
 On peut poser **deux ou trois nombres** dans le même tableau. On écrit le deuxième dans la première ligne libre, puis on
 touche le **+** au bord de cette ligne (ou **+ Nombre**, dans la barre).
@@ -86,17 +86,18 @@ touche le **+** au bord de cette ligne (ou **+ Nombre**, dans la barre).
   en prend la couleur, et les deux nombres changent quand on la lâche. Posée ailleurs, elle reste à son nombre.
 - **1er**, **2e**, **3e** choisissent le nombre que règlent les **− +**, la bande et le clavier ; la croix le retire. On
   le choisit aussi en touchant l'un de ses éléments.
-- **Réunir**, dans la barre d'outils du bas, met les dizaines avec les dizaines et les unités avec les unités : « 6 dizaines
-  et 12 unités ». Avec des éléments **sélectionnés**, il ne rapproche que ceux-là. **Faire un paquet** avec dix unités donne
-  « 7 dizaines et 2 unités » ; la nouvelle dizaine garde les couleurs de ses unités. Un second clic sur **Réunir** rend à
-  chaque nombre ses éléments.
-- **Additionner**, sous le tableau, écrit « 47 + 25 = ? » et ajoute une ligne pour le résultat. Un clic sur le **?** montre
-  la somme, aussi dans le tableau. Un second clic sur **Additionner** efface l'addition ; les éléments ne bougent pas.
-- **Comparer** donne à chaque nombre sa bande de couleur et écrit « 47 ? 25 ». Un clic sur le **?** montre le signe et dit
-  pourquoi : « 4 dizaines, c'est plus que 2 dizaines. » Avec trois nombres, Glacis les range du plus petit au plus grand.
+- **Additionner**, dans la barre d'outils du bas, met ensemble deux nombres. On **entoure** des dizaines et des unités (forme
+  libre, rectangle ou ovale, au-dessus de l'outil) : elles quittent leur nombre et rejoignent le **troisième**, avec leur
+  couleur. On peut le faire en une fois, ou d'abord les dizaines, puis les unités. Des éléments déjà **sélectionnés** partent
+  d'un seul clic. L'outil est gris tant qu'il n'y a qu'un nombre.
+- Avec 27 et 15, le tableau écrit alors **3 dizaines et 12 unités**, et la bande attend. **Faire un paquet** avec dix unités
+  donne **42** ; la nouvelle dizaine garde les couleurs de ses unités. **↶** revient en arrière, un geste à la fois. Il en va de même quand on **casse** une
+  dizaine, ou qu'on glisse des unités d'un nombre à l'autre : le tableau écrit ce qui est posé.
+- **Séparer**, dans la barre du haut, donne à chaque nombre sa bande de couleur, en face de sa ligne : on compare d'un regard leurs
+  dizaines, puis leurs unités. Un second clic les remet sur le même fond.
 - **Formes et couleurs** donne à **un seul nombre**, ou à tous, ses boîtes de 10, ses bûchettes ou sa monnaie, et sa
   couleur. On choisit d'abord le nombre, en haut de la fenêtre, puis sa forme. Cela marche avant de l'ajouter, comme
-  avec des éléments déjà posés, réunis ou en paquets : aucun n'est perdu.
+  avec des éléments déjà posés ou en paquets : aucun n'est perdu.
 
 > **Astuce** : **Masquer** cache les nombres écrits, **Mystère** en tire d'autres au hasard. Les élèves cherchent alors
 > avec les seules dizaines et unités.

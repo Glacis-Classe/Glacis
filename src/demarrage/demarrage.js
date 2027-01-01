@@ -30,6 +30,7 @@ import { panneauOuvert } from "../coeur/panneaux-identifiants.js";
 import { garderEcranAllume, pleinEcran, son } from "../coeur/son-et-ecran.js";
 import { Dossier, Store } from "../coeur/stockage.js";
 import { dateTexte, maintenant, majuscule, texteDeLaDate } from "../coeur/temps.js";
+import { Volet } from "../coeur/volet.js";
 import { montrerJournee, vue } from "../coeur/vues.js";
 import { ecouterLeClavier } from "./demarrage-clavier.js";
 import {
@@ -97,6 +98,7 @@ inscrireCetteFenetre();
 Assistant.init();
 BoiteOutils.init();
 Projecteur.init();
+Volet.init();
 Rappels.nettoyer();
 Raccourcis.marquer();
 /* les touches choisies arrivent avec le dossier de la classe */

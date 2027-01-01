@@ -191,8 +191,13 @@ async def verifier_le_dechiffrable_au_cp(onglet):
 async def verifier_l_analyse_au_ce1(onglet):
     """Vérifie, au CE1, l'analyse verbe et sujet (sans Déchiffrable)."""
     # CE1 : verbe, sujet, rien
+    await onglet.click('[data-type-widget=phrase] [data-indice="0"]')
     await onglet.evaluate("ritRegler(r => r.niveau = 'CE1'); Widgets.dessiner()")
     await onglet.wait_for_timeout(300)
+    verifier(
+        await marques(onglet) == "-,-,-,-,-,-,-,-",
+        f"du CP au CE1 : un mot compté n'est ni verbe ni sujet ({await marques(onglet)})",
+    )
     verifier(
         "CE1" in await onglet.locator("[data-type-widget=phrase] .niveauDeWidget").inner_text()
         and "CE1" in await onglet.locator("[data-type-widget=mot] .niveauDeWidget").inner_text(),
@@ -213,6 +218,19 @@ async def verifier_l_analyse_au_ce1(onglet):
         await onglet.click('[data-type-widget=phrase] [data-indice="3"]')
         seq.append((await marques(onglet)).split(",")[3])
     verifier(seq == ["verbe", "sujet", "-"], f"CE1 : verbe, sujet, rien ({seq})")
+    # cours double CP-CE1 : d'un niveau à l'autre, chacun retrouve son analyse
+    await onglet.click('[data-type-widget=phrase] [data-indice="3"]')
+    await onglet.evaluate("ritRegler(r => r.niveau = 'CP'); Widgets.dessiner()")
+    await onglet.wait_for_timeout(300)
+    verifier(
+        await numeros(onglet) == "1,,,,,,,", f"revenu au CP : le mot compté l'est encore ({await numeros(onglet)})"
+    )
+    await onglet.evaluate("ritRegler(r => r.niveau = 'CE1'); Widgets.dessiner()")
+    await onglet.wait_for_timeout(300)
+    verifier(
+        await marques(onglet) == "-,-,-,verbe,-,-,-,-", f"revenu au CE1 : le verbe aussi ({await marques(onglet)})"
+    )
+    await onglet.click("[data-type-widget=phrase] .effacerPhrase")
     await onglet.click('[data-type-widget=phrase] [data-indice="1"]')
     await onglet.click('[data-type-widget=phrase] [data-indice="1"]')
     await onglet.click('[data-type-widget=phrase] [data-indice="0"]')
@@ -250,7 +268,20 @@ async def verifier_l_analyse_au_cm2(onglet, errs, contexte):
         and await onglet.locator("[data-type-widget=phrase] .motDePhrase small").inner_text() == "complément",
         "CM2 : le complément est marqué et nommé sous le mot",
     )
+    await onglet.click('[data-type-widget=phrase] [data-indice="5"]')
+    await onglet.evaluate("ritRegler(r => r.niveau = 'CE2'); Widgets.dessiner()")
+    await onglet.wait_for_timeout(300)
+    verifier(
+        await marques(onglet) == "-,-,-,-,-,verbe,-,-",
+        f"du CM2 au CE2 : le verbe reste, le complément n'est pas montré ({await marques(onglet)})",
+    )
     await onglet.evaluate("ritRegler(r => r.niveau = 'CP'); Widgets.dessiner()")
+    await onglet.wait_for_timeout(300)
+    verifier(
+        await numeros(onglet) == "1,,,,,,,", f"du CM2 au CP : des numéros, pas de natures ({await numeros(onglet)})"
+    )
+    await onglet.click('[data-type-widget=phrase] [data-indice="4"]')
+    verifier(await numeros(onglet) == "1,,,,2,,,", f"revenu au CP, le compte continue ({await numeros(onglet)})")
     # messages quand rien n'est écrit
     await onglet.evaluate(
         "(() => { const j = structuredClone(jour()); j.rituel = {mot:'', phrase:''}; Store.set(Store.cleJour(), j); Widgets.dessiner(); })()"

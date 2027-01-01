@@ -108,6 +108,13 @@
 #fenetresReduites:empty {
   display: none;
 }
+/* à côté du volet : sous l'écran de travail, sans cacher les boutons du volet (coeur/volet.css) */
+body:is(.voletAGauche, .voletADroite) #fenetresReduites {
+  max-width: calc(var(--largeur-de-travail) - 7.4rem);
+}
+body.voletADroite #fenetresReduites {
+  right: calc(var(--place-de-la-navigation) + var(--bord-du-volet) + 0.5rem);
+}
 .pastilleFenetre {
   pointer-events: auto;
   position: relative;

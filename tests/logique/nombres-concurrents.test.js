@@ -1,25 +1,23 @@
-// couvre: tableaux/nombres-concurrents.js tableaux/comparaison-nombres.js tableaux/couloirs-numeration.js tableaux/styles-des-nombres.js tableaux/provenance-des-elements.js
-/* Numération avec plusieurs nombres, sans écran : ce qu'on dit de deux ou trois nombres (signe, ordre, rang qui les
-   départage, collection en mots), la liste des nombres et le nombre qu'on règle (réglages d'un seul nombre inchangés,
-   valeurs d'un fichier reçu bornées), la couleur et la forme de chacun, posé ou pas encore, de quel nombre vient chaque part d'un paquet
-   mêlé, le découpage des couloirs (tout tient, rien ne se recouvre, réunis ou non). L'écran est vérifié dans le navigateur (numeration_nombres). */
+// couvre: tableaux/nombres-concurrents.js tableaux/collection-en-mots.js tableaux/couloirs-numeration.js tableaux/styles-des-nombres.js tableaux/provenance-des-elements.js
+/* Numération avec plusieurs nombres, sans écran : une collection en mots, la liste des nombres et le nombre qu'on règle
+   (réglages d'un seul nombre inchangés, valeurs d'un fichier reçu bornées), séparés ou sur le même fond, le tableau qui écrit
+   la somme telle qu'elle est posée, la couleur et la forme de chacun, posé ou pas encore, de quel nombre vient chaque part d'un
+   paquet mêlé, le découpage des couloirs (tout tient, rien ne se recouvre, même à plus de dix). L'écran est vérifié dans le
+   navigateur (numeration_nombres). */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Store } from "../../src/coeur/stockage.js";
-import {
-  collectionEnMots,
-  comptesParRang,
-  placesDuPlusPetitAuPlusGrand,
-  pourquoiCetOrdre,
-  rangQuiDepartage,
-  signeQuiCompare,
-} from "../../src/tableaux/comparaison-nombres.js";
-import { decouperLesCouloirs, ECART_DES_ELEMENTS } from "../../src/tableaux/couloirs-numeration.js";
+import { collectionEnMots } from "../../src/tableaux/collection-en-mots.js";
+import { decouperLesCouloirs, ECART_DES_ELEMENTS, grilleDuBloc } from "../../src/tableaux/couloirs-numeration.js";
+import "../../src/tableaux/manipulation-couloirs.js";
+import "../../src/tableaux/manipulation-nombres.js";
+import "../../src/tableaux/manipulation-paquets-casse.js";
 import "../../src/tableaux/nombres-concurrents.js";
 import {
   nombrePrincipal,
   provenanceDuPaquet,
   provenanceValide,
+  sansLeNombre,
   valeurPourLeNombre,
 } from "../../src/tableaux/provenance-des-elements.js";
 import {
@@ -33,89 +31,71 @@ import {
 import "../../src/tableaux/tableau-numeration.js";
 import { COULEURS_NUM, Tableau } from "../../src/tableaux/tableaux.js";
 
-const RANGS_DU_CP = ["u", "d"],
-  RANGS_DU_CE1 = ["u", "d", "c"];
 const tableau = (maths, numeration = { rang: "d" }) => {
   Store.memoire.prefs = { tableau: { type: "maths", maths }, numeration };
 };
 
-bloc("plusieurs nombres : le signe, l'ordre, le rang qui départage et la phrase qui l'explique", () => {
-  egal([signeQuiCompare(47, 25), signeQuiCompare(25, 47), signeQuiCompare(30, 30)], [">", "<", "="]);
-  egal(placesDuPlusPetitAuPlusGrand([47, 25, 38]), [1, 2, 0]);
-  egal(placesDuPlusPetitAuPlusGrand([30, 12, 30]), [1, 0, 2], "à égalité : dans l'ordre où ils sont posés");
-  egal(rangQuiDepartage([47, 25], RANGS_DU_CP), "d");
-  egal(rangQuiDepartage([47, 45], RANGS_DU_CP), "u");
-  egal(rangQuiDepartage([47, 47], RANGS_DU_CP), null);
-  egal(rangQuiDepartage([347, 385, 312], RANGS_DU_CE1), "d");
-  egal(pourquoiCetOrdre(47, 25, RANGS_DU_CP), "4 dizaines, c'est plus que 2 dizaines.");
-  egal(
-    pourquoiCetOrdre(45, 47, RANGS_DU_CP),
-    "Autant de dizaines : on regarde les unités. 5 unités, c'est moins que 7 unités."
-  );
-  egal(
-    pourquoiCetOrdre(1, 0, RANGS_DU_CP),
-    "1 unité, c'est plus que 0 unité.",
-    "aucune dizaine : on ne parle que des unités"
-  );
-  egal(
-    pourquoiCetOrdre(341, 348, RANGS_DU_CE1),
-    "Autant de centaines et de dizaines : on regarde les unités. 1 unité, c'est moins que 8 unités."
-  );
-  egal(pourquoiCetOrdre(30, 30, RANGS_DU_CP), "Autant à chaque rang : les deux nombres sont égaux.");
-});
-bloc("plusieurs nombres : une collection en mots, une somme rang par rang", () => {
-  egal(collectionEnMots(comptesParRang(72, RANGS_DU_CP)), "7 dizaines et 2 unités");
-  egal(
-    collectionEnMots(comptesParRang(132, RANGS_DU_CP)),
-    "13 dizaines et 2 unités",
-    "le rang le plus haut prend tout"
-  );
-  egal(collectionEnMots(comptesParRang(301, RANGS_DU_CE1)), "3 centaines et 1 unité", "un rang vide ne se dit pas");
-  egal(collectionEnMots(comptesParRang(0, RANGS_DU_CP)), "");
-  egal(
-    collectionEnMots([
-      { rang: "c", combien: 1 },
-      { rang: "d", combien: 6 },
-      { rang: "u", combien: 12 },
-    ]),
-    "1 centaine, 6 dizaines et 12 unités"
-  );
+bloc("plusieurs nombres : une collection en mots", () => {
+  const enMots = (...comptes) => collectionEnMots(comptes.map(([rang, combien]) => ({ rang, combien })));
+  egal(enMots(["d", 7], ["u", 2]), "7 dizaines et 2 unités");
+  egal(enMots(["d", 3], ["u", 12]), "3 dizaines et 12 unités", "l'échange n'est pas fait");
+  egal(enMots(["c", 3], ["d", 0], ["u", 1]), "3 centaines et 1 unité", "un rang vide ne se dit pas");
+  egal(enMots(["d", 0], ["u", 0]), "");
+  egal(enMots(["c", 1], ["d", 6], ["u", 12]), "1 centaine, 6 dizaines et 12 unités");
 });
 bloc("plusieurs nombres : un seul se lit comme avant ; les suivants, le nombre actif et l'action", () => {
   tableau({ diz: 4, unites: 7 });
   egal(Tableau.nombres(), [47]);
-  egal([Tableau.plusieursNombres(), Tableau.enCouloirs(), Tableau.actionDesNombres()], [false, false, ""]);
-  tableau({ diz: 4, unites: 7, actionDesNombres: "comparer", reponseMontree: true });
-  egal([Tableau.actionDesNombres(), Tableau.reponseMontree()], ["", false], "un seul nombre : rien à comparer");
+  egal([Tableau.plusieursNombres(), Tableau.enCouloirs(), Tableau.surFondCommun()], [false, false, false]);
+  tableau({ diz: 4, unites: 7, actionDesNombres: "comparer" });
+  egal(Tableau.enCouloirs(), false, "un seul nombre : rien à séparer");
   tableau({ diz: 4, unites: 7, nombresEnPlus: [25, 38], nombreActif: 1, actionDesNombres: "comparer" });
-  egal(Tableau.nombres(), [47, 25, 38]);
-  egal([Tableau.nombre(), Tableau.sommeDesNombres()], [25, 110]);
-  egal([Tableau.enCouloirs(), Tableau.surFondCommun()], [true, false], "comparer : un couloir chacun");
-  tableau({ diz: 4, unites: 7, nombresEnPlus: [25] });
-  egal([Tableau.enCouloirs(), Tableau.surFondCommun()], [false, true], "d'office, tous sur le même fond");
-  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], actionDesNombres: "reunir" });
-  egal([Tableau.surFondCommun(), Tableau.nombresReunis()], [true, true], "réunis, toujours sur le même fond");
-  egal(Tableau.additionMontree(), false, "réunis ou non, l'addition n'est écrite que si on la demande");
-  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], additionMontree: true });
-  egal(Tableau.additionMontree(), true);
-  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], additionMontree: true, actionDesNombres: "comparer" });
-  egal(Tableau.additionMontree(), false, "on compare, ou on additionne");
-  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], actionDesNombres: "multiplier" });
-  egal(Tableau.actionDesNombres(), "", "une action inconnue (fichier reçu) n'en est pas une");
+  egal([Tableau.nombres(), Tableau.nombre()], [[47, 25, 38], 25]);
+  egal([Tableau.enCouloirs(), Tableau.surFondCommun()], [true, false], "séparés : un couloir chacun");
+  for (const action of [undefined, "reunir", "multiplier"]) {
+    tableau({ diz: 4, unites: 7, nombresEnPlus: [25], actionDesNombres: action });
+    egal([Tableau.enCouloirs(), Tableau.surFondCommun()], [false, true], `${action} : tous sur le même fond`);
+  }
   Store.memoire.prefs = {};
 });
-bloc("plusieurs nombres : enregistrer en laisse la trace juste, et revenir à un seul rend les réglages d'avant", () => {
-  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], additionMontree: true, reponseMontree: true });
+bloc("plusieurs nombres : enregistrer les borne, et revenir à un seul rend les réglages d'avant", () => {
+  tableau({ diz: 4, unites: 7, nombresEnPlus: [25], actionDesNombres: "comparer", nombreActif: 1 });
   const reglages = () => Store.memoire.prefs.tableau.maths;
-  Tableau.enregistrerLesNombres([47, 25]);
-  egal(reglages().reponseMontree, true, "nombres inchangés : la réponse reste montrée");
-  Tableau.enregistrerLesNombres([47, 26]);
-  egal([reglages().reponseMontree, reglages().nombresEnPlus], [undefined, [26]], "un nombre change : elle se cache");
   Tableau.enregistrerLesNombres([500, 500]);
   egal([Tableau.nombre(), reglages().nombresEnPlus], [109, [109]], "bornés au plus grand nombre du CP");
   Tableau.enregistrerLesNombres([12]);
-  const restes = Object.keys(reglages()).filter(cle => /nombre|reponse|addition/i.test(cle));
+  const restes = Object.keys(reglages()).filter(cle => /nombre/i.test(cle));
   egal([Tableau.nombres(), restes], [[12], []], "un seul nombre : aucun réglage de plus");
+  Store.memoire.prefs = {};
+});
+bloc("plusieurs nombres : la somme s'écrit telle qu'elle est posée, tant que l'échange n'est pas fait", () => {
+  const poser = (nombre, dizaines, unites) => [
+    ...Array.from({ length: dizaines }, () => ({ rang: "d", nombre })),
+    ...Array.from({ length: unites }, () => ({ rang: "u", nombre })),
+  ];
+  // ce que le tableau écrit au troisième nombre (dizaines, unités), et s'il attend encore l'échange
+  const ecrits = (items, nombres = [0, 42]) => {
+    tableau({ nombresEnPlus: nombres, manip: { items } });
+    const chiffres = Tableau.chiffresEcrits(2);
+    return [chiffres.d, chiffres.u, Tableau.echangeAFaire(2)];
+  };
+  egal(ecrits(poser(2, 3, 12)), [3, 12, true], "3 | 12");
+  egal(ecrits(poser(2, 4, 2)), [4, 2, false], "4 | 2");
+  egal(
+    ecrits(poser(2, 3, 11)),
+    [4, 2, false],
+    "il manque un élément : le nombre s'écrit, jamais une collection fausse"
+  );
+  tableau({ diz: 4, unites: 2, nombresEnPlus: [5], manip: { items: poser(0, 3, 12) } });
+  egal([Tableau.chiffresEcrits(0).u, Tableau.echangeAFaire(0)], [12, true], "un autre nombre aussi");
+  tableau({ diz: 4, unites: 2, manip: { items: poser(0, 3, 12) } });
+  egal([Tableau.chiffresEcrits(0).u, Tableau.echangeAFaire(0)], [2, false], "un seul nombre : comme toujours");
+  tableau(
+    { nombresEnPlus: [0, 1013], manip: { items: [{ rang: "m", nombre: 2 }, ...poser(2, 0, 13)] } },
+    { rang: "c" }
+  );
+  const { c: centaines, u: unites } = Tableau.chiffresEcrits(2);
+  egal([centaines, unites], [10, 13], "un millier formé au CE1 : dix centaines, et l'échange des unités attend");
   Store.memoire.prefs = {};
 });
 bloc("plusieurs nombres : des réglages faux (fichier reçu) sont bornés, jamais montrés tels quels", () => {
@@ -154,12 +134,10 @@ bloc(
     };
     egal(representations({}), ["boite", "boite", "boite"]);
     egal(new Set(representations({ representationsDifferentes: true })).size, 3, "une représentation chacun");
-    const monnaieAuDeuxieme = [{}, { repr: "monnaie" }];
-    egal(representations({ stylesDesNombres: monnaieAuDeuxieme }), ["boite", "monnaie", "boite"], "un seul choisi");
     egal(
-      representations({ stylesDesNombres: monnaieAuDeuxieme, actionDesNombres: "reunir" }),
+      representations({ stylesDesNombres: [{}, { repr: "monnaie" }] }),
       ["boite", "monnaie", "boite"],
-      "réunis, chacun garde la sienne"
+      "un seul choisi"
     );
     const buchettesAuDernier = [{}, {}, { repr: "buchettes" }];
     egal(
@@ -216,18 +194,10 @@ bloc("plusieurs nombres : une dizaine de deux nombres garde à qui est chaque un
     [0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
     "fichier reçu : dix places, un nombre qui existe"
   );
+  egal([0, 1, 2].map(place => sansLeNombre(place, 0)).slice(1), [0, 1], "le 1er retiré, les suivants remontent");
+  egal(sansLeNombre([1, 2, [1, 1]], 0), [0, 1, [0, 0]], "… dans un paquet aussi");
   egal([provenanceValide("x", 3), provenanceValide(5, 3), provenanceValide(null, 3)], [0, 0, 0]);
 });
-/** Une fois les nombres réunis, les lignes de chacun, l'une sous l'autre, tiennent dans la hauteur des couloirs ajoutés. */
-function lesReunisTiennent({ cote, couloirs }, rangs, cadre) {
-  for (const [i, { rang: nom }] of rangs[0].entries()) {
-    const hauteur = couloirs.reduce((somme, { blocs }, place) => {
-      const { h, combien } = rangs[place][i];
-      return somme + Math.ceil(combien / blocs[nom].parLigne) * (h + ECART_DES_ELEMENTS);
-    }, -ECART_DES_ELEMENTS);
-    vrai(hauteur * cote <= cadre.h * couloirs.length + 0.01, `${nom} : réunis, ils tiennent en hauteur`);
-  }
-}
 bloc("plusieurs nombres : le découpage des couloirs, où tout tient sans se recouvrir", () => {
   const rang = (nom, w, h, combien = 10) => ({ rang: nom, w, h, combien }),
     boites = [rang("d", 5.1, 2.1), rang("u", 1, 1)],
@@ -253,10 +223,31 @@ bloc("plusieurs nombres : le découpage des couloirs, où tout tient sans se rec
       egal(blocs.u.depart, decoupage.couloirs[0].blocs.u.depart, "les unités sous les unités");
       vrai([5, 10].includes(blocs.u.parLigne), "les unités par cinq ou par dix");
     });
-    lesReunisTiennent(decoupage, couloirs, cadre);
   }
   const [ordinaire, agrandi] = [1, 3].map(zoom =>
     decouperLesCouloirs([boites], [[rang("d", 5.1, 2.1, 3), rang("u", 1, 1, 4)]], cadre, zoom)
   );
   vrai(agrandi.cote > ordinaire.cote * 1.3, "au zoom, les éléments posés prennent la place libre");
+});
+bloc("plusieurs nombres : dix-sept dizaines prennent des lignes plus longues, jamais l'une sur l'autre", () => {
+  const rangs = dizaines => [
+      { rang: "d", w: 5.1, h: 2.1, combien: dizaines },
+      { rang: "u", w: 1, h: 1, combien: 10 },
+    ],
+    cadre = { x: 0, y: 0, w: 830, h: 120 },
+    decoupage = decouperLesCouloirs([rangs(10), rangs(10)], [rangs(1), rangs(17)], cadre, 1),
+    { blocs, marge } = decoupage.couloirs[1];
+  vrai(grilleDuBloc(blocs.d, 17, marge, cadre.h / decoupage.cote).pas >= blocs.d.h, "les lignes ne se recouvrent pas");
+  egal(blocs.u.depart, decoupage.couloirs[0].blocs.u.depart, "les unités restent sous les unités");
+});
+bloc("plusieurs nombres : plus de dix éléments d'un rang tiennent dans leur couloir, sans changer de taille", () => {
+  const unites = { parLigne: 5, w: 1, h: 1, depart: 0, largeur: 30 },
+    hauteurDe = ({ parLigne, haut, pas }, combien) => haut + (Math.ceil(combien / parLigne) - 1) * pas + unites.h;
+  egal(grilleDuBloc(unites, 10, 0.5, 4).parLigne, 5, "dix unités : par cinq");
+  for (const combien of [12, 18, 27, 60]) {
+    const grille = grilleDuBloc(unites, combien, 0.5, 4);
+    vrai(hauteurDe(grille, combien) <= 4.001, `${combien} unités tiennent en hauteur`);
+    vrai(grille.parLigne % 5 === 0, `${combien} unités : des lignes qui se comptent par cinq`);
+  }
+  vrai(grilleDuBloc(unites, 12, 0.5, 4).pas >= unites.h, "douze unités ne se recouvrent pas");
 });

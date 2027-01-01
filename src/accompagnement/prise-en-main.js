@@ -13,7 +13,8 @@
    Accroches : s'inscrit auprès du catalogue des tutoriels (AideAssistant.declarerPriseEnMain : une entrée en tête de
      l'onglet Apprendre) ; demarrage/demarrage.js branche le bouton de l'écran d'accueil. */
 import { AideAssistant } from "./assistant-tutoriels.js";
-import { Demonstration, TUTO_VIVANT } from "./demonstration.js";
+import { TUTO_VIVANT } from "./classes-quittees.js";
+import { Demonstration } from "./demonstration.js";
 import { ouvrirRubriqueReglages } from "./reglages.js";
 import { Code } from "../coeur/code-protection.js";
 import { DEMO } from "../coeur/edition.js";

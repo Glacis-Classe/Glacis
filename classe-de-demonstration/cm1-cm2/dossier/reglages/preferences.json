@@ -1,0 +1,127 @@
+{
+  "themeAuto": false,
+  "theme": "glacis",
+  "minuteur": {
+    "couleur": "#d9601f",
+    "son": true
+  },
+  "classe": "CM1-CM2, école des Quatre-Vents",
+  "derniereSauvegarde": "2026-11-09T08:00:00",
+  "groupes": {
+    "taille": 4,
+    "exclus": null,
+    "jamais": [
+      [
+        "Basile",
+        "Noémie"
+      ],
+      [
+        "Côme",
+        "Lucas"
+      ]
+    ]
+  },
+  "accueil": {
+    "devoirs": {
+      "2026-11-03": "Relire la leçon sur les nombres jusqu'à 9 999",
+      "2026-11-05": "Revoir les tables de 6 et de 7",
+      "2026-11-06": "Lire vingt minutes",
+      "2026-11-09": "Revoir la table de 8\nApporter un livre que l'on aime",
+      "2026-11-10": "Relire la règle du jour\nCM2 : relire son problème 3 et savoir l'expliquer",
+      "2026-11-12": "Lire la fable à voix haute\nApporter un emballage de produit alimentaire",
+      "2026-11-13": "Revoir les mots et les accords de la dictée",
+      "2026-11-16": "Lire vingt minutes\nCM2 : relire le passé simple"
+    },
+    "jaifini": "Je relis mon travail.\nJe lis mon livre.\nJe continue mon texte libre.\nJe cherche le problème de la semaine."
+  },
+  "tableauPages": [
+    {
+      "id": "pnum1300",
+      "nom": "Numération : 13 centaines",
+      "couleur": "#d23b3b",
+      "type": "maths",
+      "fichier": "Numération - 13 centaines.tableau.json",
+      "date": "2026-11-08T17:20:00"
+    },
+    {
+      "id": "pverbe",
+      "nom": "Le verbe et son sujet",
+      "couleur": "#2f6fd6",
+      "type": "lecture",
+      "fichier": "Le verbe et son sujet.tableau.json",
+      "date": "2026-11-08T17:26:00"
+    },
+    {
+      "id": "pattribut",
+      "nom": "L'attribut du sujet",
+      "couleur": "#2f6fd6",
+      "type": "lecture",
+      "fichier": "L'attribut du sujet.tableau.json",
+      "date": "2026-11-08T17:32:00"
+    },
+    {
+      "id": "pfable",
+      "nom": "Texte : Le Loup et le Chien",
+      "couleur": "#2f6fd6",
+      "type": "lecture",
+      "fichier": "Texte - Le Loup et le Chien.tableau.json",
+      "date": "2026-11-08T17:38:00"
+    },
+    {
+      "id": "pimparfait",
+      "nom": "L'imparfait",
+      "couleur": "#1f9a4b",
+      "type": "lignes",
+      "fichier": "L'imparfait.tableau.json",
+      "date": "2026-11-08T17:44:00"
+    },
+    {
+      "id": "ppassesimple",
+      "nom": "Le passé simple",
+      "couleur": "#1f9a4b",
+      "type": "lignes",
+      "fichier": "Le passé simple.tableau.json",
+      "date": "2026-11-08T17:50:00"
+    }
+  ],
+  "rituelSeances": [
+    {
+      "id": "rlundi",
+      "fichier": "rituels-lundi.rituels.json",
+      "nom": "Rituels du lundi",
+      "couleur": "#2f6fd6",
+      "niveau": "CM1",
+      "periode": 2
+    },
+    {
+      "id": "rmardi",
+      "fichier": "rituels-mardi.rituels.json",
+      "nom": "Rituels du mardi",
+      "couleur": "#2f6fd6",
+      "niveau": "CM1",
+      "periode": 2
+    },
+    {
+      "id": "rjeudi",
+      "fichier": "rituels-jeudi.rituels.json",
+      "nom": "Rituels du jeudi",
+      "couleur": "#2f6fd6",
+      "niveau": "CM1",
+      "periode": 2
+    },
+    {
+      "id": "rvendredi",
+      "fichier": "rituels-vendredi.rituels.json",
+      "nom": "Rituels du vendredi",
+      "couleur": "#2f6fd6",
+      "niveau": "CM1",
+      "periode": 2
+    }
+  ],
+  "numeration": {
+    "rang": "m",
+    "chiffres": "c",
+    "flechesHautBas": "c",
+    "flechesGaucheDroite": "d"
+  }
+}

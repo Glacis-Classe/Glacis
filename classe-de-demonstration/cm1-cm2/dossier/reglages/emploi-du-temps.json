@@ -1,0 +1,751 @@
+{
+  "version": 1,
+  "jours": {
+    "lundi": [
+      {
+        "id": "mlun0830",
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "compte": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mlun0845",
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "detail": ""
+      },
+      {
+        "id": "mlun0900",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Étude de la langue",
+        "type": "francais",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mlun0900b",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mlun0940",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Exercices de français",
+        "type": "francais",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mlun0940b",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Étude de la langue",
+        "type": "francais",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mlun1005",
+        "debut": "10:05",
+        "fin": "10:20",
+        "titre": "Récréation",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mlun1020",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mlun1020b",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mlun1105",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Entrainement en maths",
+        "type": "maths",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mlun1105b",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Entrainement en maths",
+        "type": "maths",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mlun1120",
+        "debut": "11:20",
+        "fin": "11:45",
+        "titre": "Vocabulaire et orthographe",
+        "type": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mlun1145",
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mlun1345",
+        "debut": "13:45",
+        "fin": "13:55",
+        "titre": "Lecture personnelle",
+        "type": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mlun1355",
+        "debut": "13:55",
+        "fin": "14:25",
+        "titre": "Anglais",
+        "type": "anglais",
+        "detail": ""
+      },
+      {
+        "id": "mlun1425",
+        "debut": "14:25",
+        "fin": "15:10",
+        "titre": "EPS",
+        "type": "eps",
+        "lieu": "Cour",
+        "detail": ""
+      },
+      {
+        "id": "mlun1510",
+        "debut": "15:10",
+        "fin": "15:25",
+        "titre": "Récréation",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mlun1525",
+        "debut": "15:25",
+        "fin": "15:50",
+        "titre": "Histoire",
+        "type": "histoire",
+        "domaine": "hge",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mlun1525b",
+        "debut": "15:25",
+        "fin": "15:50",
+        "titre": "Histoire",
+        "type": "histoire",
+        "domaine": "hge",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mlun1550",
+        "debut": "15:50",
+        "fin": "16:20",
+        "titre": "Histoire (suite)",
+        "type": "histoire",
+        "domaine": "hge",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mlun1550b",
+        "debut": "15:50",
+        "fin": "16:20",
+        "titre": "Histoire (suite)",
+        "type": "histoire",
+        "domaine": "hge",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mlun1620",
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "compte": "francais",
+        "detail": ""
+      }
+    ],
+    "mardi": [
+      {
+        "id": "mmar0830",
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "compte": "anglais",
+        "detail": ""
+      },
+      {
+        "id": "mmar0845",
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "detail": ""
+      },
+      {
+        "id": "mmar0900",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mmar0940",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Exercices de français",
+        "type": "francais",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mmar0940b",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Étude de la langue",
+        "type": "francais",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mmar1005",
+        "debut": "10:05",
+        "fin": "10:20",
+        "titre": "Récréation",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mmar1020",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mmar1020b",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mmar1105",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Entrainement en maths",
+        "type": "maths",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mmar1105b",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Entrainement en maths",
+        "type": "maths",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mmar1120",
+        "debut": "11:20",
+        "fin": "11:45",
+        "titre": "Vocabulaire et orthographe",
+        "type": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mmar1145",
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mmar1345",
+        "debut": "13:45",
+        "fin": "14:30",
+        "titre": "Sciences et technologie",
+        "type": "sciences",
+        "domaine": "sci",
+        "detail": ""
+      },
+      {
+        "id": "mmar1430",
+        "debut": "14:30",
+        "fin": "15:10",
+        "titre": "EPS",
+        "type": "eps",
+        "lieu": "Salle de sport",
+        "detail": ""
+      },
+      {
+        "id": "mmar1510",
+        "debut": "15:10",
+        "fin": "15:25",
+        "titre": "Récréation",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mmar1525",
+        "debut": "15:25",
+        "fin": "15:50",
+        "titre": "Anglais",
+        "type": "anglais",
+        "detail": ""
+      },
+      {
+        "id": "mmar1550",
+        "debut": "15:50",
+        "fin": "16:20",
+        "titre": "EMC",
+        "type": "emc",
+        "detail": ""
+      },
+      {
+        "id": "mmar1620",
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "compte": "francais",
+        "detail": ""
+      }
+    ],
+    "jeudi": [
+      {
+        "id": "mjeu0830",
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "compte": "anglais",
+        "detail": ""
+      },
+      {
+        "id": "mjeu0845",
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "detail": ""
+      },
+      {
+        "id": "mjeu0900",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Étude de la langue",
+        "type": "francais",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mjeu0900b",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Français",
+        "type": "francais",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mjeu0940",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Exercices de français",
+        "type": "francais",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mjeu0940b",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Étude de la langue",
+        "type": "francais",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1005",
+        "debut": "10:05",
+        "fin": "10:20",
+        "titre": "Récréation",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1020",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1020b",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1105",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Entrainement en maths",
+        "type": "maths",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1105b",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Entrainement en maths",
+        "type": "maths",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1120",
+        "debut": "11:20",
+        "fin": "11:45",
+        "titre": "Vocabulaire et orthographe",
+        "type": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1145",
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1345",
+        "debut": "13:45",
+        "fin": "13:55",
+        "titre": "Lecture personnelle",
+        "type": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1355",
+        "debut": "13:55",
+        "fin": "14:30",
+        "titre": "Maths",
+        "type": "maths",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1430",
+        "debut": "14:30",
+        "fin": "15:10",
+        "titre": "EPS",
+        "type": "eps",
+        "lieu": "Cour",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1510",
+        "debut": "15:10",
+        "fin": "15:25",
+        "titre": "Récréation",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1525",
+        "debut": "15:25",
+        "fin": "15:50",
+        "titre": "Géographie",
+        "type": "histoire",
+        "domaine": "hge",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1525b",
+        "debut": "15:25",
+        "fin": "15:50",
+        "titre": "Géographie",
+        "type": "histoire",
+        "domaine": "hge",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1550",
+        "debut": "15:50",
+        "fin": "16:20",
+        "titre": "Géographie (suite)",
+        "type": "histoire",
+        "domaine": "hge",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1550b",
+        "debut": "15:50",
+        "fin": "16:20",
+        "titre": "Géographie (suite)",
+        "type": "histoire",
+        "domaine": "hge",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mjeu1620",
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "compte": "francais",
+        "detail": ""
+      }
+    ],
+    "vendredi": [
+      {
+        "id": "mven0830",
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "compte": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mven0845",
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "detail": ""
+      },
+      {
+        "id": "mven0900",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Étude de la langue",
+        "type": "francais",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mven0900b",
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Français",
+        "type": "francais",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mven0940",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Exercices de français",
+        "type": "francais",
+        "niveau": "CM1",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mven0940b",
+        "debut": "09:40",
+        "fin": "10:05",
+        "titre": "Étude de la langue",
+        "type": "francais",
+        "niveau": "CM2",
+        "avec": "CM1",
+        "detail": ""
+      },
+      {
+        "id": "mven1005",
+        "debut": "10:05",
+        "fin": "10:20",
+        "titre": "Récréation",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mven1020",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "niveau": "CM1",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mven1020b",
+        "debut": "10:20",
+        "fin": "11:05",
+        "titre": "Maths",
+        "type": "maths",
+        "niveau": "CM2",
+        "avec": "CM2",
+        "detail": ""
+      },
+      {
+        "id": "mven1105",
+        "debut": "11:05",
+        "fin": "11:20",
+        "titre": "Éducation musicale",
+        "type": "musique",
+        "detail": ""
+      },
+      {
+        "id": "mven1120",
+        "debut": "11:20",
+        "fin": "11:45",
+        "titre": "Vocabulaire et orthographe",
+        "type": "francais",
+        "detail": ""
+      },
+      {
+        "id": "mven1145",
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mven1345",
+        "debut": "13:45",
+        "fin": "14:30",
+        "titre": "Sciences et technologie",
+        "type": "sciences",
+        "domaine": "sci",
+        "detail": ""
+      },
+      {
+        "id": "mven1430",
+        "debut": "14:30",
+        "fin": "15:10",
+        "titre": "EPS",
+        "type": "eps",
+        "lieu": "Salle de sport",
+        "detail": ""
+      },
+      {
+        "id": "mven1510",
+        "debut": "15:10",
+        "fin": "15:25",
+        "titre": "Récréation",
+        "type": "pause",
+        "detail": ""
+      },
+      {
+        "id": "mven1525",
+        "debut": "15:25",
+        "fin": "16:20",
+        "titre": "Arts plastiques",
+        "type": "arts",
+        "detail": ""
+      },
+      {
+        "id": "mven1620",
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "compte": "francais",
+        "detail": ""
+      }
+    ]
+  },
+  "types": {
+    "sciences": {
+      "nom": "Sciences et technologie",
+      "icone": "matiere-sciences",
+      "couleur": "#2e8b57"
+    },
+    "histoire": {
+      "nom": "Histoire et géographie",
+      "icone": "matiere-histoire",
+      "couleur": "#8a6d3b"
+    }
+  }
+}

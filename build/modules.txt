@@ -98,6 +98,7 @@ styles/charte.css
 coeur/acces-rapides.css
 coeur/cadre-fenetre.css
 coeur/navigation.css
+coeur/volet.css
 coeur/etiquettes.css
 styles/composants.css
 styles/leger.css
@@ -121,6 +122,7 @@ journee/colonne-d-un-niveau.css
 journee/suite-du-moment.css
 journee/tuile-de-matiere.css
 journee/moment-en-large.css
+journee/volet-d-autonomie.css
 coeur/menu-flottant.css
 journee/seances-liees.css
 preparer/fiches-preparation.css
@@ -144,6 +146,7 @@ accompagnement/assistant-tutoriels.js
 accompagnement/assistant-volet.js
 accompagnement/assistant.js
 accompagnement/classe-de-demonstration.js
+accompagnement/classes-quittees.js
 accompagnement/demonstration-ruban.js
 accompagnement/demonstration.js
 accompagnement/dossier-en-memoire.js
@@ -154,6 +157,7 @@ accompagnement/reglages-sections.js
 accompagnement/reglages.js
 accompagnement/tutoriel-vivant-bulle.js
 accompagnement/tutoriel-vivant-guide.js
+accompagnement/tutoriel-vivant-parcours.js
 accompagnement/tutoriel-vivant-reussite.js
 accompagnement/tutoriel-vivant.js
 accompagnement/tutoriels-accueil.js
@@ -168,6 +172,7 @@ accompagnement/tutoriels-rituels-outils.js
 accompagnement/tutoriels-tableaux-fin.js
 accompagnement/tutoriels-tableaux-suite.js
 accompagnement/tutoriels-tableaux.js
+accompagnement/tutoriels-volet.js
 accompagnement/visite-essentiel.js
 accompagnement/visites-bulle.js
 accompagnement/visites-etapes.js
@@ -323,6 +328,7 @@ coeur/travail-remplacant.js
 coeur/verre-liquide.js
 coeur/version.js
 coeur/visites.js
+coeur/volet.js
 coeur/vues.js
 coeur/xlsx-lecture.js
 coeur/zip.js
@@ -418,6 +424,7 @@ journee/colonnes-du-moment.js
 journee/completer-cahier-journal.js
 journee/configuration-classe.js
 journee/connu-du-jour.js
+journee/consignes-a-montrer.js
 journee/consignes-du-jour.js
 journee/cours-double.js
 journee/culture-ephemeride.js
@@ -425,7 +432,9 @@ journee/culture-oeuvres.js
 journee/demi-journee.js
 journee/deroule.js
 journee/dessins-des-matieres.js
+journee/documents-cites.js
 journee/ecart-du-cahier.js
+journee/ecrire-les-consignes.js
 journee/editeur-plan-gestes.js
 journee/edt-excel-apercu.js
 journee/edt-excel-export.js
@@ -452,6 +461,7 @@ journee/lignage.js
 journee/liste-journee.js
 journee/menu-activite.js
 journee/moment-hors-de-l-accueil.js
+journee/morceaux-des-consignes.js
 journee/pictogramme-du-creneau.js
 journee/pieces-jointes.js
 journee/pointeur.js
@@ -476,6 +486,7 @@ journee/suivi-activite-en-cours.js
 journee/taille-de-la-journee.js
 journee/taille-de-la-seance.js
 journee/visualisation.js
+journee/volet-d-autonomie.js
 journee/widgets-carte-marques.js
 journee/widgets-carte.js
 journee/widgets-classe.js
@@ -787,7 +798,7 @@ tableaux/blanc-bulles.js
 tableaux/blanc-elements-gestes.js
 tableaux/blanc-elements.js
 tableaux/blanc-fleches.js
-tableaux/comparaison-nombres.js
+tableaux/collection-en-mots.js
 tableaux/couloirs-numeration.js
 tableaux/dizaines-aspect-nombres.js
 tableaux/dizaines-aspect.js
@@ -805,6 +816,7 @@ tableaux/geometrie-figures.js
 tableaux/geometrie-gestes.js
 tableaux/geometrie-guides.js
 tableaux/geometrie.js
+tableaux/historique-reglages.js
 tableaux/historique.js
 tableaux/lecture-choix.js
 tableaux/lecture-corrections.js
@@ -828,18 +840,19 @@ tableaux/lecture-syllabaire-minute.js
 tableaux/lecture-syllabaire.js
 tableaux/lecture.js
 tableaux/lignes-modele.js
+tableaux/manipulation-additionner.js
 tableaux/manipulation-couloirs.js
 tableaux/manipulation-dessin.js
 tableaux/manipulation-forme.js
 tableaux/manipulation-gestes.js
 tableaux/manipulation-items.js
+tableaux/manipulation-lignes.js
 tableaux/manipulation-nombres.js
 tableaux/manipulation-outils.js
 tableaux/manipulation-paquets-animation.js
 tableaux/manipulation-paquets-casse.js
 tableaux/manipulation-paquets.js
 tableaux/manipulation-rangement.js
-tableaux/manipulation-reunir.js
 tableaux/manipulation.js
 tableaux/nombres-concurrents-vue.js
 tableaux/nombres-concurrents.js

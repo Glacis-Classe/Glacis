@@ -191,29 +191,39 @@ const WidgetPhrase = {
   cle: "",
   edition: false,
   phrase: "",
-  /** @type {Object<string, number|string>} les marques des mots : leur numéro (compter) ou leur nature (verbe, sujet…) */
-  marques: {},
+  /** Deux analyses à part : passer du CP au CE1 et revenir, en cours double, retrouve chacune.
+   *  @type {Record<string, number>} le numéro des mots comptés */
+  numeros: {},
+  /** @type {Record<string, string>} la nature des mots marqués (verbe, sujet…) */
+  natures: {},
   decod: false,
   mode() {
     return WG_ANALYSE[ritNiveau()] || WG_ANALYSE.CP;
   },
-  /** Un clic sur le mot i : numéro suivant (compter), ou état suivant du cycle ; un mot déjà numéroté perd son numéro
-   *  et les suivants se décalent. @param {number} i */
+  /** Ce que porte chaque mot au niveau affiché : son numéro, ou sa nature si ce niveau la travaille (pas de complément
+   *  au CE). @param {ModeDAnalyse} modeActuel @returns {Record<string, number | string>} */
+  marquesMontrees(modeActuel) {
+    if (modeActuel.compte) return this.numeros;
+    return Object.fromEntries(Object.entries(this.natures).filter(([, nature]) => modeActuel.cycle.includes(nature)));
+  },
+  /** Un clic sur le mot i : numéro suivant (compter), ou état suivant du cycle. @param {number} i */
   cliquer(i) {
-    const modeActuel = this.mode(),
-      marques = this.marques;
-    if (modeActuel.compte) {
-      if (marques[i]) {
-        const n = /** @type {number} */ (marques[i]);
-        delete marques[i];
-        for (const k in marques)
-          if (/** @type {number} */ (marques[k]) > n) /** @type {Record<string, number>} */ (marques)[k]--;
-      } else marques[i] = Math.max(0, .../** @type {number[]} */ (Object.values(marques))) + 1;
-    } else {
-      const k = modeActuel.cycle.indexOf(/** @type {string} */ (marques[i]));
-      if (k + 1 < modeActuel.cycle.length) marques[i] = modeActuel.cycle[k + 1];
-      else delete marques[i];
+    const modeActuel = this.mode();
+    if (modeActuel.compte) return this.numeroter(i);
+    const rang = modeActuel.cycle.indexOf(this.natures[i]);
+    if (rang + 1 < modeActuel.cycle.length) this.natures[i] = modeActuel.cycle[rang + 1];
+    else delete this.natures[i];
+  },
+  /** Donne au mot i le numéro suivant ; un mot déjà numéroté perd son numéro et les suivants se décalent. @param {number} i */
+  numeroter(i) {
+    const numeros = this.numeros,
+      ancien = numeros[i];
+    if (!ancien) {
+      numeros[i] = Math.max(0, ...Object.values(numeros)) + 1;
+      return;
     }
+    delete numeros[i];
+    for (const mot in numeros) if (numeros[mot] > ancien) numeros[mot]--;
   },
   /** Crée le widget de la phrase. */
   creer() {
@@ -228,7 +238,8 @@ const WidgetPhrase = {
         return;
       }
       if (/** @type {HTMLElement} */ (evenement.target).closest(".effacerPhrase")) {
-        this.marques = {};
+        if (this.mode().compte) this.numeros = {};
+        else this.natures = {};
         this.maj(true);
       } else if (/** @type {HTMLElement} */ (evenement.target).closest(".decoderPhrase")) {
         this.decod = !this.decod;
@@ -247,7 +258,7 @@ const WidgetPhrase = {
    *  @param {ModeDAnalyse} modeActuel @param {number} nombre */
   legendeHtml(modeActuel, nombre) {
     if (modeActuel.compte) {
-      const total = nombre ? html` : <b>${Math.max(.../** @type {number[]} */ (Object.values(this.marques)))}</b>` : "";
+      const total = nombre ? html` : <b>${Math.max(...Object.values(this.numeros))}</b>` : "";
       return html`<span class="legendePhrase">Un clic sur chaque mot pour les compter${total}</span>`;
     }
     const puces = modeActuel.cycle.map(
@@ -261,9 +272,8 @@ const WidgetPhrase = {
     return html`${debut}title="Montrer ce qui est déchiffrable avec les sons étudiés">${svg(this.decod ? "masque" : "oeil")}<span>Déchiffrable</span></button>`;
   },
   /** Un mot cliquable de la phrase : son numéro (compter) ou sa marque (verbe, sujet…).
-   *  @param {string} mot @param {number} i @param {ModeDAnalyse} modeActuel */
-  motHtml(mot, i, modeActuel) {
-    const marque = this.marques[i];
+   *  @param {string} mot @param {number} i @param {ModeDAnalyse} modeActuel @param {number | string | undefined} marque */
+  motHtml(mot, i, modeActuel, marque) {
     const compte = modeActuel.compte;
     const debut = html`<button type="button" class="motDePhrase${marque ? " on" : ""}" data-indice="${i}"${compte ? "" : html` data-marque="${marque || ""}"`} `;
     const numero = compte && marque ? html`<span class="numeroDeMot">${marque}</span>` : "";
@@ -277,9 +287,11 @@ const WidgetPhrase = {
     if (!phrase)
       return html`<div class="widgetVide"><span>Aucune phrase aujourd'hui : « Écrire » pour la saisir.</span></div>`;
     if (this.decod) return html`<div class="analysePhrase">${analyseHtml(phrase)}</div>`;
-    const motsHtml = mots.flatMap((mot, i) =>
-      i ? [" ", this.motHtml(mot, i, modeActuel)] : [this.motHtml(mot, i, modeActuel)]
-    );
+    const marques = this.marquesMontrees(modeActuel);
+    const motsHtml = mots.flatMap((mot, i) => {
+      const motHtml = this.motHtml(mot, i, modeActuel, marques[i]);
+      return i ? [" ", motHtml] : [motHtml];
+    });
     return html`<div class="motsDePhrase" style="--n:${Math.min(phrase.length, 120)}">${motsHtml}</div>
           ${legendeHtml}<div class="defiRituel">${/** @type {Object<string, string>} */ (DEFI_PHRASE)[niveau] || ""}</div>`;
   },
@@ -295,18 +307,20 @@ const WidgetPhrase = {
     // nouvelle phrase : les marques de l'ancienne sont oubliées
     if (phrase !== this.phrase) {
       this.phrase = phrase;
-      this.marques = {};
+      this.numeros = {};
+      this.natures = {};
       this.decod = false;
     }
     const verif = verificationDuDechiffrage(niveau, phrase),
       mots = phrase.split(/\s+/).filter(Boolean);
     if (!verif) this.decod = false;
     // clé de ce qui est affiché : si rien n'a changé, on ne redessine pas (sauf demande expresse)
+    const marques = this.marquesMontrees(modeActuel);
     const cle = JSON.stringify([
       phrase,
       niveau,
       RitProgression.contexte().periode,
-      this.marques,
+      marques,
       this.decod,
       verif,
       taille,
@@ -316,7 +330,7 @@ const WidgetPhrase = {
     if (!force && cle === this.cle) return;
     this.cle = cle;
     // légende : en mode « compter », le total des mots comptés ; sinon, les puces des marques
-    const nombre = Object.keys(this.marques).length;
+    const nombre = Object.keys(marques).length;
     const legendeHtml = this.legendeHtml(modeActuel, nombre);
     // le widget : en-tête avec ses boutons, puis les mots cliquables (ou l'analyse « déchiffrable »)
     const ecrire = html`<button type="button" class="petitBoutonWidget ecrireRituel" title="Écrire la phrase du jour (la même que dans l'onglet Rituels)" \

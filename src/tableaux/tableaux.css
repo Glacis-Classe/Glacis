@@ -113,7 +113,7 @@
 }
 .dockOutils {
   width: max-content;
-  max-width: calc(100vw - 12rem);
+  max-width: calc(var(--largeur-de-travail) - 12rem);
   flex-wrap: wrap;
   justify-content: center;
 }

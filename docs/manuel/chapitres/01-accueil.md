@@ -94,12 +94,39 @@ les élèves. Il montre, dans cet ordre :
 
 Le texte se rapetisse pour que tout tienne à l'écran. **Retour à la journée** revient à l'Accueil.
 
+## Les consignes à côté du tableau
+
+![Les consignes des CE1 à côté de la Numération](images/volet-autonomie.png)
+
+Pendant que vous travaillez avec un groupe au tableau, les autres gardent leurs consignes sous les yeux : un **volet** les
+montre à côté des **Tableaux** ou des **Rituels**, sur un tiers de l'écran.
+
+1. **Le niveau, avec qui il travaille, et le temps qui reste.** Une étape à faire avec vous reste dans la liste, plus pâle.
+2. **Consignes** : écrire celles d'aujourd'hui, comme dans les consignes en grand.
+3. **Les boutons du volet** : le mettre de l'autre côté, le masquer, l'agrandir à tout l'écran, le fermer.
+
+Rien ne s'ouvre seul :
+
+- quand un niveau passe en autonomie, une **languette** se présente au bord de l'écran, avec ses minutes ; un clic l'ouvre ;
+- dans les consignes en grand, le bouton **À côté** les pose à côté du tableau ;
+- **masqué**, le volet redevient une languette et le tableau reprend toute la place ;
+- **fermé**, il ne se propose plus jusqu'à la prochaine autonomie.
+
+Le premier niveau de la classe a ses consignes à gauche, le dernier à droite. Si vos groupes sont assis dans l'autre sens,
+le bouton aux deux flèches échange les côtés, et Glacis s'en souvient. Dans une classe à un seul niveau, une séance en
+autonomie se présente de la même façon.
+
+> **Bon à savoir** : sur un vidéoprojecteur au format carré (4:3), l'image est trop étroite pour deux zones lisibles. Le
+> volet ne s'y propose pas ; les consignes en grand restent là.
+
 ## Les documents de l'activité
 
 Un document joint à une activité dans **Préparer** s'ouvre d'un clic depuis l'Accueil. C'est vrai aussi pour un
 document **cité par son nom** dans le cahier journal : la ligne « Documents : S12, Lecture - révisions » de la colonne
 Matériel suffit, si un fichier porte exactement ce nom (PDF, Word ou image) dans le dossier **documents** de la classe,
-même rangé dans un sous-dossier.
+même rangé dans un sous-dossier. Un nom écrit ailleurs dans la séance se retrouve aussi ; s'il n'a qu'un seul mot courant
+(« Problèmes »), écrire « Fiche Problèmes » dans le matériel, ou le nom entre guillemets, pour que Glacis ne le confonde pas
+avec le mot de tous les jours.
 
 - Dans la carte **Journée**, un bouton au bout de la ligne de l'activité donne le nombre de documents ; un clic ouvre la
   liste, puis le document choisi dans une fenêtre.

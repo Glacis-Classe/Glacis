@@ -1,4 +1,4 @@
-// couvre: accompagnement/tutoriel-vivant-reussite.js accompagnement/tutoriel-vivant-bulle.js
+// couvre: accompagnement/tutoriel-vivant-reussite.js accompagnement/tutoriel-vivant-bulle.js accompagnement/tutoriel-vivant-parcours.js
 /* Le tutoriel vivant : sa liste (classe-de-demonstration/tutoriel-vivant.json) se tient, un geste est reconnu quand ses
    preuves passent dans l'ordre, et une liste plus récente que la page ne la casse pas. Que chaque geste se fasse vraiment
    dans Glacis est vérifié dans le navigateur (tests/tutoriel_vivant.py). */
@@ -6,6 +6,7 @@ import "./page-glacis.mjs";
 import fs from "node:fs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { bulleHtml, cransHtml } from "../../src/accompagnement/tutoriel-vivant-bulle.js";
+import { nombreDeGestes, parcoursDeLaListe } from "../../src/accompagnement/tutoriel-vivant-parcours.js";
 import {
   gestesConnus,
   gestesReussis,
@@ -50,7 +51,8 @@ bloc(
   }
 );
 
-bloc("la liste : identifiants uniques, images connues, textes écrits, preuves lisibles", () => {
+/** Une liste de gestes se tient. @param {object[]} gestes */
+function verifierLesGestes(gestes) {
   egal(new Set(gestes.map(geste => geste.id)).size, gestes.length, "deux gestes ont le même identifiant");
   egal(gestesConnus(gestes).length, gestes.length, "une preuve illisible");
   for (const [rang, geste] of gestes.entries()) {
@@ -64,7 +66,36 @@ bloc("la liste : identifiants uniques, images connues, textes écrits, preuves l
         `${geste.id} attend un geste qui ne vient pas avant lui`
       );
   }
+}
+bloc("la liste : identifiants uniques, images connues, textes écrits, preuves lisibles", () => {
+  verifierLesGestes(gestes);
   for (const ligne of classeInventee.lignes) vrai(ICONES[ligne.icone], `pictogramme « ${ligne.icone} » inconnu`);
+});
+
+bloc("le CM1-CM2 : ses gestes se tiennent, suivent ses jours, et aucun ne garde un mot du CP", () => {
+  const parcoursDuCm = parcoursDeLaListe(LISTE, ["cm1-cm2"])[1],
+    prenomsDuCp = JSON.parse(fs.readFileSync(new URL("dossier/reglages/eleves.json", RACINE), "utf8")).liste;
+  egal(parcoursDuCm.gestes.length, LISTE.autresClasses[0].gestes.length, "une preuve illisible");
+  verifierLesGestes(parcoursDuCm.gestes);
+  const rangs = parcoursDuCm.gestes.map(geste => parcoursDuCm.jours.findIndex(jour => jour.date === geste.jour));
+  vrai(!rangs.includes(-1), "un geste d'un jour que cette classe n'a pas");
+  egal(
+    rangs,
+    [...rangs].sort((premier, second) => premier - second)
+  );
+  const textes = JSON.stringify(parcoursDuCm.gestes);
+  for (const mot of [...prenomsDuCp, "« Valider CP »", "34 cubes", "Le vélo"])
+    vrai(!textes.includes(mot), `« ${mot} » vient du CP`);
+});
+
+bloc("le nombre de gestes se compte : chaque classe annonce les siens", () => {
+  egal(nombreDeGestes(gestes.slice(0, 3)), "Trois gestes");
+  const parcours = parcoursDeLaListe(LISTE, ["cm1-cm2"]),
+    choix = `${bulleHtml({ tutoriel: parcours[0], parcours, faits: new Set(), ecran: "accueil" })}`;
+  for (const { accueil, gestes: siens } of parcours) {
+    vrai(accueil.texte.startsWith(nombreDeGestes(siens)), accueil.texte);
+    vrai(choix.includes(`<span>${nombreDeGestes(siens)}</span>`), "absent du choix de la classe");
+  }
 });
 
 /* ---------- reconnaître un geste ---------- */
@@ -122,7 +153,7 @@ bloc("le geste suivant est le prochain qui reste, en reprenant au début de la s
 /* ---------- ce qu'on lit ---------- */
 bloc("la bulle : la classe inventée dès l'accueil, puis tous les tampons à la fin", () => {
   const faits = new Set(gestes.map(geste => geste.id)),
-    etat = { tutoriel: LISTE, faits, enCours: gestes[0], aide: "", guide: true, liste: false },
+    etat = { tutoriel: LISTE, parcours: [LISTE], faits, enCours: gestes[0], aide: "", guide: true, liste: false },
     accueil = `${bulleHtml({ ...etat, ecran: "accueil" })}`,
     fin = `${bulleHtml({ ...etat, ecran: "fin" })}`;
   for (const { fort } of classeInventee.lignes) vrai(accueil.includes(fort), `absent de l'accueil : ${fort}`);
@@ -131,4 +162,31 @@ bloc("la bulle : la classe inventée dès l'accueil, puis tous les tampons à la
   const seulement = new Set([gestes[0].id]);
   egal(`${cransHtml(gestes.slice(0, 4), seulement)}`.match(/class="fait"/g).length, 1);
   vrai(`${bulleHtml({ ...etat, faits: seulement, ecran: "geste" })}`.includes("Geste suivant"));
+});
+
+bloc("une autre classe : ses gestes reprennent ceux du CP, et l'accueil laisse choisir", () => {
+  const autre = {
+      classe: "essai",
+      nom: "CM1-CM2",
+      resume: "Un cours double",
+      jours: [jours[0]],
+      gestes: [
+        { reprend: gestes[0].id, consigne: "Autrement" },
+        { ...gestes[1], id: "nouveau" },
+      ],
+    },
+    liste = { ...LISTE, autresClasses: [autre] },
+    [duCp, parcours] = parcoursDeLaListe(liste, ["essai"]);
+  egal(duCp.gestes.length, gestes.length);
+  egal(parcours.gestes[0], { ...gestes[0], consigne: "Autrement" });
+  egal(parcours.gestes[1].id, "nouveau");
+  egal([parcours.jours.length, parcours.fin], [1, LISTE.fin], "ce qui n'est pas dit est celui du CP");
+  egal(parcoursDeLaListe(liste, []).length, 1, "une classe absente de la page reste cachée");
+  const accueil = `${bulleHtml({ tutoriel: duCp, parcours: [duCp, parcours], faits: new Set(), ecran: "accueil" })}`;
+  for (const { classe, nom } of [duCp, parcours])
+    vrai(accueil.includes(`data-classe="${classe}"`) && accueil.includes(nom), `${nom} ne se choisit pas`);
+  vrai(!accueil.includes('aria-pressed="true"'), "à la première ouverture, rien n'est choisi");
+  const rouvert = `${bulleHtml({ tutoriel: duCp, parcours: [duCp, parcours], choisie: "essai", faits: new Set(), ecran: "accueil" })}`;
+  vrai(/data-classe="essai"\s+aria-pressed="true"/.test(rouvert), "la classe d'où l'on vient se voit");
+  egal(rouvert.match(/aria-pressed="true"/g).length, 1);
 });

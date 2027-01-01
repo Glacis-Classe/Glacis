@@ -46,7 +46,7 @@ const DOCK_ICONES = (() => {
     cache: tuile("cache", COULEURS_TUILES_DOCK.violet),
     projecteur: tuile("projecteur", COULEURS_TUILES_DOCK.bronze), // mode TBI : la lampe torche de la barre du haut
     dessin: tuile("crayon", COULEURS_TUILES_DOCK.orange),
-    reunir: tuile("reunir", COULEURS_TUILES_DOCK.turquoise),
+    additionner: tuile("additionner", COULEURS_TUILES_DOCK.turquoise),
     paquet: tuile("paquet", COULEURS_COMMUNES.vert),
     casser: tuile("casser", COULEURS_TUILES_DOCK.orange),
     colorier: tuile("pinceau", COULEURS_TUILES_DOCK.rose),

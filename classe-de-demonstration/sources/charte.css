@@ -365,3 +365,127 @@ th {
 .calendrier .horsDuMois {
   background: #f3f4f6;
 }
+/* ---------- les pages du CM : un texte plus petit, des lignes pour répondre, des fractions ---------- */
+.cm .page {
+  gap: 4.5mm;
+}
+.cm .exercice > h2 {
+  margin-bottom: 2mm;
+  font-size: 12pt;
+}
+.cm .contenu {
+  margin-left: 12mm;
+  font-size: 12.5pt;
+  line-height: 1.5;
+}
+.cm .jeRetiens {
+  font-size: 12pt;
+  line-height: 1.45;
+}
+.cm .ligne {
+  height: 8.5mm;
+  border-bottom: 0.3mm solid var(--discret);
+}
+.cm .serree {
+  font-size: 10.5pt;
+  line-height: 1.3;
+}
+.cm .relier .image {
+  flex: none;
+  width: 62mm; /* les points à relier, l'un sous l'autre */
+}
+.cm .deuxColonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2mm 9mm;
+}
+.fraction {
+  display: inline-grid;
+  justify-items: center;
+  vertical-align: middle;
+  line-height: 1.15;
+}
+.fraction > * {
+  min-width: 5mm;
+  text-align: center;
+}
+.fraction > * + * {
+  border-top: 0.4mm solid currentcolor;
+}
+.fraction .aEcrire {
+  width: 9mm;
+  height: 7mm;
+}
+.bulleDeSigne {
+  display: inline-block;
+  width: 8mm;
+  height: 8mm;
+  margin: 0 2mm;
+  border: 0.4mm solid var(--texte-second);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.fable {
+  display: grid;
+  grid-template-columns: 1fr 50mm;
+  gap: 5mm;
+  font-size: 11.5pt;
+}
+.fable ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: vers;
+  line-height: 5.35mm;
+}
+.fable li {
+  counter-increment: vers;
+  padding-left: 9mm;
+  position: relative;
+}
+.fable li:nth-child(5n)::before {
+  content: counter(vers);
+  position: absolute;
+  left: 0;
+  color: var(--discret);
+  font-size: 9pt;
+}
+.fable aside {
+  align-self: start;
+  padding: 4mm;
+  border-radius: 4mm;
+  background: var(--matiere-pale);
+  font-size: 10.5pt;
+  line-height: 1.4;
+}
+.fable aside p + p {
+  margin-top: 1.8mm;
+}
+.extrait {
+  padding: 4mm 6mm;
+  border-left: 1.2mm solid var(--matiere);
+  background: var(--matiere-pale);
+  font-size: 13.5pt;
+  line-height: 1.55;
+}
+.extrait small {
+  display: block;
+  margin-top: 2mm;
+  color: var(--texte-second);
+  font-size: 9.5pt;
+}
+.frise {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4mm;
+  font-size: 10.5pt;
+  line-height: 1.35;
+}
+.frise > div {
+  padding-top: 2mm;
+  border-top: 1.2mm solid var(--matiere);
+}
+.frise b {
+  display: block;
+  color: var(--matiere);
+  font-size: 14pt;
+}

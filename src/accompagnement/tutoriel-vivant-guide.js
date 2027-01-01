@@ -2,10 +2,10 @@
    · aideDuMoment(aides, retours, passees) : l'aide la plus avancée dont le bouton peut être touché là, tout de suite ;
    · elementsDessines(selecteur) : ce qui se voit à l'écran parmi ce qu'il désigne ;
    · Halo.poser(element, bulle) et Halo.retirer() : le halo, qui s'arrête au bord de la bulle ;
-   · nePasCouvrir(bulle, element, aVoir) : la bulle passe de l'autre côté de l'écran si elle cache ce bouton, ou ce qu'il faut voir ;
-     elle monte s'il le faut ;
+   · nePasCouvrir(bulle, element, aVoir, etape) : la bulle passe de l'autre côté de l'écran si elle cache ce bouton, ou ce qu'il faut voir ;
+     elle monte s'il le faut, et n'en bouge plus avant l'étape suivante ;
    · fermerLesFenetres(aides) : la place nette pour le geste suivant.
-   Couche : haut (accompagnement/). Emploie page.js et panneaux.js (socle) ; employé par tutoriel-vivant.js et
+   Couche : haut (accompagnement/). Emploie page.js, panneaux.js et volet.js (socle) ; employé par tutoriel-vivant.js et
      demonstration-ruban.js.
    Données : aucune.
    Accroches : aucune.
@@ -13,6 +13,7 @@
      la dernière qui se touche. Le visiteur peut donc prendre un autre chemin, ou revenir en arrière : l'aide le retrouve. */
 import { el } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Volet } from "../coeur/volet.js";
 
 /** @typedef {import("./tutoriel-vivant-reussite.js").Aide} Aide */
 /** Une aide et son bouton, dans la page. @typedef {{aide: Aide, element: HTMLElement}} AideTrouvee */
@@ -20,6 +21,11 @@ import { Panneaux } from "../coeur/panneaux.js";
 /** L'espace entre un bouton et son halo, puis entre la bulle et ce bouton (px). */
 const MARGE_DU_HALO = 7,
   MARGE_DE_LA_BULLE = 12;
+
+/** Les places de la bulle : la sienne, à gauche ; à droite ; à droite, au-dessus du bouton à toucher.
+ *  @typedef {"gauche" | "droite" | "dessus"} PlaceDeLaBulle */
+/** Les mêmes, de la préférée à la dernière. @type {PlaceDeLaBulle[]} */
+const PLACES = ["gauche", "droite", "dessus"];
 
 /** Vrai si un élément est dessiné et si son milieu se touche : rien n'est posé devant, sauf la bulle, qui se poussera. @param {Element} element */
 function seTouche(element) {
@@ -68,11 +74,19 @@ function trouverLeBouton(aide) {
   if (seTouche(dessines[0])) return { aide, element: /** @type {HTMLElement} */ (dessines[0]) };
 }
 
+/** Les aides qui valent sur cette page : sur un vidéoprojecteur 4:3, le volet et sa languette n'existent pas, le chemin est
+ *  un autre. @param {Aide[]} aides @returns {Aide[]} */
+function aidesPourCettePage(aides) {
+  const zonesDeLaPage = Volet.estPossible() ? 2 : 1;
+  return aides.filter(({ zones }) => !zones || zones === zonesDeLaPage);
+}
+
 /** L'aide la plus avancée dont le bouton peut être touché ; à défaut, un retour (fermer la fenêtre, ouvrir le menu).
  *  passees : combien de preuves du geste sont déjà là.
  *  @param {Aide[]} aides @param {Aide[]} retours @param {number} [passees] @returns {AideTrouvee | undefined} */
 function aideDuMoment(aides, retours, passees = 0) {
-  for (const aide of aides.filter(({ apresPreuves = 0 }) => apresPreuves <= passees).reverse()) {
+  const possibles = aidesPourCettePage(aides).filter(({ apresPreuves = 0 }) => apresPreuves <= passees);
+  for (const aide of possibles.reverse()) {
     const trouvee = trouverLeBouton(aide);
     if (trouvee) return trouvee;
   }
@@ -131,22 +145,39 @@ const Halo = {
   },
 };
 
-/** La bulle reste à sa place, à gauche, sauf si elle y cache le bouton à toucher, ou à défaut ce que ce geste donne à voir :
- *  elle passe alors à droite, au-dessus de ce bouton s'il est en bas, si elle y tient.
- *  @param {HTMLElement} bulle @param {HTMLElement | undefined} cible @param {Element | null} [aVoir] */
-function nePasCouvrir(bulle, cible, aVoir) {
+/** Où est la bulle, et pour quoi cette place a été choisie. @type {{place: PlaceDeLaBulle, situation: string}} */
+const choixDeLaPlace = { place: "gauche", situation: "" };
+
+/** Met la bulle à une place : à gauche (la sienne), à droite, ou à droite au-dessus du bouton à toucher.
+ *  @param {HTMLElement} bulle @param {PlaceDeLaBulle} place @param {HTMLElement | undefined} cible */
+function placerLaBulle(bulle, place, cible) {
+  bulle.classList.toggle("bulleDroite", place !== "gauche");
+  const auDessus = place === "dessus" && cible;
+  bulle.style.bottom = auDessus ? `${innerHeight - cible.getBoundingClientRect().top + 2 * MARGE_DE_LA_BULLE}px` : "";
+}
+
+/** La bulle ne cache ni le bouton à toucher, ni, si possible, ce que ce geste donne à voir. Une fois sa place choisie, elle
+ *  n'en change que si la situation change, ou si le bouton passe dessous : un écran qui bouge d'un pixel ne la fait pas sauter.
+ *  @param {HTMLElement} bulle @param {HTMLElement | undefined} cible @param {Element | null} aVoir
+ *  @param {string} etape ce que la bulle demande : une autre étape remet sa place en question ; vide hors d'un geste */
+function nePasCouvrir(bulle, cible, aVoir, etape) {
   const cache = (/** @type {Element | null | undefined} */ element) =>
-    !!element && seTouchent(bulle.getBoundingClientRect(), element.getBoundingClientRect());
-  bulle.classList.remove("bulleDroite");
-  bulle.style.bottom = "";
-  const cibleCachee = cache(cible);
-  if (!cibleCachee && !cache(aVoir)) return;
-  bulle.classList.add("bulleDroite");
-  if (!cible || !cache(cible)) return;
-  bulle.style.bottom = `${innerHeight - cible.getBoundingClientRect().top + 2 * MARGE_DE_LA_BULLE}px`;
-  if (bulle.getBoundingClientRect().top >= 0) return;
-  bulle.style.bottom = "";
-  if (!cibleCachee) bulle.classList.remove("bulleDroite");
+      !!element && seTouchent(bulle.getBoundingClientRect(), element.getBoundingClientRect()),
+    /* vrai si, à cette place, la bulle tient dans l'écran et ne cache aucun de ces éléments */
+    convient = (/** @type {PlaceDeLaBulle} */ place, /** @type {(Element | null | undefined)[]} */ ...elements) => {
+      placerLaBulle(bulle, place, cible);
+      return bulle.getBoundingClientRect().top >= 0 && !elements.some(cache);
+    },
+    situation = [etape, !!aVoir, innerWidth, innerHeight].join(" ");
+  /* sans bouton à toucher, un geste réussi se lit là où est déjà la bulle */
+  const garder = situation === choixDeLaPlace.situation || (!cible && etape);
+  if (garder && convient(choixDeLaPlace.place, cible ?? aVoir)) return;
+  const place =
+    PLACES.find(possible => convient(possible, cible, aVoir)) ??
+    PLACES.find(possible => convient(possible, cible)) ??
+    "droite";
+  placerLaBulle(bulle, place, cible);
+  Object.assign(choixDeLaPlace, { place, situation });
 }
 
 /** Ferme les fenêtres laissées ouvertes, sauf celle qui sert encore : elle contient un bouton de ces aides.

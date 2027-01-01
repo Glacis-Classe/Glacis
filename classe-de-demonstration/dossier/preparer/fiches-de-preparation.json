@@ -449,57 +449,57 @@
       ]
     },
     {
-      "id": "fp-sc-glacon",
-      "titre": "Faire fondre un glaçon",
+      "id": "fp-sc-eau",
+      "titre": "Eau solide, eau liquide",
       "type": "sciences",
       "seance": "2 sur 4",
       "niveau": "CP",
-      "objectif": "Constater que la glace devient de l'eau liquide, et chercher où elle fond le plus vite.",
+      "objectif": "Reconnaitre l'eau solide et l'eau liquide, dans la nature et dans la main.",
       "competence": "Sciences et technologie : reconnaitre et identifier les états solide et liquide de l'eau.",
-      "materiel": "24 glaçons, 6 coupelles par lieu, gants, minuteur, fiche « Solide ou liquide ? »",
-      "aide": "Proposer des photos à ranger dans l'ordre avant de dessiner.",
-      "plus": "Imaginer comment garder un glaçon le plus longtemps possible, pour l'essayer jeudi.",
+      "materiel": "Six photos par équipe (pluie, rivière, mer, neige, givre, glace), un glaçon sur une assiette, un verre d'eau, une feuille bleue et une feuille rouge par équipe, fiche « Solide ou liquide ? », crayons bleu et rouge, ciseaux, colle",
+      "aide": "Commencer par deux photos seulement, la pluie et la glace, puis ajouter les autres une à une.",
+      "plus": "Chercher où l'on trouve de l'eau solide en été, et de l'eau liquide en hiver.",
       "bilan": "",
       "phases": [
         {
-          "id": "fp-sc-glacon-1",
+          "id": "fp-sc-eau-1",
           "nom": "Question",
-          "duree": 5,
+          "duree": 4,
           "modalite": "Collectif",
-          "role": "Je montre un glaçon et un verre d'eau. Je recueille les avis au tableau.",
-          "consigne": "Est-ce la même matière ? Comment le savoir ?"
+          "role": "J'affiche une photo de rivière et une photo de neige. Je recueille les avis au tableau.",
+          "consigne": "Où y a-t-il de l'eau ? Comment le sais-tu ?"
         },
         {
-          "id": "fp-sc-glacon-2",
-          "nom": "Hypothèses",
-          "duree": 5,
+          "id": "fp-sc-eau-2",
+          "nom": "Découverte",
+          "duree": 8,
           "modalite": "Groupes",
-          "role": "Chaque équipe choisit trois lieux : près du radiateur, sur la table, dehors à l'ombre.",
-          "consigne": "Où le glaçon va-t-il fondre en premier ? Dites pourquoi."
+          "role": "Chaque équipe touche le glaçon, puis trempe un doigt dans le verre d'eau. J'écris les mots trouvés : dur, froid, mouillé, ça coule.",
+          "consigne": "Touche, puis dis ce que tu sens. Est-ce que cela coule ?"
         },
         {
-          "id": "fp-sc-glacon-3",
-          "nom": "Expérience",
-          "duree": 12,
+          "id": "fp-sc-eau-3",
+          "nom": "Tri",
+          "duree": 10,
           "modalite": "Groupes",
-          "role": "Je lance le minuteur. J'envoie un élève par équipe observer toutes les trois minutes.",
-          "consigne": "Regarde sans toucher. Dis ce qui a changé."
+          "role": "Je donne les six photos et deux feuilles, une bleue et une rouge. Je fais dire la raison de chaque choix.",
+          "consigne": "Range les photos : l'eau qui coule sur la feuille bleue, l'eau qui ne coule pas sur la feuille rouge."
         },
         {
-          "id": "fp-sc-glacon-4",
+          "id": "fp-sc-eau-4",
           "nom": "Mise en commun",
           "duree": 5,
           "modalite": "Collectif",
-          "role": "Je fais ranger les lieux du plus rapide au plus lent et je fais le lien avec la chaleur.",
-          "consigne": "Dans quel lieu fait-il le plus chaud ?"
+          "role": "Je donne les deux mots : liquide pour l'eau qui coule, solide pour la glace, le givre et la neige. Nous discutons de la neige : elle ne coule pas.",
+          "consigne": "Dis la phrase : la pluie, c'est de l'eau liquide."
         },
         {
-          "id": "fp-sc-glacon-5",
+          "id": "fp-sc-eau-5",
           "nom": "Trace écrite",
           "duree": 8,
           "modalite": "Individuel",
-          "role": "Je fais dessiner avant et après, puis coller les mots solide et liquide.",
-          "consigne": "Dessine le glaçon au début, puis à la fin. Colle le bon mot sous chaque dessin."
+          "role": "Je lis les consignes une à une. Je fais dire le mot avant de le coller.",
+          "consigne": "Entoure, puis colle le bon mot sous chaque dessin."
         }
       ]
     },
@@ -843,8 +843,8 @@
           "nom": "Rappel",
           "duree": 4,
           "modalite": "Collectif",
-          "role": "Je fais redire où le glaçon a fondu le plus vite, et pourquoi.",
-          "consigne": "Dans quel lieu faisait-il le plus chaud ?"
+          "role": "Je remontre trois photos de mardi : la pluie, la neige, la glace.",
+          "consigne": "Eau solide ou eau liquide ? Où fait-il le plus froid ?"
         },
         {
           "id": "fp-sc-thermometre-2",
@@ -906,7 +906,7 @@
           "nom": "Écoute",
           "duree": 7,
           "modalite": "Collectif",
-          "role": "Je lis le deuxième épisode. Je m'arrête avant la fin et je fais prévoir.",
+          "role": "Je lis le deuxième épisode. J'explique la porte d'autrefois : la chevillette et la bobinette sont les deux morceaux de bois qui la ferment, et « cherra » veut dire « tombera ». Je m'arrête avant la fin et je fais prévoir.",
           "consigne": "Écoute ce que remarque la fillette dans le lit."
         },
         {
@@ -988,10 +988,10 @@
       "type": "maths",
       "seance": "5 sur 5",
       "niveau": "CP",
-      "objectif": "Montrer ce que l'on sait des nombres jusqu'à 59, puis résoudre quatre problèmes.",
-      "competence": "Mathématiques : écrire un nombre dicté, le décomposer, comparer ; résoudre des problèmes additifs en une étape du type parties-tout.",
-      "materiel": "Fiche « Je fais le point : dizaines et unités », fiche « Problèmes », cubes à disposition",
-      "aide": "Lire l'énoncé une phrase à la fois et le jouer avec des cubes ; deux problèmes au lieu de trois.",
+      "objectif": "Montrer ce que l'on sait des nombres jusqu'à 59, puis résoudre deux problèmes.",
+      "competence": "Mathématiques : écrire un nombre dicté, le décomposer, comparer ; résoudre des problèmes additifs en une étape du type parties-tout, et des problèmes multiplicatifs en une étape (réunir plusieurs fois la même quantité).",
+      "materiel": "Fiche « Je fais le point : dizaines et unités », fiche « Problèmes en images », cubes à disposition",
+      "aide": "Lire l'énoncé une phrase à la fois et le jouer avec des cubes.",
       "plus": "Écrire un problème pour la classe avec les nombres 24 et 6.",
       "bilan": "",
       "phases": [
@@ -1006,7 +1006,7 @@
         {
           "id": "fp-ma-bilan-2",
           "nom": "Évaluation",
-          "duree": 14,
+          "duree": 25,
           "modalite": "Individuel",
           "role": "Je lis chaque consigne deux fois et je laisse du temps. Je note qui se sert du matériel.",
           "consigne": "Écoute la consigne, puis travaille seul."
@@ -1021,18 +1021,18 @@
         },
         {
           "id": "fp-ma-bilan-4",
-          "nom": "Recherche",
-          "duree": 15,
+          "nom": "Deuxième problème",
+          "duree": 6,
           "modalite": "Binômes",
-          "role": "Trois problèmes à deux. Je fais expliquer avant de valider.",
-          "consigne": "Dessinez le problème, calculez, écrivez la réponse."
+          "role": "« Les œufs », à deux, avec des cubes. Je fais expliquer avant de valider. Les deux autres problèmes sont pour la semaine prochaine.",
+          "consigne": "Dessinez les boites, calculez, écrivez la réponse."
         },
         {
           "id": "fp-ma-bilan-5",
           "nom": "Mise en commun",
-          "duree": 5,
+          "duree": 3,
           "modalite": "Collectif",
-          "role": "Je compare deux schémas justes et différents. Je garde le plus clair pour l'affiche.",
+          "role": "Je compare deux dessins justes et différents. Je garde le plus clair pour l'affiche.",
           "consigne": "Que montre ce dessin ?"
         }
       ]
@@ -1045,8 +1045,8 @@
       "niveau": "CP",
       "objectif": "Écrire une phrase qui a du sens, avec une majuscule et un point, en s'aidant d'étiquettes.",
       "competence": "Français, écriture : composer des phrases à l'aide d'étiquettes que l'élève sait déchiffrer ; respecter les marques de la phrase (majuscule, point).",
-      "materiel": "Fiche « J'écris une phrase » et sa planche d'étiquettes illustrées, ciseaux, colle",
-      "aide": "Composer une seule phrase, avec trois étiquettes déjà triées ; dicter la sienne à l'adulte et la recopier.",
+      "materiel": "Fiche « J'écris une phrase » et sa planche d'étiquettes illustrées, découpées d'avance, colle",
+      "aide": "Inventer avec trois étiquettes déjà triées ; dicter sa phrase à l'adulte et la recopier.",
       "plus": "Écrire une deuxième phrase qui raconte la suite.",
       "bilan": "",
       "phases": [
@@ -1055,7 +1055,7 @@
           "nom": "Mise en situation",
           "duree": 4,
           "modalite": "Collectif",
-          "role": "Je pose des étiquettes dans le désordre au tableau et je lis à voix haute : la classe remet la phrase dans l'ordre.",
+          "role": "Je pose trois étiquettes dans le désordre au tableau (a vu, le chou, Le chat) et je les lis à voix haute : la classe remet la phrase dans l'ordre.",
           "consigne": "Est-ce que cette phrase veut dire quelque chose ?"
         },
         {
@@ -1063,7 +1063,7 @@
           "nom": "Remettre dans l'ordre",
           "duree": 7,
           "modalite": "Individuel",
-          "role": "Je fais composer deux phrases avec les étiquettes à découper. Je valide avant le collage.",
+          "role": "Chacun range trois étiquettes, les colle, puis écrit la phrase. Je valide avant le collage.",
           "consigne": "Cherche la majuscule : elle commence la phrase. Cherche le point : il la finit."
         },
         {

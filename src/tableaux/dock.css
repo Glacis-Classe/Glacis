@@ -33,7 +33,7 @@
   justify-content: center;
   gap: 0.35rem;
   width: max-content;
-  max-width: calc(100vw - 10rem);
+  max-width: calc(var(--largeur-de-travail) - 10rem);
   padding: 0.55rem 0.85rem 0.4rem;
   border: 0;
   border-radius: var(--rf-r-xl);
@@ -186,6 +186,17 @@ body:not(.vueTab) :is(#dockDesOutils.dockDesTableaux, #languetteDuDock) {
 .dockOutil.on .dessinOutil {
   outline: 3px solid var(--rf-texte);
   outline-offset: 2px;
+}
+/* outil qui ne peut pas encore servir : gris, mais il se touche, pour dire ce qui lui manque */
+.dockOutil[aria-disabled="true"] {
+  cursor: default;
+}
+.dockOutil[aria-disabled="true"] .dessinOutil {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.dockOutil[aria-disabled="true"] .dockLibelle {
+  color: var(--rf-texte2);
 }
 .dockOutil:active .dessinOutil {
   scale: 0.96;

@@ -1,0 +1,116 @@
+/* Le volet (coeur/volet.js) : une feuille de papier opaque sur un tiers de la page, à côté de l'écran de travail, et sa
+   languette au bord. Les écrans lisent leurs marges ici (--place-a-gauche, --place-a-droite : styles/verre.css et
+   styles/design-ecrans.css) : fermé, le volet ne prend rien et chaque écran garde sa place. */
+body {
+  --marge-des-ecrans: 1.1rem; /* entre un écran et le bord de la page */
+  --ecart-du-volet: 0.7rem;
+  --place-a-gauche: 0px;
+  --place-a-droite: 0px;
+  /* un tiers de ce qui reste entre les marges ; un pourcentage se lit chez l'élément qui emploie la variable */
+  --largeur-du-volet: calc((100% - 2 * var(--marge-des-ecrans) - var(--ecart-du-volet)) / 3);
+  --place-de-la-navigation: 0px; /* épinglée, elle prend le bord droit de la fenêtre, à côté de la page */
+  /* la même largeur de volet, lue par ce qui est posé sur la fenêtre et non dans la page (encre, fenêtres réduites) */
+  --largeur-du-volet-en-fenetre: calc(
+    (100vw - var(--place-de-la-navigation) - 2 * var(--marge-des-ecrans) - var(--ecart-du-volet)) / 3
+  );
+  --largeur-de-travail: 100vw; /* ce que l'écran de travail a pour lui : à lire au lieu de 100vw dans un écran qui accueille le volet */
+}
+body.focus {
+  --marge-des-ecrans: 0px;
+}
+body:is(.voletAGauche, .voletADroite) {
+  --largeur-de-travail: calc(2 * var(--largeur-du-volet-en-fenetre));
+  /* du bord de la fenêtre à l'écran de travail, du côté du volet */
+  --bord-du-volet: calc(var(--marge-des-ecrans) + var(--largeur-du-volet-en-fenetre) + var(--ecart-du-volet));
+}
+body:not(.navRepliee, .focus) {
+  --place-de-la-navigation: var(--rf-nav);
+}
+body.voletAGauche {
+  --place-a-gauche: calc(var(--largeur-du-volet) + var(--ecart-du-volet));
+}
+body.voletADroite {
+  --place-a-droite: calc(var(--largeur-du-volet) + var(--ecart-du-volet));
+}
+
+.volet {
+  position: absolute;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  left: var(--marge-des-ecrans);
+  width: var(--largeur-du-volet);
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--r-l);
+  background: var(--rf-papier);
+  box-shadow: var(--vr-ombre);
+  outline: none;
+}
+body.voletADroite .volet {
+  left: auto;
+  right: var(--marge-des-ecrans);
+}
+/* plein écran de travail : le volet reste, bord à bord comme l'écran */
+body.focus .volet {
+  top: 0;
+  bottom: 0;
+  border-radius: 0;
+}
+.volet:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: -3px;
+}
+
+/* la languette : au bord, plus bas que « Menu » (à droite), l'assistant et « Outils » (à gauche) ; elle ne prend pas de place */
+.languetteDuVolet {
+  position: fixed;
+  z-index: calc(var(--rf-z-barre) + 1);
+  top: 72%;
+  left: 0;
+  /* étroite, comme « Menu » : à cette hauteur, des commandes des Tableaux et des Rituels commencent à 2 rem du bord */
+  width: 2.1rem;
+  min-height: var(--rf-cible);
+  padding: 0.7rem 0;
+  border: 0;
+  border-radius: 0 var(--rf-r-l) var(--rf-r-l) 0;
+  background: var(--rf-papier);
+  color: var(--rf-texte);
+  box-shadow: var(--vr-ombre);
+  font: inherit;
+  cursor: pointer;
+}
+.languetteDuVolet[data-cote="droite"] {
+  left: auto;
+  right: 0;
+  border-radius: var(--rf-r-l) 0 0 var(--rf-r-l);
+}
+/* la navigation épinglée occupe le bord droit : la languette se pose contre elle */
+body:not(.navRepliee, .focus) .languetteDuVolet[data-cote="droite"] {
+  right: var(--rf-nav);
+}
+.languetteDuVolet:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.leger) .volet:not(.hidden) {
+    animation: voletArrive 0.2s ease-out;
+  }
+}
+@keyframes voletArrive {
+  from {
+    opacity: 0;
+  }
+}
+/* plein écran : plus de marge où la poser sans couvrir une commande ; « Menu » s'y retire aussi */
+body.focus .languetteDuVolet,
+body.modeImpression :is(.volet, .languetteDuVolet) {
+  display: none;
+}
+@media print {
+  /* par « body » : la feuille d'un contenu, placée plus loin, dispose la languette à sa façon */
+  body :is(.volet, .languetteDuVolet) {
+    display: none;
+  }
+}

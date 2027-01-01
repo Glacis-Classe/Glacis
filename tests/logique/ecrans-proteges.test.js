@@ -46,6 +46,8 @@ const DIALOGUES_SANS_CODE = new Set(
       " "
     ),
     "coeur/mises-a-jour",
+    // la démonstration : que des élèves inventés
+    "accompagnement/demonstration-ruban",
     // avant de choisir un dossier, parfois dès l'accueil : du travail attend celui d'avant, sans dire lequel
     "coeur/stockage-autre-classe",
     // la vie de la classe : l'appel (« Prévoir une absence » est protégée), la cantine, les métiers
@@ -53,7 +55,7 @@ const DIALOGUES_SANS_CODE = new Set(
     // ranger des prénoms déjà affichés par l'écran d'où vient la fenêtre (fluence, minute des syllabes)
     "eleves/ordre-des-prenoms-reglage",
     // la journée et ce que l'enseignant prépare ; la note d'un remplaçant s'écrit sans code, celle de l'enseignant non
-    ..."archives-cahier-journal cahier-journal-word cours-double editeur-plan-gestes gestes-du-deroule seances-liees"
+    ..."archives-cahier-journal cahier-journal-word ecrire-les-consignes editeur-plan-gestes gestes-du-deroule seances-liees"
       .split(" ")
       .map(nom => "journee/" + nom),
     ...(

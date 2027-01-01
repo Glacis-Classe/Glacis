@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "lecture",
+  "prefs": {
+    "type": "lecture",
+    "lecture": {
+      "mode": "ecrites",
+      "couleurs": 0,
+      "ponts": false,
+      "muettes": false,
+      "eFinal": false,
+      "police": "script",
+      "taille": 3,
+      "interligne": 1.8,
+      "source": {
+        "type": "texte",
+        "nom": "Texte"
+      },
+      "vue": "page",
+      "texte": "Il fait quelque chose, ou il est quelque chose ?\nLe chien garde la maison.\nLe chien est fidèle.\nLe loup semble maigre.\nLe loup aperçoit le collier.\nLes nuits deviennent froides.\nLes enfants écoutent une fable."
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:32:00"
+}

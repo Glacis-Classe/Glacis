@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "type": "maths",
+  "prefs": {
+    "type": "maths",
+    "maths": {
+      "debut": 0,
+      "fin": 2000,
+      "pas": 100,
+      "centaines": false,
+      "quad": false,
+      "numeration": true,
+      "bande": false,
+      "boites": true,
+      "cent": 13,
+      "mill": 0,
+      "diz": 0,
+      "unites": 0,
+      "cacheNombre": true,
+      "boitesStyle": {
+        "repr": "barre",
+        "couleur": "#d23b3b",
+        "cinq": false,
+        "sens": "v"
+      },
+      "manip": {
+        "on": true,
+        "items": [
+          {
+            "id": "i00",
+            "rang": "c",
+            "x": 0.02,
+            "y": 0.05
+          },
+          {
+            "id": "i01",
+            "rang": "c",
+            "x": 0.157,
+            "y": 0.07
+          },
+          {
+            "id": "i02",
+            "rang": "c",
+            "x": 0.294,
+            "y": 0.09
+          },
+          {
+            "id": "i03",
+            "rang": "c",
+            "x": 0.431,
+            "y": 0.05
+          },
+          {
+            "id": "i04",
+            "rang": "c",
+            "x": 0.568,
+            "y": 0.07
+          },
+          {
+            "id": "i05",
+            "rang": "c",
+            "x": 0.705,
+            "y": 0.09
+          },
+          {
+            "id": "i06",
+            "rang": "c",
+            "x": 0.842,
+            "y": 0.05
+          },
+          {
+            "id": "i07",
+            "rang": "c",
+            "x": 0.04,
+            "y": 0.53
+          },
+          {
+            "id": "i08",
+            "rang": "c",
+            "x": 0.177,
+            "y": 0.55
+          },
+          {
+            "id": "i09",
+            "rang": "c",
+            "x": 0.314,
+            "y": 0.51
+          },
+          {
+            "id": "i10",
+            "rang": "c",
+            "x": 0.451,
+            "y": 0.53
+          },
+          {
+            "id": "i11",
+            "rang": "c",
+            "x": 0.588,
+            "y": 0.55
+          },
+          {
+            "id": "i12",
+            "rang": "c",
+            "x": 0.725,
+            "y": 0.51
+          }
+        ]
+      }
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:20:00"
+}

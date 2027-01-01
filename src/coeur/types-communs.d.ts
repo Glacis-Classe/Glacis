@@ -117,6 +117,8 @@ interface AccrochesDeGlacis {
   "verrou:ferme": [textes: { champ: string; texte: string }[]];
   "verrou:ouvert": [];
   "verrou:texte": [texte: { champ: string; texte: string }];
+  "volet:ferme": [];
+  "volet:ouvert": [contenu: string];
   "vue:affichee": [vue: string, avant: string];
   "vue:changee": [vue: string];
   "vue:quitter": [ancienneVue: string, vue: string];

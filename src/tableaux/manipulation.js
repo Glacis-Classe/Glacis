@@ -6,18 +6,20 @@
      dans les Réglages de la Numération : prefs.tableau.maths.selForme) ; un clic dans le vide vide la sélection ;
    · maintenir le clic sur un élément (ou sur la sélection) le déplace, avec toute la sélection ;
    · Suppr ou ← efface retire les éléments sélectionnés, sans message (↶ ou Ctrl+Z les remet) ; Échap vide la sélection.
-   Deux outils, dans le dock du tableau :
+   Trois outils, dans le dock du tableau :
    · « Faire un paquet » : on entoure d'un tracé exactement 10 éléments identiques,
      qui deviennent 1 élément du rang supérieur (10 unités → 1 dizaine) ; sinon, un panneau « Attention » explique ;
      la forme du tracé (forme libre, rectangle, ovale) se choisit dans la petite palette au-dessus de l'outil pris :
      prefs.tableau.maths.paquetForme (forme libre par défaut) ;
+   · « Additionner », dès deux nombres (manipulation-additionner.js) : on entoure de la même façon des éléments des deux premiers,
+     ils rejoignent le troisième ; son tracé a sa propre forme (prefs.tableau.maths.additionForme) ;
    · « Casser un paquet » : un clic sur une dizaine (centaine…) la change en 10 éléments du rang inférieur
      (le double-clic le fait aussi, sans outil).
-   Avec des éléments déjà sélectionnés (12 novembre 2026), un clic sur « Faire un paquet » ou « Casser » agit sur eux
-   tout de suite, sans prendre l'outil : « Faire un paquet » dès que deux éléments au moins sont sélectionnés (exactement
+   Avec des éléments déjà sélectionnés (12 novembre 2026), un clic sur un de ces outils agit sur eux
+   tout de suite, sans prendre l'outil : « Faire un paquet » et « Additionner » dès que deux éléments au moins sont sélectionnés (exactement
    10 identiques : le paquet ; sinon le panneau « Attention ») ; « Casser » dès que la sélection contient une dizaine
    (centaine…), chacune étant cassée en 10. Sinon (un seul élément, ou seulement des unités), l'outil est pris.
-   Après « Faire un paquet » et « Casser », on revient au déplacement (réglable dans les Réglages de la Numération).
+   Après chacun de ces outils, on revient au déplacement (réglable dans les Réglages de la Numération).
    Animation : pour un paquet, les 10 éléments filent un à un, en 0,5 s environ, à leur place exacte dans le dessin du
    rang supérieur (cases de la boîte de dix, jetons de la constellation, cubes de la barre, bûchettes du fagot, perles de
    la tige, pièces sur le billet ; dizaines en rangées dans la plaque, plaques en couches dans le gros cube), puis
@@ -49,7 +51,7 @@
    (unité : rang k ou couleur ; dizaine, centaine : null pour l'élément ordinaire, une couleur, ou 10 descriptions)).
    Couche : fonctions (tableaux/).
    Données : lit et écrit l'état de la manipulation et ses réglages (prefs.tableau.maths : manip, zoom, selForme,
-     paquetForme, retourOutils, garderCouleurs, pinceau), par Tableau.regler.
+     paquetForme, additionForme, retourOutils, garderCouleurs, pinceau), par Tableau.regler.
    Accroches : aucune.
    Pourquoi ainsi : « Faire un paquet » et « Casser » (manipulation-paquets.js), la sélection de zone et « Colorier »
      (manipulation-gestes.js) en sont sortis ; le geste sur un élément (brancherItem, 90 lignes)
@@ -57,7 +59,7 @@
 import { dessinDePictogramme } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
-import { collectionEnMots } from "./comparaison-nombres.js";
+import { collectionEnMots } from "./collection-en-mots.js";
 import { COULEURS_BOITES, styleBoites } from "./dizaines.js";
 import { stylesDesNombres } from "./styles-des-nombres.js";
 import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
@@ -84,7 +86,7 @@ import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
 /** La forme d'un tracé : à main levée, rectangle ou ovale.
  *  @typedef {"libre" | "rect" | "ovale"} FormeDeTrace */
 /** L'outil pris dans le dock : null pour sélectionner et déplacer.
- *  @typedef {"paquet" | "casser" | "colorier" | null} ModeManip */
+ *  @typedef {"additionner" | "paquet" | "casser" | "colorier" | null} ModeManip */
 /** Un point en pixels : [x, y]. @typedef {[number, number]} Point */
 /** Les réglages de la Numération que la manipulation lit ou écrit (prefs.tableau.maths).
  *  @typedef {import("./tableaux.js").ReglagesDesMaths} ReglagesDeLaManipulation */
@@ -106,24 +108,26 @@ import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
  *  (manipulation-items.js). @typedef {import("./manipulation-dessin.js").MembresDuDessin} MembresDuDessin */
 /** @typedef {import("./manipulation-items.js").MembresDesItems} MembresDesItems */
 /** Le rangement des éléments (manipulation-rangement.js) ; avec plusieurs nombres : à qui est chaque élément
- *  (manipulation-nombres.js), les couloirs (manipulation-couloirs.js), le fond commun et « Réunir » (manipulation-reunir.js),
- *  la forme des éléments posés (manipulation-forme.js).
+ *  (manipulation-nombres.js), les couloirs (manipulation-couloirs.js), les lignes du tableau (manipulation-lignes.js),
+ *  « Additionner » (manipulation-additionner.js), la forme des éléments posés (manipulation-forme.js).
  *  @typedef {import("./manipulation-rangement.js").MembresDuRangement} MembresDuRangement */
 /** @typedef {import("./manipulation-nombres.js").MembresDesNombresPoses} MembresDesNombresPoses */
 /** @typedef {import("./manipulation-couloirs.js").MembresDesCouloirs} MembresDesCouloirs */
-/** @typedef {import("./manipulation-reunir.js").MembresDuFondCommun} MembresDuFondCommun */
+/** @typedef {import("./manipulation-lignes.js").MembresDesLignesDuFond} MembresDesLignesDuFond */
+/** @typedef {import("./manipulation-additionner.js").MembresDeLAddition} MembresDeLAddition */
 /** @typedef {import("./manipulation-forme.js").MembresDeLaForme} MembresDeLaForme */
 
 /** Tout Manip : ses membres et ceux de ses parties (paquets, casse, animation, dessin, items, rangement, nombres,
- *  couloirs, fond commun, sélection de zone).
+ *  couloirs, lignes du tableau, addition, sélection de zone).
  *  @typedef {MembresDeManip & MembresDesPaquets & MembresDeLaCasse & MembresDeLAnimation & MembresDuDessin &
- *    MembresDesItems & MembresDuRangement & MembresDesNombresPoses & MembresDesCouloirs & MembresDuFondCommun & MembresDeLaForme &
- *    import("./manipulation-gestes.js").MembresDesGestes} ManipComplet */
+ *    MembresDesItems & MembresDuRangement & MembresDesNombresPoses & MembresDesCouloirs & MembresDesLignesDuFond &
+ *    MembresDeLAddition & MembresDeLaForme & import("./manipulation-gestes.js").MembresDesGestes} ManipComplet */
 
 /** Les membres de Manip écrits dans ce fichier. « this » y est Manip entier (ses parties comprises).
  *  @typedef {{
  *    declarerPartie: (partie: object) => void, viderSelection: () => void, mode: ModeManip, choisis: Set<string>,
- *    lasso: boolean, retour: (outil: string) => boolean, apresOutil: (outil: string) => void, etat: () => EtatManip,
+ *    readonly lasso: boolean, retour: (outil: string) => boolean, finirLOutil: (outil: string) => void, reposerLOutilGris: () => void,
+ *    apresOutil: (outil: string) => void, etat: () => EtatManip,
  *    actif: () => boolean, choisir: (mode: ModeManip, silence?: boolean) => void, annoncerOutil: () => void,
  *    formeSel: () => FormeDeTrace, forme: (outil: string) => FormeDeTrace,
  *    contour: (forme: string, ...extremites: number[]) => Point[],
@@ -145,6 +149,12 @@ const FORMES_SEL = {
   rect: { nom: "Rectangle", pictogramme: "selectionRectangle" },
   ovale: { nom: "Ovale", pictogramme: "selectionOvale" },
 };
+/** Les outils qui entourent les éléments d'un tracé : leur tuile dans le dock, et le réglage qui garde la forme du tracé.
+ *  @type {Record<string, {tuile: string, reglage: "additionForme" | "paquetForme"}>} */
+const OUTILS_A_TRACE = {
+  additionner: { tuile: "#acAdditionner", reglage: "additionForme" },
+  paquet: { tuile: "#acPaquet", reglage: "paquetForme" },
+};
 /** Le détail du total : « = 2 dizaines et 3 unités » (rien s'il n'y a aucun élément). @param {string} enMots */
 const detailDuTotalHtml = enMots => (enMots ? html` <small>= ${enMots}</small>` : "");
 
@@ -164,29 +174,33 @@ const Manip = /** @type {ManipComplet & ThisType<ManipComplet>} */ ({
   viderSelection() {
     this.choisis.clear();
   },
-  /* l'outil choisi dans le dock : null (sélectionner, déplacer), "paquet", "casser" ; choisis : les éléments sélectionnés */
+  /* l'outil choisi dans le dock : null (sélectionner, déplacer), ou son nom ; choisis : les éléments sélectionnés */
   mode: null,
   choisis: new Set(),
+  /* vrai si l'outil pris entoure les éléments d'un tracé */
   get lasso() {
-    return this.mode === "paquet";
+    return !!this.mode && this.mode in OUTILS_A_TRACE;
   },
-  /* après « Faire un paquet » ou « Casser », revenir tout de suite au déplacement (par défaut) ; réglable dans les Réglages de la Numération */
+  /* après « Additionner », « Faire un paquet » ou « Casser », revenir tout de suite au déplacement (par défaut) ; réglable dans les Réglages de la Numération */
   retour(outil) {
     const retours = Tableau.prefs().maths.retourOutils || {};
     return retours[outil] !== false;
   },
-  /** Met l'écran à jour après le choix d'un outil. */
+  /** Repose l'outil qui vient de servir, sauf si les Réglages le gardent. */
+  finirLOutil(outil) {
+    if (!this.retour(outil)) return;
+    this.mode = null;
+    this.choisis.clear();
+  },
+  /** Un nombre retiré, ou ↶ : s'il n'en reste qu'un, « Additionner », gris, ne peut pas rester pris. */
+  reposerLOutilGris() {
+    if (this.mode === "additionner" && !Tableau.plusieursNombres()) this.mode = null;
+  },
+  /** L'outil vient de servir : il se repose, et l'écran se met à jour. */
   apresOutil(outil) {
-    if (this.retour(outil)) {
-      this.mode = null;
-      this.choisis.clear();
-    }
+    this.finirLOutil(outil);
     Tableau.majNombre();
     Tableau.outils();
-  },
-  set lasso(valeur) {
-    if (valeur) this.mode = "paquet";
-    else if (this.mode === "paquet") this.mode = null;
   },
   etat() {
     return Tableau.prefs().maths.manip || { on: true, items: [] };
@@ -196,16 +210,10 @@ const Manip = /** @type {ManipComplet & ThisType<ManipComplet>} */ ({
   },
   /* un clic sur l'outil allumé l'éteint (on revient au déplacement) */
   choisir(mode, silence) {
-    /* éléments déjà choisis avec la sélection : « Faire un paquet » et « Casser »
-       s'appliquent tout de suite à eux, sans prendre l'outil */
-    if (
-      !silence &&
-      (mode === "paquet" || mode === "casser") &&
-      this.mode !== mode &&
-      this.choisis.size &&
-      this.surSelection(mode)
-    )
-      return;
+    /* éléments déjà choisis avec la sélection : les outils, sauf « Colorier », s'appliquent tout de suite à eux, sans
+       qu'on les prenne */
+    const surEux = mode && mode !== "colorier" && this.mode !== mode && this.choisis.size > 0;
+    if (!silence && surEux && this.surSelection(mode)) return;
     /* « Colorier » garde la sélection : un clic sur une couleur de la palette la colorie */
     this.mode = this.mode === mode ? null : mode;
     if (mode !== "colorier" || !this.mode) this.choisis.clear();
@@ -218,6 +226,8 @@ const Manip = /** @type {ManipComplet & ThisType<ManipComplet>} */ ({
   /* le mode d'emploi de l'outil qu'on vient de prendre, en bas de l'écran */
   annoncerOutil() {
     if (this.mode === "casser") toast("Cliquez sur une dizaine (ou une centaine…) pour la casser en 10.");
+    if (this.mode === "additionner")
+      toast("Entourez ce que vous additionnez (forme libre, rectangle ou ovale : au-dessus de l'outil).");
     if (this.mode === "paquet")
       toast("Entourez 10 éléments identiques (forme libre, rectangle ou ovale : au-dessus de l'outil).");
     if (this.mode === "colorier")
@@ -227,16 +237,16 @@ const Manip = /** @type {ManipComplet & ThisType<ManipComplet>} */ ({
           : "Choisissez une couleur au-dessus de l'outil, puis cliquez sur les éléments (ou tracez une zone autour)."
       );
   },
-  /* forme de la sélection de zone (Réglages de la Numération) et du tracé de « Faire un paquet » (palette au-dessus de l'outil) */
+  /* forme de la sélection de zone (Réglages de la Numération) et du tracé de l'outil qui entoure (palette au-dessus de lui) */
   formeSel() {
     return this.forme("selection");
   },
   /** Lit la forme gardée pour cet outil dans les réglages. */
   forme(outil) {
-    const k = outil === "paquet" ? "paquetForme" : "selForme",
-      forme = /** @type {FormeDeTrace} */ (Tableau.prefs().maths[k]);
+    const aTrace = OUTILS_A_TRACE[outil],
+      forme = /** @type {FormeDeTrace} */ (Tableau.prefs().maths[aTrace ? aTrace.reglage : "selForme"]);
     if (FORMES_SEL[forme]) return forme;
-    return outil === "paquet" ? "libre" : "rect";
+    return aTrace ? "libre" : "rect";
   },
   /* contour d'une forme tracée de (x0, y0) à (x, y) : rectangle ou ovale inscrit (polygone de 40 points) */
   contour(forme, departX, departY, x, y) {
@@ -291,7 +301,7 @@ const Manip = /** @type {ManipComplet & ThisType<ManipComplet>} */ ({
       plus: "Agrandir les éléments",
     });
   },
-  /* boutons de forme (forme libre, rectangle, ovale) : palette du paquet, Réglages de la Numération */
+  /* boutons de forme (forme libre, rectangle, ovale) : palette de l'outil qui entoure, Réglages de la Numération */
   formesHtml(forme, titre) {
     return html`${Object.entries(FORMES_SEL).map(
       ([cle, choix]) =>
@@ -305,12 +315,13 @@ stroke-dasharray="3 2.6">${dessinDePictogramme(choix.pictogramme)}</svg>${choix.
     Tableau.brancherZoom(dock, "mnp", sens => this.zoomer(sens));
     dock.querySelector(".paletteDeManipulation")?.remove();
     if (this.mode === "colorier") return this.brancherPinceau(dock);
-    const tuile = this.mode === "paquet" && $("#acPaquet", dock);
+    const outil = this.mode && OUTILS_A_TRACE[this.mode],
+      tuile = outil && $(outil.tuile, dock);
     if (!tuile) return;
     const zone = el(
       "span",
-      { class: "menuDuDock paletteDeManipulation", role: "group", "aria-label": "Forme du tracé du paquet" },
-      this.formesHtml(this.forme("paquet"), "Entourer les éléments")
+      { class: "menuDuDock paletteDeManipulation", role: "group", "aria-label": "Forme du tracé" },
+      this.formesHtml(this.forme(/** @type {string} */ (this.mode)), "Entourer les éléments")
     );
     dock.append(zone);
     zone.style.left = tuile.offsetLeft + tuile.offsetWidth / 2 + "px";
@@ -319,7 +330,7 @@ stroke-dasharray="3 2.6">${dessinDePictogramme(choix.pictogramme)}</svg>${choix.
         (bouton.onclick = () => {
           Tableau.regler(
             /** @param {ReglagesDuTableau} x */ x => {
-              x.maths.paquetForme = bouton.dataset.formePaquet;
+              x.maths[outil.reglage] = bouton.dataset.formePaquet;
             }
           );
           zone.querySelectorAll("[data-forme-paquet]").forEach(element => {
@@ -397,6 +408,7 @@ stroke-dasharray="3 2.6">${dessinDePictogramme(choix.pictogramme)}</svg>${choix.
   },
   /** Dessine tous les blocs dans la zone et branche leurs gestes. */
   rendre(zone) {
+    this.reposerLOutilGris();
     this.accorder(zone);
     this.numeroterLesUnites();
     const elements = this.etat().items;
@@ -409,7 +421,7 @@ stroke-dasharray="3 2.6">${dessinDePictogramme(choix.pictogramme)}</svg>${choix.
     });
     this.dessinerLesCouloirs(plateau, zone);
     this.poserLesPieces(plateau, zone);
-    /* avec plusieurs nombres, la légende de chaque couloir ou le bandeau disent la même chose */
+    /* avec plusieurs nombres, chaque ligne du tableau, et la légende de chaque couloir, disent le leur */
     if (styleBoites().total && !Tableau.plusieursNombres())
       zone.append(
         el(

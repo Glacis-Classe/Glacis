@@ -1,0 +1,150 @@
+{
+  "date": "2026-11-10",
+  "absents": [],
+  "appel": {
+    "matin": {
+      "absents": [],
+      "valide": "2026-11-10T08:38:00"
+    },
+    "apm": {
+      "absents": [],
+      "valide": "2026-11-10T13:49:00"
+    },
+    "motifs": {},
+    "retards": {
+      "matin": [],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Adam",
+      "Amine",
+      "Anouk",
+      "Bérénice",
+      "Clara",
+      "Côme",
+      "Élio",
+      "Ethan",
+      "Fanny",
+      "Flora",
+      "Gabin",
+      "Ismaël",
+      "Jade",
+      "Lucas",
+      "Malo",
+      "Noémie"
+    ],
+    "valide": true,
+    "maj": "2026-11-10T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "mmar0830",
+        "titre": "Accueil et rituels : in English",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "mmar0845",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "id": "mmar0900",
+        "titre": "Lecture : Le Loup et le Chien",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait",
+        "note": "Le mot « lippée » a beaucoup amusé. Bonne lecture à deux voix."
+      },
+      {
+        "i": 3,
+        "id": "mmar0940",
+        "titre": "Lire la fable",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "id": "mmar0940b",
+        "titre": "Ce que pense le Loup",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 5,
+        "id": "mmar1020",
+        "titre": "Lire une fraction",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "partiel",
+        "note": "Gabin et Lina comptent les parts coloriées, pas le total : à reprendre."
+      },
+      {
+        "id": "mmar1020b",
+        "titre": "1,5 ou 1,45 ?",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 6,
+        "id": "mmar1105",
+        "titre": "1/2 ou 1/4 ?",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "fait"
+      },
+      {
+        "id": "mmar1105b",
+        "titre": "Ranger des décimaux",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 7,
+        "id": "mmar1120",
+        "titre": "Orthographe : dictée préparée",
+        "prevu": "11 h 20 – 11 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 9,
+        "id": "mmar1345",
+        "titre": "Sciences : séparer un mélange",
+        "prevu": "13 h 45 – 14 h 30",
+        "statut": "fait",
+        "note": "Le filtre retient le sable fin, pas le sel : une vraie surprise."
+      },
+      {
+        "i": 10,
+        "id": "mmar1430",
+        "titre": "EPS : la balle au capitaine",
+        "prevu": "14 h 30 – 15 h 10",
+        "statut": "fait"
+      },
+      {
+        "i": 12,
+        "id": "mmar1525",
+        "titre": "Anglais : a weather report",
+        "prevu": "15 h 25 – 15 h 50",
+        "statut": "fait"
+      },
+      {
+        "i": 13,
+        "id": "mmar1550",
+        "titre": "EMC : pourquoi une cérémonie le 11 novembre ?",
+        "prevu": "15 h 50 – 16 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 14,
+        "id": "mmar1620",
+        "titre": "Bilan de la journée",
+        "prevu": "16 h 20 – 16 h 30",
+        "statut": "fait"
+      }
+    ]
+  }
+}

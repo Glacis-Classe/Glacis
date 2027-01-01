@@ -1,0 +1,271 @@
+{
+  "format": "ma-classe-rituels",
+  "version": 1,
+  "date": "2026-11-08T18:40:00",
+  "nom": "Rituels du lundi",
+  "couleur": "#2f6fd6",
+  "niveau": "CM1",
+  "configuration": {
+    "mode": "entrainer",
+    "objectifs": {},
+    "tables": [
+      6,
+      7,
+      8
+    ],
+    "periode": 2,
+    "objectifsParPeriode": {
+      "2": {
+        "calcul": "fois10",
+        "problemes": "tout"
+      }
+    }
+  },
+  "reglages": {
+    "onglet": "calcul",
+    "flash": {
+      "min": 1,
+      "max": 100,
+      "representations": [
+        "boite",
+        "doigts",
+        "de"
+      ],
+      "duree": 2
+    },
+    "verifier": false
+  },
+  "visibles": [
+    "nombre",
+    "calcul",
+    "pb"
+  ],
+  "series": {
+    "calcul": {
+      "nom": "Multiplier par 10 et par 100",
+      "cartes": [
+        {
+          "question": "24 × 10",
+          "reponse": 240,
+          "explication": "24 dizaines : 240",
+          "objectif": "fois10"
+        },
+        {
+          "question": "58 × 100",
+          "reponse": 5800,
+          "explication": "58 centaines : 5 800",
+          "objectif": "fois10"
+        },
+        {
+          "question": "307 × 10",
+          "reponse": 3070,
+          "explication": "307 dizaines : 3 070",
+          "objectif": "fois10"
+        },
+        {
+          "question": "13 × 100",
+          "reponse": 1300,
+          "explication": "13 centaines : 1 300",
+          "objectif": "fois10"
+        },
+        {
+          "question": "130 × 10",
+          "reponse": 1300,
+          "explication": "130 dizaines : 1 300",
+          "objectif": "fois10"
+        },
+        {
+          "question": "46 × 100",
+          "reponse": 4600,
+          "explication": "46 centaines : 4 600",
+          "objectif": "fois10"
+        },
+        {
+          "question": "705 × 10",
+          "reponse": 7050,
+          "explication": "705 dizaines : 7 050",
+          "objectif": "fois10"
+        },
+        {
+          "question": "90 × 100",
+          "reponse": 9000,
+          "explication": "90 centaines : 9 000",
+          "objectif": "fois10"
+        }
+      ],
+      "exemple": {
+        "question": "7 × 10",
+        "reponse": 70,
+        "explication": "7 dizaines : 70",
+        "objectif": "fois10"
+      },
+      "jusqua": 1000,
+      "limite": null
+    },
+    "nombre": {
+      "n": 4305
+    },
+    "fleur": {
+      "n": 4305,
+      "decimales": 0
+    },
+    "pb": {
+      "texte": "Une école a <b class=\"problemeNombreGras\">1 300</b> livres. Elle en reçoit <b class=\"problemeNombreGras\">250</b>. Combien de livres a-t-elle maintenant ?",
+      "reponse": "L'école a 1 550 livres.",
+      "calculs": [
+        "1 300 + 250 = ?"
+      ],
+      "resultat": 1550,
+      "schemas": [
+        {
+          "k": "pt",
+          "tout": {
+            "valeur": 1550,
+            "inconnue": true
+          },
+          "parties": [
+            {
+              "valeur": 1300
+            },
+            {
+              "valeur": 250
+            }
+          ]
+        }
+      ],
+      "quantites": [
+        [
+          1300,
+          "📚"
+        ],
+        [
+          250,
+          "📚"
+        ]
+      ],
+      "verification": "Le résultat est-il plus grand que 1 300 ? Il doit l'être.",
+      "pictogramme": "📚",
+      "typeProbleme": "tout",
+      "categorie": "pt",
+      "objectif": "tout"
+    },
+    "fluence": [
+      {
+        "question": "24 × 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "24 × 10 = <b>240</b>"
+      },
+      {
+        "question": "58 × 100 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "58 × 100 = <b>5 800</b>"
+      },
+      {
+        "question": "307 × 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "307 × 10 = <b>3 070</b>"
+      },
+      {
+        "question": "13 × 100 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "13 × 100 = <b>1 300</b>"
+      },
+      {
+        "question": "130 × 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "130 × 10 = <b>1 300</b>"
+      },
+      {
+        "question": "46 × 100 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "46 × 100 = <b>4 600</b>"
+      },
+      {
+        "question": "705 × 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "705 × 10 = <b>7 050</b>"
+      },
+      {
+        "question": "90 × 100 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "90 × 100 = <b>9 000</b>"
+      },
+      {
+        "question": "600 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "600 + <b>400</b> = 1 000"
+      },
+      {
+        "question": "750 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "750 + <b>250</b> = 1 000"
+      },
+      {
+        "question": "430 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "430 + <b>570</b> = 1 000"
+      },
+      {
+        "question": "910 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "910 + <b>90</b> = 1 000"
+      },
+      {
+        "question": "280 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "280 + <b>720</b> = 1 000"
+      },
+      {
+        "question": "640 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "640 + <b>360</b> = 1 000"
+      },
+      {
+        "question": "350 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "350 + <b>650</b> = 1 000"
+      },
+      {
+        "question": "870 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "870 + <b>130</b> = 1 000"
+      },
+      {
+        "question": "45 + 19 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "45 + 19 = <b>64</b>"
+      },
+      {
+        "question": "128 + 19 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "128 + 19 = <b>147</b>"
+      },
+      {
+        "question": "63 + 29 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "63 + 29 = <b>92</b>"
+      },
+      {
+        "question": "254 + 19 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "254 + 19 = <b>273</b>"
+      }
+    ]
+  },
+  "verrous": {
+    "calcul": null,
+    "fluence": null,
+    "nombre": null,
+    "fleur": null,
+    "pb": null,
+    "lecture": null
+  },
+  "flash": {
+    "n": null,
+    "representation": null,
+    "phase": "vide",
+    "cartesMontrees": 0,
+    "serie": [],
+    "rangCarte": -1
+  },
+  "mot": {
+    "mot": "",
+    "phrase": ""
+  },
+  "affichage": {
+    "onglet": "calcul",
+    "cartes": null,
+    "fleur": {
+      "vus": [],
+      "ordre": []
+    },
+    "problemes": {
+      "phase": 0,
+      "aides": {}
+    },
+    "lecture": {
+      "i": -1,
+      "phase": "vide"
+    }
+  }
+}

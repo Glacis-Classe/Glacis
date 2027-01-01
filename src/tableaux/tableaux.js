@@ -47,15 +47,15 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
 /** Les réglages de la Numération : bande numérique (debut, fin, pas), affichages, nombre posé rang par rang (unites, diz,
  *  cent, mill), nombre caché aux élèves ; puis ceux de la manipulation (éléments posés, zoom, formes de tracé, retour au
  *  déplacement, couleurs), l'aspect des éléments (dizaines.js), l'encre et, avec plusieurs nombres, ceux qui suivent le
- *  premier, celui qu'on règle, les comparer ou les additionner, la réponse montrée et l'aspect de chacun.
+ *  premier, celui qu'on règle, séparés ou sur le même fond, et l'aspect de chacun.
  *  @typedef {{debut: number, fin: number, pas: number, centaines: boolean, quad: boolean, numeration: boolean,
  *    bande: boolean, boites: boolean, diz: number, unites: number, cent: number, mill: number, cacheNombre?: boolean,
  *    manip?: import("./manipulation.js").EtatManip, zoom?: number | string,
- *    selForme?: import("./manipulation.js").FormeDeTrace, paquetForme?: string,
+ *    selForme?: import("./manipulation.js").FormeDeTrace, paquetForme?: string, additionForme?: string,
  *    retourOutils?: Record<string, boolean>, garderCouleurs?: boolean, pinceau?: string,
  *    boitesStyle?: PreferencesLues<import("./dizaines.js").StyleBoites>, encre?: TraitEncre[],
- *    nombresEnPlus?: number[], nombreActif?: number, actionDesNombres?: string, additionMontree?: boolean,
- *    reponseMontree?: boolean, stylesDesNombres?: StyleDUnNombre[], representationsDifferentes?: boolean}} ReglagesDesMaths */
+ *    nombresEnPlus?: number[], nombreActif?: number, actionDesNombres?: string,
+ *    stylesDesNombres?: StyleDUnNombre[], representationsDifferentes?: boolean}} ReglagesDesMaths */
 /** L'aspect choisi pour un nombre (styles-des-nombres.js) : sa couleur, sa représentation.
  *  @typedef {{couleur?: string, repr?: string, forme?: string, sens?: "h" | "v"}} StyleDUnNombre */
 /** Les réglages des opérations : colonnes (2 à 4), signe, taille des cases (rem) et nombre d'opérations de l'ancien
@@ -112,7 +112,7 @@ import { COULEURS_TABLEAUX } from "./tableaux-couleurs.js";
  *    reglerSeance: (seance: FichierDeTableau) => void,
  *    toucheDizaines: (evenement: KeyboardEvent) => boolean, ouvrir: (type?: string) => void,
  *    choisirTableaux: () => Promise<void>, refusFichier: (data: unknown) => string,
- *    rendre: () => void, rendreVue: () => void, _rsF?: ReturnType<typeof setTimeout>, retirerBarreLecture: () => void,
+ *    rendre: () => void, rendreVue: () => void, reglagesDessines?: string, _rsF?: ReturnType<typeof setTimeout>, retirerBarreLecture: () => void,
  *    fond: (reglages: ReglagesDuTableau) => void, options: (reglages: ReglagesDuTableau) => void}} MembresDuTableau */
 /** Ce que d'autres modules posent sur Tableau sans que ce soit une partie déclarée : le souvenir de Manipuler
  *  (outils/manipuler.js, par retablir).
@@ -451,6 +451,7 @@ const Tableau = /** @type {TableauEntier} */ (
     /* ----- fonds ----- */
     fond(reglages) {
       this.retirerBarreLecture();
+      this.reglagesDessines = JSON.stringify(reglages);
       const fond = /** @type {HTMLElement} */ ($("#surfaceDuTableau"));
       fond.className = "fondDuTableau";
       fond.dataset.typeTableau = reglages.type; // les feuilles le lisent : [data-type-tableau="lignes"]
@@ -504,7 +505,7 @@ addEventListener("resize", () => {
   }, 200);
 });
 
-declarerVue("tab", { rendre: () => Tableau.rendre(), suitLaLargeur: true });
+declarerVue("tab", { rendre: () => Tableau.redessinerEnPlace(), suitLaLargeur: true, accueilleLeVolet: 1 });
 
 /* la police cursive vient d'arriver (coeur/ecriture-cursive.js) : le tableau blanc ou à lignages se redessine avec elle */
 Crochets.sur("ecriture:chargee", () => {

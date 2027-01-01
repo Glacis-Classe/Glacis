@@ -34,7 +34,7 @@
   padding: 0.3rem 1.2rem;
   font-variant-numeric: tabular-nums;
 }
-.tempsAutonomie.dep {
+.tempsAutonomie.depasse {
   background: var(--rf-faux-fond);
   color: var(--rf-alerte-texte);
 }

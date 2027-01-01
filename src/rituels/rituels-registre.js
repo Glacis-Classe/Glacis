@@ -1,7 +1,7 @@
 /* Registre des onglets des rituels : l'identifiant, le nom, la description, le rendu et la touche des six rituels
    visibles, dans l'ordre de l'onglet Rituels.
    Couche : fonctions (rituels/).
-   Données : rien lu ni écrit : une liste de rituels, chacun avec ses fonctions de rendu.
+   Données : rien lu ni écrit : une liste de rituels, chacun avec ses fonctions de rendu (« ajuster » : redessiner quand la largeur de l'écran change).
    Accroches : inscrit auprès de l'onglet (Rituels.inscrire, inscrireArret, inscrireOubli) les onglets, l'organisation,
      la progression, l'arrêt des minuteurs et l'oubli des tirages ; auprès des problèmes (Probleme.inscrire) leur
      tirage et leur manipulation : le seul module qui les connaît tous, sans qu'aucun ne l'importe.
@@ -43,6 +43,7 @@ const RITUELS = [
     desc: "Reconnaissance de quantités et représentations, surtout en GS/CP ; à activer selon les objectifs",
     rendre: () => Rituels.rendreFlash(),
     touche: (/** @type {boolean} */ avant) => (avant ? Rituels.touche() : null),
+    ajuster: () => Rituels.afficherCarte(), // les boîtes de dix sont mesurées sur la carte
   },
   {
     id: "nombre",
@@ -66,6 +67,7 @@ const RITUELS = [
     nom: "Mot et phrase du jour",
     desc: "En cursive, avec un défi adapté au niveau",
     rendre: () => Rituels.rendreMot(),
+    ajuster: () => Rituels.afficherMots(), // les lignes d'écriture ont la largeur de leur carte
   },
   {
     id: "pb",

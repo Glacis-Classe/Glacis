@@ -4,17 +4,17 @@
     "CE1"
   ],
   "niveau": {
+    "Alice": "CE1",
+    "Emma": "CE1",
+    "Farid": "CE1",
+    "Gaëlle": "CE1",
+    "Inès": "CE1",
+    "Kenza": "CE1",
     "Maëlle": "CE1",
-    "Nolan": "CE1",
     "Olivia": "CE1",
-    "Paul": "CE1",
     "Rayan": "CE1",
     "Rosa": "CE1",
     "Salomé": "CE1",
-    "Théo": "CE1",
-    "Ulysse": "CE1",
-    "Victoire": "CE1",
-    "Yanis": "CE1",
-    "Zélie": "CE1"
+    "Théo": "CE1"
   }
 }

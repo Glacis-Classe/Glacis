@@ -1,13 +1,14 @@
-/* Numération, manipulation quand on compare : un couloir par nombre, à sa couleur, en face de sa ligne du tableau, avec sa
+/* Numération, manipulation quand les nombres sont séparés : un couloir par nombre, à sa couleur, en face de sa ligne du tableau, avec sa
    légende (« 47 = 4 dizaines et 7 unités ») ; une dizaine ou une unité glissée dans un autre couloir prend tout de suite
    la couleur (et la représentation) du nombre au-dessus duquel elle passe, et les deux nombres suivent quand on la lâche.
    Couche : fonctions (tableaux/).
    Données : lit et écrit l'état de la manipulation (prefs.tableau.maths.manip), par manipulation-nombres.js.
    Accroches : aucune.
    Pourquoi ainsi : c'est la place du couloir qui rattache un élément, comme une ligne du tableau de numération ; rien à
-     choisir avant de glisser. Membres ajoutés à Manip par declarerPartie. */
+     choisir avant de glisser. La légende du troisième nombre dit d'abord la collection (« 3 dizaines et 12 unités »), et le
+     nombre seulement une fois le paquet fait. Membres ajoutés à Manip par declarerPartie. */
 import { el, html } from "../coeur/page.js";
-import { collectionEnMots } from "./comparaison-nombres.js";
+import { collectionEnMots } from "./collection-en-mots.js";
 import { Manip } from "./manipulation.js";
 import { couleurDuNombre } from "./styles-des-nombres.js";
 import { Tableau } from "./tableaux.js";
@@ -31,8 +32,9 @@ const membresDesCouloirs = {
       largeur = this.largeurDeLaLegende(zone);
     nombres.forEach((nombre, place) => {
       const motsHtml = collectionEnMots(this.comptes(this.elementsDuNombre(place))),
+        nombreHtml = Tableau.echangeAFaire(place) ? "" : html`<b>${nombre.toLocaleString("fr-FR")}</b>`,
         legende = largeur
-          ? html`<div class="legendeDuCouloir" style="width:${largeur}px"><b>${nombre.toLocaleString("fr-FR")}</b><small>${motsHtml}</small></div>`
+          ? html`<div class="legendeDuCouloir" style="width:${largeur}px">${nombreHtml}<small>${motsHtml}</small></div>`
           : "",
         couloir = el(
           "div",

@@ -1,0 +1,139 @@
+{
+  "exclus": [],
+  "semaines": {
+    "2026-10-05": {
+      "distrib": [
+        "Adam",
+        "Diane"
+      ],
+      "ramass": [
+        "Iris",
+        "Mona"
+      ],
+      "rang": [
+        "Bérénice",
+        "Flora"
+      ],
+      "effaceur": [
+        "Lina"
+      ],
+      "facteur": [
+        "Amine",
+        "Élio"
+      ],
+      "date": [
+        "Ismaël"
+      ]
+    },
+    "2026-10-12": {
+      "distrib": [
+        "Clara",
+        "Gabin"
+      ],
+      "ramass": [
+        "Lucas",
+        "Anouk"
+      ],
+      "rang": [
+        "Ethan",
+        "Jade"
+      ],
+      "effaceur": [
+        "Sacha"
+      ],
+      "facteur": [
+        "Côme",
+        "Hélène"
+      ],
+      "date": [
+        "Malo"
+      ]
+    },
+    "2026-11-02": {
+      "distrib": [
+        "Flora",
+        "Lina"
+      ],
+      "ramass": [
+        "Amine",
+        "Élio"
+      ],
+      "rang": [
+        "Ismaël",
+        "Noémie"
+      ],
+      "effaceur": [
+        "Clara"
+      ],
+      "facteur": [
+        "Gabin",
+        "Lucas"
+      ],
+      "date": [
+        "Anouk"
+      ]
+    },
+    "2026-11-09": {
+      "distrib": [
+        "Ismaël",
+        "Noémie"
+      ],
+      "ramass": [
+        "Clara",
+        "Gabin"
+      ],
+      "rang": [
+        "Lucas",
+        "Anouk"
+      ],
+      "effaceur": [
+        "Ethan"
+      ],
+      "facteur": [
+        "Jade",
+        "Sacha"
+      ],
+      "date": [
+        "Côme"
+      ]
+    }
+  },
+  "postes": [
+    {
+      "id": "distrib",
+      "nom": "Distributeurs",
+      "nombre": 2,
+      "icone": "distrib"
+    },
+    {
+      "id": "ramass",
+      "nom": "Ramasseurs",
+      "nombre": 2,
+      "icone": "panier"
+    },
+    {
+      "id": "rang",
+      "nom": "Chefs de rang",
+      "nombre": 2,
+      "icone": "rang"
+    },
+    {
+      "id": "effaceur",
+      "nom": "Effaceur du tableau",
+      "nombre": 1,
+      "icone": "gomme"
+    },
+    {
+      "id": "facteur",
+      "nom": "Facteurs",
+      "nombre": 2,
+      "icone": "lettre"
+    },
+    {
+      "id": "date",
+      "nom": "Date",
+      "nombre": 1,
+      "icone": "calendrier"
+    }
+  ]
+}

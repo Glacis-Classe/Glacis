@@ -171,6 +171,12 @@ F_NUM = [
         ],
         ["[data-forme-paquet]"],
     ),
+    (
+        "additionner-gris",
+        "Un seul nombre : « Additionner » dit qu'il en faut un deuxième",
+        [{"toucher": "#acAdditionner"}],
+        ["#acAdditionner"],
+    ),
     ("forme-paquet", "Forme du tracé du paquet", [{"clic": "#acPaquet"}, {"clic": '[data-forme-paquet="ovale"]'}], []),
     (
         "casser",
@@ -2878,6 +2884,13 @@ F_NUMR = [
         [".formesDeTrace [data-forme-paquet]"],
     ),
     (
+        "retour-additionner",
+        "Après « Additionner », garder l'outil",
+        [{"cocher": '[data-retour-outils="additionner"]'}],
+        ['[data-retour-outils="additionner"]'],
+        "Tableau.prefs().maths.retourOutils?.additionner !== false",
+    ),
+    (
         "retour-paquet",
         "Revenir au déplacement après « Faire un paquet »",
         [{"cocher": '[data-retour-outils="paquet"]'}],
@@ -3221,6 +3234,11 @@ from inventaire_tableaux import ECRANS_TABLEAUX, FONCTIONS_TABLEAUX
 
 ECRANS.update(ECRANS_TABLEAUX)
 FONCTIONS += [fonction for e, liste in FONCTIONS_TABLEAUX.items() for fonction in fonctions(e, liste)]
+# La journée : les consignes en grand (tests/inventaire_journee.py)
+from inventaire_journee import ECRANS_JOURNEE, FONCTIONS_JOURNEE
+
+ECRANS.update(ECRANS_JOURNEE)
+FONCTIONS += [fonction for e, liste in FONCTIONS_JOURNEE.items() for fonction in fonctions(e, liste)]
 # L'Atelier (tests/inventaire_atelier.py)
 from inventaire_atelier import ECRANS_ATELIER, FONCTIONS_ATELIER
 

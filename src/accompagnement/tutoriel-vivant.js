@@ -2,6 +2,7 @@
    gestes, du plus simple (lundi) au plus précis (vendredi) ; un halo montre où toucher, un tampon marque ce qui est réussi.
    · TutorielVivant.installer(options) : lit la liste, pose la bulle au-dessus du ruban, écoute les gestes ;
    · TutorielVivant.montrer(ecran) : ouvre la bulle (« accueil », « geste », « inventee ») ;
+   · TutorielVivant.montrerLesClasses() : le choix de la classe, celle d'où l'on vient enfoncée ;
    · TutorielVivant.montrerLeJour(date) : le premier geste à faire de ce jour ;
    · TutorielVivant.jours et .cransDuJourHtml(date), .compte() : ce que le ruban affiche.
    Couche : haut (accompagnement/). Emploie ses trois parties (tutoriel-vivant-reussite.js, -guide.js, -bulle.js), la classe de
@@ -12,9 +13,11 @@
    Pourquoi ainsi : la liste est à part du code. Pour suivre une nouvelle version, ajouter un geste ou corriger une phrase, on
      change ce fichier, pas ce module (classe-de-demonstration/LISEZ-MOI.md). */
 import { ClasseDeDemonstration } from "./classe-de-demonstration.js";
+import { TUTO_VIVANT } from "./classes-quittees.js";
 import { bulleHtml, cransHtml } from "./tutoriel-vivant-bulle.js";
 import { aideDuMoment, elementsDessines, fermerLesFenetres, Halo, nePasCouvrir } from "./tutoriel-vivant-guide.js";
-import { gestesConnus, gestesReussis, gesteSuivant, nouvelAvancement } from "./tutoriel-vivant-reussite.js";
+import { parcoursDeLaListe } from "./tutoriel-vivant-parcours.js";
+import { gestesReussis, gesteSuivant, nouvelAvancement } from "./tutoriel-vivant-reussite.js";
 import { ApresGeste } from "../coeur/apres-geste.js";
 import { EN_LIGNE } from "../coeur/edition.js";
 import { el, html } from "../coeur/page.js";
@@ -23,14 +26,16 @@ import { typographieFrancaise } from "../coeur/temps.js";
 /** @typedef {import("./tutoriel-vivant-reussite.js").Geste} Geste */
 /** @typedef {import("./tutoriel-vivant-bulle.js").Tutoriel} Tutoriel */
 /** @typedef {import("./tutoriel-vivant-bulle.js").EcranDuTutoriel} EcranDuTutoriel */
-/** Ce que le tutoriel demande au ruban : aller à un jour, se redessiner, quitter, tout remettre à neuf.
- *  @typedef {{allerAuJour: (date: string) => Promise<void>, redessiner: () => void, quitter: () => void,
- *    remettreANeuf: () => void}} GestesDuRuban */
+/** @typedef {import("./tutoriel-vivant-parcours.js").ListeDesGestes} ListeDesGestes */
+/** Ce que le tutoriel demande au ruban : aller à un jour, changer de classe, se redessiner, quitter, tout remettre à neuf.
+ *  @typedef {{allerAuJour: (date: string) => Promise<void>, changerDeClasse: (classe: string) => Promise<void>,
+ *    redessiner: () => void, quitter: () => void,
+ *    remettreANeuf: (tuto?: string) => void}} GestesDuRuban */
 
 /** Le dernier passage du halo : après l'ouverture animée d'une fenêtre (ms). */
 const APRES_LES_ANIMATIONS = 800;
 
-/** La liste posée à côté de la page en ligne, ou rien : hors ligne, absente ou illisible. @returns {Promise<Tutoriel | null>} */
+/** La liste posée à côté de la page en ligne, ou rien : hors ligne, absente ou illisible. @returns {Promise<ListeDesGestes | null>} */
 async function listeACoteDeLaPage() {
   if (!EN_LIGNE || location.protocol === "file:") return null;
   try {
@@ -54,8 +59,10 @@ function repond(touche, selecteur) {
 
 /** Le tutoriel vivant de la page de démonstration. */
 const TutorielVivant = {
-  /** @type {Tutoriel | null} */
+  /** Le tutoriel de la classe ouverte. @type {Tutoriel | null} */
   tutoriel: null,
+  /** Ceux de toutes les classes, le CP d'abord. @type {Tutoriel[]} */
+  parcours: [],
   /** @type {GestesDuRuban | null} */
   ruban: null,
   /** @type {HTMLElement | null} */
@@ -63,6 +70,8 @@ const TutorielVivant = {
   avancement: nouvelAvancement(),
   /** @type {EcranDuTutoriel} */
   ecran: "replie",
+  /** La classe à montrer choisie ; aucune à la première ouverture : le visiteur n'a encore rien choisi. */
+  choisie: "",
   /** @type {Geste | null} */
   enCours: null,
   aide: "",
@@ -73,12 +82,16 @@ const TutorielVivant = {
   _minuterie: 0,
 
   /** Lit la liste, pose la bulle (repliée) et écoute les gestes du visiteur.
-   *  @param {GestesDuRuban} ruban @returns {Promise<HTMLElement>} la bulle, à poser au-dessus du ruban */
-  async installer(ruban) {
+   *  @param {GestesDuRuban} ruban @param {{classe?: string, faits?: string[], enCours?: string}} [reprise] la classe ouverte, et où
+   *    le visiteur en était @returns {Promise<HTMLElement>} la bulle, à poser au-dessus du ruban */
+  async installer(ruban, { classe, faits, enCours } = {}) {
     const liste = (await listeACoteDeLaPage()) ?? (await ClasseDeDemonstration.tutorielVivant()),
       bulle = el("section", { id: "tutoVivant", class: "tutoVivant", "aria-label": "Tutoriel vivant", hidden: "" });
-    this.tutoriel = { ...liste, gestes: gestesConnus(liste.gestes) };
-    this.enCours = this.tutoriel.gestes[0];
+    this.parcours = parcoursDeLaListe(liste, await ClasseDeDemonstration.autresClasses());
+    const tutoriel = this.parcours.find(parcours => parcours.classe === classe) ?? this.parcours[0];
+    this.tutoriel = tutoriel;
+    this.avancement.faits = new Set(faits);
+    this.enCours = tutoriel.gestes.find(({ id }) => id === enCours) ?? tutoriel.gestes[0];
     this.ruban = ruban;
     this.bulle = bulle;
     bulle.addEventListener("click", evenement => this.repondre(/** @type {Element} */ (evenement.target)));
@@ -114,6 +127,11 @@ const TutorielVivant = {
     this.liste = false;
     this.dessiner();
   },
+  /** Le choix de la classe, rouvert depuis le ruban. */
+  montrerLesClasses() {
+    this.choisie = this.tutoriel?.classe ?? "";
+    this.montrer("accueil");
+  },
   /** Ouvre la bulle si elle est repliée, la replie sinon. */
   basculer() {
     const { faits, total } = this.compte();
@@ -129,29 +147,45 @@ const TutorielVivant = {
   },
   /** Dessine la bulle, puis le halo. */
   dessiner() {
-    const { bulle, tutoriel, enCours, ecran, aide, guide, liste } = this;
+    const { bulle, tutoriel, parcours, choisie, enCours, ecran, aide, guide, liste } = this;
     if (!bulle || !tutoriel || !enCours) return;
     bulle.hidden = ecran === "replie";
     bulle.dataset.ecran = ecran;
-    bulle.innerHTML = html`${bulleHtml({ tutoriel, faits: this.avancement.faits, ecran, enCours, aide, guide, liste })}`;
+    bulle.innerHTML = html`${bulleHtml({ tutoriel, parcours, choisie, faits: this.avancement.faits, ecran, enCours, aide, guide, liste })}`;
     this.guider();
   },
   /** Ce que fait un bouton de la bulle. @param {Element} touche */
   repondre(touche) {
-    const bouton = /** @type {HTMLElement | null} */ (touche.closest("[data-tuto], [data-geste]"));
+    const bouton = /** @type {HTMLElement | null} */ (touche.closest("[data-tuto], [data-geste], [data-classe]"));
     if (!bouton) return;
-    const { tuto, geste } = bouton.dataset;
-    if (geste) this.choisir(this.tutoriel?.gestes.find(({ id }) => id === geste));
-    else if (tuto === "commencer" || tuto === "reprendre") this.montrer("geste");
-    else if (tuto === "replier") this.montrer("replie");
-    else if (tuto === "suivant") this.passerAuSuivant();
-    else if (tuto === "quitter") this.ruban?.quitter();
-    else if (tuto === "recommencer") this.ruban?.remettreANeuf();
-    else {
-      if (tuto === "guider") this.guide = !this.guide;
-      else this.liste = !this.liste;
-      this.dessiner();
-    }
+    const { tuto, geste, classe } = bouton.dataset;
+    if (classe) this.choisirLaClasse(classe);
+    else if (geste) this.choisir(this.tutoriel?.gestes.find(({ id }) => id === geste));
+    else if (tuto) this.boutonsDeLaBulle[tuto]?.();
+  },
+  /** Ce que fait chaque bouton [data-tuto]. @returns {Record<string, () => void>} */
+  get boutonsDeLaBulle() {
+    return {
+      commencer: () => this.montrer("geste"),
+      reprendre: () => this.montrer("geste"),
+      replier: () => this.montrer("replie"),
+      suivant: () => this.passerAuSuivant(),
+      quitter: () => this.ruban?.quitter(),
+      recommencer: () => this.ruban?.remettreANeuf(TUTO_VIVANT),
+      guider: () => {
+        this.guide = !this.guide;
+        this.dessiner();
+      },
+      liste: () => {
+        this.liste = !this.liste;
+        this.dessiner();
+      },
+    };
+  },
+  /** La classe choisie à l'accueil : ses gestes, tout de suite si c'est la classe ouverte. @param {string} classe */
+  choisirLaClasse(classe) {
+    if (classe === this.tutoriel?.classe) this.montrer("geste");
+    else this.ruban?.changerDeClasse(classe);
   },
   /** Affiche un geste, la place nette ; s'il est d'un autre jour, la classe y va d'abord. @param {Geste | undefined} geste */
   async choisir(geste) {
@@ -207,8 +241,15 @@ const TutorielVivant = {
     this.aide = typographieFrancaise(trouvee?.aide.geste ?? "");
     const phrase = bulle.querySelector(".tutoAide");
     if (phrase && phrase.textContent !== this.aide) phrase.textContent = this.aide;
-    nePasCouvrir(bulle, trouvee?.element, enCours.aVoir ? document.querySelector(enCours.aVoir) : null);
-    if (trouvee) Halo.poser(trouvee.element, bulle);
+    this.placer(bulle, trouvee?.element);
+  },
+  /** Met la bulle là où elle ne cache rien d'utile, et le halo sur le bouton à toucher.
+   *  @param {HTMLElement} bulle @param {HTMLElement} [cible] */
+  placer(bulle, cible) {
+    const geste = this.ecran === "geste" ? this.enCours : null,
+      aVoir = geste?.aVoir ? document.querySelector(geste.aVoir) : null;
+    nePasCouvrir(bulle, cible, aVoir, geste ? `${geste.id} ${this.aide}` : "");
+    if (cible) Halo.poser(cible, bulle);
     else Halo.retirer();
   },
 };

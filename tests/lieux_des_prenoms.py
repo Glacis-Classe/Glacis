@@ -194,6 +194,8 @@ SANS_PRENOM = {
     *("prefs.preparerBilanOuvert", "prefs.preparerMasques", "prefs.priseEnMain", "prefs.raccourcis"),
     *("prefs.rappelsOnglet", "prefs.rappelsVolume", "prefs.rituelsMasques", "prefs.tableauxMasques"),
     *("prefs.rituelsMasquesAvantRegroupement", "prefs.transition"),
+    # le volet d'autonomie : les niveaux ont changé de côté (vrai ou faux)
+    "prefs.voletDAutonomie",
     # le code de protection, les mises à jour, les sauvegardes ; un jour tenu par un remplaçant (vrai ou faux)
     *(
         "prefs.codeHash",

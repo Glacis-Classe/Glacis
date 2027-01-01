@@ -420,20 +420,18 @@ ECRAN_NOMBRES = {
             "attendre": 900,
         }
     ],
-    "zones": [".pastillesDesNombres", ".bandeauDesNombres"],
+    "zones": [".pastillesDesNombres", ".separationDesNombres"],
     "hors": [],
     "etat": """(() => { const m = Tableau.prefs().maths, q = x => document.querySelector(x);
- return { nombres: Tableau.nombres(), actif: Tableau.nombreActif(), action: Tableau.actionDesNombres(),
-  reponse: (q('.reponseDuBandeau')?.textContent || '').replace(/\\s+/g, ' ').trim(), phrase: (q('.phraseDuBandeau')?.textContent || '').trim(),
+ return { nombres: Tableau.nombres(), actif: Tableau.nombreActif(), outil: Manip.mode,
   couloirs: [...document.querySelectorAll('.couloirDuNombre')].map(c => c.style.getPropertyValue('--couleur-du-nombre')),
   elements: Tableau.nombres().map((_, place) => Manip.elementsDuNombre(place).length), choisis: Manip.choisis.size,
   hauteurDesUnites: (hauts => Math.round(20 * (Math.max(...hauts) - Math.min(...hauts))))(Manip.etat().items.filter(b => b.rang === 'u').map(b => b.y)),
-  addition: Tableau.additionMontree(), lignes: document.querySelectorAll('.ligneNumeration').length,
+  lignes: document.querySelectorAll('.ligneNumeration').length, ecrits: [...document.querySelectorAll('.tableauNumerationNombre')].map(l => [...l.querySelectorAll('input')].map(c => c.value).join('|')),
   formes: Tableau.nombres().map((_, place) => Manip.styleDe(Manip.elementsDuNombre(place)[0] || { nombre: place }).repr),
   differentes: !!m.representationsDifferentes, styles: m.stylesDesNombres || null }; })()""",
 }
-ADDITIONNER = {"clic": "[data-additionner-les-nombres]"}
-COMPARER = {"clic": "[data-comparer-les-nombres]", "prep": True}
+SEPARER = {"clic": "#boutonSeparerNombres", "prep": True}
 UNITES_CHOISIES = {
     "js": "Manip.choisis = new Set(Manip.etat().items.filter(b => b.rang === 'u').map(b => b.id)); Tableau.majNombre()",
     "prep": True,
@@ -463,24 +461,21 @@ F_NOMBRES = [
         "couloir",
         "Glisser une dizaine dans le couloir d'un autre nombre",
         [
-            COMPARER,
+            SEPARER,
             {"glisser": {"de": "#surfaceDuTableau .pieceManipulable[data-rang-piece=d] >> nth=0", "dx": 0, "dy": 190}},
         ],
         [],
     ),
     ("retirer", "Retirer le nombre choisi", [{"clic": "[data-retirer-nombre]", "attendre": 500}], []),
     ("troisieme", "Ajouter un troisième nombre", [{"clic": "#boutonAjouterNombre", "attendre": 500}], []),
-    ("additionner", "Additionner : écrit l'addition, la somme reste cachée", [ADDITIONNER], []),
-    ("comparer", "Comparer : le signe reste caché", [{"clic": "[data-comparer-les-nombres]"}], []),
-    ("reponse", "Montrer le signe et sa phrase", [COMPARER, {"clic": "[data-montrer-la-reponse]"}], []),
-    ("reunir", "Réunir tous les nombres", [{"clic": "#acReunir", "attendre": 500}], []),
+    ("separer", "Séparer : une bande par nombre", [{"clic": "#boutonSeparerNombres"}], []),
+    ("additionner-outil", "Prendre l'outil « Additionner »", [{"clic": "#acAdditionner", "attendre": 500}], []),
     (
-        "reunir-la-selection",
-        "Réunir seulement les éléments sélectionnés",
-        [UNITES_CHOISIES, {"clic": "#acReunir", "attendre": 500}],
+        "additionner-la-selection",
+        "Additionner les éléments sélectionnés",
+        [UNITES_CHOISIES, {"clic": "#acAdditionner", "attendre": 500}],
         [],
     ),
-    ("somme", "Montrer la somme", [{**ADDITIONNER, "prep": True}, {"clic": "[data-montrer-la-reponse]"}], []),
     (
         "differentes",
         "Une forme différente pour chaque nombre",

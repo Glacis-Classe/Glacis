@@ -15,8 +15,8 @@
         "pas": null,
         "lignes": {
           "0": "v  v  v  v",
-          "1": "va  ve  vi  vo  vu",
-          "2": "le vélo  la rive"
+          "1": "va  va  va",
+          "2": "vélo  vélo"
         }
       }
     }

@@ -1,10 +1,11 @@
 /* La classe de démonstration : une vraie classe fictive de CP, avec sa semaine du 9 au 13 novembre 2026, à n'importe quel moment de
    cette semaine. Son dossier est écrit dans classe-de-demonstration/ (dépôt), rangé comme celui d'une vraie classe, et voyage
    compressé dans la page.
-   · ClasseDeDemonstration.dossier(instant)         : le dossier en mémoire, tel qu'il est à ce moment de la semaine ;
+   · ClasseDeDemonstration.dossier(instant, options) : le dossier en mémoire d'une classe, à ce moment de sa semaine ;
    · ClasseDeDemonstration.allerA(dossier, instant) : le même dossier avance (ou recule) jusqu'à un autre moment ; le
      lundi suivant, la classe a deux niveaux ;
-   · ClasseDeDemonstration.jours()                  : les jours d'école de la semaine (« 2026-11-09 »…) ;
+   · ClasseDeDemonstration.changements(dossier)     : ce que le visiteur a changé dans la classe qu'il quitte ;
+   · ClasseDeDemonstration.jours()                  : les jours d'école de la semaine du CP (« 2026-11-09 »…) ;
    · ClasseDeDemonstration.tutorielVivant()         : la liste des gestes à faire pendant cette semaine.
    Couche : haut (accompagnement/). Emploie dossier-en-memoire.js et page.js (paquetDeLaPage) ; employé par
      demonstration.js, qui montre le ruban et règle l'horloge.
@@ -15,15 +16,18 @@
    Pourquoi ainsi : une seule version de chaque jour est écrite, celle du soir ; le matin s'en déduit, en ne gardant que
      ce qui est déjà fini. Et ce que le visiteur a changé lui-même reste, quand il passe au jour suivant. La classe à deux
      niveaux vit dans une copie du dossier : en la quittant, le visiteur retrouve la sienne comme il l'a laissée. */
+import { changements } from "./classes-quittees.js";
 import { DossierMemoire } from "./dossier-en-memoire.js";
 import { paquetDeLaPage } from "../coeur/page.js";
 import { minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 
 /** Un fichier du paquet : un texte, ou des octets écrits en base64 (PDF). @typedef {string | {base64: string}} FichierDuPaquet */
-/** Le paquet : le dossier de la classe, par jour les fichiers de ce soir-là, ceux de la classe à deux niveaux, et le
- *  tutoriel vivant. @typedef {{dossier: Record<string, FichierDuPaquet>, semaine: Record<string, Record<string, FichierDuPaquet>>,
- *  coursDouble: Record<string, Record<string, string>>,
- *  tutorielVivant: import("./tutoriel-vivant-bulle.js").Tutoriel}} Paquet */
+/** Une classe : son dossier, par jour les fichiers de ce soir-là, et ceux des jours où elle passe à deux niveaux.
+ *  @typedef {{dossier: Record<string, FichierDuPaquet>, semaine: Record<string, Record<string, FichierDuPaquet>>,
+ *  coursDouble: Record<string, Record<string, string>>}} ClasseDuPaquet */
+/** Le paquet : la classe de CP, les autres par leur nom, et le tutoriel vivant.
+ *  @typedef {ClasseDuPaquet & {autresClasses: Record<string, ClasseDuPaquet>,
+ *  tutorielVivant: import("./tutoriel-vivant-parcours.js").ListeDesGestes}} Paquet */
 /** @typedef {import("../eleves/eleves-et-appel.js").FichierDuJour} FichierDuJour */
 /** L'appel d'un jour, matin et après-midi. @typedef {NonNullable<FichierDuJour["appel"]>} AppelDuJour */
 /** Une activité prévue. @typedef {{id: string, titre: string, type: string, debut: string, fin: string}} ActivitePrevue */
@@ -39,6 +43,14 @@ const FIN_DE_LA_CLASSE = "16:30";
 let paquetLu = null;
 /** Le paquet de la page, lu une seule fois. @returns {Promise<Paquet>} */
 const lePaquet = () => (paquetLu ??= paquetDeLaPage("paquet-classe-de-demonstration").then(texte => JSON.parse(texte)));
+
+/** La classe ouverte, si ce n'est pas le CP. */
+let classeOuverte = "";
+/** Ce que le paquet dit de la classe ouverte. @returns {Promise<ClasseDuPaquet>} */
+async function laClasse() {
+  const paquet = await lePaquet();
+  return paquet.autresClasses[classeOuverte] ?? paquet;
+}
 
 /** Ce qu'il faut écrire pour un fichier du paquet. @param {FichierDuPaquet} fichier @returns {BlobPart} */
 function contenuDuFichier(fichier) {
@@ -96,10 +108,12 @@ function appelDuVisiteur(prevu, duVisiteur) {
  *  @param {FichierDuJour} prevu @param {?FichierDuJour} duVisiteur @returns {FichierDuJour} */
 function avecCeQueLeVisiteurANote(prevu, duVisiteur) {
   if (!duVisiteur) return prevu;
-  const sesEntrees = (duVisiteur.deroule?.journal || []).filter(entree => !entree.niveau),
-    journal = (prevu.deroule?.journal || []).map(
-      entree => sesEntrees.find(sienne => sienne.id === entree.id) || entree
-    ),
+  const sesEntrees = duVisiteur.deroule?.journal || [],
+    /* ce qu'il a noté pour un seul niveau complète l'entrée de toute la classe, sans la remplacer */
+    journal = (prevu.deroule?.journal || []).flatMap(entree => {
+      const siennes = sesEntrees.filter(sienne => sienne.id === entree.id);
+      return [siennes.find(sienne => !sienne.niveau) || entree, ...siennes.filter(sienne => sienne.niveau)];
+    }),
     appel = appelDuVisiteur(prevu.appel, duVisiteur);
   return {
     ...duVisiteur,
@@ -128,7 +142,7 @@ async function poserLeSuivi(dossier, date, instant, garder) {
     aujourdhui = texteDeLaDate(instant);
   if (date > aujourdhui && garder) return;
   if (date > aujourdhui) return dossier.retirer(chemin);
-  const { semaine, dossier: base } = await lePaquet(),
+  const { semaine, dossier: base } = await laClasse(),
     soir = JSON.parse(/** @type {string} */ (semaine[date][chemin]));
   let prevu = soir;
   if (date === aujourdhui) {
@@ -142,7 +156,7 @@ async function poserLeSuivi(dossier, date, instant, garder) {
 /** Pose un fichier qui change pendant la semaine (les métiers, les graphèmes étudiés), sauf si le visiteur l'a changé.
  *  @param {DossierMemoire} dossier @param {string} chemin @param {Date} instant */
 async function poserLeFichierDuMoment(dossier, chemin, instant) {
-  const { semaine, dossier: base } = await lePaquet(),
+  const { semaine, dossier: base } = await laClasse(),
     aCeMoment = (/** @type {Date} */ moment) => {
       const passes = Object.keys(semaine).filter(date => new Date(`${date}T${FIN_DE_LA_CLASSE}`) <= moment);
       return passes.map(date => semaine[date][chemin]).findLast(Boolean) || base[chemin];
@@ -187,15 +201,33 @@ function revenirAUnNiveau(dossier) {
 
 /** La classe de démonstration : son dossier et le moment de la semaine où il en est. */
 const ClasseDeDemonstration = {
-  /** Le dossier de la classe à un moment de sa semaine. @param {Date} instant @returns {Promise<DossierMemoire>} */
-  async dossier(instant) {
+  /** Le dossier d'une classe à un moment de sa semaine ; changes : ce que le visiteur y avait changé avant de la quitter.
+   *  @param {Date} instant @param {{classe?: string, changes?: import("./classes-quittees.js").Changements}} [options]
+   *  @returns {Promise<DossierMemoire>} */
+  async dossier(instant, { classe = "", changes } = {}) {
+    classeOuverte = classe;
     const dossier = new DossierMemoire("Classe de démonstration"),
-      { dossier: fichiers } = await lePaquet();
-    for (const [chemin, fichier] of Object.entries(fichiers)) dossier.poser(chemin, contenuDuFichier(fichier));
-    await this.allerA(dossier, instant, { garder: false });
+      { dossier: fichiers, coursDouble } = await laClasse();
+    for (const [chemin, fichier] of Object.entries({ ...fichiers, ...changes })) {
+      if (fichier === null) dossier.retirer(chemin);
+      else dossier.poser(chemin, contenuDuFichier(fichier));
+    }
+    const deuxNiveaux = coursDouble[texteDeLaDate(instant)];
+    if (!changes) await this.allerA(dossier, instant, { garder: false });
+    else if (deuxNiveaux) await passerADeuxNiveaux(dossier, deuxNiveaux);
     return dossier;
   },
-  /** Les jours d'école de la semaine, dans l'ordre. @returns {Promise<string[]>} */
+  /** Ce que le visiteur a changé dans la classe ouverte, pour la retrouver plus tard. Un jour à deux niveaux dans une
+   *  classe qui n'en a qu'un reprend depuis son début. @param {DossierMemoire} dossier */
+  async changements(dossier) {
+    revenirAUnNiveau(dossier);
+    return changements(dossier, (await laClasse()).dossier);
+  },
+  /** Les classes de la page, en plus du CP. @returns {Promise<string[]>} */
+  async autresClasses() {
+    return Object.keys((await lePaquet()).autresClasses);
+  },
+  /** Les jours d'école de la semaine du CP, dans l'ordre. @returns {Promise<string[]>} */
   async jours() {
     return Object.keys((await lePaquet()).semaine);
   },
@@ -207,7 +239,7 @@ const ClasseDeDemonstration = {
    *  en arrière : ces journées reprennent comme elles étaient).
    *  @param {DossierMemoire} dossier @param {Date} instant @param {{garder?: boolean}} [options] */
   async allerA(dossier, instant, { garder = true } = {}) {
-    const { semaine, coursDouble } = await lePaquet(),
+    const { semaine, coursDouble } = await laClasse(),
       aujourdhui = texteDeLaDate(instant);
     revenirAUnNiveau(dossier);
     await effacerLeTableau(dossier);

@@ -2,7 +2,8 @@
 (cahier journal Word préparé) retrouve les fichiers du dossier « documents » par leur nom exact (PDF, Word, image, dans
 un sous-dossier) ; ils deviennent cliquables dans le widget « Journée » de l'Accueil (bouton des pièces jointes au bout
 de la ligne) et dans « En ce moment » ; un document déjà joint à l'activité n'est pas montré deux fois ; un nom absent
-du dossier ne donne rien."""
+du dossier ne donne rien. Un document nommé d'un seul mot courant (« Problèmes ») ne se relie que s'il est cité comme un
+document."""
 
 import asyncio, base64
 from playwright.async_api import async_playwright
@@ -13,7 +14,13 @@ TYPE = """[{debut:'08:30',fin:'09:00',titre:'Rituels',type:'rituel',icone:'etoil
   {debut:'10:00',fin:'10:15',titre:'Récréation',type:'pause',icone:'balle'},{debut:'10:15',fin:'11:00',titre:'Maths',type:'maths',icone:'nombres'}]"""
 
 # les fichiers posés dans le dossier de test : chemin sous documents/
-FICHIERS = ["Maths - P2/S12.pdf", "Maths - P2/S12 bis.pdf", "Lecture/Lect - Rév B D G.pdf", "QLM/Guide QLM.docx"]
+FICHIERS = [
+    "Maths - P2/S12.pdf",
+    "Maths - P2/S12 bis.pdf",
+    "Lecture/Lect - Rév B D G.pdf",
+    "QLM/Guide QLM.docx",
+    "Maths - P2/Problèmes.pdf",
+]
 
 ECRIRE = """async ([chemin, contenu]) => { const morceaux = ('documents/' + chemin).split('/'), nom = morceaux.pop();
   let dossier = await navigator.storage.getDirectory(); for (const m of morceaux) dossier = await dossier.getDirectoryHandle(m, {create: true});
@@ -41,7 +48,7 @@ async def preparer_la_classe(page):
     await page.evaluate("Docs.indexer()")
     await page.evaluate("""(() => { const d = maintenant(), l = structuredClone(planComplet(d));
       l[1].contenu = 'Révisions b, d, g'; l[1].materiel = 'Ardoises\\nDocuments : Lect - Rév B D G, Guide QLM (capture à ajouter)\\n🧰 Outils Glacis : Tirage au sort';
-      l[3].contenu = 'S12 : comparer des nombres'; l[3].materiel = 'Fichier p. 50\\nDocuments : S12.pdf, Fiche introuvable';
+      l[3].contenu = 'S12 : comparer des nombres, puis résoudre des problèmes'; l[3].materiel = 'Fichier p. 50\\nDocuments : S12.pdf, Fiche introuvable';
       Apres.enregistrerPlan(d, l, true); afficherVue('journee'); })()""")
     await page.wait_for_timeout(500)
 
@@ -60,6 +67,10 @@ async def controler_les_documents_cites(page):
         await page.evaluate(PIECES) == [["Lecture", 2], ["Maths", 1]],
         f"boutons des pièces jointes de la journée : {await page.evaluate(PIECES)}",
     )
+    cite = await page.evaluate(
+        "documentsLies({materiel: 'Cahier, « Problèmes »', contenu: 'Résoudre des problèmes'}).map(d => d.chemin)"
+    )
+    verifier(cite == ["Maths - P2/Problèmes.pdf"], f"« Problèmes » cité entre guillemets : {cite}")
     # « En ce moment » (9 h 20 : Lecture) : un bouton par document cité
     boutons = await page.evaluate(
         "[...document.querySelectorAll('#ressourcesMaintenant .boutonDocumentCreneau')].map(b => b.textContent.trim())"

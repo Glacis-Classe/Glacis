@@ -28,7 +28,7 @@
           "fin": "09:00",
           "titre": "Calcul mental",
           "type": "maths",
-          "contenu": "Objectif : connaitre les compléments à 10.\n1. Jeu des mains (3 min) : je montre des doigts, la classe montre ce qui manque pour faire 10.\n2. Ardoise (6 min) : huit calculs à trous, réponse cachée puis levée au signal.\n3. Deux problèmes à l'oral (5 min) : « 6 enfants sont dans la cour, 4 arrivent. Combien sont-ils ? » puis « Il y a 10 manteaux, 3 sont tombés. Combien sont encore accrochés ? »\n4. Bilan (1 min) : la paire que l'on veut retenir ce soir.",
+          "contenu": "Objectif : connaitre les compléments à 10.\n1. Jeu des mains (3 min) : je montre des doigts, la classe montre ce qui manque pour faire 10.\n2. Ardoise (5 min) : huit calculs à trous, réponse cachée puis levée au signal.\n3. Trois problèmes à l'oral (6 min) : « 6 enfants sont dans la cour, 4 arrivent. Combien sont-ils ? » ; « Il y a 10 manteaux, 3 sont tombés. Combien sont encore accrochés ? » ; « J'ai 7 crayons, il m'en faut 10. Combien m'en manque-t-il ? »\n4. Bilan (1 min) : la paire que l'on veut retenir ce soir.",
           "materiel": "Ardoises, feutres, boite de dix",
           "diff": "Garder la boite de dix et ses jetons sous les yeux ; donner aussi 20 comme total à ceux qui répondent sans compter.",
           "ressources": [
@@ -124,9 +124,9 @@
           "fin": "11:20",
           "titre": "Dictée et grammaire",
           "type": "francais",
-          "contenu": "Objectif : écrire les syllabes entendues ; reconnaitre une phrase.\n1. Dictée de syllabes (6 min) : va, vi, vou, ève, vré, sur l'ardoise, avec correction après chaque syllabe.\n2. Dictée de mots (4 min) : vélo, vol.\n3. La phrase (5 min) : je dis trois suites de mots, la classe montre le pouce si c'est une phrase ; on cherche la majuscule et le point.",
+          "contenu": "Objectif : écrire les syllabes entendues ; reconnaitre une phrase.\n1. Dictée de syllabes (6 min) : va, vi, vou, vol, vré, sur l'ardoise, avec correction après chaque syllabe.\n2. Dictée de mots (4 min) : vélo, olive.\n3. La phrase (5 min) : je dis trois suites de mots, la classe montre le pouce si c'est une phrase ; on cherche la majuscule et le point.",
           "materiel": "Ardoises, trois bandes de phrases",
-          "diff": "Fournir les lettres mobiles à trois élèves ; faire ajouter le mot olive aux plus à l'aise."
+          "diff": "Fournir les lettres mobiles à trois élèves ; faire ajouter le mot livre aux plus à l'aise."
         },
         {
           "id": "clun11200",
@@ -404,14 +404,14 @@
           "id": "cmar13550",
           "debut": "13:55",
           "fin": "14:30",
-          "titre": "La matière : faire fondre un glaçon",
+          "titre": "La matière : eau solide, eau liquide",
           "type": "sciences",
           "domaine": "sci",
           "ressources": [
             {
               "type": "fiche",
-              "id": "fp-sc-glacon",
-              "nom": "Faire fondre un glaçon"
+              "id": "fp-sc-eau",
+              "nom": "Eau solide, eau liquide"
             },
             {
               "type": "doc",
@@ -623,7 +623,7 @@
           "fin": "11:20",
           "titre": "Dictée et grammaire",
           "type": "francais",
-          "contenu": "Objectif : écrire des mots avec « ch » ; choisir le ou la.\n1. Dictée de syllabes (4 min) : cha, chou, che, ruche.\n2. Dictée de mots (5 min) : chou, riche, vache.\n3. Le ou la (6 min) : je dis un nom, la classe répond le ou la ; on range dix étiquettes en deux colonnes.",
+          "contenu": "Objectif : écrire des mots avec « ch » ; choisir le ou la.\n1. Dictée de syllabes (4 min) : cha, chou, ché, chu.\n2. Dictée de mots (5 min) : chou, riche, vache.\n3. Le ou la (4 min) : je dis un nom, la classe répond le ou la ; on range dix étiquettes en deux colonnes.\n4. Les mots de la forêt (2 min) : je dis ce que c'est, la classe trouve le mot : sentier, clairière, tronc.",
           "materiel": "Ardoises, dix étiquettes de noms illustrées",
           "diff": "Fournir l'étiquette « ch » ; faire trouver cinq noms de plus pour chaque colonne."
         },
@@ -855,8 +855,8 @@
             },
             {
               "type": "doc",
-              "nom": "Problèmes.pdf",
-              "chemin": "documents/Maths/Problèmes.pdf"
+              "nom": "Problèmes en images.pdf",
+              "chemin": "documents/Maths/Problèmes en images.pdf"
             }
           ]
         },
@@ -866,7 +866,7 @@
           "fin": "11:20",
           "titre": "Dictée et grammaire",
           "type": "francais",
-          "contenu": "Objectif : écrire une phrase dictée ; distinguer un seul et plusieurs.\n1. Dictée (9 min) : Le chat a vu le chou. La phrase entière, puis mot par mot, puis entière.\n2. Un seul ou plusieurs (6 min) : je montre des images, la classe lève un doigt ou deux mains ; on compare « le chat » et « les chats » à l'oral.",
+          "contenu": "Objectif : écrire une phrase dictée ; distinguer un seul et plusieurs.\n1. Dictée (9 min) : Le chat a vu le chou. La phrase entière, puis mot par mot, puis entière.\n2. Un seul ou plusieurs (4 min) : je montre des images, la classe lève un doigt ou deux mains ; on compare « le chat » et « les chats » à l'oral.\n3. Les mots de la forêt (2 min) : trois élèves disent une phrase avec feuillage, mousse ou sentier.",
           "materiel": "Cahiers du jour, huit images",
           "diff": "Donner les mots de la phrase en étiquettes à remettre dans l'ordre ; transformer la phrase avec plusieurs chats, à l'oral."
         },
@@ -972,6 +972,140 @@
       ],
       "source": "Préparé dans Glacis",
       "maj": "2026-11-06T17:10:00"
+    },
+    "2026-11-19": {
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00",
+      "plan": [
+        {
+          "id": "cjeu08300",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels",
+          "type": "rituel",
+          "compte": "francais"
+        },
+        {
+          "id": "cjeu08450",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths"
+        },
+        {
+          "id": "cjeu09000",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Lecture",
+          "type": "francais"
+        },
+        {
+          "id": "cjeu09400",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Écriture",
+          "type": "francais"
+        },
+        {
+          "id": "cjeu10050",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "cjeu10200",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Maths",
+          "type": "maths"
+        },
+        {
+          "id": "cjeu11050",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Dictée et grammaire",
+          "type": "francais"
+        },
+        {
+          "id": "cjeu11200",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Compréhension et vocabulaire",
+          "type": "francais"
+        },
+        {
+          "id": "cjeu11450",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause"
+        },
+        {
+          "id": "cjeu13450",
+          "debut": "13:45",
+          "fin": "13:55",
+          "titre": "Lecture offerte",
+          "type": "francais"
+        },
+        {
+          "id": "cjeu13550",
+          "debut": "13:55",
+          "fin": "14:30",
+          "titre": "Maths : le plan de la classe",
+          "type": "maths",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fp-ma-plan",
+              "nom": "Se repérer sur le plan de la classe"
+            },
+            {
+              "type": "doc",
+              "nom": "Le plan de ma classe.pdf",
+              "chemin": "documents/Maths/Le plan de ma classe.pdf"
+            }
+          ]
+        },
+        {
+          "id": "cjeu14300",
+          "debut": "14:30",
+          "fin": "15:10",
+          "titre": "EPS",
+          "type": "eps",
+          "lieu": "Cour"
+        },
+        {
+          "id": "cjeu15100",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "cjeu15250",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "Anglais",
+          "type": "anglais"
+        },
+        {
+          "id": "cjeu15500",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "La matière",
+          "type": "sciences",
+          "domaine": "sci"
+        },
+        {
+          "id": "cjeu16200",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "compte": "francais"
+        }
+      ]
     }
   },
   "imports": {},

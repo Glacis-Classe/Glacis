@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "lecture",
+  "prefs": {
+    "type": "lecture",
+    "lecture": {
+      "mode": "ecrites",
+      "couleurs": 0,
+      "ponts": false,
+      "muettes": false,
+      "eFinal": false,
+      "police": "script",
+      "taille": 3,
+      "interligne": 1.8,
+      "source": {
+        "type": "texte",
+        "nom": "Texte"
+      },
+      "vue": "page",
+      "texte": "Le verbe et son sujet\nLe vieux chien garde la maison.\nIl dort près du feu.\nDemain, les loups sortiront de la forêt.\nLe boulanger et sa fille ouvrent la boutique.\nLa neige des montagnes fondait au soleil.\nDans la cour jouent deux chats."
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:26:00"
+}

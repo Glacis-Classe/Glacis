@@ -1,0 +1,1244 @@
+{
+  "competences": [
+    {
+      "id": "fco1",
+      "disc": "francais",
+      "lib": "Comprendre un récit : ce qui est dit, ce qu'il faut deviner",
+      "dom": "Lecture — Comprendre des textes, des documents et des images",
+      "prog": "cm1-fr9",
+      "niv": "CM1",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "fac1",
+      "disc": "francais",
+      "lib": "Accorder dans le groupe nominal",
+      "dom": "Grammaire et orthographe",
+      "prog": "cm1-fr40",
+      "niv": "CM1",
+      "per": [
+        1,
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "fpr1",
+      "disc": "francais",
+      "lib": "Conjuguer au présent",
+      "dom": "Grammaire et orthographe",
+      "prog": "cm1-fr44",
+      "niv": "CM1",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "fvs1",
+      "disc": "francais",
+      "lib": "Trouver le verbe et son sujet",
+      "dom": "Grammaire et orthographe",
+      "prog": "cm1-fr35",
+      "niv": "CM1",
+      "per": [
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "fco2",
+      "disc": "francais",
+      "lib": "Dire l'essentiel d'un texte long",
+      "dom": "Lecture — Comprendre des textes, des documents et des images",
+      "prog": "cm2-fr5",
+      "niv": "CM2",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "fac2",
+      "disc": "francais",
+      "lib": "Accorder le sujet et le verbe",
+      "dom": "Grammaire et orthographe",
+      "prog": "cm2-fr34",
+      "niv": "CM2",
+      "per": [
+        1,
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "fob2",
+      "disc": "francais",
+      "lib": "Distinguer COD et COI",
+      "dom": "Grammaire et orthographe",
+      "prog": "cm2-fr29",
+      "niv": "CM2",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "mnb1",
+      "disc": "maths",
+      "lib": "Lire et écrire les nombres jusqu'à 9 999",
+      "dom": "Nombres entiers (jusqu'à 999 999)",
+      "prog": "cm1-ma2",
+      "niv": "CM1",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "mpb1",
+      "disc": "maths",
+      "lib": "Résoudre un problème à étapes",
+      "dom": "Résolution de problèmes et algèbre",
+      "prog": "cm1-ma25",
+      "niv": "CM1",
+      "per": [
+        1,
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "mfo1",
+      "disc": "maths",
+      "lib": "Multiplier par 10 et par 100",
+      "dom": "Calcul mental",
+      "prog": "cm1-ma18",
+      "niv": "CM1",
+      "per": [
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "mfr1",
+      "disc": "maths",
+      "lib": "Lire et représenter une fraction",
+      "dom": "Fractions",
+      "prog": "cm1-ma6",
+      "niv": "CM1",
+      "per": [
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "mnb2",
+      "disc": "maths",
+      "lib": "Comparer de grands nombres",
+      "dom": "Nombres entiers (jusqu'à 999 999 999)",
+      "prog": "cm2-ma2",
+      "niv": "CM2",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "mpb2",
+      "disc": "maths",
+      "lib": "Résoudre un problème à étapes",
+      "dom": "Résolution de problèmes et algèbre",
+      "prog": "cm2-ma17",
+      "niv": "CM2",
+      "per": [
+        1,
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "mdc2",
+      "disc": "maths",
+      "lib": "Passer d'une fraction décimale à un nombre à virgule",
+      "dom": "Nombres décimaux",
+      "prog": "cm2-ma8",
+      "niv": "CM2",
+      "per": [
+        2
+      ],
+      "coef": 1
+    },
+    {
+      "id": "hsg1",
+      "disc": "hg",
+      "lib": "Situer les grandes périodes sur une frise",
+      "dom": "Histoire",
+      "prog": "cm1-hg5",
+      "niv": "CM1",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "hrp2",
+      "disc": "hg",
+      "lib": "Expliquer les symboles de la République",
+      "dom": "Histoire",
+      "niv": "CM2",
+      "per": [
+        1
+      ],
+      "coef": 1
+    },
+    {
+      "id": "erl1",
+      "disc": "eps",
+      "lib": "Transmettre le témoin dans un relais",
+      "dom": "",
+      "per": [
+        2
+      ],
+      "coef": 1
+    }
+  ],
+  "evals": {
+    "fco1": {
+      "Amine": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-10-05"
+      },
+      "Basile": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Élio": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Fanny": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Gabin": {
+        "code": "PA",
+        "date": "2026-10-05"
+      },
+      "Iris": {
+        "code": "D",
+        "date": "2026-10-05"
+      },
+      "Jules": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Lina": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Malo": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Noémie": {
+        "code": "PA",
+        "date": "2026-10-05"
+      }
+    },
+    "fac1": {
+      "Amine": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Basile": {
+        "code": "NA",
+        "date": "2026-10-13"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Élio": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Fanny": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Gabin": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Iris": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Jules": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Lina": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Malo": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Noémie": {
+        "code": "PA",
+        "date": "2026-10-13"
+      }
+    },
+    "fpr1": {
+      "Amine": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Basile": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Élio": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Fanny": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Gabin": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Iris": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Jules": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Lina": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Malo": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Noémie": {
+        "code": "A",
+        "date": "2026-10-15"
+      }
+    },
+    "fvs1": {
+      "Amine": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Basile": {
+        "code": "PA",
+        "date": "2026-11-05"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Élio": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Fanny": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Gabin": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Iris": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Jules": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Lina": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Malo": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Noémie": {
+        "code": "PA",
+        "date": "2026-11-05"
+      }
+    },
+    "fco2": {
+      "Adam": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Bérénice": {
+        "code": "D",
+        "date": "2026-10-05"
+      },
+      "Côme": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Diane": {
+        "code": "D",
+        "date": "2026-10-05"
+      },
+      "Ethan": {
+        "code": "PA",
+        "date": "2026-10-05"
+      },
+      "Flora": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Hélène": {
+        "code": "D",
+        "date": "2026-10-05"
+      },
+      "Ismaël": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Jade": {
+        "code": "PA",
+        "date": "2026-10-05"
+      },
+      "Lucas": {
+        "code": "PA",
+        "date": "2026-10-05"
+      },
+      "Mona": {
+        "code": "A",
+        "date": "2026-10-05"
+      },
+      "Sacha": {
+        "code": "D",
+        "date": "2026-10-05"
+      }
+    },
+    "fac2": {
+      "Adam": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Bérénice": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Côme": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Diane": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Ethan": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Flora": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Hélène": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Ismaël": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Jade": {
+        "code": "A",
+        "date": "2026-10-13"
+      },
+      "Lucas": {
+        "code": "PA",
+        "date": "2026-10-13"
+      },
+      "Mona": {
+        "code": "D",
+        "date": "2026-10-13"
+      },
+      "Sacha": {
+        "code": "D",
+        "date": "2026-10-13"
+      }
+    },
+    "fob2": {
+      "Adam": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Bérénice": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Côme": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Diane": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Ethan": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Flora": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Hélène": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Ismaël": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Jade": {
+        "code": "D",
+        "date": "2026-10-15"
+      },
+      "Lucas": {
+        "code": "PA",
+        "date": "2026-10-15"
+      },
+      "Mona": {
+        "code": "A",
+        "date": "2026-10-15"
+      },
+      "Sacha": {
+        "code": "D",
+        "date": "2026-10-15"
+      }
+    },
+    "mnb1": {
+      "Amine": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-10-06"
+      },
+      "Basile": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Élio": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Fanny": {
+        "code": "D",
+        "date": "2026-10-06"
+      },
+      "Gabin": {
+        "code": "PA",
+        "date": "2026-10-06"
+      },
+      "Iris": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Jules": {
+        "code": "PA",
+        "date": "2026-10-06"
+      },
+      "Lina": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Malo": {
+        "code": "PA",
+        "date": "2026-10-06"
+      },
+      "Noémie": {
+        "code": "PA",
+        "date": "2026-10-06"
+      }
+    },
+    "mpb1": {
+      "Amine": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Basile": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Élio": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Fanny": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Gabin": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Iris": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Jules": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Lina": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Malo": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Noémie": {
+        "code": "PA",
+        "date": "2026-10-12"
+      }
+    },
+    "mfo1": {
+      "Amine": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-11-06"
+      },
+      "Basile": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Élio": {
+        "code": "PA",
+        "date": "2026-11-06"
+      },
+      "Fanny": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Gabin": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Iris": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Jules": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Lina": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Malo": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Noémie": {
+        "code": "A",
+        "date": "2026-11-06"
+      }
+    },
+    "mfr1": {
+      "Amine": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-11-06"
+      },
+      "Basile": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Clara": {
+        "code": "D",
+        "date": "2026-11-06"
+      },
+      "Élio": {
+        "code": "D",
+        "date": "2026-11-06"
+      },
+      "Fanny": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Gabin": {
+        "code": "NA",
+        "date": "2026-11-06"
+      },
+      "Iris": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Jules": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Lina": {
+        "code": "PA",
+        "date": "2026-11-06"
+      },
+      "Malo": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Noémie": {
+        "code": "D",
+        "date": "2026-11-06"
+      }
+    },
+    "mnb2": {
+      "Adam": {
+        "code": "D",
+        "date": "2026-10-06"
+      },
+      "Bérénice": {
+        "code": "D",
+        "date": "2026-10-06"
+      },
+      "Côme": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Diane": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Ethan": {
+        "code": "PA",
+        "date": "2026-10-06"
+      },
+      "Flora": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Hélène": {
+        "code": "D",
+        "date": "2026-10-06"
+      },
+      "Ismaël": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Jade": {
+        "code": "PA",
+        "date": "2026-10-06"
+      },
+      "Lucas": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Mona": {
+        "code": "A",
+        "date": "2026-10-06"
+      },
+      "Sacha": {
+        "code": "A",
+        "date": "2026-10-06"
+      }
+    },
+    "mpb2": {
+      "Adam": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Bérénice": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Côme": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Diane": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Ethan": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Flora": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Hélène": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Ismaël": {
+        "code": "D",
+        "date": "2026-10-12"
+      },
+      "Jade": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Lucas": {
+        "code": "PA",
+        "date": "2026-10-12"
+      },
+      "Mona": {
+        "code": "A",
+        "date": "2026-10-12"
+      },
+      "Sacha": {
+        "code": "D",
+        "date": "2026-10-12"
+      }
+    },
+    "mdc2": {
+      "Adam": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Bérénice": {
+        "code": "D",
+        "date": "2026-11-06"
+      },
+      "Côme": {
+        "code": "D",
+        "date": "2026-11-06"
+      },
+      "Diane": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Ethan": {
+        "code": "D",
+        "date": "2026-11-06"
+      },
+      "Flora": {
+        "code": "PA",
+        "date": "2026-11-06"
+      },
+      "Hélène": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Ismaël": {
+        "code": "D",
+        "date": "2026-11-06"
+      },
+      "Jade": {
+        "code": "A",
+        "date": "2026-11-06"
+      },
+      "Lucas": {
+        "code": "PA",
+        "date": "2026-11-06"
+      },
+      "Mona": {
+        "code": "PA",
+        "date": "2026-11-06"
+      },
+      "Sacha": {
+        "code": "A",
+        "date": "2026-11-06"
+      }
+    },
+    "hsg1": {
+      "Amine": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-10-08"
+      },
+      "Basile": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Élio": {
+        "code": "PA",
+        "date": "2026-10-08"
+      },
+      "Fanny": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Gabin": {
+        "code": "PA",
+        "date": "2026-10-08"
+      },
+      "Iris": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Jules": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Lina": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Malo": {
+        "code": "D",
+        "date": "2026-10-08"
+      },
+      "Noémie": {
+        "code": "A",
+        "date": "2026-10-08"
+      }
+    },
+    "hrp2": {
+      "Adam": {
+        "code": "PA",
+        "date": "2026-10-08"
+      },
+      "Bérénice": {
+        "code": "D",
+        "date": "2026-10-08"
+      },
+      "Côme": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Diane": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Ethan": {
+        "code": "D",
+        "date": "2026-10-08"
+      },
+      "Flora": {
+        "code": "D",
+        "date": "2026-10-08"
+      },
+      "Hélène": {
+        "code": "D",
+        "date": "2026-10-08"
+      },
+      "Ismaël": {
+        "code": "D",
+        "date": "2026-10-08"
+      },
+      "Jade": {
+        "code": "PA",
+        "date": "2026-10-08"
+      },
+      "Lucas": {
+        "code": "PA",
+        "date": "2026-10-08"
+      },
+      "Mona": {
+        "code": "A",
+        "date": "2026-10-08"
+      },
+      "Sacha": {
+        "code": "A",
+        "date": "2026-10-08"
+      }
+    },
+    "erl1": {
+      "Adam": {
+        "code": "PA",
+        "date": "2026-11-05"
+      },
+      "Amine": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Anouk": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Basile": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Bérénice": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Clara": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Côme": {
+        "code": "PA",
+        "date": "2026-11-05"
+      },
+      "Diane": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Élio": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Ethan": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Fanny": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Flora": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Gabin": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Hélène": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Iris": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Ismaël": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Jade": {
+        "code": "D",
+        "date": "2026-11-05"
+      },
+      "Jules": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Lina": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Lucas": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Malo": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Mona": {
+        "code": "A",
+        "date": "2026-11-05"
+      },
+      "Noémie": {
+        "code": "PA",
+        "date": "2026-11-05"
+      },
+      "Sacha": {
+        "code": "A",
+        "date": "2026-11-05"
+      }
+    }
+  },
+  "note": 0,
+  "niveaux": [
+    "CM1",
+    "CM2"
+  ],
+  "appr": {
+    "1": {
+      "Adam": {
+        "generale": "Un début d'année régulier. Adam travaille sérieusement ; relire la question avant de répondre l'aidera en résolution de problèmes.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Amine": {
+        "generale": "Amine cherche avec plaisir et explique clairement ses démarches. Très bon début de CM1.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Anouk": {
+        "generale": "Excellent début d'année. Anouk lit beaucoup, écrit avec soin et aide volontiers son groupe.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Basile": {
+        "generale": "Basile participe avec enthousiasme. Les accords demandent encore une relecture guidée : nous y travaillons chaque semaine.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Bérénice": {
+        "generale": "Une très belle maitrise des notions étudiées. Bérénice sait expliquer sans donner la réponse : une aide précieuse pour la classe.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Clara": {
+        "generale": "Clara est attentive et rigoureuse. Elle peut maintenant oser prendre la parole plus souvent.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Côme": {
+        "generale": "Côme a de bonnes idées à l'oral. Il doit prendre le temps de les écrire jusqu'au bout.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Diane": {
+        "generale": "Diane progresse avec régularité. Son cahier est soigné et ses lectures sont variées.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Élio": {
+        "generale": "Élio a trouvé son rythme de travail. Ses textes sont vivants ; la ponctuation est à consolider.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Ethan": {
+        "generale": "Ethan fait des efforts réels en lecture. En problèmes, dessiner un schéma l'aide à trouver la première étape.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Fanny": {
+        "generale": "Fanny travaille avec application. Elle gagne à commencer plus vite pour avoir le temps de finir.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Flora": {
+        "generale": "Flora est curieuse et volontaire. Les grands nombres sont bien compris ; les tables sont à revoir un peu chaque soir.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Gabin": {
+        "generale": "Gabin s'accroche et accepte de recommencer. Les fractions restent difficiles : nous les reprenons avec du matériel.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Hélène": {
+        "generale": "Remarquable début de CM2. Hélène cherche toujours une deuxième façon de faire.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Iris": {
+        "generale": "Iris lit avec expression et comprend finement les textes. Très bonne période.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Ismaël": {
+        "generale": "Ismaël raisonne bien et vérifie ses résultats. Il peut soigner davantage la présentation.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Jade": {
+        "generale": "Jade est à l'aise à l'oral et respecte la parole des autres. L'orthographe progresse.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Jules": {
+        "generale": "Jules travaille bien en équipe. Apprendre ses leçons en plusieurs fois l'aidera à les retenir.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Lina": {
+        "generale": "Lina ose davantage poser ses questions. En fractions, elle a besoin de voir et de plier avant d'écrire.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Lucas": {
+        "generale": "Lucas connait ses tables et calcule vite. Il lui reste à prendre le temps de lire les énoncés.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Malo": {
+        "generale": "",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Mona": {
+        "generale": "Mona a de l'imagination et écrit volontiers. Ses textes gagneront à être relus à voix haute.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Noémie": {
+        "generale": "Noémie est vive et généreuse. Une relecture en deux temps l'aide à repérer les accords.",
+        "disciplines": {},
+        "positionnements": {}
+      },
+      "Sacha": {
+        "generale": "Sacha suit les deux niveaux avec intérêt et répond juste. Un début de CM2 très solide.",
+        "disciplines": {},
+        "positionnements": {}
+      }
+    }
+  },
+  "lsu": {
+    "nombrePeriodes": 2
+  },
+  "reglages": {
+    "calquer": true
+  }
+}

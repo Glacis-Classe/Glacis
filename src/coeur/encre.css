@@ -69,6 +69,13 @@
   z-index: calc(var(--rf-z-dessus) + 1);
   pointer-events: none;
 }
+/* le volet ouvert garde sa place : on écrit sur l'écran de travail, pas sur les consignes (coeur/volet.css) */
+body.voletAGauche > .surcoucheCouche {
+  left: var(--bord-du-volet);
+}
+body.voletADroite > .surcoucheCouche {
+  right: calc(var(--place-de-la-navigation) + var(--bord-du-volet));
+}
 .surcoucheCouche .enToile.enVivant.prend {
   pointer-events: auto;
 }
@@ -142,6 +149,9 @@
 }
 body.pageModeTableauInteractif .capsuleDeSurcouche {
   display: flex;
+}
+body.voletAGauche > .capsuleDeSurcouche {
+  left: calc(var(--bord-du-volet) + 0.9rem);
 }
 /* sur les Tableaux, « Écrire » et « Projecteur » sont dans le dock : la capsule ne cache pas le coin du tableau (elle reste
    dans la présentation d'un PDF ouverte par-dessus) */

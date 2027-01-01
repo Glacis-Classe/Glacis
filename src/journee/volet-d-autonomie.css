@@ -1,0 +1,153 @@
+/* Les consignes dans le volet (volet-d-autonomie.js) : les morceaux de l'écran en grand (cours-double.css), resserrés sur un
+   tiers de page et lisibles du fond de la classe ; puis la languette. */
+.voletDAutonomie {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem 1.15rem 0.85rem;
+}
+/* plein écran de travail : l'heure (coeur/acces-rapides.css) reste en haut à droite de la page, au-dessus du niveau et du temps */
+body.focus.voletADroite .voletDAutonomie {
+  padding-top: 3rem;
+}
+.voletDAutonomie .autonomieEntete {
+  flex-wrap: wrap; /* l'heure passe dessous quand il ne reste pas la place d'un mot à côté du niveau */
+  gap: 0.3rem 0.6rem;
+}
+.voletDAutonomie .pastilleNiveau.grand {
+  padding: 0.1rem 0.7rem;
+  border-radius: var(--rf-r-s);
+  font-size: 1.7rem;
+}
+.voletDAutonomie .autonomieMention {
+  flex: 1 0 min-content;
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+.voletDAutonomie .tempsAutonomie {
+  flex: none;
+  margin-left: auto;
+  padding: 0.15rem 0.75rem;
+  font-size: 1.7rem;
+  white-space: nowrap;
+}
+.tempsEcouleDuVolet {
+  flex: none;
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: var(--rf-r-rond);
+  background: var(--soft);
+}
+.tempsEcouleDuVolet i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.voletDAutonomie .auTitre {
+  gap: 0.75rem;
+  font-size: 2.2rem;
+  line-height: 1.12;
+}
+.voletDAutonomie .autonomiePictogramme {
+  width: 3.3rem;
+  height: 3.3rem;
+  border-radius: var(--rf-r-m);
+  font-size: 2.1rem;
+}
+.voletDAutonomie .etapesAutonomie {
+  gap: 0.5rem;
+}
+.voletDAutonomie .etapesAutonomie li {
+  gap: 0.6rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--rf-r-m);
+  line-height: 1.15;
+}
+.voletDAutonomie .etapesAutonomie li::before {
+  width: calc(var(--taille-consigne, 2.2) * 1.05rem);
+  height: calc(var(--taille-consigne, 2.2) * 1.05rem);
+  font-size: calc(var(--taille-consigne, 2.2) * 0.66rem);
+}
+.voletDAutonomie .pictoEtapeAutonomie {
+  font-size: calc(var(--taille-consigne, 2.2) * 0.86rem);
+}
+/* une étape à faire avec l'enseignant reste à sa place, pâle : elle n'est pas pour maintenant */
+.voletDAutonomie .etapesAutonomie li.avecLEnseignant {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+.voletDAutonomie .etapesAutonomie li.avecLEnseignant::before {
+  background: var(--soft);
+  color: var(--accent);
+}
+.etapeAvecLEnseignant {
+  display: grid;
+  flex: none;
+  margin-left: auto;
+  font-size: 1.5rem;
+}
+.voletTropPetit {
+  flex: none;
+  margin: 0;
+  font-size: var(--rf-t-3);
+  color: var(--muted);
+}
+.voletDAutonomie .auBas {
+  flex-wrap: wrap;
+  font-size: 1.25rem;
+}
+.suiteDansLeVolet {
+  flex: 1;
+  min-width: 0;
+}
+.commandesDuVolet {
+  display: flex;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+/* la languette : le niveau et ses minutes, de bas en haut comme « Menu » et « Outils » */
+.languetteDuVolet {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.languetteDuVolet > span {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  white-space: nowrap;
+}
+.languetteDuVolet.hidden {
+  display: none;
+}
+.languetteDuVolet .pastilleNiveau {
+  margin: 0;
+  padding: 0.3rem 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+.languetteDuVolet > svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.minutesDeLaLanguette {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.minutesDeLaLanguette small {
+  margin-inline-start: 0.25rem;
+  font-size: var(--rf-t-1);
+  font-weight: 400;
+  color: var(--muted);
+}
+.languetteDuVolet.depasse .minutesDeLaLanguette {
+  color: var(--rf-alerte-texte);
+}

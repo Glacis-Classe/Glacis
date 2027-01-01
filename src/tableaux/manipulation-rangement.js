@@ -1,18 +1,20 @@
-/* Numération, manipulation : où se rangent les éléments. Un nombre posé autrement qu'à la main (bande, clavier, saisie) range les
-   siens ; « + » et « − » en ajoutent ou en retirent un, sans échange (plus de 9 unités possibles).
+/* Numération, manipulation : où se rangent les éléments. Un nombre posé autrement qu'à la main (bande, clavier, saisie) refait
+   les siens d'après ses chiffres ; sinon ceux qui sont posés se rangent tels quels : douze unités restent douze unités tant
+   qu'on n'en a pas fait un paquet. « + » et « − » en ajoutent ou en retirent un, sans échange (plus de 9 unités possibles).
    · un seul nombre : en lignes, des milliers aux unités, sur toute la zone ;
    · plusieurs nombres : l'un sous l'autre, chacun dans sa bande (découpage : couloirs-numeration.js), les dizaines sous les
-     dizaines ; la bande se voit, en couloir, quand on compare ; elle ne se voit pas sur le fond commun, où l'on peut
-     poser les éléments partout, et où « Réunir » les met ensemble (manipulation-reunir.js).
+     dizaines ; la bande se voit, en couloir, avec « Séparer » ; elle ne se voit pas sur le fond commun, où l'on peut
+     poser les éléments partout.
    Couche : fonctions (tableaux/).
    Données : lit et écrit l'état de la manipulation (prefs.tableau.maths.manip, par Manip.ecrire).
    Accroches : aucune.
    Pourquoi ainsi : la taille des cases dépend du niveau et du nombre de bandes, le moins possible des nombres : ajouter
-     une dizaine ne fait pas bouger les autres éléments. Sorti de manipulation.js ; membres ajoutés à Manip par
+     une dizaine ne fait pas bouger les autres éléments. Échanger dix unités est le geste de l'élève : ranger ne le fait
+     jamais à sa place. Sorti de manipulation.js ; membres ajoutés à Manip par
      declarerPartie. */
 import { toast } from "../coeur/messages.js";
 import { $ } from "../coeur/page.js";
-import { decouperLesCouloirs, ECART_DES_ELEMENTS } from "./couloirs-numeration.js";
+import { decouperLesCouloirs, ECART_DES_ELEMENTS, grilleDuBloc } from "./couloirs-numeration.js";
 import { Manip, MANIP_SUP, tailleCaseNiveau } from "./manipulation.js";
 import { stylesDesNombres } from "./styles-des-nombres.js";
 import { RANGS, rangsActifs, Tableau } from "./tableaux.js";
@@ -21,7 +23,8 @@ import { RANGS, rangsActifs, Tableau } from "./tableaux.js";
 /** @typedef {import("./manipulation.js").Rang} Rang */
 /** @typedef {import("./manipulation.js").ManipComplet} ManipComplet */
 /** @typedef {import("./couloirs-numeration.js").CadreDuNombre} CadreDuNombre */
-/** Un élément à ranger, sans sa place. @typedef {{rang: Rang, numero?: number, nombre?: number}} ElementARanger */
+/** Un élément à ranger, sans sa place ; il a déjà un identifiant s'il est posé.
+ *  @typedef {Omit<ElementManip, "id" | "x" | "y"> & {id?: string}} ElementARanger */
 /** @typedef {import("./couloirs-numeration.js").DecoupageDesCouloirs} DecoupageDesCouloirs */
 /** Les membres de Manip écrits dans ce fichier. « this » y est Manip entier.
  *  @typedef {{
@@ -29,10 +32,13 @@ import { RANGS, rangsActifs, Tableau } from "./tableaux.js";
  *    bandeDuNombre: (zone: HTMLElement, place?: number) => CadreDuNombre,
  *    largeurDeLaLegende: (zone: HTMLElement) => number, decoupageDesCouloirs: (zone: HTMLElement) => DecoupageDesCouloirs,
  *    elementsDuNombreSeul: (n: number, place?: number) => ElementARanger[],
- *    ranger: (n: number, zone: HTMLElement) => ElementManip[],
+ *    elementsARanger: (place: number) => ElementARanger[],
+ *    ranger: (zone: HTMLElement) => ElementManip[],
  *    rangerDansSaBande: (place: number, zone: HTMLElement) => ElementManip[],
- *    placeDansSaBande: (zone: HTMLElement, place: number, rang: Rang, indice: number) => {x: number, y: number},
- *    elementsAReunir: (zone: HTMLElement) => ElementManip[], aRanger: boolean, rangerAuProchainRendu: () => void,
+ *    rangerUneBande: (place: number, zone: HTMLElement) => void,
+ *    poserLesComptes: (place: number, comptes: Partial<import("./tableaux.js").ChiffresParRang>) => void,
+ *    placeDansSaBande: (zone: HTMLElement, place: number, rang: Rang, indice: number, combien: number) =>
+ *      {x: number, y: number}, aRanger: boolean, rangerAuProchainRendu: () => void,
  *    elementsDeplaces: () => boolean, noterLeRangement: () => void,
  *    rangementDesNombres: (zone: HTMLElement) => ElementManip[], rangerTout: (zone: HTMLElement) => void, rangerCeuxQuiChangent: (zone: HTMLElement) => void, accorder: (zone: HTMLElement) => void,
  *    rangementRendu: string, placesRangees: string, aSaPlace: (zone: HTMLElement) => boolean,
@@ -51,6 +57,17 @@ let dernierDecoupage = null;
 
 /** Les places de ces éléments, pour savoir si on y a touché. @param {ElementManip[]} elements */
 const placesEcrites = elements => JSON.stringify(elements.map(({ id, x, y }) => [id, x, y]));
+
+/** Les rangs, du plus haut aux unités : l'ordre des colonnes du tableau. */
+const DU_PLUS_HAUT = /** @type {Rang[]} */ (["m", "c", "d", "u"]);
+
+/** Un élément sans son sens propre (celui d'un paquet formé) : rangé avec les autres, il est tourné comme eux.
+ *  @param {ElementManip} bloc @returns {ElementManip} */
+function sansSensPropre(bloc) {
+  const range = { ...bloc };
+  delete range.sens;
+  return range;
+}
 
 /** Les membres de Manip écrits dans ce fichier.
  *  @type {MembresDuRangement & ThisType<ManipComplet>} */
@@ -86,10 +103,13 @@ const membresDuRangement = {
   },
   /** Le découpage commun aux bandes, prévu pour dix éléments de chaque rang : le même quels que soient les nombres. Avec des
    *  centaines, la place manque : cinq suffisent si aucun nombre n'en a plus. Les couloirs comptent les éléments posés ; le
-   *  fond commun, les chiffres des nombres, qu'un paquet ne change pas. */
+   *  fond commun, les chiffres des nombres, qu'un paquet ne change pas, sauf un rang plus rempli que prévu (dix-sept dizaines). */
   decoupageDesCouloirs(zone) {
     const styles = stylesDesNombres(),
-      rangs = /** @type {Rang[]} */ ([...rangsActifs()].reverse()),
+      actifs = rangsActifs(),
+      posesIci = new Set(this.etat().items.map(bloc => bloc.rang)),
+      // les rangs du niveau, et la centaine qu'on a formée au CP
+      rangs = DU_PLUS_HAUT.filter(rang => actifs.includes(rang) || posesIci.has(rang)),
       cadre = this.bandeDuNombre(zone),
       zoom = this.zoom(),
       poses = Tableau.nombres().map((nombre, place) => {
@@ -98,7 +118,16 @@ const membresDuRangement = {
       }),
       prevus = rangs.map((_, i) => (rangs.length > 2 && poses.every(comptes => comptes[i] <= 5) ? 5 : 10)),
       aspects = styles.map(style => [style.repr, style.sens]),
-      cle = JSON.stringify([aspects, rangs, cadre, zoom, prevus, zoom > 1 ? poses : null]);
+      presents = poses.map((comptes, place) =>
+        comptes.map((combien, i) => {
+          const surLeTapis = this.etat().items.filter(
+            bloc => bloc.rang === rangs[i] && this.placeDuNombre(bloc) === place
+          ).length;
+          return surLeTapis > prevus[i] && rangs[i] !== "u" ? surLeTapis : combien;
+        })
+      ),
+      enTrop = presents.map(comptes => comptes.map((combien, i) => Math.max(combien, prevus[i]))),
+      cle = JSON.stringify([aspects, rangs, cadre, zoom, prevus, zoom > 1 ? presents : enTrop]);
     if (dernierDecoupage?.cle === cle) return dernierDecoupage.decoupage;
     /** @param {(place: number, i: number) => number} combien */
     const couloirs = combien =>
@@ -110,7 +139,7 @@ const membresDuRangement = {
       );
     const decoupage = decouperLesCouloirs(
       couloirs((_, i) => prevus[i]),
-      couloirs((place, i) => Math.max(1, poses[place][i])),
+      couloirs((place, i) => Math.max(1, presents[place][i])),
       cadre,
       zoom
     );
@@ -120,7 +149,7 @@ const membresDuRangement = {
   /** Les éléments d'un nombre, du rang le plus haut aux unités. place : la sienne, s'il y en a plusieurs */
   elementsDuNombreSeul(n, place = 0) {
     const parRang = Tableau.chiffres(n);
-    return /** @type {Rang[]} */ (["m", "c", "d", "u"]).flatMap(rang =>
+    return DU_PLUS_HAUT.flatMap(rang =>
       Array.from({ length: parRang[rang] }, (_, k) => ({
         rang,
         ...(rang === "u" ? { numero: k % 10 } : {}),
@@ -128,10 +157,27 @@ const membresDuRangement = {
       }))
     );
   },
+  /** Les éléments d'un nombre, à ranger : ceux qui sont posés, tant qu'ils font ce nombre ; sinon, d'autres, d'après ses
+   *  chiffres (nombre posé par la bande, le clavier, la saisie). Un paquet fait d'éléments de plusieurs nombres reste entier
+   *  sur le fond commun ; une fois les nombres séparés, chacun reprend sa part. */
+  elementsARanger(place) {
+    const nombres = Tableau.nombres(),
+      poses = this.etat().items,
+      accordes = nombres.every((nombre, autre) => this.totalDuNombre(autre) === nombre),
+      entiers = accordes && !Tableau.enCouloirs() ? poses : poses.flatMap(bloc => this.partsDuPaquet(bloc)),
+      siens = entiers.filter(bloc => this.placeDuNombre(bloc) === place);
+    if (!accordes && this.total(siens) !== nombres[place]) return this.elementsDuNombreSeul(nombres[place], place);
+    return DU_PLUS_HAUT.flatMap(rang =>
+      siens
+        .filter(bloc => bloc.rang === rang)
+        // l'unité reprend le rang de sa nouvelle place : le 5 + 5 suit les lignes
+        .map((bloc, i) => ({ ...sansSensPropre(bloc), ...(rang === "u" ? { numero: i % 10 } : {}) }))
+    );
+  },
   /* disposition rangée d'un nombre seul : milliers, centaines, dizaines puis unités, de gauche à droite, chaque rang à la
-     ligne */
-  ranger(n, zone) {
-    const elements = this.elementsDuNombreSeul(n),
+     ligne ; s'il y en a trop pour la hauteur, les lignes se serrent */
+  ranger(zone) {
+    const elements = this.elementsARanger(0),
       teinte = this.caseZ(zone),
       style = stylesDesNombres()[0],
       cadre = this.cadreDuNombre(zone);
@@ -139,7 +185,7 @@ const membresDuRangement = {
       y = 8,
       hauteurLigne = 0,
       rangPrecedent = elements[0]?.rang;
-    return elements.map(element => {
+    const poses = elements.map(element => {
       const tailleBloc = this.dessin(element.rang, style),
         w = tailleBloc.w * teinte,
         h = tailleBloc.h * teinte,
@@ -149,26 +195,24 @@ const membresDuRangement = {
         y += hauteurLigne + teinte * (nouveauRang ? 0.8 : 0.5);
         hauteurLigne = 0;
       }
-      const pose = {
-        id: this.id(),
-        ...element,
-        x: x / cadre.w,
-        y: Math.min(y, cadre.h - h) / Math.max(1, zone.clientHeight),
-      };
+      const pose = { id: this.id(), ...element, x: x / cadre.w, y };
       x += w + teinte * 0.5;
       hauteurLigne = Math.max(hauteurLigne, h);
       rangPrecedent = element.rang;
       return pose;
     });
+    const serre = y > 8 ? Math.max(0, Math.min(1, (cadre.h - hauteurLigne - 8) / (y - 8))) : 1;
+    return poses.map(pose => ({ ...pose, y: (8 + (pose.y - 8) * serre) / Math.max(1, zone.clientHeight) }));
   },
-  /** La place du énième élément d'un rang dans la bande d'un nombre, en pixels dans la zone. */
-  placeDansSaBande(zone, place, rang, indice) {
+  /** La place du énième élément d'un rang dans la bande d'un nombre, en pixels dans la zone. combien : tous ceux de ce rang */
+  placeDansSaBande(zone, place, rang, indice, combien) {
     const { cote, couloirs } = this.decoupageDesCouloirs(zone),
       bande = this.bandeDuNombre(zone, place),
       { marge, blocs } = couloirs[place],
       bloc = blocs[rang],
-      x = bande.x + (bloc.depart + (indice % bloc.parLigne) * (bloc.w + ECART_DES_ELEMENTS)) * cote,
-      y = bande.y + (marge + Math.floor(indice / bloc.parLigne) * (bloc.h + ECART_DES_ELEMENTS)) * cote;
+      grille = grilleDuBloc(bloc, combien, marge, bande.h / cote),
+      x = bande.x + (bloc.depart + (indice % grille.parLigne) * (bloc.w + ECART_DES_ELEMENTS)) * cote,
+      y = bande.y + (grille.haut + Math.floor(indice / grille.parLigne) * grille.pas) * cote;
     return {
       x: Math.max(bande.x, Math.min(x, bande.x + bande.w - bloc.w * cote)),
       y: Math.max(bande.y, Math.min(y, bande.y + bande.h - bloc.h * cote)),
@@ -176,23 +220,52 @@ const membresDuRangement = {
   },
   /** Les éléments d'un nombre, rangés dans sa bande : un bloc par rang. */
   rangerDansSaBande(place, zone) {
-    const poses = /** @type {Map<Rang, number>} */ (new Map()); // combien de chaque rang sont déjà placés
-    return this.elementsDuNombreSeul(Tableau.nombres()[place], place).map(element => {
-      const dejaPoses = poses.get(element.rang) || 0,
-        { x, y } = this.placeDansSaBande(zone, place, element.rang, dejaPoses);
-      poses.set(element.rang, dejaPoses + 1);
+    const elements = this.elementsARanger(place),
+      places = /** @type {Map<Rang, number>} */ (new Map()); // combien de chaque rang sont déjà placés
+    return elements.map(element => {
+      const dejaPlaces = places.get(element.rang) || 0,
+        combien = elements.filter(autre => autre.rang === element.rang).length,
+        { x, y } = this.placeDansSaBande(zone, place, element.rang, dejaPlaces, combien);
+      places.set(element.rang, dejaPlaces + 1);
       return { id: this.id(), ...element, x: x / zone.clientWidth, y: y / Math.max(1, zone.clientHeight) };
     });
   },
-  /** Les éléments que « Réunir » rapproche : ceux qui sont posés, paquets et dizaines cassées compris ; ceux des nombres,
-   *  s'ils ne vont plus ensemble (un nombre posé autrement qu'à la main). */
-  elementsAReunir(zone) {
-    const nombres = Tableau.nombres();
-    return nombres.every((nombre, place) => this.totalDuNombre(place) === nombre)
-      ? this.etat().items
-      : nombres.flatMap((_, place) => this.rangerDansSaBande(place, zone));
+  /** Range de nouveau la bande d'un seul nombre ; les autres ne bougent pas. */
+  rangerUneBande(place, zone) {
+    const ranges = this.rangerDansSaBande(place, zone);
+    this.ecrire(etat => {
+      etat.items = [...etat.items.filter(bloc => this.placeDuNombre(bloc) !== place), ...ranges];
+    });
   },
-  /** Tout se rangera au prochain rendu : un nombre de plus ou de moins, « Réunir ». */
+  /** Pose tant d'éléments d'un ou plusieurs rangs pour un nombre, sans rien échanger : ceux qui sont posés restent, il n'en
+   *  vient ou n'en part que la différence. Sa part d'un paquet mêlé en sort. comptes : les rangs qui changent, comme le
+   *  tableau les écrit (un millier formé au CE1 est dans les centaines). */
+  poserLesComptes(place, comptes) {
+    const zone = $("#surfaceDuTableau .tableauNumerationZone"),
+      plusHaut = /** @type {Rang} */ (rangsActifs().at(-1)),
+      poses = this.etat().items.flatMap(bloc => this.partsDuPaquet(bloc)),
+      siens = poses.filter(bloc => this.placeDuNombre(bloc) === place),
+      voulus = DU_PLUS_HAUT.flatMap(rang => {
+        const duRang = siens.filter(bloc => bloc.rang === rang),
+          // un rang sans colonne (un millier au CE1) s'en va quand on récrit la plus haute, où il était compté
+          efface = !rangsActifs().includes(rang) && comptes[plusHaut] !== undefined,
+          combien = efface ? 0 : (comptes[rang] ?? duRang.length);
+        return Array.from(
+          { length: combien },
+          (_, i) => duRang[i] || { id: this.id(), rang, x: 0, y: 0, ...(place ? { nombre: place } : {}) }
+        );
+      });
+    if (!zone || this.total(voulus) > Tableau.maxNombre())
+      return toast("C'est le plus grand nombre de ce niveau.", "warn");
+    this.ecrire(etat => {
+      etat.items = [...poses.filter(bloc => this.placeDuNombre(bloc) !== place), ...voulus];
+    });
+    Tableau.enregistrerLesNombres(Tableau.nombres().map((_, autre) => this.totalDuNombre(autre)));
+    if (Tableau.enCouloirs()) this.rangerUneBande(place, zone);
+    else this.rangerTout(zone);
+    Tableau.majNombre();
+  },
+  /** Tout se rangera au prochain rendu : un nombre de plus ou de moins, « Séparer ». */
   rangerAuProchainRendu() {
     this.aRanger = true;
     this.noterLesPlaces();
@@ -207,24 +280,26 @@ const membresDuRangement = {
   },
   /** Les éléments de tous les nombres, chacun à la place qui lui revient, nombre après nombre. */
   rangementDesNombres(zone) {
-    if (!Tableau.plusieursNombres()) return this.ranger(Tableau.nombre(), zone);
+    if (!Tableau.plusieursNombres()) return this.ranger(zone);
     return Tableau.nombres().flatMap((_, place) => this.rangerDansSaBande(place, zone));
   },
   /** Range tous les nombres de nouveau ; chaque élément garde son identifiant : on le suit des yeux jusqu'à sa nouvelle
-   *  place (animerLesPlaces). */
+   *  place (animerLesPlaces). La sélection reste, sauf si des éléments ont été refaits. */
   rangerTout(zone) {
     const avant = [...this.etat().items],
-      decoupage = Tableau.enCouloirs() && this.decoupageDesCouloirs(zone),
-      ranges = Tableau.nombresReunis() ? this.reunis(this.elementsAReunir(zone), zone) : this.rangementDesNombres(zone);
+      decoupage = Tableau.plusieursNombres() && this.decoupageDesCouloirs(zone),
+      ranges = this.rangementDesNombres(zone);
+    if (ranges.some(element => !avant.some(ancien => ancien.id === element.id))) this.choisis.clear();
+    const restes = new Set(ranges.map(element => element.id)),
+      partis = avant.filter(ancien => !restes.has(ancien.id)), // un identifiant encore porté ne se donne pas deux fois
+      connus = new Set(avant.map(ancien => ancien.id));
     for (const element of ranges) {
-      const meme = avant.findIndex(ancien => ancien.id === element.id),
-        place =
-          meme >= 0
-            ? meme
-            : avant.findIndex(ancien => ancien.rang === element.rang && (ancien.nombre || 0) === (element.nombre || 0));
-      if (place >= 0) element.id = avant.splice(place, 1)[0].id;
+      if (connus.has(element.id)) continue;
+      const place = partis.findIndex(
+        ancien => ancien.rang === element.rang && (ancien.nombre || 0) === (element.nombre || 0)
+      );
+      if (place >= 0) element.id = partis.splice(place, 1)[0].id;
     }
-    this.choisis.clear();
     this.ecrire(etat => {
       etat.items = ranges;
     });
@@ -238,15 +313,10 @@ const membresDuRangement = {
     const changes = Tableau.nombres().flatMap((nombre, place) => (this.totalDuNombre(place) === nombre ? [] : [place]));
     if (!changes.length) return;
     if (!Tableau.enCouloirs()) return this.rangerTout(zone);
-    for (const place of changes) {
-      const ranges = this.rangerDansSaBande(place, zone);
-      this.ecrire(etat => {
-        etat.items = [...etat.items.filter(bloc => this.placeDuNombre(bloc) !== place), ...ranges];
-      });
-    }
+    for (const place of changes) this.rangerUneBande(place, zone);
   },
   /** Accorde les éléments aux nombres avant de les dessiner ; tout se range quand un nombre s'ajoute ou s'en va, quand on
-   *  les réunit ou les compare, et quand la place change. */
+   *  les sépare ou les remet ensemble, et quand la place change. */
   accorder(zone) {
     if (!zone.clientWidth) return; // tableau caché : ses éléments se rangeront quand on le verra
     if (this.aRanger) this.rangerTout(zone);
@@ -313,23 +383,14 @@ const membresDuRangement = {
     }
     return { x, y };
   },
-  /** Où poser un élément qui rejoint les siens (ou tous ceux de son rang, si on a réuni les nombres) : à leur suite, ou à la
-   *  place libre la plus proche si on y a déjà posé autre chose. */
+  /** Où poser un élément qui rejoint les siens : à leur suite, ou à la place libre la plus proche si on y a déjà posé autre
+   *  chose. */
   placeSuivante(bloc, elements, zone) {
     const place = this.placeDuNombre(bloc),
-      reunis = Tableau.nombresReunis(),
-      memes = elements.filter(autre => autre.rang === bloc.rang && (reunis || this.provenanceDe(autre) === place)),
+      memes = elements.filter(autre => autre.rang === bloc.rang && this.provenanceDe(autre) === place).length,
       { w, h } = this.dessinItem(bloc),
-      voulue = reunis
-        ? this.placesReunies([...memes, bloc], bloc.rang, zone).get(bloc.id)
-        : this.placeDansSaBande(zone, place, bloc.rang, memes.length),
-      [x, y] = this.placeLibre(
-        elements,
-        zone,
-        this.cadreDuNombre(zone, place),
-        { pts: [], w, h },
-        voulue || { x: 0, y: 0 }
-      );
+      voulue = this.placeDansSaBande(zone, place, bloc.rang, memes, memes + 1),
+      [x, y] = this.placeLibre(elements, zone, this.cadreDuNombre(zone, place), { pts: [], w, h }, voulue);
     return { x: x / zone.clientWidth, y: y / Math.max(1, zone.clientHeight) };
   },
   /** Un élément de moins au nombre qu'on règle ; s'il n'y en a plus de ce rang, on conseille de casser un paquet. */
@@ -350,3 +411,5 @@ const membresDuRangement = {
   },
 };
 Manip.declarerPartie(membresDuRangement);
+
+export { DU_PLUS_HAUT, sansSensPropre };

@@ -8,6 +8,7 @@
    Accroches : aucune.
    Pourquoi ainsi : ces fonctions ne font que du HTML à partir d'un état ; ce que font les boutons ([data-tuto]) est dans
      tutoriel-vivant.js. */
+import { nombreDeGestes } from "./tutoriel-vivant-parcours.js";
 import { EN_LIGNE } from "../coeur/edition.js";
 import { ADRESSE_VERSION_INSTALLEE } from "../coeur/en-ligne.js";
 import { iconeOutil } from "../coeur/icones-illustrees.js";
@@ -18,13 +19,15 @@ import { typographieFrancaise } from "../coeur/temps.js";
 /** @typedef {import("./tutoriel-vivant-reussite.js").Geste} Geste */
 /** Un jour de la semaine : son heure et ses titres. @typedef {{date: string, heure: string, nom: string, titre: string}} JourDuTutoriel */
 /** Une ligne de l'encadré « Une classe inventée ». @typedef {{icone: string, fort: string, texte: string}} LigneDInformation */
-/** Le tutoriel entier, tel qu'il est écrit dans son fichier. @typedef {{accueil: {titre: string, texte: string},
+/** Le tutoriel d'une classe : son nom court (« cp »), celui qu'on lit et ce qu'on y trouve ; choix : l'accueil quand il y a
+ *  plusieurs classes. @typedef {{classe: string, nom: string, resume: string, choix: {titre: string, texte: string}, accueil: {titre: string, texte: string},
  *  classeInventee: {titre: string, lignes: LigneDInformation[]}, fin: {titre: string, texte: string},
  *  retours: import("./tutoriel-vivant-reussite.js").Aide[], jours: JourDuTutoriel[], gestes: Geste[]}} Tutoriel */
 /** Ce que montre la bulle. @typedef {"replie" | "accueil" | "inventee" | "geste" | "fin"} EcranDuTutoriel */
 /** Ce qu'il faut pour dessiner la bulle : enCours est le geste affiché ; aide, la phrase qui dit où toucher ; guide, si le
  *  halo est demandé ; liste, si les gestes du jour sont dépliés.
- *  @typedef {{tutoriel: Tutoriel, faits: Set<string>, ecran: EcranDuTutoriel, enCours: Geste, aide: string, guide: boolean,
+ *  parcours : le tutoriel de chaque classe de la page ; choisie : la classe à montrer choisie, aucune à la première ouverture.
+ *  @typedef {{tutoriel: Tutoriel, parcours: Tutoriel[], choisie?: string, faits: Set<string>, ecran: EcranDuTutoriel, enCours: Geste, aide: string, guide: boolean,
  *    liste: boolean}} EtatDeLaBulle */
 
 /** Le tampon d'un geste : vert s'il est fait, sinon sa place en pointillé. @param {Geste} geste @param {boolean} fait */
@@ -41,7 +44,17 @@ const classeInventeeHtml = ({ classeInventee: { titre, lignes } }) =>
     ({ icone, fort, texte }) => html`<p>${svg(icone)}<span><b>${fort}</b> ${texte}</span></p>`
   )}</div>`;
 
-/** L'accueil : ce qui attend le visiteur, puis la classe inventée. @param {EtatDeLaBulle} etat */
+/** Le choix de la classe : un bouton par classe ; enfoncé, celui de la classe d'où l'on vient. @param {EtatDeLaBulle} etat */
+const choixDeLaClasseHtml = ({ tutoriel, parcours, choisie }) => html`<h2 class="tutoTitre">${tutoriel.choix.titre}</h2>
+    <p>${tutoriel.choix.texte}</p>
+    <div class="tutoClasses">${parcours.map(
+      ({ classe, nom, resume, gestes }) =>
+        html`<button type="button" class="btn grand choixDeClasse${classe === choisie ? " on" : ""}" data-classe="${classe}"
+          aria-pressed="${classe === choisie}"><b>${nom}</b><span>${resume}</span><span>${nombreDeGestes(gestes)}</span></button>`
+    )}</div>${classeInventeeHtml(tutoriel)}
+    <div class="tutoBoutons"><button type="button" class="btn grand" data-tuto="replier">Visiter librement</button></div>`;
+
+/** L'accueil d'une seule classe : ce qui attend le visiteur, puis la classe inventée. @param {EtatDeLaBulle} etat */
 const accueilHtml = ({ tutoriel }) => html`<h2 class="tutoTitre">${tutoriel.accueil.titre}</h2>
     <p>${tutoriel.accueil.texte}</p>${classeInventeeHtml(tutoriel)}
     <div class="tutoBoutons"><button type="button" class="btn grand actionPrincipale" data-tuto="commencer">Commencer ${tutoriel.jours[0].nom.toLowerCase()}</button>
@@ -107,7 +120,14 @@ function gesteHtml(etat) {
     <div class="tutoGeste${faits.has(enCours.id) ? " fait" : ""}">${faits.has(enCours.id) ? reussiHtml(etat) : aFaireHtml(etat)}</div>`;
 }
 
-const ECRANS = { accueil: accueilHtml, inventee: inventeeHtml, geste: gesteHtml, fin: finHtml, replie: () => html`` };
+const ECRANS = {
+  accueil: (/** @type {EtatDeLaBulle} */ etat) =>
+    etat.parcours.length > 1 ? choixDeLaClasseHtml(etat) : accueilHtml(etat),
+  inventee: inventeeHtml,
+  geste: gesteHtml,
+  fin: finHtml,
+  replie: () => html``,
+};
 
 /** Le contenu de la bulle. @param {EtatDeLaBulle} etat */
 const bulleHtml = etat => ECRANS[etat.ecran](etat);

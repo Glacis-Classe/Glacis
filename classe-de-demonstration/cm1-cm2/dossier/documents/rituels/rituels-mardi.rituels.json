@@ -1,0 +1,281 @@
+{
+  "format": "ma-classe-rituels",
+  "version": 1,
+  "date": "2026-11-08T18:45:00",
+  "nom": "Rituels du mardi",
+  "couleur": "#2f6fd6",
+  "niveau": "CM1",
+  "configuration": {
+    "mode": "entrainer",
+    "objectifs": {},
+    "tables": [
+      6,
+      7,
+      8
+    ],
+    "periode": 2,
+    "objectifsParPeriode": {
+      "2": {
+        "calcul": "complements1000",
+        "problemes": "partie"
+      }
+    }
+  },
+  "reglages": {
+    "onglet": "calcul",
+    "flash": {
+      "min": 1,
+      "max": 100,
+      "representations": [
+        "boite",
+        "doigts",
+        "de"
+      ],
+      "duree": 2
+    },
+    "verifier": false
+  },
+  "visibles": [
+    "nombre",
+    "calcul",
+    "pb"
+  ],
+  "series": {
+    "calcul": {
+      "nom": "Compléter à 1 000",
+      "cartes": [
+        {
+          "question": "600 + … = 1 000",
+          "reponse": 400,
+          "explication": "600 + 400 = 1 000",
+          "trou": true,
+          "objectif": "complements1000"
+        },
+        {
+          "question": "750 + … = 1 000",
+          "reponse": 250,
+          "explication": "750 + 250 = 1 000",
+          "trou": true,
+          "objectif": "complements1000"
+        },
+        {
+          "question": "430 + … = 1 000",
+          "reponse": 570,
+          "explication": "430 + 570 = 1 000",
+          "trou": true,
+          "objectif": "complements1000"
+        },
+        {
+          "question": "910 + … = 1 000",
+          "reponse": 90,
+          "explication": "910 + 90 = 1 000",
+          "trou": true,
+          "objectif": "complements1000"
+        },
+        {
+          "question": "280 + … = 1 000",
+          "reponse": 720,
+          "explication": "280 + 720 = 1 000",
+          "trou": true,
+          "objectif": "complements1000"
+        },
+        {
+          "question": "640 + … = 1 000",
+          "reponse": 360,
+          "explication": "640 + 360 = 1 000",
+          "trou": true,
+          "objectif": "complements1000"
+        },
+        {
+          "question": "350 + … = 1 000",
+          "reponse": 650,
+          "explication": "350 + 650 = 1 000",
+          "trou": true,
+          "objectif": "complements1000"
+        },
+        {
+          "question": "870 + … = 1 000",
+          "reponse": 130,
+          "explication": "870 + 130 = 1 000",
+          "trou": true,
+          "objectif": "complements1000"
+        }
+      ],
+      "exemple": {
+        "question": "900 + … = 1 000",
+        "reponse": 100,
+        "explication": "900 + 100 = 1 000",
+        "trou": true,
+        "objectif": "complements1000"
+      },
+      "jusqua": 1000,
+      "limite": null
+    },
+    "nombre": {
+      "n": 6400
+    },
+    "fleur": {
+      "n": 6400,
+      "decimales": 0
+    },
+    "pb": {
+      "texte": "Une salle a <b class=\"problemeNombreGras\">1 000</b> places. <b class=\"problemeNombreGras\">640</b> places sont prises. Combien de places sont libres ?",
+      "reponse": "360 places sont libres.",
+      "calculs": [
+        "640 + ? = 1 000",
+        "1 000 − 640 = ?"
+      ],
+      "resultat": 360,
+      "schemas": [
+        {
+          "k": "pt",
+          "tout": {
+            "valeur": 1000
+          },
+          "parties": [
+            {
+              "valeur": 640
+            },
+            {
+              "valeur": 360,
+              "inconnue": true
+            }
+          ]
+        }
+      ],
+      "quantites": [
+        [
+          640,
+          "💺"
+        ],
+        [
+          360,
+          "💺"
+        ]
+      ],
+      "verification": "La partie trouvée est-elle plus petite que 1 000 ? Elle doit l'être.",
+      "pictogramme": "💺",
+      "typeProbleme": "partie",
+      "categorie": "pt",
+      "objectif": "partie"
+    },
+    "fluence": [
+      {
+        "question": "24 × 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "24 × 10 = <b>240</b>"
+      },
+      {
+        "question": "58 × 100 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "58 × 100 = <b>5 800</b>"
+      },
+      {
+        "question": "307 × 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "307 × 10 = <b>3 070</b>"
+      },
+      {
+        "question": "13 × 100 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "13 × 100 = <b>1 300</b>"
+      },
+      {
+        "question": "130 × 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "130 × 10 = <b>1 300</b>"
+      },
+      {
+        "question": "46 × 100 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "46 × 100 = <b>4 600</b>"
+      },
+      {
+        "question": "705 × 10 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "705 × 10 = <b>7 050</b>"
+      },
+      {
+        "question": "90 × 100 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "90 × 100 = <b>9 000</b>"
+      },
+      {
+        "question": "600 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "600 + <b>400</b> = 1 000"
+      },
+      {
+        "question": "750 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "750 + <b>250</b> = 1 000"
+      },
+      {
+        "question": "430 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "430 + <b>570</b> = 1 000"
+      },
+      {
+        "question": "910 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "910 + <b>90</b> = 1 000"
+      },
+      {
+        "question": "280 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "280 + <b>720</b> = 1 000"
+      },
+      {
+        "question": "640 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "640 + <b>360</b> = 1 000"
+      },
+      {
+        "question": "350 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "350 + <b>650</b> = 1 000"
+      },
+      {
+        "question": "870 + <i class='rituelEquationTrou'>…</i> = 1 000",
+        "reponse": "870 + <b>130</b> = 1 000"
+      },
+      {
+        "question": "45 + 19 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "45 + 19 = <b>64</b>"
+      },
+      {
+        "question": "128 + 19 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "128 + 19 = <b>147</b>"
+      },
+      {
+        "question": "63 + 29 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "63 + 29 = <b>92</b>"
+      },
+      {
+        "question": "254 + 19 = <i class='rituelEquationTrou'>…</i>",
+        "reponse": "254 + 19 = <b>273</b>"
+      }
+    ]
+  },
+  "verrous": {
+    "calcul": null,
+    "fluence": null,
+    "nombre": null,
+    "fleur": null,
+    "pb": null,
+    "lecture": null
+  },
+  "flash": {
+    "n": null,
+    "representation": null,
+    "phase": "vide",
+    "cartesMontrees": 0,
+    "serie": [],
+    "rangCarte": -1
+  },
+  "mot": {
+    "mot": "",
+    "phrase": ""
+  },
+  "affichage": {
+    "onglet": "calcul",
+    "cartes": null,
+    "fleur": {
+      "vus": [],
+      "ordre": []
+    },
+    "problemes": {
+      "phase": 0,
+      "aides": {}
+    },
+    "lecture": {
+      "i": -1,
+      "phase": "vide"
+    }
+  }
+}

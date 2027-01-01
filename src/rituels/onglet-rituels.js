@@ -3,8 +3,8 @@
    Couche : fonctions (rituels/).
    Données : lit et écrit les réglages des rituels (onglet, niveau, palier, rituels masqués : par ritPrefs, ritRegler et
      ritMasquer) ; rien d'autre.
-   Accroches : écoute « profils:change » (redessine l'onglet) ; émet « rituels:rendu » après chaque
-     rendu ; s'inscrit comme vue « rit ».
+   Accroches : écoute « profils:change » (redessine l'onglet), « volet:ouvert » (replie les réglages) et « resize » de la
+     fenêtre ; émet « rituels:rendu » après chaque rendu ; s'inscrit comme vue « rit ».
    Pourquoi ainsi : tous les rituels appellent Rituels.rendre pour redessiner l'onglet ; s'il les importait aussi, ils
      formeraient une boucle (15 modules jusqu'en décembre 2026). L'onglet n'importe donc aucun rituel : ce qu'il appelle
      lui est inscrit au chargement, comme un écran auprès du socle, en un seul endroit : la fin de rituels-registre.js
@@ -20,6 +20,7 @@ import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
+import { Volet } from "../coeur/volet.js";
 import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { coursDouble, NIVEAUX } from "../eleves/eleves-et-appel.js";
 import { bullesRituel } from "./aide.js";
@@ -30,7 +31,7 @@ import { ritMasquer, ritPrefs, ritRegler } from "./rituels.js";
 /** Un rituel de la barre des onglets : son identifiant, son nom, sa description, son rendu et, selon lui, sa touche
  *  du clavier, ses paliers de différenciation et son test de disponibilité.
  *  @typedef {{id: string, nom: string, desc: string, rendre: () => unknown, touche?: (avant: boolean) => unknown,
- *    paliers?: boolean, disponible?: () => boolean}} DefinitionDeRituel */
+ *    ajuster?: () => unknown, paliers?: boolean, disponible?: () => boolean}} DefinitionDeRituel */
 /** Ce que l'onglet emploie de l'organisation des rituels (organisation.js, qui l'importe : l'onglet ne l'importe pas).
  *  @typedef {{migrer: () => void, flashVisible: () => boolean, vueNombre: () => string}} OrganisationInscrite */
 /** Ce que l'onglet emploie de la progression des rituels (progression.js, qui l'importe : l'onglet ne l'importe pas).
@@ -243,14 +244,35 @@ Crochets.sur("profils:change", () => {
   if (vue === "rit") Rituels.rendre();
 });
 
+/** La minuterie qui attend la fin d'un changement de largeur. @type {number} */
+let minuterieDeLargeur = 0;
+/* fenêtre redimensionnée, volet ouvert ou fermé à côté : un rituel qui dessine à la mesure de l'écran refait son dessin */
+addEventListener("resize", () => {
+  clearTimeout(minuterieDeLargeur);
+  minuterieDeLargeur = setTimeout(() => {
+    if (vue === "rit") Rituels.definition()?.ajuster?.();
+  }, 60);
+});
+
+/** Le volet ouvert à côté, la ligne des réglages se replie d'office : le rituel garde sa hauteur sur deux tiers de page. On
+ *  peut la déplier ; le choix fait en pleine page, gardé dans les réglages, ne change pas. */
+let repliesPresDuVolet = true;
+Crochets.sur("volet:ouvert", () => {
+  repliesPresDuVolet = true;
+});
+
 declarerVue("rit", {
   rendre: () => Rituels.rendre(),
   quitter: () => clearTimeout(Rituels.flash.minut),
+  accueilleLeVolet: 2,
   encre: () => "rit|" + (ritPrefs().onglet || ""), // chaque rituel a son encre (tableaux/surcouche.js)
   /* la ligne des réglages, repliable (coeur/onglets.js) */
   reglages: {
-    replies: () => !!ritPrefs().optionsRepliees,
-    basculer: () => ritRegler(prefs => (prefs.optionsRepliees = !prefs.optionsRepliees)),
+    replies: () => (Volet.montree === "ouvert" ? repliesPresDuVolet : !!ritPrefs().optionsRepliees),
+    basculer: () => {
+      if (Volet.montree === "ouvert") repliesPresDuVolet = !repliesPresDuVolet;
+      else ritRegler(prefs => (prefs.optionsRepliees = !prefs.optionsRepliees));
+    },
     niveau: () => ritNiveau(),
   },
 });

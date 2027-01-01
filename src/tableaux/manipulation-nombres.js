@@ -7,11 +7,12 @@
    Accroches : aucune.
    Pourquoi ainsi : les nombres du tableau sont toujours ce que valent leurs éléments, séparés en couloirs ou sur le même
      fond. On change un élément de nombre en le glissant dans un couloir (manipulation-couloirs.js) ou en le déposant sur
-     une ligne du tableau (manipulation-reunir.js). Membres ajoutés à Manip par declarerPartie. */
+     une ligne du tableau (manipulation-lignes.js) ; « Additionner » en donne plusieurs d'un coup au troisième
+     (manipulation-additionner.js). Membres ajoutés à Manip par declarerPartie. */
 import { toast } from "../coeur/messages.js";
 import { html } from "../coeur/page.js";
 import { Manip } from "./manipulation.js";
-import { provenanceValide, valeurPourLeNombre } from "./provenance-des-elements.js";
+import { provenanceValide, sansLeNombre, valeurPourLeNombre } from "./provenance-des-elements.js";
 import { stylesDesNombres } from "./styles-des-nombres.js";
 import { RANGS, Tableau } from "./tableaux.js";
 
@@ -19,12 +20,14 @@ import { RANGS, Tableau } from "./tableaux.js";
 /** @typedef {import("./manipulation.js").DescriptionDeCouleurs} DescriptionDeCouleurs */
 /** @typedef {import("./manipulation.js").ManipComplet} ManipComplet */
 /** @typedef {import("./manipulation.js").ElementDeplace} ElementDeplace */
-/** @typedef {import("./comparaison-nombres.js").CompteDuRang} CompteDuRang */
+/** @typedef {import("./collection-en-mots.js").CompteDuRang} CompteDuRang */
 /** @typedef {import("./provenance-des-elements.js").Provenance} Provenance */
 /** Les membres de Manip écrits dans ce fichier. « this » y est Manip entier.
  *  @typedef {{
  *    placeDuNombre: (bloc: ElementManip) => number, provenanceDe: (bloc: ElementManip, combien?: number) => Provenance,
  *    elementsDuNombre: (place: number) => ElementManip[],
+ *    partsDuNombre: (place: number) => ElementManip[],
+ *    retirerLesElementsDuNombre: (place: number) => void,
  *    totalDuNombre: (place: number, elements?: ElementManip[]) => number,
  *    comptes: (elements?: ElementManip[]) => CompteDuRang[],
  *    auNombre: (bloc: ElementManip, place: number, elements?: ElementManip[]) => ElementManip,
@@ -58,6 +61,29 @@ const membresDesNombresPoses = {
   elementsDuNombre(place) {
     const combien = Tableau.nombres().length;
     return this.etat().items.filter(bloc => this.provenanceDe(bloc, combien) === place);
+  },
+  /** Les éléments d'un nombre, sa part des paquets mêlés comprise, comme s'ils étaient défaits. */
+  partsDuNombre(place) {
+    return this.etat()
+      .items.flatMap(bloc => this.partsDuPaquet(bloc))
+      .filter(part => this.placeDuNombre(part) === place);
+  },
+  /** Un nombre s'en va avec ses éléments ; ceux des nombres suivants remontent d'une place. Un paquet qu'il partageait est
+   *  défait : les autres nombres gardent leur part. */
+  retirerLesElementsDuNombre(place) {
+    const restants = this.etat().items.flatMap(bloc => {
+      const partage = valeurPourLeNombre(this.provenanceDe(bloc), place, 1000) > 0;
+      return (partage ? this.partsDuPaquet(bloc) : [bloc]).filter(part => this.provenanceDe(part) !== place);
+    });
+    const remontes = restants.map(bloc => {
+      const sansPlace = { ...bloc };
+      delete sansPlace.nombre;
+      delete sansPlace.provenance;
+      return { ...sansPlace, ...this.aQui(sansLeNombre(this.provenanceDe(bloc), place)) };
+    });
+    this.ecrire(etat => {
+      etat.items = remontes;
+    });
   },
   /** Ce que vaut un nombre d'après les éléments posés (par défaut), sa part des paquets mêlés comprise. */
   totalDuNombre(place, elements) {

@@ -1,0 +1,183 @@
+{
+  "date": "2026-11-09",
+  "absents": [
+    "Ethan"
+  ],
+  "appel": {
+    "matin": {
+      "absents": [
+        "Ethan"
+      ],
+      "valide": "2026-11-09T08:38:00"
+    },
+    "apm": {
+      "absents": [
+        "Ethan"
+      ],
+      "valide": "2026-11-09T13:49:00"
+    },
+    "motifs": {
+      "Ethan": {
+        "motif": "Motif donné"
+      }
+    },
+    "retards": {
+      "matin": [],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Adam",
+      "Amine",
+      "Bérénice",
+      "Clara",
+      "Côme",
+      "Élio",
+      "Fanny",
+      "Flora",
+      "Gabin",
+      "Ismaël",
+      "Jade",
+      "Lucas",
+      "Malo",
+      "Noémie"
+    ],
+    "valide": true,
+    "maj": "2026-11-09T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "mlun0830",
+        "titre": "Accueil et rituels",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "mlun0845",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "id": "mlun0900",
+        "titre": "Le verbe et son sujet",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait"
+      },
+      {
+        "id": "mlun0900b",
+        "titre": "Lire une lettre de 1883",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait"
+      },
+      {
+        "i": 3,
+        "id": "mlun0940",
+        "titre": "Exercices : verbe et sujet",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "partiel",
+        "note": "Fanny n'a pas fini l'exercice 3 : à reprendre mardi matin."
+      },
+      {
+        "id": "mlun0940b",
+        "titre": "L'attribut du sujet",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 5,
+        "id": "mlun1020",
+        "titre": "Centaines et milliers",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "fait",
+        "note": "« 13 centaines, c'est 1 millier et 3 centaines » : dit par Anouk, repris par tous."
+      },
+      {
+        "id": "mlun1020b",
+        "titre": "Problèmes à étapes",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "fait",
+        "note": "Le problème 3 demande un schéma : le refaire ensemble."
+      },
+      {
+        "i": 6,
+        "id": "mlun1105",
+        "titre": "Exercices : les milliers",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "fait"
+      },
+      {
+        "id": "mlun1105b",
+        "titre": "Comparer nos schémas",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 7,
+        "id": "mlun1120",
+        "titre": "Vocabulaire : la famille de « terre »",
+        "prevu": "11 h 20 – 11 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 9,
+        "id": "mlun1345",
+        "titre": "Lecture personnelle",
+        "prevu": "13 h 45 – 13 h 55",
+        "statut": "fait"
+      },
+      {
+        "i": 10,
+        "id": "mlun1355",
+        "titre": "Anglais : What's the weather like?",
+        "prevu": "13 h 55 – 14 h 25",
+        "statut": "fait"
+      },
+      {
+        "i": 11,
+        "id": "mlun1425",
+        "titre": "EPS : course de relais (2)",
+        "prevu": "14 h 25 – 15 h 10",
+        "statut": "fait"
+      },
+      {
+        "i": 13,
+        "id": "mlun1525",
+        "titre": "La seigneurie",
+        "prevu": "15 h 25 – 15 h 50",
+        "statut": "fait"
+      },
+      {
+        "id": "mlun1525b",
+        "titre": "L'école en 1882 : documents",
+        "prevu": "15 h 25 – 15 h 50",
+        "statut": "fait"
+      },
+      {
+        "i": 14,
+        "id": "mlun1550",
+        "titre": "Légender la seigneurie",
+        "prevu": "15 h 50 – 16 h 20",
+        "statut": "fait"
+      },
+      {
+        "id": "mlun1550b",
+        "titre": "L'école de Jules Ferry",
+        "prevu": "15 h 50 – 16 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 15,
+        "id": "mlun1620",
+        "titre": "Bilan de la journée",
+        "prevu": "16 h 20 – 16 h 30",
+        "statut": "fait"
+      }
+    ]
+  }
+}

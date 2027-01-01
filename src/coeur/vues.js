@@ -12,7 +12,7 @@ import { $, elementExige } from "./page.js";
 let vue = "journee";
 /** Ce qu'un écran déclare de sa vue (le détail est sous declarerVue).
  *  @typedef {{rendre?: () => void, quitter?: () => void, titre?: () => string | undefined, suitLaLargeur?: boolean,
- *    reglages?: ReglagesDeVue, encre?: () => string | null | undefined,
+ *    accueilleLeVolet?: number, reglages?: ReglagesDeVue, encre?: () => string | null | undefined,
  *    ouvrir?: (...sujet: any[]) => unknown, url?: () => string | undefined}} Vue */
 /** La ligne des réglages repliable d'une vue (Rituels) : repliée ? la replier ou la déplier ; le niveau, écrit à côté.
  *  @typedef {{replies: () => boolean, basculer: () => void, niveau: () => string}} ReglagesDeVue */
@@ -23,6 +23,8 @@ const VUES = {};
  *  @param {Vue} defaut
  *    rendre : la dessiner (à chaque affichage) ; quitter : ce qu'il faut arrêter en la quittant ; titre : son nom dans
  *    la barre de menus quand il change (une appli) ; suitLaLargeur : à redessiner quand la page change de largeur ;
+ *    accueilleLeVolet : elle tient sur deux tiers de la page, le volet peut s'ouvrir à côté (coeur/volet.js) ; le plus petit
+ *    nombre est l'écran où l'on arrive quand on ouvre le volet sans être encore allé sur aucun ;
  *    reglages : ses réglages repliables (Rituels : replies(), basculer(), niveau()) ;
  *    encre : la clé de l'encre de la surcouche (un rituel, une appli) ; ouvrir : l'afficher sur un sujet donné
  *    (Préparer : un outil et une date ; voir ouvrirVue) ; url : l'adresse du site affiché (vue « site ») */
@@ -53,9 +55,18 @@ function ouvrirVue(nomVue, ...sujet) {
 function rendreVueActuelle() {
   VUES[vue]?.rendre?.();
 }
-/** Redessine la vue affichée si elle se dessine à la largeur de la page (coeur/navigation.js). */
-function suivreLaLargeur() {
+/** La page ou la place de l'écran a changé de largeur sans que la fenêtre bouge (dock épinglé, volet ouvert) : prévient ceux
+ *  qui se calent sur la fenêtre, puis redessine la vue si elle se dessine à la largeur. */
+function prevenirDeLaLargeur() {
+  window.dispatchEvent(new Event("resize"));
   if (VUES[vue]?.suitLaLargeur) VUES[vue].rendre?.();
+}
+/** Les vues qui accueillent le volet à côté d'elles, la préférée d'abord. @returns {string[]} */
+function vuesAvecVolet() {
+  const rang = (/** @type {string} */ id) => VUES[id].accueilleLeVolet || 0;
+  return Object.keys(VUES)
+    .filter(rang)
+    .sort((gauche, droite) => rang(gauche) - rang(droite));
 }
 /** Affiche une vue. options.force : sans redemander aux modules (ex. après « Quitter sans enregistrer »).
  *  @param {string} nomVue @param {{force?: boolean}} [options] */
@@ -120,7 +131,8 @@ export {
   reglagesDeVue,
   ouvrirVue,
   rendreVueActuelle,
-  suivreLaLargeur,
+  prevenirDeLaLargeur,
+  vuesAvecVolet,
   afficherVue,
   montrerJournee,
 };

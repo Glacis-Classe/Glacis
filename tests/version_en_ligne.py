@@ -95,6 +95,16 @@ async def fichiers_dehors(page):
     verifier(not selecteurs, "un sélecteur de fichier s'est ouvert")
 
 
+async def choix_de_la_classe(page):
+    """Le choix de la classe, ouvert d'office en ligne : le CM1-CM2 s'ouvre, puis le CP revient."""
+    for classe, nom in (("cm1-cm2", "CM1-CM2"), ("cp", "CP")):
+        await page.locator(f"[data-classe='{classe}']").click(timeout=20000)
+        await page.locator("#demoClasse").get_by_text(nom, exact=True).wait_for(timeout=20000)
+        await page.locator(".tutoGeste").wait_for()
+        if classe != "cp":
+            await page.locator("#demoClasse").click()
+
+
 async def ruban_et_dock(page):
     """Sur les tableaux, le ruban ne touche pas la languette du dock et s'efface tant que le dock est ouvert."""
     await page.locator('#side [data-act="tableau"]').click()
@@ -145,7 +155,7 @@ async def main():
         verifier(await page.locator("#demoQuitter").count() == 0, "« Quitter » dans la version en ligne")
         installer = await page.locator("#demoInstaller").get_attribute("href")
         verifier(installer == PAGE_TELECHARGER, f"« Installer Glacis » mène à {installer}")
-        await page.locator("[data-tuto=commencer]").wait_for(timeout=8000)  # ouvert d'office dans la version en ligne
+        await choix_de_la_classe(page)
         await page.locator("[data-tuto=replier]").click()
         await fonctions_ouvertes(page)
         await sites_reserves(page)

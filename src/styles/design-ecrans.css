@@ -150,7 +150,7 @@ body.editionRemp .sideTrait.t3 {
   background: color-mix(in srgb, var(--soft) 38%, var(--rf-blanc));
 }
 body.focus #main > .view:not(#vueJournee) {
-  inset: 0;
+  inset: 0 var(--place-a-droite) 0 var(--place-a-gauche);
   border-radius: 0;
 }
 /* .6rem : les neuf outils tiennent sur une ligne à côté du robot (audit du 11 novembre 2026, lot A) */

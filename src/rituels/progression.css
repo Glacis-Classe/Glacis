@@ -78,7 +78,7 @@
   padding: 1rem;
 }
 #progressionObjectif {
-  max-width: min(27rem, 43vw);
+  max-width: min(27rem, calc(var(--largeur-de-travail) * 0.43));
 }
 #optionsDuRituel {
   align-content: flex-start;
@@ -371,7 +371,7 @@
 }
 .lectureChronoLigne > button {
   font: inherit;
-  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  font-size: clamp(1.4rem, calc(var(--largeur-de-travail) * 0.026), 2.4rem);
   font-weight: 700;
   color: var(--ink);
   background: none;

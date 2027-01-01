@@ -93,8 +93,10 @@ L'erreur d'un abonné est notée et n'empêche pas les suivants.
 | `dossier:recharge` | `Dossier.recharger` (`attendre`) | — | `themes/themes-dossier.js` (`ordre: -10`), `preparer/annuler.js` (`ordre: 10`), `journee/widgets.js`, `accompagnement/assistant.js`, `coeur/lanceur.js` |
 | `dossier:repris` | `Store.relireModifiees`, `Store.reprendreAilleurs` (`coeur/stockage-postes.js`) et `Store.viderFile` (`coeur/stockage-ecritures.js`) quand ce qu'un autre poste a enregistré entre dans une donnée d'ici (`annoncer`) ; un abonné ne doit rien y écrire | clé, valeur d'avant, et ce que les deux postes avaient en commun (seulement quand la version d'ici est mise de côté) | `preparer/annuler.js` (les gestes d'avant qui touchent la même donnée ne s'annulent plus, l'écran le dit) ; `preparer/fiches-preparation.js` (la fiche ouverte montre ce qui arrive) ; `atelier/atelier-fiches.js` (la fiche ouverte redevient « à enregistrer ») |
 | `vue:quitter` | début d'`afficherVue` (`permis`) | vue actuelle, vue demandée | `preparer/preparer.js` (semaine type non enregistrée), `preparer/edt-grille.js` (ferme le panneau), `preparer/edt-periodes.js` (l'emploi du temps se rouvre sur « Toute l'année », lot 10) |
-| `vue:affichee` | fin d'`afficherVue` (`annoncer`) | nouvelle vue, ancienne | `tableaux/actions.js` (dock), `coeur/animations.js`, `journee/widgets.js` (fin de « Modifier l'accueil » hors de l'Accueil, grille redessinée) |
-| `vue:changee` | `afficherVue`, la vue posée, avant le dessin (`annoncer`) | nouvelle vue | `coeur/navigation.js` (navigation repliée pendant les activités) |
+| `vue:affichee` | fin d'`afficherVue` (`annoncer`) | nouvelle vue, ancienne | `tableaux/actions.js` (dock), `coeur/animations.js`, `journee/widgets.js` (fin de « Modifier l'accueil » hors de l'Accueil, grille redessinée), `journee/volet-d-autonomie.js` (propose la languette) |
+| `vue:changee` | `afficherVue`, la vue posée, avant le dessin (`annoncer`) | nouvelle vue | `coeur/navigation.js` (navigation repliée pendant les activités), `coeur/volet.js` (`ordre: 1`, après elle : le volet se retire ou revient) |
+| `volet:ouvert` | `Volet`, quand le volet prend sa place à côté de l'écran (`annoncer`) | identifiant du contenu | `rituels/onglet-rituels.js` (réglages repliés), `coeur/onglets.js` (ligne des réglages remise en place) |
+| `volet:ferme` | `Volet`, quand il la rend : fermé, en languette, ou changement d'écran (`annoncer`) | — | `coeur/onglets.js` (ligne des réglages remise en place) |
 | `ecriture:chargee` | `Ecriture` (`coeur/ecriture-cursive.js`, `annoncer`), quand la police cursive est arrivée | — | `tableaux/tableaux.js` (tableau blanc ou à lignages affiché, redessiné) |
 | `dock:rendu` | fin de `Lanceur.rendre` (`annoncer`) | — | `coeur/navigation.js` (noms sous les tuiles) |
 | `classe:ouvrir` | « Ajouter les élèves » de l'Appel ou du Tirage quand la classe est vide (`annoncer`) | — | `eleves/classe.js` (ouvre la fenêtre Élèves) |
@@ -147,9 +149,18 @@ l'assistant ou les rappels ne demandent la journée), sauf les tâches `{sansAtt
 - `afficherVue(v, {force})` : demande `vue:quitter` (sauf `force`), fait quitter l'écran précédent (`quitter` de sa
   déclaration), annonce `vue:changee` (la navigation se règle), cache/montre les `#v…`, allume le bouton de la barre,
   dessine l'écran (`rendre` de sa déclaration), puis annonce `vue:affichee`.
-- `declarerVue(id, {rendre, quitter, titre, encre, suitLaLargeur, reglages})` : chaque écran déclare sa vue au
+- `declarerVue(id, {rendre, quitter, titre, encre, suitLaLargeur, accueilleLeVolet, reglages})` : chaque écran déclare sa vue au
   socle à son chargement (lot 3 de la restructuration) ; `titreDeVue`, `encreDeVue`, `reglagesDeVue`,
-  `rendreVueActuelle`, `suivreLaLargeur` les lisent.
+  `rendreVueActuelle`, `vuesAvecVolet` les lisent. `prevenirDeLaLargeur()` : la page a changé de largeur sans que la fenêtre
+  bouge (dock épinglé, volet ouvert) ; rejoue « resize » puis redessine la vue si elle a déclaré `suitLaLargeur`.
+- **Le volet** (`coeur/volet.js`) : un tiers de la page à côté d'un écran qui a déclaré `accueilleLeVolet` (Tableaux,
+  Rituels). Ce n'est pas une vue : `vue` reste celle de l'écran de travail. `Volet.declarer(id, {nom, cote(), dessiner(zone),
+  dessinerLaLanguette(bouton)})` inscrit un contenu ; `Volet.ouvrir(id)` (faux si la page est trop étroite),
+  `Volet.proposer(id)` (en languette), `masquer()`, `fermer()`, `suivre()` (le côté du contenu a changé), `redessiner()`,
+  `estPossible()` ; `Volet.montree` dit ce qui se voit (« ferme », « languette », « ouvert ») et
+  `Volet.proposee` que la languette s'est présentée d'elle-même (le contenu la retire quand elle n'a plus d'objet). Un écran qui
+  l'accueille lit `var(--largeur-de-travail)` au lieu de `100vw` ; ce qui se pose sur la fenêtre, à côté du volet, lit
+  `var(--bord-du-volet)` et `var(--place-de-la-navigation)`.
 - Raccourcis vers un écran : `Tableau.ouvrir(type?)`, `Rituels.ouvrir()`, `Preparer.ouvrir()`, `montrerJournee()` (dans
   `coeur/vues.js` depuis le lot 12). Plein écran : `pleinEcran()` — `coeur/son-et-ecran.js` (lot 12).
 - Raccourcis clavier : `Raccourcis.LISTE` (touche, nom, `act` du bouton de navigation ou fonction `f`), `Raccourcis.pour(k)`,
@@ -364,14 +375,15 @@ dossier ; une fois par clé).
 | `Demonstration.ouvrir(tuto?)` | dans la vraie page : cadre `#demoFond` › `#demoCadre` sur `?classe-demo=1[&tuto=<id>]` ; sans effet si déjà ouvert ou si `DEMO` |
 | `Demonstration.fermer()` | retire le cadre, vide les clés `gldemo*` et la base `gldemo`, rend le focus (ampoule de l'assistant) |
 | `Demonstration.dossier()` | asynchrone, dans la page de démonstration : le `DossierMemoire` de la classe fictive, à l'heure de la page et au thème de la vraie page |
-| `ClasseDeDemonstration.dossier(instant)`, `.jours()` | asynchrones (`accompagnement/classe-de-demonstration.js`) : la classe telle qu'elle est à ce moment de la semaine du 9 au 13 novembre 2026 ; ses jours d'école (`"2026-11-09"`…) |
+| `ClasseDeDemonstration.dossier(instant, {classe, changes})`, `.jours()` | asynchrones (`accompagnement/classe-de-demonstration.js`) : la classe telle qu'elle est à ce moment de la semaine du 9 au 13 novembre 2026 ; ses jours d'école (`"2026-11-09"`…) |
 | `ClasseDeDemonstration.allerA(dossier, instant, {garder})` | pose les fichiers de ce moment ; ce que le visiteur a noté reste, sauf `garder: false` (retour à un jour passé) |
-| `Demonstration.installer()` | asynchrone : ruban `#demoRuban` (`poserLeRuban` : jours `[data-jour]`, `#demoInventee`, `#demoTutoriel`, `#demoNeuf`, `#demoQuitter` ou `#demoInstaller`), tutoriel `?tuto=` lancé (par le moteur inscrit) ; `?tuto=vivant` (`TUTO_VIVANT`) ouvre le tutoriel vivant |
+| `Demonstration.installer()` | asynchrone : ruban `#demoRuban` (`poserLeRuban` : jours `[data-jour]`, `#demoInventee`, `#demoTutoriel`, `#demoNeuf`, `#demoQuitter` ou `#demoInstaller`), tutoriel `?tuto=` lancé (par le moteur inscrit) ; `?tuto=vivant` (`TUTO_VIVANT`) ouvre le tutoriel vivant ; `?classe=` ouvre une autre classe que le CP (`#demoClasse` mène au choix) |
+| `ClasseDeDemonstration.autresClasses()`, `.changements(dossier)` | asynchrones : les classes de la page en plus du CP ; ce que le visiteur a changé dans celle qu'il quitte |
 | `ClasseDeDemonstration.tutorielVivant()` | asynchrone : la liste des gestes (`classe-de-demonstration/tutoriel-vivant.json`), telle qu'elle est dans la page |
-| `TutorielVivant.installer(ruban)`, `.montrer(ecran)`, `.montrerLeJour(date)` | `accompagnement/tutoriel-vivant.js` : la bulle `#tutoVivant` ; écrans `"accueil"`, `"geste"`, `"inventee"`, `"fin"`, `"replie"` |
+| `TutorielVivant.installer(ruban, {classe, faits, enCours})`, `.montrer(ecran)`, `.montrerLesClasses()`, `.montrerLeJour(date)` | `accompagnement/tutoriel-vivant.js` : la bulle `#tutoVivant` ; écrans `"accueil"`, `"geste"`, `"inventee"`, `"fin"`, `"replie"` |
 | `Demonstration.declarerTutoriels(T)` | le moteur des tutoriels s'inscrit (`AideAssistant`, à son chargement ; lot 12 : la démonstration n'importe plus l'accompagnement) |
 | `Demonstration.quitter()` | message `glacis-demo:quitter` à la page hôte ; seule dans un onglet : retour à la page sans paramètre |
-| `DossierMemoire` (`accompagnement/dossier-en-memoire.js`) | comme un dossier du navigateur : `getDirectoryHandle`, `getFileHandle`, `removeEntry`, `resolve`, `entries/values/keys`, `getFile`, `createWritable` ; en plus : `poser(chemin, contenu)` (texte ou octets), `lire(chemin)`, `retirer(chemin)`, `dedoubler()` |
+| `DossierMemoire` (`accompagnement/dossier-en-memoire.js`) | comme un dossier du navigateur : `getDirectoryHandle`, `getFileHandle`, `removeEntry`, `resolve`, `entries/values/keys`, `getFile`, `createWritable` ; en plus : `poser(chemin, contenu)` (texte ou octets), `lire(chemin)`, `retirer(chemin)`, `fichiers()`, `dedoubler()` |
 
 Étape interactive d'un tutoriel : `etape.essai = {consigne, zone?, debut?(), fait(depart), faire()}` (`essaiTutoriel(id,
 titre, e)`, en fin de `accompagnement/tutoriels-reglages.js` ; un geste dont le tutoriel n'est pas encore ajouté attend

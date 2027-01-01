@@ -27,20 +27,27 @@
    Pourquoi ainsi : rangé dans accompagnement/ (avant, dans demarrage/) : l'assistant et les visites l'ouvrent, et
      le haut ne doit pas former de boucle entre accompagnement/ et demarrage/. */
 import { ClasseDeDemonstration } from "./classe-de-demonstration.js";
+import { CLASSE_DANS_L_ADRESSE, ClassesQuittees, TUTO_VIVANT } from "./classes-quittees.js";
 import { poserLeRuban } from "./demonstration-ruban.js";
 import { TutorielVivant } from "./tutoriel-vivant.js";
 import { DEMO, EN_LIGNE } from "../coeur/edition.js";
 import { $, el, html } from "../coeur/page.js";
-import { maintenant } from "../coeur/temps.js";
+import { maintenant, reglerLHorloge } from "../coeur/temps.js";
 
 /** La classe de démonstration : ouvrir (dans la vraie page), dossier et installer (dans la page de démonstration), quitter. */
 /** Les membres de la classe de démonstration. @typedef {{tutoriels: import("./assistant-tutoriels.js").MembresDeAideAssistant | null,
  *  declarerTutoriels: (moteur: import("./assistant-tutoriels.js").MembresDeAideAssistant) => void, MESSAGE: string,
  *  dossier: () => Promise<import("./dossier-en-memoire.js").DossierMemoire>, installer: () => Promise<void>, quitter: () => void, ouvrir: (tuto?: string) => void,
- *  fermer: () => void, _focus?: Element | null, _ecoute?: ((evenement: MessageEvent) => void) | null}} MembresDeLaDemonstration */
+ *  fermer: () => void, reprise?: ReturnType<typeof reprendreLaClasse>, _focus?: Element | null, _ecoute?: ((evenement: MessageEvent) => void) | null}} MembresDeLaDemonstration */
 
-/** Le nom du tutoriel vivant dans l'adresse (?tuto=vivant). */
-const TUTO_VIVANT = "vivant";
+/** Ce que le visiteur avait fait dans la classe qui se rouvre : sa reprise, lue une fois au chargement de la page.
+ *  @returns {Partial<import("./classes-quittees.js").ClasseQuittee> & {classe?: string}} */
+function reprendreLaClasse() {
+  const classe = new URLSearchParams(location.search).get(CLASSE_DANS_L_ADRESSE);
+  if (classe) return { ...ClassesQuittees.reprendre(classe), classe };
+  ClassesQuittees.oublier(); // une démonstration qui s'ouvre est neuve
+  return {};
+}
 
 /** @type {MembresDeLaDemonstration & ThisType<MembresDeLaDemonstration>} */
 const Demonstration = {
@@ -54,7 +61,10 @@ const Demonstration = {
   /* ---------- dans la page de démonstration : le dossier en mémoire et le ruban ---------- */
   /** Le dossier de la classe fictive, à l'heure de la page, au thème de la vraie page (réglage de l'appareil). */
   async dossier() {
-    const dossier = await ClasseDeDemonstration.dossier(maintenant()),
+    this.reprise = reprendreLaClasse();
+    const { instant, ...options } = this.reprise;
+    if (instant) reglerLHorloge(new Date(instant));
+    const dossier = await ClasseDeDemonstration.dossier(maintenant(), options),
       chemin = "reglages/preferences.json";
     try {
       const { theme, themeCollection } = JSON.parse(localStorage.getItem("glacis:prefs") || "{}");
@@ -71,9 +81,9 @@ const Demonstration = {
   async installer() {
     if (!DEMO || $("#demoRuban")) return;
     document.documentElement.classList.add("classeDemo");
-    await poserLeRuban({ quitter: () => this.quitter() });
+    await poserLeRuban({ quitter: () => this.quitter(), reprise: this.reprise });
     const tuto = new URLSearchParams(location.search).get("tuto") ?? (EN_LIGNE ? TUTO_VIVANT : null);
-    if (tuto === TUTO_VIVANT) TutorielVivant.montrer("accueil");
+    if (tuto === TUTO_VIVANT) TutorielVivant.montrer(this.reprise?.classe ? "geste" : "accueil");
     else if (tuto)
       setTimeout(() => {
         const moteur = Demonstration.tutoriels; // le moteur des tutoriels s'inscrit
@@ -142,6 +152,7 @@ const Demonstration = {
         .filter(cle => cle.startsWith("gldemo"))
         .forEach(cle => localStorage.removeItem(cle));
       indexedDB.deleteDatabase("gldemo");
+      ClassesQuittees.oublier();
     } catch {
       // stockage inaccessible : rien à nettoyer
     }
@@ -154,4 +165,4 @@ const Demonstration = {
   },
 };
 
-export { TUTO_VIVANT, Demonstration };
+export { Demonstration };

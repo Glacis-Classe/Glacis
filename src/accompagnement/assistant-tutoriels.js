@@ -1,4 +1,4 @@
-/* Tutoriels de l'assistant, le moteur : le catalogue (TUTORIELS, rempli par les six modules tutoriels-*.js), ce qui
+/* Tutoriels de l'assistant, le moteur : le catalogue (TUTORIELS, rempli par les modules tutoriels-*.js), ce qui
    concerne l'écran affiché (contexte, correspond, pourEcran), la liste de l'onglet « Apprendre » de l'assistant (rendre,
    avec les accès directs de la recherche commune) et le lancement d'un tutoriel (lancer : accompagnement/visites-guidees.js,
    Tour). Le moteur Tour garde la présentation commune avec la visite de découverte.
@@ -8,7 +8,7 @@
    Données : aucune qui lui soit propre ; un tutoriel protégé demande le code (Code.exiger).
    Accroches : aucune (l'assistant redessine la liste : AideAssistant.rendre).
    Pourquoi ainsi : catalogue et moteur sont séparés (ensemble, une seule fonction de 3 065 lignes) ; le catalogue est
-     coupé en six modules par domaine (« parties »), dont la place dans la liste est fixée ici (PARTIES_DU_CATALOGUE) :
+     coupé en modules par domaine (« parties »), dont la place dans la liste est fixée ici (PARTIES_DU_CATALOGUE) :
      elle ne dépend pas de l'ordre où les modules se chargent ; l'assistant s'inscrit au lieu d'être importé, pour que le
      moteur et lui ne forment pas de boucle. */
 
@@ -44,9 +44,10 @@ const CATEGORIES_TUTORIELS = {
   reglages: "Réglages",
   assistant: "L’assistant",
 };
-/* les six parties du catalogue (un module tutoriels-*.js chacune), dans l'ordre de la liste « Apprendre » */
+/* les parties du catalogue (un module tutoriels-*.js chacune), dans l'ordre de la liste « Apprendre » */
 const PARTIES_DU_CATALOGUE = [
   "accueil",
+  "volet",
   "tableaux",
   "tableauxSuite",
   "tableauxFin",

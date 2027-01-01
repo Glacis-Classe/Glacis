@@ -3908,6 +3908,682 @@
   "menus": [],
   "messages": []
  },
+ "consignes-dans-le-volet.agrandir": {
+  "dialogues": [],
+  "ecran": {
+   "cote": null,
+   "ecran": "vueAutonomie",
+   "languette": null,
+   "visible": false
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.autre-cote": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Sors ton cahier",
+    "Copie la phrase",
+    "Relis et corrige"
+   ],
+   "cote": "voletAGauche",
+   "ecran": "vueDesTableaux",
+   "ensuite": "Ensuite : Grammaire",
+   "languette": null,
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 3,
+   "saisie": null,
+   "taille": "2.2",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.consignes": {
+  "dialogues": [
+   "Consignes : Copie"
+  ],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Sors ton cahier",
+    "Copie la phrase",
+    "Relis et corrige"
+   ],
+   "cote": "voletADroite",
+   "ecran": "vueDesTableaux",
+   "ensuite": "Ensuite : Grammaire",
+   "languette": null,
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 3,
+   "saisie": "Sors ton cahier\nCopie la phrase\nRelis et corrige",
+   "taille": "2.2",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.consignes-enregistrer": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Sors ton ardoise",
+    "Écris la date"
+   ],
+   "cote": "voletADroite",
+   "ecran": "vueDesTableaux",
+   "ensuite": "Ensuite : Grammaire",
+   "languette": null,
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 2,
+   "saisie": null,
+   "taille": "2.2",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.fermer": {
+  "dialogues": [],
+  "ecran": {
+   "cote": null,
+   "ecran": "vueDesTableaux",
+   "languette": null,
+   "visible": false
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.masquer": {
+  "dialogues": [],
+  "ecran": {
+   "cote": null,
+   "ecran": "vueDesTableaux",
+   "languette": "CE140min",
+   "visible": false
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.niveau": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Groupe par dix.",
+    "Compte les paquets."
+   ],
+   "cote": "voletAGauche",
+   "ecran": "vueDesTableaux",
+   "ensuite": "Ensuite : Fichier de maths",
+   "languette": null,
+   "mention": "Avec l'enseignant",
+   "niveaux": [
+    "CP (montré)",
+    "CE1"
+   ],
+   "pastille": "CP",
+   "phase": "Recherche · Binômes",
+   "phases": "Phase 1 sur 3",
+   "pictogramme": true,
+   "pictogrammes": 2,
+   "saisie": null,
+   "taille": "2.2",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Les dizaines",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.phase-precedente": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Groupe par dix.",
+    "Compte les paquets."
+   ],
+   "cote": "voletAGauche",
+   "ecran": "vueDesTableaux",
+   "ensuite": "Ensuite : Fichier de maths",
+   "languette": null,
+   "mention": "Avec l'enseignant",
+   "niveaux": [
+    "CP (montré)",
+    "CE1"
+   ],
+   "pastille": "CP",
+   "phase": "Recherche · Binômes",
+   "phases": "Phase 1 sur 3",
+   "pictogramme": true,
+   "pictogrammes": 2,
+   "saisie": null,
+   "taille": "2.2",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Les dizaines",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.phase-suivante": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Pas de consigne écrite pour cette phase : cliquez sur « ✎ Consignes » pour les écrire (une par ligne)."
+   ],
+   "cote": "voletAGauche",
+   "ecran": "vueDesTableaux",
+   "ensuite": "Ensuite : Fichier de maths",
+   "languette": null,
+   "mention": "Avec l'enseignant",
+   "niveaux": [
+    "CP (montré)",
+    "CE1"
+   ],
+   "pastille": "CP",
+   "phase": "Mise en commun",
+   "phases": "Phase 2 sur 3",
+   "pictogramme": true,
+   "pictogrammes": 0,
+   "saisie": null,
+   "taille": "2.2",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Les dizaines",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-dans-le-volet.remontrer": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Sors ton cahier",
+    "Copie la phrase",
+    "Relis et corrige"
+   ],
+   "cote": "voletADroite",
+   "ecran": "vueDesTableaux",
+   "ensuite": "Ensuite : Grammaire",
+   "languette": null,
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 3,
+   "saisie": null,
+   "taille": "2.2",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.a-cote": {
+  "dialogues": [],
+  "ecran": {
+   "ecran": "vueDesTableaux",
+   "visible": false
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.consignes": {
+  "dialogues": [
+   "Consignes : Copie"
+  ],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Sors ton cahier",
+    "Copie la phrase",
+    "Relis et corrige"
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Grammaire",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 3,
+   "saisie": "Sors ton cahier\nCopie la phrase\nRelis et corrige",
+   "taille": "2.5",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.consignes-de-la-phase": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Sors ton ardoise",
+    "Écris la date"
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Fichier de maths",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP (montré)",
+    "CE1"
+   ],
+   "pastille": "CP",
+   "phase": "Recherche · Binômes",
+   "phases": "Phase 1 sur 3",
+   "pictogramme": true,
+   "pictogrammes": 2,
+   "saisie": null,
+   "taille": "2.5",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Les dizaines",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.consignes-enregistrer": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Sors ton ardoise",
+    "Écris la date"
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Grammaire",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 2,
+   "saisie": null,
+   "taille": "2.5",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.longues": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Étape 1 : lire la phrase à deux, entourer les mots de la liste, recopier la phrase préférée au propre",
+    "Étape 2 : lire la phrase à deux, entourer les mots de la liste, recopier la phrase préférée au propre",
+    "Étape 3 : lire la phrase à deux, entourer les mots de la liste, recopier la phrase préférée au propre",
+    "Étape 4 : lire la phrase à deux, entourer les mots de la liste, recopier la phrase préférée au propre",
+    "Étape 5 : lire la phrase à deux, entourer les mots de la liste, recopier la phrase préférée au propre",
+    "Étape 6 : lire la phrase à deux, entourer les mots de la liste, recopier la phrase préférée au propre",
+    "Étape 7 : lire la phrase à deux, entourer les mots de la liste, recopier la phrase préférée au propre"
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Grammaire",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 7,
+   "saisie": null,
+   "taille": "1.7",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.niveau": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Groupe par dix.",
+    "Compte les paquets."
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Fichier de maths",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP (montré)",
+    "CE1"
+   ],
+   "pastille": "CP",
+   "phase": "Recherche · Binômes",
+   "phases": "Phase 1 sur 3",
+   "pictogramme": true,
+   "pictogrammes": 2,
+   "saisie": null,
+   "taille": "2.5",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Les dizaines",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.phase-precedente": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Groupe par dix.",
+    "Compte les paquets."
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Fichier de maths",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP (montré)",
+    "CE1"
+   ],
+   "pastille": "CP",
+   "phase": "Recherche · Binômes",
+   "phases": "Phase 1 sur 3",
+   "pictogramme": true,
+   "pictogrammes": 2,
+   "saisie": null,
+   "taille": "2.5",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Les dizaines",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.phase-suivante": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Pas de consigne écrite pour cette phase : cliquez sur « ✎ Consignes » pour les écrire (une par ligne)."
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Fichier de maths",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP (montré)",
+    "CE1"
+   ],
+   "pastille": "CP",
+   "phase": "Mise en commun",
+   "phases": "Phase 2 sur 3",
+   "pictogramme": true,
+   "pictogrammes": 0,
+   "saisie": null,
+   "taille": "2.5",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Les dizaines",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.retour": {
+  "dialogues": [],
+  "ecran": {
+   "ecran": "vueJournee",
+   "visible": false
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.sans-activite": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [],
+   "ecran": "vueAutonomie",
+   "ensuite": "",
+   "mention": null,
+   "niveaux": [],
+   "pastille": null,
+   "phase": null,
+   "phases": null,
+   "pictogramme": false,
+   "pictogrammes": 0,
+   "saisie": null,
+   "taille": null,
+   "temps": null,
+   "tient": true,
+   "titre": "Pas d'activité en cours",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.sans-consigne": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Pas encore de consignes : cliquez sur « ✎ Consignes » pour les écrire (une par ligne)."
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Grammaire",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 0,
+   "saisie": null,
+   "taille": "2.5",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.temps-ecoule": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": true,
+   "consignes": [
+    "Sors ton cahier",
+    "Copie la phrase",
+    "Relis et corrige"
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Grammaire",
+   "mention": "En autonomie",
+   "niveaux": [
+    "CP",
+    "CE1 (montré)"
+   ],
+   "pastille": "CE1",
+   "phase": null,
+   "phases": null,
+   "pictogramme": true,
+   "pictogrammes": 3,
+   "saisie": null,
+   "taille": "2.5",
+   "temps": "Temps écoulé",
+   "tient": true,
+   "titre": "Copie",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "consignes-en-grand.toute-la-classe": {
+  "dialogues": [],
+  "ecran": {
+   "alerte": false,
+   "consignes": [
+    "Groupe par dix.",
+    "Compte les paquets."
+   ],
+   "ecran": "vueAutonomie",
+   "ensuite": "Ensuite : Fichier de maths",
+   "mention": "Consignes",
+   "niveaux": [],
+   "pastille": null,
+   "phase": "Recherche · Binômes",
+   "phases": "Phase 1 sur 3",
+   "pictogramme": true,
+   "pictogrammes": 2,
+   "saisie": null,
+   "taille": "2.5",
+   "temps": "Encore 40 min",
+   "tient": true,
+   "titre": "Les dizaines",
+   "visible": true
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
  "conversion.aide": {
   "dialogues": [],
   "ecran": {
@@ -13741,6 +14417,32 @@
   "menus": [],
   "messages": []
  },
+ "numeration-reglages.retour-additionner": {
+  "dialogues": [],
+  "ecran": {
+   "aspectOuvert": false,
+   "couleurs": "classique",
+   "debut": 0,
+   "fin": 20,
+   "formeSelection": null,
+   "garder": true,
+   "niveau": "d",
+   "pas": 1,
+   "retourCasser": true,
+   "retourPaquet": true,
+   "touchesChiffres": "d",
+   "touchesGD": "u",
+   "touchesHB": "d"
+  },
+  "effet": false,
+  "fenetres": [
+   "panneau-numR"
+  ],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
  "numeration-reglages.retour-casser": {
   "dialogues": [],
   "ecran": {
@@ -13890,6 +14592,37 @@
   "impressions": 0,
   "menus": [],
   "messages": []
+ },
+ "numeration.additionner-gris": {
+  "dialogues": [],
+  "ecran": {
+   "bande": true,
+   "bandeA": 20,
+   "bandeDe": 0,
+   "cache": false,
+   "choisis": 0,
+   "colories": 0,
+   "dizaines": 1,
+   "encre": null,
+   "epingle": true,
+   "formePaquet": "libre",
+   "lignesLibres": "",
+   "niveau": "d",
+   "nombre": 13,
+   "outil": "deplacer",
+   "pinceau": null,
+   "seances": 0,
+   "tableau": true,
+   "taille": 1,
+   "unites": 3
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": [
+   "Pour additionner, ajoutez un deuxième nombre avec + Nombre, "
+  ]
  },
  "numeration.ajouter-ligne": {
   "dialogues": [],
@@ -21816,15 +22549,59 @@
   "menus": [],
   "messages": []
  },
- "tab-nombres.additionner": {
+ "tab-nombres.additionner-la-selection": {
+  "dialogues": [],
+  "ecran": {
+   "actif": 2,
+   "choisis": 0,
+   "couloirs": [
+    "#e0761e",
+    "#7048c2",
+    "#2a8f51"
+   ],
+   "differentes": false,
+   "ecrits": [
+    "4|0",
+    "2|0",
+    "|12"
+   ],
+   "elements": [
+    4,
+    2,
+    12
+   ],
+   "formes": [
+    "boite",
+    "boite",
+    "boite"
+   ],
+   "hauteurDesUnites": 3,
+   "lignes": 3,
+   "nombres": [
+    40,
+    20,
+    12
+   ],
+   "outil": null,
+   "styles": null
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "tab-nombres.additionner-outil": {
   "dialogues": [],
   "ecran": {
    "actif": 1,
-   "action": "",
-   "addition": true,
    "choisis": 0,
    "couloirs": [],
    "differentes": false,
+   "ecrits": [
+    "4|7",
+    "2|5"
+   ],
    "elements": [
     11,
     7
@@ -21834,13 +22611,12 @@
     "boite"
    ],
    "hauteurDesUnites": 10,
-   "lignes": 3,
+   "lignes": 2,
    "nombres": [
     47,
     25
    ],
-   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
-   "reponse": "?",
+   "outil": "additionner",
    "styles": null
   },
   "fenetres": [],
@@ -21853,11 +22629,13 @@
   "dialogues": [],
   "ecran": {
    "actif": 1,
-   "action": "",
-   "addition": false,
    "choisis": 0,
    "couloirs": [],
    "differentes": false,
+   "ecrits": [
+    "4|7",
+    "2|5"
+   ],
    "elements": [
     11,
     7
@@ -21872,11 +22650,10 @@
     47,
     25
    ],
-   "phrase": "",
-   "reponse": "",
+   "outil": null,
    "styles": null
   },
-  "effet": 12,
+  "effet": 11,
   "fenetres": [],
   "impression": null,
   "impressions": 0,
@@ -21887,11 +22664,13 @@
   "dialogues": [],
   "ecran": {
    "actif": 0,
-   "action": "",
-   "addition": false,
    "choisis": 0,
    "couloirs": [],
    "differentes": false,
+   "ecrits": [
+    "4|7",
+    "2|5"
+   ],
    "elements": [
     11,
     7
@@ -21906,44 +22685,7 @@
     47,
     25
    ],
-   "phrase": "",
-   "reponse": "",
-   "styles": null
-  },
-  "fenetres": [],
-  "impression": null,
-  "impressions": 0,
-  "menus": [],
-  "messages": []
- },
- "tab-nombres.comparer": {
-  "dialogues": [],
-  "ecran": {
-   "actif": 1,
-   "action": "comparer",
-   "addition": false,
-   "choisis": 0,
-   "couloirs": [
-    "#e0761e",
-    "#7048c2"
-   ],
-   "differentes": false,
-   "elements": [
-    11,
-    7
-   ],
-   "formes": [
-    "boite",
-    "boite"
-   ],
-   "hauteurDesUnites": 10,
-   "lignes": 2,
-   "nombres": [
-    47,
-    25
-   ],
-   "phrase": "",
-   "reponse": "?",
+   "outil": null,
    "styles": null
   },
   "fenetres": [],
@@ -21956,11 +22698,13 @@
   "dialogues": [],
   "ecran": {
    "actif": 1,
-   "action": "",
-   "addition": false,
    "choisis": 0,
    "couloirs": [],
    "differentes": false,
+   "ecrits": [
+    "4|7",
+    "2|5"
+   ],
    "elements": [
     11,
     7
@@ -21975,8 +22719,7 @@
     47,
     25
    ],
-   "phrase": "",
-   "reponse": "",
+   "outil": null,
    "styles": [
     {},
     {
@@ -21997,14 +22740,16 @@
   "dialogues": [],
   "ecran": {
    "actif": 1,
-   "action": "comparer",
-   "addition": false,
    "choisis": 1,
    "couloirs": [
     "#e0761e",
     "#7048c2"
    ],
    "differentes": false,
+   "ecrits": [
+    "3|7",
+    "3|5"
+   ],
    "elements": [
     10,
     8
@@ -22019,8 +22764,7 @@
     37,
     35
    ],
-   "phrase": "",
-   "reponse": "?",
+   "outil": null,
    "styles": null
   },
   "fenetres": [],
@@ -22033,11 +22777,13 @@
   "dialogues": [],
   "ecran": {
    "actif": 1,
-   "action": "",
-   "addition": false,
    "choisis": 0,
    "couloirs": [],
    "differentes": true,
+   "ecrits": [
+    "4|7",
+    "2|5"
+   ],
    "elements": [
     11,
     7
@@ -22046,14 +22792,13 @@
     "boite",
     "buchettes"
    ],
-   "hauteurDesUnites": 9,
+   "hauteurDesUnites": 10,
    "lignes": 2,
    "nombres": [
     47,
     25
    ],
-   "phrase": "",
-   "reponse": "",
+   "outil": null,
    "styles": null
   },
   "fenetres": [
@@ -22068,11 +22813,13 @@
   "dialogues": [],
   "ecran": {
    "actif": 1,
-   "action": "",
-   "addition": false,
    "choisis": 0,
    "couloirs": [],
    "differentes": false,
+   "ecrits": [
+    "4|7",
+    "2|5"
+   ],
    "elements": [
     11,
     7
@@ -22087,8 +22834,7 @@
     47,
     25
    ],
-   "phrase": "",
-   "reponse": "",
+   "outil": null,
    "styles": [
     {},
     {
@@ -22111,11 +22857,13 @@
   "dialogues": [],
   "ecran": {
    "actif": 1,
-   "action": "",
-   "addition": false,
    "choisis": 1,
    "couloirs": [],
    "differentes": false,
+   "ecrits": [
+    "3|7",
+    "3|5"
+   ],
    "elements": [
     10,
     8
@@ -22130,44 +22878,7 @@
     37,
     35
    ],
-   "phrase": "",
-   "reponse": "",
-   "styles": null
-  },
-  "fenetres": [],
-  "impression": null,
-  "impressions": 0,
-  "menus": [],
-  "messages": []
- },
- "tab-nombres.reponse": {
-  "dialogues": [],
-  "ecran": {
-   "actif": 1,
-   "action": "comparer",
-   "addition": false,
-   "choisis": 0,
-   "couloirs": [
-    "#e0761e",
-    "#7048c2"
-   ],
-   "differentes": false,
-   "elements": [
-    11,
-    7
-   ],
-   "formes": [
-    "boite",
-    "boite"
-   ],
-   "hauteurDesUnites": 10,
-   "lignes": 2,
-   "nombres": [
-    47,
-    25
-   ],
-   "phrase": "4 dizaines, c'est plus que 2 dizaines.",
-   "reponse": ">",
+   "outil": null,
    "styles": null
   },
   "fenetres": [],
@@ -22180,11 +22891,12 @@
   "dialogues": [],
   "ecran": {
    "actif": 0,
-   "action": "",
-   "addition": false,
    "choisis": 0,
    "couloirs": [],
    "differentes": false,
+   "ecrits": [
+    "4|7"
+   ],
    "elements": [
     11
    ],
@@ -22196,8 +22908,7 @@
    "nombres": [
     47
    ],
-   "phrase": "",
-   "reponse": "",
+   "outil": null,
    "styles": null
   },
   "fenetres": [],
@@ -22206,81 +22917,20 @@
   "menus": [],
   "messages": []
  },
- "tab-nombres.reunir": {
+ "tab-nombres.separer": {
   "dialogues": [],
   "ecran": {
    "actif": 1,
-   "action": "reunir",
-   "addition": false,
    "choisis": 0,
-   "couloirs": [],
+   "couloirs": [
+    "#e0761e",
+    "#7048c2"
+   ],
    "differentes": false,
-   "elements": [
-    11,
-    7
+   "ecrits": [
+    "4|7",
+    "2|5"
    ],
-   "formes": [
-    "boite",
-    "boite"
-   ],
-   "hauteurDesUnites": 5,
-   "lignes": 2,
-   "nombres": [
-    47,
-    25
-   ],
-   "phrase": "",
-   "reponse": "",
-   "styles": null
-  },
-  "fenetres": [],
-  "impression": null,
-  "impressions": 0,
-  "menus": [],
-  "messages": []
- },
- "tab-nombres.reunir-la-selection": {
-  "dialogues": [],
-  "ecran": {
-   "actif": 1,
-   "action": "",
-   "addition": false,
-   "choisis": 12,
-   "couloirs": [],
-   "differentes": false,
-   "elements": [
-    11,
-    7
-   ],
-   "formes": [
-    "boite",
-    "boite"
-   ],
-   "hauteurDesUnites": 5,
-   "lignes": 2,
-   "nombres": [
-    47,
-    25
-   ],
-   "phrase": "",
-   "reponse": "",
-   "styles": null
-  },
-  "fenetres": [],
-  "impression": null,
-  "impressions": 0,
-  "menus": [],
-  "messages": []
- },
- "tab-nombres.somme": {
-  "dialogues": [],
-  "ecran": {
-   "actif": 1,
-   "action": "",
-   "addition": true,
-   "choisis": 0,
-   "couloirs": [],
-   "differentes": false,
    "elements": [
     11,
     7
@@ -22290,13 +22940,12 @@
     "boite"
    ],
    "hauteurDesUnites": 10,
-   "lignes": 3,
+   "lignes": 2,
    "nombres": [
     47,
     25
    ],
-   "phrase": "Touchez « Réunir », ou déposez un élément sur la ligne d'un autre nombre.",
-   "reponse": "72",
+   "outil": null,
    "styles": null
   },
   "fenetres": [],
@@ -22309,11 +22958,14 @@
   "dialogues": [],
   "ecran": {
    "actif": 2,
-   "action": "",
-   "addition": false,
    "choisis": 0,
    "couloirs": [],
    "differentes": false,
+   "ecrits": [
+    "4|7",
+    "2|5",
+    "|0"
+   ],
    "elements": [
     11,
     7,
@@ -22331,8 +22983,7 @@
     25,
     0
    ],
-   "phrase": "",
-   "reponse": "",
+   "outil": null,
    "styles": null
   },
   "fenetres": [],

@@ -238,7 +238,8 @@ def mots_connus():
 def classe_de_demonstration():
     """Les fichiers de la classe de démonstration, par chemin (classe-de-demonstration/LISEZ-MOI.md) : « dossier », la classe
     telle qu'elle est avant la semaine ; « semaine », pour chaque jour, les fichiers tels qu'ils sont ce soir-là ;
-    « coursDouble », par jour, ce qui change quand la classe a deux niveaux.
+    « coursDouble », par jour, ce qui change quand la classe a deux niveaux. « autresClasses » : la même chose pour chaque
+    classe rangée dans son propre dossier.
     Un texte est écrit tel quel, un PDF en base64. « tutorielVivant » : la liste des gestes à faire."""
 
     def contenu(fichier):
@@ -250,11 +251,21 @@ def classe_de_demonstration():
         presents = [fichier for fichier in sorted(dossier.rglob("*")) if fichier.is_file()]
         return {fichier.relative_to(dossier).as_posix(): contenu(fichier) for fichier in presents}
 
+    def par_jour(dossier):
+        return {jour.name: fichiers(jour) for jour in sorted(dossier.iterdir())} if dossier.is_dir() else {}
+
+    def classe(racine):
+        """Une classe : son dossier, sa semaine, et ses jours à deux niveaux quand elle n'en a qu'un d'ordinaire."""
+        return {
+            "dossier": fichiers(racine / "dossier"),
+            "semaine": par_jour(racine / "semaine"),
+            "coursDouble": par_jour(racine / "cours-double"),
+        }
+
     racine = RACINE / "classe-de-demonstration"
     return {
-        "dossier": fichiers(racine / "dossier"),
-        "semaine": {jour.name: fichiers(jour) for jour in sorted((racine / "semaine").iterdir())},
-        "coursDouble": {jour.name: fichiers(jour) for jour in sorted((racine / "cours-double").iterdir())},
+        **classe(racine),
+        "autresClasses": {dossier.parent.name: classe(dossier.parent) for dossier in sorted(racine.glob("*/dossier"))},
         "tutorielVivant": json.loads(lire(TUTORIEL_VIVANT)),
     }
 

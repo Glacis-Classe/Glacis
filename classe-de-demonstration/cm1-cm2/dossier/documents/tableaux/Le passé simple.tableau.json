@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "type": "lignes",
+  "prefs": {
+    "type": "lignes",
+    "lignes": {
+      "taille": 8,
+      "marge": true,
+      "feuille": "",
+      "lignage": "seyes2",
+      "cote": "droite",
+      "aide": true,
+      "modele": {
+        "gris": false,
+        "pas": null,
+        "lignes": {
+          "0": "Soudain, il aperçut un chien.",
+          "1": "il chanta, ils chantèrent",
+          "2": "il finit, ils finirent",
+          "3": "il fut, ils furent",
+          "4": "il eut, ils eurent"
+        }
+      }
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:50:00"
+}

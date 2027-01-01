@@ -27,6 +27,7 @@ import { $, elementExige, html } from "../coeur/page.js";
 import { vue } from "../coeur/vues.js";
 import { EncreTab } from "./encre-tableaux.js";
 import { Geometrie } from "./geometrie.js";
+import { histoGarde, histoSans } from "./historique-reglages.js";
 import { HISTORIQUE_DE_LECTURE } from "./lecture-historique.js";
 import { Manip } from "./manipulation.js";
 import { OpsTab } from "./operations.js";
@@ -82,27 +83,6 @@ import { Tableau } from "./tableaux.js";
  * @property {(conteneur: ElementDePage) => void} brancher
  * @property {() => void} maj
  */
-/* réglages d'outil, hors de l'état annulable (ils restent tels quels quand ↶ remet un état) */
-/** @type {Object<string, string[]>} */
-const HISTO_REGLAGES = {
-  blanc: ["styleFleche"],
-  lignes: ["coulOutils", "remplirPar"],
-  maths: ["retourOutils", "paquetForme", "selForme", "zoom", "pinceau", "garderCouleurs", "nombreActif"],
-};
-/** Copie les réglages d'un tableau sans ceux qui ne s'annulent pas (ils gardent leur valeur).
- *  @template {object} Reglages @param {Reglages | undefined} reglages @param {string} type @returns {Reglages} */
-const histoSans = (reglages, type) => {
-  const copie = /** @type {Record<string, unknown>} */ ({ ...(reglages || {}) });
-  for (const k of HISTO_REGLAGES[type] || []) delete copie[k];
-  return /** @type {Reglages} */ (/** @type {unknown} */ (copie));
-};
-/** Les réglages d'outil qui restent tels quels. @param {object | undefined} reglages @param {string} type */
-const histoGarde = (reglages, type) =>
-  Object.fromEntries(
-    (HISTO_REGLAGES[type] || [])
-      .filter(cle => /** @type {Record<string, unknown> | undefined} */ (reglages)?.[cle] !== undefined)
-      .map(cle => [cle, /** @type {Record<string, unknown>} */ (reglages)[cle]])
-  );
 /**
  * Annuler, rétablir et tout supprimer, sur chaque tableau : une pile d'états par tableau, le temps de la session.
  * @type {MembresDeHistoTab & ThisType<MembresDeHistoTab>}

@@ -16,8 +16,8 @@ import { RANGS, reglagesNumeration, Tableau } from "./tableaux.js";
 /** Les nombres que la bande montre : du premier au dernier, de pas en pas ; elargie : plus large que celle qui est réglée,
  *  pour montrer plusieurs nombres ensemble. @typedef {{debut: number, fin: number, pas: number, elargie: boolean}} FenetreDeBande */
 /** Les membres de Tableau écrits dans ce module.
- *  @typedef {{fenetreDeLaBande: () => FenetreDeBande, elBande: () => HTMLElement, majBande: () => void,
- *    marquerLesNombres: (bande: ElementDePage, pas: number) => void, cadrerBande: (n: number) => void,
+ *  @typedef {{fenetreDeLaBande: () => FenetreDeBande, placesSurLaBande: () => number[], elBande: () => HTMLElement,
+ *    majBande: () => void, marquerLesNombres: (bande: ElementDePage, pas: number) => void, cadrerBande: (n: number) => void,
  *    decalerBande: (sens: number) => void, bandeNiveau: (rang?: string) => void,
  *    _nbVu?: number | null}} MembresDeLaBande */
 
@@ -65,11 +65,11 @@ Tableau.declarerPartie(
     fenetreDeLaBande() {
       const { debut, fin, pas: pasRegle } = this.prefs().maths,
         pas = pasRegle || 1,
-        nombres = this.nombres(),
+        nombres = this.placesSurLaBande().map(place => this.nombres()[place]),
         petit = Math.min(...nombres),
         grand = Math.max(...nombres),
         reglee = { debut, fin, pas, elargie: false };
-      if (nombres.length < 2 || (petit >= debut && grand <= fin)) return reglee;
+      if (!this.plusieursNombres() || (petit >= debut && grand <= fin)) return reglee;
       const dixPas = 10 * pas,
         depart = Math.floor(petit / dixPas) * dixPas,
         arrivee = Math.max(Math.ceil(grand / dixPas) * dixPas, depart + fin - debut);
@@ -97,14 +97,18 @@ Tableau.declarerPartie(
       bande.append(flecheDeLaBande(1, fenetre));
       return bande;
     },
+    /** Les nombres que la bande montre : celui qui attend un paquet n'y est pas, sinon la bande donnerait la réponse. */
+    placesSurLaBande() {
+      return [...this.nombres().keys()].filter(place => !this.echangeAFaire(place));
+    },
     /** Met la bande à jour : elle suit le nombre quand il change (pas quand on la décale soi-même), puis marque sa case. */
     majBande() {
       const bande = $("#surfaceDuTableau .bande");
       if (!bande) return;
       const { debut, fin } = this.prefs().maths,
         n = this.nombre(),
-        suivre = n !== this._nbVu;
-      this._nbVu = n;
+        suivre = n !== this._nbVu && this.placesSurLaBande().includes(this.nombreActif());
+      if (suivre) this._nbVu = n;
       if (suivre && !this.fenetreDeLaBande().elargie && (n < debut || n > fin)) this.cadrerBande(n);
       const fenetre = this.fenetreDeLaBande();
       if (bande.dataset.fenetre !== `${fenetre.debut}-${fenetre.fin}`) {
@@ -123,7 +127,7 @@ Tableau.declarerPartie(
         element.classList.remove("bandeNombreTrouve", "bandeNombreEncadrant");
         element.style.removeProperty("--couleur-du-nombre");
       }
-      const places = this.nombres().map((_, place) => place);
+      const places = this.placesSurLaBande();
       places.sort((place, autre) => Number(place === actif) - Number(autre === actif));
       for (const place of places) {
         const n = this.nombres()[place],

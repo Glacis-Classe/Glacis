@@ -2,8 +2,8 @@
    et par niveau, et à ajouter à la section « consignes » du fichier du jour ; à défaut, celles que disent les étapes de la
    séance.
    Couche : fonctions (journee/). Emploie la coupe d'un texte en consignes (documents/consignes.js) ; employé par
-     l'écran des consignes (cours-double.js).
-   Données : aucune en propre ; cours-double.js écrit la section « consignes » (par ecrireJour).
+     consignes-a-montrer.js et ecrire-les-consignes.js.
+   Données : aucune en propre ; ecrire-les-consignes.js écrit la section « consignes » (par ecrireJour).
    Accroches : aucune.
    Pourquoi ainsi : elles étaient rangées par rang ; une activité ajoutée ou déplacée le matin les faisait passer à une
      autre. L'identifiant de l'activité, comme pour le bilan (entreeBilan, deroule.js), les garde à la bonne. */

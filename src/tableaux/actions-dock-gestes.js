@@ -6,6 +6,7 @@
    Pourquoi ainsi : sorti de actions.js pour tenir son plafond de taille (docs/REGLES_DU_CODE.md § 2), sans rien
      changer. Typé en mode strict dès sa naissance. */
 import { Crochets } from "../coeur/crochets.js";
+import { toast } from "../coeur/messages.js";
 import { $ } from "../coeur/page.js";
 import { BanqueImages } from "./banque-images.js";
 import { Manip } from "./manipulation.js";
@@ -112,7 +113,7 @@ Tableau.declarerPartie(
         },
         acFlash: () => this.flash(),
         acMyst: () => this.mystere(),
-        acReunir: () => this.reunirLesNombres(),
+        acAdditionner: () => Manip.choisir("additionner"),
         acPaquet: () => Manip.choisir("paquet"),
         acCasser: () => Manip.choisir("casser"),
         acColorier: () => Manip.choisir("colorier"),
@@ -134,8 +135,9 @@ Tableau.declarerPartie(
         if (bouton) bouton.onclick = action.faire || gestes[action.id];
       });
       [...(propres || []), ...enPlus].forEach(element => {
-        const bouton = document.getElementById(element.id);
-        if (bouton) bouton.onclick = element.faire || gestes[element.id];
+        const bouton = document.getElementById(element.id),
+          { inactif } = element;
+        if (bouton) bouton.onclick = inactif ? () => toast(inactif, "warn") : element.faire || gestes[element.id];
       });
     },
   })

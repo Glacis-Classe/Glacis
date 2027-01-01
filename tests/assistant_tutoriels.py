@@ -190,7 +190,7 @@ DONNEES = "JSON.stringify(Object.fromEntries(CLES().filter(k=>k!=='prefs').map(k
 async def parcourir_tutoriels_documents_et_minuteur(onglet):
     """Le catalogue des tutoriels avec un document déjà ouvert et un minuteur d'une heure, qui ne doivent pas bouger."""
     await onglet.evaluate(
-        "const p=Store.get('prefs');p.classe={nom:'Classe fictive'};Store.set('prefs',p);Store.set('eleves',{liste:['Alice','Bruno'],horsTirage:[]});toutRafraichir();"
+        "const p=Store.get('prefs');p.classe='Classe fictive';Store.set('prefs',p);Store.set('eleves',{liste:['Alice','Bruno'],horsTirage:[]});toutRafraichir();"
     )
     # Un document utilisateur déjà ouvert doit rester présent, sans être refermé par le tutoriel.
     await onglet.evaluate(
@@ -208,12 +208,12 @@ async def parcourir_tutoriels_documents_et_minuteur(onglet):
         "Store.set('tirage',{...Store.get('tirage'),passes:['Alice','Ancien prénom fictif']});CLES().forEach(k=>Store.get(k))"
     )
     assert (
-        len(ids) == 80
+        len(ids) == 81
         and "geometrie-figures" in ids
         and "accueil" in ids
         and "echecs" not in ids
         and "piano" not in ids
-    )  # 80 tutoriels ; « echecs » et « piano » n'en font pas partie
+    )  # 81 tutoriels ; « echecs » et « piano » n'en font pas partie
     assert {
         "prep-plan",
         "prep-fiches",
@@ -224,6 +224,7 @@ async def parcourir_tutoriels_documents_et_minuteur(onglet):
         "cantine-avance",
         "explorer",
         "assistant-actions",
+        "volet-autonomie",
     } <= set(ids)
     # Chaque outil de la boîte à outils a son tutoriel (29 novembre 2026)
     assert (

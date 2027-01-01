@@ -1,4 +1,4 @@
-/* Numération, manipulation : la sélection de zone (rectangle, ovale, forme libre), le tracé de « Faire un paquet »,
+/* Numération, manipulation : la sélection de zone (rectangle, ovale, forme libre), le tracé de « Faire un paquet » et d'« Additionner »,
    les outils agissant sur la sélection, et « Colorier » (palette, clic ou glisser sur les éléments).
    Couche : fonctions (tableaux/).
    Données : lit et écrit l'état de la manipulation et la couleur du pinceau (prefs.tableau.maths, par Manip.ecrire et
@@ -18,19 +18,20 @@ import { Tableau } from "./tableaux.js";
 /** @typedef {import("./manipulation.js").ElementManip} ElementManip */
 /** @typedef {import("./manipulation.js").EtatManip} EtatManip */
 /** @typedef {import("./manipulation.js").FormeDeTrace} FormeDeTrace */
-/** Les membres de Manip écrits dans ce module : sélection de zone, tracé du paquet et « Colorier ».
+/** Les membres de Manip écrits dans ce module : sélection de zone, tracé des outils qui entourent et « Colorier ».
  *  @typedef {{pinceau: () => string,
  *    peindre: (ids: Iterable<string>, teinte: string) => unknown,
  *    peindreGlisse: (evenement: PointerEvent, surface: HTMLElement) => void,
  *    brancherPinceau: (conteneur: HTMLElement) => void,
- *    surSelection: (outil: "paquet" | "casser") => boolean,
+ *    surSelection: (outil: "paquet" | "casser" | "additionner") => boolean,
  *    brancherCadre: (panneau: HTMLElement, surface: HTMLElement) => void,
  *    commencerCadre: (evenement: PointerEvent, zone: ElementDePage) => void,
  *    finCadre: (zone: ElementDePage, forme: FormeDeTrace, cadre: HTMLElement, pts: number[][]) => unknown,
  *    brancherLasso: (panneau: HTMLElement, surface: HTMLElement) => void,
+ *    entourer: (polygone: number[][], panneau: HTMLElement, surface: HTMLElement) => void,
  *    dedans: (point: number[], polygone: number[][]) => boolean}} MembresDesGestes */
 
-/** La sélection de zone, le tracé du paquet et « Colorier » (membres de Manip). */
+/** La sélection de zone, le tracé des outils qui entourent et « Colorier » (membres de Manip). */
 Manip.declarerPartie(
   /** @satisfies {MembresDesGestes & ThisType<ManipComplet>} */ ({
     pinceau() {
@@ -130,8 +131,8 @@ Manip.declarerPartie(
           })
       );
     },
-    /* « Faire un paquet » ou « Casser » sur les éléments sélectionnés ; renvoie false s'il n'y a rien à faire avec eux */
-    surSelection(/** @type {"paquet"|"casser"} */ outil) {
+    /* « Faire un paquet », « Casser » ou « Additionner » sur les éléments sélectionnés ; renvoie false s'il n'y a rien à faire avec eux */
+    surSelection(/** @type {"paquet"|"casser"|"additionner"} */ outil) {
       const surface = $("#surfaceDuTableau .tableauNumerationZone"),
         panneau = surface && $(".manipulationTapis", surface);
       if (!panneau) return false;
@@ -154,6 +155,10 @@ Manip.declarerPartie(
         return true;
       }
       if (items.length < 2) return false; // un seul élément (souvent celui qu'on vient de déplacer) : on prend l'outil
+      if (outil === "additionner") {
+        this.additionner(items);
+        return true;
+      }
       this.paquetDe(
         items,
         [...panneau.querySelectorAll(".pieceManipulable")].filter(piece =>
@@ -280,7 +285,7 @@ Manip.declarerPartie(
         pri.classList.add("elementChoisi");
       });
     },
-    /* « faire un paquet » : un tracé autour des éléments, à main levée (par défaut), en rectangle ou en ovale */
+    /* « Faire un paquet » et « Additionner » : un tracé autour des éléments, à main levée (par défaut), en rectangle ou en ovale */
     brancherLasso(/** @type {HTMLElement} */ panneau, /** @type {HTMLElement} */ surface) {
       if (!this.lasso) return;
       let pts = /** @type {number[][]|null} */ (null),
@@ -299,7 +304,7 @@ Manip.declarerPartie(
         panneau.setPointerCapture(evenement.pointerId);
         const rect = panneau.getBoundingClientRect();
         pts = [[evenement.clientX - rect.left, evenement.clientY - rect.top]];
-        forme = this.forme("paquet");
+        forme = this.forme(/** @type {string} */ (this.mode));
         svgL = el(
           "div",
           { class: "calqueLasso" },
@@ -335,8 +340,18 @@ Manip.declarerPartie(
         const listeX = polygone.map(point => point[0]),
           listeY = polygone.map(point => point[1]),
           grand = Math.max(...listeX) - Math.min(...listeX) > 6 && Math.max(...listeY) - Math.min(...listeY) > 6;
-        if (forme === "libre" ? n > 6 : grand) this.paquet(polygone, panneau, surface);
+        if (forme === "libre" ? n > 6 : grand) this.entourer(polygone, panneau, surface);
       });
+    },
+    /** Donne à l'outil pris les éléments dont le centre est dans le tracé. */
+    entourer(polygone, panneau, surface) {
+      const pris = [...panneau.querySelectorAll(".pieceManipulable")].filter(piece =>
+          this.dedans([piece.offsetLeft + piece.offsetWidth / 2, piece.offsetTop + piece.offsetHeight / 2], polygone)
+        ),
+        ids = pris.map(piece => piece.dataset.id),
+        elements = this.etat().items.filter(bloc => ids.includes(bloc.id));
+      if (this.mode === "additionner") this.additionner(elements);
+      else this.paquetDe(elements, pris, surface);
     },
     /** Dit si un point est dans le polygone (méthode du rayon horizontal). */
     dedans(/** @type {number[]} */ point, /** @type {number[][]} */ poly) {

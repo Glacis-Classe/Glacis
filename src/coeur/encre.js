@@ -420,9 +420,13 @@ const Encre = {
   /* la palette au-dessus du milieu de sa tuile, sans jamais sortir de l'écran (barre placée tout à gauche ou tout à droite) */
   placerPalette(zone, tuile) {
     zone.style.left = tuile.offsetLeft + tuile.offsetWidth / 2 + "px";
+    /* la feuille par-dessus l'écran s'arrête au volet : sa palette aussi */
     const rect = zone.getBoundingClientRect(),
-      depasseADroite = rect.right > innerWidth - 8 ? innerWidth - 8 - rect.right : 0,
-      decalage = rect.left < 8 ? 8 - rect.left : depasseADroite;
+      feuille = zone.closest(".surcoucheCouche")?.getBoundingClientRect(),
+      bordGauche = (feuille?.left ?? 0) + 8,
+      bordDroit = (feuille?.right ?? innerWidth) - 8,
+      depasseADroite = Math.min(0, bordDroit - rect.right),
+      decalage = rect.left < bordGauche ? bordGauche - rect.left : depasseADroite;
     if (decalage) zone.style.left = tuile.offsetLeft + tuile.offsetWidth / 2 + decalage + "px";
   },
   /* z : la palette ; apres() : redessiner la palette ; toutEffacer() : le bouton « Toute l'encre » */

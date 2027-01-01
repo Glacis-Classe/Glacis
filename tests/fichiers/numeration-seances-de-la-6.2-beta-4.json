@@ -1,0 +1,27 @@
+{
+  "comparer": {"debut": 10, "fin": 30, "pas": 1, "centaines": false, "quad": false, "numeration": true, "bande": true, "boites": true, "diz": 2, "unites": 7, "cent": 0, "mill": 0, "manip": {"on": true, "items": [
+      {"id": "c1", "rang": "d", "x": 0.0159, "y": 0.1072},
+      {"id": "c2", "rang": "d", "x": 0.1411, "y": 0.1072},
+      {"id": "c3", "rang": "u", "numero": 0, "x": 0.6552, "y": 0.1072},
+      {"id": "c4", "rang": "u", "numero": 1, "x": 0.6865, "y": 0.1072},
+      {"id": "c5", "rang": "u", "numero": 2, "x": 0.7178, "y": 0.1072},
+      {"id": "c6", "rang": "u", "numero": 3, "x": 0.7491, "y": 0.1072},
+      {"id": "c7", "rang": "u", "numero": 4, "x": 0.7804, "y": 0.1072},
+      {"id": "c8", "rang": "u", "numero": 5, "x": 0.6552, "y": 0.1905},
+      {"id": "c9", "rang": "u", "numero": 6, "x": 0.6865, "y": 0.1905},
+      {"id": "c10", "rang": "d", "nombre": 1, "x": 0.0159, "y": 0.6072},
+      {"id": "c11", "rang": "u", "numero": 0, "nombre": 1, "x": 0.6552, "y": 0.6072},
+      {"id": "c12", "rang": "u", "numero": 1, "nombre": 1, "x": 0.6865, "y": 0.6072},
+      {"id": "c13", "rang": "u", "numero": 2, "nombre": 1, "x": 0.7178, "y": 0.6072},
+      {"id": "c14", "rang": "u", "numero": 3, "nombre": 1, "x": 0.7491, "y": 0.6072},
+      {"id": "c15", "rang": "u", "numero": 4, "nombre": 1, "x": 0.7804, "y": 0.6072}
+    ]}, "nombresEnPlus": [15], "nombreActif": 1, "actionDesNombres": "comparer", "reponseMontree": true},
+  "reunir": {"debut": 10, "fin": 30, "pas": 1, "centaines": false, "quad": false, "numeration": true, "bande": true, "boites": true, "diz": 2, "unites": 7, "cent": 0, "mill": 0, "manip": {"on": true, "items": [
+      {"id": "r1", "rang": "d", "x": 0.0159, "y": 0.0729},
+      {"id": "r2", "rang": "d", "x": 0.1712, "y": 0.0729},
+      {"id": "r3", "rang": "d", "nombre": 1, "x": 0.3265, "y": 0.0729},
+      {"id": "r4", "rang": "u", "numero": 3, "nombre": 1, "x": 0.809, "y": 0.2795},
+      {"id": "r5", "rang": "u", "numero": 4, "nombre": 1, "x": 0.8478, "y": 0.2795},
+      {"id": "r6", "rang": "d", "x": 0.4818, "y": 0.0729, "couleurs": [0, 1, 2, 3, 4, 5, 6, 0, 1, 2], "provenance": [0, 0, 0, 0, 0, 0, 0, 1, 1, 1]}
+    ]}, "nombresEnPlus": [15], "nombreActif": 1, "actionDesNombres": "reunir", "additionMontree": true}
+}

@@ -7,7 +7,7 @@ non. Une autre fenêtre de Glacis, où l'enseignant écrivait, suit le remplacem
 
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-from commun import mettre_l_ordinateur_a, url, lancer, verifier
+from commun import ecrire_dans_le_dialogue, lancer, mettre_l_ordinateur_a, url, verifier
 
 CODE = "1234"
 MARDI, JEUDI = "2026-11-10", "2026-11-12"
@@ -245,6 +245,22 @@ def sans_les_archives(texte):
     return cahier
 
 
+async def montrer_les_consignes_a_cote(page):
+    """Le volet d'autonomie sert aussi au remplaçant : il s'ouvre à côté d'un tableau, et une consigne s'y écrit."""
+    await page.evaluate("Autonomie.ouvrir(null), 0")
+    await page.click("#boutonConsignesACote")
+    await page.click("#volet [data-ecrire-les-consignes]")
+    await ecrire_dans_le_dialogue(page, "Relis la page 12")
+    await page.click(".fenetreDialogue [data-ok]")
+    await page.wait_for_timeout(300)
+    consignes = await page.locator("#volet .etapesAutonomie").inner_text()
+    verifier("Relis la page 12" in consignes, f"la consigne du remplaçant se montre à côté du tableau : {consignes}")
+    await page.click('#volet [data-commande-du-volet="cote"]')
+    verifier(await page.evaluate("document.body.classList.contains('voletADroite')"), "il change le volet de côté")
+    await page.click('#volet [data-commande-du-volet="fermer"]')
+    await page.evaluate("afficherVue('journee'), Store.vider()")
+
+
 async def verifier_le_dossier(page, cahier_avant):
     """Dans le dossier : le programme de l'enseignant est intact, le travail du remplaçant est rangé à côté."""
     await page.wait_for_timeout(300)
@@ -257,6 +273,9 @@ async def verifier_le_dossier(page, cahier_avant):
     verifier("Chant de fête" in travail and MARDI in travail, f"journée changée rangée à part : {travail[:200]}")
     verifier('"A"' in await lire("resultats/resultats.json"), "résultats intacts")
     verifier("essai" not in await lire("reglages/preferences.json"), "un réglage du remplaçant n'est pas enregistré")
+    verifier(
+        "voletDAutonomie" not in await lire("reglages/preferences.json"), "le côté du volet reste celui de l'enseignant"
+    )
     appel = json.loads(await lire(f"suivi/{MARDI}.json"))["appel"]
     verifier(sorted(appel["matin"]["absents"]) == ["Driss", "Emma"], f"l'appel du jour est enregistré : {appel}")
     verifier(
@@ -333,6 +352,7 @@ async def jouer_la_journee(navigateur, avec_un_code, erreurs):
     await verifier_ce_qui_est_ferme(page)
     await refaire_l_appel(page)
     await tenir_la_journee(page)
+    await montrer_les_consignes_a_cote(page)
     await verifier_le_dossier(page, cahier_avant)
     await reprendre_apres_une_fermeture(page)
     await revenir_en_enseignant(page, avec_un_code)

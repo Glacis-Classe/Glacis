@@ -76,11 +76,13 @@ la couleur de son rang. Les éléments se colorient avec l'outil « Colorier » 
 zone">${Manip.formesHtml(Manip.formeSel(), "Sélection de zone")}</span></div>
       <p class="small">Sans outil : un clic sélectionne un élément ; un clic maintenu dans le vide trace la zone de sélection ; un clic maintenu sur la sélection la déplace ; Suppr la retire du \
 tableau.</p>
+      <label class="caseACocher ligne"><input type="checkbox" data-retour-outils="additionner"${maths.retourOutils?.additionner === false ? "" : html` checked`}> Après « Additionner », revenir \
+tout de suite au déplacement</label>
       <label class="caseACocher ligne"><input type="checkbox" data-retour-outils="paquet"${maths.retourOutils?.paquet === false ? "" : html` checked`}> Après « Faire un paquet », revenir tout de \
 suite au déplacement</label>
       <label class="caseACocher ligne"><input type="checkbox" data-retour-outils="casser"${maths.retourOutils?.casser === false ? "" : html` checked`}> Après « Casser », revenir tout de suite au \
 déplacement</label>
-      <p class="small">Décochée, l'outil reste pris pour faire (ou casser) plusieurs paquets de suite ; un clic sur l'outil, dans le dock, le pose.</p>
+      <p class="small">Décochée, l'outil reste pris pour servir plusieurs fois de suite ; un clic sur l'outil, dans le dock, le pose.</p>
       <h4>Clavier</h4>
       <div class="ligne"><span class="reglagesNumerationEtiquette">Touches 0 à 9</span><select data-reglage-numeration-touches="chiffres">${optionHtml(n.chiffres, n.rang)}</select><span
         class="small">nombre de … affichés</span></div>

@@ -59,7 +59,8 @@ JOURNEE_DEBOUT = """Widgets.enregistrer([{ type: 'maintenant', x: 1, y: 1, taill
   { type: 'journee', x: 3, y: 1, taille: 'grand' }]); Widgets.dessiner();"""
 
 
-# Code affiché en toutes lettres (balise, entité) : une erreur du scénario, voir tests/texte_en_code.js
+# Texte fautif à l'écran (balise, entité, « undefined », « NaN », « [object Object] ») : une erreur du scénario, voir
+# tests/texte_en_code.js
 TEXTE_EN_CODE = (RACINE / "tests" / "texte_en_code.js").read_text(encoding="utf-8")
 textes_signales = set()
 ESSAI_DU_DETECTEUR = "essai-du-detecteur"  # le texte fautif qu'un scénario pose exprès : noté, sans erreur
@@ -70,7 +71,7 @@ def _signaler_le_texte_en_code(message):
     if message.type == "debug" and message.text.startswith("texte-en-code:") and message.text not in textes_signales:
         textes_signales.add(message.text)
         if ESSAI_DU_DETECTEUR not in message.text:
-            print("ERR code affiché en texte :", message.text.partition(":")[2])
+            print("ERR texte fautif affiché :", message.text.partition(":")[2])
 
 
 async def _guetter_le_texte_en_code(contexte):
@@ -247,7 +248,7 @@ def lancer(playwright, textes_pieges=False, **options):
     impossible », sans message ni erreur dans la console). Un scénario qui simule lui-même le site (route posée
     ensuite sur le contexte ou la page) l'emporte. Chaque page reçoit les noms de la vitrine (tests/vitrine.js), le
     témoin des animations (tests/temoin.js) et l'observateur des pauses élastiques (tests/repos.js, voir _elastique) :
-    aucun ne change ce que fait la page. Elle reçoit aussi le détecteur de code affiché en texte
+    aucun ne change ce que fait la page. Elle reçoit aussi le détecteur de texte fautif
     (tests/texte_en_code.js), sauf avec textes_pieges=True : un scénario qui met du code dans les données pour vérifier
     qu'il s'affiche comme du texte."""
     carte = None

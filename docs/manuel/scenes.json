@@ -74,6 +74,25 @@
   "ouvrir": "Autonomie.ouvrir('CE1')",
   "reperes": []
  },
+ "volet-autonomie": {
+  "classe": "cp-ce1",
+  "ouvrir": "Tableau.ouvrir('maths'); Tableau.poserNombre(34); Autonomie.ouvrir('CE1'); document.querySelector('#boutonConsignesACote').click()",
+  "attente": 1,
+  "reperes": [
+   {
+    "cible": "#volet .autonomieEntete",
+    "numero": 1
+   },
+   {
+    "cible": "#volet [data-ecrire-les-consignes]",
+    "numero": 2
+   },
+   {
+    "cible": "#volet .commandesDuVolet",
+    "numero": 3
+   }
+  ]
+ },
  "projecteur": {
   "ouvrir": "afficherVue('journee'); Projecteur.allumer(true)",
   "attente": 0.8,
@@ -486,8 +505,8 @@
   "attente": 1.2,
   "reperes": []
  },
- "tableau-maths-comparer": {
-  "ouvrir": "Tableau.ouvrir('maths'); Tableau.poserNombre(47); Tableau.ajouterNombre(25); Tableau.comparerLesNombres(); Tableau.montrerLaReponse()",
+ "tableau-maths-additionner": {
+  "ouvrir": "Tableau.ouvrir('maths'); Tableau.poserNombre(27); Tableau.ajouterNombre(15); setTimeout(() => Manip.additionner(Manip.etat().items), 300)",
   "attente": 1.2,
   "reperes": []
  },

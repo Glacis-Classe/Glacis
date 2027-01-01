@@ -17,6 +17,8 @@ import { COULEURS_NUM, rangsActifs, Tableau } from "./tableaux.js";
 
 /** Combien de nombres au plus dans le même tableau : au-delà, les couloirs seraient trop bas pour des éléments lisibles. */
 const NOMBRES_AU_PLUS = 3;
+/** La place du troisième nombre : « Additionner » y met les éléments des deux premiers. */
+const PLACE_DE_LA_SOMME = NOMBRES_AU_PLUS - 1;
 /** Ce que la forme d'un nombre réunit : la représentation de la dizaine, le jeton et le sens. */
 const CLES_DE_LA_FORME = /** @type {const} */ (["repr", "forme", "sens"]);
 /** Les couleurs proposées d'office, dans l'ordre des nombres (moins celles des colonnes affichées). */
@@ -145,6 +147,7 @@ function oublierLesFormesPropres() {
 
 export {
   NOMBRES_AU_PLUS,
+  PLACE_DE_LA_SOMME,
   CLES_DE_LA_FORME,
   couleurDuNombre,
   styleDuNombre,

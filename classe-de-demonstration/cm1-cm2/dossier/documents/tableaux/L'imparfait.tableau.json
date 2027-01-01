@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "type": "lignes",
+  "prefs": {
+    "type": "lignes",
+    "lignes": {
+      "taille": 8,
+      "marge": true,
+      "feuille": "",
+      "lignage": "seyes2",
+      "cote": "droite",
+      "aide": true,
+      "modele": {
+        "gris": false,
+        "pas": null,
+        "lignes": {
+          "0": "Autrefois, le loup chassait.",
+          "1": "je chantais, tu chantais",
+          "2": "il chantait",
+          "3": "nous chantions, vous chantiez",
+          "4": "ils chantaient",
+          "5": "j'étais, il était, ils étaient",
+          "6": "j'avais, il avait, ils avaient"
+        }
+      }
+    }
+  },
+  "cases": [],
+  "bande": [],
+  "dessin": null,
+  "date": "2026-11-08T17:44:00"
+}

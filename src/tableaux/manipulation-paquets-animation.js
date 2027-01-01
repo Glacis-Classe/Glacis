@@ -1,7 +1,7 @@
 /* Numération, manipulation : l'animation de « Faire un paquet » et de « Casser » : une copie de chaque élément est posée au-dessus
    de la page, puis les 10 éléments filent à leur place exacte dans le dessin du rang supérieur (ou en sortent), au ressort ;
    les éléments sont associés aux places dans le même ordre de lecture (deux couleurs : chaque unité rejoint une place de
-   sa couleur). Quand tout se range (« Réunir », « Comparer », un nombre de plus…), chaque élément va de sa place à la
+   sa couleur). Quand tout se range (« Additionner », « Séparer », un nombre de plus…), chaque élément va de sa place à la
    nouvelle. Rien en mode léger ni quand le système demande moins d'animations.
    Couche : fonctions (tableaux/).
    Données : aucune (ne lit que le dessin des éléments).

@@ -1,0 +1,640 @@
+{
+  "fiches": [
+    {
+      "id": "fm-verbe",
+      "titre": "Le verbe et son sujet",
+      "type": "francais",
+      "seance": "4 sur 4",
+      "niveau": "CM1",
+      "objectif": "Trouver le verbe conjugué d'une phrase et son sujet, même quand le sujet est long.",
+      "competence": "Français, grammaire : consolider l'identification du verbe conjugué et du groupe sujet (pronom, groupe nominal, plusieurs noms).",
+      "materiel": "Séance « Le verbe et son sujet », ardoises, bandes de phrases",
+      "aide": "Faire changer le temps de la phrase : le mot qui change est le verbe. Réduire le sujet à un seul mot.",
+      "plus": "Chercher un sujet placé après le verbe : Dans la cour jouent deux chats.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-verbe-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris une phrase au tableau et je la fais passer au futur.",
+          "consigne": "Quel mot a changé ? Comment l'appelle-t-on ?"
+        },
+        {
+          "id": "fm-verbe-2",
+          "nom": "Recherche",
+          "duree": 12,
+          "modalite": "Binômes",
+          "role": "Je distribue six bandes. J'observe qui change le temps et qui devine.",
+          "consigne": "Entoure le verbe conjugué, puis cherche de qui ou de quoi l'on parle."
+        },
+        {
+          "id": "fm-verbe-3",
+          "nom": "Mise en commun",
+          "duree": 10,
+          "modalite": "Collectif",
+          "role": "J'encadre les réponses avec « c'est… qui ». Je fais comparer un sujet court et un sujet long.",
+          "consigne": "Comment être sûr que c'est bien le sujet ?"
+        },
+        {
+          "id": "fm-verbe-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris la règle avec les mots de la classe.",
+          "consigne": "Le sujet commande le verbe. On le trouve avec « c'est… qui »."
+        },
+        {
+          "id": "fm-verbe-5",
+          "nom": "Entrainement",
+          "duree": 8,
+          "modalite": "Individuel",
+          "role": "Trois phrases à l'ardoise, puis je montre la fiche qui sera faite sans moi.",
+          "consigne": "Souligne le verbe en rouge et le sujet en bleu."
+        }
+      ]
+    },
+    {
+      "id": "fm-attribut",
+      "titre": "L'attribut du sujet",
+      "type": "francais",
+      "seance": "1 sur 3",
+      "niveau": "CM2",
+      "objectif": "Reconnaitre l'attribut du sujet et l'accorder.",
+      "competence": "Français, grammaire : différencier attribut du sujet et compléments d'objet ; appliquer l'accord du sujet et de l'attribut.",
+      "materiel": "Séance « L'attribut du sujet », ardoises",
+      "aide": "Remplacer le verbe par « être » : si la phrase garde son sens, c'est un attribut.",
+      "plus": "Chercher des attributs après sembler, devenir, rester, paraitre.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-attribut-1",
+          "nom": "Découverte",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "J'écris : Le chien garde la maison. Le chien est fidèle.",
+          "consigne": "Dans quelle phrase dit-on comment est le chien ?"
+        },
+        {
+          "id": "fm-attribut-2",
+          "nom": "Recherche",
+          "duree": 7,
+          "modalite": "Binômes",
+          "role": "Six phrases à trier au tableau. Je demande une preuve pour chacune.",
+          "consigne": "Range les phrases : il fait quelque chose, ou il est quelque chose ?"
+        },
+        {
+          "id": "fm-attribut-3",
+          "nom": "Institutionnalisation",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "J'écris la règle et un exemple au féminin pluriel.",
+          "consigne": "L'attribut dit quelque chose du sujet, et il s'accorde avec lui."
+        },
+        {
+          "id": "fm-attribut-4",
+          "nom": "Entrainement",
+          "duree": 7,
+          "modalite": "Individuel",
+          "role": "Quatre phrases à compléter sur l'ardoise.",
+          "consigne": "Complète, puis accorde l'attribut."
+        }
+      ]
+    },
+    {
+      "id": "fm-milliers",
+      "titre": "Centaines et milliers",
+      "type": "maths",
+      "seance": "2 sur 5",
+      "niveau": "CM1",
+      "objectif": "Comprendre que dix centaines font un millier.",
+      "competence": "Mathématiques, nombres entiers : utiliser les relations entre unités de numération ; connaitre diverses représentations d'un nombre.",
+      "materiel": "Séance « Numération : 13 centaines », plaques de cent et cubes de mille, ardoises",
+      "aide": "Poser dix plaques en pile et les échanger contre un cube de mille.",
+      "plus": "Trouver combien il y a de centaines dans 6 400, puis dans 9 000.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-milliers-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je montre une plaque : combien de petits cubes ? Et avec dix plaques ?",
+          "consigne": "Combien de centaines faut-il pour faire 1 000 ?"
+        },
+        {
+          "id": "fm-milliers-2",
+          "nom": "Recherche",
+          "duree": 14,
+          "modalite": "Binômes",
+          "role": "J'affiche 13 plaques. Je demande d'écrire le nombre, sans dire comment.",
+          "consigne": "Quel est ce nombre ? Écris-le et prouve-le."
+        },
+        {
+          "id": "fm-milliers-3",
+          "nom": "Mise en commun",
+          "duree": 11,
+          "modalite": "Collectif",
+          "role": "Un élève entoure dix centaines au tableau : elles deviennent un millier.",
+          "consigne": "Qu'est-ce qui a changé ? Qu'est-ce qui n'a pas changé ?"
+        },
+        {
+          "id": "fm-milliers-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris : 13 centaines = 1 millier et 3 centaines = 1 300.",
+          "consigne": "Dix centaines font un millier."
+        },
+        {
+          "id": "fm-milliers-5",
+          "nom": "Entrainement",
+          "duree": 10,
+          "modalite": "Individuel",
+          "role": "Je dicte : 18 centaines, 25 centaines, 40 centaines.",
+          "consigne": "Écris le nombre en chiffres."
+        }
+      ]
+    },
+    {
+      "id": "fm-fable",
+      "titre": "Le Loup et le Chien",
+      "type": "francais",
+      "seance": "1 sur 4",
+      "niveau": "CM1-CM2",
+      "objectif": "Comprendre une fable et la lire à plusieurs voix.",
+      "competence": "Français, lecture : repérer les informations dites et celles à deviner ; lire à voix haute avec expression un texte travaillé.",
+      "materiel": "Fiche « Le Loup et le Chien », séance « Texte : Le Loup et le Chien »",
+      "aide": "Écouter une seconde lecture, puis suivre un seul personnage.",
+      "plus": "Apprendre les six derniers vers et les dire sans le texte.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-fable-1",
+          "nom": "Découverte",
+          "duree": 6,
+          "modalite": "Collectif",
+          "role": "Je lis la fable en entier. Les fiches restent retournées.",
+          "consigne": "Écoute. Qui parle ? Que se passe-t-il à la fin ?"
+        },
+        {
+          "id": "fm-fable-2",
+          "nom": "Les mots difficiles",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je fais expliquer par la phrase : lippée, reliefs, hère, col pelé.",
+          "consigne": "Que peut vouloir dire ce mot ? Quels mots autour t'aident ?"
+        },
+        {
+          "id": "fm-fable-3",
+          "nom": "Recherche",
+          "duree": 10,
+          "modalite": "Binômes",
+          "role": "Un CM1 avec un CM2. Je passe écouter.",
+          "consigne": "Surligne d'une couleur ce que dit le Loup, d'une autre ce que dit le Chien."
+        },
+        {
+          "id": "fm-fable-4",
+          "nom": "Mise en voix",
+          "duree": 11,
+          "modalite": "Groupes",
+          "role": "Par trois : le narrateur, le Loup, le Chien. Je fais reprendre le ton.",
+          "consigne": "Lis ta partie. On doit entendre ce que pense ton personnage."
+        },
+        {
+          "id": "fm-fable-5",
+          "nom": "Bilan",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je note deux avis au tableau, sans trancher.",
+          "consigne": "Que préfères-tu : être bien nourri ou être libre ?"
+        }
+      ]
+    },
+    {
+      "id": "fm-decimaux",
+      "titre": "Comparer des nombres décimaux",
+      "type": "maths",
+      "seance": "2 sur 4",
+      "niveau": "CM2",
+      "objectif": "Comparer deux nombres décimaux qui n'ont pas le même nombre de chiffres.",
+      "competence": "Mathématiques, nombres décimaux : comparer, encadrer et ordonner des nombres décimaux ; utiliser les relations entre unités, dixièmes et centièmes.",
+      "materiel": "Fiche « Comparer des décimaux », droites graduées, ardoises",
+      "aide": "Écrire les deux nombres dans le tableau de numération, avec un zéro au bout si besoin.",
+      "plus": "Trouver cinq nombres entre 1,2 et 1,3.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-decimaux-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris 4/10, puis 0,4. Je fais placer les deux sur la droite.",
+          "consigne": "Est-ce le même nombre ? Comment le sais-tu ?"
+        },
+        {
+          "id": "fm-decimaux-2",
+          "nom": "Recherche",
+          "duree": 12,
+          "modalite": "Binômes",
+          "role": "J'écris 2,35 et 2,4, sans commentaire. Je relève les deux réponses.",
+          "consigne": "Lequel est le plus grand ? Prouve-le avec la droite ou avec un dessin."
+        },
+        {
+          "id": "fm-decimaux-3",
+          "nom": "Mise en commun",
+          "duree": 11,
+          "modalite": "Collectif",
+          "role": "Je fais discuter l'erreur « 35 est plus grand que 4 ». On compte en centièmes : 235 et 240.",
+          "consigne": "Que représente le 3 ? Et le 4 ?"
+        },
+        {
+          "id": "fm-decimaux-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris la méthode sur l'affiche.",
+          "consigne": "Je compare d'abord les parties entières. Si elles sont égales, je compare les dixièmes, puis les centièmes."
+        },
+        {
+          "id": "fm-decimaux-5",
+          "nom": "Entrainement",
+          "duree": 12,
+          "modalite": "Individuel",
+          "role": "Exercices 1 et 2 de la fiche. Je reste près de ceux qui hésitent.",
+          "consigne": "Compare, puis range."
+        }
+      ]
+    },
+    {
+      "id": "fm-melange-1",
+      "titre": "Séparer un mélange (1)",
+      "type": "sciences",
+      "seance": "1 sur 2",
+      "niveau": "CM1-CM2",
+      "objectif": "Trouver comment séparer les constituants d'un mélange d'eau, de gravier et de sable.",
+      "competence": "Sciences et technologie, la matière : séparer les constituants d'un mélange par tamisage, décantation ou filtration.",
+      "materiel": "Six bocaux (eau, gravier, sable), tamis, entonnoirs, papier filtre, bacs, fiche « Séparer un mélange »",
+      "aide": "Donner le matériel dans l'ordre où il sert.",
+      "plus": "Prévoir ce qui se passera avec du sel, puis vérifier.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-melange-1-1",
+          "nom": "Question",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je secoue un bocal. Je rappelle la règle : on ne goute jamais.",
+          "consigne": "Comment retrouver le gravier, le sable et l'eau, chacun de son côté ?"
+        },
+        {
+          "id": "fm-melange-1-2",
+          "nom": "Hypothèses",
+          "duree": 8,
+          "modalite": "Groupes",
+          "role": "Six groupes de quatre, CM1 et CM2 mêlés. Je fais dessiner avant de manipuler.",
+          "consigne": "Dessine ce que tu vas faire, et dans quel ordre."
+        },
+        {
+          "id": "fm-melange-1-3",
+          "nom": "Expérience",
+          "duree": 20,
+          "modalite": "Groupes",
+          "role": "Je donne le matériel demandé, pas plus. Je photographie les essais.",
+          "consigne": "Fais ton expérience. Note ce que retient chaque outil."
+        },
+        {
+          "id": "fm-melange-1-4",
+          "nom": "Mise en commun",
+          "duree": 9,
+          "modalite": "Collectif",
+          "role": "Je fais ranger les trois gestes : tamiser, laisser reposer, filtrer.",
+          "consigne": "Qu'est-ce qui passe ? Qu'est-ce qui reste ?"
+        },
+        {
+          "id": "fm-melange-1-5",
+          "nom": "Bilan",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je garde les bocaux pour vendredi.",
+          "consigne": "L'eau filtrée est-elle bonne à boire ? Non : elle est limpide, pas potable."
+        }
+      ]
+    },
+    {
+      "id": "fm-melange-2",
+      "titre": "Séparer un mélange (2)",
+      "type": "sciences",
+      "seance": "2 sur 2",
+      "niveau": "CM1-CM2",
+      "objectif": "Faire le schéma d'une filtration et écrire ce que l'on a compris.",
+      "competence": "Sciences et technologie, la matière : séparer les constituants d'un mélange ; rendre compte d'une expérience par un schéma.",
+      "materiel": "Fiche « Séparer un mélange », règles, photographies de mardi",
+      "aide": "Légender un schéma déjà tracé.",
+      "plus": "Expliquer pourquoi le filtre ne retient pas le sel.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-melange-2-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je montre trois photographies dans le désordre.",
+          "consigne": "Dans quel ordre les avons-nous faites ? Pourquoi ?"
+        },
+        {
+          "id": "fm-melange-2-2",
+          "nom": "Le schéma",
+          "duree": 18,
+          "modalite": "Individuel",
+          "role": "Je rappelle : un schéma a un titre, des traits droits et une légende.",
+          "consigne": "Complète le schéma de la filtration."
+        },
+        {
+          "id": "fm-melange-2-3",
+          "nom": "Mise en commun",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je fais comparer deux schémas.",
+          "consigne": "Qu'est-ce qui aide à comprendre ? Que manque-t-il ?"
+        },
+        {
+          "id": "fm-melange-2-4",
+          "nom": "Trace écrite",
+          "duree": 14,
+          "modalite": "Individuel",
+          "role": "Les CM1 complètent la leçon, les CM2 écrivent deux phrases avec leurs mots.",
+          "consigne": "Écris ce que fait chaque outil."
+        }
+      ]
+    },
+    {
+      "id": "fm-seigneurie",
+      "titre": "La seigneurie",
+      "type": "histoire",
+      "seance": "1 sur 3",
+      "niveau": "CM1",
+      "objectif": "Décrire une seigneurie et dire qui y vit.",
+      "competence": "Histoire : connaitre la vie quotidienne au Moyen Âge (XIe-XIIIe siècle), la seigneurie, le château, la paroisse.",
+      "materiel": "Fiche « La seigneurie », frise de la classe",
+      "aide": "Montrer du doigt chaque lieu sur le plan avant d'écrire.",
+      "plus": "Comparer la réserve et les tenures : qui travaille, qui garde la récolte ?",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-seigneurie-1",
+          "nom": "Se situer",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "Je place le XIIe siècle sur la frise.",
+          "consigne": "Est-ce avant ou après Charlemagne ?"
+        },
+        {
+          "id": "fm-seigneurie-2",
+          "nom": "Le plan",
+          "duree": 8,
+          "modalite": "Binômes",
+          "role": "Je laisse observer sans légende.",
+          "consigne": "Que vois-tu ? Où habite le seigneur ? Où travaillent les paysans ?"
+        },
+        {
+          "id": "fm-seigneurie-3",
+          "nom": "Mise en commun",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "Je donne les mots : réserve, tenure, redevance, corvée, dime. Je fais dire à qui va chaque part de la récolte.",
+          "consigne": "Pourquoi les paysans portent-ils une part de leur récolte au château ?"
+        },
+        {
+          "id": "fm-seigneurie-4",
+          "nom": "Trace orale",
+          "duree": 4,
+          "modalite": "Collectif",
+          "role": "Je fais reformuler par trois élèves.",
+          "consigne": "Dis avec tes mots ce qu'est une seigneurie."
+        },
+        {
+          "id": "fm-seigneurie-5",
+          "nom": "Passage en autonomie",
+          "duree": 2,
+          "modalite": "Collectif",
+          "role": "J'explique la légende à écrire.",
+          "consigne": "Tu continues seul : la légende, puis les questions."
+        }
+      ]
+    },
+    {
+      "id": "fm-ferry",
+      "titre": "L'école au temps de Jules Ferry",
+      "type": "histoire",
+      "seance": "1 sur 2",
+      "niveau": "CM2",
+      "objectif": "Expliquer ce que changent les lois scolaires de 1881 et 1882.",
+      "competence": "Histoire, thème 1, le temps de la République : l'école primaire au temps de Jules Ferry.",
+      "materiel": "Fiche « L'école au temps de Jules Ferry », frise de la classe",
+      "aide": "Partir du tableau : avant, après.",
+      "plus": "Chercher le nom et la date de construction de l'école du village.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-ferry-1",
+          "nom": "Mise en commun",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je reprends les questions du matin sur la lettre et je fais relire la règle que donne Jules Ferry.",
+          "consigne": "À qui Jules Ferry écrit-il ? Que demande-t-il ?"
+        },
+        {
+          "id": "fm-ferry-2",
+          "nom": "Les deux lois",
+          "duree": 9,
+          "modalite": "Collectif",
+          "role": "Je fais raconter la frise : gratuite en 1881, obligatoire et laïque en 1882.",
+          "consigne": "Quels enfants n'allaient pas à l'école avant ? Pourquoi ?"
+        },
+        {
+          "id": "fm-ferry-3",
+          "nom": "Nuancer",
+          "duree": 6,
+          "modalite": "Collectif",
+          "role": "Je rappelle que beaucoup d'enfants allaient déjà à l'école, et que filles et garçons restaient séparés.",
+          "consigne": "Tout a-t-il changé d'un seul coup ?"
+        },
+        {
+          "id": "fm-ferry-4",
+          "nom": "Trace écrite",
+          "duree": 7,
+          "modalite": "Individuel",
+          "role": "J'aide à choisir trois mots importants.",
+          "consigne": "Écris trois phrases avec : gratuite, obligatoire, laïque."
+        }
+      ]
+    },
+    {
+      "id": "fm-imparfait",
+      "titre": "L'imparfait",
+      "type": "francais",
+      "seance": "1 sur 3",
+      "niveau": "CM1",
+      "objectif": "Conjuguer à l'imparfait les verbes en -er, être et avoir.",
+      "competence": "Français, conjugaison : identifier la marque de temps et la marque de personne ; conjuguer à l'imparfait.",
+      "materiel": "Séance « L'imparfait », ardoises",
+      "aide": "Partir de « nous » au présent : nous chantons, nous chantions.",
+      "plus": "Conjuguer finir et prendre, puis chercher ce qui ne change jamais.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-imparfait-1",
+          "nom": "Découverte",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "Je lis : Autrefois, le loup vivait dans la forêt. Il chassait la nuit.",
+          "consigne": "Est-ce maintenant ? À quoi le voit-on ?"
+        },
+        {
+          "id": "fm-imparfait-2",
+          "nom": "Recherche",
+          "duree": 11,
+          "modalite": "Binômes",
+          "role": "Je donne deux phrases au présent.",
+          "consigne": "Commence par « Autrefois » et réécris les phrases."
+        },
+        {
+          "id": "fm-imparfait-3",
+          "nom": "Mise en commun",
+          "duree": 9,
+          "modalite": "Collectif",
+          "role": "Je range les formes par personne et je fais entourer les terminaisons.",
+          "consigne": "Qu'est-ce qui est toujours pareil ?"
+        },
+        {
+          "id": "fm-imparfait-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris les six terminaisons.",
+          "consigne": "-ais, -ais, -ait, -ions, -iez, -aient."
+        },
+        {
+          "id": "fm-imparfait-5",
+          "nom": "Entrainement",
+          "duree": 8,
+          "modalite": "Individuel",
+          "role": "Six formes à l'ardoise.",
+          "consigne": "Conjugue le verbe que je dis."
+        }
+      ]
+    },
+    {
+      "id": "fm-droite",
+      "titre": "Placer une fraction sur une droite",
+      "type": "maths",
+      "seance": "3 sur 5",
+      "niveau": "CM1",
+      "objectif": "Placer et lire une fraction sur une demi-droite graduée.",
+      "competence": "Mathématiques, fractions : encadrer une fraction par deux entiers ; placer et repérer des fractions sur une demi-droite graduée.",
+      "materiel": "Fiche « Fractions », droites graduées, bandes de papier",
+      "aide": "Poser la bande de papier sur la droite, de 0 à 1.",
+      "plus": "Placer 5/4, puis 9/4, et les écrire comme un entier et une fraction.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-droite-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "Je montre une bande coloriée aux trois quarts.",
+          "consigne": "Quelle fraction de la bande est coloriée ?"
+        },
+        {
+          "id": "fm-droite-2",
+          "nom": "Recherche",
+          "duree": 13,
+          "modalite": "Binômes",
+          "role": "Je donne une droite de 0 à 2 partagée en quarts.",
+          "consigne": "Place 1/4, 3/4 et 5/4. Explique comment tu as fait."
+        },
+        {
+          "id": "fm-droite-3",
+          "nom": "Mise en commun",
+          "duree": 12,
+          "modalite": "Collectif",
+          "role": "Je fais comparer deux droites : on compte les intervalles, pas les traits.",
+          "consigne": "Où est le 1 ? Combien de quarts pour y arriver ?"
+        },
+        {
+          "id": "fm-droite-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris : 4/4 = 1 ; 5/4 = 1 + 1/4.",
+          "consigne": "Le nombre du bas, le dénominateur, dit en combien de parts égales on partage l'unité ; celui du haut, le numérateur, dit combien de parts on prend."
+        },
+        {
+          "id": "fm-droite-5",
+          "nom": "Entrainement",
+          "duree": 10,
+          "modalite": "Individuel",
+          "role": "Exercice 4 de la fiche.",
+          "consigne": "Écris la fraction montrée par chaque flèche."
+        }
+      ]
+    },
+    {
+      "id": "fm-passe-simple",
+      "titre": "Le passé simple",
+      "type": "francais",
+      "seance": "1 sur 4",
+      "niveau": "CM2",
+      "objectif": "Reconnaitre le passé simple et le former à la 3e personne.",
+      "competence": "Français, conjugaison : conjuguer au passé simple les verbes étudiés.",
+      "materiel": "Séance « Le passé simple », fable, ardoises",
+      "aide": "S'en tenir aux verbes en -er et à « il ».",
+      "plus": "Chercher dans un livre de la classe trois verbes au passé simple et leur infinitif.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fm-passe-simple-1",
+          "nom": "Découverte",
+          "duree": 7,
+          "modalite": "Collectif",
+          "role": "Je lis : Le loup marchait. Soudain, il aperçut un chien.",
+          "consigne": "Quel verbe dit ce qui dure ? Lequel dit ce qui arrive d'un coup ?"
+        },
+        {
+          "id": "fm-passe-simple-2",
+          "nom": "Recherche",
+          "duree": 12,
+          "modalite": "Binômes",
+          "role": "Huit verbes à relever dans un court récit.",
+          "consigne": "Trouve les verbes au passé simple et leur infinitif."
+        },
+        {
+          "id": "fm-passe-simple-3",
+          "nom": "Mise en commun",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "Je range : il chanta, ils chantèrent ; il finit, ils finirent ; il fut, ils furent ; il eut, ils eurent.",
+          "consigne": "Qu'est-ce qui change entre « il » et « ils » ?"
+        },
+        {
+          "id": "fm-passe-simple-4",
+          "nom": "Institutionnalisation",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris le tableau de la leçon.",
+          "consigne": "Le passé simple raconte des actions qui se suivent."
+        },
+        {
+          "id": "fm-passe-simple-5",
+          "nom": "Entrainement",
+          "duree": 8,
+          "modalite": "Individuel",
+          "role": "Cinq formes à l'ardoise.",
+          "consigne": "Mets le verbe au passé simple."
+        }
+      ]
+    }
+  ]
+}

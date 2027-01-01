@@ -15,6 +15,7 @@ import { Raccourcis } from "../../src/accompagnement/raccourcis.js";
 import { AideAssistant } from "../../src/accompagnement/assistant-tutoriels.js";
 import "../../src/accompagnement/tutoriels-accueil.js";
 import "../../src/accompagnement/tutoriels-tableaux.js";
+import "../../src/accompagnement/tutoriels-volet.js";
 import "../../src/accompagnement/tutoriels-tableaux-suite.js";
 import "../../src/accompagnement/tutoriels-tableaux-fin.js";
 import "../../src/accompagnement/tutoriels-atelier.js";

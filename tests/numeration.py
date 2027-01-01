@@ -200,7 +200,7 @@ async def verifier_le_changement_de_niveau(page):
         "[...document.querySelectorAll('#dockDesOutils.dockDesTableaux .dockOutil')].map(b => b.id)"
     )
     verifier(
-        resultat == ["acPaquet", "acCasser", "acColorier"],
+        resultat == ["acAdditionner", "acPaquet", "acCasser", "acColorier"],
         f"dock de la Numération (sélectionner se fait sans outil) : {resultat}",
     )
     verifier(

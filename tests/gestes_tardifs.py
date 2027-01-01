@@ -13,7 +13,11 @@ LUNDI = "2026-11-09"
 
 def donnees(*noms):
     """Les données de cette classe : tous absents ce matin, chacun un métier, aucun à sa place, aucun réglage à son nom."""
-    appel = {"matin": {"absents": [*noms], "valide": "08:40"}, "apm": None, "retards": {"matin": [], "apm": []}}
+    appel = {
+        "matin": {"absents": [*noms], "valide": "2026-11-10T07:40:00.000Z"},
+        "apm": None,
+        "retards": {"matin": [], "apm": []},
+    }
     plan = {
         "id": "p1",
         "nom": "Rangées",

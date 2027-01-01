@@ -46,7 +46,7 @@
 | **Garde-fou** | contrôle automatique qui fait échouer la construction (couches) ou la validation (documentation) |
 | **HorsLigne** | liste des données à verser dans le dossier quand il revient, avec la version de départ de chacune (`coeur/stockage-navigateur.js`) |
 | **Journal des erreurs** | 50 dernières erreurs JavaScript du poste, dans Réglages (`JournalErreurs`) |
-| **Languette** | petit onglet accroché au bord (« Menu » du dock de navigation replié, lèvre du dock des tableaux) ; les languettes des accès rapides ont disparu le 11 novembre 2026 |
+| **Languette** | petit onglet accroché au bord (« Menu » du dock de navigation replié, lèvre du dock des tableaux, volet masqué) ; les languettes des accès rapides ont disparu le 11 novembre 2026 |
 | **LSU** / **LSUN** | livret scolaire unique (numérique) ; Glacis en suit les positionnements et les longueurs de texte, sans rien lui envoyer |
 | **Matériel** | ce qu'il faut préparer pour une activité d'un jour (`materiel`) |
 | **Mode léger** | réglage d'un poste modeste : sans flou ni animation (`ModeLeger`, `body.leger`) |
@@ -76,6 +76,7 @@
 | **Tirage** | désignation au hasard équitable d'un élève (`Tirage`) |
 | **Variante** | modification datée de l'emploi du temps (période, semaine, jour), lue dans le classeur Excel |
 | **Verre** (liquide) | matière translucide floutée des fenêtres volantes (`coeur/verre-liquide.css`) |
+| **Volet** | zone calme à côté de l'écran de travail, un tiers de la page (`coeur/volet.js`) ; aujourd'hui les consignes d'un niveau en autonomie. Ce n'est pas une vue : `vue` reste celle des Tableaux ou des Rituels |
 | **Vue** | écran principal affiché (`vue`, `afficherVue`) : `journee`, `tab`, `rit`, `prep`, `res`… |
 
 ## Mots du métier

@@ -5,27 +5,16 @@
    =====================================================================
    Couche : haut (accompagnement/). Emploie les repères des écrans (Reperes), la classe de démonstration, les écrans qu'une
      visite ouvre et le socle ; employé par les tutoriels (Tour), l'assistant, les Réglages et le démarrage.
-   Données : aucune écrite ; lit la clé de session PREFIXE_DES_CLES + « -rg-rubrique » (Réglages ouverts pour une étape).
+   Données : aucune (l'état des écrans, noté puis remis : visites-fin.js).
    Accroches : signale « tutoriel:essai » quand un geste essayé échoue ; les visites sont déclarées au registre
      coeur/visites.js. */
-import { Applis } from "../applis/applis.js";
-import { DEMO, PREFIXE_DES_CLES } from "../coeur/edition.js";
+import { DEMO } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { Navigation } from "../coeur/navigation.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { ORDRE_VISITE, Visites, VISITES } from "../coeur/visites.js";
-import { vue } from "../coeur/vues.js";
-import { Cantine } from "../eleves/cantine.js";
-import { ongletEleves } from "../eleves/panneau-eleves.js";
-import { Rappels } from "../entete/rappels.js";
-import { Apercu } from "../journee/deroule.js";
-import { Widgets } from "../journee/widgets.js";
-import { Preparer } from "../preparer/preparer.js";
-import { Resultats } from "../resultats/resultats.js";
-import { Fluence } from "../tableaux/fluence.js";
-import { Geometrie } from "../tableaux/geometrie.js";
 import { Tableau } from "../tableaux/tableaux.js";
 
 /* la main blanche cerclée d'encre qui montre où cliquer pendant une visite */
@@ -141,29 +130,17 @@ ${rang > 1 ? html`<button class="btn" data-bouton-visite="precedent">${svg("prec
 /** Le moteur des visites et des tutoriels : lancer(visite, fin), afficher une étape (voile, bulle, pointeur), aller, fin. */
 /** La trace d'une étape, lue par le test strict des tutoriels : quel état du repère a servi, combien d'éléments visibles.
  *  @typedef {{etape: number, selecteur: string, rang: number, nombre: number}} TraceDUneEtape */
-/** Tout ce que la visite peut déplacer, noté au départ pour tout remettre en place à la fin (memoriser).
- *  @typedef {{vue: typeof vue, prefs: Record<string, unknown>,
- *    ecrans: {resultats: typeof Resultats.vue, rappels: typeof Rappels.onglet, edition: typeof Rappels.edition,
- *      rubrique: ?string, apercu: ?{date: Date, i: typeof Apercu.i}, accueil: typeof Widgets.edition,
- *      fluence: typeof Fluence.actif, explorer: typeof Applis.ouvert},
- *    panneaux: Set<string>,
- *    prep: {outil: typeof Preparer.outil, onglet: typeof Preparer.onglet, date: typeof Preparer.date,
- *      lundi: typeof Preparer.lundi},
- *    eleves: typeof ongletEleves, cantine: typeof Cantine.onglet, dock: boolean, focus: ?HTMLElement,
- *    tabEtat: Partial<import("../tableaux/tableaux.js").TableauEntier>,
- *    geometrie: Partial<import("../tableaux/geometrie.js").MembresDeGeometrie>}} EtatAvantLaVisite */
 /** Le moteur des visites et des tutoriels : ce module (les étapes et leur déroulé) et les membres de ses parties, qui
  *  entrent par declarerPartie (la bulle : visites-bulle.js ; la fin : visites-fin.js).
  *  @typedef {CoeurDuTour & import("./visites-bulle.js").MembresDeLaBulle
  *    & import("./visites-fin.js").MembresDeLaFin} MembresDuTour */
 /** Les membres écrits dans ce module.
  *  @typedef {{etapes: EtapeMontree[], i: number, actif: boolean, retour: ?(() => unknown), typeTab: ?string,
- *    minuteurAvant: boolean, origine?: ?EtatAvantLaVisite, detaille?: boolean, jeton?: number, guide?: ?string,
- *    dessin0?: typeof Tableau.dessin, panneaux0?: Set<string>, trace?: TraceDUneEtape, vus?: number,
+ *    minuteurAvant: boolean, origine?: ?import("./visites-fin.js").EtatAvantLaVisite,
+ *    detaille?: boolean, jeton?: number, guide?: ?string, dessin0?: typeof Tableau.dessin, panneaux0?: Set<string>, trace?: TraceDUneEtape, vus?: number,
  *    _essai?: ReturnType<typeof setInterval>, _minuterieDuClic?: ReturnType<typeof setTimeout>,
  *    retablirPreferences: (etat: Record<string, unknown>) => void, noterMinuteurAvant: (ouvert: boolean) => void,
  *    declarerPartie: (partie: PartieDObjet<MembresDuTour>) => void, montre: (e: EtapeMontree) => boolean,
- *    memoriser: () => EtatAvantLaVisite,
  *    lancer: (noms: string | string[] | {titre: string, etapes: EtapeMontree[], id?: string}, retour?: () => unknown) => void,
  *    afficher: () => Promise<void>,
  *    essaiDeLEtape: (e: EtapeMontree, rectangle: DOMRect | null | undefined) =>
@@ -207,61 +184,6 @@ const Tour = /** @type {MembresDuTour} */ (
       /** @param {EtapeMontree} e */
       montre(e) {
         return !!e.cible && (!e.si || e.si());
-      },
-      /** Note l'état de l'écran avant la visite pour le remettre à la fin. */
-      memoriser() {
-        const prefs = Prefs.lire();
-        // la rubrique ouverte des Réglages est gardée par le navigateur ; s'il refuse de la lire, on s'en passe
-        let rubrique = null;
-        try {
-          rubrique = sessionStorage.getItem(PREFIXE_DES_CLES + "-rg-rubrique");
-        } catch {
-          // stockage de session inaccessible : aucune rubrique à remettre
-        }
-        // tout ce que la visite peut déplacer, pour tout remettre en place à la fin
-        return {
-          vue,
-          // des copies des préférences (pas les originaux), puisque la visite peut les modifier
-          prefs: Object.fromEntries(
-            ["tableau", "rituels", "preparerBilanOuvert", "rappelsOnglet"].map(nom => [
-              nom,
-              prefs[nom] === undefined ? undefined : structuredClone(prefs[nom]),
-            ])
-          ),
-          // l'état des écrans : résultats, rappels, Réglages, aperçu, accueil, fluence, Explorer
-          ecrans: {
-            resultats: Resultats.vue,
-            rappels: Rappels.onglet,
-            edition: Rappels.edition,
-            rubrique,
-            apercu: Apercu.date && { date: Apercu.date, i: Apercu.i },
-            accueil: Widgets.edition,
-            fluence: Fluence.actif,
-            explorer: Applis.ouvert,
-          },
-          panneaux: new Set([...document.querySelectorAll(".panel[id]")].map(panneau => panneau.id)),
-          prep: { outil: Preparer.outil, onglet: Preparer.onglet, date: Preparer.date, lundi: Preparer.lundi },
-          eleves: ongletEleves,
-          cantine: Cantine.onglet,
-          dock: !!$("#dockDesOutils")?.classList.contains("ouvert"),
-          focus: /** @type {?HTMLElement} */ (document.activeElement),
-          // le tableau blanc, puis la géométrie
-          tabEtat: {
-            dessin: Tableau.dessin,
-            outil: Tableau.outil,
-            pointeur: Tableau.pointeur,
-            rideau: Tableau.rideau,
-            elementChoisi: Tableau.elementChoisi,
-            outilBlanc: Tableau.outilBlanc,
-            blancSel: new Set(Tableau.blancSel),
-          },
-          geometrie: {
-            outil: Geometrie.outil,
-            selection: Geometrie.selection,
-            choisies: new Set(Geometrie.choisies),
-            menu: Geometrie.menu,
-          },
-        };
       },
       /** Démarre une visite (ou une suite de visites) à la première étape. */
       /** @param {string | string[] | {titre: string, etapes: EtapeMontree[], id?: string}} noms @param {() => unknown} [retour] */

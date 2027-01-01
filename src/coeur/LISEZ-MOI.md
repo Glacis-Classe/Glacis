@@ -27,6 +27,7 @@ couche du bas du code. Les autres dossiers (journée, tableaux, rituels…) s'ap
 | `preferences.js` | les réglages de l'interface : un fichier, une section par module (`Prefs`) |
 | `panneaux.js`, `panneaux-gestes.js`, `fenetres.js`, `dialogues.js` | ouvrir, déplacer, fermer les fenêtres volantes (les gestes de déplacement et de taille sont à part) ; les boîtes de dialogue intégrées |
 | `acces-rapides.js`, `navigation.js`, `lanceur.js` | la barre de menus en haut, le dock à droite, ce qui s'y épingle |
+| `volet.js` | le volet : une zone calme à côté de l'écran de travail |
 | `edition.js` | la page est celle de la **classe** ou celle du **remplaçant**, ou la **version en ligne** |
 | `droits-acces.js`, `dossier-filtre.js`, `passage-remplacant.js`, `travail-remplacant.js`, `donnees-fermees.js` | le mode remplaçant : qui peut lire et écrire quoi, le dossier filtré, l'entrée et la sortie, son travail rangé à part, l'écran « Données fermées » |
 | `en-ligne.js` | dans la version en ligne, les fonctions de la version installée sont grisées et montrent un aperçu |

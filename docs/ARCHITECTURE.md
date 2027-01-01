@@ -151,7 +151,8 @@ modules ; l'erreur d'un abonné est notée dans le journal des erreurs sans bloq
 | `dossier:repris` | `coeur/stockage-postes.js` et `stockage-ecritures.js`, quand ce qu'un autre poste a enregistré entre dans une donnée d'ici (clé, valeur d'avant ; et ce que les deux postes avaient en commun, si la version d'ici est mise de côté) | « Annuler » de Préparer, la fiche de préparation ouverte, la fiche ouverte dans l'Atelier |
 | `vue:quitter` | début de `afficherVue` (`false` retient la vue ; `afficherVue(v, {force:true})` passe outre) | semaine type non enregistrée (Préparer) |
 | `vue:affichee` | fin de `afficherVue` (v, avant) | dock des Tableaux, animation d'arrivée |
-| `rafraichir` | fin de `toutRafraichir` | identifiants des créneaux complétés une fois |
+| `volet:ouvert`, `volet:ferme` | `Volet` (`coeur/volet.js`), quand le volet prend ou rend sa place à côté de l'écran de travail (contenu) | l'onglet des Rituels et la ligne de leurs réglages (`coeur/onglets.js`) |
+| `rafraichir` | fin de `toutRafraichir` | identifiants des créneaux complétés une fois ; le volet, dont le côté peut avoir changé |
 | `edt:change` | `EdtDonnees.ecrireEdt` / `ecrireCj`, après chaque écriture de l'emploi du temps ou du plan d'un jour ({edt} ou {jours}) | Journée et bilan de Préparer, Préparer (rendu différé), calendrier ouvert, minuteur, couleurs des types, section Excel des Réglages |
 | `tableau:rendu` | fin de `Tableau.rendre` | barre des pages enregistrées, onglets sur deux rangées |
 | `lecture:choisir`, `lecture:choix` | tableau Lecture, vue « Document » : l'enseignant commence à choisir son texte ; ↶, ↷ ou la corbeille ont changé ce choix | outil d'encre reposé ; fiche recoloriée sur place |
@@ -174,7 +175,7 @@ modules ; l'erreur d'un abonné est notée dans le journal des erreurs sans bloq
 | `panneau:ouvert`, `panneau:fermeture` | fin de `Panneaux.ouvrir` (p, id, déjà ouvert), début de `Panneaux.fermer` | icône et verre, animations, fenêtres minimales et pastilles |
 
 **Inscriptions au socle (lot 3 de la restructuration, 25 novembre 2026).** Le socle (`coeur/`) ne connaît aucun écran :
-chaque écran s'y inscrit à son chargement. `declarerVue(id, {rendre, quitter, titre, suitLaLargeur, reglages})`
+chaque écran s'y inscrit à son chargement. `declarerVue(id, {rendre, quitter, titre, suitLaLargeur, accueilleLeVolet, reglages})`
 (`coeur/vues.js`) ; `declarerVisite`, `placerVisite`, `retirerVisite` et `Visites.declarerMoteur` (`coeur/visites.js`) ;
 `Application.declarer({rafraichir, demarrer, reglages, entete, activite})` (`coeur/application.js` : `toutRafraichir`, `demarrer`,
 `montrerReglages`, et depuis le lot 11 `rafraichirEntete`, `activiteEnCours`) ; `ouvrirVue(v, …)` (`coeur/vues.js`, lot 11 : une

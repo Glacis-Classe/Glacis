@@ -5,7 +5,7 @@
    =====================================================================
    Couche : socle (coeur/). Emploie la barre de menus et les vues ; employé par les Tableaux, les Rituels, Préparer et Résultats.
    Données : aucune.
-   Accroches : écoute « tableau:rendu » et « rituels:rendu ».
+   Accroches : écoute « tableau:rendu », « rituels:rendu », « volet:ouvert » et « volet:ferme ».
    Pourquoi ainsi : ongletsDeuxRangs habille chaque onglet (habillerOnglet) et pose le cadre repliable des Rituels
      (cadreReglagesRituels). */
 import { AccesRapides } from "./acces-rapides.js";
@@ -69,6 +69,11 @@ function habillerOnglet(bouton, idVue) {
     bouton.querySelector("svg")?.setAttribute("aria-hidden", "true");
   }
 }
+/** Remet la ligne des réglages des Rituels repliée ou dépliée, sans mouvement (rien, tant qu'elle n'est pas dessinée). */
+let remettreLesReglages = () => {};
+/* le volet prend ou rend sa place : la vue peut vouloir ses réglages autrement ; après elle (ordre) */
+for (const annonce of /** @type {const} */ (["volet:ouvert", "volet:ferme"]))
+  Crochets.sur(annonce, () => remettreLesReglages(), { ordre: 1 });
 /** Rituels : la ligne d'options (#ritReglages) dans un cadre repliable, avec son bouton et son animation (le choix
    « replié » est gardé par les rituels : reglagesDeVue("rit")). Sorti de ongletsDeuxRangs. @param {HTMLElement} bar */
 function cadreReglagesRituels(bar) {
@@ -130,6 +135,7 @@ function cadreReglagesRituels(bar) {
   };
   bouton.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => e.stopPropagation());
   cadre.append(bouton);
+  remettreLesReglages = appliquer;
   appliquer();
 }
 /** Range les onglets d'un écran (Tableaux, Rituels) dans la barre de menus et leurs options dans une ligne fine dessous.

@@ -1,9 +1,9 @@
-"""Ce qui se voit et ce qui se clique : cantine validée sans code affiché en texte (et le détecteur de code affiché,
-tests/texte_en_code.js, qui répond bien), couleurs et colonne
+"""Ce qui se voit et ce qui se clique : cantine validée sans code affiché en texte (et le détecteur de texte fautif,
+tests/texte_en_code.js, qui répond à chaque sorte de faute), couleurs et colonne
 surlignée du tableau de numération, bouton « Fermer » des fiches de l'Atelier, prénom à apostrophe affiché tel quel dans
 la fenêtre « Retirer un élève », repas d'un jour passé corrigé, nom des boutons du dock devant l'emploi du temps."""
 
-import asyncio
+import asyncio, json
 from playwright.async_api import async_playwright
 from commun import ESSAI_DU_DETECTEUR, url, lancer, verifier, relire, textes_signales
 
@@ -16,15 +16,46 @@ UNITES = '.numerationRangs th[data-rang-colonne="u"]'
 DIZAINES = '.numerationRangs th[data-rang-colonne="d"]'
 
 
+# une faute de chaque sorte, posée exprès : ce que tests/texte_en_code.js doit signaler, et comment la page l'afficherait
+POSER_UN_TEXTE = "(faute => document.body.insertAdjacentText('beforeend', faute))"
+POSER_UN_CHAMP = """(faute => { const champ = document.createElement('input'); document.body.append(champ); champ.value = faute; })"""
+POSER_UN_CHAMP_REMPLI = """(faute => { const champ = document.createElement('textarea'); champ.value = faute; document.body.append(champ); })"""
+# un champ de nombre et une liste refusent la faute et restent vides : la marque va dans leur identifiant
+POSER_UN_NOMBRE = """(faute => { const champ = document.createElement('input'), [marque, valeur] = faute.split(' ');
+  champ.type = 'number'; champ.id = marque; champ.value = valeur; document.body.append(champ); })"""
+POSER_UN_NOMBRE_ECRIT = """(faute => { const [marque, valeur] = faute.split(' ');
+  document.body.insertAdjacentHTML('beforeend', `<input type="number" id="${marque}" value="${valeur}">`); })"""
+POSER_UNE_LISTE = """(faute => { const liste = document.createElement('select'), [marque, valeur] = faute.split(' ');
+  liste.id = marque; liste.append(new Option('CP')); document.body.append(liste); liste.value = valeur; })"""
+POSER_UNE_BULLE = "(faute => { const bouton = document.createElement('button'); document.body.append(bouton); bouton.title = faute; })"
+FAUTES_AFFICHEES = {
+    "balise dans un texte": (POSER_UN_TEXTE, "<b>"),
+    "undefined dans un texte": (POSER_UN_TEXTE, "undefined"),
+    "NaN dans un texte": (POSER_UN_TEXTE, "NaN %"),
+    "objet dans un texte": (POSER_UN_TEXTE, "[object Object]"),
+    "undefined dans un champ": (POSER_UN_CHAMP, "undefined"),
+    "NaN dans un champ": (POSER_UN_CHAMP, "NaN"),
+    "objet dans un champ": (POSER_UN_CHAMP, "[object Object]"),
+    "undefined dans un champ rempli avant d'être posé": (POSER_UN_CHAMP_REMPLI, "undefined"),
+    "NaN dans un champ de nombre": (POSER_UN_NOMBRE, "NaN"),
+    "NaN dans un champ de nombre écrit en HTML": (POSER_UN_NOMBRE_ECRIT, "NaN"),
+    "undefined dans une liste de choix": (POSER_UNE_LISTE, "undefined"),
+    "undefined dans une bulle d'aide": (POSER_UNE_BULLE, "undefined"),
+}
+
+
 async def verifier_le_detecteur(page):
-    """Un texte qui montre une balise est signalé : un détecteur devenu sourd laisserait tout passer."""
-    await page.evaluate(f"document.body.insertAdjacentText('beforeend', '<b>{ESSAI_DU_DETECTEUR}</b>')")
+    """Chaque sorte de faute affichée est signalée : un détecteur devenu sourd laisserait tout passer."""
+    for rang, (sorte, (poser, faute)) in enumerate(FAUTES_AFFICHEES.items()):
+        marque = f"{ESSAI_DU_DETECTEUR}-{rang}"
+        await page.evaluate(f"{poser}({json.dumps(f'{marque} {faute}')})")
 
-    async def signales():
-        return [texte for texte in textes_signales if ESSAI_DU_DETECTEUR in texte]
+        async def signales(marque=marque):
+            """Les messages du détecteur qui parlent de cette faute-là."""
+            return [texte for texte in textes_signales if marque in texte]
 
-    verifier(await relire(signales, bool, 5000), "le détecteur de code affiché ne répond pas")
-    await page.evaluate("document.body.lastChild.remove()")
+        verifier(await relire(signales, bool, 5000), f"le détecteur de texte fautif ne voit pas : {sorte}")
+        await page.evaluate("document.body.lastChild.remove()")
 
 
 async def verifier_la_cantine_validee(page):

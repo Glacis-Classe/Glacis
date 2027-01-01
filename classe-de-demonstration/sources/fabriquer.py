@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Imprime en PDF les documents de la classe de démonstration : une page HTML de sources/documents, un PDF de dossier/documents.
+"""Imprime en PDF les documents des classes de démonstration : une page HTML de sources/documents, un PDF de dossier/documents.
+Chaque classe a les siens : le CP ici, les autres dans leur dossier (cm1-cm2/sources/documents, cm1-cm2/dossier/documents).
 
     python3 classe-de-demonstration/sources/fabriquer.py            tous les documents
     python3 classe-de-demonstration/sources/fabriquer.py "Lire v"   ceux dont le nom contient ce texte
@@ -20,8 +21,7 @@ from fontTools.ttLib import TTFont
 from playwright.sync_api import sync_playwright
 
 ICI = Path(__file__).resolve().parent
-SOURCES = ICI / "documents"
-SORTIE = ICI.parent / "dossier" / "documents"
+CLASSES = [ICI.parent, *(dossier.parent for dossier in sorted(ICI.parent.glob("*/sources")))]
 # Rend les pages dont le contenu dépasse la feuille (le pied de page occupe les 12 derniers millimètres).
 PAGES_QUI_DEBORDENT = """() => [...document.querySelectorAll(".page")].flatMap((page, rang) => {
   const limite = page.getBoundingClientRect().bottom - 12 * (96 / 25.4);
@@ -50,6 +50,12 @@ def servir_la_police(route):
     route.fulfill(body=police_sans_reglages_d_ecran(chemin), content_type="font/ttf")
 
 
+def destination_de(source):
+    """Le PDF d'une page : même matière et même nom, dans le dossier de sa classe."""
+    matiere, sources_de_la_classe = source.parent.name, source.parents[2]
+    return sources_de_la_classe.parent / "dossier" / "documents" / matiere / f"{source.stem}.pdf"
+
+
 def imprimer(navigateur, source):
     """Imprime une page HTML ; rend le PDF écrit et ce qui déborde."""
     page = navigateur.new_page()
@@ -59,7 +65,7 @@ def imprimer(navigateur, source):
     page.goto(source.as_uri())
     page.wait_for_selector("html[data-pret]", state="attached", timeout=15000)
     erreurs += page.evaluate(PAGES_QUI_DEBORDENT)
-    destination = SORTIE / source.relative_to(SOURCES).with_suffix(".pdf")
+    destination = destination_de(source)
     destination.parent.mkdir(parents=True, exist_ok=True)
     pdf = page.pdf(prefer_css_page_size=True, print_background=True, tagged=False)
     page.close()
@@ -70,7 +76,8 @@ def imprimer(navigateur, source):
 
 def principal():
     cherche = sys.argv[1] if len(sys.argv) > 1 else ""
-    sources = sorted(source for source in SOURCES.rglob("*.html") if cherche in source.stem)
+    pages = [page for classe in CLASSES for page in sorted((classe / "sources" / "documents").rglob("*.html"))]
+    sources = [page for page in pages if cherche in page.stem]
     fautes = 0
     with sync_playwright() as outils:
         navigateur = outils.chromium.launch(executable_path=os.environ.get("CHROME") or None)

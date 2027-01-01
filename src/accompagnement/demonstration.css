@@ -56,6 +56,10 @@ body.pageModeTableauInteractif .demoPied {
 .demoRuban .btn {
   flex: none;
 }
+/* à deux niveaux, la Journée va jusqu'en bas de l'Accueil : le ruban en cacherait le second niveau */
+.classeDemo #vueJournee:has(.ligneDuNiveau) {
+  padding-bottom: 5.2rem;
+}
 /* « Modifier l'accueil » : sa barre de boutons est au même endroit, le ruban lui laisse la place */
 body:has(.widgetsEnEdition) .demoRuban {
   display: none;
@@ -114,7 +118,7 @@ body:has(.fenetreDialogue) .demoRuban {
 /* sur ce qui se projette (tableaux, rituels, documents, applis), le ruban se réduit à son titre, au tutoriel et à la
    sortie : les jours se choisissent sur les autres écrans */
 body:has(:is(#vueDesTableaux, #vueRituels, #vueDocument, #vueApplis, #vueAutonomie, #vueVisualisation):not(.hidden))
-  :is(.demoJours, #demoNeuf) {
+  :is(.demoJours, #demoNeuf, #demoClasse) {
   display: none;
 }
 /* sur les tableaux, il partage le bas de l'écran avec le dock : il s'arrête avant la languette du milieu (4,75rem de
@@ -175,6 +179,29 @@ body.vueTab:has(#dockDesOutils.ouvert) .demoRuban {
 :is([data-ecran="accueil"], [data-ecran="fin"]) .tutoBoutons {
   gap: 0.9rem;
   margin-top: 1.4rem;
+}
+/* le choix de la classe : un grand bouton par classe, côte à côte */
+.tutoClasses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.9rem;
+  margin: 1.2rem 0;
+}
+.tutoClasses .choixDeClasse {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.9rem 1.2rem;
+  border-radius: var(--rf-r-m);
+  line-height: 1.3;
+  text-align: left;
+}
+.tutoClasses b {
+  font-size: var(--rf-t-5);
+}
+.tutoClasses span:last-child {
+  white-space: nowrap; /* « Vingt-quatre » ne se coupe pas */
 }
 [data-ecran="accueil"] .tutoInventee p {
   font-size: var(--rf-t-3);
@@ -364,7 +391,7 @@ li:nth-child(even) > .tutoTampon.fait {
   body:not(.leger) .tutoGeste.fait .tutoTampon {
     animation: tutoTampon 0.34s cubic-bezier(0.2, 1.3, 0.4, 1);
   }
-  body:not(.leger) .tutoVivant:not(.bulleDroite) {
+  body:not(.leger) .tutoVivant {
     animation: tutoArrivee 0.28s ease-out;
   }
 }
@@ -381,9 +408,9 @@ li:nth-child(even) > .tutoTampon.fait {
     opacity: 0;
   }
 }
+/* sans déplacement : la place de la bulle se mesure à tout moment (nePasCouvrir, tutoriel-vivant-guide.js) */
 @keyframes tutoArrivee {
   from {
-    transform: translateY(14px);
     opacity: 0;
   }
 }

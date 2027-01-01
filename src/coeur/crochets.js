@@ -25,6 +25,8 @@
      accueil:change   (après un changement de l'Accueil à widgets : "taille", "ajout", "retrait", "deplacement", "defaut")
      ecriture:chargee (la police cursive Marelle est chargée : coeur/ecriture-cursive.js)
      vue:changee      (dans afficherVue, la vue posée, avant le dessin : v)   dock:rendu (fin de Lanceur.rendre)
+     volet:ouvert     (coeur/volet.js : le volet vient de prendre sa place à côté de l'écran : l'identifiant de son contenu)
+     volet:ferme      (coeur/volet.js : il vient de la rendre, fermé, en languette ou parce qu'on change d'écran)
      classe:ouvrir / reglages:ouvrir (un écran sans élèves ou sans dossier propose d'ouvrir la fenêtre Élèves ou les Réglages ; abonnés : eleves/classe.js, accompagnement/reglages.js)
      preparer:ouvrir  (« Ouvrir dans Préparer », depuis une activité de la Journée : la date du jour montré ; abonné : preparer/preparer.js)
      dock:epingle     (une tuile épinglée ou retirée depuis le menu du dock : clé)

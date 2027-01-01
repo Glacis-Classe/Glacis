@@ -153,13 +153,13 @@ tutoTab(
         " il se range alors à sa nouvelle taille. Un clic sur le pourcentage revient à 100 %.",
     ],
     [
-      "@numeration.nombres|#boutonAjouterNombre",
+      "@numeration.separer|#boutonAjouterNombre",
       "Poser plusieurs nombres",
       "Le bouton + Nombre de la barre d’options ajoute un deuxième, puis un troisième nombre, chacun à sa couleur." +
-        " Une dizaine déposée sur la ligne d’un autre nombre, dans le tableau, en prend la couleur. « Réunir », dans le" +
-        " dock, met ensemble les éléments sélectionnés, ou tous. « Additionner » écrit l’addition ; « Comparer » donne" +
-        " une bande à chaque nombre. Un clic sur le point d’interrogation montre la réponse. Dans « Formes et" +
-        " couleurs », chaque nombre peut avoir son matériel.",
+        " Une dizaine déposée sur la ligne d’un autre nombre, dans le tableau, en prend la couleur. « Additionner », dans" +
+        " le dock, réunit deux nombres : on entoure leurs éléments, ils rejoignent ensemble le troisième nombre. Avec plus" +
+        " de neuf unités, « Faire un paquet » finit l’addition. « Séparer » donne une bande à chaque nombre, pour les" +
+        " comparer. Dans « Formes et couleurs », chaque nombre peut avoir son matériel.",
       null,
       () => {
         if (Tableau.plusieursNombres()) return;

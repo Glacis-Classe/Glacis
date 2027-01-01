@@ -217,11 +217,14 @@ const ICONES = {
     '<g transform="rotate(-45 12 12)">' +
     '<path class="lavis" d="M1.5 9.6h8.3L13 7.2v9.6l-3.2-2.4H1.5a1 1 0 0 1-1-1v-2.8a1 1 0 0 1 1-1z"/>' +
     '<path d="M9.8 9.6v4.8M16.6 12h4M16.3 7.7l3.2-1.8M16.3 16.3l3.2 1.8"/></g>',
-  /* outils de la Numération (dock) : réunir plusieurs nombres, faire un paquet (10 éléments entourés), casser un paquet,
-     sélectionner plusieurs éléments */
-  reunir:
+  /* la Numération : additionner (les éléments de deux nombres vont ensemble), séparer (une bande par nombre), faire un paquet
+     (10 éléments entourés), casser un paquet, sélectionner plusieurs éléments */
+  additionner:
     '<rect x="9.6" y="6" width="4.8" height="4.8" rx=".9"/><rect x="9.6" y="13.2" width="4.8" height="4.8" rx=".9"/>' +
     '<path d="M1.8 12h5M4.6 9.6 7 12l-2.4 2.4M22.2 12h-5M19.4 9.6 17 12l2.4 2.4"/>',
+  separer:
+    '<rect x="3" y="4" width="18" height="6.6" rx="1.8"/><rect x="3" y="13.4" width="18" height="6.6" rx="1.8"/>' +
+    '<path d="M6.6 7.3h4.6M6.6 16.7h7.6"/>',
   paquet:
     '<circle cx="12" cy="12" r="9" stroke-dasharray="3 2.65"/>' +
     '<path d="M9 9.5h.01M15 9.5h.01M9 14.5h.01M15 14.5h.01" stroke-width="3.4"/>',
@@ -266,6 +269,8 @@ const ICONES = {
   haut: '<path d="M5 15l7-7 7 7"/>',
   bas: '<path d="M5 9l7 7 7-7"/>',
   hautBas: '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>',
+  gaucheDroite: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+  deuxZones: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14.8 4.5v15M17 9h1.8M17 12h1.8"/>', // le volet à côté
   dupliquer:
     '<rect x="8" y="8" width="13" height="13" rx="2.5"/>' +
     '<path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/>',

@@ -1,0 +1,49 @@
+{
+  "liste": [
+    "Adam",
+    "Amine",
+    "Anouk",
+    "Basile",
+    "Bérénice",
+    "Clara",
+    "Côme",
+    "Diane",
+    "Élio",
+    "Ethan",
+    "Fanny",
+    "Flora",
+    "Gabin",
+    "Hélène",
+    "Iris",
+    "Ismaël",
+    "Jade",
+    "Jules",
+    "Lina",
+    "Lucas",
+    "Malo",
+    "Mona",
+    "Noémie",
+    "Sacha"
+  ],
+  "horsTirage": [],
+  "niveaux": [
+    "CM1",
+    "CM2"
+  ],
+  "niveau": {
+    "Adam": "CM2",
+    "Bérénice": "CM2",
+    "Côme": "CM2",
+    "Diane": "CM2",
+    "Ethan": "CM2",
+    "Flora": "CM2",
+    "Hélène": "CM2",
+    "Ismaël": "CM2",
+    "Jade": "CM2",
+    "Lucas": "CM2",
+    "Mona": "CM2",
+    "Sacha": "CM2"
+  },
+  "dates": {},
+  "anciens": []
+}

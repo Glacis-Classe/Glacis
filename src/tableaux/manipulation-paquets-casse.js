@@ -34,6 +34,9 @@ import { RANGS } from "./tableaux.js";
 /** Ce que le dessin d'un élément peut avoir de propre quand il est posé : son rang, sa couleur ou ses couleurs.
  *  @typedef {{numero?: number, couleur?: string, couleurs?: DescriptionDeCouleurs}} CouleurDePlace */
 
+/** Un des dix éléments d'un paquet, avant qu'on lui donne une place.
+ *  @typedef {CouleurDePlace & {id: string, rang: Rang, nombre?: number, provenance?: ListeDeProvenances}} ElementDuPaquet */
+
 /** Les membres de Manip écrits dans ce fichier (« Casser » et les places des éléments d'un paquet). « this » y est
  *  Manip entier.
  *  @typedef {{
@@ -44,6 +47,7 @@ import { RANGS } from "./tableaux.js";
  *    placeLibre: (items: ElementManip[], zone: HTMLElement, cadre: CadreDuNombre, formeChoisie: FormeDuGroupe,
  *      voulue: {x: number, y: number}) => [number, number, number],
  *    eclater: (etat: EtatManip, bloc: ElementManip, zone: HTMLElement) => string[],
+ *    contenuDuPaquet: (bloc: ElementManip) => ElementDuPaquet[], partsDuPaquet: (bloc: ElementManip) => ElementManip[],
  *    couleurDeLElement: (inf: Rang, x: DescriptionDeCouleurs | undefined, i: number) => CouleurDePlace,
  *    aQui: (provenance: Provenance) => {nombre?: number, provenance?: ListeDeProvenances},
  *    places: (sup: Rang, style?: StyleDeBoites) => PlacesDuDessin,
@@ -288,29 +292,40 @@ const membresDeLaCasse = {
       }
       if (!chevauchements) break;
     }
-    /* chaque élément reprend la couleur gardée à sa place (cs) ; un élément ordinaire donne des éléments ordinaires */
-    const ids = /** @type {string[]} */ ([]),
-      couleurs = bloc.couleurs,
-      provenance = this.provenanceDe(bloc),
-      couleurDe = /** @param {number} i */ i =>
-        Array.isArray(couleurs) ? (couleurs[i] ?? null) : this.couleurValide(couleurs);
+    const sensGarde = inf === "d" && styleDuBloc.sens !== this.styleDuNombreDe(bloc).sens ? { sens: bloc.sens } : {},
+      contenu = this.contenuDuPaquet(bloc);
     /** @type {FormeDuGroupe} */ (formeChoisie).pts.forEach(([candX, candY], i) => {
-      const id = this.id(),
-        x = couleurDe(i);
-      ids.push(id);
-      const couleurPaquet = this.couleurDeLElement(inf, x, i);
-      const sensGarde = inf === "d" && styleDuBloc.sens !== this.styleDuNombreDe(bloc).sens ? { sens: bloc.sens } : {};
       etat.items.push({
-        id,
-        rang: inf,
+        ...contenu[i],
         x: Math.min(0.97, (departX + candX * cote) / largeurZone),
         y: Math.min(0.95, (departY + candY * cote) / hauteurZone),
-        ...couleurPaquet,
         ...sensGarde,
-        ...this.aQui(Array.isArray(provenance) ? provenance[i] : provenance),
       });
     });
-    return ids;
+    return contenu.map(element => element.id);
+  },
+  /** Les dix éléments d'un paquet, avec un nouvel identifiant : chacun reprend la couleur gardée à sa place et le nombre
+   *  d'où il vient ; un élément ordinaire donne des éléments ordinaires. */
+  contenuDuPaquet(bloc) {
+    const rang = /** @type {Rang} */ (MANIP_INF[bloc.rang]),
+      { couleurs } = bloc,
+      provenance = this.provenanceDe(bloc);
+    return Array.from({ length: 10 }, (_, i) => ({
+      id: this.id(),
+      rang,
+      ...this.couleurDeLElement(
+        rang,
+        Array.isArray(couleurs) ? (couleurs[i] ?? null) : this.couleurValide(couleurs),
+        i
+      ),
+      ...this.aQui(Array.isArray(provenance) ? provenance[i] : provenance),
+    }));
+  },
+  /** Un paquet fait d'éléments de plusieurs nombres, défait jusqu'à ce que chaque part n'ait qu'un nombre ; un élément qui
+   *  n'en a qu'un reste entier. */
+  partsDuPaquet(bloc) {
+    if (!Array.isArray(this.provenanceDe(bloc))) return [bloc];
+    return this.contenuDuPaquet(bloc).flatMap(part => this.partsDuPaquet({ ...part, x: bloc.x, y: bloc.y }));
   },
   /* à quel nombre est un élément qui sort d'un paquet, ou un paquet qu'on forme : rien à écrire pour le premier nombre */
   aQui(provenance) {

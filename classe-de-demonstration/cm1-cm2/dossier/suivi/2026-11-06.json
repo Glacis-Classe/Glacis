@@ -1,0 +1,149 @@
+{
+  "date": "2026-11-06",
+  "absents": [
+    "Jules"
+  ],
+  "appel": {
+    "matin": {
+      "absents": [
+        "Jules"
+      ],
+      "valide": "2026-11-06T08:38:00"
+    },
+    "apm": {
+      "absents": [
+        "Jules"
+      ],
+      "valide": "2026-11-06T13:49:00"
+    },
+    "motifs": {
+      "Jules": {
+        "motif": "Motif donné",
+        "note": "Rendez-vous médical"
+      }
+    },
+    "retards": {
+      "matin": [],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Adam",
+      "Amine",
+      "Bérénice",
+      "Clara",
+      "Élio",
+      "Ethan",
+      "Fanny",
+      "Flora",
+      "Gabin",
+      "Ismaël",
+      "Jade",
+      "Lucas",
+      "Malo",
+      "Noémie"
+    ],
+    "valide": true,
+    "maj": "2026-11-06T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "mven0830",
+        "titre": "Accueil et rituels",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "mven0845",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "id": "mven0900",
+        "titre": "Étude de la langue",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait"
+      },
+      {
+        "id": "mven0900b",
+        "titre": "Français",
+        "prevu": "9 h 00 – 9 h 40",
+        "statut": "fait"
+      },
+      {
+        "i": 3,
+        "id": "mven0940",
+        "titre": "Exercices de français",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "id": "mven0940b",
+        "titre": "Étude de la langue",
+        "prevu": "9 h 40 – 10 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 5,
+        "id": "mven1020",
+        "titre": "Maths",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "fait"
+      },
+      {
+        "id": "mven1020b",
+        "titre": "Maths",
+        "prevu": "10 h 20 – 11 h 05",
+        "statut": "fait"
+      },
+      {
+        "i": 6,
+        "id": "mven1105",
+        "titre": "Éducation musicale",
+        "prevu": "11 h 05 – 11 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 7,
+        "id": "mven1120",
+        "titre": "Vocabulaire et orthographe",
+        "prevu": "11 h 20 – 11 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 9,
+        "id": "mven1345",
+        "titre": "Sciences et technologie",
+        "prevu": "13 h 45 – 14 h 30",
+        "statut": "fait"
+      },
+      {
+        "i": 10,
+        "id": "mven1430",
+        "titre": "EPS",
+        "prevu": "14 h 30 – 15 h 10",
+        "statut": "fait"
+      },
+      {
+        "i": 12,
+        "id": "mven1525",
+        "titre": "Arts plastiques",
+        "prevu": "15 h 25 – 16 h 20",
+        "statut": "fait"
+      },
+      {
+        "i": 13,
+        "id": "mven1620",
+        "titre": "Bilan de la journée",
+        "prevu": "16 h 20 – 16 h 30",
+        "statut": "fait"
+      }
+    ]
+  }
+}

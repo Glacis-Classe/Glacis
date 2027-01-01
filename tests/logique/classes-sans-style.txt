@@ -8,7 +8,6 @@ atelier-applis/_sources/les-sons/sons-rendus.js non
 atelier-applis/_sources/les-sons/sons.js non
 src/accompagnement/assistant-actions.js assistantReglageDialogue
 src/accompagnement/assistant-tutoriels.js assistantPriseEnMain
-src/accompagnement/demonstration.js classeDemo
 src/applis/applis.js reglage
 src/coeur/barres.js segmentsNiveau
 src/coeur/ecriture-cursive.js ecritureDessin

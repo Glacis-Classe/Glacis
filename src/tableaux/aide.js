@@ -48,19 +48,15 @@ const BULLES = {
     ["#vueDesTableaux [data-rang-numeration]", "Le nombre : touche + ou − sur chaque rang, ou tape-le au clavier."],
     [
       "#boutonAjouterNombre",
-      "Ajoute un nombre dans le même tableau (jusqu'à trois), chacun à sa couleur, pour comparer ou additionner.",
+      "Ajoute un nombre dans le même tableau (jusqu'à trois), chacun à sa couleur. Dès le deuxième, « Additionner », dans le dock, les met ensemble.",
     ],
     [
       "#vueDesTableaux [data-choisir-nombre]",
       "Le nombre que règlent les boutons, la bande et le clavier. Toucher ses éléments ou sa ligne le choisit aussi.",
     ],
     [
-      "#vueDesTableaux [data-additionner-les-nombres]",
-      "Additionner : écrit l'addition, avec une ligne pour le résultat ; la somme reste cachée sous le « ? ».",
-    ],
-    [
-      "#vueDesTableaux [data-comparer-les-nombres]",
-      "Comparer : chaque nombre a sa bande, et le signe reste caché sous le « ? ».",
+      "#boutonSeparerNombres",
+      "Séparer : chaque nombre a sa bande, en face de sa ligne ; un second clic les remet sur le même fond.",
     ],
     ["#acCache", "Masque le nombre pour que les élèves le cherchent d'abord ; un second clic le montre."],
     ["#acMyst", "Mystère : un nombre au hasard, caché, à trouver."],

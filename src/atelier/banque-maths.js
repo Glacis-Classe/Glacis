@@ -1865,23 +1865,17 @@ import { AtelierBanque } from "./banque.js";
       titre: "Les fractions : partager une bande",
       /** Les exercices de la fiche (plus nombreux au format A4). */
       fabriquer: ({ a4: estA4, W: largeurPage }) => {
-        // pour chaque bande : la fraction écrite, puis le nombre de parts de la bande (10 mm chacune) ; six bandes au format A4, quatre au format A5
+        // pour chaque bande : la fraction écrite, puis le nombre de parts ; six bandes au format A4, quatre au format A5
         /** @type {Array<[string, number]>} */
-        const fractions = estA4
-          ? [
-              ["1/2", 2],
-              ["3/4", 4],
-              ["2/3", 3],
-              ["5/8", 8],
-              ["7/10", 10],
-              ["4/5", 5],
-            ]
-          : [
-              ["1/2", 2],
-              ["3/4", 4],
-              ["2/3", 3],
-              ["5/8", 8],
-            ];
+        const fractions = [
+          ["1/3", 3],
+          ["2/4", 4],
+          ["5/6", 6],
+          ["7/8", 8],
+        ];
+        if (estA4) fractions.push(["3/5", 5], ["3/10", 10]);
+        // la même longueur pour toutes : les fractions d'un même tout se comparent ; chaque part tombe juste au millimètre
+        const longueur = estA4 ? 120 : 96;
         return [
           // exercice 1 : colorier, sur chaque bande, la fraction écrite à gauche
           {
@@ -1889,7 +1883,7 @@ import { AtelierBanque } from "./banque.js";
             consigne: "Colorie la fraction de chaque bande.",
             objets: fractions.flatMap(([fraction, nombreDeParts], i) => [
               blocTexte(0, i * 16, 24, fraction, { taille: 16, gras: true }),
-              frac(28, i * 16, nombreDeParts * 10, 10, { n: nombreDeParts }),
+              frac(28, i * 16, longueur, 10, { n: nombreDeParts }),
             ]),
           },
           // exercice 2 : additions de fractions de même dénominateur et décomposition de 1 (trois lignes de plus au format A4)
@@ -1932,7 +1926,7 @@ import { AtelierBanque } from "./banque.js";
       note: ({ a4: estA4 }) =>
         "Corrigé : 1/2 + 1/2 = 1 ; 1/4 + 1/4 = 2/4 (ou 1/2) ; 1 = 3/3" +
         (estA4 ? " ; 3/4 + 1/4 = 1 ; 2/5 + 2/5 = 4/5 ; 1 = 10/10 ; plus grandes : 1/2, 2/3, 5/8, 3/4." : ".") +
-        " Bandes partagées en parts de 1 cm.",
+        ` Bandes de même longueur (${estA4 ? "12" : "9,6"} cm) : ${estA4 ? "3/10 < 1/3 < 2/4 < 3/5" : "1/3 < 2/4"} < 5/6 < 7/8.`,
     },
     {
       id: "ma-cm1-decimaux",

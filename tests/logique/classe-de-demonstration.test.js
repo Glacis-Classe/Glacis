@@ -1,4 +1,4 @@
-// couvre: accompagnement/classe-de-demonstration.js accompagnement/dossier-en-memoire.js
+// couvre: accompagnement/classe-de-demonstration.js accompagnement/dossier-en-memoire.js accompagnement/classes-quittees.js
 /* La classe de démonstration : ses fichiers se tiennent (tout ce que les journées citent existe, les durées des fiches de
    préparation remplissent leur créneau, ce que lisent les élèves se déchiffre avec les lettres déjà étudiées), et le
    dossier est juste à chaque moment de la semaine, avec ce que le visiteur a noté. Le ruban et l'horloge sont vérifiés
@@ -8,6 +8,7 @@ import fs from "node:fs";
 import zlib from "node:zlib";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { ClasseDeDemonstration } from "../../src/accompagnement/classe-de-demonstration.js";
+import { ClassesQuittees } from "../../src/accompagnement/classes-quittees.js";
 
 const RACINE = new URL("../../classe-de-demonstration/", import.meta.url);
 /** Les fichiers d'un dossier de la classe, par chemin : un texte, ou « PDF » (leur contenu ne compte pas ici). */
@@ -35,9 +36,20 @@ const [LUNDI, MARDI, JEUDI, VENDREDI] = JOURS,
   [DEUX_NIVEAUX] = fs.readdirSync(new URL("cours-double/", RACINE)),
   COURS_DOUBLE = { [DEUX_NIVEAUX]: fichiersDe(`cours-double/${DEUX_NIVEAUX}/`) };
 
+/** Une autre classe, pour l'essai : les mêmes fichiers, d'autres élèves. */
+const AUTRE_CLASSE = { ...BASE, "reglages/eleves.json": '{"liste":["Zoé"]}' };
+
 /* le paquet de la page, tel que build/construire.py le range : JSON, compressé, en base64 */
 const paquet = zlib
-    .gzipSync(JSON.stringify({ dossier: BASE, semaine: SEMAINE, coursDouble: COURS_DOUBLE, tutorielVivant: TUTORIEL }))
+    .gzipSync(
+      JSON.stringify({
+        dossier: BASE,
+        semaine: SEMAINE,
+        coursDouble: COURS_DOUBLE,
+        autresClasses: { essai: { dossier: AUTRE_CLASSE, semaine: SEMAINE, coursDouble: {} } },
+        tutorielVivant: TUTORIEL,
+      })
+    )
     .toString("base64"),
   introuvables = document.getElementById;
 document.getElementById = identifiant =>
@@ -229,6 +241,27 @@ bloc("ce que le visiteur a noté reste quand il avance, et s'efface quand il rev
   egal(await suiviDe(dossier, JEUDI), null, "jeudi est de nouveau à venir");
 });
 
+bloc(
+  "ce que le visiteur note pour un seul niveau complète la journée, sans remplacer l'entrée de toute la classe",
+  async () => {
+    const dossier = await ClasseDeDemonstration.dossier(new Date("2026-11-09T10:40")),
+      suivi = await suiviDe(dossier, LUNDI),
+      { id } = suivi.deroule.journal[0];
+    suivi.deroule.journal.push({ id, niveau: "CM2", statut: "revoir" });
+    dossier.poser(`suivi/${LUNDI}.json`, JSON.stringify(suivi));
+    await ClasseDeDemonstration.allerA(dossier, new Date("2026-11-10T08:35"));
+    egal(
+      (await suiviDe(dossier, LUNDI)).deroule.journal
+        .filter(entree => entree.id === id)
+        .map(({ niveau = "", statut }) => [niveau, statut]),
+      [
+        ["", "fait"],
+        ["CM2", "revoir"],
+      ]
+    );
+  }
+);
+
 bloc("les métiers de la semaine et « ch » arrivent en leur temps, sauf si le visiteur a fait autrement", async () => {
   const dossier = await ClasseDeDemonstration.dossier(new Date("2026-11-12T10:40")),
     etudies = async () => (await lireDans(dossier, "reglages/graphemes-etudies.json")).coches;
@@ -274,3 +307,42 @@ bloc(
     egal(await dossier.lire(sien), "{}", "ce qui est fait à deux niveaux y reste");
   }
 );
+
+bloc("un navigateur qui ne peut rien garder le dit", () => {
+  const { setItem } = sessionStorage,
+    depart = { instant: "2026-11-09T09:40:00Z", changes: {}, faits: [] };
+  vrai(ClassesQuittees.garder("cp", depart));
+  sessionStorage.setItem = () => {
+    throw new Error("plein");
+  };
+  egal(ClassesQuittees.garder("cp", depart), false);
+  sessionStorage.setItem = setItem;
+  ClassesQuittees.oublier();
+});
+
+bloc("une autre classe a ses élèves, et la classe quittée se retrouve avec tout ce qui y a changé", async () => {
+  const lundi = new Date(`${LUNDI}T10:40`),
+    dossier = await ClasseDeDemonstration.dossier(lundi),
+    image = Uint8Array.from([255, 0, 128]),
+    cantine = "reglages/cantine.json";
+  egal(await ClasseDeDemonstration.autresClasses(), ["essai"]);
+  dossier.poser("documents/tableaux/Ma séance.json", '{"nom":"Ma séance"}');
+  dossier.poser("documents/dessin.png", image);
+  dossier.retirer(cantine);
+  const suivi = await dossier.lire(`suivi/${LUNDI}.json`),
+    changes = await ClasseDeDemonstration.changements(dossier);
+  vrai(!("reglages/eleves.json" in changes), "un fichier intact n'est pas gardé");
+  ClassesQuittees.garder("cp", { instant: lundi.toISOString(), changes, faits: ["appel"] });
+
+  const autre = await ClasseDeDemonstration.dossier(lundi, { classe: "essai" });
+  egal((await lireDans(autre, "reglages/eleves.json")).liste, ["Zoé"]);
+  egal(await autre.lire("documents/tableaux/Ma séance.json"), null, "rien ne passe d'une classe à l'autre");
+
+  const reprise = ClassesQuittees.reprendre("cp"),
+    retrouve = await ClasseDeDemonstration.dossier(new Date(reprise.instant), { changes: reprise.changes });
+  egal(ClassesQuittees.reprendre("cp"), undefined, "une reprise ne sert qu'une fois");
+  egal(await retrouve.lire("documents/tableaux/Ma séance.json"), '{"nom":"Ma séance"}');
+  egal([...new Uint8Array(await retrouve.fichier("documents/dessin.png").blob.arrayBuffer())], [...image]);
+  egal(await retrouve.lire(cantine), null, "ce qui est retiré le reste");
+  egal(await retrouve.lire(`suivi/${LUNDI}.json`), suivi);
+});

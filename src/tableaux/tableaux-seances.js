@@ -19,7 +19,27 @@ import { Tableau } from "./tableaux.js";
 /** Un fichier de tableau accepté (tableaux.js). @typedef {import("./tableaux.js").FichierDeTableau} FichierDeTableau */
 /** ↶ ↷ des tableaux, tels que ce module les emploie. @typedef {import("./tableaux.js").HistoriqueDesTableaux} HistoriqueDesTableaux */
 /** Les membres de Tableau écrits dans ce module (décrits un par un plus bas).
- *  @typedef {{etatCases: () => string[], restaurer: (fichier: unknown) => false|undefined}} MembresDesSeances */
+ *  @typedef {{etatCases: () => string[], redessinerEnPlace: () => void,
+ *    restaurer: (fichier: unknown) => false|undefined}} MembresDesSeances */
+
+/** Les cases où l'on écrit librement : toutes, sauf celles des nombres de la Numération, que les réglages gardent.
+ *  @returns {HTMLInputElement[]} */
+const casesLibres = () => [
+  .../** @type {NodeListOf<HTMLInputElement>} */ (
+    document.querySelectorAll("#surfaceDuTableau input.celluleNombre:not(.tableauNumerationNombre *)")
+  ),
+];
+/** Ce qui nomme une case libre : des colonnes en plus ou en moins ne portent plus les mêmes noms. @param {HTMLInputElement} champ */
+const nomDeLaCase = champ => champ.getAttribute("aria-label") || "";
+
+/** Le tableau dessiné est-il celui des réglages ? La Numération change de nombre sans se redessiner, et ses cases libres n'en
+ *  dépendent pas : son type suffit. @param {string|undefined} dessines les réglages du dernier dessin, en texte
+ *  @param {ReglagesDuTableau} reglages */
+function memeTableau(dessines, reglages) {
+  if (!dessines) return false;
+  return reglages.type === "maths" ? JSON.parse(dessines).type === "maths" : dessines === JSON.stringify(reglages);
+}
+
 /** Les séances de tableau rouvertes (membres de Tableau). */
 Tableau.declarerPartie(
   /** @satisfies {MembresDesSeances & ThisType<TableauEntier>} */ ({
@@ -29,6 +49,22 @@ Tableau.declarerPartie(
           document.querySelectorAll("#surfaceDuTableau input.celluleNombre")
         ),
       ].map(i => i.value);
+    },
+    /** Redessine le tableau à sa nouvelle largeur, ou en y revenant : ce qui est écrit dans ses cases, et que les réglages ne gardent
+     *  pas, y reste. Un autre tableau, ou d'autres réglages : il repart de ses réglages. */
+    redessinerEnPlace() {
+      const cases = casesLibres(),
+        allumees = [...document.querySelectorAll("#surfaceDuTableau .bandeNumeriqueCase")].map(bouton =>
+          bouton.classList.contains("on")
+        ),
+        meme = memeTableau(this.reglagesDessines, this.prefs());
+      this.rendre();
+      const neuves = casesLibres();
+      if (!meme || neuves.map(nomDeLaCase).join() !== cases.map(nomDeLaCase).join()) return;
+      neuves.forEach((champ, i) => (champ.value = cases[i].value));
+      document
+        .querySelectorAll("#surfaceDuTableau .bandeNumeriqueCase")
+        .forEach((bouton, i) => bouton.classList.toggle("on", !!allumees[i]));
     },
     /** Remet un tableau enregistré (écrans, réglages, dessins). */
     restaurer(fichier) {
@@ -52,6 +88,7 @@ Tableau.declarerPartie(
         /** @type {CanvasRenderingContext2D} */ (calque.getContext("2d")).clearRect(0, 0, calque.width, calque.height);
         /** @type {HistoriqueDesTableaux} */ (this.historique).marquerDessin(data.type);
       }
+      this.reglagesDessines = ""; // ses cases viennent du fichier, pas de l'écran d'avant
       afficherVue("tab");
       requestAnimationFrame(() => {
         /** @type {HistoriqueDesTableaux} */ (this.historique).signaler(data.type);

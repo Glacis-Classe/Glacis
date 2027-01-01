@@ -27,7 +27,7 @@ async def controler_dock_de_chaque_tableau(page):
         ("blanc", ["tbEncreEcrire", "tbEncreGomme", "tbRid", "tableauPointeur", "acBulle", "acBanque", "acFleche"]),
         ("ops", ["tableauPointeur", "tbRid", "tbDes"]),
         ("lignes", ["lgSurl", "lgRegle", "lgRemp", "lgGomme"]),
-        ("maths", ["acPaquet", "acCasser", "acColorier"]),
+        ("maths", ["acAdditionner", "acPaquet", "acCasser", "acColorier"]),
     ):
         await page.click(f'.ongletSegmente[data-onglet-tableau="{type_tableau}"]')
         await page.wait_for_timeout(500)

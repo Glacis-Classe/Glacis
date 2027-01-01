@@ -104,6 +104,17 @@
 .commune .ligneDuNiveau .boutonPiecesJointes {
   margin-left: auto;
 }
+/* à court de place, une activité d'un seul niveau garde son titre lisible : le maillon perd son nombre, les marges se serrent */
+.motsCoupes .rangeeDeLaJournee:not(.commune, .resserree) .celluleDeLaJournee {
+  gap: 0.25rem;
+  padding-inline: 0.3rem;
+}
+.motsCoupes .rangeeDeLaJournee:not(.commune) .boutonPiecesJointes {
+  padding: 0 0.45em;
+}
+.motsCoupes .rangeeDeLaJournee:not(.commune) .boutonPiecesJointes b {
+  display: none;
+}
 /* resserrée : une pause, ou ce qui est fini ; il en reste la case ou le dessin */
 .resserree .ligneDuNiveau {
   font-size: clamp(13px, 1em, 1rem);

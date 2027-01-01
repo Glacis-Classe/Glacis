@@ -7,8 +7,8 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de tableaux.js, sans rien changer, pour que tableaux.js n'emploie plus
      les modules du dossier qui l'emploient (boîtes de dix, manipulation) : il en était le carrefour. La liste des nombres
-     (nombres-concurrents.js), le tableau (tableau-numeration-lignes.js), la bande (bande-numerique.js) et le bandeau
-     (nombres-concurrents-vue.js) ont chacun leur module. Membres ajoutés à Tableau par declarerPartie. */
+     (nombres-concurrents.js) et leurs commandes (nombres-concurrents-vue.js), le tableau (tableau-numeration-lignes.js) et la
+     bande (bande-numerique.js) ont chacun leur module. Membres ajoutés à Tableau par declarerPartie. */
 import { svg } from "../coeur/icones.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { coursDouble } from "../eleves/eleves-et-appel.js";
@@ -94,8 +94,10 @@ Tableau.declarerPartie(
       const actif = this.nombreActif();
       this.poserNombres(this.nombres().map((ancien, place) => (place === actif ? n : ancien)));
     },
-    /* fixe un chiffre (touches numériques) */
+    /* fixe un chiffre (touches numériques) ; dix unités qui attendent leur paquet l'attendent toujours */
     poserChiffre(/** @type {string} */ rang, /** @type {number} */ k) {
+      const actif = this.nombreActif();
+      if (this.echangeAFaire(actif)) return Manip.poserLesComptes(actif, { [rang]: Math.max(0, k) });
       const top = reglagesNumeration().rang,
         parRang = this.chiffres();
       parRang[rang] = Math.max(0, Math.min(rang === top ? 10 : 9, k));
@@ -114,9 +116,9 @@ Tableau.declarerPartie(
       if (zone && this.prefs().type === "maths") this.majZoneNumeration(zone, this.chiffres());
       this.majReperes();
     },
-    /** Met à jour ce qui entoure les éléments, sans y toucher : compteurs, lignes du tableau, pastilles, bandeau, bande. */
+    /** Met à jour ce qui entoure les éléments, sans y toucher : compteurs, lignes du tableau, pastilles, bande. */
     majReperes() {
-      const parRang = this.chiffres();
+      const parRang = this.chiffresEcrits(this.nombreActif());
       for (const rang of ORDRE_R) {
         const compteur = $("#toR-" + rang);
         if (compteur) compteur.textContent = String(parRang[rang]);
@@ -124,7 +126,6 @@ Tableau.declarerPartie(
       if (this.prefs().type !== "maths") return;
       this.majLignesDesNombres();
       this.majPastillesDesNombres();
-      this.majBandeauDesNombres();
       this.majBande();
     },
     /* les éléments du nombre : la manipulation des cubes quand elle est ouverte, sinon les blocs dessinés */
@@ -150,30 +151,27 @@ Tableau.declarerPartie(
       this.rendre();
     },
     /* Numération : chaque nombre est montré à la fois par le tableau (sa ligne), la bande (sa case) et la représentation
-     (unités, dizaines… à manipuler), toujours là ; avec plusieurs nombres, un bandeau sous eux propose de les
-     additionner ou de les comparer */
+     (unités, dizaines… à manipuler), toujours là */
     fondMaths(/** @type {ReglagesDuTableau} */ etat, /** @type {HTMLElement} */ fond) {
       const { numeration, bande } = etat.maths,
         plusieurs = this.plusieursNombres(),
         zone = el("div", { class: "tableauNumerationZone" });
       fond.classList.toggle("plusieursNombres", plusieurs);
       fond.classList.toggle("fondCommun", this.surFondCommun());
-      fond.classList.toggle("additionPosee", this.additionMontree());
       fond.classList.toggle("sansTableDeNumeration", !numeration);
       fond.style.setProperty("--nombres", String(this.nombres().length));
       zone.style.right = numeration ? 2.5 + 9.7 * this.colonnesTableau().length + "rem" : "1.2rem";
-      /* avec plusieurs nombres, la hauteur laisse la place du bandeau (nombres-concurrents.css) */
+      /* avec plusieurs nombres, la hauteur vient de nombres-concurrents.css : chaque ligne est en face de sa bande */
       if (!plusieurs) zone.style.bottom = bande ? "11.6rem" : "5.6rem";
       fond.append(zone);
       if (numeration) fond.append(this.elTableDeNumeration());
-      if (plusieurs) fond.append(this.elBandeauDesNombres());
       if (bande) fond.append(this.elBande());
       requestAnimationFrame(() => this.majNombre());
     },
     /* Numération : niveau (ou profil du cours double), affichage, réglages, formes et couleurs, nombre rang par rang */
     optionsMaths(/** @type {HTMLElement} */ conteneur, /** @type {ReglagesDuTableau} */ etat) {
       const prefsNum = reglagesNumeration(),
-        parRang = this.chiffres(),
+        parRang = this.chiffresEcrits(this.nombreActif()),
         couleurs = /** @type {Object<string, string>} */ (COULEURS_NUM[etat.couleursNum] || COULEURS_NUM.classique);
       // niveaux proposés : rang le plus haut, nom du niveau, plus grand nombre
       const NIV = [
@@ -212,7 +210,8 @@ Tableau.declarerPartie(
         <button class="btn numerationReglages numerationAspect" id="boutonAspectNumeration"
           title="Représentation (boîte de dix, bûchettes, boulier, monnaie…), forme des jetons et couleur de chaque élément"
           aria-label="Formes et couleurs des éléments">${svg("palette")}<span class="numerationReglagesTexte"> Formes et couleurs</span></button><span class="tableauNumerationBarre"></span>
-        <span class="numerationGroupeReglage numerationNombreAffiche"><span class="libelleReglage">Nombre</span>${this.pastillesDesNombresHtml()}${chiffres}</span>${this.ajoutDeNombreHtml()}`;
+        <span class="numerationGroupeReglage numerationNombreAffiche"><span class="libelleReglage">Nombre</span>${this.pastillesDesNombresHtml()}${chiffres}</span>
+        ${this.ajoutDeNombreHtml()}${this.separationDesNombresHtml()}`;
       this.brancherLesPastilles(conteneur);
       // s'il y a des profils de niveau, leurs boutons passent en tête de la barre
       if (this.profils) {

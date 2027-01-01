@@ -89,7 +89,9 @@ body.thSeyes #decoFond svg {
 /* les cadres des écrans (Tableaux, Rituels, Préparer, Résultats…) : translucides, mais sans flou. Un écran de travail se
    redessine à chaque trait : un flou d'arrière-plan sur tout l'écran ralentirait les tracés, surtout sur un vieux PC. */
 #main > .view:not(#vueJournee) {
-  inset: 0.15rem 1.1rem 0.15rem;
+  /* les marges, et la place que prend le volet quand il est ouvert : coeur/volet.css */
+  inset: 0.15rem calc(var(--marge-des-ecrans) + var(--place-a-droite)) 0.15rem
+    calc(var(--marge-des-ecrans) + var(--place-a-gauche));
   background: var(--vr-cadre);
   box-shadow: var(--vr-arete), var(--vr-ombre);
 }

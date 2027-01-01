@@ -43,7 +43,7 @@
           "avec": "CP",
           "materiel": "Cahier de leçons, cahier du jour",
           "diff": "Garder la leçon ouverte ; écrire une phrase avec nous et une avec vous.",
-          "contenu": "Objectif : conjuguer le verbe avoir au présent.\n1. Je relis la leçon (5 min) : j'ai, tu as, il a, nous avons, vous avez, ils ont.\n2. J'écris dans mon cahier (15 min) : les quatre phrases du tableau.\n3. Je vérifie (5 min) : je compare avec mon voisin.\n4. J'invente (15 min) : trois phrases avec le verbe avoir."
+          "contenu": "Objectif : conjuguer le verbe avoir au présent.\n1. Je relis la leçon (5 min) : j'ai, tu as, il a, nous avons, vous avez, ils ont.\n2. J'écris dans mon cahier (15 min) : je complète quatre phrases avec le verbe avoir : J'… un chien. Tu … un vélo bleu. Nous … froid. Elles … une idée.\n3. Je vérifie (5 min) : je compare avec mon voisin.\n4. J'invente (15 min) : trois phrases avec le verbe avoir."
         },
         {
           "id": "ddou0940",
@@ -91,7 +91,7 @@
               "chemin": "documents/Maths/Comparer et ranger.pdf"
             }
           ],
-          "contenu": "Objectif : comparer en regardant d'abord les dizaines.\n1. Rappel (5 min) : 23 et 32, lequel est le plus grand ?\n2. Recherche (15 min) : ranger cinq nombres, avec les barres de dix.\n3. Mise en commun (10 min).\n4. Entrainement (15 min) : la fiche « Comparer et ranger »."
+          "contenu": "Objectif : reprendre la comparaison de jeudi, cette fois avec les barres de dix.\n1. Rappel (5 min) : 23 et 32, lequel est le plus grand ?\n2. Recherche (15 min) : ranger cinq nombres, avec les barres de dix.\n3. Mise en commun (10 min).\n4. Entrainement (15 min) : une fiche « Comparer et ranger » neuve, avec les barres de dix sur la table."
         },
         {
           "id": "ddou1020ce",
@@ -102,8 +102,16 @@
           "niveau": "CE1",
           "avec": "CP",
           "detail": "quatre problèmes",
-          "materiel": "Cahier de maths",
-          "contenu": "Objectif : résoudre des problèmes et expliquer sa réponse.\n1. Je lis le problème deux fois (5 min).\n2. Je fais un dessin ou un schéma (15 min).\n3. J'écris le calcul et la réponse (15 min) : une phrase avec l'unité.\n4. Je compare avec mon voisin (10 min)."
+          "materiel": "Fiche « Les problèmes des CE1 », cahier de maths",
+          "contenu": "Objectif : résoudre quatre problèmes et expliquer sa réponse.\n1. Je lis chaque problème deux fois (5 min).\n2. Je fais un dessin ou un schéma (15 min).\n3. J'écris le calcul et la réponse (15 min) : une phrase avec le bon mot : pommes, livres, œufs ou places.\n4. Je compare avec mon voisin (10 min).",
+          "diff": "Dessiner les dizaines et les unités ; chercher le défi, en deux étapes.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Les problèmes des CE1.pdf",
+              "chemin": "documents/Maths/Les problèmes des CE1.pdf"
+            }
+          ]
         },
         {
           "id": "ddou1105",
@@ -124,8 +132,8 @@
           "type": "maths",
           "niveau": "CE1",
           "avec": "CE1",
-          "materiel": "Cahier de maths",
-          "contenu": "Objectif : poser une addition en colonnes.\n1. Je pose (10 min) : les unités sous les unités, les dizaines sous les dizaines.\n2. Je vérifie (5 min) : avec les barres de dix."
+          "materiel": "Cahier de maths, barres de dix",
+          "contenu": "Objectif : poser une addition en colonnes.\n1. Je pose 47 + 35, 58 + 26 et 64 + 29 (10 min) : les unités sous les unités, les dizaines sous les dizaines.\n2. Je vérifie (5 min) : avec les barres de dix."
         },
         {
           "id": "ddou1120",
@@ -179,11 +187,21 @@
         {
           "id": "ddou1525",
           "debut": "15:25",
+          "fin": "15:50",
+          "titre": "Le temps : les mois de l'année",
+          "type": "histoire",
+          "domaine": "hge",
+          "materiel": "Douze étiquettes des mois par binôme, calendrier de la classe",
+          "contenu": "Objectif : dire les douze mois dans l'ordre.\n1. Rappel (5 min) : le mois où nous sommes, celui d'avant, celui d'après.\n2. Ranger (12 min) : un CP et un CE1 remettent les douze étiquettes dans l'ordre ; le CE1 lit, le CP place.\n3. Bilan (8 min) : chacun montre le mois de son anniversaire."
+        },
+        {
+          "id": "ddou1550",
+          "debut": "15:50",
           "fin": "16:20",
-          "titre": "Arts plastiques : la pluie et le vent",
-          "type": "arts",
-          "materiel": "Encre, pinceaux, feuilles",
-          "contenu": "Objectif : montrer le mouvement avec des lignes.\n1. Regarder (10 min) : deux images de pluie, qu'est-ce qui change ?\n2. Peindre (35 min) : lignes droites, penchées, tourbillons.\n3. Exposer (10 min)."
+          "titre": "Écoute musicale : L'Hiver",
+          "type": "musique",
+          "materiel": "Enregistrement de L'Hiver (Vivaldi)",
+          "contenu": "Objectif : comparer deux musiques du même compositeur.\n1. Première écoute (8 min) : L'Hiver de Vivaldi, début du premier mouvement, yeux fermés.\n2. Échange (10 min) : qu'est-ce qui ressemble à L'Automne de lundi dernier ? Qu'est-ce qui change ?\n3. Seconde écoute (7 min) : les doigts tremblent quand les violons tremblent.\n4. Trace (5 min) : les CP dessinent le froid, les CE1 écrivent une phrase."
         },
         {
           "id": "ddou1620",

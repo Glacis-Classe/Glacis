@@ -44,8 +44,9 @@ function bornesDuMystere(rang) {
  *  geste (sinon celui de dockBrancherActions, actions-dock-gestes.js, par son id).
  *  @typedef {{id: string, title: string, contenu?: string, icone?: string, nom?: string, on?: boolean,
  *    inactif?: boolean, faire?: () => void}} ActionDuTableau */
-/** Un outil propre au dock d'un tableau : sa tuile (nom, dessin), « on » quand il est pris, son aide, son geste.
- *  @typedef {{id: string, nom: string, dessin: DessinDOutil, title: string, on?: boolean, faire?: () => void}} OutilDuDock */
+/** Un outil propre au dock d'un tableau : sa tuile (nom, dessin), « on » quand il est pris, son aide, son geste ; inactif :
+ *  pourquoi il ne peut pas servir pour l'instant (la tuile est grise, et le dit).
+ *  @typedef {{id: string, nom: string, dessin: DessinDOutil, title: string, on?: boolean, inactif?: string, faire?: () => void}} OutilDuDock */
 /** Les outils propres au dock d'un tableau : seuls (à la place de Pointeur, Cache, Dessiner) ou en plus ;
  *  avecPointeurEtCache : seuls, mais précédés du cache et du pointeur ; apres : du HTML posé après eux (le zoom) ;
  *  brancher : leurs gestes, une fois le dock posé.

@@ -19,20 +19,12 @@ import { elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
-import {
-  dateTexte,
-  heureTexte,
-  JOURS,
-  maintenant,
-  majuscule,
-  plage,
-  texteDeLaDate,
-  texteDeRecherche,
-} from "../coeur/temps.js";
+import { dateTexte, heureTexte, JOURS, maintenant, majuscule, plage, texteDeLaDate } from "../coeur/temps.js";
 import { Docs } from "../documents/documents.js";
 import { nomClasse } from "../eleves/eleves-et-appel.js";
 import { bilanEnOrdre, nomAvecNiveau } from "./bilan-par-niveau.js";
 import { EcranJournee } from "./deroule.js";
+import { nomDeDocumentCite, seRelieALaSeance } from "./documents-cites.js";
 import { EdtDonnees, planDuJour, prochainJourDeClasse } from "./edt-modele.js";
 import { lireMateriel } from "./lecture-seance.js";
 import { contenuPrepare } from "./seance-preparee.js";
@@ -64,11 +56,6 @@ function planSuivi(planLu, jour) {
   return texte;
 }
 
-/** Le nom de recherche d'un document cité, sans les remarques entre parenthèses (« (capture à ajouter) ») ni l'extension.
- *  @param {string} nom @returns {string} */
-const nomDeDocumentCite = nom =>
-  texteDeRecherche(nom.replace(/\([^)]*\)/g, "").replace(/\.(pdf|docx|png|jpe?g|gif|webp|svg)\s*$/i, ""));
-
 /** Les documents que le matériel cite (« Documents : … ») sans qu'aucun document du dossier porte ce nom : écrits tels
  *  quels sur l'Accueil, puisqu'ils n'ont pas de bouton. @param {ActiviteDuJour} creneau @returns {string[]} */
 function documentsIntrouvables(creneau) {
@@ -77,7 +64,7 @@ function documentsIntrouvables(creneau) {
 }
 
 /** Les documents du dossier liés à une activité : d'abord ceux que la ligne « Documents : … » du matériel cite par
- *  leur nom exact (tous), puis ceux dont le nom apparaît dans le matériel ou la séance (quatre au plus).
+ *  leur nom exact (tous), puis ceux dont le nom apparaît dans le matériel ou la séance (quatre au plus ; documents-cites.js).
  *  @param {?ActiviteDuJour|undefined} creneau une activité @returns {DocumentDuDossier[]} les entrées de Docs.index */
 function documentsLies(creneau) {
   if (!creneau || !Docs.index.length) return [];
@@ -88,10 +75,8 @@ function documentsLies(creneau) {
       .map(nom => /** @type {DocumentDuDossier[]} */ (Docs.index).find(document => document.base === nom))
       .filter(Boolean)
   );
-  const texte = " " + texteDeRecherche([creneau.materiel, creneau.contenu].filter(Boolean).join(" ")) + " ";
-  if (texte.trim().length < 3) return [...new Set(cites)];
   const devines = /** @type {DocumentDuDossier[]} */ (Docs.index)
-    .filter(document => document.base.length >= 3 && texte.includes(" " + document.base + " "))
+    .filter(document => seRelieALaSeance(document, creneau))
     .slice(0, 4);
   return [...new Set([...cites, ...devines])];
 }

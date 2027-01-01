@@ -1,0 +1,1134 @@
+{
+  "jours": {
+    "2026-11-09": {
+      "plan": [
+        {
+          "id": "mlun0830",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels",
+          "type": "rituel",
+          "compte": "francais",
+          "materiel": "Cahiers du jour, ardoises",
+          "contenu": "Objectif : se mettre au travail dans le calme et lire de grands nombres.\n1. Accueil (4 min) : chacun écrit la date et sort son cahier de textes.\n2. Appel, cantine et métiers (4 min) : les responsables de la semaine sont nommés.\n3. Nombre du jour : 4 305 (7 min) : les CM1 le lisent et le décomposent ; les CM2 disent aussi combien il y a de centaines en tout.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rlundi",
+              "fichier": "rituels-lundi.rituels.json",
+              "nom": "Rituels du lundi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mlun0845",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "materiel": "Ardoises",
+          "contenu": "Objectif : multiplier par 10 et par 100.\n1. Rappel (3 min) : 24 × 10, c'est 24 dizaines ; on l'écrit dans le tableau de numération.\n2. Ardoise (8 min) : huit calculs pour tous ; les CM2 en ont quatre autres, écrits au tableau : 3,7 × 10 ; 0,45 × 100 ; 2,08 × 10 ; 1,5 × 100.\n3. Mise en commun (4 min) : que devient chaque chiffre quand on multiplie par 100 ?",
+          "diff": "Garder un tableau de numération sous les yeux ; faire expliquer pourquoi « ajouter un zéro » ne marche pas avec 3,7.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rlundi",
+              "fichier": "rituels-lundi.rituels.json",
+              "nom": "Rituels du lundi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mlun0900",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Le verbe et son sujet",
+          "type": "francais",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-verbe"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pverbe",
+              "fichier": "Le verbe et son sujet.tableau.json",
+              "nom": "Le verbe et son sujet",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mlun0900b",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Lire une lettre de 1883",
+          "type": "francais",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Fiche « L'école au temps de Jules Ferry », surligneur, dictionnaire, cahier",
+          "contenu": "Objectif : comprendre un document ancien et dire qui parle, à qui et pourquoi.\n1. Je lis la lettre deux fois (10 min) : la seconde fois, je surligne la règle que donne Jules Ferry.\n2. Je cherche (5 min) : les mots expliqués sous la lettre, puis deux mots au dictionnaire, pas plus.\n3. Je réponds (20 min) : les questions 1 à 6, dans le cahier, par des phrases.\n4. Je me relis (5 min) : majuscules, points, accords.",
+          "diff": "Lire seulement le premier paragraphe, sans chercher la règle, et répondre aux questions 1 à 3 ; à deux si besoin.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "L'école au temps de Jules Ferry.pdf",
+              "chemin": "documents/Histoire/L'école au temps de Jules Ferry.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mlun0940",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Exercices : verbe et sujet",
+          "type": "francais",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Fiche « Le verbe et son sujet », cahier du jour",
+          "contenu": "Objectif : trouver seul le verbe conjugué et son sujet.\n1. Je lis l'exemple de la fiche (3 min).\n2. Je fais les exercices 1, 2 et 3 (17 min) : je vérifie chaque sujet avec « c'est… qui ».\n3. Je compare avec mon voisin (5 min) : si nous ne sommes pas d'accord, nous relisons la règle.",
+          "diff": "Faire les exercices 1 et 2 ; garder l'affiche « C'est… qui ».",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Le verbe et son sujet.pdf",
+              "chemin": "documents/Étude de la langue/Le verbe et son sujet.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mlun0940b",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "L'attribut du sujet",
+          "type": "francais",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-attribut"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pattribut",
+              "fichier": "L'attribut du sujet.tableau.json",
+              "nom": "L'attribut du sujet",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mlun1005",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "mlun1020",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Centaines et milliers",
+          "type": "maths",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-milliers"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pnum1300",
+              "fichier": "Numération - 13 centaines.tableau.json",
+              "nom": "Numération : 13 centaines",
+              "couleur": "#d23b3b"
+            }
+          ]
+        },
+        {
+          "id": "mlun1020b",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Problèmes à étapes",
+          "type": "maths",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Fiche « Problèmes à étapes », cahier de recherche",
+          "contenu": "Objectif : résoudre un problème en plusieurs étapes et rendre compte de sa démarche.\n1. Je fais les problèmes 1 à 3, l'un après l'autre (35 min) : je lis, je dessine, je calcule, je vérifie.\n2. Je compare avec mon voisin (5 min) : avons-nous fait les mêmes étapes ?\n3. J'ai fini (5 min) : je fais le problème 4, puis le défi.",
+          "diff": "Lire à deux et commencer par les problèmes 1 et 2 ; pour aller plus loin, inventer un problème à deux étapes.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Problèmes à étapes.pdf",
+              "chemin": "documents/Maths/Problèmes à étapes.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mlun1105",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Exercices : les milliers",
+          "type": "maths",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Cahier de maths",
+          "contenu": "Objectif : passer seul des centaines aux milliers.\n1. Je recopie et je complète (10 min) : 17 centaines = … ; 2 400 = … centaines ; 30 centaines = … ; 5 100 = … centaines.\n2. Je vérifie (5 min) : je dessine les plaques de cent pour une seule réponse."
+        },
+        {
+          "id": "mlun1105b",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Comparer nos schémas",
+          "type": "maths",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "materiel": "Cahiers de recherche",
+          "contenu": "Objectif : comparer deux démarches pour un même problème.\n1. Deux schémas au tableau (6 min) : lequel aide à trouver la première étape ?\n2. Discussion (6 min) : peut-on calculer dans un autre ordre ?\n3. Trace (3 min) : chacun entoure l'étape qu'il avait oubliée."
+        },
+        {
+          "id": "mlun1120",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Vocabulaire : la famille de « terre »",
+          "type": "francais",
+          "materiel": "Bandes de papier, dictionnaires",
+          "contenu": "Objectif : retrouver des mots de la même famille et comprendre comment ils sont formés.\n1. Récolte (6 min) : terre, terrain, terrasse, terrier, enterrer, souterrain, atterrir, déterrer.\n2. Classement par équipes de niveaux mêlés (9 min) : préfixe, radical, suffixe.\n3. Un intrus (4 min) : terreur ressemble à terre, mais il ne parle pas de la terre.\n4. Trace (6 min) : les CM1 écrivent deux phrases, les CM2 une définition.",
+          "diff": "Donner la liste des mots et faire trouver la partie commune ; faire chercher territoire, qui vient du même mot latin."
+        },
+        {
+          "id": "mlun1145",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause"
+        },
+        {
+          "id": "mlun1345",
+          "debut": "13:45",
+          "fin": "13:55",
+          "titre": "Lecture personnelle",
+          "type": "francais",
+          "materiel": "Livres de la bibliothèque",
+          "contenu": "Objectif : lire pour soi, longtemps et sans bruit.\n1. Je m'installe (1 min) : chacun ouvre le livre commencé.\n2. Je lis (8 min) : l'enseignant lit aussi.\n3. Je marque ma page (1 min) : un élève raconte son livre en deux phrases."
+        },
+        {
+          "id": "mlun1355",
+          "debut": "13:55",
+          "fin": "14:25",
+          "titre": "Anglais : What's the weather like?",
+          "type": "anglais",
+          "materiel": "Cartes du temps, carte du Royaume-Uni",
+          "contenu": "Objectif : demander et dire le temps qu'il fait.\n1. Rituel (5 min) : Hello! How are you today?\n2. Mots nouveaux (8 min) : sunny, cloudy, rainy, windy, foggy, avec les gestes.\n3. Jeu de la carte (12 min) : What's the weather like in London? It's rainy.\n4. Trace (5 min) : copier une question et une réponse.",
+          "diff": "Montrer la carte pendant la réponse ; demander aux CM2 une phrase de plus : Yesterday it was sunny."
+        },
+        {
+          "id": "mlun1425",
+          "debut": "14:25",
+          "fin": "15:10",
+          "titre": "EPS : course de relais (2)",
+          "type": "eps",
+          "lieu": "Cour",
+          "materiel": "Six témoins, plots, chronomètre",
+          "contenu": "Objectif : transmettre le témoin sans ralentir.\n1. Échauffement (8 min) : courses courtes, départs à différents signaux.\n2. Le passage du témoin (12 min) : à deux, en marchant, puis en courant.\n3. Relais (18 min) : six équipes de quatre, CM1 et CM2 mêlés ; chaque équipe cherche à battre son propre temps.\n4. Retour au calme (7 min) : qu'est-ce qui a fait gagner des secondes ?",
+          "diff": "Élargir la zone de passage ; faire annoncer un temps avant de courir."
+        },
+        {
+          "id": "mlun1510",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "mlun1525",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "La seigneurie",
+          "type": "histoire",
+          "domaine": "hge",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-seigneurie"
+            },
+            {
+              "type": "doc",
+              "nom": "La seigneurie.pdf",
+              "chemin": "documents/Histoire/La seigneurie.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mlun1525b",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "L'école en 1882 : documents",
+          "type": "histoire",
+          "domaine": "hge",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Fiche « L'école au temps de Jules Ferry »",
+          "contenu": "Objectif : prendre des informations dans une frise et dans un tableau.\n1. Je lis la frise (10 min) : que change la loi de 1881 ? celle de 1882 ?\n2. Je remplis le tableau (12 min) : ce qui ressemble à mon école, ce qui est différent.\n3. Je prépare une question (3 min) pour la classe.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "L'école au temps de Jules Ferry.pdf",
+              "chemin": "documents/Histoire/L'école au temps de Jules Ferry.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mlun1550",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "Légender la seigneurie",
+          "type": "histoire",
+          "domaine": "hge",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Fiche « La seigneurie », crayons de couleur",
+          "contenu": "Objectif : placer seul les lieux d'une seigneurie et dire à quoi ils servent.\n1. J'écris la légende du plan (12 min).\n2. Je réponds aux questions (13 min) : une phrase par réponse.\n3. J'apprends (5 min) : le château, la réserve, les tenures.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "La seigneurie.pdf",
+              "chemin": "documents/Histoire/La seigneurie.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mlun1550b",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "L'école de Jules Ferry",
+          "type": "histoire",
+          "domaine": "hge",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-ferry"
+            }
+          ]
+        },
+        {
+          "id": "mlun1620",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "compte": "francais",
+          "materiel": "Cahiers de textes",
+          "contenu": "Objectif : dire ce que l'on a appris et noter ses devoirs.\n1. Rappel (4 min) : un CM1 explique ce qu'est un millier, un CM2 ce qu'est un attribut du sujet.\n2. Cahier de textes (6 min) : relire la règle du jour ; les CM2 relisent leur problème 3 pour savoir l'expliquer."
+        }
+      ],
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00"
+    },
+    "2026-11-10": {
+      "plan": [
+        {
+          "id": "mmar0830",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels : in English",
+          "type": "rituel",
+          "compte": "anglais",
+          "materiel": "Cartes du temps, ardoises",
+          "contenu": "Objectif : dire la date et le temps en anglais.\n1. Accueil (4 min) : chacun écrit la date et sort son cahier.\n2. Appel et cantine (3 min).\n3. Today is Tuesday (8 min) : un élève dit la date, un autre le temps qu'il fait : It's cloudy and cold.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rmardi",
+              "fichier": "rituels-mardi.rituels.json",
+              "nom": "Rituels du mardi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mmar0845",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "materiel": "Ardoises",
+          "contenu": "Objectif : trouver ce qui manque pour aller à 1 000.\n1. Ardoise (9 min) : huit calculs à trous pour tous ; les CM2 en ont quatre autres, écrits au tableau : 0,7 + … = 1 ; 0,4 + … = 1 ; 0,25 + … = 1 ; 0,9 + … = 1.\n2. Deux façons de faire (4 min) : aller à la centaine suivante, ou compter en dizaines.\n3. Un problème à l'oral (2 min) : il y a 1 000 places, 640 sont prises.",
+          "diff": "Passer par la centaine suivante sur une droite ; faire expliquer par un CM2 pourquoi 0,7 et 3 dixièmes font 1.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rmardi",
+              "fichier": "rituels-mardi.rituels.json",
+              "nom": "Rituels du mardi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mmar0900",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Lecture : Le Loup et le Chien",
+          "type": "francais",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-fable"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pfable",
+              "fichier": "Texte - Le Loup et le Chien.tableau.json",
+              "nom": "Texte : Le Loup et le Chien",
+              "couleur": "#2f6fd6"
+            },
+            {
+              "type": "doc",
+              "nom": "Le Loup et le Chien.pdf",
+              "chemin": "documents/Lecture/Le Loup et le Chien.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mmar0940",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Lire la fable",
+          "type": "francais",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "materiel": "Fiche « Questions sur la fable », page 1",
+          "contenu": "Objectif : retrouver des informations dites et des informations à deviner.\n1. Les questions 1 à 3 ensemble (10 min) : où est-ce écrit dans la fable ?\n2. Les questions 4 et 5 seul (10 min).\n3. Mise en commun (5 min) : pourquoi le Loup s'enfuit-il ?",
+          "diff": "Répondre à l'oral d'abord ; donner les numéros des vers où chercher.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Questions sur la fable.pdf",
+              "chemin": "documents/Lecture/Questions sur la fable.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mmar0940b",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Ce que pense le Loup",
+          "type": "francais",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Fiche « Questions sur la fable », page 2",
+          "contenu": "Objectif : expliquer le choix d'un personnage avec des mots du texte.\n1. Je relis la fin de la fable (5 min).\n2. Je réponds aux questions (15 min) : je cite un vers pour chaque réponse.\n3. Je choisis mon camp (5 min) : plutôt Loup ou plutôt Chien ? J'écris trois raisons.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Questions sur la fable.pdf",
+              "chemin": "documents/Lecture/Questions sur la fable.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mmar1005",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "mmar1020",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Lire une fraction",
+          "type": "maths",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Fiche « Fractions », bandes de papier, crayons",
+          "contenu": "Objectif : m'entrainer à lire, écrire et représenter une fraction.\n1. Je plie (8 min) : ma bande en 2, puis en 4, puis en 8.\n2. Je fais les exercices 1 et 2 (25 min) : je colorie, puis j'écris la fraction.\n3. Je vérifie (7 min) : le nombre du bas, le dénominateur, dit-il en combien de parts égales on a partagé ?\n4. J'invente (5 min) : une bande à colorier pour mon voisin.",
+          "diff": "Plier vraiment la bande de papier ; commencer par les demis et les quarts.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Fractions.pdf",
+              "chemin": "documents/Maths/Fractions.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mmar1020b",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "1,5 ou 1,45 ?",
+          "type": "maths",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-decimaux"
+            },
+            {
+              "type": "doc",
+              "nom": "Comparer des décimaux.pdf",
+              "chemin": "documents/Maths/Comparer des décimaux.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mmar1105",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "1/2 ou 1/4 ?",
+          "type": "maths",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "materiel": "Bandes de papier, fiches du matin",
+          "contenu": "Objectif : dire pourquoi 1/4 est plus petit que 1/2.\n1. Deux bandes au tableau (5 min) : la même bande, pas les mêmes parts.\n2. Débat (6 min) : « 4 est plus grand que 2, donc 1/4 est plus grand » : vrai ou faux ?\n3. Exercice 3 et trace (4 min) : plus on partage, plus les parts sont petites."
+        },
+        {
+          "id": "mmar1105b",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Ranger des décimaux",
+          "type": "maths",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Cahier de maths",
+          "contenu": "Objectif : ranger seul des nombres décimaux.\n1. Je range (10 min) : 3,5 ; 3,45 ; 3,04 ; 3,54 ; 3,4, du plus petit au plus grand.\n2. Je vérifie (5 min) : les parties entières sont égales, je compare les dixièmes, puis les centièmes."
+        },
+        {
+          "id": "mmar1120",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Orthographe : dictée préparée",
+          "type": "francais",
+          "materiel": "Cahiers du jour",
+          "contenu": "Objectif : préparer les accords de la dictée de vendredi.\n1. Lecture du texte (4 min) : Le loup affamé longe les vieux murs du village. Des chiens puissants gardent les maisons endormies.\n2. Les groupes du nom (9 min) : qui s'accorde avec qui ? On relie par des flèches.\n3. Les verbes (6 min) : longe, gardent ; quel est le sujet ?\n4. Entrainement (6 min) : les CM1 écrivent la première phrase, les CM2 les deux.",
+          "diff": "Donner les noms et faire écrire seulement les adjectifs et les verbes."
+        },
+        {
+          "id": "mmar1145",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause"
+        },
+        {
+          "id": "mmar1345",
+          "debut": "13:45",
+          "fin": "14:30",
+          "titre": "Sciences : séparer un mélange",
+          "type": "sciences",
+          "domaine": "sci",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-melange-1"
+            },
+            {
+              "type": "doc",
+              "nom": "Séparer un mélange.pdf",
+              "chemin": "documents/Sciences/Séparer un mélange.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mmar1430",
+          "debut": "14:30",
+          "fin": "15:10",
+          "titre": "EPS : la balle au capitaine",
+          "type": "eps",
+          "lieu": "Salle de sport",
+          "materiel": "Ballons souples, chasubles, plots",
+          "contenu": "Objectif : se démarquer pour recevoir la balle.\n1. Échauffement (7 min) : passes en mouvement, à deux puis à trois.\n2. Jeu (23 min) : quatre équipes de niveaux mêlés, matchs de cinq minutes, un arbitre élève.\n3. Retour au calme (10 min) : où faut-il courir quand on n'a pas la balle ?",
+          "diff": "Agrandir la zone du capitaine ; interdire de rendre la balle à celui qui vient de la passer."
+        },
+        {
+          "id": "mmar1510",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "mmar1525",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "Anglais : a weather report",
+          "type": "anglais",
+          "materiel": "Carte du Royaume-Uni, cartes du temps",
+          "contenu": "Objectif : présenter la météo devant la classe.\n1. Rappel (5 min) : It's sunny, it's rainy, it's foggy.\n2. Préparation à deux (10 min) : In London, it's cloudy. In Edinburgh, it's windy.\n3. Le bulletin (10 min) : quatre binômes présentent, la classe lève la carte entendue.",
+          "diff": "Lire la phrase modèle ; les CM2 ajoutent la température."
+        },
+        {
+          "id": "mmar1550",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "EMC : pourquoi une cérémonie le 11 novembre ?",
+          "type": "emc",
+          "materiel": "Photographie du monument aux morts du village",
+          "contenu": "Objectif : comprendre pourquoi une commune se réunit pour se souvenir.\n1. Une image (7 min) : que lit-on sur un monument aux morts ? Qui a fait graver ces noms ?\n2. Le 11 novembre (10 min) : l'armistice de 1918 ; aujourd'hui, l'hommage va à tous les morts pour la France.\n3. Discussion réglée (8 min) : pourquoi inviter des enfants à la cérémonie ?\n4. Trace (5 min) : une phrase écrite ensemble.",
+          "diff": "Partir du mot « souvenir » ; demander aux CM2 de relier la cérémonie à la fraternité."
+        },
+        {
+          "id": "mmar1620",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "compte": "francais",
+          "materiel": "Cahiers de textes",
+          "contenu": "Objectif : dire ce que l'on a appris et noter ses devoirs.\n1. Rappel (4 min) : un CM1 dit pourquoi le Loup s'enfuit, un CM2 ce que cache le Chien.\n2. Cahier de textes (6 min) : relire la fable à voix haute et apporter un emballage de produit alimentaire pour jeudi ; demain, il n'y a pas école."
+        }
+      ],
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00"
+    },
+    "2026-11-12": {
+      "plan": [
+        {
+          "id": "mjeu0830",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels : in English",
+          "type": "rituel",
+          "compte": "anglais",
+          "materiel": "Cartes du temps, ardoises",
+          "contenu": "Objectif : dire la date et raconter hier en anglais.\n1. Accueil (4 min) : chacun écrit la date et sort son cahier.\n2. Appel et cantine (3 min).\n3. Today is Thursday (8 min) : la date, le temps, puis, pour les CM2 : Yesterday it was rainy.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rjeudi",
+              "fichier": "rituels-jeudi.rituels.json",
+              "nom": "Rituels du jeudi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mjeu0845",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "materiel": "Ardoises",
+          "contenu": "Objectif : ajouter 19 ou 29 sans poser l'opération.\n1. Rappel (3 min) : ajouter 19, c'est ajouter 20 puis retirer 1.\n2. Ardoise (8 min) : huit calculs pour tous ; les CM2 en ont quatre autres, écrits au tableau : 46,5 + 19 ; 12,3 + 29 ; 120 − 29 ; 87 − 19.\n3. Mise en commun (4 min) : et pour ajouter 18 ?",
+          "diff": "Faire les deux étapes à l'écrit ; demander aux CM2 comment retirer 19.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rjeudi",
+              "fichier": "rituels-jeudi.rituels.json",
+              "nom": "Rituels du jeudi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mjeu0900",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "L'imparfait",
+          "type": "francais",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-imparfait"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "pimparfait",
+              "fichier": "L'imparfait.tableau.json",
+              "nom": "L'imparfait",
+              "couleur": "#1f9a4b"
+            }
+          ]
+        },
+        {
+          "id": "mjeu0900b",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Dialogue : brouillon",
+          "type": "francais",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Cahier de brouillon, fable",
+          "contenu": "Objectif : écrire un dialogue entre deux personnages.\n1. Je relis la fable (5 min).\n2. Je prépare (10 min) : un an plus tard, où se rencontrent-ils ? Que veut chacun ?\n3. J'écris (20 min) : six répliques, un tiret à chaque fois que l'on change de personnage.\n4. Je relis à voix basse (5 min) : sait-on toujours qui parle ?",
+          "diff": "Écrire d'abord quatre répliques ; garder la liste des verbes : répondre, demander, s'écrier, murmurer.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Le Loup et le Chien.pdf",
+              "chemin": "documents/Lecture/Le Loup et le Chien.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mjeu0940",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Exercices : l'imparfait",
+          "type": "francais",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Cahier du jour",
+          "contenu": "Objectif : conjuguer seul à l'imparfait.\n1. Je recopie (5 min) : le verbe chanter à l'imparfait.\n2. Je transforme (15 min) : Le loup a faim. Nous marchons dans la forêt. Les chiens gardent la maison. Tu portes un collier.\n3. Je vérifie (5 min) : j'entoure les terminaisons."
+        },
+        {
+          "id": "mjeu0940b",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Améliorer son dialogue",
+          "type": "francais",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "materiel": "Brouillons, grille de relecture",
+          "contenu": "Objectif : améliorer son texte avec l'aide des autres.\n1. Deux brouillons lus à voix haute (8 min) : qui parle ? qu'est-ce qui manque ?\n2. Les verbes de parole (7 min) : remplacer deux « dit ».\n3. Je corrige (10 min) : tirets, majuscules, accords.",
+          "diff": "Relire avec un camarade ; ne travailler qu'un seul point à la fois."
+        },
+        {
+          "id": "mjeu1005",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "mjeu1020",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Fractions sur une droite",
+          "type": "maths",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-droite"
+            },
+            {
+              "type": "doc",
+              "nom": "Fractions.pdf",
+              "chemin": "documents/Maths/Fractions.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mjeu1020b",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Décimaux : je m'entraine",
+          "type": "maths",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Fiche « Comparer des décimaux », cahier de maths, feuille de réponses",
+          "contenu": "Objectif : comparer et encadrer des nombres décimaux.\n1. Je termine la fiche (20 min) : exercices 3 et 4.\n2. J'encadre (10 min) : 4,7 ; 12,08 ; 0,95 entre deux nombres entiers qui se suivent.\n3. Je me corrige (10 min) : avec la feuille de réponses.\n4. J'invente (5 min) : un nombre entre 2,3 et 2,4.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Comparer des décimaux.pdf",
+              "chemin": "documents/Maths/Comparer des décimaux.pdf"
+            },
+            {
+              "type": "doc",
+              "nom": "Comparer des décimaux, réponses.pdf",
+              "chemin": "documents/Maths/Comparer des décimaux, réponses.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mjeu1105",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Exercices : la droite",
+          "type": "maths",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Fiche « Fractions »",
+          "contenu": "Objectif : placer seul une fraction sur une droite graduée.\n1. Je fais l'exercice 5 de la fiche (10 min).\n2. Je vérifie (5 min) : ma fraction est-elle plus petite ou plus grande que 1 ?"
+        },
+        {
+          "id": "mjeu1105b",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Corriger les décimaux",
+          "type": "maths",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "materiel": "Fiches du matin",
+          "contenu": "Objectif : expliquer pourquoi 2,35 est plus petit que 2,4.\n1. Une erreur à comprendre (6 min) : « 35 est plus grand que 4 » : que répondre ?\n2. Trois comparaisons à l'ardoise (6 min).\n3. Trace (3 min) : je compare d'abord les parties entières. Si elles sont égales, je compare les dixièmes, puis les centièmes."
+        },
+        {
+          "id": "mjeu1120",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Écriture : autour de la fable",
+          "type": "francais",
+          "materiel": "Cahiers d'écrivain",
+          "contenu": "Objectif : écrire un texte court et le relire.\n1. Consigne (4 min) : les CM1 racontent la nuit du Loup après sa fuite, les CM2 copient leur dialogue.\n2. J'écris (16 min) : cinq phrases à l'imparfait pour les CM1, six répliques pour les CM2.\n3. Lecture (5 min) : deux élèves lisent leur texte à la classe.",
+          "diff": "Donner le début de la phrase ; aux plus rapides, demander une morale."
+        },
+        {
+          "id": "mjeu1145",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause"
+        },
+        {
+          "id": "mjeu1345",
+          "debut": "13:45",
+          "fin": "13:55",
+          "titre": "Lecture personnelle",
+          "type": "francais",
+          "materiel": "Livres de la bibliothèque",
+          "contenu": "Objectif : lire pour soi, longtemps et sans bruit.\n1. Je m'installe (1 min) : chacun ouvre le livre commencé.\n2. Je lis (8 min) : l'enseignant lit aussi.\n3. Je marque ma page (1 min) : un élève lit sa phrase préférée."
+        },
+        {
+          "id": "mjeu1355",
+          "debut": "13:55",
+          "fin": "14:30",
+          "titre": "Maths : 2 300 de plusieurs façons",
+          "type": "maths",
+          "materiel": "Ardoises, plaques de cent, cubes de mille",
+          "contenu": "Objectif : trouver plusieurs décompositions d'un même nombre.\n1. Rappel (5 min) : lundi, 13 centaines, c'était 1 millier et 3 centaines.\n2. Recherche à deux (15 min) : montrer 2 300 d'au moins trois façons ; les CM2 font ensuite la même chose avec 2,3.\n3. Mise en commun (10 min) : 2 milliers et 3 centaines ; 23 centaines ; 1 millier et 13 centaines ; 230 dizaines. Pour 2,3 : 23 dixièmes ; 230 centièmes.\n4. Trace (5 min) : 2 300 = 23 × 100 ; pour les CM2, 2,3 = 23/10.",
+          "diff": "Construire avec le matériel avant d'écrire ; faire expliquer par un CM2 le lien entre 23 centaines et 23 dixièmes."
+        },
+        {
+          "id": "mjeu1430",
+          "debut": "14:30",
+          "fin": "15:10",
+          "titre": "EPS : course de relais (3)",
+          "type": "eps",
+          "lieu": "Cour",
+          "materiel": "Six témoins, plots, chronomètre",
+          "contenu": "Objectif : régler son départ sur celui qui arrive.\n1. Échauffement (7 min).\n2. La marque de départ (12 min) : chacun trouve à quelle distance partir.\n3. Relais (14 min) : trois essais, on garde le meilleur temps de l'équipe.\n4. Retour au calme (7 min) : comparer avec le temps de lundi."
+        },
+        {
+          "id": "mjeu1510",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "mjeu1525",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "D'où vient ce que je mange ?",
+          "type": "histoire",
+          "domaine": "hge",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "materiel": "Emballages apportés par les élèves, planisphère",
+          "contenu": "Objectif : distinguer un produit agricole d'un produit transformé et dire d'où il vient.\n1. Lecture d'emballages (8 min) : où est-ce écrit ?\n2. Tri (7 min) : la pomme, le lait ; la compote, le fromage.\n3. Du champ à l'assiette (7 min) : les étapes du blé au pain.\n4. Trace (3 min) : la chaine de production, avec des flèches.",
+          "diff": "Travailler sur un seul produit ; faire chercher le lieu de transformation."
+        },
+        {
+          "id": "mjeu1525b",
+          "debut": "15:25",
+          "fin": "15:50",
+          "titre": "Mes déplacements",
+          "type": "histoire",
+          "domaine": "hge",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Cahier de géographie, plan de la commune",
+          "contenu": "Objectif : décrire ses déplacements et les classer.\n1. Je fais ma liste (8 min) : où, comment, pourquoi ?\n2. Je range dans un tableau (10 min) : tous les jours, chaque semaine, rarement.\n3. Je compare avec mon voisin (7 min) : qui va le plus loin ? avec quel moyen de transport ?"
+        },
+        {
+          "id": "mjeu1550",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "Lire une étiquette",
+          "type": "histoire",
+          "domaine": "hge",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Emballages, planisphère à compléter",
+          "contenu": "Objectif : placer sur une carte l'origine de trois produits.\n1. Je choisis trois emballages (5 min).\n2. Je place chaque pays sur le planisphère (15 min), avec l'atlas.\n3. J'écris (10 min) : deux phrases pour dire ce qui vient de près et ce qui vient de loin."
+        },
+        {
+          "id": "mjeu1550b",
+          "debut": "15:50",
+          "fin": "16:20",
+          "titre": "Se déplacer au quotidien",
+          "type": "histoire",
+          "domaine": "hge",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "materiel": "Tableaux des élèves, plan de la commune",
+          "contenu": "Objectif : comprendre que les déplacements dépendent des lieux où l'on vit et de ce que l'on y fait.\n1. Nos trajets (10 min) : on compte à pied, à vélo, en car, en voiture.\n2. Pourquoi ? (10 min) : école, travail, courses, loisirs.\n3. Sur le plan (6 min) : où sont l'arrêt de car, la piste cyclable, la gare la plus proche ?\n4. Trace (4 min) : une phrase par motif.",
+          "diff": "Partir de trois trajets seulement ; faire expliquer pourquoi deux élèves voisins n'ont pas les mêmes trajets."
+        },
+        {
+          "id": "mjeu1620",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "compte": "francais",
+          "materiel": "Cahiers de textes",
+          "contenu": "Objectif : dire ce que l'on a appris et noter ses devoirs.\n1. Rappel (4 min) : une façon de dire 2 300, une fraction plus petite que 1.\n2. Cahier de textes (6 min) : revoir les mots de la dictée et les accords."
+        }
+      ],
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00"
+    },
+    "2026-11-13": {
+      "plan": [
+        {
+          "id": "mven0830",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels",
+          "type": "rituel",
+          "compte": "francais",
+          "materiel": "Cahiers du jour, ardoises",
+          "contenu": "Objectif : se préparer au travail de la journée.\n1. Accueil (4 min) : chacun écrit la date et relit les mots de la dictée.\n2. Appel et cantine (4 min).\n3. Phrase du jour (7 min) : Les vieux chiens dormaient dans la cour. Les CM1 cherchent le verbe et le sujet, les CM2 la nature de chaque mot.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rvendredi",
+              "fichier": "rituels-vendredi.rituels.json",
+              "nom": "Rituels du vendredi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mven0845",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "materiel": "Ardoises",
+          "contenu": "Objectif : trouver un double ou une moitié.\n1. Ardoise (9 min) : huit calculs pour tous ; les CM2 en ont quatre autres, écrits au tableau : double de 3,6 ; moitié de 9 ; double de 12,5 ; moitié de 4,8.\n2. Mise en commun (4 min) : la moitié de 70, comment faire ?\n3. Bilan (2 min) : le calcul que l'on veut retenir.",
+          "diff": "Décomposer à l'écrit : 46, c'est 40 et 6 ; faire chercher la moitié d'un nombre impair.",
+          "ressources": [
+            {
+              "type": "seance",
+              "outil": "rituels",
+              "id": "rvendredi",
+              "fichier": "rituels-vendredi.rituels.json",
+              "nom": "Rituels du vendredi",
+              "couleur": "#2f6fd6"
+            }
+          ]
+        },
+        {
+          "id": "mven0900",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Accords dans le groupe nominal",
+          "type": "francais",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Cahier du jour, crayons de couleur",
+          "contenu": "Objectif : accorder le nom, le déterminant et les adjectifs.\n1. Je relie (10 min) : dans cinq groupes du nom, une flèche du nom vers les mots qui s'accordent avec lui.\n2. Je transforme (18 min) : un vieux mur, une longue nuit, le petit jardin fermé, une chienne noire : j'écris au pluriel.\n3. J'invente (7 min) : deux groupes du nom avec deux adjectifs.\n4. Je relis (5 min) : ai-je mis toutes les marques du pluriel ?",
+          "diff": "Ne travailler que le nombre ; garder les flèches de mardi."
+        },
+        {
+          "id": "mven0900b",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Le passé simple",
+          "type": "francais",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-passe-simple"
+            },
+            {
+              "type": "seance",
+              "outil": "tableau",
+              "id": "ppassesimple",
+              "fichier": "Le passé simple.tableau.json",
+              "nom": "Le passé simple",
+              "couleur": "#1f9a4b"
+            }
+          ]
+        },
+        {
+          "id": "mven0940",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Corriger les accords",
+          "type": "francais",
+          "niveau": "CM1",
+          "avec": "CM1",
+          "materiel": "Cahiers du jour",
+          "contenu": "Objectif : expliquer un accord.\n1. Correction (12 min) : chaque réponse est justifiée par une flèche.\n2. Un piège (8 min) : des chiens de garde féroces : qui est féroce, les chiens ou la garde ?\n3. Trace (5 min) : le nom commande."
+        },
+        {
+          "id": "mven0940b",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Exercices : le passé simple",
+          "type": "francais",
+          "niveau": "CM2",
+          "avec": "CM1",
+          "materiel": "Cahier du jour",
+          "contenu": "Objectif : employer seul le passé simple dans un récit.\n1. Je complète (10 min) : Le loup (rencontrer) un chien. Ils (parler) longtemps. Soudain, le loup (remarquer) le collier. Il (avoir) peur. Il (sauter) le fossé et (finir) la nuit dans la forêt.\n2. Je continue le récit (10 min) : trois phrases au passé simple.\n3. Je vérifie (5 min) : avec le tableau de la leçon."
+        },
+        {
+          "id": "mven1005",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "mven1020",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Je fais le point",
+          "type": "maths",
+          "niveau": "CM1",
+          "avec": "CM2",
+          "materiel": "Fiche « Je fais le point », page 1",
+          "contenu": "Objectif : montrer ce que je sais faire.\n1. Je lis toutes les consignes (5 min).\n2. Je travaille seul (30 min) : je peux prendre des bandes de papier.\n3. Je relis (5 min) : ai-je répondu à tout ?\n4. J'écris ce qui m'a paru difficile (5 min), puis je rends ma feuille.",
+          "diff": "Lire les consignes à voix haute ; laisser les bandes de papier à ceux qui le demandent.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Je fais le point.pdf",
+              "chemin": "documents/Maths/Je fais le point.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mven1020b",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Je fais le point : décimaux",
+          "type": "maths",
+          "niveau": "CM2",
+          "avec": "CM2",
+          "materiel": "Fiche « Je fais le point », page 2",
+          "contenu": "Objectif : montrer ce que l'on sait faire.\n1. Lecture des consignes (5 min).\n2. Travail seul (30 min).\n3. Relecture (5 min) : pour comparer, les parties entières d'abord, puis les dixièmes.\n4. Ce qui a paru difficile (5 min) : les feuilles des deux niveaux sont ramassées.",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Je fais le point.pdf",
+              "chemin": "documents/Maths/Je fais le point.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mven1105",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Musique : un canon",
+          "type": "musique",
+          "materiel": "Paroles de « Vent frais, vent du matin »",
+          "contenu": "Objectif : chanter en canon sans se laisser entrainer par l'autre groupe.\n1. Échauffement (3 min) : respirer, chanter une note tenue.\n2. Le chant à l'unisson (4 min) : Vent frais, vent du matin.\n3. Le canon (6 min) : deux groupes, CM1 et CM2 mêlés, puis trois.\n4. Bilan (2 min) : qu'est-ce qui aide à garder sa voix ?",
+          "diff": "Fredonner la mélodie avant de mettre les paroles ; laisser un CM2 donner les départs."
+        },
+        {
+          "id": "mven1120",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Dictée : les accords",
+          "type": "francais",
+          "materiel": "Cahiers du jour",
+          "contenu": "Objectif : écrire sans erreur les accords préparés mardi.\n1. Lecture du texte (3 min).\n2. Dictée (12 min) : Le loup affamé longe les vieux murs du village. Des chiens puissants gardent les maisons endormies. CM2 : Il aperçut une lumière et s'enfuit.\n3. Relecture guidée (5 min) : je cherche chaque nom, puis ses accords.\n4. Correction (5 min).",
+          "diff": "Donner le texte à trous ; les CM2 écrivent une phrase de plus."
+        },
+        {
+          "id": "mven1145",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause"
+        },
+        {
+          "id": "mven1345",
+          "debut": "13:45",
+          "fin": "14:30",
+          "titre": "Sciences : schéma et trace écrite",
+          "type": "sciences",
+          "domaine": "sci",
+          "ressources": [
+            {
+              "type": "fiche",
+              "id": "fm-melange-2"
+            },
+            {
+              "type": "doc",
+              "nom": "Séparer un mélange.pdf",
+              "chemin": "documents/Sciences/Séparer un mélange.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mven1430",
+          "debut": "14:30",
+          "fin": "15:10",
+          "titre": "EPS : la balle au capitaine (2)",
+          "type": "eps",
+          "lieu": "Salle de sport",
+          "materiel": "Ballons souples, chasubles, plots",
+          "contenu": "Objectif : choisir la bonne passe.\n1. Échauffement (7 min).\n2. Matchs (25 min) : les mêmes équipes que mardi ; un élève compte les passes réussies.\n3. Retour au calme (8 min) : avons-nous mieux joué que mardi ? À quoi le voit-on ?"
+        },
+        {
+          "id": "mven1510",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "mven1525",
+          "debut": "15:25",
+          "fin": "16:20",
+          "titre": "Arts plastiques : ombre et lumière",
+          "type": "arts",
+          "materiel": "Papier gris, fusain, craie blanche, lampe",
+          "contenu": "Objectif : donner du volume à un dessin avec le clair et le foncé.\n1. Observer (10 min) : une pomme éclairée d'un seul côté ; où est le plus clair, où est l'ombre ?\n2. Essais (10 min) : du gris au noir, sur une bande.\n3. Dessin (25 min) : un objet de la classe, sans contour.\n4. Exposition (10 min) : d'où vient la lumière dans chaque dessin ?",
+          "diff": "Commencer par un objet rond ; faire chercher trois gris différents."
+        },
+        {
+          "id": "mven1620",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "compte": "francais",
+          "materiel": "Cahiers de textes",
+          "contenu": "Objectif : dire ce que l'on a appris dans la semaine.\n1. Rappel (4 min) : chaque niveau dit une chose qu'il sait mieux faire ; les évaluations de maths seront corrigées ensemble lundi.\n2. Cahier de textes (6 min) : lire vingt minutes ; les CM2 relisent le passé simple."
+        }
+      ],
+      "source": "Préparé dans Glacis",
+      "maj": "2026-11-06T17:10:00"
+    }
+  },
+  "imports": {},
+  "bilans": {},
+  "archives": {}
+}

@@ -21,7 +21,7 @@ import { PREFIXE_DES_CLES } from "./edition.js";
 import { ICONES_ILLUSTREES, tuileIllustree } from "./icones-illustrees.js";
 import { svg } from "./icones.js";
 import { $, el, elementExige, html } from "./page.js";
-import { suivreLaLargeur, vue } from "./vues.js";
+import { prevenirDeLaLargeur, vue } from "./vues.js";
 
 /** Ce que la navigation offre aux autres modules (décrit un par un plus bas). lang : la languette qui ouvre le dock
  *  replié, epingle : son bouton d'épingle ; l'un et l'autre sont posés par init.
@@ -234,10 +234,7 @@ const Navigation = {
     document.body.classList.remove("navOuverte");
     this.appliquer();
     /* la page change de largeur : les écrans qui se dessinent à la taille de la page suivent */
-    setTimeout(() => {
-      window.dispatchEvent(new Event("resize"));
-      suivreLaLargeur();
-    }, 60);
+    setTimeout(prevenirDeLaLargeur, 60);
   },
 };
 Navigation.init();

@@ -48,7 +48,6 @@ import { RANGS, Tableau } from "./tableaux.js";
  *      zone: HTMLElement) => {x: number, y: number},
  *    couleursDuPaquet: (selection: ElementManip[], lien: number[]) => DescriptionDeCouleurs,
  *    paquetForme: (selection: ElementManip[], sup: Rang, zone: HTMLElement) => PaquetForme,
- *    paquet: (poly: number[][], point: HTMLElement, zone: HTMLElement) => void,
  *    paquetDe: (selection: ElementManip[], pris: Element[], zone: HTMLElement, dejaSel?: boolean) => void,
  *    attention: (zone: HTMLElement, messageHtml: string) => void}} MembresDesPaquets */
 
@@ -97,9 +96,9 @@ function sensDeLaPlupart(debout) {
   return null;
 }
 
-/** Des éléments de plusieurs nombres, chacun dans son couloir : on ne les échange pas sans les avoir réunis. */
+/** Des éléments de plusieurs nombres, chacun dans sa bande : on ne les échange pas sans les avoir additionnés. */
 const NOMBRES_MELANGES_HTML =
-  "Ces éléments n'appartiennent pas au même nombre. Pour les mettre ensemble, touchez <b>Réunir</b>.";
+  "Ces éléments n'appartiennent pas au même nombre. Pour les mettre ensemble, entourez-les avec <b>Additionner</b>.";
 
 /** Pourquoi le paquet ne se fait pas : des éléments différents, un rang sans paquet, ou pas exactement 10 éléments.
  *  @param {string[]} rangs les rangs des éléments entourés @param {Rang} rang le premier @param {string} decrit
@@ -227,16 +226,14 @@ const membresDesPaquets = {
     });
     return this.normaliser(couleurs);
   },
-  /** L'élément que forment dix éléments identiques : il suit leur alignement, se pose là où ils étaient (ou à la suite de ceux
-   *  de son rang, si on a réuni les nombres) et garde leurs couleurs, chacun à sa place (réglage coché par défaut). Fait
-   *  d'éléments de plusieurs nombres, il garde aussi à qui est chacun. */
+  /** L'élément que forment dix éléments identiques : il suit leur alignement, se pose là où ils étaient et garde leurs
+   *  couleurs, chacun à sa place (réglage coché par défaut). Fait d'éléments de plusieurs nombres, il garde aussi à qui est chacun. */
   paquetForme(selection, sup, zone) {
     const style = this.styleDuNombreDe(selection[0]),
-      reunis = Tableau.nombresReunis(),
       direction = directionDesCentres(
         selection.map(bloc => this.centreDe(bloc, zone)).map(rect => ({ x: rect.centreX, y: rect.centreY }))
       ),
-      sens = reunis ? null : this.sensDuPaquet(selection, sup, direction, style),
+      sens = this.sensDuPaquet(selection, sup, direction, style),
       styleDuPaquet = sens ? { ...style, sens } : style,
       lien = this.garder() ? this.ordrePaquet(selection, sup, zone, styleDuPaquet, direction) : null,
       parts = /** @type {ListeDeProvenances} */ ([]);
@@ -251,28 +248,7 @@ const membresDesPaquets = {
       ...(sens ? { sens } : {}),
       ...this.aQui(provenanceDuPaquet(parts)),
     });
-    if (reunis)
-      Object.assign(
-        bloc,
-        this.placeSuivante(
-          bloc,
-          this.etat().items.filter(element => !selection.includes(element)),
-          zone
-        )
-      );
     return { bloc, style: styleDuPaquet, lien };
-  },
-  /** Réunit les blocs entourés par le polygone en un paquet. */
-  paquet(poly, point, zone) {
-    const pris = [...point.querySelectorAll(".pieceManipulable")].filter(element =>
-      this.dedans([element.offsetLeft + element.offsetWidth / 2, element.offsetTop + element.offsetHeight / 2], poly)
-    );
-    const elements = this.etat().items;
-    this.paquetDe(
-      /** @type {ElementManip[]} */ (pris.map(pri => elements.find(i => i.id === pri.dataset.id)).filter(Boolean)),
-      pris,
-      zone
-    );
   },
   /* choisis : les éléments (données), pris : leurs dessins ; dejaSel : choisis avec la sélection (l'outil n'était pas pris) */
   paquetDe(selection, pris, zone, dejaSel) {

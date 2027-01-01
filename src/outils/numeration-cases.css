@@ -162,7 +162,7 @@
   background: var(--numeration-cases-blanc);
   font-family: inherit;
   font-weight: 700;
-  font-size: min(2rem, calc((100vw - 16rem) / var(--nb, 21) / (var(--lg, 2) * 0.62)));
+  font-size: min(2rem, calc((var(--largeur-de-travail) - 16rem) / var(--nb, 21) / (var(--lg, 2) * 0.62)));
   padding: 0;
   cursor: pointer;
 }

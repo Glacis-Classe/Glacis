@@ -1,0 +1,250 @@
+{
+  "plans": [
+    {
+      "id": "pnovembre",
+      "nom": "Novembre",
+      "salle": {
+        "largeur": 900,
+        "profondeur": 700
+      },
+      "meubles": [
+        {
+          "id": "mtableau",
+          "type": "tableau",
+          "x": 450,
+          "y": 12,
+          "rotation": 0,
+          "places": []
+        },
+        {
+          "id": "mbureau",
+          "type": "bureau",
+          "x": 770,
+          "y": 85,
+          "rotation": 0,
+          "places": []
+        },
+        {
+          "id": "mporte",
+          "type": "porte",
+          "x": 893,
+          "y": 610,
+          "rotation": 90,
+          "places": []
+        },
+        {
+          "id": "mfenetre1",
+          "type": "fenetre",
+          "x": 6,
+          "y": 230,
+          "rotation": 90,
+          "places": []
+        },
+        {
+          "id": "mfenetre2",
+          "type": "fenetre",
+          "x": 6,
+          "y": 480,
+          "rotation": 90,
+          "places": []
+        },
+        {
+          "id": "mcoin",
+          "type": "coin",
+          "x": 175,
+          "y": 600,
+          "rotation": 0,
+          "places": [],
+          "label": "Bibliothèque"
+        },
+        {
+          "id": "mappui",
+          "type": "ronde",
+          "x": 500,
+          "y": 610,
+          "rotation": 0,
+          "places": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "metagere",
+          "type": "meuble",
+          "x": 720,
+          "y": 670,
+          "rotation": 0,
+          "places": [],
+          "label": "Atlas et dictionnaires"
+        },
+        {
+          "id": "mt11",
+          "type": "double",
+          "x": 165,
+          "y": 190,
+          "rotation": 0,
+          "places": [
+            "Gabin",
+            "Anouk"
+          ]
+        },
+        {
+          "id": "mt12",
+          "type": "double",
+          "x": 355,
+          "y": 190,
+          "rotation": 0,
+          "places": [
+            "Lina",
+            "Iris"
+          ]
+        },
+        {
+          "id": "mt13",
+          "type": "double",
+          "x": 545,
+          "y": 190,
+          "rotation": 0,
+          "places": [
+            "Ethan",
+            "Hélène"
+          ]
+        },
+        {
+          "id": "mt14",
+          "type": "double",
+          "x": 735,
+          "y": 190,
+          "rotation": 0,
+          "places": [
+            "Lucas",
+            "Diane"
+          ]
+        },
+        {
+          "id": "mt21",
+          "type": "double",
+          "x": 165,
+          "y": 305,
+          "rotation": 0,
+          "places": [
+            "Amine",
+            "Clara"
+          ]
+        },
+        {
+          "id": "mt22",
+          "type": "double",
+          "x": 355,
+          "y": 305,
+          "rotation": 0,
+          "places": [
+            "Basile",
+            "Élio"
+          ]
+        },
+        {
+          "id": "mt23",
+          "type": "double",
+          "x": 545,
+          "y": 305,
+          "rotation": 0,
+          "places": [
+            "Adam",
+            "Jade"
+          ]
+        },
+        {
+          "id": "mt24",
+          "type": "double",
+          "x": 735,
+          "y": 305,
+          "rotation": 0,
+          "places": [
+            "Bérénice",
+            "Ismaël"
+          ]
+        },
+        {
+          "id": "mt31",
+          "type": "double",
+          "x": 165,
+          "y": 420,
+          "rotation": 0,
+          "places": [
+            "Fanny",
+            "Jules"
+          ]
+        },
+        {
+          "id": "mt32",
+          "type": "double",
+          "x": 355,
+          "y": 420,
+          "rotation": 0,
+          "places": [
+            "Malo",
+            "Noémie"
+          ]
+        },
+        {
+          "id": "mt33",
+          "type": "double",
+          "x": 545,
+          "y": 420,
+          "rotation": 0,
+          "places": [
+            "Côme",
+            "Mona"
+          ]
+        },
+        {
+          "id": "mt34",
+          "type": "double",
+          "x": 735,
+          "y": 420,
+          "rotation": 0,
+          "places": [
+            "Flora",
+            "Sacha"
+          ]
+        }
+      ],
+      "regles": [
+        {
+          "type": "separer",
+          "eleve": "Basile",
+          "autreEleve": "Noémie",
+          "force": "obligatoire"
+        },
+        {
+          "type": "separer",
+          "eleve": "Côme",
+          "autreEleve": "Lucas",
+          "force": "souhaitee"
+        },
+        {
+          "type": "ensemble",
+          "eleve": "Lina",
+          "autreEleve": "Iris",
+          "force": "souhaitee"
+        },
+        {
+          "type": "zone",
+          "eleve": "Gabin",
+          "zone": "devant",
+          "force": "obligatoire"
+        }
+      ],
+      "gauchers": [
+        "Clara",
+        "Ismaël"
+      ],
+      "police": "script"
+    }
+  ],
+  "courant": "pnovembre",
+  "voisins": {}
+}

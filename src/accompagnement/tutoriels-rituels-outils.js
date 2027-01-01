@@ -16,16 +16,17 @@ import { Tour } from "./visites-guidees.js";
 import { VueCal } from "../calendrier/calendrier.js";
 import { ONG_IC } from "../coeur/onglets.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { reglagesDeVue } from "../coeur/vues.js";
 import { OutilsPerso } from "../outils/outils-perso.js";
 import { Outils } from "../outils/outils.js";
 import { Rituels } from "../rituels/onglet-rituels.js";
-import { ritPrefs, ritRegler } from "../rituels/rituels.js";
 
 /* Rituels : quatre étapes propres à chaque onglet (revue du 9 novembre 2026 : libellés et commandes réels de chaque rituel) ;
      les réglages repliés sont dépliés le temps du tutoriel (prefs.rituels, rétabli à la fin). */
 const tutoDeplier = () => {
-  if (/** @type {{optionsRepliees?: boolean}} */ (ritPrefs()).optionsRepliees) {
-    ritRegler(prefs => (prefs.optionsRepliees = false));
+  const reglages = reglagesDeVue("rit");
+  if (reglages.replies()) {
+    reglages.basculer();
     Rituels.rendre();
   }
 };

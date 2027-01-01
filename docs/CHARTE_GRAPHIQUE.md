@@ -833,10 +833,11 @@ resserrent d'autant ; le dock simplement ouvert (au survol) passe par-dessus, le
 et unités confondues ; les colonnes gardent leurs couleurs de rang dans leurs titres seulement. Couleurs proposées dans
 l'ordre orange, violet, vert, rose, encre et jaune, en sautant celles des colonnes affichées. D'office, tous les
 nombres partagent le **fond blanc** : leur couleur seule les distingue, et la ligne qu'on vise en glissant un élément se
-marque. Pour comparer, un **couloir** par nombre, à sa hauteur dans le tableau : fond teinté, liseré plein à gauche, contour plus fort pour le nombre qu'on règle ; légende (nombre
-et phrase) à droite. Les rangs sont alignés d'un couloir à l'autre, la case est la même partout. En bas à droite, deux
-boutons discrets, « Additionner » et « Comparer » ; le **bandeau** blanc et l'écriture n'apparaissent qu'une fois l'un d'eux touché (26 décembre 2026) ; « Réunir » est un outil du dock (tuile turquoise) ; une réponse cachée est un « ? » qu'on touche. Seule couleur de
-surlignage : la colonne qui décide de l'ordre (`--rf-surligne`, atténuée).
+marque. Séparés, un **couloir** par nombre, à sa hauteur dans le tableau : fond teinté, liseré plein à gauche, contour plus fort
+pour le nombre qu'on règle ; légende (nombre
+et collection en mots) à droite. Les rangs sont alignés d'un couloir à l'autre, la case est la même partout. Dans la
+barre d'options, un bouton à bascule, « Séparer ». « Additionner » est un outil du dock (tuile turquoise) ; tant qu'il n'y a qu'un nombre, sa tuile
+est **grise** et dit, au survol et au toucher, ce qui lui manque (1er janvier 2027).
 
 **Choix laissés ouverts.** L'Accueil, déjà conforme, n'est pas touché ; « Tourner » et « Retirer » (Géométrie) restent des
 boutons écrits (aucune icône du lexique) ; la bande jaune des étapes des Opérations est conservée (c'est l'explication de
@@ -1122,6 +1123,13 @@ Chaque figure géométrique posée garde la même petite croix rouge de retrait 
   de 5 en 5 minutes ; dessous, une phrase dit où est l'enseignant. Cartes de la grille : trait plein au bord de la voie d'un
   niveau, le temps que l'enseignant est avec lui ; chaque titre reste dans la voie de son niveau, sous son nom. Feuille de route : un personnage au bout de chaque étape. En-tête d'« En ce moment » : le relais annoncé en texte,
   puis en bouton plein quand c'est l'heure ; carte étroite : « Relais vers les CE1 ». Rien de réglé : aucun de ces signes.
+- **Le volet** (25 décembre 2026, `coeur/volet.css`) : une zone calme à côté de l'écran de travail, un tiers de la page (620 px sur
+  1920), deux tiers pour l'écran ; deux zones au plus, jamais de séparateur à glisser. Une feuille de papier **opaque**
+  (`--rf-papier`, `--vr-ombre`), sans verre ni flou : elle se lit du fond de la classe. Consignes de 44 px à 30 px sur un écran de
+  1920 (`--taille-consigne`, de 2,2 à 1,5 rem) ; si elles ne tiennent toujours pas, le volet le dit et propose d'agrandir. Commandes en
+  pictogrammes, en bas, jamais au-dessus des consignes. Masqué : une **languette** au bord, du côté du volet, plus basse que
+  « Menu » et « Outils », écrite comme eux de bas en haut ; 2,1 rem de large au plus, pour ne couvrir aucune commande (les écrans
+  en posent à partir de 2,3 rem du bord), et retirée en plein écran de travail. Un écran qui accueille le volet lit sa largeur dans `--largeur-de-travail`, jamais dans `100vw`.
 - **« Ensuite »** : une ligne par niveau (pastille, pictogramme, titre) quand leurs suites diffèrent, sinon la carte ordinaire.
 - **Feuille de route** (24 décembre 2026) : tout est proportionnel à `--taille-seance` (de 1 à 1,8 rem, la plus grande qui tient) ;
   numéro cerclé qui devient une coche `--ok` ; étape en cours sur l'accent plein, texte blanc, détail en entier, les autres sur

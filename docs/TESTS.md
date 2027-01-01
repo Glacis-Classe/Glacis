@@ -252,8 +252,8 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
     CP, du CE1 et du CE2, touches bornées au rang), gomme vectorielle (distance, trait et rectangle touchés, masque),
     figures aux mesures précises de la Géométrie, résultats des quatre opérations posées (entiers et décimaux), nombre
     tapé dans « Poser », dessin des dizaines (un jeton par élément, représentation inconnue en boîte de dix) ; plusieurs
-    nombres (`tests/logique/nombres-concurrents.test.js`) : signe, ordre et phrase, ajout et retrait, réponse cachée,
-    couleurs et représentations, bande élargie, découpage des couloirs sans recouvrement ;
+    nombres (`tests/logique/nombres-concurrents.test.js`) : ajout et retrait, séparés ou sur le même fond, somme écrite telle
+    qu'elle est posée, couleurs et représentations, découpage des couloirs sans recouvrement, même à plus de dix ;
   - tout `src/` (`tests/logique/noms-des-commandes.test.js`) : un nom de commande écrit entre guillemets dans l'interface existe
     ailleurs dans le programme (le bouton, l'onglet, le titre qui le porte) ; « Réglages › … » mène à une rubrique du sommaire ;
   - `preparer/` (lot 10, `tests/logique/preparer.test.js`) : axe du temps de la grille horaire (bornes communes, bande
@@ -313,8 +313,10 @@ couleurs. Trois contrôles les rapprochent.
 - **Classes** (même fichier) : une classe posée par le code a une règle de style, ou un sélecteur la cherche. Les écarts
   connus sont listés dans `tests/logique/classes-sans-style.txt` (« fichier classe ») : un écart nouveau fait échouer, une ligne
   devenue inutile se retire, en ajouter une demande l'accord du responsable du projet.
-- **Code affiché en texte** (`tests/texte_en_code.js`) : greffé à chaque page des scénarios, il signale une balise ou
-  une entité lue à l'écran (`<svg…`, `&#39;`). Un scénario qui met exprès du code dans les données le déclare :
+- **Texte fautif affiché** (`tests/texte_en_code.js`) : greffé à chaque page des scénarios, il signale une balise ou
+  une entité lue à l'écran (`<svg…`, `&#39;`), et une valeur perdue (`undefined`, `NaN`, `[object Object]`), celle-ci aussi
+  dans les champs de saisie, les listes de choix et les bulles d'aide (pas dans un dessin `canvas` ni dans une fenêtre ouverte
+  puis écrite). Une faute de chaque sorte est posée exprès par `affichage_et_boutons`. Un scénario qui met exprès du code dans les données le déclare :
   `lancer(playwright, textes_pieges=True)`. Il ne voit que les écrans que les scénarios ouvrent.
 
 Ce que les deux premiers ne voient pas : un nom entièrement fabriqué par le programme.
@@ -326,10 +328,24 @@ Ce que les deux premiers ne voient pas : un nom entièrement fabriqué par le pr
 pas pendant la série : sans cela, un écran pris tard montrait la capsule de l'activité suivante) : deux prises du même
 code sont identiques. `--seul PRÉFIXE` ne prend que certains écrans, `--bavard` les nomme au fur et à mesure.
 **Piège** : avec l'heure arrêtée de Playwright (`clock.set_fixed_time`), `pg.wait_for_timeout` devient très lent
-(150 ms attendent 8 s) : attendre par `asyncio.sleep`. `python3 tests/captures.py` (deux tailles, thème d'origine et deux thèmes intégrés sur les écrans
-principaux ; `--rapide` : 1366 × 768, thème d'origine) écrit les images dans `dist/captures/<commit>/` (hors dépôt) ;
-`--reference` note la liste dans `tests/captures-reference.json` ; `--comparer A B` liste les écrans changés et la part de
-pixels changés. Pendant la restructuration (étape 4), chaque lot se compare à la série de référence.
+(150 ms attendent 8 s) : attendre par `asyncio.sleep`. `python3 tests/captures.py` (deux tailles, thème d'origine, et deux thèmes
+intégrés sur les écrans principaux quand Glacis en livre : aucun depuis le 13 décembre 2026 ; `--rapide` : 1366 × 768, thème
+d'origine) écrit les images dans `dist/captures/<commit>/` (hors dépôt) ; `--reference` note la liste dans
+`tests/captures-reference.json`. Une série se prend en quatre parts à la fois, toujours quatre : une minute vingt pour les deux tailles.
+
+**Comparer deux versions** (refonte, renommage, passage à TypeScript) :
+
+1. une série `--styles` sur la version de départ, mise à l'abri hors de `dist/` ;
+2. une deuxième sur la même version, puis `--comparer` : elle doit répondre « 0 changé(s) ». Sinon la suite ne prouve rien ;
+3. une série sur la nouvelle version, puis `--comparer` avec la première.
+
+`--comparer A B` nomme les écrans changés, avec leur nombre de pixels. Un seul pixel nettement différent suffit ; le tremblement
+des bords arrondis d'une prise à l'autre ne compte pas (`TREMBLEMENT`). Avec `--styles`, il compare aussi le texte et le style
+calculé de chaque élément. Un écran pris d'un seul côté, une prise ratée, des relevés d'un seul côté : la comparaison finit en erreur
+(vérifié par `garde_captures`). Elle dit aussi quelle page chaque série montre, par son empreinte : **si elle répond « la même page »
+alors que le programme a changé, la page n'a pas été reconstruite**. Le dossier du commit est vidé avant chaque prise, même avec
+`--seul` : mettre une série à l'abri avant d'en prendre une autre. L'intérieur
+des applis n'est comparé que par l'image.
 
 ## 1 septies. Dossier témoin (`tests/dossier_temoin.py`)
 
@@ -467,6 +483,11 @@ la barre : 22 fonctions) et `dizaine-manipuler` (10), relevés à l'ajout (`--aj
 la feuille (cubes, barres, « Je vois »). Le hasard de la manipulation passe par `Math.random` (graine fixe de l'inventaire). Les
 touches (1, 2, Espace, Entrée, R) ne sont pas dans l'inventaire : la frappe n'atteint le cadre que s'il a le focus, ce qui
 rendait ces fonctions instables quand plusieurs écrans s'enchaînent ; le scénario de l'atelier les vérifie.
+
+**La journée (25 décembre 2026).** `tests/inventaire_journee.py` décrit l'écran des consignes en grand (vue « auto », 12 fonctions),
+relevé dans une classe inventée de CP et de CE1 avant que ce qu'il montre soit sorti de `journee/cours-double.js`. L'état se lit dans
+ce que voient les élèves (pastille, temps, titre, consignes, activité suivante), jamais dans la place d'une commande. Référence :
+1 030 fonctions.
 
 Le scénario `inventaire` rejoue maintenant plus de 460 fonctions : `tests/cibles.py` lui laisse 2 400 s (`DELAIS`) au lieu de
 900 s. Un geste en pixels (glisser du thermomètre) dépend de la hauteur de la fenêtre : s'il change avec la mise en page,
@@ -679,6 +700,9 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 - Deux éléments qui partagent une **classe** (ex. `.rouageDeVue`) trompent un sélecteur : viser un identifiant ou un attribut.
 - Ne jamais `pkill -f` un motif présent dans sa propre commande (on se tue soi-même).
 - Une animation : mesurer à la fin (`animationend`) plutôt qu'après un délai fixe (cas du test de repli des rituels).
+- Une classe avec un niveau en autonomie à l'heure du test : la **languette** du volet s'ajoute au bord des Tableaux et des Rituels.
+  Pour un écran qui accueille le volet, essayer aussi sur **deux tiers de page** (`volet_autonomie.py` montre comment l'ouvrir) :
+  il ne doit lire ni `innerWidth` ni `100vw`, mais sa propre zone ou `--largeur-de-travail`.
 - Le chemin de Chromium change d'une machine à l'autre (`/opt/pw-browsers/chromium-<n>/chrome-linux64/chrome` sous Linux).
 - Une bibliothèque importée par un test **doit** figurer dans `tests/requirements.txt` (sinon la validation GitHub échoue
   alors que la machine locale réussit : incident `cryptography` du 6 novembre 2026).

@@ -207,14 +207,14 @@
   border-radius: 0.05em;
 }
 .lectureFlashMot {
-  font-size: clamp(4rem, 9vw, 9rem);
+  font-size: clamp(4rem, calc(var(--largeur-de-travail) * 0.09), 9rem);
   font-weight: 700;
   color: var(--ink);
   text-align: center;
   padding: 0 1rem;
 }
 .rituelNombreEnLettres {
-  font-size: clamp(2.2rem, 4.5vw, 4.6rem);
+  font-size: clamp(2.2rem, calc(var(--largeur-de-travail) * 0.045), 4.6rem);
   font-weight: 700;
   text-align: center;
   padding: 1rem 2rem;

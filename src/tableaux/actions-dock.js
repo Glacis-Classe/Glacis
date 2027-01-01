@@ -33,6 +33,12 @@ function boutonDActionHtml(action) {
  *  @param {string} title @param {string} [classe] une classe de plus @returns {MorceauHtml} */
 const tuileDuDock = (id, nom, dessin, actif, title, classe = "") =>
   html`<button class="dockOutil ${classe}${actif ? " on" : ""}" id="${id}" title="${title}" aria-pressed="${!!actif}">${tuileOutil(dessin)}<span class="dockLibelle">${nom}</span></button>`;
+/** La tuile d'un outil propre à un tableau. Gris, il reste un bouton : au doigt, où rien ne se survole, le toucher est la
+ *  seule façon de savoir ce qui lui manque. @param {OutilDuDock} outil @returns {MorceauHtml} */
+const tuileDeLOutil = outil =>
+  outil.inactif
+    ? html`<button class="dockOutil" id="${outil.id}" title="${outil.inactif}" aria-disabled="true">${tuileOutil(outil.dessin)}<span class="dockLibelle">${outil.nom}</span></button>`
+    : tuileDuDock(outil.id, outil.nom, outil.dessin, outil.on, outil.title);
 /** La tuile du pointeur géant. @param {boolean} actif */
 const tuilePointeur = actif =>
   tuileDuDock(
@@ -250,7 +256,7 @@ Tableau.declarerPartie(
           ? html`<span class="dockGroupeOutils" role="group" aria-label="Cacher et montrer">${cacherEtMontrer}</span><span class="separateurDuDock"></span>`
           : "";
         return html`<span class="dockRang">${encre}${groupeDuCache}<span class="dockGroupeOutils"
-        id="groupeOutilsDuDock">${propres.map(propre => tuileDuDock(propre.id, propre.nom, propre.dessin, propre.on, propre.title))}</span>${apres}${boutonEpingle}</span>`;
+        id="groupeOutilsDuDock">${propres.map(tuileDeLOutil)}</span>${apres}${boutonEpingle}</span>`;
       }
       /* la palette de dessin : main, stylo, gomme, puis les couleurs et les épaisseurs */
       const outilsDuStylo = [
@@ -286,7 +292,7 @@ Tableau.declarerPartie(
         : "";
       const outilsEnPlus = enPlus.length
         ? html`<span class="separateurDuDock"></span><span class="dockGroupeOutils" role="group" aria-label="Outils du \
-tableau">${enPlus.map(enPlu => tuileDuDock(enPlu.id, enPlu.nom, enPlu.dessin, enPlu.on, enPlu.title))}</span>`
+tableau">${enPlus.map(tuileDeLOutil)}</span>`
         : "";
       return html`${palette}
       <span class="dockRang">${encre}<span class="dockGroupeOutils" id="groupeOutilsDuDock">${tuilesCommunes}</span>
