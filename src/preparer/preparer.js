@@ -57,6 +57,12 @@ const Preparer = {
   retablir(etat) {
     Object.assign(this, etat);
   },
+  /** Le jour et la semaine affichés sont oubliés : Préparer rouvrira sur le jour qu'il est (la classe de démonstration a
+   *  changé de date). */
+  oublierLeJour() {
+    this.date = /** @type {Date} */ (/** @type {unknown} */ (null));
+    this.lundi = this.date;
+  },
   outil: "journee",
   onglet: "jour",
   date: /** @type {Date} */ (/** @type {unknown} */ (null)),

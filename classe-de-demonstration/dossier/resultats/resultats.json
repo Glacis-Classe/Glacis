@@ -1280,12 +1280,12 @@
   "appr": {
     "1": {
       "Alice": {
-        "generale": "Une très bonne première période. Alice lit déjà les syllabes avec aisance et aide volontiers ses camarades.",
+        "generale": "Un très bon début d'année. Alice lit déjà les syllabes avec aisance et aide volontiers ses camarades.",
         "disciplines": {},
         "positionnements": {}
       },
       "Bruno": {
-        "generale": "Bruno a de la curiosité et de bonnes idées à l'oral. La lecture des syllabes demande encore un entrainement régulier.",
+        "generale": "",
         "disciplines": {},
         "positionnements": {}
       },
@@ -1401,5 +1401,10 @@
       }
     }
   },
-  "lsu": {}
+  "lsu": {
+    "nombrePeriodes": 2
+  },
+  "reglages": {
+    "calquer": true
+  }
 }

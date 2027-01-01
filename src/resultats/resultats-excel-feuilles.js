@@ -90,7 +90,9 @@ function feuillesDesDisciplines(resultats, donnees, listeEleves) {
  */
 function feuilleDesAppreciations(resultats, donnees, listeEleves) {
   /* appréciations : une ligne par élève et par période du livret, jusqu'à la période en cours */
-  const nombreA = resultats.decoupe().periodes.length,
+  const { periodes } = resultats.decoupe(),
+    nombreA = periodes.length,
+    ecrites = periodes.map((_, rang) => donnees.appr?.[rang + 1] || {}),
     jusqu = Math.min(
       nombreA,
       Math.max(
@@ -104,7 +106,7 @@ function feuilleDesAppreciations(resultats, donnees, listeEleves) {
   const disciplines = RES_DISC.filter(
     discipline =>
       donnees.competences.some(competence => competence.disc === discipline.k) ||
-      Object.values(donnees.appr || {}).some(periode =>
+      ecrites.some(periode =>
         Object.values(periode).some(appreciation => appreciation.disciplines?.[discipline.k]?.trim())
       )
   );

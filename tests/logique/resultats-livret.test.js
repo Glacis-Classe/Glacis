@@ -36,13 +36,15 @@ const grille = (competences, evals = {}, reglages = {}) => {
       };
 };
 
-bloc("données du livret : valeurs par défaut posées, découpage inconnu ramené à 5 périodes", () => {
-  grille([]);
+bloc("données du livret : un découpage inconnu ou absent est ramené à 5 périodes dans une classe commencée", () => {
+  const commencee = [competenceDe("a", "maths", "a")];
+  grille(commencee);
   const livret = Resultats.lsu();
   egal(livret, { nombrePeriodes: 5 }, "rien d'autre que le découpage");
-  livret.nombrePeriodes = 7;
+  grille(commencee);
+  Store.memoire.resultats.lsu = { nombrePeriodes: 7 };
   egal(Resultats.lsu().nombrePeriodes, 5);
-  livret.nombrePeriodes = 3;
+  Resultats.lsu().nombrePeriodes = 3;
   egal(Resultats.lsu().nombrePeriodes, 3, "un découpage connu est gardé");
   egal([Resultats.perNom(1), Resultats.perNom(3)], ["T1", "T3"]);
   egal(
@@ -56,7 +58,7 @@ bloc("appréciation d'un élève : lue sans être créée, créée à la demande
   egal(Resultats.appr(1, "Alice"), null);
   egal(Resultats.donnees().appr, {}, "lire ne crée rien");
   const creee = Resultats.appr(1, "Alice", true);
-  egal(creee, { generale: "", disciplines: {}, positionnements: {} });
+  egal(creee, { generale: "", disciplines: {}, positionnements: {}, decoupage: "S" });
   creee.generale = "Bien.";
   egal(Resultats.appr(1, "Alice").generale, "Bien.");
   egal(Resultats.appr(2, "Alice"), null, "une autre période n'est pas touchée");

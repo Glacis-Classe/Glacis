@@ -127,7 +127,7 @@ bloc("élève renommé : plus aucune donnée à l'ancien prénom, rien de perdu,
 });
 bloc("aller et retour : les données reviennent à l'identique", async () => {
   classeComplete();
-  const avant = structuredClone(Store.memoire.resultats);
+  const avant = structuredClone(Resultats.donnees());
   await Classe.renommer("Bruno", "Basile");
   await Classe.renommer("Basile", "Bruno");
   egal(Store.memoire.resultats, avant);
@@ -167,8 +167,7 @@ bloc(
 );
 bloc("un changement se remet : ce que le changement avait touché, et seulement cela", () => {
   classeComplete();
-  const { resultats } = Store.memoire,
-    avant = structuredClone(resultats),
+  const avant = structuredClone(Resultats.donnees()),
     source = PrenomsSuivis.sources.find(({ cle }) => cle === "resultats"),
     remettre = source.changer(prenom => (prenom === "Alice" ? null : prenom));
   Store.memoire.resultats.note = 3; // changé entre-temps, par l'enseignant ou par un autre poste

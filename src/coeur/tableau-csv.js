@@ -25,9 +25,22 @@ function caseCsv(valeur) {
  *  colonnes ; une ligne sans case reste vide. @param {CaseDuTableau[][]} lignes */
 const texteCsv = lignes => "\ufeff" + lignes.map(ligne => ligne.map(caseCsv).join(";")).join("\r\n");
 
+/** Le même tableau pour le presse-papiers, colonnes séparées par des tabulations. Seule une case à plusieurs lignes, ou qui contient un
+ *  guillemet, garde ses guillemets : collé dans un simple document, le reste se lit tel quel. @param {CaseDuTableau[][]} lignes */
+const texteAColler = lignes =>
+  lignes
+    .map(ligne =>
+      ligne
+        .map(valeur =>
+          /[\t\r\n"]/.test(String(valeur ?? "")) ? caseCsv(valeur) : caseCsv(valeur).replace(/^"|"$/g, "")
+        )
+        .join("\t")
+    )
+    .join("\r\n");
+
 /** Propose le tableau au téléchargement. @param {CaseDuTableau[][]} lignes @param {string} nom */
 function telechargerLeTableau(lignes, nom) {
   telechargerFichier(new Blob([texteCsv(lignes)], { type: "text/csv;charset=utf-8" }), nom);
 }
 
-export { texteCsv, telechargerLeTableau };
+export { texteCsv, texteAColler, telechargerLeTableau };

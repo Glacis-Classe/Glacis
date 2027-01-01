@@ -1,0 +1,20 @@
+{
+  "niveaux": [
+    "CP",
+    "CE1"
+  ],
+  "niveau": {
+    "Maëlle": "CE1",
+    "Nolan": "CE1",
+    "Olivia": "CE1",
+    "Paul": "CE1",
+    "Rayan": "CE1",
+    "Rosa": "CE1",
+    "Salomé": "CE1",
+    "Théo": "CE1",
+    "Ulysse": "CE1",
+    "Victoire": "CE1",
+    "Yanis": "CE1",
+    "Zélie": "CE1"
+  }
+}

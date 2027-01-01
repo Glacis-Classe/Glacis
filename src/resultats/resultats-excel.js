@@ -31,6 +31,7 @@ import { Dossier, Store } from "../coeur/stockage.js";
 import { telechargerFichier } from "../coeur/telechargement.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { anciens, eleves, inscription } from "../eleves/eleves-et-appel.js";
+import { lettreDuDecoupage } from "./decoupages.js";
 import { feuilleAVerifier, ligneDansLaTrace, saisiesQuiRestent, seMontre } from "./resultats-excel-a-verifier.js";
 import { contenuDeGlacis } from "./resultats-excel-contenu.js";
 import {
@@ -84,7 +85,7 @@ function saisiesEncoreAVerifier(donnees, saisies) {
   if (!saisies.length) return saisies;
   const contenu = contenuDeGlacis(Resultats, donnees, presents),
     entreeDe = (/** @type {string} */ prenom) => inscription(prenom).entree;
-  return saisiesQuiRestent(saisies, contenu, { presents, anciens: anciens(), entreeDe });
+  return saisiesQuiRestent(saisies, contenu, { presents, anciens: anciens(), entreeDe }, lettreDuDecoupage(donnees));
 }
 /** Les résultats prêts à être écrits : la clé des empreintes créée la première fois, et la liste des saisies à vérifier sans celles
  *  que Glacis dit maintenant lui aussi. Ce qui change est enregistré. */

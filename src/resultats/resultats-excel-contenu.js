@@ -8,21 +8,27 @@
      l'écrire quatre fois, et une donnée oubliée dans l'une des quatre. */
 import { sansCaracteresInterdits } from "../coeur/caracteres-interdits.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
+import { cleDeLaPeriode, LSU_DECOUPE } from "./decoupages.js";
 import { RES_DISC } from "./programme-cp.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
 /** @typedef {import("./resultats.js").DonneesDesResultats} Donnees */
 /** @typedef {import("./resultats.js").Competence} Competence */
 /** Le compte du bilan où va un changement : une note, une appréciation, une compétence. @typedef {"cases" | "appr" | "comps"} GenreDeCase */
-/** Une case que Glacis sait écrire et relire : `valeur` est comparée (« » : vide), `vue` est ce qu'on lit dans le classeur.
+/** Une case que Glacis sait écrire et relire : `valeur` est comparée (« » : vide), `vue` est ce qu'on lit dans le classeur ;
+ *  `horsDuClasseur` : Glacis ne l'y écrit pas, mais sait la relire dans un exemplaire d'avant ;
+ *  `cible` : son repère avec la lettre de son découpage.
  *  @typedef {{repere: string, eleve: string, lieu: string, genre: GenreDeCase, valeur: string, vue: string,
- *    poser: (valeur: string) => void}} CaseDeGlacis */
+ *    poser: (valeur: string) => void, cible?: string, horsDuClasseur?: boolean}} CaseDeGlacis */
 
 /** Le repère d'une note. @param {string} idCompetence @param {string} eleve */
 const repereDeNote = (idCompetence, eleve) => `note|${idCompetence}|${eleve}`;
-/** Le repère d'une appréciation. @param {number} periode du livret @param {string} colonne « g » (générale) ou une discipline
- *  @param {string} eleve */
-const repereDAppreciation = (periode, colonne, eleve) => `appr|${periode}|${colonne}|${eleve}`;
+/** Le repère d'une appréciation dans le classeur : son numéro de période seul, car un classeur n'a qu'un découpage.
+ *  @param {number} numero @param {string} colonne « g » (générale) ou une discipline @param {string} eleve */
+const repereDAppreciation = (numero, colonne, eleve) => `appr|${numero}|${colonne}|${eleve}`;
+/** La case de Glacis dont parle un repère du classeur : pour une appréciation, il faut aussi la lettre du découpage de ce classeur.
+ *  @param {string} repere @param {string} lettre */
+const cibleDuRepere = (repere, lettre) => repere.replace(/^appr\|(?=\d)/, `appr|${lettre}`);
 /** Le repère d'un champ d'une compétence. @param {string} idCompetence @param {string} champ */
 const repereDeCompetence = (idCompetence, champ) => `comp|${idCompetence}|${champ}`;
 
@@ -80,33 +86,41 @@ function casesDesNotes(resultats, donnees, listeEleves) {
   );
 }
 
-/** Les appréciations : une case par période du livret, par élève, pour la générale et chaque discipline.
- *  @param {ResultatsComplet} resultats @param {string[]} listeEleves @returns {CaseDeGlacis[]} */
-function casesDesAppreciations(resultats, listeEleves) {
-  const colonnes = [{ k: "g", n: "générale" }, ...RES_DISC];
-  return resultats.decoupe().periodes.flatMap((_, rang) =>
-    listeEleves.flatMap(eleve =>
-      colonnes.map(({ k: colonne, n: nom }) => {
-        const appreciation = resultats.appr(rang + 1, eleve),
-          generale = colonne === "g",
-          texte = texteNormal(generale ? appreciation?.generale : appreciation?.disciplines?.[colonne]);
-        return {
-          repere: repereDAppreciation(rang + 1, colonne, eleve),
-          eleve,
-          lieu: `Appréciation ${nom} · ${resultats.perNom(rang + 1)}`,
-          genre: "appr",
-          valeur: texte,
-          vue: texte,
-          /** Écrit l'appréciation, créée au besoin. @param {string} nouveauTexte */
-          poser(nouveauTexte) {
-            const modifiable = resultats.appr(rang + 1, eleve, true);
-            if (generale) modifiable.generale = nouveauTexte;
-            else modifiable.disciplines[colonne] = nouveauTexte;
-          },
-        };
-      })
+/** Les appréciations : une case par période du livret, par élève, pour la générale et chaque discipline. Celles des autres découpages y
+ *  sont aussi : un classeur écrit avant un changement de découpage peut encore revenir.
+ *  @param {ResultatsComplet} resultats @param {Donnees} donnees @param {string[]} listeEleves @returns {CaseDeGlacis[]} */
+const casesDesAppreciations = (resultats, donnees, listeEleves) =>
+  Object.values(LSU_DECOUPE).flatMap(({ lettre, periodes }) =>
+    periodes.flatMap((_, rang) =>
+      listeEleves.flatMap(eleve => casesDUnEleve(resultats, donnees, { lettre, numero: rang + 1, eleve }))
     )
   );
+/** Les appréciations d'un élève pour une période. @param {ResultatsComplet} resultats @param {Donnees} donnees
+ *  @param {{lettre: string, numero: number, eleve: string}} periode @returns {CaseDeGlacis[]} */
+function casesDUnEleve(resultats, donnees, { lettre, numero, eleve }) {
+  const cle = cleDeLaPeriode(donnees, lettre, numero),
+    appreciation = resultats.appr(cle, eleve);
+  return [{ k: "g", n: "générale" }, ...RES_DISC].map(({ k: colonne, n: nom }) => {
+    const generale = colonne === "g",
+      repere = repereDAppreciation(numero, colonne, eleve),
+      texte = texteNormal(generale ? appreciation?.generale : appreciation?.disciplines?.[colonne]);
+    return {
+      repere,
+      cible: cibleDuRepere(repere, lettre),
+      eleve,
+      lieu: `Appréciation ${nom} · ${lettre}${numero}`,
+      genre: "appr",
+      valeur: texte,
+      vue: texte,
+      horsDuClasseur: cle !== String(numero),
+      /** Écrit l'appréciation, créée au besoin. @param {string} nouveauTexte */
+      poser(nouveauTexte) {
+        const modifiable = resultats.appr(cle, eleve, true);
+        if (generale) modifiable.generale = nouveauTexte;
+        else modifiable.disciplines[colonne] = nouveauTexte;
+      },
+    };
+  });
 }
 
 /** Les compétences : leur libellé, leur domaine, leurs périodes et leur coefficient. @param {Donnees} donnees
@@ -124,21 +138,22 @@ const casesDesCompetences = donnees =>
     }))
   );
 
-/** Toutes les cases que Glacis sait écrire et relire, retrouvées par leur repère.
+/** Toutes les cases que Glacis sait écrire et relire, retrouvées par leur cible, ou leur repère.
  *  @param {ResultatsComplet} resultats @param {Donnees} donnees @param {string[]} listeEleves
  *  @returns {Map<string, CaseDeGlacis>} */
 const contenuDeGlacis = (resultats, donnees, listeEleves) =>
   new Map(
     [
       ...casesDesNotes(resultats, donnees, listeEleves),
-      ...casesDesAppreciations(resultats, listeEleves),
+      ...casesDesAppreciations(resultats, donnees, listeEleves),
       ...casesDesCompetences(donnees),
-    ].map(caseDeGlacis => [caseDeGlacis.repere, caseDeGlacis])
+    ].map(caseDeGlacis => [caseDeGlacis.cible ?? caseDeGlacis.repere, caseDeGlacis])
   );
 
 export {
   repereDeNote,
   repereDAppreciation,
+  cibleDuRepere,
   repereDeCompetence,
   texteNormal,
   periodesEnTexte,

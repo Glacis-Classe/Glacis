@@ -18,6 +18,8 @@ async def ouvrir_les_resultats(playwright):
     page.on("pageerror", lambda e: errs.append(str(e)))
     await page.goto(ADRESSE + "?t=2026-11-05T17:20")
     await page.click("#btnStart")
+    # une classe déjà en cinq périodes (une classe neuve commence en semestres : resultats_semestres.py)
+    await page.evaluate("Store.set('resultats', {...Store.get('resultats'), lsu: {nombrePeriodes: 5}})")
     await page.wait_for_timeout(700)
     await page.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove()); window.__sansImpression = true")
     await page.evaluate(f"Store.set('eleves', {{...Store.get('eleves'), liste:{NOMS}, horsTirage:[]}})")

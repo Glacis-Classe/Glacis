@@ -69,7 +69,7 @@ Word ; toujours avec leur signe, jamais la couleur seule. À l'écran, ce signe 
 | `--rf-ivoire` | `#fffaf1` | ivoire du verre, écrit une fois : `--rf-verre` et `--rf-verre-fort` le mélangent, le mode léger le pose plein |
 | `--rf-fermer-survol`, `--rf-agrandir-survol`, `--rf-reduire-survol`, `--rf-reduire-symbole` | `#dd5546`, `#4d9a63`, `#e5a232`, `#6b4500` | pastilles des fenêtres survolées, et symbole brun de la pastille miel (22 décembre 2026) |
 | `--rf-rouage-survol` | `#f4f1ea` | rouage « Choisir les outils » survolé |
-| `--rf-ombre-goutte`, `--rf-ombre-goutte-legere` | `rgba(10, 20, 40, .35)` / `.18` | ombre des gouttes de verre (`styles/composants.css` § 0) |
+| `--rf-ombre-goutte`, `--rf-ombre-goutte-legere` | `--rf-encre` à 35 % / 18 % | ombre des gouttes de verre (`styles/composants.css` § 0) |
 | `--rf-verre`, `--rf-verre-fort` | `--rf-ivoire` à 84 % / 94 % | heure du plein écran de travail, lecteur audio ; les barres et docks utilisent `--vr-*` (§ 1.5) |
 | `--rf-sel`, `--rf-sel-doux` | `#2f6fd6`, bleu à 12 % | **la seule couleur de sélection** : écran affiché, bouton enfoncé, focus |
 | `--rf-trait` | `rgba(32,43,55,.08)` | filets |
@@ -109,6 +109,8 @@ prend celle dont le **sens** convient, pas la plus proche à l'œil.
 | `--rf-case-designee` | `#f2b705` | contour jaune d'or de la case désignée (nombre mystère, colonne allumée) |
 | `--rf-avis` | `#fff8e1` | fond crème d'un encadré d'explication ou du mot de l'enseignant |
 | `--rf-avis-trait` | `#e9c45a` | contour doré de cet encadré |
+| `--rf-guide` | `#f9bfd2` | rose dragée de ce qui guide dans la démonstration (halo, bulle, jour choisi) ; aucun autre écran |
+| `--rf-guide-texte` | `#5c1f3a` | prune : texte et contour posés sur ce rose |
 | `--rf-note` | `#fff8d6` | papier jaune d'un rappel |
 | `--rf-contour-case` | `#9aa3ad` | contour gris d'une case ou d'un tableau |
 | `--rf-hachure` | `#e6e9ed` | case barrée, cache, zone hors du travail |
@@ -1003,14 +1005,19 @@ Même chiffre en pilule (`.assistantCompte`) sur l'onglet « Conseils ». Ni ani
 (`.assistantDemonstration`, `--rf-h-m`) ; cadre plein écran `.demoFond` (`--rf-z-dessus`) ; **ruban** `.demoRuban` en bas à gauche, pilule
 sombre (`--rf-texte` sur `--rf-papier` inversés), boutons clairs de `--rf-h-s`, au-dessus du voile d'un tutoriel et sous sa
 bulle. Sur les tableaux, il s'arrête avant la languette du dock (texte sur deux lignes si la place manque) et s'efface tant que
-le dock est ouvert. Il montre les quatre jours de la semaine en boutons à étages (`.btn.surSombre.enEtages` : le nom, l'heure, un
-cran par geste ; le jour affiché est plein, `aria-pressed`), « n sur 18 », « À neuf » et la sortie ; sur les écrans pleins
-(tableaux, rituels, documents, applis), il se réduit au titre, au compte et à la sortie.
+le dock est ouvert. Il montre les cinq jours de la semaine et la classe CP-CE1 en boutons à étages (`.btn.surSombre.enEtages` : le nom, l'heure, un
+cran par geste ; le jour affiché est en `--rf-guide`, `aria-pressed`), « n sur 27 », « À neuf » et la sortie ; sur les écrans pleins
+(tableaux, rituels, documents, applis), il se réduit au titre, au compte et à la sortie ; il s'efface
+pendant « Modifier l'accueil », dont la barre est au même endroit.
 **Tutoriel vivant** (25 décembre 2026, piste « La semaine sert de plateau », choisie) : **bulle** `.tutoVivant` papier
-opaque, rayon `--rf-r-l`, posée au-dessus du ruban, à gauche ; elle passe à droite si elle cache le bouton à toucher. Le geste
-à faire est sur `--rf-sel-doux`, avec la tuile illustrée de l'écran où il se fait et une phrase `--rf-sel` qui dit où toucher ; le
+opaque, rayon `--rf-r-l`, posée au-dessus du ruban, à gauche ; elle passe à droite si elle cache le bouton à toucher,
+ou ce que le geste donne à voir (`aVoir`), et monte au-dessus de ce bouton s'il est en bas. Pendant une étape de l'Assistant,
+elle ne garde que sa phrase rose ; sous une fenêtre à boutons, le ruban s'efface. Phrase rose : 17 px au moins. **Accueil et fin** : au centre de l'écran, sur un voile, grands boutons (`.btn.grand`).
+**Tout ce qui guide est en rose dragée cerné de prune** (`--rf-guide`, `--rf-guide-texte`), choisi le 31 décembre
+2026 : le bleu se confondait avec les boutons de Glacis. Le geste
+à faire est sur un rose très pâle, avec la tuile illustrée de l'écran où il se fait et une phrase sur fond `--rf-guide` qui dit où toucher ; le
 geste réussi est sur fond vert pâle, avec son **tampon** `.tutoTampon` (rond double, pictogramme du geste ; pointillé tant qu'il
-reste à faire). **Halo** `.tutoHalo` : un trait `--rf-sel` autour du seul bouton à toucher, qui bat doucement (fixe si les
+reste à faire). **Halo** `.tutoHalo` : un trait rose cerné de prune autour du seul bouton à toucher, coupé au bord de la bulle, qui bat doucement (fixe si les
 mouvements sont réduits) et laisse passer les clics. **« Une classe inventée »** : encadré jaune pâle, trois lignes, dès l'accueil,
 et par le titre du ruban ensuite. Ni points, ni chronomètre, ni son. **Étape à essayer** : encart `.tourEssai` sur `--rf-sel-doux` (« À vous : … »), cerné de `--rf-sel` et suivi de
 « C'est fait. » une fois le geste réussi ; le voile est percé sur la zone à cliquer.

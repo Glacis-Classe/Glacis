@@ -36,7 +36,7 @@ const grille = (competences, evals = {}, reglages = {}) => {
 };
 
 bloc("réglages : valeurs, seuils et options complétés sans écraser ce qui est choisi", () => {
-  grille([], {}, { valeurs: { PA: 50 }, seuils: { A: 70 }, sigles: { A: "Acq" } });
+  grille([competenceDe("a", "maths", "a")], {}, { valeurs: { PA: 50 }, seuils: { A: 70 }, sigles: { A: "Acq" } });
   const reglages = Resultats.reg();
   egal(reglages.valeurs, { NA: 0, PA: 50, A: 80, D: 100 });
   egal(reglages.seuils, { PA: 30, A: 70, D: 90 });
@@ -132,13 +132,22 @@ bloc("couleurs : fond clair et texte foncé tirés de la couleur choisie, rien s
   );
   grille([], {}, { couleurs: { A: "#00ff00", PA: "" } });
   egal(Resultats.cssCodes(), `[data-code-resultat="A"]{${Resultats.styleCode("#00ff00")}}`);
+  // un signe par niveau, tous différents ; un visage est déjà un dessin et reste seul
+  const signes = ["NA", "PA", "A", "D"].map(
+    code => String(Resultats.niveauAvecSigne(code)).match(/<svg.*<\/svg>/)?.[0]
+  );
+  egal([signes.every(Boolean), new Set(signes).size], [true, 4]);
+  const sigles = Resultats.donnees().reglages.sigles;
+  Resultats.donnees().reglages.sigles = { A: "🙂" };
+  egal(String(Resultats.niveauAvecSigne("A")).includes("<svg"), false);
+  Resultats.donnees().reglages.sigles = sigles;
   egal(Resultats.teinte(null), "");
   egal(Resultats.teinte(0), "background:hsl(0 70% 90%);color:hsl(0 70% 26%)");
   egal(Resultats.teinte(1), "background:hsl(120 70% 90%);color:hsl(120 70% 26%)");
   egal(Resultats.teinte(0.5).startsWith("background:hsl(60 "), true);
 });
 bloc("périodes de la saisie : P1 à P5, ou celles du livret quand on les calque", () => {
-  grille([]);
+  grille([competenceDe("a", "maths", "a")]);
   egal(
     Resultats.pers().map(periode => periode.n),
     ["P1", "P2", "P3", "P4", "P5"]

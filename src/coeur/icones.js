@@ -24,6 +24,13 @@ const ICONES = {
   geometrie: '<path d="M3 20 12 4l9 16zM7 20v-4h4M13 8l3 5"/><circle cx="16" cy="7" r="4"/>',
   detacher: '<rect x="3" y="8" width="13" height="13" rx="2.5"/><path d="M9 4h9a3 3 0 0 1 3 3v9"/>', // fenêtre détachée, au-dessus des autres
 
+  /* ----- Les quatre niveaux d'un résultat : une forme par niveau, qui se reconnait en noir et blanc ----- */
+  niveauNonAtteint: '<circle cx="12" cy="12" r="8.5"/>',
+  niveauPartiel: '<circle cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/>',
+  niveauAtteint: '<circle cx="12" cy="12" r="8.5" fill="currentColor"/>',
+  niveauDepasse:
+    '<path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/>',
+
   /* ----- Navigation et accès rapides ----- */
   applis:
     '<rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/>' +

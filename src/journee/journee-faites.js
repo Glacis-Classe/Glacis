@@ -46,6 +46,9 @@ function lignePlanSuivi(planDuJourLu, j) {
   const absents = j.absents?.length ? ` · ${j.absents.length} absent${sAuPluriel(j.absents.length)}` : "";
   return `Plan suivi : ${source}${remplacant}${absents}`;
 }
+/** Ce que montre la fenêtre du rapport, sans l'heure de rédaction : deux empreintes égales, rien à redessiner.
+ *  @param {string} texte le rapport @returns {string} */
+const empreinteDuRapport = texte => JSON.stringify([!!Store.dir, texte.replace(/^Généré par Glacis .*$/m, "")]);
 const RAPPORT_DU_JOUR = declarerEcranProtege("Rapport du jour", { fenetres: ["rapportjour"] });
 
 /** Le rapport du jour (texte, ouvrir, ecrire). */
@@ -54,7 +57,11 @@ const JourneeFaites = {
   jourOuvert: null,
   /** le corps du panneau du rapport ouvert @type {?HTMLElement} */
   corps: null,
-  /** la minuterie qui redessine le rapport ouvert @type {ReturnType<typeof setTimeout> | null} */
+  /** le jour du rapport dessiné dans la fenêtre @type {?Date} */
+  jourDessine: null,
+  /** l'empreinte du rapport dessiné (empreinteDuRapport) */
+  empreinteDessinee: "",
+  /** la minuterie qui relit le rapport ouvert @type {ReturnType<typeof setTimeout> | null} */
   _minuterie: null,
   /* ---------- rapport du jour ---------- */
   /** @param {Date} date @returns {Promise<Partial<FichierDuJour>>} le fichier du jour */
@@ -162,7 +169,15 @@ const JourneeFaites = {
     }
     return null;
   },
-  /** Dessine le rapport du jour. */
+  /** Redessine le rapport ouvert si la journée a changé. L'Accueil s'annonce chaque seconde : redessiner à chaque fois
+   *  ramènerait la lecture en haut de la page. */
+  async suivre() {
+    const jourSuivi = this.jourOuvert;
+    if (!this.corps?.isConnected || !jourSuivi) return;
+    const empreinte = empreinteDuRapport(await this.texte(jourSuivi));
+    if (jourSuivi === this.jourOuvert && empreinte !== this.empreinteDessinee) await this.rendre();
+  },
+  /** Dessine le rapport du jour ; le même jour redessiné garde la hauteur de lecture. */
   async rendre() {
     const corps = this.corps;
     if (!corps?.isConnected) return;
@@ -174,6 +189,10 @@ const JourneeFaites = {
       ? html`Enregistré dans <b>${this.nomFichier(jourRapport)}</b>.`
       : "Dossier non connecté : utilisez « Télécharger ».";
     const rapportHtml = mdVersHtml(texte);
+    const hauteurDeLecture =
+      this.jourDessine === jourRapport ? corps.querySelector(".texteRapport")?.scrollTop || 0 : 0;
+    this.jourDessine = jourRapport;
+    this.empreinteDessinee = empreinteDuRapport(texte);
     corps.innerHTML = html`<div class="panneauEnColonne">
       <div class="enTeteNavigation"><button class="btn" data-saut-jours="-1" title="Jour de classe précédent">‹</button>\
 <b>${majuscule(dateTexte(jourRapport))}</b><button class="btn" data-saut-jours="1" title="Jour de classe suivant">›</button>
@@ -182,6 +201,7 @@ const JourneeFaites = {
       <div class="rangeeBoutonsBas"><span class="small">${ouEstLeRapport} Cochez ou décochez dans la journée : le rapport suit.</span><span style="flex:1"></span>
         <button class="btn" id="boutonCopierRapportJour">Copier le texte</button><button class="btn" id="boutonTelechargerRapportJour">Télécharger</button>\
 <button class="btn actionPrincipale" id="boutonValiderRapportJour">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
+    elementExige(".texteRapport", corps).scrollTop = hauteurDeLecture;
     // flèches : jour de classe précédent ou suivant (les jours sans activité sont sautés, 60 jours au plus)
     corps.querySelectorAll("[data-saut-jours]").forEach(
       (/** @type {HTMLElement} */ element) =>
@@ -221,7 +241,7 @@ const JourneeFaites = {
 Crochets.sur("journee:rendu", () => {
   if (JourneeFaites.corps?.isConnected && JourneeFaites.jourOuvert && memeJour(JourneeFaites.jourOuvert, maintenant()))
     (clearTimeout(JourneeFaites._minuterie),
-      (JourneeFaites._minuterie = setTimeout(() => JourneeFaites.rendre(), 300)));
+      (JourneeFaites._minuterie = setTimeout(() => JourneeFaites.suivre(), 300)));
 });
 
 /* ---------- action de l'assistant (registre coeur/actions.js) : le rapport du jour, une fois le bilan complet ---------- */

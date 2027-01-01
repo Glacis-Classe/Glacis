@@ -6,34 +6,17 @@
      est réécrit ensuite : un peu plus tard pour un prénom changé, tout de suite pour un élève effacé, qui n'est effacé que
      si le classeur l'a oublié lui aussi. */
 import { clesRemplacees, PrenomsSuivis } from "../eleves/prenoms-suivis.js";
+import { appreciationsReunies } from "./decoupages.js";
 import { exemplaireOublie, suiviDuClasseur } from "./resultats-excel-trace.js";
 import { Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").DonneesDesResultats} DonneesDesResultats */
 /** @typedef {import("./resultats.js").Evaluation} Evaluation */
-/** @typedef {import("./resultats.js").Appreciation} Appreciation */
 
 /** De deux évaluations d'une même compétence, la plus récente (la date se compare comme un texte : AAAA-MM-JJ).
  *  @param {Evaluation} ancienne @param {Evaluation} actuelle */
 const evaluationLaPlusRecente = (ancienne, actuelle) =>
   (ancienne.date || "") > (actuelle.date || "") ? ancienne : actuelle;
-/** Deux textes d'une même appréciation : l'un sous l'autre, sauf s'il en manque un ou s'ils disent la même chose.
- *  @param {string|undefined} ancien @param {string|undefined} actuel */
-const textesReunis = (ancien, actuel) => [...new Set([ancien, actuel])].filter(Boolean).join("\n");
-/** Deux appréciations d'une même période : aucun texte n'est perdu ; pour le reste, celle du prénom d'aujourd'hui l'emporte.
- *  @param {Appreciation} ancienne @param {Appreciation} actuelle @returns {Appreciation} */
-function appreciationsReunies(ancienne, actuelle) {
-  const disciplines = { ...ancienne.disciplines, ...actuelle.disciplines };
-  for (const discipline of Object.keys(disciplines))
-    disciplines[discipline] = textesReunis(ancienne.disciplines?.[discipline], actuelle.disciplines?.[discipline]);
-  return {
-    ...ancienne,
-    ...actuelle,
-    generale: textesReunis(ancienne.generale, actuelle.generale),
-    disciplines,
-    positionnements: { ...ancienne.positionnements, ...actuelle.positionnements },
-  };
-}
 /** Les résultats où chaque prénom est passé par « remplacer » ; les données d'un élève déjà connu sous son nouveau prénom
  *  sont réunies. @param {DonneesDesResultats} donnees @param {import("../eleves/prenoms-suivis.js").RemplacerPrenom} remplacer
  *  @returns {DonneesDesResultats} */

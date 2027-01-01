@@ -3,6 +3,7 @@
 /* Résultats et Excel (resultats/resultats-excel.js) : ce que Glacis écrit dans le classeur, puis ce qu'il en relit quand
    l'enseignant l'a modifié. Élèves fictifs ; les feuilles sont de simples tableaux de lignes (pas de fichier .xlsx). */
 import "./page-vide.mjs";
+import { changerDeDecoupage } from "../../src/resultats/decoupages.js";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Store } from "../../src/coeur/stockage.js";
 import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
@@ -18,12 +19,17 @@ import "../../src/resultats/appreciations-ecran.js";
 import "../../src/resultats/appreciations-redaction.js";
 import "../../src/resultats/propositions-analyse.js";
 import "../../src/resultats/resultats-excel-lecture.js";
-import { ResultatsExcel, Xlsx } from "../../src/resultats/resultats-excel.js";
+import { ResultatsExcel, saisiesEncoreAVerifier, Xlsx } from "../../src/resultats/resultats-excel.js";
 import { contenuDeGlacis } from "../../src/resultats/resultats-excel-contenu.js";
 import { POURQUOI } from "../../src/resultats/resultats-excel-fusion.js";
 import { feuillesSansLignesVides, REFUS } from "../../src/resultats/resultats-excel-cases.js";
 import { changementsLus, phraseDeRelecture, phrasesDeLImport } from "../../src/resultats/resultats-excel-phrases.js";
-import { feuilleDeLaTrace, suiviDuClasseur } from "../../src/resultats/resultats-excel-trace.js";
+import {
+  feuilleDeLaTrace,
+  jetonDuRepere,
+  suiviDuClasseur,
+  traceDuClasseur,
+} from "../../src/resultats/resultats-excel-trace.js";
 import {
   codesDuClasseur,
   feuilleDAide,
@@ -340,6 +346,62 @@ bloc("feuille Appréciations : générale et par discipline, coupées à la long
   egal(Resultats.appr(1, "Alice").generale.length, LSU_LIM.generale);
   egal(Resultats.appr(1, "Alice").disciplines.maths, "Compte bien.");
   egal(ResultatsExcel.appliquer(feuilles).appr, 0, "relue à l'identique : rien à signaler");
+});
+bloc("un classeur écrit en cinq périodes, relu après le passage en semestres : chaque texte va dans sa période", () => {
+  grille([comp("competenceUne", "maths", "Compter")], {});
+  Resultats.appr(1, "Alice", true).generale = "Écrit en P1.";
+  const feuilles = classeurLu(),
+    lignes = feuilles["Appréciations"],
+    ligneDe = (eleve, periode) => lignes.find(ligne => ligne[0] === eleve && ligne[1] === periode);
+  ligneDe("Alice", "P1")[2] = "Corrigé dans Excel.";
+  ligneDe("Bruno", "P1")[2] = "Ajouté dans Excel.";
+  changerDeDecoupage(Resultats.donnees(), 2);
+  const bilan = ResultatsExcel.appliquer(feuilles);
+  egal([bilan.appr, bilan.refusees.length], [2, 0]);
+  egal(
+    [Resultats.appr("P1", "Alice").generale, Resultats.appr("P1", "Bruno").generale],
+    ["Corrigé dans Excel.", "Ajouté dans Excel."]
+  );
+  egal([Resultats.appr(1, "Alice"), Resultats.appr(1, "Bruno")], [null, null], "le semestre 1 reste vide");
+  const ecrites = classeurLu()
+    ["Appréciations"].slice(1)
+    .map(ligne => ligne[1]);
+  egal([...new Set(ecrites)], ["S1"], "le nouveau classeur ne montre que les semestres");
+});
+bloc(
+  "classeur d'une classe déjà en semestres, écrit par une version d'avant : une correction est prise sans histoire",
+  () => {
+    grille([comp("competenceUne", "maths", "Compter")], {});
+    changerDeDecoupage(Resultats.donnees(), 2);
+    Resultats.appr(1, "Alice", true).generale = "Avant.";
+    Resultats.appr("P1", "Alice", true).disciplines.eps = "Court vite.";
+    const feuilles = classeurLu(),
+      lignes = feuilles["Appréciations"],
+      { cle } = suiviDuClasseur(Resultats.donnees()),
+      { valeurs } = traceDuClasseur(feuilles, cle);
+    const dansLaTrace = colonne => valeurs.has(jetonDuRepere(cle, `appr|1|${colonne}|Alice`));
+    egal([dansLaTrace("g"), dansLaTrace("eps")], [true, false], "le repère d'avant ; un autre découpage n'y est pas");
+    egal(lignes[0].includes("EPS"), false, "ni dans les colonnes");
+    lignes.find(ligne => ligne[0] === "Alice")[2] = "Corrigé.";
+    const bilan = ResultatsExcel.appliquer(feuilles);
+    egal([bilan.appr, bilan.refusees.length, Resultats.appr(1, "Alice").generale], [1, 0, "Corrigé."]);
+  }
+);
+bloc("à vérifier : une appréciation refusée reste celle de sa période après un changement de découpage", () => {
+  grille([comp("competenceUne", "maths", "Compter")], {});
+  Resultats.appr(1, "Alice", true).generale = "Dans Glacis.";
+  const feuilles = classeurLu();
+  feuilles["Appréciations"].find(ligne => ligne[0] === "Alice")[2] = "Dans Excel.";
+  Resultats.appr(1, "Alice", true).generale = "Changé dans Glacis.";
+  const { refusees } = ResultatsExcel.appliquer(feuilles),
+    donnees = Resultats.donnees();
+  egal([refusees.length, refusees[0].decoupage], [1, "P"]);
+  delete refusees[0].decoupage; // comme une version d'avant l'a notée
+  donnees.suiviDuClasseur.aVerifier = refusees;
+  changerDeDecoupage(donnees, 2);
+  Resultats.appr(1, "Alice", true).generale = "Dans Excel.";
+  const [saisie] = saisiesEncoreAVerifier(donnees, donnees.suiviDuClasseur.aVerifier);
+  egal([saisie.lieu, saisie.glacis], ["Appréciation générale · P1", "Changé dans Glacis."]);
 });
 bloc(
   "appréciations : période illisible ou hors du livret, élève inconnu, colonne inconnue : à vérifier, rien ne se perd",

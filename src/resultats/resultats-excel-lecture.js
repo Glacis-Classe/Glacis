@@ -15,6 +15,7 @@ import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { toast } from "../coeur/messages.js";
 import { lireXlsx } from "../coeur/xlsx-lecture.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
+import { lettreDuDecoupage } from "./decoupages.js";
 import {
   ligneDansLaTrace,
   repereSansPrenom,
@@ -55,7 +56,7 @@ import { Resultats } from "./resultats.js";
  *  cases vidées dans Excel et les cases plus récentes dans Glacis (gardées toutes les deux), ce que Glacis n'a pas pris, les cases
  *  où l'enseignant vient de taper autre chose (`corrigees` ; `refusee` : Glacis n'a pas pris cette valeur-là non plus, ou pas en entier), et combien de saisies s'ajoutent à la
  *  liste à vérifier (`nouvelles` ; classeur lié seulement). @typedef {{cases: number, comps: number, nouv: number, appr: number, vides: CaseLue[], gardees: number,
- *    refusees: SaisieAVerifier[], corrigees: {repere: string, refusee?: boolean}[], nouvelles: number, trace: TraceDuClasseur | null,
+ *    refusees: SaisieAVerifier[], corrigees: {cible: string, refusee?: boolean}[], nouvelles: number, trace: TraceDuClasseur | null,
  *    memoire: MemoireDuClasseur | null}} BilanDeLecture */
 /** Ce qu'a donné une case du classeur : la valeur prise dans Glacis, les saisies à vérifier, et si la sienne en est une.
  *  @typedef {{prise?: string, saisies: SaisieAVerifier[], refusee?: boolean}} SuiteDUneCase */
@@ -129,8 +130,10 @@ function refuserUnAutreClasseur(feuilles) {
 /** Une case que Glacis n'a pas prise, telle qu'on la montre à l'enseignant. @param {CaseLue} caseLue
  *  @param {CaseDeGlacis | undefined} caseDeGlacis @param {string} pourquoi @returns {SaisieAVerifier} */
 function saisieDeLaCase(caseLue, caseDeGlacis, pourquoi) {
-  const { repere, eleve, lieu, valeur, vue } = caseLue;
+  const { repere, cible, eleve, lieu, valeur, vue } = caseLue,
+    decoupage = /^appr\|([PTS])/.exec(cible || "")?.[1];
   return {
+    ...(decoupage && { decoupage }),
     eleve,
     lieu: caseDeGlacis?.lieu || lieu,
     excel: vue,
@@ -174,14 +177,14 @@ function comparerLesCases(bilan, cases, { cle, copie, memoire, contenu, aLaMain,
   /** @type {(() => boolean)[]} */
   const aNoter = [];
   for (const caseLue of cases) {
-    const caseDeGlacis = contenu.get(caseLue.repere),
+    const caseDeGlacis = contenu.get(caseLue.cible ?? caseLue.repere),
       actuelle = caseDeGlacis?.valeur || "",
       decision = sortDeLaCase(caseLue, actuelle, memoire, aLaMain),
       { prise, saisies, refusee } = suivreLaDecision(bilan, caseLue, caseDeGlacis, decision);
     bilan.refusees.push(...saisies);
     /* un classeur choisi à la main n'apprend rien sur le classeur lié, même s'il en est une copie */
     if (!copie || !memoire || aLaMain) continue;
-    if (memoire.estCorrigee(caseLue)) bilan.corrigees.push({ repere: caseLue.repere, refusee });
+    if (memoire.estCorrigee(caseLue)) bilan.corrigees.push({ cible: caseLue.cible ?? caseLue.repere, refusee });
     /* les deux côtés disent la même chose sans s'être rien pris : c'est de là que partira le prochain changement */
     const dAccord = decision.sort === "pareil" && quand >= copie.quand && !memoire.montrait(caseLue, actuelle);
     aNoter.push(() => noterLaCase(cle, copie, caseLue, { prise: dAccord ? actuelle : prise, refusee }));
@@ -199,7 +202,7 @@ function rangerLesRefus(fichier, feuilles, bilan) {
     trace = bilan.trace?.verifiee ? bilan.trace : null,
     vieilleCopie = !!trace && ResultatsExcel.estUneVieilleCopie(fichier, trace.marque);
   /* dans une vieille copie, une autre valeur refusée n'est pas une correction : les deux sont à vérifier */
-  const corrigees = bilan.corrigees.filter(({ refusee }) => !refusee || !vieilleCopie).map(({ repere }) => repere);
+  const corrigees = bilan.corrigees.filter(({ refusee }) => !refusee || !vieilleCopie).map(({ cible }) => cible);
   /** De quoi reconnaître la ligne de cette saisie dans ce classeur ; null s'il a été écrit sans elle. @param {SaisieAVerifier} saisie */
   const chercheurDeSaLigne = saisie => {
     const { repere } = ligneDansLaTrace(saisie),
@@ -210,7 +213,7 @@ function rangerLesRefus(fichier, feuilles, bilan) {
   const contenue = (/** @type {SaisieAVerifier} */ saisie) =>
     !!chercheurDeSaLigne(saisie) || !!bilan.memoire?.connait(saisie.empreinte || "");
   const connues = saisiesNonEffacees(
-      saisiesNonCorrigees(suivi.aVerifier, new Set(corrigees), contenue),
+      saisiesNonCorrigees(suivi.aVerifier, new Set(corrigees), contenue, lettreDuDecoupage(donnees)),
       feuilles,
       chercheurDeSaLigne
     ),

@@ -237,7 +237,8 @@ def mots_connus():
 
 def classe_de_demonstration():
     """Les fichiers de la classe de démonstration, par chemin (classe-de-demonstration/LISEZ-MOI.md) : « dossier », la classe
-    telle qu'elle est avant la semaine ; « semaine », pour chaque jour, les fichiers tels qu'ils sont ce soir-là.
+    telle qu'elle est avant la semaine ; « semaine », pour chaque jour, les fichiers tels qu'ils sont ce soir-là ;
+    « coursDouble », par jour, ce qui change quand la classe a deux niveaux.
     Un texte est écrit tel quel, un PDF en base64. « tutorielVivant » : la liste des gestes à faire."""
 
     def contenu(fichier):
@@ -253,6 +254,7 @@ def classe_de_demonstration():
     return {
         "dossier": fichiers(racine / "dossier"),
         "semaine": {jour.name: fichiers(jour) for jour in sorted((racine / "semaine").iterdir())},
+        "coursDouble": {jour.name: fichiers(jour) for jour in sorted((racine / "cours-double").iterdir())},
         "tutorielVivant": json.loads(lire(TUTORIEL_VIVANT)),
     }
 

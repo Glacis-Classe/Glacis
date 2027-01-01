@@ -12,9 +12,10 @@ import { jetonDeLaValeur, jetonDuRepere } from "./resultats-excel-trace.js";
 /** @typedef {import("./resultats-excel-trace.js").CopieSuivie} CopieSuivie */
 /** Une case lue dans le classeur : son repère (ce qu'elle dit de Glacis), sa place (la case elle-même : une feuille recopiée dit deux
  *  fois la même chose), sa valeur comparable (« » : vide), ce qu'on y lit (`vue`) ; `refus` si Glacis ne peut rien en faire (élève
- *  inconnu…), `coupee` : ce que le livret peut garder d'un texte trop long.
+ *  inconnu…), `coupee` : ce que le livret peut garder d'un texte trop long, `cible` : son repère avec la lettre du découpage
+ *  que la ligne nomme.
  *  @typedef {{repere: string, place: string, eleve: string, lieu: string, valeur: string, vue: string, refus?: string,
- *    coupee?: string}} CaseLue */
+ *    coupee?: string, cible?: string}} CaseLue */
 /** Ce qu'on fait d'une case : rien (« pareil » des deux côtés, « garder » celle de Glacis sans rien dire), « prendre » celle du
  *  classeur, garder celle de Glacis et le dire (« vide » : la case a été vidée ; « refuser » : à vérifier). Une case prise peut laisser
  *  à vérifier la valeur qu'elle remplace : `pourquoi` le dit.

@@ -3,7 +3,8 @@
    · DossierMemoire(nom)            : un dossier vide ;
    · dossier.poser(chemin, contenu) : y écrit un fichier (texte ou octets), en créant ses sous-dossiers ;
    · dossier.lire(chemin)           : le texte d'un fichier, ou null s'il n'y est pas ;
-   · dossier.retirer(chemin)        : retire un fichier, s'il y est.
+   · dossier.retirer(chemin)        : retire un fichier, s'il y est ;
+   · dossier.dedoubler()            : continue dans une copie de ses fichiers, et rend de quoi revenir à l'original.
    Couche : haut (accompagnement/). Emploie appli-bureau.js (le type d'un fichier) ; employé par la classe de démonstration
      (classe-de-demonstration.js) et la démonstration (demonstration.js).
    Données : celles qu'on y pose ; rien ne s'écrit sur l'ordinateur ni dans le navigateur.
@@ -164,6 +165,28 @@ class DossierMemoire extends EntreeMemoire {
   retirer(chemin) {
     const fichier = this.fichier(chemin);
     fichier?.parent?.contenu.delete(fichier.name);
+  }
+  /** Les mêmes fichiers, copiés sous un autre parent. @param {DossierMemoire} parent @returns {DossierMemoire["contenu"]} */
+  copieDuContenu(parent) {
+    /** @type {DossierMemoire["contenu"]} */
+    const copie = new Map();
+    for (const [nom, entree] of this.contenu) {
+      if (entree instanceof DossierMemoire) {
+        const sousDossier = new DossierMemoire(nom, parent);
+        sousDossier.contenu = entree.copieDuContenu(sousDossier);
+        copie.set(nom, sousDossier);
+      } else copie.set(nom, Object.assign(new FichierMemoire(nom, parent), { blob: entree.blob, modif: entree.modif }));
+    }
+    return copie;
+  }
+  /** Continue dans une copie de ses fichiers : ce qui s'y écrit ne touche pas l'original. Le dossier reste le même objet,
+   *  celui que Glacis a branché. @returns {() => void} de quoi retrouver l'original */
+  dedoubler() {
+    const original = this.contenu;
+    this.contenu = this.copieDuContenu(this);
+    return () => {
+      this.contenu = original;
+    };
   }
 }
 

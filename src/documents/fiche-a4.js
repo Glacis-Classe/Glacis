@@ -19,6 +19,20 @@ const COULEURS_FICHE_A4 = Object.freeze({
   pied: "#9aa3ad",
 });
 
+/** Les règles d'un document « à suivre ». Une page de fiche a la taille exacte de la feuille et cache ce qui dépasse : c'est
+ *  voulu pour un dessin, mais une longue liste d'élèves y perdrait ses dernières lignes. Ici, le navigateur coupe lui-même
+ *  les pages, entre deux lignes, et répète les titres du tableau. Chaque page garde son orientation ; un navigateur qui ne
+ *  connait pas les pages nommées imprime tout dans la première orientation, sans rien couper. Le millimètre du haut garde
+ *  l'accent d'une majuscule du titre sur sa feuille, le demi-millimètre des côtés le trait du bord d'un tableau. */
+const CSS_A_SUIVRE = [
+  "@page{margin:8mm 12mm}@page feuilleEnPortrait{size:A4 portrait;margin:8mm 12mm}",
+  "@page feuilleEnPaysage{size:A4 landscape;margin:8mm 12mm}",
+  ".pageA4,.pageA4.paysage{display:block;width:auto;height:auto;padding:1mm .5mm 0;overflow:visible;page:feuilleEnPortrait}",
+  ".pageA4.paysage{page:feuilleEnPaysage}",
+  "tr,li,h2,h3{break-inside:avoid}.pageA4Suivie>*>tr{break-inside:auto}h2,h3{break-after:avoid}thead{display:table-header-group}tfoot{display:table-row-group}",
+  ".pageA4Suivie{width:100%;border-collapse:collapse}.pageA4Suivie>*>tr>td{padding:0;border:0}",
+].join("");
+
 /** Outils communs aux fiches de Préparer : page A4, aperçu à l'échelle, impression, réglages de chaque outil. */
 const A4 = {
   /** L'observateur qui ajuste l'aperçu à la taille de la zone. @type {?ResizeObserver} */
@@ -68,6 +82,13 @@ const A4 = {
     const classes = `pageA4${orient === "paysage" ? " paysage" : ""}${taille === "A3" ? " a3" : ""}`;
     return String(html`<section class="${classes}">${html.brut(contenuHtml)}</section>`); // un texte, comme tete()
   },
+  /** Une page dont le contenu peut continuer sur d'autres feuilles : son en-tête revient en haut de chacune, pour que deux feuilles
+   *  d'élèves différents ne se mélangent pas. Pour un document imprimé avec `aSuivre`.
+   *  @param {MorceauHtml} teteHtml @param {MorceauHtml} contenuHtml @returns {string} */
+  pageSuivie(teteHtml, contenuHtml) {
+    const lignes = html`<thead><tr><td>${teteHtml}</td></tr></thead><tbody><tr><td>${contenuHtml}</td></tr></tbody>`;
+    return this.page(html`<table class="pageA4Suivie">${lignes}</table>`);
+  },
   /** aperçu : pages à l'échelle de la zone */
   /** @param {HTMLElement} zone @param {Array<string|object>} pages @param {{orient?: string, css?: string}} [options] */
   apercu(zone, pages, { orient = "portrait", css = "" } = {}) {
@@ -91,7 +112,8 @@ const A4 = {
     this._ro.observe(zone);
   },
   /** si un PDF est demandé (export-pdf.js), le document est préparé sans partir à l'imprimante, puis remis à ExportPdf */
-  /** @param {string} titre @param {Array<string|object>} pages @param {{orient?: string, css?: string, taille?: string}} [options] */
+  /** @param {string} titre @param {Array<string|object>} pages
+   *  @param {{orient?: string, css?: string, taille?: string, aSuivre?: boolean}} [options] */
   imprimer(titre, pages, options) {
     if (!ExportPdf.attente) return this.imprimerFiche(titre, pages, options);
     const avant = window.__sansImpression;
@@ -104,8 +126,9 @@ const A4 = {
     ExportPdf.attente({ document: this.dernier, titre });
   },
   /** Prépare le document d'impression dans un cadre caché et lance l'impression (sauf en mode PDF). */
-  /** @param {string} titre @param {Array<string|object>} pages @param {{orient?: string, css?: string, taille?: string}} [options] */
-  imprimerFiche(titre, pages, { orient = "portrait", css = "", taille = "A4" } = {}) {
+  /** @param {string} titre @param {Array<string|object>} pages @param {{orient?: string, css?: string, taille?: string,
+   *  aSuivre?: boolean}} [options] `aSuivre` : un contenu plus long qu'une feuille continue sur la suivante */
+  imprimerFiche(titre, pages, { orient = "portrait", css = "", taille = "A4", aSuivre = false } = {}) {
     this.oublierLaDerniere();
     const cadre = el("iframe", { id: "feuilleImpressionFiche", title: "Impression" });
     cadre.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
@@ -117,7 +140,8 @@ const A4 = {
       `@page{size:${taille} ${sens};margin:0}html,body{margin:0;padding:0}` +
       ".pageA4{page-break-after:always;break-after:page}.pageA4:last-child{page-break-after:auto;break-after:auto}";
     const pagesHtml = pages.join(""),
-      styleHtml = feuilleDeCharte() + "\n" + this.polices() + this.CSS + css + styleDImpression;
+      styleHtml =
+        feuilleDeCharte() + "\n" + this.polices() + this.CSS + css + styleDImpression + (aSuivre ? CSS_A_SUIVRE : "");
     docImprime.write(
       html`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${titre}</title><style>${html.brut(styleHtml)}</style></head><body>${html.brut(pagesHtml)}</body></html>`
     );

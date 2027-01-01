@@ -2,24 +2,27 @@
    cette semaine. Son dossier est écrit dans classe-de-demonstration/ (dépôt), rangé comme celui d'une vraie classe, et voyage
    compressé dans la page.
    · ClasseDeDemonstration.dossier(instant)         : le dossier en mémoire, tel qu'il est à ce moment de la semaine ;
-   · ClasseDeDemonstration.allerA(dossier, instant) : le même dossier avance (ou recule) jusqu'à un autre moment ;
+   · ClasseDeDemonstration.allerA(dossier, instant) : le même dossier avance (ou recule) jusqu'à un autre moment ; le
+     lundi suivant, la classe a deux niveaux ;
    · ClasseDeDemonstration.jours()                  : les jours d'école de la semaine (« 2026-11-09 »…) ;
    · ClasseDeDemonstration.tutorielVivant()         : la liste des gestes à faire pendant cette semaine.
    Couche : haut (accompagnement/). Emploie dossier-en-memoire.js et page.js (paquetDeLaPage) ; employé par
      demonstration.js, qui montre le ruban et règle l'horloge.
    Données : le paquet « paquet-classe-de-demonstration » de la page (build/construire.py) : « dossier » (la classe avant cette
-     semaine), « semaine » (pour chaque jour, les fichiers tels qu'ils sont ce soir-là) et « tutorielVivant » (la liste des
-     gestes). N'écrit que dans le dossier en mémoire.
+     semaine), « semaine » (pour chaque jour, les fichiers tels qu'ils sont ce soir-là), « coursDouble » (par jour, ce qui change
+     quand la classe a deux niveaux) et « tutorielVivant » (la liste des gestes). N'écrit que dans le dossier en mémoire.
    Accroches : aucune.
    Pourquoi ainsi : une seule version de chaque jour est écrite, celle du soir ; le matin s'en déduit, en ne gardant que
-     ce qui est déjà fini. Et ce que le visiteur a changé lui-même reste, quand il passe au jour suivant. */
+     ce qui est déjà fini. Et ce que le visiteur a changé lui-même reste, quand il passe au jour suivant. La classe à deux
+     niveaux vit dans une copie du dossier : en la quittant, le visiteur retrouve la sienne comme il l'a laissée. */
 import { DossierMemoire } from "./dossier-en-memoire.js";
 import { paquetDeLaPage } from "../coeur/page.js";
 import { minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 
 /** Un fichier du paquet : un texte, ou des octets écrits en base64 (PDF). @typedef {string | {base64: string}} FichierDuPaquet */
-/** Le paquet : le dossier de la classe, par jour les fichiers de ce soir-là, et le tutoriel vivant. @typedef {{dossier:
- *  Record<string, FichierDuPaquet>, semaine: Record<string, Record<string, FichierDuPaquet>>,
+/** Le paquet : le dossier de la classe, par jour les fichiers de ce soir-là, ceux de la classe à deux niveaux, et le
+ *  tutoriel vivant. @typedef {{dossier: Record<string, FichierDuPaquet>, semaine: Record<string, Record<string, FichierDuPaquet>>,
+ *  coursDouble: Record<string, Record<string, string>>,
  *  tutorielVivant: import("./tutoriel-vivant-bulle.js").Tutoriel}} Paquet */
 /** @typedef {import("../eleves/eleves-et-appel.js").FichierDuJour} FichierDuJour */
 /** L'appel d'un jour, matin et après-midi. @typedef {NonNullable<FichierDuJour["appel"]>} AppelDuJour */
@@ -151,6 +154,37 @@ async function poserLeFichierDuMoment(dossier, chemin, instant) {
   if (intact) dossier.poser(chemin, contenuDuFichier(aCeMoment(instant)));
 }
 
+/** Le tableau est effacé d'un jour à l'autre, comme en classe ; les séances enregistrées restent.
+ *  @param {DossierMemoire} dossier */
+async function effacerLeTableau(dossier) {
+  const chemin = "reglages/preferences.json",
+    preferences = await lireJson(dossier, chemin);
+  if (!preferences?.tableau) return;
+  delete preferences.tableau;
+  dossier.poser(chemin, JSON.stringify(preferences, null, 2));
+}
+
+/** Les dossiers où la classe a deux niveaux en ce moment, avec de quoi retrouver la classe d'un seul niveau.
+ *  @type {WeakMap<DossierMemoire, () => void>} */
+const RETOURS_A_UN_NIVEAU = new WeakMap();
+
+/** La classe passe à deux niveaux, dans une copie de son dossier : ce que disent ces fichiers remplace, rubrique par
+ *  rubrique, ce que disaient les siens ; le reste (les prénoms, le calendrier, les documents) ne change pas.
+ *  @param {DossierMemoire} dossier @param {Record<string, string>} fichiers */
+async function passerADeuxNiveaux(dossier, fichiers) {
+  RETOURS_A_UN_NIVEAU.set(dossier, dossier.dedoubler());
+  for (const [chemin, texte] of Object.entries(fichiers)) {
+    const contenu = { ...(await lireJson(dossier, chemin)), ...JSON.parse(texte) };
+    dossier.poser(chemin, JSON.stringify(contenu, null, 2));
+  }
+}
+
+/** La classe retrouve son seul niveau, telle que le visiteur l'a laissée. @param {DossierMemoire} dossier */
+function revenirAUnNiveau(dossier) {
+  RETOURS_A_UN_NIVEAU.get(dossier)?.();
+  RETOURS_A_UN_NIVEAU.delete(dossier);
+}
+
 /** La classe de démonstration : son dossier et le moment de la semaine où il en est. */
 const ClasseDeDemonstration = {
   /** Le dossier de la classe à un moment de sa semaine. @param {Date} instant @returns {Promise<DossierMemoire>} */
@@ -173,12 +207,15 @@ const ClasseDeDemonstration = {
    *  en arrière : ces journées reprennent comme elles étaient).
    *  @param {DossierMemoire} dossier @param {Date} instant @param {{garder?: boolean}} [options] */
   async allerA(dossier, instant, { garder = true } = {}) {
-    const { semaine } = await lePaquet(),
+    const { semaine, coursDouble } = await lePaquet(),
       aujourdhui = texteDeLaDate(instant);
+    revenirAUnNiveau(dossier);
+    await effacerLeTableau(dossier);
     for (const date of Object.keys(semaine)) await poserLeSuivi(dossier, date, instant, garder || date < aujourdhui);
     const autres = new Set(Object.values(semaine).flatMap(fichiers => Object.keys(fichiers)));
     for (const chemin of autres)
       if (!chemin.startsWith("suivi/")) await poserLeFichierDuMoment(dossier, chemin, instant);
+    if (coursDouble[aujourdhui]) await passerADeuxNiveaux(dossier, coursDouble[aujourdhui]);
   },
 };
 

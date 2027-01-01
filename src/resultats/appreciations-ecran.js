@@ -11,7 +11,15 @@
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
+import { autresPeriodesHtml, brancherLesAutresPeriodes } from "./appreciations-autres-periodes.js";
 import { ecrireDansLeChamp, LSU_POS } from "./appreciations.js";
+import {
+  boutonCopierHtml,
+  boutonCopierOuImprimerHtml,
+  brancherCopier,
+  brancherCopierOuImprimer,
+} from "./copier-ou-imprimer.js";
+import { textesDesAutresDecoupages } from "./decoupages.js";
 import { LSU_LIM, Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
@@ -50,6 +58,14 @@ function boutonsTousEleveHtml() {
   const proposer = "Écrire un brouillon dans chaque champ encore vide de cet élève, d'après ses résultats";
   const supprimer = "Supprimer toutes les remarques de cet élève pour cette période (une confirmation est demandée)";
   return boutonsTousHtml(proposer, supprimer);
+}
+/** Ajoute une amorce là où est le curseur, séparée de ses voisins par une espace. @param {HTMLTextAreaElement} zoneTexte @param {string} amorce */
+function insererAuCurseur(zoneTexte, amorce) {
+  const curseur = zoneTexte.selectionStart ?? zoneTexte.value.length,
+    avant = zoneTexte.value.slice(0, curseur),
+    apres = zoneTexte.value.slice(curseur),
+    sep = avant && !/\s$/.test(avant) ? " " : "";
+  ecrireDansLeChamp(zoneTexte, avant + sep + amorce + (apres && !/^\s/.test(apres) ? " " : "") + apres);
 }
 /** Le sélecteur du champ d'appréciation d'un élève (`e`) pour une rubrique (`k`). */
 const selecteurDuChamp = (/** @type {string} */ e, /** @type {string} */ k) =>
@@ -118,6 +134,8 @@ const membresDeLEcranDesAppreciations = {
     if (this.modeAppreciations === "disc") this.apprParDisc(zone, i, discs);
     else this.apprParEleve(zone, i, discs);
     this.lierChamps(zone, i, discs);
+    const eleveAffiche = this.modeAppreciations === "disc" ? null : this.eleve;
+    brancherCopierOuImprimer(elementExige("[data-copier-ou-imprimer]", zone), eleveAffiche, i);
   },
   /* une zone de texte avec son compteur et ses amorces */
   champ({ e, k, i, valeur: valeur = "", titreHtml = "", indication: aide = "" }) {
@@ -135,7 +153,8 @@ const membresDeLEcranDesAppreciations = {
     return html`<div class="resultatsAppreciationChamp${valeur.trim() ? "" : " vide"}"
       data-eleve="${e}" data-cle-appreciation="${k}">${titreHtml ? html`<div class="resultatsAppreciationTitre">${html.brut(titreHtml)}</div>` : ""}
       <textarea maxlength="${max}" rows="${k === "g" ? 4 : 2}" placeholder="${aide}">${valeur}</textarea>
-      <div class="resultatsAppreciationOutils">${proposer}${amorces}<span style="flex:1"></span>${compteur}${supprimer}</div></div>`;
+      <div class="resultatsAppreciationOutils">${proposer}${amorces}<span style="flex:1"></span>${boutonCopierHtml()}${compteur}${supprimer}</div>
+      ${autresPeriodesHtml(textesDesAutresDecoupages(this.donnees(), i, e, k))}</div>`;
   },
   /** Le sélecteur de positionnement d'une discipline (calculé ou choisi) pour un élève. */
   choisirPosition(e, x, i) {
@@ -235,7 +254,8 @@ const membresDeLEcranDesAppreciations = {
     return html`<div class="resultatsAppreciationEntete">${fleches}
         ${marque}
         ${rappel}
-        <span style="flex:1"></span>${periode}${boutonsTousEleveHtml()}</div>`;
+        <span style="flex:1"></span>${boutonCopierOuImprimerHtml()}</div>
+      <div class="resultatsAppreciationEntete">${periode}<span style="flex:1"></span>${boutonsTousEleveHtml()}</div>`;
   },
   /** Une discipline dans l'écran d'un élève : sa réussite, son positionnement et son appréciation. */
   sectionDisciplineHtml(e, discipline, i, appreciation) {
@@ -284,7 +304,7 @@ const membresDeLEcranDesAppreciations = {
     const onglets = html`<button class="${k === "g" ? "on" : ""}" data-discipline-appreciation="g">Appréciation générale</button>${discs.map(ongletDiscipline)}`;
     const titrePage = k === "g" ? "Appréciation générale" : /** @type {Discipline} */ (x).n;
     zone.innerHTML = html`<div class="card resultatsAppreciationCarte"><div class="segmentsDeBoutons resultatsDisciplines">${onglets}</div>
-      <div class="resultatsAppreciationBarre"><span class="small">${titrePage} · ${this.perNom(i)}</span><span style="flex:1"></span>${boutonsTousPageHtml()}</div>
+      <div class="resultatsAppreciationBarre"><span class="small">${titrePage} · ${this.perNom(i)}</span><span style="flex:1"></span>${boutonsTousPageHtml()}${boutonCopierOuImprimerHtml()}</div>
       <table class="resultatsAppreciationTableau"${x ? html` style="--dc:${x.couleur}"` : ""}><tbody>${listeEleves.map(
         eleve => this.ligneParDisciplineHtml(eleve, k, x, i, discs)
       )}</tbody></table></div>`;
@@ -321,6 +341,7 @@ const membresDeLEcranDesAppreciations = {
   },
   /* enregistrement au fil de la frappe ; pastilles d'avancement à jour */
   lierChamps(zone, i, discs) {
+    const periode = this.perNom(i); // celle qu'on a sous les yeux, même si un autre poste change de découpage
     /** Met à jour la pastille d'avancement de l'élève et le compteur de bilans complets. */
     const etat = (/** @type {string} */ e) => {
       zone
@@ -345,7 +366,7 @@ const membresDeLEcranDesAppreciations = {
       zoneTexte.oninput = () => {
         if (!this.encoreUnEleve(e)) return;
         grandirAvecLeTexte(zoneTexte);
-        const appreciation = this.appr(i, e, true);
+        const appreciation = this.appr(periode, e, true);
         if (k === "g") appreciation.generale = zoneTexte.value;
         else appreciation.disciplines[k] = zoneTexte.value;
         compteur.textContent = `${zoneTexte.value.length} / ${max}`;
@@ -373,13 +394,10 @@ const membresDeLEcranDesAppreciations = {
         menu.onchange = evenement => {
           const amorce = /** @type {HTMLInputElement} */ (evenement.target).value;
           /** @type {HTMLInputElement} */ (evenement.target).value = "";
-          if (!amorce) return;
-          const curseur = zoneTexte.selectionStart ?? zoneTexte.value.length,
-            avant = zoneTexte.value.slice(0, curseur),
-            apres = zoneTexte.value.slice(curseur),
-            sep = avant && !/\s$/.test(avant) ? " " : "";
-          ecrireDansLeChamp(zoneTexte, avant + sep + amorce + (apres && !/^\s/.test(apres) ? " " : "") + apres);
+          if (amorce) insererAuCurseur(zoneTexte, amorce);
         };
+      brancherLesAutresPeriodes(zoneChamp, zoneTexte);
+      brancherCopier(elementExige(".resultatsCopier", zoneChamp), zoneTexte);
       elementExige(".resultatsProposer", zoneChamp).onclick = () => this.panneauProposition(zoneChamp, e, k, i);
     });
     zone.querySelectorAll(".resultatsPosition").forEach(etiquette => {
@@ -387,7 +405,7 @@ const membresDeLEcranDesAppreciations = {
         k = /** @type {string} */ (etiquette.dataset.cleAppreciation);
       elementExige("select", etiquette).onchange = evenement => {
         if (!this.encoreUnEleve(e)) return;
-        const appreciation = this.appr(i, e, true);
+        const appreciation = this.appr(periode, e, true);
         if (/** @type {HTMLInputElement} */ (evenement.target).value)
           appreciation.positionnements[k] = /** @type {HTMLInputElement} */ (evenement.target).value;
         else delete appreciation.positionnements[k];

@@ -37,12 +37,13 @@ import { Lanceur } from "../coeur/lanceur.js";
 import { ongletsDansLaBarre } from "../coeur/onglets.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
+import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { declarerVisite, placerVisite } from "../coeur/visites.js";
 import { afficherVue, declarerVue } from "../coeur/vues.js";
 import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 import { bullesResultats } from "./aide.js";
+import { choisirUnDecoupage, oublierLeDecoupageSuppose, rangerLesAppreciations } from "./decoupages.js";
 import { RES_DISC } from "./programme-cp.js";
 import { RES_NIV } from "./programmes-niveaux.js";
 
@@ -55,13 +56,15 @@ import { RES_NIV } from "./programmes-niveaux.js";
  *  périodes calquées sur le livret, langue vivante de la classe (une clé de LANGUES). @typedef {{valeurs: Record<string, number>, seuils: Record<string, number>,
  *  libelles: Record<string, string>, sigles: Record<string, string>, couleurs: Record<string, string>, avecD: boolean,
  *  coef?: boolean, calquer?: boolean, note?: number, langue?: string}} ReglagesDeNotation */
-/** L'appréciation d'un élève pour une période du livret : générale, par discipline, positionnements, rappel « à finir ».
+/** L'appréciation d'un élève pour une période du livret : générale, par discipline, positionnements, rappel « à finir », lettre du
+ *  découpage où elle a été écrite (« P », « T », « S » ; decoupages.js).
  *  @typedef {{generale: string, disciplines: Record<string, string>, positionnements: Record<string, string>,
- *  rappel?: string | null}} Appreciation */
+ *  rappel?: string | null, decoupage?: string}} Appreciation */
 /** Le livret scolaire : le découpage de l'année choisi par l'école (5, 3 ou 2 périodes). @typedef {{nombrePeriodes: number}} LivretLsu */
-/** Les résultats enregistrés (resultats/resultats.json). @typedef {{competences: Competence[],
+/** Les résultats enregistrés (resultats/resultats.json). `semestresSupposes` : deux semestres montrés à une classe neuve, sans
+ *  être un choix : les compétences qu'elle avait alors (decoupages.js). @typedef {{competences: Competence[],
  *  evals: Record<string, Record<string, Evaluation>>, note: number, niveaux: string[] | null,
- *  appr: Record<number, Record<string, Appreciation>>, lsu: LivretLsu, reglages?: ReglagesDeNotation,
+ *  appr: Record<string, Record<string, Appreciation>>, lsu: LivretLsu, semestresSupposes?: string[], reglages?: ReglagesDeNotation,
  *  suiviDuClasseur?: import("./resultats-excel-trace.js").SuiviDuClasseur}} DonneesDesResultats */
 /** Le bilan d'un ensemble de compétences : nombre de codes comptés, réussite (0 à 1), niveau, note.
  *  @typedef {{n: number, pourcentage: number, positionnement: string, note: number}} BilanDeResultats */
@@ -79,7 +82,7 @@ import { RES_NIV } from "./programmes-niveaux.js";
  *    declarerPartie: (partie: object) => void,
  *    vue: string, mode: string, disc: string, per: number, sousVue: string, eleve: string | null,
  *    modeAppreciations: string, perA: number, discA: string, copieDeTravail?: DonneesDesResultats,
- *    versionCopiee?: DonneesDesResultats, ecranPerime: boolean, classeDessinee: string, suivreLeDossier: () => void,
+ *    versionCopiee?: DonneesDesResultats, dossierCopie?: string, ecranPerime: boolean, classeDessinee: string, suivreLeDossier: () => void,
  *    competence: (id: string) => Competence | undefined,
  *    donnees: () => DonneesDesResultats, enregistrer: (donnees: DonneesDesResultats) => void, ecrire: () => void,
  *    id: () => string, discInfo: (k: string) => DisciplineDeResultats, niveaux: () => string[],
@@ -247,10 +250,17 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
    *  abandonnée. */
   donnees() {
     const enregistrees = /** @type {DonneesDesResultats} */ (Store.get("resultats"));
-    if (this.copieDeTravail && this.versionCopiee === enregistrees) return this.copieDeTravail;
+    const enAttente = Dossier.enAttente(),
+      etat = `${enAttente} ${Dossier.donneesLues}`;
+    if (this.copieDeTravail && this.versionCopiee === enregistrees && this.dossierCopie === etat)
+      return this.copieDeTravail;
+    this.dossierCopie = etat;
     this.ecranPerime = !!this.copieDeTravail;
     this.versionCopiee = enregistrees;
-    return (this.copieDeTravail = structuredClone(enregistrees));
+    const copie = structuredClone(enregistrees);
+    choisirUnDecoupage(copie, { enAttente, resultatsLus: Dossier.donneesLues && "resultats" in Store.connus }); // part avec le premier enregistrement ; ouvrir l'écran n'écrit rien
+    rangerLesAppreciations(copie);
+    return (this.copieDeTravail = copie);
   },
   /** Une compétence de la copie de travail (undefined : supprimée entre-temps, ici ou sur un autre poste). */
   competence(id) {
@@ -259,6 +269,8 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
   /** Enregistre les résultats (resultats/resultats.json) tout de suite : seul point d'écriture de ce fichier ; le
    *  classeur lié (resultats/resultats-excel.js) et la configuration de la classe y passent. @param {object} donnees */
   enregistrer(donnees) {
+    const enregistrees = Store.get("resultats");
+    oublierLeDecoupageSuppose(/** @type {DonneesDesResultats} */ (donnees), enregistrees, Dossier.enAttente());
     Store.set("resultats", donnees);
   },
   /** Enregistre la copie de travail, sans attendre ; le classeur Excel suit ensuite. */

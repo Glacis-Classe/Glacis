@@ -115,12 +115,12 @@ const exemplaireOublie = ({ marque, quand, colonnes }) =>
   /** @type {CopieSuivie} */ ({ marque, quand, reprises: {}, refusees: {}, colonnes, oublie: true });
 
 /** La feuille cachée qui porte la trace de ce que Glacis écrit.
- *  @param {{cle: string, marque: string, sigles: [string, string][], contenu: {repere: string, valeur: string}[]}} ecrit la clé, la marque de cet
+ *  @param {{cle: string, marque: string, sigles: [string, string][], contenu: {repere: string, valeur: string, horsDuClasseur?: boolean}[]}} ecrit la clé, la marque de cet
  *    exemplaire, les sigles du jour (sigle, code) et ce qui est écrit, case par case
  *  @returns {FeuilleXlsx} */
 function feuilleDeLaTrace({ cle, marque, sigles, contenu }) {
   const jetons = contenu
-    .filter(({ valeur }) => valeur)
+    .filter(({ valeur, horsDuClasseur }) => valeur && !horsDuClasseur)
     .map(({ repere, valeur }) => jetonDuRepere(cle, repere) + jetonDeLaValeur(cle, repere, valeur));
   const lignesDeJetons = [];
   for (let debut = 0; debut < jetons.length; debut += JETONS_PAR_CASE)

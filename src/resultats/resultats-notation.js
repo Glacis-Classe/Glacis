@@ -1,12 +1,13 @@
 /* La notation de Résultats : ce que vaut chaque code (A, PA, NA, D, Abs), ses sigles et ses couleurs, le niveau qui en
    découle, le bilan d'un élève ou d'une compétence.
    Couche : fonctions (resultats/). Partie de `Resultats` (resultats.js), ajoutée par `declarerPartie`. Emploie
-     coeur/ (page, préférences, stockage), eleves/ (la liste de la classe).
+     coeur/ (page, icônes, palette), eleves/ (la liste de la classe).
    Données : lit `resultats.reglages` par `Resultats.reg()` (resultats.js garde l'unique écriture).
    Accroches : `Resultats.reg`, `sig`, `lib`, `cycle`, `niveau`, `bilanDe`, `tauxComp`, `chip`, `teinte`… ; les réglages
      (reglages-resultats.js), la saisie, les appréciations et le classeur Excel s'en servent.
    Pourquoi ainsi : sortie de resultats.js (plus de 400 lignes de code) ; la notation tient ensemble : tout ce qui
      décide de ce que « 80 % » ou « PA » veut dire. */
+import { svg } from "../coeur/icones.js";
 import { $, el, html } from "../coeur/page.js";
 import { couleurDeCharte } from "../coeur/palette.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
@@ -23,13 +24,20 @@ import { RES_LIB, Resultats } from "./resultats.js";
  *    niveau: (pourcentage: number, reglages?: ReglagesDeNotation) => string,
  *    bilanDe: (eleve: string, competences: Competence[]) => BilanDeResultats | null,
  *    tauxComp: (competence: Competence) => {n: number, pourcentage: number} | null, pourcentageTexte: (taux?: number | null) => string,
- *    noteTxt: (bilan?: Omit<BilanDeResultats, "n"> | null) => string, chip: (code?: string) => string,
+ *    noteTxt: (bilan?: Omit<BilanDeResultats, "n"> | null) => string, chip: (code?: string) => string, niveauAvecSigne: (code: string) => string,
  *    teinte: (taux?: number | null) => string, aideNotation: () => string}} MembresDeLaNotation */
 
 /** Les deux couleurs tirées d'une teinte (du rouge, 0, au vert, 120) selon le taux de réussite. */
 const COULEURS_DU_TAUX = Object.freeze({
   fond: (/** @type {number} */ teinte) => `hsl(${teinte} 70% 90%)`,
   texte: (/** @type {number} */ teinte) => `hsl(${teinte} 70% 26%)`,
+});
+/** Le signe de chaque niveau : rond vide, à moitié plein, plein, étoile (coeur/icones.js). @type {Readonly<Record<string, string>>} */
+const SIGNES_DES_NIVEAUX = Object.freeze({
+  NA: "niveauNonAtteint",
+  PA: "niveauPartiel",
+  A: "niveauAtteint",
+  D: "niveauDepasse",
 });
 /** L'ordre des codes quand on clique sur une case : A, PA, NA, D, Abs, puis vide. */
 const RES_CYCLE = ["A", "PA", "NA", "D", "Abs"];
@@ -158,6 +166,13 @@ const membresDeLaNotation = {
     return code
       ? html`<b class="resultatsPastille" data-code-resultat="${code}" title="${this.lib(code)}">${this.sig(code)}</b>`
       : "";
+  },
+  /** Un niveau qui se lit sans la couleur : un signe par niveau, puis son sigle (bilan, à l'écran et sur le papier). Un sigle
+   *  sans lettre (un visage) est déjà un dessin : il reste seul. */
+  niveauAvecSigne(code) {
+    const sigle = this.sig(code),
+      signe = /\p{L}/u.test(sigle) && SIGNES_DES_NIVEAUX[code];
+    return html`<span class="resultatsNiveauSigne" data-code-resultat="${code}" title="${this.lib(code)}">${signe ? svg(signe) : ""}<b>${sigle}</b></span>`;
   },
   /** La couleur de fond (du rouge au vert) selon un taux de réussite. */
   teinte(taux) {

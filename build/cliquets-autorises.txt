@@ -97,7 +97,7 @@ preparer/structure-ecole-html.js couleur-en-dur-js 2
 preparer/structure-ecole-propositions.js couleur-en-dur-js 1
 preparer/structure-ecole.css bouton 3
 remplacant/edition-remplacant.css bouton 1
-resultats/resultats-bilan.js couleur-en-dur-js 12
+resultats/resultats-bilan.js couleur-en-dur-js 7
 resultats/resultats-couleurs.js couleur-en-dur-js 16
 resultats/resultats-excel-feuilles.js couleur-en-dur-js 2
 resultats/resultats-notation.js couleur-en-dur-js 2

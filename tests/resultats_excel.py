@@ -81,7 +81,7 @@ async def controler_relecture_et_export(page):
         verifier(
             feuille_appreciations["C1"].value == "Appréciation générale"
             and feuille_appreciations["A2"].value == "Alice"
-            and feuille_appreciations["B2"].value in ("P1", "P2"),
+            and feuille_appreciations["B2"].value == "S1",
             "feuille Appréciations mal formée",
         )
         verifier(

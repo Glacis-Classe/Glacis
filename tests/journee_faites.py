@@ -69,6 +69,36 @@ async def controler_une_case_par_activite(page):
     return acts, deuxieme_activite
 
 
+async def controler_la_lecture_du_rapport(page, acts):
+    """Le rapport ouvert garde la hauteur de lecture : rien ne se redessine sans changement, une case cochée non plus ne ramène en haut."""
+    zone = "document.querySelector('#panneau-rapportjour .texteRapport')"
+    # une fenêtre basse, pour que le rapport défile
+    await page.evaluate(
+        f"(() => {{ const zone = {zone}; zone.closest('.panneauEnColonne').style.height = '320px'; zone.scrollTop = 120; window.__zoneLue = zone; }})()"
+    )
+    verifier(await page.evaluate(f"{zone}.scrollTop") == 120, "le rapport défile")
+    await page.wait_for_timeout(2600)  # l'Accueil s'annonce chaque seconde
+    verifier(
+        await page.evaluate(f"{zone} === window.__zoneLue && {zone}.scrollTop") == 120,
+        "sans changement, le rapport ouvert n'est pas redessiné et reste où on le lit",
+    )
+    # la hauteur du corps est posée sur la fenêtre, qui reste quand le rapport se redessine
+    await page.evaluate(
+        f"(() => {{ JourneeFaites.corps.style.height = '320px'; {zone}.closest('.panneauEnColonne').style.height = ''; {zone}.scrollTop = 120; }})()"
+    )
+    avant = await page.evaluate(f"{zone}.scrollTop")
+    await page.evaluate(f"document.querySelector('#rows [data-rang=\"{acts[3]}\"] .caseDeLigneFaite input').click()")
+    await page.wait_for_timeout(1500)
+    verifier(
+        "1 activité faite" in await page.locator("#panneau-rapportjour .texteRapport").inner_text(),
+        "le rapport suit encore la case décochée",
+    )
+    apres = await page.evaluate(f"{zone}.scrollTop")
+    verifier(avant > 0 and apres == avant, f"redessiné, il garde la hauteur de lecture : {avant} puis {apres}")
+    await page.evaluate(f"document.querySelector('#rows [data-rang=\"{acts[3]}\"] .caseDeLigneFaite input').click()")
+    await page.wait_for_timeout(800)
+
+
 async def controler_en_partie_puis_faite(page, acts, deuxieme_activite):
     """Une activité faite en partie : un clic la marque faite."""
     # la case d'une activité en partie : un clic la marque faite
@@ -108,6 +138,7 @@ async def controler_en_partie_puis_faite(page, acts, deuxieme_activite):
         "le rapport ouvert suit la case cochée",
     )
     await page.screenshot(path="rapport-jour.png")
+    await controler_la_lecture_du_rapport(page, acts)
     # rapport de la semaine : mêmes comptes
     sem = await page.evaluate("Rapport.texte(lundiDe(maintenant()))")
     verifier(

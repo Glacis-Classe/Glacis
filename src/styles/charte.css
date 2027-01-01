@@ -55,8 +55,8 @@
   --rf-reduire-survol: #e5a232;
   --rf-reduire-symbole: #6b4500; /* symbole brun sur la pastille miel « réduire » */
   --rf-rouage-survol: #f4f1ea;
-  --rf-ombre-goutte: rgba(10, 20, 40, 0.35);
-  --rf-ombre-goutte-legere: rgba(10, 20, 40, 0.18);
+  --rf-ombre-goutte: color-mix(in srgb, var(--rf-encre) 35%, transparent);
+  --rf-ombre-goutte-legere: color-mix(in srgb, var(--rf-encre) 18%, transparent);
   /* COULEURS D'INTERFACE (23 décembre 2026) : les couleurs que plusieurs feuilles écrivaient chacune de leur côté, nommées
      par leur sens. Prendre celle dont le sens convient, pas la plus proche à l'œil ; la même valeur dans un dessin (une
      centaine verte, un jeton) n'est pas de l'interface et garde sa couleur chez lui. Elles ne changent pas avec le thème. */
@@ -82,6 +82,8 @@
   --rf-case-designee: #f2b705; /* contour jaune d'or de la case désignée (nombre mystère, colonne allumée) */
   --rf-avis: #fff8e1; /* fond crème d'un encadré d'explication ou du mot de l'enseignant */
   --rf-avis-trait: #e9c45a; /* contour doré de cet encadré */
+  --rf-guide: #f9bfd2; /* rose dragée de ce qui guide le visiteur de la démonstration : aucun écran ne l'emploie */
+  --rf-guide-texte: #5c1f3a; /* prune : le texte et le contour posés sur ce rose, lisibles sur tous les fonds */
   --rf-note: #fff8d6; /* papier jaune d'un rappel */
   /* gris des tableaux et des emplacements */
   --rf-contour-case: #9aa3ad; /* contour gris d'une case ou d'un tableau */

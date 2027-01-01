@@ -193,7 +193,7 @@ ${filtresUtiles && Atelier.filtresDeMesFiches(niveaux, doms, aClasser)}`;
 <small>${Atelier.libelle(modele.niveau, modele.domaine, modele.sous)} \
 · ${Atelier.FORMATS[modele.fmt].nom}${pages.length > 1 ? ` · ${pages.length} pages` : ""}</small>\
 ${modele.note ? html`<small class="atelierNote" title="${modele.note}">${modele.note}</small>` : ""}
-          <div class="atelierActions"><button type="button" class="btn actionPrincipale" data-ouvrir-copie="${i}">Ouvrir une \
+          <div class="atelierActions"><button type="button" class="btn actionPrincipale" data-ouvrir-copie="${i}" aria-label="Ouvrir une copie : ${modele.titre}">Ouvrir une \
 copie</button>${vide || Atelier.doc.format !== modele.fmt ? "" : html`<button type="button" class="btn" data-ajouter-fiche="${i}">Ajouter à la suite</button>`}</div></div>`;
       };
       if (recherche)

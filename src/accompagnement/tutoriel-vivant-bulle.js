@@ -13,6 +13,7 @@ import { ADRESSE_VERSION_INSTALLEE } from "../coeur/en-ligne.js";
 import { iconeOutil } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
+import { typographieFrancaise } from "../coeur/temps.js";
 
 /** @typedef {import("./tutoriel-vivant-reussite.js").Geste} Geste */
 /** Un jour de la semaine : son heure et ses titres. @typedef {{date: string, heure: string, nom: string, titre: string}} JourDuTutoriel */
@@ -43,8 +44,8 @@ const classeInventeeHtml = ({ classeInventee: { titre, lignes } }) =>
 /** L'accueil : ce qui attend le visiteur, puis la classe inventée. @param {EtatDeLaBulle} etat */
 const accueilHtml = ({ tutoriel }) => html`<h2 class="tutoTitre">${tutoriel.accueil.titre}</h2>
     <p>${tutoriel.accueil.texte}</p>${classeInventeeHtml(tutoriel)}
-    <div class="tutoBoutons"><button type="button" class="btn actionPrincipale" data-tuto="commencer">Commencer ${tutoriel.jours[0].nom.toLowerCase()}</button>
-      <button type="button" class="btn" data-tuto="replier">Visiter librement</button></div>`;
+    <div class="tutoBoutons"><button type="button" class="btn grand actionPrincipale" data-tuto="commencer">Commencer ${tutoriel.jours[0].nom.toLowerCase()}</button>
+      <button type="button" class="btn grand" data-tuto="replier">Visiter librement</button></div>`;
 
 /** La classe inventée, seule : rouverte depuis le ruban. @param {EtatDeLaBulle} etat */
 const inventeeHtml = ({ tutoriel }) => html`${classeInventeeHtml(tutoriel)}
@@ -53,8 +54,8 @@ const inventeeHtml = ({ tutoriel }) => html`${classeInventeeHtml(tutoriel)}
 /** Installer Glacis (en ligne) ou quitter la démonstration (dans l'application). */
 const sortieHtml = () =>
   EN_LIGNE
-    ? html`<a class="btn actionPrincipale" href="${ADRESSE_VERSION_INSTALLEE}" target="_blank" rel="noopener">Installer Glacis</a>`
-    : html`<button type="button" class="btn actionPrincipale" data-tuto="quitter">Revenir à ma classe</button>`;
+    ? html`<a class="btn grand actionPrincipale" href="${ADRESSE_VERSION_INSTALLEE}" target="_blank" rel="noopener">Installer Glacis</a>`
+    : html`<button type="button" class="btn grand actionPrincipale" data-tuto="quitter">Revenir à ma classe</button>`;
 
 /** La fin de la semaine : tous les tampons. @param {EtatDeLaBulle} etat */
 const finHtml = ({
@@ -62,12 +63,12 @@ const finHtml = ({
   faits,
 }) => html`<h2 class="tutoTitre">${tutoriel.fin.titre}</h2><p>${tutoriel.fin.texte}</p>
     <ul class="tutoTampons">${tutoriel.gestes.map(geste => html`<li>${tamponHtml(geste, faits.has(geste.id))}${geste.titre}</li>`)}</ul>
-    <div class="tutoBoutons">${sortieHtml()}<button type="button" class="btn" data-tuto="replier">Continuer librement</button>
-      <button type="button" class="btn" data-tuto="recommencer">Recommencer</button></div>`;
+    <div class="tutoBoutons">${sortieHtml()}<button type="button" class="btn grand" data-tuto="replier">Continuer librement</button>
+      <button type="button" class="btn grand" data-tuto="recommencer">Recommencer</button></div>`;
 
 /** Le geste à faire : la consigne, où toucher, et de quoi demander ou refuser l'aide. @param {EtatDeLaBulle} etat */
 const aFaireHtml = ({ enCours, aide, guide }) => html`${iconeOutil(enCours.tuile, enCours.icone)}<div>
-    <h3>${enCours.titre}</h3><p>${enCours.consigne}</p>
+    <h3>${enCours.titre}</h3><p>${typographieFrancaise(enCours.consigne)}</p>
     <p class="tutoAide" aria-live="polite">${guide ? aide : ""}</p>
     <div class="tutoBoutons"><button type="button" class="btn" data-tuto="guider" aria-pressed="${guide}">${guide ? "Chercher sans aide" : "Me montrer"}</button>
       <button type="button" class="btn" data-tuto="suivant">Passer</button></div></div>`;
@@ -81,7 +82,7 @@ function reussiHtml({ tutoriel, enCours, faits }) {
   if (toutEstFait) suite = "Terminer la semaine";
   else if (!resteCeJour) suite = `${jour?.nom} est fini : continuer`;
   return html`${tamponHtml(enCours, true)}<div>
-    <h3>${enCours.titre}, c’est fait</h3><p aria-live="polite">${enCours.decouverte}</p>
+    <h3>${enCours.titre}, c’est fait</h3><p aria-live="polite">${typographieFrancaise(enCours.decouverte)}</p>
     <div class="tutoBoutons"><button type="button" class="btn actionPrincipale" data-tuto="suivant">${suite}</button></div></div>`;
 }
 

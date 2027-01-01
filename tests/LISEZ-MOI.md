@@ -94,6 +94,9 @@ lâcher sur une activité, tiers droit, « + » d'un jour) ; « Le jour » garde
 | `liens` | Sites : icône au choix (icône, couleur, lettres) ; réglages allégés ; touches de numération dans l'onglet |
 | `resultats` | Onglet Résultats : compétences (programme, libres, fenêtre d'une colonne), saisie à la souris et au clavier, appréciations, réglages, bilan, impression, Excel |
 | `resultats_excel` | Résultats ↔ classeur Excel lié dans le dossier : écriture à chaque saisie, relecture des modifications faites dans Excel |
+| `resultats_copier` | Copier une appréciation, le bilan d'un élève (texte et mise en forme), les appréciations de la classe en tableau ; bilans imprimés ; rien une fois verrouillé |
+| `resultats_impression` | Impression du bilan des résultats : classe de 24 puis de 34 élèves, sept disciplines ; aucun élève ni aucune compétence coupé, pas de feuille en trop |
+| `resultats_semestres` | Résultats : deux semestres pour une classe neuve, cinq périodes gardées par une classe commencée ; passage en semestres, textes d'avant relus et repris sous le champ, retour aux cinq périodes |
 | `donnees_dossier` | Les données de la classe ne vivent que dans le dossier ; ce qui est fait sans lui y est versé à son retour |
 | `onglets` | Les onglets des Tableaux et des Rituels |
 | `fenetres` | Outils et documents en fenêtres minimales, réduction, témoin des rappels, PDF des fiches |

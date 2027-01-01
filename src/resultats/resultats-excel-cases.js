@@ -8,10 +8,12 @@
    Accroches : aucune.
    Pourquoi ainsi : lire et décider sont deux métiers. Ici, on dit seulement ce que contient chaque case ; ce que Glacis en fait
      est décidé par resultats-excel-fusion.js. */
+import { LSU_DECOUPE } from "./decoupages.js";
 import { RES_DISC } from "./programme-cp.js";
 import { FEUILLE_A_VERIFIER } from "./resultats-excel-a-verifier.js";
 import {
   CHAMPS_DE_COMPETENCE,
+  cibleDuRepere,
   periodesEnTexte,
   repereDAppreciation,
   repereDeCompetence,
@@ -271,6 +273,14 @@ function texteDuLivret(colonne, vue) {
   const limite = colonne === "g" ? LSU_LIM.generale : LSU_LIM.discipline;
   return { valeur: vue, vue, coupee: colonne && vue.length > limite ? vue.slice(0, limite).trim() : undefined };
 }
+/** La période du livret qu'une ligne nomme (« S1 », « Semestre 1 », ou « 1 » : dans le découpage choisi) ; `connue` : elle existe.
+ *  @param {string} ecrite @param {import("./decoupages.js").DecoupageLsu} choisi */
+function periodeLue(ecrite, choisi) {
+  const initiale = ecrite.charAt(0).toUpperCase(),
+    { lettre, periodes } = Object.values(LSU_DECOUPE).find(decoupage => decoupage.lettre === initiale) || choisi,
+    numero = +(ecrite.match(/\d+/)?.[0] || 0);
+  return { lettre, numero, connue: !!periodes[numero - 1] };
+}
 /** Les cases d'une feuille d'appréciations : une ligne par élève et par période du livret.
  *  @param {FeuilleLue} feuille @param {ContexteDeLecture} contexte @returns {CaseSansPlace[]} */
 function casesDesAppreciationsLues({ nom, lignes }, { resultats, listeEleves }) {
@@ -281,16 +291,18 @@ function casesDesAppreciationsLues({ nom, lignes }, { resultats, listeEleves }) 
   return autres.flatMap(ligne => {
     const { eleve, refus: refusDeLEleve } = trouver(ligne[rangEleve]),
       periodeEcrite = texteNormal(ligne[rangPeriode]),
-      periode = +(periodeEcrite.match(/\d+/)?.[0] || 0),
-      refusDeLaPeriode = resultats.decoupe().periodes[periode - 1] ? undefined : REFUS.periode;
+      { lettre, numero, connue } = periodeLue(periodeEcrite, resultats.decoupe()),
+      refusDeLaPeriode = connue ? undefined : REFUS.periode;
     return rangsEcrits(noms, ligne)
       .filter(rang => rang !== rangEleve && rang !== rangPeriode)
       .map(rang => {
         const titreEcrit = noms[rang] || "",
           titre = titreEcrit || `colonne ${ClasseurXlsx.colonne(rang)}`,
-          colonne = colonneAppreciation(titreEcrit);
+          colonne = colonneAppreciation(titreEcrit),
+          repere = repereDAppreciation(numero, colonne || titre, eleve);
         return {
-          repere: repereDAppreciation(periode, colonne || titre, eleve),
+          repere,
+          cible: cibleDuRepere(repere, lettre),
           eleve,
           lieu: `${nom} · ${titre} · ${periodeEcrite || "sans période"}`,
           refus: refusDeLEleve || refusDeLaPeriode || (colonne ? undefined : REFUS.colonne),

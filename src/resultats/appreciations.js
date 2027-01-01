@@ -21,6 +21,7 @@ import { html } from "../coeur/page.js";
 import { dateTexte, maintenant } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
 import { eleves, estUnEleve } from "../eleves/eleves-et-appel.js";
+import { cleDeLaPeriode, lettreDuDecoupage, LSU_DECOUPE, textesDesAutresDecoupages } from "./decoupages.js";
 import { RES_DISC } from "./programme-cp.js";
 import { Resultats } from "./resultats.js";
 
@@ -30,7 +31,7 @@ import { Resultats } from "./resultats.js";
 /** @typedef {import("./resultats.js").Appreciation} Appreciation */
 /** @typedef {import("./resultats.js").LivretLsu} LivretLsu */
 /** @typedef {import("./resultats.js").DonneesDesResultats} Donnees */
-/** Un découpage de l'année dans le livret. @typedef {{lettre: string, n: string, periodes: number[][]}} DecoupageLsu */
+/** @typedef {import("./decoupages.js").DecoupageLsu} DecoupageLsu */
 /** Un champ d'appréciation : « g » (générale) ou la clé d'une discipline, puis l'élève. @typedef {[string, string]} ChampDAppreciation */
 /** Ce que dit la pastille d'un élève : son état (« ok », « mi » ou vide) et son info-bulle. @typedef {{k: string, titre: string}} EtatDEleve */
 /** Les bilans complets d'une période. @typedef {{ok: number, aFinir: number, n: number, texte: string}} CompteurDuLivret */
@@ -40,7 +41,7 @@ import { Resultats } from "./resultats.js";
  *    decoupe: () => DecoupageLsu,
  *    perNom: (i: number) => string,
  *    perLsuDe: (periode: number) => number,
- *    appr: {(i: number, e: string, creer: true): Appreciation, (i: number, e: string, creer?: false): Appreciation | null},
+ *    appr: {(i: number | string, e: string, creer: true): Appreciation, (i: number | string, e: string, creer?: false): Appreciation | null},
  *    compsLsu: (disc: string, i: number) => Competence[],
  *    positionnementCalcule: (e: string, disc: string, i: number) => string,
  *    positionnementRetenu: (e: string, disc: string, i: number) => string,
@@ -50,20 +51,6 @@ import { Resultats } from "./resultats.js";
  *    compteur: (i: number, discs: Discipline[]) => CompteurDuLivret,
  *    complet: (e: string, i: number, discs?: Discipline[]) => {generale: boolean, n: number, ok: boolean}}} MembresDesAppreciations */
 
-/** Les découpages de l'année dans le livret (5 périodes, 3 trimestres, 2 semestres) et les périodes de l'appli (P1 à P5) qui composent chacun. */
-/** @type {Record<number, DecoupageLsu>} */
-const LSU_DECOUPE = {
-  5: { lettre: "P", n: "5 périodes", periodes: [[1], [2], [3], [4], [5]] },
-  3: { lettre: "T", n: "3 trimestres", periodes: [[1, 2], [3], [4, 5]] },
-  2: {
-    lettre: "S",
-    n: "2 semestres",
-    periodes: [
-      [1, 2, 3],
-      [4, 5],
-    ],
-  },
-};
 /** Le positionnement de chaque niveau dans le livret (NA, PA, A, D, non évalué), tel qu'il s'affiche dans les listes. */
 const LSU_POS = {
   NA: "1 · objectifs non atteints",
@@ -101,11 +88,7 @@ function ecrireDansLeChamp(zoneTexte, texte) {
 const membresDesAppreciations = {
   /* ---------- données du livret ---------- */
   lsu() {
-    const donnees = this.donnees();
-    donnees.lsu ||= /** @type {LivretLsu} */ ({});
-    const livret = donnees.lsu;
-    if (!LSU_DECOUPE[livret.nombrePeriodes]) livret.nombrePeriodes = 5;
-    return livret;
+    return this.donnees().lsu;
   },
   decoupe() {
     return LSU_DECOUPE[this.lsu().nombrePeriodes];
@@ -117,18 +100,24 @@ const membresDesAppreciations = {
   perLsuDe(periode) {
     return this.decoupe().periodes.findIndex(groupe => groupe.includes(periode)) + 1;
   },
-  /** Cherche l'appréciation d'un élève pour une période du livret ; `creer` la crée si elle n'existe pas. Pour un prénom qui
-   *  n'est plus celui d'un élève, celle qui est rendue n'entre pas dans les résultats : ce qu'on y écrit s'oublie. */
+  /** Cherche l'appréciation d'un élève pour une période du livret : son numéro, ou son nom (« P1 »), qui la désigne encore si un
+   *  autre poste change de découpage pendant qu'on écrit ; `creer` : c'est pour y écrire, elle est créée si elle n'existe pas et dit
+   *  son découpage. Pour un prénom qui n'est plus celui d'un élève, celle qui est rendue n'entre pas dans les résultats : ce
+   *  qu'on y écrit s'oublie. */
   appr(i, e, creer) {
     const donnees = this.donnees(),
-      existante = donnees.appr?.[i]?.[e] || null;
-    if (existante || !creer) return existante;
+      [, lettre, numero] = /^([PTS])(\d)$/.exec(String(i)) || [],
+      cle = lettre ? cleDeLaPeriode(donnees, lettre, Number(numero)) : i,
+      existante = donnees.appr?.[cle]?.[e] || null;
+    if (!creer) return existante;
+    const decoupage = lettre || lettreDuDecoupage(donnees);
+    if (existante) return Object.assign(existante, { decoupage });
     /** @type {Appreciation} */
-    const nouvelle = { generale: "", disciplines: {}, positionnements: {} };
+    const nouvelle = { generale: "", disciplines: {}, positionnements: {}, decoupage };
     if (!estUnEleve(e)) return nouvelle;
     donnees.appr ||= {};
-    donnees.appr[i] ||= {};
-    return (donnees.appr[i][e] = nouvelle);
+    donnees.appr[cle] ||= {};
+    return (donnees.appr[cle][e] = nouvelle);
   },
   /** Les compétences d'une discipline qui comptent pour la période du livret (celles sans période comptent
    *  toujours). */
@@ -146,7 +135,8 @@ const membresDesAppreciations = {
   positionnementRetenu(e, disc, i) {
     return this.appr(i, e)?.positionnements?.[disc] || this.positionnementCalcule(e, disc, i);
   },
-  /* disciplines du livret pour une période : celles qui ont des compétences, ou déjà une appréciation */
+  /* disciplines du livret pour une période : celles qui ont des compétences, ou déjà une appréciation (dans un autre découpage aussi :
+     elle se relit sous le champ) */
   discsLsu(i) {
     const appreciations = Object.values(this.donnees().appr?.[i] || {});
     return RES_DISC.filter(
@@ -155,7 +145,8 @@ const membresDesAppreciations = {
         appreciations.some(
           appreciation =>
             appreciation.disciplines?.[discipline.k]?.trim() || appreciation.positionnements?.[discipline.k]
-        )
+        ) ||
+        eleves().some(eleve => textesDesAutresDecoupages(this.donnees(), i, eleve, discipline.k).length)
     );
   },
   /* pastille d'un élève : vide = pas fini ; orange = marqué « à finir » par l'enseignant (avec un rappel) ; vert = bilan complet */
@@ -293,4 +284,4 @@ Actions.declarer({
   },
 });
 
-export { LSU_DECOUPE, LSU_POS, ecrireDansLeChamp };
+export { LSU_POS, ecrireDansLeChamp };

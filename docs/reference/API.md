@@ -371,7 +371,7 @@ dossier ; une fois par clé).
 | `TutorielVivant.installer(ruban)`, `.montrer(ecran)`, `.montrerLeJour(date)` | `accompagnement/tutoriel-vivant.js` : la bulle `#tutoVivant` ; écrans `"accueil"`, `"geste"`, `"inventee"`, `"fin"`, `"replie"` |
 | `Demonstration.declarerTutoriels(T)` | le moteur des tutoriels s'inscrit (`AideAssistant`, à son chargement ; lot 12 : la démonstration n'importe plus l'accompagnement) |
 | `Demonstration.quitter()` | message `glacis-demo:quitter` à la page hôte ; seule dans un onglet : retour à la page sans paramètre |
-| `DossierMemoire` (`accompagnement/dossier-en-memoire.js`) | comme un dossier du navigateur : `getDirectoryHandle`, `getFileHandle`, `removeEntry`, `resolve`, `entries/values/keys`, `getFile`, `createWritable` ; en plus : `poser(chemin, contenu)` (texte ou octets), `lire(chemin)`, `retirer(chemin)` |
+| `DossierMemoire` (`accompagnement/dossier-en-memoire.js`) | comme un dossier du navigateur : `getDirectoryHandle`, `getFileHandle`, `removeEntry`, `resolve`, `entries/values/keys`, `getFile`, `createWritable` ; en plus : `poser(chemin, contenu)` (texte ou octets), `lire(chemin)`, `retirer(chemin)`, `dedoubler()` |
 
 Étape interactive d'un tutoriel : `etape.essai = {consigne, zone?, debut?(), fait(depart), faire()}` (`essaiTutoriel(id,
 titre, e)`, en fin de `accompagnement/tutoriels-reglages.js` ; un geste dont le tutoriel n'est pas encore ajouté attend

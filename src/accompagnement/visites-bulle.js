@@ -29,6 +29,7 @@ import { Remplacant } from "../remplacant/mode-remplacant.js";
  *    boutonDemonstrationHtml: (e: EtapeMontree) => string,
  *    brancherBulle: (bulle: HTMLElement, main: HTMLElement, essai: ?Essai | undefined) => void,
  *    guetterEssai: (essai: Essai, rectangle: DOMRect, marge: number, elements: ElementsDeVisite, jeton: number) => void,
+ *    placeAuRepos: (element: Element | null | undefined) => string | null,
  *    placerBulle: (bulle: HTMLElement, rectangle: DOMRect | null | undefined, marge: number) => void,
  *    pointer: (main: HTMLElement, rectangle: DOMRect | null | undefined, e: EtapeMontree) => void}} MembresDeLaBulle */
 
@@ -88,7 +89,7 @@ Tour.declarerPartie(
     },
     /* afficher, 3 : le texte de la bulle (titre, texte, essai possible, boutons) */
     bulleHtml(e, essai, rectangle, trouvee, rang, total) {
-      return html`<div class="visiteTitreVisite">${e.visite} · ${rang} / ${total}</div><h3>${e.titre}</h3>\
+      return html`<div class="visiteTitreVisite" data-etape-visite="${rang}">${e.visite} · ${rang} / ${total}</div><h3>${e.titre}</h3>\
 <p>${html.brut(this.textePictoHtml(/** @type {string} */ (essai ? /** @type {string} */ (e.texte).replace(/\s+(?:Le|Ce) tutoriel ne [^.]*\.\s*$/, "") : e.texte)))}</p>
       ${this.indisponibleHtml(e, rectangle)}
       ${this.detaille && rectangle && trouvee.rang > 0 ? html`<p class="tourRepli">L’élément précis n’est pas affiché pour le moment : la zone qui le contient est mise en évidence.</p>` : ""}
@@ -172,6 +173,13 @@ ${this.essaiPossible(e) ? " Ce geste peut s’essayer pour de vrai dans la class
         $('[data-bouton-visite="faire"]', bulle)?.remove();
         $('[data-bouton-visite="suivant"]', bulle)?.focus({ preventScroll: true });
       }, 200);
+    },
+    /* afficher, 1 : la place de la cible, en texte pour la comparer ; rien si elle n'est pas dessinée, ou si le dock qui la
+       porte est en train de sortir (sur un ordinateur chargé, son mouvement démarre en retard : il parait immobile) */
+    placeAuRepos(element) {
+      if (!element || element.closest("#dockDesOutils")?.getAnimations().length) return null;
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return width >= 2 && height >= 2 ? [left, top, width, height].map(Math.round).join() : null;
     },
     /* afficher, 6 : la bulle sous la cible, sinon au-dessus, sinon à gauche */
     placerBulle(bulle, rectangle, marge) {

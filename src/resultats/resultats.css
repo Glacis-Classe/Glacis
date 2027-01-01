@@ -78,6 +78,23 @@
   background: var(--rs-gris-fond);
   color: var(--rs-gris-texte);
 }
+/* un niveau dans le bilan : son signe et son sigle, sans fond ; la forme du signe suffit en noir et blanc */
+.resultatsNiveauSigne[data-code-resultat] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  background: none;
+  white-space: nowrap;
+}
+.resultatsNiveauSigne b {
+  min-width: 1.6rem;
+  text-align: left;
+  font-weight: 800;
+}
+.resultatsNiveauSigne svg {
+  align-self: center;
+  stroke-width: 3;
+}
 /* grille de saisie */
 .resultatsGrilleCarte {
   flex: 1;
@@ -360,8 +377,16 @@
   font-weight: 700;
   background: var(--soft);
 }
-.resultatsBilanValeur b {
-  margin-right: 0.35rem;
+.resultatsBilanValeur > span {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+}
+.resultatsBilanValeur > span > span:nth-child(2) {
+  min-width: 3.2rem;
+  text-align: right;
 }
 .resultatsLienEleve {
   cursor: pointer;
@@ -406,7 +431,7 @@
   border-left: 5px solid var(--dc);
   padding-left: 0.5rem;
 }
-.resultatsBilanEleveGroupes h3 span {
+.resultatsBilanEleveGroupes h3 > span:first-child {
   flex: 1;
 }
 .resultatsBilanEleveGroupes h3 small {
@@ -474,6 +499,7 @@
 .resultatsBilanBarre i {
   display: block;
   height: 100%;
+  background: var(--muted);
 }
 .resultatsBilanNoms {
   font-size: max(0.9rem, 13px);
@@ -788,6 +814,39 @@
   justify-content: space-between;
   gap: 0.5rem;
   margin-top: 0.2rem;
+}
+.resultatsCopier,
+.resultatsCopierOuImprimer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.resultatsCopier svg,
+.resultatsCopierOuImprimer svg {
+  width: 1rem;
+  height: 1rem;
+}
+.resultatsAppreciationChamp.vide .resultatsCopier {
+  visibility: hidden;
+}
+.menuCopierOuImprimer svg {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.menuCopierOuImprimer b {
+  white-space: normal;
+}
+.resultatsAutresPeriodes {
+  margin-top: 0.3rem;
+  color: var(--muted);
+}
+.resultatsAutresPeriodes summary {
+  cursor: pointer;
+}
+.resultatsAutresPeriodes p {
+  margin: 0.3rem 0;
+  white-space: pre-line;
 }
 .resultatsAmorceChoix {
   font-size: max(0.82rem, 13px);

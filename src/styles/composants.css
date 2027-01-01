@@ -342,7 +342,11 @@
   padding: 0.3rem 1.4rem;
   font-size: var(--rf-t-4);
 }
-/* en étages : un nom, puis un complément dessous (les jours du ruban de la démonstration) */
+/* en étages : un nom, puis un complément dessous (les jours du ruban de la démonstration) ; celui où l'on est a la couleur du guide */
+.btn.surSombre.enEtages.on {
+  background: var(--rf-guide);
+  color: var(--rf-guide-texte);
+}
 .btn.enEtages {
   display: inline-flex;
   flex-direction: column;

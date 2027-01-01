@@ -13,10 +13,11 @@
      et une liste plus récente que lui ne le casse pas : un geste qu'il ne sait pas reconnaître reste caché. */
 
 /** Une preuve : un sélecteur CSS, sous le nom de sa sorte. @typedef {{toucher?: string, voir?: string, apparait?: string}} Preuve */
-/** Une aide : ce qu'il faut toucher, et la phrase qui le dit. @typedef {{cible: string, geste: string}} Aide */
+/** Une aide : ce qu'il faut toucher, et la phrase qui le dit ; apresPreuves : combien de preuves doivent être passées avant
+ *  de la montrer. @typedef {{cible: string, geste: string, apresPreuves?: number}} Aide */
 /** Un geste du tutoriel : ses textes, ses images, les aides du départ à l'arrivée, ses preuves dans l'ordre ; apres :
- *  le geste qui doit être réussi avant lui.
- *  @typedef {{id: string, jour: string, apres?: string, titre: string, consigne: string, decouverte: string, tuile: string,
+ *  le geste qui doit être réussi avant lui ; aVoir : ce que la bulle ne doit pas cacher.
+ *  @typedef {{id: string, jour: string, apres?: string, aVoir?: string, titre: string, consigne: string, decouverte: string, tuile: string,
  *    icone: string, pas: Aide[], reussite: Preuve[]}} Geste */
 /** Ce qu'on voit de la page : l'élément touché répond-il à ce sélecteur, et combien d'éléments y répondent.
  *  @typedef {{touche: (selecteur: string) => boolean, compte: (selecteur: string) => number}} Regard */

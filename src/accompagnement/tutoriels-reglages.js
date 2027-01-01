@@ -52,7 +52,7 @@ AjouterTutoriel.reglages(
     [
       "#resultatsSousOnglets",
       "Choisir la période et la vue",
-      "P1 à P5 choisissent la période. « Par élève » montre tout le bilan d’un élève, « Par discipline » toute la classe pour une discipline. Le compteur indique combien de bilans sont complets.",
+      "S1 et S2 (ou P1 à P5) : la période. « Par élève » montre tout le bilan d’un élève, « Par discipline » toute la classe pour une discipline. Le compteur indique combien de bilans sont complets.",
       null,
       tutoResultats("appr"),
     ],

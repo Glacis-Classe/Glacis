@@ -724,6 +724,61 @@
       ]
     },
     {
+      "id": "fp-ma-45",
+      "titre": "45 de plusieurs façons",
+      "type": "maths",
+      "seance": "1 sur 2",
+      "niveau": "CP",
+      "objectif": "Représenter un même nombre de plusieurs façons, avec des dizaines et des unités.",
+      "competence": "Mathématiques, nombres entiers : associer différentes représentations d'un nombre ; connaitre la valeur des chiffres selon leur position.",
+      "materiel": "Barres de dix et cubes, tableau de numération, ardoises",
+      "aide": "Rester sur 45 et garder les barres sous les yeux ; échanger une dizaine contre dix cubes, un par un.",
+      "plus": "Chercher toutes les façons de faire 45 avec des dizaines et des unités.",
+      "bilan": "",
+      "phases": [
+        {
+          "id": "fp-ma-45-1",
+          "nom": "Rappel",
+          "duree": 5,
+          "modalite": "Collectif",
+          "role": "J'écris 34. Les élèves répondent sur l'ardoise.",
+          "consigne": "Combien de dizaines dans 34 ? Combien d'unités toutes seules ?"
+        },
+        {
+          "id": "fp-ma-45-2",
+          "nom": "Découverte",
+          "duree": 8,
+          "modalite": "Collectif",
+          "role": "J'affiche 45 dans le tableau de numération, avec le matériel à côté.",
+          "consigne": "Voici 45. Comment le dire autrement ?"
+        },
+        {
+          "id": "fp-ma-45-3",
+          "nom": "Manipulation",
+          "duree": 12,
+          "modalite": "Binômes",
+          "role": "Chaque binôme construit 45, puis échange une barre contre dix cubes.",
+          "consigne": "Construis 45, puis casse une dizaine. Est-ce encore 45 ?"
+        },
+        {
+          "id": "fp-ma-45-4",
+          "nom": "Entraînement",
+          "duree": 7,
+          "modalite": "Individuel",
+          "role": "Je passe auprès de ceux qui comptent encore un par un.",
+          "consigne": "Écris 4 dizaines et 5 unités, puis 40 + 5, puis 45."
+        },
+        {
+          "id": "fp-ma-45-5",
+          "nom": "Bilan",
+          "duree": 3,
+          "modalite": "Collectif",
+          "role": "Je garde au tableau deux façons trouvées par la classe.",
+          "consigne": "45, c'est aussi 3 dizaines et 15 unités. Pourquoi ?"
+        }
+      ]
+    },
+    {
       "id": "fp-ma-plan",
       "titre": "Se repérer sur le plan de la classe",
       "type": "maths",

@@ -326,7 +326,7 @@ def ecran_res(titre, vue):
 ECRAN_RES_SAISIE = ecran_res("Résultats › Saisie (ligne d'options)", "saisie")
 F_RES_SAISIE = [
     ("mode", "Évaluer ou organiser", [{"clic": '[data-mode="org"]'}], ["[data-mode]", "[data-disc]"]),
-    ("periode", "Période (toute l'année, P1 à P5)", [{"clic": '[data-per="2"]'}], ["[data-per]"]),
+    ("periode", "Période (toute l'année, S1 et S2, ou P1 à P5)", [{"clic": '[data-per="2"]'}], ["[data-per]"]),
     (
         "depuis-programme",
         "Ajouter des compétences depuis le programme",
@@ -344,8 +344,8 @@ ECRAN_RES_APPR = ecran_res("Résultats › Appréciations (ligne d'options)", "a
 F_RES_APPR = [
     (
         "periode",
-        "Période du livret (P1 à P5)",
-        [{"clic": '[data-periode-appreciation="3"]'}],
+        "Période du livret (S1 et S2, ou P1 à P5)",
+        [{"clic": '[data-periode-appreciation="2"]'}],
         ["[data-periode-appreciation]"],
     ),
     (
@@ -363,7 +363,7 @@ F_RES_BILAN = [
         [{"clic": '[data-sous-vue-resultats="eleve"]'}],
         ["[data-sous-vue-resultats]"],
     ),
-    ("periode", "Période (toute l'année, P1 à P5)", [{"clic": '[data-per="2"]'}], ["[data-per]"]),
+    ("periode", "Période (toute l'année, S1 et S2, ou P1 à P5)", [{"clic": '[data-per="2"]'}], ["[data-per]"]),
     ("note", "Note : aucune, sur 10, sur 20", [{"clic": '[data-note="10"]'}], ["[data-note]"]),
     (
         "imprimer",

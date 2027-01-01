@@ -1,0 +1,199 @@
+{
+  "jours": {
+    "2026-11-16": {
+      "plan": [
+        {
+          "id": "ddou0830",
+          "debut": "08:30",
+          "fin": "08:45",
+          "titre": "Accueil et rituels",
+          "type": "rituel",
+          "compte": "francais",
+          "materiel": "Éphéméride, roue des jours",
+          "contenu": "Objectif : se repérer dans la date.\n1. Accueil (4 min) : chacun range ses affaires et place son étiquette de cantine.\n2. Appel et cantine (3 min).\n3. Date et météo (8 min) : un CP dit la date, un CE1 l'écrit au tableau."
+        },
+        {
+          "id": "ddou0845",
+          "debut": "08:45",
+          "fin": "09:00",
+          "titre": "Calcul mental",
+          "type": "maths",
+          "materiel": "Ardoises",
+          "contenu": "Objectif : calculer vite, chacun à son niveau.\n1. Ardoise (10 min) : une ligne de doubles pour les CP (4 + 4), la même avec des dizaines pour les CE1 (40 + 40).\n2. Comparer (5 min) : qu'est-ce qui se ressemble dans les deux lignes ?"
+        },
+        {
+          "id": "ddou0900",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Lecture : p",
+          "type": "francais",
+          "niveau": "CP",
+          "avec": "CP",
+          "materiel": "Lettres mobiles, ardoises",
+          "diff": "Garder la main devant la bouche pour sentir [p]. Lire une phrase : Papa a vu la poule.",
+          "contenu": "Objectif : lire des syllabes et des mots avec « p ».\n1. Rappel (5 min) : relire « Le chou roule ».\n2. Découverte (10 min) : j'entends [p] dans poule, pas dans boule.\n3. Syllabes (10 min) : pa, pi, pou, pré, apé, avec les lettres mobiles.\n4. Mots (10 min) : papa, poule, épi, lapé ; lire à voix basse, puis à un camarade.\n5. Le geste du « p » (5 min) : je le montre au tableau, chacun le trace en l'air, puis sur l'ardoise."
+        },
+        {
+          "id": "ddou0900ce",
+          "debut": "09:00",
+          "fin": "09:40",
+          "titre": "Conjugaison : avoir au présent",
+          "type": "francais",
+          "niveau": "CE1",
+          "avec": "CP",
+          "materiel": "Cahier de leçons, cahier du jour",
+          "diff": "Garder la leçon ouverte ; écrire une phrase avec nous et une avec vous.",
+          "contenu": "Objectif : conjuguer le verbe avoir au présent.\n1. Je relis la leçon (5 min) : j'ai, tu as, il a, nous avons, vous avez, ils ont.\n2. J'écris dans mon cahier (15 min) : les quatre phrases du tableau.\n3. Je vérifie (5 min) : je compare avec mon voisin.\n4. J'invente (15 min) : trois phrases avec le verbe avoir."
+        },
+        {
+          "id": "ddou0940",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Écriture : s'entrainer au p",
+          "type": "francais",
+          "niveau": "CP",
+          "avec": "CE1",
+          "materiel": "Cahiers d'écriture",
+          "contenu": "Objectif : refaire seul le « p » appris ce matin.\n1. Je repasse (5 min) : trois grands « p » avec le doigt, puis au crayon.\n2. J'écris (15 min) : une ligne de p, une ligne de pi, une ligne de poule.\n3. Je choisis (5 min) : j'entoure mon plus beau « p »."
+        },
+        {
+          "id": "ddou0940ce",
+          "debut": "09:40",
+          "fin": "10:05",
+          "titre": "Dictée : avoir au présent",
+          "type": "francais",
+          "niveau": "CE1",
+          "avec": "CE1",
+          "materiel": "Cahiers du jour",
+          "contenu": "Objectif : écrire sans erreur les formes du verbe avoir.\n1. Correction (8 min) : les quatre phrases, chacun explique une réponse.\n2. Dictée (12 min) : Nous avons un jardin. Les poules ont faim.\n3. Relecture (5 min) : on cherche le verbe, puis son sujet."
+        },
+        {
+          "id": "ddou1005",
+          "debut": "10:05",
+          "fin": "10:20",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "ddou1020",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Maths",
+          "type": "maths",
+          "niveau": "CP",
+          "avec": "CP",
+          "detail": "comparer deux nombres",
+          "materiel": "Barres de dix et cubes",
+          "ressources": [
+            {
+              "type": "doc",
+              "nom": "Comparer et ranger.pdf",
+              "chemin": "documents/Maths/Comparer et ranger.pdf"
+            }
+          ],
+          "contenu": "Objectif : comparer en regardant d'abord les dizaines.\n1. Rappel (5 min) : 23 et 32, lequel est le plus grand ?\n2. Recherche (15 min) : ranger cinq nombres, avec les barres de dix.\n3. Mise en commun (10 min).\n4. Entrainement (15 min) : la fiche « Comparer et ranger »."
+        },
+        {
+          "id": "ddou1020ce",
+          "debut": "10:20",
+          "fin": "11:05",
+          "titre": "Maths",
+          "type": "maths",
+          "niveau": "CE1",
+          "avec": "CP",
+          "detail": "quatre problèmes",
+          "materiel": "Cahier de maths",
+          "contenu": "Objectif : résoudre des problèmes et expliquer sa réponse.\n1. Je lis le problème deux fois (5 min).\n2. Je fais un dessin ou un schéma (15 min).\n3. J'écris le calcul et la réponse (15 min) : une phrase avec l'unité.\n4. Je compare avec mon voisin (10 min)."
+        },
+        {
+          "id": "ddou1105",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Lecture à deux",
+          "type": "francais",
+          "niveau": "CP",
+          "avec": "CE1",
+          "materiel": "Fiche « Le chou roule »",
+          "contenu": "Objectif : lire sans s'arrêter à chaque syllabe.\n1. Je lis (7 min) : « Le chou roule », à mon camarade.\n2. J'écoute (8 min) : mon camarade lit à son tour, je l'aide."
+        },
+        {
+          "id": "ddou1105ce",
+          "debut": "11:05",
+          "fin": "11:20",
+          "titre": "Additions posées",
+          "type": "maths",
+          "niveau": "CE1",
+          "avec": "CE1",
+          "materiel": "Cahier de maths",
+          "contenu": "Objectif : poser une addition en colonnes.\n1. Je pose (10 min) : les unités sous les unités, les dizaines sous les dizaines.\n2. Je vérifie (5 min) : avec les barres de dix."
+        },
+        {
+          "id": "ddou1120",
+          "debut": "11:20",
+          "fin": "11:45",
+          "titre": "Compréhension : La Petite Poule rousse",
+          "type": "francais",
+          "materiel": "Le conte traditionnel",
+          "contenu": "Objectif : comprendre pourquoi les personnages agissent.\n1. Lecture (10 min) : je lis le conte en entier, sans montrer les images.\n2. Échange (10 min) : qui aide la poule ? Pourquoi ?\n3. Trace (5 min) : les CP dessinent le moment préféré, les CE1 écrivent une phrase."
+        },
+        {
+          "id": "ddou1145",
+          "debut": "11:45",
+          "fin": "13:45",
+          "titre": "Pause de midi",
+          "type": "pause"
+        },
+        {
+          "id": "ddou1345",
+          "debut": "13:45",
+          "fin": "13:55",
+          "titre": "Lecture offerte",
+          "type": "francais"
+        },
+        {
+          "id": "ddou1355",
+          "debut": "13:55",
+          "fin": "14:25",
+          "titre": "Anglais : What's the weather like?",
+          "type": "anglais",
+          "materiel": "Quatre images du temps",
+          "contenu": "Objectif : dire le temps qu'il fait.\n1. Rituel (5 min) : Hello! How are you?\n2. Mots nouveaux (10 min) : sunny, rainy, windy, avec les gestes.\n3. Jeu (15 min) : un élève mime, les autres devinent."
+        },
+        {
+          "id": "ddou1425",
+          "debut": "14:25",
+          "fin": "15:10",
+          "titre": "EPS : jeu des balles brulantes",
+          "type": "eps",
+          "lieu": "Cour",
+          "materiel": "Balles en mousse",
+          "contenu": "Objectif : viser juste et se placer.\n1. Échauffement (8 min).\n2. Jeu (27 min) : deux équipes mêlant CP et CE1.\n3. Retour au calme (10 min) : qu'est-ce qui a aidé l'équipe ?"
+        },
+        {
+          "id": "ddou1510",
+          "debut": "15:10",
+          "fin": "15:25",
+          "titre": "Récréation",
+          "type": "pause"
+        },
+        {
+          "id": "ddou1525",
+          "debut": "15:25",
+          "fin": "16:20",
+          "titre": "Arts plastiques : la pluie et le vent",
+          "type": "arts",
+          "materiel": "Encre, pinceaux, feuilles",
+          "contenu": "Objectif : montrer le mouvement avec des lignes.\n1. Regarder (10 min) : deux images de pluie, qu'est-ce qui change ?\n2. Peindre (35 min) : lignes droites, penchées, tourbillons.\n3. Exposer (10 min)."
+        },
+        {
+          "id": "ddou1620",
+          "debut": "16:20",
+          "fin": "16:30",
+          "titre": "Bilan de la journée",
+          "type": "rituel",
+          "compte": "francais"
+        }
+      ]
+    }
+  }
+}

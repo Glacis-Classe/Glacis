@@ -666,18 +666,13 @@
           "id": "cjeu13550",
           "debut": "13:55",
           "fin": "14:30",
-          "titre": "Maths : le plan de la classe",
+          "titre": "Maths : 45 de plusieurs façons",
           "type": "maths",
           "ressources": [
             {
               "type": "fiche",
-              "id": "fp-ma-plan",
-              "nom": "Se repérer sur le plan de la classe"
-            },
-            {
-              "type": "doc",
-              "nom": "Le plan de ma classe.pdf",
-              "chemin": "documents/Maths/Le plan de ma classe.pdf"
+              "id": "fp-ma-45",
+              "nom": "45 de plusieurs façons"
             }
           ]
         },

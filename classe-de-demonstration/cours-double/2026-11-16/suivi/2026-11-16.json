@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-16",
+  "absents": [],
+  "appel": {
+    "matin": {
+      "absents": [],
+      "valide": "2026-11-16T08:38:00"
+    },
+    "apm": null,
+    "motifs": {},
+    "retards": {
+      "matin": [],
+      "apm": []
+    }
+  },
+  "cantine": {
+    "liste": [
+      "Chloé",
+      "Emma",
+      "Farid",
+      "Hugo",
+      "Inès",
+      "Kenza",
+      "Léon",
+      "Nolan",
+      "Rayan",
+      "Rosa",
+      "Théo",
+      "Ulysse",
+      "Yanis"
+    ],
+    "valide": true,
+    "maj": "2026-11-16T08:42:00"
+  },
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "id": "ddou0830",
+        "titre": "Accueil et rituels",
+        "prevu": "8 h 30 – 8 h 45",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "id": "ddou0845",
+        "titre": "Calcul mental",
+        "prevu": "8 h 45 – 9 h 00",
+        "statut": "fait"
+      }
+    ]
+  }
+}

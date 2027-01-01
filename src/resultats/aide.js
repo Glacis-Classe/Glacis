@@ -12,7 +12,7 @@ const BULLES = {
       texte:
         "Évaluer : une grille élèves × compétences. Organiser : la liste des compétences, discipline par discipline.",
     },
-    { sur: "[data-per]", texte: "La période : toute l'année, ou P1 à P5." },
+    { sur: "[data-per]", texte: "La période : toute l'année, ou une seule." },
     {
       sur: "#resultatsDepuisProgramme",
       texte: "Ajoute des compétences depuis les programmes officiels, de la petite section au CM2.",
@@ -25,10 +25,14 @@ const BULLES = {
       sur: "[data-mode-appreciation]",
       texte: "Par élève : toutes ses appréciations. Par discipline : toute la classe, une discipline à la fois.",
     },
+    {
+      sur: "[data-copier-ou-imprimer]",
+      texte: "Copie le bilan de l'élève ou les appréciations de la classe, ou les imprime.",
+    },
   ],
   bilan: [
     { sur: "[data-sous-vue-resultats]", texte: "La classe entière, un seul élève, ou une compétence à la fois." },
-    { sur: "#resultatsSousOnglets [data-per]", texte: "La période : toute l'année, ou P1 à P5." },
+    { sur: "#resultatsSousOnglets [data-per]", texte: "La période : toute l'année, ou une seule." },
     { sur: "[data-note]", texte: "Une note facultative, sur 10 ou sur 20, calculée d'après les réussites." },
     { sur: "#resultatsImprimer", texte: "Imprime le bilan affiché." },
   ],

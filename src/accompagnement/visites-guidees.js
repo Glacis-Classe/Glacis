@@ -406,11 +406,7 @@ const Tour = /** @type {MembresDuTour} */ (
           });
           if (!this.actif || jeton !== this.jeton) return null;
           trouvee = Reperes.trouver(/** @type {string} */ (e.cible));
-          const boite = trouvee.element?.getBoundingClientRect(),
-            sig =
-              boite && boite.width >= 2 && boite.height >= 2
-                ? [boite.left, boite.top, boite.width, boite.height].map(Math.round).join()
-                : null;
+          const sig = this.placeAuRepos(trouvee.element);
           if (sig && sig === avant) {
             if (++stable >= 2 && performance.now() - depart >= min) return trouvee;
           } else stable = 0;

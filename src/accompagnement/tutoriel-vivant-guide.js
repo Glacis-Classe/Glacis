@@ -1,7 +1,9 @@
 /* Le tutoriel vivant, montrer où faire le geste : un halo entoure le prochain bouton à toucher et le suit.
-   · aideDuMoment(aides, retours) : l'aide la plus avancée dont le bouton peut être touché là, tout de suite ;
-   · Halo.poser(element) et Halo.retirer() : le halo ;
-   · nePasCouvrir(bulle, element) : la bulle passe de l'autre côté de l'écran si elle cache ce bouton ;
+   · aideDuMoment(aides, retours, passees) : l'aide la plus avancée dont le bouton peut être touché là, tout de suite ;
+   · elementsDessines(selecteur) : ce qui se voit à l'écran parmi ce qu'il désigne ;
+   · Halo.poser(element, bulle) et Halo.retirer() : le halo, qui s'arrête au bord de la bulle ;
+   · nePasCouvrir(bulle, element, aVoir) : la bulle passe de l'autre côté de l'écran si elle cache ce bouton, ou ce qu'il faut voir ;
+     elle monte s'il le faut ;
    · fermerLesFenetres(aides) : la place nette pour le geste suivant.
    Couche : haut (accompagnement/). Emploie page.js et panneaux.js (socle) ; employé par tutoriel-vivant.js et
      demonstration-ruban.js.
@@ -16,15 +18,15 @@ import { Panneaux } from "../coeur/panneaux.js";
 /** Une aide et son bouton, dans la page. @typedef {{aide: Aide, element: HTMLElement}} AideTrouvee */
 
 /** L'espace entre un bouton et son halo, puis entre la bulle et ce bouton (px). */
-const MARGE_DU_HALO = 5,
+const MARGE_DU_HALO = 7,
   MARGE_DE_LA_BULLE = 12;
 
-/** Vrai si un élément est dessiné et si son milieu se touche : rien n'est posé devant. @param {Element} element */
+/** Vrai si un élément est dessiné et si son milieu se touche : rien n'est posé devant, sauf la bulle, qui se poussera. @param {Element} element */
 function seTouche(element) {
   const { left, top, width, height } = element.getBoundingClientRect();
   if (width < 2 || height < 2) return false;
   const devant = document.elementFromPoint(left + width / 2, top + height / 2);
-  return !!devant && (element === devant || element.contains(devant));
+  return !!devant && (element.contains(devant) || !!devant.closest("#tutoVivant"));
 }
 
 /** Les boutons déjà amenés à l'écran : une seule fois chacun, pour ne pas reprendre la main au visiteur qui fait défiler. */
@@ -39,16 +41,26 @@ function amenerDansSonCadre(element) {
     if (!defile) continue;
     const place = element.getBoundingClientRect(),
       visible = cadre.getBoundingClientRect();
-    if (place.top < visible.top) cadre.scrollTop += place.top - visible.top - MARGE_DE_LA_BULLE;
-    else if (place.bottom > visible.bottom) cadre.scrollTop += place.bottom - visible.bottom + MARGE_DE_LA_BULLE;
+    // au milieu du cadre : le bas de l'écran est à la bulle et au ruban
+    cadre.scrollTop += (place.top + place.bottom - visible.top - visible.bottom) / 2;
     return;
+  }
+}
+
+/** Les éléments dessinés qui répondent à ce sélecteur ; aucun s'il est mal écrit : une liste plus récente que cette page ne
+ *  l'arrête pas. @param {string} selecteur */
+function elementsDessines(selecteur) {
+  try {
+    return [...document.querySelectorAll(selecteur)].filter(element => element.getClientRects().length);
+  } catch {
+    return []; // le geste attend, le reste continue
   }
 }
 
 /** Le bouton d'une aide s'il peut être touché (son cadre défile s'il le faut), sinon rien.
  *  @param {Aide} aide @returns {AideTrouvee | undefined} */
 function trouverLeBouton(aide) {
-  const dessines = [...document.querySelectorAll(aide.cible)].filter(element => element.getClientRects().length),
+  const dessines = elementsDessines(aide.cible),
     element = dessines.find(seTouche);
   if (element) return { aide, element: /** @type {HTMLElement} */ (element) };
   if (!dessines.length) return;
@@ -57,9 +69,10 @@ function trouverLeBouton(aide) {
 }
 
 /** L'aide la plus avancée dont le bouton peut être touché ; à défaut, un retour (fermer la fenêtre, ouvrir le menu).
- *  @param {Aide[]} aides @param {Aide[]} retours @returns {AideTrouvee | undefined} */
-function aideDuMoment(aides, retours) {
-  for (const aide of [...aides].reverse()) {
+ *  passees : combien de preuves du geste sont déjà là.
+ *  @param {Aide[]} aides @param {Aide[]} retours @param {number} [passees] @returns {AideTrouvee | undefined} */
+function aideDuMoment(aides, retours, passees = 0) {
+  for (const aide of aides.filter(({ apresPreuves = 0 }) => apresPreuves <= passees).reverse()) {
     const trouvee = trouverLeBouton(aide);
     if (trouvee) return trouvee;
   }
@@ -69,14 +82,32 @@ function aideDuMoment(aides, retours) {
   }
 }
 
+/** Vrai si deux cadres se touchent, à quelques pixels près. @param {DOMRect} premier @param {DOMRect} second */
+const seTouchent = (premier, second) =>
+  premier.left < second.right + MARGE_DE_LA_BULLE &&
+  second.left < premier.right + MARGE_DE_LA_BULLE &&
+  premier.top < second.bottom + MARGE_DE_LA_BULLE &&
+  second.top < premier.bottom + MARGE_DE_LA_BULLE;
+
+/** La découpe du halo : tout, sauf la bulle quand ils se croisent. Il est au-dessus de tout, et son trait traverserait ce
+ *  qu'on lit. @param {Element} cible @param {Element} bulle */
+function decoupeDeLaBulle(cible, bulle) {
+  const place = cible.getBoundingClientRect(),
+    { left, top, width, height } = bulle.getBoundingClientRect();
+  if (!seTouchent(place, bulle.getBoundingClientRect())) return "none";
+  const [x, y] = [left - place.left + MARGE_DU_HALO, top - place.top + MARGE_DU_HALO],
+    large = innerWidth + innerHeight; // plus grand que l'écran : rien d'autre n'est coupé
+  return `path(evenodd, "M${-large} ${-large}H${2 * large}V${2 * large}H${-large}ZM${x} ${y}h${width}v${height}h${-width}Z")`;
+}
+
 /** Le halo : un seul pour la page, au-dessus de tout, menus et dialogues compris ; les clics le traversent. */
 const Halo = {
   /** @type {HTMLElement | null} */
   element: null,
   /** @type {HTMLElement | null} */
   cible: null,
-  /** Entoure un bouton. @param {HTMLElement} cible */
-  poser(cible) {
+  /** Entoure un bouton ; là où il passerait sur la bulle, il est coupé. @param {HTMLElement} cible @param {HTMLElement} bulle */
+  poser(cible, bulle) {
     const halo = (this.element ??= el("div", { class: "tutoHalo", popover: "manual", "aria-hidden": "true" }));
     if (!halo.isConnected) document.body.append(halo);
     if (cible !== this.cible) {
@@ -91,6 +122,7 @@ const Halo = {
       top: `${top - MARGE_DU_HALO}px`,
       width: `${width + 2 * MARGE_DU_HALO}px`,
       height: `${height + 2 * MARGE_DU_HALO}px`,
+      clipPath: decoupeDeLaBulle(cible, bulle),
     });
   },
   retirer() {
@@ -99,19 +131,22 @@ const Halo = {
   },
 };
 
-/** Vrai si deux cadres se touchent, à quelques pixels près. @param {DOMRect} premier @param {DOMRect} second */
-const seTouchent = (premier, second) =>
-  premier.left < second.right + MARGE_DE_LA_BULLE &&
-  second.left < premier.right + MARGE_DE_LA_BULLE &&
-  premier.top < second.bottom + MARGE_DE_LA_BULLE &&
-  second.top < premier.bottom + MARGE_DE_LA_BULLE;
-
-/** La bulle reste à sa place, à gauche, sauf si elle y cache le bouton à toucher : elle passe alors à droite.
- *  @param {HTMLElement} bulle @param {HTMLElement | undefined} cible */
-function nePasCouvrir(bulle, cible) {
+/** La bulle reste à sa place, à gauche, sauf si elle y cache le bouton à toucher, ou à défaut ce que ce geste donne à voir :
+ *  elle passe alors à droite, au-dessus de ce bouton s'il est en bas, si elle y tient.
+ *  @param {HTMLElement} bulle @param {HTMLElement | undefined} cible @param {Element | null} [aVoir] */
+function nePasCouvrir(bulle, cible, aVoir) {
+  const cache = (/** @type {Element | null | undefined} */ element) =>
+    !!element && seTouchent(bulle.getBoundingClientRect(), element.getBoundingClientRect());
   bulle.classList.remove("bulleDroite");
-  if (cible && seTouchent(bulle.getBoundingClientRect(), cible.getBoundingClientRect()))
-    bulle.classList.add("bulleDroite");
+  bulle.style.bottom = "";
+  const cibleCachee = cache(cible);
+  if (!cibleCachee && !cache(aVoir)) return;
+  bulle.classList.add("bulleDroite");
+  if (!cible || !cache(cible)) return;
+  bulle.style.bottom = `${innerHeight - cible.getBoundingClientRect().top + 2 * MARGE_DE_LA_BULLE}px`;
+  if (bulle.getBoundingClientRect().top >= 0) return;
+  bulle.style.bottom = "";
+  if (!cibleCachee) bulle.classList.remove("bulleDroite");
 }
 
 /** Ferme les fenêtres laissées ouvertes, sauf celle qui sert encore : elle contient un bouton de ces aides.
@@ -121,4 +156,4 @@ function fermerLesFenetres(aides = []) {
     if (!aides.some(({ cible }) => fenetre.querySelector(cible))) Panneaux.fermer(fenetre.id.replace(/^panneau-/, ""));
 }
 
-export { aideDuMoment, Halo, nePasCouvrir, fermerLesFenetres };
+export { elementsDessines, aideDuMoment, Halo, nePasCouvrir, fermerLesFenetres };

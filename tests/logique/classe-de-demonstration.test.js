@@ -31,11 +31,13 @@ const BASE = fichiersDe("dossier/"),
   ELEVES = lire("reglages/eleves.json").liste,
   PREFERENCES = lire("reglages/preferences.json"),
   TUTORIEL = JSON.parse(fs.readFileSync(new URL("tutoriel-vivant.json", RACINE), "utf8"));
-const [LUNDI, MARDI, JEUDI, VENDREDI] = JOURS;
+const [LUNDI, MARDI, JEUDI, VENDREDI] = JOURS,
+  [DEUX_NIVEAUX] = fs.readdirSync(new URL("cours-double/", RACINE)),
+  COURS_DOUBLE = { [DEUX_NIVEAUX]: fichiersDe(`cours-double/${DEUX_NIVEAUX}/`) };
 
 /* le paquet de la page, tel que build/construire.py le range : JSON, compressé, en base64 */
 const paquet = zlib
-    .gzipSync(JSON.stringify({ dossier: BASE, semaine: SEMAINE, tutorielVivant: TUTORIEL }))
+    .gzipSync(JSON.stringify({ dossier: BASE, semaine: SEMAINE, coursDouble: COURS_DOUBLE, tutorielVivant: TUTORIEL }))
     .toString("base64"),
   introuvables = document.getElementById;
 document.getElementById = identifiant =>
@@ -86,8 +88,8 @@ bloc("les étapes d'une fiche de préparation remplissent son créneau, et chaqu
       }
   egal(
     FICHES.filter(fiche => !employees.has(fiche.id)).map(fiche => fiche.titre),
-    [],
-    "fiches sans séance"
+    ["Se repérer sur le plan de la classe"],
+    "fiches sans séance : une seule, gardée en réserve comme dans une vraie classe"
   );
 });
 
@@ -239,3 +241,36 @@ bloc("les métiers de la semaine et « ch » arrivent en leur temps, sauf si le 
   egal(await etudies(), ["a", "p"]);
   egal(VENDREDI, (await ClasseDeDemonstration.jours()).at(-1));
 });
+
+bloc(
+  "la classe à deux niveaux : mêmes élèves, chaque créneau partagé a ses deux activités, et la classe du visiteur revient intacte",
+  async () => {
+    const dossier = await ClasseDeDemonstration.dossier(new Date(`${VENDREDI}T16:45`)),
+      sien = "documents/tableaux/Ma séance.json",
+      lundiSuivant = new Date(`${DEUX_NIVEAUX}T09:35`);
+    dossier.poser(sien, "{}");
+    await ClasseDeDemonstration.allerA(dossier, lundiSuivant);
+    const eleves = await lireDans(dossier, "reglages/eleves.json"),
+      { plan } = (await lireDans(dossier, "cahier-journal/journees.json")).jours[DEUX_NIVEAUX];
+    egal(eleves.niveaux, ["CP", "CE1"]);
+    egal(eleves.liste, ELEVES, "les prénoms ne changent pas");
+    egal(
+      Object.keys(eleves.niveau).filter(nom => !ELEVES.includes(nom)),
+      []
+    );
+    egal(Object.keys(eleves.niveau).length, ELEVES.length / 2, "la moitié de la classe en CE1");
+    egal(
+      plan.filter(({ niveau }) => niveau === "CP").map(({ debut, fin }) => [debut, fin]),
+      plan.filter(({ niveau }) => niveau === "CE1").map(({ debut, fin }) => [debut, fin])
+    );
+    const connues = new Set(plan.map(({ id }) => id));
+    egal(connues.size, plan.length, "deux activités ont le même identifiant");
+    for (const { id } of (await suiviDe(dossier, DEUX_NIVEAUX)).deroule.journal)
+      vrai(connues.has(id), `inconnue : ${id}`);
+    vrai(await dossier.lire(sien), "ce que le visiteur a créé le suit");
+    dossier.poser(sien, '{"change":true}');
+    await ClasseDeDemonstration.allerA(dossier, new Date(`${JEUDI}T12:15`), { garder: false });
+    egal((await lireDans(dossier, "reglages/eleves.json")).niveaux, ["CP"]);
+    egal(await dossier.lire(sien), "{}", "ce qui est fait à deux niveaux y reste");
+  }
+);

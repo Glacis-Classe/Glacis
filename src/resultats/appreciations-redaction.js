@@ -76,6 +76,7 @@ const membresDeLaRedaction = {
       : "?",
   /* marquer un élève « à finir » (pastille orange, avec un rappel facultatif) ou retirer la marque */
   async aFinir(e, i, marquer, demander = true) {
+    const periode = this.perNom(i); // avant la fenêtre : un autre poste peut changer de découpage pendant ce temps
     /** @type {?string} */
     let rappel = "";
     if (marquer && demander) {
@@ -89,7 +90,7 @@ const membresDeLaRedaction = {
       if (rappel == null) return;
     }
     if (!this.encoreUnEleve(e)) return;
-    const appreciation = this.appr(i, e, true); // après la fenêtre : les résultats ont pu changer pendant ce temps
+    const appreciation = this.appr(periode, e, true); // après la fenêtre : les résultats ont pu changer pendant ce temps
     if (marquer) appreciation.rappel = rappel.trim();
     else delete appreciation.rappel;
     this.ecrire();
@@ -145,6 +146,7 @@ const membresDeLaRedaction = {
   },
   /* supprimer toutes les remarques de la page (liste [discipline ou "g", élève]), après confirmation ; positionnements et marques gardés */
   async supprimerRemarques(liste, i, quoi) {
+    const periode = this.perNom(i); // avant la fenêtre, comme plus haut
     const pleins = this.champsSelonRemarque(liste, i, true);
     if (!pleins.length) return toast("Il n'y a aucune remarque à supprimer sur cette page.");
     const combien = pleins.length > 1 ? `les ${pleins.length} remarques` : "la remarque";
@@ -156,7 +158,7 @@ const membresDeLaRedaction = {
     )
       return;
     pleins.forEach(([cle, entree]) => {
-      const appreciation = this.appr(i, entree, true);
+      const appreciation = this.appr(periode, entree, true);
       if (cle === "g") appreciation.generale = "";
       else delete appreciation.disciplines[cle];
     });
@@ -166,6 +168,7 @@ const membresDeLaRedaction = {
   },
   /* brouillons pour tous les champs encore vides d'une liste [discipline ou "g", élève], sauf en vie affective */
   async proposerVides(liste, i) {
+    const periode = this.perNom(i); // avant la fenêtre, comme plus haut
     const sansRemarque = this.champsSelonRemarque(liste, i, false),
       vides = sansRemarque.filter(([cle]) => aUnBrouillon(cle));
     if (!vides.length)
@@ -186,7 +189,7 @@ const membresDeLaRedaction = {
     vides.forEach(([cle, entree]) => {
       const proposition = Propositions.proposer(entree, cle, i);
       if (!proposition) return;
-      const appreciation = this.appr(i, entree, true);
+      const appreciation = this.appr(periode, entree, true);
       if (cle === "g") appreciation.generale = proposition.texte;
       else appreciation.disciplines[cle] = proposition.texte;
       n++;

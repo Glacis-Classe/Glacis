@@ -10,14 +10,15 @@
      ou quand l'élève est effacé. Celle d'un ancien élève attend son retour sans se montrer. Un tableur resté ouvert sur
      l'exemplaire d'avant peut les faire s'ajouter : on ne sait pas laquelle est la dernière, mieux vaut une ligne de trop. */
 import { html } from "../coeur/page.js";
-import { texteNormal } from "./resultats-excel-contenu.js";
+import { cibleDuRepere, texteNormal } from "./resultats-excel-contenu.js";
 
 /** @typedef {import("./resultats-xlsx.js").FeuilleXlsx} FeuilleXlsx */
 /** @typedef {import("./resultats-excel-contenu.js").CaseDeGlacis} CaseDeGlacis */
 /** Une saisie d'Excel que Glacis n'a pas prise ; `dansLaClasse` : l'élève y était quand elle a été notée ; `repere` : celui de sa case,
  *  sans le prénom, qui peut changer ; `empreinte` : celle de sa valeur ; `ancien` : l'élève est parti, voici sa date d'entrée, pour le
- *  reconnaître s'il revient. @typedef {{eleve: string, lieu: string, excel: string, glacis: string, pourquoi: string,
- *    dansLaClasse?: boolean, repere?: string, empreinte?: string, ancien?: string}} SaisieAVerifier */
+ *  reconnaître s'il revient ; `decoupage` : pour une appréciation, la lettre de sa période (absente : le découpage choisi).
+ *  @typedef {{eleve: string, lieu: string, excel: string, glacis: string, pourquoi: string,
+ *    dansLaClasse?: boolean, repere?: string, empreinte?: string, ancien?: string, decoupage?: string}} SaisieAVerifier */
 /** La classe d'aujourd'hui : ses élèves, les anciens, et la date d'entrée de chacun.
  *  @typedef {{presents: string[], anciens: string[], entreeDe: (prenom: string) => string}} ClasseDuJour */
 
@@ -29,8 +30,8 @@ const TITRES = ["Élève", "Où", "Dans Excel", "Dans Glacis", "Pourquoi"];
 const texteDeLaLigne = ({ eleve, lieu, excel }) => JSON.stringify([eleve, lieu, excel].map(texteNormal));
 /** Le repère d'une case sans le prénom de l'élève, qui le termine. @param {{repere: string, eleve: string}} caseLue */
 const repereSansPrenom = ({ repere, eleve }) => repere.slice(0, repere.length - eleve.length);
-/** Le repère de la case dont parle une saisie. @param {SaisieAVerifier} saisie */
-const repereDeSaCase = ({ repere = "", eleve }) => repere + eleve;
+/** La case dont parle une saisie (`cible`). @param {SaisieAVerifier} saisie @param {string} choisi la lettre du découpage choisi */
+const cibleDeSaCase = ({ repere = "", eleve, decoupage }, choisi) => cibleDuRepere(repere + eleve, decoupage || choisi);
 /** Ce qui distingue deux saisies : la même valeur dans la même case ne se note qu'une fois, même si le libellé a changé entre-temps.
  *  @param {SaisieAVerifier} saisie */
 const identiteDeLaSaisie = saisie =>
@@ -66,18 +67,20 @@ function saisieDansLaClasse(saisie, { presents, anciens, entreeDe }) {
   return seMontre(saisie) || ancien === entreeDe(saisie.eleve) ? presente : null;
 }
 /** Les saisies sans celles que l'enseignant a corrigées depuis, dans la même case du classeur : une copie qui ne les a jamais contenues ne
- *  les corrige pas. @param {SaisieAVerifier[]} saisies @param {Set<string>} corrigees les repères des cases où il vient de taper autre
- *  chose @param {(saisie: SaisieAVerifier) => boolean} contenue vrai si ce classeur a contenu cette saisie */
-const saisiesNonCorrigees = (saisies, corrigees, contenue) =>
-  saisies.filter(saisie => !corrigees.has(repereDeSaCase(saisie)) || !contenue(saisie));
+ *  les corrige pas. @param {SaisieAVerifier[]} saisies @param {Set<string>} corrigees les cibles des cases où il vient de taper autre
+ *  chose @param {(saisie: SaisieAVerifier) => boolean} contenue vrai si ce classeur a contenu cette saisie
+ *  @param {string} choisi la lettre du découpage choisi */
+const saisiesNonCorrigees = (saisies, corrigees, contenue, choisi) =>
+  saisies.filter(saisie => !corrigees.has(cibleDeSaCase(saisie, choisi)) || !contenue(saisie));
 
 /** Les saisies qui restent à vérifier, avec ce que Glacis contient maintenant : sans celles qu'il dit lui aussi, ni celles d'un élève
- *  effacé. @param {SaisieAVerifier[]} saisies @param {Map<string, CaseDeGlacis>} contenu @param {ClasseDuJour} classe */
-const saisiesQuiRestent = (saisies, contenu, classe) =>
+ *  effacé. @param {SaisieAVerifier[]} saisies @param {Map<string, CaseDeGlacis>} contenu @param {ClasseDuJour} classe
+ *  @param {string} choisi la lettre du découpage choisi */
+const saisiesQuiRestent = (saisies, contenu, classe, choisi) =>
   saisies
     .flatMap(saisie => saisieDansLaClasse(saisie, classe) ?? [])
     .map(saisie => {
-      const caseDeGlacis = contenu.get(repereDeSaCase(saisie));
+      const caseDeGlacis = contenu.get(cibleDeSaCase(saisie, choisi));
       return caseDeGlacis ? { ...saisie, lieu: caseDeGlacis.lieu, glacis: caseDeGlacis.vue } : saisie;
     })
     .filter(({ excel, glacis }) => excel !== glacis);

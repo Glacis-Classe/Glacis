@@ -354,14 +354,16 @@ outils, sites et documents) et les sites (« Nouveau site », ouverture dans le 
 démonstration » ouvre une classe fictive par-dessus Glacis, le lundi 9 novembre 2026 à 10 h 40 : tout s’y essaie, **rien
 n’est enregistré**, la vraie classe reste intacte dessous. Depuis le 25 décembre 2026, c’est une classe complète : 24 élèves,
 plan de classe, emploi du temps, fiches de préparation, documents, tableaux et rituels liés, résultats. Ruban du bas : les
-quatre jours de la semaine du 9 au 13 novembre, chacun à son heure (lundi 10 h 40, mardi 8 h 35, jeudi 12 h 15, vendredi
-16 h 45, où restent le bilan et les reprises), « À neuf » et « Quitter ». Toucher le titre du ruban dit que la classe est inventée.
-**Tutoriel vivant (25 décembre 2026)** : dix-huit gestes à faire soi-même dans cette classe, du plus simple (lundi) au plus
+jours de la semaine du 9 au 13 novembre, chacun à son heure (lundi 10 h 40, mardi 8 h 35, mercredi 11 novembre, férié, 10 h, jeudi 12 h 15, vendredi
+16 h 45, où restent le bilan et les reprises), la même classe passée à deux niveaux, CP-CE1, le lundi 16 novembre à 9 h 35 ; « À neuf » et « Quitter ». Toucher le titre du ruban dit que la classe est inventée.
+**Tutoriel vivant (25 décembre 2026)** : vingt-sept gestes à faire soi-même dans cette classe, du plus simple (lundi) au plus
 précis (vendredi). Un halo entoure le bouton à toucher, une phrase dit quoi faire, un tampon marque ce qui est réussi, même
 fait dans un autre ordre ou par un autre chemin ; « Chercher sans aide » éteint le halo, « Passer » va au geste suivant. Lundi :
-faire l’appel, ouvrir un document lié, faire une dizaine, valider une séance. Mardi : rituels, minuteur, tirage, groupes.
-Jeudi : la semaine, modifier un créneau, créer une séance, la lier, l’ouvrir. Vendredi : noter une réussite, bilan de la classe,
-fiche de la banque, bilan du jour, rapport du jour. Il s’ouvre d’office dans la version en ligne et, dans Glacis, depuis
+faire l’appel, ouvrir un document lié, demander à l’Assistant, faire une dizaine, valider une séance. Mardi : rituels, minuteur,
+document réduit puis rouvert sur le tableau, tirage, groupes. Mercredi : ajouter une compétence à évaluer, noter une réussite,
+écrire une appréciation, bilan de la classe, choisir les périodes.
+Jeudi : la semaine, modifier un créneau, créer une séance, la lier, l’ouvrir. Vendredi : fiche de la banque,
+séance à revoir, bilan du jour, rapport du jour, modifier l’accueil. CP-CE1 : valider un seul niveau, travail en autonomie. D'un jour à l'autre, le tableau est effacé et « Le jour » revient à la date du jour. Il s’ouvre d’office dans la version en ligne et, dans Glacis, depuis
 **Prise en main › Apprendre en faisant**. Dans cette classe, sept étapes de cinq
 tutoriels (appel, cantine, tirage au sort, minuteur, actions de l’assistant) disent « À vous » : la zone à cliquer est
 dégagée, le geste est attendu puis confirmé ; « Fais-le pour moi » le fait. Dans la vraie classe, ces étapes restent

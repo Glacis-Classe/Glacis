@@ -17,29 +17,38 @@ import { ICONES } from "../../src/coeur/icones.js";
 
 const RACINE = new URL("../../classe-de-demonstration/", import.meta.url),
   LISTE = JSON.parse(fs.readFileSync(new URL("tutoriel-vivant.json", RACINE), "utf8")),
-  { jours, gestes, classeInventee } = LISTE;
+  { jours, gestes, classeInventee } = LISTE,
+  JOURS_DE_CLASSE = fs.readdirSync(new URL("semaine/", RACINE)),
+  DEUX_NIVEAUX = fs.readdirSync(new URL("cours-double/", RACINE)),
+  MERCREDI = "2026-11-11"; // férié : l'enseignant évalue chez lui, aucun fichier du jour
 
-bloc("la liste : les quatre jours de la classe, dans l'ordre, chacun avec son heure et ses gestes", () => {
-  egal(
-    jours.map(jour => jour.date),
-    fs.readdirSync(new URL("semaine/", RACINE)).sort()
-  );
-  for (const { date, heure, nom } of jours) {
-    vrai(/^\d\d:\d\d$/.test(heure), `heure de ${nom} : ${heure}`);
-    vrai(gestes.filter(geste => geste.jour === date).length >= 3, `${nom} n'a presque rien à faire`);
+bloc(
+  "la liste : la semaine, le mercredi férié et la classe à deux niveaux, dans l'ordre, chacun avec son heure et ses gestes",
+  () => {
+    egal(
+      jours.map(jour => jour.date),
+      [...JOURS_DE_CLASSE, MERCREDI, ...DEUX_NIVEAUX].sort()
+    );
+    for (const { date, heure, nom } of jours) {
+      vrai(/^\d\d:\d\d$/.test(heure), `heure de ${nom} : ${heure}`);
+      vrai(
+        gestes.filter(geste => geste.jour === date).length >= (DEUX_NIVEAUX.includes(date) ? 2 : 3),
+        `${nom} n'a presque rien à faire`
+      );
+    }
+    const horloge = fs.readFileSync(new URL("../src/coeur/temps.js", RACINE), "utf8");
+    vrai(
+      horloge.includes(`"${jours[0].date}T${jours[0].heure}"`),
+      "la classe ouvre à l'heure du premier jour (temps.js)"
+    );
+    const rangs = gestes.map(geste => jours.findIndex(jour => jour.date === geste.jour));
+    egal(
+      rangs,
+      [...rangs].sort((premier, second) => premier - second),
+      "les gestes suivent les jours"
+    );
   }
-  const horloge = fs.readFileSync(new URL("../src/coeur/temps.js", RACINE), "utf8");
-  vrai(
-    horloge.includes(`"${jours[0].date}T${jours[0].heure}"`),
-    "la classe ouvre à l'heure du premier jour (temps.js)"
-  );
-  const rangs = gestes.map(geste => jours.findIndex(jour => jour.date === geste.jour));
-  egal(
-    rangs,
-    [...rangs].sort((premier, second) => premier - second),
-    "les gestes suivent les jours"
-  );
-});
+);
 
 bloc("la liste : identifiants uniques, images connues, textes écrits, preuves lisibles", () => {
   egal(new Set(gestes.map(geste => geste.id)).size, gestes.length, "deux gestes ont le même identifiant");

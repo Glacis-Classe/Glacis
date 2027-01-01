@@ -680,9 +680,14 @@ remplacant/reglages-remplacant.js
 remplacant/retour-enseignant.js
 remplacant/trame-notice.js
 resultats/aide.js
+resultats/appreciations-autres-periodes.js
 resultats/appreciations-ecran.js
 resultats/appreciations-redaction.js
 resultats/appreciations.js
+resultats/bilan-de-l-eleve-imprime.js
+resultats/bilan-de-l-eleve.js
+resultats/copier-ou-imprimer.js
+resultats/decoupages.js
 resultats/informations-lsu-retirees.js
 resultats/programme-cp-autres.js
 resultats/programme-cp-francais.js

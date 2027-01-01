@@ -13,11 +13,12 @@
      change ce fichier, pas ce module (classe-de-demonstration/LISEZ-MOI.md). */
 import { ClasseDeDemonstration } from "./classe-de-demonstration.js";
 import { bulleHtml, cransHtml } from "./tutoriel-vivant-bulle.js";
-import { aideDuMoment, fermerLesFenetres, Halo, nePasCouvrir } from "./tutoriel-vivant-guide.js";
+import { aideDuMoment, elementsDessines, fermerLesFenetres, Halo, nePasCouvrir } from "./tutoriel-vivant-guide.js";
 import { gestesConnus, gestesReussis, gesteSuivant, nouvelAvancement } from "./tutoriel-vivant-reussite.js";
 import { ApresGeste } from "../coeur/apres-geste.js";
 import { EN_LIGNE } from "../coeur/edition.js";
 import { el, html } from "../coeur/page.js";
+import { typographieFrancaise } from "../coeur/temps.js";
 
 /** @typedef {import("./tutoriel-vivant-reussite.js").Geste} Geste */
 /** @typedef {import("./tutoriel-vivant-bulle.js").Tutoriel} Tutoriel */
@@ -40,15 +41,6 @@ async function listeACoteDeLaPage() {
   }
 }
 
-/** Combien d'éléments dessinés répondent à ce sélecteur ; aucun s'il est mal écrit. @param {string} selecteur */
-function compte(selecteur) {
-  try {
-    return [...document.querySelectorAll(selecteur)].filter(element => element.getClientRects().length).length;
-  } catch {
-    return 0; // une liste plus récente que cette page : le geste attend, le reste continue
-  }
-}
-
 /** Vrai si l'élément touché, ou l'un de ceux qui le portent, répond à ce sélecteur et n'est pas éteint.
  *  @param {EventTarget | null} touche @param {string} selecteur */
 function repond(touche, selecteur) {
@@ -56,7 +48,7 @@ function repond(touche, selecteur) {
     const element = touche instanceof Element ? touche.closest(selecteur) : null;
     return !!element && !element.matches(":disabled");
   } catch {
-    return false; // sélecteur illisible : voir compte()
+    return false; // sélecteur illisible : voir elementsDessines()
   }
 }
 
@@ -193,7 +185,10 @@ const TutorielVivant = {
     if (!tutoriel || !enCours) return;
     const touches = this._touches;
     this._touches = new Set();
-    const reussis = gestesReussis(tutoriel.gestes, avancement, { compte, touche: selecteur => touches.has(selecteur) });
+    const reussis = gestesReussis(tutoriel.gestes, avancement, {
+      compte: selecteur => elementsDessines(selecteur).length,
+      touche: selecteur => touches.has(selecteur),
+    });
     if (reussis.length) {
       if (this.ecran === "replie") this.enCours = reussis[0];
       this.ruban?.redessiner();
@@ -208,12 +203,12 @@ const TutorielVivant = {
     if (!tutoriel || !enCours || !bulle) return;
     const aGuider =
         this.guide && this.ecran === "geste" && !avancement.faits.has(enCours.id) && !bulle.closest("[inert]"),
-      trouvee = aGuider ? aideDuMoment(enCours.pas, tutoriel.retours) : undefined;
-    this.aide = trouvee?.aide.geste ?? "";
+      trouvee = aGuider ? aideDuMoment(enCours.pas, tutoriel.retours, avancement.rangs.get(enCours.id)) : undefined;
+    this.aide = typographieFrancaise(trouvee?.aide.geste ?? "");
     const phrase = bulle.querySelector(".tutoAide");
     if (phrase && phrase.textContent !== this.aide) phrase.textContent = this.aide;
-    nePasCouvrir(bulle, trouvee?.element);
-    if (trouvee) Halo.poser(trouvee.element);
+    nePasCouvrir(bulle, trouvee?.element, enCours.aVoir ? document.querySelector(enCours.aVoir) : null);
+    if (trouvee) Halo.poser(trouvee.element, bulle);
     else Halo.retirer();
   },
 };

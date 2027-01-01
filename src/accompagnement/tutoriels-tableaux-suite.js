@@ -103,21 +103,6 @@ tutoTab(
   "maths",
   [
     [
-      "@corps.numR",
-      "Adapter le matériel",
-      "« Réglages » ouvre cette fenêtre : « Niveau », « Bande numérique », « Représentation et couleurs », «" +
-        " Sélection et outils du dock » et « Clavier ». Le tableau, la bande et le matériel" +
-        " vont toujours ensemble : ce qu’on change dans l’un change dans les autres.",
-      null,
-      () => {
-        const panneau = $("#panneau-numR");
-        if (panneau) {
-          if (panneau.classList.contains("reduit")) Fenetres.restaurer("numR");
-          else Panneaux.devant(panneau);
-        } else ReglagesNum.ouvrir();
-      },
-    ],
-    [
       "#acPaquet",
       "Faire un paquet",
       "Exemple affiché jusqu’à la fin du tutoriel : une dizaine a été cassée en 10 unités. Avec « Faire un paquet »," +
@@ -180,6 +165,21 @@ tutoTab(
         if (Tableau.plusieursNombres()) return;
         Tableau.poserNombre(47);
         Tableau.ajouterNombre(25);
+      },
+    ],
+    [
+      "@corps.numR",
+      "Adapter le matériel",
+      "« Réglages » ouvre cette fenêtre : « Niveau », « Bande numérique », « Représentation et couleurs », «" +
+        " Sélection et outils du dock » et « Clavier ». Le tableau, la bande et le matériel" +
+        " vont toujours ensemble : ce qu’on change dans l’un change dans les autres.",
+      null,
+      () => {
+        const panneau = $("#panneau-numR");
+        if (panneau) {
+          if (panneau.classList.contains("reduit")) Fenetres.restaurer("numR");
+          else Panneaux.devant(panneau);
+        } else ReglagesNum.ouvrir();
       },
     ],
   ]

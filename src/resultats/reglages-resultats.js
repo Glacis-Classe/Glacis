@@ -16,9 +16,10 @@ import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
+import { Dossier } from "../coeur/stockage.js";
 import { dessinerLeReglage } from "../eleves/ordre-des-prenoms-reglage.js";
 import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
-import { LSU_DECOUPE } from "./appreciations.js";
+import { changerDeDecoupage, LSU_DECOUPE } from "./decoupages.js";
 import { LANGUES } from "./propositions-amorces.js";
 import { COULEURS_CODES_RESULTAT } from "./resultats-couleurs.js";
 import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
@@ -54,6 +55,10 @@ import { RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
  *  @param {ElementDePage} boite @param {string} code @param {string} classeCss @returns {HTMLInputElement} */
 const rgChamp = (boite, code, classeCss) =>
   /** @type {HTMLInputElement} */ ($(`tr[data-code-reglage="${code}"] .${classeCss}`, boite));
+/** La confirmation d'un changement de découpage dit où vont les textes. */
+const CE_QUE_DEVIENNENT_LES_TEXTES =
+  "Les appréciations déjà écrites restent dans leur période : vous les relirez sous chaque champ, pour les reprendre, et elles " +
+  "reviennent si vous revenez au découpage d'avant.";
 /** Le pied de la fenêtre des réglages : valeurs par défaut, annuler, enregistrer. */
 const BOUTONS_DES_REGLAGES = html`<div class="boutonsDialogue"><button class="btn" data-def
   title="Le modèle « Livret scolaire (LSU) »">Valeurs par défaut</button><span style="flex:1"></span><button class="btn"
@@ -104,12 +109,14 @@ const membresDesReglages = {
       reponse.nombrePeriodes !== this.lsu().nombrePeriodes &&
       Object.keys(this.donnees().appr || {}).length &&
       !(await DialogueProtege.confirmer(
-        html`Passer à ${LSU_DECOUPE[reponse.nombrePeriodes].n} ? Les appréciations déjà écrites restent rangées par numéro de période (la 1<sup>re</sup> reste la 1<sup>re</sup>).`,
+        html`Passer à ${LSU_DECOUPE[reponse.nombrePeriodes].n} ? ${CE_QUE_DEVIENNENT_LES_TEXTES}`,
         { ok: "Changer" }
       ))
     )
       reponse.nombrePeriodes = this.lsu().nombrePeriodes;
     const { note: n, nombrePeriodes: nombrePeriodes, ordre, ...reg } = reponse;
+    // ce qu'on vient d'écrire dans le classeur Excel y est encore au nom de l'ancien découpage
+    if (nombrePeriodes !== this.lsu().nombrePeriodes) await this.excel.verifier();
     const donnees = this.donnees(), // après les fenêtres : les résultats ont pu changer pendant ce temps
       livret = this.lsu();
     donnees.reglages = reg;
@@ -118,7 +125,7 @@ const membresDesReglages = {
       this.per = 0;
       this.perA = 0;
     }
-    livret.nombrePeriodes = nombrePeriodes;
+    if (nombrePeriodes !== livret.nombrePeriodes) changerDeDecoupage(donnees, nombrePeriodes);
     this.ecrire();
     if (ordre) OrdreDesPrenoms.enregistrer("resultats", ordre);
     toast("Réglages des résultats enregistrés.");
@@ -204,18 +211,22 @@ const membresDesReglages = {
   },
   /* réglages, partie « Périodes du livret » : découpage, choix de s'en servir partout */
   reglagesPeriodesHtml(reglagesAvant, etat) {
-    const explication = "Le même découpage que celui choisi par l'école dans le LSU.";
+    const enAttente = Dossier.enAttente(), // le découpage du dossier n'est pas connu : en choisir un le remplacerait sans le dire
+      explication = enAttente
+        ? "Le dossier de la classe n'est pas là : le découpage se change à son retour."
+        : "Le même découpage que celui choisi par l'école dans le LSU.";
     const decoupages = Object.entries(LSU_DECOUPE)
       .sort((premier, second) => Number(second[0]) - Number(premier[0]))
       .map(
         ([cle, decoupe]) =>
-          html`<button class="${+cle === etat.nombrePeriodes ? "on" : ""}" data-nombre-periodes="${cle}">${decoupe.n}</button>`
+          html`<button class="${+cle === etat.nombrePeriodes ? "on" : ""}" data-nombre-periodes="${cle}"${enAttente ? html` disabled` : ""}>${decoupe.n}</button>`
       );
     const caseCalquer = html`<input type="checkbox" id="resultatsReglagesCalquer"${reglagesAvant.calquer ? html` checked` : ""}>`;
     return html`<fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">${explication}</p>
         <div class="segmentsDeBoutons" id="livretNombrePeriodes">${decoupages}</div>
         <label class="resultatsChampCoche"
-          id="reglagePeriodesCalendrier">${caseCalquer} Utiliser aussi ces périodes dans la Saisie et le Bilan <span class="small">(T1, T2… au lieu de P1 à P5)</span></label></fieldset>`;
+          id="reglagePeriodesCalendrier">${caseCalquer} Utiliser aussi ces périodes dans la Saisie et le Bilan
+          <span class="small">(S1 et S2, ou T1 à T3, au lieu de P1 à P5)</span></label></fieldset>`;
   },
   /* réglages, partie « Langue vivante » : la langue que la classe apprend */
   reglagesLangueHtml(reglagesAvant) {
@@ -342,6 +353,9 @@ const membresDesReglages = {
       bouton =>
         (bouton.onclick = () => {
           if (+(/** @type {string} */ (bouton.dataset.nombrePeriodes)) === etat.nombrePeriodes) return;
+          // une classe qui quitte les cinq périodes voit les nouvelles partout ; la case reste libre
+          if (etat.nombrePeriodes === 5 && this.lsu().nombrePeriodes === 5)
+            /** @type {HTMLInputElement} */ (elementExige("#resultatsReglagesCalquer", boite)).checked = true;
           etat.nombrePeriodes = +(/** @type {string} */ (bouton.dataset.nombrePeriodes));
           boite
             .querySelectorAll("[data-nombre-periodes]")

@@ -1,9 +1,9 @@
-/* Le ruban de la démonstration, en bas de l'écran : les quatre jours de la semaine, chacun à son heure et avec ses gestes à
+/* Le ruban de la démonstration, en bas de l'écran : les cinq jours de la semaine et la classe à deux niveaux, chacun à son heure et avec ses gestes à
    faire, « à neuf », et la sortie. Il change le jour de la classe de démonstration sans recharger la page : ce que le
    visiteur a préparé ou noté reste. Au-dessus de lui, la bulle du tutoriel vivant.
    · poserLeRuban({ quitter }) : pose le ruban et le tutoriel, une fois, dans la page de démonstration.
    Couche : haut (accompagnement/). Emploie tutoriel-vivant.js (les jours, leurs heures, leurs gestes), la classe de
-     démonstration (les fichiers d'un moment), le stockage (relire le dossier) et l'horloge du socle ; employé par
+     démonstration (les fichiers d'un moment), Préparer (revenir au jour), le stockage (relire le dossier) et l'horloge du socle ; employé par
      demonstration.js.
    Données : aucune en propre ; fait avancer le dossier en mémoire de la classe.
    Accroches : aucune.
@@ -28,6 +28,7 @@ import {
 } from "../coeur/temps.js";
 import { VERSION_APPLI } from "../coeur/version.js";
 import { montrerJournee } from "../coeur/vues.js";
+import { Preparer } from "../preparer/preparer.js";
 
 /** @typedef {import("./tutoriel-vivant-bulle.js").JourDuTutoriel} JourDuTutoriel */
 
@@ -45,6 +46,7 @@ async function allerA({ date, heure }) {
   await ClasseDeDemonstration.allerA(dossier, instant, { garder: instant > maintenant() });
   reglerLHorloge(instant);
   Store.oublierLesJours();
+  Preparer.oublierLeJour(); // « Le jour » s'ouvre sur la nouvelle date, pas sur celle que le visiteur vient de quitter
   await Dossier.recharger({ enSilence: true });
   montrerJournee();
 }

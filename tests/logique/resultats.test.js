@@ -132,7 +132,7 @@ bloc("périodes du livret : 5 périodes, 3 trimestres, 2 semestres", () => {
     [1, 2, 3, 4, 5].map(periode => Resultats.perLsuDe(periode)),
     [1, 1, 1, 2, 2]
   );
-  Resultats.donnees().lsu.nombrePeriodes = 4;
+  Store.memoire.resultats = { ...Store.memoire.resultats, lsu: { nombrePeriodes: 4 } };
   egal(Resultats.decoupe().n, "5 périodes", "découpage inconnu : 5 périodes");
 });
 bloc("disciplines du livret : celles qui ont des compétences", () => {

@@ -16821,7 +16821,7 @@
  "res-appr.bulles": {
   "dialogues": [],
   "ecran": {
-   "actifs": "P2|Par élève",
+   "actifs": "S1|Par élève",
    "fenetres": 0,
    "mode": "eval",
    "periode": 0,
@@ -16837,7 +16837,7 @@
  "res-appr.periode": {
   "dialogues": [],
   "ecran": {
-   "actifs": "P3|Par élève",
+   "actifs": "S2|Par élève",
    "fenetres": 0,
    "mode": "eval",
    "periode": 0,
@@ -16852,7 +16852,7 @@
  "res-appr.regroupement": {
   "dialogues": [],
   "ecran": {
-   "actifs": "P2|Par discipline",
+   "actifs": "S1|Par discipline",
    "fenetres": 0,
    "mode": "eval",
    "periode": 0,
@@ -16913,7 +16913,7 @@
  "res-bilan.periode": {
   "dialogues": [],
   "ecran": {
-   "actifs": "La classe|P2|aucune",
+   "actifs": "La classe|S2|aucune",
    "fenetres": 0,
    "mode": "eval",
    "periode": 2,
@@ -17008,7 +17008,7 @@
  "res-saisie.periode": {
   "dialogues": [],
   "ecran": {
-   "actifs": "Évaluer|Français|P2",
+   "actifs": "Évaluer|Français|S2",
    "fenetres": 0,
    "mode": "eval",
    "periode": 2,

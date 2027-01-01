@@ -42,12 +42,15 @@ La page est au centre ; les éléments à poser sont à gauche ; les réglages d
   titre d'une colonne ouvre la compétence (libellé, domaine, périodes, lien au programme, ordre, suppression).
 - **Organiser** : la liste des compétences, discipline par discipline.
 - On ajoute des compétences **Depuis le programme** (de la petite section au CM2) ou **libres**, avec vos mots. Elles
-  deviennent les colonnes de la grille. Le choix de la **discipline** et de la **période** (Toute l'année, P1 à P5)
+  deviennent les colonnes de la grille. Le choix de la **discipline** et de la **période** (Toute l'année, S1 et S2, ou P1 à P5)
   filtre la grille.
 
 ### Appréciations
 
-Une appréciation **générale** et une par **discipline**, pour chaque élève et chaque période. On écrit élève par élève,
+Une appréciation **générale** et une par **discipline**, pour chaque élève et chaque période. Une classe neuve est en
+**deux semestres** ; une classe déjà commencée garde ses périodes. Le **rouage** change ce découpage (deux semestres, trois
+trimestres ou cinq périodes) à tout moment : chaque texte reste dans la période où il a été écrit. Sous le champ du semestre 1,
+**Déjà écrit : P1, P2, P3** les montre, et **Reprendre** les ajoute au champ. On écrit élève par élève,
 ou discipline par discipline pour toute la classe. Le **positionnement** de chaque discipline est calculé d'après la
 grille et peut être corrigé. Glacis n'envoie rien au livret scolaire unique (LSU) : on y recopie ses textes.
 
@@ -67,10 +70,22 @@ grille et peut être corrigé. Glacis n'envoie rien au livret scolaire unique (L
 
 Un texte qui ne tient pas dans le champ n'est pas coupé : Glacis dit de combien il dépasse.
 
+**Copier**, sous chaque champ, prend son texte pour le coller dans le livret. Le menu **Copier ou imprimer** va plus loin :
+
+- **Copier le bilan** d'un élève : les disciplines, ce qui a été évalué et vos textes, à coller dans un courriel ou un document.
+- **Copier les appréciations de la classe** : un tableau, une ligne par élève, à coller dans un traitement de texte ou un tableur.
+- **Imprimer le bilan** d'un élève, ou **les bilans de la classe** : une page A4 par élève, avec la place de deux signatures. Un texte
+  très long continue sur une seconde feuille.
+
+Ce bilan est fait pour la famille : le positionnement est celui que vous avez retenu, sans pourcentage. Ce n'est pas le livret
+scolaire officiel. Ce qui est copié reste dans le presse-papiers de l'ordinateur jusqu'à la copie suivante.
+
 ### Bilan
 
 Le bilan est **par discipline et par élève** : taux de réussite, positionnement, note facultative sur 10 ou 20, fiche
-de chaque élève avec ses appréciations, et **groupes de besoin** par compétence. On peut l'imprimer.
+de chaque élève avec ses appréciations, et **groupes de besoin** par compétence. Chaque niveau a son signe : rond vide (**NA**), à moitié plein (**PA**), plein
+(**A**), étoile (**D**). Il se lit donc aussi sur une impression en noir et blanc. **Imprimer** donne la vue affichée ;
+avec « La classe », la fiche de chaque élève suit le tableau.
 
 ### Le classeur Excel
 

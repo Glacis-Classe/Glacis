@@ -56,6 +56,14 @@ body.pageModeTableauInteractif .demoPied {
 .demoRuban .btn {
   flex: none;
 }
+/* « Modifier l'accueil » : sa barre de boutons est au même endroit, le ruban lui laisse la place */
+body:has(.widgetsEnEdition) .demoRuban {
+  display: none;
+}
+/* une fenêtre de Glacis est ouverte : ses boutons sont en bas, le ruban les cacherait (il garde sa place, la bulle aussi) */
+body:has(.fenetreDialogue) .demoRuban {
+  visibility: hidden;
+}
 /* « Installer Glacis » est un lien */
 :is(.demoRuban, .tutoBoutons) a {
   display: inline-flex;
@@ -130,7 +138,8 @@ body.vueTab:has(#dockDesOutils.ouvert) .demoRuban {
   background: var(--rf-papier);
   color: var(--rf-texte);
   box-shadow:
-    0 0 0 1px var(--rf-trait),
+    0 0 0 3px var(--rf-guide),
+    0 0 0 4px var(--rf-guide-texte),
     var(--rf-ombre);
   font-size: var(--rf-t-3);
   line-height: 1.4;
@@ -138,9 +147,37 @@ body.vueTab:has(#dockDesOutils.ouvert) .demoRuban {
 .tutoVivant[hidden] {
   display: none;
 }
+/* l'accueil et la fin : au milieu de l'écran, en grand, et rien d'autre ne se touche tant qu'on n'a pas choisi */
+.demoPied:has(> :is([data-ecran="accueil"], [data-ecran="fin"]))::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--rf-texte) 62%, transparent);
+  pointer-events: auto;
+}
+.demoPied:has(> :is([data-ecran="accueil"], [data-ecran="fin"])) > .demoRuban {
+  position: relative;
+  z-index: -1; /* sous le voile, dans le pied */
+}
 .tutoVivant:is([data-ecran="accueil"], [data-ecran="fin"]) {
-  width: 35rem;
-  padding: 1.4rem 1.6rem;
+  position: fixed;
+  inset: 0;
+  width: min(56rem, calc(100vw - 2rem));
+  height: fit-content;
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  padding: 2rem 2.4rem 2.2rem;
+  font-size: var(--rf-t-4);
+}
+:is([data-ecran="accueil"], [data-ecran="fin"]) .tutoTitre {
+  font-size: calc(1.3 * var(--rf-t-5));
+}
+:is([data-ecran="accueil"], [data-ecran="fin"]) .tutoBoutons {
+  gap: 0.9rem;
+  margin-top: 1.4rem;
+}
+[data-ecran="accueil"] .tutoInventee p {
+  font-size: var(--rf-t-3);
 }
 .tutoVivant[data-ecran="inventee"] {
   width: 31rem;
@@ -205,7 +242,7 @@ body.vueTab .tutoVivant {
 .tutoEntete h2 {
   flex: 1;
   font-size: var(--rf-t-3);
-  color: var(--accent);
+  color: var(--rf-guide-texte);
 }
 .tutoGeste {
   display: flex;
@@ -213,7 +250,7 @@ body.vueTab .tutoVivant {
   margin-top: 0.6rem;
   padding: 0.7rem 0.8rem 0.8rem;
   border-radius: var(--rf-r-m);
-  background: var(--rf-surface-douce);
+  background: color-mix(in srgb, var(--rf-guide) 22%, var(--rf-papier));
 }
 .tutoGeste.fait {
   background: color-mix(in srgb, var(--rf-juste) 10%, var(--rf-papier));
@@ -234,12 +271,20 @@ body.vueTab .tutoVivant {
   width: 3.4rem;
   height: 3.4rem;
 }
-.tutoAide {
-  font-weight: 700;
-  color: var(--rf-sel);
+/* l'Assistant explique : on lit sa bulle à lui, celle-ci ne garde que l'endroit où toucher */
+body:has(#tourBulle) .tutoGeste :is(.dessinOutil, h3, .tutoBoutons, p:not(.tutoAide)) {
+  display: none;
 }
+/* où toucher : surligné, comme le halo qui entoure le bouton */
 .tutoAide:not(:empty) {
-  margin-top: 0.35rem;
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--rf-r-m);
+  background: var(--rf-guide);
+  color: var(--rf-guide-texte);
+  font-size: max(var(--rf-t-4), 17px); /* la phrase à lire en premier, même sur un petit écran */
+  font-weight: 700;
+  line-height: 1.25;
 }
 .tutoListe,
 .tutoTampons {
@@ -303,10 +348,13 @@ li:nth-child(even) > .tutoTampon.fait {
   inset: auto;
   margin: 0;
   padding: 0;
-  border: 3px solid var(--rf-sel);
+  border: 5px solid var(--rf-guide);
+  outline: 2px solid var(--rf-guide-texte); /* le pastel seul se perdrait sur un fond clair */
   border-radius: var(--rf-r-m);
   background: none;
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--rf-sel) 22%, transparent);
+  box-shadow:
+    inset 0 0 0 2px var(--rf-guide-texte),
+    0 0 0 9px color-mix(in srgb, var(--rf-guide) 60%, transparent);
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -322,7 +370,9 @@ li:nth-child(even) > .tutoTampon.fait {
 }
 @keyframes tutoHalo {
   from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--rf-sel) 70%, transparent);
+    box-shadow:
+      inset 0 0 0 2px var(--rf-guide-texte),
+      0 0 0 0 var(--rf-guide);
   }
 }
 @keyframes tutoTampon {
