@@ -55,7 +55,7 @@
   <section id="fiche">
     <div class="contenu">
       <article class="fiche">
-        <p class="ficheDate">Franck VARAULT · décembre 2026, à jour de Glacis 6.1</p>
+        <p class="ficheDate">Franck VARAULT · janvier 2027, à jour de Glacis 6.2</p>
 
         <h2>Le logiciel</h2>
         <table>
@@ -69,11 +69,11 @@
 
         <h2>Les données enregistrées</h2>
         <table>
-          <tr><th scope="row">Élèves</th><td>Prénoms, niveau, dates d’arrivée et de départ. Facultatif, pour préparer le livret scolaire&nbsp;: l’INE (identifiant national de l’élève)</td></tr>
-          <tr><th scope="row">Appel et cantine</th><td>Absences, retards, motifs s’ils sont saisis, inscriptions à la cantine</td></tr>
-          <tr><th scope="row">Résultats</th><td>Évaluations par compétence, mesures de lecture (fluence), appréciations. Facultatif, pour le livret&nbsp;: noms de la direction et de l’enseignant</td></tr>
+          <tr><th scope="row">Élèves</th><td>Prénoms, niveau, dates d’arrivée et de départ</td></tr>
+          <tr><th scope="row">Appel et cantine</th><td>Absences et retards, avec un motif général au besoin («&nbsp;Motif donné&nbsp;», «&nbsp;Raison familiale&nbsp;»…) et une note si l’enseignant en écrit une&nbsp;; inscriptions à la cantine</td></tr>
+          <tr><th scope="row">Résultats</th><td>Évaluations par compétence, mesures de lecture (fluence), appréciations</td></tr>
           <tr><th scope="row">Vie de la classe</th><td>Métiers, groupes et règles pour les former, cahier journal, notes de l’enseignant, documents qu’il ajoute</td></tr>
-          <tr><th scope="row">Santé</th><td>Rien d’obligatoire. L’enseignant peut noter le motif d’une absence (maladie, rendez-vous médical), les accompagnements à inscrire au livret (PAI, PAP, PPS, ULIS…) et ce qu’un remplaçant doit savoir, dans une notice dont les parties sur la santé s’affichent repliées</td></tr>
+          <tr><th scope="row">Santé</th><td>Rien n’est demandé. Ces informations n’y sont que si l’enseignant les écrit lui-même, dans les repères ou la notice du remplaçant (un PAI, projet d’accueil individualisé, par exemple). Les repères se lisent sans code&nbsp;; les parties de la notice sur la santé s’affichent repliées</td></tr>
         </table>
         <p>Le nom de famille, l’adresse, la date de naissance et la photo des élèves ne sont pas demandés.</p>
 
@@ -87,7 +87,7 @@
 
         <h2>Ce que Glacis ne garantit pas</h2>
         <ul>
-          <li>Le code de protection à 4&nbsp;chiffres cache les Réglages et les Résultats, mais <b>il ne chiffre pas les fichiers</b>&nbsp;: une personne qui a accès au dossier peut les lire.</li>
+          <li>Le code de protection à 4&nbsp;chiffres est demandé à l’ouverture et ferme les Réglages, les Résultats et les notes de l’enseignant, mais <b>il ne chiffre pas les fichiers</b>&nbsp;: une personne qui a accès au dossier peut les lire. Un remplaçant entre sans ce code&nbsp;: il voit la liste des élèves, l’appel et la cantine, pas les résultats.</li>
           <li>L’installateur n’a pas de certificat d’éditeur payant&nbsp;: Windows affiche un avertissement au premier lancement. Les mises à jour, elles, sont signées, et Glacis refuse un fichier dont la signature ne correspond pas.</li>
           <li>Glacis est jeune&nbsp;: sa première version publique date de décembre 2026, et une seule personne le développe. Il n’a pas fait l’objet d’un audit extérieur.</li>
         </ul>
@@ -96,9 +96,9 @@
         <p>Comme pour tout nouvel outil qui garde des données d’élèves, le délégué à la protection des données (DPD) de l’académie est consulté avant de commencer, et les familles savent quelles informations sont gardées. Cette fiche est là pour les renseigner. Si l’enseignant note des informations de santé, le DPD dit si une analyse d’impact (AIPD, étude écrite des risques) est nécessaire.</p>
         <ul>
           <li><b>Le responsable du traitement</b> est, dans une école publique, le directeur ou la directrice académique (DASEN), par délégation du recteur. Le DPD indique comment inscrire Glacis au registre des traitements. L’auteur de Glacis ne reçoit aucune donnée.</li>
-          <li><b>Une famille peut demander</b> à voir et à corriger les données de son enfant, ou s’opposer à leur utilisation. Le DASEN répond, avec l’aide du DPD&nbsp;; l’enseignant fait la correction ou l’effacement dans le dossier, qui contient des fichiers ordinaires.</li>
+          <li><b>Une famille peut demander</b> à voir et à corriger les données de son enfant, ou s’opposer à leur utilisation. Le DASEN répond, avec l’aide du DPD&nbsp;; l’enseignant fait la correction ou l’effacement dans Glacis.</li>
           <li><b>Les données servent pendant l’année scolaire.</b> Ensuite, l’enseignant supprime le dossier et ses sauvegardes, sauf ce que l’école doit archiver.</li>
-          <li><b>Pour effacer un élève</b>, le retirer de la liste ne suffit pas, car son historique reste. Un effacement complet se fait dans les fichiers du dossier, y compris les copies, c’est-à-dire les sauvegardes (les 8&nbsp;dernières, et celles faites avant une restauration) et les doubles créés quand deux ordinateurs modifient le même fichier.</li>
+          <li><b>Pour effacer un élève</b>, l’enseignant le retire de la liste, puis l’efface parmi les anciens élèves&nbsp;: appels, cantine, résultats, places, métiers et classeur Excel partent ensemble. Glacis montre ensuite les phrases où son prénom reste écrit, dit quand les sauvegardes ne le contiendront plus et propose de les effacer tout de suite. Le retirer de la liste ne suffit pas, car son historique reste.</li>
           <li><b>Précautions conseillées</b>&nbsp;: une session personnelle avec mot de passe, une clé USB chiffrée, un dossier qui n’est pas partagé.</li>
           <li><b>En cas de perte ou de vol</b> de l’ordinateur ou de la clé USB, prévenir le DPD de l’académie le plus vite possible.</li>
         </ul>

@@ -5,26 +5,31 @@ les envoie **nulle part**. Il n'y a ni compte, ni serveur de données, ni public
 
 ## Ce qui est enregistré
 
-Dans le dossier de la classe : les prénoms des élèves, les absences et leur motif, la cantine, les résultats et les
-appréciations, l'emploi du temps, vos préférences. La **notice du remplaçant** peut contenir des informations de
-santé (par exemple un PAI) : Glacis les affiche **repliées** et rappelle de les lire sans vidéoprojecteur.
+Dans le dossier de la classe : les prénoms des élèves, leur niveau, leurs dates d'arrivée et de départ ; les absences et
+les retards, avec un motif général au besoin (« Motif donné », « Raison familiale »…) ; la cantine, les résultats et les
+appréciations, l'emploi du temps, vos préférences.
+
+Glacis ne demande **aucune information de santé**. Elles n'y sont que si vous les écrivez vous-même, dans les repères ou
+la **notice du remplaçant** (un PAI, projet d'accueil individualisé, par exemple). Les repères se lisent sans code ; les
+parties de la notice sur la santé s'affichent **repliées**, et Glacis rappelle de les lire sans vidéoprojecteur.
 
 ## Où ?
 
 Sur le disque, la clé USB ou le service synchronisé (Nuage d'apps.education.fr, par exemple) que **vous** avez choisi. Glacis n'ajoute aucun
 transfert : si votre dossier est synchronisé, c'est ce service qui copie les fichiers, pas Glacis. Les fichiers sont
-lisibles par toute personne qui a accès au dossier : le **code de protection** (4 chiffres) évite les erreurs sur un
-poste partagé, mais **n'est pas un chiffrement**.
+lisibles par toute personne qui a accès au dossier : le **code de protection** (4 chiffres) est demandé à l'ouverture et
+ferme les Réglages, les Résultats et vos notes, mais **n'est pas un chiffrement**. Un remplaçant entre sans ce code : il
+voit la liste des élèves, l'appel et la cantine, pas les résultats.
 
 Si le dossier n'est pas disponible, le travail en attente est gardé sur l'ordinateur utilisé, puis rangé dans le dossier à
 son retour.
 
 ## Effacer les données d'un élève
 
-Retirer un élève de la liste **n'efface pas son historique** : il devient un « ancien élève ». Un effacement complet se
-fait dans les fichiers du dossier, y compris les copies : les sauvegardes (`sauvegardes/` : les 8 dernières, et celles
-faites avant une restauration) et les doubles créés quand deux ordinateurs modifient le même fichier (leur nom contient
-`.conflit-`).
+Retirez-le de la liste, puis effacez-le parmi les anciens élèves : appels, cantine, résultats, places, métiers et
+classeur Excel partent ensemble. Glacis montre ensuite les phrases où son prénom reste écrit, dit quand les sauvegardes
+ne le contiendront plus et propose de les effacer tout de suite. Le retirer de la liste **ne suffit pas** : son
+historique reste.
 
 ## Ce qui sort, et ce qui ne sort pas
 
