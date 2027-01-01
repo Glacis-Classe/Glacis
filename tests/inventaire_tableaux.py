@@ -422,11 +422,13 @@ ECRAN_NOMBRES = {
     ],
     "zones": [".pastillesDesNombres", ".separationDesNombres"],
     "hors": [],
+    # hauteurDesUnites, en vingtièmes de la zone, s'arrondit à 0,4 et non à 0,5 : deux hauteurs valent 9,5 et 8,5 à un cheveu
+    # près, et basculaient quand la zone gagnait ou perdait quelques pixels
     "etat": """(() => { const m = Tableau.prefs().maths, q = x => document.querySelector(x);
  return { nombres: Tableau.nombres(), actif: Tableau.nombreActif(), outil: Manip.mode,
   couloirs: [...document.querySelectorAll('.couloirDuNombre')].map(c => c.style.getPropertyValue('--couleur-du-nombre')),
   elements: Tableau.nombres().map((_, place) => Manip.elementsDuNombre(place).length), choisis: Manip.choisis.size,
-  hauteurDesUnites: (hauts => Math.round(20 * (Math.max(...hauts) - Math.min(...hauts))))(Manip.etat().items.filter(b => b.rang === 'u').map(b => b.y)),
+  hauteurDesUnites: (hauts => Math.floor(20 * (Math.max(...hauts) - Math.min(...hauts)) + 0.6))(Manip.etat().items.filter(b => b.rang === 'u').map(b => b.y)),
   lignes: document.querySelectorAll('.ligneNumeration').length, ecrits: [...document.querySelectorAll('.tableauNumerationNombre')].map(l => [...l.querySelectorAll('input')].map(c => c.value).join('|')),
   formes: Tableau.nombres().map((_, place) => Manip.styleDe(Manip.elementsDuNombre(place)[0] || { nombre: place }).repr),
   differentes: !!m.representationsDifferentes, styles: m.stylesDesNombres || null }; })()""",
