@@ -113,7 +113,7 @@ body.thBarre #side {
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   font-weight: 700;
   color: var(--rf-texte);
   background: var(--vr-verre-fort);
@@ -253,7 +253,7 @@ body.navDense #side .boutonLateral .tuileBoutonLateral {
   background: transparent;
   color: var(--rf-texte);
   font: inherit;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;

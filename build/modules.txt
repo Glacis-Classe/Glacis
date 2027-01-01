@@ -563,6 +563,7 @@ outils/manipuler-reglages.js
 outils/manipuler-tuiles.js
 outils/manipuler.js
 outils/minuteur-affichage.js
+outils/minuteur-fenetre.js
 outils/minuteur-gestes.js
 outils/minuteur.js
 outils/monnaie-echange.js
@@ -632,6 +633,7 @@ preparer/edt-grille-gestes.js
 preparer/edt-grille-matiere.js
 preparer/edt-grille-panneau-actions.js
 preparer/edt-grille-panneau-curseur.js
+preparer/edt-grille-panneau-heures.js
 preparer/edt-grille-panneau.js
 preparer/edt-grille-places.js
 preparer/edt-grille-presence.js

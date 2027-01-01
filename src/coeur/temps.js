@@ -42,14 +42,15 @@ const majuscule = texte => texte.charAt(0).toUpperCase() + texte.slice(1);
 /** La typographie française d'un texte à afficher : devant « : ; ? ! » et à l'intérieur des guillemets, une espace
  *  insécable ; aucun de ces signes ne commence donc une ligne. @param {string} texte @returns {string} */
 const typographieFrancaise = texte => texte.replace(/« /g, "«\u00a0").replace(/ ([:;?!»])/g, "\u00a0$1");
+/** Le jour du mois, écrit « 1er » le premier jour. @param {Date} date @returns {string | number} */
+const jourEcrit = date => (date.getDate() === 1 ? "1er" : date.getDate());
 /** Une date en toutes lettres : « lundi 9 novembre 2026 ». @param {Date} date @returns {string} */
-const dateTexte = date =>
-  `${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}`;
+const dateTexte = date => `${JOURS[date.getDay()]} ${jourEcrit(date)} ${MOIS[date.getMonth()]} ${date.getFullYear()}`;
 /** Les noms abrégés des mois (« janv. »…). */
 const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /** la date de la barre de menus : « Jeu. 5 nov. » (le jour dans sa propre balise, à la couleur du thème) */
 const dateCourte = (/** @type {Date} */ date) =>
-  `<span class="jourSemaineDate">${majuscule(JOURS[date.getDay()].slice(0, 3))}.</span>${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS_COURTS[date.getMonth()]}`;
+  `<span class="jourSemaineDate">${majuscule(JOURS[date.getDay()].slice(0, 3))}.</span>${jourEcrit(date)} ${MOIS_COURTS[date.getMonth()]}`;
 /** Une date au format « AAAA-MM-JJ » (heure locale). @param {Date} date @returns {string} */
 const texteDeLaDate = date =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -92,6 +93,7 @@ export {
   MOIS,
   majuscule,
   typographieFrancaise,
+  jourEcrit,
   dateTexte,
   MOIS_COURTS,
   dateCourte,

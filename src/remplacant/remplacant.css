@@ -111,7 +111,7 @@ body.modeRemp #side .boutonLateral[data-act="reglages"] {
   margin-bottom: 0.6rem;
 }
 .noticeDocument {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   line-height: 1.45;
 }
 .noteAlerte {
@@ -121,7 +121,7 @@ body.modeRemp #side .boutonLateral[data-act="reglages"] {
   border-radius: var(--rf-r-m);
   padding: 0.5rem 0.9rem;
   margin-bottom: 0.6rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 .noticeDocument p {
   margin: 0.25rem 0;

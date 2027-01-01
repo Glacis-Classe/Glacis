@@ -13,7 +13,7 @@ import { svg } from "../coeur/icones.js";
 import { elementExige, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { telechargerLeTableau } from "../coeur/tableau-csv.js";
-import { dateTexte, JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { dateTexte, jourEcrit, JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { absentsDuJourTexte, Cantine } from "./cantine.js";
 import { disposerLesPrenoms } from "./colonnes-de-prenoms.js";
 import { elevesEntre } from "./eleves-et-appel.js";
@@ -45,7 +45,7 @@ const cnListeJours = (jours, jourChoisi) =>
     .map(donneesJour => {
       const n = (donneesJour.can?.liste || []).filter(eleve => !donneesJour.abs.includes(eleve)).length,
         date = texteDeLaDate(donneesJour.date);
-      const nomDuJour = `${majuscule(JOURS[donneesJour.date.getDay()])} ${donneesJour.date.getDate()}`;
+      const nomDuJour = `${majuscule(JOURS[donneesJour.date.getDay()])} ${jourEcrit(donneesJour.date)}`;
       const contenuHtml = html`<span>${nomDuJour}</span><b>${donneesJour.can ? n : "—"}</b><i>${etatDeLAppelHtml(donneesJour.can)}</i>`;
       return html`<button class="jourHistoriqueCantine${jourChoisi === date ? " on" : ""}" data-jour-cantine="${date}">${contenuHtml}</button>`;
     });

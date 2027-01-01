@@ -176,11 +176,7 @@ function redessinerLeJour() {
 /* le minuteur visible, en marche automatique : ses libellés suivent la journée, sauf le champ qu'on est en train d'écrire */
 function majChampsDuMinuteur() {
   Minuteur.libellesAuto();
-  const champActivite = Minuteur.chercher("#minuteurActivite"),
-    e = Minuteur.chercher("#minuteurEnsuiteChamp"),
-    racine = Minuteur.racine();
-  if (champActivite && racine.activeElement !== champActivite) champActivite.value = Minuteur.act;
-  if (e && racine.activeElement !== e) e.value = Minuteur.ens;
+  Minuteur.ecrireLesLibelles();
 }
 /** Le tour de l'horloge de la journée (chaque seconde) : une nouvelle minute redessine. */
 function boucle() {

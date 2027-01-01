@@ -303,6 +303,15 @@
     padding-right: 1.6em;
   }
 }
+/* tablette en portrait : de même dans la carte, où un mot long passerait sous la durée */
+@container wg (max-width: 26rem) {
+  .etapeDeSeance.ouverte:not(.phaseOuverte) .dureeDEtape {
+    display: none;
+  }
+  .etapeDeSeance.ouverte:not(.phaseOuverte) .texteDEtape b {
+    padding-right: 0;
+  }
+}
 .etapeDeSeance.ouverte:not(.cochee) .numeroDEtape::before {
   border-color: var(--rf-blanc);
 }
@@ -311,8 +320,13 @@
 /* alignés par le haut : chaque texte descend ensuite sur sa ligne (lignage.js) sans pousser les autres */
 .momentHaut {
   display: flex;
+  flex-wrap: wrap; /* carte étroite (tablette en portrait) : le temps qui reste passe dessous, sans couper l'horaire */
   align-items: flex-start;
-  gap: 0.8rem;
+  gap: 0 0.8rem;
+}
+.momentHaut > :is(#nowEtiq, #nowHeure) {
+  flex: none;
+  white-space: nowrap;
 }
 #nowSousTitre {
   font-size: 1.25rem;

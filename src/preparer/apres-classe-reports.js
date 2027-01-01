@@ -12,7 +12,7 @@ import { ajouterJours, dateDuTexte } from "../calendrier/calendrier.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, html } from "../coeur/page.js";
-import { dateTexte, JOURS, plage, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
+import { dateTexte, jourEcrit, JOURS, plage, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { niveauxDuCreneau } from "../journee/avance-par-niveau.js";
 import { entreeBilan, noterBilan, sansEntreesVides } from "../journee/bilan-du-jour.js";
@@ -52,7 +52,7 @@ function placeDansLePlan(plan, date, { creneau, i }) {
 /** « Suite de jeudi 5 », « À revoir, vu jeudi 5 » ; le niveau devant, quand l'activité d'arrivée est à plus d'un niveau.
  *  @param {ActiviteANoter} depart @param {ActiviteANoter} arrivee @param {Date} date le jour de départ @param {boolean} aRevoir */
 function origineDuReport({ creneau: { niveau } }, arrivee, date, aRevoir) {
-  const court = `${JOURS[date.getDay()]} ${date.getDate()}`;
+  const court = `${JOURS[date.getDay()]} ${jourEcrit(date)}`;
   if (niveau && coursDouble() && arrivee.creneau.niveau !== niveau)
     return `${niveau}, ${aRevoir ? "à revoir, vu" : "suite de"} ${court}`;
   return aRevoir ? `À revoir, vu ${court}` : `Suite de ${court}`;

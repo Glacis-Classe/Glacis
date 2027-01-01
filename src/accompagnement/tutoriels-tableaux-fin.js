@@ -10,7 +10,7 @@ import { AjouterTutoriel } from "./assistant-tutoriels.js";
 import { tutoTabDans } from "./tutoriels-tableaux.js";
 import { Tour } from "./visites-guidees.js";
 import { $ } from "../coeur/page.js";
-import { maintenant, MOIS } from "../coeur/temps.js";
+import { jourEcrit, maintenant, MOIS } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
 import { Geometrie } from "../tableaux/geometrie.js";
 import { PAGES_COUL, PagesTab } from "../tableaux/pages-enregistrees.js";
@@ -257,7 +257,7 @@ AjouterTutoriel.tableauxFin(
         if (!document.querySelector("#nomSeanceEnregistree"))
           PagesTab.fenetre({
             titre: "Enregistrer cette séance",
-            nom: `${/** @type {Record<string, string>} */ (TYPES_TAB)[Tableau.prefs().type] || "Tableau"} ${maintenant().getDate()} ${MOIS[maintenant().getMonth()]}`,
+            nom: `${/** @type {Record<string, string>} */ (TYPES_TAB)[Tableau.prefs().type] || "Tableau"} ${jourEcrit(maintenant())} ${MOIS[maintenant().getMonth()]}`,
             couleur: PAGES_COUL[0],
             existe: false,
           });

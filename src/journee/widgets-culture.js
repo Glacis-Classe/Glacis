@@ -210,7 +210,7 @@ const WidgetCeJour = {
     const calc = this.calc && fait?.annee ? calculDesAnsHtml(annee, fait, n, cycle, siecle) : "";
     const autre = html`<button type="button" class="petitBoutonWidget autreFait" title="Un autre fait de cette date">${svg("de")}<span>Autre</span></button>`;
     const monFait = html`<button type="button" class="petitBoutonWidget ecrireListeWidget" title="Écrire votre propre fait pour cette date (commencez par l'année : « 1907 : … »)">${svg("crayon")}<span>Mon fait</span></button>`;
-    const rien = html`<div class="widgetVide"><span>Rien de noté pour cette date : ✎ pour écrire votre fait.</span></div>`;
+    const rien = html`<div class="widgetVide"><span>Rien de noté pour cette date : « Mon fait » pour écrire le vôtre.</span></div>`;
     return html`<div class="enteteListeWidget">${svg("calendrier")}<b>Ce jour-là</b>${wgCultBadge()}
         ${liste.length > 1 ? autre : ""}
         ${restreint ? "" : monFait}</div>

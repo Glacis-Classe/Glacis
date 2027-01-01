@@ -41,7 +41,7 @@
   background: var(--paper);
 }
 .conjugaisonGroupeTitre {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 .conjugaisonGroupeVerbes,
 .conjugaisonPastilles {
@@ -54,7 +54,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   border: 1.5px solid var(--line);
   border-radius: var(--ou-r-1);
   padding: 0.12rem 0.55rem;
@@ -92,7 +92,7 @@
 }
 .friseBoutons {
   margin-top: 0.3rem;
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
 }
 /* une seule ligne : les listes des motifs se resserrent, la croix reste au bout */
 .friseEntete {
@@ -185,7 +185,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   padding: 0.2rem 0.45rem;
   border-radius: var(--ou-r-045);
   background: #f4f6f8;

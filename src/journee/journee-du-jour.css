@@ -154,7 +154,7 @@
   padding: 0.65rem 1.5rem;
 }
 #nowHint {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--muted);
   font-style: italic;
 }

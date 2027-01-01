@@ -226,10 +226,10 @@
   color: #8a4310;
   border-radius: var(--pp-r-05);
   padding: 0.2rem 0.6rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 #vuePreparer .ongletSegmente {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   gap: 0.4rem;
 }
 #vuePreparer .ongletSegmente svg {

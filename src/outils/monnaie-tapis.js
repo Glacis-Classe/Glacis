@@ -315,6 +315,18 @@ function ranger(monnaie) {
   rendreTapis(monnaie);
 }
 
+/** Un clic (ou Entrée, Espace) sur la réserve : la pièce ou le billet vole jusqu'au tapis, à la première place libre.
+ *  @param {OutilMonnaie} monnaie la Monnaie @param {HTMLElement} bouton le bouton de la réserve */
+function prendreDansLaReserve(monnaie, bouton) {
+  const { left, top, width, height } = bouton.getBoundingClientRect();
+  retenir(monnaie);
+  ajouter(monnaie, +(bouton.dataset.valeurPiece ?? NaN), undefined, undefined, {
+    x: left + width / 2,
+    y: top + height / 2,
+    vol: true,
+  });
+}
+
 /** Glisser depuis la réserve : un fantôme suit la souris ; lâché sur le tapis, la pièce ou le billet y tombe.
  *  @param {OutilMonnaie} monnaie la Monnaie @param {PointerEvent} evenement @param {HTMLElement} bouton le bouton de la réserve
  *  @param {HTMLElement} corps le corps de la fenêtre */
@@ -354,15 +366,7 @@ function glisserReserve(monnaie, evenement, bouton, corps) {
     document.removeEventListener("pointerup", lacher);
     geste.fantome?.remove();
     tapis.classList.remove("cible");
-    const cadreBouton = bouton.getBoundingClientRect();
-    if (!geste.bouge) {
-      retenir(monnaie);
-      return ajouter(monnaie, valeur, undefined, undefined, {
-        x: cadreBouton.left + cadreBouton.width / 2,
-        y: cadreBouton.top + cadreBouton.height / 2,
-        vol: true,
-      }); // un clic : il vole de la réserve et tombe
-    }
+    if (!geste.bouge) return prendreDansLaReserve(monnaie, bouton);
     const cadre = tapis.getBoundingClientRect();
     if (
       fin.clientX > cadre.left &&
@@ -384,11 +388,21 @@ function glisserReserve(monnaie, evenement, bouton, corps) {
   document.addEventListener("pointerup", lacher);
 }
 
-/** Glisser une pièce ou un billet de la réserve vers le tapis (ou cliquer dessus).
+/** Glisser une pièce ou un billet de la réserve vers le tapis, cliquer dessus, ou le prendre au clavier (Entrée, Espace).
  *  @param {OutilMonnaie} monnaie la Monnaie @param {HTMLElement} corps le corps de la fenêtre */
 function brancherReserve(monnaie, corps) {
   /** @type {NodeListOf<HTMLElement>} */ (corps.querySelectorAll(".monnaieBoutonPiece[data-valeur-piece]")).forEach(
-    bouton => bouton.addEventListener("pointerdown", evenement => glisserReserve(monnaie, evenement, bouton, corps))
+    bouton => {
+      bouton.addEventListener("pointerdown", evenement => glisserReserve(monnaie, evenement, bouton, corps));
+      // Entrée gardée enfoncée ne pose qu'une pièce
+      bouton.addEventListener("keydown", evenement => {
+        if (evenement.repeat && evenement.key === "Enter") evenement.preventDefault();
+      });
+      // un clic fait au clavier n'a pas d'appui (detail vaut 0) ; celui de la souris est déjà compté au relâchement
+      bouton.addEventListener("click", evenement => {
+        if (evenement.detail === 0) prendreDansLaReserve(monnaie, bouton);
+      });
+    }
   );
 }
 

@@ -47,7 +47,7 @@
 }
 .fractionDecimale span {
   flex-basis: 100%;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--muted);
   line-height: 1.25;
 }

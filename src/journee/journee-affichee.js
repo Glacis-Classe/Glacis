@@ -115,8 +115,16 @@ function ecrireLaDemiJournee(zone, jour) {
     const cellule = affichage.cellules.get(/** @type {HTMLElement} */ (morceau).dataset.cellule || "");
     if (cellule) completerLaCellule(/** @type {HTMLElement} */ (morceau), cellule);
   }
-  const ouverte = affichage.cellules.get(affichage.ouverte || "");
+  remontrerLActiviteOuverte(zone, jour);
+}
+
+/** L'activité ouverte le reste une fois la zone redessinée : dépliée dans la liste, ou au-dessus du bandeau.
+ *  @param {HTMLElement} zone @param {JourMontre} jour */
+function remontrerLActiviteOuverte(zone, jour) {
+  const ouverte = affichage.cellules.get(affichage.ouverte || ""),
+    auDessus = fenetreOuverte()?.dataset.cellule;
   if (ouverte && !estCouche()) deplierDansLaListe(zone, ouverte, jour);
+  if (auDessus !== undefined) direSiElleEstOuverte(auDessus, true);
 }
 
 /** Ce qui ne s'écrit pas en HTML : la case à moitié cochée, le bouton des pièces jointes. @param {HTMLElement} morceau
@@ -184,10 +192,19 @@ function repereDuFocus(zone) {
   return `[data-cellule="${CSS.escape(cle)}"] ${actif.matches("input") ? "input" : ".ouvrirLaCellule"}`;
 }
 
+/** La fenêtre de l'activité ouverte au-dessus du bandeau (sa clé : data-cellule). */
+const fenetreOuverte = () => /** @type {?ElementDePage} */ ($("#fenetreDActivite"));
+
+/** Dit, sur le bouton d'une cellule du bandeau, si son activité est ouverte au-dessus. Le bouton se cherche à chaque fois :
+ *  la Journée se redessine pendant que la fenêtre reste ouverte. @param {string} cle @param {boolean} ouverte */
+function direSiElleEstOuverte(cle, ouverte) {
+  $(`#rows [data-cellule="${CSS.escape(cle)}"] .ouvrirLaCellule`)?.setAttribute("aria-expanded", String(ouverte));
+}
+
 /** Rien n'est plus ouvert. */
 function fermerLActivite() {
   affichage.ouverte = null;
-  /** @type {?ElementDePage} */ ($("#fenetreDActivite"))?.hidePopover();
+  fenetreOuverte()?.hidePopover();
 }
 
 /** Déplie une activité sous sa rangée. @param {HTMLElement} zone @param {Cellule} cellule @param {JourMontre} jour */
@@ -212,16 +229,21 @@ function ouvrirAuDessusDuBandeau(bouton, cellule, jour) {
     popover: "auto",
     role: "dialog",
     "aria-label": cellule.creneau.titre,
+    "data-cellule": cellule.cle,
   });
   fenetre.append(activiteDepliee(cellule, jour, { titree: true, fermer: fermerLActivite }));
   fenetre.addEventListener("toggle", evenement => {
     if (/** @type {ToggleEvent} */ (evenement).newState !== "closed") return;
-    bouton.setAttribute("aria-expanded", "false");
     fenetre.remove();
+    direSiElleEstOuverte(cellule.cle, false);
+  });
+  // un document s'ouvre dans sa propre fenêtre : celle-ci lui laisse la place
+  fenetre.addEventListener("click", evenement => {
+    if (/** @type {HTMLElement} */ (evenement.target).closest(".nowDocs button, .nowRess button")) fermerLActivite();
   });
   document.body.append(fenetre);
   fenetre.showPopover();
-  bouton.setAttribute("aria-expanded", "true");
+  direSiElleEstOuverte(cellule.cle, true);
   placerPresDe(fenetre, bouton.getBoundingClientRect(), "gauche");
   fenetre.querySelector("button")?.focus({ preventScroll: true });
 }
@@ -244,11 +266,11 @@ function ecouterLaJournee(zone) {
     return affichage.cellules.get(/** @type {?HTMLElement} */ (morceau)?.dataset.cellule || "");
   };
   // un clic sur l'activité ouverte au-dessus du bandeau la ferme : le navigateur l'a déjà fermée au moment du clic, on
-  // regarde donc si elle était ouverte quand le doigt s'est posé
+  // regarde donc si elle était ouverte quand le doigt s'est posé ; c'est la fenêtre qui le dit, le bouton a pu être redessiné
   let etaitOuverte = false;
   zone.addEventListener("pointerdown", evenement => {
-    const bouton = /** @type {HTMLElement} */ (evenement.target).closest(".ouvrirLaCellule");
-    etaitOuverte = bouton?.getAttribute("aria-expanded") === "true";
+    const cle = fenetreOuverte()?.dataset.cellule;
+    etaitOuverte = cle !== undefined && celluleTouchee(evenement)?.cle === cle;
   });
   zone.addEventListener("change", evenement => {
     const cellule = celluleTouchee(evenement),

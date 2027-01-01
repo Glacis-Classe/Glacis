@@ -40,7 +40,7 @@
 }
 .metiersEditionNombre {
   width: 3.4rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.25rem 0.35rem;
   border: 2px solid var(--line);
   border-radius: var(--rf-r-s);

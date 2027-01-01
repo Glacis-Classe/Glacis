@@ -153,7 +153,7 @@ const tutoRituels = [
       [
         "#ritReglages",
         "Adapter avant de commencer",
-        "Le bouton ✎ Liste… du niveau ouvre la liste des mots, à modifier si besoin. Le palier règle la durée d’affichage : « Avec aide » 2 s, « En autonomie » 1 s, « Approfondir » 0,5 s.",
+        "Le bouton au crayon ouvre la liste des mots du niveau, à modifier si besoin. Le palier règle la durée d’affichage : « Avec aide » 2 s, « En autonomie » 1 s, « Approfondir » 0,5 s.",
         null,
         tutoDeplier,
       ],
@@ -325,7 +325,7 @@ AjouterTutoriel.rituelsOutils(
       "@corps.outils",
       "La boîte à outils",
       "La languette à la mallette, au bord gauche sous l’ampoule (ou la touche O), ouvre cette fenêtre sur tous les" +
-        " écrans, Tableaux compris : les outils de Glacis et vos outils-images ; un clic en prend un, le crayon ✎" +
+        " écrans, Tableaux compris : les outils de Glacis et vos outils-images ; un clic en prend un, le crayon" +
         " modifie un outil-image. L’épingle garde la boîte ouverte quand on y prend un outil. Un outil masqué se" +
         " retrouve avec le rouage « Choisir les outils affichés ».",
       null,

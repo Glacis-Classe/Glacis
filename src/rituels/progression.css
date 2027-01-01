@@ -55,7 +55,7 @@
   white-space: nowrap;
 }
 .progressionAppui {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.45rem 0.8rem;
   border-radius: var(--rf-r-m);
   background: var(--soft);

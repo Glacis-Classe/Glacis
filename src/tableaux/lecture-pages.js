@@ -3,9 +3,11 @@
    Couche : fonctions (tableaux/) ; emploie le tableau (Tableau) ; reçoit l'objet Lecture (tableaux/lecture.js)
      en premier argument, qui lui donne la fluence (lecture.fluence()) : il porte la page affichée (pageAct), le sommaire (som) et le document en cours (docCle).
    Données : lit et écrit la position de lecture de chaque document (prefs.tableau.lecture.positions, par lecture.regler).
-   Accroches : aucune ; lecture.js lui passe sa page, ses touches et son fond.
+   Accroches : annonce « lecture:sommaire » (il vient de s'ouvrir ou de se fermer) ; lecture.js lui passe sa page, ses
+     touches et son fond.
    Pourquoi ainsi : sorti de lecture.js (fichier sous 400 lignes) ; des fonctions libres qui reçoivent Lecture. */
 
+import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { toast } from "../coeur/messages.js";
 import { $, el, elementExige, esc, html } from "../coeur/page.js";
@@ -139,9 +141,12 @@ function majSommaire(lecture) {
   const zone = $("#tableauZone");
   if (!zone) return;
   zone.querySelector(".lectureSommaireListe")?.remove();
-  const sections = sectionsDeLaPage();
-  zone.classList.toggle("sommaireOuvert", lecture.som && !!sections.length);
-  if (!lecture.som || !sections.length) return;
+  const sections = sectionsDeLaPage(),
+    etaitOuvert = zone.classList.contains("sommaireOuvert"),
+    ouvert = lecture.som && !!sections.length;
+  zone.classList.toggle("sommaireOuvert", ouvert);
+  if (ouvert !== etaitOuvert) Crochets.annoncer("lecture:sommaire");
+  if (!ouvert) return;
   /** @type {MorceauHtml[]} */
   const lignesDuSommaire = [];
   let nombreL = 0;
@@ -175,7 +180,7 @@ function majSommaire(lecture) {
     { class: "lectureSommaireListe" },
     html`<div class="lectureSommaireEntete"><b>Sommaire</b><span class="small">${nomDuDocument(lecture)}</span><button class="btn mini" id="lectureFermerSommaire"
       title="Fermer le sommaire">${svg("fermer")}</button></div><div
-      class="lectureSommaireListe">${lignesDuSommaire.length ? lignesDuSommaire : html`<p class="small">Pas de titre repéré dans ce document.</p>`}</div>`
+      class="lectureSommaireLignes">${lignesDuSommaire.length ? lignesDuSommaire : html`<p class="small">Pas de titre repéré dans ce document.</p>`}</div>`
   );
   zone.append(barre);
   elementExige("#lectureFermerSommaire", barre).onclick = () => basculerSommaire(lecture);

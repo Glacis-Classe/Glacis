@@ -191,7 +191,7 @@
   background: var(--fluence-blanc);
   border-radius: var(--rf-r-s);
   padding: 0.1rem 0.45rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 .fluenceSupprimerMesure:hover {
   border-color: var(--rf-danger);

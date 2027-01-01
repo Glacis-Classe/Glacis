@@ -91,7 +91,7 @@ GESTES = {
         "Tirage.ouvrir('tirage')",
         """const bouton = [...document.querySelectorAll('#tirageEleves .tag')].find(({ textContent }) => textContent === prenom);
            return () => { Store.set(Store.cleJour(), { absents: [] }); // un absent ne se coche pas
-             bouton.dispatchEvent(new PointerEvent('pointerup', { button: 0 })); };""",
+             bouton.click(); };""",
     ),
     "élèves de la classe, date d'entrée": (
         "eleves",

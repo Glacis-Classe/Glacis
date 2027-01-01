@@ -5,7 +5,7 @@
    Données : aucune.
    Accroches : aucune. */
 /** Le numéro de version de Glacis et sa date (VERSION_DATE). */
-const VERSION_APPLI = "6.2.0",
+const VERSION_APPLI = "6.2.1",
   VERSION_DATE = "1er janvier 2027";
 
 export { VERSION_APPLI, VERSION_DATE };

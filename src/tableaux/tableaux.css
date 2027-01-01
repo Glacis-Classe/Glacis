@@ -30,7 +30,7 @@
   gap: 0.35rem;
 }
 .ongletsDeLaBarre .btn {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.3rem 0.8rem;
 }
 .optionsDuTableau {
@@ -40,7 +40,7 @@
   flex: 1 1 100%;
   order: 3;
   flex-wrap: wrap;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding-top: 0.3rem;
 }
 .optionsDuTableau:empty {
@@ -56,7 +56,7 @@
 }
 .optionsDuTableau input[type="number"],
 .optionsDuTableau select {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.15rem 0.3rem;
   border: 2px solid var(--line);
   border-radius: var(--tableaux-rayon-s);
@@ -125,11 +125,6 @@
 .actionsDuTableau .btn.ac {
   white-space: nowrap;
 }
-/* une action sans objet (rien d'écrit sur les lignes) reste à sa place, grisée : la barre ne change pas de hauteur */
-.actionsDuTableau .btn.ac:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 
 .groupeActionsTableau {
   display: flex;
@@ -183,7 +178,7 @@
   right: 0;
   display: none;
   gap: 0.2rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   font-family:
     Glacis Lecture,
     sans-serif;

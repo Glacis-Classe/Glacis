@@ -76,7 +76,7 @@ async function demanderSiMemeEleve(connus) {
       <p>Glacis connaît déjà ${connus.length > 1 ? "ces prénoms" : "ce prénom"}.</p>
       ${connus.length > 1 ? raccourcis : ""}
       <div class="memeEleveLignes">${connus.map(ligneHtml)}</div>
-      <div class="boutonsDialogue memeEleveBoutons"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok disabled>Continuer</button></div>`,
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok disabled>Continuer</button></div>`,
     (fenetre, fermer) => {
       const continuer = /** @type {HTMLButtonElement} */ (elementExige("[data-ok]", fenetre)),
         /** Les réponses, dans l'ordre des lignes. @returns {(string|undefined)[]} */

@@ -111,7 +111,7 @@
 .resultatsGrille {
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .resultatsGrille th,
 .resultatsGrille td {
@@ -251,7 +251,7 @@
 .resultatsLibelle {
   width: 100%;
   min-width: 22rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.25rem 0.4rem;
   border: 1.5px solid var(--line);
   border-radius: var(--rf-r-s);
@@ -590,7 +590,7 @@
 .resultatsExcelAVerifier table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 .resultatsExcelAVerifier th,
 .resultatsExcelAVerifier td {
@@ -692,7 +692,7 @@
 }
 .resultatsChamp > span:first-child {
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
 }
 .resultatsChamp > span:first-child small {
   font-weight: 400;
@@ -1058,7 +1058,7 @@
 }
 .resultatsPropositionTexte {
   margin: 0.35rem 0;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   line-height: 1.45;
   color: var(--ink);
 }
@@ -1111,7 +1111,7 @@
 .resultatsReglagesTableau .reglageLibelle {
   width: 100%;
   min-width: 12rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   padding: 0.25rem 0.45rem;
   border: 1.5px solid var(--line);
   border-radius: var(--rf-r-s);
@@ -1123,7 +1123,7 @@
 .resultatsCoefficientLigne,
 .resultatsCoefficientChamp input {
   width: 4.6rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   padding: 0.2rem 0.35rem;
   border: 1.5px solid var(--line);
   border-radius: var(--rf-r-s);
@@ -1240,7 +1240,7 @@
   width: 4.2rem;
   text-align: center;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   padding: 0.2rem 0.3rem;
   border: 1.5px solid var(--line);
   border-radius: var(--rf-r-s);

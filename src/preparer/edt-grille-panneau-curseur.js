@@ -22,6 +22,9 @@ let appuiEnCours = false;
  *  @type {Element | null} */
 let heureEnregistree = null;
 
+/** Les deux champs d'heure où une heure refusée est encore affichée. @type {HTMLElement | null} */
+let champsRefuses = null;
+
 /** Les champs où rien n'est « en train d'être tapé » : ils s'enregistrent au clic, et gardent le curseur ensuite. */
 const CHAMPS_SANS_SAISIE = ["button", "checkbox", "radio", "submit", "reset", "file"];
 
@@ -46,11 +49,12 @@ const estChampDeTexte = element =>
   element instanceof HTMLTextAreaElement || (element instanceof HTMLInputElement && element.type === "text");
 
 /** Faut-il laisser le panneau tel quel ? Oui si l'on a commencé à écrire dans le champ actif (la saisie n'est pas encore
- *  enregistrée), et toujours dans une heure, sauf juste après Entrée : le navigateur ne dit pas si le curseur est sur les
+ *  enregistrée), tant qu'une heure refusée est affichée, et toujours dans une heure, sauf juste après Entrée : le navigateur ne dit pas si le curseur est sur les
  *  heures ou les minutes.
  *  @param {HTMLElement} panneau @returns {boolean} */
 function saisieEnCours(panneau) {
   const actif = document.activeElement;
+  if (champsRefuses && panneau.contains(champsRefuses)) return true;
   if (!panneau.contains(actif)) return false;
   if (estChampDeTexte(actif)) return actif.value !== actif.defaultValue;
   return actif instanceof HTMLInputElement && actif.type === "time" && actif !== heureEnregistree;
@@ -149,6 +153,13 @@ function reprendreLeDessin() {
   minuterie = setTimeout(dessinerSiLibre, 0);
 }
 
+/** Une heure refusée est encore affichée : le panneau attend l'autre heure pour se redessiner, sinon elle disparaîtrait.
+ *  @param {HTMLElement | null} boite les deux champs, ou rien quand c'est réglé */
+function noterLHeureRefusee(boite) {
+  champsRefuses = boite;
+  reprendreLeDessin();
+}
+
 /** Redessine le panneau déjà ouvert dès que le geste en cours est fini ; de plusieurs demandes, seule la dernière compte.
  *  @param {() => void} dessiner */
 function redessinerApresLeGeste(dessiner) {
@@ -167,7 +178,7 @@ document.addEventListener(
   },
   true
 );
-/* en capture : la touche Entrée qui enregistre l'heure (saisieHeures) la note ensuite */
+/* en capture : la touche Entrée qui enregistre l'heure (edt-grille-panneau-heures.js) la note ensuite */
 document.addEventListener(
   "keydown",
   ({ target: champ }) => champ === heureEnregistree && (heureEnregistree = null),
@@ -192,7 +203,7 @@ document.addEventListener(
   },
   true
 );
-/* sans capture : les heures (saisieHeures) s'enregistrent d'abord, le panneau se redessine ensuite */
+/* sans capture : les heures (edt-grille-panneau-heures.js) s'enregistrent d'abord, le panneau se redessine ensuite */
 document.addEventListener("focusout", reprendreLeDessin);
 
 export {
@@ -200,5 +211,6 @@ export {
   saisieOuGesteEnCours,
   noterLHeureEnregistree,
   redessinerSurPlace,
+  noterLHeureRefusee,
   redessinerApresLeGeste,
 };

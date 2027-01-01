@@ -74,7 +74,7 @@
 .semaineTotauxTableau {
   width: 100%;
   border-collapse: collapse;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .semaineTotauxTableau th {
   text-align: left;
@@ -101,7 +101,7 @@
   display: grid;
   place-items: center;
   color: var(--es-blanc);
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   flex: none;
 }
 .semaineTotauxTableau td:not(:first-child) {

@@ -69,7 +69,7 @@
   display: none;
 }
 .maintenant > .heureDeRangee {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .maintenant > .heureDeRangee .heureActuelle {
   display: block;

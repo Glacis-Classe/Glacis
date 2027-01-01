@@ -47,7 +47,7 @@
 }
 .ligneCreneauEditeur .btn {
   padding: 0.2rem 0;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .rangeeBoutonsBas {
   display: flex;
@@ -56,7 +56,7 @@
   flex-wrap: wrap;
 }
 .rangeeBoutonsBas .btn {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   display: inline-flex;
   gap: 0.35rem;
   align-items: center;
@@ -69,7 +69,7 @@
   border: 1px solid var(--line);
   border-radius: var(--rf-r-m);
   padding: 0.6rem 1rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 .texteRapport h2 {
   font-size: 1.25rem;

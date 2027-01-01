@@ -92,7 +92,7 @@
   padding: 0.55rem 0.7rem;
 }
 [data-type-widget="mot"][data-taille="petit"] .enteteDeCarteNiveau > b {
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
 }
 [data-type-widget="mot"][data-taille="petit"] .texteDuMot {
   font-size: clamp(1.4rem, min(34cqh, calc(90cqw / (var(--n) + 2))), 3.2rem);
@@ -205,14 +205,14 @@
   align-items: center;
   gap: 0.2rem 0.9rem;
   color: var(--rf-texte2);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 .legendePhrase b {
   color: var(--accent);
   font-size: 1.15em;
 }
 .legendePhrase small {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   opacity: 0.85;
 }
 .pucePhrase {
@@ -258,5 +258,5 @@
 }
 .analysePhrase .analyseResultat {
   display: block;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }

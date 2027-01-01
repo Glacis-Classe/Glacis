@@ -27,7 +27,7 @@
   font-size: 1.25rem;
 }
 .documentVignetteTexte b {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--rf-blanc);
   background: #2b5797;
   border-radius: var(--rf-r-s);

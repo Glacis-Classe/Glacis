@@ -127,7 +127,7 @@ function sectionAProposHtml() {
     : html` (le calendrier ${ANNEE_CAL} n'est pas encore intégré : une mise à jour l'apportera)`;
   return html`<section><h3>À propos</h3>
           <p style="margin:.2rem 0;font-size:1.1rem"><b>Glacis™ – Ma classe</b> a été conçu et créé par <b>Franck VARAULT</b>.</p>
-          <p class="small">© 2026 Franck VARAULT. \
+          <p class="small">© 2026-2027 Franck VARAULT. \
 Logiciel libre sous licence <b>GNU GPL version 3 ou ultérieure</b> : chacun peut l'utiliser, l'étudier, \
 le modifier et le redistribuer, \
 à condition de garder le nom de l'auteur et de partager ses modifications sous la même licence. \

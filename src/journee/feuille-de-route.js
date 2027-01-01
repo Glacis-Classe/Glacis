@@ -121,8 +121,9 @@ function ouvrirLEtape(seance, rang) {
 
 /** Lance le minuteur sur ce qui reste à une étape. @param {SeanceSuivie} seance @param {number} rang */
 function lancerLeMinuteur(seance, rang) {
-  Minuteur.ouvrir();
+  Minuteur.montrer();
   Minuteur.retablir({ manuel: true, act: seance.etapes[rang].titre, ens: "" });
+  Minuteur.ecrireLesLibelles();
   Minuteur.regler(Math.max(1, Math.ceil(resteDeLEtape(seance, rang))) * 60000);
   Minuteur.marcheArret();
 }

@@ -104,7 +104,7 @@
 }
 .dizainesAspectNom {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 .dizainesAspectLigne .dizainesAspectCouleurs {
   flex-wrap: wrap;

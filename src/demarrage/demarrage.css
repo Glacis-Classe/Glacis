@@ -36,7 +36,7 @@
   bottom: 1.4rem;
   left: 0;
   right: 0;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--muted);
 }
 /* thèmes enrichis : fond, illustration de l'accueil, mascotte */

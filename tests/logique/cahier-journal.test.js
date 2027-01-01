@@ -153,7 +153,7 @@ bloc("rapport de la semaine : jours de classe seulement, à reprendre, bilan de 
     "## Bilan de l'enseignant",
   ]);
   vrai(
-    texte.includes("- Jeudi · Lecture (faite en partie) : Le son | ou — finir\nla page / Remplaçant : lu à deux"),
+    texte.includes("- Jeudi · Lecture (faite en partie) : Le son | ou — finir la page / Remplaçant : lu à deux"),
     "à reprendre"
   );
   vrai(texte.includes("Bonne semaine"));

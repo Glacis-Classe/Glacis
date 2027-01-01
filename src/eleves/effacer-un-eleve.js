@@ -88,7 +88,7 @@ function questionHtml(prenom, { lieux, journees }, entree, autreFenetre) {
       se ferment avant l'effacement.</p>
     ${aFermerDAbord(autreFenetre)}
     <p id="effacementEtat" role="status"></p>
-    <div class="boutonsDialogue effacementBoutons"><button class="btn" data-annuler>Annuler</button><button class="btn danger" data-ok disabled>Effacer pour toujours</button></div>`;
+    <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn danger" data-ok disabled>Effacer pour toujours</button></div>`;
 }
 
 /** Glacis s'est verrouillé pendant l'effacement : la suite attend le code. Sans prénom : la classe peut lire. */

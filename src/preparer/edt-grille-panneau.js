@@ -8,7 +8,7 @@
    Données : une activité s'écrit par l'ecrire(nv, msg) de sa colonne ; ce module ne fait que lire (Store « edt »).
    Accroches : aucune.
    Pourquoi ainsi : le panneau n'est pas reconstruit pendant qu'on y écrit ni pendant qu'on passe d'un champ à l'autre
-     (edt-grille-panneau-curseur.js) ; les heures s'enregistrent en quittant les deux champs, voir saisieHeures. Si un autre
+     (edt-grille-panneau-curseur.js) ; les heures s'enregistrent en quittant les deux champs, voir edt-grille-panneau-heures.js. Si un autre
      poste retire l'activité pendant qu'on y écrit, le panneau reste ouvert jusqu'à la fin de la saisie, qui est alors
      rendue (edt-grille-ecriture.js). */
 import { svg } from "../coeur/icones.js";
@@ -32,7 +32,7 @@ import {
   brancherTextes,
   brancherTitre,
 } from "./edt-grille-panneau-actions.js";
-import { noterLHeureEnregistree, redessinerApresLeGeste } from "./edt-grille-panneau-curseur.js";
+import { redessinerApresLeGeste } from "./edt-grille-panneau-curseur.js";
 import { brancherPresence, presenceHtml } from "./edt-grille-presence.js";
 import { EdtGrille } from "./edt-grille.js";
 import { EdtHoraires } from "./edt-horaires.js";
@@ -62,7 +62,6 @@ import { boutonDuPictogrammeHtml, brancherLesPictogrammes } from "./palette-des-
  *  @typedef {{colonne: ColonneDeGrille, numeroColonne: number, plan: Creneau[], i: number}} PlaceDeLActivite */
 /** Les membres que cette partie ajoute à la grille (« this » y est la grille entière).
  *  @typedef {{
- *    saisieHeures: (boite: HTMLElement | null, action: () => void) => void,
  *    panneau: () => void,
  *    dessinerPanneau: (place: PlaceDeLActivite) => void,
  *    htmlPanneau: (contexte: ContextePanneau) => string,
@@ -184,37 +183,6 @@ function titreDuDomaine(valeur) {
 
 EdtGrille.declarerPartie(
   /** @type {MembresDuPanneau & ThisType<GrilleEntiere>} */ ({
-    /* Début et Fin tapés au clavier : le navigateur annonce « change » dès que l'heure est complète (08:04 après le 4) et l'enregistrement
-     redessinait le panneau, ce qui coupait la saisie. L'heure s'enregistre donc en quittant les deux champs, ou par Entrée,
-     qui garde le curseur (la suite de la frappe partirait en raccourcis) ; choisie à la souris ou dans la roue de l'iPad (champ qui n'a plus la main), tout de suite. */
-    saisieHeures(boite, action) {
-      if (!boite) return;
-      let attente = false;
-      /* Chrome lâche un instant la main en passant des heures aux minutes (au moment même de « change ») : on regarde
-       où elle est juste après */
-      const ensuite = () =>
-        setTimeout(() => {
-          if (!attente || !boite.isConnected) return;
-          if (!boite.contains(document.activeElement)) {
-            attente = false;
-            action();
-          }
-        }, 0);
-      boite.addEventListener("change", evenement => {
-        if (/** @type {HTMLInputElement} */ (evenement.target).type !== "time") return;
-        attente = true;
-        ensuite();
-      });
-      boite.addEventListener("focusout", ensuite);
-      boite.addEventListener("keydown", evenement => {
-        const champ = /** @type {HTMLInputElement} */ (evenement.target);
-        if (evenement.key !== "Enter" || champ.type !== "time") return;
-        evenement.preventDefault();
-        attente = false;
-        noterLHeureEnregistree(champ);
-        action();
-      });
-    },
     /** Ouvre, redessine ou ferme le panneau de l'activité choisie. */
     panneau() {
       const place = placeDeLActivite(this),

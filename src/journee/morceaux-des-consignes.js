@@ -48,7 +48,7 @@ function consignesHtml({ etapes, phase, apercu, avecLEnseignant = [] }) {
   if (!etapes.length && apercu && !phase) return html`<li class="vide">Pas encore de consignes</li>`;
   if (!etapes.length)
     return html`<li class="vide">${phase ? "Pas de consigne écrite pour cette phase" : "Pas encore de consignes"} \
-: cliquez sur « ✎ Consignes » pour les écrire (une par ligne).</li>`;
+: cliquez sur « Consignes » pour les écrire (une par ligne).</li>`;
   return etapes.map((etape, rang) => {
     const avec = avecLEnseignant.includes(rang),
       marque = avec

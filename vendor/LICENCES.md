@@ -1,6 +1,6 @@
 # Licences et crédits
 
-**Glacis – Ma classe** : © 2026 Franck VARAULT, logiciel libre sous licence GNU GPL version 3 ou ultérieure (`GPL-3.0-or-later`,
+**Glacis – Ma classe** : © 2026-2027 Franck VARAULT, logiciel libre sous licence GNU GPL version 3 ou ultérieure (`GPL-3.0-or-later`,
 `LICENSE` à la racine). Documentation et contenus pédagogiques : CC BY-SA 4.0. Les lignes « voir LICENSE » ci-dessous
 renvoient à cette licence.
 

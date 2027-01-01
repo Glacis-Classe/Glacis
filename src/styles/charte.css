@@ -94,7 +94,7 @@
      même sur un écran de 1366 × 768 où 1 rem ne vaut plus que 14 px */
   --rf-t-1: max(0.72rem, 13px);
   --rf-t-2: max(0.85rem, 13px);
-  --rf-t-3: 1rem;
+  --rf-t-3: max(1rem, 13px);
   --rf-t-4: 1.15rem;
   --rf-t-5: 1.45rem;
   --rf-t-6: 2rem;

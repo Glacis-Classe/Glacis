@@ -21,6 +21,7 @@ import { Annuler } from "./annuler.js";
 import { EditionDesCreneaux } from "./edition-creneaux.js";
 import { activiteConnue, peutEcrire, telleQueConnue } from "./edt-grille-ecriture.js";
 import { nouvelleMatiere } from "./edt-grille-matiere.js";
+import { brancherLesHeures } from "./edt-grille-panneau-heures.js";
 import { detacher, Ressources } from "./ressources.js";
 
 /** @typedef {import("./edt-grille.js").Creneau} Creneau */
@@ -142,25 +143,22 @@ tapée ne va plus avec, elle n'est pas enregistrée.`,
 /** Les horaires (une pause reste entre ses voisines) et « Décaler la suite ».
  *  @param {GrilleEntiere} grille la grille entière @param {ContextePanneau} contexte */
 function brancherHeures(grille, contexte) {
-  const { panneau, maj } = contexte,
-    heureDuChamp = (/** @type {string} */ champ) =>
-      /** @type {HTMLInputElement} */ (elementExige(champ, panneau)).value;
-  /** Enregistre les heures saisies. */
-  const heures = () => {
-    const tapees = { debut: heureDuChamp("#grilleDebut"), fin: heureDuChamp("#grilleFin") },
-      connue = activiteConnue(contexte),
-      changees = Object.fromEntries(
-        BORNES.filter(([borne]) => tapees[borne] !== connue[borne]).map(([borne]) => [borne, tapees[borne]])
+  const { panneau, maj } = contexte;
+  brancherLesHeures(panneau, {
+    connues: () => activiteConnue(contexte),
+    /* n'écrit que l'heure changée ici : l'autre a pu changer sur un autre poste */
+    enregistrer: tapees => {
+      const connue = activiteConnue(contexte),
+        changees = Object.fromEntries(
+          BORNES.filter(([borne]) => tapees[borne] !== connue[borne]).map(([borne]) => [borne, tapees[borne]])
+        );
+      if (!Object.keys(changees).length) return;
+      maj(
+        (activite, copie) => ecrireLesHeures(grille, activite, copie, changees, connue),
+        activite => html`« ${activite.titre} » : ${plage(activite)}`
       );
-    if (!tapees.debut || !tapees.fin || !Object.keys(changees).length) return;
-    if (minutesDepuisMinuit(tapees.fin) <= minutesDepuisMinuit(tapees.debut))
-      return toast("L'heure de fin doit être après l'heure de début.", "warn");
-    maj(
-      (activite, copie) => ecrireLesHeures(grille, activite, copie, changees, connue),
-      activite => html`« ${activite.titre} » : ${plage(activite)}`
-    );
-  };
-  grille.saisieHeures($(".grilleChampHeures", panneau), heures);
+    },
+  });
   if ($("#grilleDecaler", panneau))
     elementExige("#grilleDecaler", panneau).onchange = evenement => {
       Prefs.ecrire({ edtDecaler: /** @type {HTMLInputElement} */ (evenement.target).checked });
@@ -325,27 +323,36 @@ function brancherDomaine(grille, contexte) {
     );
   });
 }
+/** Un double-clic est un seul geste : le premier clic redessine le panneau, et le second tomberait sur le même bouton, neuf.
+ *  @param {MouseEvent} evenement */
+const estUnPremierClic = evenement => evenement.detail < 2;
 /** « En même temps », scinder, fusionner avec la suivante, retirer.
  *  @param {GrilleEntiere} grille la grille entière @param {ContextePanneau} contexte */
 function brancherBoutons(grille, contexte) {
   const { panneau, creneau, colonne, maj, suivante } = contexte;
   // « En même temps » : une nouvelle activité posée à côté de celle-ci, sur la même plage
-  $("[data-autre-activite-b]", panneau)?.addEventListener("click", () =>
-    maj(
-      (activite, copie) => {
-        const id = Creneaux.nouvelId(),
-          { debut, fin } = activite;
-        copie.push({ id, debut, fin, titre: "Nouvelle activité", type: "rituel", icone: "etoile" });
-        const rangDeLaPremiere = copie.indexOf(activite),
-          rangee = Creneaux.rangees(copie).find(ligne => /** @type {number[]} */ (ligne.k).includes(rangDeLaPremiere));
-        if (rangee) Creneaux.aCote(copie, copie.length - 1, rangee);
-        grille.selection = { cle: colonne.cle, id, nouveau: true };
-      },
-      html`Nouvelle activité en même temps que « ${creneau.titre} »`
-    )
+  $("[data-autre-activite-b]", panneau)?.addEventListener(
+    "click",
+    evenement =>
+      estUnPremierClic(evenement) &&
+      maj(
+        (activite, copie) => {
+          const id = Creneaux.nouvelId(),
+            { debut, fin } = activite;
+          copie.push({ id, debut, fin, titre: "Nouvelle activité", type: "rituel", icone: "etoile" });
+          const rangDeLaPremiere = copie.indexOf(activite),
+            rangee = Creneaux.rangees(copie).find(ligne =>
+              /** @type {number[]} */ (ligne.k).includes(rangDeLaPremiere)
+            );
+          if (rangee) Creneaux.aCote(copie, copie.length - 1, rangee);
+          grille.selection = { cle: colonne.cle, id, nouveau: true };
+        },
+        html`Nouvelle activité en même temps que « ${creneau.titre} »`
+      )
   );
   // scinder : l'activité est coupée en deux au milieu de sa durée (arrondi au pas de la grille)
-  elementExige("[data-scinder]", panneau).onclick = () =>
+  elementExige("[data-scinder]", panneau).onclick = evenement =>
+    estUnPremierClic(evenement) &&
     maj(
       (x, copie) => {
         const debut = minutesDepuisMinuit(x.debut),
@@ -363,7 +370,8 @@ function brancherBoutons(grille, contexte) {
       { memePlace: true }
     );
   // réunir avec la suivante : la suivante disparaît et l'activité finit à l'heure où elle finissait
-  elementExige("[data-fusionner]", panneau).onclick = () =>
+  elementExige("[data-fusionner]", panneau).onclick = evenement =>
+    estUnPremierClic(evenement) &&
     maj(
       (x, copie) => {
         const k = suivante ? rangPourUnGeste(copie, telleQueConnue(contexte, suivante)) : -1;

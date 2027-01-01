@@ -339,7 +339,7 @@ l'ancienne colonne des thèmes importés restent à adapter.
     **La couleur vive est réservée aux signaux** : cloche jaune (note du jour) ou rouge clignotante (alarme), point
     orange (appel à valider), projecteur allumé en bleu de sélection ;
   - **noms courts** des onglets des Tableaux (Blanc, Lignages…) ; quand la place manque, la barre se resserre par paliers :
-    noms courts des rituels et pastille réduite (`.barreResserree`), puis seul l'onglet affiché garde son nom (`.barreTresResserree`) ;
+    noms courts des rituels et pastille réduite (`.barreResserree`), puis seul l'onglet affiché garde son nom (`.barreTresResserree`), puis la pastille et la date s'effacent (`.barreEtroite`, tablette ou fenêtre étroite) ;
   - sous la barre, la **ligne d'options** de l'écran ; sur les Tableaux, il n'y reste à droite que **↶ ↷ et la corbeille**
     (`#tableauPageDroite`) ;
   - plein écran de travail (`body.focus`) : la barre disparaît, il ne reste que l'heure, en languette ; thème importé :
@@ -363,7 +363,7 @@ l'ancienne colonne des thèmes importés restent à adapter.
 - **Étiquette de survol** (`coeur/etiquettes.js`) : tout bouton sans texte visible montre son nom (`title`, sinon
   `aria-label`) dans une étiquette de verre dense, après 350 ms au survol, tout de suite au clavier. Un bouton-pictogramme
   doit donc toujours avoir un `title` ou un `aria-label` court et clair.
-- **Activités passées de l'Accueil** : estompées à 80 % (3,2 : 1 au pire ; 42 % donnait 1,8 : 1).
+- **Activités passées de l'Accueil** : titre en `--rf-texte2` sur un fond pâli, sans transparence (plus de 4,5 : 1).
 
 ## 6. Icônes
 
@@ -585,7 +585,7 @@ l'une des listes de cette feuille (compacte, grande), on ne réécrit pas une ta
 | Composant | Règle |
 |---|---|
 | **Bouton d'en-tête des fenêtres** (`.panneauEntete button`, lot P des dettes, 20 décembre 2026) | dessiné **une seule fois**, en tête de `styles/composants.css` (§ 0) : carré arrondi `--rf-r-rond` de 2,3 × 2,1 rem sur `--teinte2`, pictogramme `--accent`, au moins 32 px ; dans une fenêtre de verre, verre blanc à 45 % et liseré. Les pastilles fermer, agrandir et réduire et le rouage « Choisir les outils » gardent leurs teintes de survol dans leurs feuilles (`styles/design-fenetres.css`, `coeur/fenetres.css`, `styles/design.css`), faute de variable de charte pour ces teintes |
-| **Bouton à texte** (`.btn`) | **courant : 44 px**, texte `--rf-t-3` ; **compact : 36 px**, texte `--rf-t-2` (`.btn.mini`, bandeaux d'options, barres fines d'un outil, listes) ; **grand : 56 px**, texte `--rf-t-4` (`.btn.grand` et l'action que l'on touche **au tableau, devant la classe** : rituels, appel, cantine, minuteur, numération, droite graduée). Sur une bande sombre : `.btn.surSombre` (papier plein) ; un nom et son complément dessous : `.btn.enEtages`. Sur un écran de 1366 × 768 : au moins 36, 32 et 44 px |
+| **Bouton à texte** (`.btn`) | **courant : 44 px**, texte `--rf-t-3` ; **compact : 36 px**, texte `--rf-t-2` (`.btn.mini`, bandeaux d'options, barres fines d'un outil, listes) ; **grand : 56 px**, texte `--rf-t-4` (`.btn.grand` et l'action que l'on touche **au tableau, devant la classe** : rituels, appel, cantine, minuteur, numération, droite graduée). Sur une bande sombre : `.btn.surSombre` (papier plein) ; un nom et son complément dessous : `.btn.enEtages`. **Éteint** (`disabled`) : estompé à 45 %, à sa place, règle commune de `styles/composants.css` ; ne pas en écrire une autre. Sur un écran de 1366 × 768 : au moins 36, 32 et 44 px |
 | **Hors gabarit, voulu** (revu au § 14 : « Tirer au sort » entre dans le gabarit) | les gestes vedettes (« Tirer au sort », « Démarrer » du chronomètre, boutons de la carte « En ce moment »), les tuiles, le pavé du code, les flèches (`.nav`) et les liens (`.lien`) gardent leur dessin |
 | **Champ** | 44 px, rayon `--rf-r-m`, contour 1 px `--rf-trait-fort`, fond blanc, texte `--rf-t-3` ; liste déroulante : chevron dessiné, dans une place réservée à droite (`--place-de-la-fleche`, posée par la règle commune : ne pas écrire de `padding` sur un `select`) ; **compact** (36 px, rayon `--rf-r-s`) dans une liste serrée ou un tableau ; **grand** à côté de grands boutons (numération) ; dans une fenêtre, le fond suit le verre (§ 1.4). Les champs d'élève (cases d'opération, tableau de numération) et les titres modifiables (minuteur, chronomètre) ne sont pas des champs de formulaire : classe `.champBrut` ou classes existantes |
 | **Pastille** (case à cocher dans son étiquette) | la même dans les bandeaux, les fenêtres et Préparer : pilule blanche de 36 px, contour `--rf-trait-fort`, rond vide ; cochée : pleine `--accent`, texte blanc ; **désactivée** : jamais pleine, estompée, point gris si elle est cochée. Écrire `<label class="ck"><input type="checkbox"> nom</label>`. Exceptions gardées : cases « fait » de la journée (`.caseDeLigneFaite`), listes des notes, choix des outils (`.ligneOutil`), interrupteurs (`.boutonBascule`) |
@@ -980,6 +980,18 @@ vidéoprojecteur, les écrans sans inventaire.
   opérations posées, Flash, et les écrans de Préparer (Graphisme, Horloges, Compteurs, Cartes, Plan, Structure, Écriture).
 - **Atelier** : le titre de la fiche grandit avec son texte (`field-sizing`, 13 à 24 rem) ; « Mathématiques » ne passe plus sous la
   flèche du choix de domaine.
+
+### 14.18 Écran bas et tablette en portrait (1er janvier 2027)
+
+- **Jamais sous 13 px, même sur un écran bas** : sous 702 px de haut, la taille de base passe sous 13 px. Le texte courant
+  (`body`, `--rf-t-3`) et toute taille de 0,8 à 1,03 rem s'écrivent donc `max(…rem, 13px)`, les pastilles de niveau `max(0.72em, 13px)`. Reste à 11 px : le nom des petits meubles,
+  dans le dessin du plan de classe. À 1366 × 768 et au-delà, presque rien
+  ne change à l'écran.
+- **Tablette en portrait, ou fenêtre étroite** : troisième palier de la barre de menus (`.barreEtroite`), dès que les onglets
+  débordent encore au deuxième ; dans une carte « En ce moment » étroite,
+  l'horaire reste d'un seul tenant et la durée de l'étape en cours s'efface, la frise la montre.
+- **Contraste de l'Accueil, mesuré de nouveau** (Glacis, 1366 × 768, tous les widgets) : plus aucun texte sous 4,5 : 1 (3 : 1
+  pour les grands), sauf la nature d'une œuvre, foncée à cette occasion.
 
 ## Assistant (essai 5.0.4 ; habillage « verre » du 11 novembre 2026)
 

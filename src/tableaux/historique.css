@@ -33,10 +33,6 @@
   width: 1.15rem;
   height: 1.15rem;
 }
-.historiqueDuTableau .btn.boutonHistoriqueDuTableau:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 .historiqueDuTableau .btn.boutonHistoriqueDuTableau.tbVider {
   color: var(--rf-danger);
 }

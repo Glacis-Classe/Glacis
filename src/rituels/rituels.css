@@ -150,7 +150,7 @@
   flex: none;
 }
 .rituelCartesPied {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--muted);
   max-width: 52rem;
 }

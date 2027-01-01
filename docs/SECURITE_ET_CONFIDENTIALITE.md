@@ -134,6 +134,6 @@ valeur d'un fichier sain, une à une (`tests/logique/fichiers-recus.mjs`).
 
 ## 6. Propriété
 
-« Glacis » est © 2026 Franck VARAULT, logiciel libre sous licence GNU GPL version 3 ou ultérieure (`LICENSE`, décision
+« Glacis » est © 2026-2027 Franck VARAULT, logiciel libre sous licence GNU GPL version 3 ou ultérieure (`LICENSE`, décision
 du 18 novembre 2026) : le crédit « Conçu par Franck VARAULT » et la mention de licence restent visibles (accueil, Réglages › À propos). Les composants tiers gardent leur licence
 (`vendor/LICENCES.md`) ; toute nouvelle ressource doit avoir une licence compatible et documentée.

@@ -71,7 +71,7 @@
 }
 .chronometreTours li b {
   min-width: 5rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--muted);
 }
 .chronometreTours li .small {

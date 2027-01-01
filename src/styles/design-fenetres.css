@@ -141,14 +141,14 @@
   flex: none;
   width: 1.6rem;
   height: 1.6rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .carteOutil .dessinOutil:not(.tuileDOutil),
 .ligneOutil .dessinOutil:not(.tuileDOutil) {
   background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 62%, var(--rf-blanc)), var(--accent));
 }
 .carteOutil b {
-  font-size: 1.02rem;
+  font-size: max(1.02rem, 13px);
   line-height: 1.15;
   font-weight: 600;
 }

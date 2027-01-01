@@ -349,9 +349,7 @@ const CahierJournalWord = {
       }
     }
     telechargerFichier(this.document(lundi), nom);
-    const suite = remplacant
-      ? ""
-      : " Une fois rempli, importez-le avec « ✎ Horaires et activités › Importer un cahier journal ».";
+    const suite = remplacant ? "" : " Une fois rempli, rendez-le à Glacis dans Préparer, avec « Importer un .docx ».";
     toast(`« ${nom} » téléchargé.${suite}`, "", 9000);
   },
 };

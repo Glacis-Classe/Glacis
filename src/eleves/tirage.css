@@ -91,11 +91,11 @@
   font-size: 1.15rem;
   touch-action: manipulation;
 }
-.tag.passe {
+.tag.dejaPasse {
   background: #eef7f0;
   border-color: #b9dcc4;
 }
-.tag.passe::before {
+.tag.dejaPasse::before {
   content: "✓ ";
   color: var(--ok);
   font-weight: 700;
@@ -106,7 +106,7 @@
   background: #f3f3f3;
   border-style: dashed;
 }
-.tag.prep::after {
+.tag.prepare::after {
   content: "";
   position: absolute;
   top: 0.25rem;

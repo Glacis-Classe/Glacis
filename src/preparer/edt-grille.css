@@ -216,7 +216,7 @@
 }
 .grilleCarteTitre {
   font-weight: 700;
-  font-size: 0.98rem;
+  font-size: max(0.98rem, 13px);
   line-height: 1.22;
   padding-bottom: 0.06em;
   overflow: hidden;
@@ -316,7 +316,7 @@
 }
 .grilleCarte.carteSurUneLigne .grilleCarteTitre {
   -webkit-line-clamp: 1;
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
 }
 .grilleCarte.carteSurUneLigne .grilleCarteDetail {
   display: none;
@@ -333,7 +333,7 @@
   grid-auto-columns: minmax(0, 1fr);
   margin-left: -2.05rem;
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   line-height: 1.15;
 }
 .grilleParagrapheDeTitres small {
@@ -400,7 +400,7 @@
   font-variant-numeric: tabular-nums;
 }
 .grilleBande.midi {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 /* « maintenant » : derrière les activités (audit du 11 novembre 2026, lot A, E10) — il ne barre plus le titre de
    l'activité en cours ; on le voit dans les intervalles, sur l'axe des heures et par son point. */
@@ -756,7 +756,7 @@ body.grilleGesteEnCours:not(.grilleGesteSurBande) .grilleBandesDeCreneaux {
 }
 .grilleDocumentRetirer {
   color: var(--muted);
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   line-height: 1;
 }
 .grilleMatiere.grilleMatiereAjout {
@@ -765,9 +765,6 @@ body.grilleGesteEnCours:not(.grilleGesteSurBande) .grilleBandesDeCreneaux {
 }
 .grilleMatiere.grilleMatiereAjout svg {
   background: var(--accent);
-}
-.grillePanneauDeModification .btn[disabled] {
-  opacity: 0.45;
 }
 .grilleBoutonRetirer svg {
   width: 1rem;
@@ -1022,7 +1019,7 @@ body.leger .grilleCarte {
   font-weight: 700;
 }
 .horairesTableau {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 .horairesTableau th {
   font-size: max(0.85rem, 13px);

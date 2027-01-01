@@ -31,6 +31,7 @@ const ModelesEcriture = {
   zone: /** @type {?ElementDePage} */ (null),
   minuteurSaisie: /** @type {ReturnType<typeof setTimeout>|undefined} */ (undefined),
   dernier: /** @type {?Document} */ (null),
+  nomTape: "", // le nom en cours de frappe : chaque réglage redessine le formulaire, et l'effacerait
   _ok: false,
   _rs: 0,
   _cx: /** @type {?CanvasRenderingContext2D} */ (null),
@@ -198,7 +199,8 @@ title="Une ligne de plus">${svg("ajouter")}</button></div>
       <div class="editeurLigne"><span>Modèles</span><select aria-label="Modèles" data-liste-reglage="nombreParPage" id="modeleNombreParPage"></select><label class="caseACocher">\
 <input type="checkbox" data-option-reglage="bordure"${modele.bordure ? html` checked` : ""}> Bordure (à découper)</label></div>
       <h3>Mes modèles</h3>
-      <div class="editeurLigne"><input type="text" id="modeleNom" placeholder="Nom du modèle (ex. : le son [ou])"><button class="btn" id="modeleEnregistrer">Enregistrer</button></div>
+      <div class="editeurLigne"><input type="text" id="modeleNom" value="${this.nomTape}" placeholder="Nom du modèle (ex. : le son [ou])">\
+<button class="btn" id="modeleEnregistrer">Enregistrer</button></div>
       <div class="modelesSauvegardes">${sauves.length ? sauves : html`<span class="small">Aucun modèle enregistré.</span>`}</div>`;
   },
   /** les lignes du modèle : numéro, pastilles de couleur et texte de chaque ligne @param {ReglagesDeModele} modele */
@@ -314,17 +316,18 @@ title="Une ligne de plus">${svg("ajouter")}</button></div>
         });
       }, true);
     // enregistrer le modèle sous un nom (celui du champ, sinon le début de la première ligne écrite) ; un modèle du même nom est remplacé
+    const champDuNom = /** @type {HTMLInputElement} */ (elementExige("#modeleNom", formulaire));
+    champDuNom.addEventListener("input", () => (this.nomTape = champDuNom.value));
     elementExige("#modeleEnregistrer", formulaire).onclick = () => {
       const nom =
-        /** @type {HTMLInputElement} */ ($("#modeleNom", formulaire)).value.trim() ||
-        modele.lignes.find(ligne => ligne.texte.trim())?.texte.slice(0, 30) ||
-        "Modèle";
+        champDuNom.value.trim() || modele.lignes.find(ligne => ligne.texte.trim())?.texte.slice(0, 30) || "Modèle";
       const liste = /** @type {ModeleEnregistre[]} */ (Prefs.lire().modelesEcritureSauves || []).filter(
         sauve => sauve.nom !== nom
       );
       liste.push({ nom, modele: this.reglages() });
       Prefs.ecrire({ modelesEcritureSauves: liste });
       toast(`Modèle « ${nom} » enregistré.`);
+      this.nomTape = "";
       this.formulaire();
     };
     // les modèles que montrent les boutons : la liste a pu changer depuis, sur un autre poste
@@ -332,7 +335,10 @@ title="Une ligne de plus">${svg("ajouter")}</button></div>
     // ouvrir un modèle enregistré : ses réglages remplacent les réglages actuels
     formulaire.querySelectorAll("[data-ouvrir-modele]").forEach(bouton => {
       const montre = montres[Number(bouton.dataset.ouvrirModele)];
-      bouton.onclick = () => this.regler(x => Object.assign(x, structuredClone(montre.modele)), true);
+      bouton.onclick = () => {
+        this.nomTape = ""; // il nommait l'autre feuille
+        this.regler(x => Object.assign(x, structuredClone(montre.modele)), true);
+      };
     });
     formulaire.querySelectorAll(".modeleSauvegarde [data-supprimer-modele]").forEach(bouton => {
       const montre = montres[Number(bouton.dataset.supprimerModele)];

@@ -242,11 +242,11 @@
   border: 2px solid var(--line);
   border-radius: var(--rf-r-m);
   background: var(--numeration-blanc);
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .numerationReponse > b {
   align-self: flex-start;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   color: var(--muted);
 }
 .numerationReponse .fleurDessin {

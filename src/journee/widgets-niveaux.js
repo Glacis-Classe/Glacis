@@ -22,7 +22,7 @@ import { ajouterJours, Calendrier, VueCal } from "../calendrier/calendrier.js";
 import { svg } from "../coeur/icones.js";
 import { $, el, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
-import { JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { jourEcrit, JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { declarerGroupesWidgets } from "./widgets-edition.js";
 import { Widgets } from "./widgets.js";
 import { RitMemo } from "../rituels/garder-imprimer.js";
@@ -204,7 +204,7 @@ function listeOuVideHtml(liste, balise, classe, phraseSiVide) {
 function quandEnMots(date, auj) {
   if (texteDeLaDate(date) === texteDeLaDate(auj)) return "Aujourd'hui";
   if (texteDeLaDate(date) === texteDeLaDate(ajouterJours(auj, 1))) return "Demain";
-  return `${majuscule(JOURS[date.getDay()]).slice(0, 3)}. ${date.getDate()} ${WG_MOIS_COURTS[date.getMonth()]}`;
+  return `${majuscule(JOURS[date.getDay()]).slice(0, 3)}. ${jourEcrit(date)} ${WG_MOIS_COURTS[date.getMonth()]}`;
 }
 
 /** Les jours d'école avant les vacances, ou le nom des vacances quand elles sont là.
@@ -322,7 +322,7 @@ const WidgetDevoirs = {
     const liste = wgListe(texte);
     carte.innerHTML = html`<div class="enteteListeWidget">${svg("livre")}<b>Devoirs</b><span class="jourDesDevoirs">
         <button type="button" class="devoirsPrecedents" title="Jour de classe précédent" aria-label="Jour de classe précédent">‹</button>
-        <span>pour ${JOURS[jourChoisi.getDay()]} ${jourChoisi.getDate()} ${MOIS[jourChoisi.getMonth()]}</span>
+        <span>pour ${JOURS[jourChoisi.getDay()]} ${jourEcrit(jourChoisi)} ${MOIS[jourChoisi.getMonth()]}</span>
         <button type="button" class="devoirsSuivants" title="Jour de classe suivant" aria-label="Jour de classe suivant">›</button></span>
         <button type="button" class="petitBoutonWidget ecrireListeWidget" title="Écrire les devoirs de ce jour (une ligne par devoir)">${svg("crayon")}<span>Écrire</span></button></div>
       <div class="corpsListeWidget">${listeOuVideHtml(liste, "ul", "listeWidget", "Pas de devoirs notés pour ce jour.")}</div>`;
@@ -379,7 +379,7 @@ const WidgetJaiFini = {
     const liste = wgListe(texte);
     const ecrire = html`<button type="button" class="petitBoutonWidget ecrireListeWidget" title="Écrire la liste (une ligne par activité)">${svg("crayon")}<span>Écrire</span></button>`;
     carte.innerHTML = html`<div class="enteteListeWidget">${svg("coche")}<b>J'ai fini ? Je peux…</b>${restreint ? "" : ecrire}</div>
-      <div class="corpsListeWidget">${listeOuVideHtml(liste, "ol", "listeWidget wgLNum", "Liste vide : ✎ pour l'écrire.")}</div>`;
+      <div class="corpsListeWidget">${listeOuVideHtml(liste, "ol", "listeWidget wgLNum", "Liste vide : « Écrire » pour la remplir.")}</div>`;
   },
 };
 Widgets.declarer("jaifini", 340, {

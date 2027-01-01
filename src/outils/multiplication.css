@@ -33,7 +33,7 @@
   border-radius: var(--rf-r-s);
   background: var(--multiplication-blanc);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .tablePastille.on {
   background: var(--accent);

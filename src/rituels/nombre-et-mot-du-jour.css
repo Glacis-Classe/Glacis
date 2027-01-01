@@ -41,7 +41,7 @@
   padding: 0.8rem 1.2rem;
 }
 .motTitre {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   font-weight: 700;
   color: var(--accent);
 }
@@ -87,7 +87,7 @@
   margin-right: 0.15rem;
 }
 .analyseResultat {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   color: var(--muted);
 }
 .sonsEtudiesContenu h4 {

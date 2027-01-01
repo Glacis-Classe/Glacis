@@ -43,8 +43,29 @@ function natureDeLaPiece(ressource) {
   return NATURES_DES_PIECES.get(ressource.type) ?? "Document";
 }
 
-/** Le bouton des pièces jointes d'une activité et sa liste en surimpression. */
+/** Le bouton des pièces jointes d'une activité et sa liste en surimpression ; ou un bouton par pièce jointe. */
 const PiecesJointes = {
+  /** Un bouton par pièce jointe d'une activité, sur une ligne ; rien quand elle n'en a pas.
+   *  @param {{titre: string, ressources?: object[]}} activite @returns {HTMLElement[]} */
+  boutons(activite) {
+    const ressources = /** @type {Ressource[]} */ (activite.ressources || []);
+    if (!ressources.length) return [];
+    const ligne = el("div", { class: "nowRess" });
+    for (const ressource of ressources)
+      ligne.append(
+        el(
+          "button",
+          {
+            type: "button",
+            class: "btn boutonRessourceMaintenant",
+            title: `${natureDeLaPiece(ressource)} : ouvrir`,
+            onclick: () => Visu.ouvrir(ressource, activite),
+          },
+          html`${iconeDeLaPieceHtml(ressource)} ${Visu.libelle(ressource)}`
+        )
+      );
+    return [ligne];
+  },
   /** Le bouton des pièces jointes, avec leur nombre. @param {PieceJointe[]} items */
   bouton(items) {
     const n = items.length;

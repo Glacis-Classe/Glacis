@@ -549,19 +549,46 @@ body.leger :is(.languetteDeDock, .dockOutils.dockDesTableaux) {
 #vueDesTableaux .bande {
   bottom: 1rem;
 }
+/* --bas-des-nombres : le matériel de la Numération et son total s'arrêtent au-dessus de la bande et du dock épinglé
+   (avec plusieurs nombres : tableaux/nombres-concurrents.css) */
+.fondDuTableau {
+  --bas-des-nombres: 5.6rem;
+}
+.fondDuTableau:has(.bande) {
+  --bas-des-nombres: 11.6rem;
+}
+body.dockEpingle .fondDuTableau {
+  --bas-des-nombres: 7.8rem;
+}
+body.dockEpingle .fondDuTableau:has(.bande) {
+  --bas-des-nombres: calc(var(--place-du-dock) + 5.6rem);
+}
+.fondDuTableau .tableauNumerationZone {
+  bottom: var(--bas-des-nombres);
+}
 #vueDesTableaux .fondDuTableau:has(.bande) {
   --hauteur-de-ligne: clamp(3rem, calc((100cqh - 11.6rem) / 3), 6rem);
   --chiffres-de-ligne: clamp(2.2rem, calc((100cqh - 11.6rem) / 3 * 0.72), 4.4rem);
 }
 
-/* dock épinglé : il reste affiché au bas du tableau, la bande numérique se pose au-dessus de lui (rien ne les superpose)
-   et les cases du tableau de numération se resserrent d'autant */
+/* dock épinglé : il reste affiché au bas du tableau ; la bande numérique se pose au-dessus de lui et de la palette de l'outil
+   pris (formes du paquet, couleurs), pour que ses nombres se lisent en entier, et les cases du tableau de numération se
+   resserrent d'autant. --place-du-dock : ce que le dock et sa palette occupent, depuis le bas du tableau. */
+body.dockEpingle {
+  --place-du-dock: 9.8rem;
+}
 body.dockEpingle #vueDesTableaux .bande {
-  bottom: 7.2rem;
+  bottom: var(--place-du-dock);
 }
 body.dockEpingle #vueDesTableaux .fondDuTableau:has(.bande) {
-  --hauteur-de-ligne: clamp(2.6rem, calc((100cqh - 17.8rem) / 3), 6rem);
-  --chiffres-de-ligne: clamp(1.9rem, calc((100cqh - 17.8rem) / 3 * 0.72), 4.4rem);
+  --hauteur-de-ligne: clamp(2.6rem, calc((100cqh - 10.6rem - var(--place-du-dock)) / 3), 6rem);
+  --chiffres-de-ligne: clamp(1.9rem, calc((100cqh - 10.6rem - var(--place-du-dock)) / 3 * 0.72), 4.4rem);
+}
+/* écran bas : les tuiles du dock sont plus petites */
+@media (max-height: 820px) {
+  body.dockEpingle {
+    --place-du-dock: 9.4rem;
+  }
 }
 
 /* Empreinte réelle de la gomme, au-dessus du tableau et sans intercepter la souris. */

@@ -6,8 +6,8 @@
      (colonnes-du-moment.js), la pastille (moment-hors-de-l-accueil.js), les pièces jointes (pieces-jointes.js), l'appel et
      la cantine (eleves/) et le calendrier.
    Données : lit le jour de l'élève ; n'écrit rien.
-   Accroches : émet « journee:rendu » (fin de rendreJournee : e = etatJournee()) ; écoute « edt:change » ; déclare la vue
-     « journee » (declarerVue), l'écran de la journée auprès du déroulé (EcranJournee.declarer) et un geste du socle
+   Accroches : émet « journee:rendu » (fin de rendreJournee : e = etatJournee()) ; écoute « edt:change » et « vue:affichee »
+     (la pastille) ; déclare la vue « journee » (declarerVue), l'écran de la journée auprès du déroulé (EcranJournee.declarer) et un geste du socle
      (Application.declarer : entete).
    Pourquoi ainsi : l'appel et le calendrier demandent la barre de menus au socle (coeur/application.js) plutôt qu'à ce module, qu'ils importaient alors qu'il les importe ; dessinerJournee
      est coupée en étapes, dans le même ordre d'écriture dans la page. Le dessin des lignes du widget Journée et la carte
@@ -278,6 +278,12 @@ Crochets.sur("edt:change", () => {
   /** @type {function(): void} */ (EcranJournee.oublierBilan)();
   if (vue === "journee" || panneauOuvert("rapportjour")) rendreJournee(true);
   else rendrePastille(etatJournee());
+});
+
+/* un autre écran s'ouvre : la pastille y prend sa place tout de suite. Ajoutée au battement suivant, elle resserrait après
+   coup les onglets de la barre, sous le doigt qui les visait */
+Crochets.sur("vue:affichee", nomVue => {
+  if (nomVue !== "journee") rendrePastille(etatJournee());
 });
 
 declarerVue("journee", { rendre: () => rendreJournee(true) });

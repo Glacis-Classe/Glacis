@@ -59,7 +59,7 @@
 }
 .journeeCouchee .heureDeRangee {
   align-self: end;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .ligneDuNiveau {
   display: flex;

@@ -105,6 +105,8 @@ const caseMarkdown = valeur =>
   String(valeur || "")
     .replace(/\|/g, "/")
     .replace(/\n/g, " ");
+/** Un texte remis sur une seule ligne : une puce de la liste s'arrête au premier retour à la ligne. @param {string} texte */
+const surUneLigne = texte => texte.trim().replace(/\s*\n\s*/g, " ");
 /** la note de l'enseignant, puis celle du remplaçant @param {?EntreeDuJournal} e */
 const noteDeLActivite = e =>
   [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
@@ -124,7 +126,7 @@ function ligneDActivite(creneau, e, date) {
   const contenuRepris = contenu ? " : " + contenu : "",
     noteReprise = note ? " — " + note : "";
   const reprise = statut?.aReprendre
-    ? `- ${majuscule(JOURS[date.getDay()])} · ${nom} (${statut.nom.toLowerCase()})${contenuRepris}${noteReprise}`
+    ? `- ${surUneLigne(`${majuscule(JOURS[date.getDay()])} · ${nom} (${statut.nom.toLowerCase()})${contenuRepris}${noteReprise}`)}`
     : null;
   return { ligne, reprise, statut: e?.statut };
 }
@@ -142,9 +144,11 @@ const Rapport = {
     const lignes = [],
       /** @type {string[]} */
       aReprendre = [];
-    const vendredi = ajouterJours(lundi, 4);
+    // du lundi au vendredi, ou au samedi quand on y fait classe (école du samedi matin, jour rattrapé)
+    const samedi = ajouterJours(lundi, 5),
+      dernier = Calendrier.estEcole(samedi) ? 5 : 4;
     lignes.push(
-      `# Rapport de la semaine du ${dateTexte(lundi)} au ${dateTexte(vendredi)}`,
+      `# Rapport de la semaine du ${dateTexte(lundi)} au ${dateTexte(ajouterJours(lundi, dernier))}`,
       "",
       `Classe : ${nomClasse()} · généré par Glacis le ${dateTexte(maintenant())} à ${heureTexte(maintenant().getHours() * 60 + maintenant().getMinutes())}.`,
       "",
@@ -153,8 +157,8 @@ const Rapport = {
     );
     /** @type {Array<string|undefined>} */
     const statuts = [];
-    // un bloc par jour d'école de la semaine, du lundi au vendredi
-    for (let k = 0; k < 5; k++) {
+    // un bloc par jour d'école de la semaine
+    for (let k = 0; k <= dernier; k++) {
       const date = ajouterJours(lundi, k);
       if (!Calendrier.estEcole(date)) continue;
       const j = (await Store.lireCle("jour:" + texteDeLaDate(date))) || {};
@@ -372,4 +376,13 @@ Actions.declarer({
   },
 });
 
-export { documentsIntrouvables, documentsLies, documentsLiesEnPieces, hhmm, Rapport, mdVersHtml, SemaineFinie };
+export {
+  documentsIntrouvables,
+  documentsLies,
+  documentsLiesEnPieces,
+  hhmm,
+  surUneLigne,
+  Rapport,
+  mdVersHtml,
+  SemaineFinie,
+};

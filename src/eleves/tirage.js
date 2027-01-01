@@ -164,70 +164,80 @@ const Tirage = {
       .querySelectorAll("#panneau-tirage [data-nombre-tires]")
       .forEach(element => element.classList.toggle("on", +(/** @type {string} */ (element.dataset.nombreTires)) === n));
   },
-  /** Dessine les prénoms du tirage : absents, déjà tirés et élève préparé sont marqués ; un appui long prépare un
-   *  élève. */
+  /** Dessine les prénoms du tirage, un bouton par élève. */
   rendreTags() {
     const zoneTags = $("#tirageEleves");
     if (!zoneTags) return;
     // les premiers prénoms viennent d'être ajoutés : le tirage s'ouvre
     if ($("#tirageAjouterEleves") && eleves().length) this.dire("Qui va être choisi ?");
-    const etat = this.etat(),
-      abs = absents();
-    zoneTags.innerHTML = html``;
-    // un bouton par élève, marqué selon le cas : hors du niveau choisi, absent, déjà passé dans ce tour, préparé
-    OrdreDesPrenoms.eleves("tirage").forEach(nom => {
-      const horsNiv = coursDouble() && etat.niveau && etat.niveau !== "tous" && niveauDe(nom) !== etat.niveau;
-      const bouton = el(
-        "button",
-        {
-          class: `tag${horsNiv ? " horsNiv" : ""}${abs.includes(nom) ? " absent" : ""}${etat.passes.includes(nom) ? " passe" : ""}${this.prepare === nom ? " prep" : ""}`,
-          title: titreDuBouton(abs.includes(nom), etat.passes.includes(nom)),
-        },
-        html`${nom}`
-      );
-      /** @type {?ReturnType<typeof setTimeout>} */
-      let minut = null,
-        long = false;
-      // appui long (0,65 s) : prépare l'élève pour le prochain tirage
-      bouton.addEventListener("pointerdown", evenement => {
-        if (evenement.button !== 0) return;
-        long = false;
-        minut = setTimeout(() => {
-          long = true;
-          this.preparer(nom);
-        }, 650);
-      });
-      // appui court : l'élève est marqué comme passé dans ce tour, ou démarqué ; sans effet sur un absent
-      bouton.addEventListener("pointerup", evenement => {
-        if (evenement.button !== 0) return;
-        clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (minut));
-        if (!long && !absents().includes(nom) && encoreUnEleve(nom)) {
-          const etatModifie = this.etat();
-          etatModifie.passes = etatModifie.passes.includes(nom)
-            ? etatModifie.passes.filter(eleve => eleve !== nom)
-            : [...etatModifie.passes, nom];
-          Store.set("tirage", etatModifie);
-          this.rendreTags();
-        }
-      });
-      // le doigt ou la souris quitte le prénom : l'appui long est abandonné
-      bouton.addEventListener("pointerleave", () => clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (minut)));
-      // clic droit : prépare l'élève, sauf si l'appui long vient déjà de le faire
-      bouton.addEventListener("contextmenu", evenement => {
-        evenement.preventDefault();
-        clearTimeout(/** @type {ReturnType<typeof setTimeout>} */ (minut));
-        if (!long) this.preparer(nom);
-        long = true;
-      });
-      zoneTags.append(bouton);
-    });
+    zoneTags.replaceChildren(...OrdreDesPrenoms.eleves("tirage").map(nom => this.boutonDUnEleve(nom)));
+    this.marquerLesPrenoms();
     disposerLesPrenoms(zoneTags, "tirage");
+  },
+  /** Le bouton d'un élève. Un clic, Entrée ou Espace : il est passé dans ce tour, ou ne l'est plus. Un appui long ou un
+   *  clic droit : il est préparé pour le prochain tirage. @param {string} nom @returns {HTMLElement} */
+  boutonDUnEleve(nom) {
+    const bouton = el("button", { class: "tag", type: "button" }, html`${nom}`);
+    /** @type {ReturnType<typeof setTimeout>|undefined} */
+    let minut;
+    let long = false; // cet appui a déjà préparé l'élève : le clic qui le termine ne compte pas
+    const abandonner = () => clearTimeout(minut);
+    bouton.addEventListener("pointerdown", evenement => {
+      long = false;
+      if (evenement.button !== 0) return;
+      minut = setTimeout(() => {
+        long = true;
+        this.preparer(nom);
+      }, 650);
+    });
+    bouton.addEventListener("keydown", evenement => {
+      long = false; // la touche Menu ouvre le même menu, sans appui avant elle
+      if (evenement.repeat && evenement.key === "Enter") evenement.preventDefault(); // Entrée gardée enfoncée : un seul geste
+    });
+    for (const fin of ["pointerup", "pointerleave", "pointercancel"]) bouton.addEventListener(fin, abandonner);
+    bouton.addEventListener("click", evenement => {
+      const auClavier = evenement.detail === 0;
+      if (auClavier || !long) this.basculerLePassage(nom);
+    });
+    // au doigt, l'appui long ouvre aussi le menu du clic droit : il ne prépare pas l'élève une seconde fois
+    bouton.addEventListener("contextmenu", evenement => {
+      evenement.preventDefault();
+      abandonner();
+      if (!long) this.preparer(nom);
+      long = true;
+    });
+    return bouton;
+  },
+  /** Marque chaque prénom affiché : hors du niveau choisi, absent, déjà passé dans ce tour, préparé. Les boutons restent
+   *  en place : celui qu'on tient encore ne doit pas être remplacé sous le doigt. */
+  marquerLesPrenoms() {
+    const { niveau, passes } = this.etat(),
+      parNiveau = coursDouble() && niveau && niveau !== "tous",
+      listeDesAbsents = absents();
+    document.querySelectorAll("#tirageEleves .tag").forEach(bouton => {
+      const nom = /** @type {string} */ (bouton.textContent),
+        absent = listeDesAbsents.includes(nom),
+        passe = passes.includes(nom);
+      bouton.classList.toggle("horsDuNiveau", !!parNiveau && niveauDe(nom) !== niveau);
+      bouton.classList.toggle("absent", absent);
+      bouton.classList.toggle("dejaPasse", passe);
+      bouton.classList.toggle("prepare", this.prepare === nom);
+      bouton.title = titreDuBouton(absent, passe);
+    });
+  },
+  /** L'élève est passé dans ce tour, ou ne l'est plus ; sans effet sur un absent. @param {string} nom */
+  basculerLePassage(nom) {
+    if (absents().includes(nom) || !encoreUnEleve(nom)) return;
+    const etat = this.etat();
+    etat.passes = etat.passes.includes(nom) ? etat.passes.filter(eleve => eleve !== nom) : [...etat.passes, nom];
+    Store.set("tirage", etat);
+    this.marquerLesPrenoms();
   },
   /** Prépare un élève (il sera tiré en premier) ; un second appel sur le même prénom l'annule. @param {string} nom */
   preparer(nom) {
     if (absents().includes(nom)) return;
     this.prepare = this.prepare === nom ? null : nom;
-    this.rendreTags();
+    this.marquerLesPrenoms();
   },
   /** Choisit les élèves du tirage au sort : le préparé d'abord, puis au hasard parmi ceux qui ne sont pas encore
    *  passés. */

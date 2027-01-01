@@ -242,7 +242,7 @@
   background: currentColor;
 }
 .optionsDuTableau .numerationReglages {
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   padding: 0.2rem 0.7rem;
 }
 .tableauNumerationBarre {
@@ -294,7 +294,7 @@
 }
 .reglagesNumeration h4 {
   margin: 0.8rem 0 0.3rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .reglagesNumeration h4:first-child {
   margin-top: 0;

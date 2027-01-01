@@ -18,6 +18,7 @@ import { seanceDe } from "./cellule-de-la-journee.js";
 import { Apercu, Deroule } from "./deroule.js";
 import { etapesCochees } from "./etapes-cochees.js";
 import { titreDeLEtape } from "./feuille-de-route.js";
+import { PiecesJointes } from "./pieces-jointes.js";
 import { estPreparee, seanceDeLActivite, texteDeLaSeance } from "./seance-preparee.js";
 import { signeDuStatut, statutDuBilan, STATUTS, STATUTS_A_CHOISIR } from "./statuts-du-bilan.js";
 
@@ -72,9 +73,9 @@ ${lignes.length ? html`<ol>${lignes}</ol>` : ""}${paragraphesHtml(apres)}`;
 }
 
 /** Une activité dans la description : son titre si elle n'est pas seule, sa séance, son matériel et ses documents.
- *  @param {ActiviteDuJour} activite @param {{titree: boolean, cochees: number[], enPlus?: boolean}} options enPlus : elle a
- *  lieu en même temps (∥) @returns {HTMLElement} */
-function blocDeLActivite(activite, { titree, cochees, enPlus = false }) {
+ *  @param {ActiviteDuJour} activite @param {{titree: boolean, cochees: number[], avecPieces: boolean, enPlus?: boolean}} options
+ *  avecPieces : ses pièces jointes y ont leur bouton ; enPlus : elle a lieu en même temps (∥) @returns {HTMLElement} */
+function blocDeLActivite(activite, { titree, cochees, avecPieces, enPlus = false }) {
   const precisions = [plage(activite), lieuTexte(activite)].filter(Boolean).join(" · "),
     signe = enPlus ? html`<span class="pastilleNiveau pastilleParallele">∥</span> ` : "",
     titre = titree ? html`<h4>${signe}${typographieFrancaise(activite.titre)} <small>${precisions}</small></h4>` : "",
@@ -83,21 +84,24 @@ function blocDeLActivite(activite, { titree, cochees, enPlus = false }) {
     materiel = el("div", { class: "materielDuMoment" });
   rendreMaterielDuMoment(activite, materiel);
   bloc.append(materiel);
+  if (avecPieces) bloc.append(...PiecesJointes.boutons(activite));
   return bloc;
 }
 
-/** Tout ce qui est prévu dans une cellule. @param {Cellule} cellule @param {JourMontre} jour @returns {HTMLElement[]} */
-function descriptions({ creneau, paralleles }, jour) {
+/** Tout ce qui est prévu dans une cellule. @param {Cellule} cellule @param {JourMontre} jour
+ *  @param {boolean} avecPieces les pièces jointes ont leur bouton @returns {HTMLElement[]} */
+function descriptions({ creneau, paralleles }, jour, avecPieces) {
   if (creneau.type === "pause") return [];
   const titree = creneau.activites.length + paralleles.length > 1;
   return [
     ...creneau.activites.map(activite =>
       blocDeLActivite(activite, {
         titree,
+        avecPieces,
         cochees: jour.seNote ? etapesCochees(Deroule.etat(), seanceDe(activite, creneau, jour).cle) : [],
       })
     ),
-    ...paralleles.map(autre => blocDeLActivite(autre, { titree, cochees: [], enPlus: true })),
+    ...paralleles.map(autre => blocDeLActivite(autre, { titree, avecPieces, cochees: [], enPlus: true })),
   ];
 }
 
@@ -161,8 +165,8 @@ function autresGestes(cellule, { seNote, plan, date }, apres) {
 }
 
 /** Une activité dépliée. @param {Cellule} cellule @param {JourMontre} jour
- *  @param {{titree: boolean, fermer: () => void}} options titree : son titre est à redire (au-dessus du bandeau) ; fermer :
- *  appelée avant chaque geste @returns {HTMLElement} */
+ *  @param {{titree: boolean, fermer: () => void}} options titree : au-dessus du bandeau, son titre est à redire, et
+ *  ses pièces jointes aussi (le bandeau cache le maillon de ce qui est fini) ; fermer : appelée avant chaque geste @returns {HTMLElement} */
 function activiteDepliee(cellule, jour, { titree, fermer }) {
   const { creneau, commune, noteEcrite } = cellule,
     { titre, niveau, type } = creneau,
@@ -178,7 +182,7 @@ function activiteDepliee(cellule, jour, { titree, fermer }) {
       { class: "gestesDeLActivite" },
       jour.seNote && type !== "pause" ? choixDuStatutHtml(cellule) : html``
     );
-  zone.append(...descriptions(cellule, jour));
+  zone.append(...descriptions(cellule, jour, titree));
   if (note) zone.insertAdjacentHTML("beforeend", html`${note}`);
   gestes.addEventListener("click", evenement => {
     const statut = /** @type {HTMLElement} */ (evenement.target).closest("button")?.dataset.statut;

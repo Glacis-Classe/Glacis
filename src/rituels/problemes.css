@@ -19,7 +19,7 @@
   text-align: center;
 }
 .problemeType {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--muted);
 }
 .problemeTexte {

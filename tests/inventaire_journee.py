@@ -39,7 +39,8 @@ LONGUE = "\\n".join(
 
 
 def lecteur(racine):
-    """Ce que montrent des consignes dessinées dans « racine » (l'écran en grand, le volet)."""
+    """Ce que montrent des consignes dessinées dans « racine » (l'écran en grand, le volet). Correspondance : la phrase nomme le
+    bouton « Consignes » sans le signe « ✎ », que le bouton ne montre pas ; le lecteur remet l'ancienne écriture."""
     return (
         """(() => { const racine = document.querySelector('%s'), visible = !!racine?.getClientRects().length;
  const texte = selecteur => racine.querySelector(selecteur)?.textContent.trim().replace(/\\s+/g, ' ') ?? null, tous = selecteur => [...racine.querySelectorAll(selecteur)];
@@ -48,7 +49,7 @@ def lecteur(racine):
  const liste = racine.querySelector('.etapesAutonomie');
  return { ecran, visible, pastille: texte('.pastilleNiveau'), mention: texte('.autonomieMention'), temps: texte('.tempsAutonomie'),
   alerte: !!racine.querySelector('.tempsAutonomie.depasse'), titre: racine.querySelector('.titreActiviteChoisie')?.firstChild.textContent ?? texte('.auTitre'), phase: texte('.autonomiePhase'),
-  pictogramme: !!racine.querySelector('.autonomiePictogramme svg'), consignes: tous('.etapesAutonomie li').map(ligne => ligne.textContent.trim()),
+  pictogramme: !!racine.querySelector('.autonomiePictogramme svg'), consignes: tous('.etapesAutonomie li').map(ligne => ligne.textContent.trim().replace('« Consignes »', '« ✎ Consignes »')),
   pictogrammes: tous('.pictoEtapeAutonomie svg').length, tient: !liste || liste.scrollHeight <= liste.clientHeight + 1,
   taille: liste?.style.getPropertyValue('--taille-consigne') ?? null, ensuite: texte('.auBas > span'),
   niveaux: tous('[data-niveau-autonomie]').map(bouton => bouton.textContent + (bouton.classList.contains('on') ? ' (montré)' : '')),

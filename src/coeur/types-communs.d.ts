@@ -99,6 +99,7 @@ interface AccrochesDeGlacis {
   "journee:rendu": [etat: { type: string }];
   "lecture:choisir": [];
   "lecture:choix": [];
+  "lecture:sommaire": [];
   "metiers:change": [];
   "ordre:change": [fonctionnalite: string];
   "panneau:demande": [id: string];

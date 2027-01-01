@@ -56,6 +56,8 @@ body {
   overflow: hidden;
 }
 body {
+  /* 13 px au moins, même quand un écran bas réduit la taille de base */
+  font-size: max(1rem, 13px);
   font-family: "Glacis Lecture", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;

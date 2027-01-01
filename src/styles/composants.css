@@ -219,6 +219,14 @@
 .btn:active {
   transform: translateY(1px);
 }
+/* éteint : il garde sa place (la barre ne change pas de hauteur) et se voit éteint de loin ; l'infobulle reste */
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn:disabled:active {
+  transform: none;
+}
 .btn:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--accent) 55%, var(--rf-blanc));
   outline-offset: 2px;

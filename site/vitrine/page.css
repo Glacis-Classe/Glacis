@@ -328,10 +328,6 @@ main:focus {
   .barreActions {
     gap: 8px;
   }
-  /* la démonstration est faite pour un ordinateur : son bouton laisse la place à une phrase (.petitEcran) */
-  .barreActions .grandEcran {
-    display: none;
-  }
   .sommairePage {
     display: none;
   }
@@ -434,10 +430,66 @@ h1 {
   margin: 0 0.5em;
   opacity: 0.5;
 }
-/* ce qui ne se dit que sur un téléphone */
-@media (min-width: 861px) {
+/* la démonstration demande une tablette ou un ordinateur : sur un téléphone, même couché, une phrase remplace ses boutons */
+@media (max-width: 699px), (max-height: 479px) {
+  .barreActions .grandEcran,
+  p.grandEcran {
+    display: none;
+  }
+}
+@media (min-width: 700px) and (min-height: 480px) {
   .petitEcran {
     display: none;
+  }
+}
+/* la démonstration, en tête de « Prise en main » : le texte et son bouton à gauche, l'écran à droite */
+.demoEnTete {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(24px, 3.5vw, 48px);
+  align-items: center;
+  margin-top: clamp(28px, 4vw, 44px);
+  padding: clamp(20px, 3vw, 40px);
+  text-align: left;
+  border: 1px solid var(--bord);
+  border-radius: var(--rxl);
+  background: var(--verre-fort);
+  box-shadow: var(--ombre);
+}
+.demoEnTete h2,
+.introTutoriels h2 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(1.5rem, 2.7vw, 2.1rem);
+  line-height: 1.15;
+}
+.demoEnTete p {
+  margin-top: 16px;
+}
+.demoEnTete .grandEcran {
+  margin-top: 24px;
+}
+.demoEnTete .sous {
+  font-size: 0.98rem;
+}
+.introTutoriels {
+  margin-top: clamp(44px, 6vw, 72px);
+}
+.introTutoriels .chapo {
+  margin-inline: auto;
+}
+@media (max-width: 860px) {
+  .demoEnTete {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* une tablette tenue debout : la démonstration y est trop étroite */
+.tabletteDebout {
+  display: none;
+}
+@media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
+  .demoEnTete .tabletteDebout {
+    display: block;
   }
 }
 

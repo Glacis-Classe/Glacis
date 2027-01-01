@@ -181,7 +181,7 @@ body.thAccueil #start .accueilCarte .dateAccueil {
 #start .accueilCarte .note {
   max-width: 30rem;
   margin-top: 0.3rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--muted);
 }
 #start .accueilCarte .note:empty {
@@ -254,7 +254,7 @@ body.thAccueil #start .accueilCarte .dateAccueil {
 #start > .credit {
   width: max-content;
   margin-inline: auto;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   opacity: 0.85;
 }
 body.thDoux #start > .credit {

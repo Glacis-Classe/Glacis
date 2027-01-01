@@ -87,7 +87,7 @@
   font-size: 1.25rem;
 }
 .cantineStatut {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.25rem 0.7rem;
   border-radius: var(--rf-r-s);
   background: var(--rf-fond-vide);
@@ -132,7 +132,7 @@
   border-color: var(--entete-orange);
   background: var(--entete-orange-pale);
 }
-.tag.horsNiv {
+.tag.horsDuNiveau {
   opacity: 0.35;
 }
 .tag.retard::after {

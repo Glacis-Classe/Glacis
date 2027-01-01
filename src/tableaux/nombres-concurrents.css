@@ -16,11 +16,10 @@ body.dockEpingle .plusieursNombres {
   --bas-des-nombres: 7.8rem;
 }
 body.dockEpingle .plusieursNombres:has(.bande) {
-  --bas-des-nombres: 13.6rem;
+  --bas-des-nombres: calc(var(--place-du-dock) + 6.4rem);
 }
 .plusieursNombres .tableauNumerationZone {
   top: var(--haut-des-nombres);
-  bottom: var(--bas-des-nombres);
 }
 .plusieursNombres.sansTableDeNumeration {
   --haut-des-nombres: 1.2rem;

@@ -127,7 +127,7 @@ body.voletADroite #fenetresReduites {
   border: 0;
   cursor: pointer;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 600;
   color: var(--ink);
   max-width: 15rem;
@@ -290,7 +290,7 @@ body.modeImpression #fenetresReduites,
   height: 2rem;
   border-radius: var(--rf-r-rond);
   font: inherit;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--ink);
   cursor: pointer;
   padding: 0 0.45rem;

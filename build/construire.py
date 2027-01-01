@@ -143,7 +143,7 @@ def version():
 
 LICENCES = [  # (titre, fichier) : textes montrés par Réglages › À propos › Licences des composants (coeur/licences.js)
     (
-        "Glacis : © 2026 Franck VARAULT, GNU GPL version 3 ou ultérieure (documentation et contenus : CC BY-SA 4.0)",
+        "Glacis : © 2026-2027 Franck VARAULT, GNU GPL version 3 ou ultérieure (documentation et contenus : CC BY-SA 4.0)",
         RACINE / "LICENSE",
     ),
     (

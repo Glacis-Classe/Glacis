@@ -7,7 +7,7 @@
      tableaux ; apDemisACompter, apAppelDeLaDemi, apPct et apPluriel sont testés seuls (tests/logique). */
 import { dateDuTexte, JOURS_COURTS } from "../calendrier/calendrier.js";
 import { html } from "../coeur/page.js";
-import { texteDeLaDate } from "../coeur/temps.js";
+import { jourEcrit, texteDeLaDate } from "../coeur/temps.js";
 import { badgeDuNiveau, eleves, inscription, niveauDe, niveauxClasse } from "./eleves-et-appel.js";
 
 /** @typedef {import("./eleves-et-appel.js").AppelDuJour} AppelDuJour */
@@ -150,9 +150,9 @@ function apPeriodeInscrite(eleve, debut, fin) {
   const x = inscription(eleve),
     arrive = x.entree > debut;
   if (!arrive && !x.sortie) return "tout le mois";
-  const depuis = arrive ? "depuis le " + dateDuTexte(x.entree).getDate() : "";
+  const depuis = arrive ? "depuis le " + jourEcrit(dateDuTexte(x.entree)) : "";
   if (!(x.sortie && x.sortie <= fin)) return depuis;
-  return `${depuis}${arrive ? ", " : ""}jusqu'au ${dateDuTexte(x.sortie).getDate()}`;
+  return `${depuis}${arrive ? ", " : ""}jusqu'au ${jourEcrit(dateDuTexte(x.sortie))}`;
 }
 /** une ligne d'élève des statistiques : inscription, présences possibles, absences, présence effective, retards
  *  @param {BilanDuMois} bilan @param {string} eleve @param {string} debut @param {string} fin

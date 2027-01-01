@@ -48,7 +48,7 @@
   background: transparent;
   color: var(--rf-texte);
   font: inherit;
-  font-size: 1.02rem;
+  font-size: max(1.02rem, 13px);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -172,7 +172,7 @@
   padding: 0.5rem;
   text-align: left;
   background: var(--paper);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   align-items: center;
 }
 .thermometreCarte i {

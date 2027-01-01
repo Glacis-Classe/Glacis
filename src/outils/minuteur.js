@@ -9,7 +9,6 @@
 import { activiteEnCours, demarre } from "../coeur/application.js";
 import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
@@ -18,6 +17,7 @@ import { Prefs } from "../coeur/preferences.js";
 import { son, SON_ALERTE, SON_FIN } from "../coeur/son-et-ecran.js";
 import { PREFS_DEFAUT } from "../coeur/stockage.js";
 import { ecrouDesReglages, graduationsHtml, minChiffres, minDuree, reglagesHtml } from "./minuteur-affichage.js";
+import { demanderLaFenetre } from "./minuteur-fenetre.js";
 import { brancherCadran, saisir } from "./minuteur-gestes.js";
 
 const MIN_MINUTEUR = 30000; // durée minimale : 30 s
@@ -86,56 +86,13 @@ const Minuteur = {
   visible() {
     return !!this.pip || !!document.getElementById("panneau-minuteur");
   },
-  /** Ouvre (ou ferme) la fenêtre du minuteur ; une place retenue à l'ancienne taille prend la nouvelle. */
+  /** Ouvre la fenêtre du minuteur, ou la ferme si elle est ouverte (touche M, dock, widget). */
   ouvrir() {
-    if (this.pip) {
-      this.pip.focus();
-      return;
-    }
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    /* fenêtre agrandie le 14 novembre 2026 (24 × 40 → 30 × 44 rem) : une place retenue à l'ancienne taille d'origine prend la nouvelle */
-    const memoire = Panneaux.memoire(),
-      ancienne = memoire.minuteur;
-    if (
-      !document.getElementById("panneau-minuteur") &&
-      ancienne &&
-      Math.abs(ancienne.w / rem - 24) < 0.6 &&
-      Math.abs(ancienne.h / rem - 40) < 0.6
-    ) {
-      memoire.minuteur = {
-        w: 30 * rem,
-        h: 44 * rem,
-        x: Math.max(0, Math.min(ancienne.x - 6 * rem, innerWidth - 30 * rem - 10)),
-        y: Math.max(0, Math.min(ancienne.y, innerHeight - 44 * rem - 10)),
-      };
-      try {
-        localStorage.setItem(Panneaux.CLE, JSON.stringify(memoire));
-      } catch (e) {
-        JournalErreurs.rattrapee(e, "Minuteur : taille de la fenêtre");
-      }
-    }
-    Panneaux.basculer(
-      "minuteur",
-      {
-        titre: "Minuteur",
-        icone: "minuteur",
-        largeur: 30,
-        h: 44,
-        x: innerWidth - (6.2 + 31.5) * rem,
-        y: 5.6 * rem,
-        agrandir: true,
-      },
-      (corps, panneau) => {
-        if ("documentPictureInPicture" in window) {
-          Panneaux.action(panneau, {
-            icone: "detacher",
-            nom: "Détacher : garder le minuteur au-dessus de toutes les fenêtres (autres logiciels, sites…)",
-            clic: () => this.detacher(),
-          });
-        }
-        this.construire(corps, panneau);
-      }
-    );
+    demanderLaFenetre(this, "basculer");
+  },
+  /** Montre la fenêtre du minuteur, pour un geste qui le lance : déjà ouverte, elle passe devant ; réduite, elle revient. */
+  montrer() {
+    demanderLaFenetre(this, "ouvrir");
   },
   /** Détache le minuteur dans une fenêtre flottante, au-dessus des autres logiciels. */
   async detacher() {
@@ -320,14 +277,15 @@ const Minuteur = {
     this.rendre();
   },
   /* « jusqu'à la fin de l'activité » (bouton de « En ce moment », Accueil) : réglé sur le temps qui reste, lancé aussitôt ;
-     fenetre = false (widget Minuteur de l'Accueil) : sans ouvrir la fenêtre du minuteur */
+     fenetre = false (widget Minuteur de l'Accueil) : sans montrer la fenêtre du minuteur */
   jusquaFin(fenetre = true) {
     const activite = activiteEnCours();
     if (!activite) return toast("Aucune activité en cours dans l'emploi du temps.", "warn");
-    if (fenetre) this.ouvrir();
+    if (fenetre) this.montrer();
+    this.regler(Math.max(60000, Math.round(activite.reste * 60000))); // arrêté, les libellés peuvent changer
     this.manuel = false;
     this.libellesAuto();
-    this.regler(Math.max(60000, Math.round(activite.reste * 60000)));
+    this.ecrireLesLibelles();
     this.marcheArret();
   },
   /** Remplit les libellés de l'activité en cours et de la suivante d'après l'emploi du temps. */
@@ -336,6 +294,16 @@ const Minuteur = {
     const activite = activiteEnCours();
     this.act = activite?.creneau.titre || "";
     this.ens = activite?.suivant ? "Ensuite : " + activite.suivant.titre : "";
+  },
+  /** Écrit les libellés dans leurs champs, sauf dans celui qu'on est en train de remplir. */
+  ecrireLesLibelles() {
+    for (const [selecteur, libelle] of [
+      ["#minuteurActivite", this.act],
+      ["#minuteurEnsuiteChamp", this.ens],
+    ]) {
+      const champ = this.chercher(selecteur);
+      if (champ && this.racine().activeElement !== champ) champ.value = libelle;
+    }
   },
   /** Règle la durée (en millisecondes, entre 30 s et 2 h) et remet le temps qui reste à cette durée.
    *  @param {number} millisecondes */

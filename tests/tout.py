@@ -58,6 +58,8 @@ TESTS = [
     "journee_niveaux",
     "journee_relais",
     "journee_en_grand",
+    "defauts_en_classe",
+    "defauts_en_preparant",
     "preparer_journee",
     "cahier_journal",
     "archives_cahier_journal",

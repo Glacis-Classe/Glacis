@@ -39,7 +39,7 @@ import { Preparer } from "./preparer.js";
 /** D'où vient l'élève qu'on glisse : de la liste (null) ou d'une place. @typedef {?{meuble: string, i: number}} OrigineDeLEleve */
 /** Les membres du plan écrits dans ce fichier (« this » y est le plan entier, avec ses parties).
  *  @typedef {{
- *    mode: string, meubleChoisi: ?string, zone: ?ElementDePage, _clav?: boolean,
+ *    mode: string, meubleChoisi: ?string, zone: ?ElementDePage, gauchersOuverts: boolean, _clav?: boolean,
  *    declarerPartie: (partie: object) => void,
  *    data: () => DonneesDesPlans,
  *    sauver: (donnees: DonneesDesPlans) => void,
@@ -73,6 +73,7 @@ const Plan = /** @type {PlanEntier} */ (
     mode: "eleves",
     meubleChoisi: null,
     zone: null,
+    gauchersOuverts: false,
     /** Ajoute au plan de classe les membres d'une partie écrite dans un autre fichier (plan-de-classe-formulaire.js,
      *  -placement.js, -sorties.js) ; une partie ajoute, elle ne remplace pas. @param {object} partie */
     declarerPartie(partie) {
@@ -322,6 +323,9 @@ data-action-meuble="sup">${svg("fermer")} Supprimer</button>`;
               brouillon.regles.splice(+(/** @type {string} */ (bouton.dataset.supprimerRegle)), 1);
             }))
       );
+      // chaque geste redessine le formulaire : la liste qu'on est en train de cocher reste ouverte
+      const gauchers = /** @type {HTMLDetailsElement} */ (elementExige(".planGauchers", formulaire));
+      gauchers.addEventListener("toggle", () => (this.gauchersOuverts = gauchers.open));
       formulaire.querySelectorAll("[data-gaucher]").forEach(
         bouton =>
           (bouton.onchange = () => {

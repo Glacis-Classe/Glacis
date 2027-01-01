@@ -21,7 +21,7 @@ import { jour } from "../eleves/eleves-et-appel.js";
 import { bilanEnOrdre, nomAvecNiveau } from "./bilan-par-niveau.js";
 import { etatJournee } from "./deroule.js";
 import { creneaux, planDuJour } from "./edt-modele.js";
-import { hhmm, mdVersHtml, Rapport } from "./rapport.js";
+import { hhmm, mdVersHtml, Rapport, surUneLigne } from "./rapport.js";
 import { contenuPrepare } from "./seance-preparee.js";
 import { compterLesStatuts, resumeDuBilan, statutDuBilan, STATUTS, texteDuStatut } from "./statuts-du-bilan.js";
 
@@ -94,7 +94,7 @@ const JourneeFaites = {
       const cle = entree?.statut && statutDuBilan(entree.statut) ? entree.statut : "rien",
         note = notesDuRapport(entree);
       (groupes[cle] ||= []).push({ creneau, e: entree });
-      if (note) notes.push(`- ${nomAvecNiveau(creneau)} : ${note}`);
+      if (note) notes.push(`- ${surUneLigne(`${nomAvecNiveau(creneau)} : ${note}`)}`);
     });
     const compte = compterLesStatuts(activites.map(({ entree }) => entree?.statut));
     lignes.push(`Bilan : ${resumeDuBilan(compte, "non cochée")}`, "");
@@ -113,10 +113,11 @@ const JourneeFaites = {
           "",
           `## ${titre}`,
           "",
-          ...groupes[cle].map(
-            ({ creneau, e: entree }) =>
-              `- ${nomAvecNiveau(creneau)}${contenuPrepare(creneau) ? " : " + contenuPrepare(creneau) : ""}${entree?.reporte ? ` (reporté au ${dateTexte(dateDuTexte(entree.reporte.date))})` : ""}`
-          )
+          ...groupes[cle].map(({ creneau, e: entree }) => {
+            const contenu = contenuPrepare(creneau),
+              report = entree?.reporte ? ` (reporté au ${dateTexte(dateDuTexte(entree.reporte.date))})` : "";
+            return `- ${surUneLigne(`${nomAvecNiveau(creneau)}${contenu ? " : " + contenu : ""}${report}`)}`;
+          })
         );
     };
     for (const [cle, statut] of Object.entries(STATUTS)) liste(cle, statut.titreDeListe);

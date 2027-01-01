@@ -199,7 +199,7 @@ async function saisirUnTexte(lecture) {
     valeur: reglages.texte || "",
     ok: "Afficher",
     placeholder: "Ex. : Léo a vu la lune. Elle brille dans le ciel.",
-    aide: "Tapez ou collez le texte. Il est gardé : « ✎ Texte… » le rouvre pour le modifier. Ctrl + Entrée pour valider.",
+    aide: "Tapez ou collez le texte. Il est gardé : « Texte… » le rouvre pour le modifier. Ctrl + Entrée pour valider.",
   });
   if (texte == null) return;
   lecture.regler(x => (x.texte = texte));

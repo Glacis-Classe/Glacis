@@ -125,7 +125,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   color: var(--rf-texte-aide);
   background: #fffbe8;
   border: 1px solid #f0dc9a;

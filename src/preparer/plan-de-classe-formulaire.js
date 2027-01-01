@@ -173,7 +173,7 @@ data-supprimer-regle="${i}">${svg("fermer")}</button></div>`;
         ["script", "Script"],
         ["cursive", "Cursive"],
       ]);
-      return html`<details class="planGauchers"><summary>Gauchers <span class="small">(placés à gauche des tables doubles)</span></summary>\
+      return html`<details class="planGauchers"${this.gauchersOuverts ? html` open` : ""}><summary>Gauchers <span class="small">(placés à gauche des tables doubles)</span></summary>\
 <div class="planListeEleves">${listeEleves.map(caseGaucher)}</div></details>
       <div class="editeurLigne"><span>Écriture</span>${html.brut(policeHtml)}</div>`;
     },

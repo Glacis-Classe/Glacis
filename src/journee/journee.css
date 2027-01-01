@@ -71,7 +71,7 @@
   align-items: center;
 }
 .journeeRappel {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   background: var(--rf-note);
   border: 1.5px solid #f0d270;
   border-radius: var(--rf-r-s);
@@ -155,7 +155,7 @@
 .journeeContenu,
 .journeeMateriel {
   font: inherit;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   border: 1.5px solid transparent;
   border-radius: var(--rf-r-s);
   padding: 0.2rem 0.4rem;
@@ -274,7 +274,7 @@
   padding: 0.3rem 0.6rem;
 }
 .journeeMateriel {
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
 }
 /* ---------- Réglages : configuration de la classe ---------- */
 .ligneNiveauxConfiguration .btn {
@@ -291,7 +291,7 @@
   color: var(--accent);
 }
 #configurationNomClasse {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.3rem 0.55rem;
   border: 2px solid var(--line);
   border-radius: var(--rf-r-s);

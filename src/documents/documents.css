@@ -116,7 +116,7 @@
   text-overflow: ellipsis;
   padding: 0 0.5rem;
   opacity: 0.85;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .documentBarre .documentPages {
   font-variant-numeric: tabular-nums;

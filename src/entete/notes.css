@@ -44,7 +44,7 @@
   flex: 1;
   min-width: 10rem;
   font: inherit;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.35rem 0.7rem;
   border: 2px solid var(--line);
   border-radius: var(--rf-r-xl);
@@ -103,7 +103,7 @@
 }
 .texteCarteNote {
   white-space: pre-wrap;
-  font-size: 0.98rem;
+  font-size: max(0.98rem, 13px);
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 10;
@@ -118,7 +118,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  font-size: 0.98rem;
+  font-size: max(0.98rem, 13px);
 }
 .noteElements label {
   display: flex;
@@ -164,7 +164,7 @@
 .boutonActionNote {
   border: 0;
   background: none;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   padding: 0.15rem 0.3rem;
   border-radius: var(--rf-r-s);
   cursor: pointer;

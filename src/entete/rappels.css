@@ -195,7 +195,7 @@
   cursor: pointer;
 }
 .ligneRappel.ligneTousRappels {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .formulaireRappel label {
   display: flex;

@@ -5,8 +5,8 @@
    Données : lit les réglages du tableau Lecture ; écrit son agrandissement (réglage « zoom »). Les zones laissées telles
      quelles ne sont gardées que tant que Glacis est ouvert.
    Accroches : abonné à « lecture:choisir » (lecture-document-choix.js : le zonage s'arrête) et à « lecture:choix »
-     (lecture-historique.js : ↶, ↷ ou la corbeille ont changé les mots choisis) ; lecture.js
-     lui passe son fond, son dock et ses touches quand l'affichage « Document » est choisi.
+     (lecture-historique.js : ↶, ↷ ou la corbeille ont changé les mots choisis), à « lecture:sommaire »
+     (les pages prennent la largeur qui reste) ; lecture.js lui passe son fond, son dock et ses touches quand l'affichage « Document » est choisi.
    Pourquoi ainsi : choisir du texte recolorie toute la fiche, à chaque geste. La nouvelle fiche se prépare à côté, et ne
      prend la place de l'ancienne qu'une fois dessinée : l'écran ne clignote pas et la page ne bouge pas sous le doigt. */
 import { Crochets } from "../coeur/crochets.js";
@@ -266,10 +266,14 @@ function corrigerLeMotClique(lecture, evenement) {
   if (mot) lecture.corriger(mot);
 }
 
-/** La largeur demandée pour les pages, en pixels. @param {Lecture} lecture */
+/** La largeur demandée pour les pages, en pixels : celle du tableau, moins la marge que prend le sommaire ouvert.
+ *  @param {Lecture} lecture */
 function largeurDesPages(lecture) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize),
-    disponible = Math.min(elementExige("#surfaceDuTableau").clientWidth - MARGE_AUTOUR, ZOOM.largeur * rem);
+    fond = elementExige("#surfaceDuTableau"),
+    page = $(".lectureDocument", fond),
+    marge = page ? parseFloat(getComputedStyle(page).marginLeft) || 0 : 0,
+    disponible = Math.min(fond.clientWidth - marge - MARGE_AUTOUR, ZOOM.largeur * rem);
   return Math.max(200, disponible * (lecture.reglages().zoom ?? 1));
 }
 
@@ -277,6 +281,10 @@ function largeurDesPages(lecture) {
 function ajusterLaTaille(lecture) {
   if ($("#surfaceDuTableau")) vueDocument.apercu?.ajuster(largeurDesPages(lecture));
 }
+// le sommaire s'ouvre ou se ferme : les pages prennent la largeur qui reste
+Crochets.sur("lecture:sommaire", () => {
+  if (vueDocument.lecture) ajusterLaTaille(vueDocument.lecture);
+});
 
 /** Retient un agrandissement et l'applique. @param {Lecture} lecture @param {number} zoom */
 function agrandirLeDocument(lecture, zoom) {

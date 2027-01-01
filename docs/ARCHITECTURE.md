@@ -150,12 +150,13 @@ modules ; l'erreur d'un abonné est notée dans le journal des erreurs sans bloq
 | `dossier:branche`, `dossier:recharge` | `Dossier.brancher`, `Dossier.recharger` (attendues) | thèmes du dossier, archives du cahier journal |
 | `dossier:repris` | `coeur/stockage-postes.js` et `stockage-ecritures.js`, quand ce qu'un autre poste a enregistré entre dans une donnée d'ici (clé, valeur d'avant ; et ce que les deux postes avaient en commun, si la version d'ici est mise de côté) | « Annuler » de Préparer, la fiche de préparation ouverte, la fiche ouverte dans l'Atelier |
 | `vue:quitter` | début de `afficherVue` (`false` retient la vue ; `afficherVue(v, {force:true})` passe outre) | semaine type non enregistrée (Préparer) |
-| `vue:affichee` | fin de `afficherVue` (v, avant) | dock des Tableaux, animation d'arrivée |
+| `vue:affichee` | fin de `afficherVue` (v, avant) | dock des Tableaux, animation d'arrivée, pastille « en ce moment » de la barre |
 | `volet:ouvert`, `volet:ferme` | `Volet` (`coeur/volet.js`), quand le volet prend ou rend sa place à côté de l'écran de travail (contenu) | l'onglet des Rituels et la ligne de leurs réglages (`coeur/onglets.js`) |
 | `rafraichir` | fin de `toutRafraichir` | identifiants des créneaux complétés une fois ; le volet, dont le côté peut avoir changé |
 | `edt:change` | `EdtDonnees.ecrireEdt` / `ecrireCj`, après chaque écriture de l'emploi du temps ou du plan d'un jour ({edt} ou {jours}) | Journée et bilan de Préparer, Préparer (rendu différé), calendrier ouvert, minuteur, couleurs des types, section Excel des Réglages |
 | `tableau:rendu` | fin de `Tableau.rendre` | barre des pages enregistrées, onglets sur deux rangées |
 | `lecture:choisir`, `lecture:choix` | tableau Lecture, vue « Document » : l'enseignant commence à choisir son texte ; ↶, ↷ ou la corbeille ont changé ce choix | outil d'encre reposé ; fiche recoloriée sur place |
+| `lecture:sommaire` | tableau Lecture : le sommaire vient de s'ouvrir ou de se fermer | pages de la vue « Document » remises à la largeur qui reste |
 | `rituels:rendu` | fin de `Rituels.rendre` | onglets sur deux rangées, séances, commandes |
 | `journee:rendu` | fin de `rendreJournee` (e = `etatJournee()`) | cases faites, boutons de l'aperçu, ressources de l'activité, édition remplaçant, widgets de l'Accueil (horloge, date) |
 | `accueil:change` | `Widgets`, après un changement enregistré de l'Accueil (taille, ajout, retrait, deplacement, defaut) | aucun pour l'instant |

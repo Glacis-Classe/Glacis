@@ -43,6 +43,11 @@ async def tirer_et_grouper(page):
     await page.click(f"#tirageEleves button:text-is('{TEMOIN}')", button="right")
     await page.click("#btnTirer")
     await jusqua(page, f"Store.get('tirage').passes.includes('{TEMOIN}')")
+    # « déjà passée » se retire et se remet d'un clic
+    for passee in ("false", "true"):
+        await jusqua(page, "!document.querySelector('#btnTirer').disabled")
+        await page.click(f"#tirageEleves button:text-is('{TEMOIN}')")
+        await jusqua(page, f"Store.get('tirage').passes.includes('{TEMOIN}') === {passee}")
     await ouvrir(page, "Tirage.ouvrir('groupes')")
     await page.click("#groupesLancer")
     await page.wait_for_timeout(200)

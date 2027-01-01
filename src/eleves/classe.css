@@ -19,7 +19,7 @@
   border: 1px solid #e9b77a;
   border-radius: var(--rf-r-s);
   padding: 0.5rem 0.8rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   color: #7a4410;
   margin: 0.3rem 0 0.6rem;
 }
@@ -78,7 +78,7 @@
 }
 .pastilleNiveau {
   display: inline-block;
-  font-size: 0.72em;
+  font-size: max(0.72em, 13px);
   font-weight: 700;
   border-radius: var(--rf-r-s);
   padding: 0 0.35rem;
@@ -122,11 +122,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-.memeEleveBoutons .btn:disabled,
-.effacementBoutons .btn:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* ---------- « Chercher un prénom » ---------- */

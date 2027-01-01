@@ -171,7 +171,7 @@ body.modeImpression #boiteOutilsPoignee {
   margin: 0 0 0.3rem;
 }
 .assistantEntete p {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   line-height: 1.4;
   color: var(--rf-texte2);
   margin: 0;
@@ -273,7 +273,7 @@ body.modeImpression #boiteOutilsPoignee {
   flex: 1;
   background: transparent;
   box-shadow: none;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 
 .assistantChoixRubrique {
@@ -285,7 +285,7 @@ body.modeImpression #boiteOutilsPoignee {
   margin: 0.5rem 0.15rem;
 }
 .assistantMessage {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   margin: 0.4rem 0 0;
   flex: none;
 }
@@ -337,7 +337,7 @@ body.modeImpression #boiteOutilsPoignee {
   line-height: 1.35;
 }
 .assistantGuide small {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   line-height: 1.4;
   color: var(--rf-texte2);
   margin: 0.3rem 0;
@@ -355,13 +355,13 @@ body.modeImpression #boiteOutilsPoignee {
 }
 .tourDetail .visiteTitreVisite {
   text-transform: none;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   letter-spacing: 0;
 }
 .tourDetail .tourLecture,
 .tourDetail .tourIndisponible,
 .tourDetail .tourRepli {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--rf-texte2);
   border-top: 1px solid var(--rf-trait);
   padding-top: 0.5rem;
@@ -405,7 +405,7 @@ body.projectionContrastee .assistantVolet::before {
 .assistantPied p,
 .assistantVide p {
   color: var(--rf-texte2);
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   line-height: 1.5;
   margin: 0.5rem 0;
 }
@@ -418,7 +418,7 @@ body.projectionContrastee .assistantVolet::before {
   flex-wrap: wrap;
 }
 .assistantBarre > span {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   color: var(--rf-texte2);
 }
 .assistantCorps button:focus-visible,
@@ -453,10 +453,10 @@ body.projectionContrastee .assistantVolet::before {
   align-content: center;
   cursor: pointer;
   color: var(--rf-texte2);
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .assistantCarte details p {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   line-height: 1.5;
   color: var(--rf-texte2);
   margin: 0.3rem 0 0.8rem;
@@ -473,7 +473,7 @@ body.projectionContrastee .assistantVolet::before {
   margin-top: 0.65rem;
 }
 .assistantChoix .btn {
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   white-space: normal;
   flex: 1;
 }

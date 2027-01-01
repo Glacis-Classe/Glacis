@@ -161,8 +161,7 @@ Tableau.declarerPartie(
       fond.classList.toggle("sansTableDeNumeration", !numeration);
       fond.style.setProperty("--nombres", String(this.nombres().length));
       zone.style.right = numeration ? 2.5 + 9.7 * this.colonnesTableau().length + "rem" : "1.2rem";
-      /* avec plusieurs nombres, la hauteur vient de nombres-concurrents.css : chaque ligne est en face de sa bande */
-      if (!plusieurs) zone.style.bottom = bande ? "11.6rem" : "5.6rem";
+      /* la hauteur vient des feuilles de style (--bas-des-nombres, tableaux/dock.css et tableaux/nombres-concurrents.css) */
       fond.append(zone);
       if (numeration) fond.append(this.elTableDeNumeration());
       if (bande) fond.append(this.elBande());

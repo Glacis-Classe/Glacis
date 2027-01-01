@@ -27,7 +27,7 @@ import { raisonDeLaPanne } from "../coeur/pannes-du-dossier.js";
 import { Prefs } from "../coeur/preferences.js";
 import { rangerSansRemplacer } from "../coeur/ranger-sans-remplacer.js";
 import { Store } from "../coeur/stockage.js";
-import { maintenant, MOIS } from "../coeur/temps.js";
+import { jourEcrit, maintenant, MOIS } from "../coeur/temps.js";
 import { HistoTab } from "./historique.js";
 import {
   actionsDesSeances,
@@ -61,11 +61,6 @@ const COULEURS_DES_SEANCES = Object.freeze({ supprimer: "#b3261e" });
 
 /** Les noms des tableaux, par type (blanc, lignes, maths…). @type {Record<string, string>} */
 const NOMS_DES_TABLEAUX = TYPES_TAB;
-
-/** Le jour du mois, écrit « 1er » le premier jour. @param {Date} date @returns {string | number} */
-function jourEcrit(date) {
-  return date.getDate() === 1 ? "1er" : date.getDate();
-}
 
 /** Couleurs proposées pour une séance enregistrée (tableaux et rituels). */
 const PAGES_COUL = [

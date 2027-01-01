@@ -74,7 +74,7 @@ body.editionRemp .sideTrait.t3 {
 }
 .titreSites {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   margin: 0 0.3rem 0.7rem;
   color: var(--ink);
 }
@@ -85,7 +85,7 @@ body.editionRemp .sideTrait.t3 {
 }
 .sitesInternetFenetre .boutonLateral {
   color: var(--ink);
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   padding: 0.7rem 0.3rem 0.55rem;
   gap: 0.4rem;
   border-radius: var(--r-m);

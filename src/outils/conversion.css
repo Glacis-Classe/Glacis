@@ -42,7 +42,7 @@
   background: repeating-linear-gradient(45deg, var(--rf-fond-calme) 0 6px, var(--rf-hachure) 6px 12px);
 }
 .conversionTableau .conversionPrefixes th {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 400;
   color: var(--muted);
   background: var(--rf-blanc);

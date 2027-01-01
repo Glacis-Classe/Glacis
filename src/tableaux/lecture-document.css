@@ -6,8 +6,12 @@
   min-width: 100%;
   max-width: none;
   padding: 0.6rem 1rem 7rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   line-height: 1.4;
+}
+/* le sommaire prend sa marge à gauche (tableaux/lecture-navigation.css) : la feuille n'occupe plus que le reste */
+.tableauZone.sommaireOuvert .lectureDocument {
+  min-width: calc(100% - 23.5rem);
 }
 .lectureDocumentNote {
   position: sticky;
@@ -75,7 +79,7 @@
   top: 0;
   right: 0;
   padding: 0.1rem 0.4rem;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   background: var(--accent);
   color: var(--rf-blanc);
 }

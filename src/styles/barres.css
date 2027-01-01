@@ -31,7 +31,7 @@
     .btn.chip,
     #boutonReglagesNumeration
   ) {
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
 }
 :is(#vueDesTableaux, #vueRituels) .barreDOptions .boutonsSegmentes .btn {
   padding: 0.18rem 0.7rem;

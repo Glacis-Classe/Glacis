@@ -15,6 +15,7 @@ import { direQueCelaAChange } from "../journee/activite-affichee.js";
 import { Creneaux } from "../journee/glisser-creneaux.js";
 import { changerLaMatiere, poserLePictogramme } from "../journee/pictogramme-du-creneau.js";
 import { ecrireEnsemble, peutEcrire } from "./edt-grille-ecriture.js";
+import { brancherLesHeures } from "./edt-grille-panneau-heures.js";
 import { EdtSemaine } from "./edt-semaine.js";
 import { boutonDuPictogrammeHtml, messageDuPictogramme, ouvrirLaPalette } from "./palette-des-pictogrammes.js";
 import { Preparer } from "./preparer.js";
@@ -191,16 +192,13 @@ id="grilleFin" value="${second.creneau.fin}" step="300" aria-label="Fin"><span c
     const texte = champTitre.value.trim();
     if (texte && texte !== second.creneau.titre) deplacerBande(grille, second, second.debut, second.fin, texte);
   });
-  /** Enregistre les heures saisies. */
-  const heures = () => {
-    const debut = /** @type {HTMLInputElement} */ ($("#grilleDebut", panneau)).value,
-      fin = /** @type {HTMLInputElement} */ ($("#grilleFin", panneau)).value;
-    if (!debut || !fin || (debut === second.creneau.debut && fin === second.creneau.fin)) return;
-    if (minutesDepuisMinuit(fin) <= minutesDepuisMinuit(debut))
-      return toast("L'heure de fin doit être après l'heure de début.", "warn");
-    deplacerBande(grille, second, minutesDepuisMinuit(debut), minutesDepuisMinuit(fin));
-  };
-  grille.saisieHeures($(".grilleChampHeures", panneau), heures);
+  brancherLesHeures(panneau, {
+    connues: () => second.creneau,
+    enregistrer: ({ debut, fin }) => {
+      if (debut === second.creneau.debut && fin === second.creneau.fin) return;
+      deplacerBande(grille, second, minutesDepuisMinuit(debut), minutesDepuisMinuit(fin));
+    },
+  });
   elementExige("[data-retirer-creneau]", panneau).onclick = async () => {
     grille.fermer();
     if (!(await peutEcrire(grille.colonnes, () => !!tousLesJoursDeLaBande(grille, second)))) return Preparer.rendre();

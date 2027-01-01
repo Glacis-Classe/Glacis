@@ -8,7 +8,8 @@
      la date courte et l'heure.
    Les boutons gardent leurs identifiants, actions et raccourcis (#date, #chipPresents, #chipDocs…).
    Quand la place manque, la barre se resserre par paliers (ajuster) : noms courts des onglets et pastille
-   réduite à l'activité en cours (.barreResserree), puis seul l'onglet affiché garde son nom (.barreTresResserree).
+   réduite à l'activité en cours (.barreResserree), puis seul l'onglet affiché garde son nom (.barreTresResserree), puis
+   la pastille et la date s'effacent (.barreEtroite : tablette ou fenêtre étroite).
    Le nom « AccesRapides » est gardé pour les modules qui s'en servent (navigation, assistant, visites).
    =====================================================================
    Couche : socle (coeur/). Emploie les sites (liens-barre.js) et les vues ; employé par la navigation, les onglets et
@@ -123,11 +124,11 @@ const AccesRapides = {
     const top = $("#top"),
       gauche = $("#barreGauche");
     if (!top || !gauche) return;
-    const deborde = () => gauche.scrollWidth > gauche.clientWidth + 1;
-    top.classList.remove("barreResserree", "barreTresResserree");
-    if (deborde()) {
-      top.classList.add("barreResserree");
-      if (deborde()) top.classList.add("barreTresResserree");
+    const paliers = ["barreResserree", "barreTresResserree", "barreEtroite"];
+    top.classList.remove(...paliers);
+    for (const palier of paliers) {
+      if (gauche.scrollWidth <= gauche.clientWidth + 1) return;
+      top.classList.add(palier);
     }
   },
   /* gardés pour les modules qui ouvraient ou fermaient les anciennes languettes : la barre est toujours là */

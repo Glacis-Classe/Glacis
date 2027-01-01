@@ -23,7 +23,7 @@
 .tableauRegistre {
   width: 100%;
   border-collapse: collapse;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
 }
 .tableauRegistre th {
   font-size: max(0.85rem, 13px);
@@ -84,7 +84,7 @@
   white-space: nowrap;
 }
 .tableauRegistreSemaines .tag.mini {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   padding: 0.15rem 0.5rem;
   margin: 0.1rem;
 }

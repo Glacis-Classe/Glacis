@@ -78,7 +78,7 @@
   background: var(--paper);
   border-radius: var(--rf-r-xl);
   padding: 0.35rem 0.9rem;
-  font-size: 1rem;
+  font-size: max(1rem, 13px);
   white-space: nowrap;
 }
 #chipRemp {
