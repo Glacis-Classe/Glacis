@@ -37,7 +37,7 @@ Sur un PC Windows (Rust, Node et les outils de compilation C++ de Visual Studio 
 `package-lock.json` fixe la version et les empreintes de l'outil Tauri ; l'action fabrique par `npm ci --ignore-scripts`.
 
 Sur un ordinateur **Linux** (Ubuntu 22.04 ou plus récent ; paquets `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
-libxdo-dev libssl-dev patchelf file`, Rust et Node) :
+libxdo-dev libssl-dev`, Rust et Node) :
 
     python build/construire-appli.py
     cd tauri && npm ci && npm run construire:linux      # = npx tauri build --bundles deb
@@ -118,13 +118,14 @@ paquet n'en soit publié.
   appeler les commandes : 8 tests), `environnement.rs`, `polices_linux.rs` et `rendu_linux.rs`. `tests/logique.py` les compile avec `rustc --test`
   et lance `rustfmt --check` ; en local : `cd src-tauri && cargo fmt && rustc --edition 2021 --test src/appli.rs -o /tmp/appli && /tmp/appli`.
   La mise en forme suit `src-tauri/rustfmt.toml` (largeur 120, comme Prettier et black).
-- **Clippy** relit le Rust de l'application ; ses remarques sont des **avertissements** (réglage `[lints.clippy]` de
-  `Cargo.toml`), qui ne bloquent rien : `cd src-tauri && cargo clippy --locked --all-targets` (Linux : paquets de
-  WebKitGTK ci-dessus, et une page dans `tauri/www/index.html`, que `build/construire-appli.py` écrit). Sans Tauri,
-  pour un module testé seul : `clippy-driver --edition 2021 --test src/chemins.rs -o /tmp/chemins`. Aucune remarque
-  au 20 décembre 2026 : en ajouter une se corrige dans le même envoi.
-- Essayer une coquille modifiée **sans rien publier** : branche `dev/fabrication-<sujet>` du dépôt public (son action
-  fabrique l'installateur des deux canaux puis s'arrête : rien n'est signé ni mis en ligne).
+- **Clippy** relit le Rust de l'application ; une seule remarque arrête l'action « Vérifier » :
+  `cd src-tauri && cargo clippy --locked --all-targets -- -D warnings` (Linux : paquets de WebKitGTK ci-dessus, et une
+  page dans `tauri/www/index.html`, que `build/construire-appli.py` écrit). Le code de Windows se relit aussi depuis
+  Linux : `docs/PUBLICATION.md` § 6. Sans Tauri, pour un module testé seul :
+  `clippy-driver --edition 2021 --test src/chemins.rs -o /tmp/chemins`.
+- La **version de Rust** est dans `rust-toolchain.toml`, à la racine du dépôt : rustup l'installe de lui-même.
+- Essayer une coquille modifiée **sans rien publier** : branche `fabrication` du dépôt public (son action
+  fabrique les paquets puis s'arrête, `docs/PUBLICATION.md` § 1 : rien n'est signé ni mis en ligne).
 - Icônes : `npx tauri icon icone.png` (dans `tauri/`) régénère `src-tauri/icons/`.
 
 ## Mises à jour automatiques
@@ -147,16 +148,18 @@ paquet n'en soit publié.
 
 ## Licences des bibliothèques (cargo-about)
 
-L'application contient Tauri et quelque 230 bibliothèques Rust (et le chargeur WebView2 de Microsoft) : leurs licences
-(MIT, Apache 2.0, BSD…) demandent que leur texte et leur mention de droits accompagnent le programme distribué.
+L'application contient Tauri et ses bibliothèques Rust : 233 sous Windows (et le chargeur WebView2 de Microsoft), 313
+sous Linux. Leurs licences (MIT, Apache 2.0, BSD…) demandent que leur texte et leur mention de droits accompagnent le
+programme distribué.
 
-- `python build/licences-rust.py` écrit `src-tauri/licences/licences-rust.txt` avec **cargo-about**
-  (`cargo install cargo-about --locked --features cli`), réglé par `src-tauri/about.toml` (cible Windows seulement,
-  licences acceptées, toutes compatibles avec la GPL 3 : une bibliothèque sous une autre licence fait échouer la
-  génération). S'y ajoute `src-tauri/licences/webview2-sdk.txt` (chargeur WebView2, BSD 3-Clause).
-- Le fichier est **intégré** à l'application (commande `licences_rust`, lue dans Réglages › À propos › Licences des
-  composants) et **installé** avec elle (`bundle.resources` de `tauri.conf.json` : `licences/licences-rust.txt` dans le
-  dossier d'installation).
-- Son en-tête porte l'empreinte de `Cargo.lock` (numéro de version de Glacis mis à part) : `build/construire-appli.py`
-  refuse un fichier qui ne correspond plus. **Après toute mise à jour de Tauri ou d'une
-  bibliothèque** (`Cargo.lock` changé) : relancer `python build/licences-rust.py` et committer le fichier.
+- `python build/licences-rust.py` écrit une liste par système dans `src-tauri/licences/` (`licences-rust.txt` pour
+  Windows, `licences-rust-linux.txt` pour Linux) avec **cargo-about** (`cargo install cargo-about --locked --features cli`),
+  réglé par `src-tauri/about.toml` (licences acceptées, toutes compatibles avec la GPL 3 : une bibliothèque sous une autre
+  licence fait échouer la génération). S'y ajoute, pour Windows, `src-tauri/licences/webview2-sdk.txt` (chargeur WebView2,
+  BSD 3-Clause).
+- La liste du système est **intégrée** à l'application (commande `licences_rust`, lue dans Réglages › À propos › Licences
+  des composants) et **installée** avec elle (`bundle.resources` de `tauri.conf.json`, et de `tauri.linux.conf.json` pour
+  Linux : toujours `licences/licences-rust.txt` dans le dossier d'installation).
+- L'en-tête de chaque liste porte l'empreinte de `Cargo.lock` (numéro de version de Glacis mis à part) :
+  `build/construire-appli.py` refuse une liste qui ne correspond plus. **Après toute mise à jour de Tauri ou d'une
+  bibliothèque** (`Cargo.lock` changé) : relancer `python build/licences-rust.py` et committer les deux listes.

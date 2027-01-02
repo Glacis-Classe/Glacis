@@ -2,9 +2,10 @@
    LICENCES DES COMPOSANTS (Réglages › À propos › « Licences des composants »)
    · Textes complets des licences de Glacis et de ce que la page intègre (polices, pdf.js, cartes, images),
      reçus à la construction (coeur/construction.js, fabriqué par build/construire.py : LICENSE et fichiers de vendor/).
-   · Dans l'application Windows, la commande « licences_rust » y ajoute Tauri, ses bibliothèques Rust et le
-     chargeur WebView2 (tauri/src-tauri/licences/licences-rust.txt, écrit par build/licences-rust.py avec
-     cargo-about ; le même fichier est installé dans le dossier de l'application).
+   · Dans l'application de bureau, la commande « licences_rust » y ajoute Tauri, les bibliothèques Rust de ce
+     système et, sous Windows, le chargeur WebView2 (tauri/src-tauri/licences/, une liste par système, écrites par
+     build/licences-rust.py avec cargo-about ; la même liste est installée dans le dossier de l'application, sous le
+     nom licences/licences-rust.txt).
    · Bloc replié : le texte (plusieurs dizaines de Ko) n'est mis dans la page qu'à la première ouverture.
    =====================================================================
    Couche : socle (coeur/). Emploie construction.js ; employé par les Réglages.

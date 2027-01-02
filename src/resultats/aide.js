@@ -14,6 +14,20 @@ const BULLES = {
     },
     { sur: "[data-per]", texte: "La période : toute l'année, ou une seule." },
     {
+      sur: ".resultatsPourTous .resultatsEnteteEleve",
+      texte:
+        "Le bouton sous un titre remplit les cases vides de cette compétence. Les notes déjà posées et les absences ne" +
+        " changent pas. La flèche de retour annule.",
+    },
+    {
+      sur: "[data-observee]",
+      texte: "En maternelle, un clic date une observation, avec une phrase si tu veux.",
+    },
+    {
+      sur: "[data-seance]",
+      texte: "Retient la séance faite aujourd'hui avec la classe. Un second clic change la date.",
+    },
+    {
       sur: "#resultatsDepuisProgramme",
       texte: "Ajoute des compétences depuis les programmes officiels, de la petite section au CM2.",
     },

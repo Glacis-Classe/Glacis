@@ -66,10 +66,14 @@ les nombres (de 0 à 20), les représentations (**dé**, **doigts**, **dizaines*
 
 ![Explorer un nombre](images/rituel-nombre.png)
 
-Un même **nombre** (ici 18) à explorer par des questions de son niveau : « Écris-le en lettres », « Le nombre
+Un même **nombre** à explorer par des questions de son niveau : « Écris-le en lettres », « Le nombre
 d'avant, le nombre d'après », « Décompose-le ». La **vue** passe des **cartes** à la **fleur** (le nombre au cœur,
 les pétales à retourner). **Questions…** choisit les questions du niveau ; **Nombre** laisse le choix à Glacis
 (« Proposé pour la période ») ou à vous.
+
+Le nombre proposé suit le programme : au CP, jusqu'à 59 en période 2 et 100 en période 3. Pour aller moins vite, écrivez
+votre maximum dans **Nombres jusqu'à** : il vaut pour le calcul mental, les problèmes et le nombre proposé. Au CM1 et au
+CM2, dès la période 2, un grand nombre entier et un nombre décimal alternent.
 
 ## Lecture flash
 

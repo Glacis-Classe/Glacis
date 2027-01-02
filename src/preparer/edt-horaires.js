@@ -26,7 +26,6 @@
    Données : lit l'emploi du temps (Store « edt » : jours, cibles) ; écrit les cibles par EdtDonnees.ecrireEdt ; lit et
      écrit reglages/preferences.json, section « edtEcart » (par Prefs).
    Accroches : aucune. */
-import { Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { Code } from "../coeur/code-protection.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { svg } from "../coeur/icones.js";
@@ -34,12 +33,13 @@ import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Store } from "../coeur/stockage.js";
-import { maintenant, minutesDepuisMinuit, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
+import { minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { EMPLOI_DU_TEMPS } from "../journee/code-emploi-du-temps.js";
 import { couleur } from "../journee/deroule.js";
 import { EdtDonnees, typeDeBase, typesActivites } from "../journee/edt-modele.js";
+import { anneeDeLaRentree, HISTOIRE_GEOGRAPHIE, SCIENCES } from "../journee/matieres-des-programmes.js";
 import { iconeDAvant } from "../journee/pictogramme-du-creneau.js";
 import { avecCetAutreContenu } from "../journee/seance-preparee.js";
 import { Annuler } from "./annuler.js";
@@ -104,6 +104,9 @@ histoire, géographie, EMC (${EdtSemaine.duree(Math.round(calcul.partages.sci ||
 préciser : cliquer sur l'activité dans l'emploi du temps, puis « Compte en ».</p>`;
 }
 
+/** Le domaine des deux matières qui ont remplacé « Questionner le monde ». @type {Record<string, string>} */
+const DOMAINE_DE_LA_MATIERE = { [SCIENCES]: "sci", [HISTOIRE_GEOGRAPHIE]: "hge" };
+
 /** Volume horaire et horaires officiels : grilles par niveau, bande sous la grille, fenêtre « Volume horaire ». */
 const EdtHoraires = {
   /** @type {Object<string, string>} */
@@ -149,8 +152,7 @@ const EdtHoraires = {
   },
   /** l'année de la rentrée (2026 pour 2026-2027) @returns {number} */
   annee() {
-    const dateDebut = dateDuTexte(Calendrier.data().debut || texteDeLaDate(maintenant()));
-    return dateDebut.getMonth() >= 6 ? dateDebut.getFullYear() : dateDebut.getFullYear() - 1;
+    return anneeDeLaRentree();
   },
   /** La grille d'horaires voulue pour un niveau (heures par domaine). @param {string} niveau @param {number} [annee] @returns {string|null} */
   grille(niveau, annee) {
@@ -203,6 +205,7 @@ const EdtHoraires = {
     if (type === "emc") return { [h.qlm ? "qlm" : "hge"]: 1 };
     if (type !== "qlm") return null;
     if (h.qlm) return { qlm: 1 };
+    if (DOMAINE_DE_LA_MATIERE[typeTexte]) return { [DOMAINE_DE_LA_MATIERE[typeTexte]]: 1 };
     const part = this.partQlm(x, typesActivites()[typeTexte]?.nom);
     return part === "moitie" ? { sci: 0.5, hge: 0.5 } : { [part]: 1 };
   },
@@ -215,6 +218,11 @@ const EdtHoraires = {
    *  @param {Creneau} creneau @returns {boolean} */
   estQlm(creneau) {
     return typeDeBase(EdtSemaine.matiereDe(creneau)) === "qlm";
+  },
+  /** le domaine d'une activité de questionner le monde se choisit ou se devine ; « Sciences et technologie » et « Histoire et
+   *  géographie » disent déjà le leur @param {Creneau} creneau @returns {boolean} */
+  seRepartit(creneau) {
+    return this.estQlm(creneau) && !DOMAINE_DE_LA_MATIERE[EdtSemaine.matiereDe(creneau)];
   },
   /** la grille d'un niveau partage-t-elle questionner le monde ? (le choix « Compte en » du panneau d'une activité) @returns {boolean} */
   partage() {

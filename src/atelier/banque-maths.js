@@ -2418,33 +2418,28 @@ import { AtelierBanque } from "./banque.js";
       niveau: "CM2",
       sous: "problemes",
       titre: "La proportionnalité",
-      /** Les exercices de la fiche (plus nombreux au format A4). */
+      /** Les exercices de la fiche (plus nombreux au format A4). Aucun tableau : au cours moyen, on raisonne avec des
+       *  phrases (« 3 fois plus d'objets, donc 3 fois plus cher »), BO n° 16 du 17 avril 2025. */
       fabriquer: ({ a4: estA4, W: largeurPage }) => [
         {
-          consigne: "Complète le tableau de proportionnalité.",
-          objets: [
-            tab(
-              0,
-              0,
-              largeurPage,
-              estA4
-                ? [
-                    ["Cahiers", "1", "2", "5", "10", ""],
-                    ["Prix (€)", "3", "", "", "", "45"],
-                  ]
-                : [
-                    ["Cahiers", "1", "2", "5", "10"],
-                    ["Prix (€)", "3", "", "", ""],
-                  ],
-              { entete: false, titres1: true, largeurPremiereColonne: 2, taille: 13, hauteurLigne: 10 }
-            ),
-          ],
+          consigne: "3 cahiers coûtent 7 €. Complète le raisonnement.",
+          objets: lignes(
+            [
+              ["6 cahiers, c'est ........ fois plus : ils coûtent ........ €."],
+              ["15 cahiers, c'est ........ fois plus : ils coûtent ........ €."],
+              ["18, c'est 15 et 3 : 18 cahiers coûtent ........ €."],
+            ],
+            1,
+            largeurPage,
+            { taille: 14 }
+          ).objets,
         },
         ...probleme(
           largeurPage,
           "4 croissants coûtent 6 €. Combien coûtent 10 croissants ?",
           "10 croissants coûtent ........ €.",
-          28
+          estA4 ? 34 : 44,
+          "Lis le problème, puis explique ton raisonnement."
         ),
         ...(estA4
           ? [
@@ -2452,22 +2447,16 @@ import { AtelierBanque } from "./banque.js";
                 largeurPage,
                 "Pour 6 personnes, une recette demande 300 g de farine. Quelle quantité faut-il pour 9 personnes ?",
                 "Il faut ........ g de farine.",
-                28
+                34,
+                "Lis le problème, puis explique ton raisonnement."
               ),
               {
-                consigne: "Ce tableau est-il un tableau de proportionnalité ? Explique.",
+                consigne: "La taille est-elle proportionnelle à l'âge ? Explique.",
                 objets: [
-                  tab(
-                    0,
-                    0,
-                    largeurPage,
-                    [
-                      ["Âge (ans)", "2", "4", "8"],
-                      ["Taille (cm)", "85", "100", "125"],
-                    ],
-                    { entete: false, titres1: true, largeurPremiereColonne: 2, taille: 13, hauteurLigne: 10 }
-                  ),
-                  blocReponse(0, 24, largeurPage, "", { n: 2 }),
+                  blocTexte(0, 0, largeurPage, "À 4 ans, Lina mesurait 100 cm. À 8 ans, elle mesure 125 cm.", {
+                    taille: 14,
+                  }),
+                  blocReponse(0, 10, largeurPage, "", { n: 2 }),
                 ],
               },
             ]
@@ -2475,10 +2464,11 @@ import { AtelierBanque } from "./banque.js";
       ],
       /** La note pour l'enseignant. */
       note: ({ a4: estA4 }) =>
-        "Corrigé : 6, 15, 30 €" +
-        (estA4 ? " ; 45 € pour 15 cahiers" : "") +
-        " ; 4 croissants 6 €, 2 croissants 3 €, 10 croissants 15 €" +
-        (estA4 ? " ; 9 personnes : 450 g ; non : l'âge double mais la taille ne double pas." : "."),
+        "Corrigé : 2 fois plus, 14 € ; 5 fois plus, 35 € ; 35 + 7 = 42 € ; 2 croissants coûtent 2 fois moins que 4, soit 3 €," +
+        " et 10 croissants coûtent 5 fois plus que 2, soit 15 €" +
+        (estA4
+          ? " ; 3 personnes : 150 g, donc 9 personnes : 450 g ; non : l'âge double, mais la taille ne double pas."
+          : "."),
     },
     {
       id: "ma-cm2-aire-perimetre",

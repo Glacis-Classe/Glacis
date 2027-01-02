@@ -3,7 +3,7 @@
    Couche : fonctions (outils/), données. N'emploie rien ; employé par outils/conversion.js.
    Données : ne lit ni n'écrit rien.
    Accroches : aucune.
-   Pourquoi ainsi : sorties de conversion.js (qui garde la fenêtre, le tableau et la conversion) : ce sont des données,
+   Pourquoi ainsi : sorties de conversion.js (qui garde la fenêtre et le tableau) : ce sont des données,
      qu'on relit et complète sans toucher au tableau. */
 
 /** Une famille d'unités : son nom, ses colonnes (le nom de l'unité et sa puissance de dix ; "" : colonne sans unité)

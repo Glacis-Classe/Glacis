@@ -5,7 +5,8 @@
    Données : aucune : rend des feuilles à partir des résultats qu'on lui donne.
    Accroches : aucune ; resultats-excel.js en fait un fichier, resultats-excel-lecture.js reconnaît les feuilles à leur nom.
    Pourquoi ainsi : le contenu des feuilles ne dépend ni du dossier de la classe, ni du moment où on l'écrit. */
-import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
+import { jourEntier } from "./observations.js";
+import { nomDansLeClasseur, PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
 import { ClasseurXlsx, melangeHex } from "./resultats-xlsx.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
@@ -17,7 +18,8 @@ import { ClasseurXlsx, melangeHex } from "./resultats-xlsx.js";
 /** Les feuilles du classeur qui ne sont pas celles d'une discipline. */
 const FEUILLE_COMPETENCES = "Compétences",
   FEUILLE_AIDE = "Lisez-moi",
-  FEUILLE_APPRECIATIONS = "Appréciations";
+  FEUILLE_APPRECIATIONS = "Appréciations",
+  FEUILLE_OBSERVATIONS = "Observations";
 /** Ce qu'on mélange à la couleur d'un code pour en tirer, dans le classeur, le texte (foncé) et le fond (clair).
  *  @type {Readonly<Record<string, string>>} */
 const COULEURS_MELANGE_EXCEL = Object.freeze({ assombrir: "#000000", eclaircir: "#ffffff" });
@@ -69,7 +71,7 @@ function feuillesDesDisciplines(resultats, donnees, listeEleves) {
       ]),
     ];
     feuilles.push({
-      nom: ClasseurXlsx.nomFeuille(discipline.n),
+      nom: ClasseurXlsx.nomFeuille(nomDansLeClasseur(discipline)),
       lignes,
       largeurs: [22, ...competences.map(() => 15)],
       hauteurs: { 0: 75 },
@@ -115,7 +117,7 @@ function feuilleDesAppreciations(resultats, donnees, listeEleves) {
       { valeur: "Élève", style: 1 },
       { valeur: "Période", style: 1 },
       { valeur: "Appréciation générale", style: 1 },
-      ...disciplines.map(discipline => ({ valeur: discipline.n, style: 1 })),
+      ...disciplines.map(discipline => ({ valeur: nomDansLeClasseur(discipline), style: 1 })),
     ],
   ];
   for (let i = 1; i <= jusqu; i++)
@@ -155,7 +157,7 @@ function feuilleDesCompetences(resultats, donnees) {
         const programme = /** @type {Attendu | undefined} */ (competence.prog && PROG_PAR_ID[competence.prog]);
         return [
           { valeur: competence.id, style: 2 },
-          { valeur: resultats.discInfo(competence.disc).n, style: 5 },
+          { valeur: nomDansLeClasseur(resultats.discInfo(competence.disc)), style: 5 },
           { valeur: competence.niv || programme?.n || "", style: 5 },
           { valeur: competence.dom || "", style: 5 },
           { valeur: competence.lib, style: 5 },
@@ -166,6 +168,29 @@ function feuilleDesCompetences(resultats, donnees) {
       }),
     ],
   };
+}
+/** La feuille des observations (maternelle) et des séances (vie affective), à lire seulement : Glacis ne la relit pas. Rien s'il n'y en
+ *  a pas. @param {ResultatsComplet} resultats @param {Donnees} donnees @param {string[]} listeEleves @returns {FeuilleXlsx[]} */
+function feuilleDesObservations(resultats, donnees, listeEleves) {
+  const lignes = donnees.competences.flatMap(({ id, disc, lib, seance }) => {
+    const ligne = (/** @type {string} */ qui, /** @type {string} */ date, /** @type {string} */ texte) => [
+      { valeur: qui, style: 4 },
+      ...[nomDansLeClasseur(resultats.discInfo(disc)), lib, jourEntier(date), texte].map(valeur => ({
+        valeur,
+        style: 5,
+      })),
+    ];
+    return [
+      ...(seance ? [ligne("Toute la classe", seance, "Séance faite")] : []),
+      ...listeEleves.flatMap(eleve => {
+        const observation = resultats.observationDe(id, eleve);
+        return observation ? [ligne(eleve, observation.date, observation.texte)] : [];
+      }),
+    ];
+  });
+  if (!lignes.length) return [];
+  const titres = ["Élève", "Discipline", "Compétence", "Date", "Observation"].map(valeur => ({ valeur, style: 1 }));
+  return [{ nom: FEUILLE_OBSERVATIONS, lignes: [titres, ...lignes], largeurs: [22, 22, 44, 18, 70], figer: [1, 1] }];
 }
 /** La feuille « Lisez-moi » : comment utiliser le classeur
  *  @param {ResultatsComplet} resultats
@@ -184,6 +209,7 @@ function feuilleDAide(resultats) {
     "Ne modifiez pas les codes (ligne 2) ni les noms des élèves (colonne A) : ils servent à retrouver chaque case.",
     "Feuille « Compétences » : vous pouvez y changer le libellé, le domaine, les périodes (ex. 1, 2) et le coefficient.",
     "Feuille « Appréciations » : une ligne par élève et par période du livret ; 1 500 caractères au plus pour l'appréciation générale, 600 par discipline.",
+    "Feuille « Observations » (maternelle, vie affective), s'il y en a : à lire seulement, elle se remplit dans Glacis.",
     "Saisissez soit dans Excel, soit dans Glacis, pas les deux en même temps : fermez le classeur avant de saisir dans l'appli.",
     "Une case vidée ici n'efface rien : ce que Glacis contient y revient. Pour effacer une note ou un texte, faites-le dans Glacis.",
     "La même case changée ici et dans Glacis : Glacis garde la sienne et range l'autre dans la feuille « À vérifier ». Effacez sa ligne une fois vérifiée.",
@@ -208,5 +234,6 @@ export {
   feuilleDesAppreciations,
   COLONNES_DES_COMPETENCES,
   feuilleDesCompetences,
+  feuilleDesObservations,
   feuilleDAide,
 };

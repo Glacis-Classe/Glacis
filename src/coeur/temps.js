@@ -79,6 +79,9 @@ const texteDeRecherche = texte =>
 const heureVers = minutes =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
+/** L'année de la rentrée d'une année scolaire, d'après son premier jour : 2026 pour 2026-2027. @param {Date} debut @returns {number} */
+const anneeDeRentree = debut => (debut.getMonth() >= 6 ? debut.getFullYear() : debut.getFullYear() - 1);
+
 /** La date et l'heure en « AAAA-MM-JJ-HHMMSS », pour nommer une copie gardée à côté d'un fichier. */
 function horodatage(date = new Date()) {
   const deuxChiffres = (/** @type {number} */ nombre) => String(nombre).padStart(2, "0");
@@ -103,5 +106,6 @@ export {
   plage,
   texteDeRecherche,
   heureVers,
+  anneeDeRentree,
   horodatage,
 };

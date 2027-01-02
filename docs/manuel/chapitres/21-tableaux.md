@@ -115,6 +115,9 @@ multiplication, division) et **Poser** les met en colonnes.
   le calcul (nombres entiers jusqu'à 9 999).
 - Le dé tire **deux nombres au hasard** : on règle leur nombre de chiffres (« 3 ch. + 2 ch. ») et entiers ou décimaux.
 - Les nombres **1 2 3 4** (en haut à gauche) sont le nombre d'opérations posées à la fois au tableau.
+- Pour une division, **Quotient** règle où l'on s'arrête : un quotient entier avec un reste, ou au dixième, au centième, au
+  millième. Si tous les chiffres trouvés sont des zéros (« 1 ÷ 20 » au dixième), la dernière phrase dit qu'il faudrait
+  continuer.
 - Le curseur **Taille** agrandit les chiffres.
 
 ## Géométrie

@@ -17,9 +17,10 @@
      build/banque-attendus/*.txt ; rien ne s'écrit.
    Accroches : declarerProgrammes(PROG_TOUT) ajoute les attendus à l'index PROG_PAR_ID au chargement ; chaque attendu
      du CP reçoit le niveau « CP ». */
-import { declarerProgrammes, insererDisciplines, PROG_CP, renommerDiscipline } from "./programme-cp.js";
+import { declarerProgrammes, insererDisciplines, PROG_CP, renommerDiscipline, RES_DISC } from "./programme-cp.js";
 import { COULEURS_DISCIPLINES } from "./resultats-couleurs.js";
 
+/** @typedef {import("./programme-cp.js").Attendu} Attendu */
 /** Les niveaux de la banque, de la petite section au CM2. */
 const RES_NIV = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2"];
 /** Le nom complet de chaque niveau. @type {Record<string, string>} */
@@ -33,11 +34,16 @@ const RES_NIV_NOM = {
   CM1: "CM1",
   CM2: "CM2",
 };
-/* disciplines propres au cycle 3 et à l'éducation à la vie affective */
+/* les deux matières des programmes de 2026 (au cours moyen, depuis toujours) et l'éducation à la vie affective */
 insererDisciplines(
   [
-    { k: "sciences", n: "Sciences", couleur: COULEURS_DISCIPLINES.sciences },
-    { k: "hg", n: "Histoire-géographie", couleur: COULEURS_DISCIPLINES.histoireGeographie },
+    { k: "sciences", n: "Sciences et technologie", couleur: COULEURS_DISCIPLINES.sciences, classeur: "Sciences" },
+    {
+      k: "hg",
+      n: "Histoire et géographie",
+      couleur: COULEURS_DISCIPLINES.histoireGeographie,
+      classeur: "Histoire-géographie",
+    },
   ],
   { apres: "qlm" }
 );
@@ -1538,6 +1544,17 @@ const PROG_NIV_SRC = [
         ],
       ],
       [
+        "maths",
+        "Nombres entiers (jusqu'à 1 000)",
+        [
+          [
+            "ce1-ma52",
+            "Faire le lien entre le rang d'un objet dans une liste et le nombre d'éléments qui le précèdent.",
+          ],
+          ["ce1-ma53", "Utiliser les nombres ordinaux dans l'étude de suites de symboles, de lettres ou de nombres."],
+        ],
+      ],
+      [
         "qlm",
         "Sciences — Matière, mesures, électricité",
         [
@@ -2695,6 +2712,51 @@ const PROG_NIV_SRC = [
         [["cm1-ma44", "Recueillir des données et les présenter dans un tableau ou un diagramme."]],
       ],
       [
+        "maths",
+        "Organisation et gestion de données",
+        [
+          [
+            "cm1-ma45",
+            "Lire et interpréter les données d'un tableau à simple ou double entrée, d'un diagramme en barres ou d'une courbe.",
+          ],
+          [
+            "cm1-ma46",
+            "Résoudre des problèmes en utilisant les données d'un tableau, d'un diagramme en barres ou d'une courbe.",
+          ],
+        ],
+      ],
+      [
+        "maths",
+        "Probabilités",
+        [
+          [
+            "cm1-ma47",
+            "Identifier des expériences aléatoires et, dans des cas simples, toutes leurs issues possibles.",
+          ],
+          [
+            "cm1-ma48",
+            "Comprendre et utiliser les mots « impossible », « possible », « certain », « probable », « peu probable », « une chance sur deux ».",
+          ],
+          [
+            "cm1-ma49",
+            "Comparer des issues ou des évènements selon leur probabilité de réalisation ; reconnaitre des situations d'équiprobabilité.",
+          ],
+          [
+            "cm1-ma50",
+            "Comprendre que, s'il y a deux issues possibles, chacune n'a pas forcément une chance sur deux de se réaliser.",
+          ],
+        ],
+      ],
+      [
+        "maths",
+        "Proportionnalité",
+        [
+          ["cm1-ma51", "Identifier une situation de proportionnalité."],
+          ["cm1-ma52", "Résoudre un problème de proportionnalité."],
+        ],
+      ],
+      ["maths", "Espace et géométrie", [["cm1-ma53", "Résoudre des problèmes portant sur des assemblages de cubes."]]],
+      [
         "sciences",
         "Matière, mouvements et signaux",
         [
@@ -3165,6 +3227,58 @@ const PROG_NIV_SRC = [
         ],
       ],
       [
+        "maths",
+        "Organisation et gestion de données",
+        [
+          [
+            "cm2-ma32",
+            "Recueillir des données et les présenter dans un tableau, un diagramme en barres ou un ensemble de points dans un repère.",
+          ],
+          [
+            "cm2-ma33",
+            "Lire et interpréter les données d'un tableau, d'un diagramme en barres, d'un diagramme circulaire ou d'une courbe.",
+          ],
+          [
+            "cm2-ma34",
+            "Résoudre des problèmes en une ou deux étapes en utilisant les données d'un tableau, d'un diagramme ou d'une courbe.",
+          ],
+        ],
+      ],
+      [
+        "maths",
+        "Probabilités",
+        [
+          [
+            "cm2-ma35",
+            "Identifier toutes les issues possibles d'une expérience aléatoire simple, et celles qui réalisent un évènement.",
+          ],
+          [
+            "cm2-ma36",
+            "Exprimer la probabilité d'un évènement sous la forme « a chances sur b » dans une situation d'équiprobabilité.",
+          ],
+          ["cm2-ma37", "Comparer des probabilités dans des cas simples."],
+          ["cm2-ma38", "Comprendre la notion d'indépendance lors de la répétition de la même expérience aléatoire."],
+          [
+            "cm2-ma39",
+            "Recenser dans un tableau ou un arbre toutes les issues possibles d'une expérience aléatoire en deux étapes.",
+          ],
+        ],
+      ],
+      [
+        "maths",
+        "Proportionnalité",
+        [
+          ["cm2-ma40", "Identifier une situation de proportionnalité."],
+          ["cm2-ma41", "Résoudre un problème de proportionnalité."],
+        ],
+      ],
+      ["maths", "Espace et géométrie", [["cm2-ma42", "Résoudre des problèmes portant sur des assemblages de cubes."]]],
+      [
+        "maths",
+        "Calcul mental",
+        [["cm2-ma43", "Ajouter ou soustraire 8, 9, 18, 19, 28, 29, …, 98 ou 99 à un nombre."]],
+      ],
+      [
         "sciences",
         "Matière, mouvements et signaux",
         [
@@ -3468,4 +3582,30 @@ const PROG_TOUT = [
 );
 declarerProgrammes(PROG_TOUT);
 
-export { RES_NIV, RES_NIV_NOM, PROG_TOUT };
+/** Les disciplines à proposer pour une compétence : « Questionner le monde » seulement si un de ces niveaux l'a au programme, ou si
+ *  la classe l'emploie déjà. @param {string[]} niveaux @param {Array<{disc: string}>} competences celles de la classe */
+const disciplinesAProposer = (niveaux, competences) =>
+  RES_DISC.filter(
+    ({ k: cle }) =>
+      cle !== "qlm" ||
+      competences.some(({ disc }) => disc === cle) ||
+      PROG_TOUT.some(attendu => attendu.discipline === cle && niveaux.includes(/** @type {string} */ (attendu.n)))
+  );
+
+/** La rentrée où les programmes de 2026 (sciences, histoire et géographie, EPS, langues) s'appliquent à ces niveaux ; au CP et au
+ *  CM1, c'est celle de 2026 (article 3 de chaque arrêté : B.O. n° 12, 22 et 24 de 2026). */
+const RENTREE_DES_AUTRES_NIVEAUX = 2027;
+const NIVEAUX_DE_2027 = ["CE1", "CE2", "CM2"];
+const DISCIPLINES_DE_2026 = ["qlm", "sciences", "hg", "eps", "anglais"];
+/** Ce qu'il faut savoir d'une liste d'attendus dont une partie ne s'applique pas encore ; « » s'il n'y a rien à dire.
+ *  @param {Attendu[]} attendus @param {number} annee celle de la rentrée en cours @returns {string} */
+function rentreeDesAttendus(attendus, annee) {
+  const concernes = NIVEAUX_DE_2027.filter(niveau =>
+    attendus.some(attendu => attendu.n === niveau && DISCIPLINES_DE_2026.includes(attendu.discipline))
+  );
+  if (annee >= RENTREE_DES_AUTRES_NIVEAUX || !concernes.length) return "";
+  const niveaux = concernes.length > 1 ? `${concernes.slice(0, -1).join(", ")} et ${concernes.at(-1)}` : concernes[0];
+  return `${niveaux} : programme de 2026, appliqué à la rentrée ${RENTREE_DES_AUTRES_NIVEAUX}.`;
+}
+
+export { RES_NIV, RES_NIV_NOM, PROG_TOUT, disciplinesAProposer, rentreeDesAttendus };

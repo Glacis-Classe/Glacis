@@ -519,12 +519,13 @@ bloc("situations du cours moyen : tirage à graine fixe identique à celui d'ava
   graine(2027);
   let acc = "";
   reglerNiveau("CE2", 4);
-  for (const id of Object.keys(RIT_PROBLEMES))
+  // la fraction d'une quantité a changé de tirage le 1er janvier 2027 (une part au CM1, plusieurs au CM2) : elle a son essai
+  for (const id of Object.keys(RIT_PROBLEMES).filter(id => id !== "fraction"))
     for (let k = 0; k < 3; k++)
       acc += sansLesAccords(
         enAnciennesQuestions(enAnciennesClasses(JSON.stringify(enAnciensNoms(RitProblemes.tirerUn(id)))))
       );
-  egal(empreinte(acc), 4149082447);
+  egal(empreinte(acc), 2084167122);
 });
 bloc(
   "schémas en barres : un SVG pour chaque type, seul, illustré et corrigé (les trois formes : parties-tout, comparaison, groupes)",

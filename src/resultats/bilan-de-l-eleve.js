@@ -7,9 +7,11 @@
      le positionnement est celui que l'enseignant a retenu, et aucun pourcentage n'y paraît. */
 import { niveauDe } from "../eleves/eleves-et-appel.js";
 import { LSU_POS } from "./appreciations.js";
+import { observationEnToutesLettres } from "./observations.js";
 import { Resultats } from "./resultats.js";
 
-/** Une compétence évaluée : son libellé et son code. @typedef {{libelle: string, code: string}} CompetenceDuBilan */
+/** Une compétence évaluée : son libellé, son code (« » : aucun) et, en maternelle, son observation en toutes lettres (« » : aucune).
+ *  @typedef {{libelle: string, code: string, observation: string}} CompetenceDuBilan */
 /** Une discipline du bilan : son nom, son positionnement (vide : aucun), ce qui a été évalué, le texte de l'enseignant.
  *  @typedef {{nom: string, positionnement: string, competences: CompetenceDuBilan[], appreciation: string}} DisciplineDuBilan */
 /** Le bilan d'un élève pour une période. @typedef {{eleve: string, sousTitre: string, disciplines: DisciplineDuBilan[],
@@ -40,8 +42,16 @@ function bilanDeLEleve(eleve, numero) {
     positionnement: Resultats.positionnementRetenu(eleve, discipline.k, numero),
     // une absence n'est pas une évaluation : rien à en dire à la famille
     competences: Resultats.compsLsu(discipline.k, numero)
-      .map(({ id, lib }) => ({ libelle: lib, code: Resultats.codeDe(id, eleve) }))
-      .filter(({ code }) => code && code !== "Abs"),
+      .map(({ id, lib }) => {
+        const code = Resultats.codeDe(id, eleve),
+          observation = Resultats.observationDe(id, eleve);
+        return {
+          libelle: lib,
+          code: code === "Abs" ? "" : code,
+          observation: observation ? observationEnToutesLettres(observation) : "",
+        };
+      })
+      .filter(({ code, observation }) => code || observation),
     appreciation: appreciation?.disciplines?.[discipline.k]?.trim() || "",
   }));
   return {
@@ -68,7 +78,10 @@ function lignesDuBilan({ eleve, sousTitre, disciplines, generale }) {
     { texte: sousTitre },
     ...disciplines.flatMap(({ nom, positionnement, competences, appreciation }) =>
       partie(positionnement ? `${nom} : ${libelleDuPositionnement(positionnement).toLowerCase()}` : nom, [
-        ...competences.map(({ libelle, code }) => `• ${libelle} : ${Resultats.lib(code).toLowerCase()}`),
+        ...competences.map(
+          ({ libelle, code, observation }) =>
+            `• ${libelle} : ${[code && Resultats.lib(code).toLowerCase(), observation].filter(Boolean).join(" ; ")}`
+        ),
         ...(appreciation ? [appreciation] : []),
       ])
     ),

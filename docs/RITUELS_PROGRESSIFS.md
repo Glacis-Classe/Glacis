@@ -10,8 +10,8 @@ la programmation de la classe.
 l'écran. Elle suit le calendrier (période scolaire en cours) et ne sert que de **conseil** :
 objectifs regroupés « Conseillés en période k », nombres proposés par défaut. L'objectif
 choisi est **unique** par domaine (il ne change plus avec la période, ce qui évitait des
-conflits). En Calcul mental et en Problèmes, **« Nombres jusqu'à »** limite les nombres
-utilisés (vide : conseil de la période) pour s'adapter au groupe. La période reste
+conflits). En Calcul mental, en Problèmes et dans Explorer un nombre (nombre proposé),
+**« Nombres jusqu'à »** limite les nombres utilisés (vide : conseil de la période) pour s'adapter au groupe. La période reste
 réglable par programme (`RitProgression.periodeChanger`, séances enregistrées : `periodeFixe`).
 
 **Série toujours complète (16 novembre 2026).** `ritSerieCalculs` (`rituels/progression.js`) construit la série du Calcul
@@ -125,6 +125,23 @@ Approfondir demande une justification ou une comparaison ; il n'importe aucun
 contenu de la classe supérieure. Avec aide propose des appuis, autorise une trace
 ou du matériel et réduit certaines quantités des problèmes complexes.
 
+## Plus grands nombres, d'après le programme (janvier 2027)
+
+`RIT_ANNEE[niveau].n` donne le plus grand nombre proposé par période. Le programme fixe des bornes « au plus tard » au cycle 2
+(BO du 31 octobre 2024) et « au plus » au cours moyen (BO n° 16 du 17 avril 2025) :
+
+| Niveau | P1 | P2 | P3 | P4 | P5 | Le texte |
+|---|---|---|---|---|---|---|
+| CP | 10 | 59 | 100 | 100 | 100 | 59 au plus tard en P2, 100 au plus tard en P3 |
+| CE1 | 199 | 1 000 | 1 000 | 1 000 | 1 000 | la centaine dès le début de P1, mille au plus tard en P2 |
+| CE2 | 1 999 | 10 000 | 10 000 | 10 000 | 10 000 | au-delà de mille dès le début de P1, 10 000 au plus tard en P2 |
+| CM1 | 9 999 | 9 999 | 999 999 | 999 999 | 999 999 | quatre chiffres au plus en P1 et P2 |
+| CM2 | 999 999 | 999 999 | 99 999 999 | 999 999 999 | 999 999 999 | six chiffres au plus en P1 et P2 |
+
+Les valeurs 10, 199 et 1 999 de la période 1, et celles du CM2 en période 3, sont des choix de Glacis. Au cours moyen, dès la
+période 2, le nombre proposé est tour à tour un grand entier et un décimal (`nombre-de-la-periode.js`).
+Les problèmes « fraction d'une quantité » commencent au CM1 (une part : un tiers de 12) ; au CM2, plusieurs parts (deux tiers de 12).
+
 ## Exemple CP
 
 | Période proposée | Calcul mental : nouveaux points d'appui | Problèmes : élargissement |
@@ -139,8 +156,8 @@ Une nouvelle relation peut être travaillée avec de petits nombres, y compris e
 fin d'année. Les plafonds proposés pour les problèmes sont donc distincts de ceux
 de numération. Flash Maths, Nombre du jour et Fleur évoluent également dans l'année.
 Les représentations de dizaines et les questions du nombre du jour arrivent
-progressivement. Les décimaux sont proposés au CM à partir de la période 2 ;
-les fractions sont présentes dans les objectifs CE1/CE2 avec des quantités adaptées.
+progressivement. Les décimaux sont proposés au CM à partir de la période 2, en alternance avec de grands entiers ;
+au CE1 et au CE2, une fraction se complète à l'unité, sans calculer la fraction d'une quantité.
 
 ## Fluence
 

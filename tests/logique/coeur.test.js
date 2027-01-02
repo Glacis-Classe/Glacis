@@ -7,6 +7,7 @@ import { Crochets } from "../../src/coeur/crochets.js";
 import { Cadence } from "../../src/coeur/cadence.js";
 import { dessinDePictogramme, ICONES, svg } from "../../src/coeur/icones.js";
 import { EDT_DEFAUT, ELEVES_DEFAUT } from "../../src/coeur/donnees-par-defaut.js";
+import { matieresDeGlacis } from "../../src/journee/edt-modele.js";
 import { pictogrammeDuCreneau } from "../../src/journee/pictogramme-du-creneau.js";
 
 /* une horloge simulée (Date.now) pendant f, qu'on avance de d secondes ; la vraie est remise ensuite */
@@ -141,7 +142,7 @@ bloc("pictogrammes : chaque dessin est complet, un nom inconnu donne un dessin v
 });
 bloc("journée type par défaut : quatre jours, de 8 h 30 à 16 h 30, sans trou ni chevauchement", () => {
   const min = h => +h.slice(0, 2) * 60 + +h.slice(3),
-    TYPES = ["rituel", "francais", "maths", "eps", "anglais", "musique", "arts", "qlm", "emc", "pause"];
+    TYPES = Object.keys(matieresDeGlacis()).filter(type => type !== "qlm"); // celles du CP de 2026
   egal(Object.keys(EDT_DEFAUT.jours), ["lundi", "mardi", "jeudi", "vendredi"], "semaine de quatre jours");
   for (const [j, creneaux] of Object.entries(EDT_DEFAUT.jours)) {
     egal(creneaux[0].debut, "08:30", j + " : début");

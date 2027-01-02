@@ -22,12 +22,14 @@ import { RitCommandes } from "./commandes.js";
 import { fractionDeLaFleur, STYLE_DE_LA_FICHE_FLEUR, voisinsDuNombre } from "./fleur-fiche-textes.js";
 import { nombreChoisi, nombreSelonLePalier } from "./fleur-tirage.js";
 import { ritImprimer, RitMemo, ritTete } from "./garder-imprimer.js";
+import { nombreDeLaPeriode } from "./nombre-de-la-periode.js";
 import { Rituels } from "./onglet-rituels.js";
+import { RitOrganisation } from "./organisation.js";
 import { motAccorde } from "./problemes-enonces-outils.js";
 import { RitProgression } from "./progression.js";
 import { COULEURS_DE_LA_FLEUR, COULEURS_DES_FICHES, COULEURS_DES_PETALES } from "./rituels-couleurs.js";
 import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
-import { alea, REPS, ritPrefs, ritRegler } from "./rituels.js";
+import { REPS, ritPrefs, ritRegler } from "./rituels.js";
 
 /** @typedef {import("./garder-imprimer.js").ConteneurDeBoutons} ConteneurDeBoutons */
 /** Un pétale de la fleur : son titre, sa condition d'affichage (selon le nombre et ses décimales) et son dessin.
@@ -234,9 +236,7 @@ const RitFleur = {
   /** En mode automatique, le nombre suit la progression du niveau et la période. @returns {NombreDeFleur} */
   tirer() {
     if (ritPrefs().sourceDeLaFleur && ritPrefs().sourceDeLaFleur !== "auto") return this.tirerReglage();
-    const contexte = RitProgression.contexte(),
-      dec = ["CM1", "CM2"].includes(contexte.niveau) && contexte.periode >= 2;
-    return dec ? { n: alea(11, 999) / 10, decimales: 1 } : { n: alea(1, contexte.max), decimales: 0 };
+    return nombreDeLaPeriode(RitProgression.contexte(), RitProgression.limite());
   },
   /** Le tirage selon le réglage (jours, nombre choisi) ou le niveau et le palier : {n, decimales} (decimales = nombre de décimales).
    *  @returns {NombreDeFleur} */
@@ -251,7 +251,8 @@ const RitFleur = {
   },
   /** Les pétales qui conviennent au nombre du jour (selon son niveau et son type). @param {NombreDeFleur} x */
   disponibles(x) {
-    if (ritNiveau() === "CP" && RitProgression.periode() <= 2)
+    // en période 2, au-delà de 20, les dizaines : les doigts, les dés et la collection ne montrent plus le nombre
+    if (ritNiveau() === "CP" && RitProgression.periode() <= 2 && x.n <= 20)
       return ["lettres", "avap", "collection", "de", "doigts", "bande"];
     return x.decimales ? FLR_DEC : FLR_NIV[ritNiveau()] || FLR_NIV.CP;
   },
@@ -266,9 +267,7 @@ const RitFleur = {
   },
   /** Choisit le nombre et prépare ses pétales (gardés tant que la clé ne change pas). @returns {NombreDeFleur} */
   preparer() {
-    const prefs = ritPrefs(),
-      cle = [ritNiveau(), ritPalier(), prefs.sourceDeLaFleur || "auto", prefs.nombreChoisiPourLaFleur || ""].join("|");
-    return RitMemo.prendre("fleur", cle, () => this.tirer());
+    return RitMemo.prendre("fleur", RitOrganisation.cleNombre("fleur"), () => this.tirer());
   },
   /** Dessine le rituel « Fleur des nombres » : options, nombre et fleur de pétales. */
   rendre() {
@@ -276,7 +275,7 @@ const RitFleur = {
       options = /** @type {HTMLElement} */ ($("#optionsDuRituel")),
       niveau = ritNiveau(),
       src = prefs.sourceDeLaFleur || "auto";
-    const cle = [niveau, ritPalier(), src, prefs.nombreChoisiPourLaFleur || ""].join("|");
+    const cle = RitOrganisation.cleNombre("fleur");
     // le nombre, gardé tant que les réglages ne changent pas ; si les réglages ou le nombre changent, les pétales retournés sont oubliés
     const x = this.preparer();
     if (this.cle !== cle + "|" + x.n) {

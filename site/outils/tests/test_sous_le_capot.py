@@ -23,7 +23,7 @@ def fichiers_non_publies():
     reglages = DEPOT / "build" / "forge.json"
     if not reglages.is_file():
         return []
-    return json.loads(reglages.read_text(encoding="utf-8"))["depots"]["ma-classe"]["exclus"]
+    return json.loads(reglages.read_text(encoding="utf-8"))["exclus"]
 
 
 class LiensVersLeCode(unittest.TestCase):

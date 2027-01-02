@@ -98,19 +98,16 @@ function couchesGeo0(cartes, modele) {
         ? base.europe
         : base.monde,
     pays = /** @type {EntiteGeo[]} */ (geo.feature(topologie, topologie.objects.countries).features);
-  // monde : les pays sont fusionnés par continent (une zone par continent) ; l'Antarctique reste en décor
+  // monde : une zone par continent, tel que build/geo l'a fait (la Russie coupée à l'Oural) ; l'Antarctique reste en décor
   if (modele.fond === "monde") {
-    const parC = /** @type {Object<string, {properties: Object<string, string>}[]>} */ ({});
-    topologie.objects.countries.geometries.forEach(geometrie => {
-      if (geometrie.properties.k) (parC[geometrie.properties.k] ||= []).push(geometrie);
-    });
+    const continents = /** @type {EntiteGeo[]} */ (geo.feature(topologie, topologie.objects.continents).features);
     return {
-      zones: Object.entries(parC)
-        .filter(([cle]) => cle !== "antarctique")
-        .map(([cle, geometries]) => ({
-          geo: { type: "Feature", geometry: geo.merge(topologie, geometries) },
-          n: base.continents[cle],
-          code: cle,
+      zones: continents
+        .filter(continent => continent.properties.k !== "antarctique")
+        .map(continent => ({
+          geo: continent,
+          n: base.continents[continent.properties.k],
+          code: continent.properties.k,
         })),
       contexte: pays.filter(objet => objet.properties.k === "antarctique"),
       frontieres: geo.mesh(
@@ -175,13 +172,15 @@ function couchesGeo(cartes, modele) {
       if (geometrie?.type === "MultiPolygon")
         geometrie.coordinates = geometrie.coordinates.filter(polygone => !loin(polygone));
     });
-    /* les bords du découpage suivent un parallèle : on les densifie, sinon d3 les trace en arc de grand cercle (pointe en « toit ») */
+    /* les bords du découpage suivent un parallèle : on les densifie, sinon d3 les trace en arc de grand cercle (pointe en
+       « toit »). Un pas de 180 à -180 (l'Antarctique) n'est pas un bord : le densifier ferait le tour du monde, et le pays
+       deviendrait le globe entier sauf lui. */
     const dens = /** @param {number[][]} anneau */ anneau =>
         anneau.flatMap((sommet, i) => {
           const suivant = anneau[i + 1];
-          if (!suivant || Math.abs(suivant[0] - sommet[0]) < 3 || Math.abs(suivant[1] - sommet[1]) > 0.01)
-            return [sommet];
-          const n = Math.ceil(Math.abs(suivant[0] - sommet[0]));
+          const ecart = suivant ? Math.abs(suivant[0] - sommet[0]) : 0;
+          if (ecart < 3 || ecart > 180 || Math.abs(suivant[1] - sommet[1]) > 0.01) return [sommet];
+          const n = Math.ceil(ecart);
           return Array.from({ length: n }, (_, j) => [sommet[0] + ((suivant[0] - sommet[0]) * j) / n, sommet[1]]);
         }),
       /** Ajoute des points au contour pour le lisser (densification). */

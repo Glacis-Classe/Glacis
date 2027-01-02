@@ -20,6 +20,8 @@ s'il en existe un.
 | `resultats-notation.js` | la notation : valeur, sigle, couleur et niveau de chaque code ; le bilan d'un élève ou d'une compétence |
 | `resultats-bilan.js` | le bilan : tableau de la classe, fiche d'un élève, par compétence, impression et export CSV |
 | `resultats-saisie.js` | « Évaluer » : la grille élèves × compétences |
+| `resultats-pour-tous.js` | la ligne « A pour tous » de la grille : remplir les cases vides d'une compétence, annuler |
+| `observations.js`, `evaluations.js`, `bilan-des-observations.js` | la maternelle s'observe (date et phrase), la vie affective se suit par séance ; note et observation d'un élève sans se perdre ; leurs bilans |
 | `resultats-competence.js`, `resultats-organiser.js`, `resultats-banque.js` | la fenêtre d'une compétence ; « Organiser » ; la banque des attendus |
 | `appreciations.js` | les données du livret (périodes, appréciations, pastilles) et l'action « Fin de période » |
 | `appreciations-ecran.js`, `appreciations-redaction.js` | l'écran des appréciations ; la rédaction (brouillons, « à finir », suppressions) |

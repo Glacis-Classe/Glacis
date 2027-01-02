@@ -10,6 +10,12 @@ const DOSSIERS = [".github/workflows/", ".github/workflows/"].filter(dossier =>
   fs.existsSync(new URL(dossier, RACINE))
 );
 
+/** Une action du dépôt public, lue dans l'atelier ou dans ce dépôt. */
+function actionPublique(nom) {
+  const dossier = DOSSIERS.at(-1);
+  return load(fs.readFileSync(new URL(dossier + nom, RACINE), "utf8"));
+}
+
 /** Ce qui empêcherait GitHub de lancer cette action, ou une chaîne vide. */
 function defautDe(texte) {
   let action;
@@ -25,6 +31,7 @@ function defautDe(texte) {
     if (travail.uses) continue;
     if (!travail["runs-on"]) return `${nom} : machine manquante (runs-on:)`;
     if (!travail.steps?.length) return `${nom} : aucune étape (steps:)`;
+    if (/-latest$/.test(travail["runs-on"])) return `${nom} : machine mouvante (docs/PUBLICATION.md § 6)`;
     const vide = travail.steps.findIndex(etape => !etape?.run === !etape?.uses);
     if (vide >= 0) return `${nom}, étape ${vide + 1} : il faut run: ou uses:, et un seul des deux`;
   }
@@ -38,6 +45,50 @@ bloc("actions GitHub : chaque fichier se lit et a la forme attendue", () => {
       egal(defautDe(fs.readFileSync(new URL(dossier + nom, RACINE), "utf8")), "", dossier + nom);
 });
 
+bloc("actions GitHub : un travail qui écrit lui-même sa condition nomme tous ceux qu'il attend", () => {
+  // avec « !cancelled() », GitHub n'arrête plus un travail dont un contrôle a échoué : la condition doit tous les citer
+  const travaux = actionPublique("publier.yml").jobs;
+  for (const nom of ["essai", "publier"])
+    for (const attendu of travaux[nom].needs)
+      vrai(travaux[nom].if.includes(`needs.${attendu}.result == 'success'`), `${nom} n'exige pas ${attendu}`);
+});
+
+bloc("actions GitHub : le site publié vient toujours de main, même pour une bêta", () => {
+  const { publier, republier } = actionPublique("publier.yml").jobs,
+    lancees = publier.steps.map(etape => etape.run ?? "").join("\n"),
+    depots = publier.steps.filter(etape => etape.uses?.startsWith("actions/checkout@"));
+  egal(depots.map(etape => etape.with?.ref ?? "étiquette").join(), "étiquette,main");
+  for (const outil of ["releases", "assembler", "signer", "chiffres", "relire-en-ligne"]) {
+    vrai(lancees.includes(`python main/site/outils/${outil}.py`), `${outil} absent`);
+    egal(lancees.split(`${outil}.py`).length, lancees.split(`python main/site/outils/${outil}.py`).length, outil);
+  }
+  // la politique se contrôle avant la Release (à blanc), puis avant la mise en ligne
+  const controle = "controler-politique.py",
+    ordre = [lancees.indexOf(controle), lancees.indexOf("deposer.py"), lancees.lastIndexOf(controle)];
+  vrai(ordre[0] >= 0 && ordre[0] < ordre[1] && ordre[1] < ordre[2], `contrôle mal placé : ${ordre}`);
+  vrai(ordre[2] < lancees.indexOf("wrangler"), "contrôle après la mise en ligne");
+  egal(republier.steps.find(etape => etape.uses?.startsWith("actions/checkout@")).with.ref, "main");
+});
+
+bloc("actions GitHub : la Forge reçoit une version stable publiée, jamais une bêta ni un échec", () => {
+  const condition = actionPublique("forge.yml").jobs.envoyer.if.replace(/^\$\{\{|\}\}$/g, "");
+  const dit = new Function("github", "startsWith", "contains", `return ${condition.replace(/\s+/g, " ")}`);
+  /** La réponse de la condition, lue comme du JavaScript, pour ce déclencheur. */
+  function repond(event_name, workflow_run, ref = "refs/heads/main") {
+    const commence = (texte, debut) => texte.startsWith(debut),
+      contient = (texte, morceau) => texte.includes(morceau);
+    return dit({ event_name, ref, event: { workflow_run } }, commence, contient);
+  }
+  const publiee = { conclusion: "success", event: "push", head_branch: "v6.2.2" };
+  egal(repond("workflow_run", publiee), true);
+  egal(repond("workflow_dispatch"), true);
+  egal(repond("workflow_dispatch", undefined, "refs/heads/essai"), false);
+  egal(repond("workflow_run", { ...publiee, head_branch: "v6.3.0-beta.1" }), false);
+  egal(repond("workflow_run", { ...publiee, head_branch: "fabrication" }), false);
+  egal(repond("workflow_run", { ...publiee, conclusion: "failure" }), false);
+  egal(repond("workflow_run", { ...publiee, event: "workflow_dispatch", head_branch: "main" }), false);
+});
+
 bloc("actions GitHub : une action mal écrite est refusée, avec la ligne", () => {
   const action = etape => `on: push\njobs:\n  essai:\n    runs-on: ubuntu-24.04\n    steps:\n      - ${etape}\n`;
   egal(defautDe(action("run: echo bon")), "");
@@ -45,4 +96,6 @@ bloc("actions GitHub : une action mal écrite est refusée, avec la ligne", () =
   vrai(defautDe(action("run: printf '.a { color: #123456; }' >> a.css")).startsWith("ligne 6"), "deux-points nus");
   egal(defautDe(action("name: Rien")), "essai, étape 1 : il faut run: ou uses:, et un seul des deux");
   egal(defautDe("on: push\n"), "aucun travail (jobs:)");
+  const mouvante = action("run: echo bon").replace("ubuntu-24.04", "windows-latest");
+  egal(defautDe(mouvante), "essai : machine mouvante (docs/PUBLICATION.md § 6)");
 });

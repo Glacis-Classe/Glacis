@@ -1,6 +1,4 @@
 {
   "cible": "6.3.0",
-  "suffixe": "beta",
-  "a_partir_de": "6.0.0",
-  "note": "Version préparée par les essais : les essais portent la version qu'ils préparent, 6.3.0-beta.1, 6.3.0-beta.2… (affichés « 6.3 · bêta N »), suffixe « rc » pour une version candidate. La 6.2.0 est la version stable du 1er janvier 2027 ; ses corrections (6.2.1…) se numérotent à la main, sur main. Après la publication de la 6.3.0, inscrire ici la version suivante. Lu à la numérotation des essais ; voir build/numeros.py et docs/PUBLICATION.md."
+  "note": "Version préparée par les essais, qui portent son numéro et un suffixe : « beta », ou « rc » pour une version candidate. La commande de publication le lit, et inscrit la version suivante quand celle-ci sort ; ordre des numéros : build/numeros.py."
 }

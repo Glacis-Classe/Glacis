@@ -72,13 +72,16 @@ const RitOrganisation = {
   nombre(id) {
     return RitMemo.serieCourante(id);
   },
-  /** La clé qui dit quel nombre est gardé : change avec la source, le niveau et le palier. */
-  /** @param {string} id « nombre » ou « fleur » */
+  /** La clé qui dit si le nombre tiré vaut encore : elle change avec la source, le niveau, le palier et la limite des nombres.
+   *  @param {string} id « nombre » ou « fleur » */
   cleNombre(id) {
-    const prefs = ritPrefs();
+    const prefs = ritPrefs(),
+      limite = RitProgression.limite() ?? "";
     return id === "nombre"
-      ? [prefs.sourceDuNombre || "auto", prefs.nombreChoisi, RitProgression.scope("nombre")].join("|")
-      : [ritNiveau(), ritPalier(), prefs.sourceDeLaFleur || "auto", prefs.nombreChoisiPourLaFleur || ""].join("|");
+      ? [prefs.sourceDuNombre || "auto", prefs.nombreChoisi, RitProgression.scope("nombre"), limite].join("|")
+      : [ritNiveau(), ritPalier(), prefs.sourceDeLaFleur || "auto", prefs.nombreChoisiPourLaFleur || "", limite].join(
+          "|"
+        );
   },
   /** Passe de la vue « Nombre » à la vue « Fleur » (ou l'inverse) en gardant le même nombre. @param {string} vue */
   changerVue(vue) {

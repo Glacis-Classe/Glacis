@@ -41,15 +41,15 @@ import { VERSION_APPLI, VERSION_DATE } from "./version.js";
 
 /** La version proposée à l'installation (coeur/fiche-de-versions.js). @typedef {import("./fiche-de-versions.js").VersionProposee} VersionProposee */
 /** Les réglages des mises à jour (la section « maj » des préférences, avec ses valeurs de départ).
- *  @typedef {{auto: boolean, essais: boolean, adresse: string, derniere: number, annoncee: string,
- *    canal?: string}} ReglagesDesMisesAJour */
+ *  @typedef {{auto: boolean, essais: boolean, derniere: number, annoncee: string,
+ *    canal?: string, adresse?: string}} ReglagesDesMisesAJour */
 /** Ce que les mises à jour offrent aux autres modules (décrit un par un plus bas). info : la version proposée ; etat : ce
  *  que dit la section ; zone : la section des Réglages, quand elle est ouverte.
  *  @typedef {{ADRESSE: string, CLES: string[], info: ?VersionProposee, etat: string, zone: ?HTMLElement, _essai: number,
  *    _enCours: boolean, prefs: () => ReglagesDesMisesAJour, canaux: () => string[],
  *    choisir: (candidats: VersionProposee[]) => ?VersionProposee,
  *    regler: (modifier: (reglages: ReglagesDesMisesAJour) => void) => void, noter: (faits: {derniere?: number, annoncee?: string}) => void, edition: () => string, nomFichier: () => string,
- *    adresse: () => string, decouper: typeof decouperNumero, comparer: typeof comparerNumeros,
+ *    decouper: typeof decouperNumero, comparer: typeof comparerNumeros,
  *    comparerPreversions: typeof comparerPreversions, libelle: typeof libelleDuNumero,
  *    empreinte: (octets: ArrayBuffer | Uint8Array<ArrayBuffer>) => Promise<string>,
  *    signatureValide: (contenu: string, signature: string) => Promise<boolean>, telecharger: typeof telechargerAdresse,
@@ -80,11 +80,12 @@ const MiseAJour = {
   _essai: 0,
   _enCours: false,
   /** Les réglages en vigueur. « essais » : la case « Proposer aussi les versions bêta » (décochée par défaut). L'ancien réglage « canal » n'est
-     plus lu (il valait « essai » d'office sur une version d'essai, sans que personne l'ait choisi) : il disparaît au
-     premier enregistrement. */
+     plus lu (il valait « essai » d'office sur une version d'essai, sans que personne l'ait choisi), ni « adresse » (la page
+     ne peut joindre que glacis-classe.fr) : ils disparaissent au premier enregistrement. */
   prefs() {
-    const reglages = { auto: true, essais: false, adresse: "", derniere: 0, annoncee: "", ...(Prefs.lire().maj || {}) };
+    const reglages = { auto: true, essais: false, derniere: 0, annoncee: "", ...(Prefs.lire().maj || {}) };
     delete reglages.canal;
+    delete reglages.adresse;
     reglages.essais = reglages.essais === true;
     return reglages;
   },
@@ -123,9 +124,6 @@ const MiseAJour = {
   nomFichier() {
     return this.edition() === "remplacant" ? "Glacis - Remplaçant.html" : "Glacis.html";
   },
-  adresse() {
-    return this.prefs().adresse.trim() || this.ADRESSE;
-  },
   /* Numéros, empreinte, signature et téléchargement : fonctions sans état de numeros-de-version.js et fiche-de-versions.js,
      rangées ici pour que les autres modules et les scénarios gardent « MiseAJour.comparer », « MiseAJour.libelle »… */
   decouper: decouperNumero,
@@ -144,7 +142,7 @@ const MiseAJour = {
   telecharger: telechargerAdresse,
   /** La fiche de versions, vérifiée. */
   async lireFiche() {
-    const url = this.adresse(),
+    const url = this.ADRESSE,
       fiche = await this.telecharger(url, true);
     if (
       fiche?.format !== "ma-classe-versions" ||
@@ -161,7 +159,7 @@ const MiseAJour = {
   },
   /** Les versions proposées à l'application de bureau, canal par canal (verifier). @param {string[]} canaux */
   candidatsBureau(canaux) {
-    return versionsDeLApplication(canaux, this.adresse());
+    return versionsDeLApplication(canaux, this.ADRESSE);
   },
   /** Les versions proposées à la page, canal par canal, d'après la fiche signée (verifier). @param {string[]} canaux */
   async candidatsPage(canaux) {
@@ -283,7 +281,7 @@ const MiseAJour = {
   /** L'adresse de la page de téléchargement de l'application : la page télécharge l'installateur, l'application vérifie
      sa signature, l'installe et se relance (le dossier « Glacis » et les réglages de ce poste ne bougent pas). */
   pageAppli() {
-    return new URL("./#appli", this.adresse()).href;
+    return new URL("./#appli", this.ADRESSE).href;
   },
   /** Installe une version de l'application de bureau : la page la télécharge, l'application vérifie sa signature et
    *  l'installe. @param {VersionProposee} proposee @param {{direct?: boolean}} [options] */
@@ -464,11 +462,7 @@ const MiseAJour = {
         <input type="file" id="fichierMiseAJour" class="hidden" accept=".html,text/html"></div>
       <label class="caseACocher"><input type="checkbox" id="miseAJourAutomatique"${reglages.auto ? html` checked` : ""}> Vérifier tout seul (au démarrage, une fois par jour au plus)</label>
       <label class="caseACocher"><input type="checkbox" id="miseAJourEssais"${reglages.essais ? html` checked` : ""}> Proposer aussi les versions bêta (à tester)</label>
-      <p class="small miseAJourNote">Sans cette case, seules les versions stables sont cherchées. Avec elle, une version stable plus récente passe toujours en premier.</p>
-      <details class="miseAJourAdresse"><summary class="small">Adresse de la fiche de versions</summary>
-        <div class="ligne"><input type="url" id="miseAJourAdresseSaisie" value="${reglages.adresse}" placeholder="${this.ADRESSE}"
-          style="flex:1;min-width:16rem"><button class="btn" id="miseAJourAdresseValider">Enregistrer</button></div>
-        <p class="small">Vide : adresse officielle. Une fiche d'une autre adresse doit quand même porter la signature de l'auteur.</p></details>`;
+      <p class="small miseAJourNote">Sans cette case, seules les versions stables sont cherchées. Avec elle, une version stable plus récente passe toujours en premier.</p>`;
     $("#miseAJourInstaller", zone)?.addEventListener("click", () => this.installer());
     elementExige("#miseAJourVerifier", zone).onclick = () => this.verifier();
     elementExige("#miseAJourImporter", zone).onclick = () => elementExige("#fichierMiseAJour", zone).click();
@@ -482,14 +476,8 @@ const MiseAJour = {
       this.regler(reglages => (reglages.auto = /** @type {HTMLInputElement} */ (evenement.target).checked));
     elementExige("#miseAJourEssais", zone).onchange = evenement =>
       this.changerRecherche(reglages => (reglages.essais = /** @type {HTMLInputElement} */ (evenement.target).checked));
-    elementExige("#miseAJourAdresseValider", zone).onclick = () => {
-      const adresse = /** @type {HTMLInputElement} */ ($("#miseAJourAdresseSaisie", zone)).value.trim();
-      if (adresse && !/^https:\/\//i.test(adresse)) return toast("L'adresse doit commencer par https://", "warn");
-      toast("Adresse enregistrée.");
-      this.changerRecherche(reglages => (reglages.adresse = adresse));
-    };
   },
-  /** Change un réglage de la recherche (versions bêta, adresse de la fiche) : la version déjà trouvée et son annonce
+  /** Change un réglage de la recherche (versions bêta) : la version déjà trouvée et son annonce
    *  sont oubliées, la section se redessine. @param {(reglages: ReglagesDesMisesAJour) => void} changer */
   changerRecherche(changer) {
     this.regler(reglages => {

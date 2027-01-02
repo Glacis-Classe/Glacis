@@ -24,6 +24,7 @@ import { JOURS, maintenant, minutesDepuisMinuit, texteDeLaDate } from "../coeur/
 import { TravailRemplacant } from "../coeur/travail-remplacant.js";
 import { jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Creneaux } from "./glisser-creneaux.js";
+import { avecSesMatieres, matiereReconnue, matieresDesProgrammes } from "./matieres-des-programmes.js";
 import { reconnaitreLaMatiere } from "./reconnaitre-la-matiere.js";
 import { avecLaPresencePrevue } from "./reglages-de-la-presence.js";
 import { avecCetAutreContenu, sansSaFiche } from "./seance-preparee.js";
@@ -69,7 +70,7 @@ declarerDonnee("cj", "cahier-journal/journees.json", { jours: {}, imports: {}, b
  *  @typedef {{version?: number, source?: string, jours: Object<string, CreneauDuPlan[]>,
  *    variantes?: PeriodeParticuliere[], types?: Object<string, TypeDActivite>,
  *    alertes?: import("./edt-excel.js").AlerteDeLecture[], importe?: {fichier?: string, quand: string, format?: string},
- *    exporte?: string, fichier?: {nom?: string, modif: number, taille: number}, remp?: object,
+ *    exporte?: string, fichier?: {nom?: string, modif: number, taille: number}, remp?: boolean,
  *    alternance?: AlternanceAB, cibles?: Object<string, Object<string, number>>, lu?: string}} EmploiDuTemps */
 /** Un jour préparé du cahier journal (Store « cj », jours) : son plan, d'où il vient, sa date d'écriture.
  *  @typedef {{plan?: CreneauDuPlan[], source?: string, maj?: string}} JourPrepare */
@@ -100,6 +101,12 @@ const TYPES_BASE = {
   emc: { nom: "EMC", icone: "matiere-emc", iconeDAvant: "coeur" },
   pause: { nom: "Pause", icone: "matiere-toboggan", iconeDAvant: "soleil" },
 };
+/** Les matières que Glacis donne de lui-même : celles de base et les deux des programmes de 2026.
+ *  @returns {Record<string, {nom: string, icone: string, couleur?: string}>} */
+const matieresDeGlacis = () => ({
+  ...Object.fromEntries(Object.entries(TYPES_BASE).map(([cle, { nom, icone }]) => [cle, { nom, icone }])),
+  ...matieresDesProgrammes(),
+});
 /** L'icône d'un type, relue : celle d'avant devient celle d'aujourd'hui. @param {string} cle @param {string} icone */
 const iconeRelue = (cle, icone) => {
   const deBase = /** @type {Record<string, {icone: string, iconeDAvant: string}>} */ (TYPES_BASE)[cle];
@@ -116,7 +123,7 @@ function typesActivites() {
   if (_typesActivites.ref !== types || !_typesActivites.types) {
     /** @type {Object<string, {nom: string, icone: string}>} */
     const resultat = {};
-    for (const [k, type] of Object.entries(TYPES_BASE)) resultat[k] = { nom: type.nom, icone: type.icone };
+    for (const [k, type] of Object.entries(matieresDeGlacis())) resultat[k] = { nom: type.nom, icone: type.icone };
     for (const [k, type] of Object.entries(types || {}))
       resultat[k] = {
         nom: /** @type {string} */ (type.nom),
@@ -126,18 +133,22 @@ function typesActivites() {
   }
   return /** @type {Object<string, {nom: string, icone: string}>} */ (_typesActivites.types);
 }
-/** la couleur d'un type venu du fichier Excel : variable CSS --c-<type> (couleur(type), deroule.js) */
+/** la couleur d'un type venu des programmes de 2026 ou du fichier Excel : variable CSS --c-<type> (couleur(type), deroule.js) */
 function appliquerCouleursTypes() {
-  for (const [k, type] of Object.entries(Store.get("edt").types || {}))
+  for (const [k, type] of [matieresDesProgrammes(), Store.get("edt").types || {}].flatMap(Object.entries))
     if (type.couleur) document.documentElement.style.setProperty("--c-" + k, type.couleur);
 }
 /** Le type d'une activité, deviné d'après son titre (« Dictée » → francais) ; « rituel » si rien ne se reconnaît.
  *  @param {string} titre @returns {string} */
-const devinerType = titre => reconnaitreLaMatiere(titre)?.type ?? "rituel";
+const devinerType = titre => {
+  const reconnue = reconnaitreLaMatiere(titre);
+  return reconnue ? matiereReconnue(reconnue) : "rituel";
+};
 
 /** Le type de base d'une matière : elle-même, ou, pour une matière créée, celui que dit son nom (« Sciences et
  *  technologie » → qlm). @param {string} matiere @returns {string} */
-const typeDeBase = matiere => (matiere in TYPES_BASE ? matiere : devinerType(typesActivites()[matiere]?.nom || ""));
+const typeDeBase = matiere =>
+  matiere in TYPES_BASE ? matiere : (reconnaitreLaMatiere(typesActivites()[matiere]?.nom || "")?.type ?? "rituel");
 
 /** Le titre d'une activité dit-il sa matière ? Sinon, devinerType répond « rituel », faute de mieux. @param {string} titre */
 const titreDitSaMatiere = titre => !!reconnaitreLaMatiere(titre);
@@ -385,12 +396,12 @@ const EdtDonnees = {
   declarerSuivi(suivi) {
     this.suivi = suivi;
   },
-  /** Enregistre l'emploi du temps. @param {object} e @param {{technique?: boolean}} [options] */
+  /** Enregistre l'emploi du temps. @param {EmploiDuTemps} e @param {{technique?: boolean}} [options] */
   ecrireEdt(e, { technique } = {}) {
     if (!technique) /** @type {HistoriqueDesPlans} */ (this.historique).noter({ edt: true });
     const auj = !planDuJour(maintenant())?.plan?.length;
     if (auj) /** @type {SuiviDuPlan} */ (this.suivi).memoriser();
-    Store.set("edt", e);
+    Store.set("edt", avecSesMatieres(e));
     if (auj) /** @type {SuiviDuPlan} */ (this.suivi).realigner();
     this.annoncer({ edt: true });
   },
@@ -430,9 +441,10 @@ const EdtDonnees = {
   enregistrerCj(donnees, options) {
     Store.set("cj", donnees, options);
   },
-  /** L'emploi du temps par défaut de l'édition Remplaçant, posé au démarrage : sans « Annuler » ni annonce. @param {object} e */
+  /** L'emploi du temps par défaut de l'édition Remplaçant, posé au démarrage : sans « Annuler » ni annonce.
+   *  @param {EmploiDuTemps} e */
   enregistrerEdt(e) {
-    Store.set("edt", e);
+    Store.set("edt", avecSesMatieres(e));
   },
   /** @param {{edt?: boolean, jours?: string[]}} quoi */
   annoncer(quoi) {
@@ -540,6 +552,7 @@ Crochets.sur("rafraichir", () => assurerIdsCreneaux());
 
 export {
   TYPES_BASE,
+  matieresDeGlacis,
   iconeRelue,
   typesActivites,
   appliquerCouleursTypes,

@@ -80,6 +80,23 @@ Construire des figures et élaborer un programme de construction.
 Construire sur quadrillage le symétrique d'une figure (axe vertical, horizontal ou diagonal).
 Nommer et décrire les solides ; reconnaitre un patron de cube ou de pavé et construire un patron de cube.
 Comprendre et produire une suite d'instructions décrivant un déplacement.
+# maths | Organisation et gestion de données
+Recueillir des données et les présenter dans un tableau, un diagramme en barres ou un ensemble de points dans un repère.
+Lire et interpréter les données d'un tableau, d'un diagramme en barres, d'un diagramme circulaire ou d'une courbe.
+Résoudre des problèmes en une ou deux étapes en utilisant les données d'un tableau, d'un diagramme ou d'une courbe.
+# maths | Probabilités
+Identifier toutes les issues possibles d'une expérience aléatoire simple, et celles qui réalisent un évènement.
+Exprimer la probabilité d'un évènement sous la forme « a chances sur b » dans une situation d'équiprobabilité.
+Comparer des probabilités dans des cas simples.
+Comprendre la notion d'indépendance lors de la répétition de la même expérience aléatoire.
+Recenser dans un tableau ou un arbre toutes les issues possibles d'une expérience aléatoire en deux étapes.
+# maths | Proportionnalité
+Identifier une situation de proportionnalité.
+Résoudre un problème de proportionnalité.
+# maths | Espace et géométrie
+Résoudre des problèmes portant sur des assemblages de cubes.
+# maths | Calcul mental
+Ajouter ou soustraire 8, 9, 18, 19, 28, 29, …, 98 ou 99 à un nombre.
 # sciences | Matière, mouvements et signaux
 Convertir des unités de masse ; mesurer le volume d'un liquide et d'un solide par déplacement de liquide.
 Mettre en évidence la conservation de la masse lors d'un mélange.

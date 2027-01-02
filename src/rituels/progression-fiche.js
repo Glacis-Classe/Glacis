@@ -20,7 +20,7 @@ import { ritPrefs } from "./rituels.js";
 /** @typedef {import("./progression.js").MembresDeProgression} Progression */
 /** Les membres que la fiche et les contrôles ajoutent à RitProgression.
  *  @typedef {{selectObjectif: (domaine: string) => MorceauHtml, brancherObjectif: (domaine: string) => void,
- *    controles: () => void, fiche: (domaine: string) => void,
+ *    nombrePropose: () => boolean, controles: () => void, fiche: (domaine: string) => void,
  *    brancherFiche: (zone: HTMLElement, domaine: string, bilanIds: string[], config: ConfigDeProgression) => void,
  *    anciennesSeries: () => void, vide: (domaine: string) => void}} MembresDeLaFiche */
 
@@ -60,6 +60,13 @@ RitProgression.declarerPartie({
       Rituels.rendre();
     });
   },
+  /** Dit si « Explorer un nombre » montre un nombre proposé par Glacis (ni choisi, ni celui des jours d'école) : lui seul
+   *  suit la limite des nombres. @this {Progression} */
+  nombrePropose() {
+    const prefs = ritPrefs(),
+      source = this.config().explorerVue === "fleur" ? prefs.sourceDeLaFleur : prefs.sourceDuNombre;
+    return prefs.onglet === "nombre" && (source || "auto") === "auto";
+  },
   /** Les contrôles de la progression : limite des nombres et mode d'entraînement.
    *  @this {Progression} */
   controles() {
@@ -68,13 +75,13 @@ RitProgression.declarerPartie({
       config = this.config();
     if (!zone) return;
     // la limite des nombres ne concerne que le calcul et les problèmes ; le conseil de la période sert de repère
-    const lim = ["calcul", "pb"].includes(ritPrefs().onglet),
+    const lim = ["calcul", "pb"].includes(ritPrefs().onglet) || this.nombrePropose(),
       annee = this.annee(),
       conseil = ritPrefs().onglet === "pb" ? annee.pb[config.periode - 1] : annee.n[config.periode - 1];
     // le champ « Nombres jusqu'à » et le choix « Pratique » (absent en fluence)
     zone.insertAdjacentHTML(
       "afterbegin",
-      html`${lim ? html`<label title="Les calculs et les problèmes restent sous ce nombre. Vide : conseil de la période en cours (${conseil}).">Nombres jusqu'à <input type="number" id="progressionLimite" min="5" max="1000000" step="1" inputmode="numeric" value="${this.limite() ?? ""}" placeholder="${conseil}" style="width:6.5rem"></label>` : ""}
+      html`${lim ? html`<label title="Les calculs, les problèmes et le nombre proposé restent sous ce nombre. Vide : conseil de la période en cours (${nombreALaFrancaise(conseil)}).">Nombres jusqu'à <input type="number" id="progressionLimite" min="5" max="999999999" step="1" inputmode="numeric" value="${this.limite() ?? ""}" placeholder="${nombreALaFrancaise(conseil)}" style="width:6.5rem"></label>` : ""}
       ${
         ["calcul", "pb"].includes(ritPrefs().onglet) &&
         !(ritPrefs().onglet === "calcul" && config.calcFormat === "fluence")

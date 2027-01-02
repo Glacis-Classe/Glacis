@@ -47,13 +47,19 @@ const SANS_BROUILLON_EN_VIE_AFFECTIVE =
   "Glacis n'écrit pas de brouillon en vie affective : ce que vous voulez en dire aux familles s'écrit avec vos mots.";
 /** Ce que dit le panneau quand il n'y a rien à proposer : un titre et une explication.
  *  @param {string} k « g » pour l'appréciation générale, sinon une discipline @param {boolean} evalue des résultats existent
+ *  @param {boolean} observe l'élève a des observations (maternelle)
  *  @returns {{titre: string, conseil: string}} */
-function raisonDuVide(k, evalue) {
+function raisonDuVide(k, evalue, observe) {
   if (!aUnBrouillon(k)) return { titre: "Pas de proposition ici", conseil: SANS_BROUILLON_EN_VIE_AFFECTIVE };
   if (evalue)
     return {
       titre: "Pas de proposition pour cette période",
       conseil: "Seule la vie affective a des résultats, et la proposition ne s'appuie pas sur elle.",
+    };
+  if (observe)
+    return {
+      titre: "Pas de proposition à partir des observations",
+      conseil: "Vos phrases sont dans le menu « Amorces », en premier.",
     };
   return {
     titre: `Pas encore de résultats ${k === "g" ? "" : "dans cette discipline "}pour cette période`,
@@ -61,8 +67,8 @@ function raisonDuVide(k, evalue) {
   };
 }
 /** Le panneau qui remplace la proposition quand il n'y a rien à proposer (raisonDuVide). */
-function sansPropositionHtml(/** @type {string} */ k, /** @type {boolean} */ evalue) {
-  const { titre, conseil } = raisonDuVide(k, evalue);
+function sansPropositionHtml(/** @type {string} */ k, /** @type {boolean} */ evalue, /** @type {boolean} */ observe) {
+  const { titre, conseil } = raisonDuVide(k, evalue, observe);
   const fermer = html`<button class="btn mini" data-action-proposition="x">${svg("fermer")}</button>`;
   return html`<div class="resultatsPropositionEntete"><b>${titre}</b><span style="flex:1"></span>${fermer}</div><p class="small">${conseil}</p>`;
 }
@@ -114,7 +120,10 @@ const membresDeLaRedaction = {
           ? propositionHtml(proposition, !!zoneTexte.value.trim())
           : sansPropositionHtml(
               k,
-              k === "g" && this.discsLsu(i).some(({ k: cle }) => this.bilanDe(e, this.compsLsu(cle, i)))
+              k === "g" && this.discsLsu(i).some(({ k: cle }) => this.bilanDe(e, this.compsLsu(cle, i))),
+              this.discsLsu(i).some(
+                ({ k: cle }) => (k === "g" || k === cle) && this.nombreObservations(e, this.compsLsu(cle, i)) > 0
+              )
             )
       );
       elementExige(".resultatsAppreciationOutils", zoneChamp).before(panneau);

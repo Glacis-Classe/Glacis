@@ -4,7 +4,7 @@
    particulières, les chevauchements signalés. Une ligne de « Types d'activités » (lireUnType) reste dans edt-excel.js,
    avec les noms de couleurs qu'elle reconnaît (EDT_COULEURS, offert à Préparer).
    Couche : fonctions (journee/). Membres de EdtXlsx (edt-excel.js), qui les reprend à sa création ; emploie la lecture
-     des lignes (edt-excel-lecture.js), le modèle (edt-modele.js : devinerType, TYPES_BASE), les niveaux de la classe
+     des lignes (edt-excel-lecture.js), le modèle (edt-modele.js : devinerType, matieresDeGlacis), les niveaux de la classe
      et le socle.
    Données : aucune ; lit les lignes d'un classeur déjà ouvert par edt-excel.js.
    Accroches : aucune.
@@ -15,7 +15,7 @@ import { ICONES } from "../coeur/icones.js";
 import { minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { defautDeLaLigne, defautDeLaVariante, ligneInactive } from "./edt-excel-lecture.js";
-import { devinerType, TYPES_BASE } from "./edt-modele.js";
+import { devinerType, matieresDeGlacis } from "./edt-modele.js";
 import { pictogrammeChoisi } from "./pictogramme-du-creneau.js";
 import { avecPourToutLeCreneau, partagerLesPresences, presenceDuTexte } from "./presence-en-texte.js";
 
@@ -124,7 +124,7 @@ const LECTURE_DES_FEUILLES = /** @type {MembresDesFeuilles} */ (
     lireTypes(feuilles, feuilleTypes, rapport) {
       const types = rapport.types,
         parNom = rapport.parNom;
-      for (const [k, type] of Object.entries(TYPES_BASE)) types[k] = { nom: type.nom, icone: type.icone };
+      for (const [k, type] of Object.entries(matieresDeGlacis())) types[k] = { ...type };
       Object.entries(types).forEach(([cle, type]) => (parNom[texteDeRecherche(type.nom)] = cle));
       if (feuilleTypes)
         for (const ligneTableau of this.tableau(feuilles[feuilleTypes]).rows)

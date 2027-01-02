@@ -20,6 +20,7 @@ import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { rangDeLActiviteAffichee } from "../journee/activite-affichee.js";
 import { couleur } from "../journee/deroule.js";
 import { typesActivites } from "../journee/edt-modele.js";
+import { matieresAProposer } from "../journee/matieres-des-programmes.js";
 import { iconeDeRessourceHtml, Visu } from "../journee/visualisation.js";
 import { changerLActivite } from "./edt-grille-ecriture.js";
 import {
@@ -165,7 +166,7 @@ function champsDeLaSemaineBHtml(creneau, types) {
   const semaineB = /** @type {ActiviteDeLaSemaineB} */ (creneau.enSemaineB);
   return html`<div class="grilleSemaineBChamps">${boutonDuPictogrammeHtml(semaineB, "B")}\
 <input id="grilleSemaineBTitre" value="${semaineB.titre || ""}" placeholder="Activité de la semaine B" aria-label="Activité de la semaine B">\
-<select id="grilleSemaineBMatiere" aria-label="Matière de la semaine B">${Object.entries(types)
+<select id="grilleSemaineBMatiere" aria-label="Matière de la semaine B">${matieresAProposer(types, semaineB.type)
     .filter(([cle]) => cle !== "pause")
     .map(
       ([cle, libelle]) =>
@@ -286,7 +287,10 @@ Décaler la suite si la durée change</label>`;
     matieresHtml(creneau, types) {
       return creneau.type === "pause"
         ? ""
-        : html`<div class="grilleChamp">Matière<div class="grilleChoixDeMatiere">${Object.entries(types).map(
+        : html`<div class="grilleChamp">Matière<div class="grilleChoixDeMatiere">${matieresAProposer(
+            types,
+            creneau.type
+          ).map(
             ([cle, libelle]) =>
               html`<button class="grilleMatiere${cle === creneau.type ? " on" : ""}" data-matiere="${cle}" \
 style="--c:${couleur(cle)}">${svg(libelle.icone)}<span>${libelle.nom}</span></button>`
@@ -301,7 +305,7 @@ style="--c:${couleur(cle)}">${svg(libelle.icone)}<span>${libelle.nom}</span></bu
     },
     /* « Questionner le monde » dans une grille qui le partage : le domaine où l'activité compte */
     domaineHtml(creneau, types) {
-      return this.quoi === "type" && EdtHoraires.estQlm(creneau) && EdtHoraires.partage()
+      return this.quoi === "type" && EdtHoraires.seRepartit(creneau) && EdtHoraires.partage()
         ? (() => {
             const choisi = creneau.domaine || "",
               matiere = EdtSemaine.matiereDe(creneau),
@@ -322,8 +326,9 @@ style="--c:${couleur(cle)}">${svg(libelle.icone)}<span>${libelle.nom}</span></bu
     /* un rituel de l'emploi du temps : la matière à laquelle il est rattaché (volume horaire) */
     compteHtml(creneau, types) {
       return creneau.type === "rituel" && this.quoi === "type"
-        ? html`<label class="grilleChamp">Rituel rattaché à (volume horaire)<select id="grilleRituelRattache"><option value="">Aucune matière</option>${Object.entries(
-            types
+        ? html`<label class="grilleChamp">Rituel rattaché à (volume horaire)<select id="grilleRituelRattache"><option value="">Aucune matière</option>${matieresAProposer(
+            types,
+            creneau.compte
           )
             .filter(([cle]) => cle !== "rituel" && cle !== "pause")
             .map(

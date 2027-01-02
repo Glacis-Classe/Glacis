@@ -42,6 +42,7 @@ import {
   typesActivites,
 } from "./edt-modele.js";
 import { Creneaux } from "./glisser-creneaux.js";
+import { matieresAProposer } from "./matieres-des-programmes.js";
 import { sansLaPresencePrevue } from "./reglages-de-la-presence.js";
 import {
   cahiersARelire,
@@ -400,7 +401,7 @@ plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">
   /* une ligne de la fenêtre : horaires, niveau, matière, activité, séance, matériel, puis monter, descendre, retirer */
   /** @param {number} i @param {CreneauDuPlan} creneau */
   ligneHtml(i, creneau) {
-    const types = Object.entries(typesActivites()).map(
+    const types = matieresAProposer(typesActivites(), creneau.type).map(
       ([cle, type]) => html`<option value="${cle}" ${creneau.type === cle ? html`selected` : ""}>${type.nom}</option>`
     );
     return html`<div class="ligneCreneauEditeur${creneau.type === "pause" ? " creneauPause" : ""}${creneau.parallele ? " enParallele" : ""}" data-indice="${i}" data-rang-creneau="${i}">

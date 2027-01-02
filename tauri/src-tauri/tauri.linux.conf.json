@@ -4,6 +4,10 @@
     "homepage": "https://glacis-classe.fr/",
     "shortDescription": "Le tableau de bord de la classe pour l’école élémentaire",
     "longDescription": "La journée, les rituels, les outils et les tableaux de la classe, du CP au CM2, même sans connexion.\n\nLogiciel libre (licence GNU GPL 3 ou ultérieure) et gratuit, conçu par un enseignant, Franck VARAULT. Les données de la classe restent dans un dossier de l’ordinateur.",
+    "resources": {
+      "licences/licences-rust.txt": null,
+      "licences/licences-rust-linux.txt": "licences/licences-rust.txt"
+    },
     "linux": {
       "deb": {
         "section": "education",

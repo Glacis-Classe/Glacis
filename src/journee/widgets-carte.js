@@ -52,8 +52,10 @@ const WG_CA_EUROPE = [
   "RUS",
 ];
 /** Le nom d'usage de quelques capitales (sinon celui des données). @type {Object<string, string>} */
-const WG_CA_CAPITALES = { UKR: "Kyiv (Kiev)", MDA: "Chișinău" };
+const WG_CA_CAPITALES = { MDA: "Chișinău" };
 const WG_CA_VOISINS = ["BEL", "LUX", "DEU", "CHE", "ITA", "ESP", "GBR"];
+/** Les cours d'eau qui se jettent dans un fleuve ; les autres vont à la mer. */
+const RIVIERES = new Set(["Moselle", "Saône", "Dordogne"]);
 /** Les lieux que la carte montre par leur forme (les autres par un point ou un tracé). */
 const ZONES_DE_LA_CARTE = new Set(["continent", "region", "dep", "pays", "relief"]);
 /** Ce que la carte doit faire tenir : la France métropolitaine, le Grand Est, ou tous les départements.
@@ -142,8 +144,7 @@ const FONDS_DE_LA_CARTE = /** @type {MembresDesFonds} */ (
         fond: "regions",
         type: "fleuve",
         nom,
-        question:
-          nom === "Moselle" || nom === "Meuse" || nom === "Saône" || nom === "Dordogne" ? "Cette rivière" : "Ce fleuve",
+        question: RIVIERES.has(nom) ? "Cette rivière" : "Ce fleuve",
       }));
     },
     /** Les continents à trouver (sauf l'Antarctique). */
@@ -276,12 +277,8 @@ const FONDS_DE_LA_CARTE = /** @type {MembresDesFonds} */ (
         const topologie = donnees.monde;
         resultat.pays = geoLib.feature(topologie, topologie.objects.countries).features.map(rem);
         resultat.continents = {};
-        const par = /** @type {Object<string, FormeGeo[]>} */ ({});
-        topologie.objects.countries.geometries.forEach(geometrie => {
-          if (geometrie.properties.k) (par[geometrie.properties.k] ||= []).push(geometrie);
-        });
-        for (const [k, geometries] of Object.entries(par))
-          resultat.continents[k] = rem({ type: "Feature", geometry: geoLib.merge(topologie, geometries) });
+        for (const continent of geoLib.feature(topologie, topologie.objects.continents).features)
+          resultat.continents[continent.properties.k] = rem(continent);
         resultat.bords = geoLib.mesh(topologie, topologie.objects.countries, (premier, second) => premier !== second);
         resultat.cadre = { type: "Sphere" };
       } else if (fond === "europe") {

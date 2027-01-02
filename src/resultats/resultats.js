@@ -49,9 +49,11 @@ import { RES_NIV } from "./programmes-niveaux.js";
 
 /** Une discipline de la banque (clé, nom, couleur). @typedef {{k: string, n: string, couleur: string}} DisciplineDeResultats */
 /** Une compétence évaluée : son libellé, sa discipline, son domaine, les périodes où elle est travaillée, son lien au
- *  programme (`prog`, `niv`) et son coefficient. @typedef {{id: string, disc: string, lib: string, dom?: string,
- *  prog?: string, niv?: string, per?: number[], coef?: number}} Competence */
-/** Le code d'un élève pour une compétence, et le jour où il l'a reçu. @typedef {{code: string, date: string}} Evaluation */
+ *  programme (`prog`, `niv`), son coefficient et, en vie affective, le jour de la séance faite avec la classe (`seance`). @typedef {{id: string, disc: string, lib: string, dom?: string,
+ *  prog?: string, niv?: string, per?: number[], coef?: number, seance?: string}} Competence */
+/** Une observation datée, en maternelle : le jour, et une phrase courte (« » : aucune). @typedef {{date: string, texte: string}} Observation */
+/** Le code d'un élève pour une compétence, et le jour où il l'a reçu ; en maternelle, son observation, et un code vide s'il n'a pas de
+ *  note d'avant. @typedef {{code: string, date: string, observation?: Observation}} Evaluation */
 /** Les réglages de la notation (⚙) : valeur de chaque code en %, seuils du niveau, sigles, libellés, couleurs, coefficients,
  *  périodes calquées sur le livret, langue vivante de la classe (une clé de LANGUES). @typedef {{valeurs: Record<string, number>, seuils: Record<string, number>,
  *  libelles: Record<string, string>, sigles: Record<string, string>, couleurs: Record<string, string>, avecD: boolean,
@@ -74,8 +76,9 @@ import { RES_NIV } from "./programmes-niveaux.js";
  *  import("./resultats-saisie.js").MembresDeLaSaisie & import("./appreciations.js").MembresDesAppreciations & import("./appreciations-ecran.js").MembresDeLEcranDesAppreciations &
  *  import("./appreciations-redaction.js").MembresDeLaRedaction &
  *  import("./propositions-menu.js").MembresDesPropositions & import("./reglages-resultats.js").MembresDesReglages &
- *  import("./resultats-notation.js").MembresDeLaNotation & import("./resultats-competence.js").MembresDeLaCompetence &
+ *  import("./resultats-notation.js").MembresDeLaNotation & import("./resultats-competence.js").MembresDeLaCompetence & import("./resultats-pour-tous.js").MembresDePourTous &
  *  import("./resultats-organiser.js").MembresDeLOrganisation & import("./resultats-banque.js").MembresDeLaBanque & import("./resultats-bilan.js").MembresDuBilan &
+ *  import("./observations.js").MembresDesObservations & import("./bilan-des-observations.js").MembresDuBilanDesObservations &
  *  {excel: import("./resultats-excel.js").MembresDuClasseur}} ResultatsComplet */
 /** Les membres que ce module écrit lui-même (les autres viennent des parties). @typedef {{
  *    choisirVue: (nomVue: string) => void, retablir: (etat: EtatDe<ResultatsComplet>) => void,
@@ -200,6 +203,18 @@ function boutonsDeDroiteHtml() {
 
 /** Les élèves dans l'ordre choisi pour Résultats, en un texte à comparer. */
 const classeADessiner = () => JSON.stringify(OrdreDesPrenoms.eleves("resultats"));
+
+/** Où retrouver le curseur une fois la grille redessinée : la case où l'on tape les codes au clavier, celle du même élève même s'il a
+ *  changé de ligne, ou le bouton « A pour tous » d'une compétence ; « » ailleurs. @param {HTMLElement | null} actif */
+function placeDuCurseur(actif) {
+  if (!actif) return "";
+  const { pourTous, rangCompetence } = actif.dataset,
+    ligne = /** @type {HTMLElement | null} */ (actif.closest("[data-ligne-de-l-eleve]")),
+    eleve = ligne?.dataset.ligneDeLEleve;
+  if (pourTous) return `[data-pour-tous="${CSS.escape(pourTous)}"]`;
+  if (!rangCompetence || !eleve) return "";
+  return `[data-ligne-de-l-eleve="${CSS.escape(eleve)}"] [data-rang-competence="${rangCompetence}"]`;
+}
 
 const RESULTATS = declarerEcranProtege("Résultats des élèves", { refermer: refermerLesResultats });
 /** Glacis se verrouille : l'écran affiché demande le code ; caché derrière un autre, il se vide. */
@@ -362,16 +377,9 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
     this.donnees();
     const aJour = !this.ecranPerime && this.classeDessinee === classeADessiner();
     if (aJour || (conteneur.contains(actif) && actif?.matches("input, select, textarea"))) return;
-    // la case de la grille où l'on tape les codes au clavier garde le curseur : celle du même élève, même s'il a changé de ligne
-    const rangCompetence = actif?.dataset.rangCompetence,
-      eleve = /** @type {?HTMLElement | undefined} */ (actif?.closest("[data-ligne-de-l-eleve]"))?.dataset
-        .ligneDeLEleve;
+    const place = placeDuCurseur(actif);
     this.rendre();
-    if (rangCompetence && eleve)
-      $(
-        `[data-ligne-de-l-eleve="${CSS.escape(eleve)}"] [data-rang-competence="${rangCompetence}"]`,
-        conteneur
-      )?.focus();
+    if (place) $(place, conteneur)?.focus();
   },
   /** Dessine l'onglet Résultats : barre des vues, puis la saisie, les appréciations ou le bilan. */
   rendre() {
@@ -396,6 +404,7 @@ const Resultats = /** @type {ResultatsComplet & ThisType<ResultatsComplet>} */ (
       this.vue = "saisie";
       this.mode = "org";
     }
+    this.suivreLEcranPourTous();
     this.majCssCodes(); // ancien écran « Compétences » : il fait partie de la saisie
     const vues = { saisie: ["Saisie", "crayon"], appr: ["Appréciations", "bulle"], bilan: ["Bilan", "resultats"] };
     const discs = RES_DISC.filter(discipline =>

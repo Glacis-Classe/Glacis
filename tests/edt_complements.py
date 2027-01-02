@@ -403,8 +403,10 @@ async def verifier_les_semaines_a_b(onglet, errs, navigateur):
         == 1,
         "la grille marque l'activité A/B",
     )
-    resultat = await onglet.evaluate("(({T}) => [T.qlm[''], T.arts['']])(EdtSemaine.totaux(EdtHoraires.jours()))")
-    verifier(resultat == [57.5, 57.5], f"volume : 25 min réparties pour moitié entre les deux matières : {resultat}")
+    resultat = await onglet.evaluate(
+        "(({T}) => [T['x-histoire-et-geographie'][''], T.arts['']])(EdtSemaine.totaux(EdtHoraires.jours()))"
+    )
+    verifier(resultat == [12.5, 57.5], f"volume : 25 min réparties pour moitié entre les deux matières : {resultat}")
     await onglet.evaluate("Preparer.ouvrir('semaine', new Date(2026,10,16))")
     await onglet.wait_for_timeout(500)
     verifier(

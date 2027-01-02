@@ -8,22 +8,81 @@ l'environnement protégé `publication`.
 
 ## 1. Publier une version
 
-1. Changer le numéro dans `src/coeur/version.js`.
-2. Écrire les notes dans `site/notes/<version>.md` : une ligne `# Titre`, puis un paragraphe par nouveauté. Ce sont
-   elles que Glacis montre dans Réglages › Mises à jour, et que la page de présentation reprend.
-3. Commit, puis étiquette :
-   - **version stable** : `vX.Y.Z` sur un commit de `main` (par exemple `v6.0.1`) ;
-   - **pré-version** (canal d'essai, « Proposer aussi les versions bêta ») : `vX.Y.Z-beta.N` ou `vX.Y.Z-rc.N`, sur
-     n'importe quelle branche (en pratique `essai`).
-4. L'action vérifie que l'étiquette est bien le numéro de `version.js`, construit la page et la version en ligne,
-   fabrique l'installateur Windows et, sur une machine Ubuntu 22.04, le `.deb` (utilisable sur Ubuntu 22.04
-   et suivants, Zorin OS 17 et 18, Mint 21 et 22, Debian 12), et, en même temps, **exige que « Vérifier » soit vert sur
-   exactement ce commit** (voir plus bas), puis **joue un test de fumée** sur la page fabriquée (dans Chromium, puis dans
-   WebKit), puis attend la validation (« Review deployments » › `publication`). Un contrôle en échec arrête tout : rien
-   n'est proposé à la validation.
-5. Après validation : les trois paquets sont signés, la version est **scellée** (§ 2), sa **Release** est préparée en
-   brouillon, relue, puis publiée (ses fichiers servent aux publications suivantes), les fiches sont signées et le site
-   est mis en ligne.
+Glacis se développe dans un atelier privé. Ce dépôt en reçoit une copie, qu'il fabrique, signe et publie ; le fichier `ORIGINE`
+dit de quel contenu elle vient. Dans l'atelier, **une seule commande**, `python3 build/publier.py`, écrit les numéros puis
+envoie la copie. Elle se lance deux fois avec le même numéro, et affiche chaque fois ce qui reste à faire.
+
+| | Une bêta | Une correction | Une nouvelle version stable |
+|---|---|---|---|
+| Numéro | `6.3.0-beta.1` (ou `-rc.1`) | `6.2.2` | `6.3.0` |
+| Part de | une branche à jour d'`essai`, qui contient `main` | une branche partie de `main` | une branche à jour d'`essai`, qui contient `main` |
+| Branche de ce dépôt | `essai` | `main` | `essai` et `main`, même commit |
+| Qui la reçoit | ceux qui cochent « Proposer aussi les versions bêta » | tout le monde | tout le monde |
+
+### La recette, la même pour les trois
+
+Avant de commencer : les outils installés (`npm ci`, et Chromium pour le mode d'emploi), un clone complet de ce dépôt à côté de
+l'atelier (`../glacis`), les scénarios verts sur ce qui va sortir, et tout enregistré.
+
+1. **Écrire les textes**, que le responsable du projet valide, et les enregistrer :
+   - la note, dans `site/notes/<version>.md` : une ligne `# Titre`, puis un paragraphe par nouveauté. Glacis la montre dans
+     Réglages › Mises à jour, et la page de présentation la reprend ;
+   - les nouveautés, dans le journal des versions de l'atelier, sous `## À venir`, où chaque lot les a déjà mises. Une nouvelle version stable
+     reprend **toutes** celles de ses bêtas, depuis la version stable d'avant : à réécrire sous `## À venir`, que la dernière
+     bêta a vidé.
+2. **Numéroter** : `python3 build/publier.py 6.2.2 "Titre court"`. La commande écrit le numéro partout et refait le mode
+   d'emploi en PDF. Compléter l'entrée du journal, relire, enregistrer, envoyer, avec les lignes qu'elle affiche.
+3. **Exporter** : `python3 build/publier.py 6.2.2`. Elle contrôle que tout est envoyé et à jour, prépare la copie, et donne la
+   ligne d'envoi vers ce dépôt. Un refus ne touche à rien : corriger dans l'atelier, envoyer, relancer la même ligne.
+4. **Étiqueter**, avec le lien affiché : dans Releases, l'étiquette `v6.2.2` et le bouton « Publish release », sans fichier.
+   Une version stable s'étiquette sur `main`, une bêta sur `essai`. Inutile d'attendre la fin de « Vérifier » : « Publier »
+   l'attend.
+5. **Approuver** « Publier » quand il le demande (« Review deployments » › `publication`). Pour une version stable, approuver
+   ensuite « Envoyer vers la Forge », qui se propose dès que « Publier » est vert (§ 1 bis) ; rien ne presse.
+6. Après une correction, réunir aussitôt `main` dans `essai`, dans l'atelier (`git merge --no-ff origin/main`) : sans cela, la
+   bêta suivante est refusée. Si une bêta est déjà sortie, les deux numéros se contredisent : garder celui d'`essai`
+   (`src/coeur/version.js`), garder les deux côtés des journaux, puis refaire le mode d'emploi
+   (`python3 build/construire.py && python3 build/manuel.py`).
+
+### Une correction urgente : en ligne 35 minutes après
+
+Trois gestes du responsable du projet : demander, étiqueter, approuver. Le reste est la recette ci-dessus, sans attente :
+
+| Minute | Ce qui se passe |
+|---|---|
+| 0 | La correction et son essai sont prêts ; la note tient en une phrase, validée avec la demande. |
+| 0 à 12 | Numéroter, enregistrer, exporter, envoyer. « Vérifier » commence (un quart d'heure). |
+| 12 | Étiqueter **tout de suite** : « Publier » fabrique les paquets pendant que « Vérifier » joue les scénarios. |
+| 30 | Approuver : la version est en ligne une à deux minutes plus tard. |
+
+Ce qui pourrait retarder ce jour-là a sa réponse : un avis de sécurité sans rapport (§ 6), le paquet Linux qui ne se fabrique
+plus (plus bas), un essai instable (« Re-run failed jobs »). Une version fautive déjà en ligne se retire d'abord, ci-dessous.
+
+### Retirer une version en urgence
+
+Moins de cinq minutes, sans nouveau numéro : la version quitte le site, et la précédente y revient.
+
+1. Actions › Publier › Run workflow › branche `main`, `republier-le-site`, et le numéro dans « retirer » (`6.2.2`) ;
+   approuver. La Release redevient un brouillon, rien n'est supprimé, et le site annonce la stable d'avant.
+2. Plus aucun poste ne se voit proposer la version retirée. **Ceux qui l'ont déjà la gardent** : ils attendent la correction,
+   qui prend le numéro suivant (`6.2.3`). Un numéro retiré ne ressert pas, et l'exécution de « Publier » qui l'avait mis en
+   ligne ne se relance pas : elle le publierait de nouveau. Si « Envoyer vers la Forge » attend encore, la refuser ; si la
+   Forge l'a déjà reçu, elle garde son code jusqu'à la correction.
+3. Pour revenir en arrière tout de suite sur un poste : dans le navigateur, « Importer une mise à jour… » avec la page
+   d'avant (gardée dans `Glacis/versions/`) ; pour l'application, qui ne recule pas d'elle-même, lancer l'installateur de la
+   version d'avant, pris dans sa Release. Les données de la classe restent dans leur dossier.
+
+### Ce que fait « Publier »
+
+L'action vérifie que l'étiquette est bien le numéro de `version.js`, construit la page et la version en ligne,
+fabrique l'installateur Windows et, dans un conteneur Ubuntu 22.04, le `.deb` (utilisable sur Ubuntu 22.04
+et suivants, Zorin OS 17 et 18, Mint 21 et 22, Debian 12), et, en même temps, **exige que « Vérifier » soit vert sur
+exactement ce commit** (voir plus bas), puis **joue un test de fumée** sur la page fabriquée (dans Chromium, puis dans
+WebKit), puis attend la validation. Un contrôle en échec arrête tout : rien n'est proposé à la validation.
+
+Après validation, les trois paquets sont signés, la version est **scellée** (§ 2), sa **Release** est préparée en
+brouillon, relue, puis publiée (ses fichiers servent aux publications suivantes), les fiches sont signées et le site
+est mis en ligne.
 
 Si la mise en ligne échoue après la publication de la Release : ouvrir l'exécution de « Publier » et choisir « Re-run
 failed jobs ». La Release déjà publiée est gardée telle quelle. Une version publiée ne se remplace jamais : une
@@ -31,6 +90,22 @@ correction prend un nouveau numéro.
 
 Le site montre toujours la dernière version stable, et la dernière pré-version si elle est plus récente. Une pré-version
 dépassée par une version stable n'est plus proposée : le canal d'essai annonce alors la version stable.
+
+**Publier une bêta ne change pas les pages du site.** Les pages, leurs images et les outils qui les préparent sont toujours
+ceux de la branche `main`, quelle que soit l'étiquette publiée. Une bêta n'y change que ce qui la concerne :
+
+- sa fiche dans `versions.json`, et l'application de son canal (`appli/essai/`) ;
+- sa page, à l'adresse `/essai/Glacis` (§ 5) ;
+- la démonstration, `/essayer/` : c'est la version en ligne la plus récente, bêta comprise.
+
+Un changement de page ou d'outil du site s'envoie donc sur `main`, puis se publie par « republier-le-site », plus bas ; déjà
+sur `main`, il part aussi avec la publication suivante, bêta comprise. Si une bêta demande un site nouveau (sa page range
+autrement ses scripts ou appelle une adresse de plus, son paquet contient un fichier de plus), ce changement va **d'abord**
+sur `main`. « Publier » l'essaie à blanc avant de créer la Release, et « Publier › essai » sans rien publier.
+
+Après la mise en ligne, `relire-en-ligne.py` relit le site : les fichiers des mises à jour à l'octet près, la version
+annoncée, et chaque page, comparée à celle qui vient d'être déposée. Relancer la publication d'une version déjà dépassée
+finit donc en rouge, sans dommage : le site annonce la plus récente.
 
 **La preuve de qualité, en deux temps** (décision du 18 décembre 2026 : une publication ne doit plus échouer
 parce qu'une machine de GitHub est lente) :
@@ -40,7 +115,7 @@ parce qu'une machine de GitHub est lente) :
    build/verifier.py`, étape par étape, car ce dépôt n'a pas le contrôle du journal), **toute la suite de
    scénarios dans Chromium** (`python tests/cibles.py --publication`, ce qui est dans `tests/tout.py` sauf
    `HORS_PUBLICATION`) et **le jeu WebKit dans WebKit** (`python tests/cibles.py --moteur webkit`, 30 scénarios), plus
-   `cargo audit`. Les scénarios sont répartis sur huit machines (six pour Chromium, deux pour WebKit) ; les travaux
+   `cargo audit` et Clippy (§ 6). Les scénarios sont répartis sur huit machines (six pour Chromium, deux pour WebKit) ; les travaux
    « Scénarios Chromium » et « Scénarios WebKit » ne sont verts que si chaque scénario de la suite a été joué une fois et a
    réussi (`tests/repartition.py`). Un scénario en échec est relancé seul jusqu'à deux fois ; un bilan et la sortie de chaque échec
    restent 14 jours (artefacts `scenarios-chromium-1` à `-6`, `scenarios-webkit-1` et `-2`).
@@ -57,8 +132,8 @@ parce qu'une machine de GitHub est lente) :
 
 **Si « Vérifier » est rouge à cause d'un test instable** : Actions › Vérifier › l'exécution en échec › « Re-run failed
 jobs » (ou Run workflow sur `essai`). Quand elle est verte, ouvrir l'exécution de « Publier » et la relancer (« Re-run all
-jobs ») : **l'étiquette et la Release ne se recréent pas**. Un vrai échec se corrige dans l'atelier, puis un nouvel
-export.
+jobs ») : **l'étiquette et la Release ne se recréent pas**. Un vrai échec se corrige dans l'atelier, puis sort sous le numéro
+suivant : une étiquette posée ne se déplace pas, et la version arrêtée n'a été proposée à personne.
 
 **Le test de fumée** (job « Test de fumée ») répond à la seule question que « Vérifier » ne peut pas trancher : la page
 **réellement fabriquée** par « Publier » (réduction, emballage), celle des installateurs, fonctionne-t-elle ? `python
@@ -71,26 +146,33 @@ d'entrer dans le jeu. Le job compare aussi l'empreinte de la page fabriquée à 
 Avant de publier, lancer `python tests/cibles.py --publication` chez soi reste le meilleur moyen d'éviter une surprise.
 `--fumee` (une minute) se lance aussi chez soi, après `python build/construire.py`.
 
-**Au quotidien** : exporter vers `essai`, attendre que « Vérifier » soit vert (une demi-heure environ), créer l'étiquette,
-valider « Publier ». Créer l'étiquette avant la fin de « Vérifier » marche aussi : « Publier » attend.
-
 **Republier le site** sans nouvelle version (après un changement de `site/` : page de présentation, films…) :
 Actions › Publier › Run workflow › branche `main`, `republier-le-site`. Le site est reconstruit à partir des Releases, avec
 les pages de `main`. L'environnement `publication` doit accepter la branche `main` (§ 4) : sinon GitHub refuse l'exécution
 aussitôt (« not allowed to deploy to publication »), sans rien changer au site.
 
-**Essayer sans rien publier** : un envoi sur la branche `fabrication`, ou Run workflow › `essai`. Toute la chaîne passe
-(le commit doit déjà avoir passé « Vérifier », donc venir de `essai` ou de `main`), avec des clés jetables ; rien n'est
-signé pour de vrai ni mis en ligne. L'essai relit aussi les versions déjà publiées et contrôle leurs empreintes, comme une
-vraie publication. Seul le dépôt dans une Release (`deposer.py`) n'y passe pas : ses tests le jouent sans réseau.
+**Essayer sans rien publier** : un envoi sur la branche `fabrication`, ou Run workflow › `essai`. Toute la chaîne passe (le
+commit doit déjà avoir passé « Vérifier », donc venir de `essai` ou de `main`), avec des clés jetables ; rien n'est signé
+pour de vrai ni mis en ligne. L'essai relit aussi les versions déjà publiées et contrôle leurs empreintes, comme une vraie
+publication, puis prépare le site une seconde fois avec les pages et les outils de `main`. Seul le dépôt dans une Release
+(`deposer.py`) n'y passe pas : ses tests le jouent sans réseau.
+
+**Publier sans Linux, en secours.** Si le paquet Linux ne se fabrique plus et qu'une correction presse, ajouter dans
+`site/notes/<version>.md` un paragraphe qui commence par « Sans paquet Linux : » et dit la raison aux lecteurs, par
+exemple « Sans paquet Linux : il suivra avec la prochaine version. ». L'action saute alors la fabrication du `.deb`. Les
+ordinateurs Linux gardent leur version et rien ne leur est proposé (« Vérifier maintenant » y affiche, à tort, qu'aucune
+version stable n'est publiée) ; la page Télécharger les envoie vers les Releases. Sans ce paragraphe, un `.deb` manquant
+arrête la publication. Le paquet revient avec le numéro suivant, jamais dans la même version. Ce secours couvre une panne de
+la fabrication, dans « Publier » ; « Vérifier », lui, relit toujours le code Linux de l'application (Clippy).
 
 ## 1 bis. Le dépôt de la Forge
 
 Le dépôt de la [Forge des communs numériques éducatifs](https://forge.apps.education.fr/franckvarault/glacis) est une
-copie de ce dépôt : mêmes commits, même branche `main`. Il ne reçoit que les **versions stables**, et rien ne s'y
-envoie tout seul : après la publication d'une version stable, la personne qui tient le projet lance **Actions › Envoyer
-vers la Forge › Run workflow**, branche `main` (`.github/workflows/forge.yml`). L'action envoie `main` et les étiquettes
-stables qu'elle contient, sans jamais forcer.
+copie de ce dépôt : mêmes commits, même branche `main`. Il ne reçoit que les **versions stables** : quand « Publier » a mis
+en ligne une version stable, l'action **« Envoyer vers la Forge »** (`.github/workflows/forge.yml`) se propose, et attend que
+le responsable du projet l'approuve (« Review deployments » › `forge`). Elle envoie `main` et les étiquettes stables qu'elle
+contient, sans jamais forcer. Une bêta ne la déclenche pas. Sans approbation, rien ne part ; on peut la relancer plus tard à
+la main : Actions › Envoyer vers la Forge › Run workflow, branche `main`.
 
 **À préparer une fois** :
 
@@ -161,7 +243,9 @@ Windows trop gros arrête l'assemblage.
 | `assembler.py` | contrôle le sceau des paquets, puis les range dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`), et dans `essayer/` la version en ligne de la plus récente qui en a une, bêta ou stable |
 | `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`), l'empreinte de la feuille de style et du script dans leur adresse (`page.css?v=…` : Cloudflare les fait garder quatre heures par les navigateurs, une page neuve s'afficherait sinon avec l'ancienne mise en forme) et, quand la stable a rattrapé la bêta, la redirection de `/essai/` vers `/stable/` (`_redirects`) |
 | `chiffres.py` | écrit dans les pages de présentation (liste `PAGES`) la version, le poids, le lien et l'empreinte de l'installateur, le lien du `.deb` de Linux (`telecharger.html`), les applis (`index.html`) et les nombres d'outils ; chaque repère unique ne doit figurer qu'une fois sur l'ensemble du site |
-| `relire-en-ligne.py` | après la mise en ligne, relit sur le site `versions.json` et tout ce que téléchargent les mises à jour, et échoue si un octet diffère : un poste refuserait la mise à jour |
+| `avis_rust.py` | lance `cargo audit`, moins les avis acceptés pour un temps dans `avis-acceptes.json` (§ 6) |
+| `controler-politique.py` | avant la mise en ligne, contrôle que la politique de contenu écrite par le site de `main` permet tous les scripts et toutes les adresses dont la version publiée a besoin |
+| `relire-en-ligne.py` | après la mise en ligne, relit sur le site `versions.json` et tout ce que téléchargent les mises à jour, et échoue si un octet diffère : un poste refuserait la mise à jour. Relit aussi chaque page, à ce que Cloudflare y ajoute près (§ 5), et contrôle la version annoncée (`--attendue`) |
 | `vitrine/` | films et captures de la page de présentation ([`site/outils/vitrine/LISEZ-MOI.md`](../site/outils/vitrine/LISEZ-MOI.md)) |
 
 Tests : `python -m unittest discover -s site/outils/tests` (sans réseau). Les dossiers rangés par `assembler.py` sont
@@ -211,10 +295,46 @@ Cloudflare Pages suit une redirection même quand le fichier demandé existe.
 
 **La page à télécharger est `Glacis.txt`**, à côté de `Glacis.html` dans `stable/` et `essai/`. Les deux ont les mêmes
 octets : la première sert à la mise à jour et au lien de téléchargement, la seconde s'ouvre en ligne. Cloudflare ajoute en
-effet ses scripts (protection contre les robots, mesure de fréquentation) à toute page HTML : Glacis y verrait une autre
-empreinte que celle de `versions.json` et refuserait la mise à jour. Un fichier texte est servi tel quel, et compressé.
-`_headers` l'enregistre sous le nom `Glacis.html`.
+effet ses scripts (protection contre les robots, mesure de fréquentation) à toute page HTML, et y chiffre les adresses de
+courriel : Glacis y verrait une autre empreinte que celle de `versions.json` et refuserait la mise à jour. Un fichier texte
+est servi tel quel, et compressé. `_headers` l'enregistre sous le nom `Glacis.html`.
 
 **Aucun thème n'est livré dans la page** (depuis la 6.0.1). Les collections qu'on y voit viennent du navigateur ou du
 dossier de la classe de celui qui regarde ; publier ne les retire pas : Réglages › Apparence › Thème, « Retirer la
 collection ».
+
+## 6. Versions figées, et comment les monter
+
+Les versions de ce tableau ne changent pas d'elles-mêmes : une publication urgente ne découvre pas un outil nouveau. En
+échange, elles se montent à la main, **en début de lot et jamais le jour d'une correction urgente**, puis s'essaient
+par « Publier › essai » (§ 1), qui fabrique tout sans rien publier. Bougent encore seuls : les correctifs de Node 24 et de
+Python 3.12, les paquets `apt`, et ce que GitHub installe d'avance sur ses machines (le compilateur C++ de Windows peut même
+y changer de version majeure sous le même nom de machine).
+
+| Quoi | Où c'est écrit | Quand | Comment |
+|---|---|---|---|
+| Rust | `rust-toolchain.toml`, et nulle part ailleurs | deux fois par an, ou si une bibliothèque l'exige | changer `channel` ([versions](https://blog.rust-lang.org/)), corriger les remarques de Clippy et la mise en forme (`cargo fmt`) |
+| Machine Windows | `runs-on: windows-2025` (`publier.yml` et, dans l'atelier, `application-windows.yml`) | quand GitHub annonce son retrait ([liste](https://github.com/actions/runner-images)) | le nom de la suivante, jamais `windows-latest` |
+| Machines Linux | `runs-on: ubuntu-24.04` (toutes les actions) | de même | de même |
+| Conteneur du `.deb` | `container: ubuntu:22.04@sha256:…` (`publier.yml`) | deux fois par an | `docker pull ubuntu:22.04` donne la nouvelle empreinte. **Garder 22.04** tant que la page Télécharger promet Ubuntu 22.04, Mint 21, Zorin 17 et Debian 12 : un `.deb` fabriqué sur une version plus récente ne s'y lance pas |
+| rustup, dans ce conteneur | `publier.yml`, version et empreinte | avec le conteneur | version : `https://static.rust-lang.org/rustup/release-stable.toml` ; empreinte : l'adresse de téléchargement, suivie de `.sha256` |
+| Node et Python | `node-version`, `python-version` (toutes les actions), README | quand leur entretien s'arrête (Node 24 : avril 2028 ; Python 3.12 : octobre 2028) | le numéro suivant partout à la fois ; la page doit rester la même. Le conteneur du `.deb` emploie son propre Python |
+| cargo-audit | `verifier.yml`, `--version` | avec Rust | la version de [crates.io](https://crates.io/crates/cargo-audit) |
+| Outils npm et Python | `package-lock.json`, `tauri/package-lock.json`, `site/outils/signature/` et `site/outils/deploiement/package-lock.json`, `site/outils/exigences.txt`, `tests/requirements.txt`, `tests/exigences-ci.txt` | deux fois par an | `npm install --save-exact <nom>@<version>` dans le dossier ; pour Python, la version et ses empreintes |
+| Actions de GitHub | leur commit, étiquette en commentaire | deux fois par an | `git ls-remote https://github.com/<action> refs/tags/<étiquette>` |
+| Bibliothèques Rust | `tauri/src-tauri/Cargo.lock` | à chaque avis de sécurité | `cargo update -p <nom>`, puis `python3 build/licences-rust.py` |
+
+**Clippy** relit le Rust de l'application, celui de Linux et celui de Windows : la moindre remarque arrête « Vérifier ».
+Chez soi : `cd tauri/src-tauri && cargo clippy --locked --all-targets -- -D warnings`. Pour Windows, ajouter
+`--target x86_64-pc-windows-msvc`, après `rustup target add x86_64-pc-windows-msvc` ; `llvm-rc` (paquet `llvm`) suffit.
+
+**Un avis de sécurité le jour d'une correction.** « Vérifier » cherche chaque fois les avis publiés sur les bibliothèques
+Rust. Une faille annoncée dans la journée l'arrête, même sans rapport avec la correction (une bibliothèque abandonnée ou
+déconseillée s'affiche seulement). D'abord, monter la bibliothèque. Si c'est
+impossible, ou trop risqué ce jour-là, lire l'avis, puis l'accepter pour un temps dans `site/outils/avis-acceptes.json` :
+
+```json
+[{ "avis": "RUSTSEC-2027-0001", "raison": "pourquoi Glacis peut attendre", "fin": "2027-02-15" }]
+```
+
+La fin est à trois mois au plus. Le lendemain de cette date, l'avis arrête de nouveau tout (`site/outils/avis_rust.py`).

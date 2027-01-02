@@ -16,13 +16,14 @@ import { NUM_DEC } from "../outils/numeration-noms.js";
 import { RitCartes } from "./cartes-des-rituels.js";
 import { RitFleur } from "./fleur-des-nombres.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
+import { nombreDeLaPeriode } from "./nombre-de-la-periode.js";
 import { Rituels } from "./onglet-rituels.js";
 import { RitOrganisation } from "./organisation.js";
 import { motAccorde } from "./problemes-enonces-outils.js";
 import { RIT_QUESTIONS_NOMBRE } from "./progression-banque.js";
 import { RitProgression } from "./progression.js";
 import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
-import { alea, ritPrefs, ritRegler } from "./rituels.js";
+import { ritPrefs, ritRegler } from "./rituels.js";
 import { RitSerie } from "./serie-de-cartes.js";
 
 /** @typedef {import("./calculs-cp-bo.js").ContexteDeCalcul} ContexteDeCalcul */
@@ -58,7 +59,8 @@ const NB_CARTES = {
       morceaux = [...chiffres].map((chiffre, i) => +chiffre * 10 ** (chiffres.length - 1 - i)).filter(Boolean);
     return ["Décompose-le", `${nombreALaFrancaise(n)} = ${morceaux.map(nombreALaFrancaise).join(" + ")}`];
   },
-  cdu: n => ["Centaines, dizaines, unités", `${Math.floor(n / 100) % 10} c, ${Math.floor(n / 10) % 10} d, ${n % 10} u`],
+  // toutes les centaines, et non le seul chiffre des centaines : 1 234, c'est 12 c, 3 d, 4 u
+  cdu: n => ["Centaines, dizaines, unités", `${Math.floor(n / 100)} c, ${Math.floor(n / 10) % 10} d, ${n % 10} u`],
   nbDiz: n => ["Combien de dizaines en tout ?", nombreEtMot(Math.floor(n / 10), "dizaines")],
   nbCent: n => ["Combien de centaines en tout ?", nombreEtMot(Math.floor(n / 100), "centaines")],
   pair: n => ["Pair ou impair ?", n % 2 ? "impair" : "pair"],
@@ -97,6 +99,9 @@ const NB_CARTES = {
 /** Au-delà de ce nombre, la question « Son double » n'est pas posée à ce niveau (pas de limite aux autres niveaux).
  *  @type {Record<string, number>} */
 const NOMBRE_MAXIMUM_DU_DOUBLE = { GS: 5, CP: 10, CE1: 49 };
+/** Les questions qui n'ont pas de bonne réponse pour ce nombre : retirer dix à un nombre plus petit que dix, dessiner plus
+ *  de dix barres (le dessin s'arrête à dix). @param {number} n @returns {Record<string, boolean>} */
+const questionsSansReponse = n => ({ pm10: n < 10, pm100: n < 100, pm1000: n < 1000, dessin: n >= 110 });
 /** Les cases à remplir dans l'encadré d'une question, sur le plan à plastifier. @type {Record<string, string[]>} */
 const NB_CASES = {
   avap: ["avant", "après"],
@@ -115,7 +120,7 @@ const NB_CASES = {
 const NB_REP_CASES = {
   avap: n => [nombreALaFrancaise(n - 1), nombreALaFrancaise(n + 1)],
   du: n => [Math.floor(n / 10), n % 10],
-  cdu: n => [Math.floor(n / 100) % 10, Math.floor(n / 10) % 10, n % 10],
+  cdu: n => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10],
   pm10: n => [nombreALaFrancaise(n + 10), nombreALaFrancaise(n - 10)],
   pm100: n => [nombreALaFrancaise(n + 100), nombreALaFrancaise(n - 100)],
   pm1000: n => [nombreALaFrancaise(n + 1000), nombreALaFrancaise(n - 1000)],
@@ -189,14 +194,13 @@ const RitNombre = {
   cle: null,
   /** Choisit le nombre du jour (proposé, au jour du mois ou choisi), gardé tant que rien ne change. @returns {{n: number, decimales?: number}} */
   preparer() {
-    const progression = RitProgression,
-      contexte = progression.contexte(),
-      prefs = ritPrefs(),
-      src = prefs.sourceDuNombre || "auto",
-      dec = ["CM1", "CM2"].includes(contexte.niveau) && contexte.periode >= 2;
-    return RitMemo.prendre("nombre", [src, prefs.nombreChoisi, progression.scope("nombre")].join("|"), () => {
-      const nombreDecimales = dec && contexte.periode >= 4 ? 2 : 1;
-      let n = dec ? alea(11, 999) / 10 ** nombreDecimales : alea(1, contexte.max);
+    const prefs = ritPrefs(),
+      src = prefs.sourceDuNombre || "auto";
+    return RitMemo.prendre("nombre", RitOrganisation.cleNombre("nombre"), () => {
+      const contexte = RitProgression.contexte(),
+        propose = nombreDeLaPeriode(contexte, RitProgression.limite());
+      if (src === "auto") return propose;
+      let { n } = propose;
       if (src === "jours" && ["GS", "CP"].includes(contexte.niveau) && Calendrier.rang(maintenant()))
         n = Calendrier.rang(maintenant());
       if (src === "choisi") {
@@ -222,9 +226,7 @@ const RitNombre = {
         ({ k: question }) =>
           !(
             /** @type {Record<string, boolean>} */ ({
-              pm10: n < 10,
-              pm100: n < 100,
-              pm1000: n < 1000,
+              ...questionsSansReponse(n),
               double: n > (NOMBRE_MAXIMUM_DU_DOUBLE[contexte.niveau] ?? Infinity),
               moitie: contexte.niveau === "CE1" && n > 100,
             })[question]
@@ -292,10 +294,7 @@ const RitNombre = {
       };
       if (n == null) return encadre;
       const carte = NB_CARTES[question]?.(n);
-      if (
-        !carte ||
-        /** @type {Record<string, boolean>} */ ({ pm10: n < 10, pm100: n < 100, pm1000: n < 1000 })[question]
-      )
+      if (!carte || questionsSansReponse(n)[question])
         return { ...encadre, reponse: "—", reponses: encadre.cases?.map(() => "—") };
       return encadre.cases
         ? { ...encadre, reponses: NB_REP_CASES[question]?.(n) ?? [] }

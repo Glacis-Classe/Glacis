@@ -115,11 +115,14 @@ function pointDeVilleHtml(objet) {
   );
 }
 
+/* La Guyane est étroite : au centre, son nom couvrait celui du Suriname. En millimètres, vers le bas. */
+const NOM_DESCENDU = /** @type {Record<string, number>} */ ({ GUF: 3 });
+
 /** Le nom d'une zone, écrit en son centre, détouré de blanc. @param {ElementPlace} objet @param {number} taille
  *  @param {string|undefined} nom @returns {string} */
 function nomDeZoneHtml(objet, taille, nom) {
   return (
-    `<text x="${objet.x.toFixed(2)}" y="${(objet.y + taille * 0.35).toFixed(2)}" font-size="${taille}" ` +
+    `<text x="${objet.x.toFixed(2)}" y="${(objet.y + taille * 0.35 + (NOM_DESCENDU[objet.code || ""] || 0)).toFixed(2)}" font-size="${taille}" ` +
     `text-anchor="middle" font-weight="700" fill="${COULEURS_PREPARER.encre}" paint-order="stroke" stroke="${COULEURS_PREPARER.papier}" ` +
     `stroke-width="${taille * 0.22}" stroke-opacity=".75">${esc(nom)}</text>`
   );

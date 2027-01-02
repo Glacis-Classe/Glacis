@@ -7,16 +7,12 @@
      si le classeur l'a oublié lui aussi. */
 import { clesRemplacees, PrenomsSuivis } from "../eleves/prenoms-suivis.js";
 import { appreciationsReunies } from "./decoupages.js";
+import { evaluationsReunies } from "./evaluations.js";
 import { exemplaireOublie, suiviDuClasseur } from "./resultats-excel-trace.js";
 import { Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").DonneesDesResultats} DonneesDesResultats */
-/** @typedef {import("./resultats.js").Evaluation} Evaluation */
 
-/** De deux évaluations d'une même compétence, la plus récente (la date se compare comme un texte : AAAA-MM-JJ).
- *  @param {Evaluation} ancienne @param {Evaluation} actuelle */
-const evaluationLaPlusRecente = (ancienne, actuelle) =>
-  (ancienne.date || "") > (actuelle.date || "") ? ancienne : actuelle;
 /** Les résultats où chaque prénom est passé par « remplacer » ; les données d'un élève déjà connu sous son nouveau prénom
  *  sont réunies. @param {DonneesDesResultats} donnees @param {import("../eleves/prenoms-suivis.js").RemplacerPrenom} remplacer
  *  @returns {DonneesDesResultats} */
@@ -26,7 +22,7 @@ function resultatsRemplaces(donnees, remplacer) {
     suite.evals = Object.fromEntries(
       Object.entries(donnees.evals).map(([competence, evaluations]) => [
         competence,
-        clesRemplacees(evaluations, remplacer, evaluationLaPlusRecente),
+        clesRemplacees(evaluations, remplacer, evaluationsReunies),
       ])
     );
   if (donnees.appr)

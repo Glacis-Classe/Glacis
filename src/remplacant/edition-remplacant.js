@@ -29,6 +29,7 @@ import { Metiers } from "../eleves/metiers.js";
 import { Tirage } from "../eleves/tirage.js";
 import { Rappels } from "../entete/rappels.js";
 import { EdtDonnees } from "../journee/edt-modele.js";
+import { HISTOIRE_GEOGRAPHIE, SCIENCES } from "../journee/matieres-des-programmes.js";
 import { Remplacant } from "./mode-remplacant.js";
 
 /* l'accueil de l'édition Remplaçant : aucune donnée de classe dans cette page */
@@ -48,8 +49,9 @@ const EditionRemp = {
   EDT: (() => {
     /** @param {string} debut @param {string} fin @param {string} titre @param {string} type @param {string} detail */
     const creneau = (debut, fin, titre, type, detail) => ({ debut, fin, titre, type, detail });
-    /** La journée type de l'édition Remplaçant : treize créneaux de 8 h 30 à 16 h 30, les mêmes chaque jour. */
-    const journeeType = () => [
+    /** La journée type de l'édition Remplaçant : treize créneaux de 8 h 30 à 16 h 30, les mêmes chaque jour, sauf l'un.
+     *  @param {import("../journee/edt-modele.js").CreneauDuPlan} decouverte celui de 14 h 10 : les sciences un jour, l'histoire et la géographie le suivant */
+    const journeeType = decouverte => [
       creneau("08:30", "08:50", "Accueil et rituels", "rituel", "Date, calendrier, mot du jour"),
       creneau("08:50", "09:50", "Lecture", "francais", "Code, déchiffrage, lecture"),
       creneau("09:50", "10:10", "Écriture", "francais", "Geste d'écriture, copie"),
@@ -58,13 +60,18 @@ const EditionRemp = {
       creneau("11:20", "11:45", "Dictée et vocabulaire", "francais", "Dictée sur ardoise, mots du jour"),
       creneau("11:45", "13:45", "Pause de midi", "pause", ""),
       creneau("13:45", "14:10", "Lecture d'album", "francais", "Compréhension, lecture offerte"),
-      creneau("14:10", "14:55", "Questionner le monde", "qlm", "Vivant, matière, espace, temps"),
+      decouverte,
       creneau("14:55", "15:30", "Arts et musique", "arts", "Arts plastiques, chant"),
       creneau("15:30", "15:45", "Récréation", "pause", ""),
       creneau("15:45", "16:20", "EPS", "eps", "Jeux collectifs, motricité"),
       creneau("16:20", "16:30", "Bilan de la journée", "rituel", "Rangement, cahier de liaison"),
     ];
-    return { jours: { lundi: journeeType(), mardi: journeeType(), jeudi: journeeType(), vendredi: journeeType() } };
+    const sciences = () => journeeType(creneau("14:10", "14:55", "Sciences", SCIENCES, "Vivant, matière, objets")),
+      histoire = () =>
+        journeeType(
+          creneau("14:10", "14:55", "Espace et temps", HISTOIRE_GEOGRAPHIE, "Calendrier, frise, plan, carte")
+        );
+    return { jours: { lundi: sciences(), mardi: histoire(), jeudi: sciences(), vendredi: histoire() } };
   })(),
   /** Le dialogue de bienvenue de l'édition Remplaçant : il demande les prénoms des élèves (facultatif) et les
    *  enregistre. Une fois par session, sauf si « force » est vrai. */

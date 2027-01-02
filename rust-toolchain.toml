@@ -1,0 +1,6 @@
+# La version de Rust, écrite ici et nulle part ailleurs : rustup la lit dans tout le dépôt, sur un poste comme dans les
+# actions GitHub, et l'installe si elle manque. La monter : docs/PUBLICATION.md § 6.
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

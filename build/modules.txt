@@ -70,6 +70,8 @@ preparer/structure-ecole.css
 preparer/compteurs.css
 preparer/cartes.css
 resultats/resultats.css
+resultats/resultats-pour-tous.css
+resultats/observations.css
 coeur/onglets.css
 remplacant/edition-remplacant.css
 remplacant/accueil-remplacant.css
@@ -459,6 +461,7 @@ journee/lecture-cahier-journal.js
 journee/lecture-seance.js
 journee/lignage.js
 journee/liste-journee.js
+journee/matieres-des-programmes.js
 journee/menu-activite.js
 journee/moment-hors-de-l-accueil.js
 journee/morceaux-des-consignes.js
@@ -699,9 +702,12 @@ resultats/appreciations-redaction.js
 resultats/appreciations.js
 resultats/bilan-de-l-eleve-imprime.js
 resultats/bilan-de-l-eleve.js
+resultats/bilan-des-observations.js
 resultats/copier-ou-imprimer.js
 resultats/decoupages.js
+resultats/evaluations.js
 resultats/informations-lsu-retirees.js
+resultats/observations.js
 resultats/programme-cp-autres.js
 resultats/programme-cp-francais.js
 resultats/programme-cp-maths.js
@@ -739,6 +745,7 @@ resultats/resultats-excel-trace.js
 resultats/resultats-excel.js
 resultats/resultats-notation.js
 resultats/resultats-organiser.js
+resultats/resultats-pour-tous.js
 resultats/resultats-prenoms.js
 resultats/resultats-saisie.js
 resultats/resultats-xlsx.js
@@ -752,6 +759,7 @@ rituels/fleur-des-nombres.js
 rituels/fleur-fiche-textes.js
 rituels/fleur-tirage.js
 rituels/garder-imprimer.js
+rituels/nombre-de-la-periode.js
 rituels/onglet-rituels.js
 rituels/organisation.js
 rituels/pdf.js

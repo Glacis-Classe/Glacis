@@ -1,8 +1,9 @@
 # Envoi des versions stables vers la Forge des communs numériques éducatifs (détail : docs/PUBLICATION.md, § 1 bis).
 #
-# Rien ne part tout seul : Actions › Envoyer vers la Forge › Run workflow, branche main, après la publication d'une version
-# stable. L'action envoie la branche main et les étiquettes stables (vX.Y.Z) qu'elle contient ; jamais essai ni une
-# pré-version. Relancée sans rien de nouveau, elle ne change rien.
+# Elle se propose dès que « Publier » a mis en ligne une version stable, et attend la validation de l'environnement « forge » ;
+# on peut aussi la lancer à la main (Actions › Envoyer vers la Forge › Run workflow, branche main). Elle envoie la branche main
+# et les étiquettes stables (vX.Y.Z) qu'elle contient ; jamais essai ni une pré-version : la publication d'une bêta ne la
+# déclenche pas. Relancée sans rien de nouveau, elle ne change rien.
 #
 # Jamais de forçage : si la Forge a un commit que ce dépôt n'a pas, l'action s'arrête sans rien envoyer.
 #
@@ -11,24 +12,32 @@
 name: Envoyer vers la Forge
 on:
   workflow_dispatch:
+  workflow_run: # s'exécute sur main, quelle que soit l'étiquette publiée
+    workflows: [Publier]
+    types: [completed]
 permissions:
   contents: read
-concurrency:
-  group: forge
-  cancel-in-progress: false
 
 jobs:
   envoyer:
     name: Envoyer main et les étiquettes stables
-    if: github.ref == 'refs/heads/main'
+    # après « Publier » : seulement s'il a réussi, et pour une étiquette stable (v6.2.2 ; une bêta a un tiret)
+    if: >-
+      ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+      && startsWith(github.event.workflow_run.head_branch, 'v') && !contains(github.event.workflow_run.head_branch, '-'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: forge
+    concurrency: # ici, et non pour toute l'action : la fin d'une bêta, qui n'envoie rien, n'annule pas un envoi en attente
+      group: forge
+      cancel-in-progress: false
     env:
       ADRESSE_FORGE: https://forge.apps.education.fr/franckvarault/glacis.git
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main # tel qu'il est à l'approbation, qui peut venir longtemps après la publication
           fetch-depth: 0
           persist-credentials: false
       - name: Contrôler que la Forge n'a rien que ce dépôt n'ait

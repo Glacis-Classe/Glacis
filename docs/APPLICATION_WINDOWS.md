@@ -23,12 +23,12 @@ fabrication est dans [`../tauri/LISEZ-MOI.md`](../tauri/LISEZ-MOI.md) ; ce docum
 | `tauri/src-tauri/Cargo.toml` | dépendances : `tauri` 2, `tauri-plugin-dialog`, `-opener`, `-single-instance`, `serde`, `minisign-verify`, `base64`, `percent-encoding` ; profil `release` optimisé en taille |
 | `tauri/package.json` | `@tauri-apps/cli` 2.12.4 (construction seulement) |
 | `tauri/icone.svg`, `tauri/icone.png`, `tauri/src-tauri/icons/` | icône Glacis : le dessin d'origine est `icone.svg` (G cursif sur une feuille Seyès vernie) ; `icone.png` (1024 px) et les tailles de `icons/` en sont tirés (`rsvg-convert`, puis `.ico` à 16, 24, 32, 48, 64 et 256 px) ; crédit dans `vendor/LICENCES.md` |
-| `tauri/src-tauri/about.toml`, `tauri/src-tauri/licences/` | licences de Tauri, des bibliothèques Rust et du chargeur WebView2 : `licences-rust.txt` écrit par `build/licences-rust.py` (cargo-about), intégré (commande `licences_rust`, Réglages › À propos) et installé (`bundle.resources`) ; refusé par `construire-appli.py` s'il ne correspond plus à `Cargo.lock` |
+| `tauri/src-tauri/about.toml`, `tauri/src-tauri/licences/` | licences de Tauri, des bibliothèques Rust et du chargeur WebView2 : `licences-rust.txt` (Windows) et `licences-rust-linux.txt`, écrites par `build/licences-rust.py` (cargo-about), chacune intégrée à l'application de son système (commande `licences_rust`, Réglages › À propos) et installée (`bundle.resources`) ; refusées par `construire-appli.py` si elles ne correspondent plus à `Cargo.lock` |
 | dossier `www` de `tauri/` (ignoré, créé à la construction) | page copiée par `build/construire-appli.py` |
 | `src/coeur/appli-bureau.js` | pendant côté page : `AppliBureau`, `DossierBureau`, `FichierBureau`, `EcritureBureau` |
 | `tests/appli_bureau.py` | simulation sans Windows (faux `window.__TAURI__`) |
 | `tests/applis.py` | panneau Applis et pont des applis, simulés sans Windows |
-| `.github/workflows/application-windows.yml` | fabrication d'essai sur `windows-latest`, **à la demande** seulement |
+| `.github/workflows/application-windows.yml` | fabrication d'essai sous Windows, **à la demande** seulement |
 | `.github/workflows/publier.yml` | action « Publier » du dépôt public : fabrique, signe et publie les installateurs (`docs/PUBLICATION.md`) |
 
 Les numéros de `tauri.conf.json` et `Cargo.toml` du dépôt (5.0.0) ne font pas foi : `construire-appli.py` y écrit la
@@ -102,7 +102,7 @@ installation (« Informations complémentaires » → « Exécuter quand même �
 ## 5. Fabriquer
 
 - **Installateurs publiés** : fabriqués par l'action « Publier » de ce dépôt (job « Application Windows », sur
-  `windows-latest`) : `construire-appli.py` (page de l'édition Classe dans `index.html` du dossier `www` de `tauri/`, fabriqué et ignoré par Git, numéro reporté aussi
+  `windows-2025`) : `construire-appli.py` (page de l'édition Classe dans `index.html` du dossier `www` de `tauri/`, fabriqué et ignoré par Git, numéro reporté aussi
   dans `Cargo.lock`) → outil Tauri par `npm ci --ignore-scripts` (`tauri/package-lock.json`, versions et empreintes
   fixées) → `npx tauri build --bundles nsis -- --locked` (rien d'autre que `Cargo.lock`). L'installateur est ensuite
   signé et publié avec la page : voir [`PUBLICATION.md`](PUBLICATION.md).
@@ -163,10 +163,10 @@ installation (« Informations complémentaires » → « Exécuter quand même �
 - **Format** : `.deb` (Zorin OS, Ubuntu, Debian, Mint : petit, WebKitGTK fourni par le système, se met à jour avec le
   mot de passe d'administrateur). Plus d'AppImage depuis le 18 décembre 2026 (80 Mo : le site de Cloudflare Pages refuse
   les fichiers de plus de 25 Mo ; le code de `installation.rs` sait encore la remplacer sur place, sans paquet publié).
-  Fabriqué par le dépôt public sur **Ubuntu 22.04** : utilisables sur Ubuntu 22.04
+  Fabriqué par le dépôt public dans un conteneur **Ubuntu 22.04** : utilisable sur Ubuntu 22.04
   et suivants (Zorin OS 17 et 18, Mint 21 et 22, Debian 12…).
 - **Fiche `latest.json`** : une plateforme par paquet, `windows-x86_64`, `linux-x86_64-deb`
-  (`site/outils/paquet.py` n'annonce le paquet Linux que s'il a été fabriqué) ; noms
+  (une version de secours peut sortir sans paquet Linux : [`PUBLICATION.md`](PUBLICATION.md) § 1) ; noms
   `Glacis_<v>_amd64.deb` (`-essai` avant l'extension pour le canal d'essai). Une
   application Linux qui ne trouve pas son paquet dans la fiche n'a rien à installer (« à jour »).
 - **Code** : aucune autre différence dans `lib.rs` (`app_config_dir` donne `~/.config/fr.glacis-classe.glacis/`) ;

@@ -14,7 +14,7 @@ leur sceau (outils/sceau.py), et la Release n'est publiée qu'ensuite. Selon ce 
 import json, os, subprocess, sys, tempfile, time
 from pathlib import Path
 from regles import canal_de
-from releases import gh, telecharger, versions_publiees
+from releases import gh, telecharger, versions_du_depot
 from sceau import controler
 
 NOTES = Path(__file__).resolve().parent.parent / "notes"
@@ -53,7 +53,7 @@ def ouvrir_brouillon(depot, etiquette, version, release):
 def attendre_la_publication(depot, version):
     """Attend que la liste des Releases montre la version : le site est assemblé juste après d'après cette liste."""
     for _ in range(ESSAIS_DE_RELECTURE):
-        if version in versions_publiees(depot):
+        if version in versions_du_depot(depot):
             return
         time.sleep(PAUSE_ENTRE_ESSAIS)
     sys.exit(f"{version} publiée, mais absente de la liste des Releases : relancer ce travail dans quelques minutes")

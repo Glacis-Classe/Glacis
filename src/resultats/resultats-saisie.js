@@ -5,7 +5,7 @@
    Données : lit et écrit les évaluations de resultats/resultats.json (par Resultats.donnees et Resultats.ecrire).
    Accroches : ajoute ses membres à Resultats (declarerPartie) ; Resultats.rendre appelle rendreSaisie ; « + Depuis le
      programme » et « + Compétence libre » ouvrent banque (resultats-banque.js) et nouvelleLibre (resultats-competence.js) ;
-     le mode « Organiser » est dans resultats-organiser.js ; aucun événement.
+     la ligne « A pour tous » est dans resultats-pour-tous.js, le mode « Organiser » dans resultats-organiser.js ; aucun événement.
    Pourquoi ainsi : sorti de resultats.js (plus de 1 000 lignes) puis coupé en quatre (grille, fenêtre d'une
      compétence, liste « Organiser », banque des attendus), à moins de 400 lignes de code chacun. */
 import { svg } from "../coeur/icones.js";
@@ -13,7 +13,9 @@ import { $, elementExige, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { encoreUnEleve } from "../eleves/eleves-et-appel.js";
 import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
+import { avecLaNote, retirerLaNote } from "./evaluations.js";
 import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
+import { oublierPourTous } from "./resultats-pour-tous.js";
 import { Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
@@ -31,9 +33,11 @@ import { Resultats } from "./resultats.js";
  *    htmlGrille: (competences: Competence[], discipline: Discipline, listeEleves: string[], note: number) => string,
  *    titreDeColonneHtml: (competence: Competence, j: number) => string,
  *    ligneDeLaGrilleHtml: (eleve: string, i: number, competences: Competence[], note: number) => string,
- *    legendeTouches: () => string,
+ *    legendeTouches: () => string, legendeDeLaGrilleHtml: (competences: Competence[]) => string,
+ *    caseHtml: (competence: Competence, eleve: string, i: number, j: number) => MorceauHtml,
  *    majGrille: (zone: ElementDePage, listeEleves: string[], competences: Competence[]) => void,
  *    brancherGrille: (zone: ElementDePage, listeEleves: string[], competences: Competence[]) => void,
+ *    brancherLObservation: (zone: ElementDePage, cellule: ElementDePage, maj: () => void) => void,
  *    clavierGrille: (evenement: KeyboardEvent, cellule: ElementDePage, zone: ElementDePage, fixer: (cellule: ElementDePage, code: string) => void) => void}} MembresDeLaSaisie */
 /** Les deux boutons d'ajout à droite de la barre de la saisie : depuis les programmes, ou une compétence libre. */
 const TITRE_DE_LA_BANQUE = "Les attendus des programmes officiels, de la petite section au CM2";
@@ -74,6 +78,8 @@ const membresDeLaSaisie = {
         "",
         `Aucune compétence de ${discipline.n} pour ${this.per ? "la " + this.perNomLong() : "cette sélection"}.`
       );
+    this.suivreLEcranPourTous();
+    if (this.disc === "evar") return this.rendreSeances(zone, competences);
     zone.innerHTML = html`${this.htmlGrille(competences, discipline, listeEleves, donnees.note)}`;
     this.brancherGrille(zone, listeEleves, competences);
   },
@@ -130,23 +136,32 @@ const membresDeLaSaisie = {
   htmlGrille(competences, discipline, listeEleves, note) {
     const synthese = html`<th class="resultatsColonneSynthese">Réussite</th><th class="resultatsColonneSynthese">Niveau</th>`,
       plus = html`<th class="resultatsEntetePlus"><button class="resultatsBoutonPlus" id="resultatsAjouterCompetence" title="Ajouter une compétence">${svg("ajouter")}</button></th>`,
-      titres = competences.map((competence, j) => this.titreDeColonneHtml(competence, j));
+      titres = competences.map((competence, j) => this.titreDeColonneHtml(competence, j)),
+      sansNote = this.suiviesPar("note", competences).length ? "" : " sansNote"; // ni réussite, ni « A pour tous »
     const totaux = html`${competences.map(
       (competence, j) => html`<td class="resultatsTotalCompetence" data-total-competence="${j}"></td>`
     )}<td class="resultatsCelluleSeparation"></td><td class="resultatsColonneSynthese" id="resultatsTotalClasse"></td><td
       class="resultatsColonneSynthese"></td>${note ? html`<td class="resultatsColonneSynthese"></td>` : ""}`;
-    return html`<div class="card resultatsGrilleCarte"><div class="resultatsGrilleDefilement"><table class="resultatsGrille" style="--dc:${discipline.couleur}">
-      <thead><tr><th class="resultatsEnteteEleve">Élève</th>${titres}${plus}${synthese}${note ? html`<th class="resultatsColonneSynthese">Note</th>` : ""}</tr></thead>
+    return html`<div class="card resultatsGrilleCarte"><div class="resultatsGrilleDefilement"><table class="resultatsGrille${sansNote}" style="--dc:${discipline.couleur}">
+      <thead><tr><th class="resultatsEnteteEleve">Élève</th>${titres}${plus}${synthese}${note ? html`<th class="resultatsColonneSynthese">Note</th>` : ""}</tr>
+        ${this.lignePourTousHtml(competences, note)}</thead>
       <tbody>${listeEleves.map((eleve, i) => this.ligneDeLaGrilleHtml(eleve, i, competences, note))}</tbody>
       <tfoot><tr><th class="resultatsEnteteEleve">Classe</th>${totaux}</tr></tfoot></table></div>
-      <div class="resultatsLegende">${this.cycle().map(
-        code => html`<span>${this.chip(code)} ${this.lib(code)}</span>`
-      )}<span class="small">Un clic : ${this.cycle()
+      ${this.legendeDeLaGrilleHtml(competences)}</div>`;
+  },
+  /** La légende sous la grille : comment noter, comment observer, selon les compétences affichées. */
+  legendeDeLaGrilleHtml(competences) {
+    const notees = this.suiviesPar("note", competences).length,
+      signes = this.cycle().map(code => html`<span>${this.chip(code)} ${this.lib(code)}</span>`),
+      tour = this.cycle()
         .map(code => this.sig(code))
-        .join(
-          " → "
-        )} → vide · clavier : ${this.legendeTouches()}, Suppr · clic sur un titre de colonne : modifier la compétence.</span>
-        <span class="small resultatsLegendeNotation">${this.aideNotation()}</span></div></div>`;
+        .join(" → ");
+    const pourNoter = html`${signes}${this.legendePourTousHtml()}<span class="small">Un clic : ${tour} → vide ·
+      clavier : ${this.legendeTouches()}, Suppr · clic sur un titre de colonne : modifier la compétence.</span>
+      <span class="small resultatsLegendeNotation">${this.aideNotation()}</span>`;
+    const pourObserver = html`<span class="small">En maternelle, un clic sur une case date une observation, avec une phrase si
+      vous voulez. Une note posée avant reste dans sa case, sans compter dans une réussite.</span>`;
+    return html`<div class="resultatsLegende">${notees ? pourNoter : ""}${notees < competences.length ? pourObserver : ""}</div>`;
   },
   /** Le titre d'une colonne de la grille : la compétence, son lien au programme et son coefficient. */
   titreDeColonneHtml(competence, j) {
@@ -163,15 +178,23 @@ const membresDeLaSaisie = {
   },
   /** La ligne d'un élève dans la grille : une case par compétence, puis les cases de synthèse (remplies plus tard). */
   ligneDeLaGrilleHtml(eleve, i, competences, note) {
-    const cases = competences.map((competence, j) => {
-      const code = this.codeDe(competence.id, eleve);
-      return html`<td class="resultatsCellule" tabindex="0" data-rang-eleve="${i}" data-rang-competence="${j}" data-code-resultat="${code}">${code ? this.sig(code) : ""}</td>`;
-    });
+    const cases = competences.map((competence, j) => this.caseHtml(competence, eleve, i, j));
     const synthese = html`<td class="resultatsCelluleSeparation"></td><td class="resultatsColonneSynthese"
       data-reussite-synthese="${i}"></td><td class="resultatsColonneSynthese" data-note-synthese="${i}"></td>${
         note ? html`<td class="resultatsColonneSynthese" data-synthese-niveau="${i}"></td>` : ""
       }`;
     return html`<tr data-row="${i}" data-ligne-de-l-eleve="${eleve}"><th class="resultatsEnteteEleve">${eleve}</th>${cases}${synthese}</tr>`;
+  },
+  /** La case d'un élève pour une compétence : une note, ou en maternelle une observation. */
+  caseHtml(competence, eleve, i, j) {
+    const { id } = competence,
+      code = this.codeDe(id, eleve),
+      place = html`tabindex="0" data-rang-eleve="${i}" data-rang-competence="${j}" data-code-resultat="${code}"`;
+    if (this.modeDe(competence) !== "observation")
+      return html`<td class="resultatsCellule" ${place}>${code ? this.sig(code) : ""}</td>`;
+    const titre = this.titreDeLaCase(id, eleve);
+    return html`<td class="resultatsCellule" ${place} data-observee="${id}" title="${titre}"
+      aria-label="${titre}">${this.caseObserveeHtml(id, eleve)}</td>`;
   },
   /* les touches du clavier pour chaque code, dans la légende de la grille */
   legendeTouches() {
@@ -190,8 +213,9 @@ const membresDeLaSaisie = {
   },
   /* réussite par élève, par compétence et pour la classe : refaite après chaque case */
   majGrille(zone, listeEleves, competences) {
+    const notees = this.suiviesPar("note", competences);
     listeEleves.forEach((eleve, i) => {
-      const bilan = this.bilanDe(eleve, competences),
+      const bilan = this.bilanDe(eleve, notees),
         caseReussite = /** @type {ElementDePage} */ ($(`[data-reussite-synthese="${i}"]`, zone)),
         n = /** @type {ElementDePage} */ ($(`[data-note-synthese="${i}"]`, zone)),
         caseNiveau = $(`[data-synthese-niveau="${i}"]`, zone);
@@ -201,13 +225,19 @@ const membresDeLaSaisie = {
       if (caseNiveau) caseNiveau.textContent = this.noteTxt(bilan);
     });
     competences.forEach((competence, j) => {
-      const taux = this.tauxComp(competence),
-        x = /** @type {ElementDePage} */ ($(`[data-total-competence="${j}"]`, zone));
+      const x = /** @type {ElementDePage} */ ($(`[data-total-competence="${j}"]`, zone));
+      if (!notees.includes(competence)) {
+        const nombre = listeEleves.filter(eleve => this.observationDe(competence.id, eleve)).length;
+        x.textContent = `${nombre} / ${listeEleves.length}`;
+        x.title = `Élèves observés : ${nombre} sur ${listeEleves.length}`;
+        return;
+      }
+      const taux = this.tauxComp(competence);
       x.textContent = taux ? this.pourcentageTexte(taux.pourcentage) : "";
       x.style.cssText = taux ? this.teinte(taux.pourcentage) : "";
     });
     const tous = /** @type {BilanDeResultats[]} */ (
-        listeEleves.map(eleve => this.bilanDe(eleve, competences)).filter(Boolean)
+        listeEleves.map(eleve => this.bilanDe(eleve, notees)).filter(Boolean)
       ),
       caseTotal = /** @type {ElementDePage} */ ($("#resultatsTotalClasse", zone));
     caseTotal.textContent = tous.length
@@ -224,16 +254,21 @@ const membresDeLaSaisie = {
   poser(cid, e, code) {
     if (!this.encoreUnEleve(e)) return false;
     const donnees = this.donnees();
-    donnees.evals[cid] ||= {};
-    if (code) donnees.evals[cid][e] = { code: code, date: texteDeLaDate(maintenant()) };
-    else delete donnees.evals[cid][e];
+    const evaluations = (donnees.evals[cid] ||= {});
+    if (code) evaluations[e] = avecLaNote(evaluations[e], code, texteDeLaDate(maintenant()));
+    else retirerLaNote(evaluations, e);
+    oublierPourTous(cid, e);
     this.ecrire();
     return true;
   },
   /* gestes de la grille : clic et clavier sur les cases, titre de colonne, « + » */
   brancherGrille(zone, listeEleves, competences) {
-    const maj = () => this.majGrille(zone, listeEleves, competences);
+    const maj = () => {
+      this.majGrille(zone, listeEleves, competences);
+      this.majPourTous(zone, listeEleves, competences);
+    };
     maj();
+    this.brancherPourTous(zone, listeEleves, competences, maj);
     /** Fixe un code dans une case de la grille, l'enregistre et met à jour les réussites. */
     const fixer = (/** @type {ElementDePage} */ cellule, /** @type {string} */ code) => {
       const e = listeEleves[+(/** @type {string} */ (cellule.dataset.rangEleve))],
@@ -244,6 +279,7 @@ const membresDeLaSaisie = {
       maj();
     };
     zone.querySelectorAll(".resultatsCellule").forEach(cellule => {
+      if (cellule.dataset.observee !== undefined) return this.brancherLObservation(zone, cellule, maj);
       cellule.onclick = () => {
         const code = /** @type {string} */ (cellule.dataset.codeResultat),
           cycle = this.cycle(),
@@ -258,6 +294,22 @@ const membresDeLaSaisie = {
         entete => (entete.onclick = () => this.editerComp(competences[+(/** @type {string} */ (entete.dataset.col))]))
       );
     elementExige("#resultatsAjouterCompetence", zone).onclick = () => this.ajouter();
+  },
+  /** Une case de maternelle : un clic, Entrée, Espace ou Suppr ouvre la fenêtre de l'observation ; les flèches déplacent. */
+  brancherLObservation(zone, cellule, maj) {
+    cellule.onclick = async () => {
+      const ligne = /** @type {HTMLElement} */ (cellule.closest("[data-ligne-de-l-eleve]")),
+        eleve = /** @type {string} */ (ligne.dataset.ligneDeLEleve),
+        idCompetence = /** @type {string} */ (cellule.dataset.observee);
+      if (!(await this.ouvrirLObservation(idCompetence, eleve))) return;
+      if (!cellule.isConnected) return this.rendre(); // l'écran a été redessiné pendant que la fenêtre était ouverte
+      cellule.dataset.codeResultat = this.codeDe(idCompetence, eleve);
+      cellule.innerHTML = html`${this.caseObserveeHtml(idCompetence, eleve)}`;
+      cellule.title = this.titreDeLaCase(idCompetence, eleve);
+      cellule.setAttribute("aria-label", cellule.title);
+      maj();
+    };
+    cellule.onkeydown = evenement => this.clavierGrille(evenement, cellule, zone, () => cellule.click());
   },
   /* une touche sur une case de la grille : code, effacement, déplacement */
   clavierGrille(evenement, cellule, zone, fixer) {
@@ -279,6 +331,7 @@ const membresDeLaSaisie = {
     if (table[k]) {
       evenement.preventDefault();
       evenement.stopPropagation();
+      if (cellule.dataset.observee !== undefined) return; // une observation n'a pas de code, et la lettre n'ouvre rien d'autre
       fixer(cellule, table[k]);
       return aller(ligne + 1, colonne);
     }

@@ -6,11 +6,18 @@
    Données : des attendus [discipline, domaine, [[id, texte], …]] ; rien ne s'écrit.
    Accroches : aucune.
    Pourquoi ainsi : sortis de programme-cp.js (près de 500 lignes) : ce sont des textes à relire, pas du code, rangés par discipline. */
-/** Les attendus du CP en questionner le monde (sciences, temps et espace), EMC, EPS et anglais. @type {Array<[string, string, Array<[string, string]>]>} */
+/** Des attendus que Glacis proposait au CP, et qui sont d'un autre niveau : ils ne se proposent plus, mais une compétence de la
+ *  classe déjà reliée garde son lien. « Régime alimentaire » est au programme du CE1 (B.O. n° 24 du 11 juin 2026).
+ *  @type {Array<[string, string, Array<[string, string]>]>} */
+const ATTENDUS_CP_RETIRES = [
+  ["sciences", "Le vivant et l'environnement", [["sc-v4", "Identifier le régime alimentaire d'animaux."]]],
+];
+
+/** Les attendus du CP en sciences et technologie, histoire et géographie, EMC, EPS et anglais. @type {Array<[string, string, Array<[string, string]>]>} */
 const ATTENDUS_CP_AUTRES = [
   [
-    "qlm",
-    "Sciences — Matière, masses, températures",
+    "sciences",
+    "Matière, masses, températures",
     [
       ["sc-m1", "Comparer les masses de différents objets."],
       ["sc-m2", "Utiliser le lexique associé aux masses."],
@@ -19,8 +26,8 @@ const ATTENDUS_CP_AUTRES = [
     ],
   ],
   [
-    "qlm",
-    "Sciences — Le vivant et l'environnement",
+    "sciences",
+    "Le vivant et l'environnement",
     [
       [
         "sc-v1",
@@ -31,13 +38,12 @@ const ATTENDUS_CP_AUTRES = [
         "Observer son environnement proche : décrire les êtres vivants et les caractéristiques du milieu de vie.",
       ],
       ["sc-v3", "Se repérer dans son environnement proche."],
-      ["sc-v4", "Identifier le régime alimentaire d'animaux."],
       ["sc-v5", "Renforcer la confiance en sa capacité à agir pour protéger l'environnement."],
     ],
   ],
   [
-    "qlm",
-    "Sciences — Corps humain et santé",
+    "sciences",
+    "Corps humain et santé",
     [
       ["sc-c1", "Découvrir et nommer les catégories d'aliments et leur origine."],
       ["sc-c2", "Décrire le schéma corporel et nommer les principaux os et articulations."],
@@ -47,8 +53,8 @@ const ATTENDUS_CP_AUTRES = [
     ],
   ],
   [
-    "qlm",
-    "Sciences — Objets techniques",
+    "sciences",
+    "Objets techniques",
     [
       ["sc-t1", "Identifier qu'un objet technique est obtenu par intervention des êtres humains."],
       [
@@ -58,7 +64,7 @@ const ATTENDUS_CP_AUTRES = [
     ],
   ],
   [
-    "qlm",
+    "hg",
     "Se situer dans le temps",
     [
       ["hi-1", "Expliquer l'alternance du jour et de la nuit en manipulant un globe terrestre."],
@@ -81,7 +87,7 @@ const ATTENDUS_CP_AUTRES = [
     ],
   ],
   [
-    "qlm",
+    "hg",
     "Se situer dans l'espace",
     [
       ["ge-1", "Nommer les éléments d'organisation de la classe et les situer les uns par rapport aux autres."],
@@ -227,4 +233,4 @@ const ATTENDUS_CP_AUTRES = [
   ],
 ];
 
-export { ATTENDUS_CP_AUTRES };
+export { ATTENDUS_CP_RETIRES, ATTENDUS_CP_AUTRES };

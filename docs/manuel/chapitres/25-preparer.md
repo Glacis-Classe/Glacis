@@ -23,6 +23,8 @@ et **Emploi du temps**. Les flèches ‹ › de la date changent de jour.
   **Fiche**. Un document n'en remplace jamais un autre : le second « scan.pdf » est rangé sous le nom « scan (2).pdf ».
 - Un clic sur une activité ouvre son panneau (titre, matière, horaires, description), le même que dans l'emploi du
   temps.
+- Au CP, les matières s'appellent **Sciences et technologie** et **Histoire et géographie**, comme dans les programmes de
+  2026. « Questionner le monde » reste proposé au CE1 et au CE2 jusqu'à la rentrée 2027, et partout où vous l'employez déjà.
 - Le **pictogramme** suit le titre : « Dictée », « La monnaie », « Le temps » ont chacun le leur. Pour en prendre un autre,
   cliquez dessus en haut du panneau ; il reste, même si le titre change. **Automatique** y revient. Dans
   **Emploi du temps**, une case à cocher change aussi les autres activités du même titre.

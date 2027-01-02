@@ -73,7 +73,10 @@ const membresDesPropositions = {
         evaluees.map(({ competence }) => competence)
       ),
       contexte = { N: e, en: generale ? "" : enDiscipline(k, maternelle) };
-    const groupes = generale ? this.amorcesDeLaGenerale(e, i, evaluees) : this.amorcesDeDiscipline(k, e, i, evaluees);
+    const groupes = [
+      { titre: "Vos observations", phrases: competences.flatMap(({ id }) => this.observationDe(id, e)?.texte || []) },
+      ...(generale ? this.amorcesDeLaGenerale(e, i, evaluees) : this.amorcesDeDiscipline(k, e, i, evaluees)),
+    ];
     /* le texte est aussi la valeur insérée : espaces insécables comprises */
     const texte = (/** @type {string} */ modele) => typographieFrancaise(Propositions.remplir(modele, contexte));
     return html`${groupes

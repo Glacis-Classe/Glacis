@@ -471,7 +471,7 @@ bloc("types complets : ceux de base d'abord, couleur en minuscules", () => {
   );
   egal(complets["x-a"], { nom: "A", icone: "etoile" });
   egal(complets.pause.nom, "Pause");
-  egal(Object.keys(lecteur.typesComplets(undefined)).length, 10);
+  egal(Object.keys(lecteur.typesComplets(undefined)).length, 12);
 });
 bloc("différence vide : aucun jour, période ni type changé", () => {
   const vide = {

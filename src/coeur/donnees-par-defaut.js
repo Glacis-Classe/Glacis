@@ -9,8 +9,8 @@ import { CONSTRUCTION } from "./construction.js";
 /** Les élèves de départ : la liste et les élèves hors tirage de la construction (config/classe.local.json, jamais dans le dépôt). */
 const ELEVES_DEFAUT = { liste: CONSTRUCTION.eleves, horsTirage: CONSTRUCTION.horsTirage }; // la liste vient de config/classe.local.json (jamais dans le dépôt), par coeur/construction.js
 
-/** Un créneau de l'emploi du temps de départ. Types : rituel, francais, maths, eps, anglais, musique, arts, qlm, emc,
- *  pause. Le pictogramme se déduit du titre (journee/pictogramme-du-creneau.js).
+/** Un créneau de l'emploi du temps de départ. Types : rituel, francais, maths, eps, anglais, musique, arts, emc,
+ *  pause, et les deux matières des programmes de 2026 (journee/matieres-des-programmes.js). Le pictogramme se déduit du titre (journee/pictogramme-du-creneau.js).
  *  Le détail reste vide : seul le nom de la matière est donné, chacun écrit le sien sans être influencé.
  *  @param {string} debut @param {string} fin @param {string} titre @param {string} type */
 function creneauModele(debut, fin, titre, type) {
@@ -61,7 +61,7 @@ const EDT_DEFAUT = {
       edtMidi,
       creneauModele("13:45", "14:00", "Danses et rythmes", "musique"),
       creneauModele("14:00", "14:45", "EPS", "eps"),
-      creneauModele("14:45", "15:10", "Espace et temps", "qlm"),
+      creneauModele("14:45", "15:10", "Espace et temps", "x-histoire-et-geographie"),
       creneauModele("15:10", "15:30", "Anglais", "anglais"),
       edtRecre2,
       edtMaths2,
@@ -80,7 +80,7 @@ const EDT_DEFAUT = {
       edtMidi,
       creneauModele("13:45", "14:00", "Anglais en mouvement", "anglais"),
       creneauModele("14:00", "14:45", "EPS", "eps"),
-      creneauModele("14:45", "15:30", "Sciences", "qlm"),
+      creneauModele("14:45", "15:30", "Sciences", "x-sciences-et-technologie"),
       edtRecre2,
       edtMaths2,
       creneauModele("16:05", "16:20", "Poésie", "francais"),

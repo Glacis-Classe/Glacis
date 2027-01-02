@@ -31,8 +31,9 @@ import { EMPLOI_DU_TEMPS } from "./code-emploi-du-temps.js";
 import { APERCU_DE_L_IMPORT } from "./edt-excel-apercu.js";
 import { LECTURE_DES_FEUILLES, TYPES_NOMS } from "./edt-excel-feuilles.js";
 import { couleurGardee, diffVide, EDT_XLSX, emploiDuTempsImporte, garderLaPresence } from "./edt-excel-lecture.js";
-import { EdtDonnees, iconeRelue, trierPlan, TYPES_BASE } from "./edt-modele.js";
+import { EdtDonnees, iconeRelue, matieresDeGlacis, trierPlan } from "./edt-modele.js";
 import { Creneaux } from "./glisser-creneaux.js";
+import { declarerLesCouleurs } from "./matieres-des-programmes.js";
 import { pictogrammeChoisi, poserLePictogramme } from "./pictogramme-du-creneau.js";
 import { presenceEnTexte } from "./presence-en-texte.js";
 
@@ -126,6 +127,7 @@ const EDT_COULEURS = Object.freeze({
   ardoise: "#56687b",
   gris: "#8a919b",
 });
+declarerLesCouleurs(EDT_COULEURS);
 
 /* ce que le fichier décrit d'un créneau ; le reste (description, documents joints, rituel rattaché…) n'existe que dans Glacis */
 const EDT_CHAMPS_FICHIER = ["debut", "fin", "titre", "type", "icone", "detail", "niveau", "variantesParNiveau", "avec"];
@@ -326,7 +328,7 @@ const EdtXlsx = /** @type {EdtXlsxEntier} */ (
     /** Complète les types d'activité avec ceux de base. */
     typesComplets(texte) {
       const complets = /** @type {Object<string, MatiereImportee>} */ ({});
-      for (const [k, { nom, icone }] of Object.entries(TYPES_BASE)) complets[k] = { nom, icone };
+      for (const [k, type] of Object.entries(matieresDeGlacis())) complets[k] = { ...type };
       for (const [k, { nom, icone, couleur }] of Object.entries(texte || {}))
         complets[k] = {
           nom,

@@ -52,6 +52,7 @@ NIVEAU = (
     ["#vueRituels [data-valeur-option]"],
 )
 PALIER = ("palier", "Palier : avec aide, en autonomie, approfondir", [{"clic": '[data-pal="etaye"]'}], ["[data-pal]"])
+JUSQUA = ("jusqua", "Nombres jusqu'à", [{"saisir": {"sel": "#progressionLimite", "texte": "30"}}])
 REPLIER = ("replier", "Replier les réglages", [{"clic": ".rituelReglagesReplier"}])
 SEANCES = ("seances", "Menu des séances des rituels", [{"clic": "#boutonMenuSeances"}])
 SAUVER = ("sauvegarder", "Sauvegarder les rituels", [{"clic": "#seancesSauver"}])
@@ -125,6 +126,7 @@ F_NOMBRE = [
     AIDE,
     NIVEAU,
     PALIER,
+    JUSQUA,
     ("vue", "Vue : cartes ou fleur", [{"choisir": {"sel": "#reVue", "valeur": "fleur"}}]),
     ("source", "D'où vient le nombre", [{"choisir": {"sel": "#nombreSource", "valeur": "jours"}}]),
     ("questions", "Choisir les questions affichées", [{"clic": "#rituelQuestionsBouton", "attendre": 500}]),
@@ -166,6 +168,7 @@ F_FLEUR = [
     AIDE,
     NIVEAU,
     PALIER,
+    JUSQUA,
     ("vue", "Vue : cartes ou fleur", [{"choisir": {"sel": "#reVue", "valeur": "cartes"}}]),
     ("source", "D'où vient le nombre", [{"choisir": {"sel": "#fleurSource", "valeur": "jours"}}]),
     ("coeur", "Cacher le nombre au cœur de la fleur", [{"cocher": "#coeurCache"}]),
@@ -291,7 +294,7 @@ ECRAN_PB = ecran(
 F_PB = [
     AIDE,
     NIVEAU,
-    ("jusqua", "Nombres jusqu'à", [{"saisir": {"sel": "#progressionLimite", "texte": "30"}}]),
+    JUSQUA,
     (
         "pratique",
         "Pratique : apprendre, s'entraîner, revoir",

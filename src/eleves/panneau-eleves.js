@@ -246,17 +246,20 @@ function groupesSansConflit(liste, taille, jamais) {
   }
   return { groupes: meilleur || [], conflits };
 }
-/** Les groupes d'un seul niveau, faits niveau par niveau (un niveau sans élève n'a pas de groupe).
- *  @param {string[]} liste les élèves présents @param {number} taille @param {string[]} niveaux
- *  @param {function(string): string} niveauDeLEleve @returns {string[][]} */
-function groupesParNiveau(liste, taille, niveaux, niveauDeLEleve) {
-  const tous = [];
-  for (const niveau of niveaux) {
-    const elevesDuNiveau = liste.filter(eleve => niveauDeLEleve(eleve) === niveau);
-    if (!elevesDuNiveau.length) continue;
-    tous.push(...repartirAuHasard(elevesDuNiveau, nombreDeGroupes(elevesDuNiveau.length, taille)));
-  }
-  return tous;
+/** Les groupes d'un seul niveau, faits niveau par niveau (un niveau sans élève n'a pas de groupe), en évitant aussi les
+ *  couples à séparer.
+ *  @param {string[]} liste les élèves présents @param {number} taille @param {Array<[string, string]>} jamais
+ *  @param {string[]} niveaux @param {function(string): string} niveauDeLEleve
+ *  @returns {{groupes: string[][], conflits: number}} */
+function groupesParNiveau(liste, taille, jamais, niveaux, niveauDeLEleve) {
+  const parNiveau = niveaux
+    .map(niveau => liste.filter(eleve => niveauDeLEleve(eleve) === niveau))
+    .filter(elevesDuNiveau => elevesDuNiveau.length)
+    .map(elevesDuNiveau => groupesSansConflit(elevesDuNiveau, taille, jamais));
+  return {
+    groupes: parNiveau.flatMap(({ groupes }) => groupes),
+    conflits: parNiveau.reduce((total, { conflits }) => total + conflits, 0),
+  };
 }
 /** La liste où se trouve un prénom : son groupe, ou « à placer ». On la cherche au moment du geste, jamais avant : les groupes ont
  *  pu être refaits depuis, ici ou sur un autre poste.
@@ -322,20 +325,19 @@ const Groupes = /** @type {MembresDesGroupes & ThisType<MembresDesGroupes>} */ (
   ecrire(e) {
     ecrireJour({ groupes: e });
   },
-  /** Fait les groupes du jour : au hasard parmi les présents, en évitant les couples à séparer (au mieux sur 400
-   *  essais). Le prénom choisi avant ne l'est plus : sa place a changé. */
+  /** Fait les groupes du jour : au hasard parmi les présents (niveau par niveau si on l'a choisi), en évitant les couples à
+   *  séparer (au mieux sur 400 essais) ; le dit quand c'est impossible, sauf à un remplaçant. Le prénom choisi avant ne l'est plus : sa place a changé. */
   faire() {
     this.eleveChoisi = null;
     const prefsGroupes = this.prefs(),
       presents = elevesPresents();
     const liste = presents.filter(eleve => !prefsGroupes.exclus.includes(eleve));
     const aPlacer = presents.filter(eleve => prefsGroupes.exclus.includes(eleve));
-    if (coursDouble() && prefsGroupes.parNiveau) {
-      // groupes d'un seul niveau : on fait les groupes niveau par niveau
-      this.ecrire({ groupes: groupesParNiveau(liste, prefsGroupes.taille, niveauxClasse(), niveauDe), aPlacer });
-      return;
-    }
-    const { groupes, conflits } = groupesSansConflit(liste, prefsGroupes.taille, prefsGroupes.jamais);
+    const { taille, jamais } = prefsGroupes,
+      { groupes, conflits } =
+        coursDouble() && prefsGroupes.parNiveau
+          ? groupesParNiveau(liste, taille, jamais, niveauxClasse(), niveauDe)
+          : groupesSansConflit(liste, taille, jamais);
     this.ecrire({ groupes, aPlacer });
     if (conflits > 0 && !ModeRemplacant.actif())
       toast("Impossible de respecter toutes les règles « pas ensemble » : vérifiez les groupes.", "warn");

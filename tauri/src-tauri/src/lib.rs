@@ -402,8 +402,12 @@ async fn ouvrir_site(app: AppHandle, url: String, titre: String) -> Result<(), S
 /// Pont des applis (src/applis/pont-applis.js), intégré à l'application.
 const PONT_APPLIS: &str = include_str!("../../../src/applis/pont-applis.js");
 
-/// Licences de Tauri et des bibliothèques Rust de l'application (licences/licences-rust.txt, écrit par
-/// build/licences-rust.py avec cargo-about ; le même fichier est installé dans le dossier de l'application).
+/// Licences de Tauri et des bibliothèques Rust de l'application, une liste par système (écrites par
+/// build/licences-rust.py avec cargo-about ; la même liste est installée dans le dossier de l'application, sous le nom
+/// licences/licences-rust.txt : tauri.conf.json, et tauri.linux.conf.json pour Linux).
+#[cfg(target_os = "linux")]
+const LICENCES_RUST: &str = include_str!("../licences/licences-rust-linux.txt");
+#[cfg(not(target_os = "linux"))]
 const LICENCES_RUST: &str = include_str!("../licences/licences-rust.txt");
 
 /// Texte des licences des bibliothèques Rust, pour Réglages › À propos › Licences des composants.

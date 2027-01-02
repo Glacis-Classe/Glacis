@@ -20,9 +20,9 @@ import { Prefs } from "./preferences.js";
 import { ajouterLesAnnexes, applisOuvertes, fermerLesApplis, lireLesAnnexes } from "./sauvegardes-annexes.js";
 import {
   aGarder,
+  cheminValide,
   dateDuNom,
   estDuPoste,
-  estTexte,
   libelle,
   neContientRien,
   nomValide,
@@ -356,7 +356,7 @@ const Sauvegarde = {
     let commencee = false;
     try {
       const fichiers = await avecLHeritage((await this.contenu(nom)).filter(fichier => !estDuPoste(fichier.chemin))),
-        documents = fichiers.some(fichier => !estTexte(fichier.chemin)),
+        documents = fichiers.some(({ chemin }) => !cheminValide(chemin)), // même un texte, rangé dans « documents »
         avant = this.nom("avant-restauration_", new Date(heureDuDossier(await dossiersDeSauvegarde()))),
         numero = fichiers.find(fichier => fichier.chemin === FormatDossier.CHEMIN);
       if (numero && FormatDossier.plusRecent(FormatDossier.numero(String(numero.contenu))))

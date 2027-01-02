@@ -9,7 +9,7 @@ cantine, métiers) et suivre les élèves (résultats, appréciations, bilans de
 
 « Glacis – Ma classe » (appelé « Ma classe » jusqu'en novembre 2026) est conçu et développé par Franck VARAULT, enseignant de CP : conception pédagogique, choix des fonctionnalités, architecture, tests en classe et validation de chaque version. Le code a été écrit avec l'aide d'assistants de programmation par IA, sous sa direction.
 
-Version : dernière version stable : **6.2.1** (1er janvier 2027) ; **6.3 en préparation**.
+Version : dernière version stable : **6.2.1** (2 janvier 2027) ; **6.3 en préparation**.
 
 Un seul fichier (`Glacis.html`) à ouvrir dans Edge ou Chrome sur le PC de la classe relié au vidéoprojecteur, ou
 l'**application** « Glacis », pour Windows et pour Linux, qui affiche la même page. Il fonctionne **sans Internet** et sans rien installer sur le poste de la classe.
@@ -138,7 +138,7 @@ ordre alphabétique : il s'exécute dans l'ordre de ses `import`) ; chaque modul
 
 ## Construire et vérifier
 
-**Installer les outils, une fois** : Git, Python 3, Node.js (version « LTS ») et Chrome ou Edge (Firefox et Safari ne
+**Installer les outils, une fois** : Git, Python 3.12, Node.js 24 et Chrome ou Edge (Firefox et Safari ne
 savent pas relier un dossier). Puis, dans le dossier du dépôt :
 
 ```
@@ -216,4 +216,4 @@ présentation : [franckvarault.forge.apps.education.fr/glacis](https://franckvar
 - **Composants tiers** (pdf.js, police Glacis Lecture dérivée d'Andika, police Marelle, OpenMoji, base Lexique 3.83, données des cartes
   dont une table sous ODbL 1.0, Tauri et les bibliothèques Rust de l'application de bureau) : chacun sous sa propre
   licence, détaillée dans `vendor/LICENCES.md` ; textes complets dans Réglages › À propos › Licences des composants
-  (et, pour l'application Windows, dans `tauri/src-tauri/licences/licences-rust.txt`, écrit par cargo-about).
+  (et, pour l'application de bureau, dans `tauri/src-tauri/licences/`, une liste par système, écrites par cargo-about).

@@ -3,7 +3,7 @@
    Couche : fonctions (tableaux/). Sorti de operations-posees.js sans rien changer ; du calcul seul, sans état.
    Données : aucune.
    Accroches : aucune. */
-import { ecrire, grille, lire, nombreCh, rang } from "./operations-posees-base.js";
+import { ecrire, grille, lire, nombreCh, rang, rang1 } from "./operations-posees-base.js";
 
 /** @typedef {import("./operations-posees-base.js").Nombre} Nombre */
 /** @typedef {import("./operations-posees-base.js").Feuille} Feuille */
@@ -33,7 +33,7 @@ function division(x, diviseur, { posees = true, decimales = 0 } = {}) {
   const Dtx = ecrire(x.valeur, x.k);
   let rangDepart = 1;
   while (rangDepart < total && +dig.slice(0, rangDepart).join("") < diviseur) rangDepart++;
-  if (+dig.slice(0, rangDepart).join("") < diviseur) return divisionPlusPetite(x, diviseur, dig.slice(0, reel), Dtx);
+  if (!decimal && x.valeur < diviseur) return divisionPlusPetite(x.valeur, diviseur);
   const debutQuotient = Math.min(rangDepart - 1, chiffresEntiers - 1); // position du premier chiffre du quotient
   const fin = dernierRangDuQuotient(dig, rangDepart, total, diviseur, reel, chiffresEntiers);
   const colonnesDonnees = Math.max(fin + 1, rangDepart),
@@ -79,16 +79,17 @@ function division(x, diviseur, { posees = true, decimales = 0 } = {}) {
   premierPartage(etat);
   return conclureDivision(etat, Dtx, partager(etat));
 }
-/** Le dividende est plus petit que le diviseur : quotient 0, le reste est le dividende, posé tel qu'il est écrit.
- *  @param {Nombre} x @param {number} diviseur @param {number[]} dig ses chiffres @param {string} Dtx @returns {PlanPose} */
-function divisionPlusPetite(x, diviseur, dig, Dtx) {
-  const nombreCols = dig.length + 1 + nombreCh(diviseur) + 1,
-    colonneQuotient = dig.length + 1,
+/** Division euclidienne d'un dividende plus petit que le diviseur : quotient 0, et le reste est le dividende.
+ *  (Au dixième ou plus loin, rien de particulier : le partage continue après la virgule.)
+ *  @param {number} dividende @param {number} diviseur @returns {PlanPose} */
+function divisionPlusPetite(dividende, diviseur) {
+  const chiffres = [...String(dividende)],
+    colonneQuotient = chiffres.length + 1,
+    nombreCols = colonneQuotient + nombreCh(diviseur) + 1,
     feuille = grille(nombreCols),
     ligneDonnee = feuille.ligne("n"),
     ligneQuotient = feuille.ligne("n");
-  dig.forEach((valeur, position) => feuille.pose(ligneDonnee, 1 + position, valeur, 0, "don"));
-  if (x.k) feuille.deco.push({ type: "virg", ligne: ligneDonnee, colonne: dig.length - x.k, et: 0 });
+  chiffres.forEach((valeur, position) => feuille.pose(ligneDonnee, 1 + position, valeur, 0, "don"));
   for (let indice = 0; indice < nombreCh(diviseur); indice++)
     feuille.pose(ligneDonnee, colonneQuotient + 1 + indice, String(diviseur)[indice], 0, "don dv");
   feuille.deco.push(
@@ -96,12 +97,12 @@ function divisionPlusPetite(x, diviseur, dig, Dtx) {
     { type: "hline", ligne: 0, colonneDebut: colonneQuotient, colonneFin: nombreCols - 1 }
   );
   const e = feuille.etape(
-    `${Dtx} est plus petit que ${diviseur} : dans ${Dtx}, il y a 0 fois ${diviseur}. Le quotient est 0 et le reste est ${Dtx}.`
+    `${dividende} est plus petit que ${diviseur} : dans ${dividende}, il y a 0 fois ${diviseur}. Le quotient est 0 et le reste est ${dividende}.`
   );
   feuille.pose(ligneQuotient, colonneQuotient + 1, "0", e, "quo", { saisie: true });
-  const egalite = `${Dtx} = (${diviseur} × 0) + ${Dtx}`;
+  const egalite = `${dividende} = (${diviseur} × 0) + ${dividende}`;
   feuille.etape(egalite + ".");
-  return { ...feuille, resultat: 0, k: 0, reste: x.valeur, titre: `${Dtx} ÷ ${diviseur}`, egalite };
+  return { ...feuille, resultat: 0, k: 0, reste: dividende, titre: `${dividende} ÷ ${diviseur}`, egalite };
 }
 /** Le rang du dividende où la division s'arrête : un reste nul une fois tous les chiffres écrits abaissés, sinon le
  *  dernier rang demandé. @param {number[]} dig @param {number} rangDepart @param {number} total @param {number} diviseur
@@ -144,10 +145,12 @@ function premierPartage(etat) {
     colonneDuDividende: colonneD,
     colonneDuQuotient: colonneQ,
   } = etat;
+  /** Le nombre que font les premiers chiffres du dividende (« 0,05 » : 5, et non « 005 »). @param {number} combien */
+  const premiers = combien => Number(dig.slice(0, combien).join(""));
   let phrase =
     rangDepart > 1
-      ? `Je cherche le premier nombre à partager : ${dig.slice(0, rangDepart - 1).join("")} est trop petit ` +
-        `(plus petit que ${diviseur}), je prends ${dig.slice(0, rangDepart).join("")}${nomPart(etat, rangDepart - 1)}.`
+      ? `Je cherche le premier nombre à partager : ${premiers(rangDepart - 1)} est trop petit ` +
+        `(plus petit que ${diviseur}), je prends ${premiers(rangDepart)}${nomPart(etat, rangDepart - 1)}.`
       : `Je commence par ${dig[0]} ${rang(chiffresEntiers - 1)} : dans ${dig[0]}, il y a au moins une fois ${diviseur}.`;
   const etapeDebut = feuille.etapes.length + 1;
   for (let position = reel; position < rangDepart; position++) ajouterZero(etat, position, etapeDebut);
@@ -308,7 +311,11 @@ function conclureDivision({ feuille, x, diviseur, chiffresEntiers, fin, decimal 
       ["à l'unité", "au dixième", "au centième", "au millième"][decimalesQuotient] ||
       `à ${decimalesQuotient} décimales`;
     egalite = `${Dtx} ÷ ${diviseur} ≈ ${qtx}`;
-    fini = `Je m'arrête ${pres} : le reste n'est pas nul, le quotient est une valeur approchée ${pres}. ${egalite}.`;
+    // que des zéros au quotient (« 1 ÷ 20 » au dixième) : on dit pourquoi, et qu'on n'a pas fini
+    fini = quotientEntier
+      ? `Je m'arrête ${pres} : le reste n'est pas nul, le quotient est une valeur approchée ${pres}. ${egalite}.`
+      : `Je m'arrête ${pres} : le quotient est plus petit qu'un ${rang1(-decimalesQuotient)}. ` +
+        `Il faudrait continuer pour trouver un chiffre différent de 0. ${egalite}.`;
   }
   feuille.etape(fini);
   /** @type {TraitVertical} */ (feuille.deco.find(decoration => decoration.type === "vline")).ligneFin =

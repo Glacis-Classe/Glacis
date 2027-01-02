@@ -25,7 +25,7 @@ import { Zip } from "../coeur/zip.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { EDT_XLSX } from "./edt-excel-lecture.js";
 import { EDT_COULEURS, EDT_JOURS, EdtXlsx } from "./edt-excel.js";
-import { EdtDonnees, trierPlan, typesActivites } from "./edt-modele.js";
+import { EdtDonnees, matieresDeGlacis, trierPlan, typesActivites } from "./edt-modele.js";
 import { adapterLesListes, ecrireCaseAvec, ecrireCaseXlsx, remplirFeuille, XL_NS } from "./feuilles-excel-edt.js";
 import { pictogrammeChoisi } from "./pictogramme-du-creneau.js";
 import { choixDePresence, presenceEnTexte } from "./presence-en-texte.js";
@@ -420,7 +420,7 @@ EdtXlsx.declarerPartie(
         Object.entries(EDT_COULEURS).find(([, x]) => x === String(couleurNom).toLowerCase())?.[0] || couleurNom;
       const types = Object.entries(typesActivite).map(([cle, typeInfo]) => ({
         type: typeInfo.nom,
-        couleur: e.types?.[cle]?.couleur ? nomCouleur(e.types[cle].couleur) : "",
+        couleur: nomCouleur((e.types?.[cle] ?? matieresDeGlacis()[cle])?.couleur ?? ""),
         icone: typeInfo.icone,
       }));
       return { semaine, variantes, types };

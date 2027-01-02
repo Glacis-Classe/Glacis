@@ -5,7 +5,7 @@ fabriquer. Le paquet devient ensuite les fichiers de la Release GitHub de la ver
     fiche.json                       la fiche de la version : numéro, date, titre, notes, taille et empreinte de la page
     latest.json                      la fiche de l'application (signatures écrites par outils/signer-appli.py)
     Glacis_<version>_x64-setup.exe   l'installateur Windows (« -essai » à la fin du nom pour une pré-version)
-    Glacis_<version>_amd64.deb       le paquet Linux Debian, Ubuntu, Zorin OS (s'il est donné)
+    Glacis_<version>_amd64.deb       le paquet Linux Debian, Ubuntu, Zorin OS (sauf version « sans paquet Linux »)
     essayer.zip                      la version en ligne et ses aperçus
 
     python site/outils/paquet.py --installateur <exe> [--deb <deb>] --essayer dist/en-ligne
@@ -13,6 +13,8 @@ fabriquer. Le paquet devient ensuite les fichiers de la Release GitHub de la ver
 
 Le numéro vient de src/coeur/version.js ; la page doit porter ce numéro (balise glacis-version) et être l'édition
 Classe. Les notes viennent de site/notes/<version>.md : une ligne « # Titre », puis un paragraphe par note.
+Publier sans Linux, en secours : une note qui commence par « Sans paquet Linux : » le décide et le dit aux lecteurs. Les
+ordinateurs Linux gardent alors leur version, et rien ne leur est proposé. Un .deb absent sans cette note est refusé.
 Une pré-version (6.1.0-beta.1, 6.1.0-rc.1) part sur le canal d'essai, une version sans suffixe sur le canal stable.
 """
 
@@ -24,6 +26,7 @@ SITE = Path(__file__).resolve().parent.parent
 RACINE = SITE.parent
 VERSION_JS = re.compile(r'VERSION_APPLI = "([0-9A-Za-z.+-]+)"')
 EN_LIGNE = "https://glacis-classe.fr"
+NOTE_SANS_LINUX = re.compile(r"[*\s]*Sans paquet Linux[*\s]*:")  # gras et espace insécable compris
 
 
 def version_du_code():
@@ -45,6 +48,21 @@ def lire_notes(version):
     if not notes:
         sys.exit(f"{chemin.name} : aucune note sous le titre")
     return titre, notes
+
+
+def sans_linux(notes):
+    """Vrai si une note annonce que la version sort sans paquet Linux (voir l'en-tête)."""
+    return any(NOTE_SANS_LINUX.match(note) for note in notes)
+
+
+def controler_linux(notes, deb):
+    """Le paquet Linux est là, ou les notes disent qu'il n'y en a pas : jamais l'un et l'autre, jamais aucun des deux."""
+    if bool(deb) == sans_linux(notes):
+        sys.exit(
+            "les notes annoncent « Sans paquet Linux : … », mais un .deb est donné"
+            if deb
+            else "pas de .deb : le fabriquer, ou l'annoncer par une note « Sans paquet Linux : … »"
+        )
 
 
 def controler_page(page, version, publication):
@@ -103,6 +121,7 @@ def main():
     version = version_du_code()
     canal = canal_de(version)
     titre, notes = lire_notes(version)
+    controler_linux(notes, arguments.deb)
     page = Path(arguments.page).read_bytes()
     controler_page(page, version, "classe")
     # plateforme de latest.json → fichier fabriqué ; l'installateur Windows est toujours là

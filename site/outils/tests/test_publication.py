@@ -85,6 +85,25 @@ class Noms(unittest.TestCase):
         self.assertTrue(notes)
 
 
+class SansLinux(unittest.TestCase):
+    NOTES = ["Numération. La palette ne cache plus rien.", "Sans paquet Linux : il suivra avec la prochaine version."]
+
+    def test_annonce_par_une_note(self):
+        """Seule une note qui commence par ces mots compte : parler de Linux ne suffit pas."""
+        self.assertTrue(paquet.sans_linux(self.NOTES))
+        for ecriture in ("Sans paquet Linux\N{NO-BREAK SPACE}: il suivra.", "**Sans paquet Linux :** il suivra."):
+            self.assertTrue(paquet.sans_linux([ecriture]), ecriture)
+        self.assertFalse(paquet.sans_linux(["Linux. Une version sans paquet Linux : plus jamais."]))
+
+    def test_un_deb_absent_s_annonce(self):
+        """Sans .deb et sans note, ou avec les deux, rien ne part."""
+        paquet.controler_linux(self.NOTES, None)
+        paquet.controler_linux(self.NOTES[:1], "Glacis_6.2.2_amd64.deb")
+        for notes, deb in ((self.NOTES[:1], None), (self.NOTES, "Glacis_6.2.2_amd64.deb")):
+            with self.subTest(deb=deb), self.assertRaises(SystemExit):
+                paquet.controler_linux(notes, deb)
+
+
 class Rangement(unittest.TestCase):
     def setUp(self):
         """site/ de test dans un dossier temporaire (assembler.SITE remplacé le temps du test)."""
@@ -239,6 +258,27 @@ class Choix(unittest.TestCase):
         self.assertTrue(releases.ETIQUETTE.match("v6.1.0-beta.1"))
         self.assertFalse(releases.ETIQUETTE.match("6.1.0"))
         self.assertFalse(releases.ETIQUETTE.match("v6.1"))
+
+    def test_retirer_une_version(self):
+        """La Release retirée redevient un brouillon : la stable d'avant reprend sa place, et une relance ne change rien."""
+        publiees = {"v6.2.1": False, "v6.2.2": False, "v6.3.0-beta.1": False}
+
+        def faux_gh(*arguments):
+            """GitHub en mémoire : la liste des Releases, et le passage en brouillon."""
+            if arguments[0] == "api":
+                return json.dumps([{"tag_name": nom, "draft": brouillon} for nom, brouillon in publiees.items()])
+            publiees[arguments[2]] = "--draft=true" in arguments
+            return ""
+
+        with mock.patch.object(releases, "gh", faux_gh), redirect_stdout(StringIO()):
+            releases.retirer("o/n", "6.2.2")
+            releases.retirer("o/n", "6.2.2")
+            choix = releases.choisir(releases.versions_du_depot("o/n"))
+            self.assertEqual(choix, {"stable": "6.2.1", "essai": "6.3.0-beta.1"})
+            for refusee in ("6.2.1", "6.9.9"):  # la seule stable qui reste ; une version inconnue
+                with self.subTest(refusee), self.assertRaises(SystemExit):
+                    releases.retirer("o/n", refusee)
+        self.assertEqual(publiees, {"v6.2.1": False, "v6.2.2": True, "v6.3.0-beta.1": False})
 
 
 if __name__ == "__main__":

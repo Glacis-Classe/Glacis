@@ -3,7 +3,8 @@
 //   cd build/geo && npm install && node donnees.mjs && node notices.mjs
 // Sources : Natural Earth (domaine public) via world-atlas, datamaps (MIT), world-countries (ODbL : la table des pays
 // qui en est tirée reste sous ODbL), capitales de Natural Earth (domaine public, capitales.mjs). Fleuves, reliefs, villes et mers : tracés
-// simplifiés écrits ici. Mentions et licences complètes : vendor/geo/LICENCES.txt (notices.mjs).
+// simplifiés écrits ici. Ce que la France reconnaît (Crimée, Chypre, Somalie), la Guyane et la limite de l'Europe en Russie : écrits
+// ici aussi, appliqués aux frontières de Natural Earth. Mentions et licences complètes : vendor/geo/LICENCES.txt (notices.mjs).
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -11,6 +12,7 @@ import path from "node:path";
 const require = createRequire(import.meta.url),
   ICI = path.dirname(new URL(import.meta.url).pathname),
   PAQUETS = path.join(ICI, "node_modules");
+const topojson = require("topojson-client");
 const SORTIE = path.join(ICI, "..", "..", "vendor", "geo", "cartes.json");
 const mapshaper = (...arguments_) =>
   execFileSync(path.join(PAQUETS, ".bin", "mapshaper"), arguments_, { stdio: "pipe" });
@@ -32,18 +34,93 @@ function continent(pays) {
   if (pays.region !== "Americas") return CONTINENT_PAR_REGION[pays.region] ?? "";
   return pays.subregion === "South America" ? "amerique-sud" : "amerique-nord";
 }
+/* Les pays que world-countries nomme autrement que la liste française officielle (Commission nationale de toponymie, 2026). */
+const NOMS_CORRIGES = {
+  ALA: "Îles Åland",
+  ESH: "Sahara occidental",
+  KGZ: "Kirghizstan",
+  SAU: "Arabie saoudite",
+  SUR: "Suriname",
+  SWZ: "Eswatini",
+};
 const NOMS_MANQUANTS = {
   Kosovo: ["Kosovo", "europe", "XKX"],
-  "N. Cyprus": ["Chypre du Nord", "asie", "CYN"],
-  Somaliland: ["Somaliland", "afrique", "SOL"],
+  Guyane: ["Guyane", "amerique-sud", "GUF"],
   "W. Sahara": ["Sahara occidental", "afrique", "ESH"],
 };
 let EUROPE_EN_COURS = null;
 /** Ce que la carte garde d'un pays : son nom français (n), son continent (k) et son code (i). */
 function proprietesDuPays(pays, manquant, forme) {
-  if (pays) return { n: pays.translations.fra.common, k: continent(pays), i: pays.cca3 };
+  if (pays) return { n: NOMS_CORRIGES[pays.cca3] || pays.translations.fra.common, k: continent(pays), i: pays.cca3 };
   if (manquant) return { n: manquant[0], k: manquant[1], i: manquant[2] };
   return { n: forme.properties?.name || "", k: "", i: "" };
+}
+/* ---------- territoires : ce que la France reconnaît, et la Guyane ---------- */
+const RUSSIE = "643",
+  UKRAINE = "804",
+  FRANCE = "250",
+  CHYPRE = "196",
+  SOMALIE = "706",
+  CRIMEE = [34.2, 45.3],
+  GUYANE = [-53, 4];
+/** Une forme qui n'a qu'un des polygones d'une autre. */
+const unPolygone = (forme, rang) => ({ ...forme, type: "MultiPolygon", arcs: [forme.arcs[rang]] });
+/** Réunit ces formes en une seule, qui garde le nom et le numéro de la première. */
+function reunir(topologie, [premiere, ...autres]) {
+  const { type, arcs } = topojson.mergeArcs(topologie, [premiere, ...autres]);
+  Object.assign(premiere, { type, arcs });
+}
+/** Retire d'un pays le polygone dont la boîte contient ce point, et le rend ; une erreur s'il n'y en a pas un et un seul. */
+function detacher(topologie, pays, [longitude, latitude]) {
+  const trouves = pays.arcs
+    .map((_, rang) => rang)
+    .filter(rang => {
+      const contour = topojson.feature(topologie, unPolygone(pays, rang)).geometry.coordinates[0][0],
+        [longitudes, latitudes] = [0, 1].map(axe => contour.map(point => point[axe])),
+        [ouest, est, sud, nord] = [longitudes, latitudes].flatMap(liste => [Math.min(...liste), Math.max(...liste)]);
+      return est - ouest < 20 && longitude > ouest && longitude < est && latitude > sud && latitude < nord;
+    });
+  if (trouves.length !== 1) throw new Error(`${trouves.length} polygones au point ${longitude}, ${latitude}`);
+  const detache = unPolygone(pays, trouves[0]);
+  pays.arcs = pays.arcs.filter((_, rang) => rang !== trouves[0]);
+  return detache;
+}
+/** Rend la Crimée à l'Ukraine, le nord de Chypre à Chypre et le Somaliland à la Somalie (Natural Earth dessine qui tient le
+ *  terrain) ; sépare la Guyane du reste de la France, pour la ranger en Amérique du Sud. */
+function corrigerLesTerritoires(topologie) {
+  const { geometries } = topologie.objects.countries,
+    numero = code => geometries.find(forme => String(+forme.id) === code),
+    nomme = nom => geometries.find(forme => forme.properties.name === nom);
+  reunir(topologie, [numero(UKRAINE), detacher(topologie, numero(RUSSIE), CRIMEE)]);
+  const absorbes = [
+    [numero(CHYPRE), nomme("N. Cyprus")],
+    [numero(SOMALIE), nomme("Somaliland")],
+  ].filter(([pays, partie]) => pays && partie);
+  for (const paire of absorbes) reunir(topologie, paire);
+  topologie.objects.countries.geometries = geometries.filter(forme => !absorbes.some(([, partie]) => partie === forme));
+}
+/** Sépare la Guyane du reste de la France (fond du monde). */
+function separerLaGuyane(topologie) {
+  const { geometries } = topologie.objects.countries,
+    france = geometries.find(forme => String(+forme.id) === FRANCE);
+  geometries.push({ ...detacher(topologie, france, GUYANE), id: undefined, properties: { name: "Guyane" } });
+}
+/** Ajoute au fond du monde la couche « continents », faite des mêmes tracés que les pays : une forme par continent. La Russie y
+ *  est coupée en deux, le long de l'Oural. */
+function ajouterLesContinents(topologie, russieDEurope, russieDAsie) {
+  for (const forme of russieDEurope) detacher(topologie, forme, CRIMEE); // déjà avec l'Ukraine
+  const parContinent = { europe: [...russieDEurope], asie: [...russieDAsie] };
+  for (const forme of topologie.objects.countries.geometries)
+    if (forme.properties.k && forme.properties.i !== "RUS") (parContinent[forme.properties.k] ??= []).push(forme);
+  topologie.objects.continents = {
+    type: "GeometryCollection",
+    geometries: Object.keys(CONTINENTS)
+      .filter(continent => parContinent[continent])
+      .map(continent => ({
+        ...topojson.mergeArcs(topologie, parContinent[continent]),
+        properties: { k: continent },
+      })),
+  };
 }
 /** Renomme les propriétés des pays d'un fond et n'y garde que la couche « objet ». */
 function nommer(topo, objet) {
@@ -52,7 +129,7 @@ function nommer(topo, objet) {
       manquant = NOMS_MANQUANTS[forme.properties?.name];
     forme.properties = proprietesDuPays(pays, manquant, forme);
     if (forme.properties.i === "RUS")
-      forme.properties.k = objet === "countries" && topo === EUROPE_EN_COURS ? "europe" : "asie"; // Russie : en Europe sur la carte d'Europe, en Asie sur le monde
+      forme.properties.k = objet === "countries" && topo === EUROPE_EN_COURS ? "europe" : "asie"; // le pays entier : en Europe sur la carte d'Europe, en Asie sur celle de l'Asie
     if (forme.properties.i === "TUR") forme.properties.k = "asie";
     delete forme.id;
   }
@@ -72,8 +149,7 @@ const CAP_FR = {
   Nicosia: "Nicosie",
   Brussels: "Bruxelles",
   Bern: "Berne",
-  Kiev: "Kiev",
-  Kyiv: "Kiev",
+  Kyiv: "Kyiv",
   Moscow: "Moscou",
   "Andorra la Vella": "Andorre-la-Vieille",
   "Vatican City": "Vatican",
@@ -212,7 +288,6 @@ const CAP_FR = {
   Kampala: "Kampala",
   Kigali: "Kigali",
   Gitega: "Gitega",
-  Bujumbura: "Bujumbura",
   Lilongwe: "Lilongwe",
   Gaborone: "Gaborone",
   Windhoek: "Windhoek",
@@ -229,7 +304,7 @@ const CAP_FR = {
   Bissau: "Bissau",
   Asmara: "Asmara",
   Juba: "Djouba",
-  Malabo: "Malabo",
+  "Ciudad de la Paz": "Ciudad de la Paz",
   Naypyidaw: "Naypyidaw",
   "Phnom Penh": "Phnom Penh",
   Vientiane: "Vientiane",
@@ -255,10 +330,18 @@ const CAPITALE_CHOISIE = {
   ZAF: "Pretoria",
   TZA: "Dodoma",
 };
+/* Les capitales que Natural Earth 5.1.2 n'a pas, ou plus : Gitega depuis 2019, Ciudad de la Paz depuis le 2 janvier 2026, et
+   Djouba, oubliée. */
+const CAPITALES_AJOUTEES = {
+  BDI: { nom: "Gitega", lon: 29.92, lat: -3.43 },
+  GNQ: { nom: "Ciudad de la Paz", lon: 10.82, lat: 1.59 },
+  SSD: { nom: "Juba", lon: 31.58, lat: 4.85 },
+};
 const NATURAL_EARTH = lire(path.join(ICI, "capitales-natural-earth.json")).capitales;
 
 /** La capitale d'un pays chez Natural Earth (lieu choisi par CAPITALE_CHOISIE, sinon la seule capitale principale). */
 function capitaleDe(pays) {
+  if (CAPITALES_AJOUTEES[pays.cca3]) return CAPITALES_AJOUTEES[pays.cca3];
   const lieux = NATURAL_EARTH.filter(lieu => lieu.pays === pays.cca3 || lieu.iso2 === pays.cca2);
   if (CAPITALE_CHOISIE[pays.cca3]) return lieux.find(lieu => lieu.nom === CAPITALE_CHOISIE[pays.cca3]);
   const principales = lieux.filter(lieu => lieu.principale);
@@ -268,12 +351,19 @@ function capitaleDe(pays) {
 }
 
 const caps = {};
+/** Retient la capitale d'un pays, sous le code de la carte. */
+const retenir = (code, lieu) =>
+  (caps[code] = [CAP_FR[lieu.nom] || lieu.nom, +lieu.lon.toFixed(2), +lieu.lat.toFixed(2)]);
 for (const pays of PAYS) {
   if (!pays.independent || SANS_CAPITALE.has(pays.cca3)) continue;
   const lieu = capitaleDe(pays);
-  if (!lieu) continue;
-  caps[pays.cca3] = [CAP_FR[lieu.nom] || lieu.nom, +lieu.lon.toFixed(2), +lieu.lat.toFixed(2)];
+  if (lieu) retenir(pays.cca3, lieu);
 }
+/* le Kosovo, que la France reconnaît, a un autre code chez Natural Earth et n'a pas de numéro chez world-countries */
+retenir(
+  "XKX",
+  NATURAL_EARTH.find(lieu => lieu.pays === "KOS")
+);
 
 /* ---------- France : départements (datamaps, Natural Earth), régions par fusion ---------- */
 const DEP = {
@@ -428,36 +518,88 @@ for (const forme of fra.objects.fra.geometries) {
 fra.objects = { dep: fra.objects.fra };
 
 /* ---------- monde (1:110 M) et Europe (1:50 M, découpée) ---------- */
-mapshaper(
-  path.join(PAQUETS, "world-atlas", "countries-110m.json"),
-  "-o",
-  "format=topojson",
-  "quantization=8000",
-  "/tmp/monde.json"
-);
-/* La Russie franchit l'antiméridien (anneau de -180 à 180) : avant un découpage « à plat », on ramène la Tchoukotka
-   au-delà de 180°, sinon mapshaper fabrique une bande parasite et perd la côte arctique. */
-{
-  const T50 = lire(path.join(PAQUETS, "world-atlas", "countries-50m.json")),
-    topo = require("topojson-client");
-  const collection = topo.feature(T50, T50.objects.countries);
-  // un anneau qui franchit l'antiméridien est ramené d'un seul côté
-  const recoller = anneau => {
-    const longitudes = anneau.map(point => point[0]);
-    return Math.max(...longitudes) - Math.min(...longitudes) > 180
-      ? anneau.map(([x, y]) => [x < 0 ? x + 360 : x, y])
-      : anneau;
-  };
+/* L'Europe s'arrête à l'Oural : à l'ouest de cette ligne (la crête, puis la frontière du Kazakhstan), la Russie est en Europe.
+   La ligne laisse à l'ouest la Nouvelle-Zemble, à l'est la presqu'île de Yamal. */
+const EUROPE_JUSQU_A_L_OURAL = [
+  [75, 83],
+  [72, 77],
+  [64.5, 73],
+  [65.5, 70.5],
+  [66.2, 68.5],
+  [65.5, 67.5],
+  [62.5, 66],
+  [60, 65],
+  [59.2, 62],
+  [59.5, 60],
+  [59, 58],
+  [60, 56.5],
+  [59, 55],
+  [58.7, 53],
+  [58.6, 51],
+  [58.6, 38],
+  [10, 38],
+  [10, 83],
+];
+/** Ramène d'un seul côté un anneau qui franchit l'antiméridien (la Tchoukotka passe au-delà de 180°) : sans cela, un découpage
+ *  « à plat » fabrique une bande parasite et perd la côte arctique, et une petite île devient le globe entier sauf elle. */
+function recoller(anneau) {
+  const longitudes = anneau.map(point => point[0]);
+  return Math.max(...longitudes) - Math.min(...longitudes) > 180
+    ? anneau.map(([x, y]) => [x < 0 ? x + 360 : x, y])
+    : anneau;
+}
+/** Écrit les pays de world-atlas en GeoJSON, chaque anneau d'un seul côté de l'antiméridien. L'Antarctique fait le tour du pôle :
+ *  il reste comme il est. */
+function paysRecolles(fichier, sortie) {
+  const topologie = lire(path.join(PAQUETS, "world-atlas", fichier)),
+    collection = topojson.feature(topologie, topologie.objects.countries);
   collection.features.forEach(entite => {
     const forme = entite.geometry;
     if (!forme) return;
     entite.properties = { ...entite.properties, wid: entite.id };
+    if (entite.properties.name === "Antarctica") return;
     if (forme.type === "Polygon") forme.coordinates = forme.coordinates.map(recoller);
     else if (forme.type === "MultiPolygon")
       forme.coordinates = forme.coordinates.map(polygone => polygone.map(recoller));
   });
-  writeFileSync("/tmp/pays50.json", JSON.stringify(collection));
+  writeFileSync(sortie, JSON.stringify(collection));
 }
+/** Remet à chaque pays le numéro que mapshaper a gardé parmi ses propriétés. */
+function remettreLesNumeros(topologie) {
+  for (const objet of Object.values(topologie.objects))
+    for (const forme of objet.geometries) forme.id = forme.properties?.wid;
+  return topologie;
+}
+paysRecolles("countries-110m.json", "/tmp/pays110.json");
+paysRecolles("countries-50m.json", "/tmp/pays50.json");
+writeFileSync(
+  "/tmp/oural.json",
+  JSON.stringify({ type: "Polygon", coordinates: [[...EUROPE_JUSQU_A_L_OURAL, EUROPE_JUSQU_A_L_OURAL[0]]] })
+);
+mapshaper(
+  "/tmp/pays110.json",
+  "-rename-layers",
+  "countries",
+  "-filter",
+  `wid === "${RUSSIE}"`,
+  "+",
+  "name=russieDEurope",
+  "-filter",
+  "true",
+  "+",
+  "name=russieDAsie",
+  "-clip",
+  "/tmp/oural.json",
+  "target=russieDEurope",
+  "-erase",
+  "/tmp/oural.json",
+  "target=russieDAsie",
+  "-o",
+  "format=topojson",
+  "quantization=8500",
+  "target=*",
+  "/tmp/monde.json"
+);
 mapshaper(
   "/tmp/pays50.json",
   "-rename-layers",
@@ -472,13 +614,15 @@ mapshaper(
   "quantization=10000",
   "/tmp/europe.json"
 );
-const monde = nommer(lire("/tmp/monde.json"), "countries"),
-  europeT = lire("/tmp/europe.json");
+const mondeT = remettreLesNumeros(lire("/tmp/monde.json")),
+  europeT = remettreLesNumeros(lire("/tmp/europe.json")),
+  { russieDEurope, russieDAsie } = mondeT.objects;
 EUROPE_EN_COURS = europeT;
-europeT.objects.countries.geometries.forEach(forme => {
-  forme.id = forme.properties?.wid;
-});
-const europe = nommer(europeT, "countries");
+corrigerLesTerritoires(mondeT);
+corrigerLesTerritoires(europeT);
+separerLaGuyane(mondeT);
+const monde = nommer(mondeT, "countries"),
+  europe = nommer(europeT, "countries");
 
 /* ---------- tracés simplifiés (longitude, latitude) ---------- */
 const FLEUVES_FR = {
@@ -741,6 +885,7 @@ const CONTINENTS = {
   oceanie: "Océanie",
   antarctique: "Antarctique",
 };
+ajouterLesContinents(monde, russieDEurope.geometries, russieDAsie.geometries);
 const arrondir = points => points.map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]);
 const sortie = {
   france: fra,

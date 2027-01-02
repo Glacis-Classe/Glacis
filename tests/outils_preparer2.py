@@ -175,8 +175,66 @@ async def verifier_compteurs(page):
       return g.coordinates.some(p => { const xs = p[0].map(c => c[0]), ys = p[0].map(c => c[1]); return Math.max(...xs) - Math.min(...xs) > 80 && Math.max(...ys) - Math.min(...ys) < 5; }); }); }"""
     )
     verifier(not bande, "bande parasite sur la carte d'Europe")
+    await verifier_lieux_des_cartes(page)
     await page.evaluate("Cartes.regler(x => { x.fond = 'france-regions'; x.mode = 'muette'; x.numeros = false; })")
     await page.wait_for_timeout(400)
+
+
+# Sur chaque fond, à qui appartient un lieu : None en pleine mer, « décor » dans un pays gris, sinon le nom de la zone.
+LIEUX_DES_CARTES = [
+    (
+        "monde",
+        "",
+        [(-30, 30, None), (80, -10, None), (37.6, 55.7, "Europe"), (82.9, 55, "Asie"), (-53, 4, "Amérique du Sud")],
+    ),
+    ("monde", "", [(34.2, 45.2, "Europe"), (170, 65.5, "Asie"), (-80, 40, "Amérique du Nord"), (20, -80, "décor")]),
+    ("europe", "", [(-15, 45, None), (34.2, 45.2, "Ukraine"), (37.6, 55.7, "Russie"), (33.5, 35.3, "Chypre")]),
+    (
+        "continent",
+        "asie",
+        [(65, 10, None), (150, 30, None), (170, 65.5, "Russie"), (105, 35, "Chine"), (34.2, 45.2, "décor")],
+    ),
+    ("continent", "oceanie", [(160, -38, None), (120, -45, None), (135, -25, "Australie"), (178, -17.8, "Fidji")]),
+    (
+        "continent",
+        "afrique",
+        [(0, -10, None), (45, 10, "Somalie"), (31.4, -26.5, "Eswatini"), (31, 7, "Soudan du Sud")],
+    ),
+    ("continent", "amerique-nord", [(-50, 40, None), (-100, 60, "Canada")]),
+    ("continent", "amerique-sud", [(-90, -30, None), (-53, 4, "Guyane"), (-50, -10, "Brésil")]),
+]
+
+
+async def verifier_lieux_des_cartes(page):
+    """Vérifie que chaque fond a la mer et les pays à leur place, et les noms et capitales d'aujourd'hui."""
+    for fond, continent, lieux in LIEUX_DES_CARTES:
+        for longitude, latitude, attendu in lieux:
+            trouve = await page.evaluate(
+                """([fond, continent, lieu]) => { const modele = {...Cartes.modele(), fond, continent};
+                Cartes.carte(modele, 277, 190, {noms: false, numeros: false}); // place la projection
+                const couches = Cartes.couchesGeo(modele), tracer = Geo.geoPath(Cartes.proj), [x, y] = Cartes.proj(lieu),
+                  feuille = document.createElement('canvas').getContext('2d'),
+                  couvre = forme => feuille.isPointInPath(new Path2D(tracer(forme) || ''), x, y),
+                  zones = couches.zones.filter(zone => couvre(zone.geo)).map(zone => zone.n);
+                return zones.join(' et ') || (couches.contexte.some(couvre) ? 'décor' : null); }""",
+                [fond, continent, [longitude, latitude]],
+            )
+            verifier(
+                trouve == attendu, f"carte {fond} {continent}, {longitude} {latitude} : {trouve}, attendu {attendu}"
+            )
+    capitales = await page.evaluate("['UKR', 'BDI', 'GNQ', 'SSD', 'XKX'].map(code => Cartes.D().capitales[code]?.[0])")
+    verifier(
+        capitales == ["Kyiv", "Gitega", "Ciudad de la Paz", "Djouba", "Pristina"],
+        f"capitales : {capitales}",
+    )
+    noms = await page.evaluate(
+        "['monde', 'europe'].flatMap(fond => Cartes.D()[fond].objects.countries.geometries.map(pays => pays.properties.n))"
+    )
+    verifier(
+        not {"Somaliland", "Chypre du Nord", "Swaziland", "Surinam", "Arabie Saoudite", "Ahvenanmaa"} & set(noms)
+        and {"Guyane", "Suriname", "Arabie saoudite", "Kirghizstan"} <= set(noms),
+        "un nom périmé ou mal écrit, ou d'un État que la France ne reconnaît pas",
+    )
 
 
 async def verifier_rouage_de_preparer(navigateur, page, errs, donnees):

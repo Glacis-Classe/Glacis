@@ -123,6 +123,9 @@ Comprendre, utiliser et produire une suite d'instructions qui codent un déplace
 # maths | Organisation et gestion de données
 Produire un tableau ou un diagramme en barres pour présenter des données recueillies.
 Lire et interpréter les données d'un diagramme en barres ou d'un tableau à double entrée.
+# maths | Nombres entiers (jusqu'à 1 000)
+Faire le lien entre le rang d'un objet dans une liste et le nombre d'éléments qui le précèdent.
+Utiliser les nombres ordinaux dans l'étude de suites de symboles, de lettres ou de nombres.
 # qlm | Sciences — Matière, mesures, électricité
 Mesurer les masses des objets avec une balance, les comparer et les classer.
 Observer le changement d'état de l'eau (solidification, fusion) et sa réversibilité.

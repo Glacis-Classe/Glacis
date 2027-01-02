@@ -1,0 +1,52 @@
+/* Ce qui s'observe au lieu de se noter (observations.js) : la case datée de la maternelle dans la grille « Évaluer », et la liste des
+   séances de vie affective. */
+.resultatsGrille.sansNote .resultatsColonneSynthese,
+.resultatsGrille.sansNote .resultatsPourTous {
+  display: none; /* rien n'est noté : ni réussite, ni niveau, ni « A pour tous » */
+}
+.resultatsCellule[data-observee] {
+  min-width: 4.4rem;
+  padding: 0.1rem 0.2rem;
+  line-height: 1.15;
+}
+.observationJour {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: max(0.82rem, 13px);
+  white-space: nowrap;
+}
+.observationJour svg {
+  margin-left: 0.2rem;
+  color: var(--rf-sel);
+}
+.resultatsObservationEcrite {
+  display: block;
+  color: var(--muted);
+  font-size: max(0.85rem, 13px);
+}
+.resultatsNotesDAvant {
+  display: block;
+  padding: 0.1rem 0;
+}
+.resultatsSeances {
+  padding: 0.8rem 1rem;
+}
+.resultatsSeancesTableau {
+  width: 100%;
+  border-collapse: collapse;
+}
+.resultatsSeancesTableau :is(th, td) {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+.resultatsSeancesTableau thead th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: max(0.88rem, 13px);
+}
+.resultatsSeanceFaite svg {
+  margin-right: 0.35rem;
+}

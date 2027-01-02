@@ -2,11 +2,14 @@
 Page : la police de lecture s'appelle « Glacis Lecture » (Andika réduite et renommée, comme le veut sa licence) et
 plus aucune règle @font-face ne porte le nom réservé « Andika » ; Réglages › À propos crédite d3-array, la mention ODbL
 de world-countries et la police dérivée ; le bloc « Licences des composants » montre, à la première ouverture, les
-textes complets intégrés à la construction (GPL de Glacis, OFL des deux polices, Apache de pdf.js, ISC/MIT et ODbL
-des cartes, OpenMoji). Application Windows (simulée) : Tauri crédité et le texte de la commande « licences_rust »
-ajouté après ceux de la page."""
+textes complets intégrés à la construction (GPL de Glacis, OFL des deux polices, Apache de pdf.js, décodeur OpenJPEG
+qu'il contient, ISC/MIT et ODbL des cartes, OpenMoji). Application Windows (simulée) : Tauri crédité et le texte de la
+commande « licences_rust » ajouté après ceux de la page. Coquille (fichiers lus, rien de compilé) : Windows et Linux
+installent et intègrent chacun la liste de leur système."""
 
 import asyncio
+import json
+from pathlib import Path
 from playwright.async_api import async_playwright
 from commun import url, lancer
 from appli_bureau import FAUX_TAURI, demarrer
@@ -56,6 +59,10 @@ async def page_seule(navigateur, erreurs):
         'Reserved Font Names "Andika" and "SIL"',
         "SIL OPEN FONT LICENSE Version 1.1",
         "Apache License",
+        "Universite catholique de Louvain",
+        "OpenJPEG (Mozilla Foundation)",
+        "Copyright (c) 2010-2014 Emscripten authors",
+        "Copyright © 2005-2020 Rich Felker",
         "d3-array 3.2.4",
         "d3-geo 3.1.1",
         "topojson-client 3.1.0",
@@ -91,9 +98,31 @@ async def application(navigateur, erreurs):
     await contexte.close()
 
 
+def listes_par_systeme():
+    """Vérifie que l'application de chaque système installe sa liste, sous le même nom, et l'intègre (src/lib.rs)."""
+    coquille = Path(__file__).resolve().parent.parent / "tauri" / "src-tauri"
+    communs, de_linux = (
+        json.loads((coquille / nom).read_text(encoding="utf-8"))["bundle"]["resources"]
+        for nom in ("tauri.conf.json", "tauri.linux.conf.json")
+    )
+    # Tauri fusionne les deux fichiers sous Linux ; une valeur « null » y retire la ligne du premier
+    sous_linux = {source: nom for source, nom in {**communs, **de_linux}.items() if nom is not None}
+    programme = (coquille / "src" / "lib.rs").read_text(encoding="utf-8")
+    for systeme, ressources, condition, liste in (
+        ("Windows", communs, 'not(target_os = "linux")', "licences/licences-rust.txt"),
+        ("Linux", sous_linux, 'target_os = "linux"', "licences/licences-rust-linux.txt"),
+    ):
+        assert ressources == {liste: "licences/licences-rust.txt"}, f"liste installée, {systeme} : {ressources}"
+        integree = f'#[cfg({condition})]\nconst LICENCES_RUST: &str = include_str!("../{liste}");'
+        assert integree in programme, f"liste intégrée à l'application {systeme}"
+        premiere_ligne = (coquille / liste).read_text(encoding="utf-8").split("\n", 1)[0]
+        assert f"application {systeme} " in premiere_ligne, f"liste de {systeme} : {premiere_ligne}"
+
+
 async def main():
     """Lance le navigateur, vérifie les licences dans la page puis dans l'application, et échoue si une erreur est rencontrée."""
     erreurs = []
+    listes_par_systeme()
     async with async_playwright() as playwright:
         navigateur = await lancer(playwright)
         try:

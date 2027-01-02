@@ -1,5 +1,5 @@
 /* Tirage au sort.
-   - tour équitable : chacun passe une fois avant que quelqu'un repasse
+   - tour équitable : chacun passe une fois avant que quelqu'un repasse ; en cours double, chaque niveau a le sien
    - absents exclus (réinitialisés chaque jour)
    - élèves « hors tirage » : jamais tirés au hasard, mais visibles parmi les autres ; clic droit ou appui long sur un
      prénom = « préparé » pour le prochain tirage (petit point discret)
@@ -90,9 +90,20 @@ const Tirage = {
     );
   },
   /* en cours double : tirer parmi tous ou parmi les élèves d'un niveau */
+  /** Le niveau parmi lequel on tire (null : toute la classe). @returns {?string} */
+  niveauTire() {
+    const { niveau } = this.etat();
+    return coursDouble() && niveau && niveauxClasse().includes(niveau) ? niveau : null;
+  },
+  /** Les élèves déjà passés qui le restent quand un nouveau tour commence : ceux des autres niveaux, quand on tire parmi
+   *  un seul. @param {string[]} passes @returns {string[]} */
+  passesGardes(passes) {
+    const niveau = this.niveauTire();
+    return niveau ? passes.filter(eleve => niveauDe(eleve) !== niveau) : [];
+  },
   /** Les boutons « Parmi tous / les CP / les CE1 » du cours double. @returns {string} HTML */
   parmiHtml() {
-    const niveauChoisi = this.etat().niveau || "tous";
+    const niveauChoisi = this.niveauTire() ?? "tous";
     const bouton = (/** @type {string} */ niveau) =>
       html`<button class="btn${niveauChoisi === niveau ? " on" : ""}" data-tirage-niveau="${niveau}">${niveau === "tous" ? "tous" : "les " + niveau}</button>`;
     return html`<div class="boutonsSegmentes">Parmi ${["tous", ...niveauxClasse()].map(bouton)}</div>`;
@@ -109,7 +120,7 @@ const Tirage = {
     Panneaux.capsule(
       /** @type {HTMLElement} */ (conteneur.closest(".panel")),
       html`<button class="btn actionPrincipale" id="btnTirer">${svg("de")}Tirer au sort</button><span class="filet"></span><button
-        type="button" class="boutonPictogramme" id="tirageNouveauTour" title="Nouveau tour : tout le monde peut repasser" aria-label="Nouveau tour">${svg("actualiser")}</button>`
+        type="button" class="boutonPictogramme" id="tirageNouveauTour">${svg("actualiser")}</button>`
     );
     conteneur.querySelectorAll("[data-nombre-tires]").forEach(
       element =>
@@ -129,19 +140,29 @@ const Tirage = {
           conteneur
             .querySelectorAll("[data-tirage-niveau]")
             .forEach(voisin => voisin.classList.toggle("on", voisin === element));
+          this.nommerLeNouveauTour();
           this.rendreTags();
         })
     );
     elementExige("#btnTirer").onclick = () => this.tirer();
     elementExige("#tirageNouveauTour").onclick = () => {
       const etat = this.etat();
-      etat.passes = [];
+      etat.passes = this.passesGardes(etat.passes);
       Store.set("tirage", etat);
       this.rendreTags();
     };
+    this.nommerLeNouveauTour();
     this.rendreNombre();
     this.dire("Qui va être choisi ?");
     this.rendreTags();
+  },
+  /** Le bouton « Nouveau tour » dit qui peut repasser : toute la classe, ou le niveau choisi. */
+  nommerLeNouveauTour() {
+    const niveau = this.niveauTire(),
+      nom = niveau ? `Nouveau tour : les ${niveau} peuvent repasser` : "Nouveau tour : tout le monde peut repasser",
+      bouton = elementExige("#tirageNouveauTour");
+    bouton.title = nom;
+    bouton.setAttribute("aria-label", nom);
   },
   /** Un message à la place des prénoms tirés ; dans une classe sans élèves, il le dit et propose d'en ajouter.
    *  @param {string} message */
@@ -211,14 +232,14 @@ const Tirage = {
   /** Marque chaque prénom affiché : hors du niveau choisi, absent, déjà passé dans ce tour, préparé. Les boutons restent
    *  en place : celui qu'on tient encore ne doit pas être remplacé sous le doigt. */
   marquerLesPrenoms() {
-    const { niveau, passes } = this.etat(),
-      parNiveau = coursDouble() && niveau && niveau !== "tous",
+    const { passes } = this.etat(),
+      niveau = this.niveauTire(),
       listeDesAbsents = absents();
     document.querySelectorAll("#tirageEleves .tag").forEach(bouton => {
       const nom = /** @type {string} */ (bouton.textContent),
         absent = listeDesAbsents.includes(nom),
         passe = passes.includes(nom);
-      bouton.classList.toggle("horsDuNiveau", !!parNiveau && niveauDe(nom) !== niveau);
+      bouton.classList.toggle("horsDuNiveau", !!niveau && niveauDe(nom) !== niveau);
       bouton.classList.toggle("absent", absent);
       bouton.classList.toggle("dejaPasse", passe);
       bouton.classList.toggle("prepare", this.prepare === nom);
@@ -245,7 +266,7 @@ const Tirage = {
     const etat = this.etat(),
       abs = absents(),
       hors = horsTirage();
-    const presents = duNiveau(eleves(), coursDouble() ? etat.niveau : null).filter(eleve => !abs.includes(eleve));
+    const presents = duNiveau(eleves(), this.niveauTire()).filter(eleve => !abs.includes(eleve));
     const eligibles = presents.filter(eleve => !hors.includes(eleve));
     const voulu = Math.min(etat.nombre || 1, presents.length);
     /** @type {string[]} */
@@ -256,9 +277,9 @@ const Tirage = {
     while (choix.length < voulu) {
       let pool = eligibles.filter(eleve => !passes.includes(eleve) && !choix.includes(eleve));
       if (!pool.length) {
-        passes = [...choix];
+        passes = [...new Set([...this.passesGardes(passes), ...choix])];
         pool = eligibles.filter(eleve => !choix.includes(eleve));
-      } // tout le monde est passé : nouveau tour
+      } // tout le monde est passé : nouveau tour (en cours double, du seul niveau choisi)
       if (!pool.length) break;
       choix.push(hasard(pool));
     }

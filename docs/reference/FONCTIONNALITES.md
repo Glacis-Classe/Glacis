@@ -248,7 +248,7 @@ rouage pour choisir les outils affichés. Code : `outils/*`, `coeur/fenetres.js`
 ## Résultats — `#vRes` (protégé par le code)
 
 - Compétences liées à la **banque des attendus PS → CM2** ou libres ; saisie **A / PA / NA / D / Abs** au clic ou au
-  clavier ; notation réglable (modèles LSU, acquis/en cours, feu tricolore, visages, lettres) ; note facultative.
+  clavier ; **« A pour tous »** : un bouton par compétence remplit ses cases vides, et s'annule ; en **maternelle**, une observation datée (phrase facultative) à la place du code ; en **vie affective**, la séance faite avec la classe ; notation réglable (modèles LSU, acquis/en cours, feu tricolore, visages, lettres) ; note facultative.
 - Bilans par discipline, par élève, par compétence ; groupes de besoin ; impression ; **classeur Excel lié** (les
   changements faits dans Excel sont repris ; une case vidée n'efface rien, la même case changée des deux côtés est à vérifier).
 - **Appréciations** (générale et par discipline), aux longueurs et aux périodes du **livret LSU** : brouillon d'après la

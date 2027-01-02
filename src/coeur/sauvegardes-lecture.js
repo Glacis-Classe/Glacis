@@ -126,7 +126,9 @@ const fichierLu = (chemin, octets, sha256) => ({
   sha256,
 });
 
-/** Tous les fichiers d'une sauvegarde ancienne, sans manifeste. @param {DossierDeLaClasse} dossier @param {string} [prefixe]
+/** Tous les fichiers d'une sauvegarde ancienne, sans manifeste. Rien n'y annonce les documents : seuls les textes de ce
+ *  dossier (.md, .json) sont admis ; un PDF ou une image, que rien ne promet intact, la fait refuser.
+ *  @param {DossierDeLaClasse} dossier @param {string} [prefixe]
  *  @returns {Promise<FichierSauvegarde[]>} */
 async function fichiersPresents(dossier, prefixe = "") {
   const fichiers = [];
@@ -135,7 +137,7 @@ async function fichiersPresents(dossier, prefixe = "") {
     const chemin = prefixe + nom;
     if (entree.kind === "directory") fichiers.push(...(await fichiersPresents(entree, chemin + "/")));
     else {
-      if (!cheminValide(chemin)) throw new Error("Chemin de sauvegarde invalide.");
+      if (!estTexte(chemin) || !cheminValide(chemin, true)) throw new Error("Chemin de sauvegarde invalide.");
       const octets = new Uint8Array(await (await entree.getFile()).arrayBuffer());
       fichiers.push(fichierLu(chemin, octets, await Empreinte.sha256(octets)));
     }

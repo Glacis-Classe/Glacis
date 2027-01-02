@@ -22,6 +22,7 @@ import {
   TOUS_LES_THEMES,
 } from "./phrases-lues.mjs";
 import { Store } from "../../src/coeur/stockage.js";
+import { PROG_PAR_ID } from "../../src/resultats/programme-cp.js";
 import { PROG_TOUT } from "../../src/resultats/programmes-niveaux.js";
 import { AMORCES_G, CONSEILS_NEUTRES, PHRASES_COMMUNES } from "../../src/resultats/propositions-amorces.js";
 import { ATTENDUS_JAMAIS_CITES, NOMS_DES_ATTENDUS } from "../../src/resultats/propositions-noms.js";
@@ -161,7 +162,7 @@ bloc("noms simples : tout le CP en a un, sauf les attendus jamais cités et la v
   ).map(({ id }) => id);
   egal(sansNom.sort(), JAMAIS_CITES.filter(id => ATTENDUS.get(id).n === "CP").sort());
   egal(
-    Object.keys(NOMS_DES_ATTENDUS).filter(id => ATTENDUS.get(id)?.n !== "CP"),
+    Object.keys(NOMS_DES_ATTENDUS).filter(id => PROG_PAR_ID[id]?.n !== "CP"),
     NOMMES_HORS_DU_CP,
     "un nom par attendu du CP qui existe, et ceux-là"
   );

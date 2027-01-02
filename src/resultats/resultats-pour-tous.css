@@ -1,0 +1,98 @@
+/* La ligne « A pour tous » de la grille « Évaluer » (resultats-pour-tous.js) : une bande bleu pâle sous les titres, un bouton rond
+   par compétence. Rien n'y ressemble à la case pleine d'une note. */
+.resultatsPourTous {
+  user-select: none; /* la grille copiée à la souris n'emporte pas cette ligne */
+}
+.resultatsGrille .resultatsPourTous > * {
+  height: calc(var(--rf-cible) - 4px);
+  padding: 0;
+  background: color-mix(in srgb, var(--rf-sel) 9%, var(--paper));
+  border-bottom: 2px solid color-mix(in srgb, var(--rf-sel) 35%, var(--paper));
+  vertical-align: middle;
+}
+.resultatsGrille .resultatsPourTous .resultatsEnteteEleve {
+  padding: 0 0.7rem;
+  color: color-mix(in srgb, var(--rf-sel) 70%, var(--ink));
+  font-weight: 600;
+  font-size: max(0.88rem, 13px);
+}
+/* toute la case se touche, et la marge sous le titre ; seule la pastille se voit */
+.boutonPourTous {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--rf-cible);
+  margin-top: -4px;
+  padding: 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--rf-sel);
+  font: inherit;
+  font-size: max(0.82rem, 13px);
+  font-weight: 800;
+  cursor: pointer;
+}
+.boutonPourTous[hidden] {
+  display: none;
+}
+.boutonPourTous span,
+.resultatsLegendePourTous {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-width: 2.5rem;
+  height: 1.75rem;
+  padding: 0 0.3rem;
+  border-radius: var(--rf-r-rond);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rf-sel) 55%, var(--rf-blanc));
+  background: var(--rf-blanc);
+}
+.resultatsLegendePourTous {
+  height: 1.5rem;
+  color: var(--rf-sel);
+  font-size: max(0.82rem, 13px);
+}
+.boutonPourTous svg,
+.resultatsLegendePourTous svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  stroke-width: 2.6;
+}
+.boutonPourTous[data-geste="annuler"] svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.boutonPourTous:hover span,
+.boutonPourTous:focus-visible span {
+  background: var(--rf-sel);
+  color: var(--rf-blanc);
+}
+.boutonPourTous:focus-visible {
+  outline: none;
+}
+.boutonPourTous:focus-visible span {
+  outline: 2px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+/* une case qui va être remplie : annoncée, pas encore écrite */
+.resultatsCellule[data-promis] {
+  position: relative;
+}
+.resultatsCellule[data-promis]::after {
+  content: attr(data-promis);
+  position: absolute;
+  inset: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed color-mix(in srgb, var(--rf-sel) 55%, transparent);
+  color: color-mix(in srgb, var(--rf-sel) 75%, transparent);
+  font-weight: 600;
+}
+@media print {
+  .resultatsPourTous {
+    display: none;
+  }
+}

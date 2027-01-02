@@ -103,6 +103,19 @@ Nommer et décrire les solides (dont le prisme droit) ; construire et reconnaitr
 Comprendre et produire une suite d'instructions décrivant un déplacement.
 # maths | Organisation et gestion de données
 Recueillir des données et les présenter dans un tableau ou un diagramme.
+# maths | Organisation et gestion de données
+Lire et interpréter les données d'un tableau à simple ou double entrée, d'un diagramme en barres ou d'une courbe.
+Résoudre des problèmes en utilisant les données d'un tableau, d'un diagramme en barres ou d'une courbe.
+# maths | Probabilités
+Identifier des expériences aléatoires et, dans des cas simples, toutes leurs issues possibles.
+Comprendre et utiliser les mots « impossible », « possible », « certain », « probable », « peu probable », « une chance sur deux ».
+Comparer des issues ou des évènements selon leur probabilité de réalisation ; reconnaitre des situations d'équiprobabilité.
+Comprendre que, s'il y a deux issues possibles, chacune n'a pas forcément une chance sur deux de se réaliser.
+# maths | Proportionnalité
+Identifier une situation de proportionnalité.
+Résoudre un problème de proportionnalité.
+# maths | Espace et géométrie
+Résoudre des problèmes portant sur des assemblages de cubes.
 # sciences | Matière, mouvements et signaux
 Comparer et mesurer des masses avec une balance (tare, différence de masses).
 Distinguer mélanges homogènes et hétérogènes ; séparer les constituants d'un mélange (tamisage, décantation, filtration).

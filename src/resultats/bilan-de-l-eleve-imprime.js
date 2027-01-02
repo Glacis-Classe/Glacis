@@ -4,7 +4,9 @@
    Données : aucune à lui ; rien ne s'enregistre.
    Accroches : aucune ; fiche-a4.js efface la dernière page préparée quand Glacis se verrouille ou qu'un élève est effacé.
    Pourquoi ainsi : un texte long continue sur une seconde feuille, il n'est jamais coupé. */
+import { svg } from "../coeur/icones.js";
 import { html } from "../coeur/page.js";
+import { majuscule } from "../coeur/temps.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { deLEleve, libelleDuPositionnement } from "./bilan-de-l-eleve.js";
 import { cssImpressionBilan } from "./resultats-bilan.js";
@@ -34,7 +36,10 @@ function positionnementEnToutesLettres(positionnement) {
 function ligneDeLaDiscipline({ nom, positionnement, competences, appreciation }, avecTextes) {
   const position = positionnement ? positionnementEnToutesLettres(positionnement) : "",
     evaluees = competences.map(
-      ({ libelle, code }) => html`<li>${Resultats.niveauAvecSigne(code)}<span>${libelle}</span></li>`
+      ({ libelle, code, observation }) =>
+        html`<li>${code ? Resultats.niveauAvecSigne(code) : html`<b class="resultatsNiveauSigne">${svg("coche")}</b>`}<span>${libelle}${
+          observation ? html`<small class="resultatsObservationEcrite">${majuscule(observation)}</small>` : ""
+        }</span></li>`
     );
   return html`<tr><th>${nom}${position}</th><td><ul>${evaluees}</ul></td>${avecTextes ? html`<td class="bilanEleveTexte">${appreciation}</td>` : ""}</tr>`;
 }

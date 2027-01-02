@@ -39,6 +39,7 @@ import {
   feuilleDAide,
   feuilleDesAppreciations,
   feuilleDesCompetences,
+  feuilleDesObservations,
   feuillesDesDisciplines,
 } from "./resultats-excel-feuilles.js";
 import { phraseDeRelecture } from "./resultats-excel-phrases.js";
@@ -147,6 +148,7 @@ const classeurExcel = {
       ...feuillesDesDisciplines(Resultats, donnees, listeEleves),
       feuilleDesAppreciations(Resultats, donnees, listeEleves),
       feuilleDesCompetences(Resultats, donnees),
+      ...feuilleDesObservations(Resultats, donnees, listeEleves),
       ...(aVerifier.length ? [feuilleAVerifier(aVerifier)] : []),
       feuilleDAide(Resultats),
       feuilleDeLaTrace({

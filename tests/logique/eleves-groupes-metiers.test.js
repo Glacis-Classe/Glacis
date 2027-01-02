@@ -5,6 +5,7 @@
 import "./page-glacis.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
 import { Crochets } from "../../src/coeur/crochets.js";
+import { ModeRemplacant } from "../../src/coeur/edition.js";
 import { DEFAUTS, Store } from "../../src/coeur/stockage.js";
 import { Prefs } from "../../src/coeur/preferences.js";
 import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
@@ -136,14 +137,37 @@ bloc("groupes par niveau : chaque groupe d'un seul niveau, un niveau sans élèv
     niveaux: ["CP", "CE1", "CE2"],
     niveau: { Alice: "CE1", Bruno: "CE1", Chloé: "CE1", David: "CE1", Emma: "CE1" },
   });
-  const presents = [...CLASSE];
+  const presents = [...CLASSE],
+    SEPARES = [
+      ["Alice", "Bruno"],
+      ["Farid", "Hugo"],
+      ["Chloé", "Gaëlle"],
+    ];
   for (let depart = 1; depart <= 30; depart++) {
-    const groupes = avecGraine(depart, () => groupesParNiveau(presents, 2, niveauxClasse(), niveauDe));
+    const { groupes, conflits } = avecGraine(depart, () =>
+      groupesParNiveau(presents, 2, SEPARES, niveauxClasse(), niveauDe)
+    );
+    egal([conflits, conflitsDesGroupes(groupes, SEPARES)], [0, 0], `graine ${depart} : couples séparés`);
     egal(aplati(groupes), [...presents].sort());
     for (const groupe of groupes) egal(new Set(groupe.map(niveauDe)).size, 1, `graine ${depart} : ${groupe}`);
     egal(groupes.length, 3 + 2, "5 CE1 en groupes de 2 : 3 groupes ; 3 CP : 2 groupes ; aucun CE2");
   }
-  egal(groupesParNiveau([], 3, ["CP"], niveauDe), []);
+  egal(groupesParNiveau([], 3, [], ["CP"], niveauDe), { groupes: [], conflits: 0 });
+});
+bloc("par niveau : une règle impossible prévient l'enseignant, et reste cachée à un remplaçant", test => {
+  test.mock.timers.enable({ apis: ["setTimeout"] });
+  classe({ niveaux: ["CP", "CE1"], niveau: { Alice: "CE1", Bruno: "CE1" } });
+  Prefs.ecrire({ groupes: { taille: 2, exclus: [], jamais: [["Alice", "Bruno"]], parNiveau: true } });
+  Groupes.faire();
+  egal(messages.map(String), ["Impossible de respecter toutes les règles « pas ensemble » : vérifiez les groupes."]);
+  messages.length = 0;
+  ModeRemplacant.noter(true);
+  try {
+    Groupes.faire();
+    vrai(!/ensemble|règle/.test(messages.join()), "rien ne dit à un remplaçant qu'une règle existe");
+  } finally {
+    ModeRemplacant.noter(false);
+  }
 });
 bloc("prénoms échangés ou déplacés dans les groupes, « à placer » compris", () => {
   /* deux groupes et une liste « à placer » de départ, neufs à chaque appel pour ne rien partager entre les essais */

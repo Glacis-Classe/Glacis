@@ -9,6 +9,7 @@
 import { sansCaracteresInterdits } from "../coeur/caracteres-interdits.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { cleDeLaPeriode, LSU_DECOUPE } from "./decoupages.js";
+import { avecLaNote } from "./evaluations.js";
 import { RES_DISC } from "./programme-cp.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
@@ -80,7 +81,10 @@ function casesDesNotes(resultats, donnees, listeEleves) {
         genre: "cases",
         valeur: code,
         vue: code && resultats.sig(code),
-        poser: nouveauCode => ((donnees.evals[competence.id] ||= {})[eleve] = { code: nouveauCode, date }),
+        poser: nouveauCode => {
+          const evaluations = (donnees.evals[competence.id] ||= {});
+          evaluations[eleve] = avecLaNote(evaluations[eleve], nouveauCode, date);
+        },
       };
     })
   );

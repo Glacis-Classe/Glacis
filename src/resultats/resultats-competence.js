@@ -13,7 +13,11 @@ import { toast } from "../coeur/messages.js";
 import { $, elementExige, esc, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
-import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
+import { avecLaNote } from "./evaluations.js";
+import { jourEntier } from "./observations.js";
+import { PROG_PAR_ID } from "./programme-cp.js";
+import { disciplinesAProposer } from "./programmes-niveaux.js";
+import { oublierPourTous } from "./resultats-pour-tous.js";
 import { Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
@@ -31,7 +35,7 @@ import { Resultats } from "./resultats.js";
  *    champDisciplineHtml: (competence: Competence) => string,
  *    champDomaineHtml: (competence: Competence, doms: string[], nouveau: boolean) => string,
  *    champProgrammeHtml: (programme: Attendu | "" | undefined) => string,
- *    champEvaluationsHtml: (n: number) => string,
+ *    champEvaluationsHtml: (n: number, mode: import("./observations.js").ModeDeSuivi) => string,
  *    boutonsCompetenceExistanteHtml: () => string,
  *    brancherComp: (boite: ElementDePage, fermer: (reponse: ReponseDeCompetence | null) => void, competence: Competence) => void,
  *    appliquerComp: (affichee: Competence, nouveau: boolean, reponse: ReponseDeCompetence, n: number) => Promise<boolean>,
@@ -44,7 +48,7 @@ import { Resultats } from "./resultats.js";
  *    lierProg: (competence: Competence, attendu: Attendu) => void,
  *    retirerLien: (competence: Competence) => void,
  *    changerComp: (competence: Competence, action: string, attendu?: Attendu, code?: string) => void,
- *    remplirComp: (competence: Competence, code?: string) => void}} MembresDeLaCompetence */
+ *    remplirComp: (competence: Competence, code?: string, liste?: string[]) => void}} MembresDeLaCompetence */
 
 /** Ce que la fenêtre d'une compétence rend à sa fermeture : le bouton choisi, les champs lus et, pour « remplir », le code.
  *  @typedef {{action: string, code?: string, champs: ChampsDeCompetence}} ReponseDeCompetence */
@@ -137,7 +141,7 @@ const membresDeLaCompetence = {
           class="resultatsPeriodesCompetence">${this.boutonsPer(competence)}</div></div>
         ${coefficient}
         ${this.champProgrammeHtml(programme)}
-        ${nouveau ? "" : this.champEvaluationsHtml(n)}
+        ${nouveau ? "" : this.champEvaluationsHtml(n, this.modeDe(competence))}
         <div class="boutonsDialogue">${nouveau ? "" : this.boutonsCompetenceExistanteHtml()}<span style="flex:1"></span>${valider}</div>`;
   },
   /** Le champ du libellé de la compétence. Celui d'une compétence nouvelle, comme son domaine, n'est écrit nulle part tant
@@ -148,7 +152,7 @@ const membresDeLaCompetence = {
   },
   /** La liste des disciplines, celle de la compétence choisie. */
   champDisciplineHtml(competence) {
-    const options = RES_DISC.map(
+    const options = disciplinesAProposer(this.niveaux(), this.donnees().competences).map(
       discipline =>
         html`<option value="${discipline.k}"${discipline.k === competence.disc ? html` selected` : ""}>${discipline.n}</option>`
     );
@@ -173,8 +177,9 @@ const membresDeLaCompetence = {
     return html`<div class="resultatsChamp"><span>Lien au programme</span>${lien}
           <div class="resultatsRemplissage">${boutons}</div></div>`;
   },
-  /** Les évaluations déjà saisies d'une compétence, et les boutons qui remplissent les cases vides ou vident la colonne. */
-  champEvaluationsHtml(n) {
+  /** Les évaluations déjà saisies d'une compétence, et les boutons qui remplissent les cases vides ou vident la colonne. Ce qui
+   *  s'observe ne se remplit pas d'un coup. */
+  champEvaluationsHtml(n, mode) {
     const pluriel = n > 1 ? "s" : "",
       combien = n ? `${n} élève${pluriel} évalué${pluriel}` : "aucune pour l'instant";
     const remplir = this.cycle().map(
@@ -182,6 +187,12 @@ const membresDeLaCompetence = {
         html`<button class="btn" data-code-remplir="${code}" title="Remplir les cases vides : ${this.lib(code)}">${this.chip(code)} aux autres</button>`
     );
     const vider = n ? html`<button class="btn" data-action-competence="vider">Effacer la colonne</button>` : "";
+    if (mode !== "note") {
+      const titre = mode === "observation" ? "Observations" : "Notes posées avant";
+      return n
+        ? html`<div class="resultatsChamp"><span>${titre} <small>${n} élève${pluriel}</small></span><div class="resultatsRemplissage">${vider}</div></div>`
+        : "";
+    }
     return html`<div class="resultatsChamp"><span>Évaluations <small>${combien} · remplir les cases encore vides :</small></span><div class="resultatsRemplissage">${remplir}${vider}</div></div>`;
   },
   /** Supprimer la compétence, la déplacer à gauche ou à droite (seulement pour une compétence déjà créée). */
@@ -314,15 +325,17 @@ const membresDeLaCompetence = {
   },
   /* supprime une compétence et ses évaluations, après confirmation s'il y en a ; faux quand on y renonce */
   async supprimerComp(competence, n) {
+    const { lib, seance } = competence,
+      perdus = [
+        n && (n > 1 ? `ses ${n} évaluations` : "son évaluation"),
+        seance && `sa séance du ${jourEntier(seance)}`,
+      ].filter(Boolean);
     if (
-      n &&
-      !(await DialogueProtege.confirmer(
-        `Supprimer « ${esc(competence.lib)} » et ${n > 1 ? `ses ${n} évaluations` : "son évaluation"} ?`,
-        {
-          ok: "Supprimer",
-          danger: true,
-        }
-      ))
+      perdus.length &&
+      !(await DialogueProtege.confirmer(`Supprimer « ${esc(lib)} » et ${perdus.join(", ")} ?`, {
+        ok: "Supprimer",
+        danger: true,
+      }))
     )
       return false;
     const donnees = this.donnees();
@@ -356,14 +369,16 @@ const membresDeLaCompetence = {
     competence.prog = "";
     delete competence.niv;
   },
-  /* remplit les cases encore vides d'une colonne (un code), ou l'efface tout entière (sans code) */
-  remplirComp(competence, code) {
+  /* remplit les cases encore vides d'une colonne (un code), ou l'efface tout entière (sans code) ; « liste » : ces élèves seulement */
+  remplirComp(competence, code, liste = eleves()) {
     const donnees = this.donnees();
     donnees.evals[competence.id] ||= {};
-    eleves().forEach(eleve => {
-      if (!code) delete donnees.evals[competence.id][eleve];
+    oublierPourTous(competence.id);
+    liste.forEach(eleve => {
+      const evaluations = donnees.evals[competence.id];
+      if (!code) delete evaluations[eleve];
       else if (!this.codeDe(competence.id, eleve))
-        donnees.evals[competence.id][eleve] = { code, date: texteDeLaDate(maintenant()) };
+        evaluations[eleve] = avecLaNote(evaluations[eleve], code, texteDeLaDate(maintenant()));
     });
   },
 };

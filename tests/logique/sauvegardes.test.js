@@ -223,6 +223,40 @@ bloc("contenu : une sauvegarde ancienne, sans manifeste, reste lisible", async (
 });
 
 bloc(
+  "contenu : sans manifeste, les textes rangés dans « documents » se relisent ; rien d'autre n'y entre",
+  async () => {
+    const ancienne = "2026-09-04_14h05",
+      textes = { "reglages/eleves.json": ELEVES, "documents/notes.md": "# Notes", "documents/fiches/a.json": "{}" };
+    /** Relie un dossier dont la seule sauvegarde, sans manifeste, contient ces fichiers. */
+    const relierLAncienne = fichiers =>
+      relierUnDossier(
+        Object.fromEntries(
+          Object.entries(fichiers).map(([chemin, texte]) => [`sauvegardes/${ancienne}/${chemin}`, texte])
+        )
+      );
+    relierLAncienne(textes);
+    egal((await Sauvegarde.contenu(ancienne)).map(fichier => fichier.chemin).sort(), Object.keys(textes).sort());
+    for (const chemin of [
+      "documents/fiche.pdf",
+      "documents/page.html",
+      "documents/programme.exe",
+      "documents.json",
+      "documentsbis/a.json",
+      "ailleurs/a.json",
+      "reglages/image.png",
+    ]) {
+      relierLAncienne({ ...textes, [chemin]: "x" });
+      egal(await erreurDe(Sauvegarde.contenu(ancienne)), "Chemin de sauvegarde invalide.", chemin);
+    }
+    relierLAncienne({ ...textes, "documents/fiches/a.json": '{"li' });
+    egal(
+      await erreurDe(Sauvegarde.contenu(ancienne)),
+      "Fichier illisible dans la sauvegarde : documents/fiches/a.json"
+    );
+  }
+);
+
+bloc(
   "liste et ménage : de la plus récente à la plus ancienne, huit gardées, les copies « avant » laissées",
   async () => {
     relierUnDossier();
@@ -343,6 +377,34 @@ bloc(
     );
   }
 );
+
+bloc("restaurer : des documents qui ne sont que du texte sont copiés avant, et la bascule se reprend", async () => {
+  relierUnDossier({ ...CLASSE, "documents/notes.md": "# En septembre" });
+  vrai(await Sauvegarde.faire("essai", false, { documents: true }), messages.join(" | "));
+  poserFichier("documents/notes.md", "# Aujourd'hui");
+  const ecrireSur = Store.ecrireSur;
+  let carnet = "";
+  Store.ecrireSur = function (chemin, texte) {
+    if (chemin.endsWith("_bascule.json")) carnet = texte;
+    return ecrireSur.call(this, chemin, texte);
+  };
+  repondre(true);
+  egal(await Sauvegarde.restaurer("essai"), true, messages.join(" | "));
+  egal(await Store.lire("documents/notes.md"), "# En septembre");
+  const { avant } = JSON.parse(carnet);
+  egal(await Store.lire(`sauvegardes/${avant}/documents/notes.md`), "# Aujourd'hui", "la copie de sécurité l'a");
+  egal(
+    (await fichiersDuDossier()).filter(chemin => chemin.includes(".conflit-")),
+    [],
+    "aucun autre poste n'a rien écrit"
+  );
+
+  await preparer(await Sauvegarde.contenu("essai"));
+  poserFichier("documents/notes.md", "# Aujourd'hui");
+  poserFichier("sauvegardes/_restauration/_bascule.json", carnet); // Glacis coupé avant le premier fichier remplacé
+  await reprendreBasculeInterrompue();
+  egal(await Store.lire("documents/notes.md"), "# En septembre", "terminée : " + messages.at(-1));
+});
 
 bloc("reprise : un carnet au chemin interdit n'écrit rien, et ne revient pas à chaque ouverture", async () => {
   relierUnDossier(CLASSE);

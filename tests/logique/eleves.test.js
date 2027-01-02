@@ -100,6 +100,29 @@ bloc("tirage en cours double : seulement le niveau choisi", () => {
   Store.memoire.tirage = { nombre: 2, niveau: "CE1" };
   egal(Tirage.choisir().choix.sort(), ["Bruno", "David"]);
 });
+bloc("tirage en cours double : le nouveau tour d'un niveau ne vide pas celui de l'autre", () => {
+  const double = { niveaux: ["CP", "CE1"], niveau: { Bruno: "CE1", David: "CE1" } };
+  classe(double);
+  manquent("Emma");
+  Store.memoire.tirage = { nombre: 1, niveau: "CE1", passes: ["Alice", "Emma", "Bruno", "David"] };
+  const [repasse] = Tirage.choisir().choix;
+  egal(Tirage.etat().passes, ["Alice", "Emma", repasse], "les CP déjà passés le restent, absente comprise");
+  Tirage.choisir();
+  egal(Tirage.etat().passes.slice(2).sort(), ["Bruno", "David"], "les CE1 finissent leur tour");
+  Store.memoire.tirage = {
+    nombre: 1,
+    niveau: "CP",
+    passes: ["Alice", "Bruno", "Chloé", "Emma", "Farid", "Gaëlle", "Hugo"],
+  };
+  const [premierCp] = Tirage.choisir().choix;
+  egal(Tirage.etat().passes, ["Bruno", premierCp], "nouveau tour des CP : l'absente repassera aussi, comme avant");
+  Store.memoire.tirage = { nombre: 1, niveau: "tous", passes: CLASSE.filter(eleve => eleve !== "Emma") };
+  egal(Tirage.etat().passes.length, 7);
+  egal(Tirage.choisir().choix, Tirage.etat().passes, "parmi tous : le tour de toute la classe recommence");
+  classe(double);
+  Store.memoire.tirage = { nombre: 8, niveau: "CM2" };
+  egal(Tirage.choisir().choix.length, 8, "un niveau qui n'est plus dans la classe : on tire parmi tous");
+});
 
 bloc("métiers : semaine du lundi", () => {
   egal(lundiDe(new Date(2026, 10, 5)).getDate(), 2);

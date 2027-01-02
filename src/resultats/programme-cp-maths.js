@@ -22,6 +22,11 @@ const ATTENDUS_CP_MATHS = [
       ["ma-no9", "Placer des nombres sur une demi-droite graduée de un en un."],
       ["ma-no10", "Connaitre, comprendre et utiliser les nombres ordinaux jusqu'à « vingtième »."],
       ["ma-no11", "Repérer un rang ou une position dans une file ou une liste."],
+      ["ma-no12", "Faire le lien entre le rang d'un objet dans une liste et le nombre d'éléments qui le précèdent."],
+      [
+        "ma-no13",
+        "Utiliser les nombres ordinaux dans l'étude de suites de symboles, de formes, de lettres ou de nombres.",
+      ],
     ],
   ],
   [

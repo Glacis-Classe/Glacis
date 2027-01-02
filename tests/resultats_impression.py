@@ -24,7 +24,7 @@ async def poser_les_resultats(page, noms, par_discipline):
     await page.evaluate(
         """([noms, disciplines, combien]) => {
       const competences = disciplines.flatMap(disc => Array.from({length: combien}, (_, rang) =>
-          ({id: disc + rang, disc, lib: `Compétence ${rang + 1} de ${disc}`, per: [1], prog: PROG_TOUT[0].id}))),
+          ({id: disc + rang, disc, lib: `Compétence ${rang + 1} de ${disc}`, per: [1], prog: PROG_TOUT.find(attendu => attendu.n === "CP").id}))),
         codes = ["A", "PA", "NA", "D"];
       const evals = Object.fromEntries(competences.map((competence, i) => [competence.id,
         Object.fromEntries(noms.map((nom, j) => [nom, {code: codes[(i + j) % 4], date: "2026-10-01"}]))]));

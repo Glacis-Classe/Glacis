@@ -9,7 +9,8 @@
 #     chaque scénario de la suite a été joué une fois et a réussi (tests/repartition.py) ;
 #   · « Scénarios WebKit » : de même, sur deux machines, le jeu de scénarios WebKit (JEU_WEBKIT), le moteur le plus proche
 #     de WebKitGTK, celui de Glacis sous Linux ;
-#   · « Audit des dépendances Rust » : « cargo audit », base RustSec ; puis Clippy, en avertissement seulement.
+#   · « Audit des dépendances Rust » : « cargo audit », base RustSec, moins les avis acceptés pour un temps
+#     (site/outils/avis_rust.py) ; puis Clippy sur le code de Linux et sur celui de Windows, sans aucune remarque admise.
 # Le même commit envoyé sur essai et main n'est vérifié qu'une fois : la seconde exécution attend la première et saute ses
 # travaux si, et seulement si, la première les a tous réussis (« Même commit déjà vérifié ? », site/outils/deja_verifie.py).
 # Au moindre doute, et à toute relance à la main, tout est rejoué.
@@ -67,10 +68,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # branche stable
-        with:
-          toolchain: stable
-          components: rustfmt
+      - name: Rust, à la version de rust-toolchain.toml
+        run: rustup toolchain install
       - name: Outils de contrôle (versions fixées, sans scripts)
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -268,9 +267,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # branche stable
-        with:
-          toolchain: stable
+      - name: Rust, à la version de rust-toolchain.toml
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "tauri/src-tauri -> target"
@@ -278,16 +276,20 @@ jobs:
       - name: cargo-audit (version fixée)
         run: cargo install cargo-audit --locked --version 0.23.0
       - name: Audit de Cargo.lock
-        working-directory: tauri/src-tauri
-        run: cargo audit
-      # Clippy (garde-fou G11) : remarques affichées en avertissement, jamais bloquantes (pas de « -D warnings »)
-      - name: Bibliothèques de WebKitGTK pour compiler l'application
+        run: python3 site/outils/avis_rust.py
+      - name: Bibliothèques de WebKitGTK pour lire l'application Linux, llvm-rc pour celle de Windows
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev
-      - name: Clippy (avertissements seulement)
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev llvm
+          mkdir -p tauri/www && echo '<!doctype html>' > tauri/www/index.html
+      # la moindre remarque arrête tout ; la version de Rust étant fixée, aucune ne peut apparaître d'elle-même
+      - name: Clippy sur l'application Linux
+        working-directory: tauri/src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings
+      # le code propre à Windows se lit sous Linux, sans le fabriquer ; il ne se voyait sinon qu'à la publication
+      - name: Clippy sur l'application Windows
+        if: ${{ !cancelled() }}
         working-directory: tauri/src-tauri
         run: |
-          rustup component add clippy
-          mkdir -p ../www && echo '<!doctype html>' > ../www/index.html
-          cargo clippy --locked --all-targets
+          rustup target add x86_64-pc-windows-msvc
+          cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings

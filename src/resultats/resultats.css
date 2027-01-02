@@ -118,11 +118,14 @@
   border-bottom: 1px solid var(--line);
   border-right: 1px solid var(--line);
 }
-.resultatsGrille thead th {
+/* tout l'en-tête reste en haut : les titres, puis la ligne « A pour tous » */
+.resultatsGrille thead {
   position: sticky;
   top: 0;
+  z-index: 3;
+}
+.resultatsGrille thead th {
   background: var(--paper);
-  z-index: 2;
   vertical-align: bottom;
 }
 .resultatsGrille tfoot td,
@@ -148,8 +151,8 @@
   z-index: 3;
 }
 .resultatsEnteteCompetence {
-  width: 2.9rem;
-  min-width: 2.9rem;
+  width: max(2.9rem, calc(var(--rf-cible) + 1px));
+  min-width: max(2.9rem, calc(var(--rf-cible) + 1px));
   padding: 0.3rem 0;
   cursor: pointer;
   border-top: 4px solid var(--dc);
@@ -517,6 +520,15 @@
 }
 .resultatsEnteteCompetence div {
   max-height: 10.2rem;
+}
+/* écran bas : des titres un peu moins hauts laissent la place d'un élève */
+@media (max-height: 800px) {
+  .resultatsEnteteCompetence {
+    height: 9.8rem;
+  }
+  .resultatsEnteteCompetence div {
+    max-height: 9rem;
+  }
 }
 /* banque PS → CM2 : choix des niveaux, pastille de niveau */
 .resultatsBanqueFiltreNiveaux {

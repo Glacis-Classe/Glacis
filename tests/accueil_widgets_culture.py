@@ -235,6 +235,13 @@ async def verifier_carte_selon_le_niveau(onglet):
         ),
         "lieux : monde au CP, Moselle au CM1, Rome au CM2",
     )
+    questions = await onglet.evaluate(
+        "['Meuse', 'Moselle', 'Kyiv'].map(nom => [...WgCarte.cibles(4), ...WgCarte.cibles(5)].find(c => c.nom === nom && c.type !== 'dep')?.question)"
+    )
+    verifier(
+        questions == ["Ce fleuve", "Cette rivière", "Cette capitale"],
+        f"la Meuse est un fleuve, la Moselle une rivière ({questions})",
+    )
     verifier(
         await onglet.locator("[data-type-widget=carte] .reponseDeCarte").inner_text() == "?"
         and await onglet.locator("[data-type-widget=carte] .nomDeLieuCarte").count() == 0,

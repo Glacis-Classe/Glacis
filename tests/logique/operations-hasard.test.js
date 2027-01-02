@@ -65,7 +65,7 @@ function verifierLaDivision(plan, dividende, diviseur) {
     reste = avecDecimales(dividende, k) - produit;
   egal(quotient.apresLaVirgule, plan.k, "la virgule du quotient");
   egal(BigInt(plan.resultat), quotient.chiffres);
-  egal(BigInt(plan.reste) * 10n ** BigInt(k - Math.max(plan.k, plan.resultat ? 0 : dividende.k)), reste, "le reste");
+  egal(BigInt(plan.reste) * 10n ** BigInt(k - plan.k), reste, "le reste");
   vrai(reste >= 0n && reste < entier * 10n ** BigInt(k - plan.k), "le reste est plus petit que le diviseur");
 }
 /** Tout ce que montre l'opération, cases et phrases. */

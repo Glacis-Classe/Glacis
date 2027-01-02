@@ -189,7 +189,7 @@ def alleger(noms):
 
 
 def version_de_glacis():
-    """Le numéro de version écrit dans src/coeur/version.js (pour la page de garde)."""
+    """Le numéro de version écrit dans src/coeur/version.js (pour la page de garde et le titre du PDF, que l'export public contrôle)."""
     texte = (RACINE / "src" / "coeur" / "version.js").read_text(encoding="utf-8")
     return re.search(r'VERSION_APPLI = "([^"]+)"', texte).group(1)
 
@@ -205,7 +205,7 @@ def document_html(fichiers):
     sommaire = "".join(f"<li>{titre}</li>" for titre in titres)
     feuille = (MANUEL / "manuel.css").read_text(encoding="utf-8")
     polices = (RACINE / "vendor" / "polices").as_uri()
-    return f"""<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Glacis – Mode d'emploi</title>
+    return f"""<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Glacis – Mode d'emploi, version {html.escape(version_de_glacis())}</title>
 <style>{feuille.replace("POLICES", polices)}</style></head><body>
 <section class="garde"><p class="marque">Glacis – Ma classe</p><h1>Mode d'emploi</h1>
 <p class="version">Version {html.escape(version_de_glacis())}</p><p class="auteur">Conçu par Franck VARAULT</p></section>

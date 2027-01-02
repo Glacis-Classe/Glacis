@@ -9,7 +9,7 @@
 import { sansCaracteresInterdits } from "../coeur/caracteres-interdits.js";
 import { esc } from "../coeur/page.js";
 import { Zip } from "../coeur/zip.js";
-import { RES_DISC } from "./programme-cp.js";
+import { nomDansLeClasseur, RES_DISC } from "./programme-cp.js";
 
 /** Une case d'une feuille : vide, un nombre ou un texte, ou un objet avec son style. @typedef {string | number | null | undefined | {valeur: string | number, style?: number}} CaseXlsx */
 /** Une feuille du classeur : son nom, ses lignes, les largeurs et hauteurs, les lignes et colonnes figées, la zone des codes ;
@@ -23,7 +23,10 @@ import { RES_DISC } from "./programme-cp.js";
  *  discipline, ou null (colonne inconnue). */
 function colonneAppreciation(/** @type {unknown} */ entete) {
   if (/g[ée]n[ée]rale/i.test(String(entete ?? ""))) return "g";
-  return RES_DISC.find(discipline => rxNorm(discipline.n) === rxNorm(entete))?.k || null;
+  return (
+    RES_DISC.find(discipline => [nomDansLeClasseur(discipline), discipline.n].map(rxNorm).includes(rxNorm(entete)))
+      ?.k || null
+  );
 }
 const ENTETE_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const ESPACE_CLASSEUR = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

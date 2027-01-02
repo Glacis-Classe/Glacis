@@ -6,11 +6,13 @@
    Accroches : ajoute ses membres à Resultats (declarerPartie) ; « + Depuis le programme » appelle banque ;
      choisirProg sert aussi à lier une compétence à un attendu (resultats-competence.js).
    Pourquoi ainsi : sortie de resultats-saisie.js (plus de 400 lignes de code). */
+import { Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { DialogueProtege } from "../coeur/dialogue-protege.js";
 import { toast } from "../coeur/messages.js";
 import { elementExige, html } from "../coeur/page.js";
+import { anneeDeRentree, maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
-import { PROG_TOUT, RES_NIV, RES_NIV_NOM } from "./programmes-niveaux.js";
+import { PROG_TOUT, rentreeDesAttendus, RES_NIV, RES_NIV_NOM } from "./programmes-niveaux.js";
 import { Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
@@ -171,10 +173,13 @@ const membresDeLaBanque = {
         coche = html`<input type="${unSeul ? "radio" : "checkbox"}" name="bq" value="${attendu.id}"${etat.choisis.has(attendu.id) ? html` checked` : ""}>`;
       return html`<label class="resultatsBanqueAttendu${dejaPris ? " deja" : ""}">${coche}<span>${attendu.titre}${dejaPris ? html` <em>déjà dans vos compétences</em>` : ""}</span></label>`;
     };
+    const debut = dateDuTexte(Calendrier.data().debut || texteDeLaDate(maintenant())),
+      rentree = rentreeDesAttendus(attendus, anneeDeRentree(debut)),
+      avis = rentree ? html`<p class="small" data-avis-de-rentree>${rentree}</p>` : "";
     const groupe = (/** @type {string} */ titre) =>
       html`<h4>${titre}</h4>${attendus.filter(attendu => tete(attendu) === titre).map(caseAttendu)}`;
     elementExige("#resultatsBanqueListe", boite).innerHTML = doms.length
-      ? html`${doms.map(groupe)}`
+      ? html`${avis}${doms.map(groupe)}`
       : html`<p class="small">Rien ne correspond.</p>`;
     /** @type {NodeListOf<HTMLInputElement>} */ (boite.querySelectorAll("[name=bq]")).forEach(
       i =>

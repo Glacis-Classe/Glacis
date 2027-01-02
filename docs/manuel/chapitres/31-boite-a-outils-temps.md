@@ -76,6 +76,9 @@ Il sert à **lire une température**. La colonne rouge monte et descend ; des re
 
 ![Le tableau de conversion des longueurs](images/outil-conversion.png)
 
-Un tableau pour **convertir** les longueurs (km, hm, dam, m, dm, cm, mm), les masses et les contenances. En bas, on
-écrit un nombre, on choisit l'unité de départ et l'unité d'arrivée, puis **Placer** le met dans le tableau et
-**Convertir** donne le résultat. La corbeille vide le tableau.
+Un tableau pour **présenter** les unités de longueur (km, hm, dam, m, dm, cm, mm), de masse et de contenance. En bas, on
+écrit un nombre, on choisit son unité, puis **Placer** le met dans le tableau ; on peut aussi taper les chiffres dans les
+cases. La corbeille vide le tableau.
+
+Le tableau ne convertit pas : le programme demande que les élèves raisonnent à partir des relations entre les unités
+(« 3,5 m, c'est 350 cm, car 1 m, c'est 100 cm »).

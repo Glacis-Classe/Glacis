@@ -13,6 +13,7 @@ import { $, elementExige, html } from "../coeur/page.js";
 import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 import { autresPeriodesHtml, brancherLesAutresPeriodes } from "./appreciations-autres-periodes.js";
 import { ecrireDansLeChamp, LSU_POS } from "./appreciations.js";
+import { nombreDObservations } from "./bilan-des-observations.js";
 import {
   boutonCopierHtml,
   boutonCopierOuImprimerHtml,
@@ -259,11 +260,15 @@ const membresDeLEcranDesAppreciations = {
   },
   /** Une discipline dans l'écran d'un élève : sa réussite, son positionnement et son appréciation. */
   sectionDisciplineHtml(e, discipline, i, appreciation) {
-    const bilan = this.bilanDe(e, this.compsLsu(discipline.k, i)),
+    const competences = this.compsLsu(discipline.k, i),
+      bilan = this.bilanDe(e, this.suiviesPar("note", competences)), // ce qui s'observe n'a pas de réussite
       pluriel = /** @type {number} */ (bilan?.n) > 1 ? "s" : "";
-    const reussite = bilan
-      ? `${bilan.n} évaluation${pluriel} · réussite ${this.pourcentageTexte(bilan.pourcentage)}`
-      : "pas encore évalué";
+    const reussite = [
+      nombreDObservations(this.nombreObservations(e, competences)),
+      bilan && `${bilan.n} évaluation${pluriel} · réussite ${this.pourcentageTexte(bilan.pourcentage)}`,
+    ].filter(Boolean);
+    if (!reussite.length && competences.some(({ seance }) => seance)) reussite.push("séance faite avec la classe");
+    if (!reussite.length) reussite.push(this.bilanDe(e, competences) ? "notes posées avant" : "pas encore évalué");
     const champ = this.champ({
       e,
       k: discipline.k,
@@ -271,7 +276,7 @@ const membresDeLEcranDesAppreciations = {
       valeur: appreciation.disciplines?.[discipline.k] || "",
       indication: `Appréciation en ${discipline.n.toLowerCase()} (facultative)`,
     });
-    const entete = html`<b>${discipline.n}</b><span class="small">${reussite}</span><span style="flex:1"></span>${this.choisirPosition(e, discipline, i)}`;
+    const entete = html`<b>${discipline.n}</b><span class="small">${reussite.join(" · ")}</span><span style="flex:1"></span>${this.choisirPosition(e, discipline, i)}`;
     return html`<section class="resultatsAppreciationDiscipline" style="--dc:${discipline.couleur}"><div class="resultatsAppreciationTitre">${entete}</div>
             ${champ}</section>`;
   },

@@ -34,8 +34,9 @@ EMPLOIS_AU_PLUS = 30
 
 # Sans effet sur la page ni sur les contrôles : ne lancent rien
 NEUTRES = re.compile(
-    r"^(docs/|site/|public/|\.agents/|\.githooks/|\.github/|\.gitlab/|\.git[^/]*$|LICENSE|[^/]*\.md$|.*/[^/]*\.md$"
-    r"|tests/(repartition|couverture|tout|_mesure|garde_export|garde_crochets)\.py$"
+    r"^(docs/|site/|public/|\.agents/|\.githooks/|\.github/|\.gitlab/|\.git[^/]*$|LICENSE"
+    r"|rust-toolchain\.toml$|[^/]*\.md$|.*/[^/]*\.md$"
+    r"|tests/(repartition|couverture|tout|_mesure|garde_export|garde_publier|garde_crochets)\.py$"
     r"|tests/audit/|tests/carte-scenarios\.json$)"
 )
 # Le choix des scénarios lui-même : son essai, et l'élève témoin, qui relève les fonctions de la même façon

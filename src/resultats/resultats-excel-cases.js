@@ -9,7 +9,7 @@
    Pourquoi ainsi : lire et décider sont deux métiers. Ici, on dit seulement ce que contient chaque case ; ce que Glacis en fait
      est décidé par resultats-excel-fusion.js. */
 import { LSU_DECOUPE } from "./decoupages.js";
-import { RES_DISC } from "./programme-cp.js";
+import { nomDansLeClasseur, RES_DISC } from "./programme-cp.js";
 import { FEUILLE_A_VERIFIER } from "./resultats-excel-a-verifier.js";
 import {
   CHAMPS_DE_COMPETENCE,
@@ -51,6 +51,8 @@ const REFUS = Object.freeze({
   homonymes: "deux élèves peuvent porter ce nom",
   sansNom: "ligne sans nom d'élève",
   sigle: "sigle inconnu",
+  observee: "en maternelle, une observation s'écrit dans Glacis",
+  seance: "en vie affective, pas de note par élève",
   competence: "compétence inconnue dans Glacis",
   sansTitre: "colonne sans titre",
   colonne: "colonne inconnue",
@@ -113,7 +115,8 @@ const rangDesTitresDesCompetences = lignes =>
     .map(({ nom }) => rangDesTitres(lignes, ["code", rxNorm(nom)]))
     .find(rang => rang >= 0) ?? -1;
 /** La discipline d'une feuille, d'après son nom. @param {string} nom */
-const disciplineDeLaFeuille = nom => RES_DISC.find(discipline => ClasseurXlsx.nomFeuille(discipline.n) === nom);
+const disciplineDeLaFeuille = nom =>
+  RES_DISC.find(discipline => ClasseurXlsx.nomFeuille(nomDansLeClasseur(discipline)) === nom);
 /** Ce qu'une feuille contient, quel que soit son nom : « competences », « appreciations », « discipline », ou « » (rien de Glacis).
  *  @param {string} nom @param {unknown[][]} lignes */
 function genreDeLaFeuille(nom, lignes) {
@@ -230,10 +233,16 @@ function casesDUneDiscipline(feuille, contexte) {
   /** Ajoute la case d'un élève dans une colonne. @param {LigneDEleve} ligneDEleve @param {number} rang @param {ColonneDeDiscipline} colonne */
   const ajouterLaNote = ({ ligne, eleve, refus }, rang, colonne) => {
     const vue = texteNormal(ligne[rang]),
+      code = lireLeSigle(vue),
       lieu = `${feuille.nom} · ${titres[rang] || `colonne ${ClasseurXlsx.colonne(rang)}`}`;
     cases.push({
       ...{ repere: repereDeNote(colonne.id || lieu, eleve), eleve, lieu },
-      ...noteLue(vue, lireLeSigle(vue), refus || colonne.refus, contexte.resultats),
+      ...noteLue(
+        vue,
+        code,
+        refus || colonne.refus || refusDeNoter(colonne.id, eleve, code, contexte),
+        contexte.resultats
+      ),
     });
   };
   for (const rang of nommees) {
@@ -248,6 +257,14 @@ function casesDUneDiscipline(feuille, contexte) {
     for (const rang of rangsEcrits(ligneDEleve.ligne))
       if (!nommees.has(rang)) ajouterLaNote(ligneDEleve, rang, { id: "", refus: REFUS.sansTitre });
   return cases.filter(estUtile);
+}
+/** Pourquoi on ne note pas cet élève pour cette compétence, qui s'observe ou se fait en séance ; rien si le classeur répète seulement
+ *  la note posée avant. @param {string} id @param {string} eleve @param {string | null} code @param {ContexteDeLecture} contexte */
+function refusDeNoter(id, eleve, code, { resultats }) {
+  const competence = code ? resultats.competence(id) : undefined,
+    mode = competence && resultats.modeDe(competence);
+  if (!mode || mode === "note" || code === resultats.codeDe(id, eleve)) return undefined;
+  return mode === "seance" ? REFUS.seance : REFUS.observee;
 }
 /** Ce que dit la case d'une note : son code et le sigle à montrer, ou ce qu'on y lit si le sigle est inconnu.
  *  @param {string} vue @param {string | null} code null : sigle inconnu @param {string | undefined} refus déjà connu pour sa ligne ou sa

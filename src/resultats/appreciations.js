@@ -152,16 +152,19 @@ const membresDesAppreciations = {
   /* pastille d'un élève : vide = pas fini ; orange = marqué « à finir » par l'enseignant (avec un rappel) ; vert = bilan complet */
   etatEleve(e, i, discs) {
     const appreciation = this.appr(i, e),
-      etatComplet = this.complet(e, i, discs);
+      etatComplet = this.complet(e, i, discs),
+      observe = this.nombreObservations(e, this.donnees().competences) > 0, // en maternelle
+      positionnees = observe ? "positionnées ou observées" : "positionnées";
     if (appreciation?.rappel != null)
       return { k: "mi", titre: `À finir${appreciation.rappel ? " : " + appreciation.rappel : ""}` };
     if (etatComplet.ok)
-      return { k: "ok", titre: "Bilan complet : appréciation générale et au moins trois disciplines positionnées" };
-    const pluriel = etatComplet.n > 1 ? "s" : "",
+      return { k: "ok", titre: `Bilan complet : appréciation générale et au moins trois disciplines ${positionnees}` };
+    const disciplines =
+        etatComplet.n > 1 ? `disciplines ${positionnees}` : `discipline ${positionnees.replaceAll("ées", "ée")}`,
       generale = etatComplet.generale ? "écrite" : "à écrire";
     return {
       k: "",
-      titre: `Pas fini · appréciation générale : ${generale} · ${etatComplet.n} discipline${pluriel} positionnée${pluriel} (3 au moins)`,
+      titre: `Pas fini · appréciation générale : ${generale} · ${etatComplet.n} ${disciplines} (3 au moins)`,
     };
   },
   pastille(e, i, discs) {
@@ -182,13 +185,13 @@ const membresDesAppreciations = {
     };
   },
   /** Dit si le bilan d'un élève est complet : appréciation générale écrite et au moins trois disciplines
-   *  positionnées. */
+   *  positionnées, ou observées en maternelle. */
   complet(e, i, discs = Resultats.discsLsu(i)) {
     const appreciation = this.appr(i, e),
       generale = !!appreciation?.generale?.trim(),
       n = discs.filter(discipline => {
         const position = this.positionnementRetenu(e, discipline.k, i);
-        return position && position !== "NE";
+        return (position && position !== "NE") || this.nombreObservations(e, this.compsLsu(discipline.k, i));
       }).length;
     return { generale, n, ok: generale && n >= 3 };
   },
@@ -204,12 +207,13 @@ function ligneDuLivret(/** @type {ResultatsComplet} */ resultats, /** @type {num
   if (compte.aFinir) aFinir = `, dont ${compte.aFinir} marqué${compte.aFinir > 1 ? "s" : ""} « à finir »`;
   return `${compte.ok} bilan${pluriel} du livret complet${pluriel} sur ${compte.n} (${resultats.perNom(i)})${aFinir}.`;
 }
-/** Fin de période : le nombre de compétences de la période qui n'ont encore aucune évaluation. */
+/** Fin de période : le nombre de compétences de la période qui n'ont encore ni évaluation, ni observation, ni séance faite. */
 function competencesSansEvaluation(/** @type {Donnees} */ donnees, /** @type {number} */ periode) {
   return donnees.competences.filter(
     (/** @type {Competence} */ competence) =>
       (!competence.per?.length || competence.per.includes(periode)) &&
-      !Object.values(donnees.evals?.[competence.id] || {}).some(valeur => valeur?.code)
+      !competence.seance &&
+      !Object.values(donnees.evals?.[competence.id] || {}).some(valeur => valeur?.code || valeur?.observation)
   ).length;
 }
 /** Fin de période : la phrase sur les compétences jamais évaluées. */

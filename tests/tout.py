@@ -73,6 +73,8 @@ TESTS = [
     "resultats_copier",
     "resultats_excel",
     "resultats_impression",
+    "resultats_observations",
+    "resultats_pour_tous",
     "resultats_semestres",
     "configuration",
     "creneaux",

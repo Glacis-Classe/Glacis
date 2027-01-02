@@ -8,7 +8,9 @@
    Pourquoi ainsi : sortie de resultats-saisie.js (plus de 400 lignes de code). */
 import { svg } from "../coeur/icones.js";
 import { $, elementExige, html } from "../coeur/page.js";
-import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
+import { jourCourt } from "./observations.js";
+import { PROG_PAR_ID } from "./programme-cp.js";
+import { disciplinesAProposer } from "./programmes-niveaux.js";
 import { Resultats } from "./resultats.js";
 
 /** @typedef {import("./resultats.js").ResultatsComplet} ResultatsComplet */
@@ -58,7 +60,7 @@ const membresDeLOrganisation = {
       n = this.nombreEvaluees(competence.id);
     const deplacer = html`<button class="btn mini" data-deplacement="-1" title="Monter (plus à gauche dans la grille)">${svg("haut")}</button><button
       class="btn mini" data-deplacement="1" title="Descendre (plus à droite dans la grille)">${svg("bas")}</button>`;
-    const disciplines = RES_DISC.map(
+    const disciplines = disciplinesAProposer(this.niveaux(), donnees.competences).map(
       autre => html`<option value="${autre.k}"${autre.k === competence.disc ? html` selected` : ""}>${autre.n}</option>`
     );
     const domaine = html`<input class="resultatsDomaine" value="${competence.dom || ""}"
@@ -69,9 +71,10 @@ const membresDeLOrganisation = {
     // ce qui part avec la compétence, dit au survol du bouton
     let nombreEfface = "";
     if (n) nombreEfface = n > 1 ? ` (et ses ${n} évaluations)` : " (et son évaluation)";
+    const sansNote = competence.seance ? `séance du ${jourCourt(competence.seance)}` : "—";
     const evaluees = n
       ? html`<button class="btn mini" data-voir-colonne title="Voir la colonne dans la grille">${n} ${svg("coche", "iconeSvg iconeDansTexte")}</button>`
-      : html`<span class="small">—</span>`;
+      : html`<span class="small">${sansNote}</span>`;
     return html`<tr data-id="${competence.id}"><td class="resultatsDeplacer">${deplacer}</td>
         <td><input class="resultatsLibelle" value="${competence.lib}"></td>
         <td><select data-discipline-saisie>${disciplines}</select>${domaine}</td>

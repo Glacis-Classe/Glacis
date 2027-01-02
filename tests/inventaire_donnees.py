@@ -1541,13 +1541,13 @@ F_THERMO = [
 # ======================================================== Tableau de conversion
 ETAT_CONV = """(() => { const C = Conversion;
  return { famille: C.prefs().fam, lignes: (C.lignes || []).map(l => l.chiffres.join('.') + '|' + l.virgule + '|' + l.unite).join(' / '),
-  resultat: (document.querySelector('#conversionResultat')?.textContent || '').trim().slice(0, 80), de: C.rangDepartChoisi ?? null, vers: C.rangArriveeChoisi ?? null,
+  de: C.rangDepartChoisi ?? null,
   nombre: document.querySelector('#conversionNombre')?.value ?? '' }; })()"""
 ECRAN_CONV = {
     "titre": "Tableau de conversion",
     "ouvrir": [
         {
-            "js": "(() => { const p = Store.get('prefs'); p.conversion = {fam: 'long'}; Store.set('prefs', p); Conversion.lignes = null; Conversion.rangDepartChoisi = Conversion.rangArriveeChoisi = null; Conversion.ouvrir(); })()",
+            "js": "(() => { const p = Store.get('prefs'); p.conversion = {fam: 'long'}; Store.set('prefs', p); Conversion.lignes = null; Conversion.rangDepartChoisi = null; Conversion.ouvrir(); })()",
             "attendre": 700,
         }
     ],
@@ -1588,15 +1588,9 @@ F_CONV = [
     ),
     (
         "unite-depart",
-        "Choisir l'unité de départ",
+        "Choisir l'unité du nombre",
         [{"choisir": {"sel": "#conversionUniteDepart", "valeur": "1"}}],
         ["#conversionUniteDepart"],
-    ),
-    (
-        "unite-arrivee",
-        "Choisir l'unité d'arrivée",
-        [{"choisir": {"sel": "#conversionUniteArrivee", "valeur": "1"}}],
-        ["#conversionUniteArrivee"],
     ),
     (
         "placer",
@@ -1608,12 +1602,6 @@ F_CONV = [
         "placer-entree",
         "Placer le nombre (touche Entrée)",
         [{"saisir": {"sel": "#conversionNombre", "texte": "3,25", "puis": "Enter"}}],
-    ),
-    (
-        "convertir",
-        "Convertir : déplacer la virgule et compléter avec des zéros",
-        [PLACER_CV, {"clic": "#conversionConvertir"}],
-        ["#conversionConvertir"],
     ),
     ("vider", "Vider le tableau", [PLACER_CV, {"clic": "#cvVid"}], ["#cvVid"]),
     (

@@ -1,4 +1,4 @@
-/* Tableau de conversion : colonnes, virgule, flèche, résultat.
+/* Tableau de conversion : colonnes, chiffres, virgule.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
 /* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
@@ -75,9 +75,6 @@
   outline: 3px solid var(--accent);
   outline-offset: -3px;
 }
-.conversionCase.aj {
-  color: var(--rf-repere);
-}
 .conversionCase.ns {
   color: #b9bfc6;
 }
@@ -117,20 +114,4 @@
 }
 .capsule #conversionNombre {
   width: 8rem;
-}
-.conversionFleche {
-  font-size: 1.5rem;
-  color: var(--muted);
-}
-.conversionZoneResultat {
-  font-size: 1.8rem;
-  min-height: 2.4rem;
-  text-align: center;
-}
-.conversionValeurTrouvee {
-  color: var(--rf-juste-texte);
-}
-.conversionErreur {
-  color: var(--rf-alerte-texte);
-  font-size: 1.2rem;
 }

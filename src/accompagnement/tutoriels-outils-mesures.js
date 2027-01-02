@@ -166,25 +166,20 @@ const tutoOutilsMesures = [
   [
     "conversion",
     "Tableau de conversion",
-    "Placer les unités avant de convertir une mesure.",
+    "Présenter les unités et leur place dans le tableau.",
     [
       [
         "@conversion.familles",
         "Choisir la grandeur",
-        "« Longueurs », « Masses », « Contenances » ou « Les trois » choisissent les unités du tableau. Le tableau sert" +
-          " à aligner chaque chiffre avec son unité, pas à déplacer une virgule sans raison.",
+        "« Longueurs », « Masses », « Contenances » ou « Les trois » choisissent les unités du tableau. Faites dire" +
+          " ce qui les relie : 1 m, c’est 10 dm, 100 cm ou 1 000 mm.",
       ],
       [
         "#conversionNombre",
         "Écrire la mesure",
         "Écrivez la mesure, choisissez son unité dans le menu voisin, puis « Placer » : le chiffre des unités va dans" +
-          " la colonne de cette unité. On peut aussi cliquer dans une case et taper un chiffre.",
-      ],
-      [
-        "#conversionConvertir",
-        "Lire dans une autre unité",
-        "Choisissez l’unité d’arrivée dans le menu après la flèche, puis « Convertir » : la virgule se déplace et les" +
-          " zéros ajoutés apparaissent en orange. Faites expliquer pourquoi ces zéros sont nécessaires.",
+          " la colonne de cette unité. On peut aussi cliquer dans une case et taper un chiffre. Pour passer à une" +
+          " autre unité, les élèves raisonnent : 3,5 m, c’est 350 cm, car 1 m, c’est 100 cm.",
       ],
     ],
   ],

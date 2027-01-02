@@ -512,6 +512,9 @@ const DESSINS_ATTENDUS = {
   ],
 };
 
+/** Une classe de CE1 en 2026-2027 : « Questionner le monde » y est encore au programme (le CP : matieres-des-programmes.test.js). */
+Store.memoire.eleves = { liste: [], niveaux: ["CE1"] };
+
 bloc("emploi du temps : chaque intitulé courant va dans sa matière", () => {
   const erreurs = Object.entries(INTITULES).flatMap(([matiere, titres]) =>
     titres

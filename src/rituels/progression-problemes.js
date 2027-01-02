@@ -50,6 +50,23 @@ function grainesSemees(troisEtapes, n, k, poser) {
     `Sachets → graines disponibles → graines restantes${troisEtapes ? " → graines reçues" : ""}.`
   );
 }
+/** Les fractions d'une quantité, par niveau : une seule part au CM1 (« un tiers de 12 billes »), plusieurs au CM2 (« deux
+ *  tiers de 12 € ») ; le programme n'en demande pas avant (BO n° 16 du 17 avril 2025). @type {Record<string, [number, number][]>} */
+const FRACTIONS_D_UNE_QUANTITE = {
+  CM1: [
+    [1, 2],
+    [1, 3],
+    [1, 4],
+    [1, 5],
+  ],
+  CM2: [
+    [2, 3],
+    [3, 4],
+    [2, 5],
+    [3, 5],
+    [4, 5],
+  ],
+};
 /** Le tirage d'un problème pour un objectif de la période : situations du cours moyen, aides, nombres respectant la limite.
  *  @type {MembresDuTirage & ThisType<MembresDuTirage>} */
 const RitProblemes = {
@@ -187,12 +204,11 @@ const RitProblemes = {
     );
     return probleme;
   },
-  /** Fractions d'une quantité ou d'un tout. @param {string} id @param {ContexteDeCalcul} contexte @param {number} limite @param {FonctionPoser} poser */
+  /** Une fraction d'une quantité, selon le niveau. @param {string} id @param {ContexteDeCalcul} contexte @param {number} limite @param {FonctionPoser} poser */
   fraction(id, contexte, limite, poser) {
     let probleme = null;
-    const denominateur = choix(contexte.niveau === "CE1" ? [2, 4] : [2, 3, 4, 5]),
+    const [numerateur, denominateur] = choix(FRACTIONS_D_UNE_QUANTITE[contexte.niveau] || FRACTIONS_D_UNE_QUANTITE.CM1),
       k = alea(2, Math.max(2, Math.min(12, Math.floor(limite / denominateur)))),
-      numerateur = contexte.niveau === "CE1" ? 1 : alea(1, denominateur - 1),
       total = k * denominateur,
       resultat = k * numerateur;
     probleme = poser(

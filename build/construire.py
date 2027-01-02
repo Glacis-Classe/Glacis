@@ -152,7 +152,23 @@ LICENCES = [  # (titre, fichier) : textes montrés par Réglages › À propos �
         VENDOR / "polices/LICENCE-Glacis-Lecture.txt",
     ),
     ("Police cursive Marelle : SIL Open Font License 1.1", VENDOR / "polices/LICENCE-Marelle.txt"),
-    ("Lecteur PDF : pdf.js 4.10.38 (Mozilla Foundation), Apache License 2.0", VENDOR / "pdfjs/LICENSE"),
+    (
+        "Lecteur PDF : pdf.js 4.10.38 (Mozilla Foundation ; parties © 1996-2003 Glyph & Cog, LLC et © 2014 Opera Software ASA), Apache License 2.0",
+        VENDOR / "pdfjs/LICENSE",
+    ),
+    ("Images JPEG 2000 du lecteur PDF : OpenJPEG, BSD 2-Clause", VENDOR / "pdfjs/LICENSE_OPENJPEG"),
+    (
+        "Images JPEG 2000 du lecteur PDF : adaptation d'OpenJPEG (Mozilla Foundation), BSD 2-Clause",
+        VENDOR / "pdfjs/LICENSE_PDFJS_OPENJPEG",
+    ),
+    (
+        "Images JPEG 2000 du lecteur PDF : code ajouté par l'outil de compilation Emscripten, licence MIT",
+        VENDOR / "pdfjs/LICENSE_EMSCRIPTEN",
+    ),
+    (
+        "Images JPEG 2000 du lecteur PDF : bibliothèque C musl, ajoutée par Emscripten, licence MIT",
+        VENDOR / "pdfjs/LICENSE_MUSL",
+    ),
     ("Écriture des PDF : @cantoo/pdf-lib 2.11.1, fflate et tslib", VENDOR / "pdf-ecriture/LICENCES.txt"),
     ("Cartes de géographie : bibliothèque de projection et fonds de carte", VENDOR / "geo/LICENCES.txt"),
     (
@@ -203,10 +219,12 @@ def json_dans_la_page(valeur):
 
 
 def paquet(octets):
-    """Un gros bloc rangé compressé dans la page : gzip (date effacée, pour que deux constructions donnent les mêmes
-    octets et la même empreinte), écrit en base64. La page le décompresse au premier emploi (paquetDeLaPage,
+    """Un gros bloc rangé compressé dans la page : gzip (date effacée et système fixé, pour que deux constructions donnent
+    les mêmes octets et la même empreinte, quelle que soit la version de Python), écrit en base64. La page le décompresse au premier emploi (paquetDeLaPage,
     src/coeur/page.js). Pourquoi : du texte compressé pèse 3 à 7 fois moins ; le base64 n'en reprend qu'un tiers."""
-    return base64.b64encode(gzip.compress(octets, compresslevel=9, mtime=0)).decode()
+    compresse = bytearray(gzip.compress(octets, compresslevel=9, mtime=0))
+    compresse[9] = 3  # le dixième octet nomme le système : 3 avec Python 3.12, 255 avec Python 3.13
+    return base64.b64encode(compresse).decode()
 
 
 def balise_de_paquet(identifiant, octets):

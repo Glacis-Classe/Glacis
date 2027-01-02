@@ -19,6 +19,9 @@ import { alea, choix } from "./rituels.js";
 /** Les deux domaines de la progression. @typedef {"calcul"|"problemes"} DomaineDeProgression */
 
 /** La progression proposée par niveau (GS → CM2) : plus grands nombres, calculs et problèmes de chaque période.
+ *  Les plus grands nombres suivent le programme : « au plus tard » 59 en période 2 et 100 en période 3 au CP, mille en
+ *  période 2 au CE1, 10 000 en période 2 au CE2 (BO du 31 octobre 2024) ; quatre chiffres au plus au CM1 et six au CM2
+ *  pendant les périodes 1 et 2 (BO n° 16 du 17 avril 2025).
  *  @type {Record<string, AnneeDeProgression>} */
 const RIT_ANNEE = {
   GS: {
@@ -28,7 +31,7 @@ const RIT_ANNEE = {
     problemes: [["tout", "ajout"], ["partie", "retrait"], ["ajoutQ"], ["groupes", "partage"], ["debut", "compEcart"]],
   },
   CP: {
-    n: [10, 20, 39, 69, 100],
+    n: [10, 59, 100, 100, 100],
     pb: [10, 10, 20, 30, 100],
     calcul: [
       ["petitplus", "petitmoins", "complements5"],
@@ -46,7 +49,7 @@ const RIT_ANNEE = {
     ],
   },
   CE1: {
-    n: [59, 99, 199, 599, 999],
+    n: [199, 1000, 1000, 1000, 1000],
     pb: [20, 30, 60, 100, 100],
     calcul: [
       ["complements10", "passage10"],
@@ -60,11 +63,11 @@ const RIT_ANNEE = {
       ["compPlus", "compMoins"],
       ["compEcart", "piege"],
       ["groupes", "partage", "groupement"],
-      ["deuxAR", "deuxTout", "mixte", "fraction"],
+      ["deuxAR", "deuxTout", "mixte"],
     ],
   },
   CE2: {
-    n: [999, 1999, 4999, 9999, 9999],
+    n: [1999, 10000, 10000, 10000, 10000],
     pb: [30, 60, 100, 100, 100],
     calcul: [
       ["complements100", "compensation19", "tables"],
@@ -77,12 +80,12 @@ const RIT_ANNEE = {
       ["compEcart", "debut"],
       ["compMult", "cartesien"],
       ["partage", "groupement", "mixte"],
-      ["deuxTout", "fraction"],
+      ["deuxTout"],
       ["troisEtapes", "recherche"],
     ],
   },
   CM1: {
-    n: [9999, 99999, 999999, 999999, 999999],
+    n: [9999, 9999, 999999, 999999, 999999],
     pb: [100, 200, 500, 1000, 1000],
     calcul: [
       ["fois4", "fois5", "complements1000"],
@@ -100,7 +103,7 @@ const RIT_ANNEE = {
     ],
   },
   CM2: {
-    n: [999999, 9999999, 99999999, 999999999, 999999999],
+    n: [999999, 999999, 99999999, 999999999, 999999999],
     pb: [100, 500, 1000, 1000, 1000],
     calcul: [
       ["tables", "ecart", "complements1000"],
@@ -124,8 +127,8 @@ const RIT_QUESTIONS_NOMBRE = {
   GS: [["lettres"], ["avap"], ["dessin"], ["double"], []],
   CP: [["lettres", "avap"], ["decomp", "double"], ["du", "dessin"], ["pm10"], ["encD"]],
   CE1: [
-    ["lettres", "du", "avap"],
-    ["cdu", "decomp"],
+    ["lettres", "cdu", "avap"],
+    ["du", "decomp"],
     ["pm10", "encD"],
     ["pm100", "pair"],
     ["double", "moitie"],

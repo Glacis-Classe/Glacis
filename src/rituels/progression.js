@@ -116,7 +116,7 @@ const RitProgression = /** @type {MembresDeProgression & ThisType<MembresDeProgr
       prefs.progression[n] = config;
     });
   },
-  /* limite des nombres (calcul mental, fluence, problèmes) : vide = conseil de la période */
+  /* limite des nombres (calcul mental, fluence, problèmes, nombre proposé) : vide = conseil de la période */
   limite() {
     const limite = +(/** @type {number|string} */ (this.config().limite));
     return Number.isFinite(limite) && limite >= 5 ? Math.floor(limite) : null;

@@ -40,10 +40,21 @@ La page est au centre ; les éléments à poser sont à gauche ; les réglages d
 - **Évaluer** : une grille d'élèves en lignes et de compétences en colonnes. Un clic fait défiler **A** (acquis),
   **PA**, **NA**, **D** (dépassé), **Abs**, puis vide. Le clavier marche aussi : `A`, `P`, `N`, `D`, `X`. Un clic sur le
   titre d'une colonne ouvre la compétence (libellé, domaine, périodes, lien au programme, ordre, suppression).
+- **A pour tous** : sous les titres, un bouton par compétence. Il met **A** dans les cases vides de cette colonne, sans
+  toucher aux notes déjà posées ni aux absences. En passant dessus, les cases qui vont changer s'annoncent. Après le clic,
+  une flèche de retour annule : elle retire les A que le bouton vient de poser, sauf ceux changés depuis. Elle disparaît quand
+  on change d'écran, de discipline ou de période.
+- **En maternelle** (PS, MS, GS), une compétence s'observe : il n'y a ni A, ni PA, ni pourcentage. Un clic sur une case ouvre
+  une petite fenêtre avec la date du jour et une phrase facultative (« écrit son prénom sans modèle »). La case montre la date ;
+  la phrase se lit au survol et dans les bilans. Une note posée avant reste dans sa case, sans compter dans une réussite.
+- **Vie affective** : on ne note pas les élèves. Chaque compétence a un bouton **Séance faite**, qui retient la date du jour ; un
+  second clic change cette date ou l'efface. Les notes posées avant se lisent à côté.
 - **Organiser** : la liste des compétences, discipline par discipline.
 - On ajoute des compétences **Depuis le programme** (de la petite section au CM2) ou **libres**, avec vos mots. Elles
   deviennent les colonnes de la grille. Le choix de la **discipline** et de la **période** (Toute l'année, S1 et S2, ou P1 à P5)
   filtre la grille.
+- Quand un programme de 2026 s'applique seulement à la rentrée 2027 (CE1, CE2, CM2), une ligne le dit au-dessus de la liste
+  des attendus.
 
 ### Appréciations
 
@@ -60,6 +71,8 @@ grille et peut être corrigé. Glacis n'envoie rien au livret scolaire unique (L
   est cité tel quel ; ses phrases et ses conseils restent ceux de l'attendu auquel il est lié.
 - **Amorces…** donne des phrases rangées par **thème évalué**, à la position atteinte. Un thème qui n'a pas été évalué
   n'y est pas. Les phrases **D** (dépassé) vont plus loin que l'attendu : à choisir si vous l'avez vu en classe.
+- En **maternelle**, le menu « Amorces » commence par **Vos observations** : vos phrases, prêtes à insérer. Glacis n'écrit pas de
+  brouillon d'après elles.
 - Quelques compétences comptent dans la réussite sans jamais être citées. Au CP : confiance en soi, respect des adultes,
   autonomie, intégrité, hygiène, intimité, bibliothèque ; ailleurs : hygiène (petite et moyenne sections), lieux de
   lecture (CE2), puberté et reproduction (CM1, CM2). Elles se disent plutôt de vive voix.
@@ -117,8 +130,11 @@ fenêtre.
 - **Tirage** : un **tour équitable**, où chacun passe une fois avant que quelqu'un repasse. On choisit **combien**
   d'élèves tirer (1 à 4), puis **Tirer au sort**. Les **absents** de l'appel sont écartés, jusqu'au lendemain. Un clic
   droit (ou un appui long) sur un prénom le marque « préparé » pour le prochain tirage. La flèche ronde ouvre un
-  **nouveau tour** : tout le monde peut repasser.
-- **Groupes** : la classe se répartit en groupes selon des règles réglables.
+  **nouveau tour** : tout le monde peut repasser. En cours double, on tire **parmi tous** ou parmi un niveau ; chaque
+  niveau garde alors son propre tour.
+- **Groupes** : la classe se répartit en groupes selon des règles réglables. En cours double, les groupes sont
+  **mélangés** ou **par niveau** ; les élèves à ne jamais mettre ensemble sont séparés dans les deux cas, et Glacis le dit
+  quand c'est impossible.
 - **Métiers** : chaque semaine, chaque élève reçoit un métier à tour de rôle (voir le chapitre sur les métiers).
 
 Le tirage est aussi proposé en carte sur l'écran d'accueil.

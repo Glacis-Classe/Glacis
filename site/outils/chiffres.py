@@ -261,7 +261,7 @@ def ecrire_telechargement(pages, chiffres):
     pages = remplacer_bloc(
         pages, "TELECHARGER", f'<a class="bouton" href="{lien}">Télécharger pour Windows</a>{pastille}'
     )
-    if "lien_linux" in chiffres:  # sinon la page garde son texte : aucune version en ligne n'a de paquet Linux
+    if "lien_linux" in chiffres:  # sinon la page garde son texte, qui mène aux paquets des versions précédentes
         lien_linux = html.escape(chiffres["lien_linux"], quote=True)
         pages = remplacer_bloc(
             pages,

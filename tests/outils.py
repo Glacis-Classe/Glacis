@@ -230,30 +230,63 @@ async def verifier_aiguilles_de_l_horloge(page, requete):
     await requete("Horloge.regler(x => x.pres = 'cp'), Panneaux.fermer('horloge'), 0")
 
 
+async def verifier_chiffres_au_clavier(requete):
+    """Tableau de conversion : un chiffre ou une virgule tapés dans une ligne changent le nombre de départ, et aucune égalité fausse ne reste."""
+    lectures = await requete("""(async () => { const lus = [];
+      const p = Store.get('prefs'); p.conversion = {fam: 'long'}; Store.set('prefs', p); Conversion.lignes = null; Conversion.rangDepartChoisi = null;
+      Conversion.ouvrir(); await new Promise(r => setTimeout(r, 150));
+      const fenetre = Conversion.fenetre, unites = Conversion.unites().map(unite => unite.nom);
+      const taper = (colonne, touche) => fenetre.querySelector(`[data-rangee-chiffre="0"][data-colonne-chiffre="${colonne}"]`)
+        .dispatchEvent(new KeyboardEvent('keydown', { key: touche, bubbles: true }));
+      const lire = () => lus.push([fenetre.querySelector('#conversionNombre').value,
+        unites[fenetre.querySelector('#conversionUniteDepart').value], fenetre.querySelector('#conversionResultat')?.textContent.trim() ?? '']);
+      fenetre.querySelector('#conversionNombre').value = '3,25'; fenetre.querySelector('#conversionPlacer').click();
+      taper(4, '7'); lire();
+      fenetre.querySelector('#conversionConvertir')?.click(); taper(3, '8'); lire();
+      taper(5, 'Delete'); taper(4, 'Delete'); taper(3, 'Delete'); lire();
+      taper(3, '4'); taper(5, '6'); taper(3, ','); lire();
+      lus.push(getComputedStyle(fenetre.querySelector('.conversionCase')).fontSize);
+      Panneaux.fermer('conversion'); return lus; })()""")
+    verifier(lectures[0] == ["3,75", "m", ""], f"3,25 m devient 3,75 m : {lectures[0]}")
+    verifier(lectures[1][2] == "", f"un chiffre changé efface l'égalité d'avant : {lectures[1]}")
+    verifier(lectures[2][0] == "" and lectures[2][2] == "", f"ligne vidée : plus de nombre de départ : {lectures[2]}")
+    verifier(lectures[3] == ["4,06", "m", ""], f"une case vide entre deux chiffres se lit zéro : {lectures[3]}")
+    verifier(float(lectures[4][:-2]) > 30, f"chiffres lisibles du fond de la classe : {lectures[4]}")
+
+
 async def verifier_conversions(requete):
-    """Vérifie les conversions (C8)."""
-    # --- C8 : conversions ---
-    conv = await requete("""(async () => { const out = []; const essai = async (fam, nb, de, vers) => {
-        const p = Store.get('prefs'); p.conversion = {fam}; Store.set('prefs', p); Conversion.lignes = null; Conversion.rangDepartChoisi = Conversion.rangArriveeChoisi = null;
-        if (!document.querySelector('#panneau-conversion')) Conversion.ouvrir(); else Conversion.construire(); await new Promise(r => setTimeout(r, 150));
-        const u = Conversion.unites().map(x => x.nom), b = Conversion.fenetre; Conversion.vider(); Conversion.rendreTab();
-        b.querySelector('#conversionNombre').value = nb; b.querySelector('#conversionUniteDepart').value = u.indexOf(de); b.querySelector('#conversionUniteArrivee').value = u.indexOf(vers); Conversion.derniereRangee = null; Conversion.convertir();
-        out.push(Conversion.corps.querySelector('#conversionResultat').textContent.trim()); };
-      await essai('long', '3,25', 'm', 'cm'); await essai('long', '3,25', 'm', 'km'); await essai('masse', '1,5', 'kg', 'g'); await essai('masse', '2', 't', 'kg');
-      await essai('masse', '1500', 'g', 'kg'); await essai('cont', '75', 'cL', 'L'); await essai('long', '1,5', 'km', 'm'); await essai('tout', '4', 'kg', 'm');
-      Panneaux.fermer('conversion'); return out; })()""")
+    """Le tableau de conversion présente les unités : on y place un nombre, et rien n'y convertit."""
+    lignes = await requete("""(async () => { const lignes = [];
+      const placer = async (famille, nombre, unite) => {
+        const preferences = Store.get('prefs'); preferences.conversion = {fam: famille}; Store.set('prefs', preferences);
+        Conversion.lignes = null; Conversion.rangDepartChoisi = null;
+        if (!document.querySelector('#panneau-conversion')) Conversion.ouvrir(); else Conversion.construire();
+        await new Promise(suite => setTimeout(suite, 150));
+        const fenetre = Conversion.fenetre, liste = fenetre.querySelector('#conversionUniteDepart');
+        fenetre.querySelector('#conversionNombre').value = nombre;
+        liste.value = Conversion.unites().findIndex(proposee => proposee.nom === unite); liste.onchange();
+        fenetre.querySelector('#conversionPlacer').click();
+        lignes.push(Conversion.lignes.map(ligne => ligne.chiffres.map(chiffre => chiffre || '.').join('') + ' ' + ligne.virgule).join(' / ')); };
+      await placer('long', '3,25', 'm'); await placer('long', '1,5', 'km'); await placer('masse', '2', 't');
+      await placer('masse', '1500', 'g'); await placer('cont', '75', 'cL'); await placer('tout', '4', 'kg');
+      return lignes; })()""")
+    vide, vide_masse = "....... null", ".......... null"
     attendu = [
-        "3,25 m = 325 cm",
-        "3,25 m = 0,00325 km",
-        f"1,5 kg = 1{ESPACE_INSECABLE}500 g",
-        f"2 t = 2{ESPACE_INSECABLE}000 kg",
-        f"1{ESPACE_INSECABLE}500 g = 1,5 kg",
-        "75 cL = 0,75 L",
-        f"1,5 km = 1{ESPACE_INSECABLE}500 m",
+        f"...325. 3 / {vide} / {vide}",
+        f"15..... 0 / {vide} / {vide}",
+        f"2......... 0 / {vide_masse} / {vide_masse}",
+        f"...1500... 6 / {vide_masse} / {vide_masse}",
+        f"....75. 5 / {vide} / {vide}",
+        f"4...... 0 / {vide} / {vide}",
     ]
-    for k, valeur_attendue in enumerate(attendu):
-        verifier(conv[k] == valeur_attendue, f"conversion {k} : {conv[k]!r} au lieu de {valeur_attendue!r}")
-    verifier(conv[7].startswith("On ne convertit pas des masses en longueurs"), f"refus masses → longueurs : {conv[7]}")
+    for rang, ligne_attendue in enumerate(attendu):
+        verifier(lignes[rang] == ligne_attendue, f"placement {rang} : {lignes[rang]!r} au lieu de {ligne_attendue!r}")
+    texte = await requete(
+        """(() => { const texte = Conversion.fenetre.textContent; Panneaux.fermer('conversion'); return texte; })()"""
+    )
+    verifier("Convertir" not in texte and "=" not in texte, f"le tableau ne convertit plus : {texte[-120:]!r}")
+
+    await verifier_chiffres_au_clavier(requete)
 
     # --- fractions en lettres ---
     fractions = await requete(

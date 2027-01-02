@@ -64,3 +64,11 @@ bloc("changements d'état de l'eau : l'évaporation, sans ébullition, est dite 
 bloc("chaînes alimentaires : elles commencent par un producteur", () => {
   vrai(/commence toujours par un producteur/.test(fiche("sci-cm1-chaines", FORMATS[0]).corrige));
 });
+bloc("proportionnalité au cours moyen : des raisonnements en phrases, aucun tableau (BO du 17 avril 2025)", () => {
+  for (const format of FORMATS) {
+    const { textes, corrige } = fiche("ma-cm2-proportionnalite", format);
+    vrai(!/tableau/i.test(textes), "ni tableau à compléter, ni le mot");
+    vrai(/fois plus/.test(textes), "l'élève dit combien de fois plus");
+    vrai(/14 €.*35 €.*42 €.*15 €/.test(corrige), "le corrigé suit 3 cahiers pour 7 €, puis 4 croissants pour 6 €");
+  }
+});

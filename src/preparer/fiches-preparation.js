@@ -33,6 +33,7 @@ import { CahierJournal } from "../journee/cahier-journal.js";
 import { EMPLOI_DU_TEMPS } from "../journee/code-emploi-du-temps.js";
 import { couleur } from "../journee/deroule.js";
 import { EdtDonnees, planComplet, typesActivites } from "../journee/edt-modele.js";
+import { matieresAProposer } from "../journee/matieres-des-programmes.js";
 import { Visu } from "../journee/visualisation.js";
 import { Widgets } from "../journee/widgets.js";
 import { Annuler } from "./annuler.js";
@@ -453,7 +454,7 @@ id="ficheSupprimer" title="Supprimer cette fiche" aria-label="Supprimer cette fi
       form = zone && $("#ficheFormulaire", zone),
       fiche = this.trouver(this.courante);
     if (!form || !fiche) return;
-    const types = Object.entries(typesActivites()).filter(([cle]) => cle !== "pause"),
+    const types = matieresAProposer(typesActivites(), fiche.type).filter(([cle]) => cle !== "pause"),
       usages = this.usages(fiche.id),
       total = this.total(fiche);
     form.innerHTML = html`${formulaireDeFicheHtml(this, fiche, types, usages, total)}`;

@@ -4590,11 +4590,9 @@
    "de": null,
    "famille": "long",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
-  "effet": 6,
+  "effet": 5,
   "fenetres": [
    "panneau-conversion"
   ],
@@ -4606,12 +4604,10 @@
  "conversion.chiffre": {
   "dialogues": [],
   "ecran": {
-   "de": null,
+   "de": 3,
    "famille": "long",
-   "lignes": "...5...|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "lignes": "...5...|null|3 / ......|null|null / ......|null|null",
+   "nombre": "5"
   },
   "fenetres": [
    "panneau-conversion"
@@ -4627,27 +4623,7 @@
    "de": null,
    "famille": "cont",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
-  },
-  "fenetres": [
-   "panneau-conversion"
-  ],
-  "impression": null,
-  "impressions": 0,
-  "menus": [],
-  "messages": []
- },
- "conversion.convertir": {
-  "dialogues": [],
-  "ecran": {
-   "de": null,
-   "famille": "long",
-   "lignes": "...3.2.5.|5|5 / ......|null|null / ......|null|null",
-   "nombre": "3,25",
-   "resultat": "3,25 m = 325 cm",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [
    "panneau-conversion"
@@ -4660,12 +4636,10 @@
  "conversion.effacer-case": {
   "dialogues": [],
   "ecran": {
-   "de": null,
+   "de": 3,
    "famille": "long",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [
    "panneau-conversion"
@@ -4681,9 +4655,7 @@
    "de": null,
    "famille": "long",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [],
   "impression": null,
@@ -4697,9 +4669,7 @@
    "de": null,
    "famille": "long",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [
    "panneau-conversion"
@@ -4715,9 +4685,7 @@
    "de": null,
    "famille": "masse",
    "lignes": ".........|null|null / .........|null|null / .........|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [
    "panneau-conversion"
@@ -4733,9 +4701,7 @@
    "de": null,
    "famille": "long",
    "lignes": "...3.2.5.|3|3 / ......|null|null / ......|null|null",
-   "nombre": "3,25",
-   "resultat": "",
-   "vers": null
+   "nombre": "3,25"
   },
   "fenetres": [
    "panneau-conversion"
@@ -4751,9 +4717,7 @@
    "de": null,
    "famille": "long",
    "lignes": "...3.2.5.|3|3 / ......|null|null / ......|null|null",
-   "nombre": "3,25",
-   "resultat": "",
-   "vers": null
+   "nombre": "3,25"
   },
   "fenetres": [
    "panneau-conversion"
@@ -4769,9 +4733,7 @@
    "de": null,
    "famille": "long",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [],
   "impression": null,
@@ -4785,27 +4747,7 @@
    "de": null,
    "famille": "tout",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
-  },
-  "fenetres": [
-   "panneau-conversion"
-  ],
-  "impression": null,
-  "impressions": 0,
-  "menus": [],
-  "messages": []
- },
- "conversion.unite-arrivee": {
-  "dialogues": [],
-  "ecran": {
-   "de": null,
-   "famille": "long",
-   "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": 1
+   "nombre": ""
   },
   "fenetres": [
    "panneau-conversion"
@@ -4821,9 +4763,7 @@
    "de": 1,
    "famille": "long",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [
    "panneau-conversion"
@@ -4839,9 +4779,7 @@
    "de": null,
    "famille": "long",
    "lignes": "......|null|null / ......|null|null / ......|null|null",
-   "nombre": "3,25",
-   "resultat": "",
-   "vers": null
+   "nombre": "3,25"
   },
   "fenetres": [
    "panneau-conversion"
@@ -4857,9 +4795,7 @@
    "de": null,
    "famille": "long",
    "lignes": "......|3|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [
    "panneau-conversion"
@@ -4875,9 +4811,7 @@
    "de": null,
    "famille": "long",
    "lignes": "......|3|null / ......|null|null / ......|null|null",
-   "nombre": "",
-   "resultat": "",
-   "vers": null
+   "nombre": ""
   },
   "fenetres": [
    "panneau-conversion"
@@ -18651,7 +18585,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -18662,7 +18596,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "effet": 3,
   "fenetres": [],
@@ -18678,7 +18612,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -18689,7 +18623,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18704,7 +18638,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -18715,7 +18649,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18730,7 +18664,7 @@
    "compteur": "Série terminée",
    "duree": "0",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 1,
@@ -18741,7 +18675,7 @@
    "phase": "fin",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18756,7 +18690,7 @@
    "compteur": "",
    "duree": "5",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -18767,7 +18701,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18819,7 +18753,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18834,7 +18768,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "3",
    "n": null,
    "nb": 0,
@@ -18845,7 +18779,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18862,7 +18796,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -18873,7 +18807,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18888,7 +18822,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -18899,7 +18833,7 @@
    "phase": "vide",
    "reglagesReplies": true,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18914,9 +18848,9 @@
    "compteur": "Carte 1 / 8",
    "duree": "0",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
-   "n": 2,
+   "n": 6,
    "nb": 1,
    "niveau": "CP",
    "onglet": "flash",
@@ -18925,7 +18859,7 @@
    "phase": "reponse",
    "reglagesReplies": false,
    "reponse": "Cacher la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18940,7 +18874,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -18951,7 +18885,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "11100100"
+   "reps": "10000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18966,7 +18900,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -18977,7 +18911,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -18994,7 +18928,7 @@
    "compteur": "",
    "duree": "2",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
    "n": null,
    "nb": 0,
@@ -19005,7 +18939,7 @@
    "phase": "vide",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -19022,9 +18956,9 @@
    "compteur": "Carte 1 / 8",
    "duree": "0",
    "gardee": null,
-   "max": "20",
+   "max": "59",
    "min": "0",
-   "n": 9,
+   "n": 27,
    "nb": 1,
    "niveau": "CP",
    "onglet": "flash",
@@ -19033,7 +18967,7 @@
    "phase": "montre",
    "reglagesReplies": false,
    "reponse": "Montrer la réponse",
-   "reps": "01100100"
+   "reps": "00000111"
   },
   "fenetres": [],
   "impression": null,
@@ -19045,7 +18979,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 0,
@@ -19094,7 +19028,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 1,
@@ -19118,7 +19052,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Libérer cette série",
    "ids": 6,
    "montres": 0,
@@ -19144,9 +19078,33 @@
   ],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
+   "montres": 0,
+   "niveau": "CP",
+   "onglet": "nombre",
+   "ouverts": [],
+   "palier": "attendu",
+   "petales": "111111",
+   "reglagesReplies": false,
+   "source": "auto",
+   "tout": "Tout montrer",
+   "vue": "fleur"
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "rituel-fleur.jusqua": {
+  "dialogues": [],
+  "ecran": {
+   "coeur": "on",
+   "coeurDuJour": "14",
+   "gardee": "Garder cette série",
+   "ids": 4,
    "montres": 0,
    "niveau": "CP",
    "onglet": "nombre",
@@ -19192,15 +19150,15 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "10",
+   "coeurDuJour": "28",
    "gardee": "Garder cette série",
-   "ids": 6,
+   "ids": 7,
    "montres": 0,
    "niveau": "CP",
    "onglet": "nombre",
    "ouverts": [],
    "palier": "attendu",
-   "petales": "111111",
+   "petales": "1111111",
    "reglagesReplies": false,
    "source": "auto",
    "tout": "Tout montrer",
@@ -19216,15 +19174,15 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "10",
+   "coeurDuJour": "28",
    "gardee": "Garder cette série",
-   "ids": 6,
+   "ids": 7,
    "montres": 0,
    "niveau": "CP",
    "onglet": "nombre",
    "ouverts": [],
    "palier": "etaye",
-   "petales": "111111",
+   "petales": "1111111",
    "reglagesReplies": false,
    "source": "auto",
    "tout": "Tout montrer",
@@ -19242,7 +19200,7 @@
   ],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 0,
@@ -19266,7 +19224,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 5,
    "montres": 0,
@@ -19290,7 +19248,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 1,
@@ -19314,7 +19272,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 0,
@@ -19340,7 +19298,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 1,
@@ -19364,7 +19322,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 0,
@@ -19388,7 +19346,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 0,
@@ -19414,7 +19372,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 0,
@@ -19442,13 +19400,13 @@
    "coeur": "on",
    "coeurDuJour": "30",
    "gardee": "Garder cette série",
-   "ids": 3,
+   "ids": 7,
    "montres": 0,
    "niveau": "CP",
    "onglet": "nombre",
    "ouverts": [],
    "palier": "attendu",
-   "petales": "111111",
+   "petales": "1111111",
    "reglagesReplies": false,
    "source": "jours",
    "tout": "Tout montrer",
@@ -19464,7 +19422,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 1,
@@ -19488,7 +19446,7 @@
   "dialogues": [],
   "ecran": {
    "coeur": "on",
-   "coeurDuJour": "3",
+   "coeurDuJour": "7",
    "gardee": "Garder cette série",
    "ids": 6,
    "montres": 6,
@@ -20232,7 +20190,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20256,7 +20214,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20302,7 +20260,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20327,7 +20285,30 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
+   "source": "auto",
+   "vue": "cartes"
+  },
+  "fenetres": [],
+  "impression": null,
+  "impressions": 0,
+  "menus": [],
+  "messages": []
+ },
+ "rituel-nombre.jusqua": {
+  "dialogues": [],
+  "ecran": {
+   "cartes": 3,
+   "corrigeDuPlan": false,
+   "gardee": "Garder cette série",
+   "minuteur": "0",
+   "montrees": 0,
+   "niveau": "CP",
+   "onglet": "nombre",
+   "ouverts": [],
+   "palier": "attendu",
+   "reglagesReplies": false,
+   "serie": "1Écris-le en lettresquatorze|2Le nombre d'avant, le nombre d'après13 et 15|3Décompose-le14 = 10 + 4",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20350,7 +20331,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20373,7 +20354,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettresquarante-six|2Dizaines et unités4 dizaines et 6 unités|3Le nombre d'avant, le nombre d'après45 et 47|4Centaines, dizaines, unités0 c, 4 d, 6 u|5Décompose-le46 = 40 + 6",
+   "serie": "1Écris-le en lettresquatre-cent-soixante|2Centaines, dizaines, unités4 c, 6 d, 0 u|3Le nombre d'avant, le nombre d'après459 et 461|4Dizaines et unités46 dizaines et 0 unité|5Décompose-le460 = 400 + 60",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20386,7 +20367,7 @@
  "rituel-nombre.nouvelle-serie": {
   "dialogues": [],
   "ecran": {
-   "cartes": 4,
+   "cartes": 3,
    "corrigeDuPlan": false,
    "gardee": "Garder cette série",
    "minuteur": "0",
@@ -20396,7 +20377,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettresdix|2Le nombre d'avant, le nombre d'après9 et 11|3Décompose-le10 = 10|4Son double20",
+   "serie": "1Écris-le en lettresvingt-huit|2Le nombre d'avant, le nombre d'après27 et 29|3Décompose-le28 = 20 + 8",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20409,7 +20390,7 @@
  "rituel-nombre.palier": {
   "dialogues": [],
   "ecran": {
-   "cartes": 4,
+   "cartes": 3,
    "corrigeDuPlan": false,
    "gardee": "Garder cette série",
    "minuteur": "0",
@@ -20419,7 +20400,7 @@
    "ouverts": [],
    "palier": "etaye",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettresdix|2Le nombre d'avant, le nombre d'après9 et 11|3Décompose-le10 = 10|4Son double20",
+   "serie": "1Écris-le en lettresvingt-huit|2Le nombre d'avant, le nombre d'après27 et 29|3Décompose-le28 = 20 + 8",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20444,7 +20425,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20469,7 +20450,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20492,7 +20473,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20517,7 +20498,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20540,7 +20521,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": true,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20563,7 +20544,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20588,7 +20569,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20636,7 +20617,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20659,7 +20640,7 @@
    "ouverts": [],
    "palier": "attendu",
    "reglagesReplies": false,
-   "serie": "1Écris-le en lettrestrois|2Le nombre d'avant, le nombre d'après2 et 4|3Décompose-le3 = 3|4Son double6",
+   "serie": "1Écris-le en lettressept|2Le nombre d'avant, le nombre d'après6 et 8|3Décompose-le7 = 7|4Son double14",
    "source": "auto",
    "vue": "cartes"
   },
@@ -20973,7 +20954,7 @@
    "aides": "",
    "bilan": "",
    "enonce": "",
-   "enseignees": "0000000000000",
+   "enseignees": "000000000000",
    "gardee": "Garder cette série",
    "illustrer": "false",
    "limite": "",

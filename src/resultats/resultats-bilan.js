@@ -16,6 +16,8 @@ import { dateTexte, maintenant } from "../coeur/temps.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { OrdreDesPrenoms } from "../eleves/ordre-des-prenoms.js";
 import { deLEleve } from "./bilan-de-l-eleve.js";
+import { nombreDObservations } from "./bilan-des-observations.js";
+import { jourEntier, observationEnToutesLettres } from "./observations.js";
 import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
 import { COULEURS_CODES_RESULTAT } from "./resultats-couleurs.js";
 import { Resultats } from "./resultats.js";
@@ -26,7 +28,8 @@ import { Resultats } from "./resultats.js";
 /** @typedef {import("./resultats.js").BilanDeResultats} BilanDeResultats */
 /** @typedef {import("./resultats.js").DisciplineDeResultats} DisciplineDeResultats */
 /** Ce que ces membres ajoutent à Resultats (voir resultats.js). @typedef {{
- *    rendreBilan: (sousBarre: ElementDePage, zone: ElementDePage) => void, cellule: (bilan?: Omit<BilanDeResultats, "n"> | null) => string,
+ *    rendreBilan: (sousBarre: ElementDePage, zone: ElementDePage) => void, cellule: (bilan?: Omit<BilanDeResultats, "n"> | null, observations?: number) => string,
+ *    celluleDe: (eleve: string, competences: Competence[]) => string,
  *    htmlClasse: (listeEleves: string[], discs: DisciplineDeResultats[]) => string,
  *    htmlEleve: (eleve: string, discs: DisciplineDeResultats[], nav: boolean) => string,
  *    navigationEleveHtml: (listeEleves: string[], eleve: string, indice: number) => string,
@@ -88,6 +91,9 @@ function cssImpressionBilan(codes) {
     "\n      .resultatsBilanEleveGroupes ul{list-style:none;margin:0;padding:0}",
     `.resultatsBilanEleveGroupes li{display:flex;gap:2mm;font-size:9.5pt;padding:.7mm 0;border-bottom:.2mm dotted ${COULEURS_BILAN_IMPRIME.pointille}}`,
     `.resultatsBilanEleveValeur{min-width:9mm}.resultatsBilanEleveValeur i{color:${COULEURS_BILAN_IMPRIME.valeurAbsente}}`,
+    `.resultatsObservationEcrite{display:block;color:${COULEURS_BILAN_IMPRIME.texteSecondaire};font-size:9pt}`,
+    // un nom de code par ligne, dans la colonne des notes posées avant
+    ".resultatsNotesDAvant{display:block}",
     "\n      .resultatsBilanRemarque{margin:1.2mm 0 0;font-size:9.5pt;font-style:italic;white-space:pre-line}",
     `.resultatsBilanAppreciationGenerale{border:.4mm solid ${COULEURS_BILAN_IMPRIME.bordure};border-radius:2mm;padding:2mm 3mm;margin-top:3mm;break-inside:avoid}`,
     `.resultatsBilanAppreciationGenerale h3{margin:0 0 1mm;font-size:12pt}.resultatsBilanAppreciationGenerale h3 small{font-weight:400;color:${COULEURS_BILAN_IMPRIME.texteSecondaire}}`,
@@ -156,8 +162,8 @@ const membresDuBilan = {
       );
     if (this.sousVue === "comp")
       return (zone.innerHTML = html`<div class="card resultatsBilanCompetences">${this.htmlComp(discs)}</div>`);
-    zone.innerHTML = html`<div class="card resultatsBilanClasse">${this.htmlClasse(listeEleves, discs)}</div>
-      <p class="small resultatsNoteAide">${this.aideNotation()}${donnees.note ? ` Note : la réussite rapportée à ${donnees.note}.` : ""}${AIDE_NOTE_DU_BILAN}</p>`;
+    const aide = html`<p class="small resultatsNoteAide">${this.aideNotation()}${donnees.note ? ` Note : la réussite rapportée à ${donnees.note}.` : ""}${AIDE_NOTE_DU_BILAN}</p>`;
+    zone.innerHTML = html`<div class="card resultatsBilanClasse">${this.htmlClasse(listeEleves, discs)}</div>${this.suiviesPar("note", this.comps(null)).length ? aide : ""}`;
     // un clic sur le nom d'un élève dans le tableau ouvre sa fiche
     zone.querySelectorAll("[data-vue-eleve]").forEach(
       cellule =>
@@ -168,15 +174,29 @@ const membresDuBilan = {
         })
     );
   },
-  /** Une case du tableau de bilan : niveau, réussite et note. */
-  cellule(bilan) {
-    if (!bilan) return html`<td class="resultatsBilanValeur"></td>`;
+  /** Une case du tableau de bilan : niveau, réussite et note, ou le nombre d'observations (maternelle). */
+  cellule(bilan, observations = 0) {
+    const observe = observations ? html`<small>${nombreDObservations(observations)}</small>` : "";
+    if (!bilan) return html`<td class="resultatsBilanValeur">${observe}</td>`;
     const noteHtml = this.donnees().note ? html`<small>${this.noteTxt(bilan)}</small>` : "";
     // une seule échelle dans la case : celle du niveau ; la réussite l'accompagne, en texte ordinaire
-    return html`<td class="resultatsBilanValeur"><span>${this.niveauAvecSigne(bilan.positionnement)}<span>${this.pourcentageTexte(bilan.pourcentage)}</span>${noteHtml}</span></td>`;
+    return html`<td class="resultatsBilanValeur"><span>${this.niveauAvecSigne(bilan.positionnement)}<span>${this.pourcentageTexte(bilan.pourcentage)}</span>${noteHtml}${observe}</span></td>`;
   },
-  /** Le tableau de bilan de la classe : une ligne par élève, une colonne par discipline, puis la moyenne. */
-  htmlClasse(listeEleves, discs) {
+  /** La case d'un élève pour ces compétences : ce qui est noté compte dans la réussite, ce qui est observé se compte à part. */
+  celluleDe(eleve, competences) {
+    return this.cellule(
+      this.bilanDe(eleve, this.suiviesPar("note", competences)),
+      this.nombreObservations(eleve, this.suiviesPar("observation", competences))
+    );
+  },
+  /** Le tableau de bilan de la classe : une ligne par élève, une colonne par discipline, puis la moyenne. La vie affective n'y est
+   *  pas : elle n'a rien par élève. */
+  htmlClasse(listeEleves, toutes) {
+    const discs = toutes.filter(({ k: cle }) =>
+      this.comps(cle).some(competence => this.modeDe(competence) !== "seance")
+    );
+    if (!discs.length)
+      return html`<p>Rien par élève pour cette sélection : la vie affective se suit par séance, dans « Par compétence ».</p>`;
     const tous = this.comps(null),
       /** Moyenne d'une ligne de bilans (les cases vides sont ignorées). */
       ligneMoy = (/** @type {Array<BilanDeResultats | null>} */ liste) => {
@@ -192,30 +212,31 @@ const membresDuBilan = {
     const titreDiscipline = (/** @type {DisciplineDeResultats} */ discipline) =>
         html`<th><i style="background:${discipline.couleur}"></i>${discipline.n}<small>${this.comps(discipline.k).length} comp.</small></th>`,
       casesDeLEleve = (/** @type {string} */ eleve) => [
-        ...discs.map(discipline => this.cellule(this.bilanDe(eleve, this.comps(discipline.k)))),
-        this.cellule(this.bilanDe(eleve, tous)),
+        ...discs.map(discipline => this.celluleDe(eleve, this.comps(discipline.k))),
+        this.celluleDe(eleve, tous),
       ],
       ligneEleve = (/** @type {string} */ eleve) =>
         html`<tr><th class="resultatsLienEleve" data-vue-eleve="${eleve}">${eleve}</th>${casesDeLEleve(eleve)}</tr>`,
       moyenneDe = (/** @type {Competence[]} */ competences) =>
-        this.cellule(ligneMoy(listeEleves.map(eleve => this.bilanDe(eleve, competences)))),
+        this.cellule(ligneMoy(listeEleves.map(eleve => this.bilanDe(eleve, this.suiviesPar("note", competences))))),
       moyennes = [...discs.map(discipline => moyenneDe(this.comps(discipline.k))), moyenneDe(tous)];
     return html`<table class="resultatsBilanTableau"><thead><tr><th>Élève</th>${discs.map(titreDiscipline)}<th>Ensemble</th></tr></thead>
       <tbody>${listeEleves.map(ligneEleve)}</tbody>
-      <tfoot><tr><th>Moyenne de la classe</th>${moyennes}</tr></tfoot></table>`;
+      ${this.suiviesPar("note", tous).length ? html`<tfoot><tr><th>Moyenne de la classe</th>${moyennes}</tr></tfoot>` : ""}</table>`;
   },
   /** Le bilan d'un élève : ensemble, puis discipline par discipline avec ses compétences. */
   htmlEleve(e, discs, nav) {
     const listeEleves = OrdreDesPrenoms.eleves("resultats"),
       i = listeEleves.indexOf(e),
       tous = this.comps(null),
-      bilanTotal = this.bilanDe(e, tous),
+      bilanTotal = this.bilanDe(e, this.suiviesPar("note", tous)),
+      observations = nombreDObservations(this.nombreObservations(e, tous)),
       periodeLivret = this.per ? this.perLsuDe(this.perApp()[0]) : 0,
       appreciation = periodeLivret ? this.appr(periodeLivret, e) : null;
     const tete = nav ? this.navigationEleveHtml(listeEleves, e, i) : html`<h2>${e}</h2>`,
       ensemble = bilanTotal
         ? html`Ensemble : <b>${this.pourcentageTexte(bilanTotal.pourcentage)}</b> ${this.niveauAvecSigne(bilanTotal.positionnement)} ${this.noteTxt(bilanTotal)}`
-        : "Pas encore d'évaluation.",
+        : observations || "Pas encore d'évaluation.",
       sections = discs.map(discipline => this.sectionBilanEleveHtml(e, discipline, appreciation)),
       generale = appreciation?.generale?.trim();
     const blocGenerale = generale
@@ -235,16 +256,17 @@ const membresDuBilan = {
   },
   /** Une discipline dans le bilan d'un élève : sa réussite, chaque compétence et l'appréciation de la discipline. */
   sectionBilanEleveHtml(e, discipline, appreciation) {
-    const competences = this.comps(discipline.k),
-      bilan = this.bilanDe(e, competences),
+    // une séance se fait avec la classe : chez un élève, il n'en reste que les notes posées avant
+    const competences = this.comps(discipline.k).filter(
+        competence => this.modeDe(competence) !== "seance" || this.codeDe(competence.id, e)
+      ),
+      bilan = this.bilanDe(e, this.suiviesPar("note", competences)),
       remarque = appreciation?.disciplines?.[discipline.k]?.trim();
+    if (!competences.length && !remarque) return "";
     const reussite = bilan
       ? html`<b>${this.pourcentageTexte(bilan.pourcentage)}</b>${this.niveauAvecSigne(bilan.positionnement)}<small>${this.noteTxt(bilan)}</small>`
-      : "";
-    const lignes = competences.map(competence => {
-      const valeur = this.codeDe(competence.id, e);
-      return html`<li><span class="resultatsBilanEleveValeur">${valeur ? this.niveauAvecSigne(valeur) : html`<i>—</i>`}</span><span>${competence.lib}</span></li>`;
-    });
+      : html`<small>${nombreDObservations(this.nombreObservations(e, competences))}</small>`;
+    const lignes = competences.map(competence => this.ligneDuBilanEleveHtml(competence, e));
     return html`<section style="--dc:${discipline.couleur}"><h3><span>${discipline.n}</span>${reussite}</h3>
           <ul>${lignes}</ul>${remarque ? html`<p class="resultatsBilanRemarque">${remarque}</p>` : ""}</section>`;
   },
@@ -270,13 +292,21 @@ const membresDuBilan = {
   /** Le bilan par compétence : qui a eu quel code, et les élèves non évalués. */
   htmlComp(discs) {
     const listeEleves = OrdreDesPrenoms.eleves("resultats");
-    // un tableau par discipline : ses compétences, et qui en est à NA, à PA ou n'est pas évalué
-    const tableau = (
-      /** @type {DisciplineDeResultats} */ discipline
-    ) => html`<h3 class="resultatsBilanClasseTitre"><i style="background:${discipline.couleur}"></i>${discipline.n}</h3><table
-      class="resultatsBilanClasseTableau">${this.teteBilanCompetencesHtml()}<tbody>
-      ${this.comps(discipline.k).map(competence => this.ligneBilanCompetenceHtml(competence, listeEleves))}</tbody></table>`;
-    return html`${discs.map(tableau)}<p class="small">Les colonnes « ${this.lib("NA")} » et « ${this.lib("PA")} » donnent des groupes de besoin tout prêts pour la différenciation.</p>`;
+    // par discipline, ses compétences, et qui en est à NA, à PA ou n'est pas évalué ; puis ce qui s'observe, et les séances
+    const tableauDesNotes = (/** @type {Competence[]} */ competences) =>
+      competences.length
+        ? html`<table class="resultatsBilanClasseTableau">${this.teteBilanCompetencesHtml()}<tbody>
+      ${competences.map(competence => this.ligneBilanCompetenceHtml(competence, listeEleves))}</tbody></table>`
+        : "";
+    const partie = (/** @type {DisciplineDeResultats} */ discipline) => {
+      const competences = this.comps(discipline.k);
+      return html`<h3 class="resultatsBilanClasseTitre"><i style="background:${discipline.couleur}"></i>${discipline.n}</h3>
+        ${tableauDesNotes(this.suiviesPar("note", competences))}
+        ${this.tableauDesObservationsHtml(this.suiviesPar("observation", competences))}
+        ${this.tableauDesSeancesHtml(this.suiviesPar("seance", competences))}`;
+    };
+    const aide = html`<p class="small">Les colonnes « ${this.lib("NA")} » et « ${this.lib("PA")} » donnent des groupes de besoin tout prêts pour la différenciation.</p>`;
+    return html`${discs.map(partie)}${this.suiviesPar("note", this.comps(null)).length ? aide : ""}`;
   },
   /** La ligne des titres d'un tableau du bilan par compétence. */
   teteBilanCompetencesHtml() {
@@ -305,8 +335,11 @@ const membresDuBilan = {
   },
   /** Ce que veut dire chaque signe, sous un bilan imprimé : ceux de la notation choisie, et ceux d'une notation d'avant encore montrés. */
   legendeDesNiveauxHtml(codes) {
-    const montres = codes || codesDonnes(this.donnees().evals),
-      niveaux = ["NA", "PA", "A", "D"].filter(code => this.cycle().includes(code) || montres.includes(code));
+    const montres = codes || codesDonnes(this.donnees().evals);
+    // rien n'est noté (maternelle) : aucun signe à expliquer
+    if (!this.suiviesPar("note", this.comps(null)).length && !montres.some(code => code && code !== "Abs"))
+      return html``;
+    const niveaux = ["NA", "PA", "A", "D"].filter(code => this.cycle().includes(code) || montres.includes(code));
     return html`<p class="resultatsBilanLegende">${niveaux.map(code => html`<span>${this.niveauAvecSigne(code)} ${this.lib(code)}</span>`)}</p>`;
   },
   /** Imprime le bilan choisi (classe, élève ou compétence) en pages A4. */
@@ -363,9 +396,14 @@ const membresDuBilan = {
     listeEleves.forEach(eleve =>
       lignes.push([
         eleve,
-        ...competences.map(competence => this.codeDe(competence.id, eleve)),
+        ...competences.map(({ id }) => {
+          const observation = this.observationDe(id, eleve);
+          return [this.codeDe(id, eleve), observation && observationEnToutesLettres(observation)]
+            .filter(Boolean)
+            .join(" ; ");
+        }),
         ...disciplinesTraitees.map(discipline => {
-          const bilan = this.bilanDe(eleve, this.comps(discipline.k));
+          const bilan = this.bilanDe(eleve, this.suiviesPar("note", this.comps(discipline.k)));
           return bilan ? Math.round(bilan.pourcentage * 100) + " %" : "";
         }),
       ])
@@ -378,6 +416,8 @@ const membresDuBilan = {
         ...competences.map(competence => (competence.prog ? PROG_PAR_ID[competence.prog]?.titre || "" : "")),
       ]
     );
+    if (competences.some(({ seance }) => seance))
+      lignes.push(["Séance faite", ...competences.map(({ seance }) => (seance ? jourEntier(seance) : ""))]);
     telechargerLeTableau(lignes, `resultats-${this.per ? this.pers()[this.per - 1].n : "annee"}.csv`);
   },
 };

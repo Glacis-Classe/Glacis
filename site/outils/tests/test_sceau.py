@@ -206,7 +206,7 @@ class DepotDansUneRelease(AvecCle):
         self.remplacer(deposer, "etat", self.github.etat)
         self.remplacer(deposer, "gh", self.github.gh)
         self.remplacer(deposer, "telecharger", releases.telecharger)
-        self.remplacer(deposer, "versions_publiees", releases.versions_publiees)
+        self.remplacer(deposer, "versions_du_depot", releases.versions_du_depot)
         for module in {releases, sys.modules["releases"]}:
             self.remplacer(module, "gh", self.github.gh)
 

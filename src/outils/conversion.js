@@ -1,10 +1,11 @@
-/* Tableau de conversion : longueurs, masses, contenances (CM).
+/* Tableau de conversion : les unités de longueur, de masse et de contenance, rangées en colonnes (CM).
    Couche : fonctions (outils/).
    Données : lit et écrit la section « conversion » des préférences (famille d'unités).
    Accroches : affiché par outils-permanents.js (entrée « conversion » de OUTILS).
-   Principe :
-   On place un nombre dans son unité, puis on déplace la virgule vers
-   l'unité demandée : les zéros ajoutés apparaissent en orange. */
+   Pourquoi ainsi : le tableau présente les unités et leurs relations, il ne convertit pas. « Au cours moyen, les élèves
+     n'utilisent pas de tableaux pour effectuer des conversions ; ils s'appuient sur les relations connues entre les unités »
+     (BO n° 16 du 17 avril 2025 ; même règle au CE2, BO du 31 octobre 2024). On y place donc un nombre dans son unité, et
+     l'élève dit lui-même combien cela fait dans une autre. */
 import { toast } from "../coeur/messages.js";
 import { $, elementExige, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -15,14 +16,11 @@ import { FAMILLES_D_UNITES } from "./conversion-familles.js";
 
 /** Une unité proposée dans les listes : son nom, sa colonne et, pour « les trois », sa grandeur (le rang de sa ligne).
  *  @typedef {{nom: string, colonne: number, grandeur?: number}} UniteProposee */
-/** Une ligne du tableau : un chiffre (ou "") par colonne, la colonne de la virgule, les colonnes des zéros ajoutés par
- *  la conversion, la colonne de l'unité et le nombre placé (avec le rang de son unité de départ).
+/** Une ligne du tableau : un chiffre (ou "") par colonne, la colonne de la virgule et la colonne de l'unité.
  *  @typedef {object} LigneDeTableau
  *  @property {string[]} chiffres
  *  @property {?number} virgule
- *  @property {number[]} zerosAjoutes
- *  @property {?number} unite
- *  @property {{nombre: string, rangDepart: number}} [source] */
+ *  @property {?number} unite */
 /** @typedef {import("../coeur/panneaux.js").ModesDePanneau} ModesDePanneau */
 
 /** la classe d'une colonne : l'unité, un multiple ou une partie de l'unité
@@ -48,22 +46,9 @@ const Conversion = {
   /** Famille affichée (pour vider le tableau quand on en change).
    *  @type {?string} */
   familleAffichee: null,
-  /** Résultat de la dernière conversion, sous le tableau ("" : aucun).
-   *  @type {MorceauHtml | ""} */
-  resultatHtml: "",
-  /** Les rangs des unités choisies dans les deux listes (sinon null : celles proposées d'abord).
+  /** Le rang de l'unité choisie dans la liste (sinon null : le mètre, le gramme ou le litre).
    *  @type {?number} */
   rangDepartChoisi: null,
-  /** @type {?number} */
-  rangArriveeChoisi: null,
-  /** La rangée du dernier nombre placé (sinon null).
-   *  @type {?number} */
-  derniereRangee: null,
-  /** espace insécable entre les classes de la partie entière : « 1 500 », « 2 000 »
-   *  @param {string} entiere */
-  groupes(entiere) {
-    return String(entiere).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
-  },
   /** La famille d'unités choisie (section « conversion » des préférences, « long » au départ).
    *  @returns {{fam: string}} */
   prefs() {
@@ -97,18 +82,17 @@ const Conversion = {
         /** Change de famille d'unités : le tableau est vidé. */
         choisir: id => {
           Prefs.ecrire({ conversion: { ...this.prefs(), fam: id } });
-          this.rangDepartChoisi = this.rangArriveeChoisi = null;
+          this.rangDepartChoisi = null;
           this.construire();
         },
       },
       corbeille: {
         nom: "Vider le tableau",
         id: "cvVid",
-        /** La corbeille : vide le tableau et le résultat. */
+        /** La corbeille : vide le tableau. */
         clic: () => {
           this.vider();
           this.rendreTab();
-          elementExige("#conversionResultat", /** @type {ElementDePage} */ (this.corps)).replaceChildren();
         },
       },
       aide: () => this.bulles(),
@@ -132,12 +116,11 @@ const Conversion = {
         texte:
           "Cliquez dans une case puis tapez un chiffre ; la touche « , » place la virgule après la case, comme un double-clic.",
       },
-      { sur: "#conversionNombre", texte: "Le nombre à convertir, par exemple 3,25." },
+      { sur: "#conversionNombre", texte: "Le nombre à placer, par exemple 3,25, puis son unité." },
       {
         sur: "#conversionPlacer",
         texte: "Écrire le nombre dans le tableau : le chiffre des unités dans la colonne de l'unité.",
       },
-      { sur: "#conversionConvertir", texte: "Déplacer la virgule et compléter avec des zéros." },
       { sur: "#cvVid", texte: "Vider le tableau." },
     ];
   },
@@ -167,12 +150,10 @@ const Conversion = {
     this.lignes = [0, 1, 2].map(() => ({
       chiffres: Array(nombreDeColonnes).fill(""),
       virgule: null,
-      zerosAjoutes: [],
       unite: null,
     }));
-    this.resultatHtml = "";
   },
-  /** Dessine toute la fenêtre : tableau, résultat, saisie du nombre et choix des unités. */
+  /** Dessine toute la fenêtre : tableau, saisie du nombre et choix de son unité. */
   construire() {
     const corps = this.corps,
       fenetre = this.fenetre;
@@ -183,7 +164,7 @@ const Conversion = {
       this.familleAffichee = preferences.fam;
       this.vider();
     }
-    // les listes déroulantes d'unités
+    // la liste déroulante des unités
     const liste = this.unites(),
       option = (/** @type {number} */ selection) =>
         liste.map(
@@ -195,23 +176,17 @@ const Conversion = {
       0,
       liste.findIndex(unite => ["m", "g", "L"].includes(unite.nom))
     );
-    // le tableau et le résultat sont dans la fenêtre
-    corps.innerHTML = html`<div class="conversionEnsemble"><div class="conversionCadreTableau" id="conversionZoneTableau"></div><div class="conversionZoneResultat"
-      id="conversionResultat">${this.resultatHtml}</div></div>`;
-    // la saisie, dans la capsule : le nombre, l'unité de départ, l'unité d'arrivée (deux rangs plus loin par défaut) et les boutons
+    corps.innerHTML = html`<div class="conversionEnsemble"><div class="conversionCadreTableau" id="conversionZoneTableau"></div></div>`;
+    // la saisie, dans la capsule : le nombre, son unité et le bouton
     Panneaux.capsule(
       fenetre,
-      html`<input type="text" id="conversionNombre" placeholder="3,25" inputmode="decimal" autocomplete="off" aria-label="Nombre à convertir"><select id="conversionUniteDepart" aria-label="Unité \
-de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
-        <button type="button" class="btn" id="conversionPlacer" title="Écrire le nombre dans le tableau : le chiffre des unités dans la colonne de l'unité">Placer</button>
-        <span class="conversionFleche">→</span><select id="conversionUniteArrivee" aria-label="Unité d'arrivée">${option(this.rangArriveeChoisi ?? Math.min(liste.length - 1, rangUnite + 2))}</select>
-        <button type="button" class="btn actionPrincipale" id="conversionConvertir" title="Déplacer la virgule et compléter avec des zéros">Convertir</button>`
+      html`<input type="text" id="conversionNombre" placeholder="3,25" inputmode="decimal" autocomplete="off" aria-label="Nombre à placer">
+        <select id="conversionUniteDepart" aria-label="Unité du nombre">${option(this.rangDepartChoisi ?? rangUnite)}</select>
+        <button type="button" class="btn actionPrincipale" id="conversionPlacer" title="Écrire le nombre dans le tableau : le chiffre des unités dans la colonne de l'unité">Placer</button>`
     );
     this.modes?.choisir(preferences.fam);
-    const listeDepart = /** @type {HTMLSelectElement} */ ($("#conversionUniteDepart", fenetre)),
-      listeArrivee = /** @type {HTMLSelectElement} */ ($("#conversionUniteArrivee", fenetre));
+    const listeDepart = /** @type {HTMLSelectElement} */ ($("#conversionUniteDepart", fenetre));
     listeDepart.onchange = () => (this.rangDepartChoisi = +listeDepart.value);
-    listeArrivee.onchange = () => (this.rangArriveeChoisi = +listeArrivee.value);
     elementExige("#conversionPlacer", fenetre).onclick = () => this.placer();
     // la touche Entrée dans la saisie place le nombre dans le tableau
     elementExige("#conversionNombre", fenetre).onkeydown = evenement => {
@@ -221,7 +196,6 @@ de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
         this.placer();
       }
     };
-    elementExige("#conversionConvertir", fenetre).onclick = () => this.convertir();
     this.rendreTab();
   },
   /** une case du tableau : le chiffre à écrire, grisé s'il ne compte pas, et la virgule après lui
@@ -232,10 +206,9 @@ de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
    *  @param {number} colonne */
   caseDeChiffre(famille, ligne, rangee, chiffre, colonne) {
     const classeUnite = famille.colonnes[colonne][1] === 0 ? "u" : "",
-      ajoute = ligne.zerosAjoutes.includes(colonne) ? " aj" : "",
       nonSignificatif = chiffre && !this.significatif(ligne, colonne) ? " ns" : "",
       virgule = ligne.virgule === colonne ? this.virguleApresHtml(ligne, colonne) : "";
-    return html`<td class="${classeUnite}"><input aria-label="Chiffre, rangée ${rangee + 1}, colonne ${colonne + 1}" class="conversionCase${ajoute}${nonSignificatif}"
+    return html`<td class="${classeUnite}"><input aria-label="Chiffre, rangée ${rangee + 1}, colonne ${colonne + 1}" class="champBrut conversionCase${nonSignificatif}"
       data-rangee-chiffre="${rangee}" data-colonne-chiffre="${colonne}" maxlength="1" inputmode="numeric" value="${chiffre}">${virgule}</td>`;
   },
   /** la virgule ; pâle quand elle tombe après l'unité sans chiffre derrière (on peut ne pas l'écrire)
@@ -278,8 +251,7 @@ de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
    *  @param {HTMLInputElement} caseDeSaisie */
   brancherLaCase(conteneur, caseDeSaisie) {
     const rangee = Number(caseDeSaisie.dataset.rangeeChiffre),
-      colonne = Number(caseDeSaisie.dataset.colonneChiffre),
-      ligne = /** @type {LigneDeTableau[]} */ (this.lignes)[rangee];
+      colonne = Number(caseDeSaisie.dataset.colonneChiffre);
     /** Passe à la case voisine (« decalage » : 1 à droite, −1 à gauche, 0 pour rester).
      *  @param {number} decalage */
     const aller = decalage => {
@@ -295,19 +267,15 @@ de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
     caseDeSaisie.onkeydown = evenement => {
       if (evenement.key === "," || evenement.key === "." || evenement.key === "Decimal") {
         evenement.preventDefault();
-        ligne.virgule = ligne.virgule === colonne ? null : colonne;
-        this.rendreTab();
+        this.poserLaVirgule(rangee, colonne);
         aller(1);
       } else if (/^\d$/.test(evenement.key)) {
         evenement.preventDefault();
-        ligne.chiffres[colonne] = evenement.key;
-        ligne.zerosAjoutes = ligne.zerosAjoutes.filter(autre => autre !== colonne);
-        this.rendreTab();
+        this.ecrireDansLaCase(rangee, colonne, evenement.key);
         aller(1);
       } else if (evenement.key === "Backspace" || evenement.key === "Delete") {
         evenement.preventDefault();
-        ligne.chiffres[colonne] = "";
-        this.rendreTab();
+        this.ecrireDansLaCase(rangee, colonne, "");
         if (evenement.key === "Backspace") aller(-1);
         else aller(0);
       } else if (evenement.key === "ArrowRight") {
@@ -319,10 +287,60 @@ de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
       } else if (evenement.key.length === 1) evenement.preventDefault();
       evenement.stopPropagation();
     };
-    caseDeSaisie.ondblclick = () => {
-      ligne.virgule = ligne.virgule === colonne ? null : colonne;
-      this.rendreTab();
-    };
+    caseDeSaisie.ondblclick = () => this.poserLaVirgule(rangee, colonne);
+  },
+  /** Écrit un chiffre dans une case (ou "" : l'efface). @param {number} rangee @param {number} colonne @param {string} chiffre */
+  ecrireDansLaCase(rangee, colonne, chiffre) {
+    const ligne = /** @type {LigneDeTableau[]} */ (this.lignes)[rangee];
+    ligne.chiffres[colonne] = chiffre;
+    // dernier chiffre effacé : la virgule du nombre disparu part avec lui
+    if (!ligne.chiffres.some(Boolean)) ligne.virgule = ligne.unite = null;
+    this.relireLaLigne(rangee);
+  },
+  /** Pose la virgule après une case ; la retire si elle y est déjà. @param {number} rangee @param {number} colonne */
+  poserLaVirgule(rangee, colonne) {
+    const ligne = /** @type {LigneDeTableau[]} */ (this.lignes)[rangee];
+    ligne.virgule = ligne.virgule === colonne ? null : colonne;
+    this.relireLaLigne(rangee);
+  },
+  /** Après un geste dans une ligne : la saisie montre le nombre et l'unité qu'on y lit maintenant.
+   *  @param {number} rangee */
+  relireLaLigne(rangee) {
+    const ligne = /** @type {LigneDeTableau[]} */ (this.lignes)[rangee],
+      fenetre = /** @type {HTMLElement} */ (this.fenetre),
+      nombreLu = this.nombreDeLaLigne(ligne);
+    /** @type {HTMLInputElement} */ ($("#conversionNombre", fenetre)).value = nombreLu?.nombre ?? "";
+    if (nombreLu) {
+      const { rangDepart } = nombreLu;
+      ligne.unite = this.colonneDuRang(rangDepart);
+      this.rangDepartChoisi = rangDepart;
+      /** @type {HTMLSelectElement} */ ($("#conversionUniteDepart", fenetre)).value = String(rangDepart);
+    }
+    this.rendreTab();
+  },
+  /** Le nombre qu'on lit dans une ligne et le rang de son unité : celle de la colonne qui porte la virgule, sinon celle du
+   *  dernier chiffre. Une case vide entre deux chiffres se lit zéro. Rien si la ligne est vide ou la colonne sans unité.
+   *  @param {LigneDeTableau} ligne @returns {{nombre: string, rangDepart: number}|undefined} */
+  nombreDeLaLigne(ligne) {
+    const derniere = ligne.chiffres.findLastIndex(Boolean);
+    if (derniere < 0) return undefined;
+    const colonne = ligne.virgule ?? derniere,
+      cases = ligne.chiffres.map(chiffre => chiffre || "0"),
+      entiere = cases.slice(0, colonne + 1).join(""),
+      decimales = cases.slice(colonne + 1, derniere + 1).join(""),
+      rangDepart = this.rangDeLaColonne(colonne);
+    if (rangDepart < 0) return undefined;
+    return { nombre: entiere.replace(/^0+(?=\d)/, "") + (decimales ? "," + decimales : ""), rangDepart };
+  },
+  /** Le rang, dans les listes, de l'unité d'une colonne (-1 : colonne sans unité) ; pour « les trois », l'unité de la même
+   *  grandeur que celle de départ. @param {number} colonne */
+  rangDeLaColonne(colonne) {
+    const unites = this.unites(),
+      depart = /** @type {HTMLSelectElement} */ (
+        $("#conversionUniteDepart", /** @type {HTMLElement} */ (this.fenetre))
+      ),
+      grandeur = unites[+depart.value]?.grandeur;
+    return unites.findIndex(unite => unite.colonne === colonne && unite.grandeur === grandeur);
   },
   /** un chiffre non significatif : zéro à gauche du nombre (ou à droite après la virgule)
    *  @param {{chiffres: string[], virgule: ?number}} ligne
@@ -351,8 +369,7 @@ de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
   },
   /** Place le nombre saisi dans le tableau : le chiffre des unités dans la colonne de l'unité de départ. */
   placer() {
-    const corps = /** @type {ElementDePage} */ (this.corps),
-      fenetre = /** @type {HTMLElement} */ (this.fenetre),
+    const fenetre = /** @type {HTMLElement} */ (this.fenetre),
       saisie = /** @type {HTMLInputElement} */ ($("#conversionNombre", fenetre)).value
         .trim()
         .replace(/\s/g, "")
@@ -372,77 +389,12 @@ de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
       ligne = {
         chiffres: Array(nombreDeColonnes).fill(""),
         virgule: colonne,
-        zerosAjoutes: [],
         unite: colonne,
-        source: { nombre: entiere + (decimales ? "," + decimales : ""), rangDepart: rangDepart },
       };
     [...entiere].forEach((chiffre, indice) => (ligne.chiffres[debut + indice] = chiffre));
     [...decimales].forEach((chiffre, indice) => (ligne.chiffres[colonne + 1 + indice] = chiffre));
     /** @type {LigneDeTableau[]} */ (this.lignes)[rangee] = ligne;
-    this.resultatHtml = "";
-    this.derniereRangee = rangee;
     this.rendreTab();
-    elementExige("#conversionResultat", corps).replaceChildren();
-  },
-  /** Convertit : déplace la virgule vers l'unité d'arrivée et complète avec des zéros. */
-  convertir() {
-    const corps = /** @type {ElementDePage} */ (this.corps);
-    // on convertit la dernière ligne placée ; sans nombre placé, on place d'abord la saisie
-    let rangee = this.derniereRangee ?? -1;
-    if (rangee < 0 || !(/** @type {LigneDeTableau[]} */ (this.lignes)[rangee]?.source)) {
-      this.placer();
-      rangee = /** @type {number} */ (this.derniereRangee);
-      if (rangee == null || !(/** @type {LigneDeTableau[]} */ (this.lignes)[rangee]?.source)) return;
-    }
-    const ligne = /** @type {LigneDeTableau[]} */ (this.lignes)[rangee],
-      source = /** @type {NonNullable<LigneDeTableau["source"]>} */ (ligne.source),
-      rangArrivee = +(
-        /** @type {HTMLSelectElement} */ ($("#conversionUniteArrivee", /** @type {HTMLElement} */ (this.fenetre))).value
-      ),
-      colonneArrivee = /** @type {number} */ (this.colonneDuRang(rangArrivee)),
-      cases = ligne.chiffres,
-      liste = this.unites(),
-      depart = liste[source.rangDepart],
-      arrivee = liste[rangArrivee];
-    // dans « Les trois », on ne convertit pas une longueur en masse ni en contenance
-    if (FAMILLES_D_UNITES[this.prefs().fam].lignes && depart.grandeur !== arrivee.grandeur) {
-      const familles = ["longueurs", "masses", "contenances"];
-      const grandeurDepart = familles[/** @type {number} */ (depart.grandeur)];
-      const grandeurArrivee = familles[/** @type {number} */ (arrivee.grandeur)];
-      this.resultatHtml = html`<span class="conversionErreur">On ne convertit pas des ${grandeurDepart} en ${grandeurArrivee} : choisissez une unité de \
-la même ligne.</span>`;
-      elementExige("#conversionResultat", corps).innerHTML = html`${this.resultatHtml}`;
-      return;
-    }
-    // les cases vides entre le nombre et l'unité d'arrivée reçoivent des zéros, notés à part pour s'afficher en orange
-    const pleins = cases.map((chiffre, indice) => (chiffre ? indice : -1)).filter(indiceCase => indiceCase >= 0),
-      debut = Math.min(pleins[0], colonneArrivee),
-      fin = Math.max(/** @type {number} */ (pleins.at(-1)), colonneArrivee);
-    ligne.zerosAjoutes = [];
-    for (let k = debut; k <= fin; k++)
-      if (!cases[k]) {
-        cases[k] = "0";
-        ligne.zerosAjoutes.push(k);
-      }
-    // la virgule se déplace dans la colonne de l'unité d'arrivée
-    ligne.virgule = colonneArrivee;
-    ligne.unite = colonneArrivee;
-    // le résultat s'écrit sans zéros inutiles à gauche de la partie entière ni à droite des décimales
-    const entiereArrivee =
-        cases
-          .slice(0, colonneArrivee + 1)
-          .join("")
-          .replace(/^0+(?=\d)/, "") || "0",
-      decimalesArrivee = cases
-        .slice(colonneArrivee + 1)
-        .join("")
-        .replace(/0+$/, "");
-    const [entiere, decimale] = source.nombre.split(",");
-    // la phrase du résultat : nombre de départ = nombre d'arrivée, par classes de trois chiffres
-    this.resultatHtml = html`<b>${this.groupes(entiere) + (decimale ? "," + decimale : "")} ${depart.nom}</b> = <b
-      class="conversionValeurTrouvee">${this.groupes(entiereArrivee)}${decimalesArrivee ? "," + decimalesArrivee : ""} ${arrivee.nom}</b>`;
-    this.rendreTab();
-    elementExige("#conversionResultat", corps).innerHTML = html`${this.resultatHtml}`;
   },
 };
 
